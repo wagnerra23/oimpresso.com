@@ -29,7 +29,7 @@ O módulo de fibromialgia é **outro componente clínico**, mas a lógica da 045
 
 ---
 
-## 1. Resposta curta
+## TL;DR
 
 1. **A calculadora ACR 2016 é provavelmente SaMD classe II** (notificação, não registro). A Anvisa diz que índice determinado **automaticamente a partir de informação médica do paciente** é SaMD (P&R RDC 657, Q67), e a Regra 11 da RDC 751 põe software que informa decisão diagnóstica em classe II. Há uma brecha estreita (P&R Q34: calculadora com dados digitados pelo médico, sem função fisiológica, não é SaMD), mas ela é discutível para quem **conclui** "atende aos critérios de fibromialgia" — só a consulta de enquadramento resolve.
 2. **A IA/LLM que sugere diagnóstico** é classe II no mínimo e pode virar **classe III (registro, com análise prévia)** se o erro puder causar deterioração grave (ex.: deixar passar diagnóstico diferencial sério). Deve ser **produto separado** da calculadora.

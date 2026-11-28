@@ -19,7 +19,7 @@ us: []
 >
 > **Par desta pesquisa:** o lado regulatório e de produto está em [`2026-11-28-diagnostico-referencias-mundo.md`](2026-11-28-diagnostico-referencias-mundo.md). Aqui fica a parte científica.
 
-## Resposta curta
+## TL;DR
 
 1. **O critério a usar é o ACR 2016** (Wolfe et al., revisão dos de 2010/2011). Ele é de **diagnóstico**, pode ser preenchido por autorrelato (via FSQ), **não exige exame de pontos dolorosos**, exige dor generalizada (≥4 de 5 regiões) e sintomas há ≥3 meses, e diz que o diagnóstico de fibromialgia **vale independentemente de outros diagnósticos**. — [Wolfe 2016, doi:10.1016/j.semarthrit.2016.08.012](https://doi.org/10.1016/j.semarthrit.2016.08.012)
 2. **A SBR** (diretriz de diagnóstico de 2017) recomenda usar os critérios ACR 2010, diz que os de 1990 não são indispensáveis, que dor difusa é essencial e que **fibromialgia não é diagnóstico de exclusão**, mas os diferenciais devem ser considerados. — [Heymann et al. 2017, doi:10.1016/j.rbre.2017.07.002](https://scielo.br/j/rbr/a/kCdwgDXPSXQMSXn5VKMFB3x). A atualização da SBR de 2026 noticiada na imprensa é de **tratamento**; não achei texto dela sobre critério diagnóstico **[NÃO CONFIRMADO]**.

@@ -25,7 +25,7 @@ related_adrs:
 > Tudo aqui é **proposta** para [W] e para a consultoria regulatória; classe, rito e finalidade
 > de uso saem da consulta de enquadramento (ADR 0450 §1, C-00 da etapa 03).
 
-## 0. O que li e o que NÃO achei
+## Contexto — o que li e o que NÃO achei
 
 | Fonte | Situação |
 |---|---|

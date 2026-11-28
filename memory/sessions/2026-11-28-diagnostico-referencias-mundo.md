@@ -15,7 +15,7 @@ us: []
 
 > Pesquisa de produto/regulação, 18 buscas web em 2026-11-28. Cada afirmação tem URL. O que não consegui confirmar está marcado **[NÃO CONFIRMADO]**. Isto **não é parecer jurídico**: a decisão de enquadramento é do fabricante (oimpresso) com assessoria regulatória.
 
-## Resposta curta
+## TL;DR
 
 1. **Uma calculadora de critérios ACR 2016 usada por médico é, em quase todo o mundo, software médico — mas de risco baixo.** Nos EUA ela pode ficar **fora** da regulação de dispositivo se cumprir os 4 critérios de "Non-Device CDS" (médico vê a lógica e decide). Na UE e no Brasil, quem "fornece informação para decisão diagnóstica" tende a cair em **classe IIa (UE) / classe II (Brasil)** — no Brasil isso é **notificação**, não registro.
 2. **O MDCalc, a referência do setor, declara nos termos que não é certificado como dispositivo médico** e se apoia na exclusão de CDS dos EUA. Ou seja: o modelo "só profissional, fórmula publicada, médico decide" é o caminho que quase todas as calculadoras usaram.
