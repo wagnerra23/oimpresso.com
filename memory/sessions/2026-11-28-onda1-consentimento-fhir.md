@@ -10,7 +10,11 @@ outcomes:
   - "Inventário do que já existe no código para reaproveitar"
 prs: []
 us: []
-related_adrs: ["0457-plataforma-dor-cronica-associacao-associado-integracoes", "0093-multi-tenant-isolation-tier-0", "0437-modulo-fisio-vertical-fisioterapia", "0451-associacoes-rede-uniafibro-area-de-membros"]
+related_adrs:
+  - "0457-plataforma-dor-cronica-associacao-associado-integracoes"
+  - "0093-multi-tenant-isolation-tier-0"
+  - "0437-modulo-fisio-vertical-fisioterapia"
+  - "0451-associacoes-rede-uniafibro-area-de-membros"
 ---
 
 # Session log 2026-11-28 — Onda 1: consentimento e FHIR
