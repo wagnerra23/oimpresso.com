@@ -3,7 +3,7 @@ slug: 0458-modulo-apoio-diagnostico-fibromialgia-dispositivo-separado
 number: 458
 title: "Módulo de apoio ao diagnóstico de fibromialgia: dispositivo médico separado, com núcleo regulado mínimo, modos desligado/pesquisa/produção e envelope de mudanças que dispensa nova validação a cada ajuste"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision
@@ -31,11 +31,12 @@ review_triggers:
 
 # ADR 0458 — Módulo de apoio ao diagnóstico de fibromialgia
 
-> **Status `proposto`.** Pedido de [W] em 2026-11-28, textual: *"Quero use bastante recurso para
+> **Status `aceito`.** Pedido de [W] em 2026-11-28, textual: *"Quero use bastante recurso para
 > fundamentar e ajustar as decisões a essa. Considero ela minha peça central do projeto. Preste atenção
 > nos detalhes fundamente para que o projeto tenha isso e não trave enquanto está validando na Anvisa"* e
 > *"Faça de forma que o módulo não precise ser revalidado novamente caso precise de ajuste"*. Fundamentada
-> em quatro pesquisas do mesmo dia (Referências). O merge é a ratificação.
+> em quatro pesquisas do mesmo dia (Referências) e corrigida após revisão adversarial. Aceita por [W] em
+> 2026-11-28, textual: *"aceito a 0458"*. O merge é o ato.
 
 ## Contexto
 
