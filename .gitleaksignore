@@ -110,3 +110,10 @@ edaf567a860a78952fb36814f70da9b0651461fd:.github/workflows/deploy.yml:curl-auth-
 # o arquivo vivo nao casa mais a regra; este fingerprint so cobre o commit ja
 # empurrado, que e imutavel. Nada a rotacionar.
 9e8c4124620c58cb7d275faf9f50abe79e93c9de:Modules/RecurringBilling/Jobs/SyncBankBalancesJob.php:generic-api-key:115
+
+# 2026-11-28 — FALSO POSITIVO em memory/sessions/2026-11-28-onda1-consentimento-fhir.md:13.
+# A linha era a lista inline dos slugs das ADRs relacionadas (frontmatter), sem valor
+# nenhum. O commit seguinte (686cb748) reescreveu a lista em bloco e o arquivo vivo nao
+# casa mais a regra; este fingerprint so cobre o commit ja empurrado, que e imutavel.
+# Nada a rotacionar.
+2a2ded18de10dd85dddffaa8e87b3bd7e9746417:memory/sessions/2026-11-28-onda1-consentimento-fhir.md:generic-api-key:13
