@@ -1,0 +1,15 @@
+{
+    "name": "oimpresso/diagnosticofibro",
+    "description": "Apoio à verificação dos critérios ACR 2016 de fibromialgia (ADR 0458)",
+    "authors": [{"name": "Wagner"}],
+    "extra": {
+        "laravel": {
+            "providers": ["Modules\\DiagnosticoFibro\\Providers\\DiagnosticoFibroServiceProvider"]
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\DiagnosticoFibro\\": ""
+        }
+    }
+}

@@ -25,26 +25,26 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 41,
-    "nodes": 1079,
-    "edges": 1461,
+    "modules": 42,
+    "nodes": 1086,
+    "edges": 1469,
     "by_node_type": {
-      "module": 46,
+      "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 626,
-      "api": 102
+      "component": 631,
+      "api": 103
     },
     "by_edge_type": {
       "ownsTable": 122,
       "ownsLegacyView": 13,
       "consumesTable": 26,
-      "providesApi": 106,
+      "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 626,
-      "dependsOn": 165,
-      "delegatesTo": 144,
+      "hasComponent": 631,
+      "dependsOn": 166,
+      "delegatesTo": 145,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 80,
@@ -1464,6 +1464,14 @@
       "prefix": "/crm/*",
       "providers": [
         "Crm"
+      ]
+    },
+    {
+      "id": "api:/diagnostico-fibro",
+      "type": "api",
+      "prefix": "/diagnostico-fibro",
+      "providers": [
+        "DiagnosticoFibro"
       ]
     },
     {
@@ -3176,6 +3184,41 @@
       "module": "Crm",
       "name": "SellController",
       "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/DataController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DataController",
+      "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/DfibModos + DfibLiberado",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibModos + DfibLiberado",
+      "desc": "pacote diagnosticofibro_module, modo efetivo por empresa e permissão dfib.access; recusa automática — US-DFIB-003/004"
+    },
+    {
+      "id": "component:DiagnosticoFibro/InstallController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "InstallController",
+      "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/PainelController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "PainelController",
+      "desc": "rota dfib.inicio, que só responde com o módulo ligado e devolve o modo e a faixa do modo pesquisa — US-DFIB-003/004"
+    },
+    {
+      "id": "component:DiagnosticoFibro/Trocas de modo só de inclusão",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "Trocas de modo só de inclusão",
+      "desc": "US-DFIB-004"
     },
     {
       "id": "component:Essentials/AttendanceController",
@@ -6554,6 +6597,19 @@
       "permission_prefix": "crm.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/Crm/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:DiagnosticoFibro",
+      "type": "module",
+      "module": "DiagnosticoFibro",
+      "purpose": "Apoio à verificação dos critérios ACR 2016 de fibromialgia, dispositivo médico separado do resto da plataforma (ADR 0458). Nasce desligado; o modo (desligado, pesquisa, produção) é guardado por empresa e recusado quando falta condição (D4).",
+      "trust": "",
+      "owner": "wagner",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/DiagnosticoFibro/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -11282,6 +11338,56 @@
     {
       "from": "module:Crm",
       "to": "api:/crm/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Questionários do paciente e prontuário"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Questionários do paciente e prontuário"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibModos + DfibLiberado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/PainelController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/Trocas de modo só de inclusão",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "api:/diagnostico-fibro",
       "type": "providesApi",
       "source": "url_prefixes"
     },
