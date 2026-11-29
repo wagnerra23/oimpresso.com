@@ -73,7 +73,7 @@ final class DiagnosticoFhir implements AdaptadorFhir
      * Laudos biopsicossociais finalizados do paciente, sem os que outro finalizado corrige (a mesma regra de
      * `LaudoBiopsicossocialDocumento::finalizadosDoPortal`). Usado também pelo `DocumentoFhir`.
      *
-     * @return Collection<int, object>
+     * @return Collection<int, \stdClass>
      */
     public static function laudosVigentes(int $businessId, int $pacienteId, ?DateTimeInterface $de, ?DateTimeInterface $ate): Collection
     {
