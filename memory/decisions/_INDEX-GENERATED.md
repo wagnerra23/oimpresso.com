@@ -7,7 +7,7 @@
 ## Resumo
 - **464** arquivos · **449** números únicos · máx **0459**
 - **ADRs ATIVOS (lifecycle ativo): 416** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 394 · superseded 28 · proposto 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 395 · superseded 28 · proposto 27 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 416 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -502,4 +502,4 @@ _(nenhuma)_
 | 0456 | proposto | ativo | decision | Modules/PaymentGateway é o dono dos drivers, credenciais e webhooks de cobrança; |
 | 0457 | aceito | ativo | decision | Plataforma de fibromialgia e dor crônica: produto da oimpresso, módulos separado |
 | 0458 | aceito | ativo | decision | Módulo de apoio ao diagnóstico de fibromialgia: dispositivo médico separado, com |
-| 0459 | proposto | ativo | decision | Transferência do histórico do paciente por ordem dele, entre empresas, em pacote |
+| 0459 | aceito | ativo | decision | Transferência do histórico do paciente por ordem dele, entre empresas, em pacote |

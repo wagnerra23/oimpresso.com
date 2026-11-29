@@ -188,7 +188,8 @@ on:
       - 'resources/js/Pages/Associacoes/**'
       # US-CAPT-001 — fundo do Captacao (FK e escopo 98×99 exigem MySQL).
       - 'Modules/Captacao/**'
-      # US-DFIB-003/004 — fundo do DiagnosticoFibro (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
+      # US-DFIB-003/004 — fundo do DiagnosticoFibro (FK, escopo 98×99 e trigger só-inclusão exigem MySQL);
+      # US-DFIB-006/007 — núcleo regulado e casos de referência (Tests/Unit, puro).
       - 'Modules/DiagnosticoFibro/**'
       # US-NP-001 — fundo do NucleoPaciente (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/NucleoPaciente/**'
@@ -361,7 +362,7 @@ jobs:
               - 'resources/js/Pages/Associacoes/**'
               # US-CAPT-001 — fundo do Captacao.
               - 'Modules/Captacao/**'
-              # US-DFIB-003/004 — fundo do DiagnosticoFibro.
+              # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
               - 'Modules/DiagnosticoFibro/**'
               # US-NP-001 — fundo do NucleoPaciente.
               - 'Modules/NucleoPaciente/**'
@@ -896,6 +897,9 @@ jobs:
             Modules/Crm/Tests/Feature/CrmRfmContratoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibModosTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibModuloVisibilidadeTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibCasosReferenciaTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoContratoTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoPurezaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
