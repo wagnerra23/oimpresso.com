@@ -75,8 +75,9 @@ it('UC-DFC-06 · item corrigido grava a resposta do paciente e o valor confirmad
         ->assertSessionHasNoErrors()->assertRedirect(($this->url)('confirmacao'));
 
     $r = Registro::query()->where('avaliacao_id', $this->a->id)->firstOrFail();
-    expect($r->itens[11])->toBe(['n' => 12, 'paciente' => 1, 'confirmado' => 0, 'corrigido' => true])
-        ->and($r->itens[1])->toBe(['n' => 2, 'paciente' => 1, 'confirmado' => 1, 'corrigido' => false])
+    // JSON do MySQL reordena as chaves (por tamanho); a comparação é por chave e valor, sem ordem.
+    expect($r->itens[11])->toEqual(['n' => 12, 'paciente' => 1, 'confirmado' => 0, 'corrigido' => true])
+        ->and($r->itens[1])->toEqual(['n' => 2, 'paciente' => 1, 'confirmado' => 1, 'corrigido' => false])
         ->and($r->saida_nucleo['wpi'])->toBe(6)
         ->and($r->saida_nucleo['criterios_acr2016_atendidos'])->toBeFalse();
 });

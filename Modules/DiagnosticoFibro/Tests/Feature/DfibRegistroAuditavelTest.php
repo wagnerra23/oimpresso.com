@@ -47,7 +47,8 @@ it('UC-DFC-08 · o registro grava hash da entrada, saída e versão do núcleo, 
         'versao_nucleo' => config('diagnosticofibro.versao_algoritmo'), 'commit_sha' => str_repeat('a', 40), 'decisao' => 'concorda', 'motivo' => null,
     ])->and($r->entrada_hash)->toBe(hash('sha256', json_encode(array_values(C::PACIENTE))))
         ->and($r->saida_nucleo)->toMatchArray(['wpi' => 7, 'sss' => 6, 'criterios_acr2016_atendidos' => true])
-        ->and($r->diferenciais['considerados'])->toBe(C::diferenciais());
+        // JSON do MySQL reordena as chaves: compara por chave e valor, sem ordem.
+        ->and($r->diferenciais['considerados'])->toEqual(C::diferenciais());
 
     // Uma conclusão por avaliação: a segunda é recusada.
     ($this->registrar)($a)->assertSessionHasErrors('registro');
