@@ -40,6 +40,7 @@ Se o adaptador entra no escopo de SOUP do dispositivo: [A DEFINIR COM A CONSULTO
 | @radix-ui/react-slot | 1.2.4 | composição de componentes | baixo |
 | class-variance-authority | 0.7.1 | variantes visuais | baixo |
 | tailwind-merge | 2.6.1 | combinação de classes | baixo |
+| clsx | 2.1.1 | combinação de classes (via `@/Lib/utils`) | baixo (CR-DFIB-0003) |
 | zod | 3.25.76 | validação no navegador, se usada | uso ainda não confirmado no componente |
 
 Componentes do design system usados hoje (`@/Components/ui/*`: badge, button, checkbox, form-section,
@@ -51,4 +52,7 @@ input, label, segmented, select, SafeSelectItem, textarea — os do `Confirmacao
   verde, esta lista atualizada, anomalias conhecidas da nova versão revisadas.
 - Requisitos de funcionamento e anomalias conhecidas por SOUP (exigência da classe B): [A DEFINIR COM A
   CONSULTORIA].
-- Versões fixas (sem `^`) para o componente regulado: decisão pendente, D3 pede versão fixa.
+- Versões fixas para o componente regulado: desde o CR-DFIB-0003, a lista
+  `Modules/DiagnosticoFibro/Resources/js/Regulado/DEPENDENCIAS-CONGELADAS.txt` fixa a versão de cada pacote
+  que o componente alcança e o `DfibDependenciasCongeladasTest` a confere contra o `package-lock.json`. O
+  `package.json` segue com `^`; tirar o `^` continua decisão pendente.

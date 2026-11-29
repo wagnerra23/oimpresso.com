@@ -8,7 +8,7 @@ status: draft
 last_validated: "2026-11-29"
 parent_module: DiagnosticoFibro
 related_adrs: [93, 358, 458]
-related_us: [US-DFIB-005, US-DFIB-010, US-DFIB-013]
+related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-013]
 related_runbook: memory/requisitos/DiagnosticoFibro/RUNBOOK-confirmacao.md
 alcance:
   rota: /diagnostico-fibro/avaliacoes/{avaliacao}/confirmacao
@@ -36,6 +36,7 @@ núcleo só depois de confirmar todos e registrar a própria conclusão, com os 
 
 - Mostrar cada um dos 26 itens com a resposta do paciente e o valor que o médico confirma — UC-DFC-03.
 - Calcular só com todos os itens confirmados e dizer qual falta — UC-DFC-04, UC-DFC-05.
+- Mostrar a conta inteira com a origem de cada número, e os limites do critério — UC-DFC-17, UC-DFC-18.
 - Gravar resposta do paciente e valor confirmado quando o médico corrige — UC-DFC-06.
 - Exigir a conclusão de cada diferencial e a decisão do médico — UC-DFC-07, UC-DFC-09.
 - Registrar o uso só por inclusão, com versão, commit e modo — UC-DFC-08, UC-DFC-10.

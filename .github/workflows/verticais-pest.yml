@@ -192,7 +192,17 @@ on:
       # US-DFIB-006/007 — núcleo regulado e casos de referência (Tests/Unit, puro).
       # US-DFIB-010/013 — confirmação item a item e registro só-inclusão (trigger exige MySQL).
       # US-DFIB-005 — médico com CRM ativo e encerramento sem uso (DfibAcessoMedicoTest, MySQL).
+      # US-DFIB-009 — linguagem e dependências visuais congeladas do componente regulado (Tests/Unit, puro).
       - 'Modules/DiagnosticoFibro/**'
+      # US-DFIB-009 — DfibDependenciasCongeladasTest: versão no lock e imports do que o componente regulado alcança.
+      - 'package-lock.json'
+      - 'resources/js/Components/ui/badge.tsx'
+      - 'resources/js/Components/ui/button.tsx'
+      - 'resources/js/Components/ui/checkbox.tsx'
+      - 'resources/js/Components/ui/form-section.tsx'
+      - 'resources/js/Components/ui/segmented.tsx'
+      - 'resources/js/Components/ui/textarea.tsx'
+      - 'resources/js/Lib/utils.ts'
       # US-NP-001 — fundo do NucleoPaciente (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/NucleoPaciente/**'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
@@ -366,6 +376,15 @@ jobs:
               - 'Modules/Captacao/**'
               # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
               - 'Modules/DiagnosticoFibro/**'
+              # US-DFIB-009 — DfibDependenciasCongeladasTest: versão no lock e imports do que o componente regulado alcança.
+              - 'package-lock.json'
+              - 'resources/js/Components/ui/badge.tsx'
+              - 'resources/js/Components/ui/button.tsx'
+              - 'resources/js/Components/ui/checkbox.tsx'
+              - 'resources/js/Components/ui/form-section.tsx'
+              - 'resources/js/Components/ui/segmented.tsx'
+              - 'resources/js/Components/ui/textarea.tsx'
+              - 'resources/js/Lib/utils.ts'
               # US-NP-001 — fundo do NucleoPaciente.
               - 'Modules/NucleoPaciente/**'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
@@ -903,6 +922,8 @@ jobs:
             Modules/DiagnosticoFibro/Tests/Feature/DfibModuloVisibilidadeTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibCasosReferenciaTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibDependenciasCongeladasTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibLinguagemTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoContratoTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoPurezaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \

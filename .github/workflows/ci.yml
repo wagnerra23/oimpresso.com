@@ -168,6 +168,9 @@ jobs:
       - name: Build production bundle (Inertia/React pipeline)
         run: npm run build:inertia
 
+      - name: Comportamento React — DiagnosticoFibro, conta inteira no componente regulado (US-DFIB-009)
+        run: npx vitest run tests/js/dfib-conta-inteira.spec.tsx
+
       - name: Comportamento React — Nova compra, Sugerir pela curva
         run: npx vitest run tests/js/purchase-sugerir-curva.test.tsx
 
