@@ -15,28 +15,28 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 93,
+      "value": 93.1,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 93,
-        "specs_total": 60,
-        "us_total": 1280,
-        "anchor_coverage_pct": 93,
+        "coverage_pct": 93.1,
+        "specs_total": 61,
+        "us_total": 1289,
+        "anchor_coverage_pct": 93.1,
         "by_state": {
           "sem_campo": 79,
           "placeholder": 6,
-          "pendente": 548,
+          "pendente": 554,
           "parcial": 160,
-          "anchored_ok": 483,
+          "anchored_ok": 486,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1208,
+        "fields_total": 1217,
         "fields_placeholder": 6,
-        "fields_grammar_ok": 975,
+        "fields_grammar_ok": 984,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -61,7 +61,7 @@
           "covering_test": 0,
           "covers": 0
         },
-        "v1_files": 8,
+        "v1_files": 9,
         "v1_violations": "0"
       },
       "stream": "SA"
@@ -166,8 +166,8 @@
       "target": 100,
       "source": "scripts/governance/knowledge-drift.mjs --json (BRIEFING.md presente por módulo)",
       "detail": {
-        "with_door": 87,
-        "modules": 87
+        "with_door": 88,
+        "modules": 88
       },
       "stream": "MEM"
     },
@@ -210,9 +210,9 @@
       "target": 0,
       "source": "memory/requisitos/*/BRIEFING.md frontmatter distilled_at vs UNIÃO(data-git do doc não-gerado mais novo, data-git do código do módulo) — determinístico, ADR 0291 D-D",
       "detail": {
-        "portas": 90,
+        "portas": 91,
         "carimbadas": 15,
-        "sem_carimbo": 75,
+        "sem_carimbo": 76,
         "stale": 12,
         "oldest_distilled_at": "2026-09-06",
         "datadas_por_codigo": 14
@@ -227,7 +227,7 @@
       "target": 1,
       "source": "scripts/governance/knowledge-drift.mjs --json .[].hops → mediana (mesma fórmula do relatório humano · ADR 0270 D-5)",
       "detail": {
-        "modules": 87,
+        "modules": 88,
         "hops_worst": 8
       },
       "stream": "MEM"
