@@ -25,24 +25,24 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 40,
-    "nodes": 1073,
-    "edges": 1456,
+    "modules": 41,
+    "nodes": 1079,
+    "edges": 1461,
     "by_node_type": {
-      "module": 45,
+      "module": 46,
       "table": 147,
       "adr": 158,
-      "component": 622,
-      "api": 101
+      "component": 626,
+      "api": 102
     },
     "by_edge_type": {
       "ownsTable": 122,
       "ownsLegacyView": 13,
       "consumesTable": 26,
-      "providesApi": 105,
+      "providesApi": 106,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 622,
+      "hasComponent": 626,
       "dependsOn": 165,
       "delegatesTo": 144,
       "migratesTo": 1,
@@ -1672,6 +1672,14 @@
       "prefix": "/nfse/*",
       "providers": [
         "NFSe"
+      ]
+    },
+    {
+      "id": "api:/nucleo-paciente",
+      "type": "api",
+      "prefix": "/nucleo-paciente",
+      "providers": [
+        "NucleoPaciente"
       ]
     },
     {
@@ -4941,6 +4949,34 @@
       "desc": "cria rascunho a partir da venda recorrente"
     },
     {
+      "id": "component:NucleoPaciente/AdaptadorFhir + ConferenciaRecurso",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "AdaptadorFhir + ConferenciaRecurso",
+      "desc": "contrato que o módulo dono do dado implementa para entregar recurso FHIR — US-NP-001"
+    },
+    {
+      "id": "component:NucleoPaciente/Auditoria",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Auditoria",
+      "desc": "eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
+    },
+    {
+      "id": "component:NucleoPaciente/DataController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "DataController",
+      "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/InstallController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "InstallController",
+      "desc": ""
+    },
+    {
       "id": "component:Officeimpresso/AuditController",
       "type": "component",
       "module": "Officeimpresso",
@@ -6674,6 +6710,19 @@
       "permission_prefix": "nfse.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/NFSe/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:NucleoPaciente",
+      "type": "module",
+      "module": "NucleoPaciente",
+      "purpose": "Núcleo do paciente (ADR 0457 D2): transferência do histórico por ordem do titular, entre empresas, em pacote HL7 FHIR R4, com aceite no destino, revogação e auditoria só de inclusão (ADR 0459). Nome provisório; o final é de [W] (D1).",
+      "trust": "",
+      "owner": "wagner",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/NucleoPaciente/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -15091,6 +15140,36 @@
     {
       "from": "module:NFSe",
       "to": "api:/nfse/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/AdaptadorFhir + ConferenciaRecurso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Auditoria",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "api:/nucleo-paciente",
       "type": "providesApi",
       "source": "url_prefixes"
     },

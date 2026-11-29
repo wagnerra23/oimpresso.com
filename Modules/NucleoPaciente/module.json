@@ -1,0 +1,11 @@
+{
+    "name": "NucleoPaciente",
+    "alias": "nucleopaciente",
+    "description": "Núcleo do paciente (ADR 0457 D2, ADR 0459): transferência do histórico por ordem do titular em pacote HL7 FHIR, com auditoria só de inclusão. Nasce desligado.",
+    "keywords": ["nucleo-paciente", "fhir", "consentimento", "portabilidade"],
+    "priority": 0,
+    "providers": [
+        "Modules\\NucleoPaciente\\Providers\\NucleoPacienteServiceProvider"
+    ],
+    "files": []
+}
