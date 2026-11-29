@@ -192,26 +192,27 @@ it('UC-FPS-39 UC-FPS-40 · ligado só o FIQR: ele aparece e grava com a versão;
     expect($hist->first()['versao'])->toBe('fiqr-br-lupi-2017');
 });
 
-it('UC-FPS-41 · ACR 2016 ligado: grava WPI, SSS e o resultado dos critérios como informação', function () {
+it('UC-FPS-41 · ACR 2016 ligado: grava só as respostas, sem WPI, SSS nem resultado do critério', function () {
     config(['fisio.instrumentos_liberados' => ['acr2016']]);
     $itens = [];
     for ($n = 1; $n <= 26; $n++) {
         $itens[(string) $n] = 0;
     }
-    foreach ([2, 6, 10, 13, 15, 16, 17] as $n) {   // 7 áreas, 5 regiões
+    foreach ([2, 6, 10, 13, 15, 16, 17] as $n) {   // atenderia o critério no cálculo antigo
         $itens[(string) $n] = 1;
     }
     $itens['20'] = 2;
     $itens['21'] = 2;
-    $itens['22'] = 1;                               // SSS 5
-    $itens['26'] = 1;                               // há 3 meses ou mais
+    $itens['22'] = 1;
+    $itens['26'] = 1;
 
-    $id = $this->postJson("/fisio/pacientes/{$this->p->id}/questionarios", ['instrumento' => 'acr2016', 'respostas' => ['itens' => $itens]])
-        ->assertCreated()->json('id');
-    $q = Questionnaire::query()->findOrFail($id);
-    expect((float) $q->score)->toBe(12.0)
+    $r = $this->postJson("/fisio/pacientes/{$this->p->id}/questionarios", ['instrumento' => 'acr2016', 'respostas' => ['itens' => $itens]])
+        ->assertCreated();
+    $q = Questionnaire::query()->findOrFail($r->json('id'));
+    expect($r->json('score'))->toBeNull()
+        ->and($q->score)->toBeNull()
         ->and($q->instrument_version)->toBe('acr2016-fsq-brasil-2020')
-        ->and((int) $q->answers['detalhe']['wpi'])->toBe(7)
-        ->and((int) $q->answers['detalhe']['sss'])->toBe(5)
-        ->and((int) $q->answers['detalhe']['criterios_acr2016_atendidos'])->toBe(1);
+        ->and($q->answers['detalhe'])->toBe([])
+        ->and((int) $q->answers['respostas']['itens']['2'])->toBe(1)
+        ->and((int) $q->answers['respostas']['itens']['20'])->toBe(2);
 });

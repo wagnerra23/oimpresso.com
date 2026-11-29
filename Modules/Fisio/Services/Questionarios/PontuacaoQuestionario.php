@@ -31,7 +31,8 @@ final class PontuacaoQuestionario
 {
     /**
      * @param  array<string, mixed>  $respostas
-     * @return array{escore: float, detalhe: array<string, float>, respostas: array<string, mixed>}
+     * @return array{escore: float|null, detalhe: array<string, float>, respostas: array<string, mixed>}
+     *               `escore` null = instrumento só registrado, sem pontuação (ACR 2016, ADR 0458 D7)
      *
      * @throws RespostaInvalidaException
      */
@@ -152,12 +153,13 @@ final class PontuacaoQuestionario
     }
 
     /**
-     * Critérios ACR 2016 (Wolfe et al. 2016). Itens 1–19 = áreas do WPI (0/1); 20–22 = fadiga, sono
-     * não reparador e sintomas cognitivos (0–3); 23–25 = cefaleia, dor ou cólica abdominal baixa e
-     * depressão nos últimos 6 meses (0/1); 26 = sintomas há 3 meses ou mais (0/1).
+     * ACR 2016 (Wolfe et al. 2016): só o REGISTRO das respostas. Itens 1–19 = áreas com dor (0/1);
+     * 20–22 = fadiga, sono não reparador e sintomas cognitivos (0–3); 23–25 = cefaleia, dor ou cólica
+     * abdominal baixa e depressão nos últimos 6 meses (0/1); 26 = sintomas há 3 meses ou mais (0/1).
      *
-     * O resultado dos critérios é INFORMAÇÃO para o profissional, nunca diagnóstico automático
-     * (ADR 0437 §5): a publicação diz que o diagnóstico é clínico e vale com outros diagnósticos.
+     * Sem soma, sem limiar e sem conclusão (ADR 0458 D7 · US-DFIB-014): verificar o critério a partir
+     * das respostas é SaMD classe II e mora só no núcleo do Modules/DiagnosticoFibro, chamado pelo
+     * adaptador dele quando o módulo está ligado na empresa. Por isso `escore` é null e `detalhe`, vazio.
      *
      * @param  array<string, mixed>  $r
      */
@@ -182,35 +184,7 @@ final class PontuacaoQuestionario
             throw new RespostaInvalidaException('respostas.itens', 'O questionário tem 26 itens.');
         }
 
-        $wpi = 0;
-        $regioes = [];
-        foreach (CatalogoQuestionarios::ACR2016_AREAS as $n => $a) {
-            if ($itens[$n] === 1) {
-                $wpi++;
-                if (! in_array($a['area'], CatalogoQuestionarios::ACR2016_FORA_DA_DOR_GENERALIZADA, true)) {
-                    $regioes[$a['regiao']] = true;
-                }
-            }
-        }
-        $sss = $itens[20] + $itens[21] + $itens[22] + $itens[23] + $itens[24] + $itens[25];
-
-        $limiares = ($wpi >= 7 && $sss >= 5) || ($wpi >= 4 && $wpi <= 6 && $sss >= 9);
-        $generalizada = count($regioes) >= 4;
-        $duracao = $itens[26] === 1;
-
-        return [
-            'escore' => (float) ($wpi + $sss),
-            'detalhe' => [
-                'wpi' => (float) $wpi,
-                'sss' => (float) $sss,
-                'regioes_com_dor' => (float) count($regioes),
-                'criterio_wpi_sss' => $limiares ? 1.0 : 0.0,
-                'dor_generalizada' => $generalizada ? 1.0 : 0.0,
-                'sintomas_3_meses' => $duracao ? 1.0 : 0.0,
-                'criterios_acr2016_atendidos' => ($limiares && $generalizada && $duracao) ? 1.0 : 0.0,
-            ],
-            'respostas' => ['itens' => $itens],
-        ];
+        return ['escore' => null, 'detalhe' => [], 'respostas' => ['itens' => $itens]];
     }
 
     /**

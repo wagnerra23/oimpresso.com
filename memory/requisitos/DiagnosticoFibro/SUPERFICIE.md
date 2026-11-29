@@ -14,7 +14,7 @@ module: DiagnosticoFibro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/DiagnosticoFibro/**` + `resources/js/Pages/DiagnosticoFibro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 48 arquivos em 13 papéis.
+**Total mapeado:** 49 arquivos em 13 papéis.
 
 ## Controllers — 5
 
@@ -76,11 +76,11 @@ module: DiagnosticoFibro
 
 - [Confirmacao.casos.md](../../../Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.casos.md)
 
-## Testes (Pest) — 10
+## Testes (Pest) — 11
 
 - 5 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
 - 1 em [Modules/DiagnosticoFibro/Tests/Support/](../../../Modules/DiagnosticoFibro/Tests/Support)
-- 4 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
+- 5 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 11

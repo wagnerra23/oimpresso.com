@@ -5,12 +5,14 @@ declare(strict_types=1);
 
 use Modules\DiagnosticoFibro\Core\CalculoAcr2016;
 use Modules\DiagnosticoFibro\Core\EntradaInvalida;
-use Modules\Fisio\Services\Questionarios\PontuacaoQuestionario;
 
 /**
  * Suíte de casos de referência congelada do núcleo (ADR 0458 D5). Saída idêntica em todos = sem
  * mudança clínica. Os casos e a regra de onde saem os esperados estão em casos-referencia-acr2016.php.
  * Puro (sem DB nem TestCase): o veredito é a lane verticais-pest.
+ *
+ * A comparação caso a caso com o cálculo legado do Fisio saiu com a US-DFIB-014, que removeu o cálculo
+ * de lá; os casos que o Fisio cobria (UC-FPS-41) seguem aqui, marcados "FPS-41".
  */
 function dfibCasos(): array
 {
@@ -67,21 +69,3 @@ it('US-DFIB-007 · entrada inválida é recusada apontando o item', function (ar
         expect($e->campo)->toBe($campo);
     }
 })->with(fn () => dfibCasos()['invalidos']);
-
-// Prova de migração sem reinterpretação: enquanto o Fisio tiver o cálculo legado, os dois dão o
-// mesmo resultado em todos os casos. A US-DFIB-014 remove o cálculo do Fisio e este teste junto.
-it('US-DFIB-007 · núcleo e cálculo legado do Fisio dão o mesmo resultado', function (array $entrada) {
-    $itens = dfibItens(...$entrada);
-    $nucleo = (new CalculoAcr2016)->calcular($itens);
-    $fisio = (new PontuacaoQuestionario)->pontuar('acr2016', ['itens' => $itens]);
-    expect($fisio['escore'])->toBe((float) ($nucleo->wpi + $nucleo->sss))
-        ->and($fisio['detalhe'])->toBe([
-            'wpi' => (float) $nucleo->wpi,
-            'sss' => (float) $nucleo->sss,
-            'regioes_com_dor' => (float) count($nucleo->regioes),
-            'criterio_wpi_sss' => $nucleo->criterioWpiSss ? 1.0 : 0.0,
-            'dor_generalizada' => $nucleo->dorGeneralizada ? 1.0 : 0.0,
-            'sintomas_3_meses' => $nucleo->sintomas3Meses ? 1.0 : 0.0,
-            'criterios_acr2016_atendidos' => $nucleo->criteriosAtendidos ? 1.0 : 0.0,
-        ]);
-})->with(fn () => array_map(fn ($c) => [$c[0]], dfibCasos()['validos']));

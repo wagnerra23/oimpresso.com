@@ -76,6 +76,13 @@ severidade do [plano de risco](03-plano-de-gestao-de-risco.md) ainda é [A DEFIN
 avaliar antes dele seria inventar números; até lá o controle é o PERIGO-01 da análise (suíte de
 referência com saída idêntica) e o núcleo não roda em modo produção (versões liberadas vazias).
 
+**Estado em 2026-11-29 (US-DFIB-014, [ADR 0460](../../../decisions/0460-fisio-sem-veredito-acr2016-emenda-0437.md)):** o passo 1
+fechou do lado do Fisio: `PontuacaoQuestionario::acr2016()` só valida e grava as 26 respostas, sem soma,
+sem limiar e sem conclusão; o teste que comparava núcleo e Fisio caso a caso saiu junto (os casos FPS-41
+seguem nos casos de referência). A fronteira do núcleo passou a ser testada (US-DFIB-008,
+`DfibFronteiraNucleoTest`): só o adaptador `Services/DfibConfirmacao.php` chama `Core/`. O passo 3 segue
+pendente pela mesma razão acima.
+
 Nível de documentação retroativa aceito: [A DEFINIR COM A CONSULTORIA].
 
 ## 6. Manutenção
