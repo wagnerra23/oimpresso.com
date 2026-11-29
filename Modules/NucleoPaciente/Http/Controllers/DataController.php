@@ -14,6 +14,9 @@ class DataController extends Controller
 
     public const PERMISSAO = 'np.access';
 
+    /** Gerar e revogar convite (US-NP-004); nasce desligada. */
+    public const PERM_CONVITE = 'np.convite.criar';
+
     public function superadmin_package(): array
     {
         return [
@@ -25,6 +28,7 @@ class DataController extends Controller
     {
         return [
             ['value' => self::PERMISSAO, 'label' => 'NucleoPaciente: acessar o modulo', 'default' => false],
+            ['value' => self::PERM_CONVITE, 'label' => 'NucleoPaciente: gerar e revogar convite de recebimento', 'default' => false],
         ];
     }
 
