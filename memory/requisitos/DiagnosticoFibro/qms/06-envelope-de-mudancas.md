@@ -42,12 +42,64 @@ Classificação de mudança de alegação de desempenho e lista final de altera�
 6. **Revisão de risco:** responda no registro "algum perigo da análise (04) mudou?".
 7. **Cobertura da suíte:** a mudança é exercitada por algum caso? Se não, acrescente caso antes do merge
    (a suíte só prova ausência de mudança nos casos que exercita).
-8. **Registro:** crie `mudancas/CR-DFIB-NNNN.md` a partir do
-   [modelo](mudancas/CR-DFIB-TEMPLATE.md), com o número seguinte.
+8. **Registro:** crie `mudancas/CR-DFIB-NNNN.md` a partir do modelo da seção 3, com o número seguinte.
 9. **Gate `dfib-dispositivo-gate`:** confere núcleo tocado → suíte verde + registro presente. Nasce
    advisory; vira required por decisão de [W].
 10. **T3:** só libera depois da petição; T4 só depois da nova notificação ou registro.
 
 ## 3. Modelo de registro
 
-Ver [mudancas/CR-DFIB-TEMPLATE.md](mudancas/CR-DFIB-TEMPLATE.md). Mudanças T0 não precisam de registro.
+Copie o bloco abaixo como `mudancas/CR-DFIB-NNNN.md` (próximo número livre), trocando `###` por `##`. Mudanças T0 não precisam de registro.
+
+### Identificação
+
+| Campo | Valor |
+| --- | --- |
+| Número | CR-DFIB-NNNN |
+| Data | AAAA-MM-DD |
+| Autor | [sigla] |
+| PR | #NNNN |
+| Commit | sha |
+| Tipo | T1 / T2 / T3 / T4 |
+| Versão do núcleo | antes `x.y.z` → depois `x.y.z` |
+
+### O que muda
+
+Descrição curta e arquivos do núcleo tocados.
+
+### Justificativa
+
+Por que a mudança é necessária (defeito, segurança, desempenho, exibição, mudança clínica).
+
+### Classificação
+
+- Tocou finalidade, população, critério ou quem decide? sim / não
+- Resultado de `DfibCasosReferenciaTest`: idêntico / diferente (listar casos e explicar)
+- Tocou o fluxo de confirmação item a item? sim / não → usabilidade somativa: feita / não se aplica
+- Base regulatória do tipo: [A DEFINIR COM A CONSULTORIA] para T3/T4
+
+### Verificação
+
+- Run do CI com a suíte verde: link
+- Casos novos acrescentados à suíte: lista ou "nenhum"
+- Cobertura revista: sim / não
+
+### Revisão de risco
+
+- Algum perigo de `04-analise-de-risco.md` mudou? sim / não — qual e por quê
+- Algum controle afetado? sim / não
+- Risco residual: inalterado / reavaliado
+
+### SOUP
+
+- Alguma dependência do núcleo ou do componente regulado mudou? sim / não — atualizar `05-lista-soup.md`
+
+### Aprovação
+
+| Papel | Nome | Data |
+| --- | --- | --- |
+| Autor | | |
+| Revisor | | |
+| Aprovação ([W] ou responsável técnico) | | |
+
+Para T3: número e data da petição. Para T4: número da nova notificação ou registro.

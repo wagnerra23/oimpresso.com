@@ -33,7 +33,6 @@ dispositivo e muda livremente (ADR 0458 D3). Qualquer PR que toque o núcleo seg
 | [04-analise-de-risco.md](04-analise-de-risco.md) | tabela inicial de perigos | rascunho |
 | [05-lista-soup.md](05-lista-soup.md) | software de terceiros do núcleo e da exibição | rascunho |
 | [06-envelope-de-mudancas.md](06-envelope-de-mudancas.md) | T0–T4 e como classificar um PR | rascunho |
-| [mudancas/CR-DFIB-TEMPLATE.md](mudancas/CR-DFIB-TEMPLATE.md) | modelo do registro de mudança | rascunho |
 
 ## O que falta
 
