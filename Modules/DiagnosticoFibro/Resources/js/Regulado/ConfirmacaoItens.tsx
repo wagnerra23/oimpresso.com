@@ -68,10 +68,10 @@ export default function ConfirmacaoItens({ avaliacaoId, itensPaciente, diferenci
                 <span className="min-w-56 flex-1 text-sm">{rotulo}</span>
                 <span className="w-36 text-xs text-muted-foreground">Paciente: {p === null ? 'sem resposta' : opcoes(n)[p]?.label}</span>
                 <Segmented value={it.valor} onValueChange={(v) => v !== '' && mudar(n, { valor: v })} options={opcoes(n)} aria-label={`Valor confirmado do item ${n}`} />
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={it.confirmado} disabled={it.valor === ''} onCheckedChange={(c) => mudar(n, { confirmado: c === true })} aria-label={`Confirmar item ${n}`} />
-                  Confirmado
-                </label>
+                <span className="flex items-center gap-2 text-sm">
+                  <Checkbox id={`dfib-confirma-${n}`} checked={it.confirmado} disabled={it.valor === ''} onCheckedChange={(c) => mudar(n, { confirmado: c === true })} aria-label={`Confirmar item ${n}`} />
+                  <label htmlFor={`dfib-confirma-${n}`}>Confirmado</label>
+                </span>
                 {corrigido && <Badge variant="outline">corrigido pelo médico</Badge>}
               </li>
             );
