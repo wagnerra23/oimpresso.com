@@ -27,7 +27,7 @@
   "stats": {
     "modules": 42,
     "nodes": 1088,
-    "edges": 1473,
+    "edges": 1475,
     "by_node_type": {
       "module": 47,
       "table": 147,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 90,
       "hasComponent": 633,
-      "dependsOn": 167,
-      "delegatesTo": 146,
+      "dependsOn": 168,
+      "delegatesTo": 147,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 80,
@@ -12138,6 +12138,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Contrato FHIR, montagem do pacote e auditoria da transferência"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:RecurringBilling",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -12176,6 +12183,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Emissão de nota"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Contrato FHIR, montagem do pacote e auditoria da transferência"
     },
     {
       "from": "module:Fisio",
