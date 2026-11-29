@@ -7,12 +7,12 @@ por_que: o uso pretendido (ADR 0458 D2) só vale com a confirmação item a item
 owner: wagner
 last_run: "2026-11-29"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DfibConfirmacaoTest, DfibDiferenciaisTest e DfibRegistroAuditavelTest."
-related_us: [US-DFIB-005, US-DFIB-010, US-DFIB-011, US-DFIB-013]
+related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-013]
 ---
 
 # Casos de Uso & Aceite — DiagnosticoFibro · Confirmação item a item
 
-> **Âncora:** SPEC US-DFIB-010, US-DFIB-011 e US-DFIB-013, ADR 0458 D2/D3/D4/D8. Os UCs não derivam do `.tsx`.
+> **Âncora:** SPEC US-DFIB-009, US-DFIB-010, US-DFIB-011 e US-DFIB-013, ADR 0458 D2/D3/D4/D8/D9. Os UCs não derivam do `.tsx`.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 
@@ -36,6 +36,8 @@ related_us: [US-DFIB-005, US-DFIB-010, US-DFIB-011, US-DFIB-013]
 | UC-DFC-14 | lista de diferenciais do config obrigatória, conclusão válida | must | `DfibDiferenciaisTest` |
 | UC-DFC-15 | registro guarda conclusão, rótulo da época e outros | must | `DfibDiferenciaisTest` |
 | UC-DFC-16 | limite do campo outros; isolamento 98×99 | must | `DfibDiferenciaisTest` |
+| UC-DFC-17 | conta inteira: cada número com o item de origem, limiares, duração e versão | must | `dfib-conta-inteira.spec.tsx` |
+| UC-DFC-18 | limites do critério e frase de apoio na tela | must | `dfib-conta-inteira.spec.tsx` |
 
 ---
 
@@ -121,7 +123,19 @@ related_us: [US-DFIB-005, US-DFIB-010, US-DFIB-011, US-DFIB-013]
 - **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php`
 - **Status: 🧪**
 
+## UC-DFC-17 · A conta inteira, com a origem de cada número · `must`
+- **Persona:** médico conferindo a conta antes de concluir.
+- **Aceite:** Dado o caso de referência "FPS-41 mandíbulas, tórax e abdome não abrem região" · Quando o núcleo devolve a conta · Então a tela lista as 19 áreas do WPI com o item, a região (mandíbulas, tórax e abdome "não abrem região") e o valor confirmado; o WPI 9 como soma dos itens 1–19; as seis parcelas do SSS com item e valor somando 12; os dois caminhos do limiar com WPI e SSS aplicados; as regiões com dor (3 de 5); a duração (item 26); a conclusão e a versão do núcleo. Sem conta do núcleo, nada disso aparece.
+- **Teste:** `tests/js/dfib-conta-inteira.spec.tsx`
+- **Status: 🧪**
+
+## UC-DFC-18 · Limites do critério na tela · `must`
+- **Aceite:** Antes de qualquer conta, a tela mostra os quatro limites medidos na literatura (qms/01 §6: autorrelato, sensibilidade 78% e especificidade 90,5%, falso positivo em artrite reumatoide e lúpus, concordância com o médico) e a frase "apoio à verificação dos critérios do ACR 2016; a decisão é do médico".
+- **Teste:** `tests/js/dfib-conta-inteira.spec.tsx`
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-11-28 · US-DFIB-010/013 — tela nasce com a confirmação item a item no componente regulado e o registro só-inclusão.
 - 2026-11-29 · US-DFIB-005 — médico = CRM ativo declarado na empresa (sai `dfib.confirmar`); UC-DFC-13 encerrar sem usar o cálculo.
 - 2026-11-29 · US-DFIB-011 — diferenciais: rótulo da época no registro, limite do campo outros, UC-DFC-14..16.
+- 2026-11-29 · US-DFIB-009 — conta inteira e limites do critério no componente regulado (CR-DFIB-0003); UC-DFC-17 e UC-DFC-18.

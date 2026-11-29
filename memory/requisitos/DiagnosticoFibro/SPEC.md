@@ -178,9 +178,11 @@ related_adrs:
 
 ### US-DFIB-009 · Componente regulado que mostra a conta inteira — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/DiagnosticoFibro/Resources/js/Regulado/ConfirmacaoItens.tsx` · `Modules/DiagnosticoFibro/Resources/js/Regulado/DEPENDENCIAS-CONGELADAS.txt` · `Modules/DiagnosticoFibro/Http/Controllers/ConfirmacaoController.php` · `Modules/DiagnosticoFibro/Config/config.php` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-0003.md` · verificado@c917458 (2026-11-29) — conta inteira e limites no componente regulado (CR-DFIB-0003, T2, núcleo segue `0.1.0`); cada valor vem da entrada que o núcleo recebeu (`conta.entrada`); o render é provado em jsdom (`dfib-conta-inteira.spec.tsx`, caso de referência congelado) e o E2E com o app inteiro fica para o smoke da tela; tokens e estilos entram na lista sem derivar de import (o teste confere que existem)
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-007 · ADR 0458 D2, D3, D9
+**Testado em:** `tests/js/dfib-conta-inteira.spec.tsx` · `Modules/DiagnosticoFibro/Tests/Unit/DfibLinguagemTest.php` · `Modules/DiagnosticoFibro/Tests/Unit/DfibDependenciasCongeladasTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-007 · ADR 0458 D2, D3, D9
 
 **Objetivo:** um único componente de exibição em `Resources/js/Regulado/` mostra cada item, cada soma, cada limiar e a conclusão do critério, com versão do cálculo e limites conhecidos, e congela suas dependências visuais.
 

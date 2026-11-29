@@ -5,6 +5,10 @@
 // O questionário do paciente só PRÉ-PREENCHE (D2): cada item nasce sem confirmação; o médico
 // confirma ou corrige um a um. O núcleo só calcula quando os 26 estão confirmados, e qualquer
 // mudança depois apaga a conta mostrada. A conclusão é do médico, com os diferenciais.
+//
+// Conta inteira (US-DFIB-009 · CR-DFIB-0003): cada valor vem da entrada que o núcleo recebeu
+// (`conta.entrada`) e cada veredito, da saída dele; esta tela não recalcula nada. As dependências
+// visuais deste diretório estão em DEPENDENCIAS-CONGELADAS.txt (DfibDependenciasCongeladasTest).
 import { router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Badge } from '@/Components/ui/badge';
@@ -20,16 +24,32 @@ const AREAS = ['Mandíbula esquerda', 'Cintura escapular esquerda', 'Braço esqu
 const OUTROS = ['Fadiga (0–3)', 'Sono não reparador (0–3)', 'Sintomas cognitivos (0–3)', 'Cefaleia nos últimos 6 meses',
   'Dor ou cólica abdominal baixa nos últimos 6 meses', 'Depressão nos últimos 6 meses', 'Sintomas há 3 meses ou mais'];
 const ROTULOS = [...AREAS.map((a) => `Dor: ${a}`), ...OUTROS];
+// Região de cada área, na ordem dos itens 1–19 (cópia de Core/AreasAcr2016::AREAS); null = conta no
+// WPI e não abre região na dor generalizada (mandíbulas, tórax e abdome).
+const REGIAO: (string | null)[] = [null, 'superior_esquerda', 'superior_esquerda', 'superior_esquerda', null, 'superior_direita',
+  'superior_direita', 'superior_direita', 'inferior_esquerda', 'inferior_esquerda', 'inferior_esquerda', 'inferior_direita',
+  'inferior_direita', 'inferior_direita', 'axial', 'axial', 'axial', null, null];
+const NOME_REGIAO: Record<string, string> = { superior_esquerda: 'superior esquerda', superior_direita: 'superior direita',
+  inferior_esquerda: 'inferior esquerda', inferior_direita: 'inferior direita', axial: 'axial' };
+// Limites do critério medidos na literatura (ADR 0458 D9 · qms/01 §6). O estudo de validação substitui.
+const LIMITES = [
+  'O autorrelato não vale sozinho: o artigo do ACR 2016 (Wolfe et al. 2016) diz que a versão de autorrelato não serve para diagnóstico individual; por isso cada item é confirmado pelo médico.',
+  'Desempenho medido em outro estudo: sensibilidade 78% e especificidade 90,5% em 732 pacientes (Salaffi 2020). Os números deste produto virão do estudo de validação.',
+  'Falso positivo em doenças inflamatórias: no critério de 2011 por autorrelato, 21,1% dos pacientes com artrite reumatoide e 36,7% dos com lúpus o preenchem (Wolfe 2011). O cálculo não distingue fibromialgia concomitante de outra doença.',
+  'A concordância com o médico é moderada a fraca, menor na atenção primária.',
+];
 const maxDo = (n: number) => (n >= 20 && n <= 22 ? 3 : 1);
 const opcoes = (n: number) => Array.from({ length: maxDo(n) + 1 }, (_, i) => ({ value: String(i), label: n <= 19 || n >= 23 ? (i ? 'Sim' : 'Não') : String(i) }));
 
 export interface Conta { versao: string; wpi: number; sss: number; regioes_com_dor: number; criterio_wpi_sss: boolean; dor_generalizada: boolean; sintomas_3_meses: boolean; criterios_acr2016_atendidos: boolean }
+/** A conta como o núcleo devolveu ao conferir, com a entrada que ele recebeu (item → valor confirmado). */
+export interface ContaInteira extends Conta { regioes: string[]; entrada: Record<string, number> }
 type Item = { valor: string; confirmado: boolean };
 interface Props {
   avaliacaoId: number;
   itensPaciente: Record<string, number | null>;
   diferenciais: { chave: string; rotulo: string }[];
-  conta: Conta | null;
+  conta: ContaInteira | null;
   versao: string;
   fraseApoio: string;
   erros: Record<string, string | undefined>;
@@ -56,10 +76,15 @@ export default function ConfirmacaoItens({ avaliacaoId, itensPaciente, diferenci
   const conferir = () => router.post(url('conferir'), payload(), { preserveState: true, preserveScroll: true, onSuccess: () => setContaValida(true) });
   const registrar = () => router.post(url('registro'), { ...payload(), diferenciais: dif, outros, decisao, motivo }, { preserveScroll: true });
   const mostra = contaValida && conta !== null;
+  const ent = (n: number) => conta?.entrada[String(n)];
+  const simNao = (b: boolean, sim = 'atendido', nao = 'não atendido') => (b ? sim : nao);
 
   return (
     <div data-dfib-regulado="confirmacao" className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{fraseApoio} Versão do cálculo: {versao}.</p>
+      <FormSection title="Limites do critério" data-dfib-limites>
+        <ul className="grid list-disc gap-1 pl-5 text-sm">{LIMITES.map((l) => <li key={l}>{l}</li>)}</ul>
+      </FormSection>
       <FormSection title="Itens do critério ACR 2016" count={`${ROTULOS.length - pendentes.length} de ${ROTULOS.length} confirmados`}>
         <ol className="flex flex-col divide-y">
           {ROTULOS.map((rotulo, i) => {
@@ -87,13 +112,19 @@ export default function ConfirmacaoItens({ avaliacaoId, itensPaciente, diferenci
 
       {mostra && conta && (
         <FormSection title="Conta do núcleo (sugestão — a decisão é do médico)" data-dfib-conta>
+          <p className="text-sm">WPI (índice de dor generalizada) = soma dos itens 1 a 19 confirmados:</p>
+          <table className="text-sm"><thead><tr><th scope="col" className="pr-3 text-left">Item</th><th scope="col" className="pr-3 text-left">Área</th>
+            <th scope="col" className="pr-3 text-left">Região da dor generalizada</th><th scope="col" className="text-left">Valor confirmado</th></tr></thead>
+            <tbody>{AREAS.map((a, i) => { const r = REGIAO[i] ?? null; return (
+              <tr key={a} data-dfib-wpi={i + 1}><td className="pr-3">item {i + 1}</td><td className="pr-3">{a}</td>
+                <td className="pr-3">{r === null ? 'não abre região' : NOME_REGIAO[r]}</td><td>{ent(i + 1)}</td></tr>); })}</tbody></table>
           <ul className="grid gap-1 text-sm">
-            <li>WPI (índice de dor generalizada): <strong>{conta.wpi}</strong> de 19</li>
-            <li>SSS (gravidade dos sintomas): <strong>{conta.sss}</strong> de 12</li>
-            <li>Limiar WPI/SSS [(WPI ≥ 7 e SSS ≥ 5) ou (WPI 4–6 e SSS ≥ 9)]: {conta.criterio_wpi_sss ? 'atendido' : 'não atendido'}</li>
-            <li>Dor generalizada (≥ 4 de 5 regiões; regiões com dor: {conta.regioes_com_dor}): {conta.dor_generalizada ? 'atendida' : 'não atendida'}</li>
-            <li>Sintomas há 3 meses ou mais: {conta.sintomas_3_meses ? 'sim' : 'não'}</li>
-            <li>Verificação dos critérios ACR 2016: <strong>{conta.criterios_acr2016_atendidos ? 'atendidos' : 'não atendidos'}</strong> · versão {conta.versao}</li>
+            <li data-dfib-total="wpi">WPI = <strong>{conta.wpi}</strong> de 19 (soma dos itens 1–19)</li>
+            <li data-dfib-total="sss">SSS (gravidade dos sintomas) = fadiga (item 20) {ent(20)} + sono não reparador (item 21) {ent(21)} + sintomas cognitivos (item 22) {ent(22)} + cefaleia (item 23) {ent(23)} + dor ou cólica abdominal baixa (item 24) {ent(24)} + depressão (item 25) {ent(25)} = <strong>{conta.sss}</strong> de 12</li>
+            <li data-dfib-limiar>Limiar WPI/SSS: 1º caminho WPI ≥ 7 e SSS ≥ 5, ou 2º caminho WPI 4 a 6 e SSS ≥ 9; com WPI {conta.wpi} e SSS {conta.sss}: {simNao(conta.criterio_wpi_sss)}</li>
+            <li data-dfib-generalizada>Dor generalizada (dor em ao menos 4 das 5 regiões; mandíbulas, tórax e abdome não abrem região): regiões com dor {conta.regioes_com_dor} de 5 ({conta.regioes.map((r) => NOME_REGIAO[r] ?? r).join(', ') || 'nenhuma'}): {simNao(conta.dor_generalizada, 'atendida', 'não atendida')}</li>
+            <li data-dfib-duracao>Duração: sintomas há 3 meses ou mais (item 26) {ent(26)}: {simNao(conta.sintomas_3_meses, 'sim', 'não')}</li>
+            <li>Verificação dos critérios ACR 2016 (limiar e dor generalizada e duração): <strong>{simNao(conta.criterios_acr2016_atendidos, 'atendidos', 'não atendidos')}</strong> · versão do núcleo {conta.versao}</li>
           </ul>
         </FormSection>
       )}
@@ -108,7 +139,8 @@ export default function ConfirmacaoItens({ avaliacaoId, itensPaciente, diferenci
                 options={[{ value: 'excluido', label: 'Excluído' }, { value: 'nao_excluido', label: 'Não excluído' }]} aria-label={d.rotulo} />
             </div>
           ))}
-          <Textarea value={outros} onChange={(e) => setOutros(e.target.value)} placeholder="Outros diferenciais considerados (opcional)" />
+          <label htmlFor="dfib-outros-diferenciais" className="text-sm">Outros diferenciais considerados (opcional)</label>
+          <Textarea id="dfib-outros-diferenciais" value={outros} onChange={(e) => setOutros(e.target.value)} />
           {erros.diferenciais && <p role="alert" className="text-sm text-destructive">{erros.diferenciais}</p>}
           <Segmented value={decisao} onValueChange={(v) => v && setDecisao(v)} aria-label="Decisão do médico"
             options={[{ value: 'concorda', label: 'Concordo com a verificação' }, { value: 'discorda', label: 'Discordo da verificação' }]} />

@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /diagnostico-fibro/avaliacoes/{id}/confirmacao
 //   module: DiagnosticoFibro
-//   stories: US-DFIB-010 (confirmação item a item) · US-DFIB-011 (diferenciais) · US-DFIB-013 (registro auditável) · US-DFIB-005 (médico com CRM ativo; encerrar sem usar)
+//   stories: US-DFIB-009 (conta inteira) · US-DFIB-010 (confirmação item a item) · US-DFIB-011 (diferenciais) · US-DFIB-013 (registro auditável) · US-DFIB-005 (médico com CRM ativo; encerrar sem usar)
 //   permissao: dfib.access (rota) + médico com CRM ativo declarado na empresa (DfibMedico)
 //
 // Moldura da tela (T0, fora do dispositivo): shell, faixa do modo pesquisa, o registro já feito e o
@@ -15,7 +15,7 @@ import { Alert, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { FormSection } from '@/Components/ui/form-section';
-import ConfirmacaoItens, { type Conta } from '../../Regulado/ConfirmacaoItens';
+import ConfirmacaoItens, { type Conta, type ContaInteira } from '../../Regulado/ConfirmacaoItens';
 
 interface Registro {
   decisao: 'concorda' | 'discorda';
@@ -34,7 +34,7 @@ interface Props {
   frase_apoio: string;
   versao: string;
   diferenciais: { chave: string; rotulo: string }[];
-  conta: Conta | null;
+  conta: ContaInteira | null;
   registro: Registro | null;
   encerramento: { motivo: string | null; created_at: string } | null;
 }

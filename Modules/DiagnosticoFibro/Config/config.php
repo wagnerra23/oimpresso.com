@@ -19,6 +19,14 @@ return [
     // Texto obrigatório da tela (D2): o software apoia; quem decide é o médico.
     'frase_apoio' => 'Apoio à verificação dos critérios do ACR 2016; a decisão é do médico.',
 
+    // Termos proibidos nos textos do módulo (D2 · US-DFIB-009, DfibLinguagemTest): o software apoia a
+    // verificação dos critérios, não diagnostica. Casam como palavra inteira, sem diferenciar caixa.
+    'termos_proibidos' => [
+        'diagnostica', 'diagnosticar', 'diagnosticado', 'diagnosticada', 'detecta fibromialgia', 'detectar fibromialgia',
+        'detecção de fibromialgia', 'identifica fibromialgia', 'confirma fibromialgia', 'você tem fibromialgia',
+        'diagnóstico automático', 'diagnóstico confirmado',
+    ],
+
     // Diagnósticos diferenciais que o médico conclui antes de registrar (D2 · US-DFIB-010/011).
     'diferenciais' => [
         'artrite_reumatoide' => 'Artrite reumatoide',

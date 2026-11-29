@@ -71,7 +71,10 @@ class ConfirmacaoController extends Controller
     public function conferir(Request $request, int $avaliacao): RedirectResponse
     {
         $a = $this->avaliacao($request, $avaliacao);
-        $saida = $this->confirmacao->conferir((array) $request->input('itens', []))->paraArray();
+        $itens = (array) $request->input('itens', []);
+        $saida = $this->confirmacao->conferir($itens)->paraArray();
+        // A conta inteira (US-DFIB-009) mostra cada valor com a origem: a entrada que o núcleo recebeu.
+        $saida['entrada'] = array_map('intval', $this->confirmacao->confirmados($itens));
 
         return back()->with('dfib_conta', ['avaliacao_id' => $a->id, 'saida' => $saida]);
     }
