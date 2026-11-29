@@ -133,6 +133,17 @@
       }
     },
     {
+      "screen": "DiagnosticoFibro",
+      "note": "2 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "Discount",
       "note": "1 arquivo(s)",
       "cells": {
@@ -189,7 +200,7 @@
     },
     {
       "screen": "Fisio",
-      "note": "56 arquivo(s)",
+      "note": "57 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -730,15 +741,15 @@
   "progressPct": 64,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "af20165757",
-  "generatedAt": "2026-11-28T17:44:36.967Z",
+  "measuredAgainstSha": "7ff2dfe543",
+  "generatedAt": "2026-11-29T18:07:18.277Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
-    "screens": 66,
-    "done": 42,
+    "screens": 67,
+    "done": 43,
     "references": 0
   }
 }
