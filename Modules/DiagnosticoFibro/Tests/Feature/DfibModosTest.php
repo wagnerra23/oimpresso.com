@@ -27,6 +27,7 @@ beforeEach(function () {
     $this->modos->shouldReceive('planoCobrado')->andReturnUsing(fn () => $this->cobrado);
     app()->instance(DfibModos::class, $this->modos);
     $this->u98 = $this->usuarioComPermissoes([DfibModos::PERMISSAO], $this->seededTenant());
+    \Modules\DiagnosticoFibro\Tests\Support\DfibCenario::crm($this->b98, $this->u98->id); // rota de uso exige CRM ativo (US-DFIB-005)
     $this->pesquisa = ['cep_parecer' => 'CAAE 0000-FIXTURE', 'protocolo' => 'PROTOCOLO-FIXTURE'];
 });
 

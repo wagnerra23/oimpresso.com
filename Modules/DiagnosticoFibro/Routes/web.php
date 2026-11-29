@@ -3,8 +3,10 @@
 use Illuminate\Support\Facades\Route;
 use Modules\DiagnosticoFibro\Http\Controllers\ConfirmacaoController;
 use Modules\DiagnosticoFibro\Http\Controllers\InstallController;
+use Modules\DiagnosticoFibro\Http\Controllers\MedicoController;
 use Modules\DiagnosticoFibro\Http\Controllers\PainelController;
 use Modules\DiagnosticoFibro\Http\Middleware\DfibLiberado;
+use Modules\DiagnosticoFibro\Http\Middleware\DfibMedico;
 
 // Install 1-clique (ADR 0024): fora do gate, instalar vem antes de qualquer empresa ter o pacote.
 Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'])
@@ -18,15 +20,20 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::match(['get', 'post'], 'install/update', [InstallController::class, 'update']);
     });
 
-// Rotas de uso: atrás do pacote + modo efetivo + `dfib.access` (DfibLiberado).
+// Atrás do pacote + modo efetivo + `dfib.access` (DfibLiberado).
 Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', DfibLiberado::class])
     ->prefix('diagnostico-fibro')
     ->name('dfib.')
     ->group(function () {
-        Route::get('/', [PainelController::class, 'index'])->name('inicio');
-        // US-DFIB-010/013: confirmação item a item e registro auditável (permissão dfib.confirmar no controller).
-        Route::post('avaliacoes', [ConfirmacaoController::class, 'store'])->name('avaliacoes.store');
-        Route::get('avaliacoes/{avaliacao}/confirmacao', [ConfirmacaoController::class, 'show'])->whereNumber('avaliacao')->name('confirmacao');
-        Route::post('avaliacoes/{avaliacao}/conferir', [ConfirmacaoController::class, 'conferir'])->whereNumber('avaliacao')->name('conferir');
-        Route::post('avaliacoes/{avaliacao}/registro', [ConfirmacaoController::class, 'registrar'])->whereNumber('avaliacao')->name('registrar');
+        // US-DFIB-005: a clínica declara o CRM do médico (permissão dfib.credenciar, não exige CRM).
+        Route::post('medicos', [MedicoController::class, 'store'])->name('medicos.store');
+        // Uso: só médico com CRM ativo na empresa da sessão (DfibMedico, US-DFIB-005).
+        Route::middleware(DfibMedico::class)->group(function () {
+            Route::get('/', [PainelController::class, 'index'])->name('inicio');
+            Route::post('avaliacoes', [ConfirmacaoController::class, 'store'])->name('avaliacoes.store');
+            Route::get('avaliacoes/{avaliacao}/confirmacao', [ConfirmacaoController::class, 'show'])->whereNumber('avaliacao')->name('confirmacao');
+            Route::post('avaliacoes/{avaliacao}/conferir', [ConfirmacaoController::class, 'conferir'])->whereNumber('avaliacao')->name('conferir');
+            Route::post('avaliacoes/{avaliacao}/registro', [ConfirmacaoController::class, 'registrar'])->whereNumber('avaliacao')->name('registrar');
+            Route::post('avaliacoes/{avaliacao}/encerrar', [ConfirmacaoController::class, 'encerrar'])->whereNumber('avaliacao')->name('encerrar');
+        });
     });

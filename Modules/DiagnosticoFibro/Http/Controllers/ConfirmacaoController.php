@@ -13,12 +13,13 @@ use Inertia\Response;
 use Modules\DiagnosticoFibro\Core\CalculoAcr2016;
 use Modules\DiagnosticoFibro\Core\VersaoNucleo;
 use Modules\DiagnosticoFibro\Entities\Avaliacao;
+use Modules\DiagnosticoFibro\Entities\Encerramento;
 use Modules\DiagnosticoFibro\Services\DfibConfirmacao;
 use Modules\DiagnosticoFibro\Services\DfibModos;
 
 /**
  * Confirmação item a item e registro (ADR 0458 D2/D8 · US-DFIB-010/013). Fica atrás do
- * DfibLiberado (modo desligado = 404). A tela é a `DiagnosticoFibro/Confirmacao`; os controles de
+ * DfibLiberado (modo desligado = 404) e do DfibMedico (só médico com CRM ativo, US-DFIB-005). A tela é a `DiagnosticoFibro/Confirmacao`; os controles de
  * confirmação moram no componente regulado (`Resources/js/Regulado/ConfirmacaoItens.tsx`).
  */
 class ConfirmacaoController extends Controller
@@ -61,6 +62,7 @@ class ConfirmacaoController extends Controller
             'diferenciais' => collect(config('diagnosticofibro.diferenciais'))->map(fn ($r, $k) => ['chave' => $k, 'rotulo' => $r])->values(),
             'conta' => is_array($conta) && ($conta['avaliacao_id'] ?? null) === $a->id ? $conta['saida'] : null,
             'registro' => $a->registro?->only(['decisao', 'motivo', 'diferenciais', 'itens', 'saida_nucleo', 'versao_nucleo', 'modo', 'created_at']),
+            'encerramento' => $a->encerramento?->only(['motivo', 'created_at']),
         ]);
     }
 
@@ -77,7 +79,26 @@ class ConfirmacaoController extends Controller
     public function registrar(Request $request, int $avaliacao, DfibModos $modos): RedirectResponse
     {
         $a = $this->avaliacao($request, $avaliacao);
+        if ($a->encerramento()->where('business_id', $a->business_id)->exists()) {
+            throw ValidationException::withMessages(['registro' => 'Esta avaliação foi encerrada sem usar o cálculo; abra uma nova.']);
+        }
         $this->confirmacao->registrar($a, $request->only(['itens', 'diferenciais', 'outros', 'decisao', 'motivo']), (int) $request->user()?->id, $modos->modoEfetivo($this->biz($request)));
+
+        return redirect()->route('dfib.confirmacao', $a->id);
+    }
+
+    /** Direito de não usar (D12 · US-DFIB-005): encerra sem cálculo, registra e não bloqueia o atendimento. */
+    public function encerrar(Request $request, int $avaliacao): RedirectResponse
+    {
+        $a = $this->avaliacao($request, $avaliacao);
+        if ($a->registro()->where('business_id', $a->business_id)->exists() || $a->encerramento()->where('business_id', $a->business_id)->exists()) {
+            throw ValidationException::withMessages(['encerramento' => 'Esta avaliação já foi concluída ou encerrada.']);
+        }
+        $motivo = trim((string) $request->input('motivo', ''));
+        Encerramento::withoutGlobalScopes()->create([ // SUPERADMIN: business_id vem da avaliação já escopada.
+            'business_id' => $a->business_id, 'avaliacao_id' => $a->id, 'user_id' => (int) $request->user()?->id,
+            'motivo' => $motivo === '' ? null : mb_substr($motivo, 0, 2000),
+        ]);
 
         return redirect()->route('dfib.confirmacao', $a->id);
     }
@@ -97,8 +118,6 @@ class ConfirmacaoController extends Controller
 
     private function avaliacao(Request $request, int $id): Avaliacao
     {
-        abort_unless((bool) $request->user()?->can(DfibConfirmacao::PERMISSAO), 403, __('diagnosticofibro::diagnosticofibro.sem_permissao'));
-
         return Avaliacao::query()->where('business_id', $this->biz($request))->findOrFail($id);
     }
 }

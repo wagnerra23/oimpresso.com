@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1090,
-    "edges": 1477,
+    "nodes": 1092,
+    "edges": 1479,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 635,
+      "component": 637,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 635,
+      "hasComponent": 637,
       "dependsOn": 168,
       "delegatesTo": 147,
       "migratesTo": 1,
@@ -3207,6 +3207,13 @@
       "desc": ""
     },
     {
+      "id": "component:DiagnosticoFibro/DfibMedico + VerificaCrm",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibMedico + VerificaCrm",
+      "desc": "rotas de uso só para médico com CRM ativo declarado na empresa; declarações e encerramentos sem uso só de inclusão (dfib_crm_declaracoes, dfib_encerramentos) — US-DFIB-005"
+    },
+    {
       "id": "component:DiagnosticoFibro/DfibModos + DfibLiberado",
       "type": "component",
       "module": "DiagnosticoFibro",
@@ -3218,6 +3225,13 @@
       "type": "component",
       "module": "DiagnosticoFibro",
       "name": "InstallController",
+      "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/MedicoController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "MedicoController",
       "desc": ""
     },
     {
@@ -11403,6 +11417,12 @@
     },
     {
       "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibMedico + VerificaCrm",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
       "to": "component:DiagnosticoFibro/DfibModos + DfibLiberado",
       "type": "hasComponent",
       "source": "contains"
@@ -11410,6 +11430,12 @@
     {
       "from": "module:DiagnosticoFibro",
       "to": "component:DiagnosticoFibro/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/MedicoController",
       "type": "hasComponent",
       "source": "contains"
     },

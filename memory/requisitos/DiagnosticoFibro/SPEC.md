@@ -118,13 +118,15 @@ related_adrs:
 
 ### US-DFIB-005 · Só médico com CRM ativo, no login da clínica — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/DiagnosticoFibro/Http/Middleware/DfibMedico.php` · `Modules/DiagnosticoFibro/Services/Crm/VerificaCrm.php` · `Modules/DiagnosticoFibro/Services/Crm/CrmDeclaradoManual.php` · `Modules/DiagnosticoFibro/Http/Controllers/MedicoController.php` · `Modules/DiagnosticoFibro/Entities/CrmDeclaracao.php` · `Modules/DiagnosticoFibro/Entities/Encerramento.php` · `Modules/DiagnosticoFibro/Database/Migrations/2026_11_29_000003_create_dfib_crm_declaracoes_e_encerramentos.php` · `Modules/DiagnosticoFibro/Http/Controllers/ConfirmacaoController.php` · `Modules/DiagnosticoFibro/Routes/web.php` · verificado@e578f1e (2026-11-29) — o médico é quem tem CRM ativo declarado pela clínica na empresa da sessão (driver manual: número, UF, situação, data da conferência no conselho e responsável; a última declaração vale, só inclusão); a permissão `dfib.confirmar` saiu e entrou `dfib.credenciar` para declarar o CRM; a consulta automática ao CFM fica pendente (nenhum driver chama serviço externo); o módulo não tem item de menu (abre pela avaliação), então "não ver o menu" vale por construção; encerrar sem usar o cálculo grava em `dfib_encerramentos` (só inclusão) e fecha a avaliação para conclusão
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-003 · ADR 0458 D2, D12
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-003 · ADR 0458 D2, D12
 
 **Objetivo:** o módulo só aparece para usuário identificado como médico com CRM ativo, dentro do login da clínica que tem o módulo ligado, e respeita o direito do médico de não usar.
 
-**DoD (`DfibAcessoMedicoTest`):**
+**DoD:** (`DfibAcessoMedicoTest`)
 - usuário sem CRM cadastrado, com CRM inativo ou de outra empresa não vê o menu e recebe 403 nas rotas;
 - médico com CRM ativo vê o módulo só na empresa da sessão;
 - o médico pode encerrar a avaliação sem usar o cálculo, e isso fica registrado sem bloquear o atendimento.
@@ -188,7 +190,7 @@ related_adrs:
 
 ### US-DFIB-010 · Tela de confirmação item a item — **P0**
 
-**Implementado em:** `Modules/DiagnosticoFibro/Resources/js/Regulado/ConfirmacaoItens.tsx` · `Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.tsx` · `Modules/DiagnosticoFibro/Http/Controllers/ConfirmacaoController.php` · `Modules/DiagnosticoFibro/Services/DfibConfirmacao.php` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-0002.md` · verificado@d42febd (2026-11-28) — D14 entrega 5; controles de confirmação no componente regulado (CR-DFIB-0002, T2, usabilidade somativa pendente antes de produção); o acesso de médico usa a permissão `dfib.confirmar` até a US-DFIB-005 (CRM ativo); a conclusão já exige os diferenciais da lista (parte da US-DFIB-011, sem a assinatura da US-DFIB-012); conta mínima, a conta inteira é a US-DFIB-009; o E2E `dfib-confirmacao.spec` fica para o smoke da tela
+**Implementado em:** `Modules/DiagnosticoFibro/Resources/js/Regulado/ConfirmacaoItens.tsx` · `Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.tsx` · `Modules/DiagnosticoFibro/Http/Controllers/ConfirmacaoController.php` · `Modules/DiagnosticoFibro/Services/DfibConfirmacao.php` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-0002.md` · verificado@d42febd (2026-11-28) — D14 entrega 5; controles de confirmação no componente regulado (CR-DFIB-0002, T2, usabilidade somativa pendente antes de produção); o acesso é do médico com CRM ativo declarado na empresa (US-DFIB-005); a conclusão já exige os diferenciais da lista (parte da US-DFIB-011, sem a assinatura da US-DFIB-012); conta mínima, a conta inteira é a US-DFIB-009; o E2E `dfib-confirmacao.spec` fica para o smoke da tela
 
 **Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
 

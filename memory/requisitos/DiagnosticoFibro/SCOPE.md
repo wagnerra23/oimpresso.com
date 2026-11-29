@@ -10,6 +10,8 @@ contains:
   - "Trocas de modo só de inclusão (dfib_modo_trocas) — US-DFIB-004"
   - "ConfirmacaoController + DfibConfirmacao (adaptador único do núcleo) — confirmação item a item, conta e registro, tela DiagnosticoFibro/Confirmacao — US-DFIB-010"
   - "Avaliações e registros só de inclusão (dfib_avaliacoes, dfib_registros) e relatório de discordâncias por versão — US-DFIB-013"
+  - "MedicoController"
+  - "DfibMedico + VerificaCrm (driver manual CrmDeclaradoManual) — rotas de uso só para médico com CRM ativo declarado na empresa; declarações e encerramentos sem uso só de inclusão (dfib_crm_declaracoes, dfib_encerramentos) — US-DFIB-005"
 not_contains:
   - "Questionários do paciente e prontuário → Modules/Fisio (o cálculo ACR 2016 migra para o núcleo deste módulo na US-DFIB-007)"
   - "Assinatura e envio ao prontuário → US-DFIB-012 (ainda não existe); a conta inteira do componente regulado → US-DFIB-009"

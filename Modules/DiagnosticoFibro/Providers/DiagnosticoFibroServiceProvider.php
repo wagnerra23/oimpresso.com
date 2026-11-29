@@ -3,6 +3,8 @@
 namespace Modules\DiagnosticoFibro\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Modules\DiagnosticoFibro\Services\Crm\CrmDeclaradoManual;
+use Modules\DiagnosticoFibro\Services\Crm\VerificaCrm;
 
 class DiagnosticoFibroServiceProvider extends ServiceProvider
 {
@@ -16,5 +18,7 @@ class DiagnosticoFibroServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        // US-DFIB-005: único driver é a declaração da clínica; a consulta ao CFM está pendente.
+        $this->app->bind(VerificaCrm::class, CrmDeclaradoManual::class);
     }
 }

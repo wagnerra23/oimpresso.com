@@ -17,9 +17,6 @@ use Modules\DiagnosticoFibro\Entities\Registro;
  */
 class DfibConfirmacao
 {
-    /** Quem confirma e decide. Provisório até a US-DFIB-005 (médico com CRM ativo). */
-    public const PERMISSAO = 'dfib.confirmar';
-
     public const DECISOES = ['concorda', 'discorda'];
 
     public function __construct(private readonly CalculoAcr2016 $calculo) {}

@@ -1,16 +1,19 @@
 // @memcofre
 //   tela: /diagnostico-fibro/avaliacoes/{id}/confirmacao
 //   module: DiagnosticoFibro
-//   stories: US-DFIB-010 (confirmação item a item) · US-DFIB-013 (registro auditável)
-//   permissao: dfib.access (rota) + dfib.confirmar (médico, provisório até a US-DFIB-005)
+//   stories: US-DFIB-010 (confirmação item a item) · US-DFIB-013 (registro auditável) · US-DFIB-005 (médico com CRM ativo; encerrar sem usar)
+//   permissao: dfib.access (rota) + médico com CRM ativo declarado na empresa (DfibMedico)
 //
-// Moldura da tela (T0, fora do dispositivo): shell, faixa do modo pesquisa e o registro já feito.
+// Moldura da tela (T0, fora do dispositivo): shell, faixa do modo pesquisa, o registro já feito e o
+// encerramento sem uso do cálculo (direito de não usar, ADR 0458 D12).
 // Os controles de confirmação, a conta e a conclusão moram no componente regulado (ADR 0458 D3).
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Alert, AlertTitle } from '@/Components/ui/alert';
+import { Button } from '@/Components/ui/button';
+import { Textarea } from '@/Components/ui/textarea';
 import { FormSection } from '@/Components/ui/form-section';
 import ConfirmacaoItens, { type Conta } from '../../Regulado/ConfirmacaoItens';
 
@@ -32,17 +35,24 @@ interface Props {
   diferenciais: { chave: string; rotulo: string }[];
   conta: Conta | null;
   registro: Registro | null;
+  encerramento: { motivo: string | null; created_at: string } | null;
 }
 
-export default function Confirmacao({ avaliacao, itens_paciente, faixa, frase_apoio, versao, diferenciais, conta, registro }: Props) {
+export default function Confirmacao({ avaliacao, itens_paciente, faixa, frase_apoio, versao, diferenciais, conta, registro, encerramento }: Props) {
   const { errors } = usePage().props as { errors?: Record<string, string | undefined> };
   const rotulo = (k: string) => diferenciais.find((d) => d.chave === k)?.rotulo ?? k;
+  const [motivoEnc, setMotivoEnc] = useState('');
+  const encerrar = () => router.post(`/diagnostico-fibro/avaliacoes/${avaliacao.id}/encerrar`, { motivo: motivoEnc }, { preserveScroll: true });
 
   return (
     <div className="flex flex-col gap-4 p-4">
       {faixa && <Alert variant="destructive" data-dfib-faixa><AlertTitle className="text-center tracking-wide">{faixa}</AlertTitle></Alert>}
       <PageHeader title="Confirmação dos itens" subtitle={`Avaliação ${avaliacao.id} · ${frase_apoio}`} />
-      {registro ? (
+      {encerramento ? (
+        <FormSection title="Avaliação encerrada sem usar o cálculo" data-dfib-encerramento>
+          <p className="text-sm">Encerrada em {new Date(encerramento.created_at).toLocaleString('pt-BR')}{encerramento.motivo ? ` — ${encerramento.motivo}` : ''}. O atendimento segue normalmente.</p>
+        </FormSection>
+      ) : registro ? (
         <FormSection title="Conclusão registrada" data-dfib-registro>
           <ul className="grid gap-1 text-sm">
             <li>Decisão do médico: <strong>{registro.decisao === 'concorda' ? 'concorda com a verificação' : 'discorda da verificação'}</strong>{registro.motivo ? ` — ${registro.motivo}` : ''}</li>
@@ -54,6 +64,14 @@ export default function Confirmacao({ avaliacao, itens_paciente, faixa, frase_ap
       ) : (
         <ConfirmacaoItens avaliacaoId={avaliacao.id} itensPaciente={itens_paciente} diferenciais={diferenciais} conta={conta}
           versao={versao} fraseApoio={frase_apoio} erros={errors ?? {}} />
+      )}
+      {!registro && !encerramento && (
+        <FormSection title="Não usar o cálculo nesta avaliação" data-dfib-encerrar>
+          <label htmlFor="dfib-motivo-encerrar" className="text-sm">Motivo (opcional)</label>
+          <Textarea id="dfib-motivo-encerrar" value={motivoEnc} onChange={(e) => setMotivoEnc(e.target.value)} />
+          {errors?.encerramento && <p role="alert" className="text-sm text-destructive">{errors.encerramento}</p>}
+          <Button type="button" variant="outline" onClick={encerrar}>Encerrar sem usar o cálculo</Button>
+        </FormSection>
       )}
     </div>
   );

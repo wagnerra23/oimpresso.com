@@ -5,15 +5,15 @@ component: Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirma
 related_prototype: n/a (herda PT-02 Form/Drawer; segue o Padrão de Tela)
 owner: wagner
 status: draft
-last_validated: "2026-11-28"
+last_validated: "2026-11-29"
 parent_module: DiagnosticoFibro
 related_adrs: [93, 358, 458]
-related_us: [US-DFIB-010, US-DFIB-013]
+related_us: [US-DFIB-005, US-DFIB-010, US-DFIB-013]
 related_runbook: memory/requisitos/DiagnosticoFibro/RUNBOOK-confirmacao.md
 alcance:
   rota: /diagnostico-fibro/avaliacoes/{avaliacao}/confirmacao
   rota_nome: dfib.confirmacao
-  permission: dfib.confirmar
+  permission: dfib.access + médico com CRM ativo declarado na empresa (DfibMedico, US-DFIB-005)
   menu_hook: nenhum (abre a partir da avaliação)
   pacote: diagnosticofibro_module
 tier: A

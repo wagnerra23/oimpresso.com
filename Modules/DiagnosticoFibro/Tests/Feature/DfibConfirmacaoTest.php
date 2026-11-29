@@ -6,7 +6,6 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Modules\DiagnosticoFibro\Entities\Registro;
-use Modules\DiagnosticoFibro\Services\DfibConfirmacao;
 use Modules\DiagnosticoFibro\Services\DfibModos;
 use Modules\DiagnosticoFibro\Tests\Support\DfibCenario as C;
 
@@ -23,7 +22,8 @@ beforeEach(function () {
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
     $this->modos = C::liberar([$this->b98, $this->b99]);
-    $this->medico = $this->usuarioComPermissoes([DfibModos::PERMISSAO, DfibConfirmacao::PERMISSAO], $this->seededTenant());
+    $this->medico = $this->usuarioComPermissoes([DfibModos::PERMISSAO], $this->seededTenant());
+    C::crm($this->b98, $this->medico->id);
     $this->a = C::avaliacao($this->b98);
     $this->actingAs($this->medico);
     session(['user.business_id' => $this->b98]);
@@ -35,7 +35,7 @@ it('UC-DFC-01 · com o modo desligado a tela e os envios respondem 404', functio
     $this->post(($this->url)('conferir'), ['itens' => C::itens()])->assertNotFound();
 });
 
-it('UC-DFC-02 · sem dfib.confirmar responde 403; avaliação de outra empresa responde 404', function () {
+it('UC-DFC-02 · sem CRM ativo declarado responde 403; avaliação de outra empresa responde 404', function () {
     C::pesquisa($this->modos, $this->b98);
     $semMedico = $this->usuarioComPermissoes([DfibModos::PERMISSAO], $this->seededTenant());
     $this->actingAs($semMedico)->get(($this->url)('confirmacao'))->assertForbidden();
