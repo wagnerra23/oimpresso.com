@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 15 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 8 |
-| UC declarados | 54 |
-| UC com teste que os cita | 54 |
+| UC declarados | 59 |
+| UC com teste que os cita | 59 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -52,7 +52,6 @@ authority: generated
 | US | status | Título |
 |---|---|---|
 | US-CRM-079 | `todo` | — Anonimização fiscal-aware do titular (DsrService → contacts) — LGPD Art. 18 |
-| US-CRM-080 | `todo` | — Teste cross-tenant no App\Contact pai + avaliar global scope (Tier 0) |
 | US-CRM-081 | `todo` | — Limite de crédito com bloqueio/aviso na venda (wirar enforcement) |
 | US-CRM-082 | `todo` | — Import de clientes com preview + dedupe/merge (CPF/CNPJ) |
 | US-CRM-083 | `todo` | — UI de consentimento (opt-in/opt-out) + base legal por finalidade |
@@ -102,6 +101,11 @@ authority: generated
 | UC-CIDX-21 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-22 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-23 | Index | 🧪 aguarda veredito da lane |
+| UC-CIDX-24 | Index | 🧪 aguarda veredito da lane |
+| UC-CIDX-25 | Index | 🧪 aguarda veredito da lane |
+| UC-CIDX-26 | Index | 🧪 aguarda veredito da lane |
+| UC-CIDX-27 | Index | 🧪 aguarda veredito da lane |
+| UC-CIDX-28 | Index | 🧪 aguarda veredito da lane |
 | UC-CIMP-01 | Import | 🧪 aguarda veredito da lane |
 | UC-CLED-01 | Ledger | 🧪 aguarda veredito da lane |
 | UC-CLED-02 | Ledger | 🧪 aguarda veredito da lane |

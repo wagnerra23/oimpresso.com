@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 6 |
 | Telas com `casos.md` | 6 |
-| UC declarados | 108 |
-| UC com teste que os cita | 108 |
+| UC declarados | 111 |
+| UC com teste que os cita | 111 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -70,6 +70,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-INS-05 | Insumos | 🧪 aguarda veredito da lane |
 | UC-INS-06 | Insumos | 🧪 aguarda veredito da lane |
 | UC-INS-07 | Insumos | 🧪 aguarda veredito da lane |
+| UC-INS-08 | Insumos | 🧪 aguarda veredito da lane |
 | UC-INSMET-01 | Insumos | 🧪 aguarda veredito da lane |
 | UC-INSMET-02 | Insumos | 🧪 aguarda veredito da lane |
 | UC-INSMET-03 | Insumos | 🧪 aguarda veredito da lane |
@@ -142,6 +143,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-RECIPE-24 | Recipes | 🧪 aguarda veredito da lane |
 | UC-RECIPE-25 | Recipes | 🧪 aguarda veredito da lane |
 | UC-RECIPE-26 | Recipes | 🧪 aguarda veredito da lane |
+| UC-RECIPE-27 | Insumos | 🧪 aguarda veredito da lane |
 | UC-REPORT-00 | Report | 🧪 aguarda veredito da lane |
 | UC-REPORT-01 | Report | 🧪 aguarda veredito da lane |
 | UC-REPORT-02 | Report | 🧪 aguarda veredito da lane |
@@ -150,6 +152,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-REPORT-05 | Report | 🧪 aguarda veredito da lane |
 | UC-REPORT-06 | Report | 🧪 aguarda veredito da lane |
 | UC-REPORT-07 | Report | 🧪 aguarda veredito da lane |
+| UC-REPORT-08 | Report | 🧪 aguarda veredito da lane |
 
 ---
 
