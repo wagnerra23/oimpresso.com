@@ -28,15 +28,15 @@
         "by_state": {
           "sem_campo": 79,
           "placeholder": 6,
-          "pendente": 544,
+          "pendente": 541,
           "parcial": 160,
-          "anchored_ok": 497,
+          "anchored_ok": 500,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
         "fields_total": 1218,
         "fields_placeholder": 6,
-        "fields_grammar_ok": 983,
+        "fields_grammar_ok": 980,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -62,7 +62,7 @@
           "covers": 0
         },
         "v1_files": 9,
-        "v1_violations": "0[object Object],[object Object]"
+        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object]"
       },
       "stream": "SA"
     },
