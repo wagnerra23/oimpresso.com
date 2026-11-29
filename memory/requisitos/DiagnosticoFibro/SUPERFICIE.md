@@ -80,7 +80,7 @@ module: DiagnosticoFibro
 
 - 6 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
 - 1 em [Modules/DiagnosticoFibro/Tests/Support/](../../../Modules/DiagnosticoFibro/Tests/Support)
-- 4 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
+- 5 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 11

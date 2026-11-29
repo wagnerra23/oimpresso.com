@@ -23,12 +23,13 @@ export interface Instrumento {
   codigo: string;
   nome: string;
   tipo: 'escala' | 'sim_nao' | 'atividades' | 'likert' | 'numerica' | 'acr2016';
-  // `faixa` e `bloco` só nos critérios ACR 2016 (itens com faixas diferentes; etapa 07, P-03).
+  // `faixa` e `bloco` só no ACR 2016 (itens com faixas diferentes; etapa 07, P-03).
   itens: { numero: number; texto: string | null; faixa?: [number, number]; bloco?: string; regiao?: string }[];
   faixa_item: [number, number];
   max_atividades?: number;
   pontuacao: string;
-  faixa_escore: [number, number];
+  // null = instrumento só registrado, sem pontuação no Fisio (ACR 2016, ADR 0458 D7).
+  faixa_escore: [number, number] | null;
   direcao: string | null;
   inteiro?: boolean;
   versao?: string;
@@ -61,17 +62,9 @@ const ROTULO_DETALHE: Record<string, string> = {
   funcao: 'Função',
   impacto: 'Impacto geral',
   sintomas: 'Sintomas',
-  wpi: 'WPI',
-  sss: 'SSS',
-  regioes_com_dor: 'Regiões com dor',
 };
-// Critérios ACR 2016 (0/1): mostrados como sim/não, e o conjunto como INFORMAÇÃO, nunca diagnóstico (ADR 0437 §5).
-const CRITERIOS_ACR: Record<string, string> = {
-  criterio_wpi_sss: 'WPI e SSS nos limiares',
-  dor_generalizada: 'Dor em 4 de 5 regiões',
-  sintomas_3_meses: 'Sintomas há 3 meses ou mais',
-};
-const CRITERIO_GERAL = 'criterios_acr2016_atendidos';
+// ACR 2016: o Fisio só registra as respostas — sem soma, sem limiar, sem conclusão (ADR 0458 D7 ·
+// US-DFIB-014). A verificação do critério é do módulo de apoio ao diagnóstico de fibromialgia.
 const REGIOES_ACR: Record<string, string> = {
   superior_esquerda: 'Região superior esquerda',
   superior_direita: 'Região superior direita',
@@ -233,7 +226,7 @@ function ItensAcr2016({ instrumento, itens, setItem, erros }: {
   return (
     <div className="flex flex-col gap-3" data-contract="fisio-questionario-acr2016">
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm">Áreas com dor (WPI) — marque as respondidas com &quot;sim&quot;</legend>
+        <legend className="mb-1 text-sm">Áreas com dor — marque as respondidas com &quot;sim&quot;</legend>
         {regioes.map((reg) => (
           <div key={reg} className="flex flex-col gap-1">
             <span className="text-xs text-muted-foreground">{REGIOES_ACR[reg] ?? reg}</span>
@@ -259,17 +252,6 @@ function ItensAcr2016({ instrumento, itens, setItem, erros }: {
   );
 }
 
-function CriteriosAcr({ detalhe }: { detalhe: Record<string, number> }) {
-  const simNao = (v: number | undefined) => (v === 1 ? 'sim' : 'não');
-  return (
-    <span className="w-full text-muted-foreground" data-contract="fisio-acr2016-criterios">
-      Critérios ACR 2016: {simNao(detalhe[CRITERIO_GERAL])} (
-      {Object.entries(CRITERIOS_ACR).map(([k, rotulo], i) => `${i ? ' · ' : ''}${rotulo}: ${simNao(detalhe[k])}`).join('')}
-      ). Informação para o profissional, não é diagnóstico.
-    </span>
-  );
-}
-
 export function HistoricoQuestionarios({ respostas, instrumentos }: { respostas: RespostaQuestionario[]; instrumentos: Instrumento[] }) {
   if (respostas.length === 0) return <p className="text-sm text-muted-foreground">Nenhum questionário registrado.</p>;
   const porCodigo = Object.fromEntries(instrumentos.map((i) => [i.codigo, i]));
@@ -280,14 +262,17 @@ export function HistoricoQuestionarios({ respostas, instrumentos }: { respostas:
         return (
           <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm">
             <Badge variant="secondary">{def?.nome ?? r.instrumento}</Badge>
-            <span className="font-semibold tabular-nums">{numeroBr(r.score)}</span>
-            {def && <span className="text-muted-foreground">de {def.faixa_escore[0]} a {def.faixa_escore[1]}</span>}
-            {Object.entries(r.detalhe)
-              .filter(([k]) => !(k in CRITERIOS_ACR) && k !== CRITERIO_GERAL)
-              .map(([k, v]) => (
-                <span key={k} className="text-muted-foreground">{ROTULO_DETALHE[k] ?? k}: {numeroBr(v)}</span>
-              ))}
-            {CRITERIO_GERAL in r.detalhe && <CriteriosAcr detalhe={r.detalhe} />}
+            {def && def.faixa_escore === null ? (
+              <span className="text-muted-foreground" data-contract="fisio-questionario-so-registro">Respostas registradas, sem pontuação</span>
+            ) : (
+              <>
+                <span className="font-semibold tabular-nums">{numeroBr(r.score)}</span>
+                {def?.faixa_escore && <span className="text-muted-foreground">de {def.faixa_escore[0]} a {def.faixa_escore[1]}</span>}
+                {Object.entries(r.detalhe).map(([k, v]) => (
+                  <span key={k} className="text-muted-foreground">{ROTULO_DETALHE[k] ?? k}: {numeroBr(v)}</span>
+                ))}
+              </>
+            )}
             <span className="ml-auto text-muted-foreground">{r.versao ? `${r.versao} · ` : ''}{dataHora(r.answered_at)}</span>
           </li>
         );

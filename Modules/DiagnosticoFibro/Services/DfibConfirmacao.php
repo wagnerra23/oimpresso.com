@@ -7,17 +7,25 @@ use Illuminate\Validation\ValidationException;
 use Modules\DiagnosticoFibro\Core\CalculoAcr2016;
 use Modules\DiagnosticoFibro\Core\EntradaInvalida;
 use Modules\DiagnosticoFibro\Core\ResultadoAcr2016;
+use Modules\DiagnosticoFibro\Core\VersaoNucleo;
 use Modules\DiagnosticoFibro\Entities\Avaliacao;
 use Modules\DiagnosticoFibro\Entities\Registro;
 
 /**
- * Adaptador do núcleo (ADR 0458 D3 · US-DFIB-010/013): o ÚNICO código que chama `Core/`. O núcleo
+ * Adaptador do núcleo (ADR 0458 D3 · US-DFIB-008/010/013): o ÚNICO código que chama `Core/`
+ * (o DfibFronteiraNucleoTest reprova qualquer outro). O núcleo
  * só recebe itens que o médico confirmou um a um (D2); a conclusão só existe como registro, com a
  * decisão do médico, os diferenciais considerados e o rastro do uso (D8).
  */
 class DfibConfirmacao
 {
     public const DECISOES = ['concorda', 'discorda'];
+
+    /** Quantos itens o núcleo recebe. Reexportado para quem está fora da fronteira (US-DFIB-008). */
+    public const ITENS = CalculoAcr2016::ITENS;
+
+    /** Versão do núcleo lida pela tela, pela config e pelo registro (US-DFIB-006/008). */
+    public const VERSAO_NUCLEO = VersaoNucleo::VERSAO;
 
     /** Conclusões aceitas para cada diferencial da lista (US-DFIB-011). */
     public const CONCLUSOES_DIFERENCIAL = ['excluido', 'nao_excluido'];
