@@ -13,6 +13,8 @@ related:
 pesquisa: memory/sessions/2026-11-28-onda1-consentimento-fhir.md
 ---
 
+> Canonizado como ADR 0459 (proposto): `memory/decisions/0459-transferencia-historico-por-consentimento-modelo-fhir.md`.
+
 # Transferência por consentimento e modelo FHIR
 
 > **Status: `proposto`.** Esta é a ADR técnica que a ADR 0457 (D3, D6 e D10 onda 1) exige
