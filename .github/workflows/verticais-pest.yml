@@ -378,8 +378,6 @@ jobs:
               - 'Modules/Captacao/**'
               # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
               - 'Modules/DiagnosticoFibro/**'
-              # US-DFIB-001 — documentos do sistema de qualidade (DfibQmsEsqueletoTest).
-              - 'memory/requisitos/DiagnosticoFibro/qms/**'
               # US-DFIB-009 — DfibDependenciasCongeladasTest: versão no lock e imports do que o componente regulado alcança.
               - 'package-lock.json'
               - 'resources/js/Components/ui/badge.tsx'
