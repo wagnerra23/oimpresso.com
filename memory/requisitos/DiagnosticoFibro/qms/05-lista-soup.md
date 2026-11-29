@@ -36,13 +36,14 @@ Se o adaptador entra no escopo de SOUP do dispositivo: [A DEFINIR COM A CONSULTO
 | @radix-ui/react-checkbox | 1.3.3 | caixa de confirmação de item | estado marcado errado |
 | @radix-ui/react-select | 2.2.6 | seleção de valores 0–3 | valor selecionado errado |
 | @radix-ui/react-label | 2.1.8 | rótulos | baixo |
+| @radix-ui/react-toggle-group (via radix-ui 1.4.3) | 1.1.11 | escolha do valor confirmado e da decisão (`Segmented`) | valor escolhido errado (CR-DFIB-0002) |
 | @radix-ui/react-slot | 1.2.4 | composição de componentes | baixo |
 | class-variance-authority | 0.7.1 | variantes visuais | baixo |
 | tailwind-merge | 2.6.1 | combinação de classes | baixo |
 | zod | 3.25.76 | validação no navegador, se usada | uso ainda não confirmado no componente |
 
-Componentes do design system usados hoje (`@/Components/ui/*`: badge, button, checkbox, input, label,
-select, SafeSelectItem) são código próprio, não SOUP, mas entram no congelamento do D3.
+Componentes do design system usados hoje (`@/Components/ui/*`: badge, button, checkbox, form-section,
+input, label, segmented, select, SafeSelectItem, textarea — os do `ConfirmacaoItens.tsx` desde o CR-DFIB-0002) são código próprio, não SOUP, mas entram no congelamento do D3.
 
 ## Regras
 

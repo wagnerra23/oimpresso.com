@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 41,
-    "nodes": 1080,
-    "edges": 1464,
+    "nodes": 1082,
+    "edges": 1466,
     "by_node_type": {
       "module": 46,
       "table": 147,
       "adr": 158,
-      "component": 627,
+      "component": 629,
       "api": 102
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 106,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 627,
+      "hasComponent": 629,
       "dependsOn": 166,
       "delegatesTo": 145,
       "migratesTo": 1,
@@ -3176,6 +3176,20 @@
       "module": "Crm",
       "name": "SellController",
       "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/Avaliações e registros só de inclusão",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "Avaliações e registros só de inclusão",
+      "desc": "US-DFIB-013"
+    },
+    {
+      "id": "component:DiagnosticoFibro/ConfirmacaoController + DfibConfirmacao",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "ConfirmacaoController + DfibConfirmacao",
+      "desc": "confirmação item a item, conta e registro, tela DiagnosticoFibro/Confirmacao — US-DFIB-010"
     },
     {
       "id": "component:DiagnosticoFibro/DataController",
@@ -11305,6 +11319,18 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Questionários do paciente e prontuário"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/Avaliações e registros só de inclusão",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/ConfirmacaoController + DfibConfirmacao",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:DiagnosticoFibro",

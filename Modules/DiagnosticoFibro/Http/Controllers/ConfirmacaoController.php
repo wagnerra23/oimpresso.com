@@ -1,0 +1,104 @@
+<?php
+
+namespace Modules\DiagnosticoFibro\Http\Controllers;
+
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\DiagnosticoFibro\Core\CalculoAcr2016;
+use Modules\DiagnosticoFibro\Core\VersaoNucleo;
+use Modules\DiagnosticoFibro\Entities\Avaliacao;
+use Modules\DiagnosticoFibro\Services\DfibConfirmacao;
+use Modules\DiagnosticoFibro\Services\DfibModos;
+
+/**
+ * Confirmação item a item e registro (ADR 0458 D2/D8 · US-DFIB-010/013). Fica atrás do
+ * DfibLiberado (modo desligado = 404). A tela é a `DiagnosticoFibro/Confirmacao`; os controles de
+ * confirmação moram no componente regulado (`Resources/js/Regulado/ConfirmacaoItens.tsx`).
+ */
+class ConfirmacaoController extends Controller
+{
+    public function __construct(private readonly DfibConfirmacao $confirmacao) {}
+
+    /** Entrada das respostas do paciente (o Fisio passa a chamar aqui na US-DFIB-014). */
+    public function store(Request $request): RedirectResponse
+    {
+        $biz = $this->biz($request);
+        $contato = $request->input('contact_id');
+        abort_if($contato !== null && ! DB::table('contacts')->where('business_id', $biz)->where('id', $contato)->exists(), 404);
+        $itens = [];
+        for ($n = 1; $n <= CalculoAcr2016::ITENS; $n++) {
+            $v = $request->input("itens.{$n}");
+            $max = ($n >= 20 && $n <= 22) ? 3 : 1;
+            $i = $v === null ? null : filter_var($v, FILTER_VALIDATE_INT);
+            if ($i === false || ($i !== null && ($i < 0 || $i > $max))) {
+                throw ValidationException::withMessages(["itens.{$n}" => "Resposta do item {$n} fora da faixa 0 a {$max}."]);
+            }
+            $itens[$n] = $i;
+        }
+        $avaliacao = Avaliacao::create(['business_id' => $biz, 'contact_id' => $contato, 'itens_paciente' => $itens, 'user_id' => $request->user()?->id]);
+
+        return redirect()->route('dfib.confirmacao', $avaliacao->id);
+    }
+
+    public function show(Request $request, int $avaliacao, DfibModos $modos): Response
+    {
+        $a = $this->avaliacao($request, $avaliacao);
+        $modo = $modos->modoEfetivo($this->biz($request));
+        $conta = $request->session()->get('dfib_conta');
+
+        return Inertia::render('DiagnosticoFibro/Confirmacao', [
+            'avaliacao' => ['id' => $a->id, 'criada_em' => $a->created_at?->toIso8601String()],
+            'itens_paciente' => $a->itens_paciente,
+            'faixa' => $modo === DfibModos::PESQUISA ? config('diagnosticofibro.faixa_pesquisa') : null,
+            'frase_apoio' => config('diagnosticofibro.frase_apoio'),
+            'versao' => VersaoNucleo::VERSAO,
+            'diferenciais' => collect(config('diagnosticofibro.diferenciais'))->map(fn ($r, $k) => ['chave' => $k, 'rotulo' => $r])->values(),
+            'conta' => is_array($conta) && ($conta['avaliacao_id'] ?? null) === $a->id ? $conta['saida'] : null,
+            'registro' => $a->registro?->only(['decisao', 'motivo', 'diferenciais', 'itens', 'saida_nucleo', 'versao_nucleo', 'modo', 'created_at']),
+        ]);
+    }
+
+    /** O médico confirmou todos os itens: o núcleo calcula. Nada é gravado aqui. */
+    public function conferir(Request $request, int $avaliacao): RedirectResponse
+    {
+        $a = $this->avaliacao($request, $avaliacao);
+        $saida = $this->confirmacao->conferir((array) $request->input('itens', []))->paraArray();
+
+        return back()->with('dfib_conta', ['avaliacao_id' => $a->id, 'saida' => $saida]);
+    }
+
+    /** Conclusão do médico: recalcula no servidor e grava o registro (só inclusão). */
+    public function registrar(Request $request, int $avaliacao, DfibModos $modos): RedirectResponse
+    {
+        $a = $this->avaliacao($request, $avaliacao);
+        $this->confirmacao->registrar($a, $request->only(['itens', 'diferenciais', 'outros', 'decisao', 'motivo']), (int) $request->user()?->id, $modos->modoEfetivo($this->biz($request)));
+
+        return redirect()->route('dfib.confirmacao', $a->id);
+    }
+
+    /** Tecnovigilância (D8): só superadmin, sem dado do paciente. */
+    public function discordancias(Request $request): JsonResponse
+    {
+        abort_unless((bool) $request->user()?->can('superadmin'), 403);
+
+        return response()->json(['por_versao' => $this->confirmacao->discordanciasPorVersao()]);
+    }
+
+    private function biz(Request $request): int
+    {
+        return (int) $request->session()->get('user.business_id');
+    }
+
+    private function avaliacao(Request $request, int $id): Avaliacao
+    {
+        abort_unless((bool) $request->user()?->can(DfibConfirmacao::PERMISSAO), 403, __('diagnosticofibro::diagnosticofibro.sem_permissao'));
+
+        return Avaliacao::query()->where('business_id', $this->biz($request))->findOrFail($id);
+    }
+}

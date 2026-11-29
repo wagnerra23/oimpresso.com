@@ -1,0 +1,100 @@
+---
+id: modules-diagnosticofibro-pages-diagnosticofibro-confirmacao-casos
+casos: DiagnosticoFibro · Confirmação item a item · /diagnostico-fibro/avaliacoes/{avaliacao}/confirmacao
+irmaos: Confirmacao.charter.md (lei) · Confirmacao.tsx (tela) · Regulado/ConfirmacaoItens.tsx (componente regulado)
+tecnica: Caso de uso = narrativa do médico + critério de aceite verificável (Dado/Quando/Então)
+por_que: o uso pretendido (ADR 0458 D2) só vale com a confirmação item a item pelo médico e com o registro de cada uso (D8).
+owner: wagner
+last_run: "2026-11-28"
+last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DfibConfirmacaoTest e DfibRegistroAuditavelTest."
+related_us: [US-DFIB-010, US-DFIB-013]
+---
+
+# Casos de Uso & Aceite — DiagnosticoFibro · Confirmação item a item
+
+> **Âncora:** SPEC US-DFIB-010 e US-DFIB-013, ADR 0458 D2/D3/D4/D8. Os UCs não derivam do `.tsx`.
+>
+> **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
+
+## Rastreabilidade
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-DFC-01 | modo desligado: a tela não existe (404) | must | `DfibConfirmacaoTest` |
+| UC-DFC-02 | sem `dfib.confirmar` 403; avaliação de outra empresa 404 | must | `DfibConfirmacaoTest` |
+| UC-DFC-03 | resposta do paciente, versão, frase de apoio e faixa no modo pesquisa | must | `DfibConfirmacaoTest` |
+| UC-DFC-04 | item pendente: sem cálculo, diz qual falta, nada gravado | must | `DfibConfirmacaoTest` |
+| UC-DFC-05 | todos confirmados: a conta é a do núcleo | must | `DfibConfirmacaoTest` |
+| UC-DFC-06 | correção grava paciente e confirmado; a conta segue o confirmado | must | `DfibConfirmacaoTest` |
+| UC-DFC-07 | sem diferenciais ou decisão não há conclusão | must | `DfibConfirmacaoTest` |
+| UC-DFC-08 | registro com hash, saída, versão, commit, modo e médico; um por avaliação | must | `DfibRegistroAuditavelTest` |
+| UC-DFC-09 | discordar exige motivo | must | `DfibRegistroAuditavelTest` |
+| UC-DFC-10 | só inclusão, no model e no banco | must | `DfibRegistroAuditavelTest` |
+| UC-DFC-11 | registro da 98 invisível na 99 | must | `DfibRegistroAuditavelTest` |
+| UC-DFC-12 | discordâncias por versão só ao superadmin, sem dado do paciente | must | `DfibRegistroAuditavelTest` |
+
+---
+
+## UC-DFC-01 · Modo desligado não tem tela `[T0]` · `must`
+- **Aceite:** Com o pacote e o modo desligado, abrir a confirmação ou enviar itens responde 404.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
+- **Status: 🧪**
+
+## UC-DFC-02 · Só o médico, só a própria empresa `[T0]` · `must`
+- **Aceite:** Usuário com `dfib.access` sem `dfib.confirmar` recebe 403 na tela e no registro. Avaliação da 99 responde 404 para o médico da 98.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
+- **Status: 🧪**
+
+## UC-DFC-03 · O que a tela mostra · `must`
+- **Persona:** médico conferindo as respostas antes de qualquer conta.
+- **Aceite:** Dado modo pesquisa · Quando o médico abre a avaliação · Então a página traz as respostas do paciente por item, a versão do núcleo, a frase "apoio à verificação dos critérios do ACR 2016; a decisão é do médico", a faixa "USO INVESTIGACIONAL" e nenhuma conta.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
+- **Status: 🧪**
+
+## UC-DFC-04 · Item pendente bloqueia o cálculo `[T0]` · `must`
+- **Aceite:** Com o item 7 sem confirmação, conferir responde "Falta confirmar o item 7." sem conta na sessão, e registrar é recusado sem gravar nada.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
+- **Status: 🧪**
+
+## UC-DFC-05 · Conta do núcleo · `must`
+- **Aceite:** Com os 26 itens confirmados do caso de referência, a tela volta com WPI 7, SSS 6 e critérios atendidos.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
+- **Status: 🧪**
+
+## UC-DFC-06 · Correção do médico `[T0]` · `must`
+- **Aceite:** O paciente marcou dor no quadril direito (item 12) e o médico corrige para não · Então o registro guarda `paciente: 1`, `confirmado: 0`, `corrigido: true`, e a saída do núcleo usa o confirmado (WPI 6, critérios não atendidos).
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
+- **Status: 🧪**
+
+## UC-DFC-07 · Conclusão exige diferenciais e decisão `[T0]` · `must`
+- **Aceite:** Faltando a conclusão de um diferencial da lista (`config('diagnosticofibro.diferenciais')`), ou faltando a decisão, o registro é recusado e nada é gravado.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
+- **Status: 🧪**
+
+## UC-DFC-08 · O que o registro guarda `[T0]` · `must`
+- **Aceite:** O registro tem empresa, médico, modo vigente, versão do núcleo, commit, hash sha256 dos 26 valores confirmados em ordem, saída do núcleo, diferenciais e decisão. Uma segunda conclusão na mesma avaliação é recusada.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php`
+- **Status: 🧪**
+
+## UC-DFC-09 · Discordância com motivo `[T0]` · `must`
+- **Aceite:** Discordar sem motivo é recusado; com motivo, ele fica gravado.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php`
+- **Status: 🧪**
+
+## UC-DFC-10 · Só inclusão `[T0]` · `must`
+- **Aceite:** Alterar ou apagar registro e avaliação pelo model lança erro; pelo banco, o trigger recusa UPDATE e DELETE.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php`
+- **Status: 🧪**
+
+## UC-DFC-11 · Isolamento 98×99 `[T0]` · `must`
+- **Aceite:** Registro da 98 não aparece na sessão da 99, e o médico da 99 recebe 404 ao registrar avaliação da 98.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php`
+- **Status: 🧪**
+
+## UC-DFC-12 · Tecnovigilância sem identificação `[T0]` · `must`
+- **Aceite:** O relatório por versão do núcleo (usos e discordâncias) responde 403 para quem não é superadmin; para o superadmin, traz só versão e contagens, sem motivo nem contato.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php`
+- **Status: 🧪**
+
+## Trilha do tempo
+- 2026-11-28 · US-DFIB-010/013 — tela nasce com a confirmação item a item no componente regulado e o registro só-inclusão.
