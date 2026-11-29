@@ -10,8 +10,10 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Services\Consentimentos;
+use Modules\Fisio\Services\Fhir\AtendimentoFhir;
 use Modules\Fisio\Services\Fhir\DorFhir;
 use Modules\Fisio\Services\Fhir\PacienteFhir;
+use Modules\Fisio\Services\Fhir\QuestionarioFhir;
 use Modules\Fisio\Services\PortalTokenService;
 use Modules\Fisio\Services\SessaoDoPortal;
 use Modules\NucleoPaciente\Entities\Auditoria;
@@ -20,8 +22,9 @@ use Modules\NucleoPaciente\Support\MontadorBundle;
 
 /**
  * "Baixar meu histórico" (ADR 0459 D7 · US-NP-002): o paciente baixa pelo portal o próprio
- * histórico num `Bundle` FHIR R4 em JSON — por ora `Patient` + `Observation` (dor); `Encounter`
- * entra na US-NP-003 (D10). Mesmos portões do laudo (PortalLaudoController): link válido, PIN aceito
+ * histórico num `Bundle` FHIR R4 em JSON — `Patient`, `Encounter` (atendimentos assinados),
+ * `Observation` (dor) e `QuestionnaireResponse` (US-NP-003); `Condition`, `DocumentReference` e o
+ * PDF ficam para o PR seguinte (D10). Mesmos portões do laudo (PortalLaudoController): link válido, PIN aceito
  * e teleatendimento vigente; e o pacote `nucleopaciente_module` ligado na empresa. Link inválido,
  * paciente bloqueado ou pacote desligado = 404, sem dizer o motivo. Empresa e paciente vêm SÓ do
  * token assinado. Cada download grava `download` em np_auditoria, sem conteúdo clínico.
@@ -44,7 +47,7 @@ class PortalHistoricoController extends Controller
         $biz = (int) $paciente->business_id;
         abort_unless(app(ModuleUtil::class)->hasThePermissionInSubscription($biz, Nucleo::PACOTE, 'superadmin_package'), 404);
 
-        $bundle = MontadorBundle::montar([new PacienteFhir, new DorFhir], $biz, (int) $paciente->id);
+        $bundle = MontadorBundle::montar([new PacienteFhir, new AtendimentoFhir, new DorFhir, new QuestionarioFhir], $biz, (int) $paciente->id);
         $json = json_encode($bundle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
 
         Auditoria::query()->create([
