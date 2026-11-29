@@ -14,9 +14,9 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 373 arquivos em 20 papéis.
+**Total mapeado:** 377 arquivos em 20 papéis.
 
-## Controllers — 36
+## Controllers — 37
 
 - [AgendaController.php](../../../Modules/Fisio/Http/Controllers/AgendaController.php)
 - [BibliotecaController.php](../../../Modules/Fisio/Http/Controllers/BibliotecaController.php)
@@ -43,6 +43,7 @@ module: Fisio
 - [PortalAgendaController.php](../../../Modules/Fisio/Http/Controllers/PortalAgendaController.php)
 - [PortalController.php](../../../Modules/Fisio/Http/Controllers/PortalController.php)
 - [PortalDocumentosController.php](../../../Modules/Fisio/Http/Controllers/PortalDocumentosController.php)
+- [PortalEnvioController.php](../../../Modules/Fisio/Http/Controllers/PortalEnvioController.php)
 - [PortalHistoricoController.php](../../../Modules/Fisio/Http/Controllers/PortalHistoricoController.php)
 - [PortalLaudoController.php](../../../Modules/Fisio/Http/Controllers/PortalLaudoController.php)
 - [PortalLinkController.php](../../../Modules/Fisio/Http/Controllers/PortalLinkController.php)
@@ -245,7 +246,7 @@ module: Fisio
 - [prontuario.blade.php](../../../Modules/Fisio/Resources/views/pdf/prontuario.blade.php)
 - [relatorio-associacao.blade.php](../../../Modules/Fisio/Resources/views/pdf/relatorio-associacao.blade.php)
 
-## Telas (Inertia/React) — 15
+## Telas (Inertia/React) — 16
 
 - [Index.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/Index.tsx)
 - [Index.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Biblioteca/Index.tsx)
@@ -260,6 +261,7 @@ module: Fisio
 - [Index.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Pesquisa/Index.tsx)
 - [Index.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Protocolos/Index.tsx)
 - [Confirmacao.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Confirmacao.tsx)
+- [EnvioHistorico.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx)
 - [Portal.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx)
 - [Associacao.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.tsx)
 
@@ -298,7 +300,7 @@ module: Fisio
 - [Questionarios.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/Questionarios.tsx)
 - [ResponsavelPaciente.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/ResponsavelPaciente.tsx)
 
-## Charters (lei da tela) — 15
+## Charters (lei da tela) — 16
 
 - [Index.charter.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/Index.charter.md)
 - [Index.charter.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Biblioteca/Index.charter.md)
@@ -313,10 +315,11 @@ module: Fisio
 - [Index.charter.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Pesquisa/Index.charter.md)
 - [Index.charter.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Protocolos/Index.charter.md)
 - [Confirmacao.charter.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Confirmacao.charter.md)
+- [EnvioHistorico.charter.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.charter.md)
 - [Portal.charter.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.charter.md)
 - [Associacao.charter.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.charter.md)
 
-## Casos (contrato UC) — 15
+## Casos (contrato UC) — 16
 
 - [Index.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/Index.casos.md)
 - [Index.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Biblioteca/Index.casos.md)
@@ -331,6 +334,7 @@ module: Fisio
 - [Index.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Pesquisa/Index.casos.md)
 - [Index.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Protocolos/Index.casos.md)
 - [Confirmacao.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Confirmacao.casos.md)
+- [EnvioHistorico.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.casos.md)
 - [Portal.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.casos.md)
 - [Associacao.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.casos.md)
 
