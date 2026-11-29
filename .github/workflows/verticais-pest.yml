@@ -188,6 +188,8 @@ on:
       - 'resources/js/Pages/Associacoes/**'
       # US-CAPT-001 — fundo do Captacao (FK e escopo 98×99 exigem MySQL).
       - 'Modules/Captacao/**'
+      # US-DFIB-003/004 — fundo do DiagnosticoFibro (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
+      - 'Modules/DiagnosticoFibro/**'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
       - 'public/sw-fisio-portal.js'
       # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -357,6 +359,8 @@ jobs:
               - 'resources/js/Pages/Associacoes/**'
               # US-CAPT-001 — fundo do Captacao.
               - 'Modules/Captacao/**'
+              # US-DFIB-003/004 — fundo do DiagnosticoFibro.
+              - 'Modules/DiagnosticoFibro/**'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
               - 'public/sw-fisio-portal.js'
               # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -886,6 +890,8 @@ jobs:
             Modules/Crm/Tests/Feature/CrmRelatoriosContratoTest.php \
             Modules/Crm/Tests/Feature/CrmRelatoriosPermissaoTest.php \
             Modules/Crm/Tests/Feature/CrmRfmContratoTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibModosTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibModuloVisibilidadeTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \

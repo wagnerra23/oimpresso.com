@@ -10,6 +10,7 @@
     "Connector": true,
     "ConsultaOs": true,
     "Crm": true,
+    "DiagnosticoFibro": true,
     "Essentials": true,
     "Financeiro": true,
     "Fiscal": true,

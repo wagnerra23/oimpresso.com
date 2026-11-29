@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-11-28"
 owners: [W]
 status: rascunho
-status_nota: "nenhuma US construída; módulo nasce desligado e só sai do modo desligado com as condições da ADR 0458 D4"
+status_nota: "US-DFIB-003 e 004 construídas (módulo vazio, desligado por padrão, três modos com recusa); o resto a fazer"
 type: spec
 scope: dispositivo médico (SaMD classe II) — apoio à verificação dos critérios ACR 2016 de fibromialgia
 pii: false
@@ -86,9 +86,11 @@ related_adrs:
 
 ### US-DFIB-003 · Módulo vazio com pacote próprio, desligado por padrão — **P0**
 
-**Implementado em:** _pendente_ — D14 entrega 3
+**Implementado em:** `Modules/DiagnosticoFibro/module.json` · `Modules/DiagnosticoFibro/Http/Controllers/DataController.php` · `Modules/DiagnosticoFibro/Http/Middleware/DfibLiberado.php` · `Modules/DiagnosticoFibro/Routes/web.php` · `Modules/DiagnosticoFibro/Tests/Feature/DfibModuloVisibilidadeTest.php` · verificado@4f99289 (2026-11-28) — D14 entrega 3; o caso multi-tenant (`DfibMultiTenantTest` do DoD) está dentro do `DfibModuloVisibilidadeTest`; sem item de menu até a primeira tela
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-001 · ADR 0458 D1, D4, D14.3
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibModuloVisibilidadeTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-001 · ADR 0458 D1, D4, D14.3
 
 **Objetivo:** existir `Modules/DiagnosticoFibro` com pacote de superadmin próprio, separado do `fisio_module`, sem nada visível a quem não tem o pacote.
 
@@ -99,13 +101,15 @@ related_adrs:
 
 ### US-DFIB-004 · Três modos por empresa com recusa automática — **P0**
 
-**Implementado em:** _pendente_ — D14 entrega 3
+**Implementado em:** `Modules/DiagnosticoFibro/Services/DfibModos.php` · `Modules/DiagnosticoFibro/Entities/ModoTroca.php` · `Modules/DiagnosticoFibro/Database/Migrations/2026_11_28_000001_create_dfib_modo_trocas.php` · `Modules/DiagnosticoFibro/Tests/Feature/DfibModosTest.php` · verificado@4f99289 (2026-11-28) — D14 entrega 3; faixa verificada no payload da rota (o E2E `dfib-modo-pesquisa.spec` e o PDF chegam com a primeira tela); a recusa de plano cobrado é no lado da empresa (trocar para pesquisa com assinatura de preço > 0), o lado do superadmin (associar o pacote a plano com preço) fica pendente
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-003 · ADR 0458 D4
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibModosTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-003 · ADR 0458 D4
 
 **Objetivo:** guardar por empresa o modo (desligado, pesquisa, produção) junto com a versão do algoritmo, e recusar a troca quando faltar condição.
 
-**DoD (`DfibModosTest`):**
+**DoD:** (`DfibModosTest`)
 - padrão desligado; ir para pesquisa sem número do parecer do CEP ou sem protocolo é recusado com mensagem em PT-BR;
 - ir para produção sem versão liberada no sistema de qualidade ou sem número da notificação na Anvisa é recusado; versão não liberada é recusada mesmo com notificação;
 - em modo pesquisa a faixa "USO INVESTIGACIONAL" aparece em toda tela do módulo e no PDF (E2E `dfib-modo-pesquisa.spec`);
@@ -286,6 +290,7 @@ Venda ou anúncio antes da notificação; IA de sugestão diagnóstica (D10, pro
 ## Histórico
 
 - 2026-11-28 — criação a partir da ADR 0458 (17 US, todas a fazer).
+- 2026-11-28 — US-DFIB-003 e 004: módulo vazio com pacote próprio e os três modos por empresa com recusa automática.
 
 ## Referências
 
