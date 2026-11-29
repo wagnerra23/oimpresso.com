@@ -6,13 +6,13 @@ tecnica: Caso de uso = narrativa do médico + critério de aceite verificável (
 por_que: o uso pretendido (ADR 0458 D2) só vale com a confirmação item a item pelo médico e com o registro de cada uso (D8).
 owner: wagner
 last_run: "2026-11-29"
-last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DfibConfirmacaoTest e DfibRegistroAuditavelTest."
-related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-013]
+last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DfibConfirmacaoTest, DfibDiferenciaisTest e DfibRegistroAuditavelTest."
+related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-013]
 ---
 
 # Casos de Uso & Aceite — DiagnosticoFibro · Confirmação item a item
 
-> **Âncora:** SPEC US-DFIB-009, US-DFIB-010 e US-DFIB-013, ADR 0458 D2/D3/D4/D8/D9. Os UCs não derivam do `.tsx`.
+> **Âncora:** SPEC US-DFIB-009, US-DFIB-010, US-DFIB-011 e US-DFIB-013, ADR 0458 D2/D3/D4/D8/D9. Os UCs não derivam do `.tsx`.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 
@@ -33,6 +33,9 @@ related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-013]
 | UC-DFC-11 | registro da 98 invisível na 99 | must | `DfibRegistroAuditavelTest` |
 | UC-DFC-12 | discordâncias por versão só ao superadmin, sem dado do paciente | must | `DfibRegistroAuditavelTest` |
 | UC-DFC-13 | encerrar sem usar o cálculo: registrado, sem conclusão depois | must | `DfibAcessoMedicoTest` |
+| UC-DFC-14 | lista de diferenciais do config obrigatória, conclusão válida | must | `DfibDiferenciaisTest` |
+| UC-DFC-15 | registro guarda conclusão, rótulo da época e outros | must | `DfibDiferenciaisTest` |
+| UC-DFC-16 | limite do campo outros; isolamento 98×99 | must | `DfibDiferenciaisTest` |
 | UC-DFC-17 | conta inteira: cada número com o item de origem, limiares, duração e versão | must | `dfib-conta-inteira.spec.tsx` |
 | UC-DFC-18 | limites do critério e frase de apoio na tela | must | `dfib-conta-inteira.spec.tsx` |
 
@@ -104,6 +107,22 @@ related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-013]
 - **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php`
 - **Status: 🧪**
 
+## UC-DFC-14 · Lista de diferenciais obrigatória `[T0]` · `must`
+- **Persona:** médico concluindo depois de considerar artrite reumatoide, lúpus, hipotireoidismo e outros.
+- **Aceite:** Sem marcar a lista, ou com conclusão fora de excluído/não excluído, a conclusão é recusada e nada é gravado. Um diferencial acrescentado a `config('diagnosticofibro.diferenciais')` aparece na tela e passa a ser exigido (US-DFIB-011).
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php`
+- **Status: 🧪**
+
+## UC-DFC-15 · O que fica dos diferenciais `[T0]` · `must`
+- **Aceite:** O registro guarda, por diferencial da lista, a conclusão e o rótulo vigente, mais o texto livre de outros (sem espaços nas pontas). Chave fora da lista não entra. Mudar a lista depois não muda a leitura do registro na tela.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php`
+- **Status: 🧪**
+
+## UC-DFC-16 · Limite e isolamento `[T0]` · `must`
+- **Aceite:** Outros diferenciais com mais de 2000 caracteres é recusado sem gravar. O registro da 98 não abre para o médico da 99 (404) nem existe com o `business_id` da 99.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php`
+- **Status: 🧪**
+
 ## UC-DFC-17 · A conta inteira, com a origem de cada número · `must`
 - **Persona:** médico conferindo a conta antes de concluir.
 - **Aceite:** Dado o caso de referência "FPS-41 mandíbulas, tórax e abdome não abrem região" · Quando o núcleo devolve a conta · Então a tela lista as 19 áreas do WPI com o item, a região (mandíbulas, tórax e abdome "não abrem região") e o valor confirmado; o WPI 9 como soma dos itens 1–19; as seis parcelas do SSS com item e valor somando 12; os dois caminhos do limiar com WPI e SSS aplicados; as regiões com dor (3 de 5); a duração (item 26); a conclusão e a versão do núcleo. Sem conta do núcleo, nada disso aparece.
@@ -118,4 +137,5 @@ related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-013]
 ## Trilha do tempo
 - 2026-11-28 · US-DFIB-010/013 — tela nasce com a confirmação item a item no componente regulado e o registro só-inclusão.
 - 2026-11-29 · US-DFIB-005 — médico = CRM ativo declarado na empresa (sai `dfib.confirmar`); UC-DFC-13 encerrar sem usar o cálculo.
+- 2026-11-29 · US-DFIB-011 — diferenciais: rótulo da época no registro, limite do campo outros, UC-DFC-14..16.
 - 2026-11-29 · US-DFIB-009 — conta inteira e limites do critério no componente regulado (CR-DFIB-0003); UC-DFC-17 e UC-DFC-18.

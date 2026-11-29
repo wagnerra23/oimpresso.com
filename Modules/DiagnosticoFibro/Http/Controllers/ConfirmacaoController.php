@@ -10,8 +10,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\DiagnosticoFibro\Core\CalculoAcr2016;
-use Modules\DiagnosticoFibro\Core\VersaoNucleo;
 use Modules\DiagnosticoFibro\Entities\Avaliacao;
 use Modules\DiagnosticoFibro\Entities\Encerramento;
 use Modules\DiagnosticoFibro\Services\DfibConfirmacao;
@@ -26,14 +24,17 @@ class ConfirmacaoController extends Controller
 {
     public function __construct(private readonly DfibConfirmacao $confirmacao) {}
 
-    /** Entrada das respostas do paciente (o Fisio passa a chamar aqui na US-DFIB-014). */
+    /**
+     * Entrada das respostas do paciente. O Fisio só registra as respostas e não calcula (US-DFIB-014);
+     * levar as respostas de lá para cá é passo à parte, ainda sem US.
+     */
     public function store(Request $request): RedirectResponse
     {
         $biz = $this->biz($request);
         $contato = $request->input('contact_id');
         abort_if($contato !== null && ! DB::table('contacts')->where('business_id', $biz)->where('id', $contato)->exists(), 404);
         $itens = [];
-        for ($n = 1; $n <= CalculoAcr2016::ITENS; $n++) {
+        for ($n = 1; $n <= DfibConfirmacao::ITENS; $n++) {
             $v = $request->input("itens.{$n}");
             $max = ($n >= 20 && $n <= 22) ? 3 : 1;
             $i = $v === null ? null : filter_var($v, FILTER_VALIDATE_INT);
@@ -58,7 +59,7 @@ class ConfirmacaoController extends Controller
             'itens_paciente' => $a->itens_paciente,
             'faixa' => $modo === DfibModos::PESQUISA ? config('diagnosticofibro.faixa_pesquisa') : null,
             'frase_apoio' => config('diagnosticofibro.frase_apoio'),
-            'versao' => VersaoNucleo::VERSAO,
+            'versao' => DfibConfirmacao::VERSAO_NUCLEO,
             'diferenciais' => collect(config('diagnosticofibro.diferenciais'))->map(fn ($r, $k) => ['chave' => $k, 'rotulo' => $r])->values(),
             'conta' => is_array($conta) && ($conta['avaliacao_id'] ?? null) === $a->id ? $conta['saida'] : null,
             'registro' => $a->registro?->only(['decisao', 'motivo', 'diferenciais', 'itens', 'saida_nucleo', 'versao_nucleo', 'modo', 'created_at']),

@@ -2,10 +2,10 @@
 id: requisitos-diagnosticofibro-spec
 module: DiagnosticoFibro
 version: "0.1.0"
-last_updated: "2026-11-28"
+last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
-status_nota: "US-DFIB-003, 004, 006, 007, 010 e 013 construídas (módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência, confirmação item a item e registro só-inclusão); o resto a fazer"
+status_nota: "US-DFIB-003, 004, 006, 007, 008, 010, 013 e 014 construídas (módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência e fronteira testada, confirmação item a item, registro só-inclusão e o Fisio sem o cálculo); o resto a fazer"
 type: spec
 scope: dispositivo médico (SaMD classe II) — apoio à verificação dos critérios ACR 2016 de fibromialgia
 pii: false
@@ -148,7 +148,7 @@ related_adrs:
 
 ### US-DFIB-007 · Cálculo migrado do Fisio e suíte de casos de referência — **P0**
 
-**Implementado em:** `Modules/DiagnosticoFibro/Core/CalculoAcr2016.php` · `Modules/DiagnosticoFibro/Core/AreasAcr2016.php` · `Modules/DiagnosticoFibro/Core/CASOS-REFERENCIA.sha256` · `Modules/DiagnosticoFibro/Tests/Unit/casos-referencia-acr2016.php` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-0001.md` · verificado@84a50ac (2026-11-28) — D14 entrega 4; casos só do artigo ACR 2016 (os do estudo de validação entram por registro de mudança); o Fisio segue com o cálculo legado até a US-DFIB-014, e o teste compara os dois caso a caso; legado marcado no plano de desenvolvimento do sistema de qualidade, §5
+**Implementado em:** `Modules/DiagnosticoFibro/Core/CalculoAcr2016.php` · `Modules/DiagnosticoFibro/Core/AreasAcr2016.php` · `Modules/DiagnosticoFibro/Core/CASOS-REFERENCIA.sha256` · `Modules/DiagnosticoFibro/Tests/Unit/casos-referencia-acr2016.php` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-0001.md` · verificado@84a50ac (2026-11-28) — D14 entrega 4; casos só do artigo ACR 2016 (os do estudo de validação entram por registro de mudança); a comparação caso a caso com o cálculo do Fisio valeu até a US-DFIB-014, que removeu o cálculo de lá (os casos FPS-41 seguem nos casos de referência); legado marcado no plano de desenvolvimento do sistema de qualidade, §5
 
 **Testado em:** `Modules/DiagnosticoFibro/Tests/Unit/DfibCasosReferenciaTest.php`
 
@@ -164,13 +164,15 @@ related_adrs:
 
 ### US-DFIB-008 · Teste de arquitetura da fronteira do núcleo — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/DiagnosticoFibro/Tests/Unit/DfibFronteiraNucleoTest.php` · `Modules/DiagnosticoFibro/Services/DfibConfirmacao.php` · `Modules/DiagnosticoFibro/Http/Controllers/ConfirmacaoController.php` · `Modules/DiagnosticoFibro/Config/config.php` · verificado@e578f1e (2026-11-29) — adaptador declarado: o DfibConfirmacao (reexporta `ITENS` e `VERSAO_NUCLEO` para o controller e a config, que antes citavam o núcleo direto); além dele só o próprio núcleo e os testes unitários dele; varre cada arquivo PHP do repositório fora de vendor/node_modules/storage e pastas ocultas, sem comentários; fora do alcance, declarado: nome de classe montado por concatenação
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-006 · ADR 0458 D3
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Unit/DfibFronteiraNucleoTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-006 · ADR 0458 D3
 
 **Objetivo:** garantir que nenhum código fora do adaptador do módulo chame o núcleo, para que mudança fora dele nunca seja mudança do dispositivo.
 
-**DoD (`DfibFronteiraNucleoTest`):**
+**DoD:** (`DfibFronteiraNucleoTest`)
 - referência a classe de `Modules\DiagnosticoFibro\Core` em qualquer arquivo fora do adaptador declarado (incluindo `Modules/Fisio`, `Modules/Jana` e `app/`) reprova;
 - controle positivo: fixture com uma chamada indevida faz o teste falhar; o adaptador real passa.
 
@@ -207,13 +209,15 @@ related_adrs:
 
 ### US-DFIB-011 · Registro dos diagnósticos diferenciais considerados — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/DiagnosticoFibro/Services/DfibConfirmacao.php` · `Modules/DiagnosticoFibro/Config/config.php` · `Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.tsx` · verificado@c917458 (2026-11-29) — a lista vem do config e cada item exige conclusão (excluído/não excluído); o registro guarda conclusão, rótulo vigente e o texto livre de outros (até 2000 caracteres); enquanto a US-DFIB-012 não existe, "assinar" é registrar a conclusão; o campo de outros e os controles ficam no componente regulado, sem mudança nele
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-010 · ADR 0458 D2
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-010 · ADR 0458 D2
 
 **Objetivo:** antes de assinar, o médico registra se considerou os diferenciais (artrite reumatoide, lúpus, hipotireoidismo e outros).
 
-**DoD (`DfibDiferenciaisTest`):**
+**DoD:** (`DfibDiferenciaisTest`)
 - assinar sem marcar a lista de diferenciais é recusado; a lista vem de `config('diagnosticofibro.diferenciais')` com campo livre para outros;
 - o registro guarda quais foram considerados e com que conclusão, junto com a avaliação assinada.
 
@@ -248,9 +252,11 @@ related_adrs:
 
 ### US-DFIB-014 · Cálculo ACR 2016 desligado no Fisio — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Fisio/Services/Questionarios/PontuacaoQuestionario.php` · `Modules/Fisio/Services/Questionarios/CatalogoQuestionarios.php` · `Modules/Fisio/Http/Controllers/PacientesController.php` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/Questionarios.tsx` · `memory/decisions/0460-fisio-sem-veredito-acr2016-emenda-0437.md` · `Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show.casos.md` · verificado@e578f1e (2026-11-29) — o Fisio grava só as 26 respostas (`score` nulo, `detalhe` vazio) e a ficha tira escore e detalhe do ACR 2016 até de resposta antiga; a conta só existe no núcleo, chamada só pelo adaptador (US-DFIB-008) atrás do modo da empresa; emenda da 0437 §5 pela ADR 0460 (ADR aceita é só-inclusão); o teste de paridade com o Fisio saiu do `DfibCasosReferenciaTest`; levar as respostas do Fisio para a conferência no módulo é passo à parte, sem US; laudos e exportação do estudo do Fisio leem o `score` gravado e mostram a soma antiga só em resposta gravada antes desta US (fora de produção)
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-007 · ADR 0458 D7
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioSemVereditoAcrTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-007 · ADR 0458 D7
 
 **Objetivo:** o Fisio, em produção, fica só com o registro das respostas: sem soma, sem limiar e sem conclusão (UC-FPS-41 desligado no Fisio).
 
