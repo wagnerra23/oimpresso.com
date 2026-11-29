@@ -22,4 +22,9 @@ return [
 
     // Tipos que o paciente pode marcar hoje (D5): só os que já têm adaptador. Patient vai sempre, com o mínimo.
     'tipos_envio' => ['Encounter', 'Observation', 'QuestionnaireResponse'],
+
+    // Limite de cada arquivo (exame, receita, laudo) DENTRO do pacote, em KB (D4 · US-NP-010). Acima dele o
+    // `DocumentReference` vai sem o binário, só com o tamanho, e diz para pedir a cópia à clínica.
+    // DECISÃO ABERTA para [W] (a SPEC marca "[a conferir]"): 2048 é o default conservador desta entrega.
+    'documento_max_kb' => 2048,
 ];

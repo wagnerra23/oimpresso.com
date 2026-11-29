@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1097,
-    "edges": 1484,
+    "nodes": 1098,
+    "edges": 1485,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 642,
+      "component": 643,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 642,
+      "hasComponent": 643,
       "dependsOn": 168,
       "delegatesTo": 147,
       "migratesTo": 1,
@@ -4058,7 +4058,7 @@
       "type": "component",
       "module": "Fisio",
       "name": "PortalHistoricoController + Services/Fhir",
-      "desc": "Baixar meu histórico em Bundle FHIR R4 (Patient, Encounter, Observation da dor, QuestionnaireResponse), pelo contrato AdaptadorFhir do NucleoPaciente (ADR 0459 D4/D7, US-NP-002/003)"
+      "desc": "Baixar meu histórico em Bundle FHIR R4 (Patient, Encounter, Observation da dor, QuestionnaireResponse, Condition do laudo, DocumentReference) e em PDF legível, pelo contrato AdaptadorFhir do NucleoPaciente (ADR 0459 D4/D7, US-NP-002/003/010)"
     },
     {
       "id": "component:Fisio/PortalLaudoController",
@@ -5074,6 +5074,13 @@
       "module": "NucleoPaciente",
       "name": "DataController",
       "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/HistoricoLegivel",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "HistoricoLegivel",
+      "desc": "linhas legíveis do mesmo Bundle, uma por recurso, para a cópia em PDF (D7) — US-NP-010"
     },
     {
       "id": "component:NucleoPaciente/InstallController",
@@ -15423,6 +15430,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/HistoricoLegivel",
       "type": "hasComponent",
       "source": "contains"
     },
