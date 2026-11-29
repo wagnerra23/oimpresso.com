@@ -23,20 +23,20 @@
       "detail": {
         "coverage_pct": 93.1,
         "specs_total": 61,
-        "us_total": 1289,
+        "us_total": 1290,
         "anchor_coverage_pct": 93.1,
         "by_state": {
           "sem_campo": 79,
           "placeholder": 6,
-          "pendente": 553,
+          "pendente": 551,
           "parcial": 160,
-          "anchored_ok": 487,
+          "anchored_ok": 490,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1217,
+        "fields_total": 1218,
         "fields_placeholder": 6,
-        "fields_grammar_ok": 984,
+        "fields_grammar_ok": 985,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -182,22 +182,22 @@
     },
     "ragas_real_uptime": {
       "status": "measured",
-      "value": 42.9,
+      "value": 45.5,
       "unit": "%",
       "direction": "up",
       "target": 95,
       "source": "governance/ragas-real-trend.json (transporte CT100→scorecard · órfã governance/ragas-real-trend · ADR 0318 + pattern ADR 0279)",
       "detail": {
-        "weeks_expected": 21,
-        "weeks_valid": 9,
+        "weeks_expected": 22,
+        "weeks_valid": 10,
         "first_scheduled": "2026-07-05",
-        "last_week": "2026-11-22",
+        "last_week": "2026-11-29",
         "latest": {
           "gate_status": "pass",
           "n_evaluated": 51,
-          "faithfulness_avg": 0.8643,
-          "relevancy_avg": 0.9529,
-          "context_recall_avg": 0.5187
+          "faithfulness_avg": 0.9108,
+          "relevancy_avg": 0.951,
+          "context_recall_avg": 0.519
         }
       },
       "stream": "MEM"
