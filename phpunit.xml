@@ -69,6 +69,7 @@
             <directory>./Modules/Marketplaces/Tests/Feature</directory>
             <directory>./Modules/Associacoes/Tests/Feature</directory>
             <directory>./Modules/DiagnosticoFibro/Tests/Feature</directory>
+            <directory>./Modules/DiagnosticoFibro/Tests/Unit</directory>
         </testsuite>
     </testsuites>
     <source>

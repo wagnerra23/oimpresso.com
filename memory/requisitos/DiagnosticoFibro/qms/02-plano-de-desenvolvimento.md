@@ -45,7 +45,7 @@ Critérios de aceite da verificação de unidade e plano de verificação: [A DE
 - **Controle de versão:** git; branch protegido; todo merge por PR.
 - **Itens de configuração:** código do núcleo, componente regulado, suíte de casos de referência,
   lista de SOUP (lockfiles), `Config/regulado.php` (versões liberadas), estes documentos.
-- **Versão semântica do núcleo** (`Core/VERSION`):
+- **Versão semântica do núcleo** (constante única `Core/VersaoNucleo.php::VERSAO`, lida também por `config('diagnosticofibro.versao_algoritmo')`):
   - **MAJOR** = mudança reportável (T3) — nova versão, verificação, validação e petição antes de liberar;
   - **MINOR** e **PATCH** = não reportáveis (T1, T2).
 - Cada uso registra versão do núcleo e commit do git (D8), para reproduzir o resultado.
@@ -64,6 +64,17 @@ O cálculo atual está em `Modules/Fisio/Services/Questionarios/PontuacaoQuestio
    (WPI 3/4/6/7, SSS 4/5/8/9, áreas fora da dor generalizada, duração 0/1, entradas inválidas).
 3. Documentar retroativamente: requisitos, arquitetura, análise de risco, com justificativa de uso.
 4. Lacunas encontradas viram problemas registrados; correções seguem o envelope.
+
+**Estado em 2026-11-28 (US-DFIB-007, [CR-DFIB-0001](mudancas/CR-DFIB-0001.md)):** o passo 1 foi feito
+só do lado do núcleo: a regra foi copiada sem reinterpretação para `Core/CalculoAcr2016.php` e
+`Core/AreasAcr2016.php`, e o `DfibCasosReferenciaTest` compara núcleo e Fisio caso a caso. Esse código
+continua **software legado**: veio de fora deste plano e a migração não o torna desenvolvido sob ele.
+A remoção do cálculo do Fisio é a US-DFIB-014. O passo 2 está feito (casos em
+`Tests/Unit/casos-referencia-acr2016.php`, hash em `Core/CASOS-REFERENCIA.sha256`). O passo 3 (análise
+de risco do código legado) fica **pendente**, com justificativa: o critério de probabilidade e
+severidade do [plano de risco](03-plano-de-gestao-de-risco.md) ainda é [A DEFINIR COM A CONSULTORIA], e
+avaliar antes dele seria inventar números; até lá o controle é o PERIGO-01 da análise (suíte de
+referência com saída idêntica) e o núcleo não roda em modo produção (versões liberadas vazias).
 
 Nível de documentação retroativa aceito: [A DEFINIR COM A CONSULTORIA].
 

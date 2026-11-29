@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-11-28"
 owners: [W]
 status: rascunho
-status_nota: "US-DFIB-003 e 004 construídas (módulo vazio, desligado por padrão, três modos com recusa); o resto a fazer"
+status_nota: "US-DFIB-003, 004, 006 e 007 construídas (módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência); o resto a fazer"
 type: spec
 scope: dispositivo médico (SaMD classe II) — apoio à verificação dos critérios ACR 2016 de fibromialgia
 pii: false
@@ -131,9 +131,11 @@ related_adrs:
 
 ### US-DFIB-006 · Núcleo puro com contrato de entrada e saída versionado — **P0**
 
-**Implementado em:** _pendente_ — D14 entrega 4
+**Implementado em:** `Modules/DiagnosticoFibro/Core/CalculoAcr2016.php` · `Modules/DiagnosticoFibro/Core/ResultadoAcr2016.php` · `Modules/DiagnosticoFibro/Core/EntradaInvalida.php` · `Modules/DiagnosticoFibro/Core/VersaoNucleo.php` · `Modules/DiagnosticoFibro/Config/config.php` · verificado@84a50ac (2026-11-28) — D14 entrega 4; versão `0.1.0` (não liberada; `1.0.0` fica para a notificação); a tela e o PDF leem a constante quando existirem (US-DFIB-009/012)
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-002 · ADR 0458 D3, D5
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoContratoTest.php` · `Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoPurezaTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-002 · ADR 0458 D3, D5
 
 **Objetivo:** o dispositivo ser só `Modules/DiagnosticoFibro/Core/`: PHP puro, sem banco nem sessão, que recebe respostas confirmadas e devolve WPI, SSS, regiões, duração e critério atendido, com versão semântica.
 
@@ -144,9 +146,11 @@ related_adrs:
 
 ### US-DFIB-007 · Cálculo migrado do Fisio e suíte de casos de referência — **P0**
 
-**Implementado em:** _pendente_ — D14 entrega 4
+**Implementado em:** `Modules/DiagnosticoFibro/Core/CalculoAcr2016.php` · `Modules/DiagnosticoFibro/Core/AreasAcr2016.php` · `Modules/DiagnosticoFibro/Core/CASOS-REFERENCIA.sha256` · `Modules/DiagnosticoFibro/Tests/Unit/casos-referencia-acr2016.php` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-0001.md` · verificado@84a50ac (2026-11-28) — D14 entrega 4; casos só do artigo ACR 2016 (os do estudo de validação entram por registro de mudança); o Fisio segue com o cálculo legado até a US-DFIB-014, e o teste compara os dois caso a caso; legado marcado no plano de desenvolvimento do sistema de qualidade, §5
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-006 · ADR 0458 D5, D7, D11
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Unit/DfibCasosReferenciaTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-006 · ADR 0458 D5, D7, D11
 
 **Objetivo:** levar para o núcleo o cálculo de WPI, SSS e critério ACR 2016 que hoje está no Fisio, com cada versão numerada e testada contra casos de referência congelados.
 
