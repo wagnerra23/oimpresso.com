@@ -396,11 +396,15 @@ class PacientesController extends Controller
      * Respostas de questionário do paciente, mais recente primeiro (UC-FPS-16). O escopo por empresa
      * vem do model; o filtro por paciente, daqui.
      *
+     * ACR 2016 sai sem escore e sem detalhe, mesmo em resposta gravada antes de o Fisio parar de somar
+     * (ADR 0458 D7 · US-DFIB-014): o payload da ficha nunca traz WPI, SSS nem conclusão do critério.
+     *
      * @return list<array<string, mixed>>
      */
     private function historicoQuestionarios(Patient $paciente): array
     {
         return Questionnaire::query()
+            ->where('business_id', $paciente->business_id)
             ->where('patient_id', $paciente->id)
             ->orderByDesc('answered_at')
             ->orderByDesc('id')
@@ -409,8 +413,8 @@ class PacientesController extends Controller
                 'id' => $q->id,
                 'instrumento' => $q->instrument,
                 'versao' => $q->instrument_version,
-                'score' => $q->score !== null ? (float) $q->score : null,
-                'detalhe' => (array) ($q->answers['detalhe'] ?? []),
+                'score' => $q->score !== null && $q->instrument !== 'acr2016' ? (float) $q->score : null,
+                'detalhe' => $q->instrument === 'acr2016' ? [] : (array) ($q->answers['detalhe'] ?? []),
                 'answered_at' => $q->answered_at?->toIso8601String(),
             ])
             ->all();

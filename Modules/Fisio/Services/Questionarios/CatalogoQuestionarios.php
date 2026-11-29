@@ -43,7 +43,10 @@ final class CatalogoQuestionarios
      */
     public const FIBROMIALGIA = ['acr2016', 'fiqr', 'pgic', 'sentar_levantar_30s'];
 
-    /** WPI do ACR 2016: número => área e região (Wolfe et al. 2016, ordem da publicação original). */
+    /**
+     * Áreas do ACR 2016: número => área e região (Wolfe et al. 2016, ordem da publicação original).
+     * Só agrupa os itens na tela; o Fisio não soma nem conclui (ADR 0458 D7 · US-DFIB-014).
+     */
     public const ACR2016_AREAS = [
         1 => ['area' => 'mandibula_esquerda', 'regiao' => 'superior_esquerda'],
         2 => ['area' => 'cintura_escapular_esquerda', 'regiao' => 'superior_esquerda'],
@@ -65,9 +68,6 @@ final class CatalogoQuestionarios
         18 => ['area' => 'torax', 'regiao' => 'axial'],
         19 => ['area' => 'abdome', 'regiao' => 'axial'],
     ];
-
-    /** Áreas que contam no WPI mas não na dor generalizada (Wolfe et al. 2016). */
-    public const ACR2016_FORA_DA_DOR_GENERALIZADA = ['mandibula_esquerda', 'mandibula_direita', 'torax', 'abdome'];
 
     /** @return list<string> instrumentos de fibromialgia liberados nesta instalação */
     public static function fibromialgiaLiberados(): array
@@ -212,16 +212,16 @@ final class CatalogoQuestionarios
         return [
             'acr2016' => [
                 'codigo' => 'acr2016',
-                'nome' => 'Critérios ACR 2016 — dor generalizada (WPI) e gravidade dos sintomas (SSS)',
+                'nome' => 'ACR 2016 — áreas com dor e sintomas (registro das respostas)',
                 'tipo' => 'acr2016',
                 'regiao' => 'geral',
                 'origem' => 'paciente',
                 'versao' => 'acr2016-fsq-brasil-2020',
                 'itens' => $acrItens,
                 'faixa_item' => [0, 3],
-                'pontuacao' => 'WPI = nº de áreas com dor (0 a 19); SSS = fadiga + sono + cognição (0 a 3 cada) + cefaleia, dor abdominal baixa e depressão nos últimos 6 meses (0 ou 1 cada), de 0 a 12; escore = WPI + SSS (0 a 31). Critérios: (WPI ≥ 7 e SSS ≥ 5, ou WPI 4–6 e SSS ≥ 9), dor em pelo menos 4 de 5 regiões (mandíbula, tórax e abdome não contam) e sintomas há 3 meses ou mais. Informação para o profissional, não diagnóstico.',
-                'faixa_escore' => [0, 31],
-                'direcao' => 'maior = pior',
+                'pontuacao' => 'nenhuma no Fisio: só o registro das respostas, sem soma, sem limiar e sem conclusão. A verificação do critério é do módulo de apoio ao diagnóstico de fibromialgia, quando ligado na empresa (ADR 0458 D7)',
+                'faixa_escore' => null,
+                'direcao' => null,
                 'texto_pendente' => true,
                 'licenca' => 'a conferir (P-01): uso em software',
                 'referencias' => [
