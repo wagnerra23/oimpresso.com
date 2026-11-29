@@ -8,11 +8,13 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Modules\Fisio\Http\Controllers\PortalEnvioController;
 use Modules\Fisio\Tests\Support\FisioFixtures as F;
 use Modules\NucleoPaciente\Entities\Auditoria;
 use Modules\NucleoPaciente\Entities\Consentimento;
 use Modules\NucleoPaciente\Http\Controllers\DataController as Nucleo;
+use Modules\NucleoPaciente\Jobs\TransferenciaPorConsentimento;
 use Modules\NucleoPaciente\Support\ConsentimentosEnvio;
 use Modules\NucleoPaciente\Support\Convites;
 
@@ -28,6 +30,7 @@ beforeEach(function () {
         $this->markTestSkipped($motivo);
     }
     F::configurar();
+    Queue::fake(); // aqui só a autorização; o job da US-NP-007 é provado em NpTransferenciaTest.
     Carbon::setTestNow(Carbon::parse('2026-11-29T12:00:00Z'));
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
@@ -71,8 +74,9 @@ it('UC-FEH-01 · US-NP-005 · consentir com código válido grava na origem, com
     // SUPERADMIN: leitura da auditoria da origem sem sessão.
     $a = Auditoria::withoutGlobalScopes()->where('business_id', $this->b98)->where('evento', 'consentimento_dado')->sole();
     expect($a->ator)->toBe('paciente')->and((int) $a->referencia_id)->toBe((int) $c->id);
-    // O convite não é gasto aqui: o uso único é do envio (US-NP-007).
+    // O convite não é gasto aqui: o uso único é do envio (US-NP-007), que vai para a fila só com ids.
     expect(app(Convites::class)->resolver($this->codigo99))->not->toBeNull();
+    Queue::assertPushed(TransferenciaPorConsentimento::class, fn ($j) => $j->businessOrigemId === $this->b98 && $j->consentimentoId === (int) $c->id);
 
     $fhir = ConsentimentosEnvio::paraFhir($c);
     expect($fhir)->toMatchArray(['resourceType' => 'Consent', 'id' => $c->fhir_id, 'status' => 'active'])

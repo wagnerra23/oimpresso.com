@@ -11,6 +11,7 @@ contains:
   - "MontadorBundle — monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
   - "Convite (np_convites) + Convites + ConviteController — código curto gerado pelo destino, só hash no banco, 7 dias, uso único, revogável — US-NP-004"
   - "Consentimento (np_consentimentos) + ConsentimentosEnvio — a ordem do paciente para enviar (destino só do convite), só revogação, exportada como Consent FHIR — US-NP-005"
+  - "TransferenciaPorConsentimento + Envio (np_envios) + Recebimento (np_recebimentos) — único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
 not_contains:
   - "Adaptadores reais (Fisio → Patient, Observation; Encounter na US-NP-003) e a rota do portal → no módulo dono do dado, Modules/Fisio (ADR 0459 D4)"
   - "Leitura de tabela de outro módulo ou de outra empresa → proibida (ADR 0093; ADR 0459 D1/D3)"

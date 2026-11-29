@@ -1,11 +1,11 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.5.0"
+version: "0.6.0"
 last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
-status_nota: "US-NP-001 a 005 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico, convite do destino, consentimento de envio no portal); 006 a 010 a fazer"
+status_nota: "US-NP-001 a 005 e 007 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos); 006 e 008 a 010 a fazer"
 type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
@@ -141,15 +141,21 @@ related_adrs:
 
 ### US-NP-007 · Job `TransferenciaPorConsentimento` + `np_envios` + `np_recebimentos` — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/NucleoPaciente/Jobs/TransferenciaPorConsentimento.php` · `Modules/NucleoPaciente/Database/Migrations/2026_11_29_400001_create_np_envios.php` · `Modules/NucleoPaciente/Database/Migrations/2026_11_29_400002_create_np_recebimentos.php` · `Modules/NucleoPaciente/Entities/Envio.php` · `Modules/NucleoPaciente/Entities/Recebimento.php` · `Modules/NucleoPaciente/Support/Convites.php` · `Modules/Fisio/Http/Controllers/PortalEnvioController.php` — D10 PR 7; o recebimento fica pendente, aceitar e recusar é a US-NP-008
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-NP-005 · ADR 0459 D3, D9, D10 PR 7
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-005 · ADR 0459 D3, D9, D10 PR 7
 
 **Objetivo:** único ponto que escreve em duas empresas, com o destino vindo só do convite assinado.
+
+**Como funciona:** o portal grava o consentimento e põe o job na fila só com ids (empresa de origem, consentimento e as classes dos adaptadores do Fisio; o núcleo não importa o Fisio). Numa transação, o job relê o consentimento na origem e o convite; revogado, vencido, já enviado ("uma vez"), convite inválido ou paciente indisponível = nada sai e `envio_bloqueado` (com o motivo) na auditoria da origem. Senão gasta o convite (uso único, no primeiro envio), monta o `Bundle` só com `Patient` + os tipos e o período do consentimento e grava `np_envios` + `envio` na origem e `np_recebimentos` (pendente) + `recebimento` no destino, com o mesmo `sha256`.
 
 **DoD:**
 - teste cross-tenant da D9 inteiro (98 × 99 × 100, cada negativo com âncora positiva);
 - revogado antes do job = nada sai, e a auditoria da origem registra.
+
+**Ficou de fora (anotado):** cifragem do JSON em repouso (D2, a conferir); quem dispara os envios seguintes do consentimento contínuo (hoje só o do consentimento); `Provenance` (US-NP-008).
 
 ### US-NP-008 · Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
 
@@ -199,3 +205,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-11-29 — US-NP-003 construída com `Encounter`, `QuestionnaireResponse` e o botão no portal; `Condition`, `DocumentReference` e o PDF passaram para a US-NP-010.
 - 2026-11-29 — US-NP-004 construída: `np_convites`, rotas de gerar e revogar (JSON) e o serviço que a origem e o job usam para conferir e consumir o código.
 - 2026-11-29 — US-NP-005 construída: `np_consentimentos`, tela de consentimento no portal do Fisio e exportação como `Consent`; nada é enviado ainda (US-NP-007).
+- 2026-11-29 — US-NP-007 construída: job `TransferenciaPorConsentimento`, `np_envios` (origem, só inclusão) e `np_recebimentos` (destino, pendente); o portal põe o job na fila ao gravar o consentimento.
