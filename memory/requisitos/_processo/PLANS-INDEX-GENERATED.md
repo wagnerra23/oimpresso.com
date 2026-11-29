@@ -4,7 +4,7 @@
 > Fonte única: o plano é a verdade, este índice é derivado ([ADR 0256](../../decisions/0256-knowledge-survival-meia-vida-catraca-sentinela.md)). Execução mora no MCP via `parent_plan` ([ADR 0070](../../decisions/0070-jira-style-task-management-current-md-removed.md)). Frescor/órfão = sentinela `plan-health` (memory-health Check J).
 
 ## Saúde (derivada)
-- **9** planos registrados (com `## Status vivo`) · **30** pendentes de backfill (arquivo *plan* sem bloco)
+- **9** planos registrados (com `## Status vivo`) · **32** pendentes de backfill (arquivo *plan* sem bloco)
 - reviewed_at preenchido: **6/9** · vinculados a MCP (`parent_plan`): **6/9**
 - Por status: proposto 5 · ativo 3 · (vazio) 1
 - Inconsistências de schema: 4 — ver final
@@ -22,7 +22,7 @@
 | [OBSERVABILITY — Jana](../Jana/OBSERVABILITY.md) | Jana | proposto | W/C | 2026-07-28 | — | um caso real observado percorre trace → avaliação → revisão  |
 | [Plano — Atendimento Automático (WhatsApp / Caixa Unificada)](../Whatsapp/PLANO-ATENDIMENTO-AUTOMATICO.md) | Whatsapp | ativo | W | 2026-06-20 | `plano-atendimento-automatico` | E1+E3 com ≥5 clientes pagando JANA Pro (espelha gates da ADR |
 
-## Pendentes de `## Status vivo` (30) — backfill dirigido pela sentinela
+## Pendentes de `## Status vivo` (32) — backfill dirigido pela sentinela
 | Plano | Módulo |
 |---|---|
 | [DEPRECATION-PLAN — ADS](../ADS/DEPRECATION-PLAN.md) | ADS |
@@ -33,6 +33,8 @@
 | [Plano Migração 6 Saudáveis OfficeImpresso → ComunicacaoVisual ](../ComunicacaoVisual/PLANO-MIGRACAO-6-SAUDAVEIS.md) | ComunicacaoVisual |
 | [⚰️ LÁPIDE — Product Plan movido pra `requisitos/Jana/`](../Copiloto/JANA-PRO-PRODUCT-PLAN.md) | Copiloto |
 | [DEPRECATION-PLAN — Pipeline CRM pré-venda (Crm parte B)](../Crm/DEPRECATION-PLAN-pipeline.md) | Crm |
+| [02 — Plano de desenvolvimento de software (IEC 62304)](../DiagnosticoFibro/qms/02-plano-de-desenvolvimento.md) | DiagnosticoFibro |
+| [03 — Plano de gestão de risco (ISO 14971)](../DiagnosticoFibro/qms/03-plano-de-gestao-de-risco.md) | DiagnosticoFibro |
 | [Fase 1 — Conciliação passa a enxergar o extrato da API](../Financeiro/PLANO-FASE1-CONCILIACAO-LE-EXTRATO-API.md) | Financeiro |
 | [Fase 2 — Migração de dados: unificar extrato OFX → tabela canônica](../Financeiro/PLANO-FASE2-MIGRACAO-EXTRATO-UNIFICADO.md) | Financeiro |
 | [Plano Detalhado — Módulo Financeiro](../Financeiro/PLANO_DETALHADO.md) | Financeiro |
