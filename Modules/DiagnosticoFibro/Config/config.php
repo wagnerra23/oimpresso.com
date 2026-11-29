@@ -14,6 +14,10 @@ return [
     // Versões liberadas no sistema de qualidade (qms/). Vazia: nenhuma, logo produção é recusada.
     'versoes_liberadas' => [],
 
+    // Uso pretendido (ADR 0458 D2): a frase que vai à Anvisa. Fixa: mudá-la é mudança T4 (qms/06).
+    // `qms/finalidade.md` guarda a mesma frase byte a byte (DfibQmsEsqueletoTest · US-DFIB-001).
+    'uso_pretendido' => 'Software que, a partir de respostas a questionários e da confirmação item a item pelo médico, calcula o índice de dor generalizada (WPI), a escala de gravidade dos sintomas (SSS) e a verificação dos critérios do American College of Rheumatology 2016 (Wolfe et al., 2016) para fibromialgia em adultos, exibindo o cálculo completo. Não emite diagnóstico; a decisão diagnóstica é exclusiva do médico.',
+
     'faixa_pesquisa' => 'USO INVESTIGACIONAL',
 
     // Texto obrigatório da tela (D2): o software apoia; quem decide é o médico.
