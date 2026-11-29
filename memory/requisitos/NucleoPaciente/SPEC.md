@@ -1,7 +1,7 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.3.0"
+version: "0.4.0"
 last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
@@ -91,15 +91,21 @@ related_adrs:
 
 ### US-NP-004 · Convite gerado pelo destino (`np_convites`) — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_11_29_000001_create_np_convites.php` · `Modules/NucleoPaciente/Entities/Convite.php` · `Modules/NucleoPaciente/Support/Convites.php` · `Modules/NucleoPaciente/Http/Controllers/ConviteController.php` · `Modules/NucleoPaciente/Routes/web.php` — D10 PR 4; o portal da origem passa a usar o código na tela da US-NP-005
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-NP-001 · ADR 0459 D2, D10 PR 4
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-001 · ADR 0459 D2, D3, D10 PR 4
 
 **Objetivo:** o destino gera um código curto que o paciente leva ao portal da origem.
 
+**Contrato de rota:** `POST /nucleo-paciente/convites` (`nucleopaciente.convites.store`, 201 com o código, mostrado uma vez só) e `POST /nucleo-paciente/convites/{id}/revogar` (`nucleopaciente.convites.revogar`). Sem login = 302 `/login` (401 em JSON); pacote `nucleopaciente_module` desligado = 404; sem `np.convite.criar` (nasce desligada) = 403; convite de outra empresa = 404; já usado ou revogado = 409.
+
 **DoD:**
-- só hash no banco; vence em 7 dias; uso único;
-- código adulterado, vencido ou usado = mesmo estado vazio; o destino vem só do código.
+- só hash no banco (HMAC-SHA256 com a chave da aplicação); vence em 7 dias (`convite_validade_dias`); uso único;
+- código adulterado, vencido, usado ou revogado = mesmo estado vazio (`null`); o destino vem só do código;
+- criação, uso e revogação gravam `convite_criado`, `convite_usado` e `convite_revogado` em `np_auditoria` do destino;
+- o banco recusa DELETE, troca de código, empresa ou validade, e desfazer uso ou revogação.
 
 ### US-NP-005 · Tela de consentimento de envio (`np_consentimentos`) + exportação como `Consent` — **P0**
 
@@ -183,3 +189,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-11-28 — criação a partir da ADR 0459 D10 (9 US); US-NP-001 construída.
 - 2026-11-28 — US-NP-002 construída com `Patient` + `Observation`; `Encounter` e o botão na tela passaram para a US-NP-003.
 - 2026-11-29 — US-NP-003 construída com `Encounter`, `QuestionnaireResponse` e o botão no portal; `Condition`, `DocumentReference` e o PDF passaram para a US-NP-010.
+- 2026-11-29 — US-NP-004 construída: `np_convites`, rotas de gerar e revogar (JSON) e o serviço que a origem e o job usam para conferir e consumir o código.

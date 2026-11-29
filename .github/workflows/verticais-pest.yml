@@ -995,6 +995,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpAuditoriaTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAguardandoMaterialContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAlocacaoContratoTest.php \

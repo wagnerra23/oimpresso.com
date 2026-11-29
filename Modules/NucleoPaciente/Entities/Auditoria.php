@@ -25,9 +25,9 @@ class Auditoria extends Model
 {
     use HasBusinessScope;
 
-    /** Os eventos da D2. Evento fora da lista é recusado antes de chegar ao banco. */
+    /** Os eventos da D2 (+ uso e revogação do convite, US-NP-004). Fora da lista é recusado. */
     public const EVENTOS = [
-        'convite_criado', 'consentimento_dado', 'consentimento_revogado', 'envio',
+        'convite_criado', 'convite_usado', 'convite_revogado', 'consentimento_dado', 'consentimento_revogado', 'envio',
         'aceite', 'recusa', 'download', 'leitura_paciente',
     ];
 

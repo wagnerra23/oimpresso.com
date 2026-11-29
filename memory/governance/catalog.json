@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1090,
-    "edges": 1477,
+    "nodes": 1092,
+    "edges": 1479,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 635,
+      "component": 637,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 635,
+      "hasComponent": 637,
       "dependsOn": 168,
       "delegatesTo": 147,
       "migratesTo": 1,
@@ -5025,6 +5025,20 @@
       "module": "NucleoPaciente",
       "name": "Auditoria",
       "desc": "eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
+    },
+    {
+      "id": "component:NucleoPaciente/Convite",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Convite",
+      "desc": "código curto gerado pelo destino, só hash no banco, 7 dias, uso único, revogável — US-NP-004"
+    },
+    {
+      "id": "component:NucleoPaciente/ConviteController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "ConviteController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/DataController",
@@ -15332,6 +15346,18 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Auditoria",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Convite",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/ConviteController",
       "type": "hasComponent",
       "source": "contains"
     },
