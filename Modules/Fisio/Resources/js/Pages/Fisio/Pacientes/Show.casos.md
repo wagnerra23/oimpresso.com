@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a ficha é o prontuário legal (Res. COFFITO 414/2012, guarda de 20 anos pela Lei 13.787/2018) e o editor do programa que o paciente executa sozinho em casa. Editar evolução assinada, apagar paciente ou prescrever contra uma contraindicação sem aviso são falhas legais e clínicas.
 owner: wagner
-last_run: "2026-11-12"
+last_run: "2026-11-29"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioProntuarioTest, FisioProgramaEditorTest, FisioPacienteCrudTest, FisioMultiTenantTest e FisioWhatsappJobTest."
 related_us: [US-FISIO-009, US-FISIO-061]
 ---
@@ -42,7 +42,7 @@ related_us: [US-FISIO-009, US-FISIO-061]
 | UC-FPS-16 | histórico de questionários na ficha, deferido, só do paciente e da clínica | should | `FisioQuestionarioTest` |
 | UC-FPS-39 | questionário de fibromialgia só aparece e só grava se liberado em `fisio.instrumentos_liberados` | must | `FisioQuestionarioTest` |
 | UC-FPS-40 | FIQR, PGIC e sentar e levantar pontuados no servidor, com a versão do instrumento gravada | must | `FisioQuestionarioTest`, `PontuacaoQuestionarioTest` |
-| UC-FPS-41 | critérios ACR 2016 (WPI, SSS, regiões, duração) calculados como informação, sem diagnóstico | must | `FisioQuestionarioTest`, `PontuacaoQuestionarioTest`, `tests/js/fisio-questionarios-fibro.test.tsx` |
+| UC-FPS-41 | ACR 2016 só registrado: sem soma, sem limiar e sem conclusão no Fisio (ADR 0458 D7 · emenda 0460) | must | `FisioQuestionarioTest`, `PontuacaoQuestionarioTest`, `FisioSemVereditoAcrTest`, `tests/js/fisio-questionarios-fibro.test.tsx` |
 | UC-FPS-17 | paciente bloqueado: prontuário só aceita adendo | must | `FisioProntuarioTest` |
 | UC-FPS-18 | paciente bloqueado: perfil clínico não aceita edição | must | `FisioPacienteCrudTest` |
 | UC-FPS-30 | quem cadastra é o responsável; a ficha mostra o responsável | should | `FisioPacienteResponsavelTest` |
@@ -195,10 +195,10 @@ related_us: [US-FISIO-009, US-FISIO-061]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php` · `Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php`
 - **Status: 🧪**
 
-## UC-FPS-41 · Critérios ACR 2016 como informação · `must`
-- **Âncora:** Wolfe et al. 2016 (Semin Arthritis Rheum 46:319-29) · ADR 0437 §5 (o software não decide conduta).
-- **Aceite:** WPI = áreas com dor (0 a 19); SSS = fadiga, sono e cognição (0 a 3) + cefaleia, dor abdominal baixa e depressão (0 ou 1), de 0 a 12; escore = WPI + SSS. Os critérios contam como atendidos com (WPI ≥ 7 e SSS ≥ 5, ou WPI 4–6 e SSS ≥ 9), dor em pelo menos 4 de 5 regiões (mandíbula, tórax e abdome não contam) e sintomas há 3 meses ou mais. O resultado é mostrado ao profissional como informação; o software não grava nem sugere diagnóstico.
-- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php` · `Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php` · `tests/js/fisio-questionarios-fibro.test.tsx` (a ficha mostra os critérios com o aviso "não é diagnóstico")
+## UC-FPS-41 · ACR 2016 só registrado, sem veredito · `must`
+- **Âncora:** ADR 0458 D7 (verificar o critério a partir das respostas é SaMD classe II e mora só no `Modules/DiagnosticoFibro`) · [ADR 0460](../../../../../../../memory/decisions/0460-fisio-sem-veredito-acr2016-emenda-0437.md) (nova linha da ADR 0437 §5) · US-DFIB-014. Até 2026-11-29 este UC calculava WPI, SSS e os critérios como informação; o cálculo saiu do Fisio e foi para o núcleo do módulo (US-DFIB-007), onde os mesmos casos de fronteira seguem nos casos de referência.
+- **Aceite:** O Fisio valida e grava as 26 respostas (faixa de cada item; item faltando, a mais ou fora da faixa responde 422 no campo) com a versão do instrumento, e nada mais: `score` nulo e `detalhe` vazio. A ficha não mostra "Critérios ACR 2016", WPI nem SSS, e o payload dos questionários não traz esses campos, nem para resposta gravada antes da mudança. Em produção o instrumento segue fora de `fisio.instrumentos_liberados` (UC-FPS-39).
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioSemVereditoAcrTest.php` · `Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php` · `Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php` · `tests/js/fisio-questionarios-fibro.test.tsx` (a ficha mostra "respostas registradas, sem pontuação")
 - **Status: 🧪**
 
 ## UC-FPS-17 · Bloqueado: o prontuário só recebe correção · `must`

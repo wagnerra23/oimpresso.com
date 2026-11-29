@@ -7,8 +7,9 @@
 return [
     'name' => 'DiagnosticoFibro',
 
-    // Versão do algoritmo gravada em cada troca de modo: a constante única do núcleo (US-DFIB-006).
-    'versao_algoritmo' => \Modules\DiagnosticoFibro\Core\VersaoNucleo::VERSAO,
+    // Versão do algoritmo gravada em cada troca de modo: a constante única do núcleo (US-DFIB-006),
+    // lida pelo adaptador — fora dele ninguém cita Core/ (US-DFIB-008).
+    'versao_algoritmo' => \Modules\DiagnosticoFibro\Services\DfibConfirmacao::VERSAO_NUCLEO,
 
     // Versões liberadas no sistema de qualidade (qms/). Vazia: nenhuma, logo produção é recusada.
     'versoes_liberadas' => [],

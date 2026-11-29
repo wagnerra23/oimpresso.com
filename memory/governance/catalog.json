@@ -3197,7 +3197,7 @@
       "type": "component",
       "module": "DiagnosticoFibro",
       "name": "ConfirmacaoController + DfibConfirmacao",
-      "desc": "confirmação item a item, conta e registro, tela DiagnosticoFibro/Confirmacao — US-DFIB-010"
+      "desc": "US-DFIB-008) — confirmação item a item, conta e registro, tela DiagnosticoFibro/Confirmacao — US-DFIB-010"
     },
     {
       "id": "component:DiagnosticoFibro/DataController",
