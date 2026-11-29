@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle", "type": "collection", "timestamp": "2026-11-28T13:00:00Z",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "paciente", "name": [{"text": "Paciente Exemplo NP"}], "birthDate": "1980-05-01"}},
+    {"resource": {"resourceType": "Observation", "id": "dor-2026-11-20", "status": "final", "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "survey"}]}], "code": {"coding": [{"system": "http://loinc.org", "code": "72514-3", "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"}], "text": "Dor de 0 a 10 informada pelo paciente"}, "subject": {"reference": "Patient/paciente"}, "effectiveDateTime": "2026-11-20", "valueInteger": 6}},
+    {"resource": {"resourceType": "Observation", "id": "dor-2026-11-25", "status": "final", "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "survey"}]}], "code": {"coding": [{"system": "http://loinc.org", "code": "72514-3", "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"}], "text": "Dor de 0 a 10 informada pelo paciente"}, "subject": {"reference": "Patient/paciente"}, "effectiveDateTime": "2026-11-25", "valueInteger": 4}}
+  ]
+}

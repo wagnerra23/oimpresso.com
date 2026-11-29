@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1086,
-    "edges": 1469,
+    "nodes": 1088,
+    "edges": 1473,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 631,
+      "component": 633,
       "api": 103
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 631,
-      "dependsOn": 166,
-      "delegatesTo": 145,
+      "hasComponent": 633,
+      "dependsOn": 167,
+      "delegatesTo": 146,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 80,
@@ -4019,6 +4019,13 @@
       "desc": "paciente envia foto de exame ou receita pelo portal com o consentimento `documentos`; chega pendente e a clínica aceita ou recusa na ficha (US-FISIO-063)"
     },
     {
+      "id": "component:Fisio/PortalHistoricoController + Services/Fhir",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PortalHistoricoController + Services/Fhir",
+      "desc": "Baixar meu histórico em Bundle FHIR R4 (Patient + Observation da dor), pelo contrato AdaptadorFhir do NucleoPaciente (ADR 0459 D4/D7, US-NP-002)"
+    },
+    {
       "id": "component:Fisio/PortalLaudoController",
       "type": "component",
       "module": "Fisio",
@@ -5018,6 +5025,13 @@
       "module": "NucleoPaciente",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/MontadorBundle",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "MontadorBundle",
+      "desc": "monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
     },
     {
       "id": "component:Officeimpresso/AuditController",
@@ -12419,6 +12433,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/PortalHistoricoController + Services/Fhir",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/PortalLaudoController",
       "type": "hasComponent",
       "source": "contains"
@@ -15251,6 +15271,20 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Adaptadores reais (Fisio"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Adaptadores reais (Fisio"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/AdaptadorFhir + ConferenciaRecurso",
       "type": "hasComponent",
       "source": "contains"
@@ -15270,6 +15304,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/MontadorBundle",
       "type": "hasComponent",
       "source": "contains"
     },
