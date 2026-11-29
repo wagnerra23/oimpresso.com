@@ -89,7 +89,7 @@ class DfibAssinatura
         $r = app(RecebeAvaliacaoAssinada::class)->receber($biz, $contactId, $documento);
 
         return [
-            'entregue' => (bool) ($r['entregue'] ?? false),
+            'entregue' => $r['entregue'],
             'referencia' => isset($r['referencia']) ? mb_substr((string) $r['referencia'], 0, 100) : null,
             'motivo' => isset($r['motivo']) ? mb_substr((string) $r['motivo'], 0, 60) : null,
         ];
