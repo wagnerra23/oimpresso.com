@@ -52,8 +52,15 @@ class Convites
     public function consumir(string $codigo): ?int
     {
         $c = $this->resolver($codigo);
+
+        return $c === null ? null : $this->consumirConvite($c);
+    }
+
+    /** Mesmo uso único, pelo convite já resolvido (o job parte do `convite_id` do consentimento). */
+    public function consumirConvite(Convite $c): ?int
+    {
         // SUPERADMIN: grava o uso no convite do destino (ADR 0459 D3, ponto único de escrita cruzada).
-        $ok = $c !== null && Convite::withoutGlobalScopes()->whereKey($c->id)->whereNull('usado_em')
+        $ok = Convite::withoutGlobalScopes()->where('business_id', $c->business_id)->whereKey($c->id)->whereNull('usado_em')
             ->whereNull('revogado_em')->where('expires_at', '>', Carbon::now())->update(['usado_em' => Carbon::now()]) === 1;
         if (! $ok) {
             return null;

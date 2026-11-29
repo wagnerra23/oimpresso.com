@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1097,
-    "edges": 1484,
+    "nodes": 1098,
+    "edges": 1485,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 642,
+      "component": 643,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 642,
+      "hasComponent": 643,
       "dependsOn": 168,
       "delegatesTo": 147,
       "migratesTo": 1,
@@ -4051,7 +4051,7 @@
       "type": "component",
       "module": "Fisio",
       "name": "PortalEnvioController",
-      "desc": "Enviar meu histórico para outra clínica: o paciente informa o código do convite e autoriza no portal (grava np_consentimentos pelo NucleoPaciente; o envio é a US-NP-007) — US-NP-005"
+      "desc": "Enviar meu histórico para outra clínica: o paciente informa o código do convite e autoriza no portal (grava np_consentimentos pelo NucleoPaciente e põe na fila o TransferenciaPorConsentimento com os adaptadores do Fisio) — US-NP-005/007"
     },
     {
       "id": "component:Fisio/PortalHistoricoController + Services/Fhir",
@@ -5095,6 +5095,13 @@
       "module": "NucleoPaciente",
       "name": "MontadorBundle",
       "desc": "monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+    },
+    {
+      "id": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "TransferenciaPorConsentimento + Envio",
+      "desc": "único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
     },
     {
       "id": "component:Officeimpresso/AuditController",
@@ -15441,6 +15448,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
       "type": "hasComponent",
       "source": "contains"
     },
