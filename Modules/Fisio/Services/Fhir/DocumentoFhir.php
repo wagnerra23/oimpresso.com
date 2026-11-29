@@ -7,6 +7,7 @@ namespace Modules\Fisio\Services\Fhir;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Modules\Arquivos\Entities\Arquivo;
 use Modules\Arquivos\Services\VaultEncryptionService;
 use Modules\Fisio\Entities\DocumentoPaciente;
 use Modules\Fisio\Entities\LaudoBiopsicossocial;
@@ -110,9 +111,10 @@ final class DocumentoFhir implements AdaptadorFhir
     /** @return array{0: ?string, 1: ?string, 2: ?int} tipo, conteúdo e tamanho gravado; nulos se não houver arquivo servível */
     private static function arquivo(int $businessId, int $documentoId): array
     {
-        $a = DB::table('arquivos')
+        // SUPERADMIN: portal do paciente não tem sessão; a empresa vem do token e é filtrada aqui.
+        $a = Arquivo::withoutGlobalScopes(['business_id'])
             ->where('arquivable_type', DocumentoPaciente::class)->where('arquivable_id', $documentoId)
-            ->where('business_id', $businessId)->whereNull('deleted_at')
+            ->where('business_id', $businessId)
             ->orderByDesc('id')->first(['disk', 'storage_path', 'mime_type', 'size_bytes', 'encrypted']);
         if ($a === null || ! isset(DocumentosDoPaciente::MIMES[(string) $a->mime_type]) || trim((string) $a->storage_path) === '') {
             return [null, null, null];
