@@ -236,7 +236,7 @@ related_adrs:
 
 **Objetivo:** a cada uso, guardar hash da entrada, saída, versão do núcleo, commit do git, decisão do médico e, se ele discordar, o motivo obrigatório, para a tecnovigilância.
 
-**DoD (`DfibRegistroAuditavelTest`):**
+**DoD:** (`DfibRegistroAuditavelTest`)
 - tabela com `business_id` indexado; trigger recusa UPDATE e DELETE; nenhum `forceDelete`;
 - discordância sem motivo é recusada;
 - isolamento 98×99;
