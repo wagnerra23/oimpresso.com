@@ -228,7 +228,7 @@ related_adrs:
 
 ### US-DFIB-013 · Registro auditável de sugestão × decisão, sem apagar — **P0**
 
-**Implementado em:** `Modules/DiagnosticoFibro/Database/Migrations/2026_11_28_000002_create_dfib_avaliacoes_e_registros.php` · `Modules/DiagnosticoFibro/Entities/Registro.php` · `Modules/DiagnosticoFibro/Entities/Avaliacao.php` · `Modules/DiagnosticoFibro/Entities/SoInclusao.php` · `Modules/DiagnosticoFibro/Services/DfibConfirmacao.php` · verificado@d42febd (2026-11-28) — D14 entrega 5; um registro por avaliação (único), com hash sha256 dos 26 valores confirmados, saída e versão do núcleo, commit (env DFIB_COMMIT_SHA ou o HEAD do git), modo vigente, itens paciente × confirmado, diferenciais e decisão; o paciente entra só por `contact_id` (D8); relatório de discordâncias por versão em `dfib.discordancias`, só superadmin
+**Implementado em:** `Modules/DiagnosticoFibro/Database/Migrations/2026_11_28_000002_create_dfib_avaliacoes_e_registros.php` · `Modules/DiagnosticoFibro/Entities/Registro.php` · `Modules/DiagnosticoFibro/Entities/Avaliacao.php` · `Modules/DiagnosticoFibro/Entities/SoInclusao.php` · `Modules/DiagnosticoFibro/Services/DfibConfirmacao.php` · verificado@d42febd (2026-11-28) — D14 entrega 5; um registro por avaliação (único), com hash sha256 dos 26 valores confirmados, saída e versão do núcleo, commit (config diagnosticofibro.commit_sha ou o HEAD do git), modo vigente, itens paciente × confirmado, diferenciais e decisão; o paciente entra só por `contact_id` (D8); relatório de discordâncias por versão em `dfib.discordancias`, só superadmin
 
 **Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php`
 
