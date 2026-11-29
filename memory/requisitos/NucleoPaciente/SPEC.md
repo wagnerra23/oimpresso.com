@@ -1,7 +1,7 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.3.0"
+version: "0.4.0"
 last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
