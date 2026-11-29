@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\DiagnosticoFibro\Http\Controllers\ConfirmacaoController;
+use Modules\DiagnosticoFibro\Http\Controllers\FichaTecnicaController;
 use Modules\DiagnosticoFibro\Http\Controllers\InstallController;
 use Modules\DiagnosticoFibro\Http\Controllers\MedicoController;
 use Modules\DiagnosticoFibro\Http\Controllers\PainelController;
@@ -27,6 +28,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     ->group(function () {
         // US-DFIB-005: a clínica declara o CRM do médico (permissão dfib.credenciar, não exige CRM).
         Route::post('medicos', [MedicoController::class, 'store'])->name('medicos.store');
+        // US-DFIB-016: ficha técnica em PDF para o comitê de IA (CFM 2.454); só o administrador da empresa.
+        Route::get('ficha-tecnica', [FichaTecnicaController::class, 'download'])->name('ficha_tecnica');
         // Uso: só médico com CRM ativo na empresa da sessão (DfibMedico, US-DFIB-005).
         Route::middleware(DfibMedico::class)->group(function () {
             Route::get('/', [PainelController::class, 'index'])->name('inicio');

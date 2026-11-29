@@ -17,6 +17,9 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { FormSection } from '@/Components/ui/form-section';
 import { Segmented } from '@/Components/ui/segmented';
 import { Textarea } from '@/Components/ui/textarea';
+// Limites do critério medidos na literatura (ADR 0458 D9 · qms/01 §6): fonte única em
+// limites-criterio.json (CR-DFIB-0005), que a ficha técnica (US-DFIB-016) também lê.
+import LIMITES from './limites-criterio.json';
 
 const AREAS = ['Mandíbula esquerda', 'Cintura escapular esquerda', 'Braço esquerdo', 'Antebraço esquerdo', 'Mandíbula direita',
   'Cintura escapular direita', 'Braço direito', 'Antebraço direito', 'Quadril esquerdo', 'Coxa esquerda', 'Perna esquerda',
@@ -31,13 +34,6 @@ const REGIAO: (string | null)[] = [null, 'superior_esquerda', 'superior_esquerda
   'inferior_direita', 'inferior_direita', 'axial', 'axial', 'axial', null, null];
 const NOME_REGIAO: Record<string, string> = { superior_esquerda: 'superior esquerda', superior_direita: 'superior direita',
   inferior_esquerda: 'inferior esquerda', inferior_direita: 'inferior direita', axial: 'axial' };
-// Limites do critério medidos na literatura (ADR 0458 D9 · qms/01 §6). O estudo de validação substitui.
-const LIMITES = [
-  'O autorrelato não vale sozinho: o artigo do ACR 2016 (Wolfe et al. 2016) diz que a versão de autorrelato não serve para diagnóstico individual; por isso cada item é confirmado pelo médico.',
-  'Desempenho medido em outro estudo: sensibilidade 78% e especificidade 90,5% em 732 pacientes (Salaffi 2020). Os números deste produto virão do estudo de validação.',
-  'Falso positivo em doenças inflamatórias: no critério de 2011 por autorrelato, 21,1% dos pacientes com artrite reumatoide e 36,7% dos com lúpus o preenchem (Wolfe 2011). O cálculo não distingue fibromialgia concomitante de outra doença.',
-  'A concordância com o médico é moderada a fraca, menor na atenção primária.',
-];
 const maxDo = (n: number) => (n >= 20 && n <= 22 ? 3 : 1);
 const opcoes = (n: number) => Array.from({ length: maxDo(n) + 1 }, (_, i) => ({ value: String(i), label: n <= 19 || n >= 23 ? (i ? 'Sim' : 'Não') : String(i) }));
 
