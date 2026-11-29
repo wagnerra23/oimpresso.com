@@ -66,6 +66,8 @@ dispositivo e muda livremente (ADR 0458 D3). Qualquer PR que toque o núcleo seg
 | [05-lista-soup.md](qms/05-lista-soup.md) | software de terceiros do núcleo e da exibição | rascunho |
 | [06-envelope-de-mudancas.md](qms/06-envelope-de-mudancas.md) | T0–T4 e como classificar um PR | rascunho |
 
+Nomes fixados pela US-DFIB-001: [finalidade.md](qms/finalidade.md) (a frase do D2, igual byte a byte a `config('diagnosticofibro.uso_pretendido')`), [plano-desenvolvimento-iec62304.md](qms/plano-desenvolvimento-iec62304.md), [plano-risco-iso14971.md](qms/plano-risco-iso14971.md) e [soup.md](qms/soup.md) (pontos de entrada para 02, 03/04 e 05) e o modelo [mudancas/CR-DFIB-NNNN.md](qms/mudancas/CR-DFIB-NNNN.md) (igual ao 06 §3). O `DfibQmsEsqueletoTest` reprova se algum faltar ou divergir.
+
 ## O que falta
 
 Pela ordem do D11 e pelo que a ADR exige antes de cada modo:

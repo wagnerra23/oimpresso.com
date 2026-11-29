@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
-status_nota: "US-DFIB-003, 004, 006, 007, 008, 010, 013 e 014 construídas (módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência e fronteira testada, confirmação item a item, registro só-inclusão e o Fisio sem o cálculo); o resto a fazer"
+status_nota: "US-DFIB-001, 003, 004, 006, 007, 008, 010, 013 e 014 construídas (esqueleto do sistema de qualidade em qms/, módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência e fronteira testada, confirmação item a item, registro só-inclusão e o Fisio sem o cálculo); o resto a fazer"
 type: spec
 scope: dispositivo médico (SaMD classe II) — apoio à verificação dos critérios ACR 2016 de fibromialgia
 pii: false
@@ -59,9 +59,11 @@ related_adrs:
 
 ### US-DFIB-001 · Esqueleto do sistema de qualidade em `qms/` — **P0**
 
-**Implementado em:** _pendente_ — D14 entrega 1; documento, sem código
+**Implementado em:** `memory/requisitos/DiagnosticoFibro/qms/finalidade.md` · `memory/requisitos/DiagnosticoFibro/qms/plano-desenvolvimento-iec62304.md` · `memory/requisitos/DiagnosticoFibro/qms/plano-risco-iso14971.md` · `memory/requisitos/DiagnosticoFibro/qms/soup.md` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-NNNN.md` · `Modules/DiagnosticoFibro/Config/config.php` (chave `uso_pretendido`) — D14 entrega 1; os três planos são pontos de entrada para os documentos numerados 02, 03/04 e 05 (sem segunda cópia); o modelo de CR é o qms/06 §3 com `##`
 
-> owner: — · priority: p0 · status: todo · type: story · ADR 0458 D11, D14.1
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · ADR 0458 D11, D14.1
 
 **Objetivo:** ter no repositório, antes de qualquer código do núcleo, a finalidade de uso, o plano de desenvolvimento IEC 62304, o plano e a análise de risco ISO 14971 e a lista de SOUP, para o código nascer sob esse plano.
 
