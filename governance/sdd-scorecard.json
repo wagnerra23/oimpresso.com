@@ -28,9 +28,9 @@
         "by_state": {
           "sem_campo": 79,
           "placeholder": 6,
-          "pendente": 541,
+          "pendente": 539,
           "parcial": 160,
-          "anchored_ok": 500,
+          "anchored_ok": 502,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
