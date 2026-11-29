@@ -615,6 +615,36 @@ export const PROBE_SOURCE = /* js */ `(() => {
   // escureceu (L 0.26) e o título ficou na cor do claro (L 0.22): escuro sobre escuro, e a sonda
   // dizia "dark". Aqui vão as marcas cruas e as cores do título e da cadeia de fundo atrás dele;
   // quem julga é o comparador (temaIncoerente), em node, onde dá pra testar.
+  // MARGEM DA PÁGINA (2026-11-27). Nenhuma parte da sonda media o respiro entre a área de
+  // conteúdo e a tela: a Nova devolução podia ter 12px de lateral na prod e 24px no protótipo
+  // sem nenhuma linha no relatório. Mede do título até a área da página — window.__DD_ROLES.pagina,
+  // ou o main / [role=main] que contém o título, ou o body:
+  //   · paddingEsq / paddingDir — soma de padding + borda de cada ancestral do título até a área
+  //     (inclusive). Não depende da largura da janela.
+  //   · maxWidth — o 1º max-width do caminho (container centralizado).
+  //   · respiroEsq / respiroTopo — distância geométrica do título à borda da área. Depende da
+  //     largura quando há max-width centralizado; o comparador só usa com áreas de mesma largura.
+  const pagina = (() => {
+    if (!t) return null;
+    const area = (R.pagina ? q(R.pagina) : null) || t.closest('main,[role="main"]') || document.body;
+    if (!area.contains(t)) return null;
+    const meio = (n) => Math.round(n * 2) / 2;
+    let padE = 0, padD = 0, maxW = null;
+    for (let e = t.parentElement; e; e = e.parentElement) {
+      const c = cs(e);
+      padE += (parseFloat(c.paddingLeft) || 0) + (parseFloat(c.borderLeftWidth) || 0);
+      padD += (parseFloat(c.paddingRight) || 0) + (parseFloat(c.borderRightWidth) || 0);
+      if (!maxW && c.maxWidth && c.maxWidth !== 'none') maxW = c.maxWidth;
+      if (e === area) break;
+    }
+    const ra = area.getBoundingClientRect(), rt = t.getBoundingClientRect();
+    return {
+      area: area.tagName.toLowerCase() + (area.className && typeof area.className === 'string' ? '.' + area.className.trim().split(/\\s+/)[0] : ''),
+      areaLargura: meio(ra.width), janela: window.innerWidth,
+      paddingEsq: meio(padE), paddingDir: meio(padD), maxWidth: maxW,
+      respiroEsq: meio(rt.left - ra.left), respiroTopo: meio(rt.top - ra.top),
+    };
+  })();
   const tema = (() => {
     const h = document.documentElement;
     const ck = document.querySelector('.cockpit');
@@ -642,6 +672,7 @@ export const PROBE_SOURCE = /* js */ `(() => {
     // 17). Num shell que carrega vários protótipos juntos, comparar sem provar a
     // view mede a TELA ERRADA e devolve veredito plausível — o pior tipo de erro.
     assinatura: textoVisivel(document.body).slice(0, 20000),
+    pagina,
     roles: { kpi, title, primary, filterRows: filterEls.length ? visualRows(filterEls) : null, contratos, celulas, tabela, shell, chart, drawer, ocultos },
   };
 })()`;
@@ -1472,7 +1503,28 @@ function dimGrafico(prod, design) {
   return rows;
 }
 
-const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, dimCelulas, dimShell, dimGaveta, dimGrafico];
+/* MARGEM DA PÁGINA (2026-11-27) — ver a sonda. Aviso, nunca bug: nasce sem falso-positivo
+ * medido. Os dois lados sem o campo (snapshot antigo) não geram linha; um lado só, SEM-DADO.
+ * O respiro geométrico só se compara com áreas de mesma largura (±LIMIAR_MARGEM_PX): com
+ * max-width centralizado ele muda com a janela, e acusar isso seria medir a janela. */
+export const LIMIAR_MARGEM_PX = 1;
+function dimPagina(prod, design) {
+  const a = prod.__pagina, b = design.__pagina;
+  if (a === undefined && b === undefined) return [];
+  if (!a || !b) return [{ dim: 'D7', campo: 'pagina', prod: a ? 'ok' : 'não medido', design: b ? 'ok' : 'não medido', veredito: 'SEM-DADO', detalhe: 'passe `title` em __DD_ROLES nos DOIS lados (a margem é medida a partir do título)' }];
+  const rows = [];
+  const num = (campo) => {
+    if (Math.abs(a[campo] - b[campo]) > LIMIAR_MARGEM_PX) rows.push({ dim: 'D7', campo: 'pagina.' + campo, prod: a[campo] + 'px', design: b[campo] + 'px', veredito: 'DIVERGE (a classificar)', detalhe: `Δ ${Math.abs(a[campo] - b[campo])}px · área ${a.area} × ${b.area}` });
+  };
+  num('paddingEsq'); num('paddingDir');
+  if ((a.maxWidth || 'none') !== (b.maxWidth || 'none')) rows.push({ dim: 'D7', campo: 'pagina.maxWidth', prod: a.maxWidth || 'none', design: b.maxWidth || 'none', veredito: 'DIVERGE (a classificar)' });
+  if (Math.abs(a.areaLargura - b.areaLargura) <= LIMIAR_MARGEM_PX) { num('respiroEsq'); num('respiroTopo'); }
+  else rows.push({ dim: 'D7', campo: 'pagina.respiro', prod: a.areaLargura + 'px de área', design: b.areaLargura + 'px de área', veredito: 'SEM-DADO', detalhe: 'áreas de largura diferente: o respiro geométrico não se compara. Meça os dois lados na mesma largura de janela' });
+  if (!rows.length) rows.push({ dim: 'D7', campo: 'pagina', prod: 'ok', design: 'ok', veredito: 'IGUAL' });
+  return rows;
+}
+
+const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, dimCelulas, dimShell, dimGaveta, dimGrafico, dimPagina];
 
 /**
  * @param {any} prodSnap @param {any} designSnap
@@ -1483,8 +1535,8 @@ const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, 
  * do shell sai separada, em `shell`, e quem quiser exit≠0 nela usa `--check-shell`.
  */
 export function compare(prodSnap, designSnap, opts = {}) {
-  const prod = { ...prodSnap.roles, __theme: prodSnap.theme };
-  const design = { ...designSnap.roles, __theme: designSnap.theme };
+  const prod = { ...prodSnap.roles, __theme: prodSnap.theme, __pagina: prodSnap.pagina };
+  const design = { ...designSnap.roles, __theme: designSnap.theme, __pagina: designSnap.pagina };
   const brutas = DIMENSIONS.flatMap((fn) => fn(prod, design));
   // RENDER QUEBRADO -> NÃO MEDI, antes de qualquer veredito. Render com CSS faltando produz
   // medida plausível e errada, e "não consegui medir" NÃO é um estado do objeto medido.
@@ -2770,6 +2822,43 @@ function selftest() {
     ['TOKENS: o relatório diz em que escopo leu', rTk.some((r) => r.veredito === 'NÃO MEDI' && /escopo da página \(título\)/.test(r.detalhe))],
     ['TOKENS: a lista é a da aplicação (--bg-2, sem --sunken)', PROBE_SOURCE.includes("['--accent', '--pos', '--neg', '--warn', '--text-dim', '--bg-2', '--border']")],
     ['TOKENS controle de mutação: lendo o html, os tokens do .cockpit saem mortos' + (tkMut.erro ? ' — ' + tkMut.erro : ''), !tkMut.erro && Array.isArray(mortosDe(tkMut)) && mortosDe(tkMut).length === 7],
+  );
+
+  // MARGEM DA PÁGINA (2026-11-27). Caso: lateral de 12px na prod × 24px no protótipo, sem
+  // nenhuma linha no relatório até aqui.
+  const pg = (o = {}) => ({ area: 'main.main-body', areaLargura: 1180, janela: 1440, paddingEsq: 24, paddingDir: 24, maxWidth: 'none', respiroEsq: 24, respiroTopo: 16, ...o });
+  const comPg = (pagina) => ({ theme: 'light', pagina, roles: {} });
+  const linhasPg = (a, b) => compare(comPg(a), comPg(b)).rows.filter((r) => /^pagina/.test(r.campo));
+  const rPgMorde = linhasPg(pg({ paddingEsq: 12, paddingDir: 12, respiroEsq: 12 }), pg());
+  const rPgIgual = linhasPg(pg(), pg());
+  const rPgLarg = linhasPg(pg({ areaLargura: 1600, respiroEsq: 224 }), pg());
+  const rPgMeio = linhasPg(pg({ paddingEsq: 24.5 }), pg());
+  const rPgDois = linhasPg(pg({ paddingEsq: 26 }), pg());
+  const rPgMax = linhasPg(pg({ maxWidth: '1200px' }), pg());
+  const rPgSem = compare({ theme: 'light', roles: {} }, { theme: 'light', roles: {} }).rows.filter((r) => /^pagina/.test(r.campo));
+  const rPgUm = linhasPg(undefined, pg());
+  // Sonda no jsdom: paddings por regra de CSS nos ancestrais; o body tem padding que NÃO pode
+  // entrar (a soma para na área).
+  const CSS_PG = 'body{padding-left:5px}main{padding:0 24px}section{padding-left:8px;max-width:1200px}';
+  const prepPg = (w) => { const st = w.document.createElement('style'); st.textContent = CSS_PG; w.document.head.appendChild(st); };
+  const sPg = sondaNoDom(PROBE_SOURCE, ROLES_DV, prepPg);
+  const sPgSec = sondaNoDom(PROBE_SOURCE, { ...ROLES_DV, pagina: 'section:not([hidden])' }, prepPg);
+  const PARA_NA_AREA = 'if (e === area) break;';
+  const fonteSemParada = PROBE_SOURCE.replace(PARA_NA_AREA, '');
+  const sPgMut = fonteSemParada !== PROBE_SOURCE ? sondaNoDom(fonteSemParada, ROLES_DV, prepPg) : { erro: 'parada na área não encontrada na sonda' };
+  checks.push(
+    ['MARGEM morde: lateral 12px × 24px vira aviso em paddingEsq, paddingDir e respiroEsq', ['pagina.paddingEsq', 'pagina.paddingDir', 'pagina.respiroEsq'].every((c) => rPgMorde.some((r) => r.campo === c && r.veredito === 'DIVERGE (a classificar)'))],
+    ['MARGEM: aviso, nunca bug', compare(comPg(pg({ paddingEsq: 12 })), comPg(pg())).bugs === 0],
+    ['MARGEM morde: max-width diferente vira aviso', rPgMax.some((r) => r.campo === 'pagina.maxWidth')],
+    ['MARGEM fronteira: Δ2px acusa', rPgDois.some((r) => r.campo === 'pagina.paddingEsq')],
+    ['MARGEM: CONTROLE -- Δ0,5px (na banda) não acusa', !rPgMeio.some((r) => r.veredito !== 'IGUAL')],
+    ['MARGEM: CONTROLE -- mesma margem gera só uma linha IGUAL', rPgIgual.length === 1 && rPgIgual[0].veredito === 'IGUAL'],
+    ['MARGEM: CONTROLE -- áreas de largura diferente: respiro não se compara (SEM-DADO), padding igual não acusa', rPgLarg.length === 1 && rPgLarg[0].campo === 'pagina.respiro' && rPgLarg[0].veredito === 'SEM-DADO'],
+    ['MARGEM: CONTROLE -- snapshots antigos sem o campo não geram linha', rPgSem.length === 0],
+    ['MARGEM: um lado só medido → SEM-DADO', rPgUm.length === 1 && rPgUm[0].veredito === 'SEM-DADO'],
+    ['SONDA mede a margem: soma de padding até o main, sem o body; 1º max-width' + (sPg.erro ? ' — ' + sPg.erro : ''), !!sPg.pagina && sPg.pagina.paddingEsq === 32 && sPg.pagina.paddingDir === 24 && sPg.pagina.maxWidth === '1200px' && sPg.pagina.area === 'main'],
+    ['SONDA: __DD_ROLES.pagina escolhe a área', !!sPgSec.pagina && sPgSec.pagina.paddingEsq === 8],
+    ['MARGEM controle de mutação: sem parar na área, o padding do body entra' + (sPgMut.erro ? ' — ' + sPgMut.erro : ''), !sPgMut.erro && !!sPgMut.pagina && sPgMut.pagina.paddingEsq === 37],
   );
 
 
