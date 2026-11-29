@@ -173,9 +173,13 @@ it('UC-DFC-22 · o payload do médico contém o resultado; nenhuma rota acessív
 
     // Toda rota do módulo que mostra ou move o resultado passa pelo DfibMedico (só o médico).
     $doModulo = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'dfib.')
-        && ! in_array($r->getName(), ['dfib.medicos.store', 'dfib.discordancias'], true));
+        // dfib.ficha_tecnica (US-DFIB-016) é do administrador e não carrega resultado de paciente — conferido abaixo.
+        && ! in_array($r->getName(), ['dfib.medicos.store', 'dfib.discordancias', 'dfib.ficha_tecnica'], true));
     expect($doModulo->map->getName()->all())->toContain('dfib.confirmacao', 'dfib.assinar');
     $doModulo->each(fn ($r) => expect($r->gatherMiddleware())->toContain(DfibMedico::class));
+    foreach (['Http/Controllers/FichaTecnicaController.php', 'Services/DfibFichaTecnica.php'] as $arq) {
+        expect(file_get_contents(base_path('Modules/DiagnosticoFibro/'.$arq)))->not->toContain('criterios_acr2016_atendidos');
+    }
 
     // Rotas acessíveis ao paciente = sem autenticação (portal do Fisio por token, links assinados...).
     $autenticada = fn (array $mw) => collect($mw)->contains(fn ($m) => is_string($m) && ($m === 'auth' || str_starts_with($m, 'auth:') || $m === \Illuminate\Auth\Middleware\Authenticate::class));
@@ -210,7 +214,9 @@ it('UC-DFC-22 · o payload do médico contém o resultado; nenhuma rota acessív
             continue;
         }
         $c = dfibCodigo($f->getPathname());
-        foreach (['Mail::', 'Notification::', '->notify(', 'AvisaClienteWhatsapp', 'Pdf::', 'Dompdf', 'Mpdf'] as $proibido) {
+        // A ficha técnica (US-DFIB-016) gera PDF para o administrador, sem resultado de paciente (conferido acima).
+        $permitidos = str_ends_with($f->getPathname(), 'FichaTecnicaController.php') ? ['Pdf::'] : [];
+        foreach (array_diff(['Mail::', 'Notification::', '->notify(', 'AvisaClienteWhatsapp', 'Pdf::', 'Dompdf', 'Mpdf'], $permitidos) as $proibido) {
             expect(str_contains($c, $proibido))->toBeFalse("{$f->getPathname()} usa {$proibido}");
         }
     }
