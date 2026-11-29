@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // dfib-classifica-pr.mjs — gate `dfib-dispositivo-gate` (ADR 0458 D5 · US-DFIB-002).
+// @covers-us US-DFIB-002 (o --selftest deste arquivo é o teste que cobre a US)
 //
 // PERGUNTA: este PR toca o NÚCLEO REGULADO do DiagnosticoFibro? Se toca, traz um
 // registro de mudança novo (`qms/mudancas/CR-DFIB-NNNN.md`) com tipo T1–T4,
