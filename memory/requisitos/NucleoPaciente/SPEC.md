@@ -1,11 +1,11 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.4.0"
+version: "0.5.0"
 last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
-status_nota: "US-NP-001 a 003 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico com Patient, Encounter, Observation e QuestionnaireResponse, botão no portal); 004 a 010 a fazer"
+status_nota: "US-NP-001 a 005 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico, convite do destino, consentimento de envio no portal); 006 a 010 a fazer"
 type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
@@ -109,15 +109,23 @@ related_adrs:
 
 ### US-NP-005 · Tela de consentimento de envio (`np_consentimentos`) + exportação como `Consent` — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_11_29_000002_create_np_consentimentos.php` · `Modules/NucleoPaciente/Entities/Consentimento.php` · `Modules/NucleoPaciente/Support/ConsentimentosEnvio.php` · `Modules/Fisio/Http/Controllers/PortalEnvioController.php` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx` — D10 PR 5; grava só a autorização, o envio é a US-NP-007
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-NP-004 · ADR 0459 D2, D5, D10 PR 5
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpConsentimentosTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-004 · ADR 0459 D2, D5, D10 PR 5
 
 **Objetivo:** o paciente escolhe destino, finalidade, tipos de dado, período e validade.
 
+**Contrato de rota:** `GET /fisio/p/{token}/envio` (`fisio.portal.envio.show`) e `POST /fisio/p/{token}/envio` (`fisio.portal.envio.store`, 201). Mesmos portões do "Baixar meu histórico": sem PIN aceito = 403; link inválido ou pacote `nucleopaciente_module` desligado = 404. Código inexistente, vencido, revogado ou da própria empresa = 422 com a mesma mensagem. Empresa e paciente vêm só do token; o destino só do código (`Convites::resolver()`, que não gasta o código — o uso único é do job).
+
 **DoD:**
 - trigger recusa DELETE; revogar preenche `revoked_at` e fica como prova;
-- versão do texto mostrado vem da config.
+- versão do texto mostrado vem da config (`consentimento_texto_versao`), e o `sha256` do texto é gravado;
+- `Consent` FHIR R4 com `provision.class` = `Patient` + tipos, `dataPeriod`, `purpose`, sem chave interna;
+- `consentimento_dado` em `np_auditoria` da origem.
+
+**Ficou de fora (anotado):** finalidade "cópia pessoal" — é o "Baixar meu histórico" (D7), sem convite; tipos `Condition`/`DocumentReference` entram na tela quando os adaptadores da US-NP-010 existirem (a tela só oferece o que já tem adaptador); IP e user agent não são gravados (a ADR não pede; minimização).
 
 ### US-NP-006 · Texto de revogação e de guarda antes de confirmar — **P1**
 
@@ -190,3 +198,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-11-28 — US-NP-002 construída com `Patient` + `Observation`; `Encounter` e o botão na tela passaram para a US-NP-003.
 - 2026-11-29 — US-NP-003 construída com `Encounter`, `QuestionnaireResponse` e o botão no portal; `Condition`, `DocumentReference` e o PDF passaram para a US-NP-010.
 - 2026-11-29 — US-NP-004 construída: `np_convites`, rotas de gerar e revogar (JSON) e o serviço que a origem e o job usam para conferir e consumir o código.
+- 2026-11-29 — US-NP-005 construída: `np_consentimentos`, tela de consentimento no portal do Fisio e exportação como `Consent`; nada é enviado ainda (US-NP-007).

@@ -22,6 +22,7 @@ use Modules\Fisio\Http\Controllers\PacotesController;
 use Modules\Fisio\Http\Controllers\PortalAgendaController;
 use Modules\Fisio\Http\Controllers\PortalController;
 use Modules\Fisio\Http\Controllers\PortalDocumentosController;
+use Modules\Fisio\Http\Controllers\PortalEnvioController;
 use Modules\Fisio\Http\Controllers\PortalHistoricoController;
 use Modules\Fisio\Http\Controllers\PortalLaudoController;
 use Modules\Fisio\Http\Controllers\PortalLinkController;
@@ -244,6 +245,9 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::get('laudos-bps/{laudo}/pdf', [PortalLaudoController::class, 'pdf'])->whereNumber('laudo')->name('laudos-bps.pdf');
         // Baixar meu histórico (ADR 0459 D7 · US-NP-002): Bundle FHIR só do paciente do link; auditado em np_auditoria.
         Route::get('historico.json', [PortalHistoricoController::class, 'json'])->name('historico.json');
+        // Enviar meu histórico para outra clínica (ADR 0459 D5 · US-NP-005): grava o consentimento; o envio é a US-NP-007.
+        Route::get('envio', [PortalEnvioController::class, 'show'])->name('envio.show');
+        Route::post('envio', [PortalEnvioController::class, 'store'])->name('envio.store');
         // Agenda do paciente (US-FISIO-016): mesmo portão do portal (PIN + teleatendimento), business do token.
         Route::get('agenda', [PortalAgendaController::class, 'index'])->name('agenda.index');
         Route::get('agenda/horarios', [PortalAgendaController::class, 'horarios'])->name('agenda.horarios');

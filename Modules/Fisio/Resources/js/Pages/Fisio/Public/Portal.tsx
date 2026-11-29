@@ -188,6 +188,7 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
         <Button asChild variant="outline" className="h-12">
           <a href={`/fisio/p/${token}/historico.json`} download><Download className="size-4" aria-hidden="true" /> Baixar meu histórico</a>
         </Button>
+        <a href={`/fisio/p/${token}/envio`} className="self-center text-sm text-primary underline-offset-4 hover:underline">Enviar para outra clínica</a>
       </section>
     )}
     <ConviteInstalar diasCumpridos={jogo.dias_cumpridos} />

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1094,
-    "edges": 1481,
+    "nodes": 1096,
+    "edges": 1483,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 639,
+      "component": 641,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 639,
+      "hasComponent": 641,
       "dependsOn": 168,
       "delegatesTo": 147,
       "migratesTo": 1,
@@ -4047,6 +4047,13 @@
       "desc": "paciente envia foto de exame ou receita pelo portal com o consentimento `documentos`; chega pendente e a clínica aceita ou recusa na ficha (US-FISIO-063)"
     },
     {
+      "id": "component:Fisio/PortalEnvioController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PortalEnvioController",
+      "desc": "Enviar meu histórico para outra clínica: o paciente informa o código do convite e autoriza no portal (grava np_consentimentos pelo NucleoPaciente; o envio é a US-NP-007) — US-NP-005"
+    },
+    {
       "id": "component:Fisio/PortalHistoricoController + Services/Fhir",
       "type": "component",
       "module": "Fisio",
@@ -5039,6 +5046,13 @@
       "module": "NucleoPaciente",
       "name": "Auditoria",
       "desc": "eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
+    },
+    {
+      "id": "component:NucleoPaciente/Consentimento",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Consentimento",
+      "desc": "a ordem do paciente para enviar (destino só do convite), só revogação, exportada como Consent FHIR — US-NP-005"
     },
     {
       "id": "component:NucleoPaciente/Convite",
@@ -12513,6 +12527,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/PortalEnvioController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/PortalHistoricoController + Services/Fhir",
       "type": "hasComponent",
       "source": "contains"
@@ -15372,6 +15392,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Auditoria",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Consentimento",
       "type": "hasComponent",
       "source": "contains"
     },

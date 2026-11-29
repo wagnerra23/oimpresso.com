@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Fisio\Http\Controllers;
+
+use App\Utils\ModuleUtil;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Fisio\Entities\Patient;
+use Modules\Fisio\Services\Consentimentos;
+use Modules\Fisio\Services\PortalTokenService;
+use Modules\Fisio\Services\SessaoDoPortal;
+use Modules\NucleoPaciente\Entities\Consentimento;
+use Modules\NucleoPaciente\Http\Controllers\DataController as Nucleo;
+use Modules\NucleoPaciente\Support\ConsentimentosEnvio;
+
+/**
+ * "Enviar meu histórico para outra clínica" (ADR 0459 D2/D5 · US-NP-005): o paciente informa o
+ * código que o destino lhe deu e autoriza o envio. Grava só o consentimento — o envio é o job da
+ * US-NP-007. Mesmos portões do "Baixar meu histórico": link válido, PIN, teleatendimento vigente e
+ * pacote `nucleopaciente_module` (sem PIN = 403; link inválido ou pacote desligado = 404). Empresa
+ * e paciente vêm SÓ do token; o destino SÓ do código.
+ */
+class PortalEnvioController extends Controller
+{
+    public const CODIGO_INVALIDO = 'Código não encontrado, vencido ou já usado. Peça um novo à clínica que vai receber.';
+
+    public function __construct(
+        private readonly PortalTokenService $tokens,
+        private readonly Consentimentos $consentimentos,
+    ) {}
+
+    public function show(Request $request, string $token): Response
+    {
+        $this->paciente($request, $token);
+
+        return Inertia::render('Fisio/Public/EnvioHistorico', [
+            'token' => $token,
+            'texto' => (string) config('nucleopaciente.consentimento_texto'),
+            'texto_versao' => (string) config('nucleopaciente.consentimento_texto_versao'),
+            'tipos' => array_values((array) config('nucleopaciente.tipos_envio')),
+            'finalidades' => Consentimento::FINALIDADES,
+        ]);
+    }
+
+    public function store(Request $request, string $token): JsonResponse
+    {
+        $paciente = $this->paciente($request, $token);
+        $d = $request->validate([
+            'codigo' => ['required', 'string', 'max:20'],
+            'finalidade' => ['required', 'in:'.implode(',', Consentimento::FINALIDADES)],
+            'tipos' => ['required', 'array', 'min:1'],
+            'tipos.*' => ['string', 'distinct', 'in:'.implode(',', (array) config('nucleopaciente.tipos_envio'))],
+            'periodo_inicio' => ['nullable', 'date'],
+            'periodo_fim' => ['nullable', 'date', 'after_or_equal:periodo_inicio'],
+            'validade' => ['required', 'in:'.implode(',', Consentimento::VALIDADES)],
+            'valido_ate' => ['nullable', 'required_if:validade,continuo', 'date', 'after:today'],
+            'aceito' => ['accepted'],
+        ]);
+        $c = app(ConsentimentosEnvio::class)->registrar((int) $paciente->business_id, (int) $paciente->id, $d['codigo'], $d);
+        if ($c === null) {
+            return response()->json(['message' => self::CODIGO_INVALIDO, 'errors' => ['codigo' => [self::CODIGO_INVALIDO]]], 422);
+        }
+
+        return response()->json(['ok' => true, 'enviado' => false], 201);
+    }
+
+    private function paciente(Request $request, string $token): Patient
+    {
+        $linha = $this->tokens->resolver($token);
+        abort_if($linha === null, 404);
+        abort_unless(app(SessaoDoPortal::class)->pinAceito($request, $linha), 403);
+        $paciente = $linha->getRelation('patient');
+        abort_unless($paciente instanceof Patient, 404);
+        abort_unless($this->consentimentos->vigente($paciente, Consentimentos::TELEATENDIMENTO), 403);
+        abort_unless(app(ModuleUtil::class)->hasThePermissionInSubscription((int) $paciente->business_id, Nucleo::PACOTE, 'superadmin_package'), 404);
+
+        return $paciente;
+    }
+}

@@ -14,7 +14,7 @@ module: NucleoPaciente
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NucleoPaciente/**` + `resources/js/Pages/NucleoPaciente/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 24 arquivos em 8 papéis.
+**Total mapeado:** 28 arquivos em 8 papéis.
 
 ## Controllers — 3
 
@@ -22,9 +22,10 @@ module: NucleoPaciente
 - [DataController.php](../../../Modules/NucleoPaciente/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/NucleoPaciente/Http/Controllers/InstallController.php)
 
-## Models / Entities — 2
+## Models / Entities — 3
 
 - [Auditoria.php](../../../Modules/NucleoPaciente/Entities/Auditoria.php)
+- [Consentimento.php](../../../Modules/NucleoPaciente/Entities/Consentimento.php)
 - [Convite.php](../../../Modules/NucleoPaciente/Entities/Convite.php)
 
 ## Providers — 2
@@ -36,25 +37,27 @@ module: NucleoPaciente
 
 - [web.php](../../../Modules/NucleoPaciente/Routes/web.php)
 
-## Migrations (schema) — 2
+## Migrations (schema) — 3
 
 - [2026_11_28_000001_create_np_auditoria.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_28_000001_create_np_auditoria.php)
 - [2026_11_29_000001_create_np_convites.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_29_000001_create_np_convites.php)
+- [2026_11_29_000002_create_np_consentimentos.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_29_000002_create_np_consentimentos.php)
 
 ## Config — 1
 
 - [config.php](../../../Modules/NucleoPaciente/Config/config.php)
 
-## Testes (Pest) — 4
+## Testes (Pest) — 5
 
-- 4 em [Modules/NucleoPaciente/Tests/Feature/](../../../Modules/NucleoPaciente/Tests/Feature)
+- 5 em [Modules/NucleoPaciente/Tests/Feature/](../../../Modules/NucleoPaciente/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 9
+## Demais arquivos (manifestos, docs, assets e misc) — 10
 
 - [AdaptadorFhir.php](../../../Modules/NucleoPaciente/Contracts/AdaptadorFhir.php)
 - [nucleopaciente.php](../../../Modules/NucleoPaciente/Resources/lang/pt-BR/nucleopaciente.php)
 - [ConferenciaRecurso.php](../../../Modules/NucleoPaciente/Support/ConferenciaRecurso.php)
+- [ConsentimentosEnvio.php](../../../Modules/NucleoPaciente/Support/ConsentimentosEnvio.php)
 - [Convites.php](../../../Modules/NucleoPaciente/Support/Convites.php)
 - [MontadorBundle.php](../../../Modules/NucleoPaciente/Support/MontadorBundle.php)
 - [historico-fisio-exemplo.json](../../../Modules/NucleoPaciente/Tests/Fixtures/historico-fisio-exemplo.json)
