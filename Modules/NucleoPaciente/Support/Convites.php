@@ -68,7 +68,7 @@ class Convites
         if ($c->usado_em !== null || $c->revogado_em !== null) {
             return false;
         }
-        $c->update(['revogado_em' => Carbon::now(), 'revogado_por' => $userId]);
+        $c->forceFill(['revogado_em' => Carbon::now(), 'revogado_por' => $userId])->save(); // fora do $fillable de propósito: só este caminho grava
         $this->auditar($c, 'convite_revogado', 'usuario', $userId);
 
         return true;
