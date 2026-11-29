@@ -281,13 +281,15 @@ related_adrs:
 
 ### US-DFIB-016 · Ficha técnica para o comitê de IA da clínica (CFM 2.454) — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/DiagnosticoFibro/Services/DfibFichaTecnica.php` · `Modules/DiagnosticoFibro/Http/Controllers/FichaTecnicaController.php` · `Modules/DiagnosticoFibro/Routes/web.php` · `Modules/DiagnosticoFibro/Http/Controllers/DataController.php` · `Modules/DiagnosticoFibro/Config/config.php` · `Modules/DiagnosticoFibro/Resources/js/Regulado/limites-criterio.json` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-0005.md` · verificado@2efd837 (2026-11-29) — rota `dfib.ficha_tecnica` atrás do DfibLiberado (desligado 404, sem `dfib.access` 403) e só para o administrador da empresa da sessão (403); PDF pelo dompdf já instalado, montado de HTML sem Blade; a frase do D2 e os dados de entrada vêm da config, a versão da constante do adaptador e os limites do JSON do componente regulado, a mesma fonte que a tela importa (CR-DFIB-0005, T1); o link fica num item de menu só para o administrador com o módulo ligado
 
-> owner: — · priority: p1 · status: todo · type: story · blocked_by: US-DFIB-009 · ADR 0458 D12
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibFichaTecnicaTest.php`
+
+> owner: — · priority: p1 · status: done · type: story · blocked_by: US-DFIB-009 · ADR 0458 D12
 
 **Objetivo:** a clínica baixa uma ficha técnica com finalidade, versão do núcleo, limites e dados usados, para o comitê de IA e a avaliação de risco que a Resolução CFM 2.454/2026 pede à instituição.
 
-**DoD (`DfibFichaTecnicaTest`):**
+**DoD:** (`DfibFichaTecnicaTest`)
 - o PDF traz a frase do D2, a versão do núcleo em uso na empresa, o modo, os limites do D9 e a lista de dados de entrada;
 - a versão na ficha é a mesma da constante do núcleo; só administrador da empresa baixa.
 
@@ -312,6 +314,7 @@ Venda ou anúncio antes da notificação; IA de sugestão diagnóstica (D10, pro
 - 2026-11-28 — criação a partir da ADR 0458 (17 US, todas a fazer).
 - 2026-11-28 — US-DFIB-003 e 004: módulo vazio com pacote próprio e os três modos por empresa com recusa automática.
 - 2026-11-28 — US-DFIB-010 e 013: confirmação item a item no componente regulado (CR-DFIB-0002) e registro auditável só-inclusão.
+- 2026-11-29 — US-DFIB-016: ficha técnica em PDF para o comitê de IA, só para o administrador; limites do critério numa fonte única no componente regulado (CR-DFIB-0005).
 
 ## Referências
 

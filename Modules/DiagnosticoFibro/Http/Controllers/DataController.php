@@ -2,13 +2,16 @@
 
 namespace Modules\DiagnosticoFibro\Http\Controllers;
 
+use App\User;
 use Illuminate\Routing\Controller;
+use Menu;
 use Modules\DiagnosticoFibro\Services\DfibModos;
 
 /**
- * Pacote próprio, separado do `fisio_module` (ADR 0458 D1). Permissão sem concessão padrão e
- * nenhum item de menu: a confirmação (US-DFIB-010) abre a partir da avaliação, não do menu; quem
- * não é médico com CRM ativo recebe 403 nas rotas de uso (US-DFIB-005).
+ * Pacote próprio, separado do `fisio_module` (ADR 0458 D1). Permissão sem concessão padrão. A
+ * confirmação (US-DFIB-010) abre a partir da avaliação, não do menu; quem não é médico com CRM ativo
+ * recebe 403 nas rotas de uso (US-DFIB-005). O único item de menu é a ficha técnica (US-DFIB-016),
+ * para o administrador da empresa com o módulo ligado — a mesma regra da rota.
  */
 class DataController extends Controller
 {
@@ -30,5 +33,17 @@ class DataController extends Controller
 
     public function modifyAdminMenu(): void
     {
+        $biz = (int) session()->get('user.business_id');
+        $user = auth()->user();
+        if (! $user instanceof User || ! $user->hasRole('Admin#'.$biz) || app(DfibModos::class)->modoEfetivo($biz) === DfibModos::DESLIGADO) {
+            return;
+        }
+
+        Menu::modify('admin-sidebar-menu', function ($menu) {
+            $menu->url(route('dfib.ficha_tecnica'), 'Ficha técnica (apoio ACR 2016)', [
+                'icon' => 'fa fa-file-pdf',
+                'active' => false,
+            ]);
+        });
     }
 }

@@ -23,6 +23,20 @@ return [
     // Texto obrigatório da tela (D2): o software apoia; quem decide é o médico.
     'frase_apoio' => 'Apoio à verificação dos critérios do ACR 2016; a decisão é do médico.',
 
+    // Limites do critério (D9 · qms/01 §6). Fonte única no componente regulado: o mesmo JSON que a tela
+    // importa (CR-DFIB-0005), para que mudar o texto continue passando pelo dfib-dispositivo-gate.
+    'limites_criterio' => json_decode((string) file_get_contents(__DIR__.'/../Resources/js/Regulado/limites-criterio.json'), true),
+
+    // Dados de entrada da ficha técnica (US-DFIB-016 · D12): o que o cálculo recebe e o que o registro guarda.
+    'dados_entrada' => [
+        'Itens 1 a 19: dor em cada uma das 19 áreas do índice de dor generalizada (sim/não).',
+        'Itens 20 a 22: fadiga, sono não reparador e sintomas cognitivos (0 a 3 cada).',
+        'Itens 23 a 25: cefaleia, dor ou cólica abdominal baixa e depressão nos últimos 6 meses (sim/não).',
+        'Item 26: sintomas há 3 meses ou mais (sim/não).',
+        'Cada item chega pré-preenchido pelo questionário do paciente e só entra no cálculo depois de confirmado ou corrigido pelo médico.',
+        'Registro de cada uso: valor do paciente e valor confirmado, diagnósticos diferenciais considerados, decisão e motivo do médico, versão do núcleo, commit e modo. O paciente entra só pelo identificador do contato, sem nome nem documento.',
+    ],
+
     // Termos proibidos nos textos do módulo (D2 · US-DFIB-009, DfibLinguagemTest): o software apoia a
     // verificação dos critérios, não diagnostica. Casam como palavra inteira, sem diferenciar caixa.
     'termos_proibidos' => [
