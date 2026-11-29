@@ -3,7 +3,7 @@ slug: 0459-transferencia-historico-por-consentimento-modelo-fhir
 number: 459
 title: "Transferência do histórico do paciente por ordem dele, entre empresas, em pacote HL7 FHIR: nunca consulta, sempre cópia enviada, com aceite no destino, revogação e auditoria que não se apaga"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision
