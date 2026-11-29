@@ -17,7 +17,7 @@ use Modules\NucleoPaciente\Contracts\AdaptadorFhir;
  */
 final class AtendimentoFhir implements AdaptadorFhir
 {
-    private const TIPOS = ['avaliacao' => 'Avaliação', 'evolucao' => 'Evolução', 'telemonitoramento' => 'Telemonitoramento'];
+    private const TIPOS_REGISTRO = ['avaliacao' => 'Avaliação', 'evolucao' => 'Evolução', 'telemonitoramento' => 'Telemonitoramento'];
 
     public function tipoRecurso(): string
     {
@@ -30,7 +30,7 @@ final class AtendimentoFhir implements AdaptadorFhir
 
         return DB::table('fisio_records')
             ->where('business_id', $businessId)->where('patient_id', $pacienteId)
-            ->whereIn('kind', array_keys(self::TIPOS))->whereNotNull('signed_at')
+            ->whereIn('kind', array_keys(self::TIPOS_REGISTRO))->whereNotNull('signed_at')
             ->when($de, fn ($q) => $q->where('signed_at', '>=', $de->format('Y-m-d 00:00:00')))
             ->when($ate, fn ($q) => $q->where('signed_at', '<=', $ate->format('Y-m-d 23:59:59')))
             ->orderBy('signed_at')->orderBy('id')->get(['kind', 'modality', 'signed_at'])
@@ -53,7 +53,7 @@ final class AtendimentoFhir implements AdaptadorFhir
             'id' => $registro['id'],
             'status' => 'finished',
             'class' => ['system' => 'http://terminology.hl7.org/CodeSystem/v3-ActCode', 'code' => $remoto ? 'VR' : 'AMB', 'display' => $remoto ? 'virtual' : 'ambulatory'],
-            'type' => [['text' => self::TIPOS[$registro['tipo']] ?? $registro['tipo']]],
+            'type' => [['text' => self::TIPOS_REGISTRO[$registro['tipo']] ?? $registro['tipo']]],
             'subject' => ['reference' => 'Patient/'.PacienteFhir::ID],
             // Só a data: dateTime com hora exige fuso no FHIR R4, e a data basta para o paciente.
             'period' => ['start' => substr((string) $registro['quando'], 0, 10)],
