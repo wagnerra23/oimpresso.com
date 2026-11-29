@@ -109,7 +109,8 @@ it('US-NP-010 · Condition só do CID do laudo finalizado e vigente; sem laudo c
             'category' => [['text' => 'Registrado por profissional no laudo biopsicossocial']],
             'code' => ['coding' => [['system' => 'http://hl7.org/fhir/sid/icd-10', 'code' => 'M79.7']], 'text' => 'M79.7'],
             'subject' => ['reference' => 'Patient/paciente'], 'recordedDate' => '2026-11-15']);
-    $json = json_encode($bundle);
+    // Só os Condition: o Bundle inteiro carrega PDF em base64, onde qualquer sequência curta pode aparecer.
+    $json = json_encode($condicoes);
     expect($json)->not->toContain('M79.0')->and($json)->not->toContain('R52')->and($json)->not->toContain('G43.0');
 
     // Nada inferido: paciente sem laudo não ganha Condition. Âncora positiva acima: o mesmo pedido, com laudo, traz uma.
@@ -118,7 +119,8 @@ it('US-NP-010 · Condition só do CID do laudo finalizado e vigente; sem laudo c
 });
 
 it('US-NP-010 · DocumentReference do exame/receita do prontuário e do laudo, com o binário até o limite', function () {
-    $r = $this->get('/fisio/p/'.F::portalPronto($this, $this->p).'/historico.json')->assertOk();
+    $token = F::portalPronto($this, $this->p);
+    $r = $this->get("/fisio/p/{$token}/historico.json")->assertOk();
     $docs = nppdfRecursos(json_decode($r->getContent(), true), 'DocumentReference');
     expect(array_column($docs, 'id'))->toBe(['documento-receita-20261110', 'laudo-biopsicossocial-20261115'])
         ->and($docs[0]['type'])->toBe(['text' => 'Receita'])
@@ -131,7 +133,7 @@ it('US-NP-010 · DocumentReference do exame/receita do prontuário e do laudo, c
 
     // Acima do limite: o item continua, sem o binário, com o tamanho e o aviso.
     config(['nucleopaciente.documento_max_kb' => 1]);
-    $grandes = nppdfRecursos(json_decode($this->get('/fisio/p/'.F::portalPronto($this, $this->p).'/historico.json')->assertOk()->getContent(), true), 'DocumentReference');
+    $grandes = nppdfRecursos(json_decode($this->get("/fisio/p/{$token}/historico.json")->assertOk()->getContent(), true), 'DocumentReference');
     expect($grandes)->toHaveCount(2)
         ->and($grandes[0]['content'][0]['attachment'])->not->toHaveKey('data')
         ->and($grandes[0]['content'][0]['attachment']['size'])->toBe(strlen($this->conteudo))
@@ -181,13 +183,14 @@ it('UC-FPP-64 · US-NP-010 · PDF: sem PIN 403, pacote desligado 404 sem auditor
     $this->get("/fisio/p/{$token}/historico.pdf")->assertOk();
     expect(nppdfDownloads($this->b98, $this->p->id, 'pdf_legivel'))->toBe(1);
 
-    $bundle99 = json_decode($this->get('/fisio/p/'.F::portalPronto($this, $this->p99).'/historico.json')->assertOk()->getContent(), true);
+    $token99 = F::portalPronto($this, $this->p99);
+    $bundle99 = json_decode($this->get("/fisio/p/{$token99}/historico.json")->assertOk()->getContent(), true);
     $condicoes99 = nppdfRecursos($bundle99, 'Condition');
     expect(array_column(array_column($condicoes99, 'code'), 'text'))->toBe(['G43.0'])
         ->and(nppdfRecursos($bundle99, 'DocumentReference'))->toHaveCount(1) // só o laudo da 99
         ->and(json_encode($bundle99))->not->toContain('M79.7')
         ->and(json_encode($bundle99))->not->toContain('Receita da dra. Fixture');
-    $this->get('/fisio/p/'.F::portalPronto($this, $this->p99).'/historico.pdf')->assertOk();
+    $this->get("/fisio/p/{$token99}/historico.pdf")->assertOk();
     expect(nppdfDownloads($this->b99, $this->p99->id, 'pdf_legivel'))->toBe(1)
         ->and(nppdfDownloads($this->b98, $this->p->id, 'pdf_legivel'))->toBe(1);
 });
