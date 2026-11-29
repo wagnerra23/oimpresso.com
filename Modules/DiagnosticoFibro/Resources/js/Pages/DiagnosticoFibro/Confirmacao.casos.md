@@ -5,9 +5,9 @@ irmaos: Confirmacao.charter.md (lei) · Confirmacao.tsx (tela) · Regulado/Confi
 tecnica: Caso de uso = narrativa do médico + critério de aceite verificável (Dado/Quando/Então)
 por_que: o uso pretendido (ADR 0458 D2) só vale com a confirmação item a item pelo médico e com o registro de cada uso (D8).
 owner: wagner
-last_run: "2026-11-28"
+last_run: "2026-11-29"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DfibConfirmacaoTest e DfibRegistroAuditavelTest."
-related_us: [US-DFIB-010, US-DFIB-013]
+related_us: [US-DFIB-005, US-DFIB-010, US-DFIB-013]
 ---
 
 # Casos de Uso & Aceite — DiagnosticoFibro · Confirmação item a item
@@ -21,7 +21,7 @@ related_us: [US-DFIB-010, US-DFIB-013]
 | UC | O que defende | Peso | Teste |
 |---|---|---|---|
 | UC-DFC-01 | modo desligado: a tela não existe (404) | must | `DfibConfirmacaoTest` |
-| UC-DFC-02 | sem `dfib.confirmar` 403; avaliação de outra empresa 404 | must | `DfibConfirmacaoTest` |
+| UC-DFC-02 | sem CRM ativo na empresa 403; avaliação de outra empresa 404 | must | `DfibConfirmacaoTest` · `DfibAcessoMedicoTest` |
 | UC-DFC-03 | resposta do paciente, versão, frase de apoio e faixa no modo pesquisa | must | `DfibConfirmacaoTest` |
 | UC-DFC-04 | item pendente: sem cálculo, diz qual falta, nada gravado | must | `DfibConfirmacaoTest` |
 | UC-DFC-05 | todos confirmados: a conta é a do núcleo | must | `DfibConfirmacaoTest` |
@@ -32,6 +32,7 @@ related_us: [US-DFIB-010, US-DFIB-013]
 | UC-DFC-10 | só inclusão, no model e no banco | must | `DfibRegistroAuditavelTest` |
 | UC-DFC-11 | registro da 98 invisível na 99 | must | `DfibRegistroAuditavelTest` |
 | UC-DFC-12 | discordâncias por versão só ao superadmin, sem dado do paciente | must | `DfibRegistroAuditavelTest` |
+| UC-DFC-13 | encerrar sem usar o cálculo: registrado, sem conclusão depois | must | `DfibAcessoMedicoTest` |
 
 ---
 
@@ -41,8 +42,8 @@ related_us: [US-DFIB-010, US-DFIB-013]
 - **Status: 🧪**
 
 ## UC-DFC-02 · Só o médico, só a própria empresa `[T0]` · `must`
-- **Aceite:** Usuário com `dfib.access` sem `dfib.confirmar` recebe 403 na tela e no registro. Avaliação da 99 responde 404 para o médico da 98.
-- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
+- **Aceite:** Usuário com `dfib.access` sem CRM ativo declarado na empresa da sessão (sem CRM, CRM inativo ou declarado só em outra empresa) recebe 403 na tela e no registro (US-DFIB-005). Avaliação da 99 responde 404 para o médico da 98.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php` · `Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php`
 - **Status: 🧪**
 
 ## UC-DFC-03 · O que a tela mostra · `must`
@@ -96,5 +97,11 @@ related_us: [US-DFIB-010, US-DFIB-013]
 - **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php`
 - **Status: 🧪**
 
+## UC-DFC-13 · Encerrar sem usar o cálculo `[T0]` · `must`
+- **Aceite:** O médico encerra a avaliação sem calcular (motivo opcional): fica uma linha só-inclusão com o médico e o motivo, a tela mostra o encerramento e a avaliação não aceita conclusão nem novo encerramento (ADR 0458 D12, US-DFIB-005).
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php`
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-11-28 · US-DFIB-010/013 — tela nasce com a confirmação item a item no componente regulado e o registro só-inclusão.
+- 2026-11-29 · US-DFIB-005 — médico = CRM ativo declarado na empresa (sai `dfib.confirmar`); UC-DFC-13 encerrar sem usar o cálculo.

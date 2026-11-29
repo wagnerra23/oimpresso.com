@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int|null                            $user_id
  * @property \Illuminate\Support\Carbon|null     $created_at
  * @property-read Registro|null                  $registro
+ * @property-read Encerramento|null              $encerramento
  */
 class Avaliacao extends Model
 {
@@ -32,5 +33,10 @@ class Avaliacao extends Model
     public function registro(): HasOne
     {
         return $this->hasOne(Registro::class, 'avaliacao_id');
+    }
+
+    public function encerramento(): HasOne
+    {
+        return $this->hasOne(Encerramento::class, 'avaliacao_id');
     }
 }

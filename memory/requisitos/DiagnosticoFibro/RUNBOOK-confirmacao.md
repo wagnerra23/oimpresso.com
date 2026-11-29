@@ -4,10 +4,10 @@ module: DiagnosticoFibro
 tela: DiagnosticoFibro/Confirmacao
 owner: W
 status: rascunho
-last_validated: "2026-11-28"
+last_validated: "2026-11-29"
 preconditions:
   - "pacote diagnosticofibro_module na empresa e modo pesquisa ou produção (DfibModos)"
-  - "usuário com dfib.access e dfib.confirmar"
+  - "usuário com dfib.access e CRM ativo declarado na empresa (POST dfib.medicos.store, permissão dfib.credenciar)"
 steps:
   - "criar a avaliação com as respostas do paciente (POST dfib.avaliacoes.store)"
   - "confirmar os 26 itens e calcular (POST dfib.conferir)"
@@ -25,13 +25,15 @@ com os controles no componente regulado `Resources/js/Regulado/ConfirmacaoItens.
 
 | Rota | Método | Nome | Quem |
 |---|---|---|---|
-| `/diagnostico-fibro/avaliacoes` | POST | `dfib.avaliacoes.store` | `dfib.access` — entrada das respostas do paciente |
-| `/diagnostico-fibro/avaliacoes/{id}/confirmacao` | GET | `dfib.confirmacao` | `dfib.confirmar` |
-| `/diagnostico-fibro/avaliacoes/{id}/conferir` | POST | `dfib.conferir` | `dfib.confirmar` — calcula, não grava |
-| `/diagnostico-fibro/avaliacoes/{id}/registro` | POST | `dfib.registrar` | `dfib.confirmar` — grava o registro |
+| `/diagnostico-fibro/medicos` | POST | `dfib.medicos.store` | `dfib.credenciar` — declara o CRM do médico (US-DFIB-005) |
+| `/diagnostico-fibro/avaliacoes` | POST | `dfib.avaliacoes.store` | médico com CRM ativo — entrada das respostas do paciente |
+| `/diagnostico-fibro/avaliacoes/{id}/confirmacao` | GET | `dfib.confirmacao` | médico com CRM ativo |
+| `/diagnostico-fibro/avaliacoes/{id}/conferir` | POST | `dfib.conferir` | médico com CRM ativo — calcula, não grava |
+| `/diagnostico-fibro/avaliacoes/{id}/registro` | POST | `dfib.registrar` | médico com CRM ativo — grava o registro |
+| `/diagnostico-fibro/avaliacoes/{id}/encerrar` | POST | `dfib.encerrar` | médico com CRM ativo — encerra sem usar o cálculo (D12) |
 | `/diagnostico-fibro/tecnovigilancia/discordancias` | GET | `dfib.discordancias` | superadmin |
 
-Sem login: 302 para `/login`. Modo desligado: 404 (DfibLiberado). Sem permissão: 403.
+Sem login: 302 para `/login`. Modo desligado: 404 (DfibLiberado). Sem permissão, sem CRM ativo na empresa ou com CRM inativo: 403 (DfibMedico).
 
 ## Smoke manual (biz=1, nunca biz=4)
 

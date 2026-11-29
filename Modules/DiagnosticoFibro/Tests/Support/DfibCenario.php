@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Mockery;
 use Modules\DiagnosticoFibro\Entities\Avaliacao;
+use Modules\DiagnosticoFibro\Entities\CrmDeclaracao;
 use Modules\DiagnosticoFibro\Services\DfibModos;
 
 /**
@@ -54,6 +55,16 @@ final class DfibCenario
     {
         // SUPERADMIN: fixture grava na empresa do argumento; o escopo é provado nos asserts.
         return Avaliacao::withoutGlobalScopes()->create(['business_id' => $biz, 'itens_paciente' => $paciente]);
+    }
+
+    /** CRM declarado pela clínica (driver manual, US-DFIB-005). Número fictício. */
+    public static function crm(int $biz, int $userId, string $situacao = 'ativo'): CrmDeclaracao
+    {
+        // SUPERADMIN: fixture grava na empresa do argumento; o escopo é provado nos asserts.
+        return CrmDeclaracao::withoutGlobalScopes()->create([
+            'business_id' => $biz, 'user_id' => $userId, 'crm_numero' => '000000', 'crm_uf' => 'SC',
+            'situacao' => $situacao, 'fonte' => 'manual', 'conferido_em' => now()->toDateString(), 'declarado_por' => $userId,
+        ]);
     }
 
     /** Itens como a tela envia: valor + confirmado, a partir das respostas do paciente. */
