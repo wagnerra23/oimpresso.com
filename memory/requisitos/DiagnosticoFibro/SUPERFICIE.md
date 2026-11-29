@@ -14,7 +14,7 @@ module: DiagnosticoFibro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/DiagnosticoFibro/**` + `resources/js/Pages/DiagnosticoFibro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 17 arquivos em 10 papéis.
+**Total mapeado:** 27 arquivos em 10 papéis.
 
 ## Controllers — 3
 
@@ -51,13 +51,20 @@ module: DiagnosticoFibro
 
 - [config.php](../../../Modules/DiagnosticoFibro/Config/config.php)
 
-## Testes (Pest) — 2
+## Testes (Pest) — 6
 
 - 2 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
+- 4 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 4
+## Demais arquivos (manifestos, docs, assets e misc) — 10
 
+- [AreasAcr2016.php](../../../Modules/DiagnosticoFibro/Core/AreasAcr2016.php)
+- [CASOS-REFERENCIA.sha256](../../../Modules/DiagnosticoFibro/Core/CASOS-REFERENCIA.sha256)
+- [CalculoAcr2016.php](../../../Modules/DiagnosticoFibro/Core/CalculoAcr2016.php)
+- [EntradaInvalida.php](../../../Modules/DiagnosticoFibro/Core/EntradaInvalida.php)
+- [ResultadoAcr2016.php](../../../Modules/DiagnosticoFibro/Core/ResultadoAcr2016.php)
+- [VersaoNucleo.php](../../../Modules/DiagnosticoFibro/Core/VersaoNucleo.php)
 - [diagnosticofibro.php](../../../Modules/DiagnosticoFibro/Resources/lang/pt-BR/diagnosticofibro.php)
 - [composer.json](../../../Modules/DiagnosticoFibro/composer.json)
 - [module.json](../../../Modules/DiagnosticoFibro/module.json)
