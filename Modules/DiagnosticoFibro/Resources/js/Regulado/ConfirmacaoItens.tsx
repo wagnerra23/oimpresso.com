@@ -35,19 +35,22 @@ interface Props {
   erros: Record<string, string | undefined>;
 }
 
+const VAZIO: Item = { valor: '', confirmado: false };
+
 export default function ConfirmacaoItens({ avaliacaoId, itensPaciente, diferenciais, conta, versao, fraseApoio, erros }: Props) {
   const paciente = (n: number) => itensPaciente[String(n)] ?? null;
   const [itens, setItens] = useState<Record<number, Item>>(() => Object.fromEntries(ROTULOS.map((_, i) => {
     const p = paciente(i + 1);
     return [i + 1, { valor: p === null ? '' : String(p), confirmado: false }];
   })));
+  const item = (n: number): Item => itens[n] ?? VAZIO;
   const [contaValida, setContaValida] = useState(conta !== null);
   const [dif, setDif] = useState<Record<string, string>>({});
   const [outros, setOutros] = useState('');
   const [decisao, setDecisao] = useState('');
   const [motivo, setMotivo] = useState('');
-  const pendentes = useMemo(() => ROTULOS.map((_, i) => i + 1).filter((n) => !itens[n].confirmado || itens[n].valor === ''), [itens]);
-  const mudar = (n: number, parcial: Partial<Item>) => { setItens((s) => ({ ...s, [n]: { ...s[n], ...parcial } })); setContaValida(false); };
+  const pendentes = useMemo(() => ROTULOS.map((_, i) => i + 1).filter((n) => !(itens[n] ?? VAZIO).confirmado || (itens[n] ?? VAZIO).valor === ''), [itens]);
+  const mudar = (n: number, parcial: Partial<Item>) => { setItens((s) => ({ ...s, [n]: { ...(s[n] ?? VAZIO), ...parcial } })); setContaValida(false); };
   const payload = () => ({ itens: Object.fromEntries(Object.entries(itens).map(([n, it]) => [n, { valor: it.valor === '' ? null : Number(it.valor), confirmado: it.confirmado }])) });
   const url = (acao: string) => `/diagnostico-fibro/avaliacoes/${avaliacaoId}/${acao}`;
   const conferir = () => router.post(url('conferir'), payload(), { preserveState: true, preserveScroll: true, onSuccess: () => setContaValida(true) });
@@ -60,7 +63,7 @@ export default function ConfirmacaoItens({ avaliacaoId, itensPaciente, diferenci
       <FormSection title="Itens do critério ACR 2016" count={`${ROTULOS.length - pendentes.length} de ${ROTULOS.length} confirmados`}>
         <ol className="flex flex-col divide-y">
           {ROTULOS.map((rotulo, i) => {
-            const n = i + 1; const it = itens[n]; const p = paciente(n);
+            const n = i + 1; const it = item(n); const p = paciente(n);
             const corrigido = it.valor !== '' && (p === null || String(p) !== it.valor);
             return (
               <li key={n} data-item={n} className="flex flex-wrap items-center gap-3 py-2">
@@ -77,7 +80,7 @@ export default function ConfirmacaoItens({ avaliacaoId, itensPaciente, diferenci
             );
           })}
         </ol>
-        {pendentes.length > 0 && <p role="status" className="text-sm">Falta confirmar: item {pendentes[0]} ({ROTULOS[pendentes[0] - 1]}){pendentes.length > 1 ? ` e mais ${pendentes.length - 1}` : ''}.</p>}
+        {pendentes.length > 0 && <p role="status" className="text-sm">Falta confirmar: item {pendentes[0]} ({ROTULOS[(pendentes[0] ?? 1) - 1]}){pendentes.length > 1 ? ` e mais ${pendentes.length - 1}` : ''}.</p>}
         {erros.itens && <p role="alert" className="text-sm text-destructive">{erros.itens}</p>}
         <div className="flex justify-end"><Button variant="cowork-primary" disabled={pendentes.length > 0} onClick={conferir}>Calcular com os itens confirmados</Button></div>
       </FormSection>
