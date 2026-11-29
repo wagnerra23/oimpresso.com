@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Http\Controllers;
 
+use App\Utils\ModuleUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -29,6 +30,7 @@ use Modules\Fisio\Services\Pesquisa\EstudoService;
 use Modules\Fisio\Services\PortalTokenService;
 use Modules\Fisio\Services\PreAnamneseDoPortal;
 use Modules\Fisio\Services\SessaoDoPortal;
+use Modules\NucleoPaciente\Http\Controllers\DataController as Nucleo;
 
 /**
  * Portal público do paciente — `/fisio/p/{token}` (US-FISIO-007a/007b; ADR 0437 §4 a §7).
@@ -127,6 +129,9 @@ class PortalController extends Controller
             ],
             // Laudo biopsicossocial (US-FISIO-060, UC-FBP-16): só os finalizados e vigentes, para o paciente baixar.
             'laudos_bps' => app(LaudoBiopsicossocialDocumento::class)->finalizadosDoPortal($paciente),
+            // "Baixar meu histórico" (ADR 0459 D7, US-NP-003, UC-FPP-63): só com o pacote do núcleo ligado,
+            // o mesmo portão da rota fisio.portal.historico.json (que segue dando 404 sem ele).
+            'baixar_historico' => (bool) app(ModuleUtil::class)->hasThePermissionInSubscription((int) $paciente->business_id, Nucleo::PACOTE, 'superadmin_package'),
             // O portal só guarda check-in na fila offline quando o aparelho é lembrado (UC-FPP-31).
             'guardar_offline' => $this->lembrado($request, $linha),
         ];
