@@ -71,9 +71,11 @@ related_adrs:
 
 ### US-DFIB-002 · Gate `dfib-dispositivo-gate` em modo advisory — **P0**
 
-**Implementado em:** _pendente_ — D14 entrega 2
+**Implementado em:** `scripts/governance/dfib-classifica-pr.mjs` · `.github/workflows/dfib-dispositivo-gate.yml` · `scripts/governance/gates-registry.json` · verificado@fafe7ff (2026-11-28) — gate advisory; promoção a required é decisão [W] após morder
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-001 · ADR 0458 D5, D14.2
+**Testado em:** `scripts/governance/dfib-classifica-pr.mjs` (`--selftest`, 6 casos, rodado pelo job `selftest` do workflow `dfib-dispositivo-gate`)
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-001 · ADR 0458 D5, D14.2
 
 **Objetivo:** classificar todo PR que toca o núcleo (T1 a T4) antes do deploy e exigir suíte de referência verde e registro de mudança.
 

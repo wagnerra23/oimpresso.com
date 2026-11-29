@@ -1,0 +1,66 @@
+name: DiagnosticoFibro · dispositivo gate (advisory)
+
+# ADR 0458 D5 · US-DFIB-002 — PR que toca o núcleo regulado do DiagnosticoFibro
+# (Core/, Resources/js/Regulado/, dependências visuais congeladas) precisa trazer um
+# registro de mudança NOVO qms/mudancas/CR-DFIB-NNNN.md com tipo T1–T4, justificativa,
+# resultado da suíte de referência e revisão de risco. Fora do núcleo = T0, verde.
+#
+# Nasceu advisory em 2026-11-28 (ADR 0275). Sem continue-on-error de propósito:
+# advisory = não entra na branch protection, nunca = não pode ficar vermelho
+# (proibicoes.md §5 2026-07-09). O `paths:` abaixo é otimização da fase advisory;
+# na promoção a required ele sai (required-always-run.mjs reprova required filtrado).
+#
+# Base: a viva (origin/<base_ref> após fetch), nunca pull_request.base.sha contra o
+# merge ref (proibicoes.md §5 2026-09-15).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [main]
+    paths:
+      - 'Modules/DiagnosticoFibro/**'
+      - 'memory/requisitos/DiagnosticoFibro/qms/mudancas/**'
+      - 'scripts/governance/dfib-classifica-pr.mjs'
+      - '.github/workflows/dfib-dispositivo-gate.yml'
+
+concurrency:
+  group: dfib-dispositivo-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    name: dfib-dispositivo-gate self-test (morde e libera)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Self-test — fixtures boa e ruim num repo git temporário
+        run: node scripts/governance/dfib-classifica-pr.mjs --selftest
+
+  classifica:
+    name: dfib-dispositivo-gate (classifica o PR)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Classifica T0–T4 e confere o registro de mudança
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "$BASE_REF"
+          node scripts/governance/dfib-classifica-pr.mjs --base "origin/$BASE_REF"
