@@ -2,7 +2,7 @@
 
 namespace Modules\DiagnosticoFibro\Http\Controllers;
 
-use App\Utils\Util;
+use App\User;
 use Illuminate\Routing\Controller;
 use Menu;
 use Modules\DiagnosticoFibro\Services\DfibModos;
@@ -35,7 +35,7 @@ class DataController extends Controller
     {
         $biz = (int) session()->get('user.business_id');
         $user = auth()->user();
-        if ($user === null || ! app(Util::class)->is_admin($user, $biz) || app(DfibModos::class)->modoEfetivo($biz) === DfibModos::DESLIGADO) {
+        if (! $user instanceof User || ! $user->hasRole('Admin#'.$biz) || app(DfibModos::class)->modoEfetivo($biz) === DfibModos::DESLIGADO) {
             return;
         }
 
