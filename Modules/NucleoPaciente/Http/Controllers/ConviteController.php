@@ -29,8 +29,9 @@ class ConviteController extends Controller
 
     public function revogar(Request $request, int $convite): JsonResponse
     {
-        $this->portao($request);
-        $c = Convite::query()->findOrFail($convite);
+        $biz = $this->portao($request);
+        // Filtro explícito além do HasBusinessScope: convite de outra empresa = 404.
+        $c = Convite::query()->where('business_id', $biz)->findOrFail($convite);
         abort_unless($this->convites->revogar($c, (int) $request->user()->id), 409, 'Convite já usado ou revogado.');
 
         return response()->json(['id' => $c->id, 'revogado_em' => $c->revogado_em?->toIso8601String()]);
