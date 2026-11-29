@@ -16,8 +16,8 @@ use Tests\Support\EstoqueFixture;
  * `updateProductQuantity` não é chamado (`if ($qty_remaining != 0)`), mas a linha de compra é
  * gravada com quantidade 0. Se isso for verdade, o saldo do local fica com a quantidade antiga.
  *
- * Este arquivo MEDE. Não conserta e não escolhe remédio — mexe em estoque, então o conserto segue a
- * regra mestre (duas provas + antes→depois) e é decisão [W]/[F].
+ * Medido em 2026-10-15 (CT 100, `8723405fb`): o saldo ficava em 10. Consertado em 2026-11-28 tirando a
+ * trava do `save()`; este arquivo passa a ser a defesa do conserto, e saiu da quarentena da lane.
  *
  * Duas medidas independentes do mesmo saldo:
  *   1. `variation_location_details.qty_available` (o saldo que a venda e os relatórios leem);
