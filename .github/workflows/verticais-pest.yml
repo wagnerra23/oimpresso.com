@@ -196,6 +196,8 @@ on:
       - 'Modules/DiagnosticoFibro/**'
       # US-DFIB-001 — DfibQmsEsqueletoTest lê os documentos do sistema de qualidade.
       - 'memory/requisitos/DiagnosticoFibro/qms/**'
+      # US-DFIB-012 — contrato do prontuário que recebe a avaliação assinada (DfibAssinaturaTest, MySQL).
+      - 'app/Contracts/Prontuario/**'
       # US-DFIB-009 — DfibDependenciasCongeladasTest: versão no lock e imports do que o componente regulado alcança.
       - 'package-lock.json'
       - 'resources/js/Components/ui/badge.tsx'
@@ -378,6 +380,8 @@ jobs:
               - 'Modules/Captacao/**'
               # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
               - 'Modules/DiagnosticoFibro/**'
+              # US-DFIB-012 — contrato do prontuário que recebe a avaliação assinada.
+              - 'app/Contracts/Prontuario/**'
               # US-DFIB-009 — DfibDependenciasCongeladasTest: versão no lock e imports do que o componente regulado alcança.
               - 'package-lock.json'
               - 'resources/js/Components/ui/badge.tsx'
@@ -919,6 +923,7 @@ jobs:
             Modules/Crm/Tests/Feature/CrmRelatoriosPermissaoTest.php \
             Modules/Crm/Tests/Feature/CrmRfmContratoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibFichaTecnicaTest.php \

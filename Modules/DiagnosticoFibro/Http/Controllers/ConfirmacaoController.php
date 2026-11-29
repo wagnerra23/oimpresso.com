@@ -12,6 +12,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\DiagnosticoFibro\Entities\Avaliacao;
 use Modules\DiagnosticoFibro\Entities\Encerramento;
+use Modules\DiagnosticoFibro\Services\DfibAssinatura;
 use Modules\DiagnosticoFibro\Services\DfibConfirmacao;
 use Modules\DiagnosticoFibro\Services\DfibModos;
 
@@ -64,6 +65,8 @@ class ConfirmacaoController extends Controller
             'conta' => is_array($conta) && ($conta['avaliacao_id'] ?? null) === $a->id ? $conta['saida'] : null,
             'registro' => $a->registro?->only(['decisao', 'motivo', 'diferenciais', 'itens', 'saida_nucleo', 'versao_nucleo', 'modo', 'created_at']),
             'encerramento' => $a->encerramento?->only(['motivo', 'created_at']),
+            // US-DFIB-012: payload do médico (rota atrás do DfibMedico); o paciente não tem rota no módulo.
+            'assinatura' => $a->assinatura?->only(['medico_nome', 'crm_numero', 'crm_uf', 'prontuario_entregue', 'prontuario_motivo', 'created_at']),
         ]);
     }
 
@@ -87,6 +90,20 @@ class ConfirmacaoController extends Controller
             throw ValidationException::withMessages(['registro' => 'Esta avaliação foi encerrada sem usar o cálculo; abra uma nova.']);
         }
         $this->confirmacao->registrar($a, $request->only(['itens', 'diferenciais', 'outros', 'decisao', 'motivo']), (int) $request->user()?->id, $modos->modoEfetivo($this->biz($request)));
+
+        return redirect()->route('dfib.confirmacao', $a->id);
+    }
+
+    /**
+     * Assinatura do médico (US-DFIB-012 · ADR 0458 D2): só depois dela o resultado vai ao
+     * prontuário; ao paciente, nunca. Não se desfaz.
+     */
+    public function assinar(Request $request, int $avaliacao, DfibAssinatura $assinatura): RedirectResponse
+    {
+        $a = $this->avaliacao($request, $avaliacao);
+        $user = $request->user();
+        $nome = $user instanceof \App\User ? $user->nome_exibicao : '';
+        $assinatura->assinar($a, (int) $user?->id, $nome, $request->boolean('confirmo'));
 
         return redirect()->route('dfib.confirmacao', $a->id);
     }

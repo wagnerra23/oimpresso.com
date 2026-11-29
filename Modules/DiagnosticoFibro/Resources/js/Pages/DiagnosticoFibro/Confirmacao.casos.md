@@ -6,13 +6,13 @@ tecnica: Caso de uso = narrativa do médico + critério de aceite verificável (
 por_que: o uso pretendido (ADR 0458 D2) só vale com a confirmação item a item pelo médico e com o registro de cada uso (D8).
 owner: wagner
 last_run: "2026-11-29"
-last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DfibConfirmacaoTest, DfibDiferenciaisTest e DfibRegistroAuditavelTest."
-related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-013]
+last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar DfibConfirmacaoTest, DfibDiferenciaisTest, DfibRegistroAuditavelTest e DfibAssinaturaTest."
+related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-012, US-DFIB-013]
 ---
 
 # Casos de Uso & Aceite — DiagnosticoFibro · Confirmação item a item
 
-> **Âncora:** SPEC US-DFIB-009, US-DFIB-010, US-DFIB-011 e US-DFIB-013, ADR 0458 D2/D3/D4/D8/D9. Os UCs não derivam do `.tsx`.
+> **Âncora:** SPEC US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-012 e US-DFIB-013, ADR 0458 D2/D3/D4/D6/D8/D9. Os UCs não derivam do `.tsx`.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 
@@ -38,6 +38,10 @@ related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-013]
 | UC-DFC-16 | limite do campo outros; isolamento 98×99 | must | `DfibDiferenciaisTest` |
 | UC-DFC-17 | conta inteira: cada número com o item de origem, limiares, duração e versão | must | `dfib-conta-inteira.spec.tsx` |
 | UC-DFC-18 | limites do critério e frase de apoio na tela | must | `dfib-conta-inteira.spec.tsx` |
+| UC-DFC-19 | sem assinatura nada sai para o prontuário | must | `DfibAssinaturaTest` |
+| UC-DFC-20 | assinada, o prontuário recebe decisão, cálculo anexo, nome e CRM | must | `DfibAssinaturaTest` |
+| UC-DFC-21 | assinar não se desfaz; sem prontuário ligado nada sai; isolamento 98×99 | must | `DfibAssinaturaTest` |
+| UC-DFC-22 | resultado só no payload do médico; nenhuma rota do paciente o alcança | must | `DfibAssinaturaTest` |
 
 ---
 
@@ -134,8 +138,30 @@ related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-013]
 - **Teste:** `tests/js/dfib-conta-inteira.spec.tsx`
 - **Status: 🧪**
 
+## UC-DFC-19 · Nada sai antes da assinatura `[T0]` · `must`
+- **Persona:** médico que conferiu e registrou a conclusão, mas ainda não assinou.
+- **Aceite:** Dado um prontuário ligado ao contrato `RecebeAvaliacaoAssinada` · Quando o médico confere, registra, tenta assinar sem a confirmação explícita, ou outro médico da empresa tenta assinar a conclusão dele · Então o prontuário não recebe nada e não há assinatura gravada. Sem conclusão registrada, assinar é recusado.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php`
+- **Status: 🧪**
+
+## UC-DFC-20 · Assinada, vai ao prontuário `[T0]` · `must`
+- **Aceite:** Quando o médico que registrou assina com a confirmação · Então o prontuário recebe, uma vez, a decisão do médico, o nome dele, o CRM (número e UF) e o cálculo como anexo (versão do núcleo, itens confirmados, saída, diferenciais); a assinatura guarda nome, CRM, o hash do documento entregue e a referência devolvida; a tela do médico mostra quem assinou.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php`
+- **Status: 🧪**
+
+## UC-DFC-21 · Assinatura só-inclusão `[T0]` · `must`
+- **Aceite:** Sem prontuário ligado, a assinatura vale e grava `sem_prontuario`. Assinar de novo é recusado; o model e o banco recusam alterar e apagar a assinatura. O médico da 99 recebe 404 na avaliação da 98 e nada é gravado na 99.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php`
+- **Status: 🧪**
+
+## UC-DFC-22 · O paciente nunca vê o resultado `[T0]` · `must`
+- **Aceite:** O payload da tela do médico contém o resultado do critério (âncora positiva); sem CRM ativo é 403 e sem login vai para /login. Toda rota do módulo que mostra ou move o resultado passa pelo DfibMedico. Nenhum controller de rota sem autenticação (portal do paciente do Fisio incluído) referencia o resultado; fora do módulo só o contrato o cita; o módulo não tem e-mail, notificação, WhatsApp nem PDF.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php`
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-11-28 · US-DFIB-010/013 — tela nasce com a confirmação item a item no componente regulado e o registro só-inclusão.
 - 2026-11-29 · US-DFIB-005 — médico = CRM ativo declarado na empresa (sai `dfib.confirmar`); UC-DFC-13 encerrar sem usar o cálculo.
 - 2026-11-29 · US-DFIB-011 — diferenciais: rótulo da época no registro, limite do campo outros, UC-DFC-14..16.
 - 2026-11-29 · US-DFIB-009 — conta inteira e limites do critério no componente regulado (CR-DFIB-0003); UC-DFC-17 e UC-DFC-18.
+- 2026-11-29 · US-DFIB-012 — assinatura do médico (só inclusão) e saída só para o prontuário pelo contrato `RecebeAvaliacaoAssinada`; UC-DFC-19..22.
