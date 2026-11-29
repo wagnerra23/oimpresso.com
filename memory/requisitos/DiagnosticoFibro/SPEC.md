@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
-status_nota: "US-DFIB-003, 004, 006, 007, 008, 010, 013 e 014 construídas (módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência e fronteira testada, confirmação item a item, registro só-inclusão e o Fisio sem o cálculo); o resto a fazer"
+status_nota: "US-DFIB-002 a 014 construídas (gate advisory, módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência e fronteira testada, confirmação item a item, registro só-inclusão, assinatura do médico antes de qualquer saída e o Fisio sem o cálculo); o resto a fazer"
 type: spec
 scope: dispositivo médico (SaMD classe II) — apoio à verificação dos critérios ACR 2016 de fibromialgia
 pii: false
@@ -223,13 +223,15 @@ related_adrs:
 
 ### US-DFIB-012 · Nada vai ao prontuário nem ao paciente sem assinatura do médico — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/DiagnosticoFibro/Services/DfibAssinatura.php` · `Modules/DiagnosticoFibro/Entities/Assinatura.php` · `Modules/DiagnosticoFibro/Database/Migrations/2026_11_29_300001_create_dfib_assinaturas.php` · `app/Contracts/Prontuario/RecebeAvaliacaoAssinada.php` · `Modules/DiagnosticoFibro/Http/Controllers/ConfirmacaoController.php` · `Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.tsx` · verificado@2efd837 (2026-11-29) — assina só o médico que registrou a conclusão, com confirmação explícita e CRM ativo; a assinatura é só inclusão (`dfib_assinaturas`, trigger + model) e guarda nome, CRM, hash do documento e o resultado da entrega; a saída para o prontuário é o contrato do núcleo `RecebeAvaliacaoAssinada` (o regulado não importa outro módulo); nenhum módulo o implementa ainda (ligar o prontuário do Fisio é decisão [W]), então hoje a assinatura vale e grava `sem_prontuario`; o módulo não tem rota pública, e-mail, notificação nem PDF; a assinatura digital ICP-Brasil fica fora (assinatura = ato registrado do médico logado)
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-011 · ADR 0458 D2, D6
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-011 · ADR 0458 D2, D6
 
 **Objetivo:** o resultado só sai do módulo depois que o médico assina, e nunca é mostrado ao paciente.
 
-**DoD (`DfibAssinaturaTest`):**
+**DoD:** (`DfibAssinaturaTest`)
 - sem assinatura, nenhuma escrita em prontuário (Fisio ou outro) e nenhuma mensagem, PDF ou tela para o paciente;
 - depois da assinatura, o prontuário recebe a decisão do médico e o cálculo como anexo, com nome e CRM;
 - nenhuma rota ou payload acessível ao paciente contém o resultado do critério (inclui o portal do paciente).
@@ -310,6 +312,7 @@ Venda ou anúncio antes da notificação; IA de sugestão diagnóstica (D10, pro
 - 2026-11-28 — criação a partir da ADR 0458 (17 US, todas a fazer).
 - 2026-11-28 — US-DFIB-003 e 004: módulo vazio com pacote próprio e os três modos por empresa com recusa automática.
 - 2026-11-28 — US-DFIB-010 e 013: confirmação item a item no componente regulado (CR-DFIB-0002) e registro auditável só-inclusão.
+- 2026-11-29 — US-DFIB-012: assinatura do médico só-inclusão; a saída vai só ao prontuário, pelo contrato `RecebeAvaliacaoAssinada`.
 
 ## Referências
 

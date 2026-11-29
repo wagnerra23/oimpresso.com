@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1096,
-    "edges": 1483,
+    "nodes": 1097,
+    "edges": 1484,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 641,
+      "component": 642,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 641,
+      "hasComponent": 642,
       "dependsOn": 168,
       "delegatesTo": 147,
       "migratesTo": 1,
@@ -3205,6 +3205,13 @@
       "module": "DiagnosticoFibro",
       "name": "DataController",
       "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/DfibAssinatura + assinatura só de inclusão",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibAssinatura + assinatura só de inclusão",
+      "desc": "o médico que registrou assina; só depois o resultado vai ao prontuário pelo contrato do núcleo App\\\\Contracts\\\\Prontuario\\\\RecebeAvaliacaoAssinada; ao paciente, nunca — US-DFIB-012"
     },
     {
       "id": "component:DiagnosticoFibro/DfibMedico + VerificaCrm",
@@ -11440,6 +11447,12 @@
     {
       "from": "module:DiagnosticoFibro",
       "to": "component:DiagnosticoFibro/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibAssinatura + assinatura só de inclusão",
       "type": "hasComponent",
       "source": "contains"
     },

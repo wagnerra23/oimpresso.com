@@ -14,7 +14,7 @@ module: DiagnosticoFibro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/DiagnosticoFibro/**` + `resources/js/Pages/DiagnosticoFibro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 53 arquivos em 13 papéis.
+**Total mapeado:** 57 arquivos em 13 papéis.
 
 ## Controllers — 5
 
@@ -29,15 +29,17 @@ module: DiagnosticoFibro
 - [DfibLiberado.php](../../../Modules/DiagnosticoFibro/Http/Middleware/DfibLiberado.php)
 - [DfibMedico.php](../../../Modules/DiagnosticoFibro/Http/Middleware/DfibMedico.php)
 
-## Services — 4
+## Services — 5
 
 - [CrmDeclaradoManual.php](../../../Modules/DiagnosticoFibro/Services/Crm/CrmDeclaradoManual.php)
 - [VerificaCrm.php](../../../Modules/DiagnosticoFibro/Services/Crm/VerificaCrm.php)
+- [DfibAssinatura.php](../../../Modules/DiagnosticoFibro/Services/DfibAssinatura.php)
 - [DfibConfirmacao.php](../../../Modules/DiagnosticoFibro/Services/DfibConfirmacao.php)
 - [DfibModos.php](../../../Modules/DiagnosticoFibro/Services/DfibModos.php)
 
-## Models / Entities — 6
+## Models / Entities — 7
 
+- [Assinatura.php](../../../Modules/DiagnosticoFibro/Entities/Assinatura.php)
 - [Avaliacao.php](../../../Modules/DiagnosticoFibro/Entities/Avaliacao.php)
 - [CrmDeclaracao.php](../../../Modules/DiagnosticoFibro/Entities/CrmDeclaracao.php)
 - [Encerramento.php](../../../Modules/DiagnosticoFibro/Entities/Encerramento.php)
@@ -54,11 +56,12 @@ module: DiagnosticoFibro
 
 - [web.php](../../../Modules/DiagnosticoFibro/Routes/web.php)
 
-## Migrations (schema) — 3
+## Migrations (schema) — 4
 
 - [2026_11_28_000001_create_dfib_modo_trocas.php](../../../Modules/DiagnosticoFibro/Database/Migrations/2026_11_28_000001_create_dfib_modo_trocas.php)
 - [2026_11_28_000002_create_dfib_avaliacoes_e_registros.php](../../../Modules/DiagnosticoFibro/Database/Migrations/2026_11_28_000002_create_dfib_avaliacoes_e_registros.php)
 - [2026_11_29_000003_create_dfib_crm_declaracoes_e_encerramentos.php](../../../Modules/DiagnosticoFibro/Database/Migrations/2026_11_29_000003_create_dfib_crm_declaracoes_e_encerramentos.php)
+- [2026_11_29_300001_create_dfib_assinaturas.php](../../../Modules/DiagnosticoFibro/Database/Migrations/2026_11_29_300001_create_dfib_assinaturas.php)
 
 ## Config — 1
 
@@ -76,9 +79,9 @@ module: DiagnosticoFibro
 
 - [Confirmacao.casos.md](../../../Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.casos.md)
 
-## Testes (Pest) — 14
+## Testes (Pest) — 15
 
-- 6 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
+- 7 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
 - 1 em [Modules/DiagnosticoFibro/Tests/Support/](../../../Modules/DiagnosticoFibro/Tests/Support)
 - 7 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

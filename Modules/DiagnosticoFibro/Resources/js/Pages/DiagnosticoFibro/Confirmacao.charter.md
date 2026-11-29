@@ -8,7 +8,7 @@ status: draft
 last_validated: "2026-11-29"
 parent_module: DiagnosticoFibro
 related_adrs: [93, 358, 458]
-related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-013]
+related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-012, US-DFIB-013]
 related_runbook: memory/requisitos/DiagnosticoFibro/RUNBOOK-confirmacao.md
 alcance:
   rota: /diagnostico-fibro/avaliacoes/{avaliacao}/confirmacao
@@ -41,11 +41,12 @@ núcleo só depois de confirmar todos e registrar a própria conclusão, com os 
 - Exigir a conclusão de cada diferencial e a decisão do médico — UC-DFC-07, UC-DFC-09.
 - Registrar o uso só por inclusão, com versão, commit e modo — UC-DFC-08, UC-DFC-10.
 - Faixa "USO INVESTIGACIONAL" no modo pesquisa — UC-DFC-03.
+- Assinatura do médico que registrou, só por inclusão; só depois dela o resultado vai ao prontuário, com nome e CRM — UC-DFC-19, UC-DFC-20, UC-DFC-21.
 
 ## Non-Goals (não faz)
 
 - Emitir diagnóstico. A tela mostra a verificação do critério; a decisão é do médico (ADR 0458 D2).
-- Mostrar o resultado ao paciente ou gravar no prontuário — US-DFIB-012 (assinatura).
+- Mostrar o resultado ao paciente (ADR 0458 D6) — UC-DFC-22. Gravar no prontuário antes da assinatura — UC-DFC-19.
 - Sugerir diagnóstico por IA (ADR 0458 D10).
 
 ## Automation Anti-hooks

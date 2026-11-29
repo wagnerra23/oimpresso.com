@@ -34,6 +34,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
             Route::get('avaliacoes/{avaliacao}/confirmacao', [ConfirmacaoController::class, 'show'])->whereNumber('avaliacao')->name('confirmacao');
             Route::post('avaliacoes/{avaliacao}/conferir', [ConfirmacaoController::class, 'conferir'])->whereNumber('avaliacao')->name('conferir');
             Route::post('avaliacoes/{avaliacao}/registro', [ConfirmacaoController::class, 'registrar'])->whereNumber('avaliacao')->name('registrar');
+            // US-DFIB-012: assinatura do médico; só depois dela algo sai para o prontuário.
+            Route::post('avaliacoes/{avaliacao}/assinatura', [ConfirmacaoController::class, 'assinar'])->whereNumber('avaliacao')->name('assinar');
             Route::post('avaliacoes/{avaliacao}/encerrar', [ConfirmacaoController::class, 'encerrar'])->whereNumber('avaliacao')->name('encerrar');
         });
     });
