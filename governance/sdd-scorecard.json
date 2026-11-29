@@ -28,9 +28,9 @@
         "by_state": {
           "sem_campo": 79,
           "placeholder": 6,
-          "pendente": 551,
+          "pendente": 548,
           "parcial": 160,
-          "anchored_ok": 480,
+          "anchored_ok": 483,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
@@ -43,7 +43,7 @@
         "req_sem_aceite_total": 201,
         "req_sem_covering_test_total": 329,
         "req_teste_vermelho_total": 0,
-        "req_sem_lane_total": 14,
+        "req_sem_lane_total": 15,
         "behavior_known": false,
         "servido_total": 32,
         "nao_servido_total": 94,
@@ -148,13 +148,13 @@
     },
     "ghost_count": {
       "status": "measured",
-      "value": 11,
+      "value": 10,
       "unit": "nomes distintos",
       "direction": "down",
       "target": 0,
       "source": "scripts/governance/knowledge-drift.mjs --json (Modules/<X> citado e inexistente no disco; nomes: rodar a fonte direto)",
       "detail": {
-        "citing_modules": 26
+        "citing_modules": 25
       },
       "stream": "KL"
     },
