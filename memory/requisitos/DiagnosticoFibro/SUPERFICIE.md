@@ -14,10 +14,11 @@ module: DiagnosticoFibro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/DiagnosticoFibro/**` + `resources/js/Pages/DiagnosticoFibro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 27 arquivos em 10 papéis.
+**Total mapeado:** 40 arquivos em 13 papéis.
 
-## Controllers — 3
+## Controllers — 4
 
+- [ConfirmacaoController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/ConfirmacaoController.php)
 - [DataController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/InstallController.php)
 - [PainelController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/PainelController.php)
@@ -26,13 +27,17 @@ module: DiagnosticoFibro
 
 - [DfibLiberado.php](../../../Modules/DiagnosticoFibro/Http/Middleware/DfibLiberado.php)
 
-## Services — 1
+## Services — 2
 
+- [DfibConfirmacao.php](../../../Modules/DiagnosticoFibro/Services/DfibConfirmacao.php)
 - [DfibModos.php](../../../Modules/DiagnosticoFibro/Services/DfibModos.php)
 
-## Models / Entities — 1
+## Models / Entities — 4
 
+- [Avaliacao.php](../../../Modules/DiagnosticoFibro/Entities/Avaliacao.php)
 - [ModoTroca.php](../../../Modules/DiagnosticoFibro/Entities/ModoTroca.php)
+- [Registro.php](../../../Modules/DiagnosticoFibro/Entities/Registro.php)
+- [SoInclusao.php](../../../Modules/DiagnosticoFibro/Entities/SoInclusao.php)
 
 ## Providers — 2
 
@@ -43,21 +48,35 @@ module: DiagnosticoFibro
 
 - [web.php](../../../Modules/DiagnosticoFibro/Routes/web.php)
 
-## Migrations (schema) — 1
+## Migrations (schema) — 2
 
 - [2026_11_28_000001_create_dfib_modo_trocas.php](../../../Modules/DiagnosticoFibro/Database/Migrations/2026_11_28_000001_create_dfib_modo_trocas.php)
+- [2026_11_28_000002_create_dfib_avaliacoes_e_registros.php](../../../Modules/DiagnosticoFibro/Database/Migrations/2026_11_28_000002_create_dfib_avaliacoes_e_registros.php)
 
 ## Config — 1
 
 - [config.php](../../../Modules/DiagnosticoFibro/Config/config.php)
 
-## Testes (Pest) — 6
+## Telas (Inertia/React) — 1
 
-- 2 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
+- [Confirmacao.tsx](../../../Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.tsx)
+
+## Charters (lei da tela) — 1
+
+- [Confirmacao.charter.md](../../../Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.charter.md)
+
+## Casos (contrato UC) — 1
+
+- [Confirmacao.casos.md](../../../Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.casos.md)
+
+## Testes (Pest) — 9
+
+- 4 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
+- 1 em [Modules/DiagnosticoFibro/Tests/Support/](../../../Modules/DiagnosticoFibro/Tests/Support)
 - 4 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 10
+## Demais arquivos (manifestos, docs, assets e misc) — 11
 
 - [AreasAcr2016.php](../../../Modules/DiagnosticoFibro/Core/AreasAcr2016.php)
 - [CASOS-REFERENCIA.sha256](../../../Modules/DiagnosticoFibro/Core/CASOS-REFERENCIA.sha256)
@@ -65,6 +84,7 @@ module: DiagnosticoFibro
 - [EntradaInvalida.php](../../../Modules/DiagnosticoFibro/Core/EntradaInvalida.php)
 - [ResultadoAcr2016.php](../../../Modules/DiagnosticoFibro/Core/ResultadoAcr2016.php)
 - [VersaoNucleo.php](../../../Modules/DiagnosticoFibro/Core/VersaoNucleo.php)
+- [ConfirmacaoItens.tsx](../../../Modules/DiagnosticoFibro/Resources/js/Regulado/ConfirmacaoItens.tsx)
 - [diagnosticofibro.php](../../../Modules/DiagnosticoFibro/Resources/lang/pt-BR/diagnosticofibro.php)
 - [composer.json](../../../Modules/DiagnosticoFibro/composer.json)
 - [module.json](../../../Modules/DiagnosticoFibro/module.json)

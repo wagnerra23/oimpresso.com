@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-11-28"
 owners: [W]
 status: rascunho
-status_nota: "US-DFIB-003, 004, 006 e 007 construídas (módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência); o resto a fazer"
+status_nota: "US-DFIB-003, 004, 006, 007, 010 e 013 construídas (módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência, confirmação item a item e registro só-inclusão); o resto a fazer"
 type: spec
 scope: dispositivo médico (SaMD classe II) — apoio à verificação dos critérios ACR 2016 de fibromialgia
 pii: false
@@ -188,9 +188,11 @@ related_adrs:
 
 ### US-DFIB-010 · Tela de confirmação item a item — **P0**
 
-**Implementado em:** _pendente_ — D14 entrega 5
+**Implementado em:** `Modules/DiagnosticoFibro/Resources/js/Regulado/ConfirmacaoItens.tsx` · `Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.tsx` · `Modules/DiagnosticoFibro/Http/Controllers/ConfirmacaoController.php` · `Modules/DiagnosticoFibro/Services/DfibConfirmacao.php` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-0002.md` · verificado@d42febd (2026-11-28) — D14 entrega 5; controles de confirmação no componente regulado (CR-DFIB-0002, T2, usabilidade somativa pendente antes de produção); o acesso de médico usa a permissão `dfib.confirmar` até a US-DFIB-005 (CRM ativo); a conclusão já exige os diferenciais da lista (parte da US-DFIB-011, sem a assinatura da US-DFIB-012); conta mínima, a conta inteira é a US-DFIB-009; o E2E `dfib-confirmacao.spec` fica para o smoke da tela
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-009, US-DFIB-005 · ADR 0458 D2, D14.5
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-009, US-DFIB-005 · ADR 0458 D2, D14.5
 
 **Objetivo:** o questionário do paciente só pré-preenche; o médico confirma ou corrige cada item antes de o cálculo valer.
 
@@ -226,13 +228,15 @@ related_adrs:
 
 ### US-DFIB-013 · Registro auditável de sugestão × decisão, sem apagar — **P0**
 
-**Implementado em:** _pendente_ — D14 entrega 5
+**Implementado em:** `Modules/DiagnosticoFibro/Database/Migrations/2026_11_28_000002_create_dfib_avaliacoes_e_registros.php` · `Modules/DiagnosticoFibro/Entities/Registro.php` · `Modules/DiagnosticoFibro/Entities/Avaliacao.php` · `Modules/DiagnosticoFibro/Entities/SoInclusao.php` · `Modules/DiagnosticoFibro/Services/DfibConfirmacao.php` · verificado@d42febd (2026-11-28) — D14 entrega 5; um registro por avaliação (único), com hash sha256 dos 26 valores confirmados, saída e versão do núcleo, commit (config diagnosticofibro.commit_sha ou o HEAD do git), modo vigente, itens paciente × confirmado, diferenciais e decisão; o paciente entra só por `contact_id` (D8); relatório de discordâncias por versão em `dfib.discordancias`, só superadmin
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-010 · ADR 0458 D8, D14.5
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-010 · ADR 0458 D8, D14.5
 
 **Objetivo:** a cada uso, guardar hash da entrada, saída, versão do núcleo, commit do git, decisão do médico e, se ele discordar, o motivo obrigatório, para a tecnovigilância.
 
-**DoD (`DfibRegistroAuditavelTest`):**
+**DoD:** (`DfibRegistroAuditavelTest`)
 - tabela com `business_id` indexado; trigger recusa UPDATE e DELETE; nenhum `forceDelete`;
 - discordância sem motivo é recusada;
 - isolamento 98×99;
@@ -295,6 +299,7 @@ Venda ou anúncio antes da notificação; IA de sugestão diagnóstica (D10, pro
 
 - 2026-11-28 — criação a partir da ADR 0458 (17 US, todas a fazer).
 - 2026-11-28 — US-DFIB-003 e 004: módulo vazio com pacote próprio e os três modos por empresa com recusa automática.
+- 2026-11-28 — US-DFIB-010 e 013: confirmação item a item no componente regulado (CR-DFIB-0002) e registro auditável só-inclusão.
 
 ## Referências
 

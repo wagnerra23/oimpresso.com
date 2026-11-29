@@ -2,7 +2,7 @@
 id: requisitos-diagnosticofibro-briefing
 module: DiagnosticoFibro
 status: em-construcao
-status_nota: "ADR 0458 aceita em 2026-11-28; módulo vazio criado (US-DFIB-003/004): desligado por padrão, três modos por empresa com recusa. Sem núcleo de cálculo."
+status_nota: "ADR 0458 aceita em 2026-11-28; módulo com três modos por empresa (US-DFIB-003/004), núcleo puro (006/007) e confirmação item a item com registro só-inclusão (010/013). Sem assinatura nem prontuário (012)."
 updated_at: "2026-11-28"
 ---
 
@@ -18,10 +18,15 @@ plataforma da ADR 0457 não é.
 ## Estado
 
 - **Decisão:** [ADR 0458](../../decisions/0458-modulo-apoio-diagnostico-fibromialgia-dispositivo-separado.md), D1–D14.
-- **Especificação:** [SPEC](SPEC.md), US-DFIB-001 a 017; 003 e 004 feitas.
+- **Especificação:** [SPEC](SPEC.md), US-DFIB-001 a 017; 003, 004, 006, 007, 010 e 013 feitas.
 - **Código:** `Modules/DiagnosticoFibro` vazio (US-DFIB-003/004): pacote `diagnosticofibro_module`, permissão
   `dfib.access`, modo por empresa em `dfib_modo_trocas` (só inclusão) e recusa automática. O cálculo está
   hoje no Fisio, desligado em produção, e migra para o núcleo deste módulo (ADR 0458 D7).
+- **Confirmação (US-DFIB-010/013):** tela `DiagnosticoFibro/Confirmacao`; o médico (permissão `dfib.confirmar`,
+  provisória até o CRM da US-DFIB-005) confirma os 26 itens no componente regulado, vê a conta do núcleo,
+  conclui os diferenciais e concorda ou discorda (com motivo). Cada uso vira uma linha em `dfib_registros`
+  (só inclusão) com hash da entrada, saída, versão, commit e modo. Registro de mudança CR-DFIB-0002 (T2),
+  usabilidade somativa pendente antes de produção.
 - **Modos por empresa:** desligado (padrão), pesquisa (CEP, gratuito, "uso investigacional"),
   produção (após a notificação na Anvisa).
 

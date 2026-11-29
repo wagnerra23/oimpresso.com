@@ -14,4 +14,18 @@ return [
     'versoes_liberadas' => [],
 
     'faixa_pesquisa' => 'USO INVESTIGACIONAL',
+
+    // Texto obrigatório da tela (D2): o software apoia; quem decide é o médico.
+    'frase_apoio' => 'Apoio à verificação dos critérios do ACR 2016; a decisão é do médico.',
+
+    // Diagnósticos diferenciais que o médico conclui antes de registrar (D2 · US-DFIB-010/011).
+    'diferenciais' => [
+        'artrite_reumatoide' => 'Artrite reumatoide',
+        'lupus' => 'Lúpus eritematoso sistêmico',
+        'hipotireoidismo' => 'Hipotireoidismo',
+    ],
+
+    // Commit gravado em cada registro (D8). Vazio = lê `.git/HEAD` (DfibConfirmacao::commit()).
+    // Sem env() aqui: config de módulo fica fora de config/ e o env() devolveria null com cache.
+    'commit_sha' => null,
 ];

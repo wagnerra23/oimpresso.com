@@ -8,9 +8,11 @@ contains:
   - "DfibModos + DfibLiberado — pacote diagnosticofibro_module, modo efetivo por empresa e permissão dfib.access; recusa automática — US-DFIB-003/004"
   - "PainelController — rota dfib.inicio, que só responde com o módulo ligado e devolve o modo e a faixa do modo pesquisa — US-DFIB-003/004"
   - "Trocas de modo só de inclusão (dfib_modo_trocas) — US-DFIB-004"
+  - "ConfirmacaoController + DfibConfirmacao (adaptador único do núcleo) — confirmação item a item, conta e registro, tela DiagnosticoFibro/Confirmacao — US-DFIB-010"
+  - "Avaliações e registros só de inclusão (dfib_avaliacoes, dfib_registros) e relatório de discordâncias por versão — US-DFIB-013"
 not_contains:
   - "Questionários do paciente e prontuário → Modules/Fisio (o cálculo ACR 2016 migra para o núcleo deste módulo na US-DFIB-007)"
-  - "Núcleo regulado (Core/) e componente regulado (Resources/js/Regulado/) → ainda não existem; nascem nas US-DFIB-006 e 009, sob o gate dfib-dispositivo-gate"
+  - "Assinatura e envio ao prontuário → US-DFIB-012 (ainda não existe); a conta inteira do componente regulado → US-DFIB-009"
 owner: wagner
 status: em construção
 url_prefixes:
