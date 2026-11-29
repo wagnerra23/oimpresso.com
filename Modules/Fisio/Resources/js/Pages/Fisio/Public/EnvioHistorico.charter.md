@@ -2,7 +2,7 @@
 id: modules-fisio-pages-fisio-public-envio-historico-charter
 page: /fisio/p/{token}/envio
 component: Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx
-related_prototype: "n/a (herda o portal do paciente, PacienteHoje.dc.html; tela sem protótipo próprio)"
+related_prototype: "n/a (herda o layout do portal do paciente do Fisio; tela sem protótipo próprio)"
 related_us: [US-NP-005]
 owner: wagner
 status: draft
