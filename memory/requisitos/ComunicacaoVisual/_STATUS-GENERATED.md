@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 4 |
 | Telas com `casos.md` | 4 |
-| UC declarados | 105 |
-| UC com teste que os cita | 105 |
+| UC declarados | 119 |
+| UC com teste que os cita | 119 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -100,6 +100,10 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVCEL-04 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-05 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-06 | Instalacao | 🧪 aguarda veredito da lane |
+| UC-CVCEL-07 | Instalacao | 🧪 aguarda veredito da lane |
+| UC-CVCEL-08 | Instalacao | 🧪 aguarda veredito da lane |
+| UC-CVCEL-09 | Instalacao | 🧪 aguarda veredito da lane |
+| UC-CVCEL-10 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVEMP-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVEMP-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVEMP-03 | Index | 🧪 aguarda veredito da lane |
@@ -121,6 +125,11 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVINST-12 | Index | 🧪 aguarda veredito da lane |
 | UC-CVINST-13 | Index | 🧪 aguarda veredito da lane |
 | UC-CVINST-14 | Index | 🧪 aguarda veredito da lane |
+| UC-CVINST-15 | Index | 🧪 aguarda veredito da lane |
+| UC-CVINST-16 | Index | 🧪 aguarda veredito da lane |
+| UC-CVINST-17 | Index | 🧪 aguarda veredito da lane |
+| UC-CVINST-18 | Index | 🧪 aguarda veredito da lane |
+| UC-CVINST-19 | Index | 🧪 aguarda veredito da lane |
 | UC-CVMRG-01 | Index | 🧪 aguarda veredito da lane |
 | UC-CVMRG-02 | Index | 🧪 aguarda veredito da lane |
 | UC-CVMRG-03 | Index | 🧪 aguarda veredito da lane |
@@ -156,6 +165,11 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVSAL-04 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-05 | Index | 🧪 aguarda veredito da lane |
 | UC-CVSAL-06 | Index | 🧪 aguarda veredito da lane |
+| UC-CVTIPO-01 | Index | 🧪 aguarda veredito da lane |
+| UC-CVTIPO-02 | Index | 🧪 aguarda veredito da lane |
+| UC-CVTIPO-03 | Index | 🧪 aguarda veredito da lane |
+| UC-CVTIPO-04 | Index | 🧪 aguarda veredito da lane |
+| UC-CVTIPO-05 | Index | 🧪 aguarda veredito da lane |
 | UC-FLX-01 | Index | 🧪 aguarda veredito da lane |
 | UC-FLX-03 | Index | 🧪 aguarda veredito da lane |
 | UC-FLX-21 | Agenda | 🧪 aguarda veredito da lane |

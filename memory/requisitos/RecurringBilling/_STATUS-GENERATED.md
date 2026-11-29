@@ -17,11 +17,11 @@ authority: generated
 | Elo | Quantidade |
 |---|---:|
 | US no SPEC | 30 |
-| CU no SDD | 15 |
+| CU no SDD | 18 |
 | Telas (.tsx) | 6 |
 | Telas com `casos.md` | 6 |
-| UC declarados | 57 |
-| UC com teste que os cita | 57 |
+| UC declarados | 64 |
+| UC com teste que os cita | 64 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -30,15 +30,16 @@ authority: generated
 | `CU-RB-09` sem UC | caso de uso que o exercite — Emitir NFe automaticamente ao receber o pagamento |
 | `CU-RB-13` sem UC | caso de uso que o exercite — Ler saldo e extrato do Inter PJ |
 | `CU-RB-15` sem UC | caso de uso que o exercite — Ativar gateway em assinaturas de cobrança dormente |
+| `CU-RB-16` sem UC | caso de uso que o exercite — Cobrar por Pix Automático (US-RB-020/021) |
+| `CU-RB-17` sem UC | caso de uso que o exercite — Salvar o cartão pago na página do gateway (US-RB-011) |
+| `CU-RB-18` sem UC | caso de uso que o exercite — Marcar a fatura paga a partir da cobrança do PaymentGateway (US-RB-057 |
 | `US-RB-041` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Test de retry idempotente do ProcessAsaasWebhookJob |
 | `US-RB-043` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — [Epic] Models Subscription/Plan/Invoice/ChargeAttempt + migr |
-| `US-RB-044` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Listener InvoicePaid em NfeBrasil — emissão automática NFe55 |
 | `US-RB-045` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Inter PJ — saldo via Banking API v2 (Fase 1 OF direto) |
 | `US-RB-046` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Inter PJ — extrato sync diário + tela /financeiro/extrato (F |
 | `US-RB-047` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Inter PJ — PIX cob imediata + webhook receiver (Fase 3) |
 | `US-RB-048` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — RUNBOOK operacional antes do Inter PJ Banking API ir pra pro |
 | `US-RB-051` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Inter PJ — webhook PIX receiver (CYCLE-06 G1 wiring Martinho |
-| `US-RB-057` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Cobrança paga pelo PaymentGateway marca a fatura da assinatu |
 
 ### Backlog — NÃO é lacuna
 
@@ -65,11 +66,13 @@ authority: generated
 | US-RB-031 | `desconhecido` | Disparar régua quando cobrança falha |
 | US-RB-040 | `desconhecido` | Cobertura Pest dos 3 drivers de boleto (Inter/C6/Asaas) |
 | US-RB-042 | `desconhecido` | Completar cancelar() C6/Asaas + UI Cancelar título + audit log |
+| US-RB-044 | `desconhecido` | Listener InvoicePaid em NfeBrasil — emissão automática NFe55 + DANFE + e-mail |
 | US-RB-049 | `desconhecido` | Permissions UI: plans.manage, contracts.manage, webhooks.view (US-RB-001..005) |
 | US-RB-050 | `desconhecido` | Inter PJ — PIX cobrança imediata (CYCLE-06 G1 wiring Martinho) |
 | US-RB-052 | `todo` | Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) |
 | US-RB-055 | `todo` | Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes |
 | US-RB-056 | `todo` | Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/ |
+| US-RB-057 | `desconhecido` | Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispa |
 
 ## UC por status
 
@@ -79,6 +82,8 @@ authority: generated
 | UC-RBCC-02 | Index | 🧪 aguarda veredito da lane |
 | UC-RBCC-03 | Index | 🧪 aguarda veredito da lane |
 | UC-RBCC-04 | Index | 🧪 aguarda veredito da lane |
+| UC-RBCC-05 | Index | 🧪 aguarda veredito da lane |
+| UC-RBCC-06 | Index | 🧪 aguarda veredito da lane |
 | UC-RBCFG-01 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-RBCFG-02 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-RBCFG-03 | Configuracoes/Index | 🧪 aguarda veredito da lane |
@@ -89,6 +94,8 @@ authority: generated
 | UC-RBCFG-08 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-RBCFG-09 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-RBCFG-10 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-RBCFG-11 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-RBCFG-12 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-RBFAT-01 | Faturas/Index | 🧪 aguarda veredito da lane |
 | UC-RBFAT-02 | Faturas/Index | 🧪 aguarda veredito da lane |
 | UC-RBFAT-03 | Faturas/Index | 🧪 aguarda veredito da lane |
@@ -116,13 +123,16 @@ authority: generated
 | UC-RBPA-12 | Index | 🧪 aguarda veredito da lane |
 | UC-RBPA-13 | Index | 🧪 aguarda veredito da lane |
 | UC-RBPA-14 | Index | 🧪 aguarda veredito da lane |
+| UC-RBPA-15 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-RBPLN-01 | Planos/Index | 🧪 aguarda veredito da lane |
 | UC-RBPLN-02 | Planos/Index | 🧪 aguarda veredito da lane |
 | UC-RBPLN-03 | Planos/Index | 🧪 aguarda veredito da lane |
 | UC-RBPNC-01 | Planos/Create | 🧪 aguarda veredito da lane |
 | UC-RBPNC-02 | Planos/Create | 🧪 aguarda veredito da lane |
+| UC-RBPNC-03 | Planos/Create | 🧪 aguarda veredito da lane |
 | UC-RBPNE-01 | Planos/Edit | 🧪 aguarda veredito da lane |
 | UC-RBPNE-02 | Planos/Edit | 🧪 aguarda veredito da lane |
+| UC-RBPNE-03 | Planos/Edit | 🧪 aguarda veredito da lane |
 | UC-RBSUB-01 | Index | 🧪 aguarda veredito da lane |
 | UC-RBSUB-02 | Index | 🧪 aguarda veredito da lane |
 | UC-RBSUB-03 | Index | 🧪 aguarda veredito da lane |

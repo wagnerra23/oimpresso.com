@@ -572,8 +572,17 @@ export const PROBE_SOURCE = /* js */ `(() => {
       if (!s.href) return false;
       try { return s.cssRules.length === 0; } catch (e) { return false; }
     }).map((s) => String(s.href).split('/').pop().split('?')[0]);
-    const raiz = getComputedStyle(document.documentElement);
-    const mortos = ['--accent', '--pos', '--neg', '--warn', '--text-dim', '--sunken', '--border']
+    // ESCOPO DOS TOKENS (2026-11-27). Lia só o :root, mas a aplicação declara os tokens em
+    // .cockpit (resources/css/tokens/_generated-cockpit-*.css) e não no html: na produção TODO
+    // token saía "morto" por construção. Agora lê no elemento do título — onde a página desenha,
+    // herdando de .cockpit e de qualquer wrapper local —, com fallback para o 1º .cockpit e
+    // depois o html. '--sunken' saiu da lista: não existe nos tokens da aplicação nem no DS do
+    // repo (nenhum ':' de definição em resources/css), e acusava o protótipo da Devolução V3,
+    // que está são. No lugar, '--bg-2', que os dois definem.
+    const elTokens = t || document.querySelector('.cockpit') || document.documentElement;
+    const escopoTokens = t ? 'título' : (elTokens === document.documentElement ? 'html' : '.cockpit');
+    const raiz = getComputedStyle(elTokens);
+    const mortos = ['--accent', '--pos', '--neg', '--warn', '--text-dim', '--bg-2', '--border']
       .filter((tk) => !raiz.getPropertyValue(tk).trim());
     // FONTE QUE NÃO CARREGOU (2026-11-27). Medido no protótipo da Devolução V3: as IBM Plex vêm
     // por arroba-font-face com url relativa; servido da pasta errada, o arquivo deu 404, a tela
@@ -598,7 +607,7 @@ export const PROBE_SOURCE = /* js */ `(() => {
       });
       return { usadas, naoCarregadas, comErro: [...new Set(faces.filter((f) => f.status === 'error').map((f) => nomeFam(f.family)))], carregando: fset.status === 'loading' };
     })();
-    return { folhasVazias: vazias, tokensMortos: mortos, nFolhas: document.styleSheets.length, fontes };
+    return { folhasVazias: vazias, tokensMortos: mortos, escopoTokens, nFolhas: document.styleSheets.length, fontes };
   })();
   // TEMA VERIFICÁVEL (2026-11-27). O campo 'theme' lê só o html, e nesta aplicação o escuro só
   // fica completo com TRÊS marcas (classe dark no html, data-theme no html, data-theme no
@@ -1488,7 +1497,7 @@ export function compare(prodSnap, designSnap, opts = {}) {
     }
     if (s.tokensMortos && s.tokensMortos.length) {
       brutas.push({ dim: 'SAÚDE', campo: `tokens.${lado}`, prod: lado === 'prod' ? s.tokensMortos.join(' ') : '—', design: lado === 'design' ? s.tokensMortos.join(' ') : '—',
-        veredito: 'NÃO MEDI', detalhe: 'token de cor não resolve na raiz — a cascata está incompleta e toda cor cai em fallback' });
+        veredito: 'NÃO MEDI', detalhe: `token de cor não resolve no escopo da página (${s.escopoTokens || 'raiz, snapshot antigo'}) — a cascata está incompleta e toda cor cai em fallback` });
     }
     const fo = s.fontes;
     if (fo && fo.naoCarregadas && fo.naoCarregadas.length) {
@@ -1786,9 +1795,10 @@ function runCompare(argvBruto) {
   // FONTE QUE NÃO CARREGOU SAI 2, ANTES DO 1 (2026-11-27). As linhas SAÚDE aparecem no relatório,
   // mas o processo saía 0 — ou 1 com --check, acusando como bug a medida de um render na fonte
   // reserva. Vem antes do --check de propósito: com um lado sem fonte, o "DIVERGE(bug)" não vale.
-  // SÓ a fonte, por enquanto: folha vazia e token morto seguem só no relatório. O de tokens tem
-  // falso-positivo medido — lê só o :root, e o fixture do --selftest-sonda do lote (como o
-  // sistema, no .cockpit) declara os tokens fora dele; ligado aqui, derrubava 2 casos legítimos.
+  // Folha vazia e token morto seguem só no relatório. O token passou a ser lido no escopo da página
+  // (correção 5), mas ligá-lo aqui ainda derruba 2 casos do --selftest-sonda do lote (medido em
+  // 2026-11-27: a fixture da gaveta não declara --pos/--neg/--warn) e o falso-positivo na tela
+  // real não foi medido. Fica como aviso até essa medição.
   const semFonte = res.rows.filter((r) => r.dim === 'SAÚDE' && /^fontes\./.test(r.campo) && r.veredito === 'NÃO MEDI');
   if (semFonte.length) {
     console.error(`\n  ⛔ NÃO MEDI — fonte não carregou em: ${semFonte.map((r) => `${r.campo} (${r.prod !== '—' ? r.prod : r.design})`).join('; ')}. A tela desenhou na fonte reserva. Conserte o servidor (caminho do arroba-font-face) e meça de novo.\n`);
@@ -2731,6 +2741,35 @@ function selftest() {
     ['COLUNAS controle de mutação: sem o alinhamento, a vizinha volta a ser acusada' + (erroMutCab ? ' — ' + erroMutCab : ''), !erroMutCab && Array.isArray(rMutCab) && deVizinha(rMutCab).length > 0],
     ['SONDA lê o thead: colspan expandido e caixa de seleção marcada' + (sCab.erro ? ' — ' + sCab.erro : ''), JSON.stringify(cabs) === '["","Venda","Venda","Valor"]' && sCab.roles.celulas[0].selecao === true && sCab.roles.celulas[1].selecao === false],
     ['SONDA: CONTROLE -- tabela sem thead deixa cabecalho null', Array.isArray(sNova.roles.celulas) && sNova.roles.celulas.every((c) => c.cabecalho === null)],
+  );
+
+  // TOKENS NO ESCOPO DA PÁGINA (2026-11-27). A aplicação declara os tokens em .cockpit, não no
+  // :root, e a sonda lia o :root — na produção todo token saía "morto". O jsdom NÃO herda custom
+  // property (o navegador herda), então aqui a regra mira direto o elemento lido: o título, ou o
+  // .cockpit quando não há título. A herança real foi conferida num Chromium (ver o PR).
+  const TOKS = ['--accent', '--pos', '--neg', '--warn', '--text-dim', '--bg-2', '--border'];
+  const regraTokens = (sel, sem = []) => sel + '{' + TOKS.filter((x) => !sem.includes(x)).map((x) => x + ':oklch(0.5 0 0)').join(';') + '}';
+  const comTokens = (css, cockpit = true) => (w) => {
+    const st = w.document.createElement('style'); st.textContent = css; w.document.head.appendChild(st);
+    if (cockpit) w.document.querySelector('main').classList.add('cockpit');
+  };
+  const ROLES_SEM_TITULO = { primary: '.bp', kpi: '.k', tableRow: 'table.tb tbody tr' };
+  const tkCockpit = sondaNoDom(PROBE_SOURCE, ROLES_SEM_TITULO, comTokens(regraTokens('.cockpit')));
+  const tkTitulo = sondaNoDom(PROBE_SOURCE, ROLES_DV, comTokens(regraTokens('.tt')));
+  const tkFalta = sondaNoDom(PROBE_SOURCE, ROLES_DV, comTokens(regraTokens('.tt', ['--accent'])));
+  // CONTROLE DE MUTAÇÃO: lendo o html (o comportamento antigo), os tokens do .cockpit somem.
+  const LE_ESCOPO = "const elTokens = t || document.querySelector('.cockpit') || document.documentElement;";
+  const fonteRaiz = PROBE_SOURCE.replace(LE_ESCOPO, 'const elTokens = document.documentElement;');
+  const tkMut = fonteRaiz !== PROBE_SOURCE ? sondaNoDom(fonteRaiz, ROLES_SEM_TITULO, comTokens(regraTokens('.cockpit'))) : { erro: 'leitura do escopo não encontrada na sonda' };
+  const mortosDe = (snap) => (snap && snap.saude ? snap.saude.tokensMortos : null);
+  const rTk = tkFalta.saude ? compare({ theme: 'dark', saude: tkFalta.saude, roles: {} }, { theme: 'dark', roles: {} }).rows.filter((r) => r.campo === 'tokens.prod') : [];
+  checks.push(
+    ['TOKENS morde: declarados só no .cockpit → nenhum morto, escopo .cockpit' + (tkCockpit.erro ? ' — ' + tkCockpit.erro : ''), JSON.stringify(mortosDe(tkCockpit)) === '[]' && tkCockpit.saude.escopoTokens === '.cockpit'],
+    ['TOKENS: com título, lê no elemento do título', JSON.stringify(mortosDe(tkTitulo)) === '[]' && tkTitulo.saude.escopoTokens === 'título'],
+    ['TOKENS: CONTROLE -- token que falta no escopo continua acusado', JSON.stringify(mortosDe(tkFalta)) === '["--accent"]'],
+    ['TOKENS: o relatório diz em que escopo leu', rTk.some((r) => r.veredito === 'NÃO MEDI' && /escopo da página \(título\)/.test(r.detalhe))],
+    ['TOKENS: a lista é a da aplicação (--bg-2, sem --sunken)', PROBE_SOURCE.includes("['--accent', '--pos', '--neg', '--warn', '--text-dim', '--bg-2', '--border']")],
+    ['TOKENS controle de mutação: lendo o html, os tokens do .cockpit saem mortos' + (tkMut.erro ? ' — ' + tkMut.erro : ''), !tkMut.erro && Array.isArray(mortosDe(tkMut)) && mortosDe(tkMut).length === 7],
   );
 
 
