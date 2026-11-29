@@ -205,13 +205,15 @@ related_adrs:
 
 ### US-DFIB-011 · Registro dos diagnósticos diferenciais considerados — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/DiagnosticoFibro/Services/DfibConfirmacao.php` · `Modules/DiagnosticoFibro/Config/config.php` · `Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.tsx` · verificado@c917458 (2026-11-29) — a lista vem do config e cada item exige conclusão (excluído/não excluído); o registro guarda conclusão, rótulo vigente e o texto livre de outros (até 2000 caracteres); enquanto a US-DFIB-012 não existe, "assinar" é registrar a conclusão; o campo de outros e os controles ficam no componente regulado, sem mudança nele
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-DFIB-010 · ADR 0458 D2
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-DFIB-010 · ADR 0458 D2
 
 **Objetivo:** antes de assinar, o médico registra se considerou os diferenciais (artrite reumatoide, lúpus, hipotireoidismo e outros).
 
-**DoD (`DfibDiferenciaisTest`):**
+**DoD:** (`DfibDiferenciaisTest`)
 - assinar sem marcar a lista de diferenciais é recusado; a lista vem de `config('diagnosticofibro.diferenciais')` com campo livre para outros;
 - o registro guarda quais foram considerados e com que conclusão, junto com a avaliação assinada.
 

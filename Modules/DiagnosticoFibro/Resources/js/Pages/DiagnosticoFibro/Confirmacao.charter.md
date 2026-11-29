@@ -8,7 +8,7 @@ status: draft
 last_validated: "2026-11-29"
 parent_module: DiagnosticoFibro
 related_adrs: [93, 358, 458]
-related_us: [US-DFIB-005, US-DFIB-010, US-DFIB-013]
+related_us: [US-DFIB-005, US-DFIB-010, US-DFIB-011, US-DFIB-013]
 related_runbook: memory/requisitos/DiagnosticoFibro/RUNBOOK-confirmacao.md
 alcance:
   rota: /diagnostico-fibro/avaliacoes/{avaliacao}/confirmacao
