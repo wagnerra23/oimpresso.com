@@ -1,0 +1,15 @@
+{
+    "name": "oimpresso/nucleopaciente",
+    "description": "Núcleo do paciente — transferência do histórico em HL7 FHIR por consentimento (ADR 0459)",
+    "authors": [{"name": "Wagner"}],
+    "extra": {
+        "laravel": {
+            "providers": ["Modules\\NucleoPaciente\\Providers\\NucleoPacienteServiceProvider"]
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\NucleoPaciente\\": ""
+        }
+    }
+}

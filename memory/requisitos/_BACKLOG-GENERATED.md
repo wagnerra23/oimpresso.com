@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1119 tarefas abertas** em **62 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1128 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -44,6 +44,7 @@
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
+| [`NucleoPaciente`](#nucleopaciente) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
@@ -1354,6 +1355,21 @@
 - **US-CRM-084** — Extrato (Ledger) render inline 100% — parar de abrir Blade legacy ao filtrar
 - **US-CRM-085** — Export de portabilidade do titular (registro completo CSV/JSON) — LGPD Art. 18 V
 - **US-CRM-091** — Mapa de clientes: trocar o iframe hardcoded por provedor tokenizado
+
+## NucleoPaciente
+
+
+### todo
+
+- **US-NP-001** — Esqueleto do módulo, `np_auditoria` só de inclusão e contrato de adaptador — **P0**
+- **US-NP-002** — Adaptadores do Fisio e “Baixar meu histórico” em JSON — **P0**
+- **US-NP-003** — Adaptadores `Encounter`, `QuestionnaireResponse`, `Condition`, `DocumentReference` + PDF legível — **P0**
+- **US-NP-004** — Convite gerado pelo destino (`np_convites`) — **P0**
+- **US-NP-005** — Tela de consentimento de envio (`np_consentimentos`) + exportação como `Consent` — **P0**
+- **US-NP-006** — Texto de revogação e de guarda antes de confirmar — **P1**
+- **US-NP-007** — Job `TransferenciaPorConsentimento` + `np_envios` + `np_recebimentos` — **P0**
+- **US-NP-008** — Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
+- **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
 
 ## TaskRegistry
 

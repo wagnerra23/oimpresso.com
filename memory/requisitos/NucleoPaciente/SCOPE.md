@@ -1,0 +1,38 @@
+---
+module: NucleoPaciente
+purpose: "Núcleo do paciente (ADR 0457 D2): transferência do histórico por ordem do titular, entre empresas, em pacote HL7 FHIR R4, com aceite no destino, revogação e auditoria só de inclusão (ADR 0459). Nome provisório; o final é de [W] (D1)."
+migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
+contains:
+  - "DataController"
+  - "InstallController"
+  - "Auditoria (np_auditoria) — eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
+  - "AdaptadorFhir + ConferenciaRecurso — contrato que o módulo dono do dado implementa para entregar recurso FHIR — US-NP-001"
+  - "MontadorBundle — monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+not_contains:
+  - "Adaptadores reais (Fisio → Patient, Observation; Encounter na US-NP-003) e a rota do portal → no módulo dono do dado, Modules/Fisio (ADR 0459 D4)"
+  - "Leitura de tabela de outro módulo ou de outra empresa → proibida (ADR 0093; ADR 0459 D1/D3)"
+  - "Interpretação de dado (escore, alerta, sugestão) → dispositivo, ADR 0450/0458"
+owner: wagner
+status: em construção
+url_prefixes:
+  - /nucleo-paciente (instalação 1-clique; rotas de uso nascem na US-NP-002)
+---
+
+# Modules/NucleoPaciente
+
+## Por que existe
+
+A [ADR 0459](../../decisions/0459-transferencia-historico-por-consentimento-modelo-fhir.md) decidiu que o
+histórico do paciente nunca é consultado por outra empresa: sai uma cópia em FHIR por ordem dele, com
+aceite no destino e auditoria nas duas pontas.
+
+## Fronteira
+
+O núcleo é dono do consentimento, do convite, do envio, do recebimento, dos recursos FHIR materializados
+e da auditoria. Fisio, Associações e DiagnosticoFibro **usam** o núcleo pelo contrato `AdaptadorFhir`; o
+núcleo não depende deles.
+
+## Referências
+
+- [SPEC](SPEC.md) · [BRIEFING](BRIEFING.md)
+- [ADR 0459](../../decisions/0459-transferencia-historico-por-consentimento-modelo-fhir.md) · [ADR 0457](../../decisions/0457-plataforma-dor-cronica-associacao-associado-integracoes.md) · [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md)
