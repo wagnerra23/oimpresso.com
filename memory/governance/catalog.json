@@ -4037,7 +4037,7 @@
       "type": "component",
       "module": "Fisio",
       "name": "PortalHistoricoController + Services/Fhir",
-      "desc": "Baixar meu histórico em Bundle FHIR R4 (Patient + Observation da dor), pelo contrato AdaptadorFhir do NucleoPaciente (ADR 0459 D4/D7, US-NP-002)"
+      "desc": "Baixar meu histórico em Bundle FHIR R4 (Patient, Encounter, Observation da dor, QuestionnaireResponse), pelo contrato AdaptadorFhir do NucleoPaciente (ADR 0459 D4/D7, US-NP-002/003)"
     },
     {
       "id": "component:Fisio/PortalLaudoController",
