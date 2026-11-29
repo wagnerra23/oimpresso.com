@@ -25,6 +25,7 @@ return [
         'hipotireoidismo' => 'Hipotireoidismo',
     ],
 
-    // Commit gravado em cada registro (D8). Sem a env, lê `.git/HEAD` (DfibConfirmacao::commit()).
-    'commit_sha' => env('DFIB_COMMIT_SHA'),
+    // Commit gravado em cada registro (D8). Vazio = lê `.git/HEAD` (DfibConfirmacao::commit()).
+    // Sem env() aqui: config de módulo fica fora de config/ e o env() devolveria null com cache.
+    'commit_sha' => null,
 ];

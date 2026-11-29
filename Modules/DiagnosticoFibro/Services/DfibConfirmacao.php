@@ -127,7 +127,7 @@ class DfibConfirmacao
             ->all();
     }
 
-    /** Commit em execução: env do deploy ou `.git/HEAD`. Null quando não dá para saber. */
+    /** Commit em execução: config `diagnosticofibro.commit_sha` ou `.git/HEAD`. Null quando não dá para saber. */
     public function commit(): ?string
     {
         $env = (string) config('diagnosticofibro.commit_sha');
