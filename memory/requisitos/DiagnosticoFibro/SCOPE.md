@@ -1,0 +1,35 @@
+---
+module: DiagnosticoFibro
+purpose: "Apoio à verificação dos critérios ACR 2016 de fibromialgia, dispositivo médico separado do resto da plataforma (ADR 0458). Nasce desligado; o modo (desligado, pesquisa, produção) é guardado por empresa e recusado quando falta condição (D4)."
+migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
+contains:
+  - "DataController"
+  - "InstallController"
+  - "DfibModos + DfibLiberado — pacote diagnosticofibro_module, modo efetivo por empresa e permissão dfib.access; recusa automática — US-DFIB-003/004"
+  - "PainelController — rota dfib.inicio, que só responde com o módulo ligado e devolve o modo e a faixa do modo pesquisa — US-DFIB-003/004"
+  - "Trocas de modo só de inclusão (dfib_modo_trocas) — US-DFIB-004"
+not_contains:
+  - "Questionários do paciente e prontuário → Modules/Fisio (o cálculo ACR 2016 migra para o núcleo deste módulo na US-DFIB-007)"
+  - "Núcleo regulado (Core/) e componente regulado (Resources/js/Regulado/) → ainda não existem; nascem nas US-DFIB-006 e 009, sob o gate dfib-dispositivo-gate"
+owner: wagner
+status: em construção
+url_prefixes:
+  - /diagnostico-fibro (instalação 1-clique e rota dfib.inicio)
+---
+
+# Modules/DiagnosticoFibro
+
+## Por que existe
+
+A [ADR 0458](../../decisions/0458-modulo-apoio-diagnostico-fibromialgia-dispositivo-separado.md) separou o
+apoio ao diagnóstico de fibromialgia num módulo próprio, para que só ele seja o dispositivo médico.
+
+## Fronteira
+
+O módulo é dono do modo por empresa e, nas próximas US, do núcleo de cálculo, da confirmação item a item e
+do registro auditável. Questionário e prontuário ficam no `Modules/Fisio`.
+
+## Referências
+
+- [SPEC](SPEC.md) · [BRIEFING](BRIEFING.md) · [sistema de qualidade](qms/)
+- [ADR 0458](../../decisions/0458-modulo-apoio-diagnostico-fibromialgia-dispositivo-separado.md) · [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)

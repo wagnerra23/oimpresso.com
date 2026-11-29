@@ -1,0 +1,11 @@
+{
+    "name": "DiagnosticoFibro",
+    "alias": "diagnosticofibro",
+    "description": "Apoio à verificação dos critérios ACR 2016 de fibromialgia (dispositivo médico separado, ADR 0458). Nasce desligado; os três modos (desligado, pesquisa, produção) são guardados por empresa e recusados quando falta condição.",
+    "keywords": ["diagnostico-fibro", "fibromialgia", "acr-2016", "samd"],
+    "priority": 0,
+    "providers": [
+        "Modules\\DiagnosticoFibro\\Providers\\DiagnosticoFibroServiceProvider"
+    ],
+    "files": []
+}

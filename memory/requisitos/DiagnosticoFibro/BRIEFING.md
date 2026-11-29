@@ -2,7 +2,7 @@
 id: requisitos-diagnosticofibro-briefing
 module: DiagnosticoFibro
 status: em-construcao
-status_nota: "ADR 0458 aceita em 2026-11-28; só documentação (SPEC e sistema de qualidade), sem código. Módulo nasce no próximo PR (US-DFIB-003)."
+status_nota: "ADR 0458 aceita em 2026-11-28; módulo vazio criado (US-DFIB-003/004): desligado por padrão, três modos por empresa com recusa. Sem núcleo de cálculo."
 updated_at: "2026-11-28"
 ---
 
@@ -18,9 +18,10 @@ plataforma da ADR 0457 não é.
 ## Estado
 
 - **Decisão:** [ADR 0458](../../decisions/0458-modulo-apoio-diagnostico-fibromialgia-dispositivo-separado.md), D1–D14.
-- **Especificação:** [SPEC](SPEC.md), US-DFIB-001 a 017, todas a fazer.
-- **Código:** ainda não existe. O cálculo está hoje no Fisio, desligado em produção, e migra para o
-  núcleo deste módulo (ADR 0458 D7).
+- **Especificação:** [SPEC](SPEC.md), US-DFIB-001 a 017; 003 e 004 feitas.
+- **Código:** `Modules/DiagnosticoFibro` vazio (US-DFIB-003/004): pacote `diagnosticofibro_module`, permissão
+  `dfib.access`, modo por empresa em `dfib_modo_trocas` (só inclusão) e recusa automática. O cálculo está
+  hoje no Fisio, desligado em produção, e migra para o núcleo deste módulo (ADR 0458 D7).
 - **Modos por empresa:** desligado (padrão), pesquisa (CEP, gratuito, "uso investigacional"),
   produção (após a notificação na Anvisa).
 
