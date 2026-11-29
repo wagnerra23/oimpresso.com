@@ -214,7 +214,9 @@ it('UC-DFC-22 · o payload do médico contém o resultado; nenhuma rota acessív
             continue;
         }
         $c = dfibCodigo($f->getPathname());
-        foreach (['Mail::', 'Notification::', '->notify(', 'AvisaClienteWhatsapp', 'Pdf::', 'Dompdf', 'Mpdf'] as $proibido) {
+        // A ficha técnica (US-DFIB-016) gera PDF para o administrador, sem resultado de paciente (conferido acima).
+        $permitidos = str_ends_with($f->getPathname(), 'FichaTecnicaController.php') ? ['Pdf::'] : [];
+        foreach (array_diff(['Mail::', 'Notification::', '->notify(', 'AvisaClienteWhatsapp', 'Pdf::', 'Dompdf', 'Mpdf'], $permitidos) as $proibido) {
             expect(str_contains($c, $proibido))->toBeFalse("{$f->getPathname()} usa {$proibido}");
         }
     }
