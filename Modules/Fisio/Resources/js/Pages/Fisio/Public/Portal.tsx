@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /fisio/p/{token}
 //   module: Fisio
-//   stories: US-NP-003 (Baixar meu histórico, UC-FPP-63) · US-FISIO-007a (UC-FPP-01..07, UC-FPP-21) · US-FISIO-007b (UC-FPP-08..20, UC-FPP-22..25) · US-FISIO-008 (jogo; missões, desafio e medalhas UC-FPP-33..34)
+//   stories: US-NP-003 (Baixar meu histórico, UC-FPP-63) · US-NP-010 (PDF legível, UC-FPP-64) · US-FISIO-007a (UC-FPP-01..07, UC-FPP-21) · US-FISIO-007b (UC-FPP-08..20, UC-FPP-22..25) · US-FISIO-008 (jogo; missões, desafio e medalhas UC-FPP-33..34)
 //   permissao: pública (sem login) — o business viaja assinado no token
 //
 // Portal do paciente, mobile-first, fora do AppShellV2 (o paciente não tem conta). Uma página
@@ -183,11 +183,16 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
         className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
         <span className="font-semibold">Seu histórico</span>
         <span className="text-sm text-muted-foreground">
-          Atendimentos, dor registrada e questionários num arquivo que outra clínica consegue ler (padrão FHIR).
+          Atendimentos, dor, questionários, diagnósticos registrados e documentos num arquivo que outra clínica consegue ler (padrão FHIR), ou em PDF para você ler.
         </span>
-        <Button asChild variant="outline" className="h-12">
-          <a href={`/fisio/p/${token}/historico.json`} download><Download className="size-4" aria-hidden="true" /> Baixar meu histórico</a>
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button asChild variant="outline" className="h-12">
+            <a href={`/fisio/p/${token}/historico.json`} download><Download className="size-4" aria-hidden="true" /> Baixar meu histórico</a>
+          </Button>
+          <Button asChild variant="outline" className="h-12">
+            <a href={`/fisio/p/${token}/historico.pdf`} download data-contract="fisio-portal-baixar-historico-pdf"><FileText className="size-4" aria-hidden="true" /> Baixar em PDF</a>
+          </Button>
+        </div>
         <a href={`/fisio/p/${token}/envio`} className="self-center text-sm text-primary underline-offset-4 hover:underline">Enviar para outra clínica</a>
       </section>
     )}

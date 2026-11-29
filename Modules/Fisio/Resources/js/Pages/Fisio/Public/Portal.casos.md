@@ -68,6 +68,7 @@ related_us: [US-FISIO-007, US-FISIO-008]
 | UC-FPP-61 | o aviso de uma empresa não alcança paciente de outra | must | `FisioCobrancaAvaliacaoTest` |
 | UC-FPP-62 | Configurações mostra o estudo aceito e o treino de IA; o paciente sai do estudo por ali | must | `FisioConsentimentoPesquisaTest` |
 | UC-FPP-63 | "Baixar meu histórico" só com o pacote do núcleo ligado, e o arquivo só tem o paciente do link | must | `HistoricoFisioDownloadTest` |
+| UC-FPP-64 | "Baixar em PDF" ao lado do JSON, com os mesmos itens; `Condition` só de fonte registrada | must | `HistoricoFisioPdfTest` |
 
 > **Laudo biopsicossocial (US-FISIO-060, 2026-11-12):** o cartão "Seu laudo biopsicossocial" na tela Hoje e o download
 > do PDF têm o caso em `memory/requisitos/Fisio/_telas/laudo-biopsicossocial.casos.md` (UC-FBP-16, testado em
@@ -360,7 +361,15 @@ related_us: [US-FISIO-007, US-FISIO-008]
 - **Teste:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php`
 - **Status: 🧪**
 
+## UC-FPP-64 · Baixar meu histórico em PDF `[T0]` · `must`
+- **Persona:** paciente do Fisio que quer ler o próprio histórico sem programa especial (ADR 0459 D7).
+- **Aceite:** O cartão "Seu histórico" traz "Baixar em PDF" ao lado do JSON, para `/fisio/p/{token}/historico.pdf`, com os mesmos portões do JSON (sem PIN = 403; link inválido ou pacote desligado = 404, sem auditoria). O PDF tem uma linha por recurso do mesmo `Bundle` do JSON, na mesma ordem. O `Bundle` passa a ter `Condition` só do CID escrito no laudo biopsicossocial finalizado e vigente (sem CID, nenhum) e `DocumentReference` dos exames e receitas do prontuário e do laudo, com o arquivo dentro até o limite da config.
+- **Regressão que defende:** o PDF divergir do JSON (item a mais ou a menos) e diagnóstico aparecer sem ter sido registrado por profissional.
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php`
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-11-29 · US-NP-010 — "Baixar em PDF" ao lado do JSON no cartão "Seu histórico" (UC-FPP-64); `Condition` e `DocumentReference` no pacote.
 - 2026-11-29 · US-NP-003 — cartão "Seu histórico" no Hoje (UC-FPP-63), link para o download FHIR que a US-NP-002 entregou só pela rota. PDF, `Condition` e `DocumentReference` ficam para o PR seguinte.
 - 2026-11-11 · etapa 07 P-02 — seção Pesquisa nas Configurações do portal (estudo aceito com saída confirmada e treino de IA), conforme `PacienteConfig.dc.html` (#10761). Achado no smoke de staging: a rota de saída existia, a tela não.
 - 2026-11-11 · etapa 07 P-05 — aviso da avaliação do estudo no Hoje e pelo WhatsApp (uma vez por momento, com consentimento). Protótipo: `PacienteHoje.dc.html` (#10761). A resposta pelo portal fica para quando o texto validado entrar no catálogo.

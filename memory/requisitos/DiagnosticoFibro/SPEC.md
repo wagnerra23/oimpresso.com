@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
-status_nota: "US-DFIB-002 a 014 construídas (gate advisory, módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência e fronteira testada, confirmação item a item, registro só-inclusão, assinatura do médico antes de qualquer saída e o Fisio sem o cálculo); o resto a fazer"
+status_nota: "US-DFIB-001 a 014 e 016 construídas (esqueleto do sistema de qualidade em qms/, gate advisory, módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência e fronteira testada, confirmação item a item, registro só-inclusão, assinatura do médico antes de qualquer saída, ficha técnica para o comitê de IA e o Fisio sem o cálculo); 015 e 017 a fazer"
 type: spec
 scope: dispositivo médico (SaMD classe II) — apoio à verificação dos critérios ACR 2016 de fibromialgia
 pii: false
@@ -59,9 +59,11 @@ related_adrs:
 
 ### US-DFIB-001 · Esqueleto do sistema de qualidade em `qms/` — **P0**
 
-**Implementado em:** _pendente_ — D14 entrega 1; documento, sem código
+**Implementado em:** `memory/requisitos/DiagnosticoFibro/qms/finalidade.md` · `memory/requisitos/DiagnosticoFibro/qms/plano-desenvolvimento-iec62304.md` · `memory/requisitos/DiagnosticoFibro/qms/plano-risco-iso14971.md` · `memory/requisitos/DiagnosticoFibro/qms/soup.md` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-NNNN.md` · `Modules/DiagnosticoFibro/Config/config.php` (chave `uso_pretendido`) — D14 entrega 1; os três planos são pontos de entrada para os documentos numerados 02, 03/04 e 05 (sem segunda cópia); o modelo de CR é o qms/06 §3 com `##`
 
-> owner: — · priority: p0 · status: todo · type: story · ADR 0458 D11, D14.1
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · ADR 0458 D11, D14.1
 
 **Objetivo:** ter no repositório, antes de qualquer código do núcleo, a finalidade de uso, o plano de desenvolvimento IEC 62304, o plano e a análise de risco ISO 14971 e a lista de SOUP, para o código nascer sob esse plano.
 
@@ -281,13 +283,15 @@ related_adrs:
 
 ### US-DFIB-016 · Ficha técnica para o comitê de IA da clínica (CFM 2.454) — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/DiagnosticoFibro/Services/DfibFichaTecnica.php` · `Modules/DiagnosticoFibro/Http/Controllers/FichaTecnicaController.php` · `Modules/DiagnosticoFibro/Routes/web.php` · `Modules/DiagnosticoFibro/Http/Controllers/DataController.php` · `Modules/DiagnosticoFibro/Config/config.php` · `Modules/DiagnosticoFibro/Resources/js/Regulado/limites-criterio.json` · `memory/requisitos/DiagnosticoFibro/qms/mudancas/CR-DFIB-0005.md` · verificado@2efd837 (2026-11-29) — rota `dfib.ficha_tecnica` atrás do DfibLiberado (desligado 404, sem `dfib.access` 403) e só para o administrador da empresa da sessão (403); PDF pelo dompdf já instalado, montado de HTML sem Blade; a frase do D2 e os dados de entrada vêm da config, a versão da constante do adaptador e os limites do JSON do componente regulado, a mesma fonte que a tela importa (CR-DFIB-0005, T1); o link fica num item de menu só para o administrador com o módulo ligado
 
-> owner: — · priority: p1 · status: todo · type: story · blocked_by: US-DFIB-009 · ADR 0458 D12
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibFichaTecnicaTest.php`
+
+> owner: — · priority: p1 · status: done · type: story · blocked_by: US-DFIB-009 · ADR 0458 D12
 
 **Objetivo:** a clínica baixa uma ficha técnica com finalidade, versão do núcleo, limites e dados usados, para o comitê de IA e a avaliação de risco que a Resolução CFM 2.454/2026 pede à instituição.
 
-**DoD (`DfibFichaTecnicaTest`):**
+**DoD:** (`DfibFichaTecnicaTest`)
 - o PDF traz a frase do D2, a versão do núcleo em uso na empresa, o modo, os limites do D9 e a lista de dados de entrada;
 - a versão na ficha é a mesma da constante do núcleo; só administrador da empresa baixa.
 
@@ -312,6 +316,7 @@ Venda ou anúncio antes da notificação; IA de sugestão diagnóstica (D10, pro
 - 2026-11-28 — criação a partir da ADR 0458 (17 US, todas a fazer).
 - 2026-11-28 — US-DFIB-003 e 004: módulo vazio com pacote próprio e os três modos por empresa com recusa automática.
 - 2026-11-28 — US-DFIB-010 e 013: confirmação item a item no componente regulado (CR-DFIB-0002) e registro auditável só-inclusão.
+- 2026-11-29 — US-DFIB-016: ficha técnica em PDF para o comitê de IA, só para o administrador; limites do critério numa fonte única no componente regulado (CR-DFIB-0005).
 - 2026-11-29 — US-DFIB-012: assinatura do médico só-inclusão; a saída vai só ao prontuário, pelo contrato `RecebeAvaliacaoAssinada`.
 
 ## Referências

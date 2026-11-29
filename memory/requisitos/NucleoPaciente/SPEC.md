@@ -1,11 +1,11 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.5.0"
+version: "0.6.0"
 last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
-status_nota: "US-NP-001 a 005 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico, convite do destino, consentimento de envio no portal); 006 a 010 a fazer"
+status_nota: "US-NP-001 a 005, 007 e 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference); 006, 008 e 009 a fazer"
 type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
@@ -141,15 +141,21 @@ related_adrs:
 
 ### US-NP-007 · Job `TransferenciaPorConsentimento` + `np_envios` + `np_recebimentos` — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/NucleoPaciente/Jobs/TransferenciaPorConsentimento.php` · `Modules/NucleoPaciente/Database/Migrations/2026_11_29_400001_create_np_envios.php` · `Modules/NucleoPaciente/Database/Migrations/2026_11_29_400002_create_np_recebimentos.php` · `Modules/NucleoPaciente/Entities/Envio.php` · `Modules/NucleoPaciente/Entities/Recebimento.php` · `Modules/NucleoPaciente/Support/Convites.php` · `Modules/Fisio/Http/Controllers/PortalEnvioController.php` — D10 PR 7; o recebimento fica pendente, aceitar e recusar é a US-NP-008
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-NP-005 · ADR 0459 D3, D9, D10 PR 7
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-005 · ADR 0459 D3, D9, D10 PR 7
 
 **Objetivo:** único ponto que escreve em duas empresas, com o destino vindo só do convite assinado.
+
+**Como funciona:** o portal grava o consentimento e põe o job na fila só com ids (empresa de origem, consentimento e as classes dos adaptadores do Fisio; o núcleo não importa o Fisio). Numa transação, o job relê o consentimento na origem e o convite; revogado, vencido, já enviado ("uma vez"), convite inválido ou paciente indisponível = nada sai e `envio_bloqueado` (com o motivo) na auditoria da origem. Senão gasta o convite (uso único, no primeiro envio), monta o `Bundle` só com `Patient` + os tipos e o período do consentimento e grava `np_envios` + `envio` na origem e `np_recebimentos` (pendente) + `recebimento` no destino, com o mesmo `sha256`.
 
 **DoD:**
 - teste cross-tenant da D9 inteiro (98 × 99 × 100, cada negativo com âncora positiva);
 - revogado antes do job = nada sai, e a auditoria da origem registra.
+
+**Ficou de fora (anotado):** cifragem do JSON em repouso (D2, a conferir); quem dispara os envios seguintes do consentimento contínuo (hoje só o do consentimento); `Provenance` (US-NP-008).
 
 ### US-NP-008 · Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
 
@@ -177,9 +183,11 @@ related_adrs:
 
 ### US-NP-010 · Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Fisio/Services/Fhir/DiagnosticoFhir.php` · `Modules/Fisio/Services/Fhir/DocumentoFhir.php` · `Modules/NucleoPaciente/Support/HistoricoLegivel.php` · `Modules/Fisio/Http/Controllers/PortalHistoricoController.php` · `Modules/Fisio/Resources/views/pdf/historico.blade.php` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx` — D10 PR 3 (resto); limite do binário em `nucleopaciente.documento_max_kb`
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-NP-003 · ADR 0459 D4, D7, D10 PR 3
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-003 · ADR 0459 D4, D7, D10 PR 3
 
 **Objetivo:** completar os tipos de dado da D5 e entregar a cópia legível em PDF (o resto do PR 3 da D10).
 
@@ -187,6 +195,12 @@ related_adrs:
 - `Condition` só com fonte registrada por profissional ou informada pelo paciente;
 - `DocumentReference` de exames, receitas e laudo biopsicossocial; limite de tamanho do binário [a conferir];
 - PDF com os mesmos itens do JSON, com botão ao lado do JSON no cartão "Seu histórico".
+
+**Contrato de rota:** `GET /fisio/p/{token}/historico.pdf` (`fisio.portal.historico.pdf`). Mesmos portões do JSON: sem PIN aceito = 403; link adulterado, vencido ou revogado, paciente bloqueado ou pacote `nucleopaciente_module` desligado = 404, sem auditoria. Grava `download` em `np_auditoria` com `formato` `pdf_legivel`, tipos, contagem, `sha256` do PDF e `itens_sha256` das linhas (as mesmas que o JSON gera).
+
+**Como ficou:** `Condition` só do CID escrito na identificação do laudo biopsicossocial finalizado e vigente (o corrigido e o rascunho ficam fora; sem CID, nenhuma); `DocumentReference` dos documentos no prontuário (não tirados da lista; pendente e recusado do portal ficam fora) e do PDF do laudo vigente, com o binário em base64 até o limite — acima, o item vai com o tamanho e o aviso de pedir à clínica.
+
+**Decisões abertas para [W]:** (1) limite do binário: `documento_max_kb` = 2048 por arquivo, default conservador desta entrega [a conferir]; (2) o "diagnóstico informado" dos dados sociais (`fisio_patient_social.diagnostico_cid`) seria a fonte "informado pelo paciente", mas a US-FISIO-061 diz que esse dado não vai ao portal — ficou fora até [W] decidir; (3) `Condition` e `DocumentReference` ainda não entram em `tipos_envio` da tela de envio: dependem do job da US-NP-007.
 
 ## 2. Fora desta especificação
 
@@ -199,3 +213,5 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-11-29 — US-NP-003 construída com `Encounter`, `QuestionnaireResponse` e o botão no portal; `Condition`, `DocumentReference` e o PDF passaram para a US-NP-010.
 - 2026-11-29 — US-NP-004 construída: `np_convites`, rotas de gerar e revogar (JSON) e o serviço que a origem e o job usam para conferir e consumir o código.
 - 2026-11-29 — US-NP-005 construída: `np_consentimentos`, tela de consentimento no portal do Fisio e exportação como `Consent`; nada é enviado ainda (US-NP-007).
+- 2026-11-29 — US-NP-007 construída: job `TransferenciaPorConsentimento`, `np_envios` (origem, só inclusão) e `np_recebimentos` (destino, pendente); o portal põe o job na fila ao gravar o consentimento.
+- 2026-11-29 — US-NP-010 construída: `Condition` (CID do laudo biopsicossocial vigente), `DocumentReference` (prontuário + laudo, binário até `documento_max_kb`) e o PDF legível ao lado do JSON (UC-FPP-64).

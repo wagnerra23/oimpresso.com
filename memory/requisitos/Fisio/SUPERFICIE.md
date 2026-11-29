@@ -14,7 +14,7 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 378 arquivos em 20 papéis.
+**Total mapeado:** 381 arquivos em 20 papéis.
 
 ## Controllers — 37
 
@@ -60,7 +60,7 @@ module: Fisio
 
 - [FisioLiberado.php](../../../Modules/Fisio/Http/Middleware/FisioLiberado.php)
 
-## Services — 63
+## Services — 65
 
 - [AdesaoCalculator.php](../../../Modules/Fisio/Services/AdesaoCalculator.php)
 - [AgendaDaSemana.php](../../../Modules/Fisio/Services/Agenda/AgendaDaSemana.php)
@@ -78,6 +78,8 @@ module: Fisio
 - [DocumentosDoPaciente.php](../../../Modules/Fisio/Services/DocumentosDoPaciente.php)
 - [EditorProgramaPayload.php](../../../Modules/Fisio/Services/EditorProgramaPayload.php)
 - [AtendimentoFhir.php](../../../Modules/Fisio/Services/Fhir/AtendimentoFhir.php)
+- [DiagnosticoFhir.php](../../../Modules/Fisio/Services/Fhir/DiagnosticoFhir.php)
+- [DocumentoFhir.php](../../../Modules/Fisio/Services/Fhir/DocumentoFhir.php)
 - [DorFhir.php](../../../Modules/Fisio/Services/Fhir/DorFhir.php)
 - [PacienteFhir.php](../../../Modules/Fisio/Services/Fhir/PacienteFhir.php)
 - [QuestionarioFhir.php](../../../Modules/Fisio/Services/Fhir/QuestionarioFhir.php)
@@ -236,11 +238,12 @@ module: Fisio
 
 - [config.php](../../../Modules/Fisio/Config/config.php)
 
-## Views (Blade) — 7
+## Views (Blade) — 8
 
 - [_base.blade.php](../../../Modules/Fisio/Resources/views/pdf/_base.blade.php)
 - [comprovante-pacote.blade.php](../../../Modules/Fisio/Resources/views/pdf/comprovante-pacote.blade.php)
 - [folha-programa.blade.php](../../../Modules/Fisio/Resources/views/pdf/folha-programa.blade.php)
+- [historico.blade.php](../../../Modules/Fisio/Resources/views/pdf/historico.blade.php)
 - [laudo-biopsicossocial.blade.php](../../../Modules/Fisio/Resources/views/pdf/laudo-biopsicossocial.blade.php)
 - [laudo-evolucao.blade.php](../../../Modules/Fisio/Resources/views/pdf/laudo-evolucao.blade.php)
 - [prontuario.blade.php](../../../Modules/Fisio/Resources/views/pdf/prontuario.blade.php)

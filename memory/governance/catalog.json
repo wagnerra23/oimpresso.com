@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1097,
-    "edges": 1484,
+    "nodes": 1101,
+    "edges": 1488,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 642,
+      "component": 646,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 642,
+      "hasComponent": 646,
       "dependsOn": 168,
       "delegatesTo": 147,
       "migratesTo": 1,
@@ -3214,6 +3214,13 @@
       "desc": "o médico que registrou assina; só depois o resultado vai ao prontuário pelo contrato do núcleo App\\\\Contracts\\\\Prontuario\\\\RecebeAvaliacaoAssinada; ao paciente, nunca — US-DFIB-012"
     },
     {
+      "id": "component:DiagnosticoFibro/DfibFichaTecnica",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibFichaTecnica",
+      "desc": "ficha técnica em PDF para o comitê de IA da clínica (CFM 2.454), só para o administrador da empresa, rota dfib.ficha_tecnica — US-DFIB-016"
+    },
+    {
       "id": "component:DiagnosticoFibro/DfibMedico + VerificaCrm",
       "type": "component",
       "module": "DiagnosticoFibro",
@@ -3226,6 +3233,13 @@
       "module": "DiagnosticoFibro",
       "name": "DfibModos + DfibLiberado",
       "desc": "pacote diagnosticofibro_module, modo efetivo por empresa e permissão dfib.access; recusa automática — US-DFIB-003/004"
+    },
+    {
+      "id": "component:DiagnosticoFibro/FichaTecnicaController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "FichaTecnicaController",
+      "desc": ""
     },
     {
       "id": "component:DiagnosticoFibro/InstallController",
@@ -4058,14 +4072,14 @@
       "type": "component",
       "module": "Fisio",
       "name": "PortalEnvioController",
-      "desc": "Enviar meu histórico para outra clínica: o paciente informa o código do convite e autoriza no portal (grava np_consentimentos pelo NucleoPaciente; o envio é a US-NP-007) — US-NP-005"
+      "desc": "Enviar meu histórico para outra clínica: o paciente informa o código do convite e autoriza no portal (grava np_consentimentos pelo NucleoPaciente e põe na fila o TransferenciaPorConsentimento com os adaptadores do Fisio) — US-NP-005/007"
     },
     {
       "id": "component:Fisio/PortalHistoricoController + Services/Fhir",
       "type": "component",
       "module": "Fisio",
       "name": "PortalHistoricoController + Services/Fhir",
-      "desc": "Baixar meu histórico em Bundle FHIR R4 (Patient, Encounter, Observation da dor, QuestionnaireResponse), pelo contrato AdaptadorFhir do NucleoPaciente (ADR 0459 D4/D7, US-NP-002/003)"
+      "desc": "Baixar meu histórico em Bundle FHIR R4 (Patient, Encounter, Observation da dor, QuestionnaireResponse, Condition do laudo, DocumentReference) e em PDF legível, pelo contrato AdaptadorFhir do NucleoPaciente (ADR 0459 D4/D7, US-NP-002/003/010)"
     },
     {
       "id": "component:Fisio/PortalLaudoController",
@@ -5083,6 +5097,13 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/HistoricoLegivel",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "HistoricoLegivel",
+      "desc": "linhas legíveis do mesmo Bundle, uma por recurso, para a cópia em PDF (D7) — US-NP-010"
+    },
+    {
       "id": "component:NucleoPaciente/InstallController",
       "type": "component",
       "module": "NucleoPaciente",
@@ -5095,6 +5116,13 @@
       "module": "NucleoPaciente",
       "name": "MontadorBundle",
       "desc": "monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+    },
+    {
+      "id": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "TransferenciaPorConsentimento + Envio",
+      "desc": "único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
     },
     {
       "id": "component:Officeimpresso/AuditController",
@@ -11458,6 +11486,12 @@
     },
     {
       "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibFichaTecnica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
       "to": "component:DiagnosticoFibro/DfibMedico + VerificaCrm",
       "type": "hasComponent",
       "source": "contains"
@@ -11465,6 +11499,12 @@
     {
       "from": "module:DiagnosticoFibro",
       "to": "component:DiagnosticoFibro/DfibModos + DfibLiberado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/FichaTecnicaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15434,6 +15474,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/HistoricoLegivel",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -15441,6 +15487,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
       "type": "hasComponent",
       "source": "contains"
     },

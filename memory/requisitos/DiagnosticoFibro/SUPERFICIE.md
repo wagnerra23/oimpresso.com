@@ -14,12 +14,13 @@ module: DiagnosticoFibro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/DiagnosticoFibro/**` + `resources/js/Pages/DiagnosticoFibro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 57 arquivos em 13 papéis.
+**Total mapeado:** 62 arquivos em 13 papéis.
 
-## Controllers — 5
+## Controllers — 6
 
 - [ConfirmacaoController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/ConfirmacaoController.php)
 - [DataController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/DataController.php)
+- [FichaTecnicaController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/FichaTecnicaController.php)
 - [InstallController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/InstallController.php)
 - [MedicoController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/MedicoController.php)
 - [PainelController.php](../../../Modules/DiagnosticoFibro/Http/Controllers/PainelController.php)
@@ -29,12 +30,13 @@ module: DiagnosticoFibro
 - [DfibLiberado.php](../../../Modules/DiagnosticoFibro/Http/Middleware/DfibLiberado.php)
 - [DfibMedico.php](../../../Modules/DiagnosticoFibro/Http/Middleware/DfibMedico.php)
 
-## Services — 5
+## Services — 6
 
 - [CrmDeclaradoManual.php](../../../Modules/DiagnosticoFibro/Services/Crm/CrmDeclaradoManual.php)
 - [VerificaCrm.php](../../../Modules/DiagnosticoFibro/Services/Crm/VerificaCrm.php)
 - [DfibAssinatura.php](../../../Modules/DiagnosticoFibro/Services/DfibAssinatura.php)
 - [DfibConfirmacao.php](../../../Modules/DiagnosticoFibro/Services/DfibConfirmacao.php)
+- [DfibFichaTecnica.php](../../../Modules/DiagnosticoFibro/Services/DfibFichaTecnica.php)
 - [DfibModos.php](../../../Modules/DiagnosticoFibro/Services/DfibModos.php)
 
 ## Models / Entities — 7
@@ -79,14 +81,14 @@ module: DiagnosticoFibro
 
 - [Confirmacao.casos.md](../../../Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.casos.md)
 
-## Testes (Pest) — 15
+## Testes (Pest) — 17
 
-- 7 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
+- 8 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
 - 1 em [Modules/DiagnosticoFibro/Tests/Support/](../../../Modules/DiagnosticoFibro/Tests/Support)
-- 7 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
+- 8 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 12
+## Demais arquivos (manifestos, docs, assets e misc) — 13
 
 - [AreasAcr2016.php](../../../Modules/DiagnosticoFibro/Core/AreasAcr2016.php)
 - [CASOS-REFERENCIA.sha256](../../../Modules/DiagnosticoFibro/Core/CASOS-REFERENCIA.sha256)
@@ -96,6 +98,7 @@ module: DiagnosticoFibro
 - [VersaoNucleo.php](../../../Modules/DiagnosticoFibro/Core/VersaoNucleo.php)
 - [ConfirmacaoItens.tsx](../../../Modules/DiagnosticoFibro/Resources/js/Regulado/ConfirmacaoItens.tsx)
 - [DEPENDENCIAS-CONGELADAS.txt](../../../Modules/DiagnosticoFibro/Resources/js/Regulado/DEPENDENCIAS-CONGELADAS.txt)
+- [limites-criterio.json](../../../Modules/DiagnosticoFibro/Resources/js/Regulado/limites-criterio.json)
 - [diagnosticofibro.php](../../../Modules/DiagnosticoFibro/Resources/lang/pt-BR/diagnosticofibro.php)
 - [composer.json](../../../Modules/DiagnosticoFibro/composer.json)
 - [module.json](../../../Modules/DiagnosticoFibro/module.json)

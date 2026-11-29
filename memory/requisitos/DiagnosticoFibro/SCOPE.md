@@ -12,6 +12,8 @@ contains:
   - "Avaliações e registros só de inclusão (dfib_avaliacoes, dfib_registros) e relatório de discordâncias por versão — US-DFIB-013"
   - "MedicoController"
   - "DfibAssinatura + assinatura só de inclusão (dfib_assinaturas) — o médico que registrou assina; só depois o resultado vai ao prontuário pelo contrato do núcleo App\\Contracts\\Prontuario\\RecebeAvaliacaoAssinada; ao paciente, nunca — US-DFIB-012"
+  - "FichaTecnicaController"
+  - "DfibFichaTecnica — ficha técnica em PDF para o comitê de IA da clínica (CFM 2.454), só para o administrador da empresa, rota dfib.ficha_tecnica — US-DFIB-016"
   - "DfibMedico + VerificaCrm (driver manual CrmDeclaradoManual) — rotas de uso só para médico com CRM ativo declarado na empresa; declarações e encerramentos sem uso só de inclusão (dfib_crm_declaracoes, dfib_encerramentos) — US-DFIB-005"
 not_contains:
   - "Questionários do paciente e prontuário → Modules/Fisio (lá só o registro das respostas; o cálculo ACR 2016 mora só no núcleo deste módulo desde a US-DFIB-014)"
@@ -20,7 +22,7 @@ not_contains:
 owner: wagner
 status: em construção
 url_prefixes:
-  - /diagnostico-fibro (instalação 1-clique e rota dfib.inicio)
+  - /diagnostico-fibro (instalação 1-clique, rota dfib.inicio e ficha técnica dfib.ficha_tecnica)
 ---
 
 # Modules/DiagnosticoFibro
