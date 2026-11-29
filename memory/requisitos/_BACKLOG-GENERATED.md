@@ -1363,7 +1363,7 @@
 
 - **US-NP-001** — Esqueleto do módulo, `np_auditoria` só de inclusão e contrato de adaptador — **P0**
 - **US-NP-002** — Adaptadores do Fisio e “Baixar meu histórico” em JSON — **P0**
-- **US-NP-003** — Adaptadores `QuestionnaireResponse`, `Condition`, `DocumentReference` + PDF legível — **P0**
+- **US-NP-003** — Adaptadores `Encounter`, `QuestionnaireResponse`, `Condition`, `DocumentReference` + PDF legível — **P0**
 - **US-NP-004** — Convite gerado pelo destino (`np_convites`) — **P0**
 - **US-NP-005** — Tela de consentimento de envio (`np_consentimentos`) + exportação como `Consent` — **P0**
 - **US-NP-006** — Texto de revogação e de guarda antes de confirmar — **P1**

@@ -7,8 +7,9 @@ contains:
   - "InstallController"
   - "Auditoria (np_auditoria) — eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
   - "AdaptadorFhir + ConferenciaRecurso — contrato que o módulo dono do dado implementa para entregar recurso FHIR — US-NP-001"
+  - "MontadorBundle — monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
 not_contains:
-  - "Adaptadores reais (Fisio → Patient, Encounter, Observation…) → no módulo dono do dado (ADR 0459 D4); nascem na US-NP-002"
+  - "Adaptadores reais (Fisio → Patient, Observation; Encounter na US-NP-003) e a rota do portal → no módulo dono do dado, Modules/Fisio (ADR 0459 D4)"
   - "Leitura de tabela de outro módulo ou de outra empresa → proibida (ADR 0093; ADR 0459 D1/D3)"
   - "Interpretação de dado (escore, alerta, sugestão) → dispositivo, ADR 0450/0458"
 owner: wagner

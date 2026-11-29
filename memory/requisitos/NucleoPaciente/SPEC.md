@@ -1,11 +1,11 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.1.0"
+version: "0.2.0"
 last_updated: "2026-11-28"
 owners: [W]
 status: rascunho
-status_nota: "US-NP-001 construída (módulo vazio, np_auditoria só de inclusão, contrato de adaptador); 002 a 009 a fazer"
+status_nota: "US-NP-001 e 002 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico com Patient + Observation); 003 a 009 a fazer"
 type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
@@ -56,17 +56,23 @@ related_adrs:
 
 ### US-NP-002 · Adaptadores do Fisio e “Baixar meu histórico” em JSON — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Fisio/Services/Fhir/PacienteFhir.php` · `Modules/Fisio/Services/Fhir/DorFhir.php` · `Modules/Fisio/Http/Controllers/PortalHistoricoController.php` · `Modules/NucleoPaciente/Support/MontadorBundle.php` · verificado@65f267b (2026-11-28) — D10 PR 2 com `Patient` + `Observation`; `Encounter` foi para a US-NP-003 (regra da D10, o PR passaria de 300 linhas)
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-NP-001 · ADR 0459 D4, D7, D10 PR 2
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php`
 
-**Objetivo:** o paciente baixa pelo portal o próprio histórico em `Bundle` FHIR (`Patient`, `Encounter`, `Observation`).
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-001 · ADR 0459 D4, D7, D10 PR 2
+
+**Objetivo:** o paciente baixa pelo portal o próprio histórico em `Bundle` FHIR (`Patient` + `Observation` da dor 0–10).
+
+**Contrato de rota:** `GET /fisio/p/{token}/historico.json` (`fisio.portal.historico.json`). Mesmos portões do laudo: link válido, PIN aceito e teleatendimento vigente (sem PIN = 403), mais o pacote `nucleopaciente_module` ligado na empresa do token. Link adulterado, vencido ou revogado, paciente bloqueado ou pacote desligado = 404, sem conteúdo e sem auditoria. Empresa e paciente vêm só do token assinado.
 
 **DoD:**
-- JSON igual ao exemplo fixo; o arquivo só tem o paciente do link; outro link = vazio;
-- download gravado em `np_auditoria`; se não couber em 300 linhas, `Encounter` vai na US-NP-003 (D10).
+- JSON igual ao exemplo fixo (`Tests/Fixtures/historico-fisio-exemplo.json` do módulo); o arquivo só tem o paciente do link; outro link = vazio (404) ou só o paciente daquele link;
+- download gravado em `np_auditoria` (`download`, ator `paciente`, tipos, contagem e `sha256` do arquivo; sem conteúdo clínico);
+- `Patient` mínimo (nome, nascimento, CNS se houver; sem CPF, endereço ou telefone); `Observation` com LOINC 72514-3, conferido em 2026-11-28.
+- Botão na tela do portal: fica para o PR seguinte, junto com o PDF (US-NP-003); hoje o download é só pela rota.
 
-### US-NP-003 · Adaptadores `QuestionnaireResponse`, `Condition`, `DocumentReference` + PDF legível — **P0**
+### US-NP-003 · Adaptadores `Encounter`, `QuestionnaireResponse`, `Condition`, `DocumentReference` + PDF legível — **P0**
 
 **Implementado em:** _pendente_
 
@@ -75,6 +81,8 @@ related_adrs:
 **Objetivo:** completar os tipos de dado da D5 e entregar a cópia legível em PDF.
 
 **DoD:**
+- `Encounter` (um por atendimento em `fisio_records`), vindo da US-NP-002 pela regra da D10;
+- botão "Baixar meu histórico" (JSON e PDF) na tela do portal, com o UC no `Portal.casos.md`;
 - `Condition` só com fonte registrada por profissional ou informada pelo paciente;
 - PDF com os mesmos itens do JSON; limite de tamanho do binário [a conferir].
 
@@ -157,3 +165,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 ## Histórico
 
 - 2026-11-28 — criação a partir da ADR 0459 D10 (9 US); US-NP-001 construída.
+- 2026-11-28 — US-NP-002 construída com `Patient` + `Observation`; `Encounter` e o botão na tela passaram para a US-NP-003.
