@@ -1,0 +1,57 @@
+---
+name: "SUPERFÍCIE — NucleoPaciente"
+description: "Índice GERADO dos artefatos do módulo NucleoPaciente reconhecidos pelo classificador, agrupados por papel. NÃO editar à mão."
+type: reference
+authority: generated
+lifecycle: ativo
+module: NucleoPaciente
+---
+
+# 🗺️ Superfície de código — NucleoPaciente
+
+> ⚙️ **Gerado por máquina** (`scripts/governance/module-surface.mjs`). NÃO edite à mão — a próxima geração sobrescreve.
+> Regenerar: `node scripts/governance/module-surface.mjs NucleoPaciente --write`. Validar frescor: `--check` (exit 1 se a árvore mudou e isto não foi regenerado).
+>
+> **O que isto é:** o inventário completo das raízes `Modules/NucleoPaciente/**` + `resources/js/Pages/NucleoPaciente/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
+
+**Total mapeado:** 16 arquivos em 8 papéis.
+
+## Controllers — 2
+
+- [DataController.php](../../../Modules/NucleoPaciente/Http/Controllers/DataController.php)
+- [InstallController.php](../../../Modules/NucleoPaciente/Http/Controllers/InstallController.php)
+
+## Models / Entities — 1
+
+- [Auditoria.php](../../../Modules/NucleoPaciente/Entities/Auditoria.php)
+
+## Providers — 2
+
+- [NucleoPacienteServiceProvider.php](../../../Modules/NucleoPaciente/Providers/NucleoPacienteServiceProvider.php)
+- [RouteServiceProvider.php](../../../Modules/NucleoPaciente/Providers/RouteServiceProvider.php)
+
+## Rotas — 1
+
+- [web.php](../../../Modules/NucleoPaciente/Routes/web.php)
+
+## Migrations (schema) — 1
+
+- [2026_11_28_000001_create_np_auditoria.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_28_000001_create_np_auditoria.php)
+
+## Config — 1
+
+- [config.php](../../../Modules/NucleoPaciente/Config/config.php)
+
+## Testes (Pest) — 2
+
+- 2 em [Modules/NucleoPaciente/Tests/Feature/](../../../Modules/NucleoPaciente/Tests/Feature)
+- _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
+
+## Demais arquivos (manifestos, docs, assets e misc) — 6
+
+- [AdaptadorFhir.php](../../../Modules/NucleoPaciente/Contracts/AdaptadorFhir.php)
+- [nucleopaciente.php](../../../Modules/NucleoPaciente/Resources/lang/pt-BR/nucleopaciente.php)
+- [ConferenciaRecurso.php](../../../Modules/NucleoPaciente/Support/ConferenciaRecurso.php)
+- [composer.json](../../../Modules/NucleoPaciente/composer.json)
+- [module.json](../../../Modules/NucleoPaciente/module.json)
+- [SCOPE.md](../../../memory/requisitos/NucleoPaciente/SCOPE.md)
