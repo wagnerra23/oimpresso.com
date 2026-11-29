@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /diagnostico-fibro/avaliacoes/{id}/confirmacao
 //   module: DiagnosticoFibro
-//   stories: US-DFIB-010 (confirmação item a item) · US-DFIB-013 (registro auditável) · US-DFIB-005 (médico com CRM ativo; encerrar sem usar)
+//   stories: US-DFIB-010 (confirmação item a item) · US-DFIB-011 (diferenciais) · US-DFIB-013 (registro auditável) · US-DFIB-005 (médico com CRM ativo; encerrar sem usar)
 //   permissao: dfib.access (rota) + médico com CRM ativo declarado na empresa (DfibMedico)
 //
 // Moldura da tela (T0, fora do dispositivo): shell, faixa do modo pesquisa, o registro já feito e o
@@ -20,7 +20,8 @@ import ConfirmacaoItens, { type Conta } from '../../Regulado/ConfirmacaoItens';
 interface Registro {
   decisao: 'concorda' | 'discorda';
   motivo: string | null;
-  diferenciais: { considerados: Record<string, string>; outros: string | null };
+  // US-DFIB-011: `rotulos` é a lista vigente no registro (ausente em registros anteriores a ela).
+  diferenciais: { considerados: Record<string, string>; rotulos?: Record<string, string>; outros: string | null };
   saida_nucleo: Conta;
   versao_nucleo: string;
   modo: string;
@@ -57,7 +58,7 @@ export default function Confirmacao({ avaliacao, itens_paciente, faixa, frase_ap
           <ul className="grid gap-1 text-sm">
             <li>Decisão do médico: <strong>{registro.decisao === 'concorda' ? 'concorda com a verificação' : 'discorda da verificação'}</strong>{registro.motivo ? ` — ${registro.motivo}` : ''}</li>
             <li>Verificação dos critérios ACR 2016 pelo núcleo: {registro.saida_nucleo.criterios_acr2016_atendidos ? 'atendidos' : 'não atendidos'} (WPI {registro.saida_nucleo.wpi}, SSS {registro.saida_nucleo.sss}) · versão {registro.versao_nucleo}</li>
-            <li>Diferenciais: {Object.entries(registro.diferenciais.considerados).map(([k, c]) => `${rotulo(k)} ${c === 'excluido' ? 'excluído' : 'não excluído'}`).join('; ')}{registro.diferenciais.outros ? `; outros: ${registro.diferenciais.outros}` : ''}</li>
+            <li data-dfib-diferenciais>Diferenciais considerados: {Object.entries(registro.diferenciais.considerados).map(([k, c]) => `${registro.diferenciais.rotulos?.[k] ?? rotulo(k)} ${c === 'excluido' ? 'excluído' : 'não excluído'}`).join('; ')}{registro.diferenciais.outros ? `; outros: ${registro.diferenciais.outros}` : ''}</li>
             <li>Modo: {registro.modo} · registrado em {new Date(registro.created_at).toLocaleString('pt-BR')}</li>
           </ul>
         </FormSection>
@@ -65,6 +66,7 @@ export default function Confirmacao({ avaliacao, itens_paciente, faixa, frase_ap
         <ConfirmacaoItens avaliacaoId={avaliacao.id} itensPaciente={itens_paciente} diferenciais={diferenciais} conta={conta}
           versao={versao} fraseApoio={frase_apoio} erros={errors ?? {}} />
       )}
+      {!registro && !encerramento && errors?.outros && <p role="alert" className="text-sm text-destructive">{errors.outros}</p>}
       {!registro && !encerramento && (
         <FormSection title="Não usar o cálculo nesta avaliação" data-dfib-encerrar>
           <label htmlFor="dfib-motivo-encerrar" className="text-sm">Motivo (opcional)</label>

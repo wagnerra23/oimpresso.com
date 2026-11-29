@@ -899,6 +899,7 @@ jobs:
             Modules/Crm/Tests/Feature/CrmRfmContratoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibModosTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibModuloVisibilidadeTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php \

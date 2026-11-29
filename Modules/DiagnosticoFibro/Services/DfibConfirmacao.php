@@ -27,6 +27,12 @@ class DfibConfirmacao
     /** Versão do núcleo lida pela tela, pela config e pelo registro (US-DFIB-006/008). */
     public const VERSAO_NUCLEO = VersaoNucleo::VERSAO;
 
+    /** Conclusões aceitas para cada diferencial da lista (US-DFIB-011). */
+    public const CONCLUSOES_DIFERENCIAL = ['excluido', 'nao_excluido'];
+
+    /** Tamanho máximo do campo livre "outros diferenciais" (US-DFIB-011). */
+    public const OUTROS_MAX = 2000;
+
     public function __construct(private readonly CalculoAcr2016 $calculo) {}
 
     /**
@@ -76,6 +82,10 @@ class DfibConfirmacao
             'registro' => $avaliacao->registro()->exists() ? 'Esta avaliação já tem registro; abra uma nova.' : null,
         ]);
         $diferenciais = $this->diferenciais((array) ($dados['diferenciais'] ?? []), $erros);
+        $outros = trim((string) ($dados['outros'] ?? ''));
+        if (mb_strlen($outros) > self::OUTROS_MAX) {
+            $erros['outros'] = 'Outros diferenciais: no máximo '.self::OUTROS_MAX.' caracteres.';
+        }
         if ($erros !== []) {
             throw ValidationException::withMessages($erros);
         }
@@ -86,27 +96,33 @@ class DfibConfirmacao
             $p = $paciente[$n] ?? $paciente[(string) $n] ?? null;
             $itens[] = ['n' => $n, 'paciente' => $p, 'confirmado' => (int) $v, 'corrigido' => $p === null || (int) $p !== (int) $v];
         }
-        $outros = trim((string) ($dados['outros'] ?? ''));
 
         return Registro::withoutGlobalScopes()->create([ // SUPERADMIN: business_id vem da avaliação já escopada.
             'business_id' => $avaliacao->business_id, 'avaliacao_id' => $avaliacao->id, 'user_id' => $userId,
             'modo' => $modo, 'versao_nucleo' => $resultado->versao, 'commit_sha' => $this->commit(),
             'entrada_hash' => hash('sha256', (string) json_encode(array_values(array_map('intval', $confirmados)))),
             'itens' => $itens, 'saida_nucleo' => $resultado->paraArray(),
-            'diferenciais' => ['considerados' => $diferenciais, 'outros' => $outros === '' ? null : $outros],
+            // US-DFIB-011: conclusão por diferencial + o rótulo da lista vigente (a leitura não depende do config de hoje).
+            'diferenciais' => [
+                'considerados' => $diferenciais,
+                'rotulos' => array_intersect_key((array) config('diagnosticofibro.diferenciais'), $diferenciais),
+                'outros' => $outros === '' ? null : $outros,
+            ],
             'decisao' => $decisao, 'motivo' => $motivo === '' ? null : $motivo,
         ]);
     }
 
     /**
-     * Todo diferencial da lista precisa de conclusão (D2). @return array<string, string>
+     * Todo diferencial da lista precisa de conclusão (D2 · US-DFIB-011); chave fora da lista não entra.
+     *
+     * @return array<string, string>
      */
     private function diferenciais(array $marcados, array &$erros): array
     {
         $saida = [];
         foreach (array_keys((array) config('diagnosticofibro.diferenciais')) as $chave) {
             $c = $marcados[$chave] ?? null;
-            if (! in_array($c, ['excluido', 'nao_excluido'], true)) {
+            if (! in_array($c, self::CONCLUSOES_DIFERENCIAL, true)) {
                 $erros['diferenciais'] = 'Registre a conclusão de cada diagnóstico diferencial antes de concluir.';
 
                 continue;
