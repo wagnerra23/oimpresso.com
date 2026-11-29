@@ -245,6 +245,8 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::get('laudos-bps/{laudo}/pdf', [PortalLaudoController::class, 'pdf'])->whereNumber('laudo')->name('laudos-bps.pdf');
         // Baixar meu histórico (ADR 0459 D7 · US-NP-002): Bundle FHIR só do paciente do link; auditado em np_auditoria.
         Route::get('historico.json', [PortalHistoricoController::class, 'json'])->name('historico.json');
+        // Cópia legível em PDF (ADR 0459 D7 · US-NP-010): mesmos portões e o mesmo Bundle do JSON; auditado em np_auditoria.
+        Route::get('historico.pdf', [PortalHistoricoController::class, 'pdf'])->name('historico.pdf');
         // Enviar meu histórico para outra clínica (ADR 0459 D5 · US-NP-005): grava o consentimento; o envio é a US-NP-007.
         Route::get('envio', [PortalEnvioController::class, 'show'])->name('envio.show');
         Route::post('envio', [PortalEnvioController::class, 'store'])->name('envio.store');

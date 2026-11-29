@@ -1024,6 +1024,7 @@ jobs:
             Modules/Marketplaces/Tests/Feature/MarketplacesRenovacaoTokenContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
+            Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpAuditoriaTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpConsentimentosTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
