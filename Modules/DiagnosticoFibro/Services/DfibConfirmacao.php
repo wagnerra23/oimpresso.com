@@ -19,9 +19,6 @@ use Modules\DiagnosticoFibro\Entities\Registro;
  */
 class DfibConfirmacao
 {
-    /** Quem confirma e decide. Provisório até a US-DFIB-005 (médico com CRM ativo). */
-    public const PERMISSAO = 'dfib.confirmar';
-
     public const DECISOES = ['concorda', 'discorda'];
 
     /** Quantos itens o núcleo recebe. Reexportado para quem está fora da fronteira (US-DFIB-008). */

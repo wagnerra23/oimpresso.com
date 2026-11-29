@@ -5,9 +5,11 @@ migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
   - "DataController"
   - "InstallController"
+  - "ConviteController"
   - "Auditoria (np_auditoria) — eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
   - "AdaptadorFhir + ConferenciaRecurso — contrato que o módulo dono do dado implementa para entregar recurso FHIR — US-NP-001"
   - "MontadorBundle — monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+  - "Convite (np_convites) + Convites + ConviteController — código curto gerado pelo destino, só hash no banco, 7 dias, uso único, revogável — US-NP-004"
 not_contains:
   - "Adaptadores reais (Fisio → Patient, Observation; Encounter na US-NP-003) e a rota do portal → no módulo dono do dado, Modules/Fisio (ADR 0459 D4)"
   - "Leitura de tabela de outro módulo ou de outra empresa → proibida (ADR 0093; ADR 0459 D1/D3)"
@@ -15,7 +17,7 @@ not_contains:
 owner: wagner
 status: em construção
 url_prefixes:
-  - /nucleo-paciente (instalação 1-clique; rotas de uso nascem na US-NP-002)
+  - /nucleo-paciente (instalação 1-clique; /nucleo-paciente/convites — gerar e revogar convite, US-NP-004)
 ---
 
 # Modules/NucleoPaciente

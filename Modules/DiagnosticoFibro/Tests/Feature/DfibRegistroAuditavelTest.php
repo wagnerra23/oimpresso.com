@@ -9,7 +9,6 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Modules\DiagnosticoFibro\Entities\Avaliacao;
 use Modules\DiagnosticoFibro\Entities\Registro;
-use Modules\DiagnosticoFibro\Services\DfibConfirmacao;
 use Modules\DiagnosticoFibro\Services\DfibModos;
 use Modules\DiagnosticoFibro\Tests\Support\DfibCenario as C;
 
@@ -28,7 +27,8 @@ beforeEach(function () {
     $this->modos = C::liberar([$this->b98, $this->b99]);
     C::pesquisa($this->modos, $this->b98);
     C::pesquisa($this->modos, $this->b99);
-    $this->medico = $this->usuarioComPermissoes([DfibModos::PERMISSAO, DfibConfirmacao::PERMISSAO], $this->seededTenant());
+    $this->medico = $this->usuarioComPermissoes([DfibModos::PERMISSAO], $this->seededTenant());
+    C::crm($this->b98, $this->medico->id);
     $this->actingAs($this->medico);
     session(['user.business_id' => $this->b98]);
     $this->registrar = function (Avaliacao $a, array $extra = []) {
@@ -82,7 +82,8 @@ it('UC-DFC-11 · registro da 98 não aparece na sessão da 99, e o médico da 99
     ($this->registrar)($a98)->assertSessionHasNoErrors();
     $r98 = Registro::query()->where('avaliacao_id', $a98->id)->firstOrFail();
 
-    $medico99 = $this->usuarioComPermissoes([DfibModos::PERMISSAO, DfibConfirmacao::PERMISSAO], $this->seededSupportClientTenant());
+    $medico99 = $this->usuarioComPermissoes([DfibModos::PERMISSAO], $this->seededSupportClientTenant());
+    C::crm($this->b99, $medico99->id);
     $this->actingAs($medico99);
     session(['user.business_id' => $this->b99]);
     expect(Registro::query()->pluck('id')->all())->not->toContain($r98->id);
