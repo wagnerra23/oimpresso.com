@@ -40,7 +40,10 @@ class UniafibroConteudoController extends Controller
         }
 
         foreach (Conteudo::SECOES as $secao => $nome) {
-            $cartoes = '';
+            // A Biblioteca de leis (UniafibroRedeController) abre a lista de Seus Direitos.
+            $cartoes = $secao === array_key_first(Conteudo::SECOES)
+                ? '<li><a class="cartao" href="/direitos/leis"><strong>Biblioteca de leis</strong><span>Todas as leis sobre fibromialgia que valem em SC: federais, estadual e das cidades da rede, com o texto oficial.</span></a></li>'
+                : '';
             foreach ($grupos[$secao] as $p) {
                 $cartoes .= '<li><a class="cartao" href="/direitos/'.e($p['slug']).'"><strong>'.e((string) $p['meta']['title']).'</strong>'
                     .'<span>'.e((string) ($p['meta']['resumo'] ?? '')).'</span></a></li>';

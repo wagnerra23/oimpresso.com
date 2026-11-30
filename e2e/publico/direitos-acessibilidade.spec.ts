@@ -66,9 +66,9 @@ test('7 · celular 375×812: menu cabe na tela, alvos ≥ 44px, texto legível',
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/direitos');
 
-  // No celular o menu fica fechado atrás do botão "Menu"; aberto, os 9 itens cabem na tela.
+  // No celular o menu fica fechado atrás do botão "Menu"; aberto, os 10 itens cabem na tela.
   const itens = page.locator('nav.nav ul a');
-  expect(await itens.count()).toBe(9);
+  expect(await itens.count()).toBe(10);
   await expect(itens.first()).toBeHidden();
   const botaoMenu = page.locator('label.menu-btn');
   const caixaMenu = await botaoMenu.boundingBox();

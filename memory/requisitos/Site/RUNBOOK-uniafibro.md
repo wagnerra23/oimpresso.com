@@ -100,3 +100,28 @@ topo e item destacado no menu).
   em `tests/fixtures/uniafibro-direitos/`.
 - **Smoke pós-deploy:** `curl -sI https://uniafibro.com.br/direitos | head -1` → `200`, e o mesmo
   para cada `/direitos/<slug>` e `/direitos/<slug>.pdf`.
+
+## 7. Biblioteca de leis, A rede e Notícias e agenda
+
+Decisão [W] 2026-11-30 (aprovou a prévia): o site reúne as leis e as ações de todas as associações.
+O conteúdo vem depois das próprias associações; por enquanto fica versionado em
+`resources/uniafibro/rede.php` e é renderizado por `App\Http\Controllers\UniafibroRedeController`
+(sem banco, sem JavaScript, mesmo CSS `public/uniafibro/direitos.css`).
+
+| Rota | Nome | O que mostra |
+|---|---|---|
+| `GET /direitos/leis` | `uniafibro.leis` | leis federais, estadual e cartões das cidades da rede |
+| `GET /direitos/leis/{cidade}` | `uniafibro.leis.cidade` | leis de uma cidade (cidade desconhecida → 302 para a biblioteca) |
+| `GET /rede` | `uniafibro.rede` | as associações da rede |
+| `GET /rede/{associacao}` | `uniafibro.rede.associacao` | encontros, notícias e leis da região de uma associação |
+| `GET /noticias` | `uniafibro.noticias` | agenda (só datas futuras) e notícias de todas |
+
+Regras de conteúdo (cabeçalho do `rede.php`): lei só "em vigor" com link do site oficial; sem link
+é "em verificação". Associação só com dado público. Notícia e evento só com aprovação [W], sem
+nome ou foto de pessoa sem autorização assinada. O texto explicativo das leis continua nas páginas
+de Direitos (campo `guia`), sem duplicar.
+
+Menu: 10 itens ("A rede" abre `/rede`, "Notícias" abre `/noticias`); o menu de celular vale até
+1259px. Próximo passo: painel para cada associação enviar e a Uniafibro aprovar.
+
+Pest: `tests/Feature/Site/UniafibroRedeTest.php` (lane sqlite per-PR).

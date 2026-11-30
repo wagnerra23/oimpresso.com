@@ -1,0 +1,301 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Support\Uniafibro\Layout;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
+use Illuminate\Routing\Controller;
+
+/**
+ * Biblioteca de leis, páginas das associações da rede e notícias/agenda em uniafibro.com.br.
+ * Dados em resources/uniafibro/rede.php (versionado; depois vem do painel das associações).
+ * Sem banco, sem JavaScript, mesmo padrão calmo das páginas de Direitos ([W] aprovou a prévia
+ * em 2026-11-30). Ver memory/requisitos/Site/RUNBOOK-uniafibro.md §7.
+ */
+class UniafibroRedeController extends Controller
+{
+    private const ICONE_LEI = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7ZM19 7l-3 7a3 3 0 0 0 6 0l-3-7Z"/></svg>';
+
+    private const ICONE_AGENDA = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>';
+
+    private const ICONE_NOTICIA = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5Z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>';
+
+    public const SLUG = '[a-z0-9-]{1,40}';
+
+    /** @return array<string, mixed> */
+    public static function dados(): array
+    {
+        return require resource_path('uniafibro/rede.php');
+    }
+
+    public function leis(): Response
+    {
+        $d = self::dados();
+        $porNivel = ['federal' => '', 'estadual' => ''];
+        foreach ($d['leis'] as $l) {
+            if (isset($porNivel[$l['nivel']])) {
+                $porNivel[$l['nivel']] .= self::lei($l);
+            }
+        }
+
+        $cidades = '';
+        foreach ($d['cidades'] as $slug => $c) {
+            $a = $d['associacoes'][$c['associacao']] ?? null;
+            $cidades .= '<li><a class="cidade" href="/direitos/leis/'.e($slug).'"><b>'.e($c['nome']).'</b>'
+                .'<i>'.e($a ? $a['sigla'].' · '.$a['regiao'] : '').'</i>'.self::contagem(self::leisDaCidade($slug)).'</a></li>';
+        }
+
+        $miolo = '<main class="hub" id="conteudo"><header class="cabeca">'
+            .self::trilha(['/direitos' => 'Direitos'])
+            .'<h1>Biblioteca de leis</h1>'
+            .'<p class="sub">Todas as leis sobre fibromialgia que valem em Santa Catarina, do Brasil inteiro até a sua cidade, reunidas pelas associações da rede. Cada uma com o link do texto oficial.</p>'
+            .'</header>'
+            .'<p class="rotulo-sec">Brasil</p><h2 class="sec">Valem em todo o país</h2><ul class="leis">'.$porNivel['federal'].'</ul>'
+            .'<p class="rotulo-sec">Santa Catarina</p><h2 class="sec">Valem em todo o estado</h2><ul class="leis">'.$porNivel['estadual'].'</ul>'
+            .'<p class="rotulo-sec">Municípios</p><h2 class="sec">Nas cidades da rede</h2>'
+            .'<p class="sec-sub">A lei da cidade vale dentro do município: atendimento nas repartições, ônibus, estacionamento e direitos de quem é servidor da prefeitura.</p>'
+            .'<ul class="cidades">'.$cidades.'</ul>'
+            .self::convite('lei').Layout::aviso().'</main>';
+
+        return $this->pagina('Biblioteca de leis', 'Leis sobre fibromialgia que valem em Santa Catarina: federais, estadual e das cidades da rede, com o link do texto oficial.', '/direitos/leis', 'direitos', $miolo);
+    }
+
+    public function cidade(string $slug): Response|RedirectResponse
+    {
+        $d = self::dados();
+        $c = $d['cidades'][$slug] ?? null;
+        if ($c === null) {
+            return redirect('https://uniafibro.com.br/direitos/leis');
+        }
+        $a = $d['associacoes'][$c['associacao']] ?? null;
+        $leis = self::leisDaCidade($slug);
+        $vigor = count(array_filter($leis, fn ($l) => $l['situacao'] === 'vigor'));
+        $verif = count($leis) - $vigor;
+
+        $fatos = '';
+        if ($leis !== []) {
+            $fatos .= '<li><strong>'.$vigor.'</strong> '.($vigor === 1 ? 'lei em vigor' : 'leis em vigor').'</li>';
+            if ($verif > 0) {
+                $fatos .= '<li><strong>'.$verif.'</strong> em verificação</li>';
+            }
+        }
+        if ($a) {
+            $fatos .= '<li>Associação da região: <a href="/rede/'.e($c['associacao']).'">'.e($a['sigla']).'</a></li>';
+        }
+
+        $lista = $leis === []
+            ? self::vazio(self::ICONE_LEI, 'Nenhuma lei enviada ainda', 'Se '.e($c['nome']).' tem lei sobre fibromialgia, a associação da região envia e a Uniafibro confere no site oficial antes de publicar. Enquanto isso, valem a <a href="/direitos/leis">lei federal e a estadual</a>.')
+            : '<ul class="leis">'.implode('', array_map([self::class, 'lei'], $leis)).'</ul>';
+
+        $miolo = '<main class="hub" id="conteudo"><header class="cabeca">'
+            .self::trilha(['/direitos' => 'Direitos', '/direitos/leis' => 'Biblioteca de leis'])
+            .'<h1>Leis de '.e($c['nome']).'</h1>'
+            .'<p class="sub">O que a cidade garante para quem tem fibromialgia, além da lei federal e da estadual.</p>'
+            .($fatos === '' ? '' : '<ul class="fatos">'.$fatos.'</ul>')
+            .'</header>'.$lista.self::convite('lei').Layout::aviso().'</main>';
+
+        return $this->pagina('Leis de '.$c['nome'], 'Leis sobre fibromialgia em '.$c['nome'].', com o link do texto oficial.', '/direitos/leis/'.$slug, 'direitos', $miolo);
+    }
+
+    public function rede(): Response
+    {
+        $d = self::dados();
+        $cartoes = '';
+        foreach ($d['associacoes'] as $slug => $a) {
+            $cartoes .= '<li><a class="cidade" href="/rede/'.e($slug).'"><b>'.e($a['sigla']).'</b>'
+                .'<i>'.e($a['cidade'].' · '.$a['regiao']).'</i><span class="conta zero">'.e($a['nome']).'</span></a></li>';
+        }
+        $n = count($d['associacoes']);
+
+        $miolo = '<main class="hub" id="conteudo"><header class="cabeca">'.self::trilha([])
+            .'<h1>A rede</h1>'
+            .'<p class="sub">'.self::numero($n).' associações de fibromiálgicos de Santa Catarina, cada uma com o seu nome, a sua diretoria e a sua história, unidas numa voz só.</p>'
+            .'</header><ul class="cidades espaco">'.$cartoes.'</ul></main>';
+
+        return $this->pagina('A rede', 'As associações de fibromiálgicos de Santa Catarina que formam a Uniafibro.', '/rede', 'rede', $miolo);
+    }
+
+    public function associacao(string $slug): Response|RedirectResponse
+    {
+        $d = self::dados();
+        $a = $d['associacoes'][$slug] ?? null;
+        if ($a === null) {
+            return redirect('https://uniafibro.com.br/rede');
+        }
+        $sigla = e($a['sigla']);
+        $cidade = e($a['cidade']);
+
+        $fatos = '<li>'.e($a['cidade'].' · '.$a['regiao']).'</li>'
+            .($a['desde'] !== '' ? '<li>Desde <strong>'.e($a['desde']).'</strong></li>' : '')
+            .'<li>Associação da rede Uniafibro</li>';
+
+        $eventos = array_values(array_filter($d['eventos'], fn ($x) => ($x['associacao'] ?? '') === $slug));
+        $noticias = array_values(array_filter($d['noticias'], fn ($x) => ($x['associacao'] ?? '') === $slug));
+
+        $leis = [];
+        foreach ($d['cidades'] as $cs => $c) {
+            if ($c['associacao'] === $slug) {
+                $leis = array_merge($leis, self::leisDaCidade($cs));
+            }
+        }
+
+        $outras = '';
+        foreach ($d['associacoes'] as $os => $o) {
+            if ($os !== $slug) {
+                $outras .= '<li><a href="/rede/'.e($os).'"><b>'.e($o['sigla']).'</b><span>'.e($o['cidade']).'</span></a></li>';
+            }
+        }
+
+        $miolo = '<main class="assoc" id="conteudo"><header class="cabeca">'.self::trilha(['/rede' => 'A rede'])
+            .'<h1>'.$sigla.'</h1><p class="sub">'.e($a['nome']).'</p><ul class="fatos">'.$fatos.'</ul></header><div>'
+            .($a['historia'] !== '' ? '<section><h2>Quem somos</h2><p class="historia">'.e($a['historia']).'</p></section>' : '')
+            .'<section><h2>Próximos encontros</h2>'.($eventos === []
+                ? self::vazio(self::ICONE_AGENDA, 'Nenhum encontro marcado por enquanto', "Os encontros, palestras e bazares da {$sigla} aparecem aqui, com data, horário e local, assim que a associação publicar.")
+                : self::listaEventos($eventos, $d)).'</section>'
+            .'<section><h2>Notícias</h2>'.($noticias === []
+                ? self::vazio(self::ICONE_NOTICIA, 'Ainda sem notícias', "As conquistas e os avisos da {$sigla} aparecem aqui, com o link da publicação original.")
+                : self::listaNoticias($noticias, $d)).'</section>'
+            .'<section><h2>Leis da região</h2>'.($leis === []
+                ? self::vazio(self::ICONE_LEI, 'Nenhuma lei enviada ainda', "Se {$cidade} tem lei sobre fibromialgia, a {$sigla} envia e a Uniafibro confere no site oficial antes de publicar. Enquanto isso, valem a <a href=\"/direitos/leis\">lei federal e a estadual</a>.")
+                : '<ul class="leis">'.implode('', array_map([self::class, 'lei'], $leis)).'</ul>').'</section>'
+            .'</div><aside class="lateral">'
+            .'<div class="ficha"><h3>Participe</h3><p>Para entrar na '.$sigla.' ou saber dos próximos encontros, fale com a associação pelo Instagram.</p>'
+            .'<a class="botao" href="https://www.instagram.com/'.e($a['instagram']).'/" rel="noopener noreferrer">Instagram da '.$sigla.'</a></div>'
+            .'<div class="ficha"><h3>Outras da rede</h3><ul class="outras">'.$outras.'</ul></div>'
+            .'</aside></main>';
+
+        return $this->pagina($a['sigla'].' — '.$a['cidade'], $a['nome'].': encontros, notícias e leis da região.', '/rede/'.$slug, 'rede', $miolo);
+    }
+
+    public function noticias(): Response
+    {
+        $d = self::dados();
+        $eventos = $d['eventos'];
+        usort($eventos, fn ($x, $y) => strcmp((string) $x['data'], (string) $y['data']));
+        $eventos = array_values(array_filter($eventos, fn ($x) => (string) $x['data'] >= date('Y-m-d')));
+        $noticias = $d['noticias'];
+        usort($noticias, fn ($x, $y) => strcmp((string) $y['data'], (string) $x['data']));
+
+        $miolo = '<main class="hub" id="conteudo"><header class="cabeca">'.self::trilha([])
+            .'<h1>Notícias e agenda</h1>'
+            .'<p class="sub">O que as associações da rede estão fazendo: encontros, palestras, bazares, conquistas na Câmara e na Prefeitura. Cada notícia com o nome da associação e o link do post original.</p>'
+            .'</header><div class="duas">'
+            .'<section><p class="rotulo-sec">Agenda</p><h2 class="sec">Próximos encontros</h2>'.($eventos === []
+                ? self::vazio(self::ICONE_AGENDA, 'Nenhum encontro marcado por enquanto', 'Quando uma associação publicar um encontro, ele aparece aqui com data, horário, cidade e local.')
+                : self::listaEventos($eventos, $d)).'</section>'
+            .'<section><p class="rotulo-sec">Notícias</p><h2 class="sec">Da rede</h2>'.($noticias === []
+                ? self::vazio(self::ICONE_NOTICIA, 'Ainda sem notícias', 'As associações publicam pelo painel. A Uniafibro revisa cada notícia antes de ela aparecer aqui.')
+                : self::listaNoticias($noticias, $d)).'</section>'
+            .'</div>'.self::convite('noticia').'</main>';
+
+        return $this->pagina('Notícias e agenda', 'Encontros, palestras, bazares e conquistas das associações de fibromiálgicos de Santa Catarina.', '/noticias', 'noticias', $miolo);
+    }
+
+    /** @return list<array<string, string>> */
+    public static function leisDaCidade(string $slug): array
+    {
+        return array_values(array_filter(self::dados()['leis'], fn ($l) => $l['nivel'] === 'municipal' && ($l['cidade'] ?? '') === $slug));
+    }
+
+    /** @param  array<string, string>  $l */
+    public static function lei(array $l): string
+    {
+        $acoes = $l['situacao'] === 'vigor'
+            ? '<span class="selo selo-vigor">Em vigor</span>'
+            : '<span class="selo selo-verif">Em verificação</span>';
+        if ($l['oficial'] !== '') {
+            $acoes .= '<a href="'.e($l['oficial']).'" rel="noopener noreferrer">Texto oficial <span aria-hidden="true">↗</span></a>';
+        }
+        if ($l['guia'] !== '') {
+            $acoes .= '<a href="/direitos/'.e($l['guia']).'">Entenda o que muda <span aria-hidden="true">→</span></a>';
+        }
+
+        return '<li class="lei"><div class="lei-num">'.e($l['numero']).'<small>'.e($l['data']).'</small></div>'
+            .'<div class="lei-txt"><strong>'.e($l['titulo']).'</strong><p>'.e($l['resumo']).'</p>'
+            .($l['nota'] !== '' ? '<div class="por">'.e($l['nota']).'</div>' : '').'</div>'
+            .'<div class="lei-acoes">'.$acoes.'</div></li>';
+    }
+
+    /** @param  list<array<string, string>>  $leis */
+    private static function contagem(array $leis): string
+    {
+        $vigor = count(array_filter($leis, fn ($l) => $l['situacao'] === 'vigor'));
+        if ($vigor > 0) {
+            return '<span class="conta">'.$vigor.' '.($vigor === 1 ? 'lei em vigor' : 'leis em vigor').'</span>';
+        }
+        if ($leis !== []) {
+            return '<span class="conta zero">'.count($leis).' em verificação</span>';
+        }
+
+        return '<span class="conta zero">Nenhuma lei enviada ainda</span>';
+    }
+
+    /** @param  list<array<string, string>>  $eventos */
+    private static function listaEventos(array $eventos, array $d): string
+    {
+        $h = '';
+        foreach ($eventos as $ev) {
+            $a = $d['associacoes'][$ev['associacao']] ?? ['sigla' => ''];
+            $h .= '<li class="lei"><div class="lei-num">'.Layout::data($ev['data']).'<small>'.e($ev['hora'] ?? '').'</small></div>'
+                .'<div class="lei-txt"><strong>'.e($ev['titulo']).'</strong><p>'.e(trim(($ev['local'] ?? '').' · '.($ev['cidade'] ?? ''), ' ·')).'</p>'
+                .'<div class="por">'.e($a['sigla']).'</div></div>'
+                .'<div class="lei-acoes">'.(! empty($ev['link']) ? '<a href="'.e($ev['link']).'" rel="noopener noreferrer">Ver o post <span aria-hidden="true">↗</span></a>' : '').'</div></li>';
+        }
+
+        return '<ul class="leis">'.$h.'</ul>';
+    }
+
+    /** @param  list<array<string, string>>  $noticias */
+    private static function listaNoticias(array $noticias, array $d): string
+    {
+        $h = '';
+        foreach ($noticias as $n) {
+            $a = $d['associacoes'][$n['associacao']] ?? ['sigla' => ''];
+            $h .= '<li class="lei"><div class="lei-num">'.e($a['sigla']).'<small>'.Layout::data($n['data']).'</small></div>'
+                .'<div class="lei-txt"><strong>'.e($n['titulo']).'</strong><p>'.e($n['resumo'] ?? '').'</p></div>'
+                .'<div class="lei-acoes">'.(! empty($n['link']) ? '<a href="'.e($n['link']).'" rel="noopener noreferrer">Ver o post <span aria-hidden="true">↗</span></a>' : '').'</div></li>';
+        }
+
+        return '<ul class="leis">'.$h.'</ul>';
+    }
+
+    private static function vazio(string $icone, string $titulo, string $texto): string
+    {
+        return '<div class="vazio">'.$icone.'<b>'.e($titulo).'</b><span>'.$texto.'</span></div>';
+    }
+
+    private static function convite(string $tipo): string
+    {
+        [$t, $p] = $tipo === 'lei'
+            ? ['A sua associação conhece uma lei da cidade?', 'Mande para a Uniafibro o número, a data e o link do site da Câmara ou da Prefeitura. A gente confere no site oficial antes de publicar.']
+            : ['A sua associação tem novidade?', 'Encontro, palestra, bazar ou conquista: mande para a Uniafibro com a data, o local e o link do post. A gente revisa antes de publicar.'];
+
+        return '<div class="convite"><div><strong>'.$t.'</strong><p>'.$p.'</p></div><a class="botao" href="/#contato">Enviar para a Uniafibro</a></div>';
+    }
+
+    /** @param  array<string, string>  $niveis */
+    private static function trilha(array $niveis): string
+    {
+        $h = '<p class="trilha"><a href="/">Início</a>';
+        foreach ($niveis as $url => $nome) {
+            $h .= ' <span aria-hidden="true">›</span> <a href="'.e($url).'">'.e($nome).'</a>';
+        }
+
+        return $h.'</p>';
+    }
+
+    private static function numero(int $n): string
+    {
+        return [1 => 'Uma', 2 => 'Duas', 3 => 'Três', 4 => 'Quatro', 5 => 'Cinco', 6 => 'Seis', 7 => 'Sete', 8 => 'Oito', 9 => 'Nove', 10 => 'Dez'][$n] ?? (string) $n;
+    }
+
+    private function pagina(string $titulo, string $descricao, string $caminho, string $ativo, string $miolo): Response
+    {
+        $corpo = Layout::nav($ativo).$miolo.Layout::rodape();
+
+        return response(Layout::documento($titulo, $descricao, $caminho, $corpo), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+}
