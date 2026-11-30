@@ -1,6 +1,6 @@
 ---
 title: "Modelos de requerimento"
-resumo: "Roteiro para levar à consulta e carta à empresa pedindo adaptação no trabalho, para imprimir e preencher à mão. E onde estão os formulários oficiais."
+resumo: "Todos os documentos num lugar só: o formulário oficial de cada órgão, os modelos da Uniafibro para baixar, o roteiro para a consulta e a carta à empresa."
 secao: guias
 ordem: 3
 updated_at: "2026-11-30"
@@ -39,13 +39,24 @@ Arquivos prontos, em PDF para imprimir e em Word para editar:
 O modelo oficial do laudo da carteira está no
 [arquivo da Deliberação 500/CIB/2026](/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf).
 
-## Onde estão os formulários oficiais
+## Todos os documentos, por órgão
 
-- **INSS:** os pedidos são feitos pelo [Meu INSS](https://meu.inss.gov.br/) ou pelo telefone 135.
-  Não é preciso preencher formulário em papel para pedir afastamento, aposentadoria ou BPC.
-- **Carteira catarinense (CIPF):** o modelo oficial do Laudo de Avaliação Biopsicossocial está na
-  [página da FCEE](https://www.fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia/carteira-de-identificacao-da-pessoa-com-fibromialgia).
-  Use sempre o modelo da FCEE, não um feito por outra pessoa.
+Cada pedido tem o **formulário do órgão** (que é o que vale) e, quando ajuda, um **modelo da
+Uniafibro** para levar ao médico ou à unidade de saúde. O passo a passo de cada um está no guia
+da última coluna.
+
+| Pedido | Órgão | Formulário ou serviço oficial | Modelo da Uniafibro | Guia |
+|---|---|---|---|---|
+| Carteira catarinense (CIPF) | FCEE e unidade de saúde do município | [Laudo de Avaliação Biopsicossocial (Deliberação 500/CIB/2026)](/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf) · [página da FCEE](https://www.fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia/carteira-de-identificacao-da-pessoa-com-fibromialgia) | [Pedido de avaliação](/uniafibro/modelos/pedido-avaliacao-biopsicossocial.pdf) | [Carteira catarinense](/direitos/carteira-cipf) |
+| Identidade com o símbolo | Polícia Científica (CIN) | [Portaria 043/2024/PCI](https://tijucas.sc.gov.br/conteudo/paginas/213/portaria-no-043-2024-pci.pdf) | [Atestado para o símbolo](/uniafibro/modelos/atestado-simbolo-pcd-identidade.pdf) | [Identidade](/direitos/identidade-simbolo-pcd) |
+| CNH para carro automático | Detran/SC | [Portaria Detran/SC 1109/2025](https://mtsp.detran.sc.gov.br/portarias_web/uploads/portarias_normativas/2025/1760722751_1759868761_Portaria%201109_25%20-%20%20Avalia%C3%A7%C3%A3o%20Psicol%C3%B3gica%20e%20Avalia%C3%A7%C3%A3o%20M%C3%A9dica%20-%20DIHAB.pdf) | [Relatório médico para o Detran](/uniafibro/modelos/relatorio-medico-cnh-adaptada.pdf) | [CNH](/direitos/cnh-carro-automatico) |
+| Isenção de IPVA e ICMS | Secretaria da Fazenda (SEF/SC) | [Pedido no SAT](https://www.sef.sc.gov.br/servicos/solicitar-isencao-ou-imunidade-de-ipva-pessoa-com-deficiencia-ou-autista) · [laudo de deficiência física](https://www.sef.sc.gov.br/api/download?id=1133&nomeArquivo=02._Laudo_Deficiencia_Fisica.pdf&mime=application%2Fpdf) · [declaração de integrante do SUS](https://www.sef.sc.gov.br/api/download?id=1135&nomeArquivo=Declaracao_Integrante_SUS.docx&mime=application%2Fvnd.openxmlformats-officedocument.wordprocessingml.document) · [guia TTD 596](https://sef.sc.gov.br/api-portal/Documento/Ver/6581) | [Checklist para a policlínica](/uniafibro/modelos/checklist-ipva-icms.pdf) | [IPVA e ICMS](/direitos/isencao-ipva-icms) |
+| Carro novo (IPI) | Receita Federal | [Lei 8.989/1995](https://www.planalto.gov.br/ccivil_03/leis/l8989.htm) | — | [Carro novo](/direitos/carro-novo-isencao) |
+| Vaga de estacionamento | Gov.br ou órgão de trânsito da prefeitura | [Credencial digital (gov.br)](https://www.gov.br/pt-br/servicos/emitir-credencial-de-estacionamento-digital) | — | [Vaga](/direitos/vaga-estacionamento) |
+| Afastamento, aposentadoria e BPC | INSS | [Meu INSS](https://meu.inss.gov.br/) ou telefone 135, sem formulário em papel | Folhas A a D do guia da perícia | [Perícia do INSS](/direitos/pericia-inss) |
+
+Use sempre o formulário do órgão. Os modelos da Uniafibro **não substituem** o formulário oficial:
+são roteiros para o médico ou para você.
 
 ## Modelo 1: roteiro para levar à consulta
 
