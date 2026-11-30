@@ -61,6 +61,10 @@ final class Conteudo
             return '<h2 id="'.e($id).'">'.$m[1].'</h2>';
         }, $saida->getContent());
 
+        $html = self::cartoes((string) $html);
+        // O parágrafo de abertura "Em poucas palavras" vira caixa de destaque.
+        $html = str_replace('<p><strong>Em poucas palavras', '<p class="destaque"><strong>Em poucas palavras', $html);
+
         // Link externo abre na mesma aba, mas sem enviar a origem.
         $html = preg_replace('/<a href="(https?:\/\/[^"]+)"/', '<a href="$1" rel="noopener noreferrer"', (string) $html);
 
@@ -71,6 +75,34 @@ final class Conteudo
             'indice' => $indice,
             'texto' => trim(html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
         ];
+    }
+
+    /**
+     * Tabela de 4 colunas ou mais não cabe na coluna de leitura (68ch) e quebrava palavra no
+     * meio ("estacioname nto", [W] 2026-11-30: "ficou feio"). Ela ganha a classe "doc-cartoes" e
+     * cada célula leva o nome da coluna em data-label: no site cada linha vira um cartão; no
+     * PDF, que não lê direitos.css, continua tabela.
+     */
+    public static function cartoes(string $html): string
+    {
+        return (string) preg_replace_callback('/<table>(.*?)<\/table>/s', function (array $t): string {
+            preg_match_all('/<th[^>]*>(.*?)<\/th>/s', $t[1], $th);
+            $rotulos = array_map(fn ($x) => trim(html_entity_decode(strip_tags($x), ENT_QUOTES | ENT_HTML5, 'UTF-8')), $th[1]);
+            if (count($rotulos) < 4) {
+                return $t[0];
+            }
+            $corpo = preg_replace_callback('/<tr>(.*?)<\/tr>/s', function (array $tr) use ($rotulos): string {
+                $i = 0;
+
+                return '<tr>'.preg_replace_callback('/<td([^>]*)>/', function (array $td) use ($rotulos, &$i): string {
+                    $rotulo = $rotulos[$i++] ?? '';
+
+                    return '<td'.$td[1].' data-label="'.e($rotulo).'">';
+                }, $tr[1]).'</tr>';
+            }, $t[1]);
+
+            return '<table class="doc-cartoes">'.$corpo.'</table>';
+        }, $html);
     }
 
     /**

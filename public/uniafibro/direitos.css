@@ -4,6 +4,11 @@
  * Público com dor crônica e névoa mental, muitas vezes no celular: texto base 18px,
  * linhas curtas, alvos de toque >= 44px, contraste AA ou melhor nos dois modos.
  */
+/* Fontes próprias (OFL, servidas daqui, sem Google): texto em serifa para leitura longa,
+ * títulos e controles em sem serifa. [W] 2026-11-30: "ficou sem as fontes". */
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("/uniafibro/fontes/source-serif-4-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 200 900; font-display: swap; src: url("/uniafibro/fontes/source-serif-4-latin-wght-italic.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/uniafibro/fontes/inter-latin-wght-normal.woff2") format("woff2"); }
 :root {
     --roxo: #6b3fa0;
     --roxo-escuro: #4b2477;
@@ -35,7 +40,7 @@ html:has(#fonte-3:checked) { font-size: 143.75%; }
 * { box-sizing: border-box; }
 body {
     margin: 0; background: var(--fundo); color: var(--texto);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
     font-size: 1rem; line-height: 1.7;
 }
 a { color: var(--roxo); }
@@ -62,51 +67,95 @@ a:focus-visible, button:focus-visible, input:focus-visible + label, summary:focu
 .nav ul a { display: inline-block; padding: 10px 4px; color: #f3ecfc; text-decoration: none; font-size: 0.95rem; }
 .nav ul a:hover { text-decoration: underline; }
 .nav ul a.destaque { background: #efe8f9; color: #4b2477; border: 2px solid #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
+/* Títulos, menus, botões, rótulos e tabelas em sem serifa. */
+h1, h2, h3, h4, .nav, .fonte, .trilha, .meta, .btn-pdf, .busca, .aviso, .indice, .cartao, .texto th, .texto table.doc-cartoes td::before, .texto table.doc-cartoes td:first-child, .rodape, .zap, .pular { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .escudo { vertical-align: -3px; margin-right: 6px; }
 
+/* Faixa de topo (mesmo gradiente da home): trilha, título, resumo, data e PDF. */
+.topo { background: radial-gradient(120% 140% at 0% 0%, #b79be6 0%, #7d4fbf 38%, #5a2d91 70%, #3f1d68 100%); color: #fff; }
+.topo-in { max-width: 1080px; margin: 0 auto; padding: 36px 16px 44px; }
+.topo h1 { color: #fff; font-size: 2.3rem; letter-spacing: -0.01em; margin: 6px 0 10px; text-shadow: 0 2px 12px rgba(30, 10, 60, 0.25); }
+.topo .sub { color: #efe6fb; font-size: 1.08rem; max-width: 62ch; margin: 0 0 18px; }
+.trilha { margin: 0; }
+.trilha a { display: inline-block; padding: 4px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+.trilha a:hover { background: rgba(255, 255, 255, 0.28); }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0; color: #e3d6f7; font-size: 0.92rem; }
+.btn-pdf { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: #fff; color: #4b2477; font-weight: 700; text-decoration: none; box-shadow: 0 6px 18px rgba(30, 10, 60, 0.25); }
+.btn-pdf::before { content: "\2193"; font-size: 1.1em; }
+.btn-pdf:hover { background: #f3ecfc; }
+.topo .busca label { color: #fff; }
+.topo .busca input { border-color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.96); color: #2a2135; }
+.topo .busca button { background: #fff; color: #4b2477; }
+
 /* Hub */
-.hub, .pagina main { max-width: 760px; }
-.hub { margin: 0 auto; padding: 24px 16px 48px; }
+.hub { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px; }
 h1 { color: var(--roxo); font-size: 2rem; line-height: 1.2; margin: 8px 0; }
 h2 { color: var(--roxo); font-size: 1.4rem; line-height: 1.3; margin: 2em 0 0.5em; }
 h3 { font-size: 1.15rem; margin: 1.5em 0 0.4em; }
 .sub { color: var(--texto-suave); margin: 0 0 16px; }
-.busca { margin: 16px 0; }
+.busca { margin: 16px 0 0; max-width: 640px; }
 .busca label { display: block; font-weight: 700; margin-bottom: 6px; }
 .busca div { display: flex; gap: 8px; }
-.busca input { flex: 1; min-width: 0; min-height: 48px; font: inherit; padding: 8px 12px; border: 2px solid var(--borda); border-radius: 10px; background: var(--superficie); color: var(--texto); }
-.busca button { min-height: 48px; padding: 0 18px; font: inherit; font-weight: 700; border: 0; border-radius: 10px; background: var(--roxo); color: var(--fundo); cursor: pointer; }
-.aviso { background: var(--aviso); border-left: 5px solid var(--aviso-borda); padding: 12px 16px; border-radius: 8px; margin: 16px 0; }
-.cartoes { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-.cartao { display: block; padding: 16px; background: var(--superficie); border: 1px solid var(--borda); border-radius: 14px; text-decoration: none; color: var(--texto); }
-.cartao strong { display: block; color: var(--roxo); font-size: 1.1rem; }
-.cartao span { color: var(--texto-suave); }
+.busca input { flex: 1; min-width: 0; min-height: 50px; font: inherit; padding: 8px 16px; border: 2px solid var(--borda); border-radius: 999px; background: var(--superficie); color: var(--texto); }
+.busca button { min-height: 50px; padding: 0 22px; font: inherit; font-weight: 700; border: 0; border-radius: 999px; background: var(--roxo); color: var(--fundo); cursor: pointer; }
+.aviso { display: flex; gap: 12px; align-items: flex-start; background: var(--aviso); border: 1px solid var(--aviso-borda); padding: 14px 18px; border-radius: 14px; margin: 0 0 24px; font-size: 0.95rem; }
+.aviso::before { content: "!"; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--aviso-borda); color: var(--aviso); font-weight: 800; display: grid; place-items: center; margin-top: 2px; }
+.cartoes { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+@media (min-width: 720px) { .cartoes { grid-template-columns: 1fr 1fr; } }
+.cartao { position: relative; display: block; height: 100%; padding: 20px 52px 20px 20px; background: var(--superficie); border: 1px solid var(--borda); border-top: 4px solid var(--roxo); border-radius: 16px; text-decoration: none; color: var(--texto); box-shadow: 0 2px 10px rgba(40, 15, 80, 0.06); transition: transform 0.15s, box-shadow 0.15s; }
+.cartao::after { content: "\2192"; position: absolute; right: 18px; top: 18px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--fundo); color: var(--roxo); font-weight: 700; }
+.cartao:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(40, 15, 80, 0.14); }
+.cartao strong { display: block; color: var(--roxo); font-size: 1.12rem; margin-bottom: 4px; }
+.cartao span { color: var(--texto-suave); font-size: 0.95rem; }
 .resultados ul { padding-left: 1.2em; }
 .resultados p { margin: 4px 0 12px; color: var(--texto-suave); }
 
-/* Página com índice lateral */
-.pagina { max-width: 1080px; margin: 0 auto; padding: 16px 16px 48px; display: grid; gap: 16px; }
-.pagina main { min-width: 0; }
-.trilha { margin: 0; font-size: 0.95rem; }
-.meta { color: var(--texto-suave); font-size: 0.95rem; }
-.btn-pdf { display: inline-block; padding: 10px 0; font-weight: 700; }
-.indice { background: var(--superficie); border: 1px solid var(--borda); border-radius: 14px; padding: 8px 16px; }
-.indice summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
-.indice ol { margin: 0 0 8px; padding-left: 1.2em; }
-/* block, não inline-block: o inline-block alinha o número do item à ÚLTIMA linha do título longo. */
-.indice a { display: block; padding: 6px 0; }
+/* Página: índice lateral + folha de leitura */
+.pagina { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px; display: grid; gap: 20px; }
+.pagina main { min-width: 0; background: var(--superficie); border: 1px solid var(--borda); border-radius: 20px; padding: 24px 20px; box-shadow: 0 4px 24px rgba(40, 15, 80, 0.07); }
+@media (min-width: 720px) { .pagina main { padding: 36px 44px; } }
+.indice { background: var(--superficie); border: 1px solid var(--borda); border-radius: 16px; padding: 10px 14px; }
+.indice summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; color: var(--roxo); }
+.indice ol { list-style: none; margin: 0 0 8px; padding: 0; counter-reset: item; }
+.indice li { counter-increment: item; }
+/* flex com o número fixo: o número fica alinhado à PRIMEIRA linha do título longo. */
+.indice a { display: flex; gap: 10px; align-items: flex-start; padding: 7px 8px; border-radius: 10px; color: var(--texto); text-decoration: none; font-size: 0.92rem; line-height: 1.45; }
+.indice a::before { content: counter(item); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--fundo); color: var(--roxo); font-size: 0.78rem; font-weight: 700; margin-top: 1px; }
+.indice a:hover { background: var(--fundo); color: var(--roxo); }
 @media (min-width: 960px) {
-    .pagina { grid-template-columns: 260px 1fr; gap: 40px; }
-    .pagina aside { order: 0; }
-    .indice { position: sticky; top: 76px; }
+    .pagina { grid-template-columns: 270px 1fr; gap: 32px; }
+    .indice { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--borda) transparent; }
 }
-/* overflow-wrap: as linhas de preencher (____) dos modelos não têm onde quebrar e vazariam no celular. */
-.texto { max-width: 68ch; overflow-wrap: anywhere; }
-.texto li { margin: 0.35em 0; }
-.texto table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
-.texto th, .texto td { border: 1px solid var(--borda); padding: 8px; text-align: left; vertical-align: top; }
-.texto blockquote { margin: 1em 0; padding: 8px 16px; border-left: 4px solid var(--lilas); background: var(--superficie); }
-.fontes { border-top: 1px solid var(--borda); margin-top: 32px; }
+/* break-word só quebra o que não cabe (as linhas ____ dos modelos), sem cortar palavra comum. */
+.texto { overflow-wrap: break-word; }
+.texto > :first-child { margin-top: 0; }
+.texto p, .texto li { max-width: 72ch; }
+.texto h2 { position: relative; padding-left: 16px; margin-top: 2.2em; }
+.texto h2::before { content: ""; position: absolute; left: 0; top: 0.2em; bottom: 0.2em; width: 5px; border-radius: 4px; background: linear-gradient(#a78bdb, #6b3fa0); }
+.texto h3 { color: var(--texto); }
+.texto a, .fontes a { color: var(--roxo); text-decoration: underline; text-decoration-color: var(--borda); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.texto a:hover, .fontes a:hover { text-decoration-color: var(--roxo); }
+.texto ul { padding-left: 1.3em; }
+.texto li { margin: 0.4em 0; }
+.texto li::marker { color: var(--lilas); }
+.texto .destaque { background: var(--fundo); border: 1px solid var(--borda); border-left: 5px solid var(--roxo); border-radius: 14px; padding: 16px 20px; font-size: 1.05rem; max-width: none; }
+.texto table { border-collapse: separate; border-spacing: 0; width: 100%; display: block; overflow-x: auto; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie); margin: 1.2em 0; }
+.texto th, .texto td { padding: 11px 14px; text-align: left; vertical-align: top; overflow-wrap: normal; border-bottom: 1px solid var(--borda); }
+.texto th { background: var(--roxo); color: var(--fundo); font-weight: 600; }
+.texto tbody tr:nth-child(even) td { background: var(--fundo); }
+.texto tr:last-child td { border-bottom: 0; }
+/* Tabela larga (4+ colunas): cada linha vira um cartão, com o nome da coluna acima de cada dado. */
+.texto table.doc-cartoes { display: block; border: 0; background: none; border-radius: 0; overflow: visible; }
+.texto table.doc-cartoes thead { display: none; }
+.texto table.doc-cartoes tbody { display: grid; gap: 14px; }
+.texto table.doc-cartoes tr { display: block; background: var(--superficie); border: 1px solid var(--borda); border-left: 6px solid var(--roxo); border-radius: 14px; padding: 16px 18px; }
+.texto table.doc-cartoes tbody tr:nth-child(even) td { background: none; }
+.texto table.doc-cartoes td { display: block; border: 0; padding: 4px 0; }
+.texto table.doc-cartoes td::before { content: attr(data-label); display: block; font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-suave); }
+.texto table.doc-cartoes td:first-child { font-size: 1.12em; font-weight: 700; padding-bottom: 6px; }
+.texto table.doc-cartoes td:first-child::before { display: none; }
+.texto blockquote { margin: 1em 0; padding: 10px 18px; border-left: 4px solid var(--lilas); background: var(--fundo); border-radius: 0 12px 12px 0; }
+.fontes { border-top: 1px solid var(--borda); margin-top: 36px; padding-top: 8px; font-size: 0.92rem; }
 .fontes li { margin: 6px 0; }
 
 .rodape { max-width: 1080px; margin: 0 auto; padding: 24px 16px 96px; color: var(--texto-suave); font-size: 0.9rem; border-top: 1px solid var(--borda); }
@@ -114,4 +163,6 @@ h3 { font-size: 1.15rem; margin: 1.5em 0 0.4em; }
 
 @media print {
     .nav, .fonte, .busca, .zap, .indice, .pular { display: none; }
+    .topo { background: none; color: #000; }
+    .topo h1, .topo .sub, .meta { color: #000; text-shadow: none; }
 }
