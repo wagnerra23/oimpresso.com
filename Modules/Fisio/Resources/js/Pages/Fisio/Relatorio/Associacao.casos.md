@@ -5,7 +5,7 @@ irmaos: Associacao.charter.md (lei) · Associacao.tsx (tela)
 tecnica: Caso de uso = narrativa da associação + critério de aceite verificável (Dado/Quando/Então)
 por_que: o relatório sai da clínica para editais e convênios; número errado engana quem financia, e número pequeno demais identifica a pessoa (LGPD art. 11).
 owner: wagner
-last_run: "2026-11-11"
+last_run: "2026-11-30"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest rodar FisioRelatorioAssociacaoTest."
 related_us: [US-FISIO-062]
 ---
@@ -62,4 +62,5 @@ related_us: [US-FISIO-062]
 - `[BACKLOG]` Adotar a base visual comum dos impressos (#10782) no PDF quando ela estiver no `main`.
 
 ## Trilha do tempo
+- 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-11 · US-FISIO-062 — tela, PDF e UC-FRA-01..05 nascem com o teste.

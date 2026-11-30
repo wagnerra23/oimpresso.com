@@ -10,7 +10,8 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from '../_components/FisioAreaHeader';
+import FisioConfigAbas from '../_components/FisioConfigAbas';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -75,8 +76,10 @@ export default function FisioConfigWhatsapp(props: Props) {
   };
 
   return (
+    <>
+      <FisioAreaHeader active="configuracoes" title="WhatsApp" subtitle="Escolha por onde saem o link e o lembrete diário. Dá para trocar a qualquer momento, sem perder pacientes." />
+      <FisioConfigAbas ativa="whatsapp" />
     <form onSubmit={enviar} data-screen-label="Fisio · Configurações · WhatsApp" className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
-      <PageHeader title="WhatsApp" subtitle="Escolha por onde saem o link e o lembrete diário. Dá para trocar a qualquer momento, sem perder pacientes." />
 
       <div role="radiogroup" aria-label="Canal" className="grid gap-3 md:grid-cols-3" data-contract="fisio-config-wa-canais">
         {OPCOES.map((o) => {
@@ -134,6 +137,7 @@ export default function FisioConfigWhatsapp(props: Props) {
         </div>
       )}
     </form>
+    </>
   );
 }
 

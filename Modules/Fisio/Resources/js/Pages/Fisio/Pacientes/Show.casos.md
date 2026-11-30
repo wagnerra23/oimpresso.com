@@ -5,14 +5,14 @@ irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a ficha é o prontuário legal (Res. COFFITO 414/2012, guarda de 20 anos pela Lei 13.787/2018) e o editor do programa que o paciente executa sozinho em casa. Editar evolução assinada, apagar paciente ou prescrever contra uma contraindicação sem aviso são falhas legais e clínicas.
 owner: wagner
-last_run: "2026-11-29"
+last_run: "2026-11-30"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioProntuarioTest, FisioProgramaEditorTest, FisioPacienteCrudTest, FisioMultiTenantTest e FisioWhatsappJobTest."
 related_us: [US-FISIO-009, US-FISIO-061]
 ---
 
 # Casos de Uso & Aceite — Fisio · Ficha do paciente (`/fisio/pacientes/{id}`)
 
-> **Âncora:** ADR 0437 §4 a §8 e handoff F1 (T-05, T-06, T-09). Padrão Cockpit + Apps Vinculados: abas Evolução, Programa, Prontuário, Questionários. Os UCs não derivam do `.tsx`.
+> **Âncora:** ADR 0437 §4 a §8 e handoff F1 (T-05, T-06, T-09). Padrão Cockpit + Apps Vinculados: abas Evolução, Programa, Avaliação, Pacote e cobrança e Documentos, cada uma com URL própria (US-FISIO-070; antes: Evolução, Programa, Prontuário, Questionários). Os UCs não derivam do `.tsx`.
 >
 > **Laudo biopsicossocial (US-FISIO-060, 2026-11-11):** o cartão "Laudo biopsicossocial" da ficha tem contrato próprio em [`laudo-biopsicossocial.casos.md`](../../../../../../../memory/requisitos/Fisio/_telas/laudo-biopsicossocial.casos.md) (UC-FBP-01..15; a ficha em si é o UC-FBP-15). Revalidado em 2026-11-11: o cartão só acrescenta uma prop deferida própria (`laudos_bps`) e o catálogo da matriz; os UCs desta ficha não mudam.
 >
@@ -339,6 +339,7 @@ related_us: [US-FISIO-009, US-FISIO-061]
 - `[BACKLOG]` Enunciados literais da versão brasileira validada de EVA, RMDQ, PSFS, LEFS e SPADI na tela do questionário (aguarda conferência da Dra. Dejeane contra a publicação).
 
 ## Trilha do tempo
+- 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-23 · auditoria d6 — a rota `fisio.programas.enviar` não tinha botão em tela nenhuma. Botão "Enviar ao paciente" (`_components/EnviarPrograma.tsx`, no `EditorPrograma.tsx`) vira UC-FPS-42, com teste escrito junto; o Non-Goal do charter que excluía o envio caiu (era anterior à US-FISIO-009).
 - 2026-11-11 · US-FISIO-061 — seção "Dados sociais" na ficha (`_components/DadosSociais.tsx`, `DadosSociaisController`, tabela `fisio_patient_social`) vira UC-FSO-01..05, com teste escrito junto. Prefixo próprio (FSO) para não colidir com os UC-FPS de outras sessões na mesma ficha.
 - 2026-11-04 · Lote 2 — avaliação em seções do protótipo (`_components/AvaliacaoEstruturada.tsx`) vira UC-FAV-01..02; mesmo POST e mesmos 6 campos da Res. 414, sem migration.

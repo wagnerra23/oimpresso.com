@@ -67,6 +67,10 @@ export function AtendimentoAcoes({ a, fechar }: { a: Atendimento; fechar: () => 
             <Button variant="outline" className="self-start" disabled={ocupado} onClick={liberar}>Liberar agendamento pelo app</Button>
           </section>
         )}
+        <section className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm" aria-label="Pacote" data-contract="fisio-agenda-pacote">
+          <span>{a.saldo == null ? 'Sem pacote ativo' : `Pacote: ${a.saldo} ${a.saldo === 1 ? 'sessão' : 'sessões'} no saldo`}</span>
+          <Button variant="ghost" size="sm" asChild><Link href={`/fisio/pacientes/${a.patient_id}/pacote`}>Pacote e cobrança</Link></Button>
+        </section>
         <DialogFooter>
           <Button variant="ghost" asChild><Link href={`/fisio/pacientes/${a.patient_id}`}>Abrir ficha</Link></Button>
           <Button variant="outline" onClick={fechar}>Fechar</Button>

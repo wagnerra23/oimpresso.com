@@ -5,7 +5,7 @@ irmaos: Onboarding.charter.md (lei) · Onboarding.tsx (tela)
 tecnica: Caso de uso = narrativa da clínica + critério de aceite verificável (Dado/Quando/Então)
 por_que: o onboarding grava o canal do WhatsApp e o perfil que vai em todo programa. Canal QR sem aceite de risco, CREFITO de um profissional aparecendo como de outro, ou configuração de uma clínica lida por outra são os erros que estes casos barram.
 owner: wagner
-last_run: "2026-11-04"
+last_run: "2026-11-30"
 last_run_ci: "_pendente_ — FisioOnboardingTest entra na lane Verticais · MySQL neste PR; o veredito é da lane."
 related_us: [US-FISIO-050]
 ---

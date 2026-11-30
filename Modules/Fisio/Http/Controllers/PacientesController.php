@@ -109,12 +109,15 @@ class PacientesController extends Controller
         return redirect()->route('fisio.pacientes.show', $paciente->id)->with('success', 'Paciente cadastrado.');
     }
 
-    public function show(Request $request, int $id): Response
+    public function show(Request $request, int $id, string $aba = 'evolucao'): Response
     {
         $paciente = $this->paciente($id)->loadMissing(['contact:id,name,mobile', 'responsavel:id,first_name,last_name,username']);
         $evolucao = null;
 
-        return Inertia::render('Fisio/Pacientes/Show', [
+        // Comum a todas as abas: o cabeçalho e a coluna fixa (perfil, responsável, link do portal).
+        $props = [
+            // Aba da ficha pela rota (US-FISIO-070).
+            'aba' => $aba,
             'paciente' => [
                 'id' => $paciente->id,
                 'nome' => $paciente->contact?->name,
@@ -131,39 +134,52 @@ class PacientesController extends Controller
             'transferencias' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->historico($paciente), 'responsavel'),
             'condicoes' => Patient::CONDITION_FLAGS,
             'pode_editar' => $this->podeEditar($request),
-            'prontuario' => Inertia::defer(fn () => $this->linhaDoTempo($paciente)),
-            // Catálogo estático (sem query): vai junto. O histórico é query → defer (US-FISIO-011).
-            'instrumentos' => array_values(CatalogoQuestionarios::disponiveis()),
-            'questionarios' => Inertia::defer(fn () => $this->historicoQuestionarios($paciente)),
-            // Aba Programa (US-FISIO-006): queries → defer.
-            'programa' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->programaAtivo($paciente), 'programa'),
-            'exercicios' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->exercicios($paciente), 'programa'),
-            'protocolos' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->protocolos(), 'programa'),
-            // Aba Evolução (US-FISIO-010): série de dor e adesão, só na visão do profissional
-            // (ADR 0437 §5; o portal não recebe `serie_dor` — UC-FPP-20). Um cálculo só para as duas.
-            'evolucao' => Inertia::defer(function () use (&$evolucao, $paciente) {
-                $e = $evolucao ??= app(PainelFisio::class)->evolucao($paciente);
-                unset($e['serie_dor']);
+        ];
 
-                return $e;
-            }),
-            'serie_dor' => Inertia::defer(fn () => ($evolucao ??= app(PainelFisio::class)->evolucao($paciente))['serie_dor']),
-            // Laudo biopsicossocial (US-FISIO-060): catálogo da matriz é estático (vai junto); os laudos são query → defer.
-            'laudo_bps_dominios' => MatrizIfbrm::DOMINIOS,
-            'laudos_bps' => Inertia::defer(fn () => app(LaudoBiopsicossocialDocumento::class)->doPaciente($paciente, $this->businessId($request)), 'laudos_bps'),
-            // Exames e receitas (US-FISIO-063): a lista de tipos é estática (vai junto); os documentos são query → defer.
-            'documento_tipos' => DocumentoPaciente::TIPOS,
-            // Transcrição pela IA (parte 3): uma leitura de configuração da empresa, vai junto.
-            'transcricao_ia' => app(TranscricaoDocumentos::class)->ligada($this->businessId($request)),
-            'documentos' => Inertia::defer(fn () => app(DocumentosDoPaciente::class)->daFicha($paciente), 'documentos'),
-            'medicamentos' => Inertia::defer(fn () => app(MedicamentosDoPaciente::class)->daFicha($paciente), 'documentos'),
-            // Dados sociais (US-FISIO-061): listas fechadas vão junto (estáticas); os valores são query → defer.
-            'opcoes_sociais' => ['opcoes' => DadosSociais::OPCOES, 'comorbidades' => DadosSociais::COMORBIDADES, 'ufs' => DadosSociais::UFS],
-            'dados_sociais' => Inertia::defer(fn () => app(DadosSociais::class)->doPaciente($paciente), 'dados_sociais'),
-        ]);
+        // Cada aba manda só o que mostra (US-FISIO-070): abrir o Programa não calcula o laudo.
+        $daAba = match ($aba) {
+            'programa' => [
+                'programa' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->programaAtivo($paciente), 'programa'),
+                'exercicios' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->exercicios($paciente), 'programa'),
+                'protocolos' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->protocolos(), 'programa'),
+            ],
+            'avaliacao' => [
+                // Catálogo estático (sem query): vai junto. O histórico é query → defer (US-FISIO-011).
+                'instrumentos' => array_values(CatalogoQuestionarios::disponiveis()),
+                'questionarios' => Inertia::defer(fn () => $this->historicoQuestionarios($paciente)),
+                // Dados sociais (US-FISIO-061): listas fechadas vão junto (estáticas); os valores são query → defer.
+                'opcoes_sociais' => ['opcoes' => DadosSociais::OPCOES, 'comorbidades' => DadosSociais::COMORBIDADES, 'ufs' => DadosSociais::UFS],
+                'dados_sociais' => Inertia::defer(fn () => app(DadosSociais::class)->doPaciente($paciente), 'dados_sociais'),
+            ],
+            'documentos' => [
+                // Laudo biopsicossocial (US-FISIO-060): catálogo da matriz é estático (vai junto); os laudos são query → defer.
+                'laudo_bps_dominios' => MatrizIfbrm::DOMINIOS,
+                'laudos_bps' => Inertia::defer(fn () => app(LaudoBiopsicossocialDocumento::class)->doPaciente($paciente, $this->businessId($request)), 'laudos_bps'),
+                // Exames e receitas (US-FISIO-063): a lista de tipos é estática (vai junto); os documentos são query → defer.
+                'documento_tipos' => DocumentoPaciente::TIPOS,
+                // Transcrição pela IA (parte 3): uma leitura de configuração da empresa, vai junto.
+                'transcricao_ia' => app(TranscricaoDocumentos::class)->ligada($this->businessId($request)),
+                'documentos' => Inertia::defer(fn () => app(DocumentosDoPaciente::class)->daFicha($paciente), 'documentos'),
+                'medicamentos' => Inertia::defer(fn () => app(MedicamentosDoPaciente::class)->daFicha($paciente), 'documentos'),
+            ],
+            default => [
+                'prontuario' => Inertia::defer(fn () => $this->linhaDoTempo($paciente)),
+                // Aba Evolução (US-FISIO-010): série de dor e adesão, só na visão do profissional
+                // (ADR 0437 §5; o portal não recebe `serie_dor` — UC-FPP-20). Um cálculo só para as duas.
+                'evolucao' => Inertia::defer(function () use (&$evolucao, $paciente) {
+                    $e = $evolucao ??= app(PainelFisio::class)->evolucao($paciente);
+                    unset($e['serie_dor']);
+
+                    return $e;
+                }),
+                'serie_dor' => Inertia::defer(fn () => ($evolucao ??= app(PainelFisio::class)->evolucao($paciente))['serie_dor']),
+            ],
+        };
+
+        return Inertia::render('Fisio/Pacientes/Show', $props + $daAba);
     }
 
-    public function update(Request $request, int $id): RedirectResponse
+public function update(Request $request, int $id): RedirectResponse
     {
         $this->exigirEdicao($request);
         $paciente = $this->paciente($id);

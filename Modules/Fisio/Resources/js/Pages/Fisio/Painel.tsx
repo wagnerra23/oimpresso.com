@@ -10,7 +10,8 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from './_components/FisioAreaHeader';
+import { ROTULO_STATUS, type Atendimento } from './Agenda/_components/semana';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -68,6 +69,8 @@ interface Props {
   atencao?: ItemAtencao[];
   pacientes?: LinhaPaciente[];
   envios_falhos?: EnvioFalho[];
+  /** Sessões de hoje do profissional logado (protótipo Main.dc.html §agenda). */
+  agenda_hoje?: Atendimento[];
 }
 
 const dataCurta = (d: string | null) =>
@@ -259,59 +262,95 @@ function Tabela({ pacientes }: { pacientes: LinhaPaciente[] }) {
   );
 }
 
-export default function FisioPainel({ regras, kpis, atencao, pacientes, envios_falhos }: Props) {
+const horaCurta = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+/** "Agenda de hoje" do protótipo (`Main.dc.html` §agenda): as sessões do profissional logado. */
+function AgendaDeHoje({ itens }: { itens: Atendimento[] }) {
+  return (
+    <Card data-contract="fisio-painel-agenda-hoje">
+      <CardContent className="flex flex-col gap-3 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">Agenda de hoje</h2>
+          <Button variant="ghost" size="sm" asChild><Link href="/fisio/agenda">Abrir agenda</Link></Button>
+        </div>
+        {itens.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhuma sessão marcada para você hoje.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {itens.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+                <span className="w-12 font-mono tabular-nums">{horaCurta(a.inicio)}</span>
+                <Link href={`/fisio/pacientes/${a.patient_id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{a.paciente}</Link>
+                {a.tipo && <span className="text-muted-foreground">{a.tipo}</span>}
+                <Badge variant="outline">{ROTULO_STATUS[a.status] ?? a.status}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function FisioPainel({ regras, kpis, atencao, pacientes, envios_falhos, agenda_hoje }: Props) {
   const semRegistro = kpis !== undefined && kpis.checkins_7d === 0 && (pacientes?.length ?? 0) > 0;
   return (
-    <div data-screen-label="Fisio · Painel" className="mx-auto flex max-w-7xl flex-col gap-4 p-4">
-      <PageHeader
+    <>
+      <FisioAreaHeader active="painel"
         title="Painel da fisioterapia"
-        subtitle="Adesão, dor e quem precisa de atenção, a partir do que os pacientes registraram no portal."
+        subtitle="Agenda do dia, adesão, dor e quem precisa de atenção."
+        actions={<Button variant="outline" asChild><Link href="/fisio/pacientes?novo=1">Novo paciente</Link></Button>}
       />
+      <div data-screen-label="Fisio · Painel" className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4">
+        <Deferred data="kpis" fallback={<Skeleton className="h-28 w-full" />}>
+          {kpis ? <PainelKpis kpis={kpis} /> : <span />}
+        </Deferred>
 
-      <Deferred data="kpis" fallback={<Skeleton className="h-28 w-full" />}>
-        {kpis ? <PainelKpis kpis={kpis} /> : <span />}
-      </Deferred>
+        {semRegistro && (
+          <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground" data-contract="fisio-painel-sem-registro">
+            Nenhum paciente registrou o dia nos últimos 7 dias. Os números de adesão e dor aparecem quando os check-ins do portal chegarem.
+          </p>
+        )}
 
-      {semRegistro && (
-        <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground" data-contract="fisio-painel-sem-registro">
-          Nenhum paciente registrou o dia nos últimos 7 dias. Os números de adesão e dor aparecem quando os check-ins do portal chegarem.
-        </p>
-      )}
+        <Deferred data="agenda_hoje" fallback={<Skeleton className="h-24 w-full" />}>
+          <AgendaDeHoje itens={agenda_hoje ?? []} />
+        </Deferred>
 
-      <Deferred data="envios_falhos" fallback={null}>
-        <EnviosFalhos itens={envios_falhos ?? []} />
-      </Deferred>
+        <Deferred data="envios_falhos" fallback={null}>
+          <EnviosFalhos itens={envios_falhos ?? []} />
+        </Deferred>
 
-      <Deferred data="atencao" fallback={<Skeleton className="h-40 w-full" />}>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Fila
-            titulo="Alerta"
-            descricao={`Sinal de alerta, dor ≥ ${regras.limiar_dor_padrao} (ou o limiar do programa) ou dor que subiu ${regras.subida_minima_dor}+ pontos.`}
-            itens={atencao ?? []}
-            regras={regras}
-            eixo="clinico"
-            vazio="Nenhum alerta no momento"
-          />
-          <Fila
-            titulo="Risco de abandono"
-            descricao={`Programa ativo e ${regras.dias_sem_registro} dias ou mais sem registro.`}
-            itens={atencao ?? []}
-            regras={regras}
-            eixo="abandono"
-            vazio="Todos registraram nos últimos dias"
-          />
-        </div>
-      </Deferred>
+        <Deferred data="atencao" fallback={<Skeleton className="h-40 w-full" />}>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Fila
+              titulo="Alerta"
+              descricao={`Sinal de alerta, dor ≥ ${regras.limiar_dor_padrao} (ou o limiar do programa) ou dor que subiu ${regras.subida_minima_dor}+ pontos.`}
+              itens={atencao ?? []}
+              regras={regras}
+              eixo="clinico"
+              vazio="Nenhum alerta no momento"
+            />
+            <Fila
+              titulo="Risco de abandono"
+              descricao={`Programa ativo e ${regras.dias_sem_registro} dias ou mais sem registro.`}
+              itens={atencao ?? []}
+              regras={regras}
+              eixo="abandono"
+              vazio="Todos registraram nos últimos dias"
+            />
+          </div>
+        </Deferred>
 
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-4">
-          <h2 className="text-base font-semibold">Pacientes</h2>
-          <Deferred data="pacientes" fallback={<Skeleton className="h-40 w-full" />}>
-            <Tabela pacientes={pacientes ?? []} />
-          </Deferred>
-        </CardContent>
-      </Card>
-    </div>
+        <Card>
+          <CardContent className="flex flex-col gap-3 p-4">
+            <h2 className="text-base font-semibold">Pacientes</h2>
+            <Deferred data="pacientes" fallback={<Skeleton className="h-40 w-full" />}>
+              <Tabela pacientes={pacientes ?? []} />
+            </Deferred>
+          </CardContent>
+        </Card>
+      </div>
+    </>
   );
 }
 

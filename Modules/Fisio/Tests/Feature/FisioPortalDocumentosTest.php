@@ -103,7 +103,7 @@ it('UC-FER-19 · a clínica aceita (pode acertar o tipo) ou recusa com motivo; n
     $recusar = (int) fpdEnviar($this, $token, ['tipo' => 'outro'])->assertCreated()->json('id');
 
     F::como($this, $this->u98);
-    $docs = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'documentos');
+    $docs = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'documentos');
     // Os dois chegam no mesmo dia: a ordem entre eles não é contrato, os pares id → status são.
     expect(collect($docs)->pluck('status', 'id')->all())->toEqual([$aceitar => 'pendente', $recusar => 'pendente']);
 
@@ -120,7 +120,7 @@ it('UC-FER-19 · a clínica aceita (pode acertar o tipo) ou recusa com motivo; n
     expect($r->status)->toBe('recusado')->and($r->removed_reason)->toBe('foto de outra pessoa')->and($r->reviewed_by)->toBe($this->u98->id);
     expect(Arquivo::withoutGlobalScope('business_id')->where('arquivable_id', $recusar)->where('arquivable_type', DocumentoPaciente::class)->whereNull('deleted_at')->count())->toBe(1); // SUPERADMIN: conferência.
 
-    $docs = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'documentos');
+    $docs = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'documentos');
     expect(array_column($docs, 'id'))->toBe([$aceitar]);
 
     $enviados = F::portalProps($this, $token)['envio_documentos']['enviados'];
@@ -162,8 +162,8 @@ it('UC-FER-21 · atestado médico é tipo da lista: entra pela ficha e pelo port
     $ficha = (int) $this->postJson("/fisio/pacientes/{$this->p->id}/documentos", [
         'arquivo' => fpdFoto(), 'tipo' => 'atestado', 'data_documento' => '2026-11-10',
     ])->assertCreated()->json('id');
-    expect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'documento_tipos'))->toHaveKey('atestado');
-    $docs = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'documentos'))->keyBy('id');
+    expect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'documento_tipos'))->toHaveKey('atestado');
+    $docs = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'documentos'))->keyBy('id');
     expect($docs[$ficha]['tipo'])->toBe('atestado')->and($docs[$ficha]['transcrevivel'])->toBeFalse();
 
     // O texto do termo passou a nomear o atestado: versão nova, e o aceite da anterior não vale mais.

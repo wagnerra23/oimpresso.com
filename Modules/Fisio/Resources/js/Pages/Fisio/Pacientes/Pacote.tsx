@@ -8,10 +8,10 @@
 // Sessões são do Fisio. Títulos e nota são LEITURA do Financeiro e do NFSe pela venda do pacote;
 // esta tela não grava valor. Vender/renovar pela venda do núcleo é a US-FISIO-022.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, Link, router, useForm } from '@inertiajs/react';
+import { Deferred, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { ArrowLeft, Printer } from 'lucide-react';
-import { PageHeader } from '@/Components/PageHeader';
+import { Printer } from 'lucide-react';
+import FisioPacienteHeader from '../_components/FisioPacienteHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -130,8 +130,7 @@ function LigarVenda({ pacoteId, vendas }: { pacoteId: number; vendas: Venda[] })
 export default function PacotePaciente({ paciente, pode_editar, pacote, cobranca, nota, vendas }: Props) {
   return (
     <>
-      <PageHeader title="Pacote e cobrança" subtitle={paciente.nome ?? undefined}
-        actions={<Button variant="ghost" asChild><Link href={`/fisio/pacientes/${paciente.id}`}><ArrowLeft className="size-4" aria-hidden="true" /> Ficha</Link></Button>} />
+      <FisioPacienteHeader paciente={paciente} ativa="pacote" subtitle="Saldo de sessões, cobrança e nota" />
       <div className="mx-auto grid w-full max-w-4xl gap-4 p-4">
         <Card><CardContent className="grid gap-4 pt-6">
           <Deferred data="pacote" fallback={<Skeleton className="h-32 w-full" />}>

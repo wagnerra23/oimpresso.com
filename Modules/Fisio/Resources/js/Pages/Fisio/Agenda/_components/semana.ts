@@ -13,6 +13,8 @@ export interface Atendimento {
   encaixe: boolean;
   /** Paciente com o agendamento pelo app travado por faltas (A21). */
   app_bloqueado?: boolean;
+  /** Saldo do pacote ativo; null = sem pacote (US-FISIO-070). */
+  saldo?: number | null;
 }
 export interface Bloqueio { id: number; inicio: string; fim: string; motivo: string | null }
 

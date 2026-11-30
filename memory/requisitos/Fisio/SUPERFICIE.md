@@ -14,7 +14,7 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 382 arquivos em 20 papéis.
+**Total mapeado:** 387 arquivos em 20 papéis.
 
 ## Controllers — 37
 
@@ -268,7 +268,7 @@ module: Fisio
 - [Portal.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx)
 - [Associacao.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.tsx)
 
-## Componentes / apoio de tela — 33
+## Componentes / apoio de tela — 37
 
 - [AcoesAgenda.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/AcoesAgenda.tsx)
 - [SemanaHoras.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/SemanaHoras.tsx)
@@ -296,6 +296,10 @@ module: Fisio
 - [ExamesReceitas.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/ExamesReceitas.tsx)
 - [ExportarProntuarioPdf.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/ExportarProntuarioPdf.tsx)
 - [FiltroResponsavel.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FiltroResponsavel.tsx)
+- [FisioAreaHeader.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioAreaHeader.tsx)
+- [FisioConfigAbas.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioConfigAbas.tsx)
+- [FisioPacienteHeader.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioPacienteHeader.tsx)
+- [FisioSubNav.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioSubNav.tsx)
 - [LaudoBiopsicossocial.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/LaudoBiopsicossocial.tsx)
 - [LinkPortal.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/LinkPortal.tsx)
 - [MedicamentosEmUso.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/MedicamentosEmUso.tsx)
@@ -342,9 +346,9 @@ module: Fisio
 - [Portal.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.casos.md)
 - [Associacao.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.casos.md)
 
-## Testes (Pest) — 86
+## Testes (Pest) — 87
 
-- 70 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
+- 71 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
 - 2 em [Modules/Fisio/Tests/Support/](../../../Modules/Fisio/Tests/Support)
 - 14 em [Modules/Fisio/Tests/Unit/](../../../Modules/Fisio/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

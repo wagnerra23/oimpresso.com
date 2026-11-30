@@ -125,7 +125,7 @@ it('UC-FPS-16 · a ficha mostra o histórico (prop deferida), mais recente prime
     F::como($this, $u99);
     $this->postJson("/fisio/pacientes/{$p99->id}/questionarios", ['instrumento' => 'eva', 'respostas' => ['valor' => 2]])->assertCreated();
 
-    $hist = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'questionarios'));
+    $hist = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'questionarios'));
     expect($hist->pluck('id')->map('intval')->all())->toBe([(int) $novo, (int) $antigo])
         ->and($hist->first()['instrumento'])->toBe('rmdq')
         ->and((float) $hist->first()['score'])->toBe(2.0)
@@ -134,7 +134,7 @@ it('UC-FPS-16 · a ficha mostra o histórico (prop deferida), mais recente prime
 
 it('UC-FPS-16 · o histórico é deferido e o catálogo vai com referências e sem os bloqueados', function () {
     $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
-    $r = $this->get("/fisio/pacientes/{$this->p->id}", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao])
+    $r = $this->get("/fisio/pacientes/{$this->p->id}/avaliacao", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao])
         ->assertOk();
 
     expect($r->json('props'))->not->toHaveKey('questionarios')                       // deferido
@@ -166,7 +166,7 @@ it('UC-FPS-39 · desligado: o instrumento de fibromialgia não aparece na ficha 
         $this->postJson($url, $corpo)->assertStatus(422)->assertJsonValidationErrors('instrumento');
     }
 
-    $codigos = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'instrumentos'))->pluck('codigo')->all();
+    $codigos = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'instrumentos'))->pluck('codigo')->all();
     expect($codigos)->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi'])
         ->and(Questionnaire::query()->where('patient_id', $this->p->id)->count())->toBe(0);
 });
@@ -185,10 +185,10 @@ it('UC-FPS-39 UC-FPS-40 · ligado só o FIQR: ele aparece e grava com a versão;
 
     $this->postJson($url, ['instrumento' => 'pgic', 'respostas' => ['valor' => 3]])->assertStatus(422)->assertJsonValidationErrors('instrumento');
 
-    $codigos = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'instrumentos'))->pluck('codigo')->all();
+    $codigos = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'instrumentos'))->pluck('codigo')->all();
     expect($codigos)->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi', 'fiqr']);
 
-    $hist = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'questionarios'));
+    $hist = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'questionarios'));
     expect($hist->first()['versao'])->toBe('fiqr-br-lupi-2017');
 });
 

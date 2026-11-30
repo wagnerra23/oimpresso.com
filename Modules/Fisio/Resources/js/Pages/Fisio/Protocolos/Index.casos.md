@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o modelo do produto é o mesmo para todas as clínicas e não pode ser alterado por uma delas; o protocolo da clínica é dado dela. Escopo errado esconde os modelos ou vaza o protocolo de outra clínica.
 owner: wagner
-last_run: "2026-11-04"
+last_run: "2026-11-30"
 last_run_ci: "_pendente_ — o veredito entra quando a lane Verticais rodar FisioProtocolosTelaTest."
 related_us: [US-FISIO-006]
 ---

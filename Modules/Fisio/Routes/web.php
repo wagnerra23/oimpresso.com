@@ -130,6 +130,11 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         // Busca de contato para o cadastro (UC-FPI-06) — JSON, exige `fisio.editar`.
         Route::get('pacientes/contatos', [PacientesController::class, 'contatos'])->name('pacientes.contatos');
         Route::get('pacientes/{id}', [PacientesController::class, 'show'])->whereNumber('id')->name('pacientes.show');
+        // Abas da ficha com URL própria (US-FISIO-070): Evolução é a raiz; Pacote e cobrança é
+        // pacientes/{id}/pacote, do PacotesController. O whereIn impede colisão com as demais
+        // rotas pacientes/{id}/… (pacote, prontuario.pdf, laudo.pdf).
+        Route::get('pacientes/{id}/{aba}', [PacientesController::class, 'show'])->whereNumber('id')
+            ->whereIn('aba', ['programa', 'avaliacao', 'documentos'])->name('pacientes.aba');
         Route::put('pacientes/{id}', [PacientesController::class, 'update'])->whereNumber('id')->name('pacientes.update');
         Route::delete('pacientes/{id}', [PacientesController::class, 'destroy'])->whereNumber('id')->name('pacientes.destroy');
 

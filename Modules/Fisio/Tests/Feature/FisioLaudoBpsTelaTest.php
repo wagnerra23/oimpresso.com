@@ -29,7 +29,7 @@ beforeEach(function () {
 
 it('UC-FBP-15 · a ficha recebe o catálogo da matriz e os laudos deferidos com pontuação e equipe; a 99 não vê', function () {
     $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
-    $r = $this->get("/fisio/pacientes/{$this->p->id}", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao])->assertOk();
+    $r = $this->get("/fisio/pacientes/{$this->p->id}/documentos", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao])->assertOk();
     expect($r->json('props'))->not->toHaveKey('laudos_bps')
         ->and($r->json('deferredProps.laudos_bps'))->toContain('laudos_bps')
         ->and($r->json('props.laudo_bps_dominios'))->toHaveCount(8)
@@ -39,7 +39,7 @@ it('UC-FBP-15 · a ficha recebe o catálogo da matriz e os laudos deferidos com 
     $this->putJson("/fisio/laudos-bps/{$id}", ['matriz' => ['1.1' => 100], 'local' => 'Florianópolis'])->assertOk();
     $this->postJson("/fisio/laudos-bps/{$id}/equipe", ['area' => 'fisioterapia_to', 'assinatura' => 'sistema'])->assertCreated();
 
-    $laudos = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'laudos_bps');
+    $laudos = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'laudos_bps');
     expect($laudos)->toHaveCount(1)
         ->and($laudos[0]['id'])->toBe($id)
         ->and($laudos[0]['finalizado_em'])->toBeNull()

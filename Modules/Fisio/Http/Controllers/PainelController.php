@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fisio\Services\Agenda\AgendaDaSemana;
 use Modules\Fisio\Services\AtencaoDetector;
 use Modules\Fisio\Services\PainelFisio;
 use Modules\Fisio\Services\Whatsapp\EnviosFalhosDoDia;
@@ -44,6 +45,13 @@ class PainelController extends Controller
             'kpis' => Inertia::defer(fn () => $montar()['kpis']),
             'atencao' => Inertia::defer(fn () => $montar()['atencao']),
             'pacientes' => Inertia::defer(fn () => $montar()['pacientes']),
+            // Agenda de hoje do profissional logado (US-FISIO-070, protótipo Main.dc.html).
+            'agenda_hoje' => Inertia::defer(fn () => app(AgendaDaSemana::class)->atendimentos(
+                (int) $request->session()->get('user.business_id'),
+                (int) $request->user()->id,
+                now()->startOfDay(),
+                now()->endOfDay(),
+            )),
             'envios_falhos' => Inertia::defer(fn () => app(EnviosFalhosDoDia::class)->listar(
                 (int) $request->session()->get('user.business_id'),
                 (bool) $request->user()?->can('fisio.editar'),

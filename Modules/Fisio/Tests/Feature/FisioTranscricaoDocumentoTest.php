@@ -96,7 +96,7 @@ it('UC-FER-13 · a sugestão nasce pendente, só com os campos do schema, e nada
     expect(MedicamentoPaciente::query()->where('patient_id', $this->p->id)->count())->toBe(0)
         ->and(DocumentoPaciente::query()->findOrFail($doc)->document_date)->toBeNull();
 
-    $docs = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'documentos');
+    $docs = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'documentos');
     expect($docs[0]['transcricao']['status'])->toBe('pendente')->and($docs[0]['transcrevivel'])->toBeTrue();
 });
 

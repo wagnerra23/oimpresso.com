@@ -5,7 +5,7 @@ irmaos: Agendamento.charter.md (lei) · Agendamento.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: estas regras decidem o que o paciente consegue marcar sozinho. App ligado sem querer, tipo liberado sem querer ou regra de uma clínica mudando a de outra viram agenda bagunçada ou vazamento Tier 0.
 owner: wagner
-last_run: "2026-11-04"
+last_run: "2026-11-30"
 last_run_ci: "_pendente_ — FisioConfigAgendamentoTest entra na lane Verticais · MySQL; o veredito é da lane."
 related_us: [US-FISIO-015]
 ---
