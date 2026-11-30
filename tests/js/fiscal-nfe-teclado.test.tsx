@@ -102,7 +102,7 @@ describe('UC-FNFE-10 · a lista de notas é operável só pelo teclado', () => {
 
     const drawer = screen.getByRole('dialog');
     // 8427 é a 3ª nota. Se o drawer abrisse sempre a do cursor inicial, viria 8425.
-    expect(within(drawer).getByRole('heading', { level: 2 }).textContent).toBe('NFe 8427');
+    expect(within(drawer).getByRole('heading', { level: 2 }).textContent).toBe('NF-e 8427 · série 1');
   });
 
   it('Space abre o drawer E cancela o default (senão a página rola)', () => {
