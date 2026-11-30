@@ -14,7 +14,10 @@ namespace App\Contracts\Prontuario;
  * outro módulo e outro módulo não importar o regulado.
  *
  * Quem implementa NÃO mostra o documento ao paciente (portal, mensagem, PDF): mostrar o resultado ao
- * paciente reabre a avaliação regulatória (ADR 0458 D6). Multi-tenant Tier 0 (ADR 0093):
+ * paciente reabre a avaliação regulatória (ADR 0458 D6). Se quem implementa gerar algo que chegue ao
+ * paciente sobre esta avaliação, usa SÓ `aviso_paciente` (US-DFIB-015 · D12): o aviso de que houve apoio
+ * de software, sem escore, limiar nem conclusão. Decisão, motivo e anexo ficam no prontuário.
+ * Multi-tenant Tier 0 (ADR 0093):
  * `business_id` é argumento explícito; o contato tem de ser da mesma empresa (quem implementa confere).
  */
 interface RecebeAvaliacaoAssinada
@@ -27,6 +30,7 @@ interface RecebeAvaliacaoAssinada
      *   medico: array{nome: string, crm_numero: string, crm_uf: string},
      *   assinado_em: string,
      *   frase_apoio: string,
+     *   aviso_paciente: string,
      *   anexo: array<string, mixed>
      * }  $documento  decisão do médico + o cálculo como anexo (versão, entrada confirmada, saída, diferenciais)
      * @return array{entregue: bool, referencia: ?string, motivo: ?string}

@@ -193,7 +193,7 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
             <a href={`/fisio/p/${token}/historico.pdf`} download data-contract="fisio-portal-baixar-historico-pdf"><FileText className="size-4" aria-hidden="true" /> Baixar em PDF</a>
           </Button>
         </div>
-        <a href={`/fisio/p/${token}/envio`} className="self-center text-sm text-primary underline-offset-4 hover:underline">Enviar para outra clínica</a>
+        <a href={`/fisio/p/${token}/envio`} className="self-center text-sm text-primary underline-offset-4 hover:underline">Enviar para outra clínica ou ver quem recebeu</a>
       </section>
     )}
     <ConviteInstalar diasCumpridos={jogo.dias_cumpridos} />

@@ -5,7 +5,7 @@ version: "0.7.0"
 last_updated: "2026-11-30"
 owners: [W]
 status: rascunho
-status_nota: "US-NP-001 a 005, 007, 008 e 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference, caixa de entrada com np_recursos_fhir e Provenance); 006 e 009 a fazer"
+status_nota: "US-NP-001 a 005 e 007 a 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference, caixa de entrada com np_recursos_fhir e Provenance, quem recebeu + revogar no portal); 006 a fazer"
 type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
@@ -179,15 +179,23 @@ related_adrs:
 
 ### US-NP-009 · “Quem recebeu meus dados” no portal + revogar — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/NucleoPaciente/Support/RevogacaoConsentimento.php` · `Modules/Fisio/Http/Controllers/PortalEnvioController.php` · `Modules/Fisio/Routes/web.php` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/QuemRecebeu.tsx` — D10 PR 9; lista e revogação na mesma tela do envio (UC-FEH-06..09)
 
-> owner: — · priority: p1 · status: todo · type: story · blocked_by: US-NP-007 · ADR 0459 D6, D10 PR 9
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php`
+
+> owner: — · priority: p1 · status: done · type: story · blocked_by: US-NP-007 · ADR 0459 D6, D9, D10 PR 9
 
 **Objetivo:** o paciente vê quem recebeu o quê e revoga.
 
+**Contrato de rota:** a lista é a prop adiada `autorizacoes` de `GET /fisio/p/{token}/envio` (`fisio.portal.envio.show`); revogar é `POST /fisio/p/{token}/envio/{consentimento}/revogar` (`fisio.portal.envio.revogar`, 200). Mesmos portões das irmãs: sem PIN aceito = 403; link adulterado ou pacote `nucleopaciente_module` desligado = 404; autorização de outro paciente ou de outra empresa = 404, sem gravar. Empresa e paciente vêm só do token.
+
 **DoD:**
-- lista só eventos do próprio paciente;
-- revogar cancela os pacotes pendentes ainda não aceitos.
+- lista só eventos do próprio paciente (autorizações, com destino, tipos, período, data e a situação de cada pacote no destino);
+- revogar cancela os pacotes pendentes ainda não aceitos (`np_recebimentos` pendente → `cancelado`, no destino do consentimento, numa transação com a mesma trava do job); o já aceito e o de outro paciente não mudam;
+- `consentimento_revogado` em `np_auditoria` da origem; revogar de novo não grava outra vez;
+- a tela diz que revogar vale só para os próximos envios.
+
+**Ficou de fora (anotado):** auditoria do cancelamento no destino (o recebimento guarda `decidido_em`; a caixa de entrada é a US-NP-008); motivo da revogação.
 
 ### US-NP-010 · Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
 
