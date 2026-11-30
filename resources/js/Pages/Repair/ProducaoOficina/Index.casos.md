@@ -5,10 +5,18 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-06"
+last_run: "2026-11-30"
 last_run_ci: "0 UC executado — o trio nasce neste PR e o teste é Pest Browser (CI-only). Veredito pendente do step E2E de render · Repair/ProducaoOficina em visual-regression.yml."
 ---
 
+> ℹ️ **`last_run` 2026-11-06 → 2026-11-30 (G-6): mudou só a FORMA do kanban.** Colunas e cards passaram aos
+> tokens do DS e à forma do protótipo (fundo neutro, faixa de topo por etapa, canto 12, gap 10px). Conferido UC a UC
+> contra o diff: a ordem e o rótulo das 5 colunas (UC-01), os `<section>` com `<h3>` e os `<article draggable>`
+> que as sondas leem, os chips "Todos"/"Limpar filtros" e o contador (UC-03), a gaveta como único container (UC-04)
+> e o card sem teclado (UC-06) não mudaram. UC-02: a coluna ganhou `p-3` e o gap caiu de 16 para 10px, então a
+> grade continua em 5 colunas na mesma largura. **Nenhum UC foi reexecutado aqui**; o veredito segue o do
+> step E2E da lane, como antes.
+>
 > ℹ️ **`last_run` 2026-09-05 → 2026-09-11 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` no [#7224](https://github.com/wagnerra23/oimpresso.com/pull/7224) foi **1 linha(s) de COMENTÁRIO** —
 > o path do protótipo (`prototipo-ui/cowork/…` → `prototipo-ui/cowork/Wagner/…`, topologia por dono da ADR 0397).

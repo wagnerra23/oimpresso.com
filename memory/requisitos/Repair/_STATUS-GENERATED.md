@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 14 |
 | Telas com `casos.md` | 14 |
-| UC declarados | 99 |
-| UC com teste que os cita | 98 |
+| UC declarados | 104 |
+| UC com teste que os cita | 103 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -47,6 +47,11 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 
 | UC | Tela | Status |
 |---|---|---|
+| UC-01 | ProducaoOficina/Index | 🧪 aguarda veredito da lane |
+| UC-02 | ProducaoOficina/Index | 🧪 aguarda veredito da lane |
+| UC-03 | ProducaoOficina/Index | 🧪 aguarda veredito da lane |
+| UC-04 | ProducaoOficina/Index | 🧪 aguarda veredito da lane |
+| UC-06 | ProducaoOficina/Index | 🧪 aguarda veredito da lane |
 | UC-COS-63 | Settings/Index | 🧪 aguarda veredito da lane |
 | UC-DMCRE-01 | DeviceModels/Create | 🧪 aguarda veredito da lane |
 | UC-DMCRE-02 | DeviceModels/Create | 🧪 aguarda veredito da lane |
