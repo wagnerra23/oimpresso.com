@@ -86,9 +86,10 @@ const colunas: ColumnDef<VendaOrigem>[] = [
     cell: ({ row }) => {
       const v = row.original;
       const sub = [v.documento, v.uf].filter(Boolean).join(' · ');
+      // Nome em 600 (`.tb .prod b` do protótipo); o `<strong>` sozinho daria 700.
       return (
         <Stack gap={0} className="min-w-0">
-          <strong className="break-words">{v.cliente ?? '—'}</strong>
+          <strong className="break-words font-semibold">{v.cliente ?? '—'}</strong>
           {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
         </Stack>
       );
@@ -115,8 +116,8 @@ const colunas: ColumnDef<VendaOrigem>[] = [
       const v = row.original;
       // Visita Inertia → SellReturn/Add. A venda que já tem devolução abre a mesma tela, na edição.
       return (
-        // 12,5px: o tamanho do texto da linha no protótipo (`.tb`), não o `text-sm` do Button.
-        <Button asChild variant="outline" size="sm" className="text-[12.5px]">
+        // 12,5px e peso 600: o `.btn` do protótipo (`font: 600 12.5px`), não o `text-sm font-medium` do Button.
+        <Button asChild variant="outline" size="sm" className="text-[12.5px] font-semibold">
           <Link
             href={`/sell-return/add/${v.id}`}
             // O clique no botão não pode também marcar a linha.

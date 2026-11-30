@@ -5,7 +5,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: a tela decide QUAIS vendas a pessoa pode devolver — isso não muda num refactor visual.
 owner: wagner
 last_run: "2026-11-30"
-last_run_ci: "revalidado em 2026-11-30 (#11625: só classes da tabela — densidade lista e botão a 12,5px; nenhum UC muda). Veredito dos UCs segue o da lane PHP / Pest (Sells · MySQL)"
+last_run_ci: "revalidado em 2026-11-30 (pesos da tabela: nome do cliente e botão em 600, como `.tb .prod b` e `.btn` do protótipo; nenhum UC muda). Veredito dos UCs segue o da lane PHP / Pest (Sells · MySQL)"
 ---
 
 # Casos de Uso & Aceite — Nova devolução · origem
