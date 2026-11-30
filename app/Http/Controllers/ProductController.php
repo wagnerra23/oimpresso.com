@@ -4489,7 +4489,7 @@ class ProductController extends Controller
      * Saves selling price group prices for a product.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Symfony\Component\HttpFoundation\Response redirect, ou Inertia::location numa visita Inertia (UC-PTAB-05)
      */
     public function saveSellingPrices(Request $request)
     {
@@ -4577,7 +4577,7 @@ class ProductController extends Controller
             // 302 traria o HTML dela para dentro da página; Inertia::location abre a página inteira, como o
             // store() (UC-PCAD-21) e o update() (UC-PEDIT-35). O envio pelo Blade segue com o redirect.
             if ($request->header('X-Inertia')) {
-                return Inertia::location(action([\App\Http\Controllers\OpeningStockController::class, 'add'], ['product_id' => $product->id]));
+                return Inertia::location(action([\App\Http\Controllers\OpeningStockController::class, 'add'], ['product_id' => (int) $request->input('product_id')]));
             }
 
             return redirect()->action([\App\Http\Controllers\OpeningStockController::class, 'add'],
