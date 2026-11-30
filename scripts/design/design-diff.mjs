@@ -1019,6 +1019,16 @@ function dimCelulas(prod, design) {
     if (a.mono !== b.mono) {
       rows.push({ dim: 'D4', campo: col + '.mono', prod: a.mono ? 'mono' : 'sem mono', design: b.mono ? 'mono' : 'sem mono', veredito: b.mono ? 'DIVERGE (bug)' : 'DIVERGE (fonte)' });
     }
+    // D4 — PESO do texto da célula (2026-11-30). A sonda coleta 'weight' desde 2026-08-27 e o
+    // docblock promete 'mono/peso→D4' na linha da tabela, mas nenhuma linha deste laço o lia:
+    // medido na Nova devolução, Cliente 700 × 600 e 'Usar esta venda' 500 × 600 passavam
+    // calados com o D4 dizendo IGUAL. Só compara quando os DOIS lados têm texto na célula —
+    // sem texto o peso é o do <td>, que ninguém vê. Peso é declarado, não depende de dado:
+    // sem banda, igual ao peso do título.
+    const pwa = a.blocos > 0 ? pesoNum(a.weight) : null, pwb = b.blocos > 0 ? pesoNum(b.weight) : null;
+    if (pwa != null && pwb != null && pwa !== pwb) {
+      rows.push({ dim: 'D4', campo: col + '.peso', prod: pwa, design: pwb, veredito: 'DIVERGE (bug)', detalhe: `Δ ${Math.abs(pwa - pwb)} · sem banda (peso declarado)` });
+    }
     // D6 — a célula PINTA o texto ou herda o da linha? (cor crua entre lados = ruído de tema)
     // null = não medido (célula sem texto e sem controle). Não compara: false ali era
     // ausência de medida lida como 'herda a da linha' (§5 2026-07-29).
@@ -2041,6 +2051,14 @@ function selftest() {
   checks.push(['célula: A x BUTTON (os dois alcançáveis) NÃO é bug', doisAlcancaveis.bugs === 0 && doisAlcancaveis.rows.some((r) => r.veredito === 'DIVERGE (impl)')]);
   checks.push(['célula: pega a sub-linha em mono que sumiu (D4)', temC('col1.mono', 'D4')]);
   checks.push(['célula: pega a cor que a prod deixou de pintar (D6)', temC('col1.cor', 'D6')]);
+  // PESO da célula (2026-11-30): bite + controles. Fixture, não medição.
+  const comPesoCel = (weight, blocos) => comCelulas([{ col: 0, tag: null, mono: false, corPropria: true, blocos, weight, pill: null }]);
+  const rPeso = compare(comPesoCel('700', 2), comPesoCel('600', 2));
+  checks.push(['célula: pega o peso divergente (D4 col0.peso, 700 × 600)', rPeso.rows.some((r) => r.dim === 'D4' && r.campo === 'col0.peso' && r.veredito === 'DIVERGE (bug)')]);
+  checks.push(['célula: CONTROLE peso igual (600 × 600) não acusa', !compare(comPesoCel('600', 2), comPesoCel('600', 2)).rows.some((r) => r.campo === 'col0.peso')]);
+  checks.push(['célula: CONTROLE "bold" × 700 normaliza e não acusa', !compare(comPesoCel('bold', 1), comPesoCel('700', 1)).rows.some((r) => r.campo === 'col0.peso')]);
+  checks.push(['célula: CONTROLE célula sem texto num lado não compara peso', !compare(comPesoCel('700', 0), comPesoCel('400', 1)).rows.some((r) => r.campo === 'col0.peso')]);
+  checks.push(['célula: CONTROLE peso ausente (snapshot antigo) não acusa', !compare(comPesoCel(undefined, 2), comPesoCel('600', 2)).rows.some((r) => r.campo === 'col0.peso')]);
   // Célula só-ícone (2026-10-14, Arquivos/Index col6): sem texto a sonda devolve a cor do
   // CONTROLE, ou null. null nunca pode virar divergência — era o FP 'herda a da linha'.
   const soIcone = (corPropria) => comCelulas([{ col: 0, tag: 'A', mono: false, corPropria, blocos: 0, pill: null }]);
