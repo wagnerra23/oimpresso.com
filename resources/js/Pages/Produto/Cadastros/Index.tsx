@@ -110,7 +110,8 @@ const ABA = {
   },
   garantias: {
     o: 'garantias', base: 'warranty', rota: '/warranties', novo: 'Nova garantia',
-    busca: 'Buscar garantia…', uso: false, corpo: LIVRE,
+    // O texto do protótipo ("produtos ficam sem prazo") não vale aqui: o servidor recusa a garantia em uso.
+    busca: 'Buscar garantia…', uso: false, corpo: 'Se algum produto, item vendido ou OS usar esta garantia, nada é excluído. Ação sem volta.',
     ajuda: 'Prazo de garantia do produto — imprime na OS e na nota, e serve de base pro atendimento aceitar ou recusar retorno.',
     primeiro: 'Sem prazo cadastrado o atendimento decide retorno de cabeça. Cadastre os prazos que você já pratica.',
     colunas: [['Garantia', 200], ['Descrição'], ['Duração', 140], ['Ações', 160]],

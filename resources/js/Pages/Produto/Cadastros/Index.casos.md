@@ -217,7 +217,7 @@ Origem: thread 01 (`variation.*`, `warranty.*`) · `SellingPriceGroupController`
 
 **Dado** um papel com `warranty.view` e `warranty.delete`, sem `product.create` nem `variation.view`
 **Quando** abro a tela
-**Então** a aba Garantias aparece **sem** Excluir (o `WarrantyController@destroy` nunca foi implementado), Grupos de
+**Então** a aba Garantias aparece **com** Excluir (até 2026-11-30 aparecia sem, porque o `WarrantyController@destroy` não existia; ver UC-PCADAP-25), Grupos de
 preço e Variações aparecem bloqueadas sem lista, e `/variation-templates` responde 403.
 
 Status: 🧪
@@ -335,3 +335,18 @@ Status: 🧪
 - [BACKLOG] Remover valor já gravado de um modelo de variação pelo drawer — o servidor só renomeia; remover pede rota e regra de uso.
 - [BACKLOG] Contagem de produtos da variação clicável (filtro do índice por modelo de variação) — a lista `/products` não tem esse filtro. Desde 2026-11-25 o número abre `/products?type=variable` (todos os variáveis), como o protótipo; o filtro por modelo segue pendente. (Até 2026-11-19 o destino era `/products/unificado`, apagada no #11251; unidade, categoria e marca passaram a abrir `/products?unit_id=…`, `category_id=…` e `brand_id=…`, que a lista lê da URL.)
 - [BACKLOG] Marca da Oficina na lista (UC-CAD-12), atalho `/` e busca sem resultado (UC-CAD-06/07), estados primeira-vez/carregando/densidade (UC-CAD-14..16) — a tela já tem `/`, busca e primeira-vez; falta teste de browser.
+
+## UC-PCADAP-25 · Excluir garantia só quando nada a usa · `must` `[T0]`
+
+Origem: Grupo 5 de diferenças visuais (2026-11-30) — o protótipo (`produto-cadastros.jsx`, `AbaGarantias`) tem Excluir e
+a tela não tinha. A regra de uso segue a da marca e da unidade (UC-PCADAP-05/06).
+
+**Dado** um papel com `warranty.delete`
+**Quando** excluo uma garantia que nenhum produto, item vendido (`sell_line_warranties`) nem OS de reparo
+(`transactions.repair_warranty_id`) usa
+**Então** ela sai
+**E** se algum deles a usa, o servidor recusa dizendo quantos e nada é excluído — o histórico não fica apontando para
+uma garantia apagada
+**E** a garantia de outra empresa responde 404 e continua lá; sem `warranty.delete` responde 403.
+
+Status: 🧪 `ProdutoCadastrosContratoTest` · UC-PCADAP-25

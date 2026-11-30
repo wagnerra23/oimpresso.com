@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Warranty;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -173,12 +174,46 @@ class WarrantyController extends Controller
      * @param  \App\Warranty  $warranty
      * @return \Illuminate\Http\Response
      */
-    public function destroy(Warranty $warranty)
+    public function destroy($id)
     {
         if (! auth()->user()->can('warranty.delete')) {
             abort(403, 'Unauthorized action.');
         }
 
-        //
+        if (! request()->ajax()) {
+            abort(404);
+        }
+
+        try {
+            $business_id = (int) request()->session()->get('user.business_id');
+            $warranty = Warranty::where('business_id', $business_id)->findOrFail($id);
+
+            // Grupo 5 (Cadastros de Apoio): a garantia só sai se nada a usa. Produto, item já vendido
+            // (sell_line_warranties) e OS de reparo (transactions.repair_warranty_id) apontam pelo id, e a
+            // OS imprime o nome por join: apagar deixaria o histórico sem o prazo. Mesma regra da marca.
+            $produtos = \App\Product::where('business_id', $business_id)->where('warranty_id', $warranty->id)->count();
+            $vendidos = DB::table('sell_line_warranties')->where('warranty_id', $warranty->id)->count();
+            $ordens = DB::table('transactions')->where('business_id', $business_id)->where('repair_warranty_id', $warranty->id)->count();
+            $usos = array_filter([
+                $produtos ? "{$produtos} produto(s)" : null,
+                $vendidos ? "{$vendidos} item(ns) já vendido(s)" : null,
+                $ordens ? "{$ordens} ordem(ns) de serviço" : null,
+            ]);
+            if ($usos) {
+                return ['success' => false, 'em_uso' => $produtos + $vendidos + $ordens,
+                    'msg' => 'Esta garantia está em uso: '.implode(', ', $usos).'. Nada foi excluído.',
+                ];
+            }
+
+            $warranty->delete();
+
+            return ['success' => true, 'msg' => 'Garantia excluída.'];
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            abort(404);
+        } catch (\Exception $e) {
+            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+            return ['success' => false, 'msg' => __('messages.something_went_wrong')];
+        }
     }
 }

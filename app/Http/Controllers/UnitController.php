@@ -347,8 +347,8 @@ class UnitController extends Controller
             // Grupos de preço seguem as permissões que o SellingPriceGroupController já cobra.
             'grupos' => ['view' => $user->can('product.create'), 'create' => $user->can('product.create'),
                 'update' => $user->can('product.update'), 'delete' => $user->can('product.create')],
-            // WarrantyController@destroy nunca foi implementado: a tela não oferece excluir.
-            'garantias' => ['delete' => false] + $pode('warranty'),
+            // Excluir garantia existe desde 2026-11-30 (Grupo 5), com recusa quando está em uso.
+            'garantias' => $pode('warranty'),
         ];
 
         $visiveis = array_keys(array_filter($can, fn ($p) => $p['view']));
