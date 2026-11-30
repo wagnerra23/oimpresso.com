@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1102,
-    "edges": 1489,
+    "nodes": 1103,
+    "edges": 1494,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 647,
+      "component": 648,
       "api": 103
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 647,
-      "dependsOn": 168,
-      "delegatesTo": 147,
+      "hasComponent": 648,
+      "dependsOn": 170,
+      "delegatesTo": 149,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 80,
@@ -3212,6 +3212,13 @@
       "module": "DiagnosticoFibro",
       "name": "DfibAssinatura + assinatura só de inclusão",
       "desc": "o médico que registrou assina; só depois o resultado vai ao prontuário pelo contrato do núcleo App\\\\Contracts\\\\Prontuario\\\\RecebeAvaliacaoAssinada; ao paciente, nunca — US-DFIB-012"
+    },
+    {
+      "id": "component:DiagnosticoFibro/DfibAvaliacaoParaLaudo",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibAvaliacaoParaLaudo",
+      "desc": "avaliação assinada mais recente do contato (critério, data, escores, origem) oferecida ao laudo biopsicossocial pelo contrato do núcleo App\\\\Contracts\\\\Prontuario\\\\ForneceAvaliacaoAssinada; sem matriz IFBr-M nem conclusão — US-DFIB-017"
     },
     {
       "id": "component:DiagnosticoFibro/DfibFichaTecnica",
@@ -11458,7 +11465,21 @@
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
+      "note": "Laudo biopsicossocial (matriz IFBr-M, conclusão da equipe, PDF)"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
       "note": "Questionários do paciente e prontuário"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Laudo biopsicossocial (matriz IFBr-M, conclusão da equipe, PDF)"
     },
     {
       "from": "module:DiagnosticoFibro",
@@ -11488,6 +11509,12 @@
     {
       "from": "module:DiagnosticoFibro",
       "to": "component:DiagnosticoFibro/DfibAssinatura + assinatura só de inclusão",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibAvaliacaoParaLaudo",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -12264,6 +12291,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:DiagnosticoFibro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Critério ACR 2016, escores e assinatura do médico"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:Financeiro",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -12309,6 +12343,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Armazenamento de arquivo (foto/vídeo do exercício próprio)"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "module:DiagnosticoFibro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Critério ACR 2016, escores e assinatura do médico"
     },
     {
       "from": "module:Fisio",

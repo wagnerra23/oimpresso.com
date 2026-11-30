@@ -63,6 +63,7 @@ not_contains:
   - "Mensalidade de paciente → Modules/RecurringBilling (F3)"
   - "Emissão de nota → Modules/NFSe (F3); o Fisio só lê nfse_emissoes pelo model NfseEmissao"
   - "Armazenamento de arquivo (foto/vídeo do exercício próprio) → Modules/Arquivos (backbone HasArquivos, ADR 0123/0214)"
+  - "Critério ACR 2016, escores e assinatura do médico → Modules/DiagnosticoFibro; o laudo biopsicossocial só lê a avaliação assinada pelo contrato App\\Contracts\\Prontuario\\ForneceAvaliacaoAssinada, sem importar aquele módulo (US-DFIB-017)"
   - "Contrato FHIR, montagem do pacote e auditoria da transferência → Modules/NucleoPaciente (ADR 0459 D4); o Fisio só implementa os adaptadores AdaptadorFhir dos próprios dados"
 excludes:
   - "Prescrição sugerida por IA e câmera com ângulo/correção de forma (SaMD classe II, ADR 0437 §5) até decisão de notificação"

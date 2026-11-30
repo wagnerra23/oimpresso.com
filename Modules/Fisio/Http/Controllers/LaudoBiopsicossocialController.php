@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Http\Controllers;
 
+use App\Contracts\Prontuario\ForneceAvaliacaoAssinada;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -226,6 +227,49 @@ class LaudoBiopsicossocialController extends Controller
     }
 
     /**
+     * Avaliação de fibromialgia ASSINADA pelo médico, como sugestão para o rascunho (US-DFIB-017 ·
+     * ADR 0458 D13). Vem pelo contrato do núcleo, sem importar o módulo que a produz. Laudo finalizado
+     * não recebe sugestão. Leitura com `fisio.access`; nada é gravado.
+     */
+    public function apoioDiagnostico(Request $request, int $laudo): JsonResponse
+    {
+        $biz = $this->empresa($request);
+        $doc = LaudoBiopsicossocial::query()->where('business_id', $biz)->with('patient')->findOrFail($laudo);
+        if ($doc->estaFinalizado()) {
+            return response()->json(['sugestao' => null, 'motivo' => 'Laudo finalizado não recebe sugestão.']);
+        }
+        $sugestao = $this->sugestaoDiagnostico($doc, $biz);
+
+        return response()->json(['sugestao' => $sugestao, 'motivo' => $sugestao === null ? 'Nenhuma avaliação assinada pelo médico para este paciente.' : null]);
+    }
+
+    /**
+     * O profissional confirma a sugestão: a data vai ao campo do diagnóstico (se a avaliação assinada
+     * atende ao critério na decisão do médico) e critério, escores e origem ficam em `apoio_diagnostico`.
+     * A matriz IFBr-M e a conclusão não são tocadas: são da equipe multiprofissional.
+     */
+    public function aplicarApoioDiagnostico(Request $request, int $laudo): JsonResponse|RedirectResponse
+    {
+        $doc = $this->rascunho($request, $laudo);
+        $request->validate(['confirmo' => ['accepted']], ['confirmo.accepted' => 'Confirme que conferiu a avaliação assinada antes de usar.']);
+        $doc->loadMissing('patient');
+        $sugestao = $this->sugestaoDiagnostico($doc, $doc->business_id);
+        if ($sugestao === null) {
+            throw ValidationException::withMessages(['apoio_diagnostico' => 'Nenhuma avaliação assinada pelo médico para este paciente.']);
+        }
+
+        $dados = (array) $doc->dados;
+        $data = substr($sugestao['assinado_em'], 0, 10);
+        if ($sugestao['criterio_atendido'] && $sugestao['decisao_medico'] === 'concorda') {
+            $dados['identificacao'] = array_merge((array) ($dados['identificacao'] ?? []), ['diagnostico_acr_data' => $data]);
+        }
+        $dados['apoio_diagnostico'] = $sugestao + ['data' => $data, 'confirmado_por' => (int) $request->user()->id, 'confirmado_em' => now()->toIso8601String()];
+        $doc->update(['dados' => $dados]);
+
+        return $this->resposta($request, ['id' => $doc->id, 'diagnostico_acr_data' => $dados['identificacao']['diagnostico_acr_data'] ?? null], 'Avaliação assinada levada ao laudo.');
+    }
+
+    /**
      * PDF no layout oficial. Leitura (basta `fisio.access`). Cada geração grava uma linha no
      * activity_log só com ids, o estado e o total — nunca nome nem texto clínico (LGPD art. 11).
      */
@@ -271,6 +315,20 @@ class LaudoBiopsicossocialController extends Controller
         }
 
         return $doc;
+    }
+
+    /**
+     * @return array{criterio: string, criterio_atendido: bool, decisao_medico: string, escores: array{wpi: int, sss: int},
+     *   versao_nucleo: string, assinado_em: string, medico: array{nome: string, crm_numero: string, crm_uf: string}}|null
+     */
+    private function sugestaoDiagnostico(LaudoBiopsicossocial $doc, int $biz): ?array
+    {
+        $contato = (int) ($doc->patient?->contact_id ?? 0);
+        if ($contato <= 0 || ! app()->bound(ForneceAvaliacaoAssinada::class)) {
+            return null;
+        }
+
+        return app(ForneceAvaliacaoAssinada::class)->assinadaMaisRecente($biz, $contato);
     }
 
     private function crefitoDoPerfil(int $biz, int $userId): ?string

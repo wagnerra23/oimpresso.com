@@ -299,13 +299,15 @@ related_adrs:
 
 ### US-DFIB-017 · Pré-preenchimento do laudo biopsicossocial sem pontuar IFBr-M — **P2**
 
-**Implementado em:** _pendente_
+**Implementado em:** `app/Contracts/Prontuario/ForneceAvaliacaoAssinada.php` · `Modules/DiagnosticoFibro/Services/DfibAvaliacaoParaLaudo.php` · `Modules/DiagnosticoFibro/Providers/DiagnosticoFibroServiceProvider.php` · `Modules/Fisio/Http/Controllers/LaudoBiopsicossocialController.php` · `Modules/Fisio/Routes/web.php` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/LaudoBiopsicossocial.tsx` · `memory/requisitos/Fisio/_telas/laudo-biopsicossocial.casos.md` · verificado@2d72c33 (2026-11-29) — o módulo expõe a avaliação assinada mais recente do contato pelo contrato do núcleo `ForneceAvaliacaoAssinada` (nenhum dos dois módulos importa o outro); o laudo do Fisio a mostra só no rascunho, com a origem (versão do núcleo, data da assinatura, médico e CRM), e o profissional confirma; a data vai ao campo do diagnóstico quando a avaliação atende e o médico concordou, e critério e escores ficam em `apoio_diagnostico`, fora do PDF (que é o mesmo do portal); matriz IFBr-M e conclusão não são tocadas; módulo desligado na empresa = sem sugestão
 
-> owner: — · priority: p2 · status: todo · type: story · blocked_by: US-DFIB-012 · ADR 0458 D13
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibLaudoBiopsicossocialTest.php`
+
+> owner: — · priority: p2 · status: done · type: story · blocked_by: US-DFIB-012 · ADR 0458 D13
 
 **Objetivo:** o módulo pode pré-preencher no laudo (Lei 15.176/2025) o critério, a data e os escores de uma avaliação assinada, sem pontuar a matriz IFBr-M nem marcar a conclusão.
 
-**DoD (`DfibLaudoBiopsicossocialTest`):**
+**DoD:** (`DfibLaudoBiopsicossocialTest`)
 - só avaliação assinada pré-preenche;
 - os campos da matriz IFBr-M e da conclusão ficam vazios e editáveis só pela equipe multiprofissional.
 
@@ -321,6 +323,7 @@ Venda ou anúncio antes da notificação; IA de sugestão diagnóstica (D10, pro
 - 2026-11-29 — US-DFIB-016: ficha técnica em PDF para o comitê de IA, só para o administrador; limites do critério numa fonte única no componente regulado (CR-DFIB-0005).
 - 2026-11-29 — US-DFIB-012: assinatura do médico só-inclusão; a saída vai só ao prontuário, pelo contrato `RecebeAvaliacaoAssinada`.
 - 2026-11-29 — US-DFIB-015: aviso ao paciente de que houve apoio de software, no documento assinado em campo próprio (`aviso_paciente`), sem o resultado.
+- 2026-11-29 — US-DFIB-017: avaliação assinada sugerida ao rascunho do laudo biopsicossocial do Fisio pelo contrato `ForneceAvaliacaoAssinada`, sem tocar matriz IFBr-M nem conclusão.
 
 ## Referências
 
