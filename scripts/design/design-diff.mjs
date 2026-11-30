@@ -324,6 +324,26 @@ export const PROBE_SOURCE = /* js */ `(() => {
     }
     return s;
   };
+  // TIPOGRAFIA DO CABEÇALHO (2026-11-30). O texto do <th> já saía (pareamento), mas o
+  // estilo dele não: na Nova devolução o cabeçalho 10,5px/600/maiúsculas/0,42px só foi
+  // conferido por getComputedStyle à mão. Mede o elemento que carrega o texto (o <th> ou um
+  // filho dele). Cabeçalho sem texto, ou só para leitor de tela (caixa de 1px), fica null:
+  // ninguém vê essa tipografia, e compará-la seria acusar o que não aparece.
+  const cabecalhosTipo = [];
+  const tipoDoCabecalho = (th) => {
+    const alvo = [th, ...th.querySelectorAll('*')].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    if (!alvo) return null;
+    const r = alvo.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1) return null;
+    const c = cs(alvo);
+    const ls = c.letterSpacing === 'normal' ? 0 : parseFloat(c.letterSpacing);
+    return {
+      fontPx: Math.round(parseFloat(c.fontSize) * 100) / 100,
+      weight: c.fontWeight,
+      transform: c.textTransform || null,
+      letterSpacing: Number.isFinite(ls) ? Math.round(ls * 100) / 100 : null,
+    };
+  };
   const cabecalhos = (() => {
     const tb = linhaEl ? linhaEl.closest('table') : null;
     const trs = tb ? [...tb.querySelectorAll('thead tr')].filter(visivelEl) : [];
@@ -333,12 +353,13 @@ export const PROBE_SOURCE = /* js */ `(() => {
     for (const th of tr.children) {
       const n = Math.max(1, parseInt(th.getAttribute('colspan') || '1', 10) || 1);
       const txt = textoNaTela(th).replace(/\\s+/g, ' ').trim();
-      for (let k = 0; k < n; k++) out.push(txt);
+      const tipo = tipoDoCabecalho(th);
+      for (let k = 0; k < n; k++) { out.push(txt); cabecalhosTipo.push(tipo); }
     }
     return out;
   })();
   const celulas = linhaEl
-    ? [...linhaEl.children].map((td, i) => ({ col: i, cabecalho: cabecalhos ? (cabecalhos[i] ?? null) : null, ...celulaInfo(td, cs(linhaEl).color) }))
+    ? [...linhaEl.children].map((td, i) => ({ col: i, cabecalho: cabecalhos ? (cabecalhos[i] ?? null) : null, cabecalhoTipo: cabecalhos ? (cabecalhosTipo[i] ?? null) : null, ...celulaInfo(td, cs(linhaEl).color) }))
     : null;
   // TABELA — o nível acima da célula, e é dele que sai o único sinal de geometria que NÃO
   // depende de dado. 'table-layout' é decisão de design pura: 'fixed' significa "as larguras
@@ -1030,8 +1051,29 @@ function dimCelulas(prod, design) {
       rows.push({ dim: 'D6', campo: 'estado de linha', prod: PT.linhasComEstado + '/' + PT.linhas, design: DT.linhasComEstado + '/' + DT.linhas, veredito: 'DIVERGE (dado?)', detalhe: 'um lado distingue linha por estado (trilha/apagado) e o outro não — pode ser capacidade ausente OU nenhuma linha nesse estado hoje; confira antes de tratar como defeito' });
     }
   }
+  // D4 — TIPOGRAFIA DO CABEÇALHO (2026-11-30). O estilo do cabeçalho costuma ser UMA regra
+  // para todas as colunas; comparar por coluna daria a mesma divergência N vezes. Agrupa por
+  // (campo, prod, design) e diz em quais colunas aconteceu. Sem banda além da tipografia
+  // (zero): tamanho, peso, caixa e espaçamento do cabeçalho são declarados, não dependem de dado.
+  const difCab = new Map();
   for (const par of al.pares) {
     const a = P[par.p], b = D[par.d], col = par.p === par.d ? 'col' + par.p : 'col' + par.p + '~d' + par.d;
+    const ta = a && a.cabecalhoTipo, tb = b && b.cabecalhoTipo;
+    if (ta && tb) {
+      const num = (x, y) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) > TOLERANCIAS.tipografia.valor;
+      const campos = [
+        ['font-size', ta.fontPx, tb.fontPx, num, (v) => v + 'px'],
+        ['peso', pesoNum(ta.weight), pesoNum(tb.weight), (x, y) => x != null && y != null && x !== y, (v) => String(v)],
+        ['caixa', ta.transform, tb.transform, (x, y) => !!x && !!y && x !== y, (v) => String(v)],
+        ['espaçamento', ta.letterSpacing, tb.letterSpacing, num, (v) => v + 'px'],
+      ];
+      for (const [nome, x, y, diverge, fmt] of campos) {
+        if (!diverge(x, y)) continue;
+        const k = nome + '|' + fmt(x) + '|' + fmt(y);
+        if (!difCab.has(k)) difCab.set(k, { nome, prod: fmt(x), design: fmt(y), cols: [] });
+        difCab.get(k).cols.push(col);
+      }
+    }
     // Pareadas por posição num trecho entre âncoras: o cabeçalho pode diferir (ex.: "Ações" ×
     // sem título). Copy, não estrutura: aviso.
     if (al.modo === 'cabecalho' && par.porPosicao && chaveCab(a.cabecalho) !== chaveCab(b.cabecalho)) {
@@ -1106,6 +1148,9 @@ function dimCelulas(prod, design) {
       if (pa.dot !== pb.dot) rows.push({ dim: 'D6', campo: col + '.pílula.dot', prod: pa.dot ? 'com dot' : 'sem dot', design: pb.dot ? 'com dot' : 'sem dot', veredito: pb.dot ? 'DIVERGE (bug)' : 'DIVERGE (fonte)' });
       if (pa.borda !== pb.borda) rows.push({ dim: 'D6', campo: col + '.pílula.borda', prod: pa.borda ? 'com borda' : 'sem borda', design: pb.borda ? 'com borda' : 'sem borda', veredito: pb.borda ? 'DIVERGE (bug)' : 'DIVERGE (fonte)' });
     }
+  }
+  for (const g of difCab.values()) {
+    rows.push({ dim: 'D4', campo: 'cabeçalho.' + g.nome, prod: g.prod, design: g.design, veredito: 'DIVERGE (bug)', detalhe: 'em ' + g.cols.length + ' coluna(s): ' + g.cols.join(', ') + ' · banda tipografia ±' + TOLERANCIAS.tipografia.valor });
   }
   if (!rows.length) rows.push({ dim: 'D4', campo: 'linha da tabela', prod: 'ok', design: 'ok', veredito: 'IGUAL' });
   return rows;
@@ -2096,6 +2141,18 @@ function selftest() {
   checks.push(['célula: CONTROLE "bold" × 700 normaliza e não acusa', !compare(comPesoCel('bold', 1), comPesoCel('700', 1)).rows.some((r) => r.campo === 'col0.peso')]);
   checks.push(['célula: CONTROLE célula sem texto num lado não compara peso', !compare(comPesoCel('700', 0), comPesoCel('400', 1)).rows.some((r) => r.campo === 'col0.peso')]);
   checks.push(['célula: CONTROLE peso ausente (snapshot antigo) não acusa', !compare(comPesoCel(undefined, 2), comPesoCel('600', 2)).rows.some((r) => r.campo === 'col0.peso')]);
+  // TIPOGRAFIA DO CABEÇALHO (2026-11-30): bite + controles. Fixture, não medição.
+  const thT = (w, extra) => ({ fontPx: 10.5, weight: w, transform: 'uppercase', letterSpacing: 0.42, ...(extra || {}) });
+  const comCab = (t0, t1) => comCelulas([
+    { col: 0, cabecalho: 'Venda', cabecalhoTipo: t0, tag: null, mono: false, corPropria: true, blocos: 1, pill: null },
+    { col: 1, cabecalho: 'Cliente', cabecalhoTipo: t1, tag: null, mono: false, corPropria: true, blocos: 1, pill: null },
+  ]);
+  const rCabTh = compare(comCab(thT('500'), thT('500')), comCab(thT('600'), thT('600'))).rows.filter((r) => r.campo.startsWith('cabeçalho.'));
+  checks.push(['cabeçalho: peso 500 × 600 nas 2 colunas vira UMA linha D4 que nomeia as 2', rCabTh.length === 1 && rCabTh[0].dim === 'D4' && rCabTh[0].campo === 'cabeçalho.peso' && rCabTh[0].veredito === 'DIVERGE (bug)' && /em 2 coluna/.test(rCabTh[0].detalhe)]);
+  checks.push(['cabeçalho: pega caixa e espaçamento divergentes', (() => { const r = compare(comCab(thT('600', { transform: 'none', letterSpacing: 0 }), null), comCab(thT('600'), null)).rows; return r.some((x) => x.campo === 'cabeçalho.caixa') && r.some((x) => x.campo === 'cabeçalho.espaçamento'); })()]);
+  checks.push(['cabeçalho: pega tamanho 11 × 10,5', compare(comCab(thT('600', { fontPx: 11 }), null), comCab(thT('600'), null)).rows.some((x) => x.campo === 'cabeçalho.font-size')]);
+  checks.push(['cabeçalho: CONTROLE iguais não acusam', !compare(comCab(thT('600'), thT('600')), comCab(thT('600'), thT('600'))).rows.some((r) => r.campo.startsWith('cabeçalho.'))]);
+  checks.push(['cabeçalho: CONTROLE sem medida num lado (sr-only / snapshot antigo) não acusa', !compare(comCab(null, undefined), comCab(thT('600'), thT('700'))).rows.some((r) => r.campo.startsWith('cabeçalho.'))]);
   // Célula só-ícone (2026-10-14, Arquivos/Index col6): sem texto a sonda devolve a cor do
   // CONTROLE, ou null. null nunca pode virar divergência — era o FP 'herda a da linha'.
   const soIcone = (corPropria) => comCelulas([{ col: 0, tag: 'A', mono: false, corPropria, blocos: 0, pill: null }]);
@@ -2694,6 +2751,59 @@ function selftest() {
     ['SONDA NO DOM controle de mutação: sem o filtro, a sonda mede a lista ESCONDIDA' + (sMutante.erro ? ' — ' + sMutante.erro : ''),
       !sMutante.erro && !mediuAVisivel(sMutante) && Array.isArray(sMutante.roles.celulas) && sMutante.roles.celulas.length === 3],
   );
+
+  // TIPOGRAFIA DO CABEÇALHO NO DOM (2026-11-30): a sonda inteira mede o <th>. O cabeçalho
+  // só-para-leitor-de-tela (caixa 1px) tem que sair null. Mutante: a sonda com o push do tipo
+  // trocado por null TEM que perder a medida — senão o assert não mede a sonda.
+  const prepCab = (w) => {
+    w.document.body.innerHTML = '<table class="tc"><thead><tr>'
+      + '<th style="font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.42px">Venda</th>'
+      + '<th><span class="sr">Ações</span></th></tr></thead>'
+      + '<tbody><tr><td>V-1</td><td>x</td></tr></tbody></table>';
+    const orig = w.Element.prototype.getBoundingClientRect;
+    w.Element.prototype.getBoundingClientRect = function () {
+      if (this.classList && this.classList.contains('sr')) return { x: 0, y: 0, top: 0, left: 0, right: 1, bottom: 1, width: 1, height: 1 };
+      return orig.call(this);
+    };
+  };
+  const ROLES_CAB = { tableRow: 'table.tc tbody tr' };
+  const cabOk = (snap) => {
+    const c = snap && snap.roles && snap.roles.celulas;
+    const t = c && c[0] && c[0].cabecalhoTipo;
+    return !!(t && t.fontPx === 10.5 && String(t.weight) === '600' && t.transform === 'uppercase' && t.letterSpacing === 0.42);
+  };
+  const sCabTh = sondaNoDom(PROBE_SOURCE, ROLES_CAB, prepCab);
+  const PUSH_TIPO = 'cabecalhosTipo.push(tipo)';
+  const fonteCabMut = PROBE_SOURCE.split(PUSH_TIPO).length === 2 ? PROBE_SOURCE.replace(PUSH_TIPO, 'cabecalhosTipo.push(null)') : null;
+  const sCabThMut = fonteCabMut ? sondaNoDom(fonteCabMut, ROLES_CAB, prepCab) : { erro: 'push do tipo não encontrado na sonda (ou duplicado)' };
+  checks.push(
+    ['SONDA NO DOM cabeçalho: mede tamanho, peso, caixa e espaçamento do <th>' + (sCabTh.erro ? ' — ' + sCabTh.erro : ''), cabOk(sCabTh)],
+    ['SONDA NO DOM cabeçalho: só para leitor de tela (1px) sai null', !!(sCabTh.roles && sCabTh.roles.celulas && sCabTh.roles.celulas[1] && sCabTh.roles.celulas[1].cabecalhoTipo === null)],
+    ['SONDA NO DOM cabeçalho mutante: sem o push do tipo, a medida some' + (sCabThMut.erro ? ' — ' + sCabThMut.erro : ''), !sCabThMut.erro && !cabOk(sCabThMut)],
+  );
+  // CLI de fora + mutante do comparador: o --check tem que cair pelo cabeçalho, e cair só por ele.
+  {
+    const EU_CAB = fileURLToPath(import.meta.url);
+    const urlCab = (x) => ({ ...x, url: 'https://oimpresso.com/x' });
+    const tmpCab = (obj, n) => { const p = join(tmpdir(), 'dd-cab-' + process.pid + '-' + n + '.json'); writeFileSync(p, JSON.stringify(obj)); return p; };
+    const fC500 = tmpCab(urlCab(comCab(thT('500'), thT('500'))), 'a'), fC600 = tmpCab(urlCab(comCab(thT('600'), thT('600'))), 'b');
+    const sbCab = mkdtempSync(join(tmpdir(), 'dd-cab-'));
+    const fonteCab = readFileSync(EU_CAB, 'utf8');
+    const ALVO_CAB = 'difCab.get(k).cols' + '.push(col)';
+    const cabMutavel = fonteCab.split(ALVO_CAB).length === 2;
+    writeFileSync(join(sbCab, 'design-diff.mjs'), fonteCab.replace(ALVO_CAB, 'difCab.delete(k)'));
+    copyFileSync(join(dirname(EU_CAB), 'style-fingerprint.mjs'), join(sbCab, 'style-fingerprint.mjs'));
+    const runCab = (script, a, b) => spawnSync(process.execPath, [script, '--compare', a, b, '--check'], { encoding: 'utf8' });
+    const rCabCli = runCab(EU_CAB, fC500, fC600);
+    const rCabMut = runCab(join(sbCab, 'design-diff.mjs'), fC500, fC600);
+    checks.push(
+      ['BITE CLI cabeçalho: peso 500 × 600 → exit 1 nomeando cabeçalho.peso', rCabCli.status === 1 && /cabeçalho\.peso/.test(String(rCabCli.stdout))],
+      ['CONTROLE CLI cabeçalho: 600 × 600 → exit 0', runCab(EU_CAB, fC600, fC600).status === 0],
+      ['MUTANTE CLI cabeçalho: o alvo existe UMA vez e, removido, o --check volta a exit 0', cabMutavel && rCabMut.status === 0],
+    );
+    for (const f of [fC500, fC600]) { try { rmSync(f, { force: true }); } catch { /* best-effort */ } }
+    try { rmSync(sbCab, { recursive: true, force: true }); } catch { /* best-effort */ }
+  }
 
   // FONTE QUE NÃO CARREGOU (2026-11-27) — a sonda inteira no jsdom, com um document.fonts
   // falso no formato da API (forEach + status de cada face). Caso real: Devolução V3 servida
