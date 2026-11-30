@@ -5,7 +5,7 @@ irmaos: Pacote.charter.md (lei) · Pacote.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o pacote vendido é dinheiro já recebido pela clínica; sessão debitada duas vezes ou título duplicado em outro módulo vira cobrança errada ao paciente.
 owner: wagner
-last_run: "2026-11-12"
+last_run: "2026-11-30"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioPacoteTelaTest."
 related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 ---

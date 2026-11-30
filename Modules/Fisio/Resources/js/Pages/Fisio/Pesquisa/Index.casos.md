@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do pesquisador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estudo observacional da clínica com a universidade (etapa 07); o comitê de ética exige consentimento por estudo, código sem identificação e registro de quem saiu.
 owner: wagner
-last_run: "2026-11-12"
+last_run: "2026-11-30"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioEstudoTest e FisioPesquisaTelaTest."
 related_us: []
 ---
@@ -163,6 +163,7 @@ related_us: []
 - **Status: 🧪**
 
 ## Trilha do tempo
+- 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-11 · UC-FES-21..22 — o assistente não acusa momento futuro e grava o modelo que respondeu (achados do smoke de staging).
 - 2026-11-11 · UC-FES-20 — rótulo curto do questionário no Novo estudo e nas Pendências (achado do smoke de staging).
 - 2026-11-11 · etapa 07 P-08 — aba Assistente: sugestões de qualidade do dado, resumo descritivo e padrões antes da crise, sobre o dado sem identificação; a pesquisadora aceita ou descarta. Desligado por padrão.

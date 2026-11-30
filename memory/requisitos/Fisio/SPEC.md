@@ -420,7 +420,7 @@ Como coordenação da associação, quero um relatório por período com quem fo
 
 **Implementado em:** `Modules/Fisio/Http/Controllers/DataController.php` (entrada "Fisio" com `primary` e `ghosts`, ADR 0182) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioSubNav.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioAreaHeader.tsx` (molde do `PontoAreaHeader`, ADR 0418) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioPacienteHeader.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioConfigAbas.tsx` · rota `fisio.pacientes.aba` em `Modules/Fisio/Routes/web.php` e prop `aba` em `Modules/Fisio/Http/Controllers/PacientesController.php`
 
-> owner: wagner · priority: p0 · estimate: 8h · status: review · type: story
+> owner: wagner · priority: p0 · estimate: 8h · status: done · type: story
 
 Como fisioterapeuta, quero ir de uma tela do Fisio a outra e de uma parte da ficha do paciente a outra sem voltar ao menu lateral, para não me perder no sistema.
 
