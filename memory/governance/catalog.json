@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1101,
-    "edges": 1488,
+    "nodes": 1103,
+    "edges": 1490,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 646,
+      "component": 648,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 646,
+      "hasComponent": 648,
       "dependsOn": 168,
       "delegatesTo": 147,
       "migratesTo": 1,
@@ -5069,6 +5069,13 @@
       "desc": "eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
     },
     {
+      "id": "component:NucleoPaciente/CaixaEntrada + RecebimentoController + RecursoFhir",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "CaixaEntrada + RecebimentoController + RecursoFhir",
+      "desc": "caixa de entrada do destino: aceitar vinculando a paciente local (confere o sha256) e materializar com Provenance, ou recusar — US-NP-008"
+    },
+    {
       "id": "component:NucleoPaciente/Consentimento",
       "type": "component",
       "module": "NucleoPaciente",
@@ -5116,6 +5123,13 @@
       "module": "NucleoPaciente",
       "name": "MontadorBundle",
       "desc": "monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+    },
+    {
+      "id": "component:NucleoPaciente/RecebimentoController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "RecebimentoController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
@@ -15450,6 +15464,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/CaixaEntrada + RecebimentoController + RecursoFhir",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Consentimento",
       "type": "hasComponent",
       "source": "contains"
@@ -15487,6 +15507,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/RecebimentoController",
       "type": "hasComponent",
       "source": "contains"
     },

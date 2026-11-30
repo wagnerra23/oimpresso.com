@@ -6,6 +6,7 @@ contains:
   - "DataController"
   - "InstallController"
   - "ConviteController"
+  - "RecebimentoController"
   - "Auditoria (np_auditoria) — eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
   - "AdaptadorFhir + ConferenciaRecurso — contrato que o módulo dono do dado implementa para entregar recurso FHIR — US-NP-001"
   - "MontadorBundle — monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
@@ -13,6 +14,7 @@ contains:
   - "Convite (np_convites) + Convites + ConviteController — código curto gerado pelo destino, só hash no banco, 7 dias, uso único, revogável — US-NP-004"
   - "Consentimento (np_consentimentos) + ConsentimentosEnvio — a ordem do paciente para enviar (destino só do convite), só revogação, exportada como Consent FHIR — US-NP-005"
   - "TransferenciaPorConsentimento + Envio (np_envios) + Recebimento (np_recebimentos) — único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
+  - "CaixaEntrada + RecebimentoController + RecursoFhir (np_recursos_fhir) — caixa de entrada do destino: aceitar vinculando a paciente local (confere o sha256) e materializar com Provenance, ou recusar — US-NP-008"
 not_contains:
   - "Adaptadores reais (Fisio → Patient, Observation; Encounter na US-NP-003) e a rota do portal → no módulo dono do dado, Modules/Fisio (ADR 0459 D4)"
   - "Leitura de tabela de outro módulo ou de outra empresa → proibida (ADR 0093; ADR 0459 D1/D3)"
@@ -20,7 +22,7 @@ not_contains:
 owner: wagner
 status: em construção
 url_prefixes:
-  - /nucleo-paciente (instalação 1-clique; /nucleo-paciente/convites — gerar e revogar convite, US-NP-004)
+  - /nucleo-paciente (instalação 1-clique; /nucleo-paciente/convites — gerar e revogar convite, US-NP-004; /nucleo-paciente/recebimentos — caixa de entrada, US-NP-008)
 ---
 
 # Modules/NucleoPaciente
