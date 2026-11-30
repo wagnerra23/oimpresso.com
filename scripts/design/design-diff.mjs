@@ -285,7 +285,9 @@ export const PROBE_SOURCE = /* js */ `(() => {
       larguraPct: rLinha && rLinha.width > 0 ? Math.round((rTd.width / rLinha.width) * 1000) / 10 : null,
       mono: paisDeTexto.some((e) => /mono/i.test(cs(e).fontFamily)),
       corPropria: corDaCelula(td, paisDeTexto, corDaLinha),
-      fontPx: Math.round(parseFloat(ca.fontSize)),
+      // Sem Math.round (2026-11-30): o passo real de fontSize no corpus é 0,5px (ver
+      // TOLERANCIAS.tipografia), e arredondar fazia 12,5 e 13 saírem iguais.
+      fontPx: Math.round(parseFloat(ca.fontSize) * 100) / 100,
       weight: ca.fontWeight,
       blocos: paisDeTexto.length,
       selecao: !!td.querySelector('input[type="checkbox"]'),
@@ -1045,6 +1047,15 @@ function dimCelulas(prod, design) {
     // design pura: não depende de dado, então emite veredito duro.
     if (a.align && b.align && a.align !== b.align) {
       rows.push({ dim: 'D8', campo: col + '.align', prod: a.align, design: b.align, veredito: 'DIVERGE (bug)', detalhe: 'o alinhamento é da CÉLULA — classe num filho não alinha o <td> nem o cabeçalho' });
+    }
+    // D4 — TAMANHO do texto da célula (2026-11-30). A sonda coletava 'fontPx' arredondado
+    // e nenhum consumidor o lia: medido na Nova devolução, a célula de 12,5px saía 13 nos
+    // dois lados, e a troca 13 → 12,5 do #11625 não tinha como aparecer no --compare.
+    // Banda = TOLERANCIAS.tipografia (zero: 0,5px é passo de design). Só com texto nos dois
+    // lados; snapshot antigo (inteiro arredondado) ainda compara, com a mesma imprecisão de antes.
+    const fpa = a.blocos > 0 && Number.isFinite(a.fontPx) ? a.fontPx : null, fpb = b.blocos > 0 && Number.isFinite(b.fontPx) ? b.fontPx : null;
+    if (fpa != null && fpb != null && Math.abs(fpa - fpb) > TOLERANCIAS.tipografia.valor) {
+      rows.push({ dim: 'D4', campo: col + '.font-size', prod: fpa + 'px', design: fpb + 'px', veredito: 'DIVERGE (bug)', detalhe: `Δ ${Number(Math.abs(fpa - fpb).toFixed(2))}px · banda tipografia ±${TOLERANCIAS.tipografia.valor}px` });
     }
     // D2 — a sub-linha existe ou sumiu?
     if (a.blocos !== b.blocos) {
@@ -2039,6 +2050,12 @@ function selftest() {
     comCelulas([{ col: 0, tag: 'BUTTON', mono: true, corPropria: true, blocos: 2, pill: null }]),
   );
   checks.push(['célula: A x BUTTON (os dois alcançáveis) NÃO é bug', doisAlcancaveis.bugs === 0 && doisAlcancaveis.rows.some((r) => r.veredito === 'DIVERGE (impl)')]);
+  // TAMANHO da célula (2026-11-30): bite + controles. Fixture, não medição.
+  const comPxCel = (fontPx, blocos) => comCelulas([{ col: 0, tag: null, mono: false, corPropria: true, blocos, fontPx, pill: null }]);
+  checks.push(['célula: pega o tamanho divergente (D4 col0.font-size, 13 × 12,5)', compare(comPxCel(13, 2), comPxCel(12.5, 2)).rows.some((r) => r.dim === 'D4' && r.campo === 'col0.font-size' && r.veredito === 'DIVERGE (bug)')]);
+  checks.push(['célula: CONTROLE tamanho igual (12,5 × 12,5) não acusa', !compare(comPxCel(12.5, 2), comPxCel(12.5, 2)).rows.some((r) => r.campo === 'col0.font-size')]);
+  checks.push(['célula: CONTROLE célula sem texto num lado não compara tamanho', !compare(comPxCel(13, 0), comPxCel(12.5, 1)).rows.some((r) => r.campo === 'col0.font-size')]);
+  checks.push(['célula: CONTROLE tamanho ausente não acusa', !compare(comPxCel(undefined, 2), comPxCel(12.5, 2)).rows.some((r) => r.campo === 'col0.font-size')]);
   checks.push(['célula: pega a sub-linha em mono que sumiu (D4)', temC('col1.mono', 'D4')]);
   checks.push(['célula: pega a cor que a prod deixou de pintar (D6)', temC('col1.cor', 'D6')]);
   // Célula só-ícone (2026-10-14, Arquivos/Index col6): sem texto a sonda devolve a cor do
