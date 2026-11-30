@@ -346,7 +346,7 @@ Implementado em `Modules/Fisio/Http/Controllers/ResponsavelController.php` · `M
 
 > owner: wagner · priority: p1 · estimate: 2h · status: done · type: story
 
-Entregue em 2026-11-30 com os preços de `Planos.dc.html` (Grátis R$ 0 · Profissional R$ 59/mês ou R$ 588/ano · Profissional + NFS-e R$ 88/mês · Estudante R$ 29,50/mês ou R$ 294/ano). Os pacotes nascem **inativos**: [W] confere preço e texto e liga em Superadmin › Pacotes. O limite (5) fica em `config('fisio.limite_plano_gratis')`.
+Entregue em 2026-11-30 com os 6 planos e os preços de lançamento de `Planos.dc.html` (Grátis, Profissional mensal e anual, Profissional + NFS-e, Estudante mensal e anual; valores no seeder). Os pacotes nascem **inativos**: [W] confere preço e texto e liga em Superadmin › Pacotes. O limite (5) fica em `config('fisio.limite_plano_gratis')`.
 > blocked_by: decisão de [W] sobre preço, limite de 5 pacientes no plano grátis e desconto de estudante (o protótipo marca "preços de lançamento, a validar no piloto"). Fonte de design `Planos.dc.html`. Os planos são `packages` do Superadmin com `fisio_module`; a cobrança é `subscription_license` do PaymentGateway. O limite de pacientes do plano grátis é regra do Fisio lida do pacote, nunca hardcode por empresa.
 
 **DoD:** empresa no plano grátis não cadastra o 6º paciente; trocar de plano não depende de deploy; o adicional NFS-e liga o módulo NFSe pelo pacote.
