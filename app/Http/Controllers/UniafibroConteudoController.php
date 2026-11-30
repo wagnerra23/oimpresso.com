@@ -51,10 +51,10 @@ class UniafibroConteudoController extends Controller
         }
 
         $corpo = Layout::nav()
-            .'<header class="topo"><div class="topo-in"><h1>Seus direitos</h1>'
+            .'<main id="conteudo" class="hub"><header class="cabeca"><h1>Seus direitos</h1>'
             .'<p class="sub">O que a lei garante para quem tem fibromialgia, o que depende de avaliação e onde pedir, com o link da fonte oficial em cada ponto.</p>'
-            .Layout::busca($q).'</div></header>'
-            .'<main id="conteudo" class="hub">'.Layout::aviso().$miolo.'</main>'.Layout::rodape();
+            .Layout::busca($q).'</header>'
+            .$miolo.Layout::aviso().'</main>'.Layout::rodape();
 
         return $this->html(Layout::documento('Seus direitos', 'Direitos da pessoa com fibromialgia em Santa Catarina, com fonte oficial: SUS, deficiência, carteirinha, INSS, trabalho e como pedir.', '/direitos', $corpo));
     }
@@ -74,19 +74,36 @@ class UniafibroConteudoController extends Controller
         }
         $indice = $indice === '' ? '' : '<details class="indice" open><summary>Nesta página</summary><ol>'.$indice.'</ol></details>';
 
+        // Relacionados: as outras páginas da mesma seção (até 5), na coluna da direita.
+        $relacionados = '';
+        foreach ((Conteudo::todas()[$m['secao'] ?? ''] ?? []) as $r) {
+            if ($r['slug'] === $slug) {
+                continue;
+            }
+            $relacionados .= '<li><a href="/direitos/'.e($r['slug']).'">'.e((string) $r['meta']['title']).'</a></li>';
+            if (substr_count($relacionados, '<li>') >= 5) {
+                break;
+            }
+        }
+        $relacionados = $relacionados === '' ? '' : '<nav class="relacionados" aria-label="Páginas relacionadas"><p>Relacionados</p><ul>'.$relacionados.'</ul></nav>';
+
+        // Padrão "calmo" ([W] 2026-11-30, âncora Mayo Clinic): fundo branco, título em serifa,
+        // resposta logo no começo, aviso legal discreto no fim, índice à esquerda e relacionados à direita.
         $corpo = Layout::nav()
-            // Faixa roxa no topo, como a da home ([W] 2026-11-30: "essa parte tem que ser premium").
-            .'<header class="topo"><div class="topo-in">'
-            .'<p class="trilha"><a href="/direitos">'.e($secao).'</a></p>'
+            .'<div class="pagina"><header class="cabeca">'
+            .'<p class="trilha"><a href="/">Início</a> <span aria-hidden="true">›</span> <a href="/direitos">'.e($secao).'</a></p>'
             .'<h1>'.e((string) $m['title']).'</h1>'
             .'<p class="sub">'.e((string) ($m['resumo'] ?? '')).'</p>'
-            .'<p class="meta">Revisado em '.Layout::data($m['updated_at'] ?? '').' <a class="btn-pdf" href="/direitos/'.e($slug).'.pdf">Baixar em PDF</a></p>'
-            .'</div></header>'
-            .'<div class="pagina"><aside>'.$indice.'</aside><main id="conteudo">'
-            .Layout::aviso()
+            .'<p class="meta">Revisado em '.Layout::data($m['updated_at'] ?? '').' · Guia da Uniafibro <a class="btn-pdf" href="/direitos/'.e($slug).'.pdf">Baixar em PDF</a></p>'
+            .'</header>'
+            .'<aside class="lado-esq">'.$indice.'</aside>'
+            .'<main id="conteudo">'
             .'<article class="texto">'.$p['html'].'</article>'
             .Layout::fontes((array) ($m['fontes'] ?? []))
-            .'</main></div>'.Layout::rodape();
+            .Layout::aviso()
+            .'</main>'
+            .'<aside class="lado-dir">'.$relacionados.'</aside>'
+            .'</div>'.Layout::rodape();
 
         return $this->html(Layout::documento((string) $m['title'], (string) ($m['resumo'] ?? ''), '/direitos/'.$slug, $corpo));
     }

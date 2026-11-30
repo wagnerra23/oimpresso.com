@@ -280,19 +280,26 @@
             font-size: 0.9rem;
         }
         /* Mesmas fontes das páginas de Direitos: texto em serifa, títulos e controles em Inter. */
-        h1, h2, h3, h4, .nav, .btn, .rotulo, .em-formacao, .selo, .numeros strong, .legenda, .tema, .servicos th, summary, .passos-rede strong, .titulo-linha, .rodape { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+        h1, h2, h3, h4, .nav, .btn, .rotulo, .em-formacao, .selo, .numeros strong, .legenda, .servicos th, summary, .passos-rede strong, .titulo-linha, .rodape { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
         /* Com a Inter, os 9 itens a 1rem quebravam em duas linhas no computador. */
         @media (min-width: 820px) {
-            .nav ul { gap: 4px 12px; }
-            .nav ul a { font-size: 0.9rem; padding: 12px 4px; }
+            .nav-in { max-width: 1240px; flex-wrap: nowrap; }
+            .nav ul { gap: 4px 12px; flex-wrap: nowrap; }
+            .nav ul a { font-size: 0.88rem; padding: 12px 4px; white-space: nowrap; }
             .nav ul a.destaque { padding: 9px 14px; }
         }
-        /* Botão Claro / Escuro, no alto, como nas páginas de Direitos. */
-        .tema { display: flex; justify-content: flex-end; align-items: center; gap: 6px; max-width: 1040px; margin: 0 auto; padding: 6px 16px; font-size: 0.85rem; color: var(--texto-suave); }
-        .tema input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-        .tema label { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border: 2px solid var(--borda); border-radius: 10px; cursor: pointer; font-weight: 600; color: var(--texto); }
-        .tema input:checked + label { background: var(--roxo); border-color: var(--roxo); color: var(--fundo); }
-        .tema input:focus-visible + label { outline: 3px solid var(--lilas); outline-offset: 3px; }
+        /* Ajustes (tamanho do texto e fundo): ícones pequenos dentro do menu, como nas páginas de Direitos. */
+        .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .ajustes { display: flex; align-items: center; gap: 8px; margin-left: 14px; }
+        .seg { display: inline-flex; padding: 2px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; }
+        .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .seg label { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 999px; color: #e9ddf8; cursor: pointer; font-family: "Inter", system-ui, sans-serif; font-weight: 700; line-height: 1; }
+        .seg label:hover { background: rgba(255, 255, 255, 0.12); }
+        .seg input:checked + label { background: #fff; color: #4b2477; }
+        .seg input:focus-visible + label { outline: 2px solid #fff; outline-offset: 2px; }
+        .a1 { font-size: 12px; } .a2 { font-size: 15px; } .a3 { font-size: 18px; }
+        html:has(#fonte-2:checked) body { font-size: 20px; }
+        html:has(#fonte-3:checked) body { font-size: 23px; }
         /* Menu do celular: um botão abre a lista (sem JavaScript, só a caixa de marcar). */
         .menu-chk { position: absolute; opacity: 0; width: 1px; height: 1px; }
         .menu-btn { display: none; }
@@ -303,6 +310,9 @@
             .menu-chk:focus-visible + .menu-btn { outline: 3px solid var(--lilas); outline-offset: 3px; }
             .nav ul { display: none; width: 100%; margin: 0; flex-direction: column; gap: 0; padding: 4px 0 8px; }
             .menu-chk:checked ~ ul { display: flex; }
+            .ajustes { display: none; width: 100%; margin: 4px 0 10px; }
+            .menu-chk:checked ~ .ajustes { display: flex; }
+            .seg label { width: 44px; height: 44px; }
             .nav ul a { display: block; padding: 12px 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
             .nav ul a.destaque { display: inline-flex; margin: 8px 0 4px; }
         }
@@ -310,11 +320,6 @@
 </head>
 <body>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-    <div class="tema" role="group" aria-label="Cor do fundo">
-        <span>Fundo</span>
-        <input type="radio" name="tema" id="tema-claro" checked><label for="tema-claro">Claro</label>
-        <input type="radio" name="tema" id="tema-escuro"><label for="tema-escuro">Escuro</label>
-    </div>
 
     <nav class="nav" aria-label="Seções da página">
         <div class="nav-in">
@@ -333,6 +338,7 @@
                 <li><a href="#duvidas">Dúvidas</a></li>
                 <li><a href="#contato">Contato</a></li>
             </ul>
+            <div class="ajustes" role="group" aria-label="Tamanho do texto e cor do fundo"><span class="seg"><input type="radio" name="fonte" id="fonte-1" checked><label for="fonte-1" title="Texto normal"><span class="a1" aria-hidden="true">A</span><span class="vh">Texto normal</span></label><input type="radio" name="fonte" id="fonte-2"><label for="fonte-2" title="Texto maior"><span class="a2" aria-hidden="true">A</span><span class="vh">Texto maior</span></label><input type="radio" name="fonte" id="fonte-3"><label for="fonte-3" title="Texto bem maior"><span class="a3" aria-hidden="true">A</span><span class="vh">Texto bem maior</span></label></span><span class="seg"><input type="radio" name="tema" id="tema-claro" checked><label for="tema-claro" title="Fundo claro"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="vh">Fundo claro</span></label><input type="radio" name="tema" id="tema-escuro"><label for="tema-escuro" title="Fundo escuro"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg><span class="vh">Fundo escuro</span></label></span></div>
         </div>
     </nav>
 
