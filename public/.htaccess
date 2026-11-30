@@ -1,3 +1,9 @@
+# Modelos em Word da Uniafibro (/uniafibro/modelos/*.docx): sem este tipo o servidor
+# entregava text/plain, e alguns celulares abriam o arquivo como texto em vez de baixar.
+<IfModule mod_mime.c>
+    AddType application/vnd.openxmlformats-officedocument.wordprocessingml.document .docx
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
