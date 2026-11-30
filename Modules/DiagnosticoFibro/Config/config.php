@@ -23,6 +23,12 @@ return [
     // Texto obrigatório da tela (D2): o software apoia; quem decide é o médico.
     'frase_apoio' => 'Apoio à verificação dos critérios do ACR 2016; a decisão é do médico.',
 
+    // Aviso ao paciente (D12 · US-DFIB-015): o ÚNICO texto sobre a avaliação que pode chegar ao paciente.
+    // Vai no documento assinado em campo próprio (`aviso_paciente`), separado do anexo técnico. Sem
+    // escore, limiar nem conclusão do critério, e sem número (DfibAvisoPacienteTest): mostrar o resultado
+    // ao paciente reabre a avaliação regulatória (D6).
+    'aviso_paciente' => 'Nesta avaliação, seu médico usou um software de apoio para conferir as respostas dos questionários. A decisão é do médico; converse com ele sobre ela.',
+
     // Limites do critério (D9 · qms/01 §6). Fonte única no componente regulado: o mesmo JSON que a tela
     // importa (CR-DFIB-0005), para que mudar o texto continue passando pelo dfib-dispositivo-gate.
     'limites_criterio' => json_decode((string) file_get_contents(__DIR__.'/../Resources/js/Regulado/limites-criterio.json'), true),

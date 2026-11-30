@@ -42,6 +42,9 @@ related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-012, US
 | UC-DFC-20 | assinada, o prontuário recebe decisão, cálculo anexo, nome e CRM | must | `DfibAssinaturaTest` |
 | UC-DFC-21 | assinar não se desfaz; sem prontuário ligado nada sai; isolamento 98×99 | must | `DfibAssinaturaTest` |
 | UC-DFC-22 | resultado só no payload do médico; nenhuma rota do paciente o alcança | must | `DfibAssinaturaTest` |
+| UC-DFC-23 | o documento assinado leva o aviso de apoio de software em campo próprio, fora do anexo | must | `DfibAvisoPacienteTest` |
+| UC-DFC-24 | o aviso não tem escore, limiar, conclusão nem número | must | `DfibAvisoPacienteTest` |
+| UC-DFC-25 | o aviso não abre canal ao paciente; só a assinatura o lê | must | `DfibAvisoPacienteTest` |
 
 ---
 
@@ -159,9 +162,26 @@ related_us: [US-DFIB-005, US-DFIB-009, US-DFIB-010, US-DFIB-011, US-DFIB-012, US
 - **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php`
 - **Status: 🧪**
 
+## UC-DFC-23 · Aviso de apoio de software no documento assinado `[T0]` · `must`
+- **Persona:** paciente, que fica sabendo que houve apoio de software sem receber o resultado.
+- **Aceite:** Quando o médico assina e o prontuário ligado recebe o documento · Então o documento traz `aviso_paciente` igual a `config('diagnosticofibro.aviso_paciente')`, em campo próprio e fora do anexo técnico; nenhum número da saída do cálculo aparece no aviso. É o único texto do documento que pode chegar ao paciente.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAvisoPacienteTest.php`
+- **Status: 🧪**
+
+## UC-DFC-24 · O aviso não leva o resultado `[T0]` · `must`
+- **Aceite:** O aviso cita o software e o médico, não tem algarismo, não usa palavra de escore, limiar ou conclusão do critério e não usa termo de `termos_proibidos`; o detector acusa um aviso que vazasse o resultado.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAvisoPacienteTest.php`
+- **Status: 🧪**
+
+## UC-DFC-25 · O aviso não abre canal ao paciente `[T0]` · `must`
+- **Aceite:** No código, só `DfibAssinatura` lê `aviso_paciente`; ela não usa e-mail, notificação, WhatsApp nem PDF; nenhuma rota `dfib.*` fica sem autenticação. O UC-DFC-22 segue provando o resto.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAvisoPacienteTest.php`
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-11-28 · US-DFIB-010/013 — tela nasce com a confirmação item a item no componente regulado e o registro só-inclusão.
 - 2026-11-29 · US-DFIB-005 — médico = CRM ativo declarado na empresa (sai `dfib.confirmar`); UC-DFC-13 encerrar sem usar o cálculo.
 - 2026-11-29 · US-DFIB-011 — diferenciais: rótulo da época no registro, limite do campo outros, UC-DFC-14..16.
 - 2026-11-29 · US-DFIB-009 — conta inteira e limites do critério no componente regulado (CR-DFIB-0003); UC-DFC-17 e UC-DFC-18.
 - 2026-11-29 · US-DFIB-012 — assinatura do médico (só inclusão) e saída só para o prontuário pelo contrato `RecebeAvaliacaoAssinada`; UC-DFC-19..22.
+- 2026-11-29 · US-DFIB-015 — aviso de apoio de software ao paciente no documento assinado (campo `aviso_paciente`, fora do anexo); UC-DFC-23..25.
