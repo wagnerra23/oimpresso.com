@@ -215,11 +215,14 @@ it('como pedir: Meu INSS, CadÚnico antes do BPC, FCEE Digital e ajuda gratuita'
     expect($html)->toContain('defensoria.sc.def.br');
 });
 
-it('guias práticos: os 4 guias abrem na seção Guias, sem prometer carteira nacional', function () {
+it('guias práticos: os 9 guias abrem na seção Guias, sem prometer carteira nacional', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
     $slugs = array_map(fn ($p) => $p['slug'], Conteudo::todas()['guias']);
-    expect($slugs)->toBe(['carteira-cipf', 'laudo-medico', 'modelos-requerimento', 'perguntas-frequentes']);
+    expect($slugs)->toBe([
+        'carteira-cipf', 'laudo-medico', 'modelos-requerimento', 'perguntas-frequentes',
+        'identidade-simbolo-pcd', 'cnh-carro-automatico', 'isencao-ipva-icms', 'carro-novo-isencao', 'vaga-estacionamento',
+    ]);
 
     foreach ($slugs as $slug) {
         $this->get('http://uniafibro.com.br/direitos/'.$slug)->assertOk();
@@ -238,4 +241,44 @@ it('modelos: avisam que não são formulário oficial e apontam o modelo da FCEE
     // As linhas para preencher à mão não podem virar itálico nem linha horizontal no Markdown.
     expect($html)->not->toContain('<em>');
     expect($html)->not->toContain('<hr');
+});
+
+it('guias de documentos: identidade, CNH, IPVA/ICMS, carro novo e vaga abrem com o ponto principal', function () {
+    config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
+
+    $id = $this->get('http://uniafibro.com.br/direitos/identidade-simbolo-pcd')->assertOk()->getContent();
+    expect($id)->toContain('pessoa com deficiência física');
+    expect($id)->toContain('só na versão digital');
+
+    $cnh = $this->get('http://uniafibro.com.br/direitos/cnh-carro-automatico')->assertOk()->getContent();
+    expect($cnh)->toContain('Junta Médica Especial');
+    expect($cnh)->toContain('não serve');
+
+    $ipva = $this->get('http://uniafibro.com.br/direitos/isencao-ipva-icms')->assertOk()->getContent();
+    expect($ipva)->toContain('dois profissionais');
+    expect($ipva)->toContain('596');
+
+    $carro = $this->get('http://uniafibro.com.br/direitos/carro-novo-isencao')->assertOk()->getContent();
+    expect($carro)->toContain('Até 31/12/2026: IPI');
+    expect($carro)->toContain('antes</strong> da nota fiscal');
+
+    $vaga = $this->get('http://uniafibro.com.br/direitos/vaga-estacionamento')->assertOk()->getContent();
+    expect($vaga)->toContain('Credencial em papel');
+});
+
+it('todo link para arquivo do próprio site (/uniafibro/...) aponta para arquivo que existe em public/', function () {
+    $quebrados = [];
+    $total = 0;
+    foreach (glob(resource_path('uniafibro/direitos/*.md')) as $arquivo) {
+        preg_match_all('#\]\((/uniafibro/[^)\s]+)\)#', (string) file_get_contents($arquivo), $m);
+        foreach ($m[1] as $caminho) {
+            $total++;
+            if (! is_file(public_path(ltrim($caminho, '/')))) {
+                $quebrados[] = basename($arquivo).' → '.$caminho;
+            }
+        }
+    }
+
+    expect($total)->toBeGreaterThan(0);
+    expect($quebrados)->toBe([]);
 });

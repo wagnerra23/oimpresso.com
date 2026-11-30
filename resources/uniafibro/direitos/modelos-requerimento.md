@@ -3,7 +3,7 @@ title: "Modelos de requerimento"
 resumo: "Roteiro para levar à consulta e carta à empresa pedindo adaptação no trabalho, para imprimir e preencher à mão. E onde estão os formulários oficiais."
 secao: guias
 ordem: 3
-updated_at: "2026-11-15"
+updated_at: "2026-11-30"
 disclaimer_version: 2
 fontes:
   - titulo: "Lei 13.146/2015 — Lei Brasileira de Inclusão, arts. 3º, VI, e 34 (Planalto)"
@@ -18,6 +18,26 @@ fontes:
 
 **Como usar:** toque em **Baixar em PDF**, no alto desta página, imprima e preencha à mão os
 espaços com linha. Estes modelos são uma ajuda da Uniafibro, **não** são formulários oficiais.
+
+## Modelos para baixar
+
+Arquivos prontos, em PDF para imprimir e em Word para editar:
+
+- **Pedido de avaliação biopsicossocial** (para a carteira da fibromialgia):
+  [PDF](/uniafibro/modelos/pedido-avaliacao-biopsicossocial.pdf) ·
+  [Word](/uniafibro/modelos/pedido-avaliacao-biopsicossocial.docx)
+- **Atestado para o símbolo na identidade:**
+  [PDF](/uniafibro/modelos/atestado-simbolo-pcd-identidade.pdf) ·
+  [Word](/uniafibro/modelos/atestado-simbolo-pcd-identidade.docx)
+- **Relatório médico para o Detran** (CNH para carro automático):
+  [PDF](/uniafibro/modelos/relatorio-medico-cnh-adaptada.pdf) ·
+  [Word](/uniafibro/modelos/relatorio-medico-cnh-adaptada.docx)
+- **Checklist para a policlínica** (isenção de IPVA e ICMS):
+  [PDF](/uniafibro/modelos/checklist-ipva-icms.pdf) ·
+  [Word](/uniafibro/modelos/checklist-ipva-icms.docx)
+
+O modelo oficial do laudo da carteira está no
+[arquivo da Deliberação 500/CIB/2026](/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf).
 
 ## Onde estão os formulários oficiais
 
