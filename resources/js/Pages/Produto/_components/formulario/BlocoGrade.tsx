@@ -73,14 +73,36 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
 
   return (
     <div ref={bloco} className="col-span-full" role="group" aria-label="Grade da variação">
-      {/* Título e "Adicionar valor" lado a lado, como no protótipo (produto-blade-forms.jsx). */}
-      <Inline gap={2} className="mb-3">
-        <h4 className="m-0 text-[11px] font-medium uppercase tracking-[.06em] text-muted-foreground">Variações</h4>
-        <Button type="button" variant="outline" size="sm" onClick={acrescentar}>
-          <Plus className="mr-1 h-4 w-4" /> Adicionar valor
+      {/* Ordem e medidas do protótipo (produto-blade-forms.jsx, medido a 1440px em 2026-11-30):
+          formato do SKU em cima (texto de ajuda 11px + opções 12,5px), depois o título com o botão
+          pequeno do `.os-btn sm` (26px, 11,5px, ícone 12px, sem sombra) e o campo do modelo em
+          meia largura. As classes `pb-*` vêm do cowork-produto-bundle.css que o formulário carrega. */}
+      <div>
+        <span className="pb-help mb-1.5 block">Formato do SKU da variação</span>
+        <RadioGroup
+          value={grade.formato}
+          onValueChange={(v) => mudar({ ...grade, formato: v as FormatoSubSku })}
+          aria-label="Formato do SKU da variação"
+        >
+          <Inline gap={4} wrap>
+            <Inline gap={2}>
+              <RadioGroupItem id="sku_type_numero" value="with_out_variation" />
+              <Label variant="shadcn" htmlFor="sku_type_numero" className="text-[12.5px] font-normal leading-normal text-[var(--text)]">Número do SKU</Label>
+            </Inline>
+            <Inline gap={2}>
+              <RadioGroupItem id="sku_type_variacao" value="with_variation" />
+              <Label variant="shadcn" htmlFor="sku_type_variacao" className="text-[12.5px] font-normal leading-normal text-[var(--text)]">SKU + valor da variação (ex.: CAMAzul)</Label>
+            </Inline>
+          </Inline>
+        </RadioGroup>
+      </div>
+      <Inline gap={2} className="mt-[14px] mb-2">
+        <h4 className="m-0 text-[11px] font-semibold uppercase tracking-[.06em] text-[var(--text-mute)]">Variações</h4>
+        <Button type="button" variant="outline" size="sm" className="h-[26px] gap-1.5 px-[10px] text-[11.5px] shadow-none" onClick={acrescentar}>
+          <Plus className="size-3" aria-hidden /> Adicionar valor
         </Button>
       </Inline>
-      <Grid cols={1} gap={4} className="md:grid-cols-2">
+      <Grid cols={1} gap={4} className="mb-2.5 md:grid-cols-2">
         <div>
           <Label htmlFor="variacao_modelo">Variação *</Label>
           {/* "" e não undefined: o Select nasce controlado e mostra o placeholder até a escolha. */}
@@ -97,26 +119,6 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
             </SelectContent>
           </Select>
         </div>
-        <div>
-          <span className="cw-label">Formato do SKU da variação</span>
-          <RadioGroup
-            className="mt-2"
-            value={grade.formato}
-            onValueChange={(v) => mudar({ ...grade, formato: v as FormatoSubSku })}
-            aria-label="Formato do SKU da variação"
-          >
-            <Inline gap={4}>
-              <Inline gap={2}>
-                <RadioGroupItem id="sku_type_numero" value="with_out_variation" />
-                <Label htmlFor="sku_type_numero" className="text-[13px] font-normal">Número do SKU</Label>
-              </Inline>
-              <Inline gap={2}>
-                <RadioGroupItem id="sku_type_variacao" value="with_variation" />
-                <Label htmlFor="sku_type_variacao" className="text-[13px] font-normal">SKU + valor da variação (ex.: CAMAzul)</Label>
-              </Inline>
-            </Inline>
-          </RadioGroup>
-        </div>
       </Grid>
 
       <datalist id="variacao_valores">
@@ -124,21 +126,23 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
           <option key={v.id} value={v.nome} />
         ))}
       </datalist>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-[13px]" aria-label="Valores da variação">
+      {/* Tabela no estilo `.pb-tbl` do protótipo: cabeçalho em faixa, maiúsculas 10,5px numa linha
+          só; colunas de valor (`r`) em fonte mono à direita; campos `cell` de 26px. */}
+      <div className="overflow-x-auto">
+        <table className="pb-tbl" aria-label="Valores da variação">
           <thead>
-            <tr className="text-left text-[12px] text-muted-foreground">
-              <th className="py-1 pr-2 font-medium">Valor</th>
-              <th className="py-1 pr-2 font-medium">Sub-SKU</th>
-              <th className="py-1 pr-2 font-medium text-right">Compra sem imposto</th>
-              <th className="py-1 pr-2" aria-label="Aplicar a compra a todas" />
-              <th className="py-1 pr-2 font-medium text-right">Compra com imposto</th>
-              <th className="py-1 pr-2 font-medium text-right">% de lucro</th>
-              <th className="py-1 pr-2" aria-label="Aplicar o lucro a todas" />
-              <th className="py-1 pr-2 font-medium text-right">Venda sem imposto</th>
-              <th className="py-1 pr-2 font-medium text-right">Venda com imposto</th>
-              <th className="py-1 pr-2 font-medium">Fotos</th>
-              <th className="py-1" />
+            <tr>
+              <th>Valor</th>
+              <th>Sub-SKU</th>
+              <th className="r">Compra sem imposto</th>
+              <th aria-label="Aplicar a compra a todas" />
+              <th className="r">Compra com imposto</th>
+              <th className="r">% de lucro</th>
+              <th aria-label="Aplicar o lucro a todas" />
+              <th className="r">Venda sem imposto</th>
+              <th className="r">Venda com imposto</th>
+              <th>Fotos</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -147,78 +151,80 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
               const n = i + 1;
               return (
                 <tr key={i}>
-                  <td className="py-1 pr-2">
+                  <td>
                     <Input
                       aria-label={`Valor ${n}`}
                       list="variacao_valores"
+                      className="cell"
                       value={v.nome}
                       onChange={(e) => trocarValor(i, { ...v, nome: e.target.value })}
                       onKeyDown={enter(i)}
                       placeholder="Ex.: Azul"
                     />
                   </td>
-                  <td className="py-1 pr-2">
+                  <td>
                     {/* Em branco, o servidor gera pelo formato; a prévia aparece como dica. Digitado,
                         vale o código digitado (ex.: o código de barras do fornecedor), como no Blade. */}
                     <Input
                       aria-label={`Sub-SKU ${n}`}
-                      className="font-mono text-[12px]"
+                      className="cell font-mono"
                       value={v.subSku ?? ''}
                       onChange={(e) => trocarValor(i, { ...v, subSku: e.target.value })}
                       onKeyDown={enter(i)}
                       placeholder={previaSubSku(sku, tipoCodigo, grade.formato, v.nome, posicao) || 'gerado ao salvar'}
                     />
                   </td>
-                  <td className="py-1 pr-2">
+                  <td>
                     <NumericInputPtBR
                       aria-label={`Compra sem imposto ${n}`}
                       value={v.preco.compra}
                       onChange={(x) => trocarValor(i, { ...v, preco: mudarCompra(v.preco, x) })}
                       onKeyDown={enter(i)}
                       precision={CASAS_PRECO}
-                      className="text-right"
+                      className="cell num"
                     />
                   </td>
-                  <td className="py-1 pr-2">
+                  <td>
                     <AplicarATodos rotulo={`Aplicar a compra da linha ${n} a todas`} onClick={() => mudar(aplicarATodos(grade, i, 'compra'))} />
                   </td>
-                  <td className="py-1 pr-2 text-right tabular-nums">{exibir(somarPercentual(v.preco.compra, aliquota))}</td>
-                  <td className="py-1 pr-2">
+                  <td className="r">{exibir(somarPercentual(v.preco.compra, aliquota))}</td>
+                  <td>
                     <NumericInputPtBR
                       aria-label={`% de lucro ${n}`}
                       value={v.preco.margem}
                       onChange={(x) => trocarValor(i, { ...v, preco: mudarMargem(v.preco, x) })}
                       onKeyDown={enter(i)}
                       precision={CASAS_PRECO}
-                      className="text-right"
+                      className="cell num"
                     />
                   </td>
-                  <td className="py-1 pr-2">
+                  <td>
                     <AplicarATodos rotulo={`Aplicar o lucro da linha ${n} a todas`} onClick={() => mudar(aplicarATodos(grade, i, 'margem'))} />
                   </td>
-                  <td className="py-1 pr-2">
+                  <td>
                     <NumericInputPtBR
                       aria-label={`Venda sem imposto ${n}`}
                       value={v.preco.venda}
                       onChange={(x) => trocarValor(i, { ...v, preco: mudarVenda(v.preco, x) })}
                       onKeyDown={enter(i)}
                       precision={CASAS_PRECO}
-                      className="text-right"
+                      className="cell num"
                     />
                   </td>
-                  <td className="py-1 pr-2 text-right tabular-nums">{exibir(somarPercentual(v.preco.venda, aliquota))}</td>
-                  <td className="py-1 pr-2">
+                  <td className="r">{exibir(somarPercentual(v.preco.venda, aliquota))}</td>
+                  <td>
                     <FotosDoValor
                       n={n}
                       fotos={v.imagens ?? []}
                       mudar={(imagens) => trocarValor(i, { ...v, imagens })}
                     />
                   </td>
-                  <td className="py-1">
+                  <td>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
+                      className="h-[26px] w-[26px] p-0"
                       aria-label={`Remover valor ${n}`}
                       disabled={grade.valores.length === 1}
                       onClick={() => mudar({ ...grade, valores: grade.valores.filter((_, j) => j !== i) })}
@@ -232,7 +238,7 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[12px] text-muted-foreground">
+      <p className="pb-help mt-1.5">
         Escolher o modelo traz os valores dele; tire os que este produto não tem. Enter leva à linha
         seguinte e, na última, abre uma nova. Valor novo entra no modelo ao salvar.
       </p>
@@ -248,7 +254,7 @@ export function BlocoGrade({ grade, mudar, modelos, aliquota, margemPadrao, sku,
 // O "aplicar a todos" do Blade (product.js `.apply-all`): o valor desta linha vai para todas.
 function AplicarATodos({ rotulo, onClick }: { rotulo: string; onClick: () => void }) {
   return (
-    <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label={rotulo} title={rotulo} onClick={onClick}>
+    <Button type="button" variant="ghost" size="sm" className="h-[26px] w-[26px] p-0" aria-label={rotulo} title={rotulo} onClick={onClick}>
       <CopyCheck className="h-4 w-4" />
     </Button>
   );
