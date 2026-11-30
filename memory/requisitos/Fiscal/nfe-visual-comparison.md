@@ -127,6 +127,22 @@ adr: 0107
 | D8 | Status | texto 12px 700, **sem pílula** | pílula 999px com borda, 12px 600 | **DÍVIDA A FECHAR** |
 | D8 | Valor | mono 13px 700, à direita | mono à direita, com as ações XML/PDF na mesma célula | **DÍVIDA A FECHAR** — ações por linha ausentes |
 
+## Medição de runtime — 2026-11-30 · gaveta da nota · produção × protótipo · 1280px, tema claro
+
+> Mesma sonda de inventário nos dois lados (rótulos e estilo computado, sem dado de cliente).
+> Produção lida no Chrome logado, num quadro de 1280px. O #11550 ajustou a `NotaDrawerV2`, que só
+> o Cockpit usa; esta tela importa a `NotaDrawer` (`Nfe.tsx:31`) e ficou de fora.
+
+| campo | produção (antes desta correção) | protótipo (`FxNotaDrawer`) | correção |
+|---|---|---|---|
+| largura / título | 520px · 18px/600 | 520px · 18px/600 | já igual |
+| título | "NFe 8427", tipo e série numa linha `small` acima | "NF-e 8427 · série 1" e "destinatário · data" abaixo | igualado |
+| seções | Status SEFAZ · Destinatário · Operação | (status sem título) · Destinatário e operação | igualado, campos na ordem do protótipo |
+| rodapé | Reconsultar SEFAZ · XML · DANFE (cinza) · CC-e (âmbar) · Cancelar (vermelho sólido) | Baixar XML · Baixar DANFE · Carta de correção · Cancelar nota (texto vermelho) · Retransmitir (roxo) | igualado; as ações de CC-e, cancelar e retransmitir continuam as mesmas |
+
+⚠️ **Não medido ainda:** o resultado no runtime depois do deploy. Conferir o rodapé (cor do
+"Cancelar nota") e o cabeçalho em produção antes de dar a gaveta por igual.
+
 ## Histórico
 
 - **2026-05-20** — Wagner aprovou escopo PR #1 = NF-e sub-página 2. Implementação fiel ao prototype Cowork (port direto). Screenshot baseline visual será criada em PR #2 quando Cockpit (sub-página 1) tiver dados reais agregados. Override `/mwart-override` registrado pra visual-regression CI.

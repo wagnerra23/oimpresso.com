@@ -11,7 +11,7 @@
 import { Link, router } from '@inertiajs/react';
 import { btnProps, type BotaoKind } from '../_lib/botao-fiscal';
 import { Button } from '@/Components/ui/button';
-import { Bot, FileText, PenLine, RefreshCw } from 'lucide-react';
+import { Bot, FileText, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -257,59 +257,63 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
       <DrawerBase
         open={!!nota}
         onClose={onClose}
-        ariaLabel="Detalhe da nota"
+        ariaLabel={`Detalhe ${nota.modelo === 65 ? 'NFC-e' : 'NF-e'} ${nota.num}`}
         closeOnEsc={noModalOpen}
         header={
-          <div>
-            <small>{nota.modelo === 65 ? 'NFC-e' : 'NF-e'} · série {nota.serie}</small>
-            <h2>{nota.modelo === 65 ? 'NFC-e ' : 'NFe '}{nota.num}</h2>
-            {nota.key && <code className="fx-drawer-key">{nota.key}</code>}
+          /* Cabeçalho na forma do `FxNotaDrawer` do protótipo (fiscal-page.jsx): tipo, número e
+             série no título; destinatário e data embaixo. A chave foi para a lista de dados —
+             o mesmo arranjo que a NotaDrawerV2 (Cockpit) recebeu no #11550. */
+          <div className="fx-drawer-titulo">
+            <h2>{nota.modelo === 65 ? 'NFC-e ' : 'NF-e '}{nota.num} · série {nota.serie}</h2>
+            <p>{nota.dest} · {nota.when ?? '—'}</p>
           </div>
         }
         footer={
+          /* Rótulos, ordem e tons do rodapé do protótipo: botões claros, "Cancelar nota" com
+             texto vermelho e "Retransmitir" no roxo. As ações seguem as mesmas de antes. */
           <>
-            <Button {...btnProps('ghost')} disabled title="PR seguinte">
-              <RefreshCw size={12}/> Reconsultar SEFAZ <kbd className="fx-kbd-inline">R</kbd>
-            </Button>
-            <div className="fx-drawer-f-r">
-              <Button {...btnProps()} disabled title="PR seguinte">XML</Button>
-              <Button {...btnProps()} disabled title="PR seguinte">DANFE</Button>
-              {nota.status === 'autorizada' && cce && (
-                <Button
-                  {...btnProps('warn')}
-                  onClick={() => setCceOpen(true)}
-                  disabled={busy}
-                  title="Carta de Correção Eletrônica (CONFAZ Art. 14 — janela 30d)"
-                >
-                  <PenLine size={12}/> CC-e <kbd className="fx-kbd-inline">C</kbd>
-                </Button>
-              )}
-              {nota.status === 'autorizada' && cancel && (
-                <Button
-                  {...btnProps('danger')}
-                  onClick={() => setCancelOpen(true)}
-                  disabled={busy}
-                  title="Cancela NFe — FSM cascade ADR 0143"
-                >
-                  Cancelar <kbd className="fx-kbd-inline">X</kbd>
-                </Button>
-              )}
-              {['rejeitada', 'denegada', 'erro_envio'].includes(nota.status) && (
-                <Button
-                  {...btnProps('primary')}
-                  onClick={() => setRetransmitOpen(true)}
-                  disabled={busy}
-                  title="Retransmite NFe — gera novo número fiscal + nova chave de acesso"
-                >
-                  Retransmitir <kbd className="fx-kbd-inline">⏎</kbd>
-                </Button>
-              )}
-            </div>
+            <Button type="button" {...btnProps('ghost')} disabled title="Download XML — em breve">Baixar XML</Button>
+            <Button type="button" {...btnProps('ghost')} disabled title="Download DANFE — em breve">Baixar DANFE</Button>
+            {nota.status === 'autorizada' && cce && (
+              <Button
+                type="button"
+                {...btnProps('ghost')}
+                onClick={() => setCceOpen(true)}
+                disabled={busy}
+                title="Carta de Correção Eletrônica (CONFAZ Art. 14 — janela 30d)"
+              >
+                Carta de correção
+              </Button>
+            )}
+            {nota.status === 'autorizada' && cancel && (
+              <Button
+                type="button"
+                {...btnProps('ghost')}
+                // `style`, não `className`: a variante cowork-ghost mora fora de @layer e venceria
+                // a utilitária de cor (botao-fiscal.ts). Mesmos tokens do `.fx-btn.danger`.
+                style={{ color: 'var(--bad)', borderColor: 'color-mix(in oklch, var(--bad) 35%, var(--fx-border))' }}
+                onClick={() => setCancelOpen(true)}
+                disabled={busy}
+                title="Cancela NFe — FSM cascade ADR 0143"
+              >
+                Cancelar nota
+              </Button>
+            )}
+            {['rejeitada', 'denegada', 'erro_envio'].includes(nota.status) && (
+              <Button
+                type="button"
+                {...btnProps('primary')}
+                onClick={() => setRetransmitOpen(true)}
+                disabled={busy}
+                title="Retransmite NFe — gera novo número fiscal + nova chave de acesso"
+              >
+                Retransmitir
+              </Button>
+            )}
           </>
         }
       >
         <section className="fx-drawer-sec">
-          <h4>Status SEFAZ</h4>
           <div className="fx-drawer-status-row">
             <span className={`fx-sefaz ${sefaz.tone}`} title={sefaz.hint}>
               <span className="code">{nota.cstat || '—'}</span>
@@ -337,30 +341,23 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
         {/* Mapa SEFAZ guiado — só em rejeitadas com receita cadastrada */}
         <SefazActionCard cstat={nota.cstat}/>
 
+        {/* Uma seção só, "Destinatário e operação", na ordem de campos do protótipo. */}
         <section className="fx-drawer-sec">
-          <h4>Destinatário</h4>
+          <h4>Destinatário e operação</h4>
           <dl className="fx-kv">
-            <dt>Nome</dt><dd>{nota.dest}</dd>
-            <dt>{nota.cnpj ? 'CNPJ' : nota.cpf ? 'CPF' : 'Documento'}</dt>
-            <dd>{formatDoc(nota.cnpj, nota.cpf)}</dd>
+            <dt>Destinatário</dt><dd>{nota.dest}</dd>
+            <dt>Documento</dt><dd className="fx-mono">{formatDoc(nota.cnpj, nota.cpf)}</dd>
             <dt>UF</dt><dd>{nota.uf || '—'}</dd>
-            <dt>Itens</dt><dd>{nota.items ?? '—'}</dd>
-          </dl>
-        </section>
-
-        <section className="fx-drawer-sec">
-          <h4>Operação</h4>
-          <dl className="fx-kv">
             <dt>Venda</dt>
             <dd>
               {nota.transactionId
                 ? <Link className="fx-link" href={`/sells/${nota.transactionId}`}>V-{nota.transactionId}</Link>
                 : '—'}
             </dd>
-            <dt>Emissão</dt><dd>{nota.when ?? '—'}</dd>
-            <dt>Valor</dt><dd className="fx-strong">{brl(nota.value)}</dd>
             <dt>Modelo</dt>
             <dd>{nota.modelo} · {nota.modelo === 65 ? 'consumidor' : 'B2B'}</dd>
+            <dt>Chave</dt><dd className="fx-mono">{nota.key ?? '—'}</dd>
+            <dt>Valor total</dt><dd className="fx-strong">{brl(nota.value)}</dd>
           </dl>
         </section>
       </DrawerBase>
