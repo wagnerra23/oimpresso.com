@@ -25,11 +25,12 @@
 //  - UF: select 27 valores oficiais BR
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Search, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Loader2, Search, CheckCircle2, AlertCircle, MapPin, Pencil } from 'lucide-react';
 import { Input } from '@/Components/ui/input';
 import EnderecosEntregaList from './EnderecosEntregaList';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
+import { Inline } from '@/Components/layout';
 import {
   Select,
   SelectContent,
@@ -110,6 +111,9 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
   const [errorField, setErrorField] = useState<{ field: string; message: string } | null>(null);
   const [cepLookup, setCepLookup] = useState<CepLookupState>('idle');
   const [cepLookupMsg, setCepLookupMsg] = useState<string | null>(null);
+  const [editandoPrincipal, setEditandoPrincipal] = useState<boolean>(
+    !(contact.address_line_1 ?? contact.endereco ?? contact.city ?? contact.cidade ?? contact.zip_code ?? contact.cep),
+  );
 
   const debounceTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const previousValuesRef = useRef<Record<string, unknown>>({});
@@ -320,9 +324,35 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
     [stateUf, performSave]
   );
 
-  return (
-    <div className="space-y-5">
-      <div className="grid gap-4 md:grid-cols-2">
+  // Cartão "Principal" = endereço da nota fiscal (o cadastro do cliente), no formato do cartão do
+  // protótipo (clientes-page.jsx · CliEnderecoSection, `.cli-addr-card`). Decisão do dono em 2026-11-30.
+  // O lápis abre os MESMOS campos de antes, com o mesmo autosave (PATCH /cliente/{id}/endereco): nada muda
+  // em onde o dado é gravado. Sem endereço preenchido o cartão já nasce aberto pra digitar.
+  const linha1 = [addressLine1, numero].filter(Boolean).join(', ');
+  const linha2 = [neighborhood, city && stateUf ? `${city}/${stateUf}` : city || stateUf, zipCode ? `CEP ${zipCode}` : '']
+    .filter(Boolean);
+  const temEndereco = Boolean(addressLine1 || city || zipCode);
+
+  const principal = (
+    <li className="rounded-lg border p-[10px_12px]" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} data-testid="endereco-principal">
+      <Inline gap={2} align="start" justify="between">
+        <Inline wrap gap={0} className="gap-1.5">
+          <span className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: 'var(--text)' }}>
+            <MapPin className="size-[11px]" aria-hidden /> Endereço do cadastro
+          </span>
+          <span className="rounded px-1.5 py-0.5 text-[10px] font-medium" style={{ background: 'var(--bg-2)', color: 'var(--text-mute)' }}>Principal</span>
+          <span className="rounded px-1.5 py-0.5 text-[10px] font-medium" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>Nota fiscal</span>
+        </Inline>
+        {!disabled && !editandoPrincipal && (
+          <button type="button" onClick={() => setEditandoPrincipal(true)} title="Editar" aria-label="Editar endereço do cadastro"
+            className="inline-flex size-6 items-center justify-center rounded hover:bg-[var(--bg-2)]" style={{ color: 'var(--text-mute)' }}>
+            <Pencil className="size-[13px]" aria-hidden />
+          </button>
+        )}
+      </Inline>
+      {editandoPrincipal ? (
+        <div className="mt-3 space-y-3">
+          <div className="grid gap-4 md:grid-cols-2">
         <div>
           <Label htmlFor="ed-cep" className="cw-label">
             CEP
@@ -541,11 +571,29 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
           />
         </div>
 
-      </div>
+          </div>
+          {temEndereco && (
+            <Inline gap={0} align="stretch" justify="end">
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditandoPrincipal(false)}>Concluir</Button>
+            </Inline>
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="mt-1.5 text-[13px]" style={{ color: 'var(--text)' }}>
+            {linha1 || '—'}{addressLine2 ? ` · ${addressLine2}` : ''}
+          </p>
+          {linha2.length > 0 && (
+            <p className="mt-0.5 text-[12px]" style={{ color: 'var(--text-dim)' }}>{linha2.join(' · ')}</p>
+          )}
+        </>
+      )}
+    </li>
+  );
 
-      <div className="border-t border-border pt-4">
-        <EnderecosEntregaList contactId={contact.id} disabled={disabled} />
-      </div>
+  return (
+    <div className="space-y-5">
+      <EnderecosEntregaList contactId={contact.id} disabled={disabled} principal={principal} />
     </div>
   );
 }

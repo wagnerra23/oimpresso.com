@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
+import { Inline, Stack } from '@/Components/layout';
 import {
   Select,
   SelectContent,
@@ -436,6 +437,42 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
           />
         </div>
 
+        {/* Status — select */}
+        <div>
+          <Label htmlFor="cl-status" className="text-xs font-medium">
+            Status
+          </Label>
+          <Select value={status} onValueChange={handleStatusChange} disabled={disabled}>
+            <SelectTrigger id="cl-status" variant="cowork" className="w-full">
+              <SelectValue placeholder="Selecionar status" />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  <span className={`inline-flex items-center gap-2 ${o.color}`}>
+                    <span
+                      aria-hidden
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        o.value === 'active'
+                          ? 'bg-success'
+                          : o.value === 'inactive'
+                          ? 'bg-muted-foreground'
+                          : 'bg-destructive'
+                      }`}
+                    />
+                    {o.label}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldStatus
+            saving={savingField === 'status'}
+            saved={savedField === 'status'}
+            backendError={errorField?.field === 'status' ? errorField.message : null}
+          />
+        </div>
+
         {/* Tags — multi-select 9 valores */}
         <div className="md:col-span-2">
           <Label className="text-xs font-medium">
@@ -473,102 +510,60 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
           />
         </div>
 
-        {/* Status — select */}
-        <div>
-          <Label htmlFor="cl-status" className="text-xs font-medium">
-            Status
-          </Label>
-          <Select value={status} onValueChange={handleStatusChange} disabled={disabled}>
-            <SelectTrigger id="cl-status" variant="cowork" className="w-full">
-              <SelectValue placeholder="Selecionar status" />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  <span className={`inline-flex items-center gap-2 ${o.color}`}>
-                    <span
-                      aria-hidden
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        o.value === 'active'
-                          ? 'bg-success'
-                          : o.value === 'inactive'
-                          ? 'bg-muted-foreground'
-                          : 'bg-destructive'
-                      }`}
-                    />
-                    {o.label}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldStatus
-            saving={savingField === 'status'}
-            saved={savedField === 'status'}
-            backendError={errorField?.field === 'status' ? errorField.message : null}
-          />
-        </div>
+      </div>
 
-        {/* VIP toggle — boolean flag global (diferente da tag `vip`) */}
-        <div>
-          <Label htmlFor="cl-vip" className="text-xs font-medium">
-            VIP <span className="text-muted-foreground font-normal">(opcional)</span>
-          </Label>
-          <div className="mt-1 flex items-center gap-3 rounded-md border border-input bg-background px-3 py-2">
-            <Switch
-              variant="cowork"
-              id="cl-vip"
-              checked={vip}
-              disabled={disabled}
-              onCheckedChange={handleVipToggle}
-              aria-label="Marcar cliente como VIP"
-            />
-            <div className="flex flex-col">
-              <span className="text-xs font-medium">Marcar como VIP</span>
-              <span className="text-[10px] text-muted-foreground">Prioridade na agenda de produção</span>
-            </div>
-          </div>
-          <FieldStatus
-            saving={savingField === 'vip'}
-            saved={savedField === 'vip'}
-            backendError={errorField?.field === 'vip' ? errorField.message : null}
+      <div>
+      {/* VIP e Bloqueio comercial = `CdSwitch` do protótipo (cliente-drawer760.jsx): linha inteira, texto à
+          esquerda (título 12.5px/600 + ajuda 11.5px), chave à direita, divisória em cima. Até 2026-11-30 o VIP
+          dividia a linha com o Status, numa caixa de 49px ao lado de um campo de 30px e 4px mais baixa — o
+          "Status e VIP desalinhados" (medido com a sonda do design-diff). */}
+      <div>
+        <Inline gap={3} className="border-t py-[9px]" style={{ borderTopColor: 'color-mix(in oklch, var(--border) 60%, transparent)' }}>
+          <Stack gap={0} className="min-w-0 flex-1 gap-0.5">
+            <Label htmlFor="cl-vip" className="text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>VIP</Label>
+            <span className="text-[11.5px]" style={{ color: 'var(--text-dim)' }}>Marcar como VIP · prioridade na agenda de produção</span>
+          </Stack>
+          <Switch
+            variant="cowork"
+            id="cl-vip"
+            checked={vip}
+            disabled={disabled}
+            onCheckedChange={handleVipToggle}
+            aria-label="Marcar cliente como VIP"
           />
-        </div>
+        </Inline>
+        <FieldStatus
+          saving={savingField === 'vip'}
+          saved={savedField === 'vip'}
+          backendError={errorField?.field === 'vip' ? errorField.message : null}
+        />
+      </div>
 
-        {/* ADR 0195 Bucket A — Bloquear cobrança/venda (legacy PESSOAS.BLOQUEADO).
-            Toggle vermelho destaca quando ativado — Sells/Financeiro consultam. */}
-        <div>
-          <Label htmlFor="cl-bloqueado" className="text-xs font-medium">
-            Bloqueio comercial <span className="text-muted-foreground font-normal">(opcional)</span>
-          </Label>
-          <div className={`mt-1 flex items-center gap-3 rounded-md border px-3 py-2 ${
-            bloqueado
-              ? 'border-destructive bg-destructive/10'
-              : 'border-input bg-background'
-          }`}>
-            <Switch
-              variant="cowork"
-              id="cl-bloqueado"
-              checked={bloqueado}
-              disabled={disabled}
-              onCheckedChange={handleBloqueadoToggle}
-              aria-label="Bloquear cobrança e venda pra este cliente"
-            />
-            <div className="flex flex-col">
-              <span className={`text-xs font-medium ${bloqueado ? 'text-destructive' : ''}`}>
-                Bloquear cobrança/venda
-              </span>
-              <span className="text-[10px] text-muted-foreground">
-                Vendas e Financeiro impedem a venda e a cobrança enquanto estiver ligado
-              </span>
-            </div>
-          </div>
-          <FieldStatus
-            saving={savingField === 'bloqueado'}
-            saved={savedField === 'bloqueado'}
-            backendError={errorField?.field === 'bloqueado' ? errorField.message : null}
+      {/* ADR 0195 Bucket A — Bloquear cobrança/venda (legacy PESSOAS.BLOQUEADO). Sells/Financeiro consultam.
+          Mesma linha de interruptor do protótipo; o título fica vermelho com o bloqueio ligado. */}
+      <div>
+        <Inline gap={3} className="border-t py-[9px]" style={{ borderTopColor: 'color-mix(in oklch, var(--border) 60%, transparent)' }}>
+          <Stack gap={0} className="min-w-0 flex-1 gap-0.5">
+            <Label htmlFor="cl-bloqueado" className={`text-[12.5px] font-semibold ${bloqueado ? 'text-destructive' : ''}`} style={bloqueado ? undefined : { color: 'var(--text)' }}>Bloqueio comercial</Label>
+            <span className="text-[11.5px]" style={{ color: 'var(--text-dim)' }}>
+              Bloquear cobrança/venda · Vendas e Financeiro impedem a venda e a cobrança enquanto estiver ligado
+            </span>
+          </Stack>
+          <Switch
+            variant="cowork"
+            id="cl-bloqueado"
+            checked={bloqueado}
+            disabled={disabled}
+            onCheckedChange={handleBloqueadoToggle}
+            aria-label="Bloquear cobrança e venda pra este cliente"
           />
-        </div>
+        </Inline>
+        <FieldStatus
+          saving={savingField === 'bloqueado'}
+          saved={savedField === 'bloqueado'}
+          backendError={errorField?.field === 'bloqueado' ? errorField.message : null}
+        />
+      </div>
       </div>
     </div>
   );
