@@ -16,6 +16,7 @@ use Modules\DiagnosticoFibro\Entities\Registro;
  * É o ÚNICO ponto em que o resultado sai do módulo: só depois de o médico que registrou a conclusão
  * assiná-la, e só para o prontuário (contrato `RecebeAvaliacaoAssinada`). Nada vai ao paciente: o
  * módulo não manda mensagem, não gera PDF e não tem tela pública (DfibAssinaturaTest prova).
+ * O documento leva o aviso de apoio de software (US-DFIB-015) em campo próprio, separado do anexo.
  * Assinar não se desfaz (dfib_assinaturas só aceita inclusão).
  */
 class DfibAssinatura
@@ -51,6 +52,8 @@ class DfibAssinatura
                 'medico' => ['nome' => $nomeMedico, 'crm_numero' => $crm->crm_numero, 'crm_uf' => $crm->crm_uf],
                 'assinado_em' => $agora->toIso8601String(),
                 'frase_apoio' => (string) config('diagnosticofibro.frase_apoio'),
+                // US-DFIB-015 (D12): o único texto que quem materializar algo ao paciente pode usar.
+                'aviso_paciente' => (string) config('diagnosticofibro.aviso_paciente'),
                 'anexo' => [
                     'versao_nucleo' => $registro->versao_nucleo,
                     'entrada_hash' => $registro->entrada_hash,
