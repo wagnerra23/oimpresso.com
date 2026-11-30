@@ -153,7 +153,7 @@ it('Impostos: a guia DAS vira P- sequencial, aberta, na competência da guia', f
     DB::table('fin_titulo_baixas')->insert([
         'business_id' => $this->biz, 'titulo_id' => $recebido, 'valor_baixa' => 1000, 'juros' => 0,
         'multa' => 0, 'desconto' => 0, 'data_baixa' => $comp.'-05', 'meio_pagamento' => 'pix',
-        'idempotency_key' => 'car_'.uniqid(), 'created_by' => $autor, 'created_at' => now(), 'updated_at' => now(),
+        'idempotency_key' => 'car_'.uniqid(), 'created_by' => $autor, 'created_at' => now(),
     ]);
     carSessao($this->user, $this->biz);
 
