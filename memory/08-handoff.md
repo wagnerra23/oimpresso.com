@@ -1,5 +1,6 @@
 # 08 — Handoff (índice)
 
+- [2026-11-30 10:40 BRT — **Nova devolução medida; pendências da sonda e do firewall**](handoffs/2026-11-30-1040-devolucao-sonda-medida-pendencias.md) (#11627 #11628 #11629 no main · tabela do #11625 confere · 3 DIVERGE(bug) de Vendas para o [W] · run agendada do devcontainer-firewall a confirmar antes de 02/12 · sonda sem th e --salvar sem pasta legível)
 - [2026-11-23 20:35 BRT — **AFASJ: recursos na Grande Florianópolis**](handoffs/2026-11-23-2035-afasj-recursos-grande-florianopolis.md) (pesquisa web, zero código · #11387 mergeado · edital VEP São José 1–30/04/2027 exige mais de 1 ano na Comarca · kit da reunião 24/11 · Florianópolis exige sede local)
 - [2026-11-17 09:15 BRT — **Calendário de captação AREFI 2027**](handoffs/2026-11-17-0915-arefi-calendario-captacao-2027.md) (pesquisa web, zero código · emendas à LOA 2027 federal e Alesc fecham em 23/11 · FEAS/SC repassa direto a entidade com CNEAS · CMDPD Indaial, "pacote 10 mi" e consórcio sem fonte)
 - [2026-11-17 05:53 BRT — **Gerente de merge: fila de 28 PRs**](handoffs/2026-11-17-0553-gerente-merge-fila-28-prs.md) (17 mergeados por esta sessão + 3 paralelos · #11070 destrava a lane Sells MySQL no main · zero reverts · pendente [W]: #10888 .htaccess)
