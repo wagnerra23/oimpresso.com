@@ -5,7 +5,7 @@ irmaos: Portal.charter.md (lei) · Portal.tsx (tela) + _components/Entrada.tsx, 
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o portal é público na internet e mostra dado de saúde. Sem PIN/lockout é força bruta; sem consentimento é LGPD; sem telemonitoramento o check-in não vale como prontuário (Res. COFFITO 619/2025); conduta calculada pelo software vira dispositivo médico (Anvisa/SaMD); XP que premia exceder o prescrito incentiva lesão.
 owner: wagner
-last_run: "2026-11-12"
+last_run: "2026-11-29"
 last_run_ci: "_pendente_ — a US-FISIO-007b põe FisioCheckinTest, FisioJogoTest, FisioPortalSegurancaClinicaTest e FisioPortalAparelhoTest na lane Verticais (MySQL); o veredito por UC entra quando o manifesto da lane for regenerado."
 related_us: [US-FISIO-007, US-FISIO-008]
 ---
@@ -67,6 +67,8 @@ related_us: [US-FISIO-007, US-FISIO-008]
 | UC-FPP-60 | o WhatsApp avisa uma vez por momento, com consentimento | must | `FisioCobrancaAvaliacaoTest` |
 | UC-FPP-61 | o aviso de uma empresa não alcança paciente de outra | must | `FisioCobrancaAvaliacaoTest` |
 | UC-FPP-62 | Configurações mostra o estudo aceito e o treino de IA; o paciente sai do estudo por ali | must | `FisioConsentimentoPesquisaTest` |
+| UC-FPP-63 | "Baixar meu histórico" só com o pacote do núcleo ligado, e o arquivo só tem o paciente do link | must | `HistoricoFisioDownloadTest` |
+| UC-FPP-64 | "Baixar em PDF" ao lado do JSON, com os mesmos itens; `Condition` só de fonte registrada | must | `HistoricoFisioPdfTest` |
 
 > **Laudo biopsicossocial (US-FISIO-060, 2026-11-12):** o cartão "Seu laudo biopsicossocial" na tela Hoje e o download
 > do PDF têm o caso em `memory/requisitos/Fisio/_telas/laudo-biopsicossocial.casos.md` (UC-FBP-16, testado em
@@ -353,7 +355,22 @@ related_us: [US-FISIO-007, US-FISIO-008]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioConsentimentoPesquisaTest.php`
 - **Status: 🧪**
 
+## UC-FPP-63 · Baixar meu histórico `[T0]` · `must`
+- **Persona:** paciente do Fisio que quer levar o próprio histórico (portabilidade, LGPD art. 18, V · ADR 0459 D7).
+- **Aceite:** Com o pacote `nucleopaciente_module` ligado na empresa do link, o Hoje traz o cartão "Seu histórico" com o link para `/fisio/p/{token}/historico.json`; com o pacote desligado o cartão não aparece e a rota dá 404. O arquivo é um `Bundle` FHIR R4 com `Patient` mínimo, `Encounter` dos atendimentos assinados, `Observation` da dor e `QuestionnaireResponse` sem escore, só do paciente do link.
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php`
+- **Status: 🧪**
+
+## UC-FPP-64 · Baixar meu histórico em PDF `[T0]` · `must`
+- **Persona:** paciente do Fisio que quer ler o próprio histórico sem programa especial (ADR 0459 D7).
+- **Aceite:** O cartão "Seu histórico" traz "Baixar em PDF" ao lado do JSON, para `/fisio/p/{token}/historico.pdf`, com os mesmos portões do JSON (sem PIN = 403; link inválido ou pacote desligado = 404, sem auditoria). O PDF tem uma linha por recurso do mesmo `Bundle` do JSON, na mesma ordem. O `Bundle` passa a ter `Condition` só do CID escrito no laudo biopsicossocial finalizado e vigente (sem CID, nenhum) e `DocumentReference` dos exames e receitas do prontuário e do laudo, com o arquivo dentro até o limite da config.
+- **Regressão que defende:** o PDF divergir do JSON (item a mais ou a menos) e diagnóstico aparecer sem ter sido registrado por profissional.
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php`
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-11-29 · US-NP-010 — "Baixar em PDF" ao lado do JSON no cartão "Seu histórico" (UC-FPP-64); `Condition` e `DocumentReference` no pacote.
+- 2026-11-29 · US-NP-003 — cartão "Seu histórico" no Hoje (UC-FPP-63), link para o download FHIR que a US-NP-002 entregou só pela rota. PDF, `Condition` e `DocumentReference` ficam para o PR seguinte.
 - 2026-11-11 · etapa 07 P-02 — seção Pesquisa nas Configurações do portal (estudo aceito com saída confirmada e treino de IA), conforme `PacienteConfig.dc.html` (#10761). Achado no smoke de staging: a rota de saída existia, a tela não.
 - 2026-11-11 · etapa 07 P-05 — aviso da avaliação do estudo no Hoje e pelo WhatsApp (uma vez por momento, com consentimento). Protótipo: `PacienteHoje.dc.html` (#10761). A resposta pelo portal fica para quando o texto validado entrar no catálogo.
 - 2026-11-11 · etapa 07 P-02 — `pesquisa_ia` separado em `pesquisa` (por estudo, `fisio_studies`, versão do TCLE do estudo) e `treino_ia`. A tela de Configurações ainda não mostra o estudo: entra com a área do estudo (P-04). UC-FPP-56..58 entram com `FisioConsentimentoPesquisaTest`.

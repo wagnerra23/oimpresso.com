@@ -115,7 +115,8 @@ const colunas: ColumnDef<VendaOrigem>[] = [
       const v = row.original;
       // Visita Inertia → SellReturn/Add. A venda que já tem devolução abre a mesma tela, na edição.
       return (
-        <Button asChild variant="outline" size="sm">
+        // 12,5px: o tamanho do texto da linha no protótipo (`.tb`), não o `text-sm` do Button.
+        <Button asChild variant="outline" size="sm" className="text-[12.5px]">
           <Link
             href={`/sell-return/add/${v.id}`}
             // O clique no botão não pode também marcar a linha.
@@ -248,6 +249,7 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
                 searchPlaceholder="Cliente ou nº da venda ou da NF-e"
                 emptyMessage={carregando ? 'Carregando vendas…' : 'Nenhuma venda encontrada para esse filtro.'}
                 caption="Vendas finalizadas"
+                density="lista"
                 rowKey={(v) => v.id}
                 totalLabel="vendas"
                 selection={selecao}

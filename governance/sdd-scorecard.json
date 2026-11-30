@@ -15,35 +15,35 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 93,
+      "value": 93.1,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 93,
-        "specs_total": 59,
-        "us_total": 1263,
-        "anchor_coverage_pct": 93,
+        "coverage_pct": 93.1,
+        "specs_total": 61,
+        "us_total": 1290,
+        "anchor_coverage_pct": 93.1,
         "by_state": {
           "sem_campo": 79,
           "placeholder": 6,
-          "pendente": 534,
+          "pendente": 536,
           "parcial": 160,
-          "anchored_ok": 480,
+          "anchored_ok": 505,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1191,
+        "fields_total": 1218,
         "fields_placeholder": 6,
-        "fields_grammar_ok": 958,
+        "fields_grammar_ok": 979,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
         "req_sem_aceite_total": 201,
         "req_sem_covering_test_total": 329,
         "req_teste_vermelho_total": 0,
-        "req_sem_lane_total": 14,
+        "req_sem_lane_total": 15,
         "behavior_known": false,
         "servido_total": 32,
         "nao_servido_total": 94,
@@ -61,8 +61,8 @@
           "covering_test": 0,
           "covers": 0
         },
-        "v1_files": 7,
-        "v1_violations": "0"
+        "v1_files": 9,
+        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object],[object Object]"
       },
       "stream": "SA"
     },
@@ -166,8 +166,8 @@
       "target": 100,
       "source": "scripts/governance/knowledge-drift.mjs --json (BRIEFING.md presente por módulo)",
       "detail": {
-        "with_door": 86,
-        "modules": 86
+        "with_door": 88,
+        "modules": 88
       },
       "stream": "MEM"
     },
@@ -182,22 +182,22 @@
     },
     "ragas_real_uptime": {
       "status": "measured",
-      "value": 42.9,
+      "value": 45.5,
       "unit": "%",
       "direction": "up",
       "target": 95,
       "source": "governance/ragas-real-trend.json (transporte CT100→scorecard · órfã governance/ragas-real-trend · ADR 0318 + pattern ADR 0279)",
       "detail": {
-        "weeks_expected": 21,
-        "weeks_valid": 9,
+        "weeks_expected": 22,
+        "weeks_valid": 10,
         "first_scheduled": "2026-07-05",
-        "last_week": "2026-11-22",
+        "last_week": "2026-11-29",
         "latest": {
           "gate_status": "pass",
           "n_evaluated": 51,
-          "faithfulness_avg": 0.8643,
-          "relevancy_avg": 0.9529,
-          "context_recall_avg": 0.5187
+          "faithfulness_avg": 0.9108,
+          "relevancy_avg": 0.951,
+          "context_recall_avg": 0.519
         }
       },
       "stream": "MEM"
@@ -210,9 +210,9 @@
       "target": 0,
       "source": "memory/requisitos/*/BRIEFING.md frontmatter distilled_at vs UNIÃO(data-git do doc não-gerado mais novo, data-git do código do módulo) — determinístico, ADR 0291 D-D",
       "detail": {
-        "portas": 89,
+        "portas": 91,
         "carimbadas": 15,
-        "sem_carimbo": 74,
+        "sem_carimbo": 76,
         "stale": 12,
         "oldest_distilled_at": "2026-09-06",
         "datadas_por_codigo": 14
@@ -227,7 +227,7 @@
       "target": 1,
       "source": "scripts/governance/knowledge-drift.mjs --json .[].hops → mediana (mesma fórmula do relatório humano · ADR 0270 D-5)",
       "detail": {
-        "modules": 86,
+        "modules": 88,
         "hops_worst": 8
       },
       "stream": "MEM"

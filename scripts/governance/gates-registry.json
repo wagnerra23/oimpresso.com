@@ -917,6 +917,14 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-11-15 (teste de carga antes da Uniafibro em produção); workflow_dispatch apenas, nunca required; RUNBOOK memory/requisitos/Infra/RUNBOOK-load-test.md."
+    },
+    "dfib-dispositivo-gate.yml": {
+      "nome": "DiagnosticoFibro · dispositivo gate (advisory)",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-02-28",
+      "anchor": "ADR 0458 D5 (envelope de mudancas do dispositivo DiagnosticoFibro) + US-DFIB-002: PR que toca Modules/DiagnosticoFibro/Core/**, Resources/js/Regulado/** ou as dependencias visuais congeladas exige registro de mudanca novo qms/mudancas/CR-DFIB-NNNN.md (tipo T1-T4, justificativa, resultado da suite, revisao de risco). Script scripts/governance/dfib-classifica-pr.mjs, --selftest com 6 casos (inclui base invalida = exit 2).",
+      "promote_by_razao": "required por decisão de [W] após morder (ADR 0458 D5). Nasce advisory (ADR 0275): o nucleo ainda nao existe, entao o gate nao teve chance de morder. Na promocao: tirar o paths: do workflow (required-always-run.mjs) e re-postar branch protection so via gh api --input com arquivo UTF-8 sem BOM (o nome tem U+00B7)."
     }
   }
 }

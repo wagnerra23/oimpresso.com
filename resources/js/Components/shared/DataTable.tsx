@@ -150,7 +150,7 @@ const CLASSE_ESTADO: Record<EstadoDaLinha, string> = {
  * pad 7×10 · divisória `--border` a 60% · hover accent 5%. "Accent" ali é o roxo da marca, que
  * aqui é `primary`: o `accent` do shadcn é neutro.
  */
-export type DensidadeDaTabela = 'default' | 'dense' | 'grid' | 'grid-relaxed';
+export type DensidadeDaTabela = 'default' | 'dense' | 'grid' | 'grid-relaxed' | 'lista';
 
 const THEAD_PADRAO = 'border-b border-border bg-muted/30 text-xs text-muted-foreground';
 
@@ -210,6 +210,20 @@ const CLASSE_DENSIDADE: Record<DensidadeDaTabela, { thead: string; th: string; t
   // que as telas do CRM do protótipo usam (pendência CRM-32, linha de 45px medida em 2026-11-25).
   // Todo o resto é o `grid`.
   'grid-relaxed': { ...DENSIDADE_GRID, td: DENSIDADE_GRID.td.replace('py-[5px]', 'py-[9px]') },
+  // `lista` — a `table.tb` do protótipo Devolução V3 (`prototipo-ui/cowork/Wagner/devolucao-v3.html`,
+  // linhas 768-771), medida num Chromium em 2026-11-30 nos dois temas: th 600 10,5px/1,3 · .04em ·
+  // uppercase · `--text-dim` sobre `--bg-2` · pad 8×10 · borda `--border`; td 12,5px/1,35 · pad 9×10 ·
+  // alinhada ao topo · borda `--border-2`, a última linha sem borda; hover no roxo da marca a 4-5%.
+  // Não é o `dense` (td 7×10, th 11px .07em, sem fundo no cabeçalho) nem o `grid-relaxed` (listras,
+  // célula centralizada, th 10px .05em): é uma terceira anatomia do protótipo, e fundir mudaria uma
+  // tela pra parecer a outra — a mesma regra da nota do `grid`.
+  lista: {
+    thead: 'text-[var(--text-dim)]',
+    th: 'bg-[var(--bg-2)] px-2.5 py-2 text-[10.5px] leading-[1.3] uppercase tracking-[.04em] font-semibold whitespace-nowrap border-b border-[var(--border)]',
+    td: 'px-2.5 py-[9px] text-[12.5px] leading-[1.35] align-top border-b border-[var(--border-2)]',
+    tbody: '',
+    tr: 'hover:bg-primary/5 last:[&>td]:border-b-0',
+  },
 };
 
 /** `grid`: listra das linhas pares — `color-mix` do DS, literal. */

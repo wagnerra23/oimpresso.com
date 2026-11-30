@@ -1,0 +1,33 @@
+---
+id: requisitos-nucleopaciente-briefing
+module: NucleoPaciente
+status: em-construcao
+status_nota: "ADR 0459 aceita por [W] em 2026-11-28; PRs 1 e 2 da D10: np_auditoria, contrato de adaptador e Baixar meu histórico (Bundle FHIR com Patient + Observation) pela rota do portal do Fisio, ainda sem botão na tela."
+updated_at: "2026-11-28"
+---
+
+# BRIEFING — Núcleo do paciente
+
+## O que é
+
+Módulo que leva o histórico do paciente (consultas, diário da dor, questionários, exames, laudos) de
+uma empresa para outra **por ordem dele**, em pacote HL7 FHIR R4 — nunca por consulta entre empresas.
+
+## Estado
+
+- **Decisão:** [ADR 0459](../../decisions/0459-transferencia-historico-por-consentimento-modelo-fhir.md), D1–D11.
+- **Especificação:** [SPEC](SPEC.md), US-NP-001 a 009 (os 9 PRs da D10); 001 e 002 feitas.
+- **Código:** `Modules/NucleoPaciente` com pacote `nucleopaciente_module` e permissão `np.access`, ambos
+  desligados por padrão; `np_auditoria` (trigger recusa UPDATE/DELETE) e o contrato `AdaptadorFhir`.
+- **Baixar meu histórico (US-NP-002):** `GET /fisio/p/{token}/historico.json` devolve um `Bundle` FHIR
+  R4 só do paciente do link (`Patient` mínimo + `Observation` da dor 0–10, LOINC 72514-3), com os portões
+  do portal e o pacote do núcleo ligado; cada download grava `download` em `np_auditoria`. Adaptadores
+  moram no Fisio (`Modules/Fisio/Services/Fhir/`).
+- **Próximo passo:** US-NP-003 — `Encounter`, questionários, `Condition`, documentos, PDF legível e o
+  botão na tela do portal.
+
+## Pendências anotadas [a conferir]
+
+- Cifragem do JSON em repouso (D2): decisão adiada para o PR que cria `np_recebimentos`/`np_recursos_fhir`;
+  `np_auditoria` guarda só metadado, nunca conteúdo clínico, por isso nasce sem cifragem.
+- Nome final do módulo (D1) é de [W].

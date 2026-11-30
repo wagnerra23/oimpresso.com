@@ -1,0 +1,30 @@
+# Dependências visuais congeladas do componente regulado (ADR 0458 D3 · US-DFIB-009 · CR-DFIB-0003).
+# Um item por linha; `#` comenta. Este arquivo mora no núcleo: mudar a lista já é mudar o dispositivo.
+#
+# 1) Arquivos do design system que os .tsx deste diretório importam, direta ou indiretamente (`@/...`).
+#    O gate dfib-dispositivo-gate trata cada path como núcleo: mexer neles pede registro de mudança.
+#    DfibDependenciasCongeladasTest reprova se esta lista divergir do que os imports alcançam.
+resources/js/Components/ui/badge.tsx
+resources/js/Components/ui/button.tsx
+resources/js/Components/ui/checkbox.tsx
+resources/js/Components/ui/form-section.tsx
+resources/js/Components/ui/segmented.tsx
+resources/js/Components/ui/textarea.tsx
+resources/js/Lib/utils.ts
+#
+# 2) Tokens e estilos que as classes desses componentes resolvem (não derivam de import; o teste só
+#    confere que existem). Os .css de tokens são saída do Style Dictionary (resources/css/tokens/*.json).
+resources/css/tokens/_generated-inertia-theme.css
+resources/css/tokens/_generated-inertia-dark.css
+resources/css/tokens/_generated-cockpit-light.css
+resources/css/tokens/_generated-cockpit-dark.css
+resources/css/cowork-fields.css
+#
+# 3) Pacotes npm com versão fixa (`npm:<pacote>@<versão>`). O teste confere a versão contra o
+#    package-lock.json: atualizar o pacote reprova até a lista mudar, e mudar a lista é tocar o núcleo.
+npm:@inertiajs/react@3.0.3
+npm:class-variance-authority@0.7.1
+npm:clsx@2.1.1
+npm:radix-ui@1.4.3
+npm:react@19.2.5
+npm:tailwind-merge@2.6.1

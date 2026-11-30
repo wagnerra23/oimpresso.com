@@ -38,7 +38,7 @@ related: [SCREEN-GRADE-METODO.md, framework-15-dimensoes.md]
 | **D4** | **Tipografia** | `font-size`/`weight` dos elementos-chave (título da página, título da lista, valor do KPI, linha da tabela) | `getComputedStyle` de cada âncora tipográfica | "título grande" |
 | **D5** | **Footer / somatórios** | conteúdo + FORMATO de cada total (labels, ordem, se há linha de saldo/net, formatação BRL) | `textContent` estruturado do footer, campo a campo | "somatório diferente" |
 | **D6** | **Cor / token** | accent (hue), pills (radius/border/saturação), estados | `getComputedStyle` computado (v1 acertou aqui) | — (ok) |
-| **D7** | **Densidade** | row-height, paddings, gaps | computed (v1 parcial) | — (parcial) |
+| **D7** | **Densidade** | row-height, paddings, gaps; **margem da página** (padding até o `main`, `max-width`, respiro do título — mecanizada em 2026-11-27, #11585) | computed (v1 parcial) | — (parcial) |
 | **D8** | **Alinhamento** 🆕 | `text-align`/`justify`/`align-items` do conteúdo do card (label, valor, %) **+ a TAG** (`<button>` herda `text-align:center` do navegador × `<div>` é left) | `getComputedStyle().textAlign` de cada KPI/card nos dois lados **e** comparar `tagName` (a tag explica a causa) | **center×left dos 5 KPI** — v2 (07/07) dispensou dizendo "estruturalmente igual"; o Wagner usou o alinhamento como canário |
 
 ⭐ **D1 é a mais importante e a mais barata de esquecer.** Um "print igual" pode esconder um
@@ -78,6 +78,24 @@ full-reload. Comportamento **antes** de pixel.
   regras** + tokens de cor que não resolvem na raiz), e o comparador emite **`NÃO MEDI`** antes
   de qualquer veredito quando o render está quebrado. Existe porque render sem CSS **não dá
   erro: dá número plausível** — ver §Armadilhas, abaixo.
+- **Ampliação de 2026-11-27 (ticket #11557, Devolução V3)** — sete defeitos da sonda achados
+  numa comparação real; os seis que se resolvem sem login entraram no `main`:
+
+  | # | O que a sonda passou a fazer | Como sai no relatório | PR |
+  |---|---|---|---|
+  | 1 | título, primary, KPI e linha da tabela medem só elemento **visível**; seletor que só casa oculto deixa o papel vazio | `SONDA … NÃO MEDI` | #11560 |
+  | 2 | **fonte** usada que não carregou (face em erro) | `SAÚDE fontes.<lado>` → **exit 2** | #11568 |
+  | 3 | **tema pela metade**: marcas divergentes (classe `dark`, `data-theme` do `html` e do `.cockpit`) ou título sem contraste com o fundo | `SAÚDE tema.<lado>` → **exit 2** | #11571 |
+  | 4 | colunas da tabela **pareadas pelo cabeçalho** (antes por índice: uma coluna a mais deslocava todas) | coluna sem par e cabeçalho diferente → aviso | #11573 |
+  | 5 | tokens de cor lidos **no escopo da página** (título → `.cockpit` → `html`), não no `:root`; lista sem `--sunken`, com `--bg-2` | `SAÚDE tokens.<lado>` diz o escopo; **segue só aviso** | #11584 |
+  | 6 | **margem da página** (D7): padding esquerda/direita até o `main`, `max-width`, respiro do título | aviso; respiro só com áreas de mesma largura | #11585 |
+  | 7 | levar o resultado da produção para disco: `--probe --salvar <nome>` grava o JSON pelo download do navegador e devolve recibo (caracteres + FNV); `--recibo <arq> --esperado <fnv>` confere o arquivo | exit 1 = arquivo não é o que a sonda gravou · 2 = ilegível | 2026-11-30 (validação na produção pendente) |
+
+  Token morto continua **só aviso** por decisão medida: ligado no exit 2, o `--selftest-sonda`
+  do lote cai para 8/10 (a fixture da gaveta não declara `--pos/--neg/--warn`) e o falso-positivo
+  na produção não foi medido. Promover depende dessa medição, não de opinião.
+  Nenhuma das seis foi medida em produção ainda (sessão sem login): a validação na tela real é
+  o próximo passo, junto com a 7.
 
 ## Procedimento (passo a passo)
 
@@ -387,6 +405,12 @@ Medido, o instrumento pune **1 de 3** pré-condições:
 | shell sem dado | `--check-shell` → **exit 2** | ✅ |
 | identidade (`D0`) | campo `avisoD0` no JSON | ❌ |
 | mesmo tema | `console.log` de aviso | ❌ |
+
+_(Atualização 2026-11-27, sem apagar a medição acima: o eixo do tema ficou **dividido**. Tema
+**pela metade** num lado — marcas divergentes ou título sem contraste — agora sai **exit 2**
+(`SAÚDE tema.<lado>`, #11571), como a fonte que não carregou (#11568). Já os dois lados em temas
+**diferentes e coerentes** continuam como na tabela: `DIVERGE (tema)` nas dimensões e aviso de
+console, sem punir o veredito. O `D0` segue igual.)_
 
 Então esta seção **não pede mecanismo novo**: pede **estender ao `D0` e ao tema o tratamento que o
 shell já tem** — mesmo arquivo, mesmo vocabulário de exit code, precedente com autoria e data.

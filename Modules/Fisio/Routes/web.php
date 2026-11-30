@@ -22,6 +22,8 @@ use Modules\Fisio\Http\Controllers\PacotesController;
 use Modules\Fisio\Http\Controllers\PortalAgendaController;
 use Modules\Fisio\Http\Controllers\PortalController;
 use Modules\Fisio\Http\Controllers\PortalDocumentosController;
+use Modules\Fisio\Http\Controllers\PortalEnvioController;
+use Modules\Fisio\Http\Controllers\PortalHistoricoController;
 use Modules\Fisio\Http\Controllers\PortalLaudoController;
 use Modules\Fisio\Http\Controllers\PortalLinkController;
 use Modules\Fisio\Http\Controllers\ProgramasController;
@@ -148,6 +150,9 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::delete('laudos-bps/{laudo}/equipe/{membro}', [LaudoBiopsicossocialController::class, 'removerMembro'])->whereNumber(['laudo', 'membro'])->name('laudos-bps.equipe.destroy');
         Route::post('laudos-bps/{laudo}/finalizar', [LaudoBiopsicossocialController::class, 'finalizar'])->whereNumber('laudo')->name('laudos-bps.finalizar');
         Route::get('laudos-bps/{laudo}/apoio-fisio', [LaudoBiopsicossocialController::class, 'apoioFisio'])->whereNumber('laudo')->name('laudos-bps.apoio-fisio');
+        // US-DFIB-017: avaliação assinada pelo médico como sugestão do rascunho (contrato do núcleo); confirmar exige fisio.editar.
+        Route::get('laudos-bps/{laudo}/apoio-diagnostico', [LaudoBiopsicossocialController::class, 'apoioDiagnostico'])->whereNumber('laudo')->name('laudos-bps.apoio-diagnostico');
+        Route::post('laudos-bps/{laudo}/apoio-diagnostico', [LaudoBiopsicossocialController::class, 'aplicarApoioDiagnostico'])->whereNumber('laudo')->name('laudos-bps.apoio-diagnostico.store');
         Route::get('laudos-bps/{laudo}/pdf', [LaudoBiopsicossocialController::class, 'pdf'])->whereNumber('laudo')->name('laudos-bps.pdf');
         Route::post('laudos-bps/{laudo}/nova-versao', [LaudoBiopsicossocialController::class, 'novaVersao'])->whereNumber('laudo')->name('laudos-bps.nova-versao');
 
@@ -241,6 +246,16 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::post('documentos', [PortalDocumentosController::class, 'store'])->name('documentos.store');
         // Laudo biopsicossocial (US-FISIO-060, UC-FBP-16): o paciente baixa só o próprio laudo FINALIZADO e vigente.
         Route::get('laudos-bps/{laudo}/pdf', [PortalLaudoController::class, 'pdf'])->whereNumber('laudo')->name('laudos-bps.pdf');
+        // Baixar meu histórico (ADR 0459 D7 · US-NP-002): Bundle FHIR só do paciente do link; auditado em np_auditoria.
+        Route::get('historico.json', [PortalHistoricoController::class, 'json'])->name('historico.json');
+        // Cópia legível em PDF (ADR 0459 D7 · US-NP-010): mesmos portões e o mesmo Bundle do JSON; auditado em np_auditoria.
+        Route::get('historico.pdf', [PortalHistoricoController::class, 'pdf'])->name('historico.pdf');
+        // Enviar meu histórico para outra clínica (ADR 0459 D5 · US-NP-005): grava o consentimento; o envio é a US-NP-007.
+        Route::get('envio', [PortalEnvioController::class, 'show'])->name('envio.show');
+        Route::post('envio', [PortalEnvioController::class, 'store'])->name('envio.store');
+        // Quem recebeu meus dados + revogar (ADR 0459 D6 · US-NP-009): cancela só os pacotes ainda pendentes no destino.
+        Route::post('envio/{consentimento}/revogar', [PortalEnvioController::class, 'revogar'])
+            ->whereNumber('consentimento')->name('envio.revogar');
         // Agenda do paciente (US-FISIO-016): mesmo portão do portal (PIN + teleatendimento), business do token.
         Route::get('agenda', [PortalAgendaController::class, 'index'])->name('agenda.index');
         Route::get('agenda/horarios', [PortalAgendaController::class, 'horarios'])->name('agenda.horarios');

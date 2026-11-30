@@ -18,10 +18,10 @@ authority: generated
 |---|---:|
 | US no SPEC | 4 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 14 |
-| Telas com `casos.md` | 14 |
-| UC declarados | 110 |
-| UC com teste que os cita | 108 |
+| Telas (.tsx) | 15 |
+| Telas com `casos.md` | 15 |
+| UC declarados | 115 |
+| UC com teste que os cita | 113 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -117,6 +117,11 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMLOG-03 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-04 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-05 | Logins/Index | 🧪 aguarda veredito da lane |
+| UC-CRMMKT-01 | Marketplace/Index | 🧪 aguarda veredito da lane |
+| UC-CRMMKT-02 | Marketplace/Index | 🧪 aguarda veredito da lane |
+| UC-CRMMKT-03 | Marketplace/Index | 🧪 aguarda veredito da lane |
+| UC-CRMMKT-04 | Marketplace/Index | 🧪 aguarda veredito da lane |
+| UC-CRMMKT-05 | Marketplace/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMOD-01 | ModeloProposta/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMOD-02 | ModeloProposta/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMOD-03 | ModeloProposta/Index | 🧪 aguarda veredito da lane |

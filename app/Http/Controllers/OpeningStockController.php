@@ -213,12 +213,13 @@ class OpeningStockController extends Controller
                                     //Quantity = remaining + used
                                     $qty_remaining = $qty_remaining + $purchase_line->quantity_used;
 
-                                    if ($qty_remaining != 0) {
-                                        //Calculate transaction total
-                                        $old_qty = $purchase_line->quantity;
+                                    // UC-PIDX-15: o saldo acompanha a linha também quando ela é zerada. A
+                                    // trava `if ($qty_remaining != 0)` que havia aqui pulava o ajuste no
+                                    // zero, mas a linha seguia gravada com 0 (linha 0, saldo antigo). O
+                                    // `updateProductQuantity` já não faz nada quando a diferença é 0.
+                                    $old_qty = $purchase_line->quantity;
 
-                                        $this->productUtil->updateProductQuantity($location_id, $product->id, $vid, $qty_remaining, $old_qty, null, false);
-                                    }
+                                    $this->productUtil->updateProductQuantity($location_id, $product->id, $vid, $qty_remaining, $old_qty, null, false);
                                 } else {
                                     if ($qty_remaining != 0) {
 

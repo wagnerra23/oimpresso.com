@@ -25,26 +25,26 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 40,
-    "nodes": 1073,
-    "edges": 1456,
+    "modules": 42,
+    "nodes": 1105,
+    "edges": 1496,
     "by_node_type": {
-      "module": 45,
+      "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 622,
-      "api": 101
+      "component": 650,
+      "api": 103
     },
     "by_edge_type": {
       "ownsTable": 122,
       "ownsLegacyView": 13,
       "consumesTable": 26,
-      "providesApi": 105,
+      "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 622,
-      "dependsOn": 165,
-      "delegatesTo": 144,
+      "hasComponent": 650,
+      "dependsOn": 170,
+      "delegatesTo": 149,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 80,
@@ -1467,6 +1467,14 @@
       ]
     },
     {
+      "id": "api:/diagnostico-fibro",
+      "type": "api",
+      "prefix": "/diagnostico-fibro",
+      "providers": [
+        "DiagnosticoFibro"
+      ]
+    },
+    {
       "id": "api:/essentials/*",
       "type": "api",
       "prefix": "/essentials/*",
@@ -1672,6 +1680,14 @@
       "prefix": "/nfse/*",
       "providers": [
         "NFSe"
+      ]
+    },
+    {
+      "id": "api:/nucleo-paciente",
+      "type": "api",
+      "prefix": "/nucleo-paciente",
+      "providers": [
+        "NucleoPaciente"
       ]
     },
     {
@@ -3170,6 +3186,97 @@
       "desc": ""
     },
     {
+      "id": "component:DiagnosticoFibro/Avaliações e registros só de inclusão",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "Avaliações e registros só de inclusão",
+      "desc": "US-DFIB-013"
+    },
+    {
+      "id": "component:DiagnosticoFibro/ConfirmacaoController + DfibConfirmacao",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "ConfirmacaoController + DfibConfirmacao",
+      "desc": "US-DFIB-008) — confirmação item a item, conta e registro, tela DiagnosticoFibro/Confirmacao — US-DFIB-010"
+    },
+    {
+      "id": "component:DiagnosticoFibro/DataController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DataController",
+      "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/DfibAssinatura + assinatura só de inclusão",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibAssinatura + assinatura só de inclusão",
+      "desc": "o médico que registrou assina; só depois o resultado vai ao prontuário pelo contrato do núcleo App\\\\Contracts\\\\Prontuario\\\\RecebeAvaliacaoAssinada; ao paciente, nunca — US-DFIB-012"
+    },
+    {
+      "id": "component:DiagnosticoFibro/DfibAvaliacaoParaLaudo",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibAvaliacaoParaLaudo",
+      "desc": "avaliação assinada mais recente do contato (critério, data, escores, origem) oferecida ao laudo biopsicossocial pelo contrato do núcleo App\\\\Contracts\\\\Prontuario\\\\ForneceAvaliacaoAssinada; sem matriz IFBr-M nem conclusão — US-DFIB-017"
+    },
+    {
+      "id": "component:DiagnosticoFibro/DfibFichaTecnica",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibFichaTecnica",
+      "desc": "ficha técnica em PDF para o comitê de IA da clínica (CFM 2.454), só para o administrador da empresa, rota dfib.ficha_tecnica — US-DFIB-016"
+    },
+    {
+      "id": "component:DiagnosticoFibro/DfibMedico + VerificaCrm",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibMedico + VerificaCrm",
+      "desc": "rotas de uso só para médico com CRM ativo declarado na empresa; declarações e encerramentos sem uso só de inclusão (dfib_crm_declaracoes, dfib_encerramentos) — US-DFIB-005"
+    },
+    {
+      "id": "component:DiagnosticoFibro/DfibModos + DfibLiberado",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "DfibModos + DfibLiberado",
+      "desc": "pacote diagnosticofibro_module, modo efetivo por empresa e permissão dfib.access; recusa automática — US-DFIB-003/004"
+    },
+    {
+      "id": "component:DiagnosticoFibro/FichaTecnicaController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "FichaTecnicaController",
+      "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/InstallController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "InstallController",
+      "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/MedicoController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "MedicoController",
+      "desc": ""
+    },
+    {
+      "id": "component:DiagnosticoFibro/PainelController",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "PainelController",
+      "desc": "rota dfib.inicio, que só responde com o módulo ligado e devolve o modo e a faixa do modo pesquisa — US-DFIB-003/004"
+    },
+    {
+      "id": "component:DiagnosticoFibro/Trocas de modo só de inclusão",
+      "type": "component",
+      "module": "DiagnosticoFibro",
+      "name": "Trocas de modo só de inclusão",
+      "desc": "US-DFIB-004"
+    },
+    {
       "id": "component:Essentials/AttendanceController",
       "type": "component",
       "module": "Essentials",
@@ -3966,6 +4073,20 @@
       "module": "Fisio",
       "name": "PortalDocumentosController",
       "desc": "paciente envia foto de exame ou receita pelo portal com o consentimento `documentos`; chega pendente e a clínica aceita ou recusa na ficha (US-FISIO-063)"
+    },
+    {
+      "id": "component:Fisio/PortalEnvioController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PortalEnvioController",
+      "desc": "Enviar meu histórico para outra clínica: o paciente informa o código do convite e autoriza no portal (grava np_consentimentos pelo NucleoPaciente e põe na fila o TransferenciaPorConsentimento com os adaptadores do Fisio) — US-NP-005/007"
+    },
+    {
+      "id": "component:Fisio/PortalHistoricoController + Services/Fhir",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PortalHistoricoController + Services/Fhir",
+      "desc": "Baixar meu histórico em Bundle FHIR R4 (Patient, Encounter, Observation da dor, QuestionnaireResponse, Condition do laudo, DocumentReference) e em PDF legível, pelo contrato AdaptadorFhir do NucleoPaciente (ADR 0459 D4/D7, US-NP-002/003/010)"
     },
     {
       "id": "component:Fisio/PortalLaudoController",
@@ -4939,6 +5060,97 @@
       "module": "NFSe",
       "name": "TransactionNfseObserver",
       "desc": "cria rascunho a partir da venda recorrente"
+    },
+    {
+      "id": "component:NucleoPaciente/AdaptadorFhir + ConferenciaRecurso",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "AdaptadorFhir + ConferenciaRecurso",
+      "desc": "contrato que o módulo dono do dado implementa para entregar recurso FHIR — US-NP-001"
+    },
+    {
+      "id": "component:NucleoPaciente/Auditoria",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Auditoria",
+      "desc": "eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
+    },
+    {
+      "id": "component:NucleoPaciente/CaixaEntrada + RecebimentoController + RecursoFhir",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "CaixaEntrada + RecebimentoController + RecursoFhir",
+      "desc": "caixa de entrada do destino: aceitar vinculando a paciente local (confere o sha256) e materializar com Provenance, ou recusar — US-NP-008"
+    },
+    {
+      "id": "component:NucleoPaciente/Consentimento",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Consentimento",
+      "desc": "a ordem do paciente para enviar (destino só do convite), só revogação, exportada como Consent FHIR — US-NP-005"
+    },
+    {
+      "id": "component:NucleoPaciente/Convite",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Convite",
+      "desc": "código curto gerado pelo destino, só hash no banco, 7 dias, uso único, revogável — US-NP-004"
+    },
+    {
+      "id": "component:NucleoPaciente/ConviteController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "ConviteController",
+      "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/DataController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "DataController",
+      "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/HistoricoLegivel",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "HistoricoLegivel",
+      "desc": "linhas legíveis do mesmo Bundle, uma por recurso, para a cópia em PDF (D7) — US-NP-010"
+    },
+    {
+      "id": "component:NucleoPaciente/InstallController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "InstallController",
+      "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/MontadorBundle",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "MontadorBundle",
+      "desc": "monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+    },
+    {
+      "id": "component:NucleoPaciente/RecebimentoController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "RecebimentoController",
+      "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/RevogacaoConsentimento",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "RevogacaoConsentimento",
+      "desc": "quem recebeu os dados do paciente e revogação (D6): preenche revoked_at e cancela no destino só os pacotes pendentes daquele consentimento; lê do destino só a situação dos próprios pacotes — US-NP-009"
+    },
+    {
+      "id": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "TransferenciaPorConsentimento + Envio",
+      "desc": "único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
     },
     {
       "id": "component:Officeimpresso/AuditController",
@@ -6522,6 +6734,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:DiagnosticoFibro",
+      "type": "module",
+      "module": "DiagnosticoFibro",
+      "purpose": "Apoio à verificação dos critérios ACR 2016 de fibromialgia, dispositivo médico separado do resto da plataforma (ADR 0458). Nasce desligado; o modo (desligado, pesquisa, produção) é guardado por empresa e recusado quando falta condição (D4).",
+      "trust": "",
+      "owner": "wagner",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/DiagnosticoFibro/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
       "id": "module:Essentials",
       "type": "module",
       "module": "Essentials",
@@ -6674,6 +6899,19 @@
       "permission_prefix": "nfse.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/NFSe/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:NucleoPaciente",
+      "type": "module",
+      "module": "NucleoPaciente",
+      "purpose": "Núcleo do paciente (ADR 0457 D2): transferência do histórico por ordem do titular, entre empresas, em pacote HL7 FHIR R4, com aceite no destino, revogação e auditoria só de inclusão (ADR 0459). Nome provisório; o final é de [W] (D1).",
+      "trust": "",
+      "owner": "wagner",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/NucleoPaciente/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -11237,6 +11475,118 @@
       "source": "url_prefixes"
     },
     {
+      "from": "module:DiagnosticoFibro",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Laudo biopsicossocial (matriz IFBr-M, conclusão da equipe, PDF)"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Questionários do paciente e prontuário"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Laudo biopsicossocial (matriz IFBr-M, conclusão da equipe, PDF)"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Questionários do paciente e prontuário"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/Avaliações e registros só de inclusão",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/ConfirmacaoController + DfibConfirmacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibAssinatura + assinatura só de inclusão",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibAvaliacaoParaLaudo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibFichaTecnica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibMedico + VerificaCrm",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/DfibModos + DfibLiberado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/FichaTecnicaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/MedicoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/PainelController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "component:DiagnosticoFibro/Trocas de modo só de inclusão",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:DiagnosticoFibro",
+      "to": "api:/diagnostico-fibro",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
       "from": "module:Essentials",
       "to": "adr:0080",
       "type": "charteredByAdr",
@@ -11955,6 +12305,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:DiagnosticoFibro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Critério ACR 2016, escores e assinatura do médico"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:Financeiro",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -11966,6 +12323,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Emissão de nota"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Contrato FHIR, montagem do pacote e auditoria da transferência"
     },
     {
       "from": "module:Fisio",
@@ -11996,6 +12360,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:DiagnosticoFibro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Critério ACR 2016, escores e assinatura do médico"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:Financeiro",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -12007,6 +12378,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Emissão de nota"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Contrato FHIR, montagem do pacote e auditoria da transferência"
     },
     {
       "from": "module:Fisio",
@@ -12259,6 +12637,18 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/PortalDocumentosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/PortalEnvioController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/PortalHistoricoController + Services/Fhir",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15091,6 +15481,104 @@
     {
       "from": "module:NFSe",
       "to": "api:/nfse/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Adaptadores reais (Fisio"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Adaptadores reais (Fisio"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/AdaptadorFhir + ConferenciaRecurso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Auditoria",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/CaixaEntrada + RecebimentoController + RecursoFhir",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Consentimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Convite",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/ConviteController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/HistoricoLegivel",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/MontadorBundle",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/RecebimentoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/RevogacaoConsentimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "api:/nucleo-paciente",
       "type": "providesApi",
       "source": "url_prefixes"
     },
