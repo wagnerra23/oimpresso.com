@@ -418,7 +418,7 @@ function TelaLeads({ avisar, densa, setDensa, abrir, perms }) {
     { key: "fonte", label: "Fonte", width: 126 },
     { key: "ult", label: "Último acompanhamento", width: 178 },
     { key: "prox", label: "Próximo acompanhamento", width: 178, mono: true },
-    { key: "fase", label: "Estágio de vida", width: 150 },
+    { key: "fase", label: "Etapa", width: 150 },
     { key: "quem", label: "Atribuído a", width: 150 },
     { key: "end", label: "Endereço", width: 250 },
     { key: "doc", label: "CNPJ / CPF", width: 158, mono: true },
@@ -444,9 +444,9 @@ function TelaLeads({ avisar, densa, setDensa, abrir, perms }) {
 
   return (
     <>
-      <Filtros nota="Fonte, estágio de vida e responsável — os três selects do blade." f={f} setF={setF} campos={[
+      <Filtros nota="Fonte, etapa do funil e responsável — os três selects do blade." f={f} setF={setF} campos={[
         { k: "fonte", l: "Fonte", op: FONTES },
-        ...(vista === "list_view" ? [{ k: "fase", l: "Estágio de vida", op: FASES }] : []),
+        ...(vista === "list_view" ? [{ k: "fase", l: "Etapa do funil", op: FASES }] : []),
         { k: "quem", l: "Atribuído a", op: USUARIOS.map((u) => ({ id: u, name: u })) },
       ]} />
       <Widget contrato="crm-leads" titulo="Todos os leads" nota={rows.length + " de " + leads.length} flush>
@@ -503,7 +503,7 @@ function TelaLeads({ avisar, densa, setDensa, abrir, perms }) {
               if (window.__selectRoute) window.__selectRoute("clientes");
             }}>Converter e abrir em Clientes</button>
           </>}>
-          <p className="pb-help">O contato deixa de ser lead e passa a cliente. Escolha em que estágio de vida ele fica depois da conversão (post-life-stage do módulo).</p>
+          <p className="pb-help">O contato deixa de ser lead e passa a cliente. Escolha em que etapa do funil ele fica depois da conversão (post-life-stage do módulo).</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
             {FASES.filter((x) => x.id !== "perdido").map((x) => (
               <button key={x.id} className={"os-btn sm" + (converter.fase === x.id ? " primary" : "")} onClick={() => setConverter({ ...converter, fase: x.id })}>{x.name}</button>

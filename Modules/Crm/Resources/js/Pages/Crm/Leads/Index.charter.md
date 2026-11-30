@@ -28,7 +28,7 @@ abre o detalhe num drawer, sem sair da lista.
 ## Goals — Features (faz, nesta fase)
 
 - Lista paginada (25) com ID do contato, Nome, Celular, E-mail, Fonte, Último e Próximo
-  acompanhamento, Estágio de vida, Atribuído a, Endereço, CNPJ / CPF e Adicionado em — as colunas
+  acompanhamento, Etapa (do funil; antes "Estágio de vida", renomeado em 2026-11-30), Atribuído a, Endereço, CNPJ / CPF e Adicionado em — as colunas
   da `TelaLeads` do protótipo, sem os campos personalizados.
 - Filtros da tela Blade, com os mesmos parâmetros do backend: fonte, estágio de vida, atribuído a.
   Mais busca por nome, ID ou celular. Densidade Confortável / Compacto.
