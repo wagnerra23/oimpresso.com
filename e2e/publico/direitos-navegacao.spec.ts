@@ -24,7 +24,9 @@ test('1 · "Seus Direitos" no topo da home leva à lista de direitos', async ({ 
 
 // Item 2: cada página de direito, aberta a partir do cartão do hub. Agrupadas pelo PR que
 // traz o Markdown delas, para o skip ficar preciso.
-const PAGINAS: Array<{ pr: string; paginas: Array<{ slug: string; titulo: string }> }> = [
+// `trilha` é o nome da seção do frontmatter (Conteudo::SECOES): direitos → "Seus Direitos",
+// guias → "Guias Práticos".
+const PAGINAS: Array<{ pr: string; trilha?: string; paginas: Array<{ slug: string; titulo: string }> }> = [
   {
     pr: '#10912',
     paginas: [
@@ -45,6 +47,7 @@ const PAGINAS: Array<{ pr: string; paginas: Array<{ slug: string; titulo: string
   },
   {
     pr: 'guias de documentos (2026-11-30)',
+    trilha: 'Guias Práticos',
     paginas: [
       { slug: 'identidade-simbolo-pcd', titulo: 'Identidade com o símbolo de deficiência' },
       { slug: 'cnh-carro-automatico', titulo: 'CNH para carro automático' },
@@ -70,7 +73,7 @@ for (const grupo of PAGINAS) {
       await expect(page).toHaveURL(new RegExp(`/direitos/${slug}$`));
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
       // Volta ao hub pela trilha e oferece o PDF (o download em si é o item 3).
-      await expect(page.locator('p.trilha a[href="/direitos"]')).toHaveText('Seus Direitos');
+      await expect(page.locator('p.trilha a[href="/direitos"]')).toHaveText(grupo.trilha ?? 'Seus Direitos');
       await expect(page.getByRole('link', { name: 'Baixar em PDF' })).toHaveAttribute(
         'href',
         `/direitos/${slug}.pdf`,
