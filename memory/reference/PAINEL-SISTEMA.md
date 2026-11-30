@@ -435,7 +435,7 @@ lente: [construir]
 
 ## Rastro
 
-- **637** handoffs · **825** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **639** handoffs · **825** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
   - `2026-11-28-rede-credenciada-selo`
   - `2026-11-28-onda5-pedidos-integracao`
