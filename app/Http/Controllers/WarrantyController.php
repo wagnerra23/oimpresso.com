@@ -169,12 +169,11 @@ class WarrantyController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Exclui a garantia da empresa da sessão, se nada a usa (JSON da tela Cadastros de Apoio).
      *
-     * @param  \App\Warranty  $warranty
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>
      */
-    public function destroy($id)
+    public function destroy(int|string $id): array
     {
         if (! auth()->user()->can('warranty.delete')) {
             abort(403, 'Unauthorized action.');
