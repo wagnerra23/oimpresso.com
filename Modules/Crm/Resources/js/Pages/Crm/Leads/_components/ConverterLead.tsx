@@ -47,10 +47,10 @@ export default function ConverterLead({ lead, estagios, onFechar }: {
         <DialogHeader>
           <DialogTitle>Converter {lead.nome} em cliente</DialogTitle>
           <DialogDescription>
-            O contato deixa de ser lead e passa a cliente. Escolha em que estágio de vida ele fica depois da conversão.
+            O contato deixa de ser lead e passa a cliente. Escolha em que etapa do funil ele fica depois da conversão.
           </DialogDescription>
         </DialogHeader>
-        <div role="group" aria-label="Estágio depois da conversão" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Etapa do funil depois da conversão" className="flex flex-wrap gap-2">
           {estagios.map((e) => (
             <Button key={e.value} type="button" size="sm" variant={estagio === e.value ? 'default' : 'outline'}
               aria-pressed={estagio === e.value} className={estagio === e.value ? 'text-white' : undefined}
