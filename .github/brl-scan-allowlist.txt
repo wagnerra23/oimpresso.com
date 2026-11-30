@@ -275,3 +275,9 @@ VendaNaoCancelavelException::class, 'R$ 60,00 recebidos'
 # cliente. As mesmas frases são o vetor de asserção de produto-imposto-pergunta.test.tsx.
 Exemplo: venda de R$ 100,00 → o cliente paga R$
 R$ 100,00. Só texto: a conta do preço que vai para o servidor segue em precos.ts.
+# 2026-11-30 — site público uniafibro.com.br/direitos: tetos LEGAIS de isenção de veículo
+# (Lei 8.989/1995, LC 214/2025, Convênio ICMS 38/2012, SEF/SC). Não é valor de cliente.
+novo de até R$ 200 mil, com pedido prévio à Receita Federal
+carro de até R$ 200 mil, com o benefício limitado a uma parte do valor
+R$ 70 mil e parcial até R$ 120 mil. O pedido é na Secretaria da Fazenda de SC
+fala em veículo de até R$ 200 mil.

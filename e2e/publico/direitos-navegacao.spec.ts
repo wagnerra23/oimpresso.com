@@ -43,6 +43,16 @@ const PAGINAS: Array<{ pr: string; paginas: Array<{ slug: string; titulo: string
     pr: '#10915',
     paginas: [{ slug: 'como-pedir', titulo: 'Como pedir cada benefício' }],
   },
+  {
+    pr: 'guias de documentos (2026-11-30)',
+    paginas: [
+      { slug: 'identidade-simbolo-pcd', titulo: 'Identidade com o símbolo de deficiência' },
+      { slug: 'cnh-carro-automatico', titulo: 'CNH para carro automático' },
+      { slug: 'isencao-ipva-icms', titulo: 'Isenção de IPVA e ICMS em SC' },
+      { slug: 'carro-novo-isencao', titulo: 'Carro novo com isenção' },
+      { slug: 'vaga-estacionamento', titulo: 'Vaga de estacionamento' },
+    ],
+  },
 ];
 
 for (const grupo of PAGINAS) {

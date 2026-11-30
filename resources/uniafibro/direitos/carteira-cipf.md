@@ -3,7 +3,7 @@ title: "Carteira catarinense (CIPF)"
 resumo: "Como tirar a carteirinha da fibromialgia em Santa Catarina: o que é, o laudo que a FCEE pede, onde pedir e o que fazer se você mora em outro estado."
 secao: guias
 ordem: 1
-updated_at: "2026-11-15"
+updated_at: "2026-11-30"
 disclaimer_version: 2
 fontes:
   - titulo: "FCEE — Carteira de Identificação da Pessoa com Fibromialgia"
@@ -41,6 +41,17 @@ FCEE pede o **Laudo de Avaliação Biopsicossocial**:
    referência da sua região).
 3. O laudo precisa estar **preenchido**, com **local e data**, e **assinado por equipe
    multiprofissional e interdisciplinar**.
+
+Desde outubro de 2026, a [Deliberação 500/CIB/2026](/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf)
+da Secretaria de Estado da Saúde define que a **porta de entrada é a unidade de saúde do seu
+município** (Atenção Primária): cada Secretaria Municipal de Saúde organiza o fluxo, e o laudo é
+assinado por pelo menos **dois profissionais de áreas diferentes, sendo um deles médico**. O
+modelo estadual do laudo vem anexo à deliberação, no mesmo arquivo.
+
+Se a unidade ainda não conhece o fluxo, entregue um pedido por escrito e peça protocolo:
+
+- [Requerimento de avaliação biopsicossocial (PDF)](/uniafibro/modelos/pedido-avaliacao-biopsicossocial.pdf)
+- [Requerimento de avaliação biopsicossocial (Word)](/uniafibro/modelos/pedido-avaliacao-biopsicossocial.docx)
 
 Dicas para a conversa com a equipe estão no guia **Laudo médico: o que precisa ter**.
 
