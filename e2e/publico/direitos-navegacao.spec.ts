@@ -57,6 +57,10 @@ const PAGINAS: Array<{ pr: string; trilha?: string; paginas: Array<{ slug: strin
     ],
   },
   {
+    pr: 'leis da sua cidade (2026-11-30)',
+    paginas: [{ slug: 'leis-municipais', titulo: 'Leis da sua cidade' }],
+  },
+  {
     pr: 'guia da perícia do INSS (2026-11-30)',
     trilha: 'Guias Práticos',
     paginas: [{ slug: 'pericia-inss', titulo: 'Perícia do INSS: como se preparar' }],

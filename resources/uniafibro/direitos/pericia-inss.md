@@ -56,13 +56,13 @@ Para o laudo da carteira catarinense e os outros pedidos, veja também
 
 O médico só escreve o que constatou: os modelos são roteiros, não textos para assinar.
 
-## 1. Por que o INSS nega: os 9 erros mais comuns
+## Por que o INSS nega: os 9 erros mais comuns
 
 Quase sempre o problema não é a doença, é o papel. Confira seus documentos contra esta lista antes de enviar qualquer coisa.
 
 | # | Erro | Como corrigir |
 |---|---|---|
-| 1 | **Laudo que só nomeia a doença** ("paciente com fibromialgia, necessita afastamento") | Relatório que descreve sintomas, intensidade, limitações e motivo do afastamento (seção 4) |
+| 1 | **Laudo que só nomeia a doença** ("paciente com fibromialgia, necessita afastamento") | Relatório que descreve sintomas, intensidade, limitações e motivo do afastamento (veja "O que o relatório do reumatologista precisa ter") |
 | 2 | **Queixa sem medida** ("sente muita dor") | Escalas (EVA, IDG, EGS, FIQR) e medidas: minutos em pé, metros caminhados, quilos carregados |
 | 3 | **"Incapaz para o trabalho" sem dizer por quê** | Ligar cada sintoma a uma tarefa da profissão |
 | 4 | **Sem exame físico descrito** | O médico registra o que examinou e o que encontrou |
@@ -74,7 +74,7 @@ Quase sempre o problema não é a doença, é o papel. Confira seus documentos c
 
 Erros 1 a 7: [Previdas](https://www.previdas.com.br/blog/laudo-de-fibromialgia-para-o-inss). Erro 8: [Âmbito Jurídico](https://ambitojuridico.com.br/fibromialgia-e-pericia-o-maior-desafio/). Erro 9: [Projeto Diretrizes AMB/ABMLPM](https://amb.org.br/wp-content/uploads/2025/05/PROJETO-DIRETRIZES-DA-ABMLPM-Protocolo-Previdenciario_-30.04.docx.pdf).
 
-## 2. O que o perito analisa e registra
+## O que o perito analisa e registra
 
 A pergunta do perito não é "essa pessoa tem fibromialgia?". É "a síndrome limita de forma relevante o trabalho habitual ou outra atividade compatível?".
 
@@ -105,7 +105,7 @@ O protocolo de laudo pericial previdenciário da Associação Médica Brasileira
 
 **Use isto a seu favor.** Se o seu médico já escrever **DID, DII, classificação e prazo**, o perito precisa concordar ou explicar por que discorda. Se não escrever, o perito preenche sozinho, geralmente a partir de uma consulta de poucos minutos.
 
-## 3. Atestado não basta: peça um relatório médico especializado
+## Atestado não basta: peça um relatório médico especializado
 
 A [Resolução CFM 2.381/2024](https://sistemas.cfm.org.br/normas/arquivos/resolucoes/BR/2024/2381_2024.pdf) separa tipos de documento. Para perícia, o certo é o **relatório médico especializado**, não o atestado de afastamento.
 
@@ -127,38 +127,38 @@ A [Resolução CFM 2.381/2024](https://sistemas.cfm.org.br/normas/arquivos/resol
 
 **O CID só sai no documento se você autorizar.** O médico só coloca o diagnóstico no atestado a pedido do paciente, e essa concordância precisa constar **expressamente no documento** e no prontuário (art. 5º, §§ 3º e 4º). Diga ao médico: *"Autorizo a inclusão do diagnóstico e do CID para fins de perícia no INSS"*. Sem CID, o Atestmed recusa.
 
-## 4. O que o relatório do reumatologista precisa ter
+## O que o relatório do reumatologista precisa ter
 
 É o documento central. A Folha A traz o roteiro para entregar ao médico; aqui está o porquê de cada item.
 
-### 4.1 Diagnóstico pelos critérios atuais, com os números
+### Diagnóstico pelos critérios atuais, com os números
 
 Os critérios de 2016 do Colégio Americano de Reumatologia não usam mais a contagem de "pontos-gatilho". Eles medem o **Índice de Dor Generalizada (IDG, 0 a 19 regiões)** e a **Escala de Gravidade dos Sintomas (EGS, 0 a 12)**. O diagnóstico é preenchido com IDG ≥ 7 e EGS ≥ 5, ou IDG de 4 a 6 e EGS ≥ 9, com dor generalizada há pelo menos 3 meses ([TelessaúdeRS-UFRGS](https://www.ufrgs.br/telessauders/perguntas/quando-suspeitar-e-como-realizar-a-investigacao-de-fibromialgia/)). Pedir ao médico que **escreva os valores** transforma "dor no corpo todo" em dado.
 
-### 4.2 Gravidade e impacto: o FIQR
+### Gravidade e impacto: o FIQR
 
 O **FIQR** (Questionário de Impacto da Fibromialgia revisado) tem versão brasileira validada: 21 itens em três domínios (função, impacto geral e intensidade dos sintomas), com total de 0 a 100 ([formulário GAIPA/UFC](https://gaipa.ufc.br/wp-content/uploads/2026/05/fiq-r.pdf)). O próprio paciente responde em poucos minutos; o médico registra o resultado. Repetido a cada consulta, mostra a evolução.
 
-### 4.3 Exame físico e exclusão de outras causas
+### Exame físico e exclusão de outras causas
 
 O relatório deve descrever o exame físico feito e registrar quais exames afastaram outras doenças. Laudo sem exame físico descrito é um dos motivos de negativa.
 
-### 4.4 Tratamentos com datas e resposta
+### Tratamentos com datas e resposta
 
 Peça uma lista com período, remédio ou terapia, dose e resultado. As **trocas sucessivas de medicação** e a **resposta insuficiente** são o que provam que o caso não é simples. "Refratário ao tratamento" só convence se vier com a lista.
 
-### 4.5 Limitações medidas e ligadas à profissão
+### Limitações medidas e ligadas à profissão
 
 - Tempo que tolera em pé, sentado e andando; distância que caminha antes de parar.
 - Peso que consegue carregar; tolerância a movimento repetitivo e a braços acima dos ombros.
 - Sono não reparador, fadiga, memória e concentração, com exemplos.
 - Frase de ligação: *"Essas limitações são incompatíveis com a função de [profissão], que exige [tarefas]"*.
 
-### 4.6 Datas, classificação e prazo
+### Datas, classificação e prazo
 
 DID, DII, se a incapacidade é total ou parcial, temporária ou permanente, e o **prazo estimado** (em dias) ou "indeterminado" com justificativa. Para prorrogação, o relatório deve dizer **o que mudou desde a última perícia**.
 
-## 5. Saúde mental, sono e as outras especialidades
+## Saúde mental, sono e as outras especialidades
 
 Relatórios de especialidades diferentes, coerentes entre si, reforçam o caso. Contradições derrubam.
 
@@ -172,7 +172,7 @@ Relatórios de especialidades diferentes, coerentes entre si, reforçam o caso. 
 
 **Comorbidades contam.** Ansiedade, depressão e distúrbio do sono são comuns na fibromialgia. O perito avalia o conjunto: diga isso no relatório do segurado e garanta que cada diagnóstico tenha documento próprio.
 
-## 6. Provas que reforçam
+## Provas que reforçam
 
 | Prova | Por que ajuda |
 |---|---|
@@ -182,7 +182,7 @@ Relatórios de especialidades diferentes, coerentes entre si, reforçam o caso. 
 | **Afastamentos anteriores** e tentativas de volta ao trabalho que falharam | Prova prática da incapacidade |
 | **Restrição em órgão público** (CNH com restrição, carteirinha da FCEE) | Limitação reconhecida por terceiro |
 
-## 7. O relatório do segurado
+## O relatório do segurado
 
 É um documento de 2 páginas que **você** escreve e entrega ao perito junto com a pasta. Ele organiza tudo e evita que você trave. Modelo completo na Folha C.
 
@@ -197,7 +197,7 @@ Relatórios de especialidades diferentes, coerentes entre si, reforçam o caso. 
 
 **Regra de ouro.** Tudo o que estiver no relatório do segurado precisa ter um documento por trás. Escreva datas aproximadas como aproximadas; nunca invente.
 
-## 8. Prazos
+## Prazos
 
 | Situação | Regra | Prazo |
 |---|---|---|
@@ -206,7 +206,7 @@ Relatórios de especialidades diferentes, coerentes entre si, reforçam o caso. 
 | **Prorrogação** | Pedido no Meu INSS; sempre passa por perícia | Últimos 15 dias antes do fim |
 | **Negado na perícia** | Recurso ao Conselho de Recursos da Previdência Social (CRPS) | 30 dias corridos |
 
-## 9. No dia da perícia
+## No dia da perícia
 
 - Documento com foto e CPF
 - Pasta em ordem de data: relatório do segurado no topo, depois relatórios médicos, exames, receitas
@@ -227,13 +227,13 @@ Relatórios de especialidades diferentes, coerentes entre si, reforçam o caso. 
 - **Evite:** exagerar, minimizar ("tô levando") ou discutir com o perito.
 - **Se travar:** peça para repetir e consulte o papel. Diga que a fibromialgia afeta a memória.
 
-## 10. Se for para a Justiça
+## Se for para a Justiça
 
 - Na Justiça, o juiz nomeia um perito, que em regra **não precisa ser especialista** em reumatologia: os tribunais consideram a fibromialgia avaliável por médico generalista (TRF3). Por isso, os relatórios especializados e os quesitos pesam ainda mais.
 - Quando houver incapacidade parcial, a **Súmula 47 da TNU** manda o juiz analisar também as condições pessoais e sociais (idade, escolaridade, profissão, região) para decidir sobre a aposentadoria.
 - Contestar o laudo judicial exige prova técnica: assistente técnico ou quesitos complementares que mostrem contradição.
 
-## 11. Como fazer o perito responder
+## Como fazer o perito responder
 
 Na perícia do INSS não existem quesitos formais. Mas o laudo do perito é um ato administrativo e precisa ser fundamentado. É isso que você usa.
 
@@ -247,7 +247,7 @@ Na perícia do INSS não existem quesitos formais. Mas o laudo do perito é um a
 | **Recurso ao CRPS (30 dias)** | Aponte cada pergunta não respondida e cada relatório ignorado. A reavaliação médica deve ser feita por outro perito ([Lei 8.213/1991, art. 60, § 11](https://www.planalto.gov.br/ccivil_03/leis/l8213cons.htm)) |
 | **Justiça** | Aí a resposta é obrigatória: o CPC exige resposta conclusiva a todos os quesitos (art. 473, IV) e esclarecimento dos pontos divergentes (art. 477, § 2º). Omissão é cerceamento de defesa |
 
-## 12. Aposentadoria, reabilitação e a família
+## Aposentadoria, reabilitação e a família
 
 ### Peça a avaliação de incapacidade permanente quando couber
 

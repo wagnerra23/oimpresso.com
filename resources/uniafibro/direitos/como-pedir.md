@@ -2,7 +2,7 @@
 title: "Como pedir cada benefício"
 resumo: "Passo a passo no Meu INSS, no CRAS (CadÚnico), no FCEE Digital e onde buscar ajuda gratuita: Defensoria Pública e Juizado Especial Federal."
 secao: direitos
-ordem: 5
+ordem: 6
 updated_at: "2026-11-30"
 disclaimer_version: 2
 fontes:

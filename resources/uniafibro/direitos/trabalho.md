@@ -2,7 +2,7 @@
 title: "Trabalho (CLT)"
 resumo: "Atestado e falta justificada, afastamento, reabilitação profissional, proteção contra discriminação e, para quem é reconhecida como pessoa com deficiência, adaptação no trabalho."
 secao: direitos
-ordem: 4
+ordem: 5
 updated_at: "2026-11-15"
 disclaimer_version: 2
 fontes:
