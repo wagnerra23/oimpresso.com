@@ -3,7 +3,7 @@ id: resources-js-pages-produto-selling-prices-charter
 page: /products/add-selling-prices/{id}
 component: resources/js/Pages/Produto/SellingPrices.tsx
 page_id: produto-tabela-preco
-related_prototype: "n/a (protótipo retirado do repo em 2026-09-21 — não veio no pacote Produto Unificado V2 do Felipe; histórico em bdf6d07e3:prototipo-ui/cowork/Felipe/produto-preco-especial/)"
+related_prototype: "prototipo-ui/cowork/Felipe/produto-blade-forms.jsx (função Precos, vista prod-precos) — decisão [M] 2026-11-30: a forma da tela segue esta vista do Felipe. Antes: n/a (protótipo retirado em 2026-09-21; histórico em bdf6d07e3:prototipo-ui/cowork/Felipe/produto-preco-especial/)"
 owner: wagner
 status: draft
 last_validated: "2026-07-16"
@@ -318,8 +318,10 @@ Sendo `[V0]` sobre preço, a US carrega a **REGRA MESTRE** (dupla-confirmação 
 - **Produto simples** (o caso comum): lista de tabelas × preço — 1 linha por tabela
 - **Produto com variação**: a mesma declaração vira matriz (variação × tabela) — a variação em si
   é contrato de outro charter (`VariacaoPrecos.charter.md`), aqui só o preço por célula
-- AppShellV2 + PageHeader 3 zonas ([ADR 0182](../../../../memory/decisions/0182-pageheadertabs-canon-pattern-telas.md)) — "Tabelas de preço · {nome produto}" + SKU mono
-- Botão "Salvar tabelas" sticky topo + dirty-state
+- AppShellV2 + cabeçalho do módulo Produtos, igual à lista (`PageHeader` canon: "Produtos · Preços por grupo de venda" + linha de contexto em mono + Voltar à lista / Baixar Excel / Novo produto). Decisão [M] 2026-11-30, pela vista `Precos` do protótipo do Felipe; até então o topo era "Tabelas de preço · {nome produto}" + SKU mono
+- Cartão "Preços por grupo de venda" com a nota "{nome} ({SKU})"; a ajuda fica em cima da tabela: *"Valor fixo em reais ou percentual sobre o preço de venda padrão. Vazio ou zero = o grupo usa o preço padrão."*
+- Colunas: Variação (só no produto variável, com o SKU embaixo do nome) · "Preço de venda padrão (com imposto)" à direita em mono · uma coluna por grupo com o nome uma vez só. Na célula, o valor em cima e o tipo embaixo (Fixo / Percentual)
+- Rodapé de ações como o Novo produto (UC-PTAB-05): Cancelar · Salvar e adicionar estoque inicial (desligado se o produto não controla estoque, como no Blade) · Salvar e adicionar outro · Salvar. Cada um manda o `submit_type` do botão do `add-selling-prices.blade.php`; destino Blade abre por `Inertia::location`. Sem alteração, os botões de salvar ficam desligados (a matriz intacta não é enviada). Até 2026-11-30: só "Salvar tabelas", fixo no topo
 - Multi-tenant scopado `business_id` ([ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md))
 - Submit POST `/products/save-selling-prices`
 
@@ -453,8 +455,8 @@ Sendo `[V0]` sobre preço, a US carrega a **REGRA MESTRE** (dupla-confirmação 
 - p95 < 800ms
 - 1280px responsivo (matriz pode ter scroll horizontal se >5 tabelas)
 - Tabular-nums em valores
-- Dirty-state visível (badge "Não salvo" + salvar desabilitado sem mudança)
-- Cmd/Ctrl+S salva sem sair da tela (preserveScroll) + toast
+- Salvar desabilitado sem mudança (o badge "Não salvo" saiu com o topo antigo em 2026-11-30 — o protótipo não tem)
+- Cmd/Ctrl+S salva como o botão Salvar (o servidor volta para a lista) + toast
 - Navegação por teclado entre células (setas + Enter)
 - Erros de validação do servidor por célula (`useForm` errors, chave `group_prices.{pg}.{v}.price`)
 
@@ -620,6 +622,7 @@ Teste de valor que defende os invariantes acima (ancorado em `AR-PROD-093/094/09
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-05-15 | [W2-C] | Charter criado em Wave 2 B4 Produto. |
+| 2026-11-30 | [M+C] | **Forma do protótipo do Felipe (vista `Precos`).** A Maiara decidiu corrigir os 6 itens medidos a 1440 px: topo próprio → cabeçalho do módulo Produtos + cartão "Preços por grupo de venda"; ajuda embaixo falando de atalhos → ajuda em cima com o texto do protótipo; colunas Variação/SKU/Preço padrão → SKU em `<small>` embaixo do nome e "Preço de venda padrão (com imposto)" à direita em mono; valor e tipo lado a lado → valor em cima, tipo embaixo, "Fixo"/"Percentual"; nome do grupo duas vezes → uma; só "Salvar tabelas" → rodapé com Cancelar, Salvar e adicionar estoque inicial, Salvar e adicionar outro e Salvar (UC-PTAB-05). `related_prototype` passa a apontar a vista do Felipe (a tela não tinha protótipo declarado). A gravação não mudou: mesmo POST, mesma matriz `group_prices`, mesmo preço 0 inicial (dívida US-PROD-027 intacta); o modelo regra+exceção da v3 não entra aqui. |
 | 2026-05-31 | [DS-upgrade] | Paleta stone→tokens v4; header hand-rolled→tokens (breadcrumb/título/SKU); + dirty-state, Cmd+S, navegação teclado, erros por célula, toast. Contrato backend (group_prices, POST save-selling-prices, price_type) intacto. |
 | 2026-07-15 | [CC] | **v2** — reescrito pro modelo real (Wagner): tabela nasce fora → produto seleciona + precifica → tabela vincula a cliente/tipo de venda; produto nunca vinculado direto ao cliente. Preço Especial produto×cliente (`AR-PROD-111..116`) vira **Non-Goal declarado**. Faixa de quantidade (`AR-PROD-105..109`) movida pro charter da Variação. + §Invariantes de valor (markup mestre, 4 casas, condicional ao `AR-PROD-097`) ancorados em teste. + §Backlog de contrato explicitando os buracos (casos.md ausente, testes tautológicos, cross-tenant prometido e inexistente, `mult` oco). |
 | 2026-07-16 | [F+CC] | **v3 — 3 cortes de [F], e 2 revogam o que EU tinha escrito.** **(1)** *"a faixa por quantidade não aparece na aba de preço base, porquê?"* → a v3 dizia *"nunca existe no Preço base"*: **ERRADO**. É o **espelho exato** do corte dele de antes (*"não ter grade não invalida ter tabela"*): **não ter tabela não invalida ter faixa**. Importei o `priceList: PriceList!` do Shopify como lei — mas lá **não existe preço base fora de catálogo**; aqui a Base **é** um contexto de preço. Schema: `tabela_preco_id NULL` = base (mesma forma do `variacao_id NULL` = todas). **(2)** *"falta a opção de faixa de x até y"* → **guarda o piso, EXIBE o intervalo**: o teto é **derivado** (`próxima.qtd − 1`), nunca digitado, + faixa 0 (`de 1 até <piso−1> → preço normal`). Medido: mudar o piso da 2ª pra 30 → teto da 1ª vira 29 sozinho. Exibir ≠ armazenar: o teto como campo devolveria a classe de bug que o piso-só elimina. Custo declarado: *"de 10 a 20 e acima volta ao normal"* segue inexprimível. **(3)** *"existem casos especiais onde será necessário mais de duas grades"* → o anti-padrão **"máx. 2 eixos" era MEU, não do mercado**: Shopify permite 3, Lightspeed 3 (cor/tam/material); o limite de 2 do Akeneo/Microvix é do **eixo de PIM**, não da tela de preço. Revogado. 3+ eixos usa o **padrão Odoo** (eixo 1 nas colunas, demais **combinados** nas linhas), opt-in, com o custo declarado (5×4×2 = 8 linhas × 5 col = 40 células — medido). |

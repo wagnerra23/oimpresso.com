@@ -4456,6 +4456,8 @@ class ProductController extends Controller
                     'name' => (string) $product->name,
                     'sku' => (string) ($product->sku ?? ''),
                     'type' => (string) $product->type,
+                    // "Salvar e adicionar estoque inicial" desligado sem controle de estoque, como no Blade.
+                    'enableStock' => (int) $product->enable_stock === 1,
                 ],
                 'variations' => $product->variations->map(fn ($v) => [
                     'id' => (int) $v->id,
@@ -4472,6 +4474,11 @@ class ProductController extends Controller
                 'permissions' => [
                     'save' => auth()->user()->can('product.create'),
                 ],
+                // Linha de contexto do cabeçalho do módulo, como a lista (index): empresa e papel.
+                'contexto' => [
+                    'empresa' => (string) (request()->session()->get('business.name') ?? ''),
+                    'papel' => ($papel = auth()->user()->roles->pluck('name')->first()) ? preg_replace('/#\d+$/', '', (string) $papel) : null,
+                ],
             ]);
         }
 
@@ -4482,7 +4489,7 @@ class ProductController extends Controller
      * Saves selling price group prices for a product.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Symfony\Component\HttpFoundation\Response redirect, ou Inertia::location numa visita Inertia (UC-PTAB-05)
      */
     public function saveSellingPrices(Request $request)
     {
@@ -4566,10 +4573,25 @@ class ProductController extends Controller
         }
 
         if ($request->input('submit_type') == 'submit_n_add_opening_stock') {
+            // UC-PTAB-05: a tela de estoque inicial é Blade. Num envio pela tela React (visita Inertia), o
+            // 302 traria o HTML dela para dentro da página; Inertia::location abre a página inteira, como o
+            // store() (UC-PCAD-21) e o update() (UC-PEDIT-35). O envio pelo Blade segue com o redirect.
+            if ($request->header('X-Inertia')) {
+                return Inertia::location(action([\App\Http\Controllers\OpeningStockController::class, 'add'], ['product_id' => (int) $request->input('product_id')]));
+            }
+
             return redirect()->action([\App\Http\Controllers\OpeningStockController::class, 'add'],
                 ['product_id' => $product->id]
             );
         } elseif ($request->input('submit_type') == 'save_n_add_another') {
+            // UC-PTAB-05: o cadastro novo é Blade ou React conforme a empresa (abreCadastroReact). Uma visita
+            // Inertia abriria sempre o React; Inertia::location faz a página inteira respeitar a escolha.
+            if ($request->header('X-Inertia')) {
+                session()->flash('status', $output);
+
+                return Inertia::location(action([\App\Http\Controllers\ProductController::class, 'create']));
+            }
+
             return redirect()->action([\App\Http\Controllers\ProductController::class, 'create']
             )->with('status', $output);
         }

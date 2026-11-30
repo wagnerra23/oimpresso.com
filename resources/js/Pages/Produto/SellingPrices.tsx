@@ -1,18 +1,22 @@
 // Wave 2 B4 Produto · F3 FRONTEND — Pages/Produto/SellingPrices.tsx
-// MWART (ADR 0104) + divergência declarada blueprint Cowork (ADR 0149)
-// Constituição UI v2 (ADR UI-0013): tokens v4 + PageHeader canon (ADR 0110)
-// Refs: RUNBOOK-produto-selling-prices.md · SellingPrices.charter.md
+// MWART (ADR 0104) · Constituição UI v2 (ADR UI-0013) · Refs: RUNBOOK-produto-selling-prices.md · SellingPrices.charter.md
 // Agent W2-C · 2026-05-15 · upgrade DS 2026-05-31
+// 2026-11-30 [M]: forma do protótipo do Felipe (prototipo-ui/cowork/Felipe/produto-blade-forms.jsx,
+// função Precos): cabeçalho do módulo Produtos como a lista, cartão "Preços por grupo de venda", ajuda
+// em cima, SKU embaixo do nome da variação, valor em cima do tipo e o rodapé de ações do Novo produto.
+// A gravação (group_prices) não mudou: é a mesma matriz, o mesmo POST.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import '../../../css/cowork-produto-bundle.css';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useEffect } from 'react';
 import type { ReactNode, FormEvent, KeyboardEvent } from 'react';
-import { Save, X } from 'lucide-react';
+import { ArrowLeft, Banknote, FileSpreadsheet, Package, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/Components/PageHeader';
+import { Inline, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
-import { Badge } from '@/Components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -20,6 +24,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/Components/ui/select';
+import { AcoesDoCadastro } from '@/Pages/Produto/_components/formulario/AcoesDoCadastro';
+import { tipoDeEnvio } from '@/Pages/Produto/_components/formulario/envio';
+import type { TipoDeEnvio } from '@/Pages/Produto/_components/formulario/envio';
 
 interface VariationLite {
   id: number;
@@ -49,6 +56,8 @@ export interface ProdutoSellingPricesPageProps {
     name: string;
     sku: string;
     type: 'single' | 'variable' | 'combo';
+    /** O produto controla estoque: sem isso o "Salvar e adicionar estoque inicial" fica desligado, como no Blade. */
+    enableStock?: boolean;
   };
   variations: VariationLite[];
   priceGroups: PriceGroup[];
@@ -56,13 +65,21 @@ export interface ProdutoSellingPricesPageProps {
   permissions: {
     save: boolean;
   };
+  /** Linha de contexto do cabeçalho do módulo, como na lista de produtos. */
+  contexto?: {
+    empresa?: string;
+    papel?: string | null;
+  };
 }
+
+const FORM_ID = 'selling-prices-form';
 
 const fmtBRL = (n: number): string =>
   n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
   const { product, variations, priceGroups } = props;
+  const variavel = product.type === 'variable';
 
   // Estado inicial: matrix priceGroup × variation
   const initialPrices: VariationPricesMap = {};
@@ -75,7 +92,7 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
     initialPrices[pg.id] = row;
   }
 
-  const { data, setData, post, processing, errors, isDirty, recentlySuccessful } = useForm<{
+  const { data, setData, post, transform, processing, errors, isDirty } = useForm<{
     product_id: number;
     group_prices: VariationPricesMap;
   }>({
@@ -151,8 +168,13 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
     next?.select();
   };
 
-  const doSave = () => {
+  // O botão que enviou decide o destino depois de salvar (UC-PTAB-05): o mesmo `submit_type` dos
+  // botões do add-selling-prices.blade.php, que o saveSellingPrices() já trata. Sem submit_type o
+  // servidor volta para a lista, como o "Salvar" do Blade. Sem alteração não envia (como antes):
+  // enviar a matriz intacta gravaria a linha de preço 0 em cada célula (dívida US-PROD-027).
+  const doSave = (tipo?: TipoDeEnvio) => {
     if (processing || !isDirty) return;
+    transform((d) => (tipo ? { ...d, submit_type: tipo } : d));
     post('/products/save-selling-prices', {
       preserveScroll: true,
       onSuccess: () => toast.success('Tabelas de preço salvas'),
@@ -162,12 +184,12 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    doSave();
+    doSave(tipoDeEnvio(e));
   };
 
-  // Atalho Cmd/Ctrl+S salva sem sair da tela
+  // Atalho Cmd/Ctrl+S salva (sem submit_type: volta para a lista, como o Salvar)
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (props.permissions.save) doSave();
@@ -178,68 +200,98 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDirty, processing, props.permissions.save, data]);
 
+  const contextoLinha = [
+    props.contexto?.empresa,
+    `${priceGroups.length} ${priceGroups.length === 1 ? 'grupo de preço' : 'grupos de preço'}`,
+    props.contexto?.papel ? `papel: ${props.contexto.papel}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <>
-      <Head title={`Tabelas de preço · ${product.name}`} />
+      <Head title={`Preços por grupo · ${product.name}`} />
 
-      <div className="min-h-screen bg-background text-foreground">
-        <div className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur px-6 pt-4">
-          <PageHeaderRow
-            product={product}
-            isDirty={isDirty}
-            recentlySuccessful={recentlySuccessful}
-            processing={processing}
-            canSave={props.permissions.save}
-          />
-        </div>
+      <div className="pb-root" data-screen-label="Produto · Preços por grupo de venda">
+        <PageHeader
+          leading={<Package size={18} aria-hidden />}
+          title="Produtos"
+          suffix=" · Preços por grupo de venda"
+          subtitle={<span className="font-mono text-[11px] tracking-[.02em]">{contextoLinha}</span>}
+          actions={
+            <Inline wrap align="center" gap={2}>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/products">
+                  <ArrowLeft size={13} aria-hidden /> Voltar à lista
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <a href="/products/download-excel">
+                  <FileSpreadsheet size={13} aria-hidden /> Baixar Excel
+                </a>
+              </Button>
+              {props.permissions.save && (
+                <Button size="sm" asChild>
+                  <Link href="/products/create">
+                    <Plus size={13} aria-hidden /> Novo produto
+                  </Link>
+                </Button>
+              )}
+            </Inline>
+          }
+        />
 
-        <div className="pb-16 px-6 mt-4">
+        <div className="pb-body">
           {priceGroups.length === 0 ? (
-            <div className="rounded-lg border border-border bg-card p-10 text-center">
-              <p className="text-sm text-muted-foreground">
-                Nenhum grupo de preço cadastrado. Cadastre primeiro em Inventário › Grupos de preço.
-              </p>
-            </div>
+            <section className="pb-widget">
+              <div className="pb-widget-b">
+                <p className="pb-help">
+                  Nenhum grupo de preço cadastrado. Cadastre primeiro em Inventário › Grupos de preço.
+                </p>
+              </div>
+            </section>
           ) : variations.length === 0 ? (
-            <div className="rounded-lg border border-border bg-card p-10 text-center">
-              <p className="text-sm text-muted-foreground">
-                Produto sem variações cadastradas. Cadastre variações antes.
-              </p>
-            </div>
+            <section className="pb-widget">
+              <div className="pb-widget-b">
+                <p className="pb-help">Produto sem variações cadastradas. Cadastre variações antes.</p>
+              </div>
+            </section>
           ) : (
-            <form id="selling-prices-form" onSubmit={handleSubmit}>
-              <div className="rounded-lg border border-border bg-card shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead className="text-[10.5px] uppercase tracking-widest text-muted-foreground font-medium">
-                      <tr className="border-b border-border bg-muted/40">
-                        <th className="pl-6 pr-3 py-2 sticky left-0 bg-muted/40">Variação</th>
-                        <th className="pr-3 py-2 w-32">SKU</th>
-                        <th className="pr-3 py-2 w-32 text-right">Preço padrão</th>
+            <form id={FORM_ID} onSubmit={handleSubmit}>
+              <section className="pb-widget" data-contract="produto-precos">
+                <h3>
+                  <Banknote size={13} aria-hidden /> Preços por grupo de venda{' '}
+                  <span className="n">
+                    {product.name} ({product.sku})
+                  </span>
+                </h3>
+                <div className="pb-widget-b">
+                  <p className="pb-help" style={{ marginBottom: 10 }}>
+                    Valor <b>fixo</b> em reais ou <b>percentual</b> sobre o preço de venda padrão. Vazio
+                    ou zero = o grupo usa o preço padrão.
+                  </p>
+                  <table className="pb-tbl pb-precos">
+                    <thead>
+                      <tr>
+                        {variavel && <th>Variação</th>}
+                        <th className="r">Preço de venda padrão (com imposto)</th>
                         {priceGroups.map((pg) => (
-                          <th key={pg.id} className="pr-3 py-2 min-w-56">
-                            <div className="text-foreground">{pg.name}</div>
-                            {pg.description && (
-                              <div className="text-[10px] normal-case tracking-normal text-muted-foreground mt-0.5">
-                                {pg.description}
-                              </div>
-                            )}
+                          <th key={pg.id} className="r" title={pg.description ?? undefined}>
+                            {pg.name}
                           </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {variations.map((v, rowIdx) => (
-                        <tr key={v.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                          <td className="pl-6 pr-3 py-2 text-[13px] font-medium sticky left-0 bg-card">
-                            {v.name}
-                          </td>
-                          <td className="pr-3 py-2 font-mono text-[11.5px] text-muted-foreground">
-                            {v.subSku}
-                          </td>
-                          <td className="pr-3 py-2 text-[12.5px] text-right tabular-nums text-muted-foreground">
-                            {fmtBRL(v.defaultSellPrice)}
-                          </td>
+                        <tr key={v.id}>
+                          {variavel && (
+                            <td>
+                              {v.name}
+                              <small>{v.subSku}</small>
+                            </td>
+                          )}
+                          <td className="r">{fmtBRL(v.defaultSellPrice)}</td>
                           {priceGroups.map((pg, colIdx) => {
                             const cell = data.group_prices[pg.id]?.[v.id] ?? {
                               price: 0,
@@ -249,8 +301,8 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
                               cellErrors[`group_prices.${pg.id}.${v.id}.price`] ??
                               cellErrors[`group_prices.${pg.id}.${v.id}.price_type`];
                             return (
-                              <td key={pg.id} className="pr-3 py-2 align-top">
-                                <div className="flex items-center gap-2">
+                              <td key={pg.id}>
+                                <Stack gap={1}>
                                   <Input
                                     type="number"
                                     step="0.01"
@@ -263,7 +315,7 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
                                     }
                                     onKeyDown={(e) => navigateCell(e, rowIdx, colIdx)}
                                     aria-invalid={cellError ? true : undefined}
-                                    className={`tabular-nums w-28${cellError ? ' border-destructive' : ''}`}
+                                    className={`cell num${cellError ? ' border-destructive' : ''}`}
                                     aria-label={`Preço ${pg.name} para variação ${v.name}`}
                                   />
                                   <Select
@@ -272,18 +324,21 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
                                       updateCell(pg.id, v.id, 'price_type', val as PriceType)
                                     }
                                   >
-                                    <SelectTrigger className="w-24">
+                                    <SelectTrigger
+                                      className="h-[26px] w-full min-w-[124px] px-1.5 text-[12px]"
+                                      aria-label={`Tipo do preço ${pg.name} para variação ${v.name}`}
+                                    >
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
                                       <SelectItem value="fixed">Fixo</SelectItem>
-                                      <SelectItem value="percentage">%</SelectItem>
+                                      <SelectItem value="percentage">Percentual</SelectItem>
                                     </SelectContent>
                                   </Select>
-                                </div>
-                                {cellError && (
-                                  <p className="mt-1 text-[11px] text-destructive">{cellError}</p>
-                                )}
+                                  {cellError && (
+                                    <p className="text-[11px] text-destructive">{cellError}</p>
+                                  )}
+                                </Stack>
                               </td>
                             );
                           })}
@@ -292,15 +347,17 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
                     </tbody>
                   </table>
                 </div>
-              </div>
-              <p className="mt-3 text-[12px] text-muted-foreground">
-                Preço tipo <strong>Fixo</strong>: valor absoluto em R$. Tipo <strong>%</strong>:
-                desconto/acréscimo sobre o preço padrão da variação.{' '}
-                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
-                  ⌘S
-                </kbd>{' '}
-                salva · setas/Enter navegam entre células.
-              </p>
+              </section>
+              {props.permissions.save && (
+                <AcoesDoCadastro
+                  form={FORM_ID}
+                  modo="novo"
+                  cancelarHref="/products"
+                  desabilitado={processing || !isDirty}
+                  podeEstoqueInicial
+                  controlaEstoque={product.enableStock !== false}
+                />
+              )}
             </form>
           )}
         </div>
@@ -309,68 +366,13 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
   );
 }
 
-// Cabeçalho: breadcrumb + título + SKU + ações. Tokens v4, sem stone cru.
-function PageHeaderRow({
-  product,
-  isDirty,
-  recentlySuccessful,
-  processing,
-  canSave,
-}: {
-  product: ProdutoSellingPricesPageProps['product'];
-  isDirty: boolean;
-  recentlySuccessful: boolean;
-  processing: boolean;
-  canSave: boolean;
-}) {
-  return (
-    <div className="pb-3 flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-          <Link href="/products" className="hover:underline">
-            Produtos
-          </Link>
-          <span className="text-muted-foreground/60">›</span>
-          <Link href={`/products/${product.id}`} className="hover:underline">
-            {product.name}
-          </Link>
-          <span className="text-muted-foreground/60">›</span>
-          <span className="text-foreground font-medium">Tabelas de preço</span>
-        </div>
-        <div className="mt-1 flex items-center gap-2 min-w-0">
-          <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-foreground leading-tight truncate">
-            Tabelas de preço · {product.name}
-          </h1>
-          {isDirty && <Badge variant="secondary">Não salvo</Badge>}
-          {!isDirty && recentlySuccessful && <Badge variant="outline">Salvo</Badge>}
-        </div>
-        <div className="mt-1 font-mono text-[12px] text-muted-foreground">{product.sku}</div>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <Button variant="outline" asChild>
-          <Link href={`/products/${product.id}`}>
-            <X className="w-4 h-4 mr-1.5" />
-            Cancelar
-          </Link>
-        </Button>
-        {canSave && (
-          <Button form="selling-prices-form" type="submit" disabled={processing || !isDirty}>
-            <Save className="w-4 h-4 mr-1.5" />
-            {processing ? 'Salvando…' : 'Salvar tabelas'}
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 ProdutoSellingPrices.layout = (page: ReactNode) => (
   <AppShellV2
-    title="Tabelas de preço"
+    title="Preços por grupo"
     breadcrumbItems={[
       { label: 'Inventário', href: '/products' },
       { label: 'Produtos', href: '/products' },
-      { label: 'Tabelas de preço' },
+      { label: 'Preços por grupo' },
     ]}
   >
     {page}
