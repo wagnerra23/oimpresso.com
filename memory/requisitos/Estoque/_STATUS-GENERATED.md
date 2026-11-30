@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 3 |
+| US no SPEC | 4 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 0 |
 | Telas com `casos.md` | 1 |
@@ -40,6 +40,7 @@ authority: generated
 |---|---|---|
 | US-ESTOQUE-001 | `todo` | Toda transferência cai pendente na requisição e só move o estoque quando aprovad |
 | US-ESTOQUE-003 | `desconhecido` | Sugestão de reposição e curva ABC por produto |
+| US-ESTOQUE-004 | `desconhecido` | Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivad |
 
 ## UC por status
 

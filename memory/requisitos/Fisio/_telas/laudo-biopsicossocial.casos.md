@@ -7,7 +7,7 @@ por_que: o laudo vai para a Atenção Primária e a FCEE decidirem a equiparaç�
 owner: wagner
 last_run: "2026-11-11"
 last_run_ci: "0 UC executado em MySQL nesta sessão (ADR 0358: MySQL só no CT 100/CI). Veredito: lane PHP / Pest (Verticais · MySQL)."
-related_us: [US-FISIO-060]
+related_us: [US-FISIO-060, US-DFIB-017]
 ---
 
 # Casos de Uso & Aceite — Laudo biopsicossocial (US-FISIO-060)
@@ -51,6 +51,11 @@ related_us: [US-FISIO-060]
 | UC-FBP-14 | cada PDF grava uma linha no `activity_log` só com ids; outra empresa 404 sem log | must | US-FISIO-060 | `FisioLaudoBpsPdfTest` |
 | UC-FBP-15 | a ficha recebe o catálogo da matriz e os laudos deferidos com pontuação e equipe; a 99 não vê | must | US-FISIO-060 | `FisioLaudoBpsTelaTest` |
 | UC-FBP-16 | o paciente baixa no portal só o próprio laudo finalizado e vigente; rascunho, laudo corrigido, outra empresa e sem PIN ficam de fora; o download vai ao `activity_log` com origem `portal` | must | US-FISIO-060 | `FisioLaudoBpsPdfTest` |
+| UC-FBP-17 | só avaliação ASSINADA pelo médico sugere critério, escores e origem; registrada sem assinatura não aparece | must | US-DFIB-017 | `DfibLaudoBiopsicossocialTest` |
+| UC-FBP-18 | confirmar leva a data, o critério e os escores; matriz IFBr-M e conclusão ficam vazias e editáveis pela equipe; sem `fisio.editar` 403 | must | US-DFIB-017 | `DfibLaudoBiopsicossocialTest` |
+| UC-FBP-19 | laudo finalizado não recebe sugestão | must | US-DFIB-017 | `DfibLaudoBiopsicossocialTest` |
+| UC-FBP-20 | a avaliação da 98 não aparece para a 99; com o módulo de apoio desligado nada sai | must | US-DFIB-017 | `DfibLaudoBiopsicossocialTest` |
+| UC-FBP-21 | os escores ficam no rascunho da equipe; o documento do laudo (PDF da clínica e do portal) leva só a data | must | US-DFIB-017 | `DfibLaudoBiopsicossocialTest` |
 
 - [BACKLOG] conferência em staging com print de um laudo gerado com paciente de teste.
 
@@ -211,4 +216,41 @@ related_us: [US-FISIO-060]
   da 99 não lista nem baixa o laudo da 98; link sem PIN dá 403. O cartão diz que a carteira segue o
   fluxo da FCEE, sem prometer resultado.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioLaudoBpsPdfTest.php`
+- **Status: 🧪**
+
+## UC-FBP-17 · Só avaliação assinada sugere `[must]`
+- **Âncora:** ADR 0458 D13 · US-DFIB-017 · Lei 15.176/2025.
+- **Aceite:** Dado o paciente com avaliação de fibromialgia registrada pelo médico e ainda não
+  assinada · Quando a equipe pede a sugestão no rascunho · Então não vem nada e usar é recusado ·
+  Quando o médico assina · Então vem o critério (ACR 2016), se atende na verificação e a decisão do
+  médico, WPI e SSS, a versão do núcleo, a data da assinatura e o médico com CRM. Nada da matriz
+  IFBr-M nem da conclusão vem junto.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibLaudoBiopsicossocialTest.php`
+- **Status: 🧪**
+
+## UC-FBP-18 · O profissional confirma; matriz e conclusão ficam com a equipe `[must]`
+- **Aceite:** Usar exige marcar "Conferi a avaliação assinada" e `fisio.editar` (sem ela, 403).
+  Confirmado, a data vai ao campo "Diagnóstico — laudo ACR 2016 (data)" quando a avaliação atende e
+  o médico concordou, e critério, escores e origem ficam em `apoio_diagnostico` com quem confirmou.
+  A matriz IFBr-M e a conclusão continuam vazias e a equipe as preenche pelo caminho de sempre.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibLaudoBiopsicossocialTest.php`
+- **Status: 🧪**
+
+## UC-FBP-19 · Laudo finalizado não recebe sugestão `[must]`
+- **Aceite:** Com o laudo finalizado, a sugestão vem vazia e usar é recusado; o laudo não muda.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibLaudoBiopsicossocialTest.php`
+- **Status: 🧪**
+
+## UC-FBP-20 · Isolamento e módulo desligado `[must]`
+- **Aceite:** A avaliação assinada da 98 aparece para a 98 e não para a 99 (contrato e rota, que dá
+  404 no laudo alheio). Na 99, com o módulo de apoio desligado, o laudo dela não recebe sugestão.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibLaudoBiopsicossocialTest.php`
+- **Status: 🧪**
+
+## UC-FBP-21 · O escore não vai ao paciente `[must]`
+- **Âncora:** ADR 0458 D6 (o resultado do critério não é mostrado ao paciente).
+- **Aceite:** Depois de usar a sugestão, o rascunho guarda os escores, mas o documento do laudo — o
+  mesmo PDF que a clínica baixa e o portal entrega — não traz `apoio_diagnostico`, WPI nem SSS; leva
+  só a data do diagnóstico, campo do modelo SES-SC.
+- **Teste:** `Modules/DiagnosticoFibro/Tests/Feature/DfibLaudoBiopsicossocialTest.php`
 - **Status: 🧪**

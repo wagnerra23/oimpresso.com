@@ -135,3 +135,41 @@ describe('dense — o que já funcionava continua funcionando', () => {
     expect(screen.getByText(/Página 1 de 2/)).toBeTruthy();
   });
 });
+
+// `lista` — a `table.tb` do protótipo Devolução V3, medida num Chromium em 2026-11-30 (dois temas):
+// th 600 10,5px · .04em · uppercase · fundo --bg-2 · pad 8×10; td 12,5px · pad 9×10 · topo. Os
+// números vêm do protótipo, não do componente (§5 2026-06-05).
+describe('lista — anatomia da table.tb da Devolução V3', () => {
+  it('th: 10,5px · uppercase · .04em · 600 · pad 8×10 · fundo --bg-2', () => {
+    const { table } = montar({ density: 'lista' });
+    expect(cls(table.querySelector('th'))).toEqual(expect.arrayContaining([
+      'text-[10.5px]', 'uppercase', 'tracking-[.04em]', 'font-semibold', 'px-2.5', 'py-2', 'bg-[var(--bg-2)]',
+    ]));
+  });
+
+  it('td: 12,5px · pad 9×10 · alinhada ao topo · borda --border-2', () => {
+    const { table } = montar({ density: 'lista' });
+    expect(cls(table.querySelector('tbody td'))).toEqual(expect.arrayContaining([
+      'text-[12.5px]', 'px-2.5', 'py-[9px]', 'align-top', 'border-[var(--border-2)]',
+    ]));
+  });
+
+  it('não é o dense nem o grid: sem pad 7px, sem .07em, sem listra', () => {
+    const { table } = montar({ density: 'lista' });
+    expect(cls(table.querySelector('th'))).not.toContain('tracking-[.07em]');
+    expect(cls(table.querySelector('tbody td'))).not.toContain('py-[7px]');
+    const linhas = table.querySelectorAll('tbody tr');
+    expect(linhas[1]!.querySelector('td')!.className).not.toContain('color-mix');
+  });
+
+  it('a última linha sem borda e o hover no roxo da marca', () => {
+    const { table } = montar({ density: 'lista' });
+    expect(cls(table.querySelector('tbody tr'))).toEqual(expect.arrayContaining(['hover:bg-primary/5', 'last:[&>td]:border-b-0']));
+  });
+
+  it('o default segue sem nenhuma marca da lista', () => {
+    const { table } = montar();
+    for (const m of ['text-[10.5px]', 'tracking-[.04em]', 'bg-[var(--bg-2)]']) expect(cls(table.querySelector('th'))).not.toContain(m);
+    expect(cls(table.querySelector('tbody td'))).not.toContain('py-[9px]');
+  });
+});

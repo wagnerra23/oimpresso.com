@@ -85,6 +85,8 @@
  *
  * Uso:
  *   node scripts/design/design-diff.mjs --probe                       # imprime a sonda pra injetar
+ *   node scripts/design/design-diff.mjs --probe --salvar prod         # sonda que GRAVA prod.json (download) e devolve recibo
+ *   node scripts/design/design-diff.mjs --recibo prod.json --esperado <fnv>      # confere o arquivo contra o recibo (0/1/2)
  *   node scripts/design/design-diff.mjs --compare prod.json design.json          # relatório
  *   node scripts/design/design-diff.mjs --compare prod.json design.json --check  # exit 1 se DIVERGE(bug)
  *   node scripts/design/design-diff.mjs --compare prod.json design.json --json   # saída JSON
@@ -103,7 +105,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { TOLERANCIAS, diffCampo } from './style-fingerprint.mjs';
+import { TOLERANCIAS, diffCampo, parseCor } from './style-fingerprint.mjs';
 
 /* ─────────────────────────────────────────────────────────────────────────────
  * A SONDA CANÔNICA (roda no browser via Chrome MCP javascript_tool).
@@ -286,14 +288,35 @@ export const PROBE_SOURCE = /* js */ `(() => {
       fontPx: Math.round(parseFloat(ca.fontSize)),
       weight: ca.fontWeight,
       blocos: paisDeTexto.length,
+      selecao: !!td.querySelector('input[type="checkbox"]'),
       pill: pill
         ? { radius: cp.borderTopLeftRadius, borda: cp.borderTopWidth !== '0px', bg: cp.backgroundColor, dot }
         : null,
     };
   };
   const linhaEl = R.tableRow ? primeiroVisivel('tableRow', R.tableRow) : null;
+  // CABEÇALHO DE CADA COLUNA (2026-11-27). O comparador pareava célula por ÍNDICE, e uma
+  // coluna a mais de um lado desalinhava todas as seguintes. Medido na Nova devolução: a prod
+  // tem a caixa de seleção como 1ª coluna e o protótipo não, então "Venda" da prod caía contra
+  // "Cliente" do protótipo e assim por diante. Aqui sai o texto do cabeçalho de cada coluna
+  // (a última linha visível do thead, expandindo colspan) para o comparador alinhar por ele.
+  // Sem thead (grade de div, tabela sem cabeçalho), o campo fica null e o pareamento segue
+  // por índice, como antes.
+  const cabecalhos = (() => {
+    const tb = linhaEl ? linhaEl.closest('table') : null;
+    const trs = tb ? [...tb.querySelectorAll('thead tr')].filter(visivelEl) : [];
+    const tr = trs[trs.length - 1];
+    if (!tr) return null;
+    const out = [];
+    for (const th of tr.children) {
+      const n = Math.max(1, parseInt(th.getAttribute('colspan') || '1', 10) || 1);
+      const txt = (th.textContent || '').replace(/\\s+/g, ' ').trim();
+      for (let k = 0; k < n; k++) out.push(txt);
+    }
+    return out;
+  })();
   const celulas = linhaEl
-    ? [...linhaEl.children].map((td, i) => ({ col: i, ...celulaInfo(td, cs(linhaEl).color) }))
+    ? [...linhaEl.children].map((td, i) => ({ col: i, cabecalho: cabecalhos ? (cabecalhos[i] ?? null) : null, ...celulaInfo(td, cs(linhaEl).color) }))
     : null;
   // TABELA — o nível acima da célula, e é dele que sai o único sinal de geometria que NÃO
   // depende de dado. 'table-layout' é decisão de design pura: 'fixed' significa "as larguras
@@ -551,8 +574,17 @@ export const PROBE_SOURCE = /* js */ `(() => {
       if (!s.href) return false;
       try { return s.cssRules.length === 0; } catch (e) { return false; }
     }).map((s) => String(s.href).split('/').pop().split('?')[0]);
-    const raiz = getComputedStyle(document.documentElement);
-    const mortos = ['--accent', '--pos', '--neg', '--warn', '--text-dim', '--sunken', '--border']
+    // ESCOPO DOS TOKENS (2026-11-27). Lia só o :root, mas a aplicação declara os tokens em
+    // .cockpit (resources/css/tokens/_generated-cockpit-*.css) e não no html: na produção TODO
+    // token saía "morto" por construção. Agora lê no elemento do título — onde a página desenha,
+    // herdando de .cockpit e de qualquer wrapper local —, com fallback para o 1º .cockpit e
+    // depois o html. '--sunken' saiu da lista: não existe nos tokens da aplicação nem no DS do
+    // repo (nenhum ':' de definição em resources/css), e acusava o protótipo da Devolução V3,
+    // que está são. No lugar, '--bg-2', que os dois definem.
+    const elTokens = t || document.querySelector('.cockpit') || document.documentElement;
+    const escopoTokens = t ? 'título' : (elTokens === document.documentElement ? 'html' : '.cockpit');
+    const raiz = getComputedStyle(elTokens);
+    const mortos = ['--accent', '--pos', '--neg', '--warn', '--text-dim', '--bg-2', '--border']
       .filter((tk) => !raiz.getPropertyValue(tk).trim());
     // FONTE QUE NÃO CARREGOU (2026-11-27). Medido no protótipo da Devolução V3: as IBM Plex vêm
     // por arroba-font-face com url relativa; servido da pasta errada, o arquivo deu 404, a tela
@@ -577,11 +609,62 @@ export const PROBE_SOURCE = /* js */ `(() => {
       });
       return { usadas, naoCarregadas, comErro: [...new Set(faces.filter((f) => f.status === 'error').map((f) => nomeFam(f.family)))], carregando: fset.status === 'loading' };
     })();
-    return { folhasVazias: vazias, tokensMortos: mortos, nFolhas: document.styleSheets.length, fontes };
+    return { folhasVazias: vazias, tokensMortos: mortos, escopoTokens, nFolhas: document.styleSheets.length, fontes };
+  })();
+  // TEMA VERIFICÁVEL (2026-11-27). O campo 'theme' lê só o html, e nesta aplicação o escuro só
+  // fica completo com TRÊS marcas (classe dark no html, data-theme no html, data-theme no
+  // .cockpit — useTheme.ts applyClass). Caso real: só o data-theme do html em dark, o fundo
+  // escureceu (L 0.26) e o título ficou na cor do claro (L 0.22): escuro sobre escuro, e a sonda
+  // dizia "dark". Aqui vão as marcas cruas e as cores do título e da cadeia de fundo atrás dele;
+  // quem julga é o comparador (temaIncoerente), em node, onde dá pra testar.
+  // MARGEM DA PÁGINA (2026-11-27). Nenhuma parte da sonda media o respiro entre a área de
+  // conteúdo e a tela: a Nova devolução podia ter 12px de lateral na prod e 24px no protótipo
+  // sem nenhuma linha no relatório. Mede do título até a área da página — window.__DD_ROLES.pagina,
+  // ou o main / [role=main] que contém o título, ou o body:
+  //   · paddingEsq / paddingDir — soma de padding + borda de cada ancestral do título até a área
+  //     (inclusive). Não depende da largura da janela.
+  //   · maxWidth — o 1º max-width do caminho (container centralizado).
+  //   · respiroEsq / respiroTopo — distância geométrica do título à borda da área. Depende da
+  //     largura quando há max-width centralizado; o comparador só usa com áreas de mesma largura.
+  const pagina = (() => {
+    if (!t) return null;
+    const area = (R.pagina ? q(R.pagina) : null) || t.closest('main,[role="main"]') || document.body;
+    if (!area.contains(t)) return null;
+    const meio = (n) => Math.round(n * 2) / 2;
+    let padE = 0, padD = 0, maxW = null;
+    for (let e = t.parentElement; e; e = e.parentElement) {
+      const c = cs(e);
+      padE += (parseFloat(c.paddingLeft) || 0) + (parseFloat(c.borderLeftWidth) || 0);
+      padD += (parseFloat(c.paddingRight) || 0) + (parseFloat(c.borderRightWidth) || 0);
+      if (!maxW && c.maxWidth && c.maxWidth !== 'none') maxW = c.maxWidth;
+      if (e === area) break;
+    }
+    const ra = area.getBoundingClientRect(), rt = t.getBoundingClientRect();
+    return {
+      area: area.tagName.toLowerCase() + (area.className && typeof area.className === 'string' ? '.' + area.className.trim().split(/\\s+/)[0] : ''),
+      areaLargura: meio(ra.width), janela: window.innerWidth,
+      paddingEsq: meio(padE), paddingDir: meio(padD), maxWidth: maxW,
+      respiroEsq: meio(rt.left - ra.left), respiroTopo: meio(rt.top - ra.top),
+    };
+  })();
+  const tema = (() => {
+    const h = document.documentElement;
+    const ck = document.querySelector('.cockpit');
+    const fundos = [];
+    for (let e = t; e && fundos.length < 40; e = e.parentElement) fundos.push(cs(e).backgroundColor || '');
+    return {
+      htmlDark: h.classList.contains('dark'),
+      htmlDataTheme: h.getAttribute('data-theme'),
+      cockpit: ck ? (ck === h ? 'html' : 'interno') : null,
+      cockpitDataTheme: ck && ck !== h ? ck.getAttribute('data-theme') : null,
+      tituloCor: t ? tc.color : null,
+      fundos: t ? fundos : null,
+    };
   })();
   return {
     url: location.href,
     saude,
+    tema,
     theme: document.documentElement.getAttribute('data-theme') || (document.documentElement.classList.contains('dark') ? 'dark' : 'light'),
     // D0 — ASSINATURA da view. (Sem crase neste bloco: ele vive DENTRO do template
     // string do PROBE_SOURCE, e uma crase aqui fecha a string no meio — foi o que
@@ -591,6 +674,7 @@ export const PROBE_SOURCE = /* js */ `(() => {
     // 17). Num shell que carrega vários protótipos juntos, comparar sem provar a
     // view mede a TELA ERRADA e devolve veredito plausível — o pior tipo de erro.
     assinatura: textoVisivel(document.body).slice(0, 20000),
+    pagina,
     roles: { kpi, title, primary, filterRows: filterEls.length ? visualRows(filterEls) : null, contratos, celulas, tabela, shell, chart, drawer, ocultos },
   };
 })()`;
@@ -691,6 +775,44 @@ function dimTipografia(prod, design) { // D4
   }
   if (!rows.length) rows.push({ dim: 'D4', campo: 'tipografia', prod: 'ok', design: 'ok', veredito: 'IGUAL' });
   return rows;
+}
+
+/* TEMA PELA METADE (2026-11-27). Duas provas independentes, cada uma suficiente:
+ *  1. MARCAS DIVERGENTES — entre as marcas EXPLÍCITAS (classe dark no html, data-theme do html,
+ *     data-theme de um .cockpit interno), duas dizem temas diferentes. AUSÊNCIA não é marca:
+ *     o protótipo (devolucao-v3.html) usa html.cockpit[data-theme] sem a classe dark, e isso é
+ *     coerente; e um .cockpit interno sem data-theme fica com a prova 2.
+ *  2. CONTRASTE — L (OKLab) da cor do título contra o 1º fundo opaco atrás dele: os dois do mesmo
+ *     lado da escala (< 0.5 ou ≥ 0.5) e |ΔL| abaixo do limiar = texto do tema A num fundo do tema B.
+ *     O caso real deu 0.22 × 0.26 (Δ0.04); título legível nos dois temas fica acima de Δ0.5.
+ * Devolve null quando o snapshot não traz 'tema' (formato antigo: não medi, sem alarme) e a lista
+ * de problemas quando traz — vazia = coerente. Cor que não se parseia (color-mix, color(srgb …))
+ * encerra a busca do fundo sem veredito de contraste: não inventa. */
+export const LIMIAR_CONTRASTE_TEMA = 0.25;
+export function temaIncoerente(tema) {
+  if (!tema || typeof tema !== 'object') return null;
+  const probs = [];
+  const marcas = [];
+  if (tema.htmlDark) marcas.push(['classe dark no html', 'dark']);
+  if (tema.htmlDataTheme) marcas.push(['data-theme do html', String(tema.htmlDataTheme)]);
+  if (tema.cockpit === 'interno' && tema.cockpitDataTheme) marcas.push(['data-theme do .cockpit', String(tema.cockpitDataTheme)]);
+  if (new Set(marcas.map((m) => m[1])).size > 1) probs.push('marcas divergentes: ' + marcas.map((m) => `${m[0]}=${m[1]}`).join(' · '));
+  const ct = parseCor(tema.tituloCor);
+  let cf = null;
+  for (const f of tema.fundos || []) {
+    if (!f || f === 'transparent') continue;
+    const p = parseCor(f);
+    if (!p) break;
+    if (p.alfa === 0) continue;
+    cf = p; break;
+  }
+  if (ct && cf) {
+    const lt = ct.lab[0], lb = cf.lab[0];
+    if ((lt < 0.5) === (lb < 0.5) && Math.abs(lt - lb) < LIMIAR_CONTRASTE_TEMA) {
+      probs.push(`título sem contraste com o fundo: L ${lt.toFixed(2)} sobre L ${lb.toFixed(2)} (|ΔL| ${Math.abs(lt - lb).toFixed(2)} < ${LIMIAR_CONTRASTE_TEMA}, mesmo lado da escala)`);
+    }
+  }
+  return probs;
 }
 
 /** oklch/oklab → lightness (1º número) pra comparar sem falso-positivo de tema */
@@ -810,16 +932,63 @@ function dimTexto(prod, design) { // D9
  *
  * @param {any} prod @param {any} design
  */
+/* PAREAMENTO DE COLUNAS PELO CABEÇALHO (2026-11-27). Por índice, uma coluna a mais de um
+ * lado desloca todas as seguintes e cada célula é comparada com a vizinha errada — medido na
+ * Nova devolução (caixa de seleção só na prod). Agora:
+ *  1. âncoras = maior subsequência comum dos cabeçalhos normalizados (sem acento, caixa e
+ *     pontuação). Cabeçalho VAZIO nunca ancora: duas colunas sem título podem ser coisas
+ *     diferentes.
+ *  2. entre âncoras, os trechos que sobram de cada lado: com o mesmo tamanho, pareiam por
+ *     posição (e a diferença de cabeçalho vira linha própria); com tamanhos diferentes, ficam
+ *     sem par ("só na prod" / "só no design"). Não adivinha.
+ * Sem cabeçalho em algum lado (snapshot antigo, tabela sem thead), volta ao índice — o
+ * comportamento de antes, para não mudar veredito de quem não tem como alinhar.
+ * ALINHA_POR_CABECALHO existe para o controle de mutação do --selftest. */
+const ALINHA_POR_CABECALHO = true;
+const chaveCab = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export function parearColunas(P, D) {
+  const temCab = (L) => L.some((c) => c && chaveCab(c.cabecalho));
+  if (!ALINHA_POR_CABECALHO || !temCab(P) || !temCab(D)) {
+    const n = Math.min(P.length, D.length);
+    return { modo: 'posicao', pares: Array.from({ length: n }, (_, i) => ({ p: i, d: i, porPosicao: true })), soProd: [], soDesign: [] };
+  }
+  const kp = P.map((c) => chaveCab(c && c.cabecalho)), kd = D.map((c) => chaveCab(c && c.cabecalho));
+  const L = Array.from({ length: kp.length + 1 }, () => new Array(kd.length + 1).fill(0));
+  for (let i = kp.length - 1; i >= 0; i--) for (let j = kd.length - 1; j >= 0; j--) {
+    L[i][j] = kp[i] && kp[i] === kd[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  }
+  const ancoras = [];
+  for (let i = 0, j = 0; i < kp.length && j < kd.length;) {
+    if (kp[i] && kp[i] === kd[j]) { ancoras.push([i, j]); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  const pares = [], soProd = [], soDesign = [];
+  let ip = 0, id = 0;
+  for (const [ap, ad] of [...ancoras, [kp.length, kd.length]]) {
+    const gp = [], gd = [];
+    for (; ip < ap; ip++) gp.push(ip);
+    for (; id < ad; id++) gd.push(id);
+    if (gp.length === gd.length) gp.forEach((p, k) => pares.push({ p, d: gd[k], porPosicao: true }));
+    else { soProd.push(...gp); soDesign.push(...gd); }
+    if (ap < kp.length) { pares.push({ p: ap, d: ad, porPosicao: false }); ip = ap + 1; id = ad + 1; }
+  }
+  return { modo: 'cabecalho', pares, soProd, soDesign };
+}
+const rotuloCol = (c) => (c && c.cabecalho ? '"' + c.cabecalho + '"' : (c && c.selecao ? '(sem título · caixa de seleção)' : '(sem título)'));
+
 function dimCelulas(prod, design) {
   const rows = [];
   const P = prod.celulas, D = design.celulas;
   if (!Array.isArray(P) || !Array.isArray(D)) {
     return [{ dim: 'D4', campo: 'linha da tabela', prod: Array.isArray(P) ? 'ok' : 'não medido', design: Array.isArray(D) ? 'ok' : 'não medido', veredito: 'SEM-DADO', detalhe: 'passe `tableRow` em __DD_ROLES nos DOIS lados' }];
   }
-  const n = Math.min(P.length, D.length);
+  const al = parearColunas(P, D);
   if (P.length !== D.length) {
-    rows.push({ dim: 'D2', campo: 'nº de colunas', prod: P.length, design: D.length, veredito: 'DIVERGE (bug)', detalhe: 'comparando as ' + n + ' primeiras' });
+    rows.push({ dim: 'D2', campo: 'nº de colunas', prod: P.length, design: D.length, veredito: 'DIVERGE (bug)', detalhe: al.modo === 'cabecalho' ? 'colunas alinhadas pelo cabeçalho' : 'sem cabeçalho nos dois lados: comparando as ' + al.pares.length + ' primeiras por posição' });
   }
+  // Sem par: aviso, nunca bug. A contagem acima já reprova; isto diz QUAL coluna sobrou.
+  for (const p of al.soProd) rows.push({ dim: 'D2', campo: 'col' + p + '.só na prod', prod: rotuloCol(P[p]), design: '—', veredito: 'DIVERGE (a classificar)', detalhe: 'coluna sem par no design (pareamento pelo cabeçalho)' });
+  for (const d of al.soDesign) rows.push({ dim: 'D2', campo: 'd' + d + '.só no design', prod: '—', design: rotuloCol(D[d]), veredito: 'DIVERGE (a classificar)', detalhe: 'coluna do design sem par na prod (pareamento pelo cabeçalho)' });
 
   // D2 — GEOMETRIA DA TABELA. Vem antes das colunas de propósito: quando o modo de layout
   // difere, cada largura divergente é sintoma deste fato, e ler a causa primeiro evita
@@ -839,8 +1008,13 @@ function dimCelulas(prod, design) {
       rows.push({ dim: 'D6', campo: 'estado de linha', prod: PT.linhasComEstado + '/' + PT.linhas, design: DT.linhasComEstado + '/' + DT.linhas, veredito: 'DIVERGE (dado?)', detalhe: 'um lado distingue linha por estado (trilha/apagado) e o outro não — pode ser capacidade ausente OU nenhuma linha nesse estado hoje; confira antes de tratar como defeito' });
     }
   }
-  for (let i = 0; i < n; i++) {
-    const a = P[i], b = D[i], col = 'col' + i;
+  for (const par of al.pares) {
+    const a = P[par.p], b = D[par.d], col = par.p === par.d ? 'col' + par.p : 'col' + par.p + '~d' + par.d;
+    // Pareadas por posição num trecho entre âncoras: o cabeçalho pode diferir (ex.: "Ações" ×
+    // sem título). Copy, não estrutura: aviso.
+    if (al.modo === 'cabecalho' && par.porPosicao && chaveCab(a.cabecalho) !== chaveCab(b.cabecalho)) {
+      rows.push({ dim: 'D9', campo: col + '.cabeçalho', prod: rotuloCol(a), design: rotuloCol(b), veredito: 'DIVERGE (a classificar)', detalhe: 'mesma posição entre colunas alinhadas, cabeçalho diferente' });
+    }
     // D4 — família monoespaçada é decisão de design, não de tema.
     if (a.mono !== b.mono) {
       rows.push({ dim: 'D4', campo: col + '.mono', prod: a.mono ? 'mono' : 'sem mono', design: b.mono ? 'mono' : 'sem mono', veredito: b.mono ? 'DIVERGE (bug)' : 'DIVERGE (fonte)' });
@@ -1331,7 +1505,28 @@ function dimGrafico(prod, design) {
   return rows;
 }
 
-const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, dimCelulas, dimShell, dimGaveta, dimGrafico];
+/* MARGEM DA PÁGINA (2026-11-27) — ver a sonda. Aviso, nunca bug: nasce sem falso-positivo
+ * medido. Os dois lados sem o campo (snapshot antigo) não geram linha; um lado só, SEM-DADO.
+ * O respiro geométrico só se compara com áreas de mesma largura (±LIMIAR_MARGEM_PX): com
+ * max-width centralizado ele muda com a janela, e acusar isso seria medir a janela. */
+export const LIMIAR_MARGEM_PX = 1;
+function dimPagina(prod, design) {
+  const a = prod.__pagina, b = design.__pagina;
+  if (a === undefined && b === undefined) return [];
+  if (!a || !b) return [{ dim: 'D7', campo: 'pagina', prod: a ? 'ok' : 'não medido', design: b ? 'ok' : 'não medido', veredito: 'SEM-DADO', detalhe: 'passe `title` em __DD_ROLES nos DOIS lados (a margem é medida a partir do título)' }];
+  const rows = [];
+  const num = (campo) => {
+    if (Math.abs(a[campo] - b[campo]) > LIMIAR_MARGEM_PX) rows.push({ dim: 'D7', campo: 'pagina.' + campo, prod: a[campo] + 'px', design: b[campo] + 'px', veredito: 'DIVERGE (a classificar)', detalhe: `Δ ${Math.abs(a[campo] - b[campo])}px · área ${a.area} × ${b.area}` });
+  };
+  num('paddingEsq'); num('paddingDir');
+  if ((a.maxWidth || 'none') !== (b.maxWidth || 'none')) rows.push({ dim: 'D7', campo: 'pagina.maxWidth', prod: a.maxWidth || 'none', design: b.maxWidth || 'none', veredito: 'DIVERGE (a classificar)' });
+  if (Math.abs(a.areaLargura - b.areaLargura) <= LIMIAR_MARGEM_PX) { num('respiroEsq'); num('respiroTopo'); }
+  else rows.push({ dim: 'D7', campo: 'pagina.respiro', prod: a.areaLargura + 'px de área', design: b.areaLargura + 'px de área', veredito: 'SEM-DADO', detalhe: 'áreas de largura diferente: o respiro geométrico não se compara. Meça os dois lados na mesma largura de janela' });
+  if (!rows.length) rows.push({ dim: 'D7', campo: 'pagina', prod: 'ok', design: 'ok', veredito: 'IGUAL' });
+  return rows;
+}
+
+const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, dimCelulas, dimShell, dimGaveta, dimGrafico, dimPagina];
 
 /**
  * @param {any} prodSnap @param {any} designSnap
@@ -1342,8 +1537,8 @@ const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, 
  * do shell sai separada, em `shell`, e quem quiser exit≠0 nela usa `--check-shell`.
  */
 export function compare(prodSnap, designSnap, opts = {}) {
-  const prod = { ...prodSnap.roles, __theme: prodSnap.theme };
-  const design = { ...designSnap.roles, __theme: designSnap.theme };
+  const prod = { ...prodSnap.roles, __theme: prodSnap.theme, __pagina: prodSnap.pagina };
+  const design = { ...designSnap.roles, __theme: designSnap.theme, __pagina: designSnap.pagina };
   const brutas = DIMENSIONS.flatMap((fn) => fn(prod, design));
   // RENDER QUEBRADO -> NÃO MEDI, antes de qualquer veredito. Render com CSS faltando produz
   // medida plausível e errada, e "não consegui medir" NÃO é um estado do objeto medido.
@@ -1356,7 +1551,7 @@ export function compare(prodSnap, designSnap, opts = {}) {
     }
     if (s.tokensMortos && s.tokensMortos.length) {
       brutas.push({ dim: 'SAÚDE', campo: `tokens.${lado}`, prod: lado === 'prod' ? s.tokensMortos.join(' ') : '—', design: lado === 'design' ? s.tokensMortos.join(' ') : '—',
-        veredito: 'NÃO MEDI', detalhe: 'token de cor não resolve na raiz — a cascata está incompleta e toda cor cai em fallback' });
+        veredito: 'NÃO MEDI', detalhe: `token de cor não resolve no escopo da página (${s.escopoTokens || 'raiz, snapshot antigo'}) — a cascata está incompleta e toda cor cai em fallback` });
     }
     const fo = s.fontes;
     if (fo && fo.naoCarregadas && fo.naoCarregadas.length) {
@@ -1364,6 +1559,16 @@ export function compare(prodSnap, designSnap, opts = {}) {
       brutas.push({ dim: 'SAÚDE', campo: `fontes.${lado}`, prod: lado === 'prod' ? q : '—', design: lado === 'design' ? q : '—',
         veredito: 'NÃO MEDI', detalhe: 'família declarada e usada que NÃO carregou (face em erro: 404 ou caminho errado): a tela desenhou na fonte reserva, e tipografia e largura deste lado NÃO são confiáveis' });
     }
+  }
+  // TEMA PELA METADE -> NÃO MEDI. Fora do 'if (!s)' acima de propósito: 'tema' é campo irmão de
+  // 'saude' no snapshot. Temas DIFERENTES entre os lados, cada um coerente, NÃO entram aqui —
+  // seguem como 'DIVERGE (tema)' nas dimensões (sameTheme).
+  for (const [lado, snap] of [['prod', prodSnap], ['design', designSnap]]) {
+    const probs = temaIncoerente(snap && snap.tema);
+    if (!probs || !probs.length) continue;
+    const q = probs.join(' | ');
+    brutas.push({ dim: 'SAÚDE', campo: `tema.${lado}`, prod: lado === 'prod' ? q : '—', design: lado === 'design' ? q : '—',
+      veredito: 'NÃO MEDI', detalhe: `tema aplicado pela metade (o 'theme' deste lado diz "${snap.theme}"): cor e contraste deste lado NÃO são confiáveis. Aplique as três marcas (useTheme.ts) e meça de novo` });
   }
   // PAPEL SÓ OCULTO -> NÃO MEDI. O seletor casou, mas só elementos sem caixa (lista escondida
   // atrás de uma etapa, aba fechada). Medir o escondido dá número plausível de outra coisa;
@@ -1644,12 +1849,20 @@ function runCompare(argvBruto) {
   // FONTE QUE NÃO CARREGOU SAI 2, ANTES DO 1 (2026-11-27). As linhas SAÚDE aparecem no relatório,
   // mas o processo saía 0 — ou 1 com --check, acusando como bug a medida de um render na fonte
   // reserva. Vem antes do --check de propósito: com um lado sem fonte, o "DIVERGE(bug)" não vale.
-  // SÓ a fonte, por enquanto: folha vazia e token morto seguem só no relatório. O de tokens tem
-  // falso-positivo medido — lê só o :root, e o fixture do --selftest-sonda do lote (como o
-  // sistema, no .cockpit) declara os tokens fora dele; ligado aqui, derrubava 2 casos legítimos.
+  // Folha vazia e token morto seguem só no relatório. O token passou a ser lido no escopo da página
+  // (correção 5), mas ligá-lo aqui ainda derruba 2 casos do --selftest-sonda do lote (medido em
+  // 2026-11-27: a fixture da gaveta não declara --pos/--neg/--warn) e o falso-positivo na tela
+  // real não foi medido. Fica como aviso até essa medição.
   const semFonte = res.rows.filter((r) => r.dim === 'SAÚDE' && /^fontes\./.test(r.campo) && r.veredito === 'NÃO MEDI');
   if (semFonte.length) {
     console.error(`\n  ⛔ NÃO MEDI — fonte não carregou em: ${semFonte.map((r) => `${r.campo} (${r.prod !== '—' ? r.prod : r.design})`).join('; ')}. A tela desenhou na fonte reserva. Conserte o servidor (caminho do arroba-font-face) e meça de novo.\n`);
+    process.exit(2);
+  }
+  // TEMA PELA METADE SAI 2 PELO MESMO MOTIVO (2026-11-27): com marcas divergentes ou título sem
+  // contraste com o fundo, o "DIVERGE(bug)" de cor deste lado não vale.
+  const temaMeio = res.rows.filter((r) => r.dim === 'SAÚDE' && /^tema\./.test(r.campo) && r.veredito === 'NÃO MEDI');
+  if (temaMeio.length) {
+    console.error(`\n  ⛔ NÃO MEDI — tema pela metade em: ${temaMeio.map((r) => `${r.campo} (${r.prod !== '—' ? r.prod : r.design})`).join('; ')}.\n`);
     process.exit(2);
   }
   if (argv.includes('--check') && res.bugs > 0) process.exit(1);
@@ -2473,6 +2686,216 @@ function selftest() {
   );
   for (const p of [fCliRuim, fCliBom]) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } }
 
+  // TEMA PELA METADE (2026-11-27) — a sonda inteira no jsdom, com as marcas e as cores postas
+  // no DOM. Caso real: só o data-theme do html em dark, fundo L 0.26, título L 0.22 e a sonda
+  // dizendo "dark". jsdom aceita rgb no style inline; o oklch do caso real vai direto na função.
+  const comTema = ({ html = {}, cockpit, titulo, fundo }) => (w) => {
+    const d = w.document, h = d.documentElement;
+    if (html.dark) h.classList.add('dark');
+    if (html.dataTheme) h.setAttribute('data-theme', html.dataTheme);
+    if (html.cockpit) h.classList.add('cockpit');
+    if (cockpit) { const m = d.querySelector('main'); m.classList.add('cockpit'); if (cockpit.dataTheme) m.setAttribute('data-theme', cockpit.dataTheme); }
+    d.querySelectorAll('.tt')[1].style.color = titulo;
+    d.querySelectorAll('section')[1].style.backgroundColor = fundo;
+  };
+  const ESCURO_TXT = 'rgb(245, 245, 245)', ESCURO_BG = 'rgb(38, 38, 43)', CLARO_TXT = 'rgb(30, 30, 33)', CLARO_BG = 'rgb(250, 250, 250)';
+  const T_MEIO = { html: { dataTheme: 'dark' }, cockpit: {}, titulo: 'rgb(27, 27, 31)', fundo: ESCURO_BG };
+  const T_MARCAS = { html: { dark: true, dataTheme: 'dark' }, cockpit: { dataTheme: 'light' }, titulo: ESCURO_TXT, fundo: ESCURO_BG };
+  const T_CLARO = { html: { dataTheme: 'light' }, cockpit: { dataTheme: 'light' }, titulo: CLARO_TXT, fundo: CLARO_BG };
+  const T_ESCURO = { html: { dark: true, dataTheme: 'dark' }, cockpit: { dataTheme: 'dark' }, titulo: ESCURO_TXT, fundo: ESCURO_BG };
+  const T_PROTO = { html: { cockpit: true, dataTheme: 'dark' }, titulo: ESCURO_TXT, fundo: ESCURO_BG };
+  const T_PROTO_CLARO = { html: { cockpit: true, dataTheme: 'light' }, titulo: CLARO_TXT, fundo: CLARO_BG };
+  const sondaTema = (fonte, cfg) => sondaNoDom(fonte, ROLES_DV, comTema(cfg));
+  const probsDe = (snap) => (snap && snap.tema ? temaIncoerente(snap.tema) : null);
+  const tMeio = sondaTema(PROBE_SOURCE, T_MEIO), tMarcas = sondaTema(PROBE_SOURCE, T_MARCAS);
+  const tClaro = sondaTema(PROBE_SOURCE, T_CLARO), tEscuro = sondaTema(PROBE_SOURCE, T_ESCURO);
+  const tProto = sondaTema(PROBE_SOURCE, T_PROTO), tProtoClaro = sondaTema(PROBE_SOURCE, T_PROTO_CLARO);
+  // CONTROLES DE MUTAÇÃO: sem a cadeia de fundo, o meio-tema por contraste passa; sem ler o
+  // data-theme do .cockpit, as marcas divergentes passam. Se passarem igual, o assert é decorativo.
+  const COLETA_FUNDO = 'fundos: t ? fundos : null,', LE_COCKPIT = "cockpitDataTheme: ck && ck !== h ? ck.getAttribute('data-theme') : null,";
+  const semFundo = PROBE_SOURCE.replace(COLETA_FUNDO, 'fundos: null,'), semCockpit = PROBE_SOURCE.replace(LE_COCKPIT, 'cockpitDataTheme: null,');
+  const mFundo = semFundo !== PROBE_SOURCE ? sondaTema(semFundo, T_MEIO) : { erro: 'coleta de fundo não encontrada na sonda' };
+  const mCockpit = semCockpit !== PROBE_SOURCE ? sondaTema(semCockpit, T_MARCAS) : { erro: 'leitura do .cockpit não encontrada na sonda' };
+  const temaSnap = (theme, tema, bg) => ({ theme, tema, roles: { primary: { bg, color: 'oklch(0.99 0 0)', border: 'oklch(0.45 0.15 295)' } } });
+  const rowsTema = (a, b) => compare(a, b).rows.filter((r) => r.dim === 'SAÚDE' && /^tema\./.test(r.campo));
+  const sMeio = temaSnap('dark', tMeio.tema, 'oklch(0.72 0.15 295)'), sEsc = temaSnap('dark', tEscuro.tema, 'oklch(0.72 0.15 295)');
+  const sClaro = temaSnap('light', tClaro.tema, 'oklch(0.55 0.15 295)');
+  const rDifTema = compare(sEsc, sClaro).rows;
+  const tCliMeio = tmpJson(sMeio), tCliEsc = tmpJson(sEsc);
+  const rcTemaMeio = cli(['--compare', tCliMeio, tCliEsc]).status;
+  const rcTemaMeioCheck = cli(['--compare', tCliMeio, tCliEsc, '--check']).status;
+  const rcTemaOk = cli(['--compare', tCliEsc, tCliEsc, '--check']).status;
+  const vazioOk = (snap) => Array.isArray(probsDe(snap)) && probsDe(snap).length === 0;
+  checks.push(
+    ['TEMA: a sonda devolve as marcas e as cores' + (tMeio.erro ? ' — ' + tMeio.erro : ''), !!tMeio.tema && tMeio.tema.htmlDataTheme === 'dark' && tMeio.tema.cockpit === 'interno' && Array.isArray(tMeio.tema.fundos)],
+    ['TEMA morde: só data-theme=dark no html, título escuro no fundo escuro → contraste acusado', (probsDe(tMeio) || []).some((x) => /contraste/.test(x))],
+    ['TEMA morde: o caso real em oklch (título 0.22 × fundo 0.26) → acusado', (temaIncoerente({ tituloCor: 'oklch(0.22 0.01 80)', fundos: ['', 'oklch(0.26 0.01 80)'] }) || []).length === 1],
+    ['TEMA morde: classe dark + html dark × .cockpit light → marcas divergentes', (probsDe(tMarcas) || []).some((x) => /marcas divergentes/.test(x))],
+    ['TEMA: CONTROLE -- claro coerente não acusa', vazioOk(tClaro)],
+    ['TEMA: CONTROLE -- escuro coerente (três marcas) não acusa', vazioOk(tEscuro)],
+    ['TEMA: CONTROLE -- padrão do protótipo (html.cockpit[data-theme=dark], sem classe dark) não acusa', vazioOk(tProto) && tProto.tema.cockpit === 'html'],
+    ['TEMA: CONTROLE -- protótipo no claro não acusa', vazioOk(tProtoClaro)],
+    ['TEMA: CONTROLE -- snapshot sem o campo tema não gera linha', temaIncoerente(undefined) === null && rowsTema({ theme: 'dark', roles: {} }, { theme: 'dark', roles: {} }).length === 0],
+    ['TEMA: o comparador diz NÃO MEDI no lado pela metade e só nele', rowsTema(sMeio, sEsc).some((r) => r.campo === 'tema.prod' && r.veredito === 'NÃO MEDI') && !rowsTema(sMeio, sEsc).some((r) => /\.design$/.test(r.campo))],
+    ['TEMA: CONTROLE -- lados em temas DIFERENTES e coerentes seguem DIVERGE (tema), sem NÃO MEDI', rDifTema.some((r) => r.veredito === 'DIVERGE (tema)') && !rDifTema.some((r) => r.dim === 'SAÚDE')],
+    ['BITE CLI tema: --compare com tema pela metade sai 2', rcTemaMeio === 2],
+    ['BITE CLI tema: com --check sai 2, não 1', rcTemaMeioCheck === 2],
+    ['BITE CLI tema: CONTROLE -- escuro coerente com --check sai 0', rcTemaOk === 0],
+    ['TEMA controle de mutação: sem a cadeia de fundo, o meio-tema passa' + (mFundo.erro ? ' — ' + mFundo.erro : ''), !mFundo.erro && vazioOk(mFundo)],
+    ['TEMA controle de mutação: sem ler o .cockpit, as marcas divergentes passam' + (mCockpit.erro ? ' — ' + mCockpit.erro : ''), !mCockpit.erro && vazioOk(mCockpit)],
+  );
+  for (const p of [tCliMeio, tCliEsc]) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } }
+
+  // COLUNAS PELO CABEÇALHO (2026-11-27). Caso real: Nova devolução, prod com a caixa de seleção
+  // como 1ª coluna e "Ações" titulada; protótipo sem a caixa e com a coluna de ações sem título.
+  // Por índice, "Venda" (mono) da prod caía contra "Cliente" do design e cada coluna acusava
+  // mono/align/tag de vizinha.
+  const cel = (cabecalho, o = {}) => ({ cabecalho, tag: null, mono: false, corPropria: false, blocos: 1, pill: null, align: 'left', selecao: false, ...o });
+  const DV_PROD = [cel('', { selecao: true, blocos: 0, corPropria: null }), cel('Venda', { mono: true }), cel('Cliente'), cel('Valor', { mono: true, align: 'right' }), cel('Ações', { tag: 'BUTTON', blocos: 1 })];
+  const DV_DESIGN = [cel('Venda', { mono: true }), cel('Cliente'), cel('Valor', { mono: true, align: 'right' }), cel('', { tag: 'BUTTON', blocos: 1 })];
+  const comCol = (celulas) => ({ theme: 'light', roles: { ...comTexto([]).roles, celulas } });
+  const rCab = compare(comCol(DV_PROD), comCol(DV_DESIGN)).rows;
+  const semCab = (L) => L.map((c) => ({ ...c, cabecalho: null }));
+  const rSemCab = compare(comCol(semCab(DV_PROD)), comCol(DV_DESIGN)).rows;
+  const deVizinha = (rows) => rows.filter((r) => /\.(mono|align|alcancavel|tag)$/.test(r.campo));
+  const al = parearColunas(DV_PROD, DV_DESIGN);
+  const alDesigual = parearColunas([cel('A'), cel('X'), cel('Y'), cel('B')], [cel('A'), cel('Z'), cel('B')]);
+  const rIguais = compare(comCol(DV_DESIGN), comCol(DV_DESIGN)).rows;
+  // CONTROLE DE MUTAÇÃO: uma cópia do script com ALINHA_POR_CABECALHO=false tem que voltar a
+  // comparar vizinhas. Se não voltar, os asserts de cima não dependem do alinhamento.
+  let rMutCab = null, erroMutCab = null;
+  try {
+    const dirMut = mkdtempSync(join(tmpdir(), 'dd-mut-cab-'));
+    const src = readFileSync(EU, 'utf8');
+    const mut = src.replace('const ALINHA_POR_CABECALHO = true;', 'const ALINHA_POR_CABECALHO = false;');
+    if (mut === src) throw new Error('flag ALINHA_POR_CABECALHO não encontrada');
+    writeFileSync(join(dirMut, 'design-diff.mjs'), mut);
+    copyFileSync(join(dirname(EU), 'style-fingerprint.mjs'), join(dirMut, 'style-fingerprint.mjs'));
+    const fp = tmpJson(comCol(DV_PROD)), fd = tmpJson(comCol(DV_DESIGN));
+    const out = spawnSync(process.execPath, [join(dirMut, 'design-diff.mjs'), '--compare', fp, fd, '--json'], { encoding: 'utf8' });
+    rMutCab = JSON.parse(out.stdout).rows;
+    for (const x of [fp, fd]) rmSync(x, { force: true });
+    rmSync(dirMut, { recursive: true, force: true });
+  } catch (e) { erroMutCab = String((e && e.message) || e); }
+  // A SONDA lê o thead: última linha visível, colspan expandido, caixa de seleção marcada.
+  const sCab = sondaNoDom(PROBE_SOURCE, ROLES_DV, (w) => {
+    w.document.querySelectorAll('table.tb')[1].innerHTML = '<thead><tr><th></th><th colspan="2">Venda</th><th>Valor</th></tr></thead>'
+      + '<tbody><tr><td><input type="checkbox"></td><td>V-1</td><td>x</td><td>10</td></tr></tbody>';
+  });
+  const cabs = sCab.roles && Array.isArray(sCab.roles.celulas) ? sCab.roles.celulas.map((c) => c.cabecalho) : null;
+  checks.push(
+    ['COLUNAS morde: caixa só na prod não desloca as outras — nenhuma mono/align/tag de vizinha', deVizinha(rCab).length === 0],
+    ['COLUNAS morde: a caixa sai como "só na prod" (aviso), com o rótulo', rCab.some((r) => r.campo === 'col0.só na prod' && /caixa de seleção/.test(r.prod) && r.veredito === 'DIVERGE (a classificar)')],
+    ['COLUNAS morde: "Ações" × sem título pareiam por posição e a diferença de cabeçalho sai como aviso', rCab.some((r) => r.campo === 'col4~d3.cabeçalho' && r.veredito === 'DIVERGE (a classificar)')],
+    ['COLUNAS: a contagem de colunas segue reprovando (1 bug, o nº de colunas)', compare(comCol(DV_PROD), comCol(DV_DESIGN)).bugs === 1],
+    ['COLUNAS: mapa Venda→Venda, Cliente→Cliente, Valor→Valor', JSON.stringify(al.pares.filter((x) => !x.porPosicao).map((x) => [x.p, x.d])) === '[[1,0],[2,1],[3,2]]'],
+    ['COLUNAS: trecho de tamanhos diferentes entre âncoras fica sem par (não adivinha)', JSON.stringify(alDesigual.soProd) === '[1,2]' && JSON.stringify(alDesigual.soDesign) === '[1]'],
+    ['COLUNAS: CONTROLE -- mesmos cabeçalhos na mesma ordem não geram linha nova', !rIguais.some((r) => /só n|cabeçalho/.test(r.campo))],
+    ['COLUNAS: CONTROLE -- sem cabeçalho num lado volta ao índice (comportamento antigo)', deVizinha(rSemCab).length > 0 && !rSemCab.some((r) => /só n/.test(r.campo))],
+    ['COLUNAS controle de mutação: sem o alinhamento, a vizinha volta a ser acusada' + (erroMutCab ? ' — ' + erroMutCab : ''), !erroMutCab && Array.isArray(rMutCab) && deVizinha(rMutCab).length > 0],
+    ['SONDA lê o thead: colspan expandido e caixa de seleção marcada' + (sCab.erro ? ' — ' + sCab.erro : ''), JSON.stringify(cabs) === '["","Venda","Venda","Valor"]' && sCab.roles.celulas[0].selecao === true && sCab.roles.celulas[1].selecao === false],
+    ['SONDA: CONTROLE -- tabela sem thead deixa cabecalho null', Array.isArray(sNova.roles.celulas) && sNova.roles.celulas.every((c) => c.cabecalho === null)],
+  );
+
+  // TOKENS NO ESCOPO DA PÁGINA (2026-11-27). A aplicação declara os tokens em .cockpit, não no
+  // :root, e a sonda lia o :root — na produção todo token saía "morto". O jsdom NÃO herda custom
+  // property (o navegador herda), então aqui a regra mira direto o elemento lido: o título, ou o
+  // .cockpit quando não há título. A herança real foi conferida num Chromium (ver o PR).
+  const TOKS = ['--accent', '--pos', '--neg', '--warn', '--text-dim', '--bg-2', '--border'];
+  const regraTokens = (sel, sem = []) => sel + '{' + TOKS.filter((x) => !sem.includes(x)).map((x) => x + ':oklch(0.5 0 0)').join(';') + '}';
+  const comTokens = (css, cockpit = true) => (w) => {
+    const st = w.document.createElement('style'); st.textContent = css; w.document.head.appendChild(st);
+    if (cockpit) w.document.querySelector('main').classList.add('cockpit');
+  };
+  const ROLES_SEM_TITULO = { primary: '.bp', kpi: '.k', tableRow: 'table.tb tbody tr' };
+  const tkCockpit = sondaNoDom(PROBE_SOURCE, ROLES_SEM_TITULO, comTokens(regraTokens('.cockpit')));
+  const tkTitulo = sondaNoDom(PROBE_SOURCE, ROLES_DV, comTokens(regraTokens('.tt')));
+  const tkFalta = sondaNoDom(PROBE_SOURCE, ROLES_DV, comTokens(regraTokens('.tt', ['--accent'])));
+  // CONTROLE DE MUTAÇÃO: lendo o html (o comportamento antigo), os tokens do .cockpit somem.
+  const LE_ESCOPO = "const elTokens = t || document.querySelector('.cockpit') || document.documentElement;";
+  const fonteRaiz = PROBE_SOURCE.replace(LE_ESCOPO, 'const elTokens = document.documentElement;');
+  const tkMut = fonteRaiz !== PROBE_SOURCE ? sondaNoDom(fonteRaiz, ROLES_SEM_TITULO, comTokens(regraTokens('.cockpit'))) : { erro: 'leitura do escopo não encontrada na sonda' };
+  const mortosDe = (snap) => (snap && snap.saude ? snap.saude.tokensMortos : null);
+  const rTk = tkFalta.saude ? compare({ theme: 'dark', saude: tkFalta.saude, roles: {} }, { theme: 'dark', roles: {} }).rows.filter((r) => r.campo === 'tokens.prod') : [];
+  checks.push(
+    ['TOKENS morde: declarados só no .cockpit → nenhum morto, escopo .cockpit' + (tkCockpit.erro ? ' — ' + tkCockpit.erro : ''), JSON.stringify(mortosDe(tkCockpit)) === '[]' && tkCockpit.saude.escopoTokens === '.cockpit'],
+    ['TOKENS: com título, lê no elemento do título', JSON.stringify(mortosDe(tkTitulo)) === '[]' && tkTitulo.saude.escopoTokens === 'título'],
+    ['TOKENS: CONTROLE -- token que falta no escopo continua acusado', JSON.stringify(mortosDe(tkFalta)) === '["--accent"]'],
+    ['TOKENS: o relatório diz em que escopo leu', rTk.some((r) => r.veredito === 'NÃO MEDI' && /escopo da página \(título\)/.test(r.detalhe))],
+    ['TOKENS: a lista é a da aplicação (--bg-2, sem --sunken)', PROBE_SOURCE.includes("['--accent', '--pos', '--neg', '--warn', '--text-dim', '--bg-2', '--border']")],
+    ['TOKENS controle de mutação: lendo o html, os tokens do .cockpit saem mortos' + (tkMut.erro ? ' — ' + tkMut.erro : ''), !tkMut.erro && Array.isArray(mortosDe(tkMut)) && mortosDe(tkMut).length === 7],
+  );
+
+  // MARGEM DA PÁGINA (2026-11-27). Caso: lateral de 12px na prod × 24px no protótipo, sem
+  // nenhuma linha no relatório até aqui.
+  const pg = (o = {}) => ({ area: 'main.main-body', areaLargura: 1180, janela: 1440, paddingEsq: 24, paddingDir: 24, maxWidth: 'none', respiroEsq: 24, respiroTopo: 16, ...o });
+  const comPg = (pagina) => ({ theme: 'light', pagina, roles: {} });
+  const linhasPg = (a, b) => compare(comPg(a), comPg(b)).rows.filter((r) => /^pagina/.test(r.campo));
+  const rPgMorde = linhasPg(pg({ paddingEsq: 12, paddingDir: 12, respiroEsq: 12 }), pg());
+  const rPgIgual = linhasPg(pg(), pg());
+  const rPgLarg = linhasPg(pg({ areaLargura: 1600, respiroEsq: 224 }), pg());
+  const rPgMeio = linhasPg(pg({ paddingEsq: 24.5 }), pg());
+  const rPgDois = linhasPg(pg({ paddingEsq: 26 }), pg());
+  const rPgMax = linhasPg(pg({ maxWidth: '1200px' }), pg());
+  const rPgSem = compare({ theme: 'light', roles: {} }, { theme: 'light', roles: {} }).rows.filter((r) => /^pagina/.test(r.campo));
+  const rPgUm = linhasPg(undefined, pg());
+  // Sonda no jsdom: paddings por regra de CSS nos ancestrais; o body tem padding que NÃO pode
+  // entrar (a soma para na área).
+  const CSS_PG = 'body{padding-left:5px}main{padding:0 24px}section{padding-left:8px;max-width:1200px}';
+  const prepPg = (w) => { const st = w.document.createElement('style'); st.textContent = CSS_PG; w.document.head.appendChild(st); };
+  const sPg = sondaNoDom(PROBE_SOURCE, ROLES_DV, prepPg);
+  const sPgSec = sondaNoDom(PROBE_SOURCE, { ...ROLES_DV, pagina: 'section:not([hidden])' }, prepPg);
+  const PARA_NA_AREA = 'if (e === area) break;';
+  const fonteSemParada = PROBE_SOURCE.replace(PARA_NA_AREA, '');
+  const sPgMut = fonteSemParada !== PROBE_SOURCE ? sondaNoDom(fonteSemParada, ROLES_DV, prepPg) : { erro: 'parada na área não encontrada na sonda' };
+  checks.push(
+    ['MARGEM morde: lateral 12px × 24px vira aviso em paddingEsq, paddingDir e respiroEsq', ['pagina.paddingEsq', 'pagina.paddingDir', 'pagina.respiroEsq'].every((c) => rPgMorde.some((r) => r.campo === c && r.veredito === 'DIVERGE (a classificar)'))],
+    ['MARGEM: aviso, nunca bug', compare(comPg(pg({ paddingEsq: 12 })), comPg(pg())).bugs === 0],
+    ['MARGEM morde: max-width diferente vira aviso', rPgMax.some((r) => r.campo === 'pagina.maxWidth')],
+    ['MARGEM fronteira: Δ2px acusa', rPgDois.some((r) => r.campo === 'pagina.paddingEsq')],
+    ['MARGEM: CONTROLE -- Δ0,5px (na banda) não acusa', !rPgMeio.some((r) => r.veredito !== 'IGUAL')],
+    ['MARGEM: CONTROLE -- mesma margem gera só uma linha IGUAL', rPgIgual.length === 1 && rPgIgual[0].veredito === 'IGUAL'],
+    ['MARGEM: CONTROLE -- áreas de largura diferente: respiro não se compara (SEM-DADO), padding igual não acusa', rPgLarg.length === 1 && rPgLarg[0].campo === 'pagina.respiro' && rPgLarg[0].veredito === 'SEM-DADO'],
+    ['MARGEM: CONTROLE -- snapshots antigos sem o campo não geram linha', rPgSem.length === 0],
+    ['MARGEM: um lado só medido → SEM-DADO', rPgUm.length === 1 && rPgUm[0].veredito === 'SEM-DADO'],
+    ['SONDA mede a margem: soma de padding até o main, sem o body; 1º max-width' + (sPg.erro ? ' — ' + sPg.erro : ''), !!sPg.pagina && sPg.pagina.paddingEsq === 32 && sPg.pagina.paddingDir === 24 && sPg.pagina.maxWidth === '1200px' && sPg.pagina.area === 'main'],
+    ['SONDA: __DD_ROLES.pagina escolhe a área', !!sPgSec.pagina && sPgSec.pagina.paddingEsq === 8],
+    ['MARGEM controle de mutação: sem parar na área, o padding do body entra' + (sPgMut.erro ? ' — ' + sPgMut.erro : ''), !sPgMut.erro && !!sPgMut.pagina && sPgMut.pagina.paddingEsq === 37],
+  );
+
+  // SNAPSHOT PARA DISCO (correção 7). A sonda embrulhada roda inteira no jsdom; o download é
+  // interceptado (Blob, createObjectURL e o click do <a>), o texto capturado vai para um arquivo
+  // e o --recibo confere esse arquivo contra o recibo que a sonda devolveu.
+  const capt = {};
+  const prepDownload = (w) => {
+    w.Blob = class { constructor(partes) { capt.texto = partes.join(''); } };
+    w.URL.createObjectURL = () => 'blob:teste';
+    w.HTMLAnchorElement.prototype.click = function () { capt.nome = this.download; capt.href = this.href; };
+  };
+  const recibo = sondaNoDom(probeSalvar('prod da devolução'), ROLES_DV, prepDownload);
+  const dirRec = mkdtempSync(join(tmpdir(), 'dd-recibo-'));
+  const fRec = join(dirRec, 'prod.json');
+  if (typeof capt.texto === 'string') writeFileSync(fRec, capt.texto);
+  const rcRecOk = cli(['--recibo', fRec, '--esperado', String(recibo.fnv)]).status;
+  const fRecVelho = join(dirRec, 'prod (1).json');
+  writeFileSync(fRecVelho, (capt.texto || '{}').replace('"theme":', '"theme" :'));
+  const rcRecVelho = cli(['--recibo', fRecVelho, '--esperado', String(recibo.fnv)]).status;
+  const fRecLixo = join(dirRec, 'lixo.json'); writeFileSync(fRecLixo, '{ isto não é json');
+  const rcRecLixo = cli(['--recibo', fRecLixo, '--esperado', String(recibo.fnv)]).status;
+  const rcRecSemArq = cli(['--recibo', join(dirRec, 'nao-existe.json')]).status;
+  const snapGravado = (() => { try { return JSON.parse(capt.texto); } catch { return null; } })();
+  checks.push(
+    ['DISCO: a sonda embrulhada mede e devolve só o recibo (nome, caracteres, fnv)' + (recibo.erro ? ' — ' + recibo.erro : ''), !recibo.erro && recibo.salvo === 'prod-da-devolu--o.json' && typeof recibo.caracteres === 'number' && /^[0-9a-f]{8}$/.test(recibo.fnv)],
+    ['DISCO: o arquivo gravado é o snapshot inteiro (roles + saude + tema), não o recibo', !!snapGravado && !!snapGravado.roles && !!snapGravado.saude && 'tema' in snapGravado && capt.nome === recibo.salvo],
+    ['DISCO: o fnv do navegador bate com o do node sobre o mesmo texto', typeof capt.texto === 'string' && fnv1a(capt.texto) === recibo.fnv && capt.texto.length === recibo.caracteres],
+    ['BITE CLI recibo: arquivo gravado + --esperado do recibo → exit 0', rcRecOk === 0],
+    ['BITE CLI recibo morde: arquivo diferente (download antigo, "(1).json") → exit 1', rcRecVelho === 1],
+    ['BITE CLI recibo: arquivo que não é JSON → exit 2 (não medi)', rcRecLixo === 2],
+    ['BITE CLI recibo: arquivo que não existe → exit 2', rcRecSemArq === 2],
+    ['DISCO: o snapshot gravado passa no --compare como qualquer outro', !!snapGravado && Array.isArray(compare(snapGravado, snapGravado).rows)],
+  );
+  try { rmSync(dirRec, { recursive: true, force: true }); } catch { /* best-effort */ }
+
 
 
   let ok = true;
@@ -2563,9 +2986,67 @@ function runCanario(argv) {
   process.exit(r.codigo);
 }
 
+/* SNAPSHOT DA PRODUÇÃO PARA DISCO (correção 7, 2026-11-30 · ticket #11557).
+ * A sonda roda via javascript_tool e devolvia o snapshot para a CONVERSA; para chegar ao
+ * --compare ele tinha de ser transcrito para um arquivo — até 20 mil caracteres de assinatura,
+ * fora o resto. Transcrever é proibido (§5 2026-08-11) e, aqui, também é onde o dado se perde.
+ * Agora:
+ *   1. `--probe --salvar <nome>` imprime a sonda embrulhada: ela mede, grava `<nome>.json` pelo
+ *      download do próprio navegador e devolve só um RECIBO curto (nome, nº de caracteres e
+ *      FNV-1a 32 bits do texto gravado).
+ *   2. `--recibo <arquivo> --esperado <fnv>` confere o arquivo em disco contra o recibo: sai 0
+ *      quando é o mesmo texto, 1 quando não é (download antigo, "nome (1).json", transcrição),
+ *      2 quando nem é JSON legível.
+ * FNV não é criptográfico e não precisa ser: a pergunta é "este arquivo é o que a sonda gravou?",
+ * não "alguém forjou?". E o mesmo laço roda nos dois lados — o do navegador está no embrulho. */
+export function fnv1a(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+export function probeSalvar(nome) {
+  const seguro = (String(nome || '').replace(/\.json$/i, '').replace(/[^A-Za-z0-9._-]/g, '-')) || 'snapshot';
+  return `(() => {
+  const snap = ${PROBE_SOURCE};
+  const txt = JSON.stringify(snap);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+  a.download = ${JSON.stringify(seguro + '.json')};
+  document.body.appendChild(a); a.click(); a.remove();
+  return { salvo: a.download, caracteres: txt.length, fnv: h.toString(16).padStart(8, '0'), url: snap.url, theme: snap.theme };
+})()`;
+}
+function runRecibo(argv) {
+  const arq = argv[argv.indexOf('--recibo') + 1];
+  if (!arq || arq.startsWith('--')) { console.error('uso: --recibo <arquivo.json> [--esperado <fnv>]'); process.exit(2); }
+  let txt;
+  try { txt = readFileSync(arq, 'utf8'); } catch (e) { console.error(`  ⛔ NÃO MEDI — não consegui ler ${arq} (${e.message})`); process.exit(2); }
+  try { JSON.parse(txt); } catch (e) { console.error(`  ⛔ NÃO MEDI — ${arq} não é JSON legível (${e.message})`); process.exit(2); }
+  const r = { arquivo: arq, caracteres: txt.length, fnv: fnv1a(txt) };
+  console.log(JSON.stringify(r));
+  const i = argv.indexOf('--esperado');
+  if (i >= 0) {
+    const esp = String(argv[i + 1] || '').toLowerCase();
+    if (r.fnv !== esp) {
+      console.error(`  ⛔ o arquivo em disco NÃO é o snapshot que a sonda gravou (fnv ${r.fnv} ≠ ${esp}). Download antigo, "nome (1).json" ou transcrição: use o arquivo do recibo.`);
+      process.exit(1);
+    }
+    console.log('  ✓ confere com o recibo da sonda');
+  }
+  process.exit(0);
+}
+
 const argv = process.argv.slice(2);
 if (argv.includes('--selftest')) selftest();
+else if (argv.includes('--probe') && argv.includes('--salvar')) {
+  const nome = argv[argv.indexOf('--salvar') + 1];
+  if (!nome || nome.startsWith('--')) { console.error('uso: --probe --salvar <nome>   (ex.: --salvar prod)'); process.exit(2); }
+  console.log(probeSalvar(nome));
+}
 else if (argv.includes('--probe')) console.log(PROBE_SOURCE);
+else if (argv.includes('--recibo')) runRecibo(argv);
 else if (argv.includes('--shell-roles')) {
   console.log('// cole no console de CADA lado ANTES de injetar a sonda (--probe).');
   console.log('// Mapa MEDIDO em 2026-08-28 — ponto de partida, não lei: seletor muda com o DOM.');
@@ -2577,4 +3058,4 @@ else if (argv.includes('--shell-roles')) {
 }
 else if (argv.includes('--canario')) runCanario(argv);
 else if (argv.includes('--compare')) runCompare(argv);
-else { console.error('uso: --probe | --shell-roles | --compare <prod.json> <design.json> [--check|--check-shell|--check-drawer|--json|--declarado <f.json>] | --canario <snap.json> | --selftest'); process.exit(2); }
+else { console.error('uso: --probe [--salvar <nome>] | --recibo <arq.json> [--esperado <fnv>] | --shell-roles | --compare <prod.json> <design.json> [--check|--check-shell|--check-drawer|--json|--declarado <f.json>] | --canario <snap.json> | --selftest'); process.exit(2); }

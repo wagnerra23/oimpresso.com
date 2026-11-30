@@ -1,0 +1,234 @@
+---
+id: requisitos-nucleopaciente-spec
+module: NucleoPaciente
+version: "0.7.0"
+last_updated: "2026-11-30"
+owners: [W]
+status: rascunho
+status_nota: "US-NP-001 a 005 e 007 a 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference, caixa de entrada com np_recursos_fhir e Provenance, quem recebeu + revogar no portal); 006 a fazer"
+type: spec
+scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
+pii: false
+anchor_format: "v1"
+us_count: 10
+us_list:
+  - US-NP-001
+  - US-NP-002
+  - US-NP-003
+  - US-NP-004
+  - US-NP-005
+  - US-NP-006
+  - US-NP-007
+  - US-NP-008
+  - US-NP-009
+  - US-NP-010
+related_adrs:
+  - 0459-transferencia-historico-por-consentimento-modelo-fhir
+  - 0457-plataforma-dor-cronica-associacao-associado-integracoes
+  - 0458-modulo-apoio-diagnostico-fibromialgia-dispositivo-separado
+  - 0093-multi-tenant-isolation-tier-0
+  - 0358-doutrina-de-teste-tenant-98-supersede-0101
+---
+
+# Especificação funcional — NucleoPaciente (núcleo do paciente)
+
+> **Decisão:** [ADR 0459](../../decisions/0459-transferencia-historico-por-consentimento-modelo-fhir.md) — aceita por [W] em 2026-11-28.
+> **Regra:** nunca consulta entre empresas; sempre cópia enviada por ordem do titular (ADR 0093, ADR 0457 D3).
+> **Convenção do ID:** `US-NP-NNN`, uma por PR da D10, cada uma em até 300 linhas.
+> **Testes:** Pest no tenant fictício 98, com 99 (e 100 na US-NP-007) nos testes de isolamento ([ADR 0358](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)).
+
+## 1. User stories
+
+### US-NP-001 · Esqueleto do módulo, `np_auditoria` só de inclusão e contrato de adaptador — **P0**
+
+**Implementado em:** `Modules/NucleoPaciente/module.json` · `Modules/NucleoPaciente/Http/Controllers/DataController.php` · `Modules/NucleoPaciente/Database/Migrations/2026_11_28_000001_create_np_auditoria.php` · `Modules/NucleoPaciente/Entities/Auditoria.php` · `Modules/NucleoPaciente/Contracts/AdaptadorFhir.php` · `Modules/NucleoPaciente/Support/ConferenciaRecurso.php` · verificado@1d3396a (2026-11-28) — D10 PR 1; sem rota de uso nem menu até a US-NP-002
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpAuditoriaTest.php` · `Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · ADR 0459 D1, D2, D4, D9, D10
+
+**Objetivo:** existir `Modules/NucleoPaciente` com pacote próprio desligado, a auditoria que não se apaga e o contrato que os módulos donos do dado implementam.
+
+**DoD:**
+- evento de auditoria da 98 não aparece na 99 e vice-versa, com âncora positiva;
+- UPDATE e DELETE em `np_auditoria` recusados pelo model (`LogicException`) e pelo banco (trigger);
+- recurso de adaptador com `resourceType` trocado, tipo fora da D4, sem `id` ou com chave interna é recusado;
+- pacote `nucleopaciente_module` e permissão `np.access` sem concessão padrão.
+
+### US-NP-002 · Adaptadores do Fisio e “Baixar meu histórico” em JSON — **P0**
+
+**Implementado em:** `Modules/Fisio/Services/Fhir/PacienteFhir.php` · `Modules/Fisio/Services/Fhir/DorFhir.php` · `Modules/Fisio/Http/Controllers/PortalHistoricoController.php` · `Modules/NucleoPaciente/Support/MontadorBundle.php` · verificado@65f267b (2026-11-28) — D10 PR 2 com `Patient` + `Observation`; `Encounter` foi para a US-NP-003 (regra da D10, o PR passaria de 300 linhas)
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-001 · ADR 0459 D4, D7, D10 PR 2
+
+**Objetivo:** o paciente baixa pelo portal o próprio histórico em `Bundle` FHIR (`Patient` + `Observation` da dor 0–10).
+
+**Contrato de rota:** `GET /fisio/p/{token}/historico.json` (`fisio.portal.historico.json`). Mesmos portões do laudo: link válido, PIN aceito e teleatendimento vigente (sem PIN = 403), mais o pacote `nucleopaciente_module` ligado na empresa do token. Link adulterado, vencido ou revogado, paciente bloqueado ou pacote desligado = 404, sem conteúdo e sem auditoria. Empresa e paciente vêm só do token assinado.
+
+**DoD:**
+- JSON igual ao exemplo fixo (`Tests/Fixtures/historico-fisio-exemplo.json` do módulo); o arquivo só tem o paciente do link; outro link = vazio (404) ou só o paciente daquele link;
+- download gravado em `np_auditoria` (`download`, ator `paciente`, tipos, contagem e `sha256` do arquivo; sem conteúdo clínico);
+- `Patient` mínimo (nome, nascimento, CNS se houver; sem CPF, endereço ou telefone); `Observation` com LOINC 72514-3, conferido em 2026-11-28.
+- Botão na tela do portal: entregue na US-NP-003 (UC-FPP-63).
+
+### US-NP-003 · Adaptadores `Encounter`, `QuestionnaireResponse` + botão no portal — **P0**
+
+**Implementado em:** `Modules/Fisio/Services/Fhir/AtendimentoFhir.php` · `Modules/Fisio/Services/Fhir/QuestionarioFhir.php` · `Modules/Fisio/Http/Controllers/PortalHistoricoController.php` · `Modules/Fisio/Http/Controllers/PortalController.php` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx` · verificado@e578f1e (2026-11-29) — D10 PR 3 em parte: `Condition`, `DocumentReference` e o PDF foram para a US-NP-010 (regra da D10, o PR passaria de 300 linhas)
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-002 · ADR 0459 D4, D7, D10 PR 3
+
+**Objetivo:** pôr no pacote os atendimentos e os questionários e dar ao paciente o botão na tela do portal.
+
+**DoD:**
+- `Encounter` um por atendimento fechado em `fisio_records` (avaliação, evolução, telemonitoramento; sem rascunho, sem adendo), só tipo, presencial ou remoto (`AMB`/`VR`) e data, sem o corpo clínico nem quem atendeu;
+- `QuestionnaireResponse` com as respostas como dadas e o `Questionnaire` por URL nossa (`https://oimpresso.com/fhir/Questionnaire/{instrumento}|{versão}`), sem escore nem subescala (D8);
+- cartão "Seu histórico" no Hoje do portal só com o pacote do núcleo ligado, com o UC-FPP-63 no `Portal.casos.md`;
+- JSON igual ao exemplo fixo atualizado, comparado sem depender da ordem das chaves; ids sem chave interna.
+
+### US-NP-004 · Convite gerado pelo destino (`np_convites`) — **P0**
+
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_11_29_000001_create_np_convites.php` · `Modules/NucleoPaciente/Entities/Convite.php` · `Modules/NucleoPaciente/Support/Convites.php` · `Modules/NucleoPaciente/Http/Controllers/ConviteController.php` · `Modules/NucleoPaciente/Routes/web.php` — D10 PR 4; o portal da origem passa a usar o código na tela da US-NP-005
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-001 · ADR 0459 D2, D3, D10 PR 4
+
+**Objetivo:** o destino gera um código curto que o paciente leva ao portal da origem.
+
+**Contrato de rota:** `POST /nucleo-paciente/convites` (`nucleopaciente.convites.store`, 201 com o código, mostrado uma vez só) e `POST /nucleo-paciente/convites/{id}/revogar` (`nucleopaciente.convites.revogar`). Sem login = 302 `/login` (401 em JSON); pacote `nucleopaciente_module` desligado = 404; sem `np.convite.criar` (nasce desligada) = 403; convite de outra empresa = 404; já usado ou revogado = 409.
+
+**DoD:**
+- só hash no banco (HMAC-SHA256 com a chave da aplicação); vence em 7 dias (`convite_validade_dias`); uso único;
+- código adulterado, vencido, usado ou revogado = mesmo estado vazio (`null`); o destino vem só do código;
+- criação, uso e revogação gravam `convite_criado`, `convite_usado` e `convite_revogado` em `np_auditoria` do destino;
+- o banco recusa DELETE, troca de código, empresa ou validade, e desfazer uso ou revogação.
+
+### US-NP-005 · Tela de consentimento de envio (`np_consentimentos`) + exportação como `Consent` — **P0**
+
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_11_29_000002_create_np_consentimentos.php` · `Modules/NucleoPaciente/Entities/Consentimento.php` · `Modules/NucleoPaciente/Support/ConsentimentosEnvio.php` · `Modules/Fisio/Http/Controllers/PortalEnvioController.php` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx` — D10 PR 5; grava só a autorização, o envio é a US-NP-007
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpConsentimentosTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-004 · ADR 0459 D2, D5, D10 PR 5
+
+**Objetivo:** o paciente escolhe destino, finalidade, tipos de dado, período e validade.
+
+**Contrato de rota:** `GET /fisio/p/{token}/envio` (`fisio.portal.envio.show`) e `POST /fisio/p/{token}/envio` (`fisio.portal.envio.store`, 201). Mesmos portões do "Baixar meu histórico": sem PIN aceito = 403; link inválido ou pacote `nucleopaciente_module` desligado = 404. Código inexistente, vencido, revogado ou da própria empresa = 422 com a mesma mensagem. Empresa e paciente vêm só do token; o destino só do código (`Convites::resolver()`, que não gasta o código — o uso único é do job).
+
+**DoD:**
+- trigger recusa DELETE; revogar preenche `revoked_at` e fica como prova;
+- versão do texto mostrado vem da config (`consentimento_texto_versao`), e o `sha256` do texto é gravado;
+- `Consent` FHIR R4 com `provision.class` = `Patient` + tipos, `dataPeriod`, `purpose`, sem chave interna;
+- `consentimento_dado` em `np_auditoria` da origem.
+
+**Ficou de fora (anotado):** finalidade "cópia pessoal" — é o "Baixar meu histórico" (D7), sem convite; tipos `Condition`/`DocumentReference` entram na tela quando os adaptadores da US-NP-010 existirem (a tela só oferece o que já tem adaptador); IP e user agent não são gravados (a ADR não pede; minimização).
+
+### US-NP-006 · Texto de revogação e de guarda antes de confirmar — **P1**
+
+**Implementado em:** _pendente_
+
+> owner: — · priority: p1 · status: todo · type: story · blocked_by: US-NP-005 · ADR 0459 D6, D10 PR 6
+
+**Objetivo:** a tela diz, antes do envio, que revogar só vale para os próximos envios e qual a guarda do destino.
+
+**DoD:**
+- texto aparece antes de confirmar;
+- prazo de guarda por tipo de destino conferido com a consultoria LGPD antes do PR [a conferir].
+
+### US-NP-007 · Job `TransferenciaPorConsentimento` + `np_envios` + `np_recebimentos` — **P0**
+
+**Implementado em:** `Modules/NucleoPaciente/Jobs/TransferenciaPorConsentimento.php` · `Modules/NucleoPaciente/Database/Migrations/2026_11_29_400001_create_np_envios.php` · `Modules/NucleoPaciente/Database/Migrations/2026_11_29_400002_create_np_recebimentos.php` · `Modules/NucleoPaciente/Entities/Envio.php` · `Modules/NucleoPaciente/Entities/Recebimento.php` · `Modules/NucleoPaciente/Support/Convites.php` · `Modules/Fisio/Http/Controllers/PortalEnvioController.php` — D10 PR 7; o recebimento fica pendente, aceitar e recusar é a US-NP-008
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-005 · ADR 0459 D3, D9, D10 PR 7
+
+**Objetivo:** único ponto que escreve em duas empresas, com o destino vindo só do convite assinado.
+
+**Como funciona:** o portal grava o consentimento e põe o job na fila só com ids (empresa de origem, consentimento e as classes dos adaptadores do Fisio; o núcleo não importa o Fisio). Numa transação, o job relê o consentimento na origem e o convite; revogado, vencido, já enviado ("uma vez"), convite inválido ou paciente indisponível = nada sai e `envio_bloqueado` (com o motivo) na auditoria da origem. Senão gasta o convite (uso único, no primeiro envio), monta o `Bundle` só com `Patient` + os tipos e o período do consentimento e grava `np_envios` + `envio` na origem e `np_recebimentos` (pendente) + `recebimento` no destino, com o mesmo `sha256`.
+
+**DoD:**
+- teste cross-tenant da D9 inteiro (98 × 99 × 100, cada negativo com âncora positiva);
+- revogado antes do job = nada sai, e a auditoria da origem registra.
+
+**Ficou de fora (anotado):** cifragem do JSON em repouso (D2, a conferir); quem dispara os envios seguintes do consentimento contínuo (hoje só o do consentimento); `Provenance` (US-NP-008).
+
+### US-NP-008 · Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
+
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_11_30_100001_create_np_recursos_fhir.php` · `Modules/NucleoPaciente/Entities/RecursoFhir.php` · `Modules/NucleoPaciente/Support/CaixaEntrada.php` · `Modules/NucleoPaciente/Http/Controllers/RecebimentoController.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.tsx` — D10 PR 8; permissão `np.recebimento.decidir`, sem item de menu
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpCaixaEntradaTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-007 · ADR 0459 D2, D10 PR 8
+
+**Objetivo:** o destino aceita ou recusa cada pacote e vincula a um paciente local.
+
+**Como funciona:** a caixa lista só os pendentes da empresa da sessão (origem, tipos, a pessoa do `Patient`). Aceitar exige escolher um contato da própria empresa (outro = 404; nada é casado sozinho); numa transação, com o recebimento travado e ainda pendente, recalcula o sha256 do pacote; divergente = recusa com `recusa`/`pacote_adulterado` na auditoria. Senão grava cada recurso do Bundle em `np_recursos_fhir` (paciente local, `envio_uuid` e empresa de origem, sha256 do pacote; mesmo recurso da mesma origem = versão nova) e um `Provenance` (alvos, origem, quando, sha256), marca o recebimento aceito e audita `aceite`. Recusar só registra a decisão e audita `recusa`.
+
+**DoD:**
+- recusado não materializa em `np_recursos_fhir`;
+- aceito guarda `sha256` igual ao do envio e gera `Provenance`.
+
+**Contrato de rota:** `GET /nucleo-paciente/recebimentos` (página, lista deferida), `GET /nucleo-paciente/recebimentos/pacientes?q=` (JSON id + nome), `POST /nucleo-paciente/recebimentos/{id}/aceitar` e `.../recusar`. Sem login 302 /login; pacote `nucleopaciente_module` desligado 404; sem `np.recebimento.decidir` 403; recebimento ou paciente de outra empresa 404; já decidido 409.
+
+**Ficou de fora (anotado):** cifragem do JSON em repouso (D2, a conferir); item de menu (decisão [W]); `DocumentReference` no `Modules/Arquivos` do destino (D4).
+
+### US-NP-009 · “Quem recebeu meus dados” no portal + revogar — **P1**
+
+**Implementado em:** `Modules/NucleoPaciente/Support/RevogacaoConsentimento.php` · `Modules/Fisio/Http/Controllers/PortalEnvioController.php` · `Modules/Fisio/Routes/web.php` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/EnvioHistorico.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/QuemRecebeu.tsx` — D10 PR 9; lista e revogação na mesma tela do envio (UC-FEH-06..09)
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php`
+
+> owner: — · priority: p1 · status: done · type: story · blocked_by: US-NP-007 · ADR 0459 D6, D9, D10 PR 9
+
+**Objetivo:** o paciente vê quem recebeu o quê e revoga.
+
+**Contrato de rota:** a lista é a prop adiada `autorizacoes` de `GET /fisio/p/{token}/envio` (`fisio.portal.envio.show`); revogar é `POST /fisio/p/{token}/envio/{consentimento}/revogar` (`fisio.portal.envio.revogar`, 200). Mesmos portões das irmãs: sem PIN aceito = 403; link adulterado ou pacote `nucleopaciente_module` desligado = 404; autorização de outro paciente ou de outra empresa = 404, sem gravar. Empresa e paciente vêm só do token.
+
+**DoD:**
+- lista só eventos do próprio paciente (autorizações, com destino, tipos, período, data e a situação de cada pacote no destino);
+- revogar cancela os pacotes pendentes ainda não aceitos (`np_recebimentos` pendente → `cancelado`, no destino do consentimento, numa transação com a mesma trava do job); o já aceito e o de outro paciente não mudam;
+- `consentimento_revogado` em `np_auditoria` da origem; revogar de novo não grava outra vez;
+- a tela diz que revogar vale só para os próximos envios.
+
+**Ficou de fora (anotado):** auditoria do cancelamento no destino (o recebimento guarda `decidido_em`; a caixa de entrada é a US-NP-008); motivo da revogação.
+
+### US-NP-010 · Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
+
+**Implementado em:** `Modules/Fisio/Services/Fhir/DiagnosticoFhir.php` · `Modules/Fisio/Services/Fhir/DocumentoFhir.php` · `Modules/NucleoPaciente/Support/HistoricoLegivel.php` · `Modules/Fisio/Http/Controllers/PortalHistoricoController.php` · `Modules/Fisio/Resources/views/pdf/historico.blade.php` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx` — D10 PR 3 (resto); limite do binário em `nucleopaciente.documento_max_kb`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-003 · ADR 0459 D4, D7, D10 PR 3
+
+**Objetivo:** completar os tipos de dado da D5 e entregar a cópia legível em PDF (o resto do PR 3 da D10).
+
+**DoD:**
+- `Condition` só com fonte registrada por profissional ou informada pelo paciente;
+- `DocumentReference` de exames, receitas e laudo biopsicossocial; limite de tamanho do binário [a conferir];
+- PDF com os mesmos itens do JSON, com botão ao lado do JSON no cartão "Seu histórico".
+
+**Contrato de rota:** `GET /fisio/p/{token}/historico.pdf` (`fisio.portal.historico.pdf`). Mesmos portões do JSON: sem PIN aceito = 403; link adulterado, vencido ou revogado, paciente bloqueado ou pacote `nucleopaciente_module` desligado = 404, sem auditoria. Grava `download` em `np_auditoria` com `formato` `pdf_legivel`, tipos, contagem, `sha256` do PDF e `itens_sha256` das linhas (as mesmas que o JSON gera).
+
+**Como ficou:** `Condition` só do CID escrito na identificação do laudo biopsicossocial finalizado e vigente (o corrigido e o rascunho ficam fora; sem CID, nenhuma); `DocumentReference` dos documentos no prontuário (não tirados da lista; pendente e recusado do portal ficam fora) e do PDF do laudo vigente, com o binário em base64 até o limite — acima, o item vai com o tamanho e o aviso de pedir à clínica.
+
+**Decisões abertas para [W]:** (1) limite do binário: `documento_max_kb` = 2048 por arquivo, default conservador desta entrega [a conferir]; (2) o "diagnóstico informado" dos dados sociais (`fisio_patient_social.diagnostico_cid`) seria a fonte "informado pelo paciente", mas a US-FISIO-061 diz que esse dado não vai ao portal — ficou fora até [W] decidir; (3) `Condition` e `DocumentReference` ainda não entram em `tipos_envio` da tela de envio: dependem do job da US-NP-007.
+
+## 2. Fora desta especificação
+
+RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo, casamento automático de pacientes entre empresas e qualquer interpretação de dado (ADR 0459 "Fora desta decisão").
+
+## Histórico
+
+- 2026-11-28 — criação a partir da ADR 0459 D10 (9 US); US-NP-001 construída.
+- 2026-11-28 — US-NP-002 construída com `Patient` + `Observation`; `Encounter` e o botão na tela passaram para a US-NP-003.
+- 2026-11-29 — US-NP-003 construída com `Encounter`, `QuestionnaireResponse` e o botão no portal; `Condition`, `DocumentReference` e o PDF passaram para a US-NP-010.
+- 2026-11-29 — US-NP-004 construída: `np_convites`, rotas de gerar e revogar (JSON) e o serviço que a origem e o job usam para conferir e consumir o código.
+- 2026-11-29 — US-NP-005 construída: `np_consentimentos`, tela de consentimento no portal do Fisio e exportação como `Consent`; nada é enviado ainda (US-NP-007).
+- 2026-11-29 — US-NP-007 construída: job `TransferenciaPorConsentimento`, `np_envios` (origem, só inclusão) e `np_recebimentos` (destino, pendente); o portal põe o job na fila ao gravar o consentimento.
+- 2026-11-29 — US-NP-010 construída: `Condition` (CID do laudo biopsicossocial vigente), `DocumentReference` (prontuário + laudo, binário até `documento_max_kb`) e o PDF legível ao lado do JSON (UC-FPP-64).
+- 2026-11-30 — US-NP-008 construída: caixa de entrada do destino (aceitar vinculando a paciente local, recusar), `np_recursos_fhir` só de inclusão e `Provenance` no aceite.

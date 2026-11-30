@@ -171,6 +171,9 @@ on:
       # Thread Crm/14 — Propostas: baseline da Blade (F2) antes da tela React.
       - 'Modules/Crm/Http/Controllers/ProposalController.php'
       - 'Modules/Crm/Tests/Feature/CrmPropostas*'
+      # Marketplace B2B em React (RUNBOOK-marketplace, Onda 1).
+      - 'Modules/Crm/Http/Controllers/CrmMarketplaceController.php'
+      - 'Modules/Crm/Tests/Feature/CrmMarketplaceContratoTest.php'
       # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
       - 'Modules/Producao/**'
       # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -188,6 +191,27 @@ on:
       - 'resources/js/Pages/Associacoes/**'
       # US-CAPT-001 — fundo do Captacao (FK e escopo 98×99 exigem MySQL).
       - 'Modules/Captacao/**'
+      # US-DFIB-003/004 — fundo do DiagnosticoFibro (FK, escopo 98×99 e trigger só-inclusão exigem MySQL);
+      # US-DFIB-006/007 — núcleo regulado e casos de referência (Tests/Unit, puro).
+      # US-DFIB-010/013 — confirmação item a item e registro só-inclusão (trigger exige MySQL).
+      # US-DFIB-005 — médico com CRM ativo e encerramento sem uso (DfibAcessoMedicoTest, MySQL).
+      # US-DFIB-009 — linguagem e dependências visuais congeladas do componente regulado (Tests/Unit, puro).
+      - 'Modules/DiagnosticoFibro/**'
+      # US-DFIB-001 — DfibQmsEsqueletoTest lê os documentos do sistema de qualidade.
+      - 'memory/requisitos/DiagnosticoFibro/qms/**'
+      # US-DFIB-012 — contrato do prontuário que recebe a avaliação assinada (DfibAssinaturaTest, MySQL).
+      - 'app/Contracts/Prontuario/**'
+      # US-DFIB-009 — DfibDependenciasCongeladasTest: versão no lock e imports do que o componente regulado alcança.
+      - 'package-lock.json'
+      - 'resources/js/Components/ui/badge.tsx'
+      - 'resources/js/Components/ui/button.tsx'
+      - 'resources/js/Components/ui/checkbox.tsx'
+      - 'resources/js/Components/ui/form-section.tsx'
+      - 'resources/js/Components/ui/segmented.tsx'
+      - 'resources/js/Components/ui/textarea.tsx'
+      - 'resources/js/Lib/utils.ts'
+      # US-NP-001 — fundo do NucleoPaciente (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
+      - 'Modules/NucleoPaciente/**'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
       - 'public/sw-fisio-portal.js'
       # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -340,6 +364,9 @@ jobs:
               # Thread Crm/14 — Propostas: baseline da Blade (F2) antes da tela React.
               - 'Modules/Crm/Http/Controllers/ProposalController.php'
               - 'Modules/Crm/Tests/Feature/CrmPropostas*'
+              # Marketplace B2B em React (RUNBOOK-marketplace, Onda 1).
+              - 'Modules/Crm/Http/Controllers/CrmMarketplaceController.php'
+              - 'Modules/Crm/Tests/Feature/CrmMarketplaceContratoTest.php'
               # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
               - 'Modules/Producao/**'
               # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -357,6 +384,21 @@ jobs:
               - 'resources/js/Pages/Associacoes/**'
               # US-CAPT-001 — fundo do Captacao.
               - 'Modules/Captacao/**'
+              # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
+              - 'Modules/DiagnosticoFibro/**'
+              # US-DFIB-012 — contrato do prontuário que recebe a avaliação assinada.
+              - 'app/Contracts/Prontuario/**'
+              # US-DFIB-009 — DfibDependenciasCongeladasTest: versão no lock e imports do que o componente regulado alcança.
+              - 'package-lock.json'
+              - 'resources/js/Components/ui/badge.tsx'
+              - 'resources/js/Components/ui/button.tsx'
+              - 'resources/js/Components/ui/checkbox.tsx'
+              - 'resources/js/Components/ui/form-section.tsx'
+              - 'resources/js/Components/ui/segmented.tsx'
+              - 'resources/js/Components/ui/textarea.tsx'
+              - 'resources/js/Lib/utils.ts'
+              # US-NP-001 — fundo do NucleoPaciente.
+              - 'Modules/NucleoPaciente/**'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
               - 'public/sw-fisio-portal.js'
               # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -874,6 +916,7 @@ jobs:
             Modules/Crm/Tests/Feature/CrmLoginsBaselineTest.php \
             Modules/Crm/Tests/Feature/CrmLoginsContratoTest.php \
             Modules/Crm/Tests/Feature/CrmLoginsEscritaEscopoTest.php \
+            Modules/Crm/Tests/Feature/CrmMarketplaceContratoTest.php \
             Modules/Crm/Tests/Feature/CrmPainelContratoTest.php \
             Modules/Crm/Tests/Feature/CrmPedidosBaselineTest.php \
             Modules/Crm/Tests/Feature/CrmPedidosContratoTest.php \
@@ -886,6 +929,23 @@ jobs:
             Modules/Crm/Tests/Feature/CrmRelatoriosContratoTest.php \
             Modules/Crm/Tests/Feature/CrmRelatoriosPermissaoTest.php \
             Modules/Crm/Tests/Feature/CrmRfmContratoTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibAvisoPacienteTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibFichaTecnicaTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibLaudoBiopsicossocialTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibModosTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibModuloVisibilidadeTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibRegistroAuditavelTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibCasosReferenciaTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibDependenciasCongeladasTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibFronteiraNucleoTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibLinguagemTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoContratoTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoPurezaTest.php \
+            Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
@@ -948,6 +1008,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioProtocolosTelaTest.php \
             Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php \
             Modules/Fisio/Tests/Feature/FisioRelatorioAssociacaoTest.php \
+            Modules/Fisio/Tests/Feature/FisioSemVereditoAcrTest.php \
             Modules/Fisio/Tests/Feature/FisioTranscricaoDocumentoTest.php \
             Modules/Fisio/Tests/Feature/FisioWhatsappJobTest.php \
             Modules/Fisio/Tests/Unit/AdesaoCalculatorTest.php \
@@ -975,6 +1036,15 @@ jobs:
             Modules/Marketplaces/Tests/Feature/MarketplacesPedidosTelaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPipelineFsmContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesRenovacaoTokenContratoTest.php \
+            Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
+            Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
+            Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpAuditoriaTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpCaixaEntradaTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpConsentimentosTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAguardandoMaterialContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAlocacaoContratoTest.php \

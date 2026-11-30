@@ -121,12 +121,10 @@ it('o catálogo tem os 5 livres e os 4 de fibromialgia, nenhum enunciado inventa
 /*
  * Fibromialgia (etapa 07, P-03). Números esperados contados à mão a partir das regras publicadas:
  * FIQR (Bennett et al. 2009, Arthritis Res Ther 11:R120): função = soma 1–9 ÷ 3, impacto = soma
- * 10–11, sintomas = soma 12–21 ÷ 2, total = soma. ACR 2016 (Wolfe et al. 2016, Semin Arthritis
- * Rheum 46:319-29): (WPI ≥ 7 e SSS ≥ 5) ou (WPI 4–6 e SSS ≥ 9), dor em ≥ 4 de 5 regiões
- * (mandíbula, tórax e abdome fora) e sintomas há ≥ 3 meses.
+ * 10–11, sintomas = soma 12–21 ÷ 2, total = soma. ACR 2016: só registro (ADR 0458 D7).
  */
 
-/** ACR 2016: áreas com dor (números 1–19), SSS e duração. */
+/** ACR 2016: áreas com dor (números 1–19), gravidade, últimos 6 meses e duração. */
 function upqAcr(array $areas, int $fadiga, int $sono, int $cognicao, array $sim6m, int $tresMeses): array
 {
     $itens = [];
@@ -164,45 +162,27 @@ it('UC-FPS-40 · FIQR: domínios com pesos diferentes (÷3, ×1, ÷2)', function
     expect(upq('fiqr', upqItens(21, fn (int $n) => $n === 1 ? 10 : 0))['escore'])->toBe(3.33);
 });
 
-it('UC-FPS-41 · ACR 2016: os dois caminhos dos limiares e a fronteira de cada um', function (array $acr, int $wpi, int $sss, float $limiar) {
+// UC-FPS-41 (ADR 0458 D7 · US-DFIB-014): o Fisio só registra as respostas do ACR 2016. A conta
+// (WPI, SSS, regiões, limiares, duração, critério) saiu do Fisio e mora no núcleo do
+// Modules/DiagnosticoFibro, com os mesmos casos de fronteira em casos-referencia-acr2016.php.
+it('UC-FPS-41 · ACR 2016: guarda as 26 respostas sem soma, sem limiar e sem conclusão', function (array $acr) {
     $r = upq('acr2016', $acr);
-    expect($r['detalhe']['wpi'])->toBe((float) $wpi)
-        ->and($r['detalhe']['sss'])->toBe((float) $sss)
-        ->and($r['escore'])->toBe((float) ($wpi + $sss))
-        ->and($r['detalhe']['criterio_wpi_sss'])->toBe($limiar);
+    expect($r['escore'])->toBeNull()
+        ->and($r['detalhe'])->toBe([])
+        ->and($r['respostas']['itens'])->toBe($acr['itens']);
 })->with([
-    // 7 áreas em 4 regiões (2 sup. esq., 6 sup. dir., 10 inf. esq., 13 inf. dir., 15 16 17 axial); SSS 2+2+1 = 5
-    'WPI 7 e SSS 5: atende' => [upqAcr([2, 6, 10, 13, 15, 16, 17], 2, 2, 1, [], 1), 7, 5, 1.0],
-    'WPI 7 e SSS 4: não' => [upqAcr([2, 6, 10, 13, 15, 16, 17], 2, 1, 1, [], 1), 7, 4, 0.0],
-    // WPI 4–6 exige SSS ≥ 9: 3+3+2 + 1 = 9
-    'WPI 6 e SSS 9: atende' => [upqAcr([2, 6, 10, 13, 15, 16], 3, 3, 2, [1], 1), 6, 9, 1.0],
-    'WPI 6 e SSS 8: não' => [upqAcr([2, 6, 10, 13, 15, 16], 3, 3, 2, [], 1), 6, 8, 0.0],
-    'WPI 4 e SSS 12: atende' => [upqAcr([2, 6, 10, 13], 3, 3, 3, [1, 1, 1], 1), 4, 12, 1.0],
-    'WPI 3 e SSS 12: não' => [upqAcr([2, 6, 10], 3, 3, 3, [1, 1, 1], 1), 3, 12, 0.0],
+    // eram casos que atendiam e que não atendiam o critério: a resposta do Fisio é a mesma para todos
+    'atenderia pelo 1º caminho' => [upqAcr([2, 6, 10, 13, 15, 16, 17], 2, 2, 1, [], 1)],
+    'não atenderia' => [upqAcr([2, 6, 10], 3, 3, 3, [1, 1, 1], 1)],
+    'sintomas há menos de 3 meses' => [upqAcr([2, 6, 10, 13, 15, 16, 17], 2, 2, 1, [], 0)],
 ]);
 
-it('UC-FPS-41 · ACR 2016: dor generalizada não conta mandíbula, tórax e abdome', function () {
-    // 9 áreas, mas só em 3 regiões que contam: mandíbulas (1, 5), tórax (18) e abdome (19) não
-    // entram na dor generalizada; o resto fica em sup. esq. (2, 3), sup. dir. (6) e axial (15, 16).
-    $r = upq('acr2016', upqAcr([1, 2, 3, 5, 6, 15, 16, 18, 19], 3, 3, 3, [1, 1, 1], 1));
-    expect($r['detalhe']['wpi'])->toBe(9.0)
-        ->and($r['detalhe']['regioes_com_dor'])->toBe(3.0)
-        ->and($r['detalhe']['criterio_wpi_sss'])->toBe(1.0)
-        ->and($r['detalhe']['dor_generalizada'])->toBe(0.0)
-        ->and($r['detalhe']['criterios_acr2016_atendidos'])->toBe(0.0);
-
-    // Mandíbula sozinha não abre região: 1 (mand. esq.) + 6, 10, 13 → 3 regiões, não 4.
-    expect(upq('acr2016', upqAcr([1, 6, 10, 13], 3, 3, 3, [1, 1, 1], 1))['detalhe']['regioes_com_dor'])->toBe(3.0);
-});
-
-it('UC-FPS-41 · ACR 2016: tudo atendido só com sintomas há 3 meses ou mais', function () {
-    $sim = upq('acr2016', upqAcr([2, 6, 10, 13, 15, 16, 17], 2, 2, 1, [], 1));
-    $nao = upq('acr2016', upqAcr([2, 6, 10, 13, 15, 16, 17], 2, 2, 1, [], 0));
-    expect($sim['detalhe']['criterios_acr2016_atendidos'])->toBe(1.0)
-        ->and($sim['detalhe']['regioes_com_dor'])->toBe(5.0) // 4 membros + axial
-        ->and($nao['detalhe']['sintomas_3_meses'])->toBe(0.0)
-        ->and($nao['detalhe']['criterios_acr2016_atendidos'])->toBe(0.0)
-        ->and($nao['escore'])->toBe($sim['escore']); // a duração não muda o escore, só os critérios
+it('UC-FPS-41 · ACR 2016: resposta sim/não em booleano vira 0/1', function () {
+    $acr = upqAcr([2], 0, 0, 0, [], 1);
+    $acr['itens'][2] = true;
+    $acr['itens'][3] = false;
+    expect(upq('acr2016', $acr)['respostas']['itens'][2])->toBe(1)
+        ->and(upq('acr2016', $acr)['respostas']['itens'][3])->toBe(0);
 });
 
 it('UC-FPS-40 · PGIC guarda a categoria (1 a 7); sentar e levantar guarda as repetições', function () {

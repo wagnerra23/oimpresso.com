@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1102 tarefas abertas** em **61 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1129 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -31,6 +31,7 @@
 | [`Forja`](#forja) | 19 | 0 | 1 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
+| [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
@@ -41,6 +42,7 @@
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
+| [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
@@ -1089,6 +1091,29 @@
 - **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
 - **US-PONTO-013** — Consertar as duas telas que nao persistem
 
+## DiagnosticoFibro
+
+
+### todo
+
+- **US-DFIB-001** — Esqueleto do sistema de qualidade em `qms/` — **P0**
+- **US-DFIB-002** — Gate `dfib-dispositivo-gate` em modo advisory — **P0**
+- **US-DFIB-003** — Módulo vazio com pacote próprio, desligado por padrão — **P0**
+- **US-DFIB-004** — Três modos por empresa com recusa automática — **P0**
+- **US-DFIB-005** — Só médico com CRM ativo, no login da clínica — **P0**
+- **US-DFIB-006** — Núcleo puro com contrato de entrada e saída versionado — **P0**
+- **US-DFIB-007** — Cálculo migrado do Fisio e suíte de casos de referência — **P0**
+- **US-DFIB-008** — Teste de arquitetura da fronteira do núcleo — **P0**
+- **US-DFIB-009** — Componente regulado que mostra a conta inteira — **P0**
+- **US-DFIB-010** — Tela de confirmação item a item — **P0**
+- **US-DFIB-011** — Registro dos diagnósticos diferenciais considerados — **P0**
+- **US-DFIB-012** — Nada vai ao prontuário nem ao paciente sem assinatura do médico — **P0**
+- **US-DFIB-013** — Registro auditável de sugestão × decisão, sem apagar — **P0**
+- **US-DFIB-014** — Cálculo ACR 2016 desligado no Fisio — **P0**
+- **US-DFIB-015** — Aviso ao paciente de que houve apoio de software — **P1**
+- **US-DFIB-016** — Ficha técnica para o comitê de IA da clínica (CFM 2.454) — **P1**
+- **US-DFIB-017** — Pré-preenchimento do laudo biopsicossocial sem pontuar IFBr-M — **P2**
+
 ## Accounting
 
 
@@ -1293,6 +1318,22 @@
 - **US-CMS-008** — Autenticação social no landing
 - **US-CMS-009** — Importer WordPress (XML/REST API)
 - **US-CMS-010** — Editor visual drag-drop (page builder)
+
+## NucleoPaciente
+
+
+### todo
+
+- **US-NP-001** — Esqueleto do módulo, `np_auditoria` só de inclusão e contrato de adaptador — **P0**
+- **US-NP-002** — Adaptadores do Fisio e “Baixar meu histórico” em JSON — **P0**
+- **US-NP-003** — Adaptadores `Encounter`, `QuestionnaireResponse` + botão no portal — **P0**
+- **US-NP-004** — Convite gerado pelo destino (`np_convites`) — **P0**
+- **US-NP-005** — Tela de consentimento de envio (`np_consentimentos`) + exportação como `Consent` — **P0**
+- **US-NP-006** — Texto de revogação e de guarda antes de confirmar — **P1**
+- **US-NP-007** — Job `TransferenciaPorConsentimento` + `np_envios` + `np_recebimentos` — **P0**
+- **US-NP-008** — Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
+- **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
+- **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
 
 ## Vestuario
 

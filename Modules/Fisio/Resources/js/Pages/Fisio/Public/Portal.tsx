@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /fisio/p/{token}
 //   module: Fisio
-//   stories: US-FISIO-007a (UC-FPP-01..07, UC-FPP-21) · US-FISIO-007b (UC-FPP-08..20, UC-FPP-22..25) · US-FISIO-008 (jogo; missões, desafio e medalhas UC-FPP-33..34)
+//   stories: US-NP-003 (Baixar meu histórico, UC-FPP-63) · US-NP-010 (PDF legível, UC-FPP-64) · US-FISIO-007a (UC-FPP-01..07, UC-FPP-21) · US-FISIO-007b (UC-FPP-08..20, UC-FPP-22..25) · US-FISIO-008 (jogo; missões, desafio e medalhas UC-FPP-33..34)
 //   permissao: pública (sem login) — o business viaja assinado no token
 //
 // Portal do paciente, mobile-first, fora do AppShellV2 (o paciente não tem conta). Uma página
@@ -15,7 +15,7 @@
 // aparelho lembrado (o servidor decide pelo cabeçalho X-Fisio-Offline)  → _components/Instalar.tsx
 // Nada clínico aparece antes do PIN e do consentimento: isso é garantido no servidor.
 import { Head, router } from '@inertiajs/react';
-import { FileText, HeartPulse, ShieldCheck } from 'lucide-react';
+import { Download, FileText, HeartPulse, ShieldCheck } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { useEffect, useState, type ReactNode } from 'react';
 import { TelaCheckin, InstrucaoDaFisio } from './_components/Checkin';
@@ -56,6 +56,8 @@ interface Props {
   envio_documentos?: EnvioDocumentos;
   estudos_pesquisa?: EstudoAceito[];
   laudos_bps?: LaudoDoPortal[];
+  /** "Baixar meu histórico" (UC-FPP-63): o servidor só manda true com o pacote do núcleo do paciente ligado. */
+  baixar_historico?: boolean;
 }
 
 /** Laudo biopsicossocial finalizado e vigente (UC-FBP-16): o paciente baixa o PDF para levar à unidade de saúde. */
@@ -176,6 +178,24 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
         </Button>
       </section>
     ))}
+    {props.baixar_historico && (
+      <section data-contract="fisio-portal-baixar-historico" aria-label="Seu histórico"
+        className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+        <span className="font-semibold">Seu histórico</span>
+        <span className="text-sm text-muted-foreground">
+          Atendimentos, dor, questionários, diagnósticos registrados e documentos num arquivo que outra clínica consegue ler (padrão FHIR), ou em PDF para você ler.
+        </span>
+        <div className="grid grid-cols-2 gap-2">
+          <Button asChild variant="outline" className="h-12">
+            <a href={`/fisio/p/${token}/historico.json`} download><Download className="size-4" aria-hidden="true" /> Baixar meu histórico</a>
+          </Button>
+          <Button asChild variant="outline" className="h-12">
+            <a href={`/fisio/p/${token}/historico.pdf`} download data-contract="fisio-portal-baixar-historico-pdf"><FileText className="size-4" aria-hidden="true" /> Baixar em PDF</a>
+          </Button>
+        </div>
+        <a href={`/fisio/p/${token}/envio`} className="self-center text-sm text-primary underline-offset-4 hover:underline">Enviar para outra clínica ou ver quem recebeu</a>
+      </section>
+    )}
     <ConviteInstalar diasCumpridos={jogo.dias_cumpridos} />
     <button type="button" className="self-center text-sm text-muted-foreground underline-offset-4 hover:underline" onClick={() => setTela('config')}>Configurações e autorizações</button>
     <button type="button" className="self-center text-sm text-primary underline-offset-4 hover:underline" onClick={() => setTela('consultas')}>Minhas consultas</button>
