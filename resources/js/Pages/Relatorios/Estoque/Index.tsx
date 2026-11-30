@@ -64,6 +64,19 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
   const th = 'px-3 py-2 font-semibold';
   const num = 'px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap';
   const colunas = 5 + (mostra_preco ? 1 : 0) + 1 + (mostra_valor ? 3 : 0) + 3;
+  const totais: { rotulo: string; valor: string; testid?: string }[] = [
+    { rotulo: 'Estoque', valor: qtd(rodape.estoque) },
+    ...(mostra_valor
+      ? [
+          { rotulo: 'Valor (compra)', valor: dinheiro(rodape.valor_compra) },
+          { rotulo: 'Valor (venda)', valor: dinheiro(rodape.valor_venda) },
+          { rotulo: 'Lucro potencial', valor: dinheiro(rodape.lucro_potencial), testid: 'res-rodape-lucro' },
+        ]
+      : []),
+    { rotulo: 'Vendido', valor: qtd(rodape.vendido) },
+    { rotulo: 'Transferido', valor: qtd(rodape.transferido) },
+    { rotulo: 'Ajustado', valor: qtd(rodape.ajustado) },
+  ];
 
   return (
     <>
@@ -128,23 +141,24 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
                 </tr>
               ))}
             </tbody>
-            <tfoot className="border-t bg-muted font-semibold">
-              <tr>
-                <th scope="row" colSpan={5 + (mostra_preco ? 1 : 0)} className="px-3 py-2 text-left">Total desta página</th>
-                <td className={num}>{qtd(rodape.estoque)}</td>
-                {mostra_valor ? (
-                  <>
-                    <td className={num}>{dinheiro(rodape.valor_compra)}</td>
-                    <td className={num}>{dinheiro(rodape.valor_venda)}</td>
-                    <td className={num} data-testid="res-rodape-lucro">{dinheiro(rodape.lucro_potencial)}</td>
-                  </>
-                ) : null}
-                <td className={num}>{qtd(rodape.vendido)}</td>
-                <td className={num}>{qtd(rodape.transferido)}</td>
-                <td className={num}>{qtd(rodape.ajustado)}</td>
-              </tr>
-            </tfoot>
           </table>
+          {/* Totais na forma de `.rel-totais` do relatorios-page.jsx: faixa sob a tabela, rótulo pequeno em caixa alta
+              sobre o valor em mono. Mesmos números do rodapé de antes (somam a página); rótulo "Total —" como no protótipo, a pedido da Maiara. */}
+          <Inline data-contract="totais" wrap gap={4} align="start" className="border-t bg-[var(--bg-2)] px-3.5 py-2.5">
+            {totais.map(t => (
+              <Stack key={t.rotulo} gap={0} className="min-w-30">
+                <span className="text-[length:var(--fs-1)] leading-[1.5] font-normal uppercase tracking-[0.06em] text-[var(--text-mute)]">
+                  Total — {t.rotulo}
+                </span>
+                <span
+                  className="font-mono text-[length:var(--fs-4)] leading-[1.5] font-semibold tabular-nums whitespace-nowrap text-[var(--text)]"
+                  data-testid={t.testid}
+                >
+                  {t.valor}
+                </span>
+              </Stack>
+            ))}
+          </Inline>
         </div>
 
         <Paginacao info={paginacao} irPara={p => navegar({ page: p })} />
