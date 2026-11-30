@@ -2,24 +2,24 @@
 ---
 status: parcial
 cycle: CYCLE-08
-window: "2026-05-31..2026-11-27"
-generated: "2026-11-27"
+window: "2026-05-31..2026-11-30"
+generated: "2026-11-30"
 ---
 
 # Shipped log (PARCIAL) · CYCLE-08
 
 > ⚠️ **PARCIAL** — janela ainda aberta. Regenerar ao fechar o cycle.
-> **Rótulo honesto:** lista o que foi **mergeado em `main`** em `2026-05-31..2026-11-27` (BRT). Merge ≠ deploy ≠ funciona em produção.
+> **Rótulo honesto:** lista o que foi **mergeado em `main`** em `2026-05-31..2026-11-30` (BRT). Merge ≠ deploy ≠ funciona em produção.
 > Fonte: REST por sub-janela de dia (sem teto da Search API) + API `/commits` pra push-direto + revert reconciliado. **Não** depende de `Refs: US-XXX`.
 > 🚀 = no ar (mergeado ≤ deploy de produção) · ⏳ = mergeado, aguardando deploy (G8, via /api/mcp/version, por data). Limite: área = scope do título (G5 paths-por-PR fora por custo).
 
 ## Contagem
 
-- **8854 PRs** mergeados em `main` · 4547 de produto · 4307 de manutenção (docs/chore/test/ci/build)
+- **8955 PRs** mergeados em `main` · 4615 de produto · 4340 de manutenção (docs/chore/test/ci/build)
 - **37 entregas push-direto** (commits sem objeto-PR — invisíveis a query de PR)
 - **5 revert reconciliado** (par riscado — entrega líquida zero)
-- **1040 tocam Design System**
-- 🚀 **Deploy de produção:** `d27e16ae3` (2026-11-27T15:33:36-03:00) · **8854** no ar · **0** mergeados **aguardando deploy**
+- **1044 tocam Design System**
+- 🚀 **Deploy de produção:** `01c43ad02` (2026-11-30T19:03:36-03:00) · **8955** no ar · **0** mergeados **aguardando deploy**
 
 ## Reconciliação — merge ≠ entrega
 
@@ -73,7 +73,7 @@ generated: "2026-11-27"
 
 ## Por área (PRs mergeados)
 
-### governance — 606 (+1078 manutenção)
+### governance — 606 (+1098 manutenção)
 - fix: guard automático de base STALE vs origin/main + PROTOCOL §10.4 Passo 0 (#2033) 🚀
 - feat: G4 retorno automático §10.2 — design_return_skipped + workflow pós-merge (#2064) 🚀
 - feat: governanca:scorecard — placar [CC]×Jana mecanizado (graduação de lições) (#2151) 🚀
@@ -1127,7 +1127,7 @@ generated: "2026-11-27"
 - feat: massa fictícia [TESTE] + comandos de limpeza e acesso (#11552) 🚀
 - fix: Caixa do turno com tokens do DS no lugar de stone-* (#11553) 🚀
 
-### produto — 176 (+83 manutenção)
+### produto — 181 (+83 manutenção)
 - feat: aba Preço especial — F1 + charter v2→v3 (8 cortes de [F]) (#4403) 🚀
 - fix: UC-PCAD-05 — store() recusa FK de insumo cross-tenant (Tier 0) [DRAFT — CT 100 + review M/F] (#4554) 🚀
 - feat: Kardex real na StockHistory (CU-PROD-11) + trio casos.md/teste (#4658) · `DS` 🚀
@@ -1304,8 +1304,13 @@ generated: "2026-11-27"
 - fix: Cadastros — ajustes que a medição em produção achou [W+C] (#11494) 🚀
 - feat: Editar mostra a última alteração ao lado do SKU (UC-PEDIT-36) [C] (#11520) 🚀
 - fix: SKU digitado repetido é recusado no Novo e no Editar (UC-PCAD-34) [C] (#11525) 🚀
+- fix: tabela da Importação na grade do protótipo [F+C] (#11564) 🚀
+- fix: bloco da variação do Novo produto igual ao protótipo [M+C] (#11651) 🚀
+- fix: botões do rodapé do painel do produto iguais ao protótipo [M+C] (#11648) 🚀
+- feat: Preços por grupo na forma do protótipo do Felipe [M+C] (#11657) 🚀
+- fix: seletor de tipo em Preços por grupo com 26px e 12px, como o protótipo [M+C] (#11662) 🚀
 
-### sells — 138 (+33 manutenção)
+### sells — 140 (+33 manutenção)
 - feat: navegação por teclado no dropdown de produto + 1ª infra de teste de componente (#2029) 🚀
 - feat: endereço de entrega 1ª classe consome contact_addresses (US-CRM-078 PR2) (#2104) 🚀 — ⚠️ REVERTIDO por #2107 (líquido 0)
 - feat: CTA "Enviar pra faturamento" source-agnostic (gap balcão · Passo-0 Dani) (#2146) 🚀
@@ -1444,6 +1449,8 @@ generated: "2026-11-27"
 - feat: botão Colunas na lista de vendas [W+C] (#11532) 🚀
 - feat: lista de vendas abre na visão Hoje para quem nunca escolheu [W+C] (#11526) 🚀
 - fix: renomeia colunasPadrao da Venda V3 para colunasPadraoDoGrid [F+C] (#11559) 🚀
+- feat: tabela da Nova devolução na tipografia do protótipo V3 [F+C] (#11625) 🚀
+- fix: Nova devolução com nome do cliente e botão em peso 600, como o protótipo [M+C] (#11635) 🚀
 
 ### ponto — 114 (+49 manutenção)
 - refactor: cor/raio cru -> token DS nos cards do dashboard (ds/* 11 -> 6) [CC] (#3397) 🚀
@@ -1561,7 +1568,7 @@ generated: "2026-11-27"
 - feat: ciência do espelho mensal pelo colaborador — domínio e API (US-PONTO-020 PR 1/2) [C] (#9849) 🚀
 - feat: exportação para a folha — Horas Extras, Banco de Horas e Atrasos/Faltas (US-PONTO-019) [C] (#9845) 🚀
 
-### design — 98 (+129 manutenção)
+### design — 99 (+130 manutenção)
 - design: 37 telas <70 → ≥70 (US-TR-309..314) + XSS sanitize Cms (#2037) 🚀
 - design: 7 telas overlap — minha versão superset (complementa #2037) (#2038) 🚀
 - feat: gerador design:review por tela (charter page viva) + gate de frescor [Tier 0 · espera W] (#2078) · `DS` 🚀
@@ -1660,6 +1667,104 @@ generated: "2026-11-27"
 - fix: loop-fechar-check aceita etapa descartada do regime [C] (#9795) · `DS` 🚀
 - feat: build gera do git a página do protótipo publicada como Artefato [W+C] (#9806) · `DS` 🚀
 - fix: sonda do design-diff mede só elemento visível [F+C] (#11560) · `DS` 🚀
+- fix: saúde da sonda detecta fonte que não carregou [F+C] (#11568) · `DS` 🚀
+
+### fisio — 95 (+21 manutenção)
+- feat: migrations, models e append-only — US-FISIO-003 [CC] (#9537) 🚀
+- feat: pacientes e prontuário — US-FISIO-005 (#9546) 🚀
+- feat: questionários de uso livre na ficha — US-FISIO-011 (parcial) (#9550) 🚀
+- feat: núcleo de cálculo do jogo e do painel — US-FISIO-008/010 (#9547) 🚀
+- feat: biblioteca de exercícios com busca por texto — US-FISIO-004 (parcial) (#9549) 🚀
+- fix: paciente bloqueado só aceita adendo e não edita perfil — US-FISIO-005 [CC] (#9554) 🚀
+- feat: exportar prontuário do paciente em PDF [CC] (#9556) 🚀
+- feat: favoritos e filtros de equipamento e posição na biblioteca [CC] (#9558) 🚀
+- feat: criar contato na hora ao cadastrar paciente + recusa contato apagado [CC] (#9559) 🚀
+- feat: fisioterapeuta responsável e transferência de paciente [CC] (#9557) 🚀
+- feat: painel, evolução e fila de atenção — US-FISIO-010 [CC] (#9553) 🚀
+- feat: foto e vídeo no exercício próprio da clínica [CC] (#9555) 🚀
+- feat: editor de programa, protocolos-modelo e aviso de contraindicação — US-FISIO-006 [CC] (#9552) 🚀
+- feat: jogo de constância — XP, nível, sequência e pausa por dor — US-FISIO-008 [CC] (#9564) 🚀
+- feat: portal do paciente — link + PIN e consentimentos — US-FISIO-007a [CC] (#9565) 🚀
+- feat: envio do link e lembrete diário por WhatsApp pelo módulo Whatsapp — US-FISIO-009 [CC] (#9566) 🚀
+- feat: telas do paciente — entrada, hoje e check-in ligados ao jogo — US-FISIO-007b [CC] (#9567) 🚀
+- feat: portal do paciente instalável no celular — etapa 02 T-13 parte 1 [CC] (#9569) 🚀
+- fix: portal do paciente sem login dava 500 no link válido (#9570) 🚀
+- feat: biblioteca global com os 38 exercícios aprovados — US-FISIO-004 [CC] (#9571) 🚀
+- feat: entrada /fisio/app para o app do paciente na Google Play [CC] (#9578) 🚀
+- feat: Biblioteca no menu do Fisio, na ordem da ADR 0437 §3.3 [CC] (#9593) 🚀
+- feat: lint de linguagem Anvisa ao salvar texto da clínica (B-06) [CC] (#9594) 🚀
+- feat: fila offline do check-in no portal do paciente [CC] (#9595) 🚀
+- feat: painel lista WhatsApp que não chegou hoje, com wa.me (T-09e) [CC] (#9596) 🚀
+- feat: missões, desafio semanal e medalhas do jogo (T-08c) [CC] (#9600) 🚀
+- feat: folha A4 do programa para imprimir (B-12) [CC] (#9599) 🚀
+- fix: teste da fila offline manda o cookie do aparelho no postJson [CC] (#9603) 🚀
+- fix: lista de pacientes no DataTable do DS, como o PT-01 que o charter declara [F+C] (#9694) 🚀
+- design: canvas Prescreve Pro do Artefato para prototipo-ui [W+C] (#10321) 🚀
+- feat: Painel mais perto do canvas Prescreve Pro [W+C] (#10329) 🚀
+- feat: laudo de evolução em PDF ao lado do prontuário (Lote 2) (#10338) 🚀
+- feat: cadastro do paciente em blocos numerados do canvas [W+C] (#10335) 🚀
+- feat: Biblioteca mais perto do canvas Prescreve Pro [W+C] (#10334) 🚀
+- feat: evolução e relato do portal no formato do canvas [W+C] (#10339) 🚀
+- feat: avaliação em seções na ficha do paciente (Lote 2) (#10344) 🚀
+- feat: Configurações › WhatsApp — a clínica escolhe o canal (Lote 5) [W+C] (#10340) 🚀
+- design: módulo Fisio dentro do shell do oimpresso.com.html [W+C] (#10324) 🚀
+- feat: Configurações do paciente no portal — autorizações por finalidade (Lote 5) [W+C] (#10349) 🚀
+- feat: primeira configuração da clínica em 5 passos (Lote 5, US-FISIO-050) [W+C] (#10345) 🚀
+- feat: pacote de sessões com saldo derivado de ledger append-only (US-FISIO-020) [W+C] (#10337) 🚀
+- feat: pré-anamnese no portal antes da primeira consulta (Lote 5, US-FISIO-051) [W+C] (#10359) 🚀
+- feat: aba Pacote e cobrança da ficha do paciente (US-FISIO-021) [W+C] (#10343) 🚀
+- feat: schema da agenda — tipos, atendimentos e bloqueios (#10330) 🚀
+- feat: tela dos protocolos-modelo (Lote 2, US-FISIO-006) (#10333) 🚀
+- feat: Agenda da clínica e agendamento pelo portal (Lote 3) (#10361) 🚀
+- feat: liga a venda do núcleo ao pacote; venda cancelada tira a sobra do saldo (US-FISIO-022) [W+C] (#10354) 🚀
+- feat: Protocolos no menu do Fisio, depois da Agenda [W+C] (#10394) 🚀
+- feat: documentos fiscais do dia — NFS-e e fila do Receita Saúde (US-FISIO-023) [W+C] (#10348) 🚀
+- fix: lane verticais-pest verde — status padrão do atendimento + 2 testes errados (#10395) 🚀
+- fix: lembrete diário do WhatsApp só agendado em produção (live) (#10408) 🚀
+- fix: envio do programa por WhatsApp — falha na fila não revoga o link; 2º clique do dia responde 409 (#10424) 🚀
+- fix: mensagem de sucesso dos controllers aparece no toast [W+C] (#10505) 🚀
+- fix: pré-anamnese ganha model com escopo de empresa e não muda depois de enviada [W+C] (#10463) 🚀
+- fix: CREFITO da assinatura do prontuário vem do perfil de quem assina [W+C] (#10461) 🚀
+- fix: aviso de sinal de alerta do check-in não se perde quando falha [W+C] (#10458) 🚀
+- feat: ações da sessão e da lista de espera na Agenda (Lote 4, d5) [W+C] (#10454) 🚀
+- feat: configurações e fila fiscal no menu do Fisio [W+C] (#10528) 🚀
+- feat: consentimento de pesquisa por estudo, separado do treino de IA [C] (#10741) 🚀
+- feat: estudo com participantes, momentos de avaliação e pendências [C] (#10748) 🚀
+- design: protótipo do laudo biopsicossocial no modelo SES-SC [C] (#10753) 🚀
+- feat: laudo biopsicossocial no modelo SES-SC — matriz IFBr-M, tabelas e imutabilidade [C] (#10750) 🚀
+- feat: tela da área do estudo /fisio/pesquisa [C] (#10755) 🚀
+- feat: questionários de fibromialgia atrás da licença (etapa 07, P-03) [C] (#10742) 🚀
+- feat: eventos adversos do estudo a partir do check-in [C] (#10757) 🚀
+- feat: ficha mostra os questionários de fibromialgia (etapa 07, P-03) [C] (#10759) 🚀
+- feat: laudo biopsicossocial — preencher, equipe, finalizar e nova versão [C] (#10751) 🚀
+- feat: laudo biopsicossocial — PDF no layout SES-SC e apoio de dor e adesão [C] (#10752) 🚀
+- feat: exportação do estudo sem identificação e travamento [C] (#10760) 🚀
+- feat: laudo biopsicossocial na ficha do paciente [C] (#10754) 🚀
+- feat: aviso da avaliação do estudo no portal e pelo WhatsApp [C] (#10768) 🚀
+- feat: assistente de IA da pesquisadora, só sugestões [C] (#10767) 🚀
+- feat: base visual comum dos impressos (prontuário, laudo de evolução, folha do programa) [C] (#10782) 🚀
+- feat: dados sociais do paciente, todos opcionais — US-FISIO-061 [C] (#10788) 🚀
+- fix: questionário pelo nome e cadastro de paciente diz o que falta [C] (#10777) 🚀
+- feat: relatório agregado para a associação — US-FISIO-062 [C] (#10791) 🚀
+- feat: laudo biopsicossocial com impresso profissional e formulário guiado [C] (#10780) 🚀
+- design: protótipo do consentimento de pesquisa e do aviso de avaliação [C] (#10761) 🚀
+- feat: paciente vê o estudo e sai dele nas Configurações do portal [C] (#10775) 🚀
+- fix: assistente não acusa momento futuro e grava o modelo que respondeu [C] (#10778) 🚀
+- feat: exames e receitas anexados à ficha do paciente [C] (#10787) 🚀
+- feat: medicamentos em uso estruturados na ficha do paciente [C] (#10789) 🚀
+- feat: transcrição da foto pela IA conferida pelo profissional [C] (#10790) 🚀
+- feat: paciente envia exame ou receita pelo portal, pendente de conferência [C] (#10792) 🚀
+- feat: paciente baixa o próprio laudo biopsicossocial no portal [C] (#10839) 🚀
+- feat: atestado médico como tipo de documento na ficha e no portal [C] (#10838) 🚀
+- feat: comprovante do pacote de sessões em PDF para entregar ao paciente [C] (#10846) 🚀
+- fix: títulos dos cartões do portal maiores que a explicação [C] (#10840) 🚀
+- design: protótipo de exames e receitas na ficha e envio pelo portal [C] (#10786) 🚀
+- fix: portal não promete vídeo na teleconsulta [W+C] (#10866) 🚀
+- fix: filtro explícito de empresa no paciente dos controllers e no update de tipos online [W+C] (#10460) 🚀
+- feat: botão "Enviar ao paciente" na aba Programa (d6, UC-FPS-42) (#11341) 🚀
+- feat: marcar "retificar" na fila do Receita Saúde (d19, UC-FFI-06) (#11343) 🚀
+- feat: confirmação da consulta pelo WhatsApp, com resposta de um toque [W+C] (#11342) 🚀
+- feat: navegação padronizada do módulo e da ficha — US-FISIO-070 (#11659) 🚀
 
 ### ds — 94 (+20 manutenção)
 - refactor: migra controles RecurringBilling -> DS (baixa baseline) (#1988) · `DS` 🚀
@@ -1756,102 +1861,6 @@ generated: "2026-11-27"
 - fix: botão primário no escuro com o tom do protótipo, no app todo [W] (#11365) · `DS` 🚀
 - fix: no tema claro, o texto do shadcn usa o texto do shell [W+C] (#11462) · `DS` 🚀
 - fix: no tema claro, hover e anel de foco do shadcn seguem o shell [W+C] (#11480) · `DS` 🚀
-
-### fisio — 94 (+21 manutenção)
-- feat: migrations, models e append-only — US-FISIO-003 [CC] (#9537) 🚀
-- feat: pacientes e prontuário — US-FISIO-005 (#9546) 🚀
-- feat: questionários de uso livre na ficha — US-FISIO-011 (parcial) (#9550) 🚀
-- feat: núcleo de cálculo do jogo e do painel — US-FISIO-008/010 (#9547) 🚀
-- feat: biblioteca de exercícios com busca por texto — US-FISIO-004 (parcial) (#9549) 🚀
-- fix: paciente bloqueado só aceita adendo e não edita perfil — US-FISIO-005 [CC] (#9554) 🚀
-- feat: exportar prontuário do paciente em PDF [CC] (#9556) 🚀
-- feat: favoritos e filtros de equipamento e posição na biblioteca [CC] (#9558) 🚀
-- feat: criar contato na hora ao cadastrar paciente + recusa contato apagado [CC] (#9559) 🚀
-- feat: fisioterapeuta responsável e transferência de paciente [CC] (#9557) 🚀
-- feat: painel, evolução e fila de atenção — US-FISIO-010 [CC] (#9553) 🚀
-- feat: foto e vídeo no exercício próprio da clínica [CC] (#9555) 🚀
-- feat: editor de programa, protocolos-modelo e aviso de contraindicação — US-FISIO-006 [CC] (#9552) 🚀
-- feat: jogo de constância — XP, nível, sequência e pausa por dor — US-FISIO-008 [CC] (#9564) 🚀
-- feat: portal do paciente — link + PIN e consentimentos — US-FISIO-007a [CC] (#9565) 🚀
-- feat: envio do link e lembrete diário por WhatsApp pelo módulo Whatsapp — US-FISIO-009 [CC] (#9566) 🚀
-- feat: telas do paciente — entrada, hoje e check-in ligados ao jogo — US-FISIO-007b [CC] (#9567) 🚀
-- feat: portal do paciente instalável no celular — etapa 02 T-13 parte 1 [CC] (#9569) 🚀
-- fix: portal do paciente sem login dava 500 no link válido (#9570) 🚀
-- feat: biblioteca global com os 38 exercícios aprovados — US-FISIO-004 [CC] (#9571) 🚀
-- feat: entrada /fisio/app para o app do paciente na Google Play [CC] (#9578) 🚀
-- feat: Biblioteca no menu do Fisio, na ordem da ADR 0437 §3.3 [CC] (#9593) 🚀
-- feat: lint de linguagem Anvisa ao salvar texto da clínica (B-06) [CC] (#9594) 🚀
-- feat: fila offline do check-in no portal do paciente [CC] (#9595) 🚀
-- feat: painel lista WhatsApp que não chegou hoje, com wa.me (T-09e) [CC] (#9596) 🚀
-- feat: missões, desafio semanal e medalhas do jogo (T-08c) [CC] (#9600) 🚀
-- feat: folha A4 do programa para imprimir (B-12) [CC] (#9599) 🚀
-- fix: teste da fila offline manda o cookie do aparelho no postJson [CC] (#9603) 🚀
-- fix: lista de pacientes no DataTable do DS, como o PT-01 que o charter declara [F+C] (#9694) 🚀
-- design: canvas Prescreve Pro do Artefato para prototipo-ui [W+C] (#10321) 🚀
-- feat: Painel mais perto do canvas Prescreve Pro [W+C] (#10329) 🚀
-- feat: laudo de evolução em PDF ao lado do prontuário (Lote 2) (#10338) 🚀
-- feat: cadastro do paciente em blocos numerados do canvas [W+C] (#10335) 🚀
-- feat: Biblioteca mais perto do canvas Prescreve Pro [W+C] (#10334) 🚀
-- feat: evolução e relato do portal no formato do canvas [W+C] (#10339) 🚀
-- feat: avaliação em seções na ficha do paciente (Lote 2) (#10344) 🚀
-- feat: Configurações › WhatsApp — a clínica escolhe o canal (Lote 5) [W+C] (#10340) 🚀
-- design: módulo Fisio dentro do shell do oimpresso.com.html [W+C] (#10324) 🚀
-- feat: Configurações do paciente no portal — autorizações por finalidade (Lote 5) [W+C] (#10349) 🚀
-- feat: primeira configuração da clínica em 5 passos (Lote 5, US-FISIO-050) [W+C] (#10345) 🚀
-- feat: pacote de sessões com saldo derivado de ledger append-only (US-FISIO-020) [W+C] (#10337) 🚀
-- feat: pré-anamnese no portal antes da primeira consulta (Lote 5, US-FISIO-051) [W+C] (#10359) 🚀
-- feat: aba Pacote e cobrança da ficha do paciente (US-FISIO-021) [W+C] (#10343) 🚀
-- feat: schema da agenda — tipos, atendimentos e bloqueios (#10330) 🚀
-- feat: tela dos protocolos-modelo (Lote 2, US-FISIO-006) (#10333) 🚀
-- feat: Agenda da clínica e agendamento pelo portal (Lote 3) (#10361) 🚀
-- feat: liga a venda do núcleo ao pacote; venda cancelada tira a sobra do saldo (US-FISIO-022) [W+C] (#10354) 🚀
-- feat: Protocolos no menu do Fisio, depois da Agenda [W+C] (#10394) 🚀
-- feat: documentos fiscais do dia — NFS-e e fila do Receita Saúde (US-FISIO-023) [W+C] (#10348) 🚀
-- fix: lane verticais-pest verde — status padrão do atendimento + 2 testes errados (#10395) 🚀
-- fix: lembrete diário do WhatsApp só agendado em produção (live) (#10408) 🚀
-- fix: envio do programa por WhatsApp — falha na fila não revoga o link; 2º clique do dia responde 409 (#10424) 🚀
-- fix: mensagem de sucesso dos controllers aparece no toast [W+C] (#10505) 🚀
-- fix: pré-anamnese ganha model com escopo de empresa e não muda depois de enviada [W+C] (#10463) 🚀
-- fix: CREFITO da assinatura do prontuário vem do perfil de quem assina [W+C] (#10461) 🚀
-- fix: aviso de sinal de alerta do check-in não se perde quando falha [W+C] (#10458) 🚀
-- feat: ações da sessão e da lista de espera na Agenda (Lote 4, d5) [W+C] (#10454) 🚀
-- feat: configurações e fila fiscal no menu do Fisio [W+C] (#10528) 🚀
-- feat: consentimento de pesquisa por estudo, separado do treino de IA [C] (#10741) 🚀
-- feat: estudo com participantes, momentos de avaliação e pendências [C] (#10748) 🚀
-- design: protótipo do laudo biopsicossocial no modelo SES-SC [C] (#10753) 🚀
-- feat: laudo biopsicossocial no modelo SES-SC — matriz IFBr-M, tabelas e imutabilidade [C] (#10750) 🚀
-- feat: tela da área do estudo /fisio/pesquisa [C] (#10755) 🚀
-- feat: questionários de fibromialgia atrás da licença (etapa 07, P-03) [C] (#10742) 🚀
-- feat: eventos adversos do estudo a partir do check-in [C] (#10757) 🚀
-- feat: ficha mostra os questionários de fibromialgia (etapa 07, P-03) [C] (#10759) 🚀
-- feat: laudo biopsicossocial — preencher, equipe, finalizar e nova versão [C] (#10751) 🚀
-- feat: laudo biopsicossocial — PDF no layout SES-SC e apoio de dor e adesão [C] (#10752) 🚀
-- feat: exportação do estudo sem identificação e travamento [C] (#10760) 🚀
-- feat: laudo biopsicossocial na ficha do paciente [C] (#10754) 🚀
-- feat: aviso da avaliação do estudo no portal e pelo WhatsApp [C] (#10768) 🚀
-- feat: assistente de IA da pesquisadora, só sugestões [C] (#10767) 🚀
-- feat: base visual comum dos impressos (prontuário, laudo de evolução, folha do programa) [C] (#10782) 🚀
-- feat: dados sociais do paciente, todos opcionais — US-FISIO-061 [C] (#10788) 🚀
-- fix: questionário pelo nome e cadastro de paciente diz o que falta [C] (#10777) 🚀
-- feat: relatório agregado para a associação — US-FISIO-062 [C] (#10791) 🚀
-- feat: laudo biopsicossocial com impresso profissional e formulário guiado [C] (#10780) 🚀
-- design: protótipo do consentimento de pesquisa e do aviso de avaliação [C] (#10761) 🚀
-- feat: paciente vê o estudo e sai dele nas Configurações do portal [C] (#10775) 🚀
-- fix: assistente não acusa momento futuro e grava o modelo que respondeu [C] (#10778) 🚀
-- feat: exames e receitas anexados à ficha do paciente [C] (#10787) 🚀
-- feat: medicamentos em uso estruturados na ficha do paciente [C] (#10789) 🚀
-- feat: transcrição da foto pela IA conferida pelo profissional [C] (#10790) 🚀
-- feat: paciente envia exame ou receita pelo portal, pendente de conferência [C] (#10792) 🚀
-- feat: paciente baixa o próprio laudo biopsicossocial no portal [C] (#10839) 🚀
-- feat: atestado médico como tipo de documento na ficha e no portal [C] (#10838) 🚀
-- feat: comprovante do pacote de sessões em PDF para entregar ao paciente [C] (#10846) 🚀
-- fix: títulos dos cartões do portal maiores que a explicação [C] (#10840) 🚀
-- design: protótipo de exames e receitas na ficha e envio pelo portal [C] (#10786) 🚀
-- fix: portal não promete vídeo na teleconsulta [W+C] (#10866) 🚀
-- fix: filtro explícito de empresa no paciente dos controllers e no update de tipos online [W+C] (#10460) 🚀
-- feat: botão "Enviar ao paciente" na aba Programa (d6, UC-FPS-42) (#11341) 🚀
-- feat: marcar "retificar" na fila do Receita Saúde (d19, UC-FFI-06) (#11343) 🚀
-- feat: confirmação da consulta pelo WhatsApp, com resposta de um toque [W+C] (#11342) 🚀
 
 ### nfebrasil — 82 (+32 manutenção)
 - fix: reconcilia dead_tests do SPEC (refs de teste reais · ADR 0303) (#3312) 🚀
@@ -2020,7 +2029,7 @@ generated: "2026-11-27"
 - fix: runner ct100-leve compacta os packs do .git antes que o tmpfs encha [W+C] (#11436) 🚀
 - fix: parar vaga ct100-leve não derruba mais job entregue no mesmo segundo [W+C] (#11447) 🚀
 
-### fiscal — 79 (+55 manutenção)
+### fiscal — 80 (+56 manutenção)
 - feat: FiscalStatusBadge unificado (NFC-e/NF-e/NFS-e) (#2130) 🚀
 - refactor: controles nativos -> DS (Select/Checkbox/RadioGroup) — 14 ds/* -> 0 [CC] (#3407) 🚀
 - feat: US-FISCAL-022 health-check proativo do certificado A1 [CC] (#3775) 🚀
@@ -2100,6 +2109,7 @@ generated: "2026-11-27"
 - fix: abas do módulo como a TabBar do protótipo [W+C] (#11546) 🚀
 - fix: cabeçalho e espaçamento da página [W+C] (#11545) 🚀
 - fix: gaveta da nota na forma do protótipo [W+C] (#11550) 🚀
+- fix: gaveta da NF-e na forma do protótipo [M+C] (#11653) 🚀
 
 ### prototipo — 79 (+19 manutenção)
 - fix: completa o SSOT na main (squash da #3259 entrou prematuro) (#3262) 🚀
@@ -2524,7 +2534,7 @@ generated: "2026-11-27"
 - fix: SUPERFICIE.md com drift no main depois de #10449 + #10434 (#10591) 🚀
 - feat: aviso de status da OS leva o link do portal da empresa [W+C] (#11135) 🚀
 
-### cliente — 57 (+24 manutenção)
+### cliente — 58 (+24 manutenção)
 - feat: chip "anexos" no header do drawer ao lado de placas (#2082) · `DS` 🚀
 - feat: carrega anexos existentes no painel Documentos do drawer (#2086) · `DS` 🚀
 - feat: habilita enviar/excluir anexos no drawer (era read-only) (#2088) · `DS` 🚀
@@ -2582,6 +2592,66 @@ generated: "2026-11-27"
 - fix: Contatos — tipo PF/PJ na gaveta, textos em português e KPIs no tema escuro (onda A · 2/2) (#11492) 🚀
 - fix: gaveta de Contatos — Pessoas carrega, e-mail legado sem falso erro, abas em paralelo (onda A · 1/2) (#11491) 🚀
 - fix: "Com saldo" conta quem tem saldo a receber, não só os vencidos (A-15) [C] (#11523) 🚀
+- feat: Classificação alinhada e endereço da nota fiscal como cartão Principal [F+C] (#11644) 🚀
+
+### compras — 57 (+47 manutenção)
+- design: chrome navy → roxo canon + paleta hex → tokens DS (modelo único de identidade) (#2427) 🚀
+- fix: restaura menu "Lista de compras" no sidebar (gated por compras_module) (#2903) · `DS` 🚀
+- fix: estágio em PT-BR + filtros de aba funcionando (PR-A/3 · qualidade /compras) (#4273) 🚀
+- fix: copy dos KPIs em linguagem de negócio (PR-B/3 · qualidade /compras) (#4275) 🚀
+- feat: instrumenta Compras/Index com âncoras data-contract [C] (#6806) 🚀
+- feat: mede o cockpit contra o protótipo no runtime — 1 divergência real de 4 acusadas [C] (#6951) 🚀
+- feat: as colunas Itens e NF-e do protótipo entram no cockpit [C] (#6955) 🚀
+- fix: a coluna NF-e lê a chave fiscal, não o anexo genérico [C] (#6961) 🚀
+- fix: assert morto ressuscitado + CU-COM-05 (escopo por loja no cockpit) [C] (#7715) 🚀
+- feat: atalho Fornecedores no menu aponta pra lista de contatos [W+C] (#7918) 🚀
+- fix: tira do catálogo 3 permissões que nenhum código checava [W+C] (#7915) 🚀
+- feat: lista e nova compra abrem o React pelo menu — cutover thread 03 [CL] (#9095) 🚀
+- fix: botão Exportar do cockpit volta a abrir a Blade que exporta (#9156) 🚀
+- fix: quadro da grade tamanho×cor segue o tema escuro [CL] (#9193) 🚀
+- fix: painel da grade e rótulos seguem o tema escuro [CL] (#9201) 🚀
+- feat: Pedidos de compra em React atrás da flag OFF — thread 06 (F3) [CL] (#9203) 🚀
+- feat: Requisições de compra em React atrás da flag OFF — thread 07 (F3) [CL] (#9222) 🚀
+- feat: Devoluções de compra em React atrás da flag OFF — thread 08 (F3) [CL] (#9229) 🚀
+- fix: revalida o casos.md de Compras depois do tema escuro (G-6) [CL] (#9339) · `DS` 🚀
+- fix: nova compra e edição pela tela React voltam a salvar [C] (#9528) 🚀
+- feat: custo do insumo numa data pelo método da empresa (US-COM-024) (#9608) 🚀
+- feat: custo do insumo pelo método próprio do insumo (US-COM-024 · UC-FLX-38) (#9624) 🚀
+- feat: compra recebida aplica a regra de custo e preço (US-COM-026 · UC-FLX-17) (#9640) 🚀
+- feat: estoque mínimo vira requisição de compra (US-COM-027 · UC-FLX-19) (#9651) 🚀
+- feat: requisição do estoque mínimo com fornecedor da última compra e interruptor em Fluxos (US-COM-027) (#9705) 🚀
+- feat: método de custo do insumo na gaveta de Insumos (US-COM-024 · UC-FLX-38) [W+C] (#9720) 🚀
+- feat: método de custo no cadastro do produto (US-COM-024 · UC-FLX-38) [W+C] (#9728) 🚀
+- fix: instalar grava system.compras_version [W+C] (#9732) 🚀
+- feat: fila de preços propostos no detalhe da compra (US-COM-028 · UC-FLX-17) (#9714) 🚀
+- feat: schema da entrada por XML de compra — fase 1 [C] (#9836) 🚀
+- feat: alçada de valor no pedido de compra (US-COM-032) [C] (#9891) 🚀
+- feat: cotação entre fornecedores — criar, responder e comparar (US-COM-031) [C] (#9887) 🚀
+- feat: MRP — necessidade de compra das OS e do estoque mínimo (US-COM-030) [C] (#9878) 🚀
+- feat: pedidos abertos do fornecedor para receber em partes (US-COM-013) [C] (#9872) 🚀
+- fix: compra a partir de pedido não aceita pedido de outra empresa [C] (#9820) 🚀
+- feat: inspeção de qualidade no recebimento, reprovado vira devolução, atrás de flag (US-COM-034) [C] (#9996) 🚀
+- feat: cutover do detalhe da compra — Blade purchase.show apagada [C] (#10037) 🚀
+- feat: custo médio móvel recalculado a cada compra recebida, atrás de flag (US-PROD-024) [C] (#9965) 🚀
+- feat: curva ABC e sugestão de reposição pelo giro, só leitura, atrás de flag (US-ESTOQUE-003) [C] (#9983) 🚀
+- fix: borda do chip de paginação sai do navy para o roxo canon (FORJA-138) (#10355) 🚀
+- fix: requisição nova só aceita local e produto da própria empresa (#10481) 🚀
+- fix: editar pedido de compra só alcança a própria empresa e reaplica a alçada (#10451) 🚀
+- fix: linha de compra só se resolve dentro da própria transação (devolução combinada e ProductUtil) (#10476) 🚀
+- fix: pedido de compra novo só aceita requisição e linha da própria empresa (#10464) 🚀
+- fix: store recusa linha de compra de outra empresa; linha de entrada escopada (#10425) 🚀
+- fix: rotas de /compras conferem o pacote compras_module (D1) [W+C] (#10572) 🚀
+- fix: status do pedido tipado, can() nos endpoints de apoio e sub-unidade da empresa (D3) [W+C] (#10577) 🚀
+- fix: histórico da alçada e aprovação de preço no activity_log (D4) [W+C] (#10578) 🚀
+- fix: detalhe e KPIs do cockpit respeitam as lojas do usuário (D2) [W+C] (#10575) 🚀
+- fix: agenda só em produção e falha visível no canal do brief (D6) [W+C] (#10579) 🚀
+- fix: Purchase/Create sem violação axe critical [W+C] (#10626) 🚀
+- fix: estorna o custo medio ao cancelar ou excluir compra [W+C] (#10608) 🚀
+- feat: comando de reconciliacao do custo medio, dry-run por padrao [W+C] (#10610) 🚀
+- feat: botão Sugerir pela curva na nova compra [C] (#10660) 🚀
+- fix: campo Total de peças não ocupa a linha inteira [C] (#10708) 🚀
+- feat: recebimento segue a política de preço do produto, atrás de chave desligada (CU-PROD-21) [F+C] (#11173) 🚀
+- fix: migration grava system.compras_version para o menu do módulo aparecer [F+C] (#11632) 🚀
 
 ### app-mobile — 56 (+9 manutenção)
 - feat: client OAuth público do app das lojas + travas do login web no token [CL] (#8480) 🚀
@@ -2641,64 +2711,6 @@ generated: "2026-11-27"
 - feat: Recorrências do Financeiro na API (tela 06) [CL] (#9523) 🚀
 - feat: novo lançamento e ações do Financeiro na API (tela 06) [CL] (#9526) 🚀
 
-### compras — 56 (+47 manutenção)
-- design: chrome navy → roxo canon + paleta hex → tokens DS (modelo único de identidade) (#2427) 🚀
-- fix: restaura menu "Lista de compras" no sidebar (gated por compras_module) (#2903) · `DS` 🚀
-- fix: estágio em PT-BR + filtros de aba funcionando (PR-A/3 · qualidade /compras) (#4273) 🚀
-- fix: copy dos KPIs em linguagem de negócio (PR-B/3 · qualidade /compras) (#4275) 🚀
-- feat: instrumenta Compras/Index com âncoras data-contract [C] (#6806) 🚀
-- feat: mede o cockpit contra o protótipo no runtime — 1 divergência real de 4 acusadas [C] (#6951) 🚀
-- feat: as colunas Itens e NF-e do protótipo entram no cockpit [C] (#6955) 🚀
-- fix: a coluna NF-e lê a chave fiscal, não o anexo genérico [C] (#6961) 🚀
-- fix: assert morto ressuscitado + CU-COM-05 (escopo por loja no cockpit) [C] (#7715) 🚀
-- feat: atalho Fornecedores no menu aponta pra lista de contatos [W+C] (#7918) 🚀
-- fix: tira do catálogo 3 permissões que nenhum código checava [W+C] (#7915) 🚀
-- feat: lista e nova compra abrem o React pelo menu — cutover thread 03 [CL] (#9095) 🚀
-- fix: botão Exportar do cockpit volta a abrir a Blade que exporta (#9156) 🚀
-- fix: quadro da grade tamanho×cor segue o tema escuro [CL] (#9193) 🚀
-- fix: painel da grade e rótulos seguem o tema escuro [CL] (#9201) 🚀
-- feat: Pedidos de compra em React atrás da flag OFF — thread 06 (F3) [CL] (#9203) 🚀
-- feat: Requisições de compra em React atrás da flag OFF — thread 07 (F3) [CL] (#9222) 🚀
-- feat: Devoluções de compra em React atrás da flag OFF — thread 08 (F3) [CL] (#9229) 🚀
-- fix: revalida o casos.md de Compras depois do tema escuro (G-6) [CL] (#9339) · `DS` 🚀
-- fix: nova compra e edição pela tela React voltam a salvar [C] (#9528) 🚀
-- feat: custo do insumo numa data pelo método da empresa (US-COM-024) (#9608) 🚀
-- feat: custo do insumo pelo método próprio do insumo (US-COM-024 · UC-FLX-38) (#9624) 🚀
-- feat: compra recebida aplica a regra de custo e preço (US-COM-026 · UC-FLX-17) (#9640) 🚀
-- feat: estoque mínimo vira requisição de compra (US-COM-027 · UC-FLX-19) (#9651) 🚀
-- feat: requisição do estoque mínimo com fornecedor da última compra e interruptor em Fluxos (US-COM-027) (#9705) 🚀
-- feat: método de custo do insumo na gaveta de Insumos (US-COM-024 · UC-FLX-38) [W+C] (#9720) 🚀
-- feat: método de custo no cadastro do produto (US-COM-024 · UC-FLX-38) [W+C] (#9728) 🚀
-- fix: instalar grava system.compras_version [W+C] (#9732) 🚀
-- feat: fila de preços propostos no detalhe da compra (US-COM-028 · UC-FLX-17) (#9714) 🚀
-- feat: schema da entrada por XML de compra — fase 1 [C] (#9836) 🚀
-- feat: alçada de valor no pedido de compra (US-COM-032) [C] (#9891) 🚀
-- feat: cotação entre fornecedores — criar, responder e comparar (US-COM-031) [C] (#9887) 🚀
-- feat: MRP — necessidade de compra das OS e do estoque mínimo (US-COM-030) [C] (#9878) 🚀
-- feat: pedidos abertos do fornecedor para receber em partes (US-COM-013) [C] (#9872) 🚀
-- fix: compra a partir de pedido não aceita pedido de outra empresa [C] (#9820) 🚀
-- feat: inspeção de qualidade no recebimento, reprovado vira devolução, atrás de flag (US-COM-034) [C] (#9996) 🚀
-- feat: cutover do detalhe da compra — Blade purchase.show apagada [C] (#10037) 🚀
-- feat: custo médio móvel recalculado a cada compra recebida, atrás de flag (US-PROD-024) [C] (#9965) 🚀
-- feat: curva ABC e sugestão de reposição pelo giro, só leitura, atrás de flag (US-ESTOQUE-003) [C] (#9983) 🚀
-- fix: borda do chip de paginação sai do navy para o roxo canon (FORJA-138) (#10355) 🚀
-- fix: requisição nova só aceita local e produto da própria empresa (#10481) 🚀
-- fix: editar pedido de compra só alcança a própria empresa e reaplica a alçada (#10451) 🚀
-- fix: linha de compra só se resolve dentro da própria transação (devolução combinada e ProductUtil) (#10476) 🚀
-- fix: pedido de compra novo só aceita requisição e linha da própria empresa (#10464) 🚀
-- fix: store recusa linha de compra de outra empresa; linha de entrada escopada (#10425) 🚀
-- fix: rotas de /compras conferem o pacote compras_module (D1) [W+C] (#10572) 🚀
-- fix: status do pedido tipado, can() nos endpoints de apoio e sub-unidade da empresa (D3) [W+C] (#10577) 🚀
-- fix: histórico da alçada e aprovação de preço no activity_log (D4) [W+C] (#10578) 🚀
-- fix: detalhe e KPIs do cockpit respeitam as lojas do usuário (D2) [W+C] (#10575) 🚀
-- fix: agenda só em produção e falha visível no canal do brief (D6) [W+C] (#10579) 🚀
-- fix: Purchase/Create sem violação axe critical [W+C] (#10626) 🚀
-- fix: estorna o custo medio ao cancelar ou excluir compra [W+C] (#10608) 🚀
-- feat: comando de reconciliacao do custo medio, dry-run por padrao [W+C] (#10610) 🚀
-- feat: botão Sugerir pela curva na nova compra [C] (#10660) 🚀
-- fix: campo Total de peças não ocupa a linha inteira [C] (#10708) 🚀
-- feat: recebimento segue a política de preço do produto, atrás de chave desligada (CU-PROD-21) [F+C] (#11173) 🚀
-
 ### hooks — 53 (+4 manutenção)
 - feat: gatilho block-test-fora-ct100 — testes/PHPStan só no CT 100 (#2081) 🚀
 - fix: pii-redactor escaneia só git commit, libera debug por CPF/CNPJ (#2683) 🚀
@@ -2754,7 +2766,7 @@ generated: "2026-11-27"
 - fix: block-mwart-violation acha o RUNBOOK do worktree (raiz do arquivo, não cwd) (#8438) 🚀
 - fix: P7 reconhece o estado pedido como chave abreviada do jq [CL] (#9168) 🚀
 
-### crm — 46 (+28 manutenção)
+### crm — 50 (+28 manutenção)
 - fix: vendas do cliente aparecem no drawer (SalesTab self-fetch) (#2437) · `DS` 🚀
 - fix: avisar "já existe cadastro" em vez de erro 500 ao salvar CNPJ duplicado (#2444) 🚀
 - fix: gate de módulo real no endpoint de veículos — a rota afirmava um guard que não existia [C] (#5725) 🚀
@@ -2801,6 +2813,10 @@ generated: "2026-11-27"
 - fix: abas do topo seguem a permissão da rota e recarregam quando a tela é Blade (#11504) 🚀
 - fix: gavetas, janelas e menus do CRM montam dentro do .cockpit (#11506) 🚀
 - feat: pendências produção × protótipo — cabeçalho, Painel, Acompanhamentos, Leads e aba Garantia (CRM-10..33) [W+C] (#11510) 🚀
+- fix: botão Ações da linha no tamanho do protótipo [F+C] (#11563) 🚀
+- feat: Marketplace B2B ligado e em React, com save() validado por empresa [F+C] (#11574) 🚀
+- feat: Modelo de proposta em React, onda 1 [F+C] (#11570) 🚀
+- fix: Leads e Acompanhamento iguais ao protótipo + "Etapa do funil" [F+C] (#11630) 🚀
 
 ### manufacturing — 45 (+28 manutenção)
 - feat: a tela de Fabricação em produção no endereço /manufacturing/recipe [C] (#6546) 🚀
@@ -3027,6 +3043,49 @@ generated: "2026-11-27"
 - fix: licenças no contrato de isolamento e segredos fora do activity_log [W+C] (#11179) 🚀
 - feat: abas do módulo abaixo do cabeçalho nas 6 telas [W+C] (#11181) 🚀
 
+### relatorios — 41 (+1 manutenção)
+- feat: Compras e vendas em Inertia atrás de ?tela=nova — thread 07 [CL] (#8926) 🚀
+- fix: filtros de Compras e vendas com a largura certa — thread 07 [CL] (#8961) 🚀
+- fix: filtros da Comissão por vendedor com a largura certa [CL] (#8963) 🚀
+- fix: despesa só dos locais permitidos do usuário (Tier 0) [CL] (#8986) 🚀
+- feat: Despesas em Inertia atrás de ?tela=nova — thread 07 [CL] (#8977) 🚀
+- feat: Grupos de clientes em Inertia atrás de ?tela=nova — thread 07 [CL] (#8989) 🚀
+- feat: Produtos em tendência em Inertia atrás de ?tela=nova — thread 07 [CL] (#9002) 🚀
+- fix: id da request vira inteiro antes de entrar cru no SQL — 6 relatórios (Tier 0) [CL] (#9008) 🚀
+- fix: /reports/stock-details exige stock_report.view (Tier 0) [CL] (#9010) 🚀
+- feat: Pagamentos de venda em Inertia atrás de ?tela=nova, com tabela paginada no servidor — thread 07 [CL] (#9016) 🚀
+- feat: Pagamentos de compra em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9020) 🚀
+- feat: Caixa (registro) em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9022) 🚀
+- feat: Clientes e fornecedores em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9023) 🚀
+- feat: Lotes em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9024) 🚀
+- feat: Compras por produto em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9025) 🚀
+- feat: Vendas por produto em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9026) 🚀
+- feat: Vendas por produto, aba Detalhado com compra, em Inertia atrás de ?tela=nova — thread 07 [CL] (#9027) 🚀
+- feat: Vendas por produto, aba Agrupado, em Inertia atrás de ?tela=nova — thread 07 [CL] (#9029) 🚀
+- feat: Validade de estoque em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9030) 🚀
+- feat: Relatório por mesa em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9031) 🚀
+- fix: Compra e venda só dos locais permitidos do usuário — thread 07 [CL] (#9032) 🚀
+- fix: relatório por mesa só dos locais permitidos do usuário — thread 07 [CL] (#9033) 🚀
+- feat: Equipe de serviço, itens por atendente, em Inertia atrás de ?tela=nova — thread 07 [CL] (#9034) 🚀
+- fix: endpoint de itens por atendente com permissão e só os locais permitidos — thread 07 [CL] (#9035) 🚀
+- feat: Relatório de impostos (abas entrada, saída e despesa) em Inertia atrás de ?tela=nova — thread 07 [CL] (#9036) 🚀
+- feat: Relatório de impostos parte 2 — resumo "saída menos entrada" na tela nova — thread 07 [CL] (#9037) 🚀
+- feat: Lucro e prejuízo em Inertia atrás de ?tela=nova — thread 07 [CL] (#9038) 🚀
+- fix: estoque pelo preço de venda só com a permissão do relatório de lucro — thread 07 [CL] (#9039) 🚀
+- fix: getProfit — busca por produto com binding (SQLi) e permissão do relatório de lucro — thread 07 [CL] (#9040) 🚀
+- feat: abas de lucro em Inertia atrás de ?tela=nova — thread 07 [CL] (#9041) 🚀
+- feat: relatório de estoque em Inertia atrás de ?tela=nova — thread 07 [CL] (#9042) 🚀
+- fix: resumo do estoque (get-stock-value) só com stock_report.view e view_product_stock_value — thread 07 [CL] (#9043) 🚀
+- fix: JSON do relatório de estoque sem as colunas de valor para quem não pode vê-las — thread 07 [CL] (#9044) 🚀
+- fix: "Total devido" de Clientes e fornecedores abate o desconto de razão de venda — thread 07 [CL] (#9047) 🚀
+- fix: tipos das telas de impostos e lucro — zera 8 erros do TypeScript ratchet — thread 07 [CL] (#9049) 🚀
+- feat: Compra × Venda abre o React pelo menu — cutover thread 05 [CL] (#9097) 🚀
+- feat: rastrear o rolo a partir do relatório de Lotes (US-COM-025 · UC-RLT-06) (#9703) 🚀
+- feat: Despesas abre o React pelo menu — ?classico=1 mantém a Blade (#9949) 🚀
+- feat: Lotes filtrados por produto, porta de entrada da consulta de produto (UC-RLT-07 · CV3) (#10936) 🚀
+- fix: totais do Relatório de estoque na forma do protótipo [M+C] (#11655) 🚀
+- fix: espaços dos totais do estoque iguais ao protótipo [M+C] (#11661) 🚀
+
 ### recurringbilling — 40 (+16 manutenção)
 - feat: re-skin DS v6 — stone+roxo canon (charter Cobrança Recorrente) (#2212) · `DS` 🚀
 - refactor: conformance DS — cor status crua → token + rounded-lg (9 → 0) [CC] (#3402) 🚀
@@ -3109,47 +3168,6 @@ generated: "2026-11-27"
 - fix: rótulos da aba Módulos com os nomes do protótipo [W+C] (#10350) 🚀
 - design: módulos e menu do protótipo iguais aos da produção [W+C] (#10346) 🚀
 - feat: cabeçalho e faixa de abas das 8 telas como o protótipo [W+C] (#10342) 🚀
-
-### relatorios — 39 (+1 manutenção)
-- feat: Compras e vendas em Inertia atrás de ?tela=nova — thread 07 [CL] (#8926) 🚀
-- fix: filtros de Compras e vendas com a largura certa — thread 07 [CL] (#8961) 🚀
-- fix: filtros da Comissão por vendedor com a largura certa [CL] (#8963) 🚀
-- fix: despesa só dos locais permitidos do usuário (Tier 0) [CL] (#8986) 🚀
-- feat: Despesas em Inertia atrás de ?tela=nova — thread 07 [CL] (#8977) 🚀
-- feat: Grupos de clientes em Inertia atrás de ?tela=nova — thread 07 [CL] (#8989) 🚀
-- feat: Produtos em tendência em Inertia atrás de ?tela=nova — thread 07 [CL] (#9002) 🚀
-- fix: id da request vira inteiro antes de entrar cru no SQL — 6 relatórios (Tier 0) [CL] (#9008) 🚀
-- fix: /reports/stock-details exige stock_report.view (Tier 0) [CL] (#9010) 🚀
-- feat: Pagamentos de venda em Inertia atrás de ?tela=nova, com tabela paginada no servidor — thread 07 [CL] (#9016) 🚀
-- feat: Pagamentos de compra em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9020) 🚀
-- feat: Caixa (registro) em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9022) 🚀
-- feat: Clientes e fornecedores em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9023) 🚀
-- feat: Lotes em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9024) 🚀
-- feat: Compras por produto em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9025) 🚀
-- feat: Vendas por produto em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9026) 🚀
-- feat: Vendas por produto, aba Detalhado com compra, em Inertia atrás de ?tela=nova — thread 07 [CL] (#9027) 🚀
-- feat: Vendas por produto, aba Agrupado, em Inertia atrás de ?tela=nova — thread 07 [CL] (#9029) 🚀
-- feat: Validade de estoque em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9030) 🚀
-- feat: Relatório por mesa em Inertia atrás de ?tela=nova, com tabela paginada — thread 07 [CL] (#9031) 🚀
-- fix: Compra e venda só dos locais permitidos do usuário — thread 07 [CL] (#9032) 🚀
-- fix: relatório por mesa só dos locais permitidos do usuário — thread 07 [CL] (#9033) 🚀
-- feat: Equipe de serviço, itens por atendente, em Inertia atrás de ?tela=nova — thread 07 [CL] (#9034) 🚀
-- fix: endpoint de itens por atendente com permissão e só os locais permitidos — thread 07 [CL] (#9035) 🚀
-- feat: Relatório de impostos (abas entrada, saída e despesa) em Inertia atrás de ?tela=nova — thread 07 [CL] (#9036) 🚀
-- feat: Relatório de impostos parte 2 — resumo "saída menos entrada" na tela nova — thread 07 [CL] (#9037) 🚀
-- feat: Lucro e prejuízo em Inertia atrás de ?tela=nova — thread 07 [CL] (#9038) 🚀
-- fix: estoque pelo preço de venda só com a permissão do relatório de lucro — thread 07 [CL] (#9039) 🚀
-- fix: getProfit — busca por produto com binding (SQLi) e permissão do relatório de lucro — thread 07 [CL] (#9040) 🚀
-- feat: abas de lucro em Inertia atrás de ?tela=nova — thread 07 [CL] (#9041) 🚀
-- feat: relatório de estoque em Inertia atrás de ?tela=nova — thread 07 [CL] (#9042) 🚀
-- fix: resumo do estoque (get-stock-value) só com stock_report.view e view_product_stock_value — thread 07 [CL] (#9043) 🚀
-- fix: JSON do relatório de estoque sem as colunas de valor para quem não pode vê-las — thread 07 [CL] (#9044) 🚀
-- fix: "Total devido" de Clientes e fornecedores abate o desconto de razão de venda — thread 07 [CL] (#9047) 🚀
-- fix: tipos das telas de impostos e lucro — zera 8 erros do TypeScript ratchet — thread 07 [CL] (#9049) 🚀
-- feat: Compra × Venda abre o React pelo menu — cutover thread 05 [CL] (#9097) 🚀
-- feat: rastrear o rolo a partir do relatório de Lotes (US-COM-025 · UC-RLT-06) (#9703) 🚀
-- feat: Despesas abre o React pelo menu — ?classico=1 mantém a Blade (#9949) 🚀
-- feat: Lotes filtrados por produto, porta de entrada da consulta de produto (UC-RLT-07 · CV3) (#10936) 🚀
 
 ### visreg — 38 (+91 manutenção)
 - feat: auth bridge cross-process — destrava smoke das telas autenticadas (Fase B) (#2317) 🚀
@@ -3399,7 +3417,7 @@ generated: "2026-11-27"
 - fix: sonda sem credencial das chaves do Passport [CL] (#8544) 🚀
 - revert: volta o composer install com require-dev em produção (desfaz #8857) [CL] (#8880) 🚀
 
-### repair — 27 (+21 manutenção)
+### repair — 28 (+21 manutenção)
 - fix: resolve conflito de merge commitado no CHANGELOG.md (#2807) 🚀
 - refactor: cor de status crua -> token semântico DS + rounded-lg (10 -> 0) [CC] (#3396) 🚀
 - perf: D-14 partial reload — only: + closures DeviceModels [CC] (#3901) 🚀
@@ -3427,6 +3445,7 @@ generated: "2026-11-27"
 - feat: Painel e Modelos com o header canon e as abas do módulo [W+C] (#10555) 🚀
 - feat: impressão da OS traz link e QR do portal de consulta [W+C] (#11136) 🚀
 - fix: abas Reparos, Folhas de OS, Status e Configurações abrem a tela React [F+C] (#11556) 🚀
+- fix: kanban da Produção na forma do protótipo [M+C] (#11656) 🚀
 
 ### team-mcp — 27 (+4 manutenção)
 - fix: McpToken SoftDeletes — corrige crash deleted_at + completa audit LGPD (#2742) · `DS` 🚀
@@ -3618,6 +3637,31 @@ generated: "2026-11-27"
 - fix: screen-grades-ratchet mede o que o PR mudou vs merge-base, não a ponta (#7775) 🚀
 - fix: screen:files acha RUNBOOK/visual-comparison na pasta que o charter declara [C] (#10492) 🚀
 
+### estoque — 23 (+17 manutenção)
+- feat: documento raiz de estoque + fix R1 (consumo FSM auditável) (#2258) 🚀
+- fix: US-PROD-028 — fixVariationStockMisMatch aplica num_uf (saldo locale-safe) [CC] (#4636) 🚀
+- refactor: a tela Ajustes para de duplicar o DS à mão [C] (#6765) 🚀
+- feat: Transferências ganha "Mexeu no saldo?" e sai da paleta crua [C] (#6766) 🚀
+- fix: transferência concluída é terminal — repetir não movimenta o saldo de novo [C] (#6769) 🚀
+- feat: as 4 telas adotam a forma do protótipo, sem tocar valor nem saldo [C] (#7079) 🚀
+- fix: os 8 irmãos do ponteiro morto passam a apontar o desenho real [C] (#7097) 🚀
+- fix: os testes de Stock saem de órfãos e param de mentir sobre 3 coisas [C] (#7104) 🚀
+- feat: transferências e ajustes abrem o React pelo menu — cutover thread 04 [CL] (#9096) 🚀
+- refactor: filtros, contas de valor e linha do relatório de estoque vão para o ProductUtil [F+C] (#9128) 🚀
+- fix: transferência aceita a data da tela React e ganha os dados da linha em JSON [F+C] (#9141) 🚀
+- fix: ajuste de estoque aceita a data que a tela React manda [F+C] (#9142) 🚀
+- fix: "Ver" das listas React de transferências e ajustes abre o detalhe [W+C] (#9158) 🚀
+- feat: contratos estoque-ajustes e estoque-transferencias derivados do alvo — thread 02 [CL] (#9185) 🚀
+- fix: Nova transferência no PageHeader canônico e selos no tema escuro — tema-escuro 03 [CL] (#9405) · `DS` 🚀
+- feat: contagem de inventário — abrir, contar, fechar e divergência [W+C] (#9831) 🚀
+- fix: nova transferência em React escolhe o produto de verdade [C] (#10049) 🚀
+- fix: Imprimir da lista de transferências chama a rota certa [C] (#10068) 🚀
+- fix: novo ajuste em React escolhe o produto de verdade [C] (#10053) 🚀
+- feat: editar transferência em React [C] (#10064) 🚀
+- refactor: apaga a lista e o formulário Blade dos ajustes — cutover [C] (#10029) 🚀
+- feat: reserva da venda usa os itens da venda e encerra na saída [W] (#11542) 🚀
+- fix: zerar linha de estoque inicial passa a baixar o saldo do local (#11582) 🚀
+
 ### nfse — 23 (+18 manutenção)
 - fix: ambiente de emissão resolvido por-business (cutover fiscal biz=164) (#2147) 🚀
 - fix: FK nfse_emissao_id INT casa com nfse_emissoes (erro 3780, destrava suíte MySQL) (#2218) 🚀
@@ -3642,30 +3686,6 @@ generated: "2026-11-27"
 - fix: emite e cancela com o certificado ativo da empresa, o mesmo da NF-e [W+C] (#11144) 🚀
 - feat: cancela pelo evento e101101 assinado, no lugar do DELETE (#11132) 🚀
 - feat: endpoint do ambiente e do prestador da NFS-e por empresa [W+C] (#11137) 🚀
-
-### estoque — 22 (+17 manutenção)
-- feat: documento raiz de estoque + fix R1 (consumo FSM auditável) (#2258) 🚀
-- fix: US-PROD-028 — fixVariationStockMisMatch aplica num_uf (saldo locale-safe) [CC] (#4636) 🚀
-- refactor: a tela Ajustes para de duplicar o DS à mão [C] (#6765) 🚀
-- feat: Transferências ganha "Mexeu no saldo?" e sai da paleta crua [C] (#6766) 🚀
-- fix: transferência concluída é terminal — repetir não movimenta o saldo de novo [C] (#6769) 🚀
-- feat: as 4 telas adotam a forma do protótipo, sem tocar valor nem saldo [C] (#7079) 🚀
-- fix: os 8 irmãos do ponteiro morto passam a apontar o desenho real [C] (#7097) 🚀
-- fix: os testes de Stock saem de órfãos e param de mentir sobre 3 coisas [C] (#7104) 🚀
-- feat: transferências e ajustes abrem o React pelo menu — cutover thread 04 [CL] (#9096) 🚀
-- refactor: filtros, contas de valor e linha do relatório de estoque vão para o ProductUtil [F+C] (#9128) 🚀
-- fix: transferência aceita a data da tela React e ganha os dados da linha em JSON [F+C] (#9141) 🚀
-- fix: ajuste de estoque aceita a data que a tela React manda [F+C] (#9142) 🚀
-- fix: "Ver" das listas React de transferências e ajustes abre o detalhe [W+C] (#9158) 🚀
-- feat: contratos estoque-ajustes e estoque-transferencias derivados do alvo — thread 02 [CL] (#9185) 🚀
-- fix: Nova transferência no PageHeader canônico e selos no tema escuro — tema-escuro 03 [CL] (#9405) · `DS` 🚀
-- feat: contagem de inventário — abrir, contar, fechar e divergência [W+C] (#9831) 🚀
-- fix: nova transferência em React escolhe o produto de verdade [C] (#10049) 🚀
-- fix: Imprimir da lista de transferências chama a rota certa [C] (#10068) 🚀
-- fix: novo ajuste em React escolhe o produto de verdade [C] (#10053) 🚀
-- feat: editar transferência em React [C] (#10064) 🚀
-- refactor: apaga a lista e o formulário Blade dos ajustes — cutover [C] (#10029) 🚀
-- feat: reserva da venda usa os itens da venda e encerra na saída [W] (#11542) 🚀
 
 ### reguas — 21 (+4 manutenção)
 - fix: args.base tolera string OU objeto + corrige nota errada [CC] (#4080) 🚀
@@ -3712,6 +3732,28 @@ generated: "2026-11-27"
 - feat: ao concluir, o cliente recebe o protocolo por WhatsApp [M+C] (#11256) 🚀
 - feat: cadastro dos tipos de instalação com os itens de verificação (API) (#11289) 🚀
 
+### design-diff — 20
+- fix: o comparador passa a LER o valor do KPI — a sonda media, ninguem consumia [C] (#6098) 🚀
+- feat: D9 — o comparador passa a medir TEXTO, por classe de formato [C] (#6337) 🚀
+- fix: a célula de tabela — o que D2/D4/D6/D8 declaravam e a mecanização nunca mediu [C] (#6343) 🚀
+- fix: o `blocos` contava nós de texto e emitia veredito que não podia emitir [C] (#6348) 🚀
+- feat: D0 — prova que os dois lados são a MESMA tela antes de comparar [C] (#6480) 🚀
+- fix: o --check crashava no caminho VERDE — resolve nunca foi importado, + o bite-test que faltava [C] (#7484) 🚀
+- feat: --canario <snap.json> — separa "tudo verde" de "não estou medindo" [C] (#7490) 🚀
+- fix: célula só-ícone mede a cor do controle [CC] (#9421) 🚀
+- feat: a régua mede a gaveta — passo abrir, papel drawer e tokens no portal [F+C] (#9597) · `DS` 🚀
+- fix: D4 passa a comparar o peso do título [CC] (#10370) 🚀
+- fix: sonda acusa tema aplicado pela metade [F+C] (#11571) 🚀
+- fix: parear colunas da tabela pelo cabeçalho [F+C] (#11573) 🚀
+- fix: ler tokens de cor no escopo da página [F+C] (#11584) 🚀
+- fix: sonda mede a margem da página [F+C] (#11585) 🚀
+- feat: sonda grava o snapshot em disco e devolve recibo [F+C] (#11623) 🚀
+- fix: medir e comparar o tamanho da célula sem arredondar [M+C] (#11628) 🚀
+- fix: comparar o peso do texto da célula da tabela [M+C] (#11627) 🚀
+- fix: cabeçalho da coluna lê só o texto que aparece na tela [M+C] (#11641) 🚀
+- feat: snapshot sai em partes pelo resultado da ferramenta [M+C] (#11640) 🚀
+- feat: sonda mede a tipografia do cabeçalho da tabela [M+C] (#11636) 🚀
+
 ### fsm — 19 (+2 manutenção)
 - fix: garante reset do FsmAuthorizationFlag no lifecycle (Octane + fila) [CC] (#4660) 🚀
 - feat: retomar_producao (Em espera → Em produção) + ADR 0434 [W+C] (#9484) 🚀
@@ -3754,6 +3796,27 @@ generated: "2026-11-27"
 - outros: governança: elimina tolerância multi-tenant ao tocar Model (#7601) 🚀
 - outros: design-sync: handoff 40 + alvo medido do drawer do Financeiro (thread 00) [C] (#7969) · `DS` 🚀
 
+### site — 19 (+3 manutenção)
+- feat: política de privacidade pública do app oimpresso (ERP + ponto) em /privacidade (#8437) 🚀
+- feat: política de privacidade declara os registros de falhas do app (ADR 0429) [W] (#8972) 🚀
+- feat: página da Uniafibro em uniafibro.com.br [W+C] (#10856) 🚀
+- feat: página da Uniafibro completa — história da Giselli Cunha, fibromialgia e direitos [W+C] (#10860) 🚀
+- feat: Uniafibro — cuidado em equipe, a rede, app e perguntas frequentes (#10861) 🚀
+- feat: política de privacidade do Portal do Paciente e do app Uniafibro em /fisio/privacidade [W+C] (#10864) 🚀
+- fix: Uniafibro usa o nome do estatuto — União das Associações de Fibromiálgicos de Santa Catarina [W+C] (#10865) 🚀
+- feat: Uniafibro mostra que está em formação até o registro [W+C] (#10867) 🚀
+- fix: Uniafibro — revisão de conteúdo antes da divulgação [CC] (#10869) 🚀
+- fix: "Ajuda" do topo e do rodapé leva ao Fale conosco, não a um 404 (#10901) 🚀
+- fix: menu do celular no topo do site — Preços, Ajuda e Contato alcançáveis (#10913) 🚀
+- feat: Uniafibro — hub /direitos com páginas em Markdown, PDF e busca (Onda A 1/5) [W+C] (#10908) 🚀
+- feat: Uniafibro — Lei federal e Lei estadual SC em /direitos (Onda A 2/5) [W+C] (#10912) 🚀
+- feat: Uniafibro — INSS e Trabalho (CLT) em /direitos, IR sem isenção (Onda A 3/5) [W+C] (#10914) 🚀
+- feat: Uniafibro — Como pedir cada benefício em /direitos (Onda A 4/5) [W+C] (#10915) 🚀
+- feat: Uniafibro — 4 guias práticos em /direitos (Onda A 5/5) [W+C] (#10916) 🚀
+- feat: Instagrams da Uniafibro e do Homens de Fibro SC no Contato [W] (#11323) 🚀
+- feat: associações da rede com região e Instagram no site da Uniafibro [W] (#11327) 🚀
+- feat: uniafibro /direitos ganha 5 guias de documentos e modelos para baixar (#11631) 🚀
+
 ### cockpit — 18 (+4 manutenção)
 - fix: o --accent-soft inline matava o par escuro em runtime [C] (#6306) 🚀
 - feat: sidebar consome ghosts e atalho `G X` que o backend já declarava [C] (#6444) · `DS` 🚀
@@ -3773,26 +3836,6 @@ generated: "2026-11-27"
 - fix: menu do rodapé volta a montar fora do Inertia — presença sem exigir contexto [C] (#7962) 🚀
 - feat: ícone por sub-tela na sidebar — thread 14 do playbook [C] (#7964) · `DS` 🚀
 - fix: rótulo do grupo da sidebar legível no tema claro — thread 08 [CL] (#8901) · `DS` 🚀
-
-### site — 18 (+3 manutenção)
-- feat: política de privacidade pública do app oimpresso (ERP + ponto) em /privacidade (#8437) 🚀
-- feat: política de privacidade declara os registros de falhas do app (ADR 0429) [W] (#8972) 🚀
-- feat: página da Uniafibro em uniafibro.com.br [W+C] (#10856) 🚀
-- feat: página da Uniafibro completa — história da Giselli Cunha, fibromialgia e direitos [W+C] (#10860) 🚀
-- feat: Uniafibro — cuidado em equipe, a rede, app e perguntas frequentes (#10861) 🚀
-- feat: política de privacidade do Portal do Paciente e do app Uniafibro em /fisio/privacidade [W+C] (#10864) 🚀
-- fix: Uniafibro usa o nome do estatuto — União das Associações de Fibromiálgicos de Santa Catarina [W+C] (#10865) 🚀
-- feat: Uniafibro mostra que está em formação até o registro [W+C] (#10867) 🚀
-- fix: Uniafibro — revisão de conteúdo antes da divulgação [CC] (#10869) 🚀
-- fix: "Ajuda" do topo e do rodapé leva ao Fale conosco, não a um 404 (#10901) 🚀
-- fix: menu do celular no topo do site — Preços, Ajuda e Contato alcançáveis (#10913) 🚀
-- feat: Uniafibro — hub /direitos com páginas em Markdown, PDF e busca (Onda A 1/5) [W+C] (#10908) 🚀
-- feat: Uniafibro — Lei federal e Lei estadual SC em /direitos (Onda A 2/5) [W+C] (#10912) 🚀
-- feat: Uniafibro — INSS e Trabalho (CLT) em /direitos, IR sem isenção (Onda A 3/5) [W+C] (#10914) 🚀
-- feat: Uniafibro — Como pedir cada benefício em /direitos (Onda A 4/5) [W+C] (#10915) 🚀
-- feat: Uniafibro — 4 guias práticos em /direitos (Onda A 5/5) [W+C] (#10916) 🚀
-- feat: Instagrams da Uniafibro e do Homens de Fibro SC no Contato [W] (#11323) 🚀
-- feat: associações da rede com região e Instagram no site da Uniafibro [W] (#11327) 🚀
 
 ### tests — 18 (+2 manutenção)
 - fix: green full-suite Pest discovery — guard invokePrivate + remove redundant uses() (#2263) 🚀
@@ -3873,7 +3916,7 @@ generated: "2026-11-27"
 - feat: webhooks de saída assinados por empresa — venda finalizada (US-CONN-021 parcial) (#9846) 🚀
 - fix: valida que a linha de pagamento pertence à venda editada (#10903) 🚀
 
-### memory — 17 (+83 manutenção)
+### memory — 17 (+84 manutenção)
 - feat: espinha STATUS + índice temático T1–T9 + ADRs 0236/0237 (ex-0200/0201) (#1990) 🚀
 - fix: resolve conflito de merge em Admin/UI-CATALOG.md (#2388) 🚀
 - fix: quota frontmatter date/version em SPECs pro schema gate (#3095) 🚀
@@ -3909,6 +3952,23 @@ generated: "2026-11-27"
 - feat: página Casos de uso por tela dentro do sistema (#10143) · `DS` 🚀
 - fix: folga no corpo de Casos de uso por tela [W+C] (#10391) · `DS` 🚀
 
+### ui — 15 (+3 manutenção)
+- feat: F4 — congela PageHeader antigo (ratchet) + política incremental (#2330) · `DS` 🚀
+- fix: corrige casing import @/Lib/utils em resizable.tsx (TS1149) (#2334) · `DS` 🚀
+- feat: BR inputs canonicos — NumericInputPtBR promovido + DocumentInput + PhoneInput (#2540) · `DS` 🚀
+- fix: dark mode real — ativa por [data-theme=dark], não só .dark (ADR 0281) (#2826) · `DS` 🚀
+- refactor: PageHeaderTabs aba ativa binda tokens dark-aware [CC] (#4297) · `DS` 🚀
+- fix: o h1 do PageHeader era o último ponto preso ao shadcn — título frio em tela warm [C] (#6105) · `DS` 🚀
+- fix: PageHeader quebra em telefone — cabeçalho do Ponto mobile a 375px [CC] (#8448) · `DS` 🚀
+- fix: campo numérico seleciona tudo ao entrar — digitar troca o valor em vez de somar [F+C] (#9216) · `DS` 🚀
+- fix: diálogos e drawer da lista de produtos e da Produção montam dentro do .cockpit [F+C] (#9590) · `DS` 🚀
+- fix: barra de selecionados mostra o número também com texto da tela [F+C] (#10763) · `DS` 🚀
+- fix: caixinha de seleção da DataTable centrada na célula [F+C] (#11453) · `DS` 🚀
+- fix: chip "Filtrando por" segue o FilterChip do DS, com rótulo e valor [F+C] (#11458) · `DS` 🚀
+- fix: borda da caixinha desmarcada visível nos dois temas [W+C] (#11517) · `DS` 🚀
+- fix: afastamento do painel em Cadastros, Importação e CRM [F+C] (#11558) · `DS` 🚀
+- fix: borda do cabeçalho da grade usa --border do DS [F+C] (#11562) · `DS` 🚀
+
 ### ancora — 14 (+3 manutenção)
 - fix: o printer afirmava `✓` sem ter LIDO a âncora — e o selftest vermelho não tinha onde ser contado [C] (#5861) 🚀
 - fix: a âncora de bundle nunca era medida — o printer resolvia contra o repo [C] (#6227) 🚀
@@ -3925,6 +3985,22 @@ generated: "2026-11-27"
 - fix: caminho com espaço que não abre passa a dizer NÃO ABRE, não "nada a ler" [C] (#8025) 🚀
 - feat: resolve charter de SHELL (Components/cockpit, Layouts) pela query [CL] (#9409) 🚀
 
+### diagnostico-fibro — 14 (+1 manutenção)
+- feat: gate advisory de mudanças no núcleo regulado (B1) (#11586) 🚀
+- feat: módulo com 3 modos por empresa e recusa automática (B2) (#11588) 🚀
+- feat: núcleo regulado ACR 2016 + suíte de casos de referência (B3) (#11593) · `DS` 🚀
+- feat: confirmação item a item pelo médico + registro auditável (B4) (#11594) 🚀
+- feat: só médico com CRM ativo na empresa usa o módulo (US-DFIB-005) (#11601) 🚀
+- feat: fronteira do núcleo testada + cálculo ACR 2016 sai do Fisio (US-DFIB-008/014) (#11602) 🚀
+- feat: diferenciais gravados com o rótulo do dia e limites (US-DFIB-011) (#11604) 🚀
+- feat: conta inteira e limites do critério na confirmação (US-DFIB-009) (#11606) 🚀
+- feat: esqueleto do QMS com teste byte a byte (US-DFIB-001) (#11611) 🚀
+- feat: ficha técnica em PDF para o comitê de IA (US-DFIB-016) (#11613) 🚀
+- feat: assinatura do médico antes de qualquer saída (US-DFIB-012) (#11615) 🚀
+- fix: UC-DFC-22 isenta a rota da ficha técnica (main vermelho) (#11618) 🚀
+- feat: aviso ao paciente de apoio de software (US-DFIB-015) (#11619) 🚀
+- feat: pré-preenche o laudo biopsicossocial com a avaliação assinada (US-DFIB-017) (#11622) 🚀
+
 ### test — 14 (+5 manutenção)
 - fix: PagarmeDriverTest makeCred — Crypt::encryptString pra config_json (RC-9) (#2713) 🚀
 - fix: concede permissões no beforeEach ClienteDrawerAutosaveTest RC-17 (#2718) 🚀
@@ -3940,22 +4016,6 @@ generated: "2026-11-27"
 - fix: cobertura de producao no UC-FLXT-18 acompanha a OS por item (#9604) 🚀
 - fix: fixture do RepairFsmAction cria sale_processes.dominio/modelo (#9601) 🚀
 - fix: dois testes de hoje deixavam o main vermelho (UC-PCV-07 e UC-FLX-24) [W+C] (#9758) 🚀
-
-### ui — 14 (+3 manutenção)
-- feat: F4 — congela PageHeader antigo (ratchet) + política incremental (#2330) · `DS` 🚀
-- fix: corrige casing import @/Lib/utils em resizable.tsx (TS1149) (#2334) · `DS` 🚀
-- feat: BR inputs canonicos — NumericInputPtBR promovido + DocumentInput + PhoneInput (#2540) · `DS` 🚀
-- fix: dark mode real — ativa por [data-theme=dark], não só .dark (ADR 0281) (#2826) · `DS` 🚀
-- refactor: PageHeaderTabs aba ativa binda tokens dark-aware [CC] (#4297) · `DS` 🚀
-- fix: o h1 do PageHeader era o último ponto preso ao shadcn — título frio em tela warm [C] (#6105) · `DS` 🚀
-- fix: PageHeader quebra em telefone — cabeçalho do Ponto mobile a 375px [CC] (#8448) · `DS` 🚀
-- fix: campo numérico seleciona tudo ao entrar — digitar troca o valor em vez de somar [F+C] (#9216) · `DS` 🚀
-- fix: diálogos e drawer da lista de produtos e da Produção montam dentro do .cockpit [F+C] (#9590) · `DS` 🚀
-- fix: barra de selecionados mostra o número também com texto da tela [F+C] (#10763) · `DS` 🚀
-- fix: caixinha de seleção da DataTable centrada na célula [F+C] (#11453) · `DS` 🚀
-- fix: chip "Filtrando por" segue o FilterChip do DS, com rótulo e valor [F+C] (#11458) · `DS` 🚀
-- fix: borda da caixinha desmarcada visível nos dois temas [W+C] (#11517) · `DS` 🚀
-- fix: afastamento do painel em Cadastros, Importação e CRM [F+C] (#11558) · `DS` 🚀
 
 ### infra — 13 (+30 manutenção)
 - feat: cowork-inbox write-path de código com review-gate (Onda D-core) (#2876) 🚀
@@ -4120,18 +4180,6 @@ generated: "2026-11-27"
 - fix: copy só conta se estiver no código, não em comentário [CL] (#8539) · `DS` 🚀
 - fix: --omission só promete as saídas que lê [CL] (#8788) · `DS` 🚀
 
-### design-diff — 10
-- fix: o comparador passa a LER o valor do KPI — a sonda media, ninguem consumia [C] (#6098) 🚀
-- feat: D9 — o comparador passa a medir TEXTO, por classe de formato [C] (#6337) 🚀
-- fix: a célula de tabela — o que D2/D4/D6/D8 declaravam e a mecanização nunca mediu [C] (#6343) 🚀
-- fix: o `blocos` contava nós de texto e emitia veredito que não podia emitir [C] (#6348) 🚀
-- feat: D0 — prova que os dois lados são a MESMA tela antes de comparar [C] (#6480) 🚀
-- fix: o --check crashava no caminho VERDE — resolve nunca foi importado, + o bite-test que faltava [C] (#7484) 🚀
-- feat: --canario <snap.json> — separa "tudo verde" de "não estou medindo" [C] (#7490) 🚀
-- fix: célula só-ícone mede a cor do controle [CC] (#9421) 🚀
-- feat: a régua mede a gaveta — passo abrir, papel drawer e tokens no portal [F+C] (#9597) · `DS` 🚀
-- fix: D4 passa a comparar o peso do título [CC] (#10370) 🚀
-
 ### mcp — 10 (+2 manutenção)
 - feat: D1 — mcp_work_leases, lease de coordenação anti-vazamento (ADR 0278) (#2781) 🚀
 - feat: automação deploy main→CT100 + sentinela de drift (incidente 2026-06-17) (#2917) 🚀
@@ -4166,6 +4214,17 @@ generated: "2026-11-27"
 - fix: a Visão geral fica responsiva de verdade e mostra as 8 abas [C] (#6698) 🚀
 - fix: a coluna "Situação" para de mostrar "Ordered/Packed/Shipped" em inglês [C] (#6701) 🚀
 - feat: painel de Pendencias na Visao geral — o numero vem do mesmo linhas() da grade [C] (#6763) 🚀
+
+### nucleo-paciente — 9
+- feat: esqueleto, np_auditoria append-only e contrato FHIR (ADR 0459 PR 1) (#11592) 🚀
+- feat: "Baixar meu histórico" em JSON FHIR no portal do Fisio (ADR 0459 PR 2) (#11596) 🚀
+- feat: Encounter + QuestionnaireResponse e botão "Baixar meu histórico" no portal (ADR 0459 PR 3) (#11600) 🚀
+- feat: convite gerado pela clínica de destino (ADR 0459 PR 4) (#11599) 🚀
+- feat: consentimento de envio no portal do paciente (ADR 0459 PR 5) (#11605) 🚀
+- feat: transferência por consentimento entre empresas (US-NP-007) (#11612) 🚀
+- feat: Condition, DocumentReference e PDF legível (US-NP-010) (#11614) 🚀
+- feat: quem recebeu meus dados e revogar no portal (US-NP-009) (#11620) 🚀
+- feat: caixa de entrada no destino — aceitar, recusar e materializar (US-NP-008) (#11621) 🚀
 
 ### oficina-auto — 9
 - feat: check-in de entrada na OS (combustível + avarias) (#2136) 🚀
@@ -4210,6 +4269,17 @@ generated: "2026-11-27"
 - fix: Aparência com as 2 opções do protótipo e o ✓ seguindo a escolha [C] (#7864) · `DS` 🚀
 - fix: Sair pede confirmação inline antes de encerrar a sessão [C] (#7867) · `DS` 🚀
 - fix: Central de ajuda leva à documentação, não às configurações [W+C] (#10292) · `DS` 🚀
+
+### uniafibro — 9 (+4 manutenção)
+- fix: servir .docx com o tipo do Word (#11638) 🚀
+- feat: guia da perícia do INSS em /direitos (#11639) 🚀
+- feat: página Leis da sua cidade e índice da perícia sem número dobrado (#11642) 🚀
+- feat: central de documentos por órgão na página de modelos (#11643) 🚀
+- feat: autorização de uso de imagem e tabela de documentos mais legível (#11647) 🚀
+- feat: páginas de direitos com acabamento premium (#11649) 🚀
+- fix: no celular toda tabela vira cartão (#11652) 🚀
+- feat: lotes 1 e 2 premium — padrão calmo, fontes, fundo claro e ajustes no menu (#11660) 🚀
+- feat: biblioteca de leis, páginas da rede e notícias/agenda (#11664) 🚀
 
 ### recurring-billing — 8 (+6 manutenção)
 - feat: ativa botão Nova assinatura (drawer de criação) (#2369) · `DS` 🚀
@@ -4307,7 +4377,7 @@ generated: "2026-11-27"
 - feat: Manutencoes ganha contrato de tela derivado da ANCORA [C] (#7208) 🚀
 - feat: Configuracoes ganha contrato de tela derivado da ANCORA [C] (#7207) 🚀
 
-### handoff — 6 (+368 manutenção)
+### handoff — 6 (+370 manutenção)
 - feat: catraca de integridade do handoff (fila ↔ prompts) — gate advisory (#2865) 🚀
 - feat: + C3 (cabeçalho fundido) na catraca de integridade do handoff (#2869) 🚀
 - feat: publisher Cowork→repo — fecha o 1º hop zero-paste (ADR 0285) (#2929) 🚀
@@ -4558,7 +4628,7 @@ generated: "2026-11-27"
 - feat: drawer de cadastrar/editar função em React — thread sistema 02 (F3-2) [CL] (#9170) · `DS` 🚀
 - fix: índice do radio_option sem undefined (TS2538) — regressão do #9170 [CL] (#9191) 🚀
 
-### matriz — 4 (+123 manutenção)
+### matriz — 4 (+126 manutenção)
 - feat: painel do sistema gerado (system-map.mjs) — índice derivado anti-drift (#4150) 🚀
 - feat: system-map gera COMECE-AQUI.md — onboarding que não apodrece (#4169) 🚀
 - fix: system-map se mantém via auto-PR (commit-back direto era rejeitado por GH013) (#4177) 🚀
@@ -4757,6 +4827,10 @@ generated: "2026-11-27"
 - fix: conforma frontmatter dos 9 charters incompletos ao charter.schema.json — SDD Semana-0 Charters (#2664) · `DS` 🚀
 - feat: related_us canônico + lint + migra 3 legacy (P14) (#3157) · `DS` 🚀
 
+### config — 2
+- fix: o fuso padrão deixa de ser Europe/London (e o exemplo, Asia/Kolkata) [C] (#5959) 🚀
+- feat: listas dos módulos em React — Fontes, Estágios, Departamentos e Cargos [F+C] (#11572) 🚀
+
 ### consulta-os — 2 (+1 manutenção)
 - feat: portal do cliente lê as OS reais do Repair — US-CONSULTA-001 (thread 04) [CL] (#8576) 🚀
 - fix: charter declara related_us US-CONSULTA-001 (follow-up #8576) [CL] (#8610) 🚀
@@ -4820,6 +4894,10 @@ generated: "2026-11-27"
 ### lint — 2 (+2 manutenção)
 - fix: remove 28 unused eslint-disable directives + refresh baseline (F6) (#2326) 🚀
 - fix: desliga no-undef em TS (falso-positivo) — baseline 1202→1073 (F6) (#2327) 🚀
+
+### menus — 2
+- feat: liga telas do CRM e abre abas em Compras, CRM e Assistência [F+C] (#11569) 🚀
+- feat: abas Modelo de proposta, Marketplace B2B e Fontes e estágios no CRM; Departamentos e Cargos no RH [M+C] (#11637) 🚀
 
 ### migracao — 2 (+3 manutenção)
 - fix: status WR INATIVO* → cancelado (precedência sobre datapagto) [M] (#2174) 🚀
@@ -4937,9 +5015,6 @@ generated: "2026-11-27"
 
 ### comissoes — 1
 - feat: relatório de comissão por vendedor em Inertia (resumo) — thread 02 [CL] (#8877) 🚀
-
-### config — 1
-- fix: o fuso padrão deixa de ser Europe/London (e o exemplo, Asia/Kolkata) [C] (#5959) 🚀
 
 ### contato — 1
 - fix: escapa campos do endereço formatado do contato (#10921) 🚀
@@ -5139,6 +5214,9 @@ generated: "2026-11-27"
 ### ponto,essentials — 1
 - fix: corrige 5 afirmações velhas achadas no #8195 [CL] (#8196) 🚀
 
+### produto,fabricacao — 1
+- feat: Garantias com Excluir, Preços nos grupos, Insumos e filtros renomeados [F+C] (#11633) 🚀
+
 ### projectmgmt — 1 (+1 manutenção)
 - refactor: conformance DS — ds/* 10→0 (status token + rounded-lg + checkbox DS) [CC] (#3404) 🚀
 
@@ -5300,7 +5378,7 @@ generated: "2026-11-27"
 
 ### accounting — 0 (+2 manutenção)
 
-### adr — 0 (+129 manutenção)
+### adr — 0 (+132 manutenção)
 
 ### adr-0296 — 0 (+1 manutenção)
 
@@ -5468,6 +5546,8 @@ generated: "2026-11-27"
 
 ### pesquisa-concorrentes — 0 (+1 manutenção)
 
+### plataforma-dor-cronica — 0 (+1 manutenção)
+
 ### playbook — 0 (+19 manutenção)
 
 ### playbooks — 0 (+2 manutenção)
@@ -5529,8 +5609,6 @@ generated: "2026-11-27"
 ### tema-escuro — 0 (+1 manutenção)
 
 ### time — 0 (+1 manutenção)
-
-### uniafibro — 0 (+4 manutenção)
 
 ### util — 0 (+1 manutenção)
 
