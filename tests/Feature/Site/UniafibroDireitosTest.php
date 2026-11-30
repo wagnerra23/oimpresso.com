@@ -215,13 +215,14 @@ it('como pedir: Meu INSS, CadÚnico antes do BPC, FCEE Digital e ajuda gratuita'
     expect($html)->toContain('defensoria.sc.def.br');
 });
 
-it('guias práticos: os 9 guias abrem na seção Guias, sem prometer carteira nacional', function () {
+it('guias práticos: os 10 guias abrem na seção Guias, sem prometer carteira nacional', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
     $slugs = array_map(fn ($p) => $p['slug'], Conteudo::todas()['guias']);
     expect($slugs)->toBe([
         'carteira-cipf', 'laudo-medico', 'modelos-requerimento', 'perguntas-frequentes',
         'identidade-simbolo-pcd', 'cnh-carro-automatico', 'isencao-ipva-icms', 'carro-novo-isencao', 'vaga-estacionamento',
+        'pericia-inss',
     ]);
 
     foreach ($slugs as $slug) {
@@ -264,6 +265,35 @@ it('guias de documentos: identidade, CNH, IPVA/ICMS, carro novo e vaga abrem com
 
     $vaga = $this->get('http://uniafibro.com.br/direitos/vaga-estacionamento')->assertOk()->getContent();
     expect($vaga)->toContain('Credencial em papel');
+});
+
+it('guia da perícia do INSS: abre com os erros comuns, as tabelas e os modelos para o perito', function () {
+    config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
+
+    $html = $this->get('http://uniafibro.com.br/direitos/pericia-inss')->assertOk()->getContent();
+    expect($html)->toContain('os 9 erros mais comuns');
+    expect($html)->toContain('<table');
+    expect($html)->toContain('Folha D: requerimento de registro no laudo pericial');
+    // As listas de conferir vieram de caixinhas do documento-base: no site são lista comum.
+    expect($html)->not->toContain('[ ]');
+
+    $this->get('http://uniafibro.com.br/direitos/pericia-inss.pdf')->assertOk();
+});
+
+it('todo link para outra página de /direitos aponta para um .md que existe', function () {
+    $quebrados = [];
+    $total = 0;
+    foreach (glob(resource_path('uniafibro/direitos/*.md')) as $arquivo) {
+        preg_match_all('#\]\(/direitos/([a-z0-9-]+)\)#', (string) file_get_contents($arquivo), $m);
+        foreach ($m[1] as $slug) {
+            $total++;
+            if (! is_file(resource_path('uniafibro/direitos/'.$slug.'.md'))) {
+                $quebrados[] = basename($arquivo).' → '.$slug;
+            }
+        }
+    }
+    expect($total)->toBeGreaterThan(0);
+    expect($quebrados)->toBe([]);
 });
 
 it('todo link para arquivo do próprio site (/uniafibro/...) aponta para arquivo que existe em public/', function () {
