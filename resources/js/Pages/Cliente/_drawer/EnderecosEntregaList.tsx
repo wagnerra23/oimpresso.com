@@ -293,18 +293,29 @@ export default function EnderecosEntregaList({ contactId, disabled = false }: En
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <h4 className="text-sm font-semibold text-foreground">Endereços de entrega / comerciais</h4>
-          <p className="text-xs text-muted-foreground">
-            Endereços estruturados além do principal. Marque qual é o de entrega (usado na nota fiscal).
-          </p>
+      {/* Cabeçalho = `.cli-section-title.cli-addr-head` + `.cli-addr-add` + `.cli-addr-help` do protótipo
+          (clientes-page.jsx · CliEnderecoSection): título 11px/600 em caixa alta, `--text-mute`, com o Adicionar
+          na mesma linha (texto roxo 11px/600, sem moldura); a ajuda vem embaixo. Medido em 2026-11-30: a
+          produção tinha título 14px/600 e botão contornado de 32px/14px. */}
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="m-0 text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'var(--text-mute)' }}>
+            Endereços de entrega / comerciais
+          </h4>
+          {!disabled && editingId === null && (
+            <button
+              type="button"
+              onClick={openNew}
+              className="inline-flex cursor-pointer items-center gap-[5px] rounded-[var(--radius-sm,4px)] border-0 bg-transparent px-1.5 py-[3px] text-[11px] font-semibold leading-none tracking-[0.01em] hover:bg-[var(--accent-soft)]"
+              style={{ color: 'var(--accent)' }}
+            >
+              <Plus className="size-3" aria-hidden /> Adicionar
+            </button>
+          )}
         </div>
-        {!disabled && editingId === null && (
-          <Button type="button" variant="outline" size="sm" onClick={openNew}>
-            <Plus className="h-4 w-4 mr-1" /> Adicionar
-          </Button>
-        )}
+        <p className="mt-2 text-[12px] leading-[1.45]" style={{ color: 'var(--text-mute)' }}>
+          Endereços estruturados além do principal. Marque qual é o de entrega (usado na nota fiscal).
+        </p>
       </div>
 
       {listError && (
