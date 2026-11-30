@@ -200,6 +200,7 @@ jobs:
             Modules/Compras/Tests/Feature/ComprasPacoteGateTest.php \
             Modules/Compras/Tests/Feature/ComprasScaffoldTest.php \
             Modules/Compras/Tests/Feature/ComprasSmokeRoutesTest.php \
+            Modules/Compras/Tests/Feature/ComprasVersaoMigrationTest.php \
             Modules/Compras/Tests/Feature/CotacaoDeCompraTest.php \
             Modules/Compras/Tests/Feature/CurvaAbcReposicaoTest.php \
             Modules/Compras/Tests/Feature/CustoDoInsumoServiceTest.php \
