@@ -30,6 +30,7 @@ import { Input } from '@/Components/ui/input';
 import EnderecosEntregaList from './EnderecosEntregaList';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
+import { Inline } from '@/Components/layout';
 import {
   Select,
   SelectContent,
@@ -334,21 +335,21 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
 
   const principal = (
     <li className="rounded-lg border p-[10px_12px]" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} data-testid="endereco-principal">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <Inline gap={2} align="start" justify="between">
+        <Inline wrap gap={0} className="gap-1.5">
           <span className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: 'var(--text)' }}>
             <MapPin className="size-[11px]" aria-hidden /> Endereço do cadastro
           </span>
           <span className="rounded px-1.5 py-0.5 text-[10px] font-medium" style={{ background: 'var(--bg-2)', color: 'var(--text-mute)' }}>Principal</span>
           <span className="rounded px-1.5 py-0.5 text-[10px] font-medium" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>Nota fiscal</span>
-        </div>
+        </Inline>
         {!disabled && !editandoPrincipal && (
           <button type="button" onClick={() => setEditandoPrincipal(true)} title="Editar" aria-label="Editar endereço do cadastro"
             className="inline-flex size-6 items-center justify-center rounded hover:bg-[var(--bg-2)]" style={{ color: 'var(--text-mute)' }}>
             <Pencil className="size-[13px]" aria-hidden />
           </button>
         )}
-      </div>
+      </Inline>
       {editandoPrincipal ? (
         <div className="mt-3 space-y-3">
           <div className="grid gap-4 md:grid-cols-2">
@@ -572,9 +573,9 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
 
           </div>
           {temEndereco && (
-            <div className="flex justify-end">
+            <Inline gap={0} align="stretch" justify="end">
               <Button type="button" variant="outline" size="sm" onClick={() => setEditandoPrincipal(false)}>Concluir</Button>
-            </div>
+            </Inline>
           )}
         </div>
       ) : (

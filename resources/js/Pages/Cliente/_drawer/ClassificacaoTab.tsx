@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
+import { Inline, Stack } from '@/Components/layout';
 import {
   Select,
   SelectContent,
@@ -517,11 +518,11 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
           dividia a linha com o Status, numa caixa de 49px ao lado de um campo de 30px e 4px mais baixa — o
           "Status e VIP desalinhados" (medido com a sonda do design-diff). */}
       <div>
-        <div className="flex items-center gap-3 border-t py-[9px]" style={{ borderTopColor: 'color-mix(in oklch, var(--border) 60%, transparent)' }}>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <Inline gap={3} className="border-t py-[9px]" style={{ borderTopColor: 'color-mix(in oklch, var(--border) 60%, transparent)' }}>
+          <Stack gap={0} className="min-w-0 flex-1 gap-0.5">
             <Label htmlFor="cl-vip" className="text-[12.5px] font-semibold" style={{ color: 'var(--text)' }}>VIP</Label>
             <span className="text-[11.5px]" style={{ color: 'var(--text-dim)' }}>Marcar como VIP · prioridade na agenda de produção</span>
-          </div>
+          </Stack>
           <Switch
             variant="cowork"
             id="cl-vip"
@@ -530,7 +531,7 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
             onCheckedChange={handleVipToggle}
             aria-label="Marcar cliente como VIP"
           />
-        </div>
+        </Inline>
         <FieldStatus
           saving={savingField === 'vip'}
           saved={savedField === 'vip'}
@@ -541,13 +542,13 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
       {/* ADR 0195 Bucket A — Bloquear cobrança/venda (legacy PESSOAS.BLOQUEADO). Sells/Financeiro consultam.
           Mesma linha de interruptor do protótipo; o título fica vermelho com o bloqueio ligado. */}
       <div>
-        <div className="flex items-center gap-3 border-t py-[9px]" style={{ borderTopColor: 'color-mix(in oklch, var(--border) 60%, transparent)' }}>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <Inline gap={3} className="border-t py-[9px]" style={{ borderTopColor: 'color-mix(in oklch, var(--border) 60%, transparent)' }}>
+          <Stack gap={0} className="min-w-0 flex-1 gap-0.5">
             <Label htmlFor="cl-bloqueado" className={`text-[12.5px] font-semibold ${bloqueado ? 'text-destructive' : ''}`} style={bloqueado ? undefined : { color: 'var(--text)' }}>Bloqueio comercial</Label>
             <span className="text-[11.5px]" style={{ color: 'var(--text-dim)' }}>
               Bloquear cobrança/venda · Vendas e Financeiro impedem a venda e a cobrança enquanto estiver ligado
             </span>
-          </div>
+          </Stack>
           <Switch
             variant="cowork"
             id="cl-bloqueado"
@@ -556,7 +557,7 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
             onCheckedChange={handleBloqueadoToggle}
             aria-label="Bloquear cobrança e venda pra este cliente"
           />
-        </div>
+        </Inline>
         <FieldStatus
           saving={savingField === 'bloqueado'}
           saved={savedField === 'bloqueado'}
