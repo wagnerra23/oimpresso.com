@@ -304,6 +304,23 @@ export const PROBE_SOURCE = /* js */ `(() => {
   // (a última linha visível do thead, expandindo colspan) para o comparador alinhar por ele.
   // Sem thead (grade de div, tabela sem cabeçalho), o campo fica null e o pareamento segue
   // por índice, como antes.
+  // TEXTO VISÍVEL do cabeçalho (2026-11-30). textContent lê também o rótulo só para leitor de
+  // tela (sr-only): na Nova devolução a prod tem "Ações" escondido na coluna do botão e o
+  // protótipo deixa o th vazio, e o comparador acusava cabeçalho diferente onde os dois lados
+  // mostram a mesma coisa (nada). Aqui só entra texto cujo elemento tem caixa maior que 1x1 px
+  // (o textoVisivel dos contratos, mais abaixo, filtra display/visibility e não pega sr-only).
+  const textoNaTela = (el) => {
+    let s = '';
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) s += n.textContent;
+      else if (n.nodeType === 1) {
+        const r = n.getBoundingClientRect();
+        if (r.width <= 1 && r.height <= 1) continue;
+        s += textoNaTela(n);
+      }
+    }
+    return s;
+  };
   const cabecalhos = (() => {
     const tb = linhaEl ? linhaEl.closest('table') : null;
     const trs = tb ? [...tb.querySelectorAll('thead tr')].filter(visivelEl) : [];
@@ -312,7 +329,7 @@ export const PROBE_SOURCE = /* js */ `(() => {
     const out = [];
     for (const th of tr.children) {
       const n = Math.max(1, parseInt(th.getAttribute('colspan') || '1', 10) || 1);
-      const txt = (th.textContent || '').replace(/\\s+/g, ' ').trim();
+      const txt = textoNaTela(th).replace(/\\s+/g, ' ').trim();
       for (let k = 0; k < n; k++) out.push(txt);
     }
     return out;
@@ -2818,6 +2835,21 @@ function selftest() {
       + '<tbody><tr><td><input type="checkbox"></td><td>V-1</td><td>x</td><td>10</td></tr></tbody>';
   });
   const cabs = sCab.roles && Array.isArray(sCab.roles.celulas) ? sCab.roles.celulas.map((c) => c.cabecalho) : null;
+  // O rótulo só para leitor de tela (sr-only, caixa 1x1) não entra no cabeçalho; o visível entra.
+  const comSrOnly = (fonte) => sondaNoDom(fonte, ROLES_DV, (w) => {
+    const orig = w.Element.prototype.getBoundingClientRect;
+    w.Element.prototype.getBoundingClientRect = function () {
+      if (this.classList && this.classList.contains('sr-only')) return { x: 0, y: 0, top: 0, left: 0, right: 1, bottom: 1, width: 1, height: 1 };
+      return orig.call(this);
+    };
+    w.document.querySelectorAll('table.tb')[1].innerHTML = '<thead><tr><th><span>Venda</span></th><th><span class="sr-only">Ações</span></th></tr></thead>'
+      + '<tbody><tr><td>V-1</td><td><a href="#">Usar</a></td></tr></tbody>';
+  });
+  const sSr = comSrOnly(PROBE_SOURCE);
+  const cabsSr = sSr.roles && Array.isArray(sSr.roles.celulas) ? sSr.roles.celulas.map((c) => c.cabecalho) : null;
+  const fonteTextContent = PROBE_SOURCE.replace('const txt = textoNaTela(th).replace(', "const txt = (th.textContent || '').replace(");
+  const sSrMut = fonteTextContent !== PROBE_SOURCE ? comSrOnly(fonteTextContent) : { erro: 'leitura do cabeçalho não encontrada na sonda' };
+  const cabsSrMut = sSrMut.roles && Array.isArray(sSrMut.roles.celulas) ? sSrMut.roles.celulas.map((c) => c.cabecalho) : null;
   checks.push(
     ['COLUNAS morde: caixa só na prod não desloca as outras — nenhuma mono/align/tag de vizinha', deVizinha(rCab).length === 0],
     ['COLUNAS morde: a caixa sai como "só na prod" (aviso), com o rótulo', rCab.some((r) => r.campo === 'col0.só na prod' && /caixa de seleção/.test(r.prod) && r.veredito === 'DIVERGE (a classificar)')],
@@ -2829,6 +2861,8 @@ function selftest() {
     ['COLUNAS: CONTROLE -- sem cabeçalho num lado volta ao índice (comportamento antigo)', deVizinha(rSemCab).length > 0 && !rSemCab.some((r) => /só n/.test(r.campo))],
     ['COLUNAS controle de mutação: sem o alinhamento, a vizinha volta a ser acusada' + (erroMutCab ? ' — ' + erroMutCab : ''), !erroMutCab && Array.isArray(rMutCab) && deVizinha(rMutCab).length > 0],
     ['SONDA lê o thead: colspan expandido e caixa de seleção marcada' + (sCab.erro ? ' — ' + sCab.erro : ''), JSON.stringify(cabs) === '["","Venda","Venda","Valor"]' && sCab.roles.celulas[0].selecao === true && sCab.roles.celulas[1].selecao === false],
+    ['SONDA: rótulo sr-only fica fora do cabeçalho, texto visível entra' + (sSr.erro ? ' — ' + sSr.erro : ''), JSON.stringify(cabsSr) === '["Venda",""]'],
+    ['SONDA controle de mutação: lendo textContent, o sr-only volta a aparecer' + (sSrMut.erro ? ' — ' + sSrMut.erro : ''), JSON.stringify(cabsSrMut) === '["Venda","Ações"]'],
     ['SONDA: CONTROLE -- tabela sem thead deixa cabecalho null', Array.isArray(sNova.roles.celulas) && sNova.roles.celulas.every((c) => c.cabecalho === null)],
   );
 
