@@ -27,7 +27,7 @@
   "stats": {
     "modules": 42,
     "nodes": 1105,
-    "edges": 1496,
+    "edges": 1498,
     "by_node_type": {
       "module": 47,
       "table": 147,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 90,
       "hasComponent": 650,
-      "dependsOn": 170,
-      "delegatesTo": 149,
+      "dependsOn": 171,
+      "delegatesTo": 150,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 80,
@@ -12340,6 +12340,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:Superadmin",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Pacotes, planos e permissões de pacote"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:Whatsapp",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -12392,6 +12399,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Mensalidade de paciente"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "module:Superadmin",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Pacotes, planos e permissões de pacote"
     },
     {
       "from": "module:Fisio",

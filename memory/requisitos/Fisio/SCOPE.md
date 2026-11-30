@@ -61,6 +61,7 @@ not_contains:
   - "Envio de WhatsApp → Modules/Whatsapp (canal da clínica — meta_cloud ou whatsmeow — via ChannelDriverFactory)"
   - "Preço do pacote, cobrança e títulos → Modules/Financeiro (via venda do núcleo); o Fisio só lê fin_titulos pelo model Titulo (F3, US-FISIO-021/022)"
   - "Mensalidade de paciente → Modules/RecurringBilling (F3)"
+  - "Pacotes, planos e permissões de pacote → Modules/Superadmin; o Fisio só lê a flag do pacote (FisioAcesso) e semeia os planos pelo model Package (FisioPlanosSeeder, US-FISIO-025)"
   - "Emissão de nota → Modules/NFSe (F3); o Fisio só lê nfse_emissoes pelo model NfseEmissao"
   - "Armazenamento de arquivo (foto/vídeo do exercício próprio) → Modules/Arquivos (backbone HasArquivos, ADR 0123/0214)"
   - "Critério ACR 2016, escores e assinatura do médico → Modules/DiagnosticoFibro; o laudo biopsicossocial só lê a avaliação assinada pelo contrato App\\Contracts\\Prontuario\\ForneceAvaliacaoAssinada, sem importar aquele módulo (US-DFIB-017)"
