@@ -143,12 +143,12 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
             </tbody>
           </table>
           {/* Totais na forma de `.rel-totais` do relatorios-page.jsx: faixa sob a tabela, rótulo pequeno em caixa alta
-              sobre o valor em mono. Os números são os mesmos do rodapé de antes (somam a página), só mudou a forma. */}
+              sobre o valor em mono. Mesmos números do rodapé de antes (somam a página); rótulo "Total —" como no protótipo, a pedido da Maiara. */}
           <Inline data-contract="totais" wrap gap={4} align="start" className="border-t bg-[var(--bg-2)] px-3.5 py-2.5">
             {totais.map(t => (
               <Stack key={t.rotulo} gap={0} className="min-w-30">
                 <span className="text-[length:var(--fs-1)] leading-[1.5] font-normal uppercase tracking-[0.06em] text-[var(--text-mute)]">
-                  Total desta página — {t.rotulo}
+                  Total — {t.rotulo}
                 </span>
                 <span
                   className="font-mono text-[length:var(--fs-4)] leading-[1.5] font-semibold tabular-nums whitespace-nowrap text-[var(--text)]"
