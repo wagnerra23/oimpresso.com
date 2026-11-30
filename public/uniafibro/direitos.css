@@ -103,8 +103,19 @@ h3 { font-size: 1.15rem; margin: 1.5em 0 0.4em; }
 /* overflow-wrap: as linhas de preencher (____) dos modelos não têm onde quebrar e vazariam no celular. */
 .texto { max-width: 68ch; overflow-wrap: anywhere; }
 .texto li { margin: 0.35em 0; }
-.texto table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
-.texto th, .texto td { border: 1px solid var(--borda); padding: 8px; text-align: left; vertical-align: top; }
+.texto table { border-collapse: separate; border-spacing: 0; width: 100%; display: block; overflow-x: auto; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie); }
+.texto th, .texto td { padding: 10px 12px; text-align: left; vertical-align: top; overflow-wrap: normal; hyphens: auto; border-bottom: 1px solid var(--borda); }
+.texto th { background: var(--roxo); color: var(--fundo); font-weight: 600; }
+.texto tr:last-child td { border-bottom: 0; }
+/* Tabela larga (4+ colunas): cada linha vira um cartão, com o nome da coluna acima de cada dado. */
+.texto table.cartoes { display: block; border: 0; background: none; border-radius: 0; overflow: visible; }
+.texto table.cartoes thead { display: none; }
+.texto table.cartoes tbody { display: grid; gap: 14px; }
+.texto table.cartoes tr { display: block; background: var(--superficie); border: 1px solid var(--borda); border-left: 6px solid var(--roxo); border-radius: 12px; padding: 14px 16px; }
+.texto table.cartoes td { display: block; border: 0; padding: 4px 0; }
+.texto table.cartoes td::before { content: attr(data-label); display: block; font-size: 0.78em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-suave); }
+.texto table.cartoes td:first-child { font-size: 1.12em; font-weight: 700; padding-bottom: 6px; }
+.texto table.cartoes td:first-child::before { display: none; }
 .texto blockquote { margin: 1em 0; padding: 8px 16px; border-left: 4px solid var(--lilas); background: var(--superficie); }
 .fontes { border-top: 1px solid var(--borda); margin-top: 32px; }
 .fontes li { margin: 6px 0; }

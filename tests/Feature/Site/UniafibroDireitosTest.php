@@ -240,7 +240,10 @@ it('modelos: avisam que não são formulário oficial e apontam o modelo da FCEE
     expect($html)->toContain('<strong>não</strong> são formulários oficiais');
     // Central de documentos: uma linha por pedido, com o formulário do órgão e o guia.
     expect($html)->toContain('Todos os documentos, por órgão');
-    expect($html)->toContain('<table');
+    expect($html)->toContain('<table class="cartoes">');
+    // Cada dado leva o nome da coluna, para a linha virar cartão no celular sem perder o rótulo.
+    expect($html)->toContain('data-label="Órgão"');
+    expect($html)->toContain('data-label="Modelo da Uniafibro"');
     expect($html)->toContain('href="/direitos/isencao-ipva-icms"');
     expect($html)->toContain('fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia');
     // As linhas para preencher à mão não podem virar itálico nem linha horizontal no Markdown.
@@ -329,4 +332,32 @@ it('todo link para arquivo do próprio site (/uniafibro/...) aponta para arquivo
 
     expect($total)->toBeGreaterThan(0);
     expect($quebrados)->toBe([]);
+});
+
+it('tabelas de até 3 colunas continuam tabela; só as de 4 ou mais viram cartões', function () {
+    $tres = '<table>
+<thead>
+<tr>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>2</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>';
+    expect(\App\Support\Uniafibro\Conteudo::cartoes($tres))->toBe($tres);
+
+    $quatro = str_replace(['<th>C</th>', '<td>3</td>'], ['<th>C</th>
+<th>D &amp; E</th>', '<td>3</td>
+<td>4</td>'], $tres);
+    $saida = \App\Support\Uniafibro\Conteudo::cartoes($quatro);
+    expect($saida)->toContain('<table class="cartoes">');
+    expect($saida)->toContain('<td data-label="A">1</td>');
+    expect($saida)->toContain('<td data-label="D &amp; E">4</td>');
 });
