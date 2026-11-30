@@ -21,6 +21,7 @@ interface Dados {
   conclusao?: { impedimento_longo_prazo?: SimNao; barreiras?: SimNao; equiparacao?: SimNao; obs?: string };
   local?: string;
   data?: string;
+  apoio_diagnostico?: AvaliacaoAssinada & { data?: string };
 }
 interface Membro { id: number; area: string; nome: string; registro: string; assinatura: 'sistema' | 'externa' }
 export interface LaudoBps {
@@ -34,6 +35,11 @@ export interface LaudoBps {
 }
 export interface Dominio { titulo: string; itens: Record<string, string> }
 interface Apoio { texto: string; avisos: string[] }
+// US-DFIB-017: avaliação assinada pelo médico, sugestão para o rascunho (contrato do núcleo).
+interface AvaliacaoAssinada {
+  criterio: string; criterio_atendido: boolean; decisao_medico: string; escores: { wpi: number; sss: number };
+  versao_nucleo: string; assinado_em: string; medico: { nome: string; crm_numero: string; crm_uf: string };
+}
 
 const AREAS: Record<string, string> = {
   medicina: 'Medicina', enfermagem: 'Enfermagem', psicologia: 'Psicologia', servico_social: 'Serviço Social', fisioterapia_to: 'Fisioterapia/TO',
@@ -114,6 +120,50 @@ function Equipe({ laudo, editavel }: { laudo: LaudoBps; editavel: boolean }) {
   );
 }
 
+/** Sugestão da avaliação ASSINADA (US-DFIB-017). Só no rascunho; nada entra na matriz nem na conclusão. */
+function AvaliacaoAssinadaSugestao({ laudoId, usada, aoUsar }: { laudoId: number; usada?: Dados['apoio_diagnostico']; aoUsar: (data: string | null) => void }) {
+  const [resp, setResp] = useState<{ sugestao: AvaliacaoAssinada | null; motivo: string | null } | null>(null);
+  const [confirmo, setConfirmo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const url = `/fisio/laudos-bps/${laudoId}/apoio-diagnostico`;
+  const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' };
+  const ver = async () => {
+    const r = await fetch(url, { credentials: 'same-origin', headers });
+    if (r.ok) setResp(await r.json());
+  };
+  const usar = async () => {
+    const r = await fetch(url, { method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify({ confirmo }) });
+    const j = await r.json();
+    if (!r.ok) { setErro(Object.values((j.errors ?? {}) as Record<string, string[]>)[0]?.[0] ?? 'Não foi possível usar a avaliação.'); return; }
+    setErro(null);
+    aoUsar(typeof j.diagnostico_acr_data === 'string' ? j.diagnostico_acr_data : null);
+    router.reload(opcoes);
+  };
+  const origem = (a: AvaliacaoAssinada) => `${a.criterio} · núcleo ${a.versao_nucleo} · assinada em ${a.assinado_em.slice(0, 10).split('-').reverse().join('/')} por ${a.medico.nome}, CRM ${a.medico.crm_numero}/${a.medico.crm_uf}`;
+  const s = resp?.sugestao;
+
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md bg-muted p-3 text-sm sm:col-span-2" data-contract="fisio-laudo-bps-avaliacao-assinada">
+      {usada && <p className="text-xs">Usada no laudo: {origem(usada)} · WPI {usada.escores.wpi} · SSS {usada.escores.sss}. Fica no rascunho da equipe; o PDF leva só a data.</p>}
+      {!resp && <Button type="button" size="sm" variant="outline" className="self-start" onClick={ver}>Ver avaliação assinada pelo médico</Button>}
+      {resp && !s && <p className="text-xs text-muted-foreground">{resp.motivo}</p>}
+      {s && (
+        <>
+          <span className="text-xs font-semibold">Avaliação assinada — sugestão, confira antes de usar</span>
+          <p>{s.criterio}: {s.criterio_atendido ? 'atende' : 'não atende'} na verificação (médico {s.decisao_medico === 'concorda' ? 'concordou' : 'discordou'}) · WPI {s.escores.wpi} · SSS {s.escores.sss}</p>
+          <p className="text-xs text-muted-foreground">Origem: {origem(s)}. A matriz IFBr-M e a conclusão continuam com a equipe.</p>
+          <div className="flex items-center gap-2">
+            <Checkbox id={`bps-dfib-ok-${laudoId}`} checked={confirmo} onCheckedChange={(c) => setConfirmo(c === true)} />
+            <Label htmlFor={`bps-dfib-ok-${laudoId}`}>Conferi a avaliação assinada</Label>
+          </div>
+          <Button type="button" size="sm" className="self-start" disabled={!confirmo} onClick={usar}>Usar no laudo</Button>
+        </>
+      )}
+      {erro && <p className="text-xs text-destructive">{erro}</p>}
+    </div>
+  );
+}
+
 function Formulario({ laudo, dominios, editavel }: { laudo: LaudoBps; dominios: Record<string, Dominio>; editavel: boolean }) {
   const [d, setD] = useState<Dados>(laudo.dados);
   const [aberto, setAberto] = useState<string | null>(null);
@@ -121,7 +171,8 @@ function Formulario({ laudo, dominios, editavel }: { laudo: LaudoBps; dominios: 
   const [erros, setErros] = useState<Record<string, string>>({});
   const id = d.identificacao ?? {};
   const matriz = d.matriz ?? {};
-  const naoSalvo = JSON.stringify(d) !== JSON.stringify(laudo.dados);
+  // `apoio_diagnostico` só muda pelo servidor (US-DFIB-017): não conta como alteração da tela.
+  const naoSalvo = JSON.stringify({ ...d, apoio_diagnostico: undefined }) !== JSON.stringify({ ...laudo.dados, apoio_diagnostico: undefined });
   const pont = useMemo(() => pontuarNaTela(dominios, d.matriz ?? {}), [dominios, d.matriz]);
 
   // O que falta para finalizar — as mesmas quatro regras do LaudoBiopsicossocialController::finalizar.
@@ -156,6 +207,7 @@ function Formulario({ laudo, dominios, editavel }: { laudo: LaudoBps; dominios: 
             <Input id={`bps-${k}-${laudo.id}`} type={tipo} value={(id[k] as string) ?? ''} onChange={(e) => setId(k, e.target.value)} />
           </div>
         ))}
+        {editavel && <AvaliacaoAssinadaSugestao laudoId={laudo.id} usada={laudo.dados.apoio_diagnostico} aoUsar={(data) => data && setId('diagnostico_acr_data', data)} />}
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor={`bps-imp-${laudo.id}`}>Impedimentos nas funções e estruturas do corpo (descrição)</Label>
           <Textarea id={`bps-imp-${laudo.id}`} rows={3} value={id.impedimentos ?? ''} onChange={(e) => setId('impedimentos', e.target.value)} />

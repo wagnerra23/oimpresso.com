@@ -14,7 +14,7 @@ module: DiagnosticoFibro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/DiagnosticoFibro/**` + `resources/js/Pages/DiagnosticoFibro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 62 arquivos em 13 papéis.
+**Total mapeado:** 64 arquivos em 13 papéis.
 
 ## Controllers — 6
 
@@ -30,11 +30,12 @@ module: DiagnosticoFibro
 - [DfibLiberado.php](../../../Modules/DiagnosticoFibro/Http/Middleware/DfibLiberado.php)
 - [DfibMedico.php](../../../Modules/DiagnosticoFibro/Http/Middleware/DfibMedico.php)
 
-## Services — 6
+## Services — 7
 
 - [CrmDeclaradoManual.php](../../../Modules/DiagnosticoFibro/Services/Crm/CrmDeclaradoManual.php)
 - [VerificaCrm.php](../../../Modules/DiagnosticoFibro/Services/Crm/VerificaCrm.php)
 - [DfibAssinatura.php](../../../Modules/DiagnosticoFibro/Services/DfibAssinatura.php)
+- [DfibAvaliacaoParaLaudo.php](../../../Modules/DiagnosticoFibro/Services/DfibAvaliacaoParaLaudo.php)
 - [DfibConfirmacao.php](../../../Modules/DiagnosticoFibro/Services/DfibConfirmacao.php)
 - [DfibFichaTecnica.php](../../../Modules/DiagnosticoFibro/Services/DfibFichaTecnica.php)
 - [DfibModos.php](../../../Modules/DiagnosticoFibro/Services/DfibModos.php)
@@ -81,9 +82,9 @@ module: DiagnosticoFibro
 
 - [Confirmacao.casos.md](../../../Modules/DiagnosticoFibro/Resources/js/Pages/DiagnosticoFibro/Confirmacao.casos.md)
 
-## Testes (Pest) — 17
+## Testes (Pest) — 18
 
-- 8 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
+- 9 em [Modules/DiagnosticoFibro/Tests/Feature/](../../../Modules/DiagnosticoFibro/Tests/Feature)
 - 1 em [Modules/DiagnosticoFibro/Tests/Support/](../../../Modules/DiagnosticoFibro/Tests/Support)
 - 8 em [Modules/DiagnosticoFibro/Tests/Unit/](../../../Modules/DiagnosticoFibro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

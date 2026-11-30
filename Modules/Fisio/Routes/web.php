@@ -150,6 +150,9 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::delete('laudos-bps/{laudo}/equipe/{membro}', [LaudoBiopsicossocialController::class, 'removerMembro'])->whereNumber(['laudo', 'membro'])->name('laudos-bps.equipe.destroy');
         Route::post('laudos-bps/{laudo}/finalizar', [LaudoBiopsicossocialController::class, 'finalizar'])->whereNumber('laudo')->name('laudos-bps.finalizar');
         Route::get('laudos-bps/{laudo}/apoio-fisio', [LaudoBiopsicossocialController::class, 'apoioFisio'])->whereNumber('laudo')->name('laudos-bps.apoio-fisio');
+        // US-DFIB-017: avaliação assinada pelo médico como sugestão do rascunho (contrato do núcleo); confirmar exige fisio.editar.
+        Route::get('laudos-bps/{laudo}/apoio-diagnostico', [LaudoBiopsicossocialController::class, 'apoioDiagnostico'])->whereNumber('laudo')->name('laudos-bps.apoio-diagnostico');
+        Route::post('laudos-bps/{laudo}/apoio-diagnostico', [LaudoBiopsicossocialController::class, 'aplicarApoioDiagnostico'])->whereNumber('laudo')->name('laudos-bps.apoio-diagnostico.store');
         Route::get('laudos-bps/{laudo}/pdf', [LaudoBiopsicossocialController::class, 'pdf'])->whereNumber('laudo')->name('laudos-bps.pdf');
         Route::post('laudos-bps/{laudo}/nova-versao', [LaudoBiopsicossocialController::class, 'novaVersao'])->whereNumber('laudo')->name('laudos-bps.nova-versao');
 
