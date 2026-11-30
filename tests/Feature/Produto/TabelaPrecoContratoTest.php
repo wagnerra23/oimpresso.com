@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-PTAB-01, UC-PTAB-02, UC-PTAB-03, UC-PTAB-04 (SellingPrices.casos.md) - G-2 rastreabilidade caso-teste.
+// Cobre UC-PTAB-01, UC-PTAB-02, UC-PTAB-03, UC-PTAB-04, UC-PTAB-05 (SellingPrices.casos.md) - G-2 rastreabilidade caso-teste.
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -274,4 +274,114 @@ it('UC-PTAB-03 · preço fracionário com ponto NÃO infla ×100k (vetor do inci
         "Preço da tabela inflou: gravou {$gravado} a partir de '204.99605' — vetor num_uf do incidente 2026-06-05."
     );
     expect($gravado)->toEqualWithDelta(204.996, 0.01);
+});
+
+// =============================================================================
+// UC-PTAB-05 — o rodapé da tela React (forma do protótipo, [M] 2026-11-30): cada "Salvar e …" manda
+//   o `submit_type` do botão equivalente do add-selling-prices.blade.php. Os destinos podem ser Blade
+//   (estoque inicial; cadastro novo conforme a empresa): numa visita Inertia o servidor devolve
+//   Inertia::location (409 + X-Inertia-Location) e o navegador abre a página inteira. Pelo Blade
+//   segue o redirect 302. A gravação é a mesma do UC-PTAB-01 — o teste confere que salvou.
+// =============================================================================
+
+function ptabCincoInertia(): array
+{
+    return [
+        'X-Inertia' => 'true',
+        'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+    ];
+}
+
+function ptabCincoEnvio(int $productId, int $variationId, int $tabelaId, ?string $submitType): array
+{
+    $envio = [
+        'product_id' => $productId,
+        'group_prices' => [
+            $tabelaId => [$variationId => ['price' => '12,50', 'price_type' => 'fixed']],
+        ],
+    ];
+
+    return $submitType === null ? $envio : $envio + ['submit_type' => $submitType];
+}
+
+it('UC-PTAB-05 · "Salvar e adicionar estoque inicial" pela tela React salva e abre o estoque inicial (Inertia::location)', function () {
+    $bizId = (int) $this->business->id;
+    $produto = EstoqueFixture::singleProduct($bizId, enableStock: true);
+    $variationId = $produto->variationId();
+    $tabelaId = tabelaPrecoAtiva($bizId, 'Atacado UC-PTAB-05 estoque');
+
+    $resposta = $this->post(
+        '/products/save-selling-prices',
+        ptabCincoEnvio($produto->productId, $variationId, $tabelaId, 'submit_n_add_opening_stock'),
+        ptabCincoInertia()
+    );
+
+    expect(precoGravado($variationId, $tabelaId))->not->toBeNull();
+    expect($resposta->status())->toBe(409);
+    expect((string) $resposta->headers->get('X-Inertia-Location'))->toEndWith('/opening-stock/add/' . $produto->productId);
+});
+
+it('UC-PTAB-05 · o mesmo envio pelo Blade segue com o redirect 302 para o estoque inicial', function () {
+    $bizId = (int) $this->business->id;
+    $produto = EstoqueFixture::singleProduct($bizId, enableStock: true);
+    $variationId = $produto->variationId();
+    $tabelaId = tabelaPrecoAtiva($bizId, 'Atacado UC-PTAB-05 blade');
+
+    $resposta = $this->post(
+        '/products/save-selling-prices',
+        ptabCincoEnvio($produto->productId, $variationId, $tabelaId, 'submit_n_add_opening_stock')
+    );
+
+    expect(precoGravado($variationId, $tabelaId))->not->toBeNull();
+    $resposta->assertRedirect('/opening-stock/add/' . $produto->productId);
+});
+
+it('UC-PTAB-05 · "Salvar e adicionar outro" pela tela React salva e abre o cadastro novo (Inertia::location)', function () {
+    $bizId = (int) $this->business->id;
+    $produto = EstoqueFixture::singleProduct($bizId, enableStock: true);
+    $variationId = $produto->variationId();
+    $tabelaId = tabelaPrecoAtiva($bizId, 'Atacado UC-PTAB-05 outro');
+
+    $resposta = $this->post(
+        '/products/save-selling-prices',
+        ptabCincoEnvio($produto->productId, $variationId, $tabelaId, 'save_n_add_another'),
+        ptabCincoInertia()
+    );
+
+    expect(precoGravado($variationId, $tabelaId))->not->toBeNull();
+    expect($resposta->status())->toBe(409);
+    expect((string) $resposta->headers->get('X-Inertia-Location'))->toEndWith('/products/create');
+});
+
+it('UC-PTAB-05 · "Salvar" sem submit_type volta para a lista, como o Blade', function () {
+    $bizId = (int) $this->business->id;
+    $produto = EstoqueFixture::singleProduct($bizId, enableStock: true);
+    $variationId = $produto->variationId();
+    $tabelaId = tabelaPrecoAtiva($bizId, 'Atacado UC-PTAB-05 salvar');
+
+    $resposta = $this->post(
+        '/products/save-selling-prices',
+        ptabCincoEnvio($produto->productId, $variationId, $tabelaId, null),
+        ptabCincoInertia()
+    );
+
+    expect(precoGravado($variationId, $tabelaId))->not->toBeNull();
+    $resposta->assertRedirect('/products');
+});
+
+it('UC-PTAB-05 · a tela React recebe se o produto controla estoque (liga ou desliga o botão)', function () {
+    $bizId = (int) $this->business->id;
+    tabelaPrecoAtiva($bizId, 'Atacado UC-PTAB-05 props');
+    $comEstoque = EstoqueFixture::singleProduct($bizId, enableStock: true);
+    $semEstoque = EstoqueFixture::singleProduct($bizId, enableStock: false);
+
+    $com = $this->get('/products/add-selling-prices/' . $comEstoque->productId, ptabCincoInertia());
+    $com->assertOk();
+    expect($com->json('component'))->toBe('Produto/SellingPrices');
+    expect($com->json('props.product.enableStock'))->toBeTrue();
+
+    $sem = $this->get('/products/add-selling-prices/' . $semEstoque->productId, ptabCincoInertia());
+    $sem->assertOk();
+    expect($sem->json('props.product.enableStock'))->toBeFalse();
 });

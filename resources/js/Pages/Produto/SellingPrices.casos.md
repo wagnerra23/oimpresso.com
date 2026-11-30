@@ -5,7 +5,7 @@ irmaos: SellingPrices.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o preço que o produto assume numa tabela não muda no refactor.
 owner: wagner
-last_run: "2026-07-15"
+last_run: "2026-11-30"
 ---
 
 # Casos de Uso & Aceite — Tabela de preço do produto
@@ -30,6 +30,7 @@ last_run: "2026-07-15"
 | UC-PTAB-02 | Produto de outro business não vaza (Tier 0) | must | item 4 `[T0]` | `TabelaPrecoContratoTest` | 🧪 |
 | UC-PTAB-03 | Preço da tabela não infla no parser pt-BR (`num_uf`) | must | item 1 `[V0]` | `TabelaPrecoContratoTest` | 🧪 |
 | UC-PTAB-04 | `price_group` de outro business não grava row (Tier 0) | must | `CU-PROD-10.1` `[T0]` | `TabelaPrecoContratoTest` | 🧪 |
+| UC-PTAB-05 | Rodapé: cada "Salvar e …" salva e abre a tela seguinte, como o Blade | should | item 1 + paridade Blade | `TabelaPrecoContratoTest` + `produto-precos-grupo.test.tsx` | ⬜ |
 
 **Veredito:** os 4 UCs **rodam e passam** na lane `PHP / Pest (Estoque · MySQL)` do
 [#4300](https://github.com/wagnerra23/oimpresso.com/pull/4300) — MySQL real, biz=1 + biz=2 semeados.
@@ -89,6 +90,14 @@ ainda não foi regravado — `✅` sem prova no manifesto o gate classifica como
 - **Nasceu vermelho — e foi assim que virou prova.** 1ª execução ([#4300](https://github.com/wagnerra23/oimpresso.com/pull/4300), run `29421329161`): `FAILED — Gravou (minha variação × price_group de OUTRO business)`. O `✅ (reusa guard)` do `CU-PROD-10` era **falso**: eu tinha afirmado isso lendo o código 3 turnos antes, e só virou fato quando o CI reprovou.
 - **Correção (mesmo PR — failing-first):** `saveSellingPrices` agora resolve `$allowedPriceGroupIds = SellingPriceGroup::where('business_id', $business_id)->pluck('id')` **antes** do laço e pula (+ `Log::warning`) qualquer `price_group_id` fora do business. `abort(404)` ali seria engolido pelo `catch (\Exception)` genérico — por isso skip + log, e o UC assere o invariante (nada gravado), não o status.
 - **Status: 🧪** — vermelho → correção → verde na mesma lane (`Estoque · MySQL`); ✅ quando o manifesto G-7 for regravado.
+
+## UC-PTAB-05 · Rodapé: cada "Salvar e …" salva e abre a tela seguinte, como o Blade · `should`
+- **Persona:** quem cadastra o produto e quer seguir direto para o estoque inicial ou para o próximo produto, sem voltar à lista.
+- **Aceite:** Dado que alterei algum preço · Quando clico em **Salvar e adicionar estoque inicial** · Então os preços são gravados e o navegador abre a tela de estoque inicial do produto (página inteira). Quando clico em **Salvar e adicionar outro** · Então os preços são gravados e abre o cadastro de produto novo (Blade ou React, conforme a empresa). Quando clico em **Salvar** · Então os preços são gravados e volto à lista de produtos. Produto que não controla estoque: o botão do estoque inicial fica desligado. Sem nenhuma alteração: os botões de salvar ficam desligados.
+- **Contrato:** `CU-PROD-03` item 1 (a gravação é a do `UC-PTAB-01`, sem mudança) + paridade com os 3 botões do `resources/views/product/add-selling-prices.blade.php` (`submit_n_add_opening_stock` desligado com `enable_stock == 0` · `save_n_add_another` · `submit`). Forma pela vista `Precos` do protótipo do Felipe, decisão [M] 2026-11-30.
+- **Teste:** `tests/Feature/Produto/TabelaPrecoContratoTest.php` — os 5 `UC-PTAB-05 · …` (Inertia::location para o estoque inicial e para o cadastro novo, 302 pelo Blade, Salvar volta à lista, a tela recebe se o produto controla estoque) + `tests/js/produto-precos-grupo.test.tsx` (`submit_type` de cada botão, botões desligados sem alteração, a matriz enviada igual à de antes).
+- **Por que `Inertia::location`:** o estoque inicial é Blade e o cadastro novo pode ser Blade; um 302 numa visita Inertia traria o HTML para dentro da página (mesma razão do `UC-PCAD-21` e do `UC-PEDIT-35`). Pelo Blade, o redirect segue igual.
+- **Status: ⬜** — Vitest verde local (11 testes); Pest na lane `Estoque · MySQL` deste PR.
 
 ---
 
