@@ -262,7 +262,7 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
         header={
           /* Cabeçalho na forma do `FxNotaDrawer` do protótipo (fiscal-page.jsx): tipo, número e
              série no título; destinatário e data embaixo. A chave foi para a lista de dados —
-             o mesmo arranjo que a NotaDrawerV2 (Cockpit) recebeu no #11550. */
+             o mesmo arranjo que a NotaDrawerV2 (Cockpit) recebeu no PR 11550. */
           <div className="fx-drawer-titulo">
             <h2>{nota.modelo === 65 ? 'NFC-e ' : 'NF-e '}{nota.num} · série {nota.serie}</h2>
             <p>{nota.dest} · {nota.when ?? '—'}</p>
