@@ -29,6 +29,9 @@
     <link rel="icon" type="image/png" href="/uniafibro/favicon.png">
     <link rel="apple-touch-icon" href="/uniafibro/simbolo-180.png">
     <style>
+        @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("/uniafibro/fontes/source-serif-4-latin-wght-normal.woff2") format("woff2"); }
+        @font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 200 900; font-display: swap; src: url("/uniafibro/fontes/source-serif-4-latin-wght-italic.woff2") format("woff2"); }
+        @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/uniafibro/fontes/inter-latin-wght-normal.woff2") format("woff2"); }
         :root {
             --roxo: #6b3fa0;
             --lilas: #a78bdb;
@@ -41,18 +44,19 @@
             --banda: #f1e9fb;
             --sombra: 0 10px 30px rgba(75, 36, 119, 0.10);
         }
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --roxo: #c3a9ef;
-                --lilas-claro: #2c2238;
-                --fundo: #15111b;
-                --superficie: #1f1828;
-                --texto: #f1ecf7;
-                --texto-suave: #c3b8d3;
-                --borda: #3a2f48;
-                --banda: #1c1525;
-                --sombra: 0 10px 30px rgba(0, 0, 0, 0.35);
-            }
+        /* Claro é o padrão; escuro só por escolha no botão "Escuro" ([W] 2026-11-30). */
+        :root { color-scheme: light; }
+        html:has(#tema-escuro:checked) {
+            color-scheme: dark;
+            --roxo: #c3a9ef;
+            --lilas-claro: #2c2238;
+            --fundo: #15111b;
+            --superficie: #1f1828;
+            --texto: #f1ecf7;
+            --texto-suave: #c3b8d3;
+            --borda: #3a2f48;
+            --banda: #1c1525;
+            --sombra: 0 10px 30px rgba(0, 0, 0, 0.35);
         }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; scroll-padding-top: 64px; }
@@ -61,8 +65,8 @@
             margin: 0;
             background: var(--fundo);
             color: var(--texto);
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            font-size: 17px;
+            font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+            font-size: 18px;
             line-height: 1.65;
         }
         a { color: var(--roxo); }
@@ -275,16 +279,49 @@
             display: flex; gap: 8px 24px; flex-wrap: wrap; align-items: center; justify-content: space-between;
             font-size: 0.9rem;
         }
+        /* Mesmas fontes das páginas de Direitos: texto em serifa, títulos e controles em Inter. */
+        h1, h2, h3, h4, .nav, .btn, .rotulo, .em-formacao, .selo, .numeros strong, .legenda, .tema, .servicos th, summary, .passos-rede strong, .titulo-linha, .rodape { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+        /* Com a Inter, os 9 itens a 1rem quebravam em duas linhas no computador. */
+        @media (min-width: 820px) {
+            .nav ul { gap: 4px 12px; }
+            .nav ul a { font-size: 0.9rem; padding: 12px 4px; }
+            .nav ul a.destaque { padding: 9px 14px; }
+        }
+        /* Botão Claro / Escuro, no alto, como nas páginas de Direitos. */
+        .tema { display: flex; justify-content: flex-end; align-items: center; gap: 6px; max-width: 1040px; margin: 0 auto; padding: 6px 16px; font-size: 0.85rem; color: var(--texto-suave); }
+        .tema input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .tema label { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border: 2px solid var(--borda); border-radius: 10px; cursor: pointer; font-weight: 600; color: var(--texto); }
+        .tema input:checked + label { background: var(--roxo); border-color: var(--roxo); color: var(--fundo); }
+        .tema input:focus-visible + label { outline: 3px solid var(--lilas); outline-offset: 3px; }
+        /* Menu do celular: um botão abre a lista (sem JavaScript, só a caixa de marcar). */
+        .menu-chk { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .menu-btn { display: none; }
+        @media (max-width: 819px) {
+            .menu-btn { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-height: 44px; padding: 0 16px; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: 999px; color: #fff; font-weight: 700; cursor: pointer; }
+            .menu-btn::before { content: ""; width: 18px; height: 12px; background: linear-gradient(#fff 0 0) top / 100% 2px no-repeat, linear-gradient(#fff 0 0) center / 100% 2px no-repeat, linear-gradient(#fff 0 0) bottom / 100% 2px no-repeat; }
+            .menu-chk:checked + .menu-btn::before { background: none; content: "\2715"; width: auto; height: auto; line-height: 1; }
+            .menu-chk:focus-visible + .menu-btn { outline: 3px solid var(--lilas); outline-offset: 3px; }
+            .nav ul { display: none; width: 100%; margin: 0; flex-direction: column; gap: 0; padding: 4px 0 8px; }
+            .menu-chk:checked ~ ul { display: flex; }
+            .nav ul a { display: block; padding: 12px 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+            .nav ul a.destaque { display: inline-flex; margin: 8px 0 4px; }
+        }
     </style>
 </head>
 <body>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <div class="tema" role="group" aria-label="Cor do fundo">
+        <span>Fundo</span>
+        <input type="radio" name="tema" id="tema-claro" checked><label for="tema-claro">Claro</label>
+        <input type="radio" name="tema" id="tema-escuro"><label for="tema-escuro">Escuro</label>
+    </div>
 
     <nav class="nav" aria-label="Seções da página">
         <div class="nav-in">
             <a class="marca" href="#topo"><img src="/uniafibro/simbolo-180.png" alt="" width="34" height="34">Uniafibro</a>
             <!-- Menu: [W] 2026-11-15 manteve os 9 itens e pediu só o destaque em "Direitos", que leva ao hub /direitos.
                  O Portal da Associada entra quando a onda 6 da ADR 0451 existir. -->
+            <input type="checkbox" id="menu-abre" class="menu-chk"><label for="menu-abre" class="menu-btn">Menu</label>
             <ul>
                 <li><a href="#fibromialgia">Fibromialgia</a></li>
                 <li><a href="#cuidado">Cuidado</a></li>

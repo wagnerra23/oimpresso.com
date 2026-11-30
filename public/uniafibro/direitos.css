@@ -21,18 +21,19 @@
     --aviso: #fff6dc;
     --aviso-borda: #b07d00;
 }
-@media (prefers-color-scheme: dark) {
-    :root {
-        --roxo: #c3a9ef;
-        --roxo-escuro: #e3d6f7;
-        --fundo: #15111b;
-        --superficie: #1f1828;
-        --texto: #f1ecf7;
-        --texto-suave: #c3b8d3;
-        --borda: #3a2f48;
-        --aviso: #2b2412;
-        --aviso-borda: #e0b54a;
-    }
+/* Claro é o padrão ([W] 2026-11-30: acabamento premium). Escuro só por escolha, no botão "Escuro". */
+:root { color-scheme: light; }
+html:has(#tema-escuro:checked) {
+    color-scheme: dark;
+    --roxo: #c3a9ef;
+    --roxo-escuro: #e3d6f7;
+    --fundo: #15111b;
+    --superficie: #1f1828;
+    --texto: #f1ecf7;
+    --texto-suave: #c3b8d3;
+    --borda: #3a2f48;
+    --aviso: #2b2412;
+    --aviso-borda: #e0b54a;
 }
 html { font-size: 112.5%; scroll-padding-top: 72px; }
 html:has(#fonte-2:checked) { font-size: 125%; }
@@ -69,6 +70,22 @@ a:focus-visible, button:focus-visible, input:focus-visible + label, summary:focu
 .nav ul a.destaque { background: #efe8f9; color: #4b2477; border: 2px solid #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
 /* Títulos, menus, botões, rótulos e tabelas em sem serifa. */
 h1, h2, h3, h4, .nav, .fonte, .trilha, .meta, .btn-pdf, .busca, .aviso, .indice, .cartao, .texto th, .texto table.doc-cartoes td::before, .texto table.doc-cartoes td:first-child, .rodape, .zap, .pular { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+/* Botão Claro / Escuro, ao lado do tamanho do texto. */
+.fonte .sep { width: 1px; height: 28px; background: var(--borda); margin: 0 6px; }
+.fonte label[for^="tema"] { padding: 0 12px; font-weight: 600; }
+/* Menu do celular: um botão abre a lista (sem JavaScript, só a caixa de marcar). */
+.menu-chk { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.menu-btn { display: none; }
+@media (max-width: 819px) {
+    .menu-btn { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-height: 44px; padding: 0 16px; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: 999px; color: #fff; font-weight: 700; cursor: pointer; }
+    .menu-btn::before { content: ""; width: 18px; height: 12px; background: linear-gradient(#fff 0 0) top / 100% 2px no-repeat, linear-gradient(#fff 0 0) center / 100% 2px no-repeat, linear-gradient(#fff 0 0) bottom / 100% 2px no-repeat; }
+    .menu-chk:checked + .menu-btn::before { background: none; content: "\2715"; width: auto; height: auto; line-height: 1; }
+    .menu-chk:focus-visible + .menu-btn { outline: 3px solid var(--lilas); outline-offset: 3px; }
+    .nav ul { display: none; width: 100%; margin: 0; flex-direction: column; gap: 0; padding: 4px 0 8px; }
+    .menu-chk:checked ~ ul { display: flex; }
+    .nav ul a { display: block; padding: 12px 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+    .nav ul a.destaque { display: inline-flex; margin: 8px 0 4px; border-top: 2px solid #fff; }
+}
 .escudo { vertical-align: -3px; margin-right: 6px; }
 
 /* Faixa de topo (mesmo gradiente da home): trilha, título, resumo, data e PDF. */

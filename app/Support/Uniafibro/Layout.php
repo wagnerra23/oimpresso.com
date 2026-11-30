@@ -36,15 +36,18 @@ final class Layout
             <meta name="theme-color" content="#6b3fa0">
             <link rel="canonical" href="{$url}">
             <link rel="icon" type="image/png" href="/uniafibro/favicon.png">
-            <link rel="stylesheet" href="/uniafibro/direitos.css?v=2026-11-30c">
+            <link rel="stylesheet" href="/uniafibro/direitos.css?v=2026-11-30d">
         </head>
         <body>
             <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-            <div class="fonte" role="group" aria-label="Tamanho do texto">
+            <div class="fonte" role="group" aria-label="Tamanho do texto e cor do fundo">
                 <span>Texto</span>
                 <input type="radio" name="fonte" id="fonte-1" checked><label for="fonte-1" title="Texto normal">A</label>
                 <input type="radio" name="fonte" id="fonte-2"><label for="fonte-2" title="Texto maior">A+</label>
                 <input type="radio" name="fonte" id="fonte-3"><label for="fonte-3" title="Texto bem maior">A++</label>
+                <span class="sep" aria-hidden="true"></span>
+                <input type="radio" name="tema" id="tema-claro" checked><label for="tema-claro" title="Fundo claro">Claro</label>
+                <input type="radio" name="tema" id="tema-escuro"><label for="tema-escuro" title="Fundo escuro">Escuro</label>
             </div>
             {$miolo}
         </body>
@@ -69,6 +72,7 @@ final class Layout
 
         return '<nav class="nav" aria-label="Menu do site"><div class="nav-in">'
             .'<a class="marca" href="/"><img src="/uniafibro/simbolo-180.png" alt="" width="34" height="34">Uniafibro</a>'
+            .'<input type="checkbox" id="menu-abre" class="menu-chk"><label for="menu-abre" class="menu-btn">Menu</label>'
             .'<ul>'.$itens.'</ul></div></nav>';
     }
 

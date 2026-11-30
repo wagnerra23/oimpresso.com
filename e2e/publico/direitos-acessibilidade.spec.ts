@@ -3,7 +3,8 @@ import { rotaExiste } from './_lib/feature';
 
 // Uniafibro /direitos — acessibilidade visual (itens 5, 6 e 7 do plano E2E).
 // Fonte do comportamento: public/uniafibro/direitos.css (#10908). O site não tem JavaScript:
-// o tamanho do texto usa rádio + :has() e o modo escuro segue prefers-color-scheme.
+// o tamanho do texto e o fundo Claro/Escuro usam rádio + :has(); o menu do celular, caixa de marcar.
+// Claro é o padrão mesmo com o sistema no modo escuro ([W] 2026-11-30, acabamento premium).
 // Só leitura, então roda também no job noturno.
 
 async function semRolagemLateral(page: Page): Promise<void> {
@@ -31,20 +32,23 @@ test('5 · A / A+ / A++ aumentam o texto sem quebrar o layout', async ({ page })
   }
 });
 
-test('6 · modo escuro e claro seguem o sistema (prefers-color-scheme)', async ({ page }) => {
+test('6 · fundo claro por padrão (mesmo com o sistema escuro) e escuro só pelo botão', async ({ page }) => {
   test.skip(!(await rotaExiste(page, '/direitos')), 'aguardando PR #10908');
 
   const fundo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const texto = () => page.evaluate(() => getComputedStyle(document.body).color);
 
-  await page.emulateMedia({ colorScheme: 'light' });
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/direitos');
   expect(await fundo()).toBe('rgb(250, 247, 253)'); // --fundo claro
   expect(await texto()).toBe('rgb(42, 33, 53)'); // --texto claro
 
-  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.getByTitle('Fundo escuro').click();
   expect(await fundo()).toBe('rgb(21, 17, 27)'); // --fundo escuro
   expect(await texto()).toBe('rgb(241, 236, 247)'); // --texto escuro
+
+  await page.getByTitle('Fundo claro').click();
+  expect(await fundo()).toBe('rgb(250, 247, 253)');
 });
 
 test('7 · celular 375×812: menu cabe na tela, alvos ≥ 44px, texto legível', async ({ page }, testInfo) => {
@@ -54,9 +58,14 @@ test('7 · celular 375×812: menu cabe na tela, alvos ≥ 44px, texto legível',
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/direitos');
 
-  // O menu não tem hambúrguer: os itens quebram em linhas. Todos têm de estar visíveis na tela.
+  // No celular o menu fica fechado atrás do botão "Menu"; aberto, os 9 itens cabem na tela.
   const itens = page.locator('nav.nav ul a');
   expect(await itens.count()).toBe(9);
+  await expect(itens.first()).toBeHidden();
+  const botaoMenu = page.locator('label.menu-btn');
+  const caixaMenu = await botaoMenu.boundingBox();
+  expect(caixaMenu!.height, 'altura do botão Menu').toBeGreaterThanOrEqual(44);
+  await botaoMenu.click();
   for (const item of await itens.all()) {
     await expect(item).toBeVisible();
     const caixa = await item.boundingBox();

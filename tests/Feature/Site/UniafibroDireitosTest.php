@@ -364,3 +364,23 @@ it('tabelas de até 3 colunas seguem tabela no computador; as de 4 ou mais viram
     expect($saida)->toContain('<td data-label="A">1</td>');
     expect($saida)->toContain('<td data-label="D &amp; E">4</td>');
 });
+
+it('home e páginas de direitos: fundo claro por padrão, botão Escuro, menu do celular e as mesmas fontes', function () {
+    config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
+    $home = (string) file_get_contents(resource_path('uniafibro/home.html'));
+    $pagina = $this->get('http://uniafibro.com.br/direitos/inss')->assertOk()->getContent();
+    $css = (string) file_get_contents(public_path('uniafibro/direitos.css'));
+
+    foreach ([$home, $pagina] as $html) {
+        expect($html)->toContain('id="tema-claro" checked');
+        expect($html)->toContain('id="tema-escuro"');
+        expect($html)->toContain('<label for="menu-abre" class="menu-btn">Menu</label>');
+    }
+    // O escuro deixou de seguir o sistema: só entra pelo botão.
+    expect($home)->not->toContain('prefers-color-scheme');
+    expect($css)->not->toContain('prefers-color-scheme');
+    expect($home)->toContain('/uniafibro/fontes/inter-latin-wght-normal.woff2');
+    expect($css)->toContain('/uniafibro/fontes/source-serif-4-latin-wght-normal.woff2');
+    // Sem rastreador: as fontes são do próprio site.
+    expect($home)->not->toContain('fonts.googleapis');
+});
