@@ -263,11 +263,19 @@ class DataController extends Controller
                 ? $aba('call-log', 'Registro de chamadas', '/crm/call-log', $nova('useV2CrmChamadas')) : null,
             // ReportController::index — só Admin.
             $is_admin ? $aba('reports', 'Relatórios', '/crm/reports', $nova('useV2CrmRelatorios')) : null,
+            // ProposalTemplateController::index — basta o módulo (superadmin ou crm_module), que o item do menu já exige.
+            $aba('proposal-template', 'Modelo de proposta', '/crm/proposal-template', $nova('useV2CrmModeloProposta')),
             // ProposalController::index — basta o módulo, que o item do menu já exige.
             $aba('proposals', 'Propostas', '/crm/proposals', $nova('useV2CrmPropostas')),
+            // CrmMarketplaceController::index — só Admin e com o marketplace B2B ligado na instalação.
+            ($is_admin && config('constants.enable_b2b_marketplace'))
+                ? $aba('b2b-marketplace', 'Marketplace B2B', '/crm/b2b-marketplace', $nova('useV2CrmMarketplace')) : null,
             // OrderRequestController::listOrderRequests — a lista só traz linhas com so.view_all/so.view_own.
             $pode('so.view_all', 'so.view_own')
                 ? $aba('order-request', 'Pedido de ordem', '/crm/order-request', $nova('useV2CrmPedidos')) : null,
+            // TaxonomyController::index (type=source) — a mesma permissão do item "Fontes"/"Estágios" do CRM.
+            $pode('crm.access_sources', 'crm.access_life_stage')
+                ? $aba('taxonomies', 'Fontes e estágios', '/taxonomies?type=source', $nova('useV2Taxonomias')) : null,
             // CrmSettingsController::index — superadmin ou Admin.
             ($is_admin || $pode())
                 ? $aba('settings', 'Configurações', '/crm/settings', $nova('useV2CrmConfiguracoes')) : null,

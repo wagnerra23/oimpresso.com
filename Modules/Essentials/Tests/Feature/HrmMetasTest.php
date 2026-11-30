@@ -335,3 +335,52 @@ it('UC-METAS-08: o item HRM do menu tem a sub-tela "Metas de venda" apontando pa
 
     $this->get(HM_ROTA_LISTA)->assertOk();
 });
+
+it('UC-METAS-08b: o item HRM tem Departamentos e Cargos depois de Metas de venda, apontando para o cadastro de cada um', function () {
+    hmPular($this);
+
+    // Mesma inscrição do UC-METAS-08: o item HRM só existe com `essentials_module`.
+    $pacote = \Modules\Superadmin\Entities\Package::create([
+        'name' => 'Pacote HrmMetasTest '.uniqid(), 'description' => 'fixture UC-METAS-08b',
+        'location_count' => 1, 'user_count' => 5, 'product_count' => 100, 'invoice_count' => 1000,
+        'interval' => 'months', 'interval_count' => 1, 'trial_days' => 0, 'price' => 0,
+        'is_active' => 1, 'sort_order' => 999, 'is_private' => 1, 'is_one_time' => 0,
+        'custom_permissions' => ['essentials_module' => 1],
+    ]);
+    \Modules\Superadmin\Entities\Subscription::create([
+        'business_id' => $this->hmTenant->id, 'package_id' => $pacote->id, 'paid_via' => 'offline',
+        'start_date' => now()->toDateString(), 'end_date' => now()->addYear()->toDateString(),
+        'trial_end_date' => null, 'status' => 'approved', 'package_price' => 0,
+        'package_details' => ['name' => $pacote->name, 'essentials_module' => 1], 'created_id' => $this->hmUser->id,
+    ]);
+    session(['user.business_id' => $this->hmTenant->id]);
+    // A tela React das listas (useV2Taxonomias) vem ligada por padrão; o dublê a desliga para provar
+    // o caminho em que a rota responde Blade e a aba precisa recarregar.
+    app()->instance(\App\Services\FeatureFlagService::class, new class
+    {
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return false;
+        }
+    });
+
+    \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
+    (new \Modules\Essentials\Http\Controllers\DataController())->modifyAdminMenu();
+    $hrm = collect((new \App\Services\LegacyMenuAdapter())->build())
+        ->first(fn ($i) => parse_url($i['href'] ?? '', PHP_URL_PATH) === '/hrm/dashboard');
+
+    $this->assertNotNull($hrm, 'o item HRM deveria estar no menu da empresa com essentials_module');
+    $ghosts = collect($hrm['ghosts'] ?? []);
+    $pares = $ghosts->map(fn ($g) => [$g['label'], $g['href']])->all();
+    // Ordem do protótipo (`hrm-page.jsx`, TABS): Metas de venda → Departamentos → Cargos.
+    $iMetas = array_search(['Metas de venda', HM_ROTA_LISTA], $pares, true);
+    $iDep = array_search(['Departamentos', '/taxonomies?type=hrm_department'], $pares, true);
+    $iCargo = array_search(['Cargos', '/taxonomies?type=hrm_designation'], $pares, true);
+    expect($iMetas)->not->toBeFalse()
+        ->and($iDep)->toBe($iMetas + 1)
+        ->and($iCargo)->toBe($iMetas + 2);
+
+    // Tela React desligada pelo dublê: a rota responde Blade, a aba recarrega.
+    expect($ghosts[$iDep]['recarrega'] ?? null)->toBeTrue();
+    expect($ghosts[$iCargo]['recarrega'] ?? null)->toBeTrue();
+});
