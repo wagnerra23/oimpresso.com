@@ -283,6 +283,14 @@ last_run: "2026-11-26"
 - **Teste:** `tests/Feature/Cliente/ClienteKpiComSaldoTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-28 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-29 · Endereço da nota fiscal é o cartão "Principal" da aba Endereço `[should]`
+- **Persona:** quem cadastra ou confere o endereço do cliente na gaveta (balcão, financeiro).
+- **Como usa:** aba Endereço da gaveta do cliente.
+- **Aceite:** Dado um cliente com endereço no cadastro · Quando a aba abre · Então o primeiro cartão da lista é "Endereço do cadastro", com os selos "Principal" e "Nota fiscal", mostrando rua, número, bairro, cidade/UF e CEP · E o lápis abre os mesmos campos de antes (CEP com Buscar CEP, número, endereço, complemento, bairro, cidade, UF), que gravam do mesmo jeito · E "Concluir" fecha o cartão · E cliente sem endereço vê o cartão já aberto · E um endereço da lista marcado `is_default` não leva mais o selo "Principal": só o cartão do cadastro o tem.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/clientes-page.jsx` (`CliEnderecoSection`, cartão "Principal") · decisão do dono em 2026-11-30: o "Principal" é o endereço que vai na nota (`contacts`), não o `is_default` de `contact_addresses` · o `is_default` editado pela lista ainda é copiado pro cadastro (`ContactAddressController::syncInlineMirror`); juntar as duas fontes fica para trabalho à parte.
+- **Teste:** `tests/js/cliente-endereco-principal-cartao.test.tsx` (Vitest, job Frontend) — `UC-CIDX-29 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.

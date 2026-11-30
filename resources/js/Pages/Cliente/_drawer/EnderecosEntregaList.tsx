@@ -18,8 +18,8 @@
 //
 // Multi-tenant: backend escopa por sessão (business_id) — nunca enviado pelo front.
 
-import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Search, Plus, Pencil, Trash2, MapPin, Truck, Star } from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Loader2, Search, Plus, Pencil, Trash2, MapPin, Truck } from 'lucide-react';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
@@ -52,6 +52,12 @@ export interface ContactAddress {
 interface EnderecosEntregaListProps {
   contactId: number;
   disabled?: boolean;
+  /**
+   * Cartão do endereço da nota fiscal (o cadastro do cliente), primeiro da lista — como o cartão
+   * "Principal" do protótipo (clientes-page.jsx · CliEnderecoSection). Decisão do dono em
+   * 2026-11-30: o "Principal" da tela é o endereço que vai na nota, não o `is_default` desta lista.
+   */
+  principal?: ReactNode;
 }
 
 const UF_OPTIONS = [
@@ -114,7 +120,7 @@ const JSON_HEADERS = () => ({
   'X-CSRF-TOKEN': getCsrfToken(),
 });
 
-export default function EnderecosEntregaList({ contactId, disabled = false }: EnderecosEntregaListProps) {
+export default function EnderecosEntregaList({ contactId, disabled = false, principal }: EnderecosEntregaListProps) {
   const [addresses, setAddresses] = useState<ContactAddress[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [editingId, setEditingId] = useState<number | 'new' | null>(null);
@@ -324,13 +330,15 @@ export default function EnderecosEntregaList({ contactId, disabled = false }: En
         </p>
       )}
 
+      {principal && <ul className="space-y-2">{principal}</ul>}
+
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground py-3">
           <Loader2 className="h-4 w-4 animate-spin" /> Carregando endereços…
         </div>
       ) : (
         <ul className="space-y-2">
-          {addresses.length === 0 && editingId === null && (
+          {addresses.length === 0 && editingId === null && !principal && (
             <li className="text-sm text-muted-foreground py-2">Nenhum endereço cadastrado ainda.</li>
           )}
           {addresses.map((a) => (
@@ -345,11 +353,10 @@ export default function EnderecosEntregaList({ contactId, disabled = false }: En
                     <span className="text-sm font-medium text-foreground">
                       {a.label || 'Endereço'}
                     </span>
-                    {a.is_default && (
-                      <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                        <Star className="h-3 w-3" /> Principal
-                      </span>
-                    )}
+                    {/* Sem o selo "Principal" desde 2026-11-30: o principal da tela é o cartão do cadastro
+                        (prop `principal`). O `is_default` desta lista segue existindo e, editado aqui, ainda
+                        é copiado pro cadastro (ContactAddressController::syncInlineMirror) — juntar as duas
+                        fontes é trabalho à parte. */}
                     {a.is_shipping && (
                       <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
                         <Truck className="h-3 w-3" /> Entrega
