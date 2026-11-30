@@ -17,6 +17,9 @@ class DataController extends Controller
     /** Gerar e revogar convite (US-NP-004); nasce desligada. */
     public const PERM_CONVITE = 'np.convite.criar';
 
+    /** Ver a caixa de entrada e aceitar ou recusar pacote recebido (US-NP-008); nasce desligada. */
+    public const PERM_RECEBIMENTO = 'np.recebimento.decidir';
+
     public function superadmin_package(): array
     {
         return [
@@ -29,6 +32,7 @@ class DataController extends Controller
         return [
             ['value' => self::PERMISSAO, 'label' => 'NucleoPaciente: acessar o modulo', 'default' => false],
             ['value' => self::PERM_CONVITE, 'label' => 'NucleoPaciente: gerar e revogar convite de recebimento', 'default' => false],
+            ['value' => self::PERM_RECEBIMENTO, 'label' => 'NucleoPaciente: ver a caixa de entrada e aceitar ou recusar historico recebido', 'default' => false],
         ];
     }
 

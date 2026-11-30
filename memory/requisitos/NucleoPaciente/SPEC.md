@@ -2,10 +2,10 @@
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
 version: "0.7.0"
-last_updated: "2026-11-29"
+last_updated: "2026-11-30"
 owners: [W]
 status: rascunho
-status_nota: "US-NP-001 a 005, 007, 009 e 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference, quem recebeu + revogar no portal); 006 e 008 a fazer"
+status_nota: "US-NP-001 a 005 e 007 a 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference, caixa de entrada com np_recursos_fhir e Provenance, quem recebeu + revogar no portal); 006 a fazer"
 type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
@@ -159,15 +159,23 @@ related_adrs:
 
 ### US-NP-008 · Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_11_30_100001_create_np_recursos_fhir.php` · `Modules/NucleoPaciente/Entities/RecursoFhir.php` · `Modules/NucleoPaciente/Support/CaixaEntrada.php` · `Modules/NucleoPaciente/Http/Controllers/RecebimentoController.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.tsx` — D10 PR 8; permissão `np.recebimento.decidir`, sem item de menu
 
-> owner: — · priority: p0 · status: todo · type: story · blocked_by: US-NP-007 · ADR 0459 D2, D10 PR 8
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/NpCaixaEntradaTest.php`
+
+> owner: — · priority: p0 · status: done · type: story · blocked_by: US-NP-007 · ADR 0459 D2, D10 PR 8
 
 **Objetivo:** o destino aceita ou recusa cada pacote e vincula a um paciente local.
+
+**Como funciona:** a caixa lista só os pendentes da empresa da sessão (origem, tipos, a pessoa do `Patient`). Aceitar exige escolher um contato da própria empresa (outro = 404; nada é casado sozinho); numa transação, com o recebimento travado e ainda pendente, recalcula o sha256 do pacote; divergente = recusa com `recusa`/`pacote_adulterado` na auditoria. Senão grava cada recurso do Bundle em `np_recursos_fhir` (paciente local, `envio_uuid` e empresa de origem, sha256 do pacote; mesmo recurso da mesma origem = versão nova) e um `Provenance` (alvos, origem, quando, sha256), marca o recebimento aceito e audita `aceite`. Recusar só registra a decisão e audita `recusa`.
 
 **DoD:**
 - recusado não materializa em `np_recursos_fhir`;
 - aceito guarda `sha256` igual ao do envio e gera `Provenance`.
+
+**Contrato de rota:** `GET /nucleo-paciente/recebimentos` (página, lista deferida), `GET /nucleo-paciente/recebimentos/pacientes?q=` (JSON id + nome), `POST /nucleo-paciente/recebimentos/{id}/aceitar` e `.../recusar`. Sem login 302 /login; pacote `nucleopaciente_module` desligado 404; sem `np.recebimento.decidir` 403; recebimento ou paciente de outra empresa 404; já decidido 409.
+
+**Ficou de fora (anotado):** cifragem do JSON em repouso (D2, a conferir); item de menu (decisão [W]); `DocumentReference` no `Modules/Arquivos` do destino (D4).
 
 ### US-NP-009 · “Quem recebeu meus dados” no portal + revogar — **P1**
 
@@ -223,3 +231,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-11-29 — US-NP-005 construída: `np_consentimentos`, tela de consentimento no portal do Fisio e exportação como `Consent`; nada é enviado ainda (US-NP-007).
 - 2026-11-29 — US-NP-007 construída: job `TransferenciaPorConsentimento`, `np_envios` (origem, só inclusão) e `np_recebimentos` (destino, pendente); o portal põe o job na fila ao gravar o consentimento.
 - 2026-11-29 — US-NP-010 construída: `Condition` (CID do laudo biopsicossocial vigente), `DocumentReference` (prontuário + laudo, binário até `documento_max_kb`) e o PDF legível ao lado do JSON (UC-FPP-64).
+- 2026-11-30 — US-NP-008 construída: caixa de entrada do destino (aceitar vinculando a paciente local, recusar), `np_recursos_fhir` só de inclusão e `Provenance` no aceite.
