@@ -350,3 +350,19 @@ uma garantia apagada
 **E** a garantia de outra empresa responde 404 e continua lá; sem `warranty.delete` responde 403.
 
 Status: 🧪 `ProdutoCadastrosContratoTest` · UC-PCADAP-25
+
+## UC-PCADAP-26 · "Preços" na linha do grupo de preço · `should`
+
+Origem: Grupo 5 de diferenças visuais (2026-11-30, decisão do dono: o "Preços" é da aba Grupos de preço) — o
+protótipo (`produto-cadastros.jsx`, `AbaGrupos`) tem Editar · Preços · Excluir na linha e a tela só tinha Editar e
+Excluir.
+
+**Dado** um papel com `product.update`
+**Quando** abro a aba Grupos de preço
+**Então** a linha de cada grupo tem Editar, Preços e Excluir, nessa ordem
+**E** Preços abre `/update-product-price` (a planilha com uma coluna por grupo ativo) — no protótipo o destino é a
+tela de preços por produto; a produção não tem tela com os preços de um grupo só
+**E** sem `product.update` a linha não oferece Preços (a rota cobra a mesma permissão).
+
+Status: 🧪 `tests/js/produto-cadastros-grupos-precos.test.tsx` (Vitest, job Frontend)
+
