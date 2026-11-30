@@ -240,7 +240,7 @@ it('modelos: avisam que não são formulário oficial e apontam o modelo da FCEE
     expect($html)->toContain('<strong>não</strong> são formulários oficiais');
     // Central de documentos: uma linha por pedido, com o formulário do órgão e o guia.
     expect($html)->toContain('Todos os documentos, por órgão');
-    expect($html)->toContain('<table class="cartoes">');
+    expect($html)->toContain('<table class="doc-cartoes">');
     // Cada dado leva o nome da coluna, para a linha virar cartão no celular sem perder o rótulo.
     expect($html)->toContain('data-label="Órgão"');
     expect($html)->toContain('data-label="Modelo da Uniafibro"');
@@ -357,7 +357,7 @@ it('tabelas de até 3 colunas continuam tabela; só as de 4 ou mais viram cartõ
 <th>D &amp; E</th>', '<td>3</td>
 <td>4</td>'], $tres);
     $saida = \App\Support\Uniafibro\Conteudo::cartoes($quatro);
-    expect($saida)->toContain('<table class="cartoes">');
+    expect($saida)->toContain('<table class="doc-cartoes">');
     expect($saida)->toContain('<td data-label="A">1</td>');
     expect($saida)->toContain('<td data-label="D &amp; E">4</td>');
 });

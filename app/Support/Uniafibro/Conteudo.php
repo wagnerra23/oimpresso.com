@@ -62,6 +62,8 @@ final class Conteudo
         }, $saida->getContent());
 
         $html = self::cartoes((string) $html);
+        // O parágrafo de abertura "Em poucas palavras" vira caixa de destaque.
+        $html = str_replace('<p><strong>Em poucas palavras', '<p class="destaque"><strong>Em poucas palavras', $html);
 
         // Link externo abre na mesma aba, mas sem enviar a origem.
         $html = preg_replace('/<a href="(https?:\/\/[^"]+)"/', '<a href="$1" rel="noopener noreferrer"', (string) $html);
@@ -77,7 +79,7 @@ final class Conteudo
 
     /**
      * Tabela de 4 colunas ou mais não cabe na coluna de leitura (68ch) e quebrava palavra no
-     * meio ("estacioname nto", [W] 2026-11-30: "ficou feio"). Ela ganha a classe "cartoes" e
+     * meio ("estacioname nto", [W] 2026-11-30: "ficou feio"). Ela ganha a classe "doc-cartoes" e
      * cada célula leva o nome da coluna em data-label: no site cada linha vira um cartão; no
      * PDF, que não lê direitos.css, continua tabela.
      */
@@ -99,7 +101,7 @@ final class Conteudo
                 }, $tr[1]).'</tr>';
             }, $t[1]);
 
-            return '<table class="cartoes">'.$corpo.'</table>';
+            return '<table class="doc-cartoes">'.$corpo.'</table>';
         }, $html);
     }
 

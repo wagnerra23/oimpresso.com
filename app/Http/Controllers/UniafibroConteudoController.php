@@ -51,9 +51,10 @@ class UniafibroConteudoController extends Controller
         }
 
         $corpo = Layout::nav()
-            .'<main id="conteudo" class="hub"><h1>Seus direitos</h1>'
+            .'<header class="topo"><div class="topo-in"><h1>Seus direitos</h1>'
             .'<p class="sub">O que a lei garante para quem tem fibromialgia, o que depende de avaliação e onde pedir, com o link da fonte oficial em cada ponto.</p>'
-            .Layout::busca($q).Layout::aviso().$miolo.'</main>'.Layout::rodape();
+            .Layout::busca($q).'</div></header>'
+            .'<main id="conteudo" class="hub">'.Layout::aviso().$miolo.'</main>'.Layout::rodape();
 
         return $this->html(Layout::documento('Seus direitos', 'Direitos da pessoa com fibromialgia em Santa Catarina, com fonte oficial: SUS, deficiência, carteirinha, INSS, trabalho e como pedir.', '/direitos', $corpo));
     }
@@ -74,11 +75,14 @@ class UniafibroConteudoController extends Controller
         $indice = $indice === '' ? '' : '<details class="indice" open><summary>Nesta página</summary><ol>'.$indice.'</ol></details>';
 
         $corpo = Layout::nav()
-            .'<div class="pagina"><aside>'.$indice.'</aside><main id="conteudo">'
+            // Faixa roxa no topo, como a da home ([W] 2026-11-30: "essa parte tem que ser premium").
+            .'<header class="topo"><div class="topo-in">'
             .'<p class="trilha"><a href="/direitos">'.e($secao).'</a></p>'
             .'<h1>'.e((string) $m['title']).'</h1>'
             .'<p class="sub">'.e((string) ($m['resumo'] ?? '')).'</p>'
-            .'<p class="meta">Revisado em '.Layout::data($m['updated_at'] ?? '').' · <a class="btn-pdf" href="/direitos/'.e($slug).'.pdf">Baixar em PDF</a></p>'
+            .'<p class="meta">Revisado em '.Layout::data($m['updated_at'] ?? '').' <a class="btn-pdf" href="/direitos/'.e($slug).'.pdf">Baixar em PDF</a></p>'
+            .'</div></header>'
+            .'<div class="pagina"><aside>'.$indice.'</aside><main id="conteudo">'
             .Layout::aviso()
             .'<article class="texto">'.$p['html'].'</article>'
             .Layout::fontes((array) ($m['fontes'] ?? []))
