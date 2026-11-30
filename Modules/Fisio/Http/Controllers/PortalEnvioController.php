@@ -22,6 +22,7 @@ use Modules\NucleoPaciente\Entities\Consentimento;
 use Modules\NucleoPaciente\Http\Controllers\DataController as Nucleo;
 use Modules\NucleoPaciente\Jobs\TransferenciaPorConsentimento;
 use Modules\NucleoPaciente\Support\ConsentimentosEnvio;
+use Modules\NucleoPaciente\Support\RevogacaoConsentimento;
 
 /**
  * "Enviar meu histórico para outra clínica" (ADR 0459 D2/D5 · US-NP-005): o paciente informa o
@@ -29,6 +30,10 @@ use Modules\NucleoPaciente\Support\ConsentimentosEnvio;
  * US-NP-007 (`TransferenciaPorConsentimento`), que relê tudo antes de enviar. Mesmos portões do "Baixar meu histórico": link válido, PIN, teleatendimento vigente e
  * pacote `nucleopaciente_module` (sem PIN = 403; link inválido ou pacote desligado = 404). Empresa
  * e paciente vêm SÓ do token; o destino SÓ do código.
+ *
+ * "Quem recebeu meus dados" + revogar (ADR 0459 D6 · US-NP-009): a mesma tela lista as autorizações do
+ * paciente do link e revoga uma delas pelo serviço do núcleo (`RevogacaoConsentimento`), que cancela
+ * só os pacotes ainda pendentes no destino. Mesmos portões; autorização de outro paciente = 404.
  */
 class PortalEnvioController extends Controller
 {
@@ -44,9 +49,13 @@ class PortalEnvioController extends Controller
 
     public function show(Request $request, string $token): Response
     {
-        $this->paciente($request, $token);
+        $paciente = $this->paciente($request, $token);
+        $biz = (int) $paciente->business_id;
+        $pacienteId = (int) $paciente->id;
 
         return Inertia::render('Fisio/Public/EnvioHistorico', [
+            // Lê as duas pontas (situação no destino): só quando a tela pede.
+            'autorizacoes' => Inertia::defer(fn () => app(RevogacaoConsentimento::class)->quemRecebeu($biz, $pacienteId)),
             'token' => $token,
             'texto' => (string) config('nucleopaciente.consentimento_texto'),
             'texto_versao' => (string) config('nucleopaciente.consentimento_texto_versao'),
@@ -78,6 +87,15 @@ class PortalEnvioController extends Controller
         TransferenciaPorConsentimento::dispatch((int) $paciente->business_id, (int) $c->id, self::ADAPTADORES);
 
         return response()->json(['ok' => true, 'enviado' => false], 201);
+    }
+
+    public function revogar(Request $request, string $token, int $consentimento): JsonResponse
+    {
+        $paciente = $this->paciente($request, $token);
+        $r = app(RevogacaoConsentimento::class)->revogar((int) $paciente->business_id, (int) $paciente->id, $consentimento);
+        abort_if($r === null, 404);
+
+        return response()->json(['ok' => true] + $r);
     }
 
     private function paciente(Request $request, string $token): Patient

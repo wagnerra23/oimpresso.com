@@ -250,6 +250,9 @@ Route::middleware(['web', 'throttle:60,1'])
         // Enviar meu histórico para outra clínica (ADR 0459 D5 · US-NP-005): grava o consentimento; o envio é a US-NP-007.
         Route::get('envio', [PortalEnvioController::class, 'show'])->name('envio.show');
         Route::post('envio', [PortalEnvioController::class, 'store'])->name('envio.store');
+        // Quem recebeu meus dados + revogar (ADR 0459 D6 · US-NP-009): cancela só os pacotes ainda pendentes no destino.
+        Route::post('envio/{consentimento}/revogar', [PortalEnvioController::class, 'revogar'])
+            ->whereNumber('consentimento')->name('envio.revogar');
         // Agenda do paciente (US-FISIO-016): mesmo portão do portal (PIN + teleatendimento), business do token.
         Route::get('agenda', [PortalAgendaController::class, 'index'])->name('agenda.index');
         Route::get('agenda/horarios', [PortalAgendaController::class, 'horarios'])->name('agenda.horarios');

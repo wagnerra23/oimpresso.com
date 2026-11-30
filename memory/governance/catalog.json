@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1101,
-    "edges": 1488,
+    "nodes": 1102,
+    "edges": 1489,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 646,
+      "component": 647,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 646,
+      "hasComponent": 647,
       "dependsOn": 168,
       "delegatesTo": 147,
       "migratesTo": 1,
@@ -5116,6 +5116,13 @@
       "module": "NucleoPaciente",
       "name": "MontadorBundle",
       "desc": "monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+    },
+    {
+      "id": "component:NucleoPaciente/RevogacaoConsentimento",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "RevogacaoConsentimento",
+      "desc": "quem recebeu os dados do paciente e revogação (D6): preenche revoked_at e cancela no destino só os pacotes pendentes daquele consentimento; lê do destino só a situação dos próprios pacotes — US-NP-009"
     },
     {
       "id": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
@@ -15487,6 +15494,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/RevogacaoConsentimento",
       "type": "hasComponent",
       "source": "contains"
     },
