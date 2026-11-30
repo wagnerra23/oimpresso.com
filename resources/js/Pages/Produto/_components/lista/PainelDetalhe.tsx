@@ -89,17 +89,21 @@ const nomeDaVariacao = (n: string | null | undefined) => (!n || n === 'DUMMY' ? 
 // Cores do rodapé no protótipo (`.os-btn` em styles.css), só neste painel — o `Button` do DS fica
 // como está. O par `dark:` é obrigatório: no tema escuro o `outline` traz `dark:bg-input/30`, que
 // venceria um `bg-…` sem prefixo. Medido em produção (biz 1, tema escuro) em 2026-10-14.
+// Borda de 1px transparente no principal e no "Fechar": o `.os-btn` do protótipo tem borda em todos
+// os botões, e sem ela os dois saíam 2px mais estreitos que no protótipo (medido 2026-11-30, 1440px:
+// 125,5 × 127,6 e 63 × 65). Transparente mostra o fundo do próprio botão, então a cor não muda.
 /** Principal: texto branco (`.os-btn.primary`). */
-const BOTAO_PRINCIPAL = 'text-white hover:bg-[var(--accent-2)]';
-/** Contorno: fundo sólido da superfície (`.os-btn`), não translúcido. */
+const BOTAO_PRINCIPAL = 'border border-transparent text-white hover:bg-[var(--accent-2)]';
+/** Contorno: fundo sólido da superfície (`.os-btn`), não translúcido, e sem a sombra do `outline`
+ *  (o `.os-btn` do protótipo não tem sombra; medido 2026-11-30). */
 const BOTAO_CONTORNO =
-  'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--border-2)] hover:text-[var(--text)] dark:bg-[var(--surface)] dark:hover:bg-[var(--border-2)]';
+  'bg-[var(--surface)] text-[var(--text)] shadow-none hover:bg-[var(--border-2)] hover:text-[var(--text)] dark:bg-[var(--surface)] dark:hover:bg-[var(--border-2)]';
 /** "Fechar": texto esmaecido (`.os-btn.ghost`). */
 // Botão pequeno do corpo (`os-btn sm` do protótipo): 26px de altura, 11,5px e o mesmo fundo sólido
 // do contorno do rodapé. Medido em produção em 2026-11-23: com o `outline` do DS puro o fundo saía
 // translúcido (`input` a 30%) em "Abrir histórico de estoque" e "Abrir no módulo Fiscal".
 const BOTAO_PEQUENO = `h-[26px] px-[10px] text-[11.5px] ${BOTAO_CONTORNO}`;
-const BOTAO_FECHAR ='text-[var(--text-dim)] hover:bg-[var(--border-2)] hover:text-[var(--text)] dark:hover:bg-[var(--border-2)]';
+const BOTAO_FECHAR ='border border-transparent text-[var(--text-dim)] hover:bg-[var(--border-2)] hover:text-[var(--text)] dark:hover:bg-[var(--border-2)]';
 
 /** Fechar do protótipo: 28×28, raio 6, esmaecido. */
 function Fechar() {
