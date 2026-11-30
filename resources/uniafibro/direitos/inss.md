@@ -3,7 +3,7 @@ title: "INSS e benefícios"
 resumo: "Afastamento por incapacidade, aposentadoria, aposentadoria da pessoa com deficiência, BPC e o que vale (e o que não vale) para o imposto de renda."
 secao: direitos
 ordem: 3
-updated_at: "2026-11-15"
+updated_at: "2026-11-30"
 disclaimer_version: 2
 fontes:
   - titulo: "Lei 8.213/1991 — Planos de Benefícios da Previdência (Planalto)"
@@ -28,6 +28,9 @@ fontes:
 perícia ou a avaliação mostra que a fibromialgia **impede** você de trabalhar, por um tempo ou de
 vez, ou quando você é reconhecida como pessoa com deficiência. Os benefícios mudam conforme o
 caso; abaixo estão os principais.
+
+Vai passar por perícia? O guia [Perícia do INSS: como se preparar](/direitos/pericia-inss)
+mostra o que o perito registra, o que o relatório médico precisa ter e traz os modelos.
 
 ## Afastamento do trabalho (auxílio por incapacidade temporária)
 

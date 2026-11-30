@@ -87,6 +87,9 @@
  *   node scripts/design/design-diff.mjs --probe                       # imprime a sonda pra injetar
  *   node scripts/design/design-diff.mjs --probe --salvar prod         # sonda que GRAVA prod.json (download) e devolve recibo
  *   node scripts/design/design-diff.mjs --recibo prod.json --esperado <fnv>      # confere o arquivo contra o recibo (0/1/2)
+ *   node scripts/design/design-diff.mjs --probe --partes prod [--tam 6000]  # sonda que guarda o snapshot NA ABA e devolve recibo + nº de partes
+ *   node scripts/design/design-diff.mjs --parte prod <i>              # JS que devolve a parte i (string JSON) — grave a saída como veio
+ *   node scripts/design/design-diff.mjs --juntar prod.json p0 p1 ... --esperado <fnv> [--fnv-partes a,b,...]  # junta e confere (0/1/2)
  *   node scripts/design/design-diff.mjs --compare prod.json design.json          # relatório
  *   node scripts/design/design-diff.mjs --compare prod.json design.json --check  # exit 1 se DIVERGE(bug)
  *   node scripts/design/design-diff.mjs --compare prod.json design.json --json   # saída JSON
@@ -99,7 +102,7 @@
  *   node scripts/design/design-diff.mjs --selftest                    # fixture hermético (reproduz 07/07)
  */
 
-import { readFileSync, writeFileSync, rmSync, mkdirSync, copyFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync, mkdirSync, copyFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
@@ -304,6 +307,23 @@ export const PROBE_SOURCE = /* js */ `(() => {
   // (a última linha visível do thead, expandindo colspan) para o comparador alinhar por ele.
   // Sem thead (grade de div, tabela sem cabeçalho), o campo fica null e o pareamento segue
   // por índice, como antes.
+  // TEXTO VISÍVEL do cabeçalho (2026-11-30). textContent lê também o rótulo só para leitor de
+  // tela (sr-only): na Nova devolução a prod tem "Ações" escondido na coluna do botão e o
+  // protótipo deixa o th vazio, e o comparador acusava cabeçalho diferente onde os dois lados
+  // mostram a mesma coisa (nada). Aqui só entra texto cujo elemento tem caixa maior que 1x1 px
+  // (o textoVisivel dos contratos, mais abaixo, filtra display/visibility e não pega sr-only).
+  const textoNaTela = (el) => {
+    let s = '';
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) s += n.textContent;
+      else if (n.nodeType === 1) {
+        const r = n.getBoundingClientRect();
+        if (r.width <= 1 && r.height <= 1) continue;
+        s += textoNaTela(n);
+      }
+    }
+    return s;
+  };
   // TIPOGRAFIA DO CABEÇALHO (2026-11-30). O texto do <th> já saía (pareamento), mas o
   // estilo dele não: na Nova devolução o cabeçalho 10,5px/600/maiúsculas/0,42px só foi
   // conferido por getComputedStyle à mão. Mede o elemento que carrega o texto (o <th> ou um
@@ -332,7 +352,7 @@ export const PROBE_SOURCE = /* js */ `(() => {
     const out = [];
     for (const th of tr.children) {
       const n = Math.max(1, parseInt(th.getAttribute('colspan') || '1', 10) || 1);
-      const txt = (th.textContent || '').replace(/\\s+/g, ' ').trim();
+      const txt = textoNaTela(th).replace(/\\s+/g, ' ').trim();
       const tipo = tipoDoCabecalho(th);
       for (let k = 0; k < n; k++) { out.push(txt); cabecalhosTipo.push(tipo); }
     }
@@ -2928,6 +2948,21 @@ function selftest() {
       + '<tbody><tr><td><input type="checkbox"></td><td>V-1</td><td>x</td><td>10</td></tr></tbody>';
   });
   const cabs = sCab.roles && Array.isArray(sCab.roles.celulas) ? sCab.roles.celulas.map((c) => c.cabecalho) : null;
+  // O rótulo só para leitor de tela (sr-only, caixa 1x1) não entra no cabeçalho; o visível entra.
+  const comSrOnly = (fonte) => sondaNoDom(fonte, ROLES_DV, (w) => {
+    const orig = w.Element.prototype.getBoundingClientRect;
+    w.Element.prototype.getBoundingClientRect = function () {
+      if (this.classList && this.classList.contains('sr-only')) return { x: 0, y: 0, top: 0, left: 0, right: 1, bottom: 1, width: 1, height: 1 };
+      return orig.call(this);
+    };
+    w.document.querySelectorAll('table.tb')[1].innerHTML = '<thead><tr><th><span>Venda</span></th><th><span class="sr-only">Ações</span></th></tr></thead>'
+      + '<tbody><tr><td>V-1</td><td><a href="#">Usar</a></td></tr></tbody>';
+  });
+  const sSr = comSrOnly(PROBE_SOURCE);
+  const cabsSr = sSr.roles && Array.isArray(sSr.roles.celulas) ? sSr.roles.celulas.map((c) => c.cabecalho) : null;
+  const fonteTextContent = PROBE_SOURCE.replace('const txt = textoNaTela(th).replace(', "const txt = (th.textContent || '').replace(");
+  const sSrMut = fonteTextContent !== PROBE_SOURCE ? comSrOnly(fonteTextContent) : { erro: 'leitura do cabeçalho não encontrada na sonda' };
+  const cabsSrMut = sSrMut.roles && Array.isArray(sSrMut.roles.celulas) ? sSrMut.roles.celulas.map((c) => c.cabecalho) : null;
   checks.push(
     ['COLUNAS morde: caixa só na prod não desloca as outras — nenhuma mono/align/tag de vizinha', deVizinha(rCab).length === 0],
     ['COLUNAS morde: a caixa sai como "só na prod" (aviso), com o rótulo', rCab.some((r) => r.campo === 'col0.só na prod' && /caixa de seleção/.test(r.prod) && r.veredito === 'DIVERGE (a classificar)')],
@@ -2939,6 +2974,8 @@ function selftest() {
     ['COLUNAS: CONTROLE -- sem cabeçalho num lado volta ao índice (comportamento antigo)', deVizinha(rSemCab).length > 0 && !rSemCab.some((r) => /só n/.test(r.campo))],
     ['COLUNAS controle de mutação: sem o alinhamento, a vizinha volta a ser acusada' + (erroMutCab ? ' — ' + erroMutCab : ''), !erroMutCab && Array.isArray(rMutCab) && deVizinha(rMutCab).length > 0],
     ['SONDA lê o thead: colspan expandido e caixa de seleção marcada' + (sCab.erro ? ' — ' + sCab.erro : ''), JSON.stringify(cabs) === '["","Venda","Venda","Valor"]' && sCab.roles.celulas[0].selecao === true && sCab.roles.celulas[1].selecao === false],
+    ['SONDA: rótulo sr-only fica fora do cabeçalho, texto visível entra' + (sSr.erro ? ' — ' + sSr.erro : ''), JSON.stringify(cabsSr) === '["Venda",""]'],
+    ['SONDA controle de mutação: lendo textContent, o sr-only volta a aparecer' + (sSrMut.erro ? ' — ' + sSrMut.erro : ''), JSON.stringify(cabsSrMut) === '["Venda","Ações"]'],
     ['SONDA: CONTROLE -- tabela sem thead deixa cabecalho null', Array.isArray(sNova.roles.celulas) && sNova.roles.celulas.every((c) => c.cabecalho === null)],
   );
 
@@ -3040,6 +3077,53 @@ function selftest() {
     ['DISCO: o snapshot gravado passa no --compare como qualquer outro', !!snapGravado && Array.isArray(compare(snapGravado, snapGravado).rows)],
   );
   try { rmSync(dirRec, { recursive: true, force: true }); } catch { /* best-effort */ }
+
+  // SNAPSHOT EM PARTES (2026-11-30). A sonda embrulhada e as N chamadas de --parte rodam na MESMA
+  // janela do jsdom (como as chamadas seguidas do javascript_tool na mesma aba). Cada parte é
+  // gravada como a ferramenta a devolve — JSON.stringify da string — e o --juntar é chamado de fora.
+  const NOME_P = 'prod da devolução';
+  const fonteP = '[' + probePartes(NOME_P, 500) + ',' + Array.from({ length: 80 }, (_, i) => probeParte(NOME_P, i)).join(',') + ']';
+  const saidaP = sondaNoDom(fonteP, ROLES_DV);
+  const recP = Array.isArray(saidaP) ? saidaP[0] : null;
+  const partesP = recP ? saidaP.slice(1, 1 + recP.partes) : [];
+  const depoisP = recP ? saidaP[1 + recP.partes] : null;
+  const dirP = mkdtempSync(join(tmpdir(), 'dd-partes-'));
+  const arqsP = partesP.map((t, i) => { const f = join(dirP, 'p' + i + '.txt'); writeFileSync(f, JSON.stringify(t) + '\n'); return f; });
+  const fpP = recP ? recP.fnvPartes.join(',') : '';
+  const juntar = (saida, arqs, extra) => cli(['--juntar', join(dirP, saida), ...arqs, '--esperado', String(recP && recP.fnv), ...(extra || [])]);
+  const jOk = juntar('ok.json', arqsP, ['--fnv-partes', fpP]);
+  const textoOk = (() => { try { return readFileSync(join(dirP, 'ok.json'), 'utf8'); } catch { return null; } })();
+  // Corrompe a parte 0 SEM quebrar o JSON (um espaço depois do primeiro '{'): só o fnv pega.
+  const fCorr = join(dirP, 'p0-corr.txt');
+  if (partesP.length) writeFileSync(fCorr, JSON.stringify(partesP[0].replace('{', '{ ')));
+  const arqsCorr = [fCorr, ...arqsP.slice(1)];
+  const jCorrParte = juntar('corr1.json', arqsCorr, ['--fnv-partes', fpP]);
+  const jCorrTodo = juntar('corr2.json', arqsCorr);
+  const jFalta = juntar('falta.json', arqsP.slice(0, -1));
+  const fObj = join(dirP, 'obj.txt'); writeFileSync(fObj, JSON.stringify({ erro: 'nada guardado' }));
+  const jObj = juntar('obj.json', [fObj, ...arqsP.slice(1)]);
+  const jSemEsp = cli(['--juntar', join(dirP, 'sem.json'), ...arqsP]);
+  // MUTANTE: a conferência do TODO trocada por false. A parte corrompida, sem --fnv-partes, tem
+  // que passar no mutante — senão o assert de cima não estava medindo essa conferência.
+  const ALVO_J = 'if (total.fnv !== esp' + ') {';
+  const fonteJ = readFileSync(EU, 'utf8');
+  const sbJ = mkdtempSync(join(tmpdir(), 'dd-juntar-'));
+  writeFileSync(join(sbJ, 'design-diff.mjs'), fonteJ.replace(ALVO_J, 'if (false) {'));
+  copyFileSync(join(dirname(EU), 'style-fingerprint.mjs'), join(sbJ, 'style-fingerprint.mjs'));
+  const jMut = spawnSync(process.execPath, [join(sbJ, 'design-diff.mjs'), '--juntar', join(dirP, 'mut.json'), ...arqsCorr, '--esperado', String(recP && recP.fnv)], { encoding: 'utf8' });
+  checks.push(
+    ['PARTES: a sonda guarda na aba e devolve recibo com fnv do todo e de cada parte' + (saidaP && saidaP.erro ? ' — ' + saidaP.erro : ''), !!recP && recP.partes >= 2 && recP.fnvPartes.length === recP.partes && /^[0-9a-f]{8}$/.test(recP.fnv) && recP.nome === 'prod-da-devolu--o'],
+    ['PARTES: cada --parte devolve string e a seguinte à última devolve erro', partesP.length > 0 && partesP.every((t) => typeof t === 'string') && !!depoisP && typeof depoisP.erro === 'string'],
+    ['PARTES: as partes juntas são o snapshot inteiro (fnv do navegador = fnv do node)', partesP.join('').length === (recP && recP.caracteres) && fnv1a(partesP.join('')) === (recP && recP.fnv)],
+    ['BITE CLI juntar: partes como a ferramenta devolve + recibo → exit 0 e arquivo = snapshot', jOk.status === 0 && textoOk != null && fnv1a(textoOk) === (recP && recP.fnv) && !!JSON.parse(textoOk).roles],
+    ['BITE CLI juntar morde: parte alterada (JSON ainda válido) → exit 1 nomeando a parte 0', jCorrParte.status === 1 && /parte 0/.test(String(jCorrParte.stderr)) && !existsSync(join(dirP, 'corr1.json'))],
+    ['BITE CLI juntar morde: sem --fnv-partes, o fnv do todo pega a parte alterada → exit 1', jCorrTodo.status === 1 && !existsSync(join(dirP, 'corr2.json'))],
+    ['BITE CLI juntar morde: parte faltando → exit 1', jFalta.status === 1],
+    ['BITE CLI juntar: parte que é o objeto de erro, não string → exit 2 (não medi)', jObj.status === 2],
+    ['BITE CLI juntar: sem --esperado → exit 2 (sem prova não grava)', jSemEsp.status === 2 && !existsSync(join(dirP, 'sem.json'))],
+    ['MUTANTE CLI juntar: o alvo existe UMA vez e, sem a conferência do todo, a parte alterada passa', fonteJ.split(ALVO_J).length === 2 && jMut.status === 0],
+  );
+  try { rmSync(dirP, { recursive: true, force: true }); rmSync(sbJ, { recursive: true, force: true }); } catch { /* best-effort */ }
 
 
 
@@ -3163,6 +3247,78 @@ export function probeSalvar(nome) {
   return { salvo: a.download, caracteres: txt.length, fnv: h.toString(16).padStart(8, '0'), url: snap.url, theme: snap.theme };
 })()`;
 }
+/* SNAPSHOT EM PARTES PELO RESULTADO DA FERRAMENTA (2026-11-30). O --salvar grava por DOWNLOAD,
+ * e medido na sessão do ticket #11557 nenhum dos dois navegadores deixa o arquivo onde o node lê:
+ * o Chrome conectado roda em OUTRO computador (o download cai lá, e ele não alcança o localhost
+ * daqui), e o navegador do app não grava download em disco. O único canal que os DOIS têm de volta
+ * para esta máquina é o próprio resultado do javascript_tool. Então:
+ *   1. `--probe --partes <nome>` mede, guarda o texto do snapshot em window.__DD_PARTES[nome],
+ *      fatiado, e devolve só o recibo (caracteres, fnv do todo e fnv de cada parte).
+ *   2. `--parte <nome> <i>` devolve a parte i como STRING. A ferramenta a serializa como string
+ *      JSON (com aspas e escapes): grave essa saída no arquivo EXATAMENTE como veio, sem desfazer
+ *      escape nenhum — o --juntar faz o JSON.parse.
+ *   3. `--juntar <saida.json> <partes...> --esperado <fnv>` confere cada parte (--fnv-partes) e o
+ *      todo, e só então grava <saida.json>. Parte errada sai 1 dizendo QUAL — refaz só ela.
+ * Isso continua sendo escrita pelo agente, e é por isso que tudo passa pelo fnv: o recibo é
+ * calculado no navegador sobre o texto original, e nenhuma transcrição errada chega ao --compare.
+ * Não exige servidor local, rede, CORS nem download. */
+const nomeSeguro = (nome) => (String(nome || '').replace(/\.json$/i, '').replace(/[^A-Za-z0-9._-]/g, '-')) || 'snapshot';
+export function probePartes(nome, tam) {
+  const chave = JSON.stringify(nomeSeguro(nome));
+  const t = Math.max(200, Math.min(20000, Math.floor(Number(tam)) || 6000));
+  return `(() => {
+  const snap = ${PROBE_SOURCE};
+  const txt = JSON.stringify(snap);
+  const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+  const partes = [];
+  for (let i = 0; i < txt.length; i += ${t}) partes.push(txt.slice(i, i + ${t}));
+  window.__DD_PARTES = window.__DD_PARTES || {};
+  window.__DD_PARTES[${chave}] = partes;
+  return { nome: ${chave}, caracteres: txt.length, fnv: fnv(txt), partes: partes.length, fnvPartes: partes.map(fnv), url: snap.url, theme: snap.theme };
+})()`;
+}
+export function probeParte(nome, i) {
+  const chave = JSON.stringify(nomeSeguro(nome));
+  const n = Math.floor(Number(i));
+  return `(() => {
+  const p = (window.__DD_PARTES || {})[${chave}];
+  if (!p) return { erro: 'nada guardado para ' + ${chave} + ' nesta aba: rode --probe --partes de novo (a página foi recarregada?)' };
+  if (!(${n} >= 0 && ${n} < p.length)) return { erro: 'parte ${n} não existe: são ' + p.length };
+  return p[${n}];
+})()`;
+}
+function runJuntar(argv) {
+  const k = argv.indexOf('--juntar');
+  const pos = [];
+  for (let j = k + 1; j < argv.length && !argv[j].startsWith('--'); j++) pos.push(argv[j]);
+  const [saida, ...arqs] = pos;
+  const ie = argv.indexOf('--esperado');
+  const esp = ie >= 0 ? String(argv[ie + 1] || '').toLowerCase() : '';
+  if (!saida || !arqs.length) { console.error('uso: --juntar <saida.json> <parte0> <parte1> ... --esperado <fnv> [--fnv-partes a,b,...]'); process.exit(2); }
+  if (!/^[0-9a-f]{8}$/.test(esp)) { console.error('  ⛔ NÃO MEDI — sem --esperado <fnv do recibo> não há como provar que o texto é o que a sonda mediu'); process.exit(2); }
+  const ifp = argv.indexOf('--fnv-partes');
+  const fnvPartes = ifp >= 0 ? String(argv[ifp + 1] || '').toLowerCase().split(',').filter(Boolean) : null;
+  if (fnvPartes && fnvPartes.length !== arqs.length) {
+    console.error(`  ⛔ o recibo tem ${fnvPartes.length} parte(s) e chegaram ${arqs.length} arquivo(s)`);
+    process.exit(1);
+  }
+  const textos = [];
+  for (const [j, arq] of arqs.entries()) {
+    let v;
+    try { v = JSON.parse(readFileSync(arq, 'utf8')); } catch (e) { console.error(`  ⛔ NÃO MEDI — parte ${j} (${arq}) não é a string JSON que a ferramenta devolveu (${e.message})`); process.exit(2); }
+    if (typeof v !== 'string') { console.error(`  ⛔ NÃO MEDI — parte ${j} (${arq}) não é string${v && v.erro ? ': ' + v.erro : ''}`); process.exit(2); }
+    if (fnvPartes && fnv1a(v) !== fnvPartes[j]) { console.error(`  ⛔ parte ${j} (${arq}) NÃO confere com o recibo (fnv ${fnv1a(v)} ≠ ${fnvPartes[j]}): peça a parte ${j} de novo e regrave`); process.exit(1); }
+    textos.push(v);
+  }
+  const txt = textos.join('');
+  const total = { caracteres: txt.length, fnv: fnv1a(txt) };
+  if (total.fnv !== esp) { console.error(`  ⛔ o texto juntado NÃO é o snapshot que a sonda mediu (fnv ${total.fnv} ≠ ${esp}): parte faltando, fora de ordem ou alterada. Use --fnv-partes para achar qual.`); process.exit(1); }
+  try { JSON.parse(txt); } catch (e) { console.error(`  ⛔ o texto confere com o fnv mas não é JSON (${e.message})`); process.exit(1); }
+  writeFileSync(saida, txt);
+  console.log(JSON.stringify({ arquivo: saida, ...total }));
+  console.log('  ✓ confere com o recibo da sonda — pronto para o --compare');
+  process.exit(0);
+}
 function runRecibo(argv) {
   const arq = argv[argv.indexOf('--recibo') + 1];
   if (!arq || arq.startsWith('--')) { console.error('uso: --recibo <arquivo.json> [--esperado <fnv>]'); process.exit(2); }
@@ -3190,7 +3346,19 @@ else if (argv.includes('--probe') && argv.includes('--salvar')) {
   if (!nome || nome.startsWith('--')) { console.error('uso: --probe --salvar <nome>   (ex.: --salvar prod)'); process.exit(2); }
   console.log(probeSalvar(nome));
 }
+else if (argv.includes('--probe') && argv.includes('--partes')) {
+  const nome = argv[argv.indexOf('--partes') + 1];
+  if (!nome || nome.startsWith('--')) { console.error('uso: --probe --partes <nome> [--tam 6000]'); process.exit(2); }
+  const it = argv.indexOf('--tam');
+  console.log(probePartes(nome, it >= 0 ? argv[it + 1] : undefined));
+}
 else if (argv.includes('--probe')) console.log(PROBE_SOURCE);
+else if (argv.includes('--parte')) {
+  const k = argv.indexOf('--parte'), nome = argv[k + 1], i = argv[k + 2];
+  if (!nome || nome.startsWith('--') || !/^[0-9]+$/.test(String(i || ''))) { console.error('uso: --parte <nome> <i>'); process.exit(2); }
+  console.log(probeParte(nome, i));
+}
+else if (argv.includes('--juntar')) runJuntar(argv);
 else if (argv.includes('--recibo')) runRecibo(argv);
 else if (argv.includes('--shell-roles')) {
   console.log('// cole no console de CADA lado ANTES de injetar a sonda (--probe).');
@@ -3203,4 +3371,4 @@ else if (argv.includes('--shell-roles')) {
 }
 else if (argv.includes('--canario')) runCanario(argv);
 else if (argv.includes('--compare')) runCompare(argv);
-else { console.error('uso: --probe [--salvar <nome>] | --recibo <arq.json> [--esperado <fnv>] | --shell-roles | --compare <prod.json> <design.json> [--check|--check-shell|--check-drawer|--json|--declarado <f.json>] | --canario <snap.json> | --selftest'); process.exit(2); }
+else { console.error('uso: --probe [--salvar <nome> | --partes <nome> [--tam N]] | --parte <nome> <i> | --juntar <saida.json> <partes...> --esperado <fnv> [--fnv-partes a,b] | --recibo <arq.json> [--esperado <fnv>] | --shell-roles | --compare <prod.json> <design.json> [--check|--check-shell|--check-drawer|--json|--declarado <f.json>] | --canario <snap.json> | --selftest'); process.exit(2); }

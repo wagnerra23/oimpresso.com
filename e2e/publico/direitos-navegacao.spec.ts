@@ -56,6 +56,11 @@ const PAGINAS: Array<{ pr: string; trilha?: string; paginas: Array<{ slug: strin
       { slug: 'vaga-estacionamento', titulo: 'Vaga de estacionamento' },
     ],
   },
+  {
+    pr: 'guia da perícia do INSS (2026-11-30)',
+    trilha: 'Guias Práticos',
+    paginas: [{ slug: 'pericia-inss', titulo: 'Perícia do INSS: como se preparar' }],
+  },
 ];
 
 for (const grupo of PAGINAS) {
