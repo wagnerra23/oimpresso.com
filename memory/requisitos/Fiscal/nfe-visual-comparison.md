@@ -140,8 +140,24 @@ adr: 0107
 | seções | Status SEFAZ · Destinatário · Operação | (status sem título) · Destinatário e operação | igualado, campos na ordem do protótipo |
 | rodapé | Reconsultar SEFAZ · XML · DANFE (cinza) · CC-e (âmbar) · Cancelar (vermelho sólido) | Baixar XML · Baixar DANFE · Carta de correção · Cancelar nota (texto vermelho) · Retransmitir (roxo) | igualado; as ações de CC-e, cancelar e retransmitir continuam as mesmas |
 
-⚠️ **Não medido ainda:** o resultado no runtime depois do deploy. Conferir o rodapé (cor do
-"Cancelar nota") e o cabeçalho em produção antes de dar a gaveta por igual.
+~~⚠️ **Não medido ainda:** o resultado no runtime depois do deploy.~~ Medido no mesmo dia, abaixo.
+
+### Depois do deploy do #11653 — 2026-11-30 · produção × protótipo · 1280px, tema claro
+
+> Produção lida no Chrome logado (só leitura, quadro de 1280px, linha 1 da lista clicada); protótipo
+> renderizado do espelho no mesmo tema. Estilo computado dos dois lados, sem dado de cliente.
+
+| campo | produção | protótipo | veredito |
+|---|---|---|---|
+| largura | 520px | 520px | IGUAL |
+| título | "NF-e N · série S", 18px/600 | igual | IGUAL |
+| seção | "Destinatário e operação", 10.5px/600 maiúscula | igual | IGUAL |
+| campos | Destinatário · Documento · UF · Venda · Modelo · Chave · Valor total | igual | IGUAL |
+| Baixar XML / Baixar DANFE / Carta de correção | fundo branco, texto `oklch(0.5 0.01 80)`, borda `oklch(0.9 0.004 90)` | idem | IGUAL |
+| Cancelar nota | texto `oklch(0.58 0.21 25)`, borda `oklch(0.788 0.076 67.25)`, fundo branco | idem | IGUAL |
+
+Baixar XML e Baixar DANFE seguem desabilitados (Non-Goal do charter). Retransmitir não foi medido:
+a primeira linha da lista era autorizada, e o botão só aparece em nota rejeitada.
 
 ## Histórico
 
