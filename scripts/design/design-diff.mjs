@@ -85,6 +85,8 @@
  *
  * Uso:
  *   node scripts/design/design-diff.mjs --probe                       # imprime a sonda pra injetar
+ *   node scripts/design/design-diff.mjs --probe --salvar prod         # sonda que GRAVA prod.json (download) e devolve recibo
+ *   node scripts/design/design-diff.mjs --recibo prod.json --esperado <fnv>      # confere o arquivo contra o recibo (0/1/2)
  *   node scripts/design/design-diff.mjs --compare prod.json design.json          # relatório
  *   node scripts/design/design-diff.mjs --compare prod.json design.json --check  # exit 1 se DIVERGE(bug)
  *   node scripts/design/design-diff.mjs --compare prod.json design.json --json   # saída JSON
@@ -2861,6 +2863,39 @@ function selftest() {
     ['MARGEM controle de mutação: sem parar na área, o padding do body entra' + (sPgMut.erro ? ' — ' + sPgMut.erro : ''), !sPgMut.erro && !!sPgMut.pagina && sPgMut.pagina.paddingEsq === 37],
   );
 
+  // SNAPSHOT PARA DISCO (correção 7). A sonda embrulhada roda inteira no jsdom; o download é
+  // interceptado (Blob, createObjectURL e o click do <a>), o texto capturado vai para um arquivo
+  // e o --recibo confere esse arquivo contra o recibo que a sonda devolveu.
+  const capt = {};
+  const prepDownload = (w) => {
+    w.Blob = class { constructor(partes) { capt.texto = partes.join(''); } };
+    w.URL.createObjectURL = () => 'blob:teste';
+    w.HTMLAnchorElement.prototype.click = function () { capt.nome = this.download; capt.href = this.href; };
+  };
+  const recibo = sondaNoDom(probeSalvar('prod da devolução'), ROLES_DV, prepDownload);
+  const dirRec = mkdtempSync(join(tmpdir(), 'dd-recibo-'));
+  const fRec = join(dirRec, 'prod.json');
+  if (typeof capt.texto === 'string') writeFileSync(fRec, capt.texto);
+  const rcRecOk = cli(['--recibo', fRec, '--esperado', String(recibo.fnv)]).status;
+  const fRecVelho = join(dirRec, 'prod (1).json');
+  writeFileSync(fRecVelho, (capt.texto || '{}').replace('"theme":', '"theme" :'));
+  const rcRecVelho = cli(['--recibo', fRecVelho, '--esperado', String(recibo.fnv)]).status;
+  const fRecLixo = join(dirRec, 'lixo.json'); writeFileSync(fRecLixo, '{ isto não é json');
+  const rcRecLixo = cli(['--recibo', fRecLixo, '--esperado', String(recibo.fnv)]).status;
+  const rcRecSemArq = cli(['--recibo', join(dirRec, 'nao-existe.json')]).status;
+  const snapGravado = (() => { try { return JSON.parse(capt.texto); } catch { return null; } })();
+  checks.push(
+    ['DISCO: a sonda embrulhada mede e devolve só o recibo (nome, caracteres, fnv)' + (recibo.erro ? ' — ' + recibo.erro : ''), !recibo.erro && recibo.salvo === 'prod-da-devolu--o.json' && typeof recibo.caracteres === 'number' && /^[0-9a-f]{8}$/.test(recibo.fnv)],
+    ['DISCO: o arquivo gravado é o snapshot inteiro (roles + saude + tema), não o recibo', !!snapGravado && !!snapGravado.roles && !!snapGravado.saude && 'tema' in snapGravado && capt.nome === recibo.salvo],
+    ['DISCO: o fnv do navegador bate com o do node sobre o mesmo texto', typeof capt.texto === 'string' && fnv1a(capt.texto) === recibo.fnv && capt.texto.length === recibo.caracteres],
+    ['BITE CLI recibo: arquivo gravado + --esperado do recibo → exit 0', rcRecOk === 0],
+    ['BITE CLI recibo morde: arquivo diferente (download antigo, "(1).json") → exit 1', rcRecVelho === 1],
+    ['BITE CLI recibo: arquivo que não é JSON → exit 2 (não medi)', rcRecLixo === 2],
+    ['BITE CLI recibo: arquivo que não existe → exit 2', rcRecSemArq === 2],
+    ['DISCO: o snapshot gravado passa no --compare como qualquer outro', !!snapGravado && Array.isArray(compare(snapGravado, snapGravado).rows)],
+  );
+  try { rmSync(dirRec, { recursive: true, force: true }); } catch { /* best-effort */ }
+
 
 
   let ok = true;
@@ -2951,9 +2986,67 @@ function runCanario(argv) {
   process.exit(r.codigo);
 }
 
+/* SNAPSHOT DA PRODUÇÃO PARA DISCO (correção 7, 2026-11-30 · ticket #11557).
+ * A sonda roda via javascript_tool e devolvia o snapshot para a CONVERSA; para chegar ao
+ * --compare ele tinha de ser transcrito para um arquivo — até 20 mil caracteres de assinatura,
+ * fora o resto. Transcrever é proibido (§5 2026-08-11) e, aqui, também é onde o dado se perde.
+ * Agora:
+ *   1. `--probe --salvar <nome>` imprime a sonda embrulhada: ela mede, grava `<nome>.json` pelo
+ *      download do próprio navegador e devolve só um RECIBO curto (nome, nº de caracteres e
+ *      FNV-1a 32 bits do texto gravado).
+ *   2. `--recibo <arquivo> --esperado <fnv>` confere o arquivo em disco contra o recibo: sai 0
+ *      quando é o mesmo texto, 1 quando não é (download antigo, "nome (1).json", transcrição),
+ *      2 quando nem é JSON legível.
+ * FNV não é criptográfico e não precisa ser: a pergunta é "este arquivo é o que a sonda gravou?",
+ * não "alguém forjou?". E o mesmo laço roda nos dois lados — o do navegador está no embrulho. */
+export function fnv1a(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+export function probeSalvar(nome) {
+  const seguro = (String(nome || '').replace(/\.json$/i, '').replace(/[^A-Za-z0-9._-]/g, '-')) || 'snapshot';
+  return `(() => {
+  const snap = ${PROBE_SOURCE};
+  const txt = JSON.stringify(snap);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+  a.download = ${JSON.stringify(seguro + '.json')};
+  document.body.appendChild(a); a.click(); a.remove();
+  return { salvo: a.download, caracteres: txt.length, fnv: h.toString(16).padStart(8, '0'), url: snap.url, theme: snap.theme };
+})()`;
+}
+function runRecibo(argv) {
+  const arq = argv[argv.indexOf('--recibo') + 1];
+  if (!arq || arq.startsWith('--')) { console.error('uso: --recibo <arquivo.json> [--esperado <fnv>]'); process.exit(2); }
+  let txt;
+  try { txt = readFileSync(arq, 'utf8'); } catch (e) { console.error(`  ⛔ NÃO MEDI — não consegui ler ${arq} (${e.message})`); process.exit(2); }
+  try { JSON.parse(txt); } catch (e) { console.error(`  ⛔ NÃO MEDI — ${arq} não é JSON legível (${e.message})`); process.exit(2); }
+  const r = { arquivo: arq, caracteres: txt.length, fnv: fnv1a(txt) };
+  console.log(JSON.stringify(r));
+  const i = argv.indexOf('--esperado');
+  if (i >= 0) {
+    const esp = String(argv[i + 1] || '').toLowerCase();
+    if (r.fnv !== esp) {
+      console.error(`  ⛔ o arquivo em disco NÃO é o snapshot que a sonda gravou (fnv ${r.fnv} ≠ ${esp}). Download antigo, "nome (1).json" ou transcrição: use o arquivo do recibo.`);
+      process.exit(1);
+    }
+    console.log('  ✓ confere com o recibo da sonda');
+  }
+  process.exit(0);
+}
+
 const argv = process.argv.slice(2);
 if (argv.includes('--selftest')) selftest();
+else if (argv.includes('--probe') && argv.includes('--salvar')) {
+  const nome = argv[argv.indexOf('--salvar') + 1];
+  if (!nome || nome.startsWith('--')) { console.error('uso: --probe --salvar <nome>   (ex.: --salvar prod)'); process.exit(2); }
+  console.log(probeSalvar(nome));
+}
 else if (argv.includes('--probe')) console.log(PROBE_SOURCE);
+else if (argv.includes('--recibo')) runRecibo(argv);
 else if (argv.includes('--shell-roles')) {
   console.log('// cole no console de CADA lado ANTES de injetar a sonda (--probe).');
   console.log('// Mapa MEDIDO em 2026-08-28 — ponto de partida, não lei: seletor muda com o DOM.');
@@ -2965,4 +3058,4 @@ else if (argv.includes('--shell-roles')) {
 }
 else if (argv.includes('--canario')) runCanario(argv);
 else if (argv.includes('--compare')) runCompare(argv);
-else { console.error('uso: --probe | --shell-roles | --compare <prod.json> <design.json> [--check|--check-shell|--check-drawer|--json|--declarado <f.json>] | --canario <snap.json> | --selftest'); process.exit(2); }
+else { console.error('uso: --probe [--salvar <nome>] | --recibo <arq.json> [--esperado <fnv>] | --shell-roles | --compare <prod.json> <design.json> [--check|--check-shell|--check-drawer|--json|--declarado <f.json>] | --canario <snap.json> | --selftest'); process.exit(2); }

@@ -41,6 +41,11 @@ tier: B
 3. **Mesma sonda, medida:** `node scripts/design/design-diff.mjs --probe` → injetar a sonda IGUAL
    nos dois renders via Chrome MCP (`window.__DD_ROLES` mapeia os seletores por papel: `.fin-stat`
    na prod × `.os-stat` no design) → salvar os 2 JSON → `--compare prod.json design.json --check`.
+   **Para salvar sem transcrever:** injete `node scripts/design/design-diff.mjs --probe --salvar prod`
+   (e `--salvar design` no outro lado). A sonda grava `prod.json` pelo download do navegador e
+   devolve só um recibo (`caracteres`, `fnv`). Antes do `--compare`, confira o arquivo:
+   `--recibo <pasta de downloads>/prod.json --esperado <fnv do recibo>` — exit 1 = arquivo errado
+   (download antigo, `prod (1).json`).
    Os dois lados na **mesma largura de janela**: a margem da página (D7) só compara o respiro com
    áreas de mesma largura. Colunas da tabela são pareadas pelo **cabeçalho** do `thead`; sem
    cabeçalho num lado, voltam ao índice. Linha `SAÚDE`/`SONDA` com `NÃO MEDI` = render ou seletor
