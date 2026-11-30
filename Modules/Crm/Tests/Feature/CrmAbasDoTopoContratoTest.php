@@ -55,7 +55,7 @@ it('CRM-02 · Operacional sem Admin não vê Relatórios nem Configurações', f
 
     $keys = abasKeys(DataController::abasDoCrm(98, false));
 
-    expect($keys)->toBe(['dashboard', 'leads', 'follow-ups', 'campaigns', 'contacts-login', 'proposals']);
+    expect($keys)->toBe(['dashboard', 'leads', 'follow-ups', 'campaigns', 'contacts-login', 'proposal-template', 'proposals']);
 });
 
 it('CRM-02 · Admin vê Relatórios e Configurações', function () {
@@ -115,4 +115,63 @@ it('CRM-03 · Pedido de ordem aparece com so.view_all ou so.view_own, e some sem
 
     abasUsuario(['crm.access_all_leads']);
     expect(abasKeys(DataController::abasDoCrm(98, false)))->not->toContain('order-request');
+});
+
+it('CRM-04 · Modelo de proposta aparece para quem tem o módulo, antes de Propostas', function () {
+    abasUsuario([]);
+    abasChaves(['useV2CrmModeloProposta']);
+
+    $abas = DataController::abasDoCrm(98, false);
+    $keys = abasKeys($abas);
+    $porKey = collect($abas)->keyBy('key');
+
+    expect($porKey['proposal-template']['href'])->toBe('/crm/proposal-template');
+    expect($porKey['proposal-template'])->not->toHaveKey('recarrega');
+    expect(array_search('proposal-template', $keys, true))->toBe(array_search('proposals', $keys, true) - 1);
+
+    abasChaves([]);
+    $porKey = collect(DataController::abasDoCrm(98, false))->keyBy('key');
+    expect($porKey['proposal-template']['recarrega'] ?? null)->toBeTrue();
+});
+
+it('CRM-05 · Marketplace B2B só para Admin e com o marketplace ligado (a regra do CrmMarketplaceController)', function () {
+    abasUsuario([]);
+    abasChaves(['useV2CrmMarketplace']);
+
+    config()->set('constants.enable_b2b_marketplace', true);
+    $abas = DataController::abasDoCrm(98, true);
+    $keys = abasKeys($abas);
+    $porKey = collect($abas)->keyBy('key');
+    expect($porKey['b2b-marketplace']['href'])->toBe('/crm/b2b-marketplace');
+    expect($porKey['b2b-marketplace'])->not->toHaveKey('recarrega');
+    expect(array_search('b2b-marketplace', $keys, true))->toBe(array_search('proposals', $keys, true) + 1);
+
+    // Sem Admin: o controller dá 403, a aba não aparece.
+    expect(abasKeys(DataController::abasDoCrm(98, false)))->not->toContain('b2b-marketplace');
+
+    // Admin, mas marketplace desligado na instalação: também 403.
+    config()->set('constants.enable_b2b_marketplace', false);
+    expect(abasKeys(DataController::abasDoCrm(98, true)))->not->toContain('b2b-marketplace');
+});
+
+it('CRM-06 · Fontes e estágios aparece com crm.access_sources ou crm.access_life_stage, antes de Configurações', function () {
+    abasChaves(['useV2Taxonomias']);
+
+    foreach (['crm.access_sources', 'crm.access_life_stage'] as $perm) {
+        abasUsuario([$perm]);
+        $abas = DataController::abasDoCrm(98, true);
+        $keys = abasKeys($abas);
+        $porKey = collect($abas)->keyBy('key');
+        expect($porKey['taxonomies']['href'])->toBe('/taxonomies?type=source');
+        expect($porKey['taxonomies'])->not->toHaveKey('recarrega');
+        expect(array_search('taxonomies', $keys, true))->toBe(array_search('settings', $keys, true) - 1);
+    }
+
+    abasUsuario(['crm.access_all_leads']);
+    expect(abasKeys(DataController::abasDoCrm(98, true)))->not->toContain('taxonomies');
+
+    abasUsuario(['crm.access_sources']);
+    abasChaves([]);
+    $porKey = collect(DataController::abasDoCrm(98, true))->keyBy('key');
+    expect($porKey['taxonomies']['recarrega'] ?? null)->toBeTrue();
 });

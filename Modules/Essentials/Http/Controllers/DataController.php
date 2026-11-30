@@ -334,7 +334,12 @@ class DataController extends Controller
         // - Essenciais (dropdown com Tarefas/Mensagens/Documentos/Lembretes) → grupo RH
         // - Base de Conhecimento (top-level, extraído do dropdown) → grupo CONHECIMENTO
         if ($is_essentials_enabled) {
-            Menu::modify('admin-sidebar-menu', function ($menu) {
+            $taxonomiaReact = app(\App\Services\FeatureFlagService::class)
+                ->isOn('useV2Taxonomias', ['business_id' => (int) $business_id]);
+            $taxonomia = fn (string $key, string $label, string $href): array => $taxonomiaReact
+                ? ['key' => $key, 'label' => $label, 'href' => $href]
+                : ['key' => $key, 'label' => $label, 'href' => $href, 'recarrega' => true];
+            Menu::modify('admin-sidebar-menu', function ($menu) use ($taxonomia) {
                 // ADR 0180 Fase 4 Wave D FINANÇAS+PESSOAS (2026-05-21): entry HRM é
                 // principal do grupo PESSOAS — declara atalho kbd + primary action
                 // + ghosts tabs no `attributes` propagados pelo LegacyMenuAdapter
@@ -372,6 +377,11 @@ class DataController extends Controller
                                 // porta no menu. Rótulo e posição do protótipo (`data.jsx`, ghosts do HRM: hrm-metas).
                                 // Mesma audiência da tela: o controller libera quem tem `essentials_module`.
                                 ['key' => 'sales-target', 'label' => 'Metas de venda', 'href' => '/hrm/sales-target'],
+                                // Departamentos e Cargos: a tela de cadastro (TaxonomyController, type=hrm_*) existia
+                                // sem aba. Rótulo e posição do protótipo (`hrm-page.jsx`, constante TABS). `recarrega`
+                                // enquanto a tela React não está ligada para a empresa: a rota responde Blade.
+                                $taxonomia('departments', 'Departamentos', '/taxonomies?type=hrm_department'),
+                                $taxonomia('designations', 'Cargos', '/taxonomies?type=hrm_designation'),
                                 ['key' => 'payroll',      'label' => 'Folha',          'href' => '/hrm/payroll'],
                                 ['key' => 'settings',     'label' => 'Configurações',  'href' => '/hrm/settings'],
                             ],
