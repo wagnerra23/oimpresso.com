@@ -178,7 +178,7 @@ textarea.mfg-inp{height:auto;padding:7px 9px;line-height:1.45;resize:vertical}
 
 .mfg-sim{display:flex;align-items:center;gap:12px;margin-top:10px}
 .mfg-sim input[type=range]{flex:1;accent-color:var(--color-primary)}
-.mfg-sim b{font-family:var(--font-mono,ui-monospace,monospace);font-size:14px;min-width:52px;text-align:right;color:var(--text)}
+.mfg-sim b{font-family:var(--font-mono,ui-monospace,monospace);font-size:13.5px;min-width:52px;text-align:right;color:var(--text)}
 .mfg-sim b.up{color:var(--warn)}.mfg-sim b.down{color:var(--pos)}
 .mfg-sim span{font-size:11.5px;color:var(--text-dim);min-width:150px;text-align:right}
 

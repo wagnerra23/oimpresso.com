@@ -105,10 +105,10 @@ describe('UC-PIDX-31 · natureza fiscal', () => {
     } as FiltrosLista;
     const opcoes = { categorias: [], marcas: [], unidades: [], impostos: [], locais: [], modelos_dispositivo: null };
     render(<FiltrosListaProdutos filtros={filtros} opcoes={opcoes} woocommerce={false} aplicar={() => {}} />);
-    expect(screen.queryByLabelText('Natureza fiscal')).toBeNull();
+    expect(screen.queryByLabelText('Mercadoria ou serviço')).toBeNull();
     cleanup();
     render(<FiltrosListaProdutos filtros={filtros} opcoes={opcoes} woocommerce={false} naturezaFiscal aplicar={() => {}} />);
-    expect(screen.getByLabelText('Natureza fiscal')).toBeTruthy();
-    expect(chipsDosFiltros(filtros, opcoes)).toContainEqual({ chave: 'natureza_fiscal', rotulo: 'Natureza fiscal', valor: 'A decidir pelo contador' });
+    expect(screen.getByLabelText('Mercadoria ou serviço')).toBeTruthy();
+    expect(chipsDosFiltros(filtros, opcoes)).toContainEqual({ chave: 'natureza_fiscal', rotulo: 'Mercadoria ou serviço', valor: 'A decidir pelo contador' });
   });
 });

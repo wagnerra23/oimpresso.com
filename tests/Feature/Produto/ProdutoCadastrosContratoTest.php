@@ -397,10 +397,11 @@ it('UC-PCADAP-15 · variação em uso não sai; variação livre sai', function 
     expect(DB::table('variation_templates')->where('id', $livre)->exists())->toBeFalse();
 });
 
-it('UC-PCADAP-16 · permissões das abas novas: grupos por product.create, garantia nunca oferece excluir', function () {
+it('UC-PCADAP-16 · permissões das abas novas: grupos por product.create, garantia exclui com warranty.delete', function () {
     $props = pcadapProps($this, pcadapUsuario($this->biz->id, ['warranty.view', 'warranty.delete', 'unit.view']), 'can,grupos,variacoes');
     expect($props['can']['garantias']['view'])->toBeTrue();
-    expect($props['can']['garantias']['delete'])->toBeFalse();
+    expect($props['can']['garantias']['delete'])->toBeTrue();
+    expect(pcadapProps($this, pcadapUsuario($this->biz->id, ['warranty.view']), 'can')['can']['garantias']['delete'])->toBeFalse();
     expect($props['can']['grupos']['view'])->toBeFalse();
     expect($props['can']['variacoes']['view'])->toBeFalse();
     $this->assertEmpty($props['grupos'] ?? null, 'quem não tem product.create recebeu os grupos de preço');
@@ -627,4 +628,40 @@ it('UC-PCADAP-24 · ativa e desativa grupo de preço na linha, só no meu negóc
     $semPermissao = pcadapUsuario($this->biz->id, []);
     pcadapLogin($this, $semPermissao)->get("/selling-price-group/activate-deactivate/{$meu}", $ajax)->assertForbidden();
     expect((int) DB::table('selling_price_groups')->where('id', $meu)->value('is_active'))->toBe(1);
+});
+
+it('UC-PCADAP-25 · excluir garantia: sai se nada usa, recusa em uso e não alcança a do vizinho', function () {
+    $user = pcadapUsuario($this->biz->id, ['warranty.view', 'warranty.delete']);
+    $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+    $garantia = fn (int $biz, string $nome) => (int) DB::table('warranties')->insertGetId([
+        'business_id' => $biz, 'name' => $nome . ' ' . PCADAP_TAG, 'duration' => 12, 'duration_type' => 'months',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $existe = fn (int $id) => DB::table('warranties')->where('id', $id)->exists();
+
+    $livre = $garantia($this->biz->id, 'Livre');
+    $noProduto = $garantia($this->biz->id, 'No produto');
+    $vendida = $garantia($this->biz->id, 'Vendida');
+    $doVizinho = $garantia($this->vizinho->id, 'Do vizinho');
+    pcadapProduto($this->biz->id, pcadapUnidade($this->biz->id, 'Unidade', 'Un'));
+    DB::table('products')->where('business_id', $this->biz->id)->where('name', 'Produto ' . PCADAP_TAG)->update(['warranty_id' => $noProduto]);
+    DB::table('sell_line_warranties')->insert(['sell_line_id' => 0, 'warranty_id' => $vendida]);
+
+    $recusa = pcadapLogin($this, $user)->delete("/warranties/{$noProduto}", [], $ajax);
+    expect($recusa->json('success'))->toBeFalse();
+    expect($recusa->json('msg'))->toContain('1 produto(s)');
+    expect($existe($noProduto))->toBeTrue();
+
+    $recusaVenda = pcadapLogin($this, $user)->delete("/warranties/{$vendida}", [], $ajax);
+    expect($recusaVenda->json('msg'))->toContain('1 item(ns) já vendido(s)');
+    expect($existe($vendida))->toBeTrue();
+
+    pcadapLogin($this, $user)->delete("/warranties/{$doVizinho}", [], $ajax)->assertNotFound();
+    expect($existe($doVizinho))->toBeTrue();
+
+    pcadapLogin($this, pcadapUsuario($this->biz->id, ['warranty.view']))->delete("/warranties/{$livre}", [], $ajax)->assertForbidden();
+    expect($existe($livre))->toBeTrue();
+
+    expect(pcadapLogin($this, $user)->delete("/warranties/{$livre}", [], $ajax)->json('success'))->toBeTrue();
+    expect($existe($livre))->toBeFalse();
 });

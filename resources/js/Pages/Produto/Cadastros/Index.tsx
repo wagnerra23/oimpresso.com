@@ -110,7 +110,8 @@ const ABA = {
   },
   garantias: {
     o: 'garantias', base: 'warranty', rota: '/warranties', novo: 'Nova garantia',
-    busca: 'Buscar garantia…', uso: false, corpo: LIVRE,
+    // O texto do protótipo ("produtos ficam sem prazo") não vale aqui: o servidor recusa a garantia em uso.
+    busca: 'Buscar garantia…', uso: false, corpo: 'Se algum produto, item vendido ou OS usar esta garantia, nada é excluído. Ação sem volta.',
     ajuda: 'Prazo de garantia do produto — imprime na OS e na nota, e serve de base pro atendimento aceitar ou recusar retorno.',
     primeiro: 'Sem prazo cadastrado o atendimento decide retorno de cabeça. Cadastre os prazos que você já pratica.',
     colunas: [['Garantia', 200], ['Descrição'], ['Duração', 140], ['Ações', 160]],
@@ -346,6 +347,12 @@ export default function CadastrosIndex({ aba: inicial, can, oficina, variacoes, 
                             <td className={TD}>
                               <Inline gap={2} className="gap-1.5">
                                 {pode.update && botaoEscrita('Editar', l.id, cn(SM, GHOST))}
+                                {/* "Preços" da AbaGrupos do protótipo (Editar · Preços · Excluir). No protótipo leva à tela de
+                                    preços por produto; aqui não existe tela com os preços de UM grupo, e o único lugar onde
+                                    eles se editam é a planilha de Atualizar preço (uma coluna por grupo ativo). */}
+                                {aba === 'grupos' && pode.update && (
+                                  <Button asChild variant="outline" className={cn(SM, GHOST)}><Link href="/update-product-price">Preços</Link></Button>
+                                )}
                                 {pode.delete && <Button variant="outline" className={cn(SM, DANGER)} onClick={() => setExcluir(l)}>Excluir</Button>}
                               </Inline>
                             </td>

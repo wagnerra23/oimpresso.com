@@ -599,11 +599,11 @@ export function chipsDosFiltros(f: FiltrosLista, o: OpcoesLista): ChipDeFiltro[]
   if (f.type) out.push({ chave: 'type', rotulo: 'Tipo', valor: nome(TIPOS_PRODUTO, f.type) });
   if (f.category_id) out.push({ chave: 'category_id', rotulo: 'Categoria', valor: nome(o.categorias, f.category_id) });
   if (f.unit_id) out.push({ chave: 'unit_id', rotulo: 'Unidade', valor: nome(o.unidades, f.unit_id) });
-  if (f.tax_id) out.push({ chave: 'tax_id', rotulo: 'Imposto', valor: nome(o.impostos, f.tax_id) });
+  if (f.tax_id) out.push({ chave: 'tax_id', rotulo: 'Alíquota de imposto', valor: nome(o.impostos, f.tax_id) });
   if (f.brand_id) out.push({ chave: 'brand_id', rotulo: 'Marca', valor: nome(o.marcas, f.brand_id) });
   if (f.location_id) out.push({ chave: 'location_id', rotulo: 'Local', valor: nome(o.locais, f.location_id) });
   if (f.active_state) out.push({ chave: 'active_state', rotulo: 'Situação', valor: nome(SITUACOES, f.active_state) });
-  if (f.natureza_fiscal) out.push({ chave: 'natureza_fiscal', rotulo: 'Natureza fiscal', valor: nome(NATUREZAS_FISCAIS, f.natureza_fiscal) });
+  if (f.natureza_fiscal) out.push({ chave: 'natureza_fiscal', rotulo: 'Mercadoria ou serviço', valor: nome(NATUREZAS_FISCAIS, f.natureza_fiscal) });
   if (f.repair_model_id) out.push({ chave: 'repair_model_id', rotulo: 'Modelo', valor: nome(o.modelos_dispositivo, f.repair_model_id) });
   if (f.abaixo_do_alerta) out.push({ chave: 'abaixo_do_alerta', rotulo: 'Abaixo do alerta' });
   if (f.falta_ncm) out.push({ chave: 'falta_ncm', rotulo: 'Falta NCM' });

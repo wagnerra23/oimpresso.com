@@ -38,7 +38,9 @@ deixa quebrar o catálogo por engano. D3 [W] 2026-10-01: Page parametrizada, uma
   índice não filtra por modelo de variação, então leva aos produtos variáveis, como o protótipo (`filtro: { type: "variable" }`).
 - **R4** Registro em uso não é excluído: a confirmação diz quantos produtos usam e não oferece o botão
   destrutivo. A recusa é do servidor (`UnitController@destroy` já recusava; `BrandController@destroy` e
-  `VariationTemplateController@destroy` passam a recusar). Garantia não tem excluir: o `destroy` nunca foi implementado.
+  `VariationTemplateController@destroy` passam a recusar). Garantia ganhou excluir em 2026-11-30 (UC-PCADAP-25): o
+  `WarrantyController@destroy` recusa quando produto, item vendido ou OS de reparo usa a garantia — até então o `destroy`
+  nunca tinha sido implementado e a aba não oferecia excluir.
 - **R6** Unidade múltipla de base mostra `1 cx = 1000 Un` na linha.
 - **R7** Categoria mostra a hierarquia na própria linha (`↳ Lonas · em Comunicação visual`). Só entra
   categoria de produto (`category_type = product`). **Excluir categoria com subcategoria é recusado**
