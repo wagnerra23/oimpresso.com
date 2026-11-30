@@ -4,8 +4,8 @@ irmaos: Create.charter.md (lei) · Create.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela decide QUAIS vendas a pessoa pode devolver — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-11-24"
-last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
+last_run: "2026-11-30"
+last_run_ci: "revalidado em 2026-11-30 (#11625: só classes da tabela — densidade lista e botão a 12,5px; nenhum UC muda). Veredito dos UCs segue o da lane PHP / Pest (Sells · MySQL)"
 ---
 
 # Casos de Uso & Aceite — Nova devolução · origem
