@@ -72,5 +72,14 @@ nº de colunas (7 × 6), peso de Cliente (700 × 600) e peso de "Usar esta venda
 - O checkout `D:\oimpresso.com` estava em uso por outra sessão (branch `fix/grupo5-diferencas-visuais`,
   arquivos alterados). Os 3 PRs foram montados com índice temporário (`GIT_INDEX_FILE` + `commit-tree`)
   a partir de `origin/main`, sem trocar de branch. O repo não tem hook de git.
-- MCP oimpresso respondeu 401 nesta sessão; o checklist MCP do R12 não rodou.
+- O servidor MCP `oimpresso` respondeu 401 na sessão inteira; o retrato abaixo veio do conector `Oimpresso MCP — Maiara`.
 - O #11630 é da outra sessão; o vínculo dele com esta sessão foi desligado a pedido da [M].
+
+## Estado MCP no momento do fechamento
+
+Consultado em 2026-11-30 ~10:50 BRT pelo conector `Oimpresso MCP — Maiara`:
+
+- `cycles-active`: nenhum cycle ativo em COPI.
+- `my-work` (maiara-01): nenhuma task ativa.
+- `decisions-search` e `sessions-recent`: não consultados.
+- Pendências deste handoff não viraram task no MCP; elas vivem só aqui (seção Pendências).
