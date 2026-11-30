@@ -76,6 +76,7 @@
     "Produto/Create",
     "Produto/Edit",
     "Produto/Index",
+    "Produto/SellingPrices",
     "Purchase/Create",
     "Purchase/Index",
     "Purchase/Show",
@@ -207,6 +208,16 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Configuracoes/Taxonomias/Index",
+      "arquivo": "resources/js/Pages/Configuracoes/Taxonomias/Index.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/crm-blade-telas.jsx",
       "falta": [
         "scorecard"
       ]
@@ -932,6 +943,26 @@
       ]
     },
     {
+      "tela": "Crm/Marketplace/Index",
+      "arquivo": "Modules/Crm/Resources/js/Pages/Crm/Marketplace/Index.tsx",
+      "modulo": "Crm",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/crm-blade-telas.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Crm/ModeloProposta/Index",
+      "arquivo": "Modules/Crm/Resources/js/Pages/Crm/ModeloProposta/Index.tsx",
+      "modulo": "Crm",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/crm-blade-telas.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Crm/Painel/Index",
       "arquivo": "Modules/Crm/Resources/js/Pages/Crm/Painel/Index.tsx",
       "modulo": "Crm",
@@ -1272,5 +1303,5 @@
       ]
     }
   ],
-  "total": 216
+  "total": 220
 }

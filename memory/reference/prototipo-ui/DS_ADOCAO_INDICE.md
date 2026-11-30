@@ -3,7 +3,7 @@
 <!-- ds:worklist:start (auto · npm run ds:report -- --write) -->
 ## Status da fila — placar de execução (auto)
 
-> Gerado por `npm run ds:report -- --write` · 2026-11-29 18:07 UTC · **total `ds/*` = 1098** · fila 2/10 ✅.
+> Gerado por `npm run ds:report -- --write` · 2026-11-30 22:51 UTC · **total `ds/*` = 1074** · fila 2/10 ✅.
 > Derivado do `ds/*` real por módulo: **✅ = 0 (concluído)** · **☐ = pendente**. `[CC]` lê isto (Sync now) pra saber o que `[CL]` JÁ executou e o que falta — sem regerar o já-feito.
 
 | # | Módulo (fila) | `ds/*` | Status |
@@ -11,7 +11,7 @@
 | 1 | Sells | 54 | ☐ pendente |
 | 2 | RecurringBilling | 39 | ☐ pendente |
 | 3 | OficinaAuto | 11 | ☐ pendente |
-| 4 | Repair | 52 | ☐ pendente |
+| 4 | Repair | 28 | ☐ pendente |
 | 5 | Purchase | 109 | ☐ pendente |
 | 6 | Admin | 0 | ✅ concluído |
 | 7 | Whatsapp | 94 | ☐ pendente |
