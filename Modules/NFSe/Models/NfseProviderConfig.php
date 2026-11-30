@@ -33,6 +33,8 @@ class NfseProviderConfig extends Model
         'business_id', 'provider', 'municipio_codigo_ibge',
         'serie_default', 'cnae', 'lc116_codigo_default',
         'aliquota_iss', 'ambiente', 'cert_id',
+        // Leiaute RTC (reforma): classificação do serviço padrão — PresetsServico.
+        'ctrib_nac_default', 'nbs_default', 'ibscbs_cst', 'ibscbs_cclasstrib', 'ibscbs_cindop',
     ];
 
     protected $casts = [

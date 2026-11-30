@@ -39,6 +39,11 @@ final class NfseEmissaoPayload
         // R-NFSE-006 — código de tributação nacional (item + subitem + desdobro, 6 dígitos).
         // Null = o subitem tem um desdobro só e a tabela resolve.
         public readonly ?string $cTribNac = null,
+        // Leiaute RTC: NBS do serviço (cServ/cNBS) e classificação do IBS/CBS (grupo IBSCBS).
+        public readonly ?string $cNbs = null,
+        public readonly ?string $ibsCbsCst = null,
+        public readonly ?string $ibsCbsClassTrib = null,
+        public readonly ?string $ibsCbsIndOp = null,
     ) {}
 
     /**

@@ -55,6 +55,12 @@ class DataController extends Controller
                 'label'   => 'Modulo Fisio (fisioterapia)',
                 'default' => false,
             ],
+            [
+                // US-FISIO-025: plano grátis — limite de pacientes ativos e sem lembrete automático.
+                'name'    => FisioAcesso::PLANO_GRATIS,
+                'label'   => 'Fisio: plano gratis (ate 5 pacientes, sem lembrete automatico)',
+                'default' => false,
+            ],
         ];
     }
 

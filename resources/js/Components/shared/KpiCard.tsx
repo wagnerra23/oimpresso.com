@@ -75,6 +75,8 @@ const kpiCardVariants = cva(
         compact: 'p-3 gap-1',
         large: 'p-6 gap-3',
         catchup: 'p-4 gap-2',
+        // Painel do Fisio (protótipo fisio/Main.dc.html): valor mono 30px, cartão p-4 gap 6px.
+        hero: 'p-4 gap-1.5',
       },
       // Declarado POR ÚLTIMO de propósito: o `cva` concatena as variants na ordem das chaves
       // e o `cn` deste arquivo é `twMerge` — então `variant` vence `size`/base nos eixos em
@@ -83,6 +85,9 @@ const kpiCardVariants = cva(
       variant: {
         default: '',
         filter: 'flex-row items-center gap-3 rounded-lg p-3 text-left',
+        // Cartão em destaque (o 1º KPI do protótipo fisio/Main.dc.html, fundo escuro). Tokens
+        // invertidos em vez de cor crua: claro → cartão escuro; escuro → cartão claro.
+        feature: 'border-transparent bg-foreground text-background shadow-none',
       },
     },
     defaultVariants: {
@@ -114,6 +119,7 @@ const iconContainerVariants = cva(
         compact: 'h-7 w-7',
         large: 'h-11 w-11',
         catchup: 'h-9 w-9',
+        hero: 'h-8 w-8',
       },
     },
     defaultVariants: { tone: 'default', size: 'default' },
@@ -206,7 +212,11 @@ export default function KpiCard({
         ? 'text-4xl font-semibold'
         : size === 'catchup'
           ? 'text-[19px] leading-none font-semibold tabular-nums'
-          : 'text-[length:var(--fs-7)] leading-none font-semibold';
+          : size === 'hero'
+            ? 'font-mono text-[30px] leading-[1.1] font-normal tabular-nums'
+            : 'text-[length:var(--fs-7)] leading-none font-semibold';
+  const isFeature = variant === 'feature';
+  const dimClass = isFeature ? 'text-background/70' : 'text-muted-foreground';
 
   const defaultContent = (
     <>
@@ -217,11 +227,11 @@ export default function KpiCard({
             (medido em prod 2026-08-24: 4 de 6 rótulos cortados a 1280 em /ponto, 6 de 6 em
             /governance/dashboard). `min-w-0` é obrigatório: sem ele o flex não encolhe abaixo do
             min-content e a palavra longa vaza pra fora do card (medi 8px de vazamento a 1280). */}
-        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest min-w-0 break-words">
+        <span className={cn('text-[11px] font-semibold uppercase tracking-widest min-w-0 break-words', dimClass)}>
           {label}
         </span>
         {icon && (
-          <div className={cn(iconContainerVariants({ tone, size }))}>
+          <div className={cn(iconContainerVariants({ tone, size }), isFeature && 'bg-background/10 text-background/80')}>
             <Icon name={icon} size={iconSize} />
           </div>
         )}
@@ -276,11 +286,11 @@ export default function KpiCard({
             ESCOPO: só `danger`. `success`/`warning` seguem com valor neutro de propósito — verde
             afirmando "bom" sobre um número é o vício que o §Anti-hooks do charter da Jana já
             proíbe, e `warning` colorido brigaria com o Delta ao lado. */}
-        <span className={cn(valueClass, tone === 'danger' ? 'text-destructive' : 'text-foreground', 'tabular-nums truncate')}>{value}</span>
+        <span className={cn(valueClass, isFeature ? 'text-background' : tone === 'danger' ? 'text-destructive' : 'text-foreground', 'tabular-nums truncate')}>{value}</span>
         {delta && <Delta {...delta} isGood={deltaIsGood} />}
       </div>
       {description && (
-        <p className="text-xs text-muted-foreground leading-snug break-words">{description}</p>
+        <p className={cn('text-xs leading-snug break-words', dimClass)}>{description}</p>
       )}
       {action && <div className="mt-1">{action}</div>}
     </>

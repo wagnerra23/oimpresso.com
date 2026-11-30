@@ -14,7 +14,7 @@ module: NFSe
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NFSe/**` + `resources/js/Pages/Nfse/**` (namespace Inertia `Nfse`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `NFSe` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 69 arquivos em 17 papéis.
+**Total mapeado:** 71 arquivos em 17 papéis.
 
 ## Controllers — 4
 
@@ -29,10 +29,11 @@ module: NFSe
 - [IndexNfseRequest.php](../../../Modules/NFSe/Http/Requests/IndexNfseRequest.php)
 - [StoreNfseRequest.php](../../../Modules/NFSe/Http/Requests/StoreNfseRequest.php)
 
-## Services — 2
+## Services — 3
 
 - [NfseEmissaoService.php](../../../Modules/NFSe/Services/NfseEmissaoService.php)
 - [NotaDaVendaNfse.php](../../../Modules/NFSe/Services/NotaDaVendaNfse.php)
+- [PresetsServico.php](../../../Modules/NFSe/Services/PresetsServico.php)
 
 ## Models / Entities — 4
 
@@ -64,13 +65,14 @@ module: NFSe
 - [api.php](../../../Modules/NFSe/Routes/api.php)
 - [web.php](../../../Modules/NFSe/Routes/web.php)
 
-## Migrations (schema) — 5
+## Migrations (schema) — 6
 
 - [2026_05_01_000001_create_nfe_certificados_table.php](../../../Modules/NFSe/Database/Migrations/2026_05_01_000001_create_nfe_certificados_table.php)
 - [2026_05_01_000002_create_nfse_provider_configs_table.php](../../../Modules/NFSe/Database/Migrations/2026_05_01_000002_create_nfse_provider_configs_table.php)
 - [2026_05_01_000003_create_nfse_emissoes_table.php](../../../Modules/NFSe/Database/Migrations/2026_05_01_000003_create_nfse_emissoes_table.php)
 - [2026_05_01_000004_add_prestador_cnpj_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_05_01_000004_add_prestador_cnpj_to_nfse_provider_configs.php)
 - [2026_05_03_000001_add_transaction_id_to_nfse_emissoes.php](../../../Modules/NFSe/Database/Migrations/2026_05_03_000001_add_transaction_id_to_nfse_emissoes.php)
+- [2026_11_30_000001_add_rtc_classificacao_to_nfse_provider_configs.php](../../../Modules/NFSe/Database/Migrations/2026_11_30_000001_add_rtc_classificacao_to_nfse_provider_configs.php)
 
 ## Seeders — 1
 

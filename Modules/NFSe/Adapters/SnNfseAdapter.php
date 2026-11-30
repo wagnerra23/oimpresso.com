@@ -358,6 +358,8 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                     'cServ'    => [
                         'cTribNac'  => $this->cTribNac($payload),
                         'xDescServ' => $payload->descricao,
+                        // Leiaute RTC: NBS do serviço (opcional no XSD, 9 dígitos).
+                        'cNBS'      => $payload->cNbs ?: null,
                     ],
                 ],
                 'valores' => [
@@ -381,6 +383,63 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                         // indTotTrib = 0: "Não informar nenhum valor estimado para os Tributos
                         // (Decreto 8.264/2014)" — valor fixo no XSD.
                         'totTrib' => ['indTotTrib' => '0'],
+                    ],
+                ],
+                // Leiaute RTC: classificação do IBS e da CBS (opcional no XSD; ver ibsCbs()).
+                'IBSCBS' => $this->ibsCbs($payload),
+            ],
+        ];
+    }
+
+
+    /**
+     * Grupo IBSCBS da DPS (leiaute RTC, XSD v1.01 `TCRTCInfoIBSCBS`): só a classificação vai
+     * na DPS — a Sefin calcula base, alíquotas e valores do IBS e da CBS.
+     *
+     * - Sem classificação nenhuma: o grupo não vai (opcional no XSD; a nota sai como antes).
+     * - Classificação pela metade: erro, nunca um grupo incompleto rejeitado na Sefin.
+     * - Mesma postura da NF-e (ADR 0442): o regime normal leva o grupo; optante do Simples
+     *   Nacional fica fora em 2026.
+     *
+     * finNFSe 0 = NFS-e regular · indFinal 0 = não é uso ou consumo pessoal (art. 57) ·
+     * indDest 0 = o destinatário é o próprio tomador.
+     */
+    private function ibsCbs(NfseEmissaoPayload $payload): ?array
+    {
+        $campos = [
+            'CST' => [$payload->ibsCbsCst, 3],
+            'cClassTrib' => [$payload->ibsCbsClassTrib, 6],
+            'cIndOp' => [$payload->ibsCbsIndOp, 6],
+        ];
+        $preenchidos = array_filter($campos, fn (array $c) => $c[0] !== null && $c[0] !== '');
+        if ($preenchidos === []) {
+            return null;
+        }
+        if (count($preenchidos) < count($campos)) {
+            throw new NfseException(
+                'Classificação IBS/CBS incompleta: informe CST, cClassTrib e o indicador da operação (cIndOp).',
+                'IBSCBS_INCOMPLETO',
+            );
+        }
+        foreach ($campos as $nome => [$valor, $digitos]) {
+            if (! preg_match('/^\d{'.$digitos.'}$/', (string) $valor)) {
+                throw new NfseException("IBS/CBS: {$nome} deve ter {$digitos} dígitos.", 'IBSCBS_INVALIDO');
+            }
+        }
+        if ($this->opSimpNac($payload->regimePrestador) !== '1') {
+            return null;
+        }
+
+        return [
+            'finNFSe' => '0',
+            'indFinal' => '0',
+            'cIndOp' => $payload->ibsCbsIndOp,
+            'indDest' => '0',
+            'valores' => [
+                'trib' => [
+                    'gIBSCBS' => [
+                        'CST' => $payload->ibsCbsCst,
+                        'cClassTrib' => $payload->ibsCbsClassTrib,
                     ],
                 ],
             ],

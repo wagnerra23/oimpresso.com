@@ -88,6 +88,9 @@ class NfseEmissaoService
             );
         }
 
+        // A nota é do serviço padrão da empresa? Só então valem os códigos padrão do leiaute RTC.
+        $padrao = $config !== null && (string) $config->lc116_codigo_default === (string) $data['lc116_codigo'];
+
         return new NfseEmissaoPayload(
             businessId: $businessId,
             rpsNumero: $rpsNumero,
@@ -127,7 +130,16 @@ class NfseEmissaoService
                 ? NfeBusinessConfig::withoutGlobalScope(ScopeByBusiness::class)
                     ->where('business_id', $businessId)->value('regime')
                 : null,
-            cTribNac: $this->resolverCTribNac((string) $data['lc116_codigo'], $data['ctrib_nac'] ?? null),
+            cTribNac: $this->resolverCTribNac(
+                (string) $data['lc116_codigo'],
+                $data['ctrib_nac'] ?? ($padrao ? $config?->ctrib_nac_default : null),
+            ),
+            // Leiaute RTC: o que veio na nota vale; senão a classificação padrão da empresa, só
+            // quando a nota é do serviço padrão (a classificação é do serviço, não da empresa).
+            cNbs: ($data['cnbs'] ?? null) ?: ($padrao ? $config?->nbs_default : null),
+            ibsCbsCst: ($data['ibscbs_cst'] ?? null) ?: ($padrao ? $config?->ibscbs_cst : null),
+            ibsCbsClassTrib: ($data['ibscbs_cclasstrib'] ?? null) ?: ($padrao ? $config?->ibscbs_cclasstrib : null),
+            ibsCbsIndOp: ($data['ibscbs_cindop'] ?? null) ?: ($padrao ? $config?->ibscbs_cindop : null),
         );
     }
 

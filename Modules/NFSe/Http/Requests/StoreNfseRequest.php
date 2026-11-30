@@ -52,6 +52,11 @@ class StoreNfseRequest extends FormRequest
             ],
             // R-NFSE-006: desdobro nacional escolhido quando o subitem tem mais de um.
             'ctrib_nac'       => ['nullable', 'digits:6'],
+            // Leiaute RTC (opcionais; sem eles vale a classificação padrão da empresa).
+            'cnbs'              => ['nullable', 'digits:9'],
+            'ibscbs_cst'        => ['nullable', 'digits:3'],
+            'ibscbs_cclasstrib' => ['nullable', 'digits:6'],
+            'ibscbs_cindop'     => ['nullable', 'digits:6'],
         ];
     }
 

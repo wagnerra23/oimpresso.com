@@ -21,6 +21,7 @@ use Modules\Fisio\Entities\Record;
 use Modules\Fisio\Entities\DocumentoPaciente;
 use Modules\Fisio\Services\DocumentosDoPaciente;
 use Modules\Fisio\Services\EditorProgramaPayload;
+use Modules\Fisio\Services\FisioAcesso;
 use Modules\Fisio\Services\MedicamentosDoPaciente;
 use Modules\Fisio\Services\Laudo\LaudoBiopsicossocialDocumento;
 use Modules\Fisio\Services\Laudo\MatrizIfbrm;
@@ -58,6 +59,8 @@ class PacientesController extends Controller
             'filtros' => ['q' => $q, 'responsavel' => $respId !== null ? $resp : ''],
             'condicoes' => Patient::CONDITION_FLAGS,
             'pode_editar' => $this->podeEditar($request),
+            // US-FISIO-025: uso do plano grátis (null fora dele).
+            'plano_gratis' => $this->usoDoPlano($biz),
             'pacientes' => Inertia::defer(fn () => $this->listarPacientes($q, $respId)),
             'profissionais' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->profissionais($biz)->all()),
         ]);
@@ -85,6 +88,14 @@ class PacientesController extends Controller
             ...$this->regrasOrigem($biz),
             ...$this->regrasPerfil(),
         ], $this->mensagensOrigem());
+
+        // US-FISIO-025: o plano grátis vai até N pacientes ativos. Recusa antes de gravar qualquer coisa.
+        $uso = $this->usoDoPlano($biz);
+        if ($uso !== null && $uso['ativos'] >= $uso['limite']) {
+            throw ValidationException::withMessages([
+                'plano' => "O plano grátis do Fisio vai até {$uso['limite']} pacientes ativos. Para cadastrar mais, passe para o plano Profissional.",
+            ]);
+        }
 
         $novo = isset($dados['contact_id']) ? null : $this->novoContatoSemDuplicar($biz, (array) ($dados['novo_contato'] ?? []));
 
@@ -455,5 +466,16 @@ public function update(Request $request, int $id): RedirectResponse
     private function exigirEdicao(Request $request): void
     {
         abort_unless($this->podeEditar($request), 403);
+    }
+
+    /** @return array{limite:int, ativos:int}|null */
+    private function usoDoPlano(int $biz): ?array
+    {
+        $limite = app(FisioAcesso::class)->limitePacientes($biz);
+        if ($limite === null) {
+            return null;
+        }
+
+        return ['limite' => $limite, 'ativos' => Patient::query()->where('business_id', $biz)->where('status', 'ativo')->count()];
     }
 }
