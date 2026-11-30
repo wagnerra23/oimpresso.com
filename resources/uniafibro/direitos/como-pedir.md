@@ -3,7 +3,7 @@ title: "Como pedir cada benefício"
 resumo: "Passo a passo no Meu INSS, no CRAS (CadÚnico), no FCEE Digital e onde buscar ajuda gratuita: Defensoria Pública e Juizado Especial Federal."
 secao: direitos
 ordem: 5
-updated_at: "2026-11-15"
+updated_at: "2026-11-30"
 disclaimer_version: 2
 fontes:
   - titulo: "INSS — Auxílio por incapacidade temporária"
@@ -42,6 +42,9 @@ Tenha em mãos, de preferência digitalizados no celular:
 Atestado para o INSS precisa ter seu nome, CID ou descrição da doença, data, tempo de repouso e
 assinatura com registro do profissional, legível e sem rasura
 ([INSS](https://www.gov.br/inss/pt-br/direitos-e-deveres/beneficios-por-incapacidade/auxilio-por-incapacidade-temporaria)).
+
+Para preparar os documentos e o dia da perícia, veja o guia
+[Perícia do INSS: como se preparar](/direitos/pericia-inss).
 
 ## Afastamento pelo INSS (auxílio por incapacidade temporária)
 
