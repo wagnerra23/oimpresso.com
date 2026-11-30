@@ -86,20 +86,22 @@ interface PageProps {
   label_overrides: LabelOverrides; // labels específicos por vertical
 }
 
-const TONE_DOT: Record<Tone, string> = {
-  slate: 'bg-slate-400',
-  blue: 'bg-blue-400',
-  amber: 'bg-amber-500',
-  violet: 'bg-violet-400',
-  emerald: 'bg-emerald-400',
+// Faixa de 4px no topo da coluna, na cor do protótipo (repair-page.jsx · BoardColumn do DS):
+// cinza na entrada e no diagnóstico, vermelho em "aguardando peças", azul em execução, verde no pronto.
+const TONE_TOP: Record<Tone, string> = {
+  slate: 'border-t-muted-foreground',
+  blue: 'border-t-muted-foreground',
+  amber: 'border-t-destructive',
+  violet: 'border-t-info',
+  emerald: 'border-t-success',
 };
 
 const TONE_BOX_BADGE: Record<Tone, string> = {
-  slate: 'bg-slate-100 text-slate-700',
-  blue: 'bg-blue-50 text-blue-700',
-  amber: 'bg-amber-100 text-amber-800',
-  violet: 'bg-violet-50 text-violet-700',
-  emerald: 'bg-emerald-50 text-emerald-700',
+  slate: 'bg-muted text-muted-foreground',
+  blue: 'bg-muted text-muted-foreground',
+  amber: 'bg-destructive/10 text-destructive',
+  violet: 'bg-info/10 text-info',
+  emerald: 'bg-success/10 text-success',
 };
 
 // Formata medida de uso conforme unit configurada por vertical.
@@ -197,17 +199,17 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 text-slate-900">
+    <div className="flex flex-col h-full text-foreground">
       {/* Barra de abas do módulo: a mesma lista do sidebar ([W] 2026-11-06, RUNBOOK-producao-oficina
           §F1). A tela não tem PageHeader; a barra ocupa uma faixa própria acima dos filtros. */}
       <div className="bg-card border-b border-border px-6 pt-2 flex-shrink-0">
         <ModuleTabs modulo="Assistência técnica" />
       </div>
       {/* Filter bar — dinâmica conforme slot_config */}
-      <div className="bg-white border-b border-slate-200 px-6 py-3 flex items-center gap-6 sticky top-0 z-10 flex-wrap">
+      <div className="bg-card border-b border-border px-6 py-3 flex items-center gap-6 sticky top-0 z-10 flex-wrap">
         {slot_config.map((group, idx) => (
           <div key={group.key} className="flex items-center gap-2">
-            {idx > 0 && <div className="w-px h-6 bg-slate-200" />}
+            {idx > 0 && <div className="w-px h-6 bg-border" />}
             <FilterChips
               label={group.label}
               options={['Todos', ...group.options]}
@@ -220,7 +222,7 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
           <button
             type="button"
             onClick={clearFilters}
-            className="text-xs text-slate-500 hover:text-slate-900 underline underline-offset-2"
+            className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
           >
             Limpar filtros
           </button>
@@ -228,12 +230,12 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
         {data_source === 'mock' && (
           <span
             title="Business sem repair_statuses ou job_sheets — mostrando dados de exemplo. Configure status em /repair/status pra ver dados reais."
-            className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 bg-slate-200 text-slate-600 rounded font-medium"
+            className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 bg-muted text-muted-foreground rounded font-medium"
           >
             mock
           </span>
         )}
-        <div className="ml-auto text-sm text-slate-500">
+        <div className="ml-auto text-sm text-muted-foreground">
           {filtersActive ? (
             <>
               <span className="font-medium text-slate-900">{filteredCounts.os}</span> de {totals.os} OS ·{' '}
@@ -251,7 +253,7 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
 
       {/* Kanban */}
       <div className="flex-1 p-6 overflow-hidden">
-        <div className="grid grid-cols-5 gap-4 h-full">
+        <div className="grid grid-cols-5 gap-2.5 h-full">
           {filteredColumns.map((col) => (
             <KanbanColumn
               key={col.id}
@@ -300,7 +302,7 @@ function FilterChips({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs uppercase tracking-wide text-slate-500 font-medium">{label}</span>
+      <span className="text-xs uppercase tracking-wide text-muted-foreground font-medium">{label}</span>
       <div className="flex gap-1">
         {options.map((opt) => {
           const slug = opt === 'Todos' ? 'all' : opt;
@@ -313,8 +315,8 @@ function FilterChips({
               className={
                 'px-2.5 py-1 text-sm rounded transition ' +
                 (active
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200')
+                  ? 'bg-foreground text-background'
+                  : 'bg-muted text-foreground hover:bg-muted/70')
               }
             >
               {opt}
@@ -350,30 +352,25 @@ function KanbanColumn({
   onDrop: (e: React.DragEvent) => void;
 }) {
   const ringClass = isHover
-    ? 'ring-2 ring-slate-900 ring-offset-2 ring-offset-slate-50 border-slate-400'
+    ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
     : isDraggingFrom
-      ? 'border-dashed border-slate-300 opacity-70'
-      : 'border-slate-200';
+      ? 'opacity-70'
+      : '';
 
   return (
     <section
-      className={`bg-white rounded-lg border flex flex-col min-h-0 transition-shadow ${ringClass}`}
+      className={`bg-muted rounded-xl border-t-4 ${TONE_TOP[column.tone]} p-3 flex flex-col min-h-0 transition-shadow ${ringClass}`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      <header className="px-3 py-2.5 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full ${TONE_DOT[column.tone]}`} />
-          <h3 className="text-sm font-semibold text-slate-900">{column.label}</h3>
-        </div>
-        <span className="text-xs px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">
-          {column.cards.length}
-        </span>
+      <header className="mb-3 flex items-center justify-between flex-shrink-0">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-foreground">{column.label}</h3>
+        <span className="text-xs font-mono text-muted-foreground">{column.cards.length}</span>
       </header>
-      <div className="p-2 space-y-2 flex-1 overflow-y-auto">
+      <div className="space-y-2 flex-1 overflow-y-auto">
         {column.cards.length === 0 ? (
-          <div className="text-xs text-slate-400 text-center py-8">
+          <div className="text-xs text-muted-foreground text-center py-8">
             {isHover ? 'Soltar aqui' : 'Nenhuma OS'}
           </div>
         ) : (
@@ -412,9 +409,11 @@ function JobCard({
   const isPending = card.pending_approval;
   const isDone = card.approved;
 
+  // Card do protótipo (TaskCard do DS): fundo de cartão, borda fina, canto 12, sombra leve.
+  // OS aguardando aprovação mantém o destaque do charter, agora no token de alerta.
   const wrapperClass = isPending
-    ? 'bg-amber-50 border-2 border-amber-200 hover:border-amber-500'
-    : 'bg-slate-50 border border-slate-200 hover:border-slate-400';
+    ? 'bg-warning/10 border border-warning/50 hover:border-warning'
+    : 'bg-card border border-border hover:border-muted-foreground/40';
 
   // Slot/area badge — usa qualquer dos campos preenchidos (vertical define qual usa).
   const slotBadgeText = card.slot ?? card.area ?? null;
@@ -430,13 +429,13 @@ function JobCard({
         onDragStart();
       }}
       onDragEnd={onDragEnd}
-      className={`rounded p-3 cursor-grab active:cursor-grabbing transition ${wrapperClass} ${isDone ? 'opacity-90' : ''}`}
+      className={`rounded-xl p-3 shadow-sm cursor-grab active:cursor-grabbing transition ${wrapperClass} ${isDone ? 'opacity-90' : ''}`}
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">
-        <span className="font-mono text-sm font-bold text-slate-900 tracking-wider">{card.code}</span>
+        <span className="font-mono text-[13px] font-semibold text-foreground tracking-wider">{card.code}</span>
         {isPending ? (
-          <span className="text-[10px] px-1.5 py-0.5 bg-amber-500 text-white rounded font-medium uppercase tracking-wide">
+          <span className="text-[10px] px-1.5 py-0.5 bg-warning text-warning-foreground rounded font-medium uppercase tracking-wide">
             Aprov?
           </span>
         ) : isDone ? (
@@ -444,33 +443,33 @@ function JobCard({
         ) : slotBadgeText ? (
           <span className={`text-xs px-1.5 rounded ${TONE_BOX_BADGE[tone]}`}>{slotBadgeText}</span>
         ) : card.wait ? (
-          <span className="text-xs text-slate-400">{card.wait}</span>
+          <span className="text-xs text-muted-foreground">{card.wait}</span>
         ) : null}
       </div>
-      <div className="text-xs text-slate-600 mb-1">
+      <div className="text-xs text-foreground mb-1">
         {card.item} · {card.brand}
       </div>
-      {usageText && <div className="text-xs text-slate-500">{usageText}</div>}
+      {usageText && <div className="text-xs text-muted-foreground">{usageText}</div>}
       {isPending && card.quote_total ? (
-        <div className="mt-2 pt-2 border-t border-amber-200 text-[11px] text-amber-800">
+        <div className="mt-2 pt-2 border-t border-warning/40 text-[11px] text-foreground">
           R$ {card.quote_total.toLocaleString('pt-BR')}
           {card.quote_items ? ` · ${card.quote_items} ${labelOverrides.item ? `${labelOverrides.item.toLowerCase()}s` : 'itens'}` : ''}
           {card.quote_status ? ` · ${card.quote_status}` : ''}
         </div>
       ) : isDone ? (
-        <div className="mt-2 pt-2 border-t border-slate-200 text-xs text-slate-500">
+        <div className="mt-2 pt-2 border-t border-border text-xs text-muted-foreground">
           {card.status_label}
         </div>
       ) : card.executor ? (
-        <div className="mt-2 pt-2 border-t border-slate-200 flex items-center gap-1.5">
+        <div className="mt-2 pt-2 border-t border-border flex items-center gap-1.5">
           <div
             className={`w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold ${
-              tone === 'violet' ? 'bg-violet-300 text-violet-800' : 'bg-slate-300 text-slate-700'
+              tone === 'violet' ? 'bg-info/15 text-info' : 'bg-muted-foreground/15 text-muted-foreground'
             }`}
           >
             {card.executor_initials}
           </div>
-          <span className="text-xs text-slate-600">
+          <span className="text-xs text-muted-foreground">
             {card.executor}
             {card.eta ? ` · ETA ${card.eta}` : ''}
           </span>

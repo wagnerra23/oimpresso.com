@@ -94,7 +94,10 @@ Visão de produção em **kanban de 5 colunas** (Recepção → Diagnóstico →
 - ❌ Modal de qualquer tipo (drawer é o único container)
 - ❌ Loading skeleton (props inline, sem async)
 - ❌ Toast/snackbar
-- ❌ Cores berrantes (DNA Cockpit V2 conservador — slate neutro + accent laranja só pra `pending_approval`)
+- ❌ Cores berrantes (DNA Cockpit V2 conservador — neutros do DS + token de alerta só pra `pending_approval`).
+  _2026-11-30: era "slate neutro + accent laranja"; as cores passaram aos tokens do DS (`muted`, `border`,
+  `warning`) e a faixa de topo da coluna segue o protótipo `repair-page.jsx` (BoardColumn/TaskCard) —
+  ADR UI-0029, o protótipo manda na forma._
 - ❌ Animações decorativas (transitions só em hover/drawer)
 
 ---
