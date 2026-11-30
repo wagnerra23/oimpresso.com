@@ -79,14 +79,9 @@ class DdaService
                 throw new \DomainException('Este boleto DDA já foi decidido.');
             }
 
-            // SUPERADMIN: chamado fora de sessão; o filtro é o where business_id explícito
-            $max = (int) Titulo::withoutGlobalScope(BusinessScopeImpl::class)
-                ->where('business_id', $businessId)->where('numero', 'like', 'P-%')->lockForUpdate()
-                ->selectRaw('MAX(CAST(SUBSTRING(numero, 3) AS UNSIGNED)) as max_n')->value('max_n');
-
-            $titulo = Titulo::create([
+            // US-FIN-085: número R-/P- com lock e padrões do título vêm do LancamentoDeTitulo (mesma receita de antes).
+            $titulo = app(LancamentoDeTitulo::class)->criar([
                 'business_id' => $businessId,
-                'numero' => sprintf('P-%05d', max(1, $max + 1)),
                 'tipo' => 'pagar',
                 'status' => 'aberto',
                 'cliente_id' => $dda->contact_id,

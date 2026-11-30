@@ -205,7 +205,7 @@ class InvoiceGeneratorService
         $numeroDocumento = sprintf('RB-%d-%s', $subId, $vencimento->format('Y-m'));
 
         DB::transaction(function () use ($sub, $businessId, $subId, $planId, $planValor, $planNome, $planCiclo, $vencimento, $proximo, $numeroDocumento): void {
-            Invoice::create([
+            $fatura = Invoice::create([
                 'business_id'       => $businessId,
                 'subscription_id'   => $subId,
                 'contact_id'        => $sub->getAttribute('contact_id'),
@@ -224,6 +224,10 @@ class InvoiceGeneratorService
                     'us'            => 'US-RB-003',
                 ],
             ]);
+
+            // US-RB-058: a fatura vira título a receber no Financeiro, na mesma transação (flag
+            // recurringbilling.titulo_no_financeiro; idempotente pela origem recurring:{fatura}).
+            app(TituloDaFatura::class)->lancar($fatura, $planNome);
 
             $sub->update(['next_due_date' => $proximo]);
 

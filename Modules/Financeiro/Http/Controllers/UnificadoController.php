@@ -23,6 +23,7 @@ use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Models\TituloComment;
 use Modules\Financeiro\Services\BoletoOcrService;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
+use Modules\Financeiro\Services\LancamentoDeTitulo;
 use App\Account;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
@@ -350,22 +351,11 @@ class UnificadoController extends Controller
         $request->assertPlanoCoerente();
 
         $titulo = DB::transaction(function () use ($request, $businessId, $userId) {
-            // Numero sequencial business-isolado.
-            // Padrão: receber → R-0001, R-0002… · pagar → P-0001, P-0002…
-            $prefixo = $request->input('tipo') === 'receber' ? 'R' : 'P';
-            $proximoNumero = (int) Titulo::where('business_id', $businessId)
-                ->where('numero', 'like', "{$prefixo}-%")
-                ->lockForUpdate()
-                ->selectRaw("MAX(CAST(SUBSTRING(numero, 3) AS UNSIGNED)) as max_n")
-                ->value('max_n');
-            $proximoNumero = max(1, $proximoNumero + 1);
-            $numero = sprintf('%s-%05d', $prefixo, $proximoNumero);
-
+            // US-FIN-085: número R-/P- com lock e padrões do título vêm do LancamentoDeTitulo (mesma receita de antes).
             $valor = (float) $request->input('valor_total');
 
-            return Titulo::create([
+            return app(LancamentoDeTitulo::class)->criar([
                 'business_id'       => $businessId,
-                'numero'            => $numero,
                 'tipo'              => $request->input('tipo'),
                 'status'            => 'aberto',
                 'cliente_descricao' => $request->input('cliente_descricao'),

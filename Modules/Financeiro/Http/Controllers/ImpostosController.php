@@ -12,6 +12,7 @@ use Inertia\Response;
 use Modules\Financeiro\Events\TituloCriado;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\LancamentoDeTitulo;
 
 /**
  * Impostos & obrigações — sub-tela do Financeiro (PACOTE-FINANCEIRO-F2 PR-2,
@@ -185,18 +186,9 @@ class ImpostosController extends Controller
         $vencimento = (clone $start)->addMonthNoOverflow()->setDay(20)->toDateString();
 
         $titulo = DB::transaction(function () use ($businessId, $userId, $comp, $guiaKey, $valor, $vencimento) {
-            // Numero sequencial business-isolado P-NNNNN (mesmo padrão do
-            // UnificadoController::store, R-FIN-002 idempotência via lock).
-            $proximoNumero = (int) Titulo::where('business_id', $businessId)
-                ->where('numero', 'like', 'P-%')
-                ->lockForUpdate()
-                ->selectRaw('MAX(CAST(SUBSTRING(numero, 3) AS UNSIGNED)) as max_n')
-                ->value('max_n');
-            $numero = sprintf('P-%05d', max(1, $proximoNumero + 1));
-
-            return Titulo::create([
+            // US-FIN-085: número R-/P- com lock e padrões do título vêm do LancamentoDeTitulo (mesma receita de antes).
+            return app(LancamentoDeTitulo::class)->criar([
                 'business_id' => $businessId,
-                'numero' => $numero,
                 'tipo' => 'pagar',
                 'status' => 'aberto',
                 'cliente_descricao' => 'DAS · Simples Nacional',

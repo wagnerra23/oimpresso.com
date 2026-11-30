@@ -1201,3 +1201,27 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 **Depende do [W]:** ligar `RB_MARCAR_FATURA_PAGA_POR_COBRANCA` e, para a NF-e sair, `nfebrasil.auto_emission_on_invoice_paid` + certificado A1 e configuração fiscal do business (frente Fiscal).
 
 **Fora desta US:** cobrar a fatura automaticamente (hoje a cobrança da fatura só é emitida à mão) — é o motor da US-RECURRINGBILLING-002.
+
+### US-RB-058 · Fatura recorrente da empresa cliente vira título a receber no Financeiro
+
+> owner: — · priority: p1 · estimate: 3h · type: story
+> blocked_by: decisão [W] de ligar `RB_TITULO_NO_FINANCEIRO`
+
+> **Estado 2026-11-30 — parcial (flag desligada):** o código está pronto, mas `RB_TITULO_NO_FINANCEIRO` nasce `false` (`Modules/RecurringBilling/Config/config.php`). Ligar em produção é do [W] — ver "Depende do [W]".
+
+**Implementado em:** _parcial_ · `Modules/RecurringBilling/Services/TituloDaFatura.php` · chamada em `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` (mesma transação da fatura) · porta do Financeiro `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (US-FIN-085) — falta: ligar `RB_TITULO_NO_FINANCEIRO` e a baixa do título quando a fatura é paga
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php`
+
+**Origem:** lacunas do núcleo levantadas pelo Fisio (`memory/requisitos/Fisio/SPEC.md`, "Lacunas do núcleo", item 3): a fatura recorrente de empresa cliente não aparecia no contas a receber.
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): cria conta a receber com o valor da fatura.
+
+**Aceite:**
+- [x] Com a flag ligada, cada fatura gerada pelo `rb:generate-invoices` vira um título a receber aberto no Financeiro: contato, valor, vencimento e competência da fatura, origem `recurring` com o id da fatura. Valor provado por dois caminhos (fatura e título).
+- [x] Rodar o gerador de novo não duplica fatura nem título (idempotência pela origem `recurring:{fatura}`).
+- [x] Tier 0: o título nasce na empresa da fatura; o vizinho (99) não ganha nada.
+- [x] Desligado (padrão) a fatura sai como sempre e nenhum título é lançado. Na empresa dona do SaaS nunca lança: lá a cobrança paga já vira título `PG-` e o recebível contaria em dobro.
+- [ ] Baixa do título quando a fatura é paga (`InvoicePaid`) e cancelamento quando a fatura é cancelada.
+
+**Depende do [W]:** ligar `RB_TITULO_NO_FINANCEIRO` só depois da baixa automática (item aberto acima); ligado antes, a fatura paga pelo gateway deixa o título aberto no contas a receber.
