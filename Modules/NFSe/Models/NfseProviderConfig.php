@@ -22,6 +22,11 @@ use Modules\NFSe\Models\Concerns\NfseBusinessScope;
  * @property int|null    $cert_id
  * @property string|null $prestador_cnpj
  * @property string|null $prestador_im
+ * @property string|null $ctrib_nac_default       cTribNac padrão (6 dígitos) · leiaute RTC
+ * @property string|null $nbs_default             NBS padrão (9 dígitos)
+ * @property string|null $ibscbs_cst              CST do IBS/CBS (3 dígitos)
+ * @property string|null $ibscbs_cclasstrib       cClassTrib (6 dígitos)
+ * @property string|null $ibscbs_cindop           cIndOp (6 dígitos)
  */
 class NfseProviderConfig extends Model
 {
