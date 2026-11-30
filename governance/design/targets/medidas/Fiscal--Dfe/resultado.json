@@ -1,0 +1,32 @@
+{
+  "id": "Fiscal/Dfe",
+  "module": "Fiscal",
+  "source": "fiscal-page.jsx",
+  "target": "resources/js/Pages/Fiscal/Dfe.tsx",
+  "token": "fiscal-dfe",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/fiscal-dfe.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "2525858944f4af82341ffc715a9371c3ae214ac42bc1888cd9945743e719c3d2",
+  "prodSha": "35a6866b07fd9b70fa28514b5c13d25f66b25797054b88b91578b48b9f28a5c5",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/fiscal/dfe",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-11-30T08:00:04.252Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

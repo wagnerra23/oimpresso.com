@@ -1,0 +1,32 @@
+{
+  "id": "Cliente/Index",
+  "module": "Cliente",
+  "source": "clientes-page.jsx",
+  "target": "resources/js/Pages/Cliente/Index.tsx",
+  "token": "clientes",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/cliente-index.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "7474c344dc6717cfb211305621ac4364fa79d60da76a2340aec98ae81c93d188",
+  "prodSha": "3cba92e1743635a7bf5a1ab2dc736079f9d9eb3bf2d44748895108257600ba56",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/cliente",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-11-30T08:00:04.251Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}

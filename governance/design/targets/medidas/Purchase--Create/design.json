@@ -1,0 +1,215 @@
+{
+  "url": "http://127.0.0.1:39373/oimpresso.com.html",
+  "saude": {
+    "folhasVazias": [],
+    "tokensMortos": [],
+    "escopoTokens": "título",
+    "nFolhas": 85,
+    "fontes": {
+      "usadas": [
+        "ibm plex sans"
+      ],
+      "naoCarregadas": [],
+      "comErro": [],
+      "carregando": false
+    }
+  },
+  "tema": {
+    "htmlDark": false,
+    "htmlDataTheme": "dark",
+    "cockpit": "html",
+    "cockpitDataTheme": null,
+    "tituloCor": "oklch(0.94 0.005 90)",
+    "fundos": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "oklch(0.26 0.006 240)",
+      "oklch(0.26 0.006 240)"
+    ]
+  },
+  "theme": "dark",
+  "assinatura": "OI WR Compras · Nova compra Adicionar item à compra SKUs na grade 12 Σ unidades 0 Valor R$ 0,00 Compras Movimentações Patrimônio · Pedidos de compra Requisições de compra Devoluções de compra Grade matrix (tam × cor) Reposição e curva ABC ⋯ 2 Modelo CAM-001 — Camiseta básica algodão ( Camisetas ) CAL-007 — Calça jeans skinny ( Calças ) VES-022 — Vestido midi viscose ( Vestidos ) ETQ-001 — Etiqueta adesiva preço (item simples) 4 tam × 3 cor = 12 SKUs Custo unitário (R$) aplicado a todas as células Limpar grade Adicionar à compra Tam roupa adulto tam ↓ · cor → Preto Σ 0 Branco Σ 0 Azul mar. Σ 0 Σ linha P 0 M 0 G 0 GG 0 Σ col 0 0 0 0 R$ 0,00 próx. cor cor anterior próx. tam navegar limpar grade preencher coluna",
+  "pagina": {
+    "area": "main.main",
+    "areaLargura": 1224,
+    "janela": 1280,
+    "paddingEsq": 48,
+    "paddingDir": 48,
+    "maxWidth": null,
+    "respiroEsq": 48,
+    "respiroTopo": 57
+  },
+  "roles": {
+    "kpi": {
+      "count": 0,
+      "tag": null,
+      "overflowX": null,
+      "items": []
+    },
+    "title": {
+      "fontPx": 22,
+      "weight": "600",
+      "color": "oklch(0.94 0.005 90)"
+    },
+    "primary": null,
+    "filterRows": null,
+    "contratos": [],
+    "celulas": [
+      {
+        "col": 0,
+        "cabecalho": "Tam roupa adultotam ↓ · cor →",
+        "tag": null,
+        "align": "center",
+        "larguraPct": 28.9,
+        "mono": false,
+        "corPropria": false,
+        "fontPx": 13,
+        "weight": "600",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 1,
+        "cabecalho": "PretoΣ 0",
+        "tag": null,
+        "align": "center",
+        "larguraPct": 16.8,
+        "mono": false,
+        "corPropria": null,
+        "fontPx": 14,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 2,
+        "cabecalho": "BrancoΣ 0",
+        "tag": null,
+        "align": "center",
+        "larguraPct": 17.5,
+        "mono": false,
+        "corPropria": null,
+        "fontPx": 14,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 3,
+        "cabecalho": "Azul mar.Σ 0",
+        "tag": null,
+        "align": "center",
+        "larguraPct": 20.5,
+        "mono": false,
+        "corPropria": null,
+        "fontPx": 14,
+        "weight": "400",
+        "blocos": 0,
+        "selecao": false,
+        "pill": null
+      },
+      {
+        "col": 4,
+        "cabecalho": "Σ linha",
+        "tag": null,
+        "align": "center",
+        "larguraPct": 16.3,
+        "mono": true,
+        "corPropria": true,
+        "fontPx": 13,
+        "weight": "600",
+        "blocos": 1,
+        "selecao": false,
+        "pill": null
+      }
+    ],
+    "tabela": {
+      "tableLayout": "auto",
+      "colunasDeclaradas": 0,
+      "linhas": 5,
+      "linhasComEstado": 0
+    },
+    "shell": {
+      "papeis": {
+        "atalhoTopo": {
+          "seletor": ".sb-menu > .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "itemGrupo": {
+          "seletor": ".sb-group .sb-item, .sb-group-body .sb-item",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "grupoHeader": {
+          "seletor": ".sb-group-h",
+          "n": 0,
+          "ocultos": 0,
+          "css": null,
+          "caixa": null,
+          "icone": null
+        },
+        "containerMenu": {
+          "seletor": ".sb-menu",
+          "n": 1,
+          "ocultos": 0,
+          "css": {
+            "height": "525px",
+            "minHeight": "0px",
+            "padding": "4px 0px",
+            "margin": "0px",
+            "gap": "2px",
+            "display": "flex",
+            "alignItems": "center",
+            "fontFamily": "IBM Plex Sans,ui-sans-serif,system-ui,sans-serif",
+            "fontSize": "13.5px",
+            "fontWeight": "400",
+            "lineHeight": "19.575px",
+            "letterSpacing": "normal",
+            "textTransform": "none",
+            "color": "oklch(0.8 0.008 295)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderRadius": "0px",
+            "borderWidth": "0px",
+            "borderColor": "oklch(0.8 0.008 295)",
+            "opacity": "1",
+            "width": "55px",
+            "boxShadow": "none",
+            "textDecorationLine": "none"
+          },
+          "caixa": {
+            "w": 55,
+            "h": 525
+          },
+          "icone": {
+            "w": 18,
+            "h": 18,
+            "strokeWidth": "1.6px"
+          },
+          "blocos": 0,
+          "texto": "",
+          "textoProprio": false
+        }
+      },
+      "atalhos": []
+    },
+    "chart": null,
+    "drawer": null,
+    "ocultos": {}
+  }
+}

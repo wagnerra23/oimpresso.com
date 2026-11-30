@@ -1,0 +1,32 @@
+{
+  "id": "StockTransfer/Index",
+  "module": "StockTransfer",
+  "source": "estoque-page.jsx",
+  "target": "resources/js/Pages/StockTransfer/Index.tsx",
+  "token": "est-transferencias",
+  "lado": "ambos",
+  "contrato": "governance/design/contracts/estoque-transferencias.contract.json",
+  "compare": {
+    "rc": 2,
+    "veredito": "NÃO MEDI",
+    "motivo": "⛔ NÃO MEDI — identidade da view não provada: um dos lados nao casou NENHUMA copy do contrato Nenhuma copy pinada do contrato apareceu no render, ou a sonda é anterior ao D0. Isto NÃO é divergência de fidelidade: é sinal ",
+    "bugs": null,
+    "shell": null,
+    "drawer": null,
+    "sameTheme": null,
+    "porDim": {},
+    "rows": null
+  },
+  "veredito": null,
+  "motivo": "",
+  "medido": true,
+  "designSha": "be8ddd2445864f58fde0f4a3fa080a0bc142a463abf6f5f52f255aa1670ccb96",
+  "prodSha": "f93cefcda341ccde57719d041445acb84d07404eadc99a213cc3d46b59a38453",
+  "meta": {
+    "urlFinal": "https://staging.oimpresso.com/stock-transfers",
+    "componenteInertia": null
+  },
+  "medidoEm": "2026-11-30T08:00:04.257Z",
+  "baseUrl": "https://staging.oimpresso.com",
+  "bundle": "d16835e9e37d447aa8207922e8dcd24c10c5b8e483341dc41ce4a563f2ea7c38"
+}
