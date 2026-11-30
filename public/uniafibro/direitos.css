@@ -4,6 +4,11 @@
  * Público com dor crônica e névoa mental, muitas vezes no celular: texto base 18px,
  * linhas curtas, alvos de toque >= 44px, contraste AA ou melhor nos dois modos.
  */
+/* Fontes próprias (OFL, servidas daqui, sem Google): texto em serifa para leitura longa,
+ * títulos e controles em sem serifa. [W] 2026-11-30: "ficou sem as fontes". */
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("/uniafibro/fontes/source-serif-4-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 200 900; font-display: swap; src: url("/uniafibro/fontes/source-serif-4-latin-wght-italic.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/uniafibro/fontes/inter-latin-wght-normal.woff2") format("woff2"); }
 :root {
     --roxo: #6b3fa0;
     --roxo-escuro: #4b2477;
@@ -35,7 +40,7 @@ html:has(#fonte-3:checked) { font-size: 143.75%; }
 * { box-sizing: border-box; }
 body {
     margin: 0; background: var(--fundo); color: var(--texto);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
     font-size: 1rem; line-height: 1.7;
 }
 a { color: var(--roxo); }
@@ -62,6 +67,8 @@ a:focus-visible, button:focus-visible, input:focus-visible + label, summary:focu
 .nav ul a { display: inline-block; padding: 10px 4px; color: #f3ecfc; text-decoration: none; font-size: 0.95rem; }
 .nav ul a:hover { text-decoration: underline; }
 .nav ul a.destaque { background: #efe8f9; color: #4b2477; border: 2px solid #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
+/* Títulos, menus, botões, rótulos e tabelas em sem serifa. */
+h1, h2, h3, h4, .nav, .fonte, .trilha, .meta, .btn-pdf, .busca, .aviso, .indice, .cartao, .texto th, .texto table.doc-cartoes td::before, .texto table.doc-cartoes td:first-child, .rodape, .zap, .pular { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .escudo { vertical-align: -3px; margin-right: 6px; }
 
 /* Faixa de topo (mesmo gradiente da home): trilha, título, resumo, data e PDF. */
