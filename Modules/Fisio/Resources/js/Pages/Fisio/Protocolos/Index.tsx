@@ -11,7 +11,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from '../_components/FisioAreaHeader';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -184,7 +184,7 @@ function Conteudo({ protocolos, podeEditar }: { protocolos: Protocolo[]; podeEdi
 export default function ProtocolosIndex({ pode_editar, protocolos }: Props) {
   return (
     <div data-screen-label="Fisio · Protocolos">
-      <PageHeader title="Protocolos-modelo" subtitle="Modelos de referência com a lógica à mostra. A passagem de fase é sempre sua." />
+      <FisioAreaHeader active="protocolos" title="Protocolos-modelo" subtitle="Modelos de referência com a lógica à mostra. A passagem de fase é sempre sua." />
       <div className="p-4">
         <Deferred data="protocolos" fallback={<Skeleton className="h-64 w-full" />}>
           <Conteudo protocolos={protocolos ?? []} podeEditar={pode_editar} />

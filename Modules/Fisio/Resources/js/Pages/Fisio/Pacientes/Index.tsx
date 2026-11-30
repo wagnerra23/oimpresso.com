@@ -13,7 +13,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Search } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from '../_components/FisioAreaHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -169,7 +169,8 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
 
 export default function PacientesIndex({ filtros, condicoes, pode_editar, pacientes, profissionais }: Props) {
   const [q, setQ] = useState(filtros.q);
-  const [criando, setCriando] = useState(false);
+  // ?novo=1 vem do atalho "Novo paciente" do menu do Fisio (primary do DataController).
+  const [criando, setCriando] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('novo'));
   const visitar = (busca: string, responsavel: string) =>
     router.get('/fisio/pacientes', { ...(busca ? { q: busca } : {}), ...(responsavel ? { responsavel } : {}) }, { preserveState: true, replace: true });
   const buscar = (e: FormEvent) => {
@@ -179,7 +180,7 @@ export default function PacientesIndex({ filtros, condicoes, pode_editar, pacien
 
   return (
     <div data-screen-label="Fisio · Pacientes">
-      <PageHeader
+      <FisioAreaHeader active="pacientes"
         title="Pacientes"
         actions={pode_editar ? <Button onClick={() => setCriando(true)}><Plus className="size-4" aria-hidden="true" /> Novo paciente</Button> : undefined}
       />

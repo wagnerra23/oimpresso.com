@@ -10,7 +10,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from '../_components/FisioAreaHeader';
 import SubNav from '@/Components/shared/SubNav';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -256,7 +256,7 @@ export default function PesquisaIndex(props: Props) {
 
   return (
     <>
-      <PageHeader
+      <FisioAreaHeader active="pesquisa"
         title={estudo?.title ?? 'Pesquisa'}
         subtitle={estudo ? `Parecer CEP ${estudo.cep_opinion_number} · protocolo ${estudo.protocol_version} · TCLE ${estudo.tcle_version} · desde ${data(estudo.starts_on)}` : 'Estudos da clínica, com consentimento por estudo.'}
         actions={<>

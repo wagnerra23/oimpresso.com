@@ -9,9 +9,10 @@
 // O que o paciente pode marcar, remarcar e cancelar sozinho. Sem promoção, venda extra nem nota
 // pública: o app é da clínica, não vitrine (ADR 0437 §13.7). Sinal por Pix depende do Financeiro.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from '../_components/FisioAreaHeader';
+import FisioConfigAbas from '../_components/FisioConfigAbas';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -58,17 +59,14 @@ export default function ConfigAgendamento({ pode_editar, regras, tipos }: Props)
 
   return (
     <>
-      <PageHeader title="Agendamento pelo app" subtitle="O que o paciente pode marcar, remarcar e cancelar sozinho pelo app da clínica."
+      <FisioAreaHeader active="configuracoes" title="Agendamento pelo app" subtitle="O que o paciente pode marcar, remarcar e cancelar sozinho pelo app da clínica."
         actions={
           <div className="flex items-center gap-2">
             <Switch id="cfg-ligado" checked={f.data.online_enabled} disabled={ro} onCheckedChange={(v) => f.setData('online_enabled', v)} />
             <Label htmlFor="cfg-ligado">{f.data.online_enabled ? 'Ligado' : 'Desligado'}</Label>
           </div>
         } />
-      <nav aria-label="Configurações" className="flex gap-4 border-b border-border px-6 text-sm">
-        <Link href="/fisio/configuracoes/whatsapp" className="py-2 text-muted-foreground hover:text-foreground">WhatsApp</Link>
-        <span aria-current="page" className="border-b-2 border-primary py-2 font-medium">Agendamento pelo app</span>
-      </nav>
+      <FisioConfigAbas ativa="agendamento" />
       <form onSubmit={enviar} className={`flex max-w-5xl flex-col gap-4 p-6 ${f.data.online_enabled ? '' : 'opacity-60'}`}>
         <Secao titulo="Quem pode agendar sozinho">
           <RadioGroup value={f.data.who_can_book} disabled={ro} onValueChange={(v) => f.setData('who_can_book', v as Regras['who_can_book'])} className="flex flex-col gap-3">

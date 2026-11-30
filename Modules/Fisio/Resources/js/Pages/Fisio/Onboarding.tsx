@@ -17,6 +17,8 @@ import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { cn } from '@/Lib/utils';
 import { AVISO_QR } from './_components/avisoQr';
+import FisioAreaHeader from './_components/FisioAreaHeader';
+import FisioConfigAbas from './_components/FisioConfigAbas';
 
 type Canal = 'proprio' | 'oficial' | 'qr';
 
@@ -78,7 +80,10 @@ export default function FisioOnboarding(props: Props) {
   const ro = !props.pode_editar;
 
   return (
-    <div data-screen-label="Fisio · Primeira configuração" className="mx-auto flex max-w-5xl flex-wrap items-start justify-center gap-6 p-4">
+    <>
+      <FisioAreaHeader active="configuracoes" title="Primeira configuração" subtitle="Primeiro paciente no primeiro dia. Leva uns 10 minutos." />
+      <FisioConfigAbas ativa="onboarding" />
+      <div data-screen-label="Fisio · Primeira configuração" className="mx-auto flex max-w-5xl flex-wrap items-start justify-center gap-6 p-4">
       <nav aria-label="Passos" className="flex w-full max-w-xs flex-col gap-1 rounded-lg border border-border bg-card p-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Primeiro paciente no primeiro dia</span>
         <span className="text-sm text-muted-foreground">Leva uns 10 minutos.</span>
@@ -165,6 +170,7 @@ export default function FisioOnboarding(props: Props) {
         </Card>
       </form>
     </div>
+    </>
   );
 }
 

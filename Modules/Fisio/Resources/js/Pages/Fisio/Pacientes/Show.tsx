@@ -9,10 +9,9 @@
 // Questionários de uso livre (US-FISIO-011): respostas transcritas, pontuação do servidor.
 // Programa de exercícios (US-FISIO-006): editor em ../_components/EditorPrograma.tsx.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, Link, router, useForm } from '@inertiajs/react';
+import { Deferred, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioPacienteHeader, { type AbaPaciente } from '../_components/FisioPacienteHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -56,6 +55,8 @@ interface Registro {
   amends_id: number | null;
 }
 interface Props {
+  /** Aba da ficha, pela rota (US-FISIO-070). */
+  aba?: AbaPaciente;
   paciente: Paciente;
   condicoes: string[];
   pode_editar: boolean;
@@ -236,94 +237,116 @@ function LinhaDoTempo({ registros, podeEditar, onCorrigir }: { registros: Regist
   );
 }
 
-export default function PacienteShow({ paciente, condicoes, pode_editar, prontuario, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia }: Props) {
+export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia }: Props) {
   const [corrigindo, setCorrigindo] = useState<Registro | null>(null);
+  // A aba vem da rota (/fisio/pacientes/{id}/programa…). "Pacote e cobrança" é outra página
+  // (Pacientes/Pacote.tsx), com o mesmo header.
+  const ativa: AbaPaciente = aba ?? 'evolucao';
+  const editavel = pode_editar && !paciente.bloqueado;
 
   return (
     <div data-screen-label="Fisio · Ficha do paciente">
-      <PageHeader
-        title={paciente.nome ?? 'Paciente'}
-        actions={
-          <>
-            <ExportarProntuarioPdf pacienteId={paciente.id} />
-            <Button variant="ghost" asChild><Link href="/fisio/pacientes"><ArrowLeft className="size-4" aria-hidden="true" /> Pacientes</Link></Button>
-          </>
-        }
+      <FisioPacienteHeader
+        paciente={paciente}
+        ativa={ativa}
+        subtitle={paciente.bloqueado ? 'Bloqueado — prontuário guardado' : paciente.main_complaint || undefined}
+        actions={<ExportarProntuarioPdf pacienteId={paciente.id} />}
       />
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Card>
+        {/* Coluna fixa: quem é o paciente, quem cuida dele e como ele entra no app. Fica em todas as abas. */}
+        <Card className="self-start">
           <CardContent className="flex flex-col gap-3 p-4">
             <h2 className="text-base font-semibold">Perfil clínico</h2>
             {paciente.bloqueado && <Badge variant="outline">Bloqueado — prontuário guardado</Badge>}
             {paciente.telefone && <p className="text-sm text-muted-foreground">{paciente.telefone}</p>}
             <Perfil paciente={paciente} condicoes={condicoes} podeEditar={pode_editar} />
-            <ResponsavelPaciente pacienteId={paciente.id} responsavel={paciente.responsavel} podeTransferir={pode_editar && !paciente.bloqueado} profissionais={profissionais} transferencias={transferencias} />
-            <LinkPortal pacienteId={paciente.id} podeGerar={pode_editar && !paciente.bloqueado} />
+            <ResponsavelPaciente pacienteId={paciente.id} responsavel={paciente.responsavel} podeTransferir={editavel} profissionais={profissionais} transferencias={transferencias} />
+            <LinkPortal pacienteId={paciente.id} podeGerar={editavel} />
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="flex flex-col gap-4 p-4">
-            <h2 className="text-base font-semibold">Prontuário</h2>
-            {pode_editar && !paciente.bloqueado && (
-              <NovoRegistro key={corrigindo?.id ?? 'novo'} pacienteId={paciente.id} corrigindo={corrigindo} onPronto={() => setCorrigindo(null)} />
-            )}
-            <Deferred data="prontuario" fallback={<Skeleton className="h-40 w-full" />}>
-              <LinhaDoTempo registros={prontuario ?? []} podeEditar={pode_editar && !paciente.bloqueado} onCorrigir={setCorrigindo} />
-            </Deferred>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-start-2">
-          <CardContent className="flex flex-col gap-4 p-4">
-            <h2 className="text-base font-semibold">Evolução</h2>
-            <Deferred data={['evolucao', 'serie_dor']} fallback={<Skeleton className="h-40 w-full" />}>
-              {evolucao ? <EvolucaoPaciente evolucao={evolucao} serieDor={serie_dor ?? []} /> : <span />}
-            </Deferred>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-start-2">
-          <CardContent className="flex flex-col gap-4 p-4">
-            <h2 className="text-base font-semibold">Programa</h2>
-            <Deferred data={['programa', 'exercicios', 'protocolos']} fallback={<Skeleton className="h-40 w-full" />}>
-              <EditorPrograma
-                pacienteId={paciente.id}
-                podeEditar={pode_editar && !paciente.bloqueado}
-                programa={programa ?? null}
-                exercicios={exercicios ?? []}
-                protocolos={protocolos ?? []}
-              />
-            </Deferred>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-start-2">
-          <CardContent className="flex flex-col gap-4 p-4">
-            <h2 className="text-base font-semibold">Questionários</h2>
-            <Questionarios pacienteId={paciente.id} instrumentos={instrumentos} podeRegistrar={pode_editar && !paciente.bloqueado} />
-            <Deferred data="questionarios" fallback={<Skeleton className="h-24 w-full" />}>
-              <HistoricoQuestionarios respostas={questionarios ?? []} instrumentos={instrumentos} />
-            </Deferred>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-start-2">
-          <CardContent className="flex flex-col gap-4 p-4">
-            <h2 className="text-base font-semibold">Exames e receitas</h2>
-            <Deferred data={['documentos', 'medicamentos']} fallback={<Skeleton className="h-24 w-full" />}>
-              <ExamesReceitas pacienteId={paciente.id} tipos={documento_tipos} documentos={documentos ?? []} medicamentos={medicamentos ?? []} transcricaoIa={transcricao_ia} podeEditar={pode_editar && !paciente.bloqueado} />
-            </Deferred>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-start-2">
-          <CardContent className="flex flex-col gap-4 p-4">
-            <h2 className="text-base font-semibold">Laudo biopsicossocial</h2>
-            <Deferred data="laudos_bps" fallback={<Skeleton className="h-24 w-full" />}>
-              <LaudoBiopsicossocial pacienteId={paciente.id} laudos={laudos_bps ?? []} dominios={laudo_bps_dominios} podeEditar={pode_editar && !paciente.bloqueado} />
-            </Deferred>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-start-2">
-          <CardContent className="flex flex-col gap-4 p-4">
-            <DadosSociais pacienteId={paciente.id} dados={dados_sociais} opcoes={opcoes_sociais} podeEditar={pode_editar && !paciente.bloqueado} />
-          </CardContent>
-        </Card>
+
+        <div className="flex min-w-0 flex-col gap-4" data-contract={`fisio-ficha-aba-${ativa}`}>
+          {ativa === 'evolucao' && (
+            <>
+              <Card>
+                <CardContent className="flex flex-col gap-4 p-4">
+                  <h2 className="text-base font-semibold">Prontuário</h2>
+                  {editavel && (
+                    <NovoRegistro key={corrigindo?.id ?? 'novo'} pacienteId={paciente.id} corrigindo={corrigindo} onPronto={() => setCorrigindo(null)} />
+                  )}
+                  <Deferred data="prontuario" fallback={<Skeleton className="h-40 w-full" />}>
+                    <LinhaDoTempo registros={prontuario ?? []} podeEditar={editavel} onCorrigir={setCorrigindo} />
+                  </Deferred>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="flex flex-col gap-4 p-4">
+                  <h2 className="text-base font-semibold">Evolução</h2>
+                  <Deferred data={['evolucao', 'serie_dor']} fallback={<Skeleton className="h-40 w-full" />}>
+                    {evolucao ? <EvolucaoPaciente evolucao={evolucao} serieDor={serie_dor ?? []} /> : <span />}
+                  </Deferred>
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {ativa === 'programa' && (
+            <Card>
+              <CardContent className="flex flex-col gap-4 p-4">
+                <h2 className="text-base font-semibold">Programa</h2>
+                <Deferred data={['programa', 'exercicios', 'protocolos']} fallback={<Skeleton className="h-40 w-full" />}>
+                  <EditorPrograma
+                    pacienteId={paciente.id}
+                    podeEditar={editavel}
+                    programa={programa ?? null}
+                    exercicios={exercicios ?? []}
+                    protocolos={protocolos ?? []}
+                  />
+                </Deferred>
+              </CardContent>
+            </Card>
+          )}
+
+          {ativa === 'avaliacao' && (
+            <>
+              <Card>
+                <CardContent className="flex flex-col gap-4 p-4">
+                  <h2 className="text-base font-semibold">Questionários</h2>
+                  <Questionarios pacienteId={paciente.id} instrumentos={instrumentos} podeRegistrar={editavel} />
+                  <Deferred data="questionarios" fallback={<Skeleton className="h-24 w-full" />}>
+                    <HistoricoQuestionarios respostas={questionarios ?? []} instrumentos={instrumentos} />
+                  </Deferred>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="flex flex-col gap-4 p-4">
+                  <DadosSociais pacienteId={paciente.id} dados={dados_sociais} opcoes={opcoes_sociais} podeEditar={editavel} />
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {ativa === 'documentos' && (
+            <>
+              <Card>
+                <CardContent className="flex flex-col gap-4 p-4">
+                  <h2 className="text-base font-semibold">Laudo biopsicossocial</h2>
+                  <Deferred data="laudos_bps" fallback={<Skeleton className="h-24 w-full" />}>
+                    <LaudoBiopsicossocial pacienteId={paciente.id} laudos={laudos_bps ?? []} dominios={laudo_bps_dominios} podeEditar={editavel} />
+                  </Deferred>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="flex flex-col gap-4 p-4">
+                  <h2 className="text-base font-semibold">Exames e receitas</h2>
+                  <Deferred data={['documentos', 'medicamentos']} fallback={<Skeleton className="h-24 w-full" />}>
+                    <ExamesReceitas pacienteId={paciente.id} tipos={documento_tipos} documentos={documentos ?? []} medicamentos={medicamentos ?? []} transcricaoIa={transcricao_ia} podeEditar={editavel} />
+                  </Deferred>
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

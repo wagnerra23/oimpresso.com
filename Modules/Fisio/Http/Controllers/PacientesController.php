@@ -109,12 +109,15 @@ class PacientesController extends Controller
         return redirect()->route('fisio.pacientes.show', $paciente->id)->with('success', 'Paciente cadastrado.');
     }
 
-    public function show(Request $request, int $id): Response
+    public function show(Request $request, int $id, string $aba = 'evolucao'): Response
     {
         $paciente = $this->paciente($id)->loadMissing(['contact:id,name,mobile', 'responsavel:id,first_name,last_name,username']);
         $evolucao = null;
 
         return Inertia::render('Fisio/Pacientes/Show', [
+            // Aba da ficha pela rota (US-FISIO-070). As props das outras abas continuam indo:
+            // a tela só deixa de renderizá-las. Enxugar por aba é o passo seguinte.
+            'aba' => $aba,
             'paciente' => [
                 'id' => $paciente->id,
                 'nome' => $paciente->contact?->name,

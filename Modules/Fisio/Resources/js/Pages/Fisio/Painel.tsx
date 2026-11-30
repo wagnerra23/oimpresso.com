@@ -10,7 +10,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from './_components/FisioAreaHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -263,7 +263,7 @@ export default function FisioPainel({ regras, kpis, atencao, pacientes, envios_f
   const semRegistro = kpis !== undefined && kpis.checkins_7d === 0 && (pacientes?.length ?? 0) > 0;
   return (
     <div data-screen-label="Fisio · Painel" className="mx-auto flex max-w-7xl flex-col gap-4 p-4">
-      <PageHeader
+      <FisioAreaHeader active="painel"
         title="Painel da fisioterapia"
         subtitle="Adesão, dor e quem precisa de atenção, a partir do que os pacientes registraram no portal."
       />

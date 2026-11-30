@@ -12,7 +12,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Pencil, Plus, Search } from 'lucide-react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from '../_components/FisioAreaHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -257,7 +257,7 @@ export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regi
 
   return (
     <div data-screen-label="Fisio · Biblioteca">
-      <PageHeader
+      <FisioAreaHeader active="biblioteca"
         title="Biblioteca de exercícios"
         actions={pode_editar ? (
           <Button onClick={() => setFormulario({ editando: null })}><Plus className="size-4" aria-hidden="true" /> Novo exercício</Button>

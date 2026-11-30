@@ -12,7 +12,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from '../_components/FisioAreaHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -63,7 +63,7 @@ export default function FisioAgenda(p: Props) {
 
   return (
     <>
-      <PageHeader
+      <FisioAreaHeader active="agenda"
         title="Agenda"
         subtitle={`Semana de ${ddmm(p.semana)} a ${ddmm(somaDias(p.semana, 5))}${nomeProf ? ` · ${nomeProf}` : ''}`}
         actions={p.pode_editar ? (

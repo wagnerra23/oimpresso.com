@@ -413,3 +413,27 @@ Como coordenação da associação, quero um relatório por período com quem fo
 **DoD:** tela e PDF por período com pessoas atendidas (cada uma uma vez: agenda com presença, prontuário assinado, check-in ou questionário), atendimentos, taxa de presença, adesão média aos exercícios em casa, perfil (faixa etária, sexo, município, renda, situação de trabalho) e a média da primeira e da última aplicação de FIQR, EVA, PGIC e sentar e levantar em 30 s. Só contagem e média, nunca linha por paciente; grupo com menos de 5 pessoas sai "<5" e sem média; município pequeno soma em "Outros municípios"; período com menos de 5 atendidos mostra só o total. Permissão própria `fisio.relatorio`; cada PDF grava uma linha no `activity_log` sem paciente. A empresa 99 não entra nos números da 98 — `FisioRelatorioAssociacaoTest` (UC-FRA-01..05).
 
 **Testado em:** `Modules/Fisio/Tests/Feature/FisioRelatorioAssociacaoTest.php`
+
+## User Stories — Navegação padronizada (2026-11-30)
+
+### US-FISIO-070 · Navegação do módulo e da ficha no padrão do oimpresso — **P0**
+
+**Implementado em:** `Modules/Fisio/Http/Controllers/DataController.php` (entrada "Fisio" com `primary` e `ghosts`, ADR 0182) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioSubNav.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioAreaHeader.tsx` (molde do `PontoAreaHeader`, ADR 0418) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioPacienteHeader.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioConfigAbas.tsx` · rota `fisio.pacientes.aba` em `Modules/Fisio/Routes/web.php` e prop `aba` em `Modules/Fisio/Http/Controllers/PacientesController.php`
+
+> owner: wagner · priority: p0 · estimate: 8h · status: review · type: story
+
+Como fisioterapeuta, quero ir de uma tela do Fisio a outra e de uma parte da ficha do paciente a outra sem voltar ao menu lateral, para não me perder no sistema.
+
+Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada tela sozinha, e nenhuma fechou a navegação. O menu era um dropdown de 11 itens sem `ghosts`, as telas não tinham abas, a ficha era um scroll de 8 cartões, o Onboarding não tinha header e "Pacote e cobrança" (US-FISIO-021) não tinha nenhum link que levasse até ela. O protótipo (`Main.dc.html`, `Evolucao.dc.html`, `ConfigWhatsApp.dc.html`) já desenhava essa navegação.
+
+**DoD:**
+- Toda tela da clínica usa o `FisioAreaHeader`, com as abas do módulo (Painel · Agenda · Pacientes · Biblioteca · Protocolos · Fila fiscal · Configurações, mais Pesquisa e Relatório para quem tem a permissão), ou o `FisioPacienteHeader` dentro da ficha. Nenhuma monta o `PageHeader` direto.
+- As abas vêm dos `ghosts` do `DataController`: menu e abas saem da mesma lista.
+- A ficha tem 5 abas, cada uma com URL própria: Evolução (`/fisio/pacientes/{id}`), Programa (`/programa`), Avaliação (`/avaliacao`), Pacote e cobrança (`/pacote`) e Documentos (`/documentos`). Aba inexistente devolve 404. O perfil clínico, o responsável e o link do portal ficam visíveis em todas as abas.
+- Configurações reúne WhatsApp, Agendamento pelo app e Primeira configuração.
+- "Novo paciente" do menu abre o formulário da lista (`/fisio/pacientes?novo=1`).
+- Testes em `FisioNavegacaoTest`: o teste estático falha se uma tela nova nascer sem o header do Fisio.
+
+**Fica para as próximas histórias:** "Agenda de hoje" no Painel; "Agendar" na ficha e saldo do pacote na Agenda; portal do paciente com barra inferior (Hoje · Progresso · Jornada · Consultas) e uma URL por tela; enviar à ficha só as props da aba aberta.
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioNavegacaoTest.php` · `Modules/Fisio/Tests/Feature/FisioModuloVisibilidadeTest.php`

@@ -107,73 +107,52 @@ class DataController extends Controller
         $segmento_ativo = request()->segment(1) === 'fisio';
 
         Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo) {
-            $menu->dropdown('Fisio', function ($sub) {
-                // Ordem da ADR 0437 §3.3: Painel · Pacientes · Prescrever · Biblioteca · Agenda.
-                // Prescrever não tem tela própria (o editor fica na ficha do paciente); entra
-                // aqui quando tiver rota. Agenda desde a US-FISIO-015 (2026-11-04). Protocolos
-                // (US-FISIO-006, tela no #10333) vem depois da Agenda, como no protótipo.
-                $sub->url(url('/fisio'), 'Painel', [
-                    'icon' => 'fa fa-tachometer-alt',
-                    'active' => request()->segment(1) === 'fisio' && request()->segment(2) === null,
-                ]);
-                $sub->url(url('/fisio/pacientes'), 'Pacientes', [
-                    'icon' => 'fa fa-user',
-                    'active' => request()->segment(2) === 'pacientes',
-                ]);
-                $sub->url(url('/fisio/biblioteca'), 'Biblioteca', [
-                    'icon' => 'fa fa-book',
-                    'active' => request()->segment(2) === 'biblioteca',
-                ]);
-                $sub->url(url('/fisio/agenda'), 'Agenda', [
-                    'icon' => 'fa fa-calendar-alt',
-                    'active' => request()->segment(2) === 'agenda',
-                ]);
-                $sub->url(url('/fisio/protocolos'), 'Protocolos', [
-                    'icon' => 'fa fa-list-ol',
-                    'active' => request()->segment(2) === 'protocolos',
-                ]);
-                // [W] 2026-11-06: as telas de configuração e a fila fiscal existiam com rota
-                // e permissão, mas sem item no menu (Onboarding e Fila fiscal não tinham porta
-                // nenhuma). Rótulos do protótipo (`fisio-page.jsx`, lista CLINICA). Mesma regra
-                // de acesso do grupo: as 4 rotas estão sob FisioLiberado (`fisio.access`);
-                // gravar exige `fisio.editar`, checado em cada controller.
-                // Etapa 07 P-04: área do estudo, só para o pesquisador (`fisio.pesquisa`), a mesma
-                // permissão que o PesquisaController exige.
-                if (auth()->user()?->can('fisio.pesquisa')) {
-                    $sub->url(url('/fisio/pesquisa'), 'Pesquisa', [
-                        'icon' => 'fa fa-flask',
-                        'active' => request()->segment(2) === 'pesquisa',
-                    ]);
-                }
-                // US-FISIO-062: relatório agregado, só para quem tem `fisio.relatorio` (a mesma do controller).
-                if (auth()->user()?->can('fisio.relatorio')) {
-                    $sub->url(url('/fisio/relatorio-associacao'), 'Relatório da associação', [
-                        'icon' => 'fa fa-chart-bar',
-                        'active' => request()->segment(2) === 'relatorio-associacao',
-                    ]);
-                }
-                $sub->url(url('/fisio/fiscal'), 'Fila fiscal', [
-                    'icon' => 'fa fa-file-invoice',
-                    'active' => request()->segment(2) === 'fiscal',
-                ]);
-                $sub->url(url('/fisio/configuracoes/agendamento'), 'Agendamento online', [
-                    'icon' => 'fa fa-calendar-check',
-                    'active' => request()->segment(2) === 'configuracoes' && request()->segment(3) === 'agendamento',
-                ]);
-                $sub->url(url('/fisio/configuracoes/whatsapp'), 'WhatsApp', [
-                    'icon' => 'fa fa-comment',
-                    'active' => request()->segment(2) === 'configuracoes' && request()->segment(3) === 'whatsapp',
-                ]);
-                $sub->url(url('/fisio/onboarding'), 'Primeira configuração', [
-                    'icon' => 'fa fa-flag-checkered',
-                    'active' => request()->segment(2) === 'onboarding',
-                ]);
-            }, [
+            // Navegação padronizada (ADR 0182 · ADR 0418, mesmo molde do Ponto): o Fisio é UM
+            // link para o Painel + `ghosts`. As abas de toda tela da clínica (`FisioSubNav`,
+            // dentro do `FisioAreaHeader`) são montadas a partir desta lista — menu e abas
+            // saem da mesma fonte e não discordam.
+            //
+            // Até 2026-11-30 era `$menu->dropdown('Fisio', ...)` com 11 filhos soltos e sem
+            // `ghosts`: as telas não tinham abas para ir de uma à outra.
+            //
+            // Ordem e rótulos: protótipo `prototipo-ui/cowork/Wagner/prototipos/fisio/Main.dc.html`
+            // (`const G`: Agenda · Pacientes · Prescrever · Biblioteca · Protocolos · … ·
+            // Configurações). Prescrever não é aba: o editor mora na ficha do paciente (aba
+            // Programa). Questionários e Câmera ainda não têm tela própria.
+            // Configurações reúne WhatsApp, Agendamento pelo app e Primeira configuração
+            // (`FisioConfigAbas`), como em `ConfigWhatsApp.dc.html`.
+            // Pesquisa e Relatório só aparecem para quem tem a permissão que o controller exige.
+            $usuario = auth()->user();
+            $abas = [
+                ['key' => 'painel',        'label' => 'Painel',        'href' => '/fisio',                         'icon' => 'layout-dashboard'],
+                ['key' => 'agenda',        'label' => 'Agenda',        'href' => '/fisio/agenda',                  'icon' => 'calendar'],
+                ['key' => 'pacientes',     'label' => 'Pacientes',     'href' => '/fisio/pacientes',               'icon' => 'users'],
+                ['key' => 'biblioteca',    'label' => 'Biblioteca',    'href' => '/fisio/biblioteca',              'icon' => 'book-open'],
+                ['key' => 'protocolos',    'label' => 'Protocolos',    'href' => '/fisio/protocolos',              'icon' => 'list-ordered'],
+                ['key' => 'fiscal',        'label' => 'Fila fiscal',   'href' => '/fisio/fiscal',                  'icon' => 'receipt'],
+                ['key' => 'pesquisa',      'label' => 'Pesquisa',      'href' => '/fisio/pesquisa',                'icon' => 'flask-conical', 'perm' => 'fisio.pesquisa'],
+                ['key' => 'relatorio',     'label' => 'Relatório da associação', 'href' => '/fisio/relatorio-associacao', 'icon' => 'chart-column', 'perm' => 'fisio.relatorio'],
+                ['key' => 'configuracoes', 'label' => 'Configurações', 'href' => '/fisio/configuracoes/whatsapp',  'icon' => 'settings'],
+            ];
+            $ghosts = array_values(array_map(
+                fn (array $a) => array_diff_key($a, ['perm' => true]),
+                array_filter($abas, fn (array $a) => ! isset($a['perm']) || (bool) $usuario?->can($a['perm']))
+            ));
+
+            $menu->url(url('/fisio'), 'Fisio', [
                 'icon' => 'fa fa-heartbeat',
                 'active' => $segmento_ativo,
                 // [W] 2026-10-19: Fisio vai para VENDAS — no sidebar é o grupo COMERCIAL
                 // (key 'comercial': CRM · Vendas). Sem `group` caía no fallback MAIS.
                 'group' => 'comercial',
+                'primary' => [
+                    // Botão "Novo paciente" do protótipo: abre o formulário da lista (?novo=1).
+                    'label' => 'Novo paciente',
+                    'href' => '/fisio/pacientes?novo=1',
+                    'shortcut' => 'N',
+                    'acao' => 'criar',
+                ],
+                'ghosts' => $ghosts,
             ]);
         });
     }

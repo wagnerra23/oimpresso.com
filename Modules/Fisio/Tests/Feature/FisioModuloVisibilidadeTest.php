@@ -52,28 +52,28 @@ it('UC-FPN-01 · menu Fisio aparece para quem tem pacote e permissão, e some se
     expect(fisioMenuLabels())->not->toContain('Fisio');
 });
 
-it('UC-FPN-01 · o menu Fisio lista as telas do módulo na ordem da ADR 0437 §3.3, cada uma apontando para a rota real', function () {
+it('UC-FPN-01 · o menu Fisio declara as abas do módulo na ordem do protótipo, cada uma apontando para a rota real', function () {
     F::como($this, $this->u98);
     \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
     (new DataController())->modifyAdminMenu();
     $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisio');
 
     $this->assertNotNull($fisio, 'o grupo Fisio deveria estar na sidebar');
-    $itens = collect($fisio['children'] ?? [])
-        ->map(fn ($c) => [$c['label'], parse_url($c['href'], PHP_URL_PATH)])
+    // Desde a US-FISIO-070 o Fisio é um link + `ghosts` (ADR 0182), como o Ponto: as abas de
+    // toda tela saem desta lista. Antes eram 11 filhos de um dropdown, sem abas nas telas.
+    $itens = collect($fisio['ghosts'] ?? [])
+        ->map(fn ($g) => [$g['label'], parse_url($g['href'], PHP_URL_PATH)])
         ->all();
 
     expect($itens)->toBe([
         ['Painel', '/fisio'],
+        ['Agenda', '/fisio/agenda'],
         ['Pacientes', '/fisio/pacientes'],
         ['Biblioteca', '/fisio/biblioteca'],
-        ['Agenda', '/fisio/agenda'],
         ['Protocolos', '/fisio/protocolos'],
-        // [W] 2026-11-06: configurações e fila fiscal tinham rota e permissão, sem item no menu.
         ['Fila fiscal', '/fisio/fiscal'],
-        ['Agendamento online', '/fisio/configuracoes/agendamento'],
-        ['WhatsApp', '/fisio/configuracoes/whatsapp'],
-        ['Primeira configuração', '/fisio/onboarding'],
+        // Configurações reúne WhatsApp, Agendamento pelo app e Primeira configuração.
+        ['Configurações', '/fisio/configuracoes/whatsapp'],
     ]);
 
     // Cada item abre: link de menu para rota inexistente seria 404 para a clínica.

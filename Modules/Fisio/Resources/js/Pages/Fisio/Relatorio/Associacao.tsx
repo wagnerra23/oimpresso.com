@@ -11,7 +11,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { FileDown } from 'lucide-react';
-import { PageHeader } from '@/Components/PageHeader';
+import FisioAreaHeader from '../_components/FisioAreaHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import { Button } from '@/Components/ui/button';
@@ -129,7 +129,7 @@ export default function RelatorioAssociacao({ filtros, relatorio }: Props) {
 
   return (
     <div data-screen-label="Fisio · Relatório da associação">
-      <PageHeader
+      <FisioAreaHeader active="relatorio"
         title="Relatório da associação"
         subtitle="Quem é atendido, quanto e se melhora — só números somados, sem nome"
         actions={<Button variant="outline" asChild><a href={pdf}><FileDown className="size-4" aria-hidden="true" /> Baixar PDF</a></Button>}
