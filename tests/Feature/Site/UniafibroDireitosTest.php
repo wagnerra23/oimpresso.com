@@ -274,10 +274,24 @@ it('guia da perícia do INSS: abre com os erros comuns, as tabelas e os modelos 
     expect($html)->toContain('os 9 erros mais comuns');
     expect($html)->toContain('<table');
     expect($html)->toContain('Folha D: requerimento de registro no laudo pericial');
+    // Os títulos não trazem número próprio: o índice lateral já numera (evita "2. 1. Por que...").
+    expect($html)->not->toContain('>1. Por que o INSS nega');
     // As listas de conferir vieram de caixinhas do documento-base: no site são lista comum.
     expect($html)->not->toContain('[ ]');
 
     $this->get('http://uniafibro.com.br/direitos/pericia-inss.pdf')->assertOk();
+});
+
+it('leis da sua cidade: Criciúma com as leis conferidas, logo depois da lei estadual', function () {
+    config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
+
+    $slugs = array_map(fn ($p) => $p['slug'], Conteudo::todas()['direitos']);
+    expect(array_slice($slugs, 0, 3))->toBe(['lei-federal', 'lei-estadual-sc', 'leis-municipais']);
+
+    $html = $this->get('http://uniafibro.com.br/direitos/leis-municipais')->assertOk()->getContent();
+    expect($html)->toContain('Lei 7.764, de 12 de agosto de 2020');
+    expect($html)->toContain('Lei 8.394, de 13 de julho de 2023');
+    expect($html)->toContain('em verificação');
 });
 
 it('todo link para outra página de /direitos aponta para um .md que existe', function () {

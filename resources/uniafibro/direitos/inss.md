@@ -2,7 +2,7 @@
 title: "INSS e benefícios"
 resumo: "Afastamento por incapacidade, aposentadoria, aposentadoria da pessoa com deficiência, BPC e o que vale (e o que não vale) para o imposto de renda."
 secao: direitos
-ordem: 3
+ordem: 4
 updated_at: "2026-11-30"
 disclaimer_version: 2
 fontes:

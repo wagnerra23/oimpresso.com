@@ -3,7 +3,7 @@ title: "Lei estadual de Santa Catarina"
 resumo: "O que vale em SC: a fibromialgia na lei estadual da pessoa com deficiência, a carteira catarinense (CIPF) e a decisão do Tribunal de Justiça."
 secao: direitos
 ordem: 2
-updated_at: "2026-11-15"
+updated_at: "2026-11-30"
 disclaimer_version: 2
 fontes:
   - titulo: "Lei estadual 18.928/2024 — texto sancionado (Alesc)"
@@ -75,8 +75,8 @@ O passo a passo do pedido está no guia **Carteira catarinense (CIPF)**, em Guia
 
 Alguns municípios têm lei própria. Criciúma, por exemplo, aprovou a
 [Lei municipal 8.394/2023](https://www.camaracriciuma.sc.gov.br/lei-municipal/lei-ordinaria-28/lei-8394-2023-8394).
-Para saber se a sua cidade tem lei e o que ela garante, consulte o site da Câmara de Vereadores ou
-a associação da sua região.
+As leis municipais que já conferimos, e como descobrir se a sua cidade tem uma, estão na página
+[Leis da sua cidade](/direitos/leis-municipais).
 
 ## Mora fora de Santa Catarina?
 
