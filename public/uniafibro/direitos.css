@@ -77,7 +77,7 @@ h1, h2, h3, h4, .nav, .trilha, .meta, .btn-pdf, .busca, .aviso, .indice, .cartao
 .seg input:focus-visible + label { outline: 2px solid #fff; outline-offset: 2px; }
 .a1 { font-size: 12px; } .a2 { font-size: 15px; } .a3 { font-size: 18px; }
 /* Menu numa linha só no computador, com os ajustes à direita. */
-@media (min-width: 1180px) {
+@media (min-width: 1260px) {
     .nav-in { max-width: 1240px; flex-wrap: nowrap; }
     .nav ul { flex-wrap: nowrap; gap: 2px 12px; }
     .nav ul a { font-size: 0.85rem; white-space: nowrap; }
@@ -89,7 +89,7 @@ h1, h2, h3, h4, .nav, .trilha, .meta, .btn-pdf, .busca, .aviso, .indice, .cartao
 /* Menu do celular: um botão abre a lista (sem JavaScript, só a caixa de marcar). */
 .menu-chk { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .menu-btn { display: none; }
-@media (max-width: 1179px) {
+@media (max-width: 1259px) {
     .menu-btn { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-height: 44px; padding: 0 16px; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: 999px; color: #fff; font-weight: 700; cursor: pointer; }
     .menu-btn::before { content: ""; width: 18px; height: 12px; background: linear-gradient(#fff 0 0) top / 100% 2px no-repeat, linear-gradient(#fff 0 0) center / 100% 2px no-repeat, linear-gradient(#fff 0 0) bottom / 100% 2px no-repeat; }
     .menu-chk:checked + .menu-btn::before { background: none; content: "\2715"; width: auto; height: auto; line-height: 1; }
@@ -216,4 +216,99 @@ h3 { font-size: 1.15rem; margin: 1.5em 0 0.4em; }
 @media print {
     .nav, .busca, .zap, .indice, .pular { display: none; }
     .lado-dir, .btn-pdf { display: none; }
+}
+
+/* Biblioteca de leis, páginas da rede e notícias/agenda — mesmo padrão calmo do resto do site. */
+.rotulo-sec { font-family: "Inter", system-ui, sans-serif; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--roxo); margin: 44px 0 6px; }
+.hub h2.sec { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 1.6rem; margin: 0 0 6px; color: var(--texto); }
+.hub .sec-sub { color: var(--texto-suave); margin: 0 0 18px; max-width: 64ch; }
+
+/* Uma lei = uma linha: número à esquerda, o que garante no meio, situação e links à direita. */
+.leis { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--borda); }
+.lei { display: grid; grid-template-columns: 1fr; gap: 6px 28px; padding: 20px 0; border-bottom: 1px solid var(--borda); }
+@media (min-width: 820px) { .lei { grid-template-columns: 190px 1fr auto; align-items: start; } }
+.lei-num { font-family: "Inter", system-ui, sans-serif; font-weight: 600; color: var(--texto); font-size: 1rem; }
+.lei-num small { display: block; font-weight: 400; color: var(--texto-suave); font-size: 0.82rem; margin-top: 2px; }
+.lei-txt strong { display: block; font-family: "Inter", system-ui, sans-serif; font-size: 1.02rem; font-weight: 600; color: var(--texto); margin-bottom: 3px; }
+.lei-txt p { margin: 0; color: var(--texto-suave); font-size: 0.97rem; line-height: 1.55; }
+.lei-txt .por { margin-top: 6px; font-family: "Inter", system-ui, sans-serif; font-size: 0.8rem; color: var(--texto-suave); }
+.lei-acoes { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-family: "Inter", system-ui, sans-serif; font-size: 0.85rem; }
+@media (min-width: 820px) { .lei-acoes { flex-direction: column; align-items: flex-end; text-align: right; } }
+.lei-acoes a { color: var(--roxo); text-decoration: none; font-weight: 500; white-space: nowrap; }
+.lei-acoes a:hover { text-decoration: underline; }
+.selo { display: inline-block; font-family: "Inter", system-ui, sans-serif; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.selo-vigor { background: #e6f4ea; color: #1e6b34; }
+.selo-verif { background: var(--aviso); color: #7a5600; }
+html:has(#tema-escuro:checked) .selo-vigor { background: #1d3325; color: #9ad8ab; }
+html:has(#tema-escuro:checked) .selo-verif { color: var(--aviso-borda); }
+
+/* Cidades da rede: grade de cartões com contagem. */
+.cidades { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .cidades { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 900px) { .cidades { grid-template-columns: 1fr 1fr 1fr; } }
+.cidade { display: block; height: 100%; padding: 18px 18px 16px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie); text-decoration: none; color: var(--texto); transition: border-color .15s, box-shadow .15s; }
+.cidade:hover { border-color: var(--lilas); box-shadow: 0 6px 20px rgba(75, 36, 119, 0.08); }
+.cidade b { display: block; font-family: "Inter", system-ui, sans-serif; font-size: 1.05rem; font-weight: 600; }
+.cidade i { display: block; font-style: normal; font-family: "Inter", system-ui, sans-serif; font-size: 0.8rem; color: var(--texto-suave); margin: 2px 0 12px; }
+.cidade .conta { font-family: "Inter", system-ui, sans-serif; font-size: 0.85rem; font-weight: 600; color: var(--roxo); }
+.cidade .conta.zero { color: var(--texto-suave); font-weight: 500; }
+
+/* Convite para as associações enviarem conteúdo. */
+.convite { margin: 40px 0 0; padding: 22px 24px; border-radius: 14px; background: var(--fundo-2); border: 1px solid var(--borda); display: grid; gap: 6px; }
+@media (min-width: 820px) { .convite { grid-template-columns: 1fr auto; align-items: center; gap: 8px 28px; } }
+.convite strong { font-family: "Inter", system-ui, sans-serif; font-size: 1.02rem; color: var(--texto); }
+.convite p { margin: 0; color: var(--texto-suave); font-size: 0.95rem; }
+.botao { display: inline-block; font-family: "Inter", system-ui, sans-serif; font-weight: 600; font-size: 0.92rem; padding: 11px 18px; border-radius: 999px; background: var(--roxo); color: #fff; text-decoration: none; white-space: nowrap; }
+.botao:hover { background: var(--roxo-escuro); }
+html:has(#tema-escuro:checked) .botao { color: #15111b; }
+.botao-linha { background: transparent; color: var(--roxo); border: 1px solid var(--lilas); }
+.botao-linha:hover { background: var(--fundo-2); }
+
+/* Estado vazio: calmo, explica o que vai aparecer e quem publica. */
+.vazio { padding: 26px 24px; border: 1px dashed var(--lilas); border-radius: 14px; text-align: left; display: grid; grid-template-columns: 44px 1fr; gap: 4px 16px; align-items: start; }
+.vazio svg { grid-row: span 2; color: var(--lilas); }
+.vazio b { font-family: "Inter", system-ui, sans-serif; font-weight: 600; color: var(--texto); font-size: 1rem; }
+.vazio span { color: var(--texto-suave); font-size: 0.95rem; line-height: 1.55; }
+
+/* Página da associação. */
+.assoc { max-width: 1100px; margin: 0 auto; padding: 40px 20px 56px; display: grid; gap: 0 56px; grid-template-columns: 1fr; }
+@media (min-width: 980px) { .assoc { grid-template-columns: 1fr 300px; } }
+.assoc .cabeca { grid-column: 1 / -1; padding-bottom: 26px; border-bottom: 1px solid var(--borda); margin-bottom: 8px; }
+.assoc .sigla { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 16px; background: var(--fundo-2); border: 1px solid var(--borda); font-family: "Inter", system-ui, sans-serif; font-weight: 700; color: var(--roxo); font-size: 0.95rem; letter-spacing: 0.02em; margin-bottom: 16px; }
+.fatos { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 18px; padding: 0; list-style: none; font-family: "Inter", system-ui, sans-serif; font-size: 0.9rem; color: var(--texto-suave); }
+.fatos li strong { color: var(--texto); font-weight: 600; }
+.assoc section { margin-top: 36px; }
+.assoc section h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 1.45rem; margin: 0 0 14px; }
+.assoc .historia { font-size: 1.08rem; line-height: 1.7; max-width: 64ch; }
+.lateral { margin-top: 36px; }
+@media (min-width: 980px) { .lateral { position: sticky; top: 92px; align-self: start; } }
+.ficha { border: 1px solid var(--borda); border-radius: 14px; padding: 20px 22px; background: var(--superficie); }
+.ficha + .ficha { margin-top: 16px; }
+.ficha h3 { font-family: "Inter", system-ui, sans-serif; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--roxo); margin: 0 0 10px; }
+.ficha p { margin: 0 0 12px; font-size: 0.95rem; color: var(--texto-suave); line-height: 1.55; }
+.ficha .botao { width: 100%; text-align: center; box-sizing: border-box; }
+.outras { list-style: none; margin: 0; padding: 0; font-family: "Inter", system-ui, sans-serif; font-size: 0.92rem; }
+.outras li { padding: 7px 0; border-bottom: 1px solid var(--borda); }
+.outras li:last-child { border-bottom: 0; }
+.outras a { color: var(--texto); text-decoration: none; display: flex; justify-content: space-between; gap: 10px; }
+.outras a span { color: var(--texto-suave); font-size: 0.82rem; }
+.outras a:hover b { color: var(--roxo); }
+
+/* Notícias e agenda. */
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.filtros a { display: inline-block; font-family: "Inter", system-ui, sans-serif; font-size: 0.85rem; padding: 7px 14px; border: 1px solid var(--borda); border-radius: 999px; color: var(--texto); text-decoration: none; }
+.filtros a:hover { border-color: var(--lilas); }
+.filtros a[aria-current] { background: var(--roxo); border-color: var(--roxo); color: #fff; }
+html:has(#tema-escuro:checked) .filtros a[aria-current] { color: #15111b; }
+.duas { display: grid; gap: 0 56px; grid-template-columns: 1fr; }
+@media (min-width: 980px) { .duas { grid-template-columns: 1fr 1fr; } }
+
+.nav a[aria-current="page"]:not(.destaque) { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.hub .cabeca + .leis { border-top: 0; }
+.cidades.espaco { margin-top: 28px; }
+.vazio a { color: var(--roxo); }
+/* Na página da associação a coluna é mais estreita: situação e links vão para baixo do texto. */
+@media (min-width: 820px) {
+    .assoc .lei { grid-template-columns: 150px 1fr; }
+    .assoc .lei-acoes { grid-column: 2; flex-direction: row; align-items: center; text-align: left; }
 }

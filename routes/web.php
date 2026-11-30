@@ -488,6 +488,20 @@ Route::domain('uniafibro.com.br')->middleware('throttle:60,1')->group(function (
     // O slug só aceita [a-z0-9-]; slug sem arquivo volta para /direitos (RUNBOOK §6).
     Route::get('/direitos', [\App\Http\Controllers\UniafibroConteudoController::class, 'indice'])
         ->name('uniafibro.direitos');
+    // Biblioteca de leis, páginas das associações e notícias/agenda (RUNBOOK §7). Antes de
+    // /direitos/{slug}, senão "leis" cairia como slug sem arquivo.
+    Route::get('/direitos/leis', [\App\Http\Controllers\UniafibroRedeController::class, 'leis'])
+        ->name('uniafibro.leis');
+    Route::get('/direitos/leis/{cidade}', [\App\Http\Controllers\UniafibroRedeController::class, 'cidade'])
+        ->where('cidade', \App\Http\Controllers\UniafibroRedeController::SLUG)
+        ->name('uniafibro.leis.cidade');
+    Route::get('/rede', [\App\Http\Controllers\UniafibroRedeController::class, 'rede'])
+        ->name('uniafibro.rede');
+    Route::get('/rede/{associacao}', [\App\Http\Controllers\UniafibroRedeController::class, 'associacao'])
+        ->where('associacao', \App\Http\Controllers\UniafibroRedeController::SLUG)
+        ->name('uniafibro.rede.associacao');
+    Route::get('/noticias', [\App\Http\Controllers\UniafibroRedeController::class, 'noticias'])
+        ->name('uniafibro.noticias');
     Route::get('/direitos/{slug}.pdf', [\App\Http\Controllers\UniafibroConteudoController::class, 'pdf'])
         ->where('slug', \App\Support\Uniafibro\Conteudo::SLUG)
         ->middleware('throttle:10,1')

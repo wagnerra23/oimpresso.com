@@ -123,13 +123,15 @@ it('as rotas /direitos não capturam oimpresso.com', function () {
     expect(uniafibroDireitosRota('https://oimpresso.com/privacidade'))->toBe('publico.privacidade');
 });
 
-it('a home mantém os 9 itens do menu, destaca Direitos e tem o botão grande no topo', function () {
+it('a home tem os 10 itens do menu (com A rede e Notícias), destaca Direitos e tem o botão grande no topo', function () {
     $home = (string) file_get_contents(resource_path('uniafibro/home.html'));
     $ini = strpos($home, '<nav class="nav"');
     $menu = substr($home, $ini, strpos($home, '</nav>', $ini) - $ini);
 
     preg_match_all('/<li>/', $menu, $m);
-    expect(count($m[0]))->toBe(9);
+    expect(count($m[0]))->toBe(10);
+    expect($menu)->toContain('<a href="/rede">A rede</a>');
+    expect($menu)->toContain('<a href="/noticias">Notícias</a>');
     expect($menu)->toMatch('/<a class="destaque" href="\/direitos">.*Direitos<\/a>/');
     expect($home)->toMatch('/class="btn btn-claro btn-grande" href="\/direitos">.*Seus Direitos<\/a>/');
     // O botão vem antes do lema, no topo. Busca pelos ELEMENTOS do corpo: a classe também está no
