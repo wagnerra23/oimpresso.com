@@ -97,7 +97,7 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
             <Campo container={container} rotulo="Unidade" valor={filtros.unit_id} opcoes={opcoes.unidades} vazio="Todas" aoMudar={campo('unit_id')} />
             {/* Só com alíquota cadastrada: sem ela não há imposto para filtrar (decisão [F] 2026-10-26). */}
             {opcoes.impostos.length > 0 && (
-              <Campo container={container} rotulo="Imposto" valor={filtros.tax_id} opcoes={opcoes.impostos} vazio="Todos" aoMudar={campo('tax_id')} />
+              <Campo container={container} rotulo="Alíquota de imposto" valor={filtros.tax_id} opcoes={opcoes.impostos} vazio="Todos" aoMudar={campo('tax_id')} />
             )}
             <Campo container={container} rotulo="Marca" valor={filtros.brand_id} opcoes={opcoes.marcas} vazio="Todas" aoMudar={campo('brand_id')} />
             <Campo container={container} rotulo="Local do negócio" valor={filtros.location_id} opcoes={opcoes.locais} vazio="Todos" aoMudar={campo('location_id')} />
@@ -108,7 +108,7 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
             )}
             {/* UC-PIDX-31: só com o módulo Fiscal. */}
             {naturezaFiscal && (
-              <Campo container={container} rotulo="Natureza fiscal" valor={filtros.natureza_fiscal} opcoes={NATUREZAS_FISCAIS} vazio="Todas" aoMudar={campo('natureza_fiscal')} />
+              <Campo container={container} rotulo="Mercadoria ou serviço" valor={filtros.natureza_fiscal} opcoes={NATUREZAS_FISCAIS} vazio="Todas" aoMudar={campo('natureza_fiscal')} />
             )}
             {opcoes.modelos_dispositivo && (
               <Campo

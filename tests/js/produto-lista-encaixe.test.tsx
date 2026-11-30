@@ -287,14 +287,14 @@ describe('UC-PIDX-34 · coluna e filtro Imposto só com alíquota cadastrada', (
     expect(colunasGuardadas(salvas, true)).toEqual({ marca: false, imposto: true });
   });
 
-  it('o filtro Imposto só existe com alíquota cadastrada', () => {
+  it('o filtro Alíquota de imposto só existe com alíquota cadastrada', () => {
     const { unmount } = render(<FiltrosListaProdutos filtros={FILTROS} opcoes={opcoes(ICMS)} woocommerce={false} aplicar={() => undefined} />);
-    expect(screen.getByRole('combobox', { name: 'Imposto' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Alíquota de imposto' })).toBeTruthy();
     unmount();
 
     render(<FiltrosListaProdutos filtros={FILTROS} opcoes={opcoes([])} woocommerce={false} aplicar={() => undefined} />);
     expect(screen.getByRole('combobox', { name: 'Marca' })).toBeTruthy(); // anti-vácuo: os filtros estão lá
-    expect(screen.queryByRole('combobox', { name: 'Imposto' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Alíquota de imposto' })).toBeNull();
     expect(screen.getByText(/Mesmos filtros do índice de produtos/).textContent).not.toContain('imposto');
   });
 });
