@@ -154,6 +154,23 @@ h3 { font-size: 1.15rem; margin: 1.5em 0 0.4em; }
 .texto table.doc-cartoes td::before { content: attr(data-label); display: block; font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-suave); }
 .texto table.doc-cartoes td:first-child { font-size: 1.12em; font-weight: 700; padding-bottom: 6px; }
 .texto table.doc-cartoes td:first-child::before { display: none; }
+/* Celular: toda tabela vira cartão (com 390px de largura, duas colunas já cortam a segunda),
+ * e a folha perde a moldura para o texto usar a tela toda. */
+@media (max-width: 719px) {
+    .pagina { padding: 16px 10px 40px; }
+    .pagina main { padding: 20px 16px; border-radius: 16px; }
+    .topo-in { padding: 28px 16px 32px; }
+    .topo h1 { font-size: 1.85rem; }
+    .texto table { display: block; border: 0; background: none; border-radius: 0; overflow: visible; }
+    .texto table thead { display: none; }
+    .texto table tbody { display: grid; gap: 12px; }
+    .texto table tr { display: block; background: var(--superficie); border: 1px solid var(--borda); border-left: 6px solid var(--roxo); border-radius: 14px; padding: 14px 16px; }
+    .texto table tbody tr:nth-child(even) td { background: none; }
+    .texto table td { display: block; border: 0; padding: 4px 0; }
+    .texto table td[data-label]::before { content: attr(data-label); display: block; font-family: "Inter", system-ui, sans-serif; font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-suave); }
+    .texto table td[data-label="#"] { font-family: "Inter", system-ui, sans-serif; font-weight: 800; color: var(--roxo); padding-bottom: 0; }
+    .texto table td[data-label="#"]::before { display: none; }
+}
 .texto blockquote { margin: 1em 0; padding: 10px 18px; border-left: 4px solid var(--lilas); background: var(--fundo); border-radius: 0 12px 12px 0; }
 .fontes { border-top: 1px solid var(--borda); margin-top: 36px; padding-top: 8px; font-size: 0.92rem; }
 .fontes li { margin: 6px 0; }

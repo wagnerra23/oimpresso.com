@@ -334,7 +334,7 @@ it('todo link para arquivo do próprio site (/uniafibro/...) aponta para arquivo
     expect($quebrados)->toBe([]);
 });
 
-it('tabelas de até 3 colunas continuam tabela; só as de 4 ou mais viram cartões', function () {
+it('tabelas de até 3 colunas seguem tabela no computador; as de 4 ou mais viram cartões', function () {
     $tres = '<table>
 <thead>
 <tr>
@@ -351,7 +351,10 @@ it('tabelas de até 3 colunas continuam tabela; só as de 4 ou mais viram cartõ
 </tr>
 </tbody>
 </table>';
-    expect(\App\Support\Uniafibro\Conteudo::cartoes($tres))->toBe($tres);
+    // Até 3 colunas: continua <table> simples, mas cada célula leva o rótulo para o celular.
+    $saida3 = \App\Support\Uniafibro\Conteudo::cartoes($tres);
+    expect($saida3)->not->toContain('doc-cartoes');
+    expect($saida3)->toContain('<td data-label="B">2</td>');
 
     $quatro = str_replace(['<th>C</th>', '<td>3</td>'], ['<th>C</th>
 <th>D &amp; E</th>', '<td>3</td>
