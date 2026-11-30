@@ -1,14 +1,14 @@
 // @memcofre
 //   tela: /fisio/p/{token}/envio
 //   module: Fisio (usa Modules/NucleoPaciente)
-//   stories: US-NP-005 (UC-FEH-01..05)
+//   stories: US-NP-005 (UC-FEH-01..05) · US-NP-009 (UC-FEH-06..09)
 //   permissao: pública — link + PIN do portal, teleatendimento vigente, pacote nucleopaciente_module
 //
 // O paciente informa o código que a clínica de destino lhe deu e autoriza o envio do histórico
 // (ADR 0459 D5). Só grava a autorização: o envio acontece depois (US-NP-007), e a tela diz isso.
 // Mesmo tema do portal: cockpit.css + `.cockpit` com display:contents (ver Confirmacao.tsx).
 import '../../../../../../../resources/css/cockpit.css';
-import { Head } from '@inertiajs/react';
+import { Deferred, Head } from '@inertiajs/react';
 import { Send } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/Components/ui/button';
@@ -17,6 +17,7 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { useTheme } from '@/Hooks/useTheme';
 import { enviar, errosDe } from './_components/portal';
+import { type Autorizacao, QuemRecebeu } from './_components/QuemRecebeu';
 
 interface Props {
   token: string;
@@ -24,6 +25,7 @@ interface Props {
   texto_versao: string;
   tipos: string[];
   finalidades: string[];
+  autorizacoes?: Autorizacao[];
 }
 
 const NOME_TIPO: Record<string, string> = {
@@ -122,6 +124,9 @@ export default function EnvioHistorico(props: Props) {
               </Button>
             </form>
           )}
+          <Deferred data="autorizacoes" fallback={<p className="text-sm text-muted-foreground">Carregando quem recebeu seus dados…</p>}>
+            <QuemRecebeu token={props.token} autorizacoes={props.autorizacoes ?? []} nomeTipo={NOME_TIPO} />
+          </Deferred>
           <a className="self-center text-sm text-primary underline-offset-4 hover:underline" href={`/fisio/p/${props.token}`}>Voltar</a>
         </main>
       </div>
