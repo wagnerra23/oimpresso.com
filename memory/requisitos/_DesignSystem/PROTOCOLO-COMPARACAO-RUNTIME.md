@@ -89,7 +89,7 @@ full-reload. Comportamento **antes** de pixel.
   | 4 | colunas da tabela **pareadas pelo cabeçalho** (antes por índice: uma coluna a mais deslocava todas) | coluna sem par e cabeçalho diferente → aviso | #11573 |
   | 5 | tokens de cor lidos **no escopo da página** (título → `.cockpit` → `html`), não no `:root`; lista sem `--sunken`, com `--bg-2` | `SAÚDE tokens.<lado>` diz o escopo; **segue só aviso** | #11584 |
   | 6 | **margem da página** (D7): padding esquerda/direita até o `main`, `max-width`, respiro do título | aviso; respiro só com áreas de mesma largura | #11585 |
-  | 7 | levar o resultado da produção para disco | — pendente, precisa de sessão com login | — |
+  | 7 | levar o resultado da produção para disco: `--probe --salvar <nome>` grava o JSON pelo download do navegador e devolve recibo (caracteres + FNV); `--recibo <arq> --esperado <fnv>` confere o arquivo | exit 1 = arquivo não é o que a sonda gravou · 2 = ilegível | 2026-11-30 (validação na produção pendente) |
 
   Token morto continua **só aviso** por decisão medida: ligado no exit 2, o `--selftest-sonda`
   do lote cai para 8/10 (a fixture da gaveta não declara `--pos/--neg/--warn`) e o falso-positivo
