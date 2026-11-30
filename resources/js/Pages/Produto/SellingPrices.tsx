@@ -324,8 +324,13 @@ function ProdutoSellingPrices(props: ProdutoSellingPricesPageProps) {
                                       updateCell(pg.id, v.id, 'price_type', val as PriceType)
                                     }
                                   >
+                                    {/* 26px e 12px como o select.cell do protótipo. Em `style` e não em classe:
+                                        o SelectTrigger aplica .cw-input (cowork-fields.css, fora de @layer, 30px ·
+                                        12.5px), que vence qualquer utilitária do Tailwind. Medido em produção em
+                                        2026-11-30: com h-[26px]/text-[12px] o seletor saía 30px · 12.5px. */}
                                     <SelectTrigger
-                                      className="h-[26px] w-full min-w-[124px] px-1.5 text-[12px]"
+                                      className="w-full min-w-[124px]"
+                                      style={{ height: 26, fontSize: 12, paddingLeft: 6, paddingRight: 6 }}
                                       aria-label={`Tipo do preço ${pg.name} para variação ${v.name}`}
                                     >
                                       <SelectValue />
