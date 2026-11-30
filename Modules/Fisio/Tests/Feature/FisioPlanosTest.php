@@ -31,7 +31,7 @@ function fplGratis($t, int $biz, bool $gratis): void
     app()->instance(FisioAcesso::class, $acesso);
 }
 
-it('US-FISIO-025 · no plano grátis o 6º paciente ativo é recusado, com o motivo e sem gravar', function () {
+it('US-FISIO-025 · UC-FPI-22 · no plano grátis o 6º paciente ativo é recusado, com o motivo e sem gravar', function () {
     fplGratis($this, (int) $this->b98->id, true);
     F::como($this, $this->u98);
     for ($i = 0; $i < 5; $i++) {
@@ -57,7 +57,7 @@ it('US-FISIO-025 · fora do plano grátis não há limite de pacientes', functio
     expect(Patient::query()->where('contact_id', $contato)->exists())->toBeTrue();
 });
 
-it('US-FISIO-025 · a lista mostra o uso do plano grátis', function () {
+it('US-FISIO-025 · UC-FPI-22 · a lista mostra o uso do plano grátis', function () {
     fplGratis($this, (int) $this->b98->id, true);
     F::paciente((int) $this->b98->id, $this->u98->id);
 
@@ -65,7 +65,7 @@ it('US-FISIO-025 · a lista mostra o uso do plano grátis', function () {
     expect($plano)->toBe(['limite' => 5, 'ativos' => 1]);
 });
 
-it('NFS-e de fisioterapia · o botão da Fila fiscal grava o preset na configuração de NFS-e da clínica', function () {
+it('UC-FFI-07 · NFS-e de fisioterapia · o botão da Fila fiscal grava o preset na configuração de NFS-e da clínica', function () {
     if (! \Illuminate\Support\Facades\Schema::hasColumn('nfse_provider_configs', 'ibscbs_cclasstrib')) {
         $this->markTestSkipped('migration do leiaute RTC do NFSe não rodou');
     }

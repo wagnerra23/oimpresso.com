@@ -342,7 +342,9 @@ Implementado em `Modules/Fisio/Http/Controllers/ResponsavelController.php` · `M
 
 **Implementado em:** `Modules/Fisio/Services/FisioAcesso.php` (`PLANO_GRATIS`, `planoGratis()`, `limitePacientes()`) · `Modules/Fisio/Http/Controllers/DataController.php` (permissão de pacote `fisio_plano_gratis`) · `Modules/Fisio/Http/Controllers/PacientesController.php` (trava no `store` + prop `plano_gratis`) · `Modules/Fisio/Console/LembretesCommand.php` (grátis sem lembrete automático) · `Modules/Fisio/Database/Seeders/FisioPlanosSeeder.php` (6 pacotes INATIVOS com os preços do protótipo) · `Modules/Fisio/Tests/Feature/FisioPlanosTest.php`
 
-> owner: wagner · priority: p1 · estimate: 2h · status: review · type: story
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioPlanosTest.php`
+
+> owner: wagner · priority: p1 · estimate: 2h · status: done · type: story
 
 Entregue em 2026-11-30 com os preços de `Planos.dc.html` (Grátis R$ 0 · Profissional R$ 59/mês ou R$ 588/ano · Profissional + NFS-e R$ 88/mês · Estudante R$ 29,50/mês ou R$ 294/ano). Os pacotes nascem **inativos**: [W] confere preço e texto e liga em Superadmin › Pacotes. O limite (5) fica em `config('fisio.limite_plano_gratis')`.
 > blocked_by: decisão de [W] sobre preço, limite de 5 pacientes no plano grátis e desconto de estudante (o protótipo marca "preços de lançamento, a validar no piloto"). Fonte de design `Planos.dc.html`. Os planos são `packages` do Superadmin com `fisio_module`; a cobrança é `subscription_license` do PaymentGateway. O limite de pacientes do plano grátis é regra do Fisio lida do pacote, nunca hardcode por empresa.
@@ -422,7 +424,9 @@ Como coordenação da associação, quero um relatório por período com quem fo
 
 **Implementado em:** `Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx` · `resources/js/Components/shared/KpiCard.tsx` (`size="hero"` e `variant="feature"`, aditivos)
 
-> owner: wagner · priority: p1 · estimate: 4h · status: review · type: story
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioPainelPrescreverTest.php`
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story
 
 Como fisioterapeuta, quero prescrever a partir do Painel, sem abrir a lista de pacientes antes, e ver primeiro quem precisa de mim hoje.
 

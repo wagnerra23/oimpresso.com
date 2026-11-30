@@ -34,6 +34,7 @@ related_us: []
 | UC-FPI-07 | criar o contato na hora, sem duplicar celular | must | `FisioPacienteContatoTest` |
 | UC-FPI-20 | coluna e filtro por fisioterapeuta responsável ("meus pacientes") | should | `FisioPacienteResponsavelTest` |
 | UC-FPI-21 | o cadastro diz o que falta (contato, nome, celular) em vez de só desabilitar o botão | should | `tests/js/fisio-novo-paciente-falta.test.ts` |
+| UC-FPI-22 | plano grátis: até 5 pacientes ativos, uso visível, o 6º recusado com o motivo | must | `FisioPlanosTest` |
 
 ---
 
@@ -92,6 +93,12 @@ related_us: []
 
 ---
 
+## UC-FPI-22 · O plano grátis vai até 5 pacientes ativos · `must`
+- **Persona:** fisioterapeuta no plano grátis.
+- **Aceite:** Dado o pacote com `fisio_plano_gratis` · Quando abre a lista · Então vê "Plano grátis: N de 5 pacientes ativos". Com 5 ativos · Quando cadastra o 6º · Então recebe o erro `plano` com o motivo e nada é gravado; o botão "Novo paciente" fica desabilitado. Fora do plano grátis não há limite. O limite vem de `config('fisio.limite_plano_gratis')`.
+- **Regressão que defende:** limite por `if ($business_id === N)`; cadastro gravando o contato antes de recusar.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPlanosTest.php`
+- **Status: 🧪**
 ## Backlog (prosa honesta — vira UC quando ganhar teste que o cite)
 
 - `[BACKLOG]` Atalhos J/K e N (novo) — sem teste de navegador.
@@ -104,6 +111,7 @@ related_us: []
 - **Status: 🧪**
 
 ## Trilha do tempo
+- 2026-11-30 · US-FISIO-071 / US-FISIO-025 — Painel no padrão do protótipo com "Prescrever" (UC-FPN-10/11), plano grátis (UC-FPI-22) e NFS-e de fisioterapia (UC-FFI-07). UCs antigos inalterados.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-11 · UC-FPI-21 — o cadastro de paciente diz o que falta (achado do smoke de staging).
 - 2026-10-18 · responsável pelo paciente — coluna e filtro por responsável (UC-FPI-20).
