@@ -340,16 +340,20 @@ Implementado em `Modules/Fisio/Http/Controllers/ResponsavelController.php` · `M
 
 ### US-FISIO-025 · Planos do produto Fisio no Superadmin — **P1**
 
-**Implementado em:** _pendente_ — preço e nomes são decisão de [W].
+**Implementado em:** `Modules/Fisio/Services/FisioAcesso.php` (`PLANO_GRATIS`, `planoGratis()`, `limitePacientes()`) · `Modules/Fisio/Http/Controllers/DataController.php` (permissão de pacote `fisio_plano_gratis`) · `Modules/Fisio/Http/Controllers/PacientesController.php` (trava no `store` + prop `plano_gratis`) · `Modules/Fisio/Console/LembretesCommand.php` (grátis sem lembrete automático) · `Modules/Fisio/Database/Seeders/FisioPlanosSeeder.php` (6 pacotes INATIVOS com os preços do protótipo) · `Modules/Fisio/Tests/Feature/FisioPlanosTest.php`
 
-> owner: wagner · priority: p1 · estimate: 2h · status: todo · type: story
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioPlanosTest.php`
+
+> owner: wagner · priority: p1 · estimate: 2h · status: done · type: story
+
+Entregue em 2026-11-30 com os 6 planos e os preços de lançamento de `Planos.dc.html` (Grátis, Profissional mensal e anual, Profissional + NFS-e, Estudante mensal e anual; valores no seeder). Os pacotes nascem **inativos**: [W] confere preço e texto e liga em Superadmin › Pacotes. O limite (5) fica em `config('fisio.limite_plano_gratis')`.
 > blocked_by: decisão de [W] sobre preço, limite de 5 pacientes no plano grátis e desconto de estudante (o protótipo marca "preços de lançamento, a validar no piloto"). Fonte de design `Planos.dc.html`. Os planos são `packages` do Superadmin com `fisio_module`; a cobrança é `subscription_license` do PaymentGateway. O limite de pacientes do plano grátis é regra do Fisio lida do pacote, nunca hardcode por empresa.
 
 **DoD:** empresa no plano grátis não cadastra o 6º paciente; trocar de plano não depende de deploy; o adicional NFS-e liga o módulo NFSe pelo pacote.
 
 ### Lacunas do núcleo (viram tarefa do módulo dono, não do Fisio)
 
-1. **NFSe**: grupo IBS/CBS ausente (obrigatório desde 01/10/2026) e preset de fisioterapia (item 4.08, cTribNac 04.08.02, NBS 1.2301.92.00, redução de 60%).
+1. ~~**NFSe**: grupo IBS/CBS ausente e preset de fisioterapia~~ — **feito em 2026-11-30**: grupo `IBSCBS` do leiaute RTC na DPS (`SnNfseAdapter::ibsCbs`, validado no XSD v1.01; só no regime normal, ADR 0442), `cNBS` em `cServ`, colunas de classificação em `nfse_provider_configs` e `PresetsServico::FISIOTERAPIA` (4.08 · cTribNac 040802 · NBS 123019200 · CST 200 / cClassTrib 200029 · cIndOp 030101), aplicado por um botão na Fila fiscal (`POST /fisio/fiscal/nfse-fisioterapia`).
 2. **Financeiro**: falta serviço público para outro módulo criar título a receber; hoje há 7 criadores com a mesma lógica repetida.
 3. **RecurringBilling**: fatura recorrente de empresa cliente não vira título no Financeiro.
 4. **Sells**: a tela de venda não aceita contato e produto pré-preenchidos, que é o que "Renovar pacote" precisa.
@@ -416,6 +420,21 @@ Como coordenação da associação, quero um relatório por período com quem fo
 
 ## User Stories — Navegação padronizada (2026-11-30)
 
+### US-FISIO-071 · Painel no padrão do protótipo, com "Prescrever" direto — **P1**
+
+**Implementado em:** `Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx` · `resources/js/Components/shared/KpiCard.tsx` (`size="hero"` e `variant="feature"`, aditivos)
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioPainelPrescreverTest.php`
+
+> owner: wagner · priority: p1 · estimate: 4h · status: done · type: story
+
+Como fisioterapeuta, quero prescrever a partir do Painel, sem abrir a lista de pacientes antes, e ver primeiro quem precisa de mim hoje.
+
+**DoD:**
+- KPIs com valor mono 30px; o primeiro (adesão) em destaque, como em `Main.dc.html`.
+- Uma "Fila de atenção · N" (alerta clínico com barra vermelha, risco de abandono com barra âmbar) ao lado da "Agenda de hoje"; seções com cabeçalho em caixa-alta.
+- Botão primário "Prescrever" (atalho P) abre o seletor de paciente e leva a `/fisio/pacientes/{id}/programa`.
+- O subtítulo diz a data e quantos pacientes precisam de atenção.
 ### US-FISIO-070 · Navegação do módulo e da ficha no padrão do oimpresso — **P0**
 
 **Implementado em:** `Modules/Fisio/Http/Controllers/DataController.php` (entrada "Fisio" com `primary` e `ghosts`, ADR 0182) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioSubNav.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioAreaHeader.tsx` (molde do `PontoAreaHeader`, ADR 0418) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioPacienteHeader.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioConfigAbas.tsx` · rota `fisio.pacientes.aba` em `Modules/Fisio/Routes/web.php` e prop `aba` em `Modules/Fisio/Http/Controllers/PacientesController.php`

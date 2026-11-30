@@ -31,6 +31,10 @@ class LembretesCommand extends Command
             if (! $acesso->pacoteAtivo($biz)) {
                 continue;
             }
+            // US-FISIO-025: no plano grátis o lembrete sai pelo WhatsApp do próprio profissional.
+            if ($acesso->planoGratis($biz)) {
+                continue;
+            }
             EnviarLembreteDiarioJob::dispatch($biz);
             // Etapa 07 P-05: aviso da avaliação do estudo, só onde há participante em estudo.
             if (DB::getSchemaBuilder()->hasTable('fisio_study_participants')

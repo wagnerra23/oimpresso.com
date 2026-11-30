@@ -41,6 +41,8 @@ interface Props {
   pode_editar: boolean;
   pacientes?: Paciente[];
   profissionais?: Profissional[];
+  /** US-FISIO-025: uso do plano grátis; null fora dele. */
+  plano_gratis?: { limite: number; ativos: number } | null;
 }
 
 // Colunas do PT-01 (Lista): a tabela do DS (`shared/DataTable`), não uma `<ul>` montada à mão.
@@ -167,7 +169,8 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-export default function PacientesIndex({ filtros, condicoes, pode_editar, pacientes, profissionais }: Props) {
+export default function PacientesIndex({ filtros, condicoes, pode_editar, pacientes, profissionais, plano_gratis }: Props) {
+  const noLimite = plano_gratis != null && plano_gratis.ativos >= plano_gratis.limite;
   const [q, setQ] = useState(filtros.q);
   // ?novo=1 vem do atalho "Novo paciente" do menu do Fisio (primary do DataController).
   const [criando, setCriando] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('novo'));
@@ -182,9 +185,15 @@ export default function PacientesIndex({ filtros, condicoes, pode_editar, pacien
     <div data-screen-label="Fisio · Pacientes">
       <FisioAreaHeader active="pacientes"
         title="Pacientes"
-        actions={pode_editar ? <Button onClick={() => setCriando(true)}><Plus className="size-4" aria-hidden="true" /> Novo paciente</Button> : undefined}
+        actions={pode_editar ? <Button disabled={noLimite} onClick={() => setCriando(true)}><Plus className="size-4" aria-hidden="true" /> Novo paciente</Button> : undefined}
       />
       <div className="flex flex-col gap-4 p-4">
+        {plano_gratis && (
+          <p data-contract="fisio-plano-gratis" className={`rounded-lg border p-3 text-sm ${noLimite ? 'border-warning/40 bg-warning/10' : 'border-border bg-muted/40 text-muted-foreground'}`}>
+            Plano grátis: <strong className="tabular-nums">{plano_gratis.ativos} de {plano_gratis.limite}</strong> pacientes ativos.
+            {noLimite ? ' Para cadastrar mais, passe para o plano Profissional.' : ' O lembrete diário sai pelo seu próprio WhatsApp.'}
+          </p>
+        )}
         <form onSubmit={buscar} className="flex max-w-md gap-2" role="search">
           <Input aria-label="Buscar paciente pelo nome" placeholder="Buscar pelo nome" value={q} onChange={(e) => setQ(e.target.value)} />
           <Button type="submit" variant="outline"><Search className="size-4" aria-hidden="true" /> Buscar</Button>

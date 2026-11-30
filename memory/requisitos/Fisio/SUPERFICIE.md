@@ -14,7 +14,7 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 387 arquivos em 20 papéis.
+**Total mapeado:** 390 arquivos em 20 papéis.
 
 ## Controllers — 37
 
@@ -229,9 +229,10 @@ module: Fisio
 - [2026_11_11_000840_create_fisio_patient_medications.php](../../../Modules/Fisio/Database/Migrations/2026_11_11_000840_create_fisio_patient_medications.php)
 - [2026_11_11_000850_create_fisio_document_transcriptions.php](../../../Modules/Fisio/Database/Migrations/2026_11_11_000850_create_fisio_document_transcriptions.php)
 
-## Seeders — 2
+## Seeders — 3
 
 - [FisioBibliotecaSeeder.php](../../../Modules/Fisio/Database/Seeders/FisioBibliotecaSeeder.php)
+- [FisioPlanosSeeder.php](../../../Modules/Fisio/Database/Seeders/FisioPlanosSeeder.php)
 - [biblioteca-l0.php](../../../Modules/Fisio/Database/Seeders/biblioteca-l0.php)
 
 ## Config — 1
@@ -346,9 +347,9 @@ module: Fisio
 - [Portal.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.casos.md)
 - [Associacao.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.casos.md)
 
-## Testes (Pest) — 87
+## Testes (Pest) — 89
 
-- 71 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
+- 73 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
 - 2 em [Modules/Fisio/Tests/Support/](../../../Modules/Fisio/Tests/Support)
 - 14 em [Modules/Fisio/Tests/Unit/](../../../Modules/Fisio/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

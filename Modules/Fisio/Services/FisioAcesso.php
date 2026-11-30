@@ -22,6 +22,13 @@ class FisioAcesso
 
     public const PERMISSAO = 'fisio.access';
 
+    /**
+     * US-FISIO-025: pacote "plano grátis" do Superadmin. Limita os pacientes ativos e desliga o
+     * lembrete automático (no grátis o link sai pelo WhatsApp do próprio profissional). Trocar de
+     * plano é trocar o pacote na tela do Superadmin, sem deploy.
+     */
+    public const PLANO_GRATIS = 'fisio_plano_gratis';
+
     public function liberado(?Authenticatable $user, $businessId): bool
     {
         if ($user === null || empty($businessId)) {
@@ -39,5 +46,17 @@ class FisioAcesso
     {
         return (bool) app(ModuleUtil::class)
             ->hasThePermissionInSubscription($businessId, self::PACOTE, 'superadmin_package');
+    }
+
+    public function planoGratis(int $businessId): bool
+    {
+        return (bool) app(ModuleUtil::class)
+            ->hasThePermissionInSubscription($businessId, self::PLANO_GRATIS, 'superadmin_package');
+    }
+
+    /** Pacientes ativos permitidos; null = sem limite. */
+    public function limitePacientes(int $businessId): ?int
+    {
+        return $this->planoGratis($businessId) ? (int) config('fisio.limite_plano_gratis', 5) : null;
     }
 }

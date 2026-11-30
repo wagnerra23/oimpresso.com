@@ -29,6 +29,8 @@ related_us: [US-FISIO-009]
 | UC-FPN-07 | lembrete diário: 1 por paciente por dia | must | `FisioWhatsappJobTest` |
 | UC-FPN-08 | lembrete respeita silêncio, teto por hora e canal caído | must | `FisioWhatsappJobTest`, `AgendaDeEnvioTest` |
 | UC-FPN-09 | envio de WhatsApp que não chegou vira link `wa.me` no painel | must | `FisioPainelEnviosFalhosTest` |
+| UC-FPN-10 | "Prescrever" direto do Painel: escolhe o paciente e abre a aba Programa | should | `FisioPainelPrescreverTest` |
+| UC-FPN-11 | layout do protótipo: KPIs mono 30px com destaque, fila única ao lado da agenda | could | `FisioPainelPrescreverTest` |
 
 ---
 
@@ -97,12 +99,27 @@ related_us: [US-FISIO-009]
 
 ---
 
+## UC-FPN-10 · Prescrever sem passar pela lista · `should`
+- **Persona:** fisioterapeuta que abre o sistema para montar o programa de alguém.
+- **Aceite:** Dado o Painel · Quando clica "Prescrever" (ou aperta P fora de um campo de texto) · Então abre a busca de pacientes ativos; ao escolher um · Então vai para `/fisio/pacientes/{id}/programa`. Antes da lista chegar, a busca diz "Carregando pacientes…", nunca "nenhum paciente".
+- **Regressão que defende:** prescrever exigir três cliques (Pacientes → ficha → aba Programa); atalho P disparando enquanto se digita.
+- **Fonte:** `prototipo-ui/cowork/Wagner/prototipos/fisio/Main.dc.html` (botão primário do cabeçalho).
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPainelPrescreverTest.php`
+- **Status: 🧪**
+
+## UC-FPN-11 · O Painel do protótipo · `could`
+- **Persona:** fisioterapeuta.
+- **Aceite:** Os 4 KPIs saem em mono 30px e o primeiro (adesão) em destaque. Alerta clínico (barra vermelha) e risco de abandono (barra âmbar) ficam numa só "Fila de atenção · N", ao lado da "Agenda de hoje"; quem tem os dois aparece uma vez, no alerta. Os contratos `fisio-painel-fila-clinico`, `-fila-abandono`, `-agenda-hoje`, `-tabela` e `-envios-falhos` continuam.
+- **Regressão que defende:** voltar ao painel de cartões soltos que o [W] reprovou; perder um contrato que o teste de navegador usa.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPainelPrescreverTest.php`
+- **Status: 🧪**
 ## Backlog (prosa honesta — vira UC quando ganhar teste que o cite)
 
 - `[BACKLOG]` Navegação por teclado na tabela (J/K) e na fila — sem teste de comportamento em navegador.
 - `[BACKLOG]` Painel responde em ≤ 800 ms p50 com 300 pacientes — sem medição no CI.
 
 ## Trilha do tempo
+- 2026-11-30 · US-FISIO-071 / US-FISIO-025 — Painel no padrão do protótipo com "Prescrever" (UC-FPN-10/11), plano grátis (UC-FPI-22) e NFS-e de fisioterapia (UC-FFI-07). UCs antigos inalterados.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-10-19 · etapa 02 T-09e — fallback humano no painel, lido de `activity_log` (reserva do Fisio) e `whatsapp_messages` (módulo Whatsapp), sem tabela própria; UC-FPN-09 nasce com o teste.
 - 2026-10-19 · US-FISIO-009 — lembrete diário pelo módulo `Whatsapp` existente; UC-FPN-08 (silêncio, teto por hora, intervalo aleatório, canal caído) nasce com o teste.

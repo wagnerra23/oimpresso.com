@@ -254,4 +254,9 @@ return [
         'horas_antes' => 24,
         'minimo_horas' => 2,
     ],
+
+    /*
+     * US-FISIO-025: pacientes ativos no plano grátis (pacote com `fisio_plano_gratis`).
+     */
+    'limite_plano_gratis' => 5,
 ];

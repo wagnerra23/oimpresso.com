@@ -165,3 +165,52 @@ it('R-NFSE-005 erro da Sefin no formato erros[{Codigo, Descricao}] vira NfseExce
         expect($e->getMessage())->toBe('Arquivo enviado com erro na assinatura');
     }
 });
+
+// --- Leiaute RTC (reforma tributária): cNBS e grupo IBSCBS -------------------------------------
+
+/** Fisioterapia classificada pelo preset do NFSe (PresetsServico::FISIOTERAPIA). */
+function dpsxFisio(array $extra = []): array
+{
+    return array_merge([
+        'lc116Codigo' => '4.08', 'cTribNac' => '040802', 'descricao' => 'Sessão de fisioterapia',
+        'cNbs' => '123019200', 'ibsCbsCst' => '200', 'ibsCbsClassTrib' => '200029', 'ibsCbsIndOp' => '030101',
+    ], $extra);
+}
+
+it('R-NFSE-RTC regime normal com classificação: a DPS leva cNBS e o grupo IBSCBS, válida no XSD v1.01', function () {
+    $xml = dpsxAssinada(dpsxFisio());
+    expect(dpsxErrosXsd($xml))->toBe([]);
+
+    $doc = new DOMDocument();
+    $doc->loadXML($xml);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('n', 'http://www.sped.fazenda.gov.br/nfse');
+    expect($x->evaluate('string(//n:infDPS/n:serv/n:cServ/n:cNBS)'))->toBe('123019200')
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:finNFSe)'))->toBe('0')
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:cIndOp)'))->toBe('030101')
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:indDest)'))->toBe('0')
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:gIBSCBS/n:CST)'))->toBe('200')
+        ->and($x->evaluate('string(//n:infDPS/n:IBSCBS/n:valores/n:trib/n:gIBSCBS/n:cClassTrib)'))->toBe('200029');
+});
+
+it('R-NFSE-RTC optante do Simples Nacional: o grupo IBSCBS não vai em 2026 (mesma postura da NF-e, ADR 0442)', function () {
+    $dps = (new SnNfseAdapter())->buildDps(dpsxPayload(dpsxFisio(['regimePrestador' => 'simples'])));
+
+    expect($dps['infDPS']['IBSCBS'])->toBeNull()
+        ->and($dps['infDPS']['serv']['cServ']['cNBS'])->toBe('123019200');
+    expect(dpsxErrosXsd(dpsxAssinada(dpsxFisio(['regimePrestador' => 'simples']))))->toBe([]);
+});
+
+it('R-NFSE-RTC sem classificação a DPS sai como antes, sem IBSCBS e sem cNBS', function () {
+    $dps = (new SnNfseAdapter())->buildDps(dpsxPayload());
+
+    expect($dps['infDPS']['IBSCBS'])->toBeNull()
+        ->and($dps['infDPS']['serv']['cServ']['cNBS'])->toBeNull();
+});
+
+it('R-NFSE-RTC classificação pela metade é erro antes da Sefin, nunca um grupo incompleto', function () {
+    expect(fn () => (new SnNfseAdapter())->buildDps(dpsxPayload(dpsxFisio(['ibsCbsIndOp' => null]))))
+        ->toThrow(NfseException::class, 'Classificação IBS/CBS incompleta');
+    expect(fn () => (new SnNfseAdapter())->buildDps(dpsxPayload(dpsxFisio(['ibsCbsClassTrib' => '2000']))))
+        ->toThrow(NfseException::class, 'cClassTrib deve ter 6 dígitos');
+});

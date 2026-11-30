@@ -26,6 +26,7 @@ related_us: [US-FISIO-023]
 | UC-FFI-04 | sem `fisio.editar` vê, não marca (403) | must | `FisioFiscalFilaTest` |
 | UC-FFI-05 | pagamento de outra empresa não entra nem aceita marca | must | `FisioFiscalFilaTest` |
 | UC-FFI-06 | marcar "retificar" em recibo enviado: idempotente, sem copiar valor, só na empresa, só com `fisio.editar` | must | `FisioFiscalFilaTest` |
+| UC-FFI-07 | "Deixar pronta": grava na NFS-e da clínica o serviço de fisioterapia classificado (cTribNac, NBS, IBS/CBS) | must | `FisioPlanosTest`, `NfseDpsXmlTest` |
 
 ---
 
@@ -61,4 +62,11 @@ related_us: [US-FISIO-023]
 - **Aceite:** Dado um recibo marcado como enviado · Quando clica em "Precisa retificar" (mesma rota da marca, `marca=retificar`) duas vezes · Então fica uma marca só, `retificar`, com o número do recibo mantido e nenhum valor copiado; marcar enviado de novo volta a `enviado`. Recibo pendente não vira `retificar` (erro de validação, nada gravado), e marca fora de `enviado`/`retificar` é recusada. Sem `fisio.editar`, 403 e a marca não muda. Recibo de pagamento da 99 tentado pela 98: 404 e a marca da 99 não muda.
 - **Regressão que defende:** status `retificar` no banco sem nenhum caminho que o grave (auditoria 2026-11-05, d19).
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioFiscalFilaTest.php`
+- **Status: 🧪**
+
+## UC-FFI-07 · NFS-e de fisioterapia pronta para a reforma `[T0]` · `must`
+- **Persona:** fisioterapeuta PJ que emite NFS-e.
+- **Aceite:** Dado a NFS-e da clínica configurada · Quando a aba PJ abre · Então mostra "pendente" até a classificação de fisioterapia estar gravada. Quando clica "Deixar pronta" (só com `fisio.editar`) · Então a configuração recebe 4.08 · cTribNac 040802 · NBS 123019200 · CST 200 · cClassTrib 200029 · cIndOp 030101 e o estado vira "pronta". Sem NFS-e configurada · Então explica o que falta e não grava nada. A DPS só leva o grupo `IBSCBS` no regime normal; Simples e MEI seguem sem ele em 2026 (ADR 0442).
+- **Regressão que defende:** nota de fisioterapia saindo sem NBS/IBS-CBS depois de 01/10/2026; grupo IBSCBS pela metade rejeitado pela Sefin.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPlanosTest.php` · `Modules/NfeBrasil/Tests/Feature/NfseDpsXmlTest.php`
 - **Status: 🧪**

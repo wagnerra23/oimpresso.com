@@ -19,7 +19,7 @@ import { Skeleton } from '@/Components/ui/skeleton';
 
 interface Nota { id: number; numero: string | null; status: string; tomador: string; erro: string | null }
 interface Recibo { payment_id: number; patient_id: number; pagador: string; valor: string; cpf_ok: boolean; cpf_fim: string | null; status: string; numero: string | null }
-interface Props { dia: string; pode_editar: boolean; notas?: Nota[]; recibos?: Recibo[] }
+interface Props { dia: string; pode_editar: boolean; notas?: Nota[]; recibos?: Recibo[]; nfse_fisioterapia?: { estado: 'sem_nfse' | 'pendente' | 'pronta' } }
 
 const moeda = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const ROTULO_NOTA: Record<string, string> = { emitida: 'autorizada', erro: 'rejeitada', processando: 'enviando', rascunho: 'rascunho', cancelada: 'cancelada' };
@@ -56,7 +56,8 @@ function Recibos({ recibos, podeEditar }: { recibos: Recibo[]; podeEditar: boole
   );
 }
 
-export default function FiscalDoDia({ dia, pode_editar, notas, recibos }: Props) {
+export default function FiscalDoDia({ dia, pode_editar, notas, recibos, nfse_fisioterapia }: Props) {
+  const estadoNfse = nfse_fisioterapia?.estado ?? 'sem_nfse';
   const [aba, setAba] = useState<'pj' | 'pf'>('pj');
   return (
     <>
@@ -69,6 +70,20 @@ export default function FiscalDoDia({ dia, pode_editar, notas, recibos }: Props)
         {aba === 'pj' ? (
           <Card><CardContent className="grid gap-3 pt-6">
             <p className="text-sm text-muted-foreground">Serviço LC 116 item 4.08 (fisioterapia). Emissão pelo módulo NFS-e do oimpresso.</p>
+            <div data-contract="fisio-fiscal-nfse-preset" className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3 text-sm">
+              {estadoNfse === 'pronta' && (
+                <span><Badge variant="secondary">pronta</Badge> NFS-e classificada para fisioterapia: cTribNac 04.08.02, NBS 1.2301.92.00, IBS/CBS com redução de 60% (cClassTrib 200029).</span>
+              )}
+              {estadoNfse === 'pendente' && (
+                <>
+                  <span className="flex-1">A NFS-e da clínica ainda não está classificada para fisioterapia no leiaute da reforma (NBS e IBS/CBS).</span>
+                  {pode_editar && <Button size="sm" onClick={() => router.post('/fisio/fiscal/nfse-fisioterapia', {}, { preserveScroll: true })}>Deixar pronta</Button>}
+                </>
+              )}
+              {estadoNfse === 'sem_nfse' && (
+                <span className="text-muted-foreground">A clínica ainda não configurou a NFS-e (certificado e município). Depois disso, um clique deixa a nota pronta para fisioterapia.</span>
+              )}
+            </div>
             <Deferred data="notas" fallback={<Skeleton className="h-24 w-full" />}>
               {(notas ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma NFS-e de paciente hoje.</p> : (
                 <ul className="divide-y rounded-md border">{(notas ?? []).map((n) => (
