@@ -122,14 +122,14 @@ it('UC-FSO-04 · dados sociais não vão ao portal do paciente nem à exportaç�
 
 it('UC-FSO-05 · a ficha recebe as listas junto e os dados por prop deferida; o log guarda só os nomes dos campos', function () {
     $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
-    $r = $this->get("/fisio/pacientes/{$this->p->id}", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao])->assertOk();
+    $r = $this->get("/fisio/pacientes/{$this->p->id}/avaliacao", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao])->assertOk();
     expect($r->json('props'))->not->toHaveKey('dados_sociais')
         ->and($r->json('deferredProps.dados_sociais'))->toContain('dados_sociais')
         ->and($r->json('props.opcoes_sociais.opcoes.raca_cor'))->toHaveKey('indigena')
         ->and($r->json('props.opcoes_sociais.opcoes.situacao_trabalho'))->toHaveKey('afastado_inss');
 
     $this->put("/fisio/pacientes/{$this->p->id}/dados-sociais", fsoPayload())->assertSessionHasNoErrors();
-    $dados = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'dados_sociais');
+    $dados = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'dados_sociais');
     expect($dados['cns'])->toBe(FSO_CNS)->and($dados['municipio'])->toBe('Tubarão')->and($dados['nascimento'])->toBe('1975-03-14')
         ->and($dados['comorbidades'])->toBe(['depressao', 'disturbio_sono']);
 

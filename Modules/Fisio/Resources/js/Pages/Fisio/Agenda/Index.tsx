@@ -53,7 +53,9 @@ const ddmm = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 export default function FisioAgenda(p: Props) {
-  const [nova, setNova] = useState(false);
+  // ?paciente=ID vem do "Agendar" da ficha (US-FISIO-070): abre a nova sessão já com o paciente.
+  const pacienteDaUrl = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('paciente') : null;
+  const [nova, setNova] = useState(() => pacienteDaUrl !== null);
   const [bloquear, setBloquear] = useState(false);
   const [aberto, setAberto] = useState<Atendimento | null>(null);
   const [espera, setEspera] = useState(false);
@@ -142,7 +144,7 @@ export default function FisioAgenda(p: Props) {
           </Deferred>
         </aside>
       </div>
-      {nova && <NovaSessao p={p} fechar={() => setNova(false)} />}
+      {nova && <NovaSessao p={p} pacienteInicial={pacienteDaUrl ?? ''} fechar={() => setNova(false)} />}
       {bloquear && <BloquearHorario p={p} fechar={() => setBloquear(false)} />}
       {aberto && <AtendimentoAcoes a={aberto} fechar={() => setAberto(null)} />}
       {espera && <EntrarNaEspera pacientes={p.pacientes ?? []} fechar={() => setEspera(false)} />}
@@ -155,8 +157,8 @@ function Numero({ v, r }: { v: ReactNode; r: string }) {
 }
 
 /** Nova sessão em 3 campos: paciente, tipo, horário (etapa 04 §3.2 UX). */
-function NovaSessao({ p, fechar }: { p: Props; fechar: () => void }) {
-  const f = useForm({ patient_id: '', type_id: String(p.tipos?.find((t) => t.nome === 'Sessão')?.id ?? ''), professional_id: String(p.profissional_id), starts_at: '', encaixe: false });
+function NovaSessao({ p, fechar, pacienteInicial = '' }: { p: Props; fechar: () => void; pacienteInicial?: string }) {
+  const f = useForm({ patient_id: pacienteInicial, type_id: String(p.tipos?.find((t) => t.nome === 'Sessão')?.id ?? ''), professional_id: String(p.profissional_id), starts_at: '', encaixe: false });
   const conflito = typeof f.errors.starts_at === 'string' && f.errors.starts_at.includes('encaixe');
   const enviar = (e: FormEvent) => { e.preventDefault(); f.post('/fisio/agenda/atendimentos', { preserveScroll: true, onSuccess: fechar }); };
 

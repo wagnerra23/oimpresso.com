@@ -44,7 +44,7 @@ it('US-DFIB-014 · em produção o ACR 2016 não está na ficha e não grava', f
     expect($liberados)->toBe([]);
 
     config(['fisio.instrumentos_liberados' => $liberados]);
-    $instrumentos = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'instrumentos');
+    $instrumentos = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'instrumentos');
     expect(collect($instrumentos)->pluck('codigo')->all())->not->toContain('acr2016')
         ->and(json_encode($instrumentos, JSON_UNESCAPED_UNICODE))->not->toContain('Critérios ACR 2016');
 
@@ -54,7 +54,7 @@ it('US-DFIB-014 · em produção o ACR 2016 não está na ficha e não grava', f
 
 it('US-DFIB-014 · liberado fora de produção, o instrumento não promete soma nem critério', function () {
     config(['fisio.instrumentos_liberados' => ['acr2016']]);
-    $acr = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'instrumentos'))
+    $acr = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'instrumentos'))
         ->firstWhere('codigo', 'acr2016');
     expect($acr)->not->toBeNull()
         ->and($acr['faixa_escore'])->toBeNull()
@@ -85,7 +85,7 @@ it('US-DFIB-014 · resposta antiga com WPI, SSS e critério sai da ficha sem ess
         'answered_at' => now()->subMinute(),
     ]);
 
-    $hist = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'questionarios'));
+    $hist = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'questionarios'));
     $acr = $hist->firstWhere('instrumento', 'acr2016');
     expect($acr['score'])->toBeNull()
         ->and($acr['detalhe'])->toBe([])

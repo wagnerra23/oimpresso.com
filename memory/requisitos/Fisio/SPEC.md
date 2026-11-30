@@ -434,6 +434,6 @@ Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada 
 - "Novo paciente" do menu abre o formulário da lista (`/fisio/pacientes?novo=1`).
 - Testes em `FisioNavegacaoTest`: o teste estático falha se uma tela nova nascer sem o header do Fisio.
 
-**Fica para as próximas histórias:** "Agenda de hoje" no Painel; "Agendar" na ficha e saldo do pacote na Agenda; portal do paciente com barra inferior (Hoje · Progresso · Jornada · Consultas) e uma URL por tela; enviar à ficha só as props da aba aberta.
+**Também nesta história:** Painel com "Agenda de hoje" (prop `agenda_hoje`) e "Novo paciente"; "Agendar" na ficha abre a nova sessão já com o paciente (`/fisio/agenda?paciente=ID`); cada atendimento da Agenda mostra o saldo do pacote e leva à aba Pacote; o pagador da Fila fiscal leva ao pacote; o portal do paciente tem barra inferior Hoje · Progresso · Jornada · Consultas com a tela na URL (`?tela=`), e Configurações no topo; a ficha manda só as props da aba aberta.
 
 **Testado em:** `Modules/Fisio/Tests/Feature/FisioNavegacaoTest.php` · `Modules/Fisio/Tests/Feature/FisioModuloVisibilidadeTest.php`

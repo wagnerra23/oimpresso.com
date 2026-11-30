@@ -59,15 +59,19 @@ class AgendaDaSemana
     public function atendimentos(int $biz, int $profissionalId, CarbonInterface $ini, CarbonInterface $fim): array
     {
         // SUPERADMIN: escopo explícito por $biz.
-        return Appointment::withoutGlobalScopes()->where('business_id', $biz)->where('professional_id', $profissionalId)
+        $lista = Appointment::withoutGlobalScopes()->where('business_id', $biz)->where('professional_id', $profissionalId)
             ->where('starts_at', '>=', $ini)->where('starts_at', '<', $fim)->where('status', '!=', 'cancelado')
-            ->with(['patient.contact:id,name', 'type:id,name,modality'])->orderBy('starts_at')->get()
-            ->map(fn (Appointment $a) => [
+            ->with(['patient.contact:id,name', 'type:id,name,modality'])->orderBy('starts_at')->get();
+        $saldos = $this->saldosAtivos($biz, $lista->pluck('patient_id')->map(fn ($id) => (int) $id)->unique()->all());
+
+        return $lista->map(fn (Appointment $a) => [
                 'id' => (int) $a->id, 'patient_id' => (int) $a->patient_id, 'paciente' => self::curto($a->patient?->contact?->name),
                 'tipo' => $a->type?->name, 'teleconsulta' => $a->type?->modality === 'teleconsulta',
                 'inicio' => $a->starts_at->toIso8601String(), 'fim' => $a->ends_at->toIso8601String(),
                 'status' => $a->status, 'encaixe' => (bool) $a->is_overbook,
                 'app_bloqueado' => $a->patient?->booking_blocked_at !== null,
+                // Saldo do pacote ativo (US-FISIO-070): null = sem pacote.
+                'saldo' => $saldos[(int) $a->patient_id] ?? null,
             ])->all();
     }
 
@@ -147,4 +151,24 @@ class AgendaDaSemana
 
         return $partes->isEmpty() ? 'qualquer horário' : $partes->implode(' · ');
     }
-}
+
+    /**
+     * Saldo do pacote ativo de cada paciente (o mais recente), pelo ledger (US-FISIO-020).
+     *
+     * @param  list<int>  $pacientes
+     * @return array<int, int>
+     */
+    private function saldosAtivos(int $biz, array $pacientes): array
+    {
+        if ($pacientes === []) {
+            return [];
+        }
+        $calc = app(\Modules\Fisio\Services\Pacotes\SaldoDoPacote::class);
+
+        // SUPERADMIN: escopo explícito por $biz.
+        return \Modules\Fisio\Entities\Pacote::withoutGlobalScopes()->where('business_id', $biz)
+            ->whereIn('patient_id', $pacientes)->where('status', \Modules\Fisio\Entities\Pacote::STATUS_ATIVO)
+            ->orderBy('id')->get()
+            ->mapWithKeys(fn ($pc) => [(int) $pc->patient_id => $calc->saldo($pc)])
+            ->all();
+    }}

@@ -83,7 +83,7 @@ it('UC-FER-10 · tirar da lista exige motivo, não apaga e trava a alteração; 
     expect(fn () => $m->delete())->toThrow(DadoClinicoImutavelException::class);
     expect(fn () => DB::table('fisio_patient_medications')->where('id', $id)->delete())->toThrow(\Illuminate\Database\QueryException::class);
 
-    $lista = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'medicamentos');
+    $lista = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'medicamentos');
     expect($lista)->toBe([]);
 });
 
@@ -91,7 +91,7 @@ it('UC-FER-11 · a ficha recebe os medicamentos deferidos, em uso primeiro; sem 
     $encerrado = (int) fmedIncluir($this, $this->p->id, ['nome' => 'Dipirona', 'desde' => '2026-10-01', 'ate' => '2026-10-05'])->assertCreated()->json('id');
     $emUso = (int) fmedIncluir($this, $this->p->id)->assertCreated()->json('id');
 
-    $lista = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'medicamentos');
+    $lista = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'medicamentos');
     expect(array_column($lista, 'id'))->toBe([$emUso, $encerrado])
         ->and($lista[0]['em_uso'])->toBeTrue()
         ->and($lista[1]['em_uso'])->toBeFalse()

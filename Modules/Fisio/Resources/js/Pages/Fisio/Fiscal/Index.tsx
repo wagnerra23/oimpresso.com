@@ -8,7 +8,7 @@
 // Aba CNPJ: NFS-e lidas do módulo NFSe. Aba CPF: fila do Receita Saúde sobre os pagamentos do
 // núcleo; o Fisio só marca o envio. O lote oficial espera o layout do Manual v2.1 (US-FISIO-024).
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
+import { Deferred, router, Link } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
 import SubNav from '@/Components/shared/SubNav';
@@ -18,7 +18,7 @@ import { Card, CardContent } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 
 interface Nota { id: number; numero: string | null; status: string; tomador: string; erro: string | null }
-interface Recibo { payment_id: number; pagador: string; valor: string; cpf_ok: boolean; cpf_fim: string | null; status: string; numero: string | null }
+interface Recibo { payment_id: number; patient_id: number; pagador: string; valor: string; cpf_ok: boolean; cpf_fim: string | null; status: string; numero: string | null }
 interface Props { dia: string; pode_editar: boolean; notas?: Nota[]; recibos?: Recibo[] }
 
 const moeda = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -44,7 +44,7 @@ function Recibos({ recibos, podeEditar }: { recibos: Recibo[]; podeEditar: boole
     <ul className="divide-y rounded-md border">
       {recibos.map((r) => (
         <li key={r.payment_id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-          <span className="min-w-0 flex-1 truncate">{r.pagador}</span>
+          <Link href={`/fisio/pacientes/${r.patient_id}/pacote`} className="min-w-0 flex-1 truncate hover:underline">{r.pagador}</Link>
           <span className="font-mono tabular-nums">{moeda(r.valor)}</span>
           {!r.cpf_ok ? <Badge variant="outline">falta CPF do pagador</Badge>
             : <Badge variant={r.status === 'enviado' ? 'secondary' : r.status === 'retificar' ? 'destructive' : 'outline'}>{rotuloRecibo(r)}</Badge>}

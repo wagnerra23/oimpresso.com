@@ -32,7 +32,7 @@ final class FilaFiscalDoDia
             ->where('t.type', 'sell')->where('tp.is_return', 0)
             ->whereDate('tp.paid_on', $dia)
             ->orderBy('tp.paid_on')
-            ->get(['tp.id', 'tp.amount', 'tp.paid_on', 'c.name', 'c.cpf_cnpj']);
+            ->get(['tp.id', 'tp.amount', 'tp.paid_on', 'c.name', 'c.cpf_cnpj', 'p.id as patient_id']);
 
         $marcas = ReciboSaude::query()->where('business_id', $businessId)
             ->whereIn('payment_id', $linhas->pluck('id'))->get()->keyBy('payment_id');
@@ -44,6 +44,8 @@ final class FilaFiscalDoDia
             return [
                 'payment_id' => (int) $l->id,
                 'pagador' => $l->name,
+                // A tela leva à aba "Pacote e cobrança" do paciente (US-FISIO-070).
+                'patient_id' => (int) $l->patient_id,
                 'valor' => (string) $l->amount,
                 'cpf_ok' => strlen($cpf) === 11,
                 // Só os 2 últimos dígitos: a tela confere, não exibe o CPF (LGPD art. 6º, III).

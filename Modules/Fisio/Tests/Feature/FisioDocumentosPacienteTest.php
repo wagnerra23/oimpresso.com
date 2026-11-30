@@ -171,7 +171,7 @@ it('UC-FER-06 · sem fisio.editar 403; documento e paciente de outra empresa 404
 
 it('UC-FER-07 · a ficha recebe os tipos junto e os documentos deferidos, sem caminho de disco e sem os tirados', function () {
     $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
-    $r = $this->get("/fisio/pacientes/{$this->p->id}", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao])->assertOk();
+    $r = $this->get("/fisio/pacientes/{$this->p->id}/documentos", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao])->assertOk();
     expect($r->json('props'))->not->toHaveKey('documentos')
         ->and($r->json('deferredProps.documentos'))->toContain('documentos')
         ->and(array_keys((array) $r->json('props.documento_tipos')))->toBe(['exame_imagem', 'exame_laboratorial', 'laudo_medico', 'receita', 'atestado', 'outro']);
@@ -180,7 +180,7 @@ it('UC-FER-07 · a ficha recebe os tipos junto e os documentos deferidos, sem ca
     $sai = (int) ferAnexar($this, $this->p->id, ['arquivo' => ferPdf(), 'tipo' => 'laudo_medico'])->assertCreated()->json('id');
     $this->postJson("/fisio/documentos/{$sai}/tirar", ['motivo' => 'duplicado'])->assertOk();
 
-    $docs = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}", 'Fisio/Pacientes/Show', 'documentos');
+    $docs = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'documentos');
     expect(array_column($docs, 'id'))->toBe([$fica])
         ->and($docs[0]['url'])->toBe("/fisio/documentos/{$fica}/arquivo")
         ->and($docs[0]['formato'])->toBe('foto')

@@ -9,7 +9,7 @@
 // Questionários de uso livre (US-FISIO-011): respostas transcritas, pontuação do servidor.
 // Programa de exercícios (US-FISIO-006): editor em ../_components/EditorPrograma.tsx.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import FisioPacienteHeader, { type AbaPaciente } from '../_components/FisioPacienteHeader';
 import { Badge } from '@/Components/ui/badge';
@@ -61,7 +61,7 @@ interface Props {
   condicoes: string[];
   pode_editar: boolean;
   prontuario?: Registro[];
-  instrumentos: Instrumento[];
+  instrumentos?: Instrumento[];
   questionarios?: RespostaQuestionario[];
   programa?: Programa | null;
   exercicios?: ExercicioBiblioteca[];
@@ -71,12 +71,12 @@ interface Props {
   evolucao?: Evolucao;
   serie_dor?: PontoDor[];
   laudos_bps?: LaudoBps[];
-  laudo_bps_dominios: Record<string, Dominio>;
-  documento_tipos: Record<string, string>;
-  transcricao_ia: boolean;
+  laudo_bps_dominios?: Record<string, Dominio>;
+  documento_tipos?: Record<string, string>;
+  transcricao_ia?: boolean;
   documentos?: DocumentoFicha[];
   medicamentos?: Medicamento[];
-  opcoes_sociais: OpcoesSociais;
+  opcoes_sociais?: OpcoesSociais;
   dados_sociais?: DadosSociaisValores;
 }
 
@@ -250,7 +250,12 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
         paciente={paciente}
         ativa={ativa}
         subtitle={paciente.bloqueado ? 'Bloqueado — prontuário guardado' : paciente.main_complaint || undefined}
-        actions={<ExportarProntuarioPdf pacienteId={paciente.id} />}
+        actions={
+          <>
+            {editavel && <Button variant="outline" asChild><Link href={`/fisio/agenda?paciente=${paciente.id}`}>Agendar</Link></Button>}
+            <ExportarProntuarioPdf pacienteId={paciente.id} />
+          </>
+        }
       />
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         {/* Coluna fixa: quem é o paciente, quem cuida dele e como ele entra no app. Fica em todas as abas. */}
@@ -312,17 +317,19 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
               <Card>
                 <CardContent className="flex flex-col gap-4 p-4">
                   <h2 className="text-base font-semibold">Questionários</h2>
-                  <Questionarios pacienteId={paciente.id} instrumentos={instrumentos} podeRegistrar={editavel} />
+                  <Questionarios pacienteId={paciente.id} instrumentos={instrumentos ?? []} podeRegistrar={editavel} />
                   <Deferred data="questionarios" fallback={<Skeleton className="h-24 w-full" />}>
-                    <HistoricoQuestionarios respostas={questionarios ?? []} instrumentos={instrumentos} />
+                    <HistoricoQuestionarios respostas={questionarios ?? []} instrumentos={instrumentos ?? []} />
                   </Deferred>
                 </CardContent>
               </Card>
-              <Card>
-                <CardContent className="flex flex-col gap-4 p-4">
-                  <DadosSociais pacienteId={paciente.id} dados={dados_sociais} opcoes={opcoes_sociais} podeEditar={editavel} />
-                </CardContent>
-              </Card>
+              {opcoes_sociais && (
+                <Card>
+                  <CardContent className="flex flex-col gap-4 p-4">
+                    <DadosSociais pacienteId={paciente.id} dados={dados_sociais} opcoes={opcoes_sociais} podeEditar={editavel} />
+                  </CardContent>
+                </Card>
+              )}
             </>
           )}
 
@@ -332,7 +339,7 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
                 <CardContent className="flex flex-col gap-4 p-4">
                   <h2 className="text-base font-semibold">Laudo biopsicossocial</h2>
                   <Deferred data="laudos_bps" fallback={<Skeleton className="h-24 w-full" />}>
-                    <LaudoBiopsicossocial pacienteId={paciente.id} laudos={laudos_bps ?? []} dominios={laudo_bps_dominios} podeEditar={editavel} />
+                    <LaudoBiopsicossocial pacienteId={paciente.id} laudos={laudos_bps ?? []} dominios={laudo_bps_dominios ?? {}} podeEditar={editavel} />
                   </Deferred>
                 </CardContent>
               </Card>
@@ -340,7 +347,7 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
                 <CardContent className="flex flex-col gap-4 p-4">
                   <h2 className="text-base font-semibold">Exames e receitas</h2>
                   <Deferred data={['documentos', 'medicamentos']} fallback={<Skeleton className="h-24 w-full" />}>
-                    <ExamesReceitas pacienteId={paciente.id} tipos={documento_tipos} documentos={documentos ?? []} medicamentos={medicamentos ?? []} transcricaoIa={transcricao_ia} podeEditar={editavel} />
+                    <ExamesReceitas pacienteId={paciente.id} tipos={documento_tipos ?? {}} documentos={documentos ?? []} medicamentos={medicamentos ?? []} transcricaoIa={transcricao_ia ?? false} podeEditar={editavel} />
                   </Deferred>
                 </CardContent>
               </Card>
