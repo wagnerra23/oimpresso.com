@@ -30,7 +30,7 @@ last_run: "2026-11-30"
 | UC-PTAB-02 | Produto de outro business não vaza (Tier 0) | must | item 4 `[T0]` | `TabelaPrecoContratoTest` | 🧪 |
 | UC-PTAB-03 | Preço da tabela não infla no parser pt-BR (`num_uf`) | must | item 1 `[V0]` | `TabelaPrecoContratoTest` | 🧪 |
 | UC-PTAB-04 | `price_group` de outro business não grava row (Tier 0) | must | `CU-PROD-10.1` `[T0]` | `TabelaPrecoContratoTest` | 🧪 |
-| UC-PTAB-05 | Rodapé: cada "Salvar e …" salva e abre a tela seguinte, como o Blade | should | item 1 + paridade Blade | `TabelaPrecoContratoTest` + `produto-precos-grupo.test.tsx` | ⬜ |
+| UC-PTAB-05 | Rodapé: cada "Salvar e …" salva e abre a tela seguinte, como o Blade | should | item 1 + paridade Blade | `TabelaPrecoContratoTest` + `produto-precos-grupo.test.tsx` | 🧪 |
 
 **Veredito:** os 4 UCs **rodam e passam** na lane `PHP / Pest (Estoque · MySQL)` do
 [#4300](https://github.com/wagnerra23/oimpresso.com/pull/4300) — MySQL real, biz=1 + biz=2 semeados.
@@ -97,7 +97,7 @@ ainda não foi regravado — `✅` sem prova no manifesto o gate classifica como
 - **Contrato:** `CU-PROD-03` item 1 (a gravação é a do `UC-PTAB-01`, sem mudança) + paridade com os 3 botões do `resources/views/product/add-selling-prices.blade.php` (`submit_n_add_opening_stock` desligado com `enable_stock == 0` · `save_n_add_another` · `submit`). Forma pela vista `Precos` do protótipo do Felipe, decisão [M] 2026-11-30.
 - **Teste:** `tests/Feature/Produto/TabelaPrecoContratoTest.php` — os 5 `UC-PTAB-05 · …` (Inertia::location para o estoque inicial e para o cadastro novo, 302 pelo Blade, Salvar volta à lista, a tela recebe se o produto controla estoque) + `tests/js/produto-precos-grupo.test.tsx` (`submit_type` de cada botão, botões desligados sem alteração, a matriz enviada igual à de antes).
 - **Por que `Inertia::location`:** o estoque inicial é Blade e o cadastro novo pode ser Blade; um 302 numa visita Inertia traria o HTML para dentro da página (mesma razão do `UC-PCAD-21` e do `UC-PEDIT-35`). Pelo Blade, o redirect segue igual.
-- **Status: ⬜** — Vitest verde local (11 testes); Pest na lane `Estoque · MySQL` deste PR.
+- **Status: 🧪** — os 5 Pest passaram na lane `PHP / Pest (Estoque · MySQL)` do [#11657](https://github.com/wagnerra23/oimpresso.com/pull/11657) (run 46498607112: 722 passed, 3603 assertions, os 5 `UC-PTAB-05` listados como ✓); Vitest verde (11 testes). ✅ quando o manifesto G-7 for regravado.
 
 ---
 
