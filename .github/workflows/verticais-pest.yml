@@ -174,6 +174,9 @@ on:
       # Marketplace B2B em React (RUNBOOK-marketplace, Onda 1).
       - 'Modules/Crm/Http/Controllers/CrmMarketplaceController.php'
       - 'Modules/Crm/Tests/Feature/CrmMarketplaceContratoTest.php'
+      # Modelo de proposta em React (RUNBOOK-modelo-proposta, Onda 1).
+      - 'Modules/Crm/Http/Controllers/ProposalTemplateController.php'
+      - 'Modules/Crm/Tests/Feature/CrmModeloPropostaContratoTest.php'
       # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
       - 'Modules/Producao/**'
       # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -367,6 +370,9 @@ jobs:
               # Marketplace B2B em React (RUNBOOK-marketplace, Onda 1).
               - 'Modules/Crm/Http/Controllers/CrmMarketplaceController.php'
               - 'Modules/Crm/Tests/Feature/CrmMarketplaceContratoTest.php'
+              # Modelo de proposta em React (RUNBOOK-modelo-proposta, Onda 1).
+              - 'Modules/Crm/Http/Controllers/ProposalTemplateController.php'
+              - 'Modules/Crm/Tests/Feature/CrmModeloPropostaContratoTest.php'
               # Thread Producao/02 — fundo do PCP (trigger append-only exige MySQL).
               - 'Modules/Producao/**'
               # US-PCP-031 — a reserva do insumo lê a receita pelo contrato (implementado no Manufacturing).
@@ -917,6 +923,7 @@ jobs:
             Modules/Crm/Tests/Feature/CrmLoginsContratoTest.php \
             Modules/Crm/Tests/Feature/CrmLoginsEscritaEscopoTest.php \
             Modules/Crm/Tests/Feature/CrmMarketplaceContratoTest.php \
+            Modules/Crm/Tests/Feature/CrmModeloPropostaContratoTest.php \
             Modules/Crm/Tests/Feature/CrmPainelContratoTest.php \
             Modules/Crm/Tests/Feature/CrmPedidosBaselineTest.php \
             Modules/Crm/Tests/Feature/CrmPedidosContratoTest.php \
