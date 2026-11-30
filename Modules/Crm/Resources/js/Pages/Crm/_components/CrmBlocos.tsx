@@ -9,9 +9,54 @@
 // Medido em produção em 2026-11-25 (pendências CRM-13, CRM-20, CRM-31): o `Card` do DS soma 24px de
 // padding próprio + `gap-6`, título em texto normal, filtros sem recolher, sem seletor de densidade.
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { router } from '@inertiajs/react';
 import { Icon } from '@/Components/Icon';
 import { Button } from '@/Components/ui/button';
+
+/**
+ * O `os-btn sm` do protótipo: 26px de altura, 11.5px, 10px de padding e ícone de 12px.
+ * O `size="sm"` do DS tem 32px e 14px — medido em produção (Leads e Acompanhamentos, 2026-11-30),
+ * era a diferença de "botão Adicionar diferente". Mesmo valor que a coluna "Ações" já usava.
+ */
+export const CRM_BOTAO = 'h-[26px] gap-1.5 px-2.5 text-[11.5px] has-[>svg]:px-2.5 [&_svg]:size-3';
+
+/**
+ * Busca da barra da tabela = `.pb-busca` do protótipo (produto-blade.css): caixa de 26px, borda
+ * `--border`, raio 6px, lupa de 12px e campo de 190px. A busca embutida do `DataTable` ocupava a
+ * largura toda (2226px a 2560px de tela); aqui ela vai pra esquerda da barra, como no protótipo.
+ * Manda `q` pela mesma rota, com o mesmo atraso de 300ms do `DataTable`.
+ */
+export function CrmBusca({ rota, filtros, placeholder }: {
+  rota: string;
+  filtros: Record<string, string | undefined>;
+  placeholder: string;
+}) {
+  const inicial = filtros.q ?? '';
+  const [termo, setTermo] = useState(inicial);
+  useEffect(() => {
+    if (termo === inicial) return;
+    const espera = setTimeout(() => {
+      router.get(rota, { ...filtros, q: termo || undefined }, { preserveScroll: true, preserveState: true, replace: true });
+    }, 300);
+    return () => clearTimeout(espera);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [termo]);
+  return (
+    <div className="flex h-[26px] items-center gap-1.5 rounded-md border px-2" style={{ borderColor: 'var(--border)', background: 'var(--surface)', color: 'var(--text-mute)' }}>
+      <Icon name="search" size={12} aria-hidden />
+      <input
+        type="search"
+        aria-label={placeholder}
+        placeholder={placeholder}
+        value={termo}
+        onChange={(e) => setTermo(e.target.value)}
+        className="w-[190px] border-0 bg-transparent text-[12px] outline-none"
+        style={{ color: 'var(--text)' }}
+      />
+    </div>
+  );
+}
 import { Segmented } from '@/Components/ui/segmented';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/Components/ui/sheet';
 import { useCockpit } from '@/Hooks/useCockpit';
@@ -49,7 +94,7 @@ export function CrmFiltros({ 'data-contract': contrato, children }: { 'data-cont
       titulo={<><Icon name="search" size={13} aria-hidden /> Filtros</>}
       nota={aberto ? null : 'recolhidos'}
       acao={
-        <Button variant="ghost" size="sm" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
+        <Button variant="ghost" size="sm" className={CRM_BOTAO} aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
           {aberto ? 'Recolher' : 'Expandir'}
         </Button>
       }

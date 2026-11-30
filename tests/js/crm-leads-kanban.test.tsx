@@ -45,7 +45,7 @@ describe('Leads · kanban e conversão', () => {
     expect(within(coluna(/^Proposta: 0/)).getByText('arraste aqui')).toBeTruthy();
     expect(within(screen.getByRole('button', { name: 'Abrir Lead fictício A' })).getByText('14:30')).toBeTruthy();
     expect(screen.queryByRole('radio', { name: 'Compacto' })).toBeNull();
-    expect(screen.queryByRole('combobox', { name: 'Estágio de vida' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Etapa do funil' })).toBeNull();
   });
 
   it('CRM-23 · soltar numa coluna chama a rota de estágio e o cartão muda de coluna', async () => {

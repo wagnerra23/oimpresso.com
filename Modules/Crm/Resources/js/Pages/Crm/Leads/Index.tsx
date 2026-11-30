@@ -30,7 +30,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
 import CrmCabecalho from '../_components/CrmCabecalho';
-import { CrmCartao, CrmFiltros, CrmGaveta, CrmMini, CrmPilula, CrmSecao } from '../_components/CrmBlocos';
+import { CRM_BOTAO, CrmBusca, CrmCartao, CrmFiltros, CrmGaveta, CrmMini, CrmPilula, CrmSecao } from '../_components/CrmBlocos';
 import { frescor, moverEstagio, tomDoEstagio } from '../_components/lead';
 import { toast } from 'sonner';
 import LeadsKanban from './_components/LeadsKanban';
@@ -87,7 +87,7 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
     const antes = movidos[l.id];
     setMovidos((m) => ({ ...m, [l.id]: estagioId }));
     if (await moverEstagio(l.id, estagioId)) {
-      toast.success(`${l.nome} → ${estagios.find((e) => e.value === estagioId)?.label ?? 'novo estágio'}`);
+      toast.success(`${l.nome} → ${estagios.find((e) => e.value === estagioId)?.label ?? 'nova etapa'}`);
       return;
     }
     setMovidos((m) => {
@@ -110,7 +110,7 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
         <Deferred data="opcoes" fallback={<Skeleton className="h-16 w-full" />}>
           <div className="grid gap-3 sm:grid-cols-3">
             <Filtro rotulo="Fonte" campo="source" lista={opcoes?.fontes} filtros={filtros} />
-            {vista === 'lista' && <Filtro rotulo="Estágio de vida" campo="life_stage" lista={opcoes?.estagios} filtros={filtros} />}
+            {vista === 'lista' && <Filtro rotulo="Etapa do funil" campo="life_stage" lista={opcoes?.estagios} filtros={filtros} />}
             <Filtro rotulo="Atribuído a" campo="user_id" lista={opcoes?.usuarios} filtros={filtros} />
           </div>
         </Deferred>
@@ -124,6 +124,7 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
       >
         <div className="flex flex-col gap-3 p-3">
           <div className="flex flex-wrap items-center gap-2" data-contract="crm-toolbar">
+            <CrmBusca rota={ROTA} filtros={filtros} placeholder="Buscar por nome, ID ou celular" />
             <div className="ml-auto flex flex-wrap items-center gap-2">
               {/* O contrato `crm-leads` lê "Confortável/Compacto" no arquivo da tela. */}
               {vista === 'lista' && <Segmented
@@ -138,7 +139,7 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
                 onValueChange={(v) => v && filtrar(filtros, { vista: v === 'kanban' ? 'kanban' : undefined, life_stage: undefined })}
                 options={[{ value: 'lista', label: 'Exibição de lista' }, { value: 'kanban', label: 'Kanban' }]}
               />
-              <Button asChild size="sm"><a href={NOVO}><Plus className="size-3" /> Adicionar</a></Button>
+              <Button asChild size="sm" className={CRM_BOTAO}><a href={NOVO}><Plus /> Adicionar</a></Button>
             </div>
           </div>
 
@@ -162,8 +163,7 @@ export default function LeadsIndex({ filtros, rotulos = ROTULOS_PADRAO, opcoes, 
                   pagination={leads}
                   endpoint={ROTA}
                   filters={filtros}
-                  initialSearch={filtros.q ?? ''}
-                  searchPlaceholder="Buscar por nome, ID ou celular"
+                  showSearch={false}
                   emptyMessage="Nada com esses filtros"
                   rowKey={(r) => r.id}
                   onRowClick={(r) => verLead(filtros, r.id)}
@@ -265,7 +265,7 @@ function colunas(rotulos: Rotulos, filtros: Filtros, cockpit: HTMLElement | null
       return f ? <span title={r.ultimo ?? undefined}><CrmPilula tom={f.tom}>{f.texto}</CrmPilula></span> : null;
     }, 178),
     texto('Próximo acompanhamento', (r) => r.proximo, 178, true),
-    texto('Estágio de vida', (r) => (r.estagio ? <CrmPilula tom={tomDoEstagio(r.estagio)}>{r.estagio}</CrmPilula> : null), 150),
+    texto('Etapa', (r) => (r.estagio ? <CrmPilula tom={tomDoEstagio(r.estagio)}>{r.estagio}</CrmPilula> : null), 150),
     texto('Atribuído a', (r) => r.atribuidos.join(', '), 150),
     texto('Endereço', (r) => r.endereco, 250),
     texto('CNPJ / CPF', (r) => r.documento, 158, true),

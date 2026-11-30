@@ -4,7 +4,7 @@
   "fonte": "prototipo-ui/cowork/Wagner/crm-blade.jsx",
   "alvo": ["Modules/Crm/Resources/js/Pages/Crm/Leads/Index.tsx"],
   "secoes": [
-    { "id": "crm-filtros", "copy": ["Filtros", "Fonte", "Estágio de vida", "Atribuído a"] },
+    { "id": "crm-filtros", "copy": ["Filtros", "Fonte", "Etapa do funil", "Atribuído a"] },
     { "id": "crm-leads", "copy": ["Todos os leads", "Nada com esses filtros"], "estados": ["list_view", "kanban", "vazio"] },
     { "id": "crm-toolbar", "copy": ["Buscar por nome, ID ou celular", "Exibição de lista", "Kanban", "Adicionar", "Confortável", "Compacto"] },
     { "id": "crm-rodape", "copy": ["Total:"] }

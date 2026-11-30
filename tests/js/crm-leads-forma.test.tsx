@@ -42,6 +42,20 @@ describe('Leads · forma do protótipo', () => {
     expect(screen.getByRole('radio', { name: 'Compacto' })).toBeTruthy();
   });
 
+  it('Grupo 5 · busca de 190px na barra (à esquerda) e sem a busca de largura total da tabela; manda q pela rota', async () => {
+    vi.useFakeTimers();
+    const { router } = await import('@inertiajs/react');
+    render(<LeadsIndex filtros={{ source: 'x' }} rotulos={ROTULOS} leads={PAGINA as never} />);
+    const barra = document.querySelector('[data-contract="crm-toolbar"]') as HTMLElement;
+    const busca = within(barra).getByRole('searchbox', { name: 'Buscar por nome, ID ou celular' });
+    expect(busca.className).toContain('w-[190px]');
+    expect(screen.getAllByPlaceholderText('Buscar por nome, ID ou celular')).toHaveLength(1);
+    fireEvent.change(busca, { target: { value: 'ana' } });
+    vi.advanceTimersByTime(300);
+    expect(router.get).toHaveBeenCalledWith('/crm/leads', { source: 'x', q: 'ana' }, expect.objectContaining({ preserveState: true }));
+    vi.useRealTimers();
+  });
+
   it('CRM-24 · rodapé com o total e sem "Adicionar/Remover do local" (botões sem ação, removidos por [W])', () => {
     render(<LeadsIndex filtros={{}} rotulos={ROTULOS} leads={PAGINA as never} />);
     const rodape = document.querySelector('[data-contract="crm-rodape"]') as HTMLElement;

@@ -25,7 +25,7 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import CrmCabecalho from '../_components/CrmCabecalho';
-import { CrmCartao, CrmDensidade, CrmFiltros, CrmPilula } from '../_components/CrmBlocos';
+import { CRM_BOTAO, CrmBusca, CrmCartao, CrmDensidade, CrmFiltros, CrmPilula } from '../_components/CrmBlocos';
 import SubNav from '@/Components/shared/SubNav';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
@@ -152,13 +152,14 @@ export default function AcompanhamentosIndex({ filtros, opcoes, acompanhamentos,
       >
         <div className="flex flex-col gap-3 p-3">
           <div className="flex flex-wrap items-center gap-2" data-contract="crm-toolbar">
+            {!naGarantia && <CrmBusca rota={ROTA} filtros={filtros} placeholder="Buscar por título ou contato" />}
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <CrmDensidade compacta={compacta} onChange={setCompacta} />
-              <Button variant="outline" size="sm" onClick={() => setRec({ id: null, inicial: NOVO_RECORRENTE })}><Plus className="size-3" /> Recorrente</Button>
-              <Button variant="outline" size="sm" onClick={() => setAntecipado(true)}><Plus className="size-3" /> Acompanhamento antecipado</Button>
+              <Button variant="outline" size="sm" className={CRM_BOTAO} onClick={() => setRec({ id: null, inicial: NOVO_RECORRENTE })}><Plus /> Recorrente</Button>
+              <Button variant="outline" size="sm" className={CRM_BOTAO} onClick={() => setAntecipado(true)}><Plus /> Acompanhamento antecipado</Button>
               {naGarantia
-                ? <Button size="sm" className="text-white" onClick={() => setChamado(true)}><Plus className="size-3" /> Abrir chamado de garantia</Button>
-                : <Button size="sm" onClick={() => setForm({ id: null, inicial: NOVO })}><Plus className="size-3" /> Adicionar</Button>}
+                ? <Button size="sm" className={`${CRM_BOTAO} text-white`} onClick={() => setChamado(true)}><Plus /> Abrir chamado de garantia</Button>
+                : <Button size="sm" className={CRM_BOTAO} onClick={() => setForm({ id: null, inicial: NOVO })}><Plus /> Adicionar</Button>}
             </div>
           </div>
 
@@ -191,8 +192,7 @@ export default function AcompanhamentosIndex({ filtros, opcoes, acompanhamentos,
                   pagination={acompanhamentos}
                   endpoint={ROTA}
                   filters={filtros}
-                  initialSearch={filtros.q ?? ''}
-                  searchPlaceholder="Buscar por título ou contato"
+                  showSearch={false}
                   emptyMessage="Nada com esses filtros"
                   density={compacta ? 'grid' : 'grid-relaxed'}
                   zebra={false}

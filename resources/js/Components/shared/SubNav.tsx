@@ -89,7 +89,7 @@ function Underline({ items, value, onChange, ariaLabel, className }: Omit<SubNav
     <nav
       role="tablist"
       aria-label={ariaLabel ?? 'Seções da página'}
-      className={cn('flex items-center gap-0.5 border-b border-border/60 overflow-x-auto', className)}
+      className={cn('flex items-center gap-0.5 border-b border-border/60 overflow-x-auto overflow-y-hidden', className)}
     >
       {items.map((item, i) => {
         const isActive = resolveActive(item, value, url);
