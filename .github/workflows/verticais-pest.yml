@@ -924,6 +924,7 @@ jobs:
             Modules/Crm/Tests/Feature/CrmRfmContratoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAcessoMedicoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibAssinaturaTest.php \
+            Modules/DiagnosticoFibro/Tests/Feature/DfibAvisoPacienteTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibConfirmacaoTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibDiferenciaisTest.php \
             Modules/DiagnosticoFibro/Tests/Feature/DfibFichaTecnicaTest.php \
@@ -1034,6 +1035,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/NpAuditoriaTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpConsentimentosTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
+            Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAguardandoMaterialContratoTest.php \

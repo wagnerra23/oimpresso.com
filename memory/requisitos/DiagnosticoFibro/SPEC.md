@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-11-29"
 owners: [W]
 status: rascunho
-status_nota: "US-DFIB-001 a 014 e 016 construídas (esqueleto do sistema de qualidade em qms/, gate advisory, módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência e fronteira testada, confirmação item a item, registro só-inclusão, assinatura do médico antes de qualquer saída, ficha técnica para o comitê de IA e o Fisio sem o cálculo); 015 e 017 a fazer"
+status_nota: "US-DFIB-001 a 016 construídas (esqueleto do sistema de qualidade em qms/, gate advisory, módulo desligado por padrão, três modos com recusa, núcleo puro com casos de referência e fronteira testada, confirmação item a item, registro só-inclusão, assinatura do médico antes de qualquer saída, ficha técnica para o comitê de IA, aviso de apoio de software ao paciente e o Fisio sem o cálculo); 017 a fazer"
 type: spec
 scope: dispositivo médico (SaMD classe II) — apoio à verificação dos critérios ACR 2016 de fibromialgia
 pii: false
@@ -271,13 +271,15 @@ related_adrs:
 
 ### US-DFIB-015 · Aviso ao paciente de que houve apoio de software — **P1**
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/DiagnosticoFibro/Config/config.php` · `Modules/DiagnosticoFibro/Services/DfibAssinatura.php` · `app/Contracts/Prontuario/RecebeAvaliacaoAssinada.php` · verificado@2d72c33 (2026-11-29) — texto na chave `aviso_paciente` da config; hoje nenhum documento chega ao paciente: o módulo só entrega ao prontuário pelo contrato; o aviso vai nesse documento em campo próprio (`aviso_paciente`), fora do anexo técnico, e o contrato manda quem materializar algo ao paciente usar só esse texto; sem algarismo, sem palavra de escore, limiar ou conclusão; nenhum envio ao paciente (e-mail, WhatsApp, PDF) foi criado
 
-> owner: — · priority: p1 · status: todo · type: story · blocked_by: US-DFIB-012 · ADR 0458 D12
+**Testado em:** `Modules/DiagnosticoFibro/Tests/Feature/DfibAvisoPacienteTest.php`
+
+> owner: — · priority: p1 · status: done · type: story · blocked_by: US-DFIB-012 · ADR 0458 D12
 
 **Objetivo:** o paciente é informado de que a avaliação teve apoio de software, sem receber o resultado do cálculo.
 
-**DoD (`DfibAvisoPacienteTest`):**
+**DoD:** (`DfibAvisoPacienteTest`)
 - todo documento entregue ao paciente sobre avaliação que usou o módulo traz o aviso de `config('diagnosticofibro.aviso_paciente')`;
 - o aviso não contém escore, limiar nem conclusão do critério.
 
@@ -320,6 +322,7 @@ Venda ou anúncio antes da notificação; IA de sugestão diagnóstica (D10, pro
 - 2026-11-28 — US-DFIB-010 e 013: confirmação item a item no componente regulado (CR-DFIB-0002) e registro auditável só-inclusão.
 - 2026-11-29 — US-DFIB-016: ficha técnica em PDF para o comitê de IA, só para o administrador; limites do critério numa fonte única no componente regulado (CR-DFIB-0005).
 - 2026-11-29 — US-DFIB-012: assinatura do médico só-inclusão; a saída vai só ao prontuário, pelo contrato `RecebeAvaliacaoAssinada`.
+- 2026-11-29 — US-DFIB-015: aviso ao paciente de que houve apoio de software, no documento assinado em campo próprio (`aviso_paciente`), sem o resultado.
 - 2026-11-29 — US-DFIB-017: avaliação assinada sugerida ao rascunho do laudo biopsicossocial do Fisio pelo contrato `ForneceAvaliacaoAssinada`, sem tocar matriz IFBr-M nem conclusão.
 
 ## Referências

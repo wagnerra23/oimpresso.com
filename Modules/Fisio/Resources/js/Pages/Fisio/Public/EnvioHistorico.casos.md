@@ -6,13 +6,13 @@ tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável 
 por_que: o histórico só sai de uma empresa por ordem do titular, para o destino que provou existir com o convite (ADR 0459 D2/D3/D5). A ordem tem de ficar como prova e não pode mandar dado para empresa errada.
 owner: wagner
 last_run: "2026-11-29"
-last_run_ci: "_pendente_ — NpConsentimentosTest entra na lane Verticais (MySQL) neste PR."
-related_us: [US-NP-005]
+last_run_ci: "_pendente_ — NpConsentimentosTest e NpRevogacaoTest rodam na lane Verticais (MySQL)."
+related_us: [US-NP-005, US-NP-009]
 ---
 
 # Casos de Uso & Aceite — Fisio · Enviar meu histórico (`/fisio/p/{token}/envio`)
 
-> **Âncora:** ADR 0459 D2 (`np_consentimentos`), D3 (destino só do convite), D5 (o que o paciente escolhe) e D10 PR 5. Os UCs não derivam do `.tsx`.
+> **Âncora:** ADR 0459 D2 (`np_consentimentos`), D3 (destino só do convite), D5 (o que o paciente escolhe), D6 (revogar vale para os próximos envios), D9 (cross-tenant) e D10 PR 5 e PR 9. Os UCs não derivam do `.tsx`.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 
@@ -25,6 +25,10 @@ related_us: [US-NP-005]
 | UC-FEH-03 | 98 contra 99: cada um a sua ponta | must | `NpConsentimentosTest` |
 | UC-FEH-04 | sem PIN 403; pacote desligado ou link ruim 404 | must | `NpConsentimentosTest` |
 | UC-FEH-05 | não se apaga; só a revogação, uma vez | must | `NpConsentimentosTest` |
+| UC-FEH-06 | quem recebeu: só as autorizações do próprio paciente, com situação no destino | must | `NpRevogacaoTest` |
+| UC-FEH-07 | revogar cancela o pendente; aceito e outro paciente intactos | must | `NpRevogacaoTest` |
+| UC-FEH-08 | link de outro paciente não revoga | must | `NpRevogacaoTest` |
+| UC-FEH-09 | revogar: sem PIN 403; link adulterado ou núcleo desligado 404 | must | `NpRevogacaoTest` |
 
 ## UC-FEH-01 · Autorizar com código válido `[T0]` · `must`
 
@@ -61,8 +65,35 @@ related_us: [US-NP-005]
 - **Então** o model e o banco recusam; preencher `revoked_at` uma vez é aceito e o `Consent` passa a `inactive`.
 - **Status:** 🧪
 
+## UC-FEH-06 · Quem recebeu meus dados `[T0]` · `must`
+
+- **Dado** os pacientes P e Q da 98, cada um com uma autorização para a 99 e o pacote pendente lá,
+- **Quando** P abre "Quem recebeu meus dados",
+- **Então** vê só a própria autorização, com o nome da 99, os tipos, o período, a data e, por envio, a situação no destino (`pendente`); Q vê só a dele.
+- **Status:** 🧪
+
+## UC-FEH-07 · Revogar vale para os próximos envios `[T0]` · `must`
+
+- **Dado** uma autorização contínua de P com um pacote já aceito pela 99 e outro pendente, e um pacote pendente de Q,
+- **Quando** P revoga,
+- **Então** `revoked_at` é preenchido, só o pacote pendente de P vira `cancelado` na 99, o aceito e o de Q não mudam, a 98 grava `consentimento_revogado` (nada na 99), o próximo envio do contínuo não sai, a 100 segue sem linhas e revogar de novo não grava outra vez. A tela diz, antes do botão, que o que a clínica já aceitou fica com ela.
+- **Status:** 🧪
+
+## UC-FEH-08 · Só o dono revoga `[T0]` · `must`
+
+- **Dado** a autorização de P,
+- **Quando** o link de Q tenta revogá-la,
+- **Então** 404 e nada muda; com o link de P, revoga.
+- **Status:** 🧪
+
+## UC-FEH-09 · Portões da revogação · `must`
+
+- **Dado** link sem PIN aceito, link adulterado ou pacote do núcleo desligado,
+- **Quando** o paciente revoga,
+- **Então** sem PIN = 403, os outros = 404, nada muda; com o pacote ligado, revoga.
+- **Status:** 🧪
+
 ## Fora do contrato por enquanto
 
 - Texto de revogação e de guarda antes de confirmar (US-NP-006).
-- Revogar pelo portal e ver quem recebeu (US-NP-009).
 - Tipos `Condition` e `DocumentReference` (entram com os adaptadores da US-NP-010).
