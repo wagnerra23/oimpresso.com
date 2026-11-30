@@ -282,7 +282,7 @@
         /* Mesmas fontes das páginas de Direitos: texto em serifa, títulos e controles em Inter. */
         h1, h2, h3, h4, .nav, .btn, .rotulo, .em-formacao, .selo, .numeros strong, .legenda, .servicos th, summary, .passos-rede strong, .titulo-linha, .rodape { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
         /* Com a Inter, os 9 itens a 1rem quebravam em duas linhas no computador. */
-        @media (min-width: 820px) {
+        @media (min-width: 1180px) {
             .nav-in { max-width: 1240px; flex-wrap: nowrap; }
             .nav ul { gap: 4px 12px; flex-wrap: nowrap; }
             .nav ul a { font-size: 0.88rem; padding: 12px 4px; white-space: nowrap; }
@@ -303,7 +303,7 @@
         /* Menu do celular: um botão abre a lista (sem JavaScript, só a caixa de marcar). */
         .menu-chk { position: absolute; opacity: 0; width: 1px; height: 1px; }
         .menu-btn { display: none; }
-        @media (max-width: 819px) {
+        @media (max-width: 1179px) {
             .menu-btn { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-height: 44px; padding: 0 16px; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: 999px; color: #fff; font-weight: 700; cursor: pointer; }
             .menu-btn::before { content: ""; width: 18px; height: 12px; background: linear-gradient(#fff 0 0) top / 100% 2px no-repeat, linear-gradient(#fff 0 0) center / 100% 2px no-repeat, linear-gradient(#fff 0 0) bottom / 100% 2px no-repeat; }
             .menu-chk:checked + .menu-btn::before { background: none; content: "\2715"; width: auto; height: auto; line-height: 1; }

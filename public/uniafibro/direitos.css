@@ -77,16 +77,19 @@ h1, h2, h3, h4, .nav, .trilha, .meta, .btn-pdf, .busca, .aviso, .indice, .cartao
 .seg input:focus-visible + label { outline: 2px solid #fff; outline-offset: 2px; }
 .a1 { font-size: 12px; } .a2 { font-size: 15px; } .a3 { font-size: 18px; }
 /* Menu numa linha só no computador, com os ajustes à direita. */
-@media (min-width: 820px) {
+@media (min-width: 1180px) {
     .nav-in { max-width: 1240px; flex-wrap: nowrap; }
     .nav ul { flex-wrap: nowrap; gap: 2px 12px; }
     .nav ul a { font-size: 0.85rem; white-space: nowrap; }
     .nav ul a.destaque { padding: 7px 13px; }
+    /* Com texto maior, o menu pode quebrar linha para não rolar a página para o lado. */
+    html:has(#fonte-2:checked) .nav-in, html:has(#fonte-3:checked) .nav-in,
+    html:has(#fonte-2:checked) .nav ul, html:has(#fonte-3:checked) .nav ul { flex-wrap: wrap; }
 }
 /* Menu do celular: um botão abre a lista (sem JavaScript, só a caixa de marcar). */
 .menu-chk { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .menu-btn { display: none; }
-@media (max-width: 819px) {
+@media (max-width: 1179px) {
     .menu-btn { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-height: 44px; padding: 0 16px; border: 2px solid rgba(255, 255, 255, 0.6); border-radius: 999px; color: #fff; font-weight: 700; cursor: pointer; }
     .menu-btn::before { content: ""; width: 18px; height: 12px; background: linear-gradient(#fff 0 0) top / 100% 2px no-repeat, linear-gradient(#fff 0 0) center / 100% 2px no-repeat, linear-gradient(#fff 0 0) bottom / 100% 2px no-repeat; }
     .menu-chk:checked + .menu-btn::before { background: none; content: "\2715"; width: auto; height: auto; line-height: 1; }

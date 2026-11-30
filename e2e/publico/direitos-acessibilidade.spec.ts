@@ -15,6 +15,12 @@ async function semRolagemLateral(page: Page): Promise<void> {
   expect(largura, 'a página não pode rolar para o lado').toBeLessThanOrEqual(visivel);
 }
 
+// No celular os ajustes (A, sol/lua) ficam dentro do menu fechado: abre antes de usar.
+async function abreMenuSeCelular(page: Page): Promise<void> {
+  const botao = page.locator('label.menu-btn');
+  if (await botao.isVisible()) await botao.click();
+}
+
 const fonteRaiz = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
 
 test('5 · A / A+ / A++ aumentam o texto sem quebrar o layout', async ({ page }) => {
@@ -23,6 +29,7 @@ test('5 · A / A+ / A++ aumentam o texto sem quebrar o layout', async ({ page })
   await page.goto('/direitos');
   // 112,5% · 125% · 143,75% de 16px (direitos.css).
   await expect.poll(() => fonteRaiz(page)).toBe('18px');
+  await abreMenuSeCelular(page);
 
   for (const [rotulo, px] of [['Texto maior', '20px'], ['Texto bem maior', '23px'], ['Texto normal', '18px']] as const) {
     await page.getByTitle(rotulo).click();
@@ -40,15 +47,16 @@ test('6 · fundo claro por padrão (mesmo com o sistema escuro) e escuro só pel
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/direitos');
-  expect(await fundo()).toBe('rgb(250, 247, 253)'); // --fundo claro
+  expect(await fundo()).toBe('rgb(255, 255, 255)'); // --fundo claro (branco, padrão calmo)
   expect(await texto()).toBe('rgb(42, 33, 53)'); // --texto claro
 
+  await abreMenuSeCelular(page);
   await page.getByTitle('Fundo escuro').click();
   expect(await fundo()).toBe('rgb(21, 17, 27)'); // --fundo escuro
   expect(await texto()).toBe('rgb(241, 236, 247)'); // --texto escuro
 
   await page.getByTitle('Fundo claro').click();
-  expect(await fundo()).toBe('rgb(250, 247, 253)');
+  expect(await fundo()).toBe('rgb(255, 255, 255)');
 });
 
 test('7 · celular 375×812: menu cabe na tela, alvos ≥ 44px, texto legível', async ({ page }, testInfo) => {
