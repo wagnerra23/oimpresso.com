@@ -238,6 +238,10 @@ it('modelos: avisam que não são formulário oficial e apontam o modelo da FCEE
     $html = $this->get('http://uniafibro.com.br/direitos/modelos-requerimento')->assertOk()->getContent();
 
     expect($html)->toContain('<strong>não</strong> são formulários oficiais');
+    // Central de documentos: uma linha por pedido, com o formulário do órgão e o guia.
+    expect($html)->toContain('Todos os documentos, por órgão');
+    expect($html)->toContain('<table');
+    expect($html)->toContain('href="/direitos/isencao-ipva-icms"');
     expect($html)->toContain('fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia');
     // As linhas para preencher à mão não podem virar itálico nem linha horizontal no Markdown.
     expect($html)->not->toContain('<em>');
