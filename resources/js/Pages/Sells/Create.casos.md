@@ -5,8 +5,15 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-10-29"
+last_run: "2026-12-01"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-01 (G-6: o .tsx mudou — US-SELL-080, venda aberta com cliente e produto do link).
+     O form passa a nascer de `props.prefill` (cliente, itens e origem do link). Sem os parâmetros na URL
+     o servidor entrega `prefill: null`: `itensIniciais(null)` devolve `[]`, `camposDeOrigem(null)` devolve
+     `{}`, o rascunho segue ligado e o efeito do cliente só age com a OS — payload e estado idênticos aos
+     de antes. UC-S01..S07, UC-VST-*, UC-SRP-*, UC-SBON-01, UC-SDUP-* e UC-SCOND-* mantêm o status.
+     UC-SPRE-01..06 nascem ⬜. -->
 
 <!-- REVALIDAÇÃO 2026-10-29 (G-6: o .tsx mudou — UC-SBON-01, marca de bonificação, P-154).
      O form ganha `bonificacao: false` e o envio ganha `...camposDeSubtipo(props.subType, d.bonificacao)`,
@@ -498,6 +505,55 @@ last_run: "2026-10-29"
 
 ---
 
+## Venda aberta com cliente e produto do link (US-SELL-080 · Fisio "Renovar pacote")
+
+> **Âncora:** US-SELL-080 (`memory/requisitos/Sells/SPEC.md`) · lacuna 4 do núcleo em
+> `memory/requisitos/Fisio/SPEC.md` (US-FISIO-022). `/sells/create` e `/pos/create` aceitam
+> `?contact_id=&product_id=&variation_id=&qty=&origem=`; o servidor resolve tudo no business da sessão
+> (`App\Services\Sells\VendaPreenchida`) e entrega a prop `prefill`.
+
+## UC-SPRE-01 · Sem parâmetros, a tela de venda é a de sempre `[must]`
+- **Persona:** Operador de caixa abrindo a venda pelo menu.
+- **Aceite:** Dado a venda aberta sem nenhum dos parâmetros · Quando a tela carrega · Então `prefill` vem nulo, o carrinho vazio, o cliente padrão e o rascunho funciona como antes.
+- **Teste:** `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SPRE-01` · `tests/Unit/Sells/VendaPreenchidaRegrasTest.php` — `UC-SPRE-01` · `tests/js/sells-venda-preenchida.test.ts` — `UC-SPRE-01`.
+- **Regressão que defende:** A porta nova mudando a venda comum.
+- **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest` e no vitest do `ci.yml`.
+
+## UC-SPRE-02 · Cliente e produto da própria empresa chegam preenchidos `[V0]` `[must]`
+- **Persona:** Fisioterapeuta clicando "Renovar pacote" na ficha do paciente.
+- **Aceite:** Dado um cliente e um produto vendável no local da venda · Quando a venda abre com `contact_id`, `product_id`, `qty=3` e `origem=fisio_pacote:12` · Então o cliente vem escolhido (com prazo, endereço e grupo de preço dele), o carrinho tem 1 linha com quantidade 3 e a origem vai junto no envio.
+- **Teste:** `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SPRE-02` · `tests/Unit/Sells/VendaPreenchidaRegrasTest.php` — `UC-SPRE-02` · `tests/js/sells-venda-preenchida.test.ts` — `UC-SPRE-02`.
+- **Regressão que defende:** O "Renovar pacote" abrindo a venda vazia.
+- **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
+
+## UC-SPRE-03 · O preço da linha é o mesmo da busca manual `[V0]` `[must]`
+- **Persona:** Operador conferindo o valor antes de finalizar.
+- **Aceite:** Dado o produto a 123,45 e o grupo de preço a 99,90 (fixo) · Quando a venda abre pelo link sem grupo e com grupo · Então a linha vale 123,45 e 99,90, os mesmos números gravados em `variations` e `variation_group_prices`. O link não traz preço: quem decide é o servidor.
+- **Teste:** `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SPRE-03`.
+- **Regressão que defende:** Preço do link divergindo do preço do produto adicionado à mão.
+- **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
+
+## UC-SPRE-04 · Cliente e produto de outra empresa são ignorados `[T0]` `[must]`
+- **Persona:** Alguém trocando os ids da URL.
+- **Aceite:** Dado um cliente e um produto do business 2 · Quando a venda do business 1 abre com os ids deles · Então nada deles chega à tela (nem o nome), e o aviso é o mesmo de "não encontrado".
+- **Teste:** `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SPRE-04`.
+- **Regressão que defende:** Vazamento de cadastro entre empresas pela URL.
+- **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
+
+## UC-SPRE-05 · Produto inexistente, fora do local ou id malformado é ignorado `[must]`
+- **Persona:** Link antigo, de produto apagado ou de outro local.
+- **Aceite:** Dado `product_id` inexistente, `abc`, `-1`, `0` ou `1 OR 1=1` · Quando a venda abre · Então o carrinho fica vazio e aparece "O produto indicado no link não foi encontrado ou não está disponível neste local. Adicione o produto."
+- **Teste:** `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SPRE-05` · `tests/Unit/Sells/VendaPreenchidaRegrasTest.php` — `UC-SPRE-05`.
+- **Regressão que defende:** Tela quebrando (500) ou linha fantasma com link ruim.
+- **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
+
+## UC-SPRE-06 · A origem da venda fica gravada `[must]`
+- **Persona:** O módulo Fisio, procurando a venda do pacote para ligar.
+- **Aceite:** Dado `origem=fisio_pacote:12` · Quando a venda é gravada · Então `transactions.origem` = `fisio_pacote:12`, só na venda da própria empresa. Origem fora do formato `<modulo>:<id>` não grava nada.
+- **Teste:** `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SPRE-06` · `tests/Unit/Sells/VendaPreenchidaRegrasTest.php` — `UC-SPRE-06` · `tests/js/sells-venda-preenchida.test.ts` — `UC-SPRE-06`.
+- **Regressão que defende:** O Fisio sem como achar a venda do pacote renovado.
+- **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens abaixo SEM token de UC de
@@ -835,6 +891,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Etiquetas: valor, miss
 
 ## Trilha do tempo
+- 2026-12-01 · [W+C] **UC-SPRE-01..06** (US-SELL-080, lacuna 4 do Fisio): a venda abre com cliente e produto do link, validados no business da sessão; a origem (`fisio_pacote:{id}`) fica em `transactions.origem`. O `Create.tsx` muda por isso. Testes `VendaPreenchidaContratoTest.php`, `VendaPreenchidaRegrasTest.php` e `sells-venda-preenchida.test.ts`.
 - 2026-11-04 · [F+C] D-05 decidida: a cópia sai com o preço da tabela de hoje do cliente (UC-SDUP-08..11); vale também para copiar orçamento.
 - 2026-10-30 · [W+C] Decisão pendente D-26 do documento "Casos de uso por tela" (casos 60 e 61, que não tinham pergunta); o caso 79 passa a destravar com a D-05 e o caso 92 com a D-06.
 - 2026-10-29 · [W+C] **UC-SCOND-01..03** (P-026): o sinal do cliente vem na busca, preenche a venda ("Sinal para liberar a produção", em Mais opções) e o vendedor pode trocar; `transactions.sinal_minimo_pct` guarda a troca. O `Create.tsx` muda por isso.

@@ -67,6 +67,12 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { toast } from 'sonner';
 import ResgatePontos, { type PontosFidelidadeConfig } from './_components/ResgatePontos';
+import {
+  camposDeOrigem,
+  itensIniciais,
+  temPrefill,
+  type VendaPreenchidaProps,
+} from './_components/vendaPreenchida';
 
 interface OptionMap {
   [id: number]: string;
@@ -131,6 +137,8 @@ export interface SellsCreatePageProps {
   isOrderRequestEnabled?: boolean;
   /** US-SELL-079 — resgate de pontos de fidelidade; null = escondido (flag ou empresa sem pontos). */
   pontosFidelidade?: PontosFidelidadeConfig | null;
+  /** US-SELL-080 — cliente/produto/origem vindos do link (?contact_id=&product_id=&qty=&origem=); null = tela de sempre. */
+  prefill?: VendaPreenchidaProps | null;
 }
 
 const ADVANCED_OPEN_KEY = 'oimpresso.sells.create.advanced.open';
@@ -203,6 +211,8 @@ function defaultTransactionDate(backendDefault: string): string {
 export default function SellsCreate(props: SellsCreatePageProps) {
   // UC-S07 — venda aberta a partir de uma OS (/pos/create?sub_type=repair&job_sheet_id=N).
   const osOrigem = props.repairPos?.osOrigem ?? null;
+  // US-SELL-080 — venda aberta por link com cliente/produto. A OS (UC-S07) tem precedência.
+  const prefill = osOrigem ? null : (props.prefill ?? null);
   // Defaults conservadores ROTA LIVRE: status=final, transaction_date=HOJE (robusto).
   const { data, setData, post, processing, errors, transform } = useForm({
     location_id: osOrigem?.location_id ?? props.defaultLocation?.id ?? null,
@@ -227,7 +237,8 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       ? { ...reparoInicial(props.repairPos?.defaultStatusId), ...osOrigem.reparo, repair_job_sheet_id: osOrigem.job_sheet_id }
       : reparoInicial(props.repairPos?.defaultStatusId),
     // UC-S07 — peças da OS entram como se adicionadas à mão (preço do /products/list).
-    products: (osOrigem ? pecasParaCarrinho(osOrigem.pecas) : []) as Array<{
+    // US-SELL-080 — produto do link entra com o preço que teria se adicionado à mão.
+    products: (osOrigem ? pecasParaCarrinho(osOrigem.pecas) : itensIniciais(prefill)) as Array<{
       product_id: number;
       variation_id: number | null;
       name: string;
@@ -714,6 +725,8 @@ export default function SellsCreate(props: SellsCreatePageProps) {
             ),
           )
         : {}),
+      // US-SELL-080 — origem da venda (ex.: fisio_pacote:12), já validada pelo servidor.
+      ...camposDeOrigem(prefill),
       is_save_and_print: withPrint ? 1 : 0,
       // Rename pra Blade legacy convention
       payment: d.payments,
@@ -910,8 +923,10 @@ export default function SellsCreate(props: SellsCreatePageProps) {
     // UC-S07 — venda da OS não usa rascunho: recuperar outra venda por cima da OS misturaria
     // carrinho e cliente de origens diferentes.
     if (osOrigem) return null;
+    // US-SELL-080 — idem para a venda aberta por link com cliente/produto.
+    if (temPrefill(prefill)) return null;
     return `oimpresso.sells.create.draft.${bizId}.${userId}`;
-  }, [auth, business, osOrigem]);
+  }, [auth, business, osOrigem, prefill]);
 
   // Recover ao montar (apenas 1x). Pergunta antes — Larissa pode ter terminado em outro tab.
   // Wagner 2026-05-27 HOTFIX: substituído window.confirm() nativo (botões cinza do browser,
@@ -1002,9 +1017,12 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // UC-S07 — o cliente da OS entra pelo MESMO caminho de quando o operador o escolhe:
   // contato, prazo, endereço e — se o cliente tiver grupo de preço — a reprecificação.
   useEffect(() => {
-    if (!osOrigem?.cliente) return;
-    handleCustomerSelect(osOrigem.cliente as unknown as CustomerSearchResult);
-    setForcedCustomer({ id: osOrigem.cliente.id, text: osOrigem.cliente.text });
+    // US-SELL-080 — o cliente do link entra pelo mesmo caminho; avisos do que foi ignorado.
+    prefill?.avisos?.forEach((aviso) => toast.warning(aviso));
+    const clienteInicial = osOrigem?.cliente ?? prefill?.cliente ?? null;
+    if (!clienteInicial) return;
+    handleCustomerSelect(clienteInicial as unknown as CustomerSearchResult);
+    setForcedCustomer({ id: clienteInicial.id, text: clienteInicial.text });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {

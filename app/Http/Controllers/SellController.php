@@ -1166,6 +1166,14 @@ class SellController extends Controller
                 'subType'              => $sale_type ?: null,
                 'statuses'             => $statuses,
                 'isOrderRequestEnabled' => $is_order_request_enabled,
+                // US-SELL-080 — cliente/produto/origem vindos da query, só do business da sessão.
+                // null = sem parâmetros (a tela de sempre). É a porta do "Renovar pacote" do Fisio.
+                'prefill'              => app(\App\Services\Sells\VendaPreenchida::class)->paraTela(
+                    (int) $business_id,
+                    request()->query(),
+                    ! empty($default_location->id) ? (int) $default_location->id : null,
+                    $default_price_group_id !== null ? (int) $default_price_group_id : null,
+                ),
             ]);
         }
 
