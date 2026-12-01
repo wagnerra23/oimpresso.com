@@ -19,8 +19,8 @@ steps:
 
 # RUNBOOK — Nova devolução (`/sell-return/create`)
 
-> **Tipo:** tela nova (não há Blade antes dela). **Protótipo:** `prototipo-ui/cowork/Wagner/devolucao-v3.html`,
-> etapa 1 "Origem da devolução" no modo venda.
+> **Tipo:** tela nova (não há Blade antes dela). **Protótipo:** `prototipo-ui/cowork/Wagner/devolucao-v3.html`
+> (Devolução V3.2, desde 2026-12-01), etapa 1 "Origem da devolução" no modo venda.
 > **Refs:** ADR 0093 (multi-tenant) · [RUNBOOK-sell-return-add.md](RUNBOOK-sell-return-add.md) §6 (matriz do protótipo).
 
 ## 1. O que a tela faz

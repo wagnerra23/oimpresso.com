@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Devolução V3</title>
+<title>Devolução V3.2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>
 /* Mesmo contrato do DS usado em sells/create-v3: tema em html.cockpit[data-theme],
@@ -650,7 +650,7 @@ button, input, select, textarea { font-family: inherit; }
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   max-width: 1480px; margin: 0 auto;
 }
-@media (min-width: 900px) {
+@container dv (min-width: 900px) {
   .palco { padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); }
 }
 
@@ -870,15 +870,15 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 
 :where(button, a[href], input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-@media (max-width: 1080px) {
+@container dv (max-width: 1080px) {
   .grid { grid-template-columns: minmax(0, 1fr); padding-bottom: 150px; }
   aside.col { position: static; }
-  .fin { position: fixed; left: 0; right: 0; bottom: 0; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .fin { position: fixed; left: var(--dv-sb-w, 0px); right: 0; bottom: 0; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); flex-direction: row; flex-wrap: wrap; align-items: center; }
   .fin .lin { flex: 1 1 200px; }
   .fin .acao { flex: 1 1 220px; }
   .fin .duas, .fin .msg { flex-basis: 100%; }
 }
-@media (max-width: 640px) {
+@container dv (max-width: 640px) {
   .pg-h .dir { margin-left: 0; }
   .fin .duas { display: none; }
 }
@@ -908,8 +908,1150 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 .efeito b { display: block; font: 600 12.5px/1.4 var(--font-sans); color: var(--text); overflow-wrap: anywhere; }
 .efeito span { display: block; font: 11.5px/1.4 var(--font-sans); color: var(--text-dim); margin-top: 2px; }
 </style>
+<style id="oi-sidebar">
+/* Sidebar do sistema — trechos de resources/css/cockpit.css (origin/main 31612f7570), sem edição. */
+/* ────────────────── Sidebar — DARK FIXO (Wagner 2026-05-05) ──────────────────
+   Sobrescreve tokens --sb-* DENTRO da .sb com paleta dark, independente do
+   data-theme. Reverte UI-0009 (que tinha tornado sidebar adaptativa).
+   Justificativa Wagner: "Menu Fundo Black como no cokpit". Mesma paleta dark
+   do canon Cockpit / user menu. */
+.cockpit .sb {
+  --sb-bg:          oklch(0.21 0.025 295);
+  --sb-bg-2:        oklch(0.18 0.025 295);
+  --sb-border:      oklch(0.30 0.03 295);
+  --sb-text:        oklch(0.80 0.008 295);
+  --sb-text-dim:    oklch(0.55 0 0);
+  --sb-text-hi:     oklch(0.97 0.004 295);
+  --sb-hover:       oklch(0.28 0.035 295);
+  --sb-active:      oklch(0.34 0.05 295);
+  --sb-scroll:      oklch(0.32 0.008 240);
+  --sb-bullet-out:  oklch(0.55 0.005 240);
+
+  background: var(--sb-bg);
+  color: var(--sb-text);
+  border-right: 1px solid var(--sb-border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Topo: empresa */.cockpit .sb-top {
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--sb-border);
+  position: relative;
+}.cockpit .sb-cp { position: relative; }.cockpit .sb-cp-btn {
+  appearance: none;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-bg-2);
+  color: var(--sb-text-hi);
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: default;
+  width: 100%;
+}.cockpit .sb-cp-btn:hover { background: var(--sb-hover); }.cockpit .sb-cp-btn .avatar {
+  width: 20px; height: 20px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: var(--fs-1);
+  font-weight: 700;
+  display: grid; place-items: center;
+  flex: 0 0 auto;
+}.cockpit .sb-cp-btn .name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }.cockpit .sb-cp-btn .chev { width: 12px; height: 12px; opacity: .55; flex: 0 0 auto; }.cockpit .sb-dd {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0; right: 0;
+  background: var(--sb-bg-2);
+  border: 1px solid var(--sb-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  padding: 6px;
+  z-index: 50;
+  font-size: 12.5px;
+}.cockpit .sb-dd-h {
+  font-size: var(--fs-1); font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--sb-text-dim);
+  padding: 6px 8px 4px;
+}.cockpit .sb-dd-i {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--sb-text-hi);
+  cursor: default;
+}.cockpit .sb-dd-i:hover { background: var(--sb-hover); }.cockpit .sb-dd-i .check { margin-left: auto; opacity: .85; }.cockpit .sb-dd-sep { height: 1px; background: var(--sb-border); margin: 4px 0; }.cockpit .sb-dd-foot {
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--sb-text-dim);
+  font-size: var(--fs-3);
+  cursor: default;
+}.cockpit .sb-dd-foot:hover { background: var(--sb-hover); color: var(--sb-text-hi); }
+
+/* Reset de cascata — os itens do dropdown viraram <button> pra que
+   role="menuitemradio"/"menuitem" seja verdadeiro (focável por teclado). O UA
+   declara font-size/font-family/background/border/text-align/width em <button>,
+   e declaração do UA vence HERANÇA: sem este reset, `.sb-dd-i` (que herda os
+   12.5px de `.sb-dd`) ia a 13.33px e encolhia pro conteúdo — 18 divergências
+   de computed style, medidas. `:where()` custa 0, então a regra pesa (0,1,1) e
+   perde pra `.cockpit .sb-dd-i` (0,2,0): só o que a classe NÃO declara cai
+   aqui. Especificidade MAIOR inverteria o erro — `_saida-01.md` §Especificidade. */
+.cockpit button:where(.sb-dd-i, .sb-dd-foot) {
+  appearance: none;
+  font: inherit;
+  background: none;
+  border: 0;
+  text-align: start;
+  width: 100%;
+  display: block;
+}
+
+/* Tabs Chat/Menu */.cockpit .sb-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 8px;
+  border-bottom: 1px solid var(--sb-border);
+}.cockpit .sb-tab {
+  flex: 1 1 0;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--sb-text-dim);
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 500;
+  cursor: default;
+}.cockpit .sb-tab:hover { color: var(--sb-text-hi); background: var(--sb-hover); }.cockpit .sb-tab.active {
+  background: var(--sb-active);
+  color: var(--sb-text-hi);
+}
+
+/* Body scrollable */.cockpit .sb-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sb-scroll) transparent;
+}.cockpit .sb-body::-webkit-scrollbar { width: 8px; }.cockpit .sb-body::-webkit-scrollbar-thumb {
+  background: var(--sb-scroll);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* ── Aba CHAT ── */.cockpit .sb-chat { padding: 10px; }.cockpit .sb-actions { display: flex; flex-direction: column; gap: 1px; margin-bottom: 8px; }.cockpit .sb-action {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 10px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  color: var(--sb-text);
+  font-size: var(--fs-4);
+  cursor: default;
+}.cockpit .sb-action:hover { background: var(--sb-hover); color: var(--sb-text-hi); }.cockpit .sb-action .ic { width: 14px; height: 14px; opacity: .85; flex: 0 0 auto; }.cockpit .sb-action span { flex: 1 1 auto; }.cockpit .sb-action .kbd {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--sb-text-dim);
+}.cockpit .sb-action .kbd-badge {
+  font-size: var(--fs-1); font-weight: 700;
+  background: oklch(0.55 0.15 30);
+  color: #fff;
+  padding: 1px 5px;
+  border-radius: 999px;
+  min-width: 16px;
+  text-align: center;
+}.cockpit .sb-action .beta {
+  font-size: var(--fs-1);
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--sb-text-dim);
+  border: 1px solid var(--sb-border);
+  padding: 1px 5px;
+  border-radius: 3px;
+}.cockpit .sb-section-h {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--sb-text-dim);
+  padding: 14px 10px 6px;
+}.cockpit .sb-pin-empty {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  color: var(--sb-text-dim);
+  border: 1px dashed var(--sb-border);
+  border-radius: var(--radius-sm);
+  margin: 0 4px;
+}.cockpit .sb-bullet {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}.cockpit .sb-bullet.outline { border: 1.4px solid var(--sb-bullet-out); }.cockpit .sb-bullet.filled { background: oklch(0.78 0.16 75); border: 0; }.cockpit .sb-conv {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 10px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  color: var(--sb-text);
+  font-size: var(--fs-4);
+  cursor: default;
+}.cockpit .sb-conv:hover { background: var(--sb-hover); color: var(--sb-text-hi); }.cockpit .sb-conv.active { background: var(--sb-active); color: var(--sb-text-hi); font-weight: 500; }.cockpit .sb-conv-t {
+  flex: 1 1 auto;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}.cockpit .sb-routine {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 10px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--sb-text);
+  font-size: 12.5px;
+  cursor: default;
+}.cockpit .sb-routine:hover { background: var(--sb-hover); color: var(--sb-text-hi); }.cockpit .sb-routine-t {
+  flex: 1 1 auto;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}.cockpit .sb-routine-f {
+  font-size: 10.5px;
+  color: var(--sb-text-dim);
+  flex: 0 0 auto;
+}
+
+/* ── Aba MENU ── */.cockpit .sb-menu { padding: 10px; }.cockpit .sb-group-h {
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--sb-text-dim);
+  padding: 12px 10px 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+}.cockpit .sb-group-h:hover { color: var(--sb-text-hi); }.cockpit .sb-group-h .chev { width: 10px; height: 10px; opacity: .7; flex: 0 0 auto; }.cockpit .sb-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 10px;
+  height: var(--row-h);
+  border-radius: var(--radius-sm);
+  color: var(--sb-text);
+  font-size: var(--fs-4);
+  cursor: default;
+  position: relative;
+}.cockpit .sb-item:hover { background: var(--sb-hover); color: var(--sb-text-hi); }.cockpit .sb-item.active {
+  background: var(--sb-active);
+  color: var(--sb-text-hi);
+  font-weight: 500;
+}.cockpit .sb-item.active::before {
+  content: "";
+  position: absolute;
+  left: -8px; top: 6px; bottom: 6px;
+  width: 2px;
+  background: var(--accent-2);
+  border-radius: 2px;
+}.cockpit .sb-item.is-open { background: transparent; color: var(--sb-text); }
+.cockpit .sb-item.is-open:hover { background: var(--sb-hover); color: var(--sb-text-hi); }
+.cockpit .sb-item button.sb-item, .cockpit button.sb-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+.cockpit .sb-item-chev { flex: 0 0 auto; margin-left: auto; }
+.cockpit .sb-item-child {
+  padding-left: 32px;
+  font-size: 12.5px;
+  color: var(--sb-text-dim);
+}
+.cockpit .sb-item-child:hover { color: var(--sb-text-hi); }
+.cockpit .sb-item-child .ic.dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--sb-text-dim);
+  flex: 0 0 auto;
+}
+.cockpit .sb-item .ic { width: 16px; height: 16px; flex: 0 0 auto; opacity: .85; }.cockpit .sb-item .label { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.cockpit .sb-item .badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 6px;
+  min-width: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Slot da direita do item: dica do atalho `G X` (ADR 0180 Fase 8) ──────────
+   Espelha `.sb-item-end` / `.sb-kbd` do protótipo Cowork
+   (`prototipo-ui/cowork/Wagner/styles.css:6620` e `:6643`). O slot é UMA célula de
+   grid de propósito: o protótipo alterna contagem-de-telas ⇄ atalho na mesma
+   célula pra que nada empurre o label. Aqui só o atalho ocupa a célula — a
+   contagem de telas depende de ghost no sidebar, que a ADR 0180 põe no
+   PageHeader. A estrutura fica pronta pro dia em que houver 2º ocupante.
+   Cores vêm dos tokens `--sb-*` (sidebar é dark-fixo, UI-0023) — o protótipo
+   usa `--text-mute`/`--border`, que aqui são `--sb-text-dim`/`--sb-border`. */
+.cockpit .sb-item-end {
+  margin-left: auto;
+  display: grid;
+  justify-items: end;
+  align-items: center;
+}
+.cockpit .sb-item-end > * { grid-area: 1 / 1; }
+.cockpit .sb-kbd {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  letter-spacing: .04em;
+  color: var(--sb-text-dim);
+  border: 1px solid var(--sb-border);
+  border-radius: 3px;
+  padding: 1px 4px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .12s;
+}
+.cockpit .sb-item:hover .sb-kbd,
+.cockpit .sb-item:focus-visible .sb-kbd { opacity: .62; }
+@media (prefers-reduced-motion: reduce) {
+  .cockpit .sb-kbd { transition: none; }
+}
+
+/* ── Ghosts no SIDEBAR (ADR UI-0028 · paridade protótipo) ────────────────────
+   O protótipo Cowork renderiza as sub-telas do item ATIVO dentro do próprio
+   sidebar (teto de 5 + "⋯ mais N") e usa o total como contador no slot direito.
+   Portado de `prototipo-ui/cowork/Wagner/styles.css` :5173 · :6593 · :6638-6645.
+   Tradução de token: o protótipo usa `--text-mute`/`--border`; aqui, dentro da
+   sidebar dark-fixo (UI-0023), os equivalentes são `--sb-text-dim`/`--sb-border`. */
+.cockpit .sb-item.sb-sub {
+  border-left: 2px solid transparent;
+  padding-left: 18px;
+}
+.cockpit .sb-item.sb-sub.active { border-left-color: var(--accent); }
+
+/* Sub-itens: bloco sob o pai + marca do ativo (aria-current). Porquê e medição: UC-SB-17 em Components/cockpit/Sidebar.casos.md. */
+.cockpit .sb-body .sb-item.sb-ghost {
+  margin-left: 16px;
+  padding-left: 12px;
+  border-left: 1px solid var(--sb-border);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: color-mix(in oklch, var(--sb-hover) 35%, transparent);
+  color: var(--sb-text-dim);
+}
+.cockpit .sb-body .sb-item.sb-ghost:hover {
+  background: var(--sb-hover);
+  color: var(--sb-text-hi);
+}
+.cockpit .sb-body .sb-item.sb-ghost[aria-current="page"] {
+  background: var(--sb-active);
+  color: var(--sb-text-hi);
+  font-weight: 500;
+  border-left: 2px solid var(--accent-2);
+  padding-left: 11px;
+}
+
+.cockpit .sb-ghost-count {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0;
+  color: var(--sb-text-dim);
+  opacity: .36;
+  transition: opacity .12s;
+}
+/* Quando o item TEM atalho, os dois dividem a mesma célula do grid: em repouso
+   aparece a contagem, no hover ela some e a dica entra. Nada empurra o label. */
+.cockpit .sb-item:hover .sb-item-end.has-kbd .sb-ghost-count,
+.cockpit .sb-item:focus-visible .sb-item-end.has-kbd .sb-ghost-count { opacity: 0; }
+
+.cockpit .sb-ghost-more {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: calc(100% - 8px);
+  margin-left: 8px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  color: var(--sb-text-dim);
+  text-align: left;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.cockpit .sb-ghost-more:hover {
+  background: var(--sb-hover);
+  color: var(--sb-text-hi);
+}
+.cockpit .sb-ghost-more-d {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  opacity: .7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cockpit .sb-ghost-count { transition: none; }
+}
+
+/* Rodapé usuário — slim 1-linha estilo Claude Desktop (UI-0011 refinement 2026-05-05).
+   Avatar 18px ultra-slim. Nome + cargo inline com "·". Tipografia IBM Plex Sans canon. */
+/* Sem border-top: a do rodapé é a do .sb-user-wrap (2 traços em prod, 2026-11-04). */
+.cockpit .sb-user {
+  padding: 4px 6px;
+  position: relative;
+}
+/* Wrap do rodapé — só existia regra pro rail (`.sb--rail .sb-user-wrap`), e sem
+   a base o rodapé ficava sem padding e sem a borda que o separa do corpo.
+   Espelha `.sb-user` do protótipo (styles.css:414). Medido 2026-09-11:
+   protótipo 259x74 · vivo 259x35. */
+.cockpit .sb-user-wrap {
+  border-top: 1px solid var(--sb-border);
+  padding: 10px;
+  position: relative;
+}
+.cockpit .sb-user-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  width: 100%;
+  color: inherit;
+  font-family: var(--font-sans);
+  line-height: 1;
+}
+.cockpit .sb-user-btn:hover { background: var(--sb-hover); }
+.cockpit .sb-user-btn .avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, oklch(0.65 0.12 30), oklch(0.55 0.15 10));
+  color: #fff;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  display: grid; place-items: center;
+  flex: 0 0 auto;
+  position: relative;
+}
+.cockpit .sb-user-btn .avatar::after {
+  content: "";
+  position: absolute;
+  right: -1px; bottom: -1px;
+  width: 6px; height: 6px;
+  background: oklch(0.72 0.18 145);
+  border: 1.5px solid var(--sb-bg);
+  border-radius: 50%;
+}
+/* Nome em cima, cargo embaixo — como o protótipo (`styles.css:455`). Era
+   flex-row com gap 5px, que punha "Wagner · Admin" na mesma linha e espremia
+   o rodapé em 35px contra os 74px do protótipo. Medido 2026-09-11. */
+.cockpit .sb-user-btn .who {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cockpit .sb-user-btn .who b {
+  display: inline;
+  color: var(--sb-text-hi);
+  font-weight: 600;
+  font-size: 12.5px;
+  font-family: var(--font-sans);
+  letter-spacing: -0.005em;
+}
+.cockpit .sb-user-btn .who small {
+  display: inline;
+  color: var(--sb-text-dim);
+  font-size: var(--fs-2);
+  font-family: var(--font-sans);
+}
+.cockpit .sb-user-btn .who small::before { content: "· "; }
+.cockpit .sb-user-btn .chev { width: 12px; height: 12px; opacity: 0.5; flex: 0 0 auto; }.cockpit .user-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 8px; right: 8px;
+  background: var(--sb-bg-2);
+  border: 1px solid var(--sb-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  padding: 6px;
+  z-index: 60;
+  font-size: 12.5px;
+}.cockpit .user-menu-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 10px 12px;
+  border-bottom: 1px solid var(--sb-border);
+  margin-bottom: 6px;
+}.cockpit .user-menu-head .avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, oklch(0.65 0.12 30), oklch(0.55 0.15 10));
+  color: #fff;
+  font-weight: 700;
+  display: grid; place-items: center;
+}.cockpit .user-menu-head .meta b { display: block; color: var(--sb-text-hi); font-weight: 500; }.cockpit .user-menu-head .meta small { display: block; color: var(--sb-text-dim); font-size: 11.5px; }.cockpit .um-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--sb-text-hi);
+  cursor: default;
+}.cockpit .um-item:hover { background: var(--sb-hover); }.cockpit .um-item .ic { width: 14px; height: 14px; opacity: .8; flex: 0 0 auto; }.cockpit .um-item .label { flex: 1 1 auto; }.cockpit .um-item .kbd { font-family: var(--font-mono); font-size: 10.5px; color: var(--sb-text-dim); }.cockpit .um-item .arrow { font-size: var(--fs-1); color: var(--sb-text-dim); }.cockpit .um-status { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }.cockpit .um-sep { height: 1px; background: var(--sb-border); margin: 4px 2px; }
 
 
+/* ────────────────── Sidebar single-pane (UI-0011) ────────────────── */
+/* Tarefas + Chat — hover/active arredondado (canon Cowork 2026-04-27).
+   Wagner 2026-05-05: "seleção arredondada dos itens quando hover". */
+.cockpit .sb-shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px;
+}
+.cockpit .sb-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  height: 34px; /* 34/400 = design vigente; era 30/500, do protótipo da ADR 0039. Cor e tipo NÃO seguem o protótipo: são decididos na UI-0027. */
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: var(--fs-4);
+  font-weight: 400;
+  color: var(--sb-text);
+  text-decoration: none;
+  transition: background 120ms;
+}
+.cockpit .sb-shortcut .label { flex: 1 1 auto; }
+.cockpit .sb-sep {
+  height: 1px;
+  background: var(--sb-border);
+  margin: 8px 6px 6px;
+  opacity: 0.7;
+}
+.cockpit .sb-shortcut:hover { background: var(--sb-hover); color: var(--sb-text-hi); }
+/* `.active` do atalho de topo: só havia `:hover`, então a classe seria inerte. */
+.cockpit .sb-shortcut.active { background: var(--sb-active); color: var(--sb-text-hi); }
+.cockpit .sb-shortcut .label { flex: 1; }
+.cockpit .sb-shortcut .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px; height: 18px;
+  padding: 0 6px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grupos com chevron à ESQUERDA + popover suspenso lateral (UI-0011 canon Cowork)
+   Tipografia canon: font-size 10px, weight 600, letter-spacing .08em, padding 12 10 6 */
+.cockpit .sb-menu-grouped { display: flex; flex-direction: column; padding: 8px; gap: 0; }
+.cockpit .sb-group { position: relative; }
+.cockpit .sb-group-noheader { padding: 0; }
+/* Faltava no accordion (só existia pro flyout) — o span herdava o sans 600 do
+   `.sb-group-l`. 9.5px literal: o ramp começa em 10.5px e os irmãos da faixa
+   (`.sb-kbd`, `.sb-ghost-count`) já são literais. Medido em 2026-09-10, PR #7198. */
+.cockpit .sb-group-n {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: var(--sb-text-dim);
+}
+.cockpit .sb-group-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%; /* era calc(100% - 8px), atrelado ao margin 4px que o design não tem */
+  margin: 0;
+  padding: 6px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px; /* protótipo .sb-group-h (era --radius-sm = 6px) — sidebar/08 */
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.06em; /* = 0.6px do design (era .08em sobre 10.5px) */
+  color: var(--sb-text); /* protótipo .sb-group-h (era --sb-text-dim) — sidebar/08 */
+  text-transform: uppercase;
+  text-align: left;
+  transition: background 120ms, color 120ms;
+}
+.cockpit .sb-group-h:hover {
+  color: var(--sb-text-hi);
+  background: var(--sb-hover);
+}
+.cockpit .sb-group-h .chev {
+  width: 10px;
+  height: 10px;
+  opacity: 0.7;
+  flex: 0 0 auto;
+}
+.cockpit .sb-group-h .sb-group-l { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* protótipo .sb-group-l: contador e seta vão pra direita — sidebar/08 */
+/* título do grupo: claro só no hover — não persiste quando aberto */
+
+/* Inline accordion body — items renderizam direto abaixo do header
+   quando grupo está expandido (Wagner 2026-05-05: voltou inline). */
+.cockpit .sb-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 4px 6px;
+}
+@keyframes sbGroupPopoverIn {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Popover-2 (`.sb-item-popover`) removido em 2026-11-06: item com filhos
+   abre dentro do sidebar, nas linhas `.sb-ghost` ([W] "como o Financeiro"). */
+
+@media (max-width: 1023px) {
+  /* Mobile: popovers empilham embaixo (não lateral) */
+  .cockpit .sb-group-popover {
+    position: relative !important;
+    top: auto !important; left: auto !important;
+    margin-top: 4px;
+    box-shadow: none;
+  }
+}
+
+/* ────────────────── User menu cascata (UI-0011) ────────────────── */
+/* Painel principal + subpainel à direita (estilo Claude Desktop / Linear) */
+.cockpit .user-menu-cascade {
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+/* Tokens dark-menu do user dropdown — Wagner pediu 2026-05-05:
+   "Menu Fundo Black como no cokpit". Independem do data-theme do main:
+   user menu é SEMPRE dark (estilo Claude Desktop / canon Cockpit). */
+.cockpit .user-menu-main,
+.cockpit .user-menu-sub {
+  background: oklch(0.18 0.006 240);
+  border: 1px solid oklch(0.28 0.008 240);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px -8px rgba(0,0,0,.4), 0 4px 8px -2px rgba(0,0,0,.25);
+  padding: 6px;
+  min-width: 240px;
+  color: oklch(0.92 0.005 90);
+}
+.cockpit .user-menu-sub {
+  margin-left: 6px;
+  animation: userMenuSubIn 180ms ease-out;
+}
+@keyframes userMenuSubIn {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Items dentro do user menu (em dark fixo) */
+.cockpit .user-menu-main .um-item,
+.cockpit .user-menu-sub .um-item,
+.cockpit .user-menu-main .um-cascade-trigger,
+.cockpit .user-menu-sub .um-cascade-trigger {
+  color: oklch(0.92 0.005 90);
+}
+.cockpit .user-menu-main .um-item:hover,
+.cockpit .user-menu-sub .um-item:hover,
+.cockpit .user-menu-main .um-cascade-trigger:hover,
+.cockpit .user-menu-sub .um-cascade-trigger:hover {
+  background: oklch(0.27 0.008 240);
+}
+.cockpit .user-menu-main .um-cascade-trigger.active {
+  background: oklch(0.30 0.04 220);
+  color: oklch(0.78 0.10 220);
+}
+.cockpit .user-menu-main .um-cascade-trigger.active .um-cascade-arrow {
+  color: oklch(0.78 0.10 220);
+}
+.cockpit .user-menu-main .um-sep,
+.cockpit .user-menu-sub .um-sep {
+  background: oklch(0.28 0.008 240);
+}
+.cockpit .user-menu-main .user-menu-head .meta b {
+  color: oklch(0.96 0.005 90);
+}
+.cockpit .user-menu-main .user-menu-head .meta small {
+  color: oklch(0.68 0.005 90);
+}
+.cockpit .user-menu-main .um-item .kbd {
+  background: oklch(0.24 0.006 240);
+  color: oklch(0.78 0.005 90);
+  border-color: oklch(0.32 0.008 240);
+}
+
+.cockpit .um-cascade-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms;
+  line-height: 1.2;
+}
+.cockpit .um-cascade-trigger .label { flex: 1; }
+.cockpit .um-cascade-arrow { opacity: 0.5; flex-shrink: 0; }
+
+.cockpit .um-sub-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid oklch(0.28 0.008 240);
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: oklch(0.96 0.005 90);
+}
+
+@media (max-width: 1023px) {
+  /* Mobile: subpainel empilha embaixo, não à direita */
+  .cockpit .user-menu-cascade { flex-direction: column; }
+  .cockpit .user-menu-sub { margin-left: 0; margin-top: 6px; }
+}
+
+
+/* ════════════════════════════════════════════════════════════════════════
+   SIDEBAR RAIL MODE + GROUP COLORS — Wagner 2026-05-16
+   Espelha prototipo Cowork _cowork-export-2026-05-15/sidebar.jsx + styles.css
+   (linhas 5039-5350). 5 capacidades portadas:
+     1. Modo rail (56px ícone-only) + flyout grupo
+     2. Alça .sb-collapse-handle borda direita on-hover
+     3. Modo hidden (sidebar fora do DOM) + alça .sb-reopen-handle — 2026-09-11
+     4. Cor por grupo (hue OKLCH) via CSS var --gh
+     5. Persistência LS oimpresso.sb.mode (gerenciado em AppShellV2)
+   ════════════════════════════════════════════════════════════════════════ */
+
+.cockpit .sb { position: relative; overflow: visible; }
+
+/* ── Alça de colapsar/expandir (borda direita) ─────────────────────────── */
+.cockpit .sb-collapse-handle {
+  position: absolute;
+  top: 50%;
+  right: -10px;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 36px;
+  border-radius: 4px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+  color: var(--sb-text-dim);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 120ms, color 120ms, background 120ms;
+  padding: 0;
+}
+.cockpit .sb:hover .sb-collapse-handle,
+.cockpit .sb-collapse-handle:focus-visible,
+.cockpit .sb-collapse-handle:hover {
+  opacity: 1;
+}
+.cockpit .sb-collapse-handle:hover {
+  background: var(--sb-active);
+  color: var(--sb-text-hi);
+}
+
+/* ── Alça de REABRIR (modo hidden) ───────────────────────────────────
+   Geometria portada 1:1 de `prototipo-ui/cowork/Wagner/styles.css` (`.sb-reopen-handle`):
+   fixed à esquerda, 18×64 crescendo pra 26 no hover, cantos só do lado de fora.
+   Ela vive FORA da `<aside>` (que nem existe neste modo), por isso `fixed` e não
+   `absolute` como a irmã de colapsar.
+
+   Cor em `--sb-*`, não nos tokens de tema: o protótipo pinta com `--bg-elev`/
+   `--border`/`--text-mute`, mas `--bg-elev` não existe neste shell e a alça é o
+   toco da sidebar — preta nos dois modos por UI-0023, preta também recolhida.
+   O hover do protótipo já declara `var(--accent-soft, var(--sb-active))`: o
+   fallback dele é exatamente o token usado aqui. */
+.cockpit .sb-reopen-handle {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 64px;
+  border-radius: 0 6px 6px 0;
+  border: 1px solid var(--sb-border);
+  border-left: 0;
+  background: var(--sb-bg);
+  color: var(--sb-text-dim);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 40;
+  padding: 0;
+  box-shadow: 2px 0 8px oklch(0 0 0 / .06);
+}
+.cockpit .sb-reopen-handle:hover {
+  width: 26px;
+  background: var(--sb-active);
+  color: var(--sb-text-hi);
+}
+
+/* ── Cores por grupo (CSS var --gh) ────────────────────────────────────── */
+.cockpit .sb-group-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: oklch(0.62 0.13 var(--gh, 220));
+  flex-shrink: 0;
+  opacity: 0.85;
+  display: inline-block;
+}
+.cockpit[data-theme="dark"] .sb-group-dot {
+  background: oklch(0.68 0.13 var(--gh, 220));
+}
+/* Um valor só, nos dois temas: a sidebar é preta fixa (UI-0023) e o protótipo pinta o rótulo
+   com 0.72 0.09 sem olhar o tema. O ramo claro (0.46 0.10) dava 2,35–2,86:1 sobre --sb-bg,
+   medido 2026-10-07 num harness com este cockpit.css (sidebar/08, descoberta da _saida-08). */
+.cockpit .sb-group[style*="--gh"] .sb-group-h .sb-group-l {
+  color: oklch(0.72 0.09 var(--gh, 220));
+}
+
+/* ── Modo RAIL (56px ícone-only) ───────────────────────────────────────── */
+.cockpit .sb--rail { overflow: visible; }
+.cockpit .sb--rail .sb-top {
+  padding: 8px 8px 6px;
+  display: grid;
+  place-items: center;
+}
+.cockpit .sb--rail .sb-cp-btn .name,
+.cockpit .sb--rail .sb-cp-btn .chev {
+  display: none;
+}
+.cockpit .sb--rail .sb-cp-btn {
+  padding: 4px;
+  background: transparent;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+.cockpit .sb--rail .sb-cp-btn .avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: var(--fs-2);
+}
+/* Dropdown empresa quando em rail: abre à direita */
+.cockpit .sb--rail .sb-dd {
+  left: calc(100% + 8px);
+  top: 0;
+  right: auto;
+  width: 220px;
+  z-index: 50;
+}
+
+.cockpit .sb--rail .sb-body { padding: 4px 0; }
+
+.cockpit .sb-menu-rail {
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.cockpit .sb-rail-sep {
+  width: 24px;
+  height: 1px;
+  background: var(--sb-border);
+  margin: 6px 0;
+  opacity: 0.6;
+}
+.cockpit .sb-rail-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--sb-text);
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  text-decoration: none;
+  transition: background 100ms, color 100ms;
+}
+.cockpit .sb-rail-btn:hover {
+  background: var(--sb-hover);
+  color: var(--sb-text-hi);
+}
+.cockpit .sb-rail-btn.open,
+.cockpit .sb-rail-btn.active {
+  background: var(--sb-active);
+  color: var(--sb-text-hi);
+}
+.cockpit .sb-rail-btn .ic {
+  width: 18px;
+  height: 18px;
+  opacity: 0.9;
+}
+.cockpit .sb-rail-btn.open .ic, .cockpit .sb-rail-btn.active .ic { opacity: 1; }
+.cockpit .sb-rail-btn.sb-rail-group .ic {
+  color: oklch(0.62 0.13 var(--gh, 220));
+}
+.cockpit[data-theme="dark"] .sb-rail-btn.sb-rail-group .ic {
+  color: oklch(0.72 0.13 var(--gh, 220));
+}
+
+/* Badge indicador (sb-shortcut rail) — bolinha laranja no canto */
+.cockpit .sb-rail-dot-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: oklch(0.62 0.18 30);
+  box-shadow: 0 0 0 2px var(--sb-bg);
+}
+
+/* Dica do rail — camada FIXA montada pelo `SidebarMenuRail` (thread 11 do
+   playbook do sidebar; paridade `.sb-rail-tip` do protótipo). Antes era um
+   `[data-tip]::after` absoluto, que projetava o rótulo além da coluna e virava
+   overflow horizontal do `.sb-body` (overflow-y:auto força overflow-x:auto):
+   medido 2026-09-25, scrollWidth 224 × clientWidth 55. O `::after` saiu. */
+.cockpit .sb-rail-tip {
+  position: fixed;
+  transform: translateY(-50%);
+  z-index: 90;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--sb-text-hi);
+  background: var(--sb-bg-2);
+  border: 1px solid var(--sb-border);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.55);
+}
+
+/* Flyout do grupo (cascata lateral quando clica no botão rail) */
+.cockpit .sb-rail-flyout {
+  min-width: 220px;
+  background: var(--sb-bg-2);
+  border: 1px solid var(--sb-border);
+  border-radius: 6px;
+  padding: 6px;
+  box-shadow: 0 8px 24px oklch(0 0 0 / 0.18);
+  z-index: 55;
+}
+.cockpit .sb-rail-flyout-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 6px;
+  border-bottom: 1px solid var(--sb-border);
+  margin-bottom: 4px;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cockpit .sb-rail-flyout-l {
+  flex: 1 1 auto;
+  color: oklch(0.72 0.09 var(--gh, 220)); /* = rótulo do grupo expandido; protótipo `groupColor` do flyout */
+}
+/* `var(--mono)` não existe — caía no fallback, em silêncio. O token é `--font-mono`. */
+.cockpit .sb-rail-flyout .sb-group-n {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  color: var(--sb-text-dim);
+  font-weight: 500;
+}
+
+/* ── Footer (user) em rail: só avatar ──────────────────────────────────── */
+.cockpit .sb--rail .sb-user-btn .who,
+.cockpit .sb--rail .sb-user-btn > svg {
+  display: none;
+}
+.cockpit .sb--rail .sb-user-btn {
+  padding: 6px;
+  background: transparent;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+}
+.cockpit .sb--rail .sb-user-btn .avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: var(--fs-2);
+}
+.cockpit .sb--rail .sb-user-wrap {
+  padding: 8px;
+  display: grid;
+  place-items: center;
+}
+
+/* ────────────────── Mobile: sidebar off-canvas (≤768px) ──────────────────
+   Wagner 2026-06-17 (handoff Cowork "Sidebar flutuante no mobile"): no celular a
+   sidebar vira drawer flutuante por cima do conteúdo (não empurra), com hambúrguer
+   fixo + backdrop; conteúdo ocupa a largura toda. Desktop (≥769px) INTOCADO —
+   grid 260px / rail 56px, alça de recolher e atalho ⌘\ preservados. */
+.sb-mobile-toggle { display: none; }
+.sb-mobile-backdrop { display: none; }
+
+@media (max-width: 768px) {
+  /* conteúdo full-width — a sidebar sai do grid via position:fixed.
+     `hidden` entra nesta lista porque no mobile ele NÃO se aplica: o `AppShellV2`
+     monta a `<aside>` de qualquer jeito (drawer) e renderiza em `expanded`, mas o
+     atributo `data-sidebar` continua refletindo a escolha do usuário — sem esta
+     linha, a regra de desktop (especificidade 0,2,0) venceria a `.cockpit` nua
+     daqui e roubaria 320px pra uma coluna de apps que este bloco esconde. */
+  .cockpit,
+  .cockpit[data-linked="off"],
+  .cockpit[data-sidebar="rail"],
+  .cockpit[data-sidebar="rail"][data-linked="off"],
+  .cockpit[data-sidebar="hidden"],
+  .cockpit[data-sidebar="hidden"][data-linked="off"] { grid-template-columns: 1fr; }
+
+  /* coluna direita (apps vinculados) não cabe no celular */
+  .cockpit > .apps,
+  .cockpit > .linked { display: none; }
+
+  /* Sidebar vira drawer off-canvas (fixed, fora do fluxo do grid) */
+  .cockpit .sb {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: min(290px, 84vw);
+    z-index: 90;
+    transform: translateX(-100%);
+    transition: transform .24s cubic-bezier(.2, .8, .2, 1);
+    box-shadow: 4px 0 28px oklch(0 0 0 / .34);
+  }
+  .cockpit[data-mobile-menu="open"] .sb { transform: translateX(0); }
+
+  /* alça de recolher/expandir é afordância de desktop — fora no mobile.
+     Sem !important (ratchet declaration-no-important): empata em especificidade
+     (0,2,0) com a regra-base e vence por ordem de fonte; só a base define
+     `display` no handle (o hover mexe só em opacity). */
+  .cockpit .sb-collapse-handle,
+  .cockpit .sb-reopen-handle { display: none; }
+
+  /* banda no topo pro hambúrguer flutuante. Só nas telas SEM topbar (default
+     hideTopbar) — telas que mantêm topbar já têm faixa própria e só precisam
+     liberar a esquerda pro botão (evita banda dupla). */
+  .cockpit .main[data-topbar="hidden"] .main-body { padding-top: 48px; }
+  .cockpit .topbar { padding-left: 56px; }
+
+  /* backdrop semitransparente atrás do drawer */
+  .sb-mobile-backdrop {
+    display: block;
+    position: fixed; inset: 0;
+    background: oklch(0 0 0 / .42);
+    z-index: 85;
+    animation: sbBackdropIn .18s ease;
+  }
+  @keyframes sbBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* botão hambúrguer fixo no topo-esquerdo; vira X colado na borda do drawer aberto */
+  .sb-mobile-toggle {
+    display: grid; place-items: center;
+    position: fixed; top: 8px; left: 8px;
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    z-index: 95; cursor: pointer; padding: 0;
+    box-shadow: 0 2px 10px oklch(0 0 0 / .16);
+    transition: left .24s cubic-bezier(.2, .8, .2, 1), background .12s;
+  }
+  .sb-mobile-toggle:hover { background: var(--bg-2); }
+  .cockpit[data-mobile-menu="open"] .sb-mobile-toggle { left: calc(min(290px, 84vw) + 8px); }
+}
+
+
+/* ── V3.2: moldura do sistema (AppShellV2) em volta da Devolução V3 ─────────────────────
+   A V3 rola o documento inteiro (o fechamento .fin é sticky no rodapé da página), então a
+   sidebar fica sticky na coluna da esquerda em vez do grid de 100vh do AppShellV2.
+   Mesmas larguras do vivo: 260px expandida, 56px no trilho, sem coluna no modo oculto.
+   O <html> já carrega a classe .cockpit da V3, então as regras `.cockpit .sb…` copiadas
+   do resources/css/cockpit.css casam sem mudança; data-sidebar e data-mobile-menu também
+   moram no <html>, onde o cockpit.css os procura. */
+.dv-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
+html[data-sidebar="rail"] .dv-shell { grid-template-columns: 56px minmax(0, 1fr); }
+html[data-sidebar="hidden"] .dv-shell { grid-template-columns: minmax(0, 1fr); }
+/* a página responde à largura da própria coluna (os @media de layout da V3 viraram @container dv) */
+.dv-main { min-width: 0; container: dv / inline-size; }
+/* largura ocupada pela sidebar, pra o que é position: fixed na página (finalizador, aviso) */
+html { --dv-sb-w: 260px; }
+html[data-sidebar="rail"] { --dv-sb-w: 56px; }
+html[data-sidebar="hidden"] { --dv-sb-w: 0px; }
+html .toast { left: calc(50% + var(--dv-sb-w, 0px) / 2); }
+
+.dv-shell > .sb, .dv-shell > .sb *, .dv-shell > .sb *::before, .dv-shell > .sb *::after,
+#sbFora, #sbFora * { box-sizing: border-box; }
+/* O vivo roda com o preflight do Tailwind e o cockpit.css conta com ele (botão sem fundo nem
+   borda, link herdando cor). Reset mínimo, só dentro da sidebar e com especificidade baixa:
+   as regras `.cockpit .sb-…` continuam vencendo; o `a { color }` da página da V3 não. */
+:where(#sbApp, #sbFora) :where(*, ::before, ::after) { border-width: 0; border-style: solid; }
+:where(#sbApp, #sbFora) a { color: inherit; text-decoration: inherit; }
+:where(#sbApp, #sbFora) button { appearance: none; background-color: transparent; background-image: none; margin: 0; padding: 0; font: inherit; color: inherit; line-height: inherit; text-align: inherit; cursor: pointer; }
+:where(#sbApp, #sbFora) svg { display: block; vertical-align: middle; }
+/* O shell do vivo define fonte e corpo na raiz .cockpit (13,5px); aqui a raiz é a página da V3. */
+html .dv-shell > aside.sb { font-family: var(--font-sans); font-size: 13.5px; line-height: normal; -webkit-font-smoothing: antialiased; }
+
+@media (min-width: 769px) {
+  html .dv-shell > aside.sb { position: sticky; top: 0; height: 100vh; height: 100dvh; z-index: 40; }
+}
+
+@media (max-width: 768px) {
+  html, html[data-sidebar] { --dv-sb-w: 0px; }
+  .dv-shell,
+  html[data-sidebar] .dv-shell { grid-template-columns: minmax(0, 1fr); }
+  /* faixa do hambúrguer flutuante, como .main[data-topbar="hidden"] .main-body no vivo */
+  .dv-main { padding-top: calc(48px + env(safe-area-inset-top, 0px)); }
+  html .cockpit .sb-top { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+  html .sb-mobile-toggle { top: calc(8px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); }
+}
+
+</style>
+
+<div class="dv-shell">
+<aside class="sb" id="sbApp" data-contract="sb-modos"></aside>
+<div class="dv-main">
 <main class="palco">
   <div class="pg-h" id="pgH"></div>
 
@@ -927,6 +2069,9 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
   </div>
   </div>
 </main>
+</div>
+</div>
+<div id="sbFora"></div>
 
 <div id="ovl" class="ovl" hidden></div>
 <div id="toast" class="toast" role="status" hidden></div>
@@ -2020,10 +3165,7 @@ function renderAreas() {
     '<div style="min-width:0;flex:1 1 420px"><nav class="trilha" aria-label="Você está em"><span>' + esc(a.l) + '</span><span>' + (a.v === 'estoque' ? 'Retornos de consignação' : 'Devoluções') + '</span>' + (criar ? '<span>Nova</span>' : '') + '</nav>' +
     '<h1>' + (criar ? esc(a.novo) : (a.v === 'estoque' ? 'Retornos de consignação' : 'Devoluções de ' + (a.v === 'vendas' ? 'venda' : 'compra'))) + '</h1>' +
     '<p>' + esc(a.desc) + '</p></div>' +
-    '<div class="dir">' + (criar ? '<button type="button" class="btn" id="bVoltaLista">Voltar à lista</button>' : '<button type="button" class="btn pri" id="bNovaDev">' + ICO.plus + ' ' + esc(a.novo) + '</button>') + '</div>' +
-    '<div class="areas" role="tablist" aria-label="Onde fica a devolução">' + AREAS.map(function (x) {
-      return '<button type="button" role="tab" data-area="' + x.v + '" aria-selected="' + (x.v === S.area) + '"><b>' + esc(x.l) + '</b><span>' + esc(x.menu) + '</span></button>';
-    }).join('') + '</div>';
+    '<div class="dir">' + (criar ? '<button type="button" class="btn" id="bVoltaLista">Voltar à lista</button>' : '<button type="button" class="btn pri" id="bNovaDev">' + ICO.plus + ' ' + esc(a.novo) + '</button>') + '</div>';
 }
 
 function renderLista() {
@@ -2636,7 +3778,348 @@ $('ovl').addEventListener('click', function (e) { if (e.target === this) this.hi
 
 
 S.modo = 'venda'; S.tipo = 'venda';
+/* V3.2 — a área vem do menu do sistema (sidebar), não de abas na tela */
+window.__dvEstado = function () { return { area: S.area, view: S.view }; };
+window.__dvIr = function (area, view) {
+  if (area === S.area && view === S.view) return;
+  if (area !== S.area) { S.area = area; S.filtroEst = 'todos'; S.busca2 = ''; S.view = 'lista'; }
+  if (view === 'create') return irParaCreate();
+  S.view = 'lista'; renderPagina(); window.scrollTo(0, 0);
+};
 renderPagina();
+})();
+</script>
+<script id="oi-sidebar-js">
+/* Sidebar do sistema oimpresso (resources/js/Layouts/AppShellV2.tsx + Components/cockpit/Sidebar.tsx)
+   portada pro protótipo. Mesma marcação e classes do vivo (.sb, .sb-top, .sb-shortcuts, .sb-group,
+   .sb-item, .sb-ghost, .sb-menu-rail…), CSS copiado do resources/css/cockpit.css.
+   Menu = prototipo-ui/cowork/Wagner/data.jsx (espelho do shell.menu do vivo).
+   Navegam de verdade só as telas deste protótipo: Vendas › Devoluções e Compras › Devoluções;
+   o resto avisa que fica fora. A área da tela (Vendas ou Compras) é escolhida SÓ aqui, como no
+   sistema: a tela não tem mais abas de área. Conversa com o script da V3 por dois ganchos,
+   window.__dvEstado() e window.__dvIr(area, visão). */
+(function () {
+  var D = document, H = D.documentElement;
+  var MENU = {"atalhos":[{"id":"ia","label":"IA","icon":"bot","n":3},{"id":"visao","label":"Visão geral","icon":"bar-chart-3","n":0},{"id":"atendimento","label":"Atendimento","icon":"message-circle","n":6}],"grupos":[{"key":"cadastro","label":"CADASTRO","hue":202,"icon":"book-open","items":[{"id":"clientes","label":"Clientes","icon":"users","ghosts":[]},{"id":"produtos","label":"Produtos","icon":"package","ghosts":[{"id":"prod-lista","label":"Todos os produtos","icon":"list"},{"id":"prod-novo","label":"Novo produto","icon":"plus"},{"id":"prod-estoque","label":"Relatório de estoque","icon":"bar-chart-3"},{"id":"prod-historico","label":"Histórico de estoque","icon":"clock"},{"id":"prod-precos","label":"Preços por grupo","icon":"banknote"},{"id":"prod-massa","label":"Edição em massa","icon":"pencil"},{"id":"prod-analises","label":"Análises do catálogo","icon":"bar-chart-3"},{"id":"prod-etiquetas","label":"Imprimir etiquetas","icon":"printer"},{"id":"prod-atualizar-preco","label":"Atualizar preço","icon":"banknote"},{"id":"prod-importar","label":"Importar produtos","icon":"upload"},{"id":"prod-importar-estoque","label":"Importar estoque inicial","icon":"archive"},{"id":"prod-cadastros","label":"Cadastros de apoio","icon":"layout-grid"}]},{"id":"manufacturing","label":"Fabricação","icon":"factory","ghosts":[{"id":"mfg-producao","label":"Ordens de produção","icon":"clipboard-list"},{"id":"mfg-relatorio","label":"Relatório de produção","icon":"bar-chart-3"},{"id":"mfg-config","label":"Configurações","icon":"settings"}]}]},{"key":"comercial","label":"COMERCIAL","hue":55,"icon":"shopping-cart","items":[{"id":"crm","label":"CRM","icon":"users","ghosts":[{"id":"crm-leads","label":"Leads","icon":"users"},{"id":"crm-followups","label":"Acompanhamentos","icon":"clock"},{"id":"crm-campanhas","label":"Campanhas","icon":"send"},{"id":"crm-logins","label":"Login de contatos","icon":"users"},{"id":"crm-comissoes","label":"Comissões","icon":"banknote"},{"id":"crm-chamadas","label":"Registro de chamadas","icon":"phone"},{"id":"crm-relatorios","label":"Relatórios do CRM","icon":"bar-chart-3"},{"id":"crm-modelo","label":"Modelo de proposta","icon":"file-spreadsheet"},{"id":"crm-propostas","label":"Propostas","icon":"file-spreadsheet"},{"id":"crm-marketplace","label":"Marketplace B2B","icon":"plug"},{"id":"crm-pedidos","label":"Pedido de ordem","icon":"clipboard-list"},{"id":"crm-taxonomias","label":"Fontes e estágios","icon":"folder"},{"id":"crm-config","label":"Configurações do CRM","icon":"settings"},{"id":"crm-portal","label":"Portal do contato","icon":"globe"},{"id":"crm-segmentos","label":"Segmentos de clientes","icon":"users"},{"id":"crm-nps","label":"NPS e captura de lead","icon":"bar-chart-3"}]},{"id":"vendas","label":"Vendas","icon":"receipt","ghosts":[{"id":"venda-pedidos","label":"Pedido de venda","icon":"clipboard-list"},{"id":"venda-todas","label":"Todas as vendas","icon":"list"},{"id":"venda-nova","label":"Adicionar venda","icon":"plus"},{"id":"venda-nova-producao","label":"Nova venda (produção atual)","icon":"plus"},{"id":"venda-pos","label":"lista de POS","icon":"banknote"},{"id":"venda-pdv","label":"POS","icon":"banknote"},{"id":"venda-nova-rascunho","label":"Adicionar rascunho","icon":"plus"},{"id":"venda-rascunhos","label":"Lista de rascunhos","icon":"file-spreadsheet"},{"id":"venda-nova-cotacao","label":"Adicionar cotação","icon":"plus"},{"id":"venda-cotacoes","label":"Orçamentos","icon":"file-spreadsheet"},{"id":"venda-devolucoes","label":"lista de devolução","icon":"list"},{"id":"venda-remessas","label":"Remessas","icon":"truck"},{"id":"venda-descontos","label":"Descontos","icon":"banknote"},{"id":"venda-assinaturas","label":"Assinaturas","icon":"clock"},{"id":"venda-devolver","label":"Devolver venda","icon":"list"},{"id":"venda-importar","label":"Importação de vendas","icon":"upload"},{"id":"venda-margem","label":"Margem da venda","icon":null},{"id":"venda-pagamento-maquininha","label":"Pagamento: maquininha e offline","icon":"banknote"},{"id":"catalogo-qr","label":"Catálogo QR","icon":"layout-grid"},{"id":"woocommerce","label":"WooCommerce","icon":"plug"},{"id":"marketplaces-pedidos","label":"Pedidos dos marketplaces","icon":"clipboard-list"},{"id":"portalos","label":"Portal Consulta OS","icon":"globe"}]},{"id":"oficinaauto","label":"Oficina Auto","icon":"car","ghosts":[{"id":"oficina-os","label":"Nova OS","icon":"clipboard-list"}]},{"id":"vestuario","label":"Vestuário","icon":"package","ghosts":[{"id":"vest-etiquetas","label":"Etiquetas","icon":"printer"},{"id":"vest-remarcacao","label":"Remarcação por coleção","icon":null}]},{"id":"fisio","label":"Fisio","icon":"users","ghosts":[{"id":"fisio-prescrever","label":"Prescrever","icon":"file-text"},{"id":"fisio-biblioteca","label":"Biblioteca","icon":"book-open"},{"id":"fisio-agenda","label":"Agenda","icon":"clock"},{"id":"fisio-protocolos","label":"Protocolos","icon":"list"},{"id":"fisio-tele","label":"Teleconsulta","icon":"phone"},{"id":"fisio-financeiro","label":"Financeiro","icon":"banknote"},{"id":"fisio-fiscal","label":"Fila fiscal","icon":"receipt"},{"id":"fisio-agendamento","label":"Agendamento online","icon":"clock"},{"id":"fisio-whatsapp","label":"WhatsApp","icon":"message-circle"},{"id":"fisio-onboarding","label":"Primeira configuração","icon":"check"},{"id":"fisio-p-hoje","label":"Portal do paciente","icon":"globe"}]}]},{"key":"financas","label":"FINANÇAS","hue":145,"icon":"wallet","items":[{"id":"venda-caixa","label":"Caixa","icon":"banknote","ghosts":[]},{"id":"financeiro","label":"Financeiro","icon":"wallet","ghosts":[{"id":"fin-fluxo","label":"Fluxo de caixa","icon":"bar-chart-3"},{"id":"fin-concil","label":"Conciliação","icon":"file-text"},{"id":"fin-dre","label":"DRE / Relatórios","icon":"file-text"},{"id":"fin-pcontas","label":"Plano de contas","icon":"folder"},{"id":"fin-impostos","label":"Impostos e obrigações","icon":"receipt"},{"id":"fin-receber","label":"Contas a receber","icon":"banknote"},{"id":"fin-pagar","label":"Contas a pagar","icon":"banknote"},{"id":"fin-despesas","label":"Despesas","icon":"receipt"},{"id":"fin-categorias","label":"Categorias de despesa","icon":"folder"},{"id":"fin-bancos","label":"Contas bancárias","icon":"banknote"},{"id":"fin-extrato","label":"Extrato","icon":"list"},{"id":"fin-extrato-ofx","label":"Importar extrato (OFX)","icon":"upload"},{"id":"fin-dda","label":"Boletos DDA e pagamento","icon":"receipt"},{"id":"fin-cc-orcado","label":"Centro de custo e orçado","icon":"bar-chart-3"},{"id":"fin-contabil","label":"Contabilidade","icon":"book-open"}]},{"id":"cobranca","label":"Cobrança","icon":"hand-coins","ghosts":[{"id":"payment-gateways","label":"Gateways de Pagamento","icon":"shield-check"}]},{"id":"recurring","label":"Cobrança Recorrente","icon":"refresh-cw","ghosts":[{"id":"rb-planos","label":"Planos","icon":"folder"},{"id":"rb-faturas","label":"Faturas","icon":"receipt"},{"id":"rb-config","label":"Configurações","icon":"settings"}]}]},{"key":"fiscal","label":"FISCAL","hue":175,"icon":"file-text","items":[{"id":"fiscal","label":"Fiscal","icon":"receipt","ghosts":[{"id":"fiscal-nfe","label":"NF-e · NFC-e","icon":"receipt"},{"id":"fiscal-nfse","label":"NFS-e","icon":"file-text"},{"id":"fiscal-transporte","label":"MDF-e · CT-e","icon":"truck"},{"id":"fiscal-eventos","label":"Eventos","icon":"refresh-cw"},{"id":"fiscal-dfe","label":"Manifesto DF-e","icon":"archive"},{"id":"fiscal-config","label":"Certificado e configuração","icon":"shield-check"},{"id":"fiscal-tributacao","label":"Tributação","icon":null},{"id":"fiscal-sped","label":"SPED e livros","icon":"layout-grid"},{"id":"fiscal-das","label":"Apuração do DAS","icon":null}]}]},{"key":"producao","label":"PRODUÇÃO","hue":8,"icon":"factory","items":[{"id":"pcv","label":"Painel de produção","icon":"layers","ghosts":[{"id":"pcv-quadro","label":"Quadro","icon":"layout-grid"},{"id":"pcv-linha","label":"Linha do tempo","icon":"clock"},{"id":"pcv-custo","label":"Custo real × orçado","icon":null},{"id":"pcv-instalacao","label":"Instalação","icon":"truck"},{"id":"pcv-apontamento","label":"Apontamento","icon":"phone"},{"id":"pcv-roteiros","label":"Roteiros","icon":"list"},{"id":"pcv-postos","label":"Postos e cadastros","icon":"wrench"}]},{"id":"os","label":"Ordens de Serviço","icon":"file-search","ghosts":[]},{"id":"entregas","label":"Entregas e instalação","icon":"car","ghosts":[]},{"id":"cv","label":"Comunicação Visual","icon":"printer","ghosts":[]},{"id":"repair","label":"Assistência técnica","icon":"wrench","ghosts":[{"id":"rep-producao","label":"Produção","icon":"layout-grid"},{"id":"rep-folhas","label":"Folhas de OS","icon":"clipboard-list"},{"id":"rep-reparos","label":"Reparos","icon":"banknote"},{"id":"rep-status","label":"Status","icon":"list"},{"id":"rep-modelos","label":"Modelos","icon":"package"},{"id":"rep-portal","label":"Portal do cliente","icon":"globe"},{"id":"rep-config","label":"Configurações","icon":"settings"}]}]},{"key":"estoque","label":"ESTOQUE","hue":315,"icon":"package","items":[{"id":"compras","label":"Compras","icon":"shopping-cart","ghosts":[{"id":"cmp-pedidos","label":"Pedidos de compra","icon":"clipboard-list"},{"id":"cmp-requisicoes","label":"Requisições de compra","icon":"file-text"},{"id":"cmp-devolucoes","label":"Devoluções de compra","icon":"truck"},{"id":"cmp-grade","label":"Grade matrix (tam × cor)","icon":"layout-grid"},{"id":"cmp-reposicao","label":"Reposição e curva ABC","icon":"bar-chart-3"},{"id":"cmp-entrada-xml","label":"Entrada por XML","icon":"upload"},{"id":"cmp-cards-novos","label":"Nova compra · cards novos","icon":"plus"}]},{"id":"estoque","label":"Movimentações","icon":"refresh-cw","ghosts":[{"id":"est-ajustes","label":"Ajustes de estoque","icon":"list"},{"id":"est-ajuste-novo","label":"Novo ajuste","icon":"plus"},{"id":"est-transferencias","label":"Transferências","icon":"truck"},{"id":"est-transferencia-nova","label":"Nova transferência","icon":"plus"},{"id":"est-vencimentos","label":"Vencimentos","icon":"clock"},{"id":"est-contagem","label":"Contagem cíclica","icon":"check"}]},{"id":"assets","label":"Patrimônio","icon":"archive","ghosts":[{"id":"pat-bens","label":"Bens","icon":"layout-grid"},{"id":"pat-alocacoes","label":"Alocações","icon":"user"},{"id":"pat-manutencao","label":"Manutenções","icon":"wrench"},{"id":"pat-config","label":"Configurações","icon":"settings"}]}]},{"key":"pessoas","label":"RH","hue":88,"icon":"users","items":[{"id":"ponto","label":"Ponto","icon":"user","ghosts":[]},{"id":"hrm","label":"HRM","icon":"user-cog","ghosts":[{"id":"hrm-licencas","label":"Licenças","icon":"file-text"},{"id":"hrm-folha","label":"Folha de pagamento","icon":"banknote"},{"id":"hrm-feriados","label":"Feriados","icon":"clock"},{"id":"hrm-metas","label":"Metas de venda","icon":"bar-chart-3"},{"id":"hrm-departamentos","label":"Departamentos","icon":"users"},{"id":"hrm-cargos","label":"Cargos","icon":"users"},{"id":"hrm-config","label":"Configurações","icon":"settings"}]},{"id":"essenciais","label":"Essenciais","icon":"box","ghosts":[{"id":"ess-documentos","label":"Documentos","icon":"folder"},{"id":"ess-memorandos","label":"Memorandos","icon":"file-text"},{"id":"ess-lembretes","label":"Lembretes","icon":"clock"},{"id":"ess-mensagens","label":"Mensagens","icon":"message-circle"},{"id":"ess-kb","label":"Base de conhecimento","icon":"book-open"},{"id":"ess-config","label":"Configurações","icon":"settings"}]}]},{"key":"sistema","label":"SISTEMA","hue":245,"icon":"settings","items":[{"id":"auditoria","label":"Auditoria","icon":"file-search","ghosts":[]},{"id":"fluxos","label":"Fluxos e regras","icon":"settings","ghosts":[]},{"id":"voz","label":"Voz do Cliente","icon":"message-circle","ghosts":[]},{"id":"suporte","label":"Suporte","icon":"life-buoy","ghosts":[{"id":"suporte-visao","label":"Visão do cliente","icon":"users"}]},{"id":"usuarios","label":"Usuários","icon":"user","ghosts":[{"id":"funcoes","label":"Funções e permissões","icon":"shield-check"},{"id":"comissionados","label":"Comissionados","icon":"banknote"},{"id":"comissoes","label":"Apuração de comissão","icon":"bar-chart-3"}]},{"id":"prefs","label":"Preferências","icon":"settings","ghosts":[]},{"id":"cfg-empresa","label":"Configurações","icon":"settings","ghosts":[{"id":"cfg-locais","label":"Locais comerciais","icon":"globe"},{"id":"cfg-fatura","label":"Configurações da fatura","icon":"receipt"},{"id":"cfg-barras","label":"Código de barras","icon":"layout-grid"},{"id":"notificacoes","label":"Modelos de notificação","icon":"bell"},{"id":"cfg-impressoras","label":"Impressoras de recibos","icon":"printer"},{"id":"cfg-impostos","label":"Taxas de imposto","icon":"banknote"},{"id":"cfg-mesas","label":"Mesas","icon":"layout-grid"},{"id":"cfg-modificadores","label":"Modificadores","icon":"wrench"},{"id":"cfg-servicos","label":"Tipos de serviço","icon":"check"},{"id":"cfg-pacote","label":"Assinatura de pacote","icon":"refresh-cw"},{"id":"atendimento-canais","label":"Canais de atendimento","icon":"inbox"}]},{"id":"relatorios","label":"Relatórios","icon":"bar-chart-3","ghosts":[{"id":"rel-financeiro","label":"Financeiro","icon":"banknote"},{"id":"rel-comercial","label":"Comercial","icon":"bar-chart-3"},{"id":"rel-estoque","label":"Estoque","icon":"archive"},{"id":"rel-fiscal","label":"Fiscal","icon":"receipt"},{"id":"relatorio-montavel","label":"Montar relatório","icon":"bar-chart-3"}]},{"id":"arquivos","label":"Arquivos","icon":"archive","ghosts":[{"id":"arq-retencao","label":"Retenção","icon":"clock"},{"id":"arq-cofre","label":"Cofre","icon":"shield-check"},{"id":"arq-trilha","label":"Trilha de acesso","icon":"file-search"}]},{"id":"kb","label":"Base de Conhecimento","icon":"book-open","ghosts":[]},{"id":"planilhas","label":"Planilhas","icon":"layout-grid","ghosts":[{"id":"planilha-nova","label":"Criar planilha","icon":"plus"}]},{"id":"governance","label":"Governança","icon":"scale","ghosts":[{"id":"gov-politicas","label":"Políticas","icon":"shield-check"},{"id":"gov-auditoria","label":"Auditoria","icon":"file-search"},{"id":"gov-drift","label":"Drift de escopo","icon":"search"}]}]},{"key":"plataforma","label":"PLATAFORMA","hue":null,"icon":"folder","items":[{"id":"projects","label":"Forja","icon":"bot","ghosts":[]}]}],"empresas":[{"id":1,"nome":"Oimpresso Matriz","ini":"OI"},{"id":2,"nome":"WR Comunicação","ini":"WR"},{"id":3,"nome":"Gráfica Vértice","ini":"GV"}]};
+  var ICO = {"archive":"<rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>","banknote":"<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>","bar-chart-3":"<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>","bell":"<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/>","book-open":"<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","bot":"<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>","box":"<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/>","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","chevron-down":"<path d=\"m6 9 6 6 6-6\"/>","chevron-left":"<path d=\"m15 18-6-6 6-6\"/>","chevron-right":"<path d=\"m9 18 6-6-6-6\"/>","chevron-up":"<path d=\"m18 15-6-6-6 6\"/>","clipboard-list":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/>","factory":"<path d=\"M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M17 18h1\"/><path d=\"M12 18h1\"/><path d=\"M7 18h1\"/>","file-search":"<path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M4.268 21a2 2 0 0 0 1.727 1H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3\"/><path d=\"m9 18-1.5-1.5\"/><circle cx=\"5\" cy=\"14\" r=\"3\"/>","file-spreadsheet":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M8 13h2\"/><path d=\"M14 13h2\"/><path d=\"M8 17h2\"/><path d=\"M14 17h2\"/>","file-text":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>","folder":"<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>","hand-coins":"<path d=\"M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17\"/><path d=\"m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9\"/><path d=\"m2 16 6 6\"/><circle cx=\"16\" cy=\"9\" r=\"2.9\"/><circle cx=\"6\" cy=\"5\" r=\"3\"/>","hash":"<line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"/><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"/><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"/><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"/>","inbox":"<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/>","layers":"<path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/>","layout-grid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>","life-buoy":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.93 4.93 4.24 4.24\"/><path d=\"m14.83 9.17 4.24-4.24\"/><path d=\"m14.83 14.83 4.24 4.24\"/><path d=\"m9.17 14.83-4.24 4.24\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>","list":"<path d=\"M3 12h.01\"/><path d=\"M3 18h.01\"/><path d=\"M3 6h.01\"/><path d=\"M8 12h13\"/><path d=\"M8 18h13\"/><path d=\"M8 6h13\"/>","log-out":"<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><polyline points=\"16 17 21 12 16 7\"/><line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\"/>","menu":"<line x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\"/><line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\"/><line x1=\"4\" x2=\"20\" y1=\"18\" y2=\"18\"/>","message-circle":"<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>","package":"<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><path d=\"m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7\"/><path d=\"m7.5 4.27 9 5.15\"/>","pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>","phone":"<path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/>","plug":"<path d=\"M12 22v-5\"/><path d=\"M9 8V2\"/><path d=\"M15 8V2\"/><path d=\"M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","printer":"<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/>","receipt":"<path d=\"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z\"/><path d=\"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8\"/><path d=\"M12 17.5v-11\"/>","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","scale":"<path d=\"m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"/><path d=\"m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"/><path d=\"M7 21h10\"/><path d=\"M12 3v18\"/><path d=\"M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>","send":"<path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/><path d=\"m21.854 2.147-10.94 10.939\"/>","settings":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>","shopping-cart":"<circle cx=\"8\" cy=\"21\" r=\"1\"/><circle cx=\"19\" cy=\"21\" r=\"1\"/><path d=\"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","truck":"<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>","upload":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"17 8 12 3 7 8\"/><line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"/>","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>","user-cog":"<circle cx=\"18\" cy=\"15\" r=\"3\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M10 15H6a4 4 0 0 0-4 4v2\"/><path d=\"m21.7 16.4-.9-.3\"/><path d=\"m15.2 13.9-.9-.3\"/><path d=\"m16.6 18.7.3-.9\"/><path d=\"m19.1 12.2.3-.9\"/><path d=\"m19.6 18.7-.4-1\"/><path d=\"m16.8 12.3-.4-1\"/><path d=\"m14.3 16.6 1-.4\"/><path d=\"m20.7 13.8 1-.4\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>","wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","wrench":"<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"};
+  var aside = D.getElementById('sbApp'), fora = D.getElementById('sbFora');
+  if (!aside || !fora || !MENU) return;
+
+  var LS_MODO = 'oimpresso.sb.mode', LS_GRUPO = 'oimpresso.cockpit.group.v2.', TETO = 5;
+  function lsLe(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsGrava(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sem storage: só não persiste */ } }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ic(n, tam, larg, cls, estilo) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (larg || 2) +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + (estilo ? ' style="' + estilo + '"' : '') + '>' + (ICO[n] || ICO.hash) + '</svg>';
+  }
+  /* gradientFor(id) do cockpit/shared.ts */
+  function grad(id) { var h = (id * 47) % 360; return 'linear-gradient(135deg, oklch(0.55 0.15 ' + h + '), oklch(0.65 0.15 ' + ((h + 60) % 360) + '))'; }
+
+  var EMPRESAS = MENU.empresas;
+  var USU = { nome: 'Marina Costa', cargo: 'Faturamento', email: 'marina.costa@exemplo.com.br', ini: 'MC' };
+
+  var modo = lsLe(LS_MODO);
+  if (modo !== 'rail' && modo !== 'hidden') modo = 'expanded';
+  var st = { modo: modo, emp: 0, dd: false, um: false, mob: false, voo: null, vooPos: null, mais: {}, grupo: {}, ultimoGrupo: null, chave: '' };
+  var mqMob = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
+  function ehMobile() { return !!(mqMob && mqMob.matches); }
+
+  /* ---------- onde a página está ---------- */
+  function pagina() {
+    if (window.__dvEstado) return window.__dvEstado();
+    var c = D.getElementById('vCreate');
+    return { area: 'vendas', view: c && !c.hidden ? 'create' : 'lista' };
+  }
+  /* item ativo e sub-tela (ghost) marcada por área/visão */
+  var ATIVO = {
+    vendas: { item: 'vendas', sub: { lista: 'venda-devolucoes', create: 'venda-devolver' } },
+    compras: { item: 'compras', sub: { lista: 'cmp-devolucoes', create: 'cmp-devolucoes' } }
+  };
+  var DESTINO = {
+    'vendas': ['vendas', 'lista'], 'venda-devolucoes': ['vendas', 'lista'], 'venda-devolver': ['vendas', 'create'],
+    'compras': ['compras', 'lista'], 'cmp-devolucoes': ['compras', 'lista']
+  };
+  function marcas(p) { var a = ATIVO[p.area]; return a ? { item: a.item, sub: a.sub[p.view] } : { item: null, sub: null }; }
+  function grupo(k) { return MENU.grupos.filter(function (g) { return g.key === k; })[0]; }
+
+  /* ---------- marcação (espelho do Sidebar.tsx) ---------- */
+  function fimItem(n) { return '<span class="sb-item-end">' + (n ? '<span class="sb-ghost-count">' + n + '</span>' : '') + '</span>'; }
+
+  function itemHtml(it, m) {
+    var gh = it.ghosts || [], ativo = m.item === it.id, marcado = ativo ? m.sub : null;
+    var subAtiva = ativo && gh.some(function (g) { return g.id === marcado; });
+    var h = '<a href="#" class="sb-item sb-sub' + (ativo ? ' active' : '') + '"' + (ativo && !subAtiva ? ' aria-current="page"' : '') +
+      ' data-sb-ir="' + esc(it.id) + '">' + ic(it.icon, 16, 1.6, 'ic') + '<span class="label">' + esc(it.label) + '</span>' + fimItem(gh.length) + '</a>';
+    if (!ativo || !gh.length) return h;
+    /* sub-telas só sob o item ATIVO, teto de 5 + "⋯ mais N"; a marcada além do teto sobe pra última vaga */
+    var vis = gh, ocultos = 0, abertos = !!st.mais[it.id];
+    if (!abertos && gh.length > TETO) {
+      vis = gh.slice(0, TETO);
+      var promo = gh.slice(TETO).filter(function (g) { return g.id === marcado; })[0];
+      if (promo) vis = gh.slice(0, TETO - 1).concat(promo);
+      ocultos = gh.length - vis.length;
+    }
+    vis.forEach(function (g) {
+      h += '<a href="#" class="sb-item sb-sub sb-ghost"' + (g.id === marcado ? ' aria-current="page"' : '') + ' data-sb-ir="' + esc(g.id) + '">' +
+        (g.icon ? ic(g.icon, 14, 1.6, 'ic') : '') + '<span class="label">' + esc(g.label) + '</span></a>';
+    });
+    if (ocultos) {
+      h += '<button type="button" class="sb-ghost-more" data-sb-mais="' + esc(it.id) + '" aria-expanded="false" aria-label="Mostrar mais ' + ocultos + ' tela(s) de ' + esc(it.label) + '">' +
+        '<span class="sb-ghost-more-d" aria-hidden="true">⋯</span><span>mais ' + ocultos + '</span></button>';
+    } else if (abertos && gh.length > TETO) {
+      h += '<button type="button" class="sb-ghost-more" data-sb-menos="' + esc(it.id) + '" aria-expanded="true" aria-label="Mostrar menos telas de ' + esc(it.label) + '">' +
+        '<span class="sb-ghost-more-d" aria-hidden="true">⌃</span><span>mostrar menos</span></button>';
+    }
+    return h;
+  }
+
+  function grupoAberto(g) {
+    if (Object.prototype.hasOwnProperty.call(st.grupo, g.key)) return st.grupo[g.key];
+    var v = lsLe(LS_GRUPO + g.key + '.expanded');
+    return v === null ? g.key !== 'plataforma' : v === '1';
+  }
+
+  function grupoHtml(g, m) {
+    var aberto = grupoAberto(g), cor = g.hue != null;
+    return '<div class="sb-group' + (aberto ? ' is-open' : '') + '"' + (cor ? ' style="--gh: ' + g.hue + '"' : '') + '>' +
+      '<button type="button" class="sb-group-h" data-sb-grupo="' + g.key + '" aria-expanded="' + aberto + '">' +
+      ic(g.icon, 12, 2, 'sb-group-ic', cor ? 'color: oklch(0.65 0.14 ' + g.hue + ')' : '') +
+      '<span class="sb-group-l">' + esc(g.label) + '</span><span class="sb-group-n">' + g.items.length + '</span>' +
+      ic('chevron-down', 10, 2, 'chev', 'transform: rotate(' + (aberto ? '0' : '-90deg') + '); transition: transform 150ms') +
+      '</button>' + (aberto ? '<div class="sb-group-body">' + g.items.map(function (it) { return itemHtml(it, m); }).join('') + '</div>' : '') + '</div>';
+  }
+
+  function atalhosHtml() {
+    return '<div class="sb-shortcuts">' + MENU.atalhos.map(function (a) {
+      return '<a href="#" class="sb-shortcut" data-sb-ir="' + a.id + '">' + ic(a.icon, 16, 1.6) + '<span class="label">' + esc(a.label) + '</span>' +
+        (a.n ? '<span class="badge">' + a.n + '</span>' : '') + '</a>';
+    }).join('') + '</div>';
+  }
+
+  function trilhoHtml(m) {
+    var h = '<div class="sb-menu-rail">';
+    MENU.atalhos.forEach(function (a) {
+      h += '<a href="#" class="sb-rail-btn" data-tip="' + esc(a.label) + '" aria-label="' + esc(a.label) + '" data-sb-ir="' + a.id + '">' + ic(a.icon, 18, 2, 'ic') +
+        (a.n ? '<span class="sb-rail-dot-badge"></span>' : '') + '</a>';
+    });
+    h += '<div class="sb-rail-sep"></div>';
+    MENU.grupos.forEach(function (g) {
+      var temAtivo = g.items.some(function (it) { return it.id === m.item; }), aberto = st.voo === g.key;
+      h += '<button type="button" class="sb-rail-btn sb-rail-group' + (temAtivo ? ' active' : '') + (aberto ? ' open' : '') + '" data-tip="' + esc(g.label) +
+        '" aria-label="' + esc(g.label) + '"' + (g.hue != null ? ' style="--gh: ' + g.hue + '"' : '') + ' data-sb-voo="' + g.key + '" aria-expanded="' + aberto + '">' + ic(g.icon, 18, 2, 'ic') + '</button>';
+    });
+    var gv = st.voo && grupo(st.voo);
+    if (gv && st.vooPos) {
+      h += '<div class="sb-rail-flyout" style="position: fixed; top: ' + st.vooPos.top + 'px; left: ' + st.vooPos.left + 'px' + (gv.hue != null ? '; --gh: ' + gv.hue : '') + '">' +
+        '<div class="sb-rail-flyout-h">' + (gv.hue != null ? '<span class="sb-group-dot" aria-hidden="true"></span>' : '') +
+        '<span class="sb-rail-flyout-l">' + esc(gv.label) + '</span><span class="sb-group-n">' + gv.items.length + '</span></div>' +
+        gv.items.map(function (it) { return '<div>' + itemHtml(it, m) + '</div>'; }).join('') + '</div>';
+    }
+    return h + '</div>';
+  }
+
+  function topoHtml() {
+    var e = EMPRESAS[st.emp];
+    var h = '<div class="sb-top" data-contract="sb-topo"><div class="sb-cp">' +
+      '<button class="sb-cp-btn" type="button" data-sb-acao="empresa" aria-haspopup="menu" aria-expanded="' + st.dd + '" aria-label="Empresa: ' + esc(e.nome) + '. Trocar de empresa">' +
+      '<span class="avatar" style="background: ' + grad(e.id) + '" aria-hidden="true">' + esc(e.ini) + '</span><span class="name">' + esc(e.nome) + '</span>' + ic('chevron-down', 14, 2, 'chev') + '</button>';
+    if (st.dd) {
+      h += '<div class="sb-dd" role="menu"><div class="sb-dd-h">EMPRESAS</div>' + EMPRESAS.map(function (b, i) {
+        var at = i === st.emp;
+        return '<button type="button" role="menuitem" class="sb-dd-i' + (at ? ' active' : '') + '" data-sb-empresa="' + i + '"><span class="avatar-sm" style="background: ' + grad(b.id) +
+          '" aria-hidden="true">' + esc(b.ini) + '</span><span class="name">' + esc(b.nome) + '</span>' + (at ? ic('check', 14, 2, 'check') : '') + '</button>';
+      }).join('') + '<div class="sb-dd-sep"></div><button type="button" role="menuitem" class="sb-dd-foot" aria-disabled="true" title="Criar empresa é ação de superadmin, em Superadmin › Negócios">+ Adicionar empresa</button></div>';
+    }
+    return h + '</div></div>';
+  }
+
+  function rodapeHtml() {
+    var escuro = H.getAttribute('data-theme') === 'dark';
+    var h = '<div class="sb-user-wrap" data-contract="sb-rodape"><div class="sb-user" style="position: relative">';
+    if (st.um) {
+      h += '<div class="user-menu user-menu-cascade" role="menu"><div class="user-menu-main">' +
+        '<div class="user-menu-head"><span class="avatar">' + USU.ini + '</span><div class="meta"><b>' + esc(USU.nome) + '</b><small>' + esc(USU.email) + '</small></div></div>' +
+        '<a href="#" class="um-item" data-sb-ir="perfil">' + ic('user', 14, 2, 'ic') + '<span class="label">Meu perfil</span></a>' +
+        '<button type="button" class="um-item" data-sb-acao="tema">' + ic(escuro ? 'moon' : 'sun', 14, 2, 'ic') + '<span class="label">Aparência</span><span class="kbd">' + (escuro ? 'escuro' : 'claro') + '</span></button>' +
+        '<div class="um-sep"></div>' +
+        '<a href="#" class="um-item" data-sb-ir="docs">' + ic('book-open', 14, 2, 'ic') + '<span class="label">Documentação</span></a>' +
+        '<a href="#" class="um-item" data-sb-ir="casos" style="padding-left: 28px">' + ic('book-open', 14, 2, 'ic') + '<span class="label">› Casos de uso por tela</span></a>' +
+        '<div class="um-sep"></div>' +
+        '<button type="button" class="um-item" data-sb-ir="sair">' + ic('log-out', 14, 2, 'ic') + '<span class="label">Sair</span></button>' +
+        '</div></div>';
+    }
+    h += '<button class="sb-user-btn" type="button" data-sb-acao="usuario" aria-label="' + esc(USU.nome) + ' — menu da conta" aria-haspopup="menu" aria-expanded="' + st.um + '">' +
+      '<span class="avatar" aria-hidden="true">' + USU.ini + '</span><div class="who"><b>' + esc(USU.nome) + '</b><small>' + esc(USU.cargo) + '</small></div>' + ic('chevron-up', 12, 2) + '</button></div></div>';
+    return h;
+  }
+
+  /* ---------- desenho ---------- */
+  var ATTRS = ['data-sb-ir', 'data-sb-grupo', 'data-sb-acao', 'data-sb-voo', 'data-sb-mais', 'data-sb-menos', 'data-sb-empresa'];
+  function render() {
+    var p = pagina(), m = marcas(p), mobile = ehMobile(), trilho = !mobile && st.modo === 'rail';
+    var corpoAntes = aside.querySelector('.sb-body'), rolagem = corpoAntes ? corpoAntes.scrollTop : 0, chaveAntes = st.chave;
+    st.chave = p.area + '|' + p.view;
+    /* o grupo da tela atual abre sozinho quando a tela muda (temAtivo do SidebarGroup) */
+    var gA = null;
+    MENU.grupos.forEach(function (g) { if (g.items.some(function (it) { return it.id === m.item; })) gA = g.key; });
+    if (gA && gA !== st.ultimoGrupo) st.grupo[gA] = true;
+    st.ultimoGrupo = gA;
+
+    var f = D.activeElement, seletorFoco = null;
+    if (f && (aside.contains(f) || fora.contains(f))) {
+      ATTRS.some(function (a) { if (f.hasAttribute(a)) { seletorFoco = '[' + a + '="' + f.getAttribute(a) + '"]'; return true; } return false; });
+    }
+
+    H.setAttribute('data-sidebar', st.modo);
+    H.setAttribute('data-mobile-menu', mobile && st.mob ? 'open' : 'closed');
+    aside.hidden = !mobile && st.modo === 'hidden';
+    aside.className = 'sb' + (trilho ? ' sb--rail' : '');
+    aside.innerHTML = topoHtml() +
+      '<nav class="sb-body" aria-label="Navegação principal" data-contract="sb-corpo">' +
+      (trilho ? trilhoHtml(m) : '<div class="sb-menu-grouped">' + atalhosHtml() + MENU.grupos.map(function (g) { return grupoHtml(g, m); }).join('') + '</div>') +
+      '</nav>' + rodapeHtml() +
+      (mobile ? '' : '<button type="button" class="sb-collapse-handle" data-contract="sb-alcas" data-sb-acao="trilho" title="' +
+        (st.modo === 'rail' ? 'Expandir sidebar (Ctrl+\\)' : 'Recolher sidebar (Ctrl+\\)') + '" aria-label="' + (st.modo === 'rail' ? 'Expandir sidebar' : 'Recolher sidebar') + '">' +
+        ic(st.modo === 'rail' ? 'chevron-right' : 'chevron-left', 12, 2) + '</button>');
+    fora.innerHTML =
+      (mobile ? '<button type="button" class="sb-mobile-toggle" data-sb-acao="mobile" aria-label="' + (st.mob ? 'Fechar menu' : 'Abrir menu') + '" aria-expanded="' + st.mob + '">' +
+        ic(st.mob ? 'x' : 'menu', 20, 2) + '</button>' + (st.mob ? '<div class="sb-mobile-backdrop" data-sb-acao="fecha-mobile" aria-hidden="true"></div>' : '') : '') +
+      (!mobile && st.modo === 'hidden' ? '<button type="button" class="sb-reopen-handle" data-sb-acao="reabrir" title="Mostrar sidebar (Ctrl+Shift+\\)" aria-label="Mostrar sidebar">' +
+        ic('chevron-right', 12, 2.2) + '</button>' : '');
+
+    /* redesenhar não pode zerar a rolagem do menu; quando a tela muda, o item ativo vem pra vista */
+    var corpo = aside.querySelector('.sb-body');
+    if (corpo) {
+      corpo.scrollTop = rolagem;
+      var ativoEl = st.chave !== chaveAntes && corpo.querySelector('.sb-item.active');
+      if (ativoEl) {
+        var rc = corpo.getBoundingClientRect(), ra = ativoEl.getBoundingClientRect();
+        if (ra.top < rc.top || ra.bottom > rc.bottom - 120) corpo.scrollTop += ra.top - rc.top - rc.height / 3;
+      }
+    }
+    var voo = aside.querySelector('.sb-rail-flyout');
+    if (voo) { var r = voo.getBoundingClientRect(), max = window.innerHeight - 8; if (r.bottom > max) voo.style.top = Math.max(8, max - r.height) + 'px'; }
+    if (seletorFoco) { var n = aside.querySelector(seletorFoco) || fora.querySelector(seletorFoco); if (n) n.focus(); }
+  }
+
+  /* ---------- ações ---------- */
+  function avisar(msg) {
+    var t = D.getElementById('toast'); if (!t) return;
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(avisar.t); avisar.t = setTimeout(function () { t.hidden = true; }, 3200);
+  }
+
+  function ir(id, rotulo) {
+    st.voo = null; st.um = false; st.dd = false; st.mob = false;
+    var alvo = DESTINO[id];
+    if (!alvo) {
+      render();
+      return avisar('“' + String(rotulo || 'Esta tela').replace(/^\s*›\s*/, '').trim() + '” fica fora deste protótipo: aqui navegam as devoluções de Vendas e de Compras.');
+    }
+    if (window.__dvIr) window.__dvIr(alvo[0], alvo[1]);
+    window.scrollTo(0, 0);
+    render();
+  }
+
+  function mudaModo(m) { st.modo = m; st.voo = null; st.dd = false; st.um = false; lsGrava(LS_MODO, m); render(); }
+
+  function clique(e) {
+    var t = e.target.closest('[' + ATTRS.join('],[') + ']');
+    if (!t) return;
+    if (t.tagName === 'A') e.preventDefault();
+    if (t.hasAttribute('data-sb-ir')) { var l = t.querySelector('.label'); return ir(t.getAttribute('data-sb-ir'), l ? l.textContent : t.getAttribute('aria-label')); }
+    if (t.hasAttribute('data-sb-grupo')) {
+      var k = t.getAttribute('data-sb-grupo'), novo = !grupoAberto(grupo(k));
+      st.grupo[k] = novo; lsGrava(LS_GRUPO + k + '.expanded', novo ? '1' : '0');
+      return render();
+    }
+    if (t.hasAttribute('data-sb-mais')) { st.mais[t.getAttribute('data-sb-mais')] = true; return render(); }
+    if (t.hasAttribute('data-sb-menos')) { st.mais[t.getAttribute('data-sb-menos')] = false; return render(); }
+    if (t.hasAttribute('data-sb-voo')) {
+      var kv = t.getAttribute('data-sb-voo');
+      if (st.voo === kv) st.voo = null;
+      else { var r = t.getBoundingClientRect(); st.voo = kv; st.vooPos = { top: Math.round(r.top), left: Math.round(r.right + 6) }; }
+      tiraDica();
+      return render();
+    }
+    if (t.hasAttribute('data-sb-empresa')) {
+      var i = +t.getAttribute('data-sb-empresa'), trocou = i !== st.emp;
+      st.emp = i; st.dd = false; render();
+      if (trocou) avisar('Troca de empresa só no visual: neste protótipo os dados da tela não mudam.');
+      return;
+    }
+    var a = t.getAttribute('data-sb-acao');
+    if (a === 'empresa') { st.dd = !st.dd; st.um = false; }
+    else if (a === 'usuario') { st.um = !st.um; st.dd = false; }
+    else if (a === 'tema') { if (window.__dvTema) window.__dvTema(H.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+    else if (a === 'trilho') return mudaModo(st.modo === 'rail' ? 'expanded' : 'rail');
+    else if (a === 'reabrir') return mudaModo('expanded');
+    else if (a === 'mobile') st.mob = !st.mob;
+    else if (a === 'fecha-mobile') st.mob = false;
+    render();
+  }
+  aside.addEventListener('click', clique);
+  fora.addEventListener('click', clique);
+
+  /* clique fora fecha empresa, menu da conta e flyout do trilho */
+  D.addEventListener('click', function (e) {
+    var t = e.target, mudou = false;
+    if (!t || !t.closest) return;
+    if (st.dd && !t.closest('.sb-cp')) { st.dd = false; mudou = true; }
+    if (st.um && !t.closest('.sb-user')) { st.um = false; mudou = true; }
+    if (st.voo && !t.closest('.sb-rail-flyout') && !t.closest('[data-sb-voo]')) { st.voo = null; mudou = true; }
+    if (mudou) render();
+  });
+
+  /* dica do trilho (paridade .sb-rail-tip) */
+  var dica = null;
+  function tiraDica() { if (dica && dica.parentNode) dica.parentNode.removeChild(dica); }
+  function mostraDica(e) {
+    var alvo = e.target.closest && e.target.closest('[data-tip]');
+    if (!alvo || !aside.contains(alvo) || st.voo) { tiraDica(); return; }
+    var r = alvo.getBoundingClientRect(), trilho = aside.querySelector('.sb-menu-rail');
+    if (!trilho) return;
+    if (!dica) { dica = D.createElement('div'); dica.className = 'sb-rail-tip'; dica.setAttribute('role', 'presentation'); }
+    dica.textContent = alvo.getAttribute('data-tip');
+    dica.style.top = (r.top + r.height / 2) + 'px';
+    dica.style.left = (r.right + 8) + 'px';
+    if (dica.parentNode !== trilho) trilho.appendChild(dica);
+  }
+  aside.addEventListener('mouseover', mostraDica);
+  aside.addEventListener('focusin', mostraDica);
+  aside.addEventListener('mouseout', function (e) { if (e.target.closest && e.target.closest('[data-tip]')) tiraDica(); });
+  aside.addEventListener('focusout', tiraDica);
+
+  /* Ctrl/⌘ + \ recolhe pro trilho; com Shift esconde a sidebar inteira (atalhos do AppShellV2) */
+  D.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.code === 'Backslash' || e.code === 'IntlBackslash' || e.key === '\\' || e.key === '|')) {
+      if (ehMobile()) return;
+      e.preventDefault();
+      if (e.shiftKey) mudaModo(st.modo === 'hidden' ? 'expanded' : 'hidden');
+      else mudaModo(st.modo === 'rail' ? 'expanded' : 'rail');
+      return;
+    }
+    if (e.key === 'Escape' && (st.dd || st.um || st.voo || st.mob)) { st.dd = false; st.um = false; st.voo = null; st.mob = false; render(); }
+  });
+
+  /* a página mudou de área ou de visão (lista ↔ nova): marca o item certo */
+  var agendado = false;
+  function talvez() { agendado = false; var p = pagina(); if (p.area + '|' + p.view !== st.chave) render(); }
+  /* microtask, não requestAnimationFrame: rAF não roda com a aba em segundo plano e deixaria `agendado` preso */
+  var mo = new MutationObserver(function () { if (!agendado) { agendado = true; Promise.resolve().then(talvez); } });
+  var pgH = D.getElementById('pgH'), vCreate = D.getElementById('vCreate');
+  if (pgH) mo.observe(pgH, { childList: true, subtree: true });
+  if (vCreate) mo.observe(vCreate, { attributes: true, attributeFilter: ['hidden'] });
+
+  window.addEventListener('dv-tema', render);
+  window.addEventListener('resize', function () { if (st.voo) { st.voo = null; render(); } });
+  if (mqMob) {
+    var trocaMobile = function () { st.mob = false; st.voo = null; render(); };
+    if (mqMob.addEventListener) mqMob.addEventListener('change', trocaMobile); else if (mqMob.addListener) mqMob.addListener(trocaMobile);
+  }
+
+  render();
 })();
 </script>
 
