@@ -93,6 +93,9 @@ trazem os modelos de relatório, exemplos de certo e errado e o passo a passo de
 - [Apostila 2 — Aposentadoria da pessoa com deficiência no INSS (PDF)](/uniafibro/apostilas/apostila-2-inss-aposentadoria-pcd.pdf)
   — segue a [Lei Complementar 142/2013](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp142.htm):
   avaliação pelo perito médico e pela assistente social do INSS, 41 atividades.
+- [Apostila 3 — Seus direitos com fibromialgia em SC (PDF)](/uniafibro/apostilas/apostila-3-direitos-fibromialgia-sc.pdf)
+  — resumo de todos os guias: INSS e BPC, prazos, carteira e Passe Livre, identidade, carro, vaga
+  e trabalho. Pode ser entregue à pessoa atendida.
 
 Os exemplos das apostilas são fictícios, baseados em situações reais. Elas não substituem a
 avaliação da equipe de saúde nem a orientação de um advogado ou da Defensoria Pública.
