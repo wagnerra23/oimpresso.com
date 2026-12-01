@@ -118,7 +118,8 @@ final class PainelFisio
                 }
             }
 
-            $criadoEm = $p->created_at !== null ? DiaLocal::de($p->created_at) : $hoje;
+            $criado = $p->getAttribute('created_at');
+            $criadoEm = $criado instanceof DateTimeInterface ? DiaLocal::de($criado) : $hoje;
             if ($criadoEm > $datas[self::VARIACAO_DIAS]) {
                 $novos30d++;
             }
