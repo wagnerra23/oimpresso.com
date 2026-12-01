@@ -27,6 +27,8 @@ class FisioServiceProvider extends ServiceProvider
         Event::listen(CheckinRegistrado::class, [\Modules\Fisio\Listeners\RegistrarEventoAdversoDoEstudo::class, 'handle']);
         // US-FISIO-022: venda do pacote cancelada ou excluída tira do saldo as sessões que sobraram.
         \App\Transaction::observe(\Modules\Fisio\Observers\VendaDoPacoteObserver::class);
+        // US-FISIO-022: venda finalizada que veio do "Renovar pacote" liga ao pacote e soma as sessões.
+        Event::listen(\App\Events\SellCreatedOrModified::class, [\Modules\Fisio\Listeners\LigarVendaAoPacote::class, 'handle']);
 
         // US-FISIO-009: lembrete diário por WhatsApp (pelo módulo Whatsapp). Um job por empresa com o pacote;
         // o job é idempotente (1 lembrete por paciente por dia) e respeita o horário de silêncio.

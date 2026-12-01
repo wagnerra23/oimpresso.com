@@ -20,13 +20,27 @@ use Modules\Fisio\Exceptions\PacoteIndisponivelException;
  */
 final class SaldoDoPacote
 {
-    public function abrir(Patient $paciente, string $titulo, int $sessoes, ?string $validade, ?int $porSemana, int $userId): Pacote
+    /** Crédito de renovação: `ref = venda:<transaction_id>` (US-FISIO-022). */
+    public const REF_VENDA = 'venda:';
+
+    public const REF_VENDA_CANCELADA = 'venda_cancelada:';
+
+    /** Resultado de `receberVenda()`. */
+    public const VENDA_LIGADA = 'ligada';
+
+    public const VENDA_RENOVOU = 'renovou';
+
+    public const VENDA_JA_RECEBIDA = 'ja_recebida';
+
+    public const VENDA_SEM_SESSOES = 'sem_sessoes';
+
+    public function abrir(Patient $paciente, string $titulo, int $sessoes, ?string $validade, ?int $porSemana, int $userId, ?int $produtoId = null): Pacote
     {
         if ($sessoes < 1) {
             throw new \InvalidArgumentException('Pacote precisa de ao menos 1 sessão.');
         }
 
-        return DB::transaction(function () use ($paciente, $titulo, $sessoes, $validade, $porSemana, $userId) {
+        return DB::transaction(function () use ($paciente, $titulo, $sessoes, $validade, $porSemana, $userId, $produtoId) {
             $pacote = Pacote::create([
                 'business_id' => $paciente->business_id,
                 'patient_id' => $paciente->id,
@@ -34,6 +48,7 @@ final class SaldoDoPacote
                 'sessions_total' => $sessoes,
                 'sessions_per_week' => $porSemana,
                 'valid_until' => $validade,
+                'product_id' => $produtoId,
                 'status' => Pacote::STATUS_ATIVO,
                 'created_by' => $userId,
             ]);
@@ -46,6 +61,43 @@ final class SaldoDoPacote
     public function saldo(Pacote $pacote): int
     {
         return (int) $this->doPacote($pacote)->sum('sessions');
+    }
+
+    /** Sessões contratadas: abertura + renovações, menos as tiradas por venda cancelada. */
+    public function contratadas(Pacote $pacote): int
+    {
+        $creditos = (int) $this->doPacote($pacote)->where('kind', PacoteLancamento::CREDITO)->sum('sessions');
+        $tiradas = (int) $this->doPacote($pacote)->where('kind', PacoteLancamento::ESTORNO)
+            ->where('ref', 'like', self::REF_VENDA_CANCELADA.'%')->sum('sessions');
+
+        return $creditos + $tiradas;
+    }
+
+    /** Sessões usadas: débitos menos os devolvidos. `contratadas - usadas = saldo`. */
+    public function usadas(Pacote $pacote): int
+    {
+        $debitos = (int) $this->doPacote($pacote)->where('kind', PacoteLancamento::DEBITO)->sum('sessions');
+        $devolvidas = (int) $this->doPacote($pacote)->where('kind', PacoteLancamento::ESTORNO)
+            ->where('ref', 'like', 'estorno:%')->sum('sessions');
+
+        return -$debitos - $devolvidas;
+    }
+
+    /**
+     * Vendas do núcleo que pagam o pacote: a que o vendeu e as de renovação (ledger).
+     *
+     * @return list<int>
+     */
+    public function vendas(Pacote $pacote): array
+    {
+        $renovacoes = $this->doPacote($pacote)->where('kind', PacoteLancamento::CREDITO)
+            ->where('ref', 'like', self::REF_VENDA.'%')->orderBy('id')->pluck('ref')
+            ->map(fn ($r) => (int) substr((string) $r, strlen(self::REF_VENDA)))->all();
+
+        return array_values(array_unique(array_filter(
+            array_merge($pacote->transaction_id !== null ? [(int) $pacote->transaction_id] : [], $renovacoes),
+            fn (int $id) => $id > 0,
+        )));
     }
 
     /** Validade efetiva: a última extensão registrada, senão a inicial. */
@@ -119,6 +171,71 @@ final class SaldoDoPacote
     }
 
     /**
+     * Venda finalizada que veio do botão do pacote (`origem = fisio_pacote:<id>`, US-FISIO-022).
+     *
+     * - Pacote ainda sem venda: a venda passa a ser a dele (vender). As sessões já entraram na
+     *   abertura, então nada é creditado.
+     * - Pacote com venda: é renovação, e `$sessoes` entram no saldo como crédito com
+     *   `ref = venda:<id>`.
+     *
+     * Idempotente: a mesma venda de novo devolve VENDA_JA_RECEBIDA sem lançar nada. Grava só
+     * ids e sessões; valor, título e nota são da venda, do Financeiro e do NFSe.
+     *
+     * @throws PacoteIndisponivelException pacote encerrado, ou venda que já paga outro pacote
+     */
+    public function receberVenda(Pacote $pacote, int $transactionId, int $sessoes, int $userId): string
+    {
+        return DB::transaction(function () use ($pacote, $transactionId, $sessoes, $userId): string {
+            $p = Pacote::whereKey($pacote->id)->where('business_id', $pacote->business_id)->lockForUpdate()->firstOrFail();
+            if ($p->transaction_id === $transactionId || $this->doPacote($p)->where('ref', self::REF_VENDA.$transactionId)->exists()) {
+                return self::VENDA_JA_RECEBIDA;
+            }
+            $outro = Pacote::query()->where('business_id', $p->business_id)
+                ->where('transaction_id', $transactionId)->whereKeyNot($p->id)->exists();
+            if ($outro) {
+                throw PacoteIndisponivelException::vendaJaLigada();
+            }
+            if ($p->status !== Pacote::STATUS_ATIVO) {
+                throw PacoteIndisponivelException::encerrado();
+            }
+            if ($p->transaction_id === null) {
+                $p->update(['transaction_id' => $transactionId]);
+
+                return self::VENDA_LIGADA;
+            }
+            if ($sessoes < 1) {
+                return self::VENDA_SEM_SESSOES;
+            }
+            $this->lancar($p, PacoteLancamento::CREDITO, $sessoes, $userId, self::REF_VENDA.$transactionId, 'renovação pela venda');
+
+            return self::VENDA_RENOVOU;
+        });
+    }
+
+    /**
+     * Venda de RENOVAÇÃO cancelada: sai do saldo o que ela creditou, até o que sobrou (sessão
+     * já feita não volta). O pacote continua ativo, porque a venda original segue valendo.
+     * Idempotente pela `ref`.
+     */
+    public function estornarRenovacao(Pacote $pacote, int $transactionId, int $userId): void
+    {
+        DB::transaction(function () use ($pacote, $transactionId, $userId): void {
+            $p = Pacote::whereKey($pacote->id)->where('business_id', $pacote->business_id)->lockForUpdate()->firstOrFail();
+            $ref = self::REF_VENDA_CANCELADA.$transactionId;
+            if ($this->doPacote($p)->where('ref', $ref)->exists()) {
+                return;
+            }
+            $creditado = (int) $this->doPacote($p)->where('kind', PacoteLancamento::CREDITO)
+                ->where('ref', self::REF_VENDA.$transactionId)->sum('sessions');
+            if ($creditado < 1) {
+                return;
+            }
+            $tirar = min($creditado, max(0, $this->saldo($p)));
+            $this->lancar($p, PacoteLancamento::ESTORNO, -$tirar, $userId, $ref, 'venda da renovação cancelada');
+        });
+    }
+
+    /**
      * Venda cancelada ou excluída: as sessões que sobraram saem do saldo por lançamento inverso
      * e o pacote é encerrado. As já usadas ficam, porque aconteceram. Devolver dinheiro é do
      * Financeiro, nunca daqui. Idempotente pela `ref`.
@@ -127,7 +244,7 @@ final class SaldoDoPacote
     {
         DB::transaction(function () use ($pacote, $transactionId, $userId): void {
             $p = Pacote::whereKey($pacote->id)->where('business_id', $pacote->business_id)->lockForUpdate()->firstOrFail();
-            $ref = 'venda_cancelada:'.$transactionId;
+            $ref = self::REF_VENDA_CANCELADA.$transactionId;
             if ($this->doPacote($p)->where('ref', $ref)->exists()) {
                 return;
             }

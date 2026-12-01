@@ -50,8 +50,9 @@ final class ComprovantePacote
             'pacote_id' => (int) $pacote->id,
             'paciente' => ['nome' => $pacote->patient?->contact?->name],
             'titulo' => $pacote->title,
-            'contratadas' => (int) $pacote->sessions_total,
-            'usadas' => (int) $pacote->sessions_total - $saldo,
+            // Com renovação (US-FISIO-022) as contratadas somam as vendas; vêm do ledger, não da coluna.
+            'contratadas' => $this->saldo->contratadas($pacote),
+            'usadas' => $this->saldo->usadas($pacote),
             'saldo' => $saldo,
             'por_semana' => $pacote->sessions_per_week,
             'aberto_em' => $pacote->created_at?->format('d/m/Y'),

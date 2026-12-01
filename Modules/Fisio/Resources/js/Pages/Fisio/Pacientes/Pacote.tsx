@@ -1,12 +1,13 @@
 // @memcofre
 //   tela: /fisio/pacientes/{id}/pacote
 //   module: Fisio
-//   stories: US-FISIO-021 (UC-FPK-01..06, UC-FPK-10 comprovante) · US-FISIO-020
-//   permissao: fisio.access · abrir pacote, registrar e devolver sessão exigem fisio.editar
+//   stories: US-FISIO-021 (UC-FPK-01..06, UC-FPK-10 comprovante) · US-FISIO-020 · US-FISIO-022 (UC-FPK-07..09, UC-FPK-11..13)
+//   permissao: fisio.access · abrir pacote, registrar e devolver sessão, vender e renovar exigem fisio.editar
 //
 // Aba "Pacote e cobrança" da ficha (fonte: prototipo-ui/cowork/Wagner/prototipos/fisio/Financeiro.dc.html).
-// Sessões são do Fisio. Títulos e nota são LEITURA do Financeiro e do NFSe pela venda do pacote;
-// esta tela não grava valor. Vender/renovar pela venda do núcleo é a US-FISIO-022.
+// Sessões são do Fisio. Títulos e nota são LEITURA do Financeiro e do NFSe pelas vendas do pacote;
+// esta tela não grava valor. "Renovar pacote" leva à venda do núcleo com paciente, serviço e
+// origem do pacote (US-FISIO-022); ao finalizar a venda, as sessões entram sozinhas no saldo.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
@@ -21,7 +22,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/Components/ui/skeleton';
 
 interface Sessao { id: number; n: number; data: string | null; nota: string | null; estornada: boolean }
-interface PacoteAtual { id: number; title: string; sessions_total: number; saldo: number; validade: string | null; tem_venda: boolean; sessoes: Sessao[] }
+interface VendaDoPacote { acao: 'vender' | 'renovar'; link: string; com_servico: boolean }
+interface PacoteAtual {
+  id: number; title: string; sessions_total: number; contratadas: number; usadas: number; saldo: number;
+  validade: string | null; tem_venda: boolean; venda: VendaDoPacote; sessoes: Sessao[];
+}
+interface Servico { id: number; nome: string }
 interface Titulo { id: number; numero: string; status: string; valor: string; vencimento: string | null; forma: string | null }
 interface Nota { numero: string | null; status: string; erro: string | null }
 interface Venda { id: number; numero: string | null; data: string; valor: string }
@@ -32,13 +38,16 @@ interface Props {
   cobranca?: Titulo[];
   nota?: Nota | null;
   vendas?: Venda[];
+  servicos?: Servico[];
 }
 
 const data = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR') : '—');
 const moeda = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-function AbrirPacote({ pacienteId }: { pacienteId: number }) {
-  const form = useForm({ title: '', sessions_total: 10, sessions_per_week: 2, valid_until: '' });
+function AbrirPacote({ pacienteId, servicos }: { pacienteId: number; servicos: Servico[] }) {
+  const form = useForm<{ title: string; sessions_total: number; sessions_per_week: number; valid_until: string; product_id: number | null }>(
+    { title: '', sessions_total: 10, sessions_per_week: 2, valid_until: '', product_id: null },
+  );
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     form.post(`/fisio/pacientes/${pacienteId}/pacotes`, { preserveScroll: true });
@@ -51,6 +60,15 @@ function AbrirPacote({ pacienteId }: { pacienteId: number }) {
         <Input id="pac-sessoes" type="number" min={1} max={200} value={form.data.sessions_total} onChange={(e) => form.setData('sessions_total', Number(e.target.value))} /></div>
       <div className="grid gap-1"><Label htmlFor="pac-validade">Validade</Label>
         <Input id="pac-validade" type="date" value={form.data.valid_until} onChange={(e) => form.setData('valid_until', e.target.value)} /></div>
+      <div className="grid gap-1 sm:col-span-4"><Label htmlFor="pac-servico">Serviço vendido (para renovar pela venda)</Label>
+        <Select value={form.data.product_id === null ? 'nenhum' : String(form.data.product_id)}
+          onValueChange={(v) => form.setData('product_id', v === 'nenhum' ? null : Number(v))}>
+          <SelectTrigger id="pac-servico"><SelectValue placeholder="Escolha o serviço" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="nenhum">Sem serviço: a venda abre só com o paciente</SelectItem>
+            {servicos.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.nome}</SelectItem>)}
+          </SelectContent>
+        </Select></div>
       {Object.values(form.errors)[0] && <p className="text-sm text-destructive sm:col-span-4">{Object.values(form.errors)[0]}</p>}
       <div className="sm:col-span-4"><Button type="submit" disabled={form.processing}>Abrir pacote</Button></div>
     </form>
@@ -71,7 +89,7 @@ function Sessoes({ pacote, podeEditar }: { pacote: PacoteAtual; podeEditar: bool
         </div>
         <div className="flex items-center gap-3">
           <p className="font-mono text-2xl tabular-nums" aria-label="Sessões usadas de contratadas">
-            {pacote.sessions_total - pacote.saldo} / {pacote.sessions_total}
+            {pacote.usadas} / {pacote.contratadas}
           </p>
           <Button size="sm" variant="outline" asChild>
             <a href={`/fisio/pacotes/${pacote.id}/comprovante.pdf`} target="_blank" rel="noopener" data-contract="fisio-pacote-comprovante">
@@ -79,6 +97,10 @@ function Sessoes({ pacote, podeEditar }: { pacote: PacoteAtual; podeEditar: bool
             </a>
           </Button>
         </div>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Sessões usadas"
+        aria-valuemin={0} aria-valuemax={pacote.contratadas} aria-valuenow={pacote.usadas}>
+        <div className="h-2 bg-primary" style={{ width: `${pacote.contratadas > 0 ? Math.min(100, (pacote.usadas / pacote.contratadas) * 100) : 0}%` }} />
       </div>
       <p className="text-sm text-muted-foreground">Validade: {data(pacote.validade)} · saldo {pacote.saldo}</p>
       <ul className="divide-y rounded-md border">
@@ -101,6 +123,23 @@ function Sessoes({ pacote, podeEditar }: { pacote: PacoteAtual; podeEditar: bool
   );
 }
 
+/** "Vender pacote" (sem venda ainda) ou "Renovar pacote": abre a venda do núcleo já preenchida. */
+function VenderOuRenovar({ venda }: { venda: VendaDoPacote }) {
+  return (
+    <div className="grid gap-1">
+      <Button className="w-full" asChild>
+        <a href={venda.link} data-contract="fisio-pacote-renovar">{venda.acao === 'renovar' ? 'Renovar pacote' : 'Vender pacote'}</a>
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        {venda.acao === 'renovar'
+          ? 'Abre a venda com o paciente e o serviço do pacote. Ao finalizar, as sessões entram no saldo.'
+          : 'Abre a venda com o paciente e o serviço do pacote. Ao finalizar, a venda fica ligada a este pacote.'}
+        {!venda.com_servico && ' Este pacote não tem serviço escolhido: adicione o serviço na venda.'}
+      </p>
+    </div>
+  );
+}
+
 function LigarVenda({ pacoteId, vendas }: { pacoteId: number; vendas: Venda[] }) {
   const form = useForm({ transaction_id: vendas[0]?.id ?? 0 });
   const enviar = (e: FormEvent) => {
@@ -120,14 +159,13 @@ function LigarVenda({ pacoteId, vendas }: { pacoteId: number; vendas: Venda[] })
           </Select>
         </div>
       )}
-      {vendas.length > 0 && <Button type="submit" size="sm" disabled={form.processing}>Ligar venda</Button>}
-      <Button size="sm" variant="outline" asChild><a href="/sells/create">Nova venda</a></Button>
+      {vendas.length > 0 && <Button type="submit" size="sm" variant="outline" disabled={form.processing}>Ligar venda já feita</Button>}
       {form.errors.transaction_id && <p className="w-full text-sm text-destructive">{form.errors.transaction_id}</p>}
     </form>
   );
 }
 
-export default function PacotePaciente({ paciente, pode_editar, pacote, cobranca, nota, vendas }: Props) {
+export default function PacotePaciente({ paciente, pode_editar, pacote, cobranca, nota, vendas, servicos }: Props) {
   return (
     <>
       <FisioPacienteHeader paciente={paciente} ativa="pacote" subtitle="Saldo de sessões, cobrança e nota" />
@@ -135,7 +173,7 @@ export default function PacotePaciente({ paciente, pode_editar, pacote, cobranca
         <Card><CardContent className="grid gap-4 pt-6">
           <Deferred data="pacote" fallback={<Skeleton className="h-32 w-full" />}>
             {pacote ? <Sessoes pacote={pacote} podeEditar={pode_editar} />
-              : pode_editar ? <AbrirPacote pacienteId={paciente.id} />
+              : pode_editar ? <Deferred data="servicos" fallback={<Skeleton className="h-32 w-full" />}><AbrirPacote pacienteId={paciente.id} servicos={servicos ?? []} /></Deferred>
                 : <p className="text-sm text-muted-foreground">Este paciente não tem pacote aberto.</p>}
           </Deferred>
         </CardContent></Card>
@@ -151,6 +189,7 @@ export default function PacotePaciente({ paciente, pode_editar, pacote, cobranca
                     <span className="flex-1 font-mono tabular-nums">{moeda(t.valor)}</span><Badge variant="secondary">{t.status}</Badge>
                   </li>))}</ul>}
           </Deferred>
+          {pacote && pode_editar && <VenderOuRenovar venda={pacote.venda} />}
           {pacote && !pacote.tem_venda && pode_editar && (
             <Deferred data="vendas" fallback={<Skeleton className="h-8 w-full" />}>
               <LigarVenda pacoteId={pacote.id} vendas={vendas ?? []} />

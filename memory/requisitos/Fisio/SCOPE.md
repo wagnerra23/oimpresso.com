@@ -35,6 +35,7 @@ contains:
   - "PacotesController — aba Pacote e cobrança: abre pacote e registra sessão; títulos e NFS-e só lidos do Financeiro e do NFSe (US-FISIO-021)"
   - "PacoteComprovanteController — comprovante (voucher) do pacote de sessões em PDF, só sessões e sem valor (US-FISIO-021, UC-FPK-10)"
   - "VendaDoPacoteObserver — liga a venda do núcleo ao pacote pelo id; venda cancelada tira a sobra do saldo, sem tocar no Financeiro (US-FISIO-022)"
+  - "VendaDoPacote + LigarVendaAoPacote — Vender/Renovar pacote abre a venda do núcleo com paciente, serviço e origem fisio_pacote:<id>; a venda finalizada liga ao pacote ou soma as sessões, idempotente pela ref venda:<id> (US-FISIO-022)"
   - "FiscalController — documentos fiscais do dia: NFS-e lida do NFSe e fila do Receita Saúde sobre transaction_payments; grava só a marca de envio em fisio_health_receipts (US-FISIO-023)"
   - "ConfiguracoesController — Configurações › WhatsApp: a clínica escolhe o canal (manual, oficial, QR com aceite de risco), teto e silêncio, em fisio_settings (Lote 5)"
   - "OnboardingController — primeira configuração da clínica em 5 passos (perfil, PF/PJ, canal, protocolos, conclusão) em fisio_settings (US-FISIO-050)"
@@ -61,6 +62,8 @@ contains:
 not_contains:
   - "Envio de WhatsApp → Modules/Whatsapp (canal da clínica — meta_cloud ou whatsmeow — via ChannelDriverFactory)"
   - "Preço do pacote, cobrança e títulos → Modules/Financeiro (via venda do núcleo); o Fisio só lê fin_titulos pelo model Titulo (F3, US-FISIO-021/022)"
+  - "Venda do pacote (cliente, serviço, preço, parcelas) → núcleo Sells; o Fisio só monta o link /sells/create da US-SELL-080, ouve App\\Events\\SellCreatedOrModified e lê transactions e transaction_sell_lines pelos models App\\Transaction e App\\Product (US-FISIO-022)"
+  - "Título a receber da venda do pacote → Modules/Financeiro: nasce da própria venda (TituloAutoService); o Fisio não chama CriaTituloAReceber para não criar um segundo título da mesma venda (US-FISIO-022)"
   - "Mensalidade de paciente → Modules/RecurringBilling (F3)"
   - "Pacotes, planos e permissões de pacote → Modules/Superadmin; o Fisio só lê a flag do pacote (FisioAcesso) e semeia os planos pelo model Package (FisioPlanosSeeder, US-FISIO-025)"
   - "Emissão de nota → Modules/NFSe (F3); o Fisio só lê nfse_emissoes pelo model NfseEmissao"

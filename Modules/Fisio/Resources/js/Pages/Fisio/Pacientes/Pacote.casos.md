@@ -5,7 +5,7 @@ irmaos: Pacote.charter.md (lei) · Pacote.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o pacote vendido é dinheiro já recebido pela clínica; sessão debitada duas vezes ou título duplicado em outro módulo vira cobrança errada ao paciente.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioPacoteTelaTest."
 related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 ---
@@ -30,6 +30,9 @@ related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 | UC-FPK-08 | recusa venda de outro paciente, outra empresa, não finalizada ou já ligada | must | `FisioPacoteVendaTest` |
 | UC-FPK-09 | venda cancelada tira a sobra do saldo e encerra o pacote | must | `FisioPacoteVendaTest` |
 | UC-FPK-10 | comprovante (voucher) do pacote em PDF: só sessões, sem valor; quem vê imprime; outra empresa 404 sem log | must | `FisioPacoteTelaTest` |
+| UC-FPK-11 | "Vender/Renovar pacote" abre a venda do núcleo com paciente, serviço e origem do pacote | must | `FisioPacoteRenovarTest` · `FisioPacoteRenovarRegrasTest` |
+| UC-FPK-12 | venda finalizada liga ao pacote; renovação soma as sessões uma vez só, sem título no Fisio; cancelada tira o que creditou | must | `FisioPacoteRenovarTest` · `FisioPacoteRenovarRegrasTest` |
+| UC-FPK-13 | venda de outra empresa ou de outro cliente com a origem do pacote não mexe nele; a 99 não vê a tela | must | `FisioPacoteRenovarTest` |
 
 ---
 
@@ -84,4 +87,20 @@ related_us: [US-FISIO-021, US-FISIO-020, US-FISIO-022]
 - **Persona:** recepção ou fisioterapeuta que entrega ao paciente o papel do pacote (pedido do [W] em 2026-11-12: "o voucher é o comprovante do pacote de sessões").
 - **Aceite:** Dado um pacote de 10 com duas sessões realizadas e uma devolvida · Quando clico em "Imprimir comprovante" · Então abre um PDF na base comum dos impressos com a clínica no cabeçalho, "Pacote nº", o paciente, 10 contratadas, 2 usadas, 8 restam, validade e ritmo, e a lista de sessões com a devolvida marcada · E o comprovante não mostra valor em dinheiro e diz que não é recibo nem nota fiscal (o preço é da venda do núcleo; da venda só aparece o número) · Quem só tem `fisio.access` imprime · Cada impressão grava no `activity_log` só os ids · Pacote de outra empresa dá 404 e nada vai ao log.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPacoteTelaTest.php`
+- **Status: 🧪**
+
+## UC-FPK-11 · Vender ou renovar pela venda do núcleo · `must`
+- **Persona:** recepção que vai cobrar o pacote (ou o próximo pacote) do paciente.
+- **Aceite:** Dado um pacote com serviço escolhido · Quando clica em "Vender pacote" (sem venda ligada) ou "Renovar pacote" (com venda) · Então a venda do núcleo abre em `/sells/create` com o paciente como cliente, o serviço do pacote com quantidade 1 e `origem=fisio_pacote:<id>`; o preço é o da tela de venda, o Fisio não manda valor. Pacote sem serviço: a venda abre só com o paciente e a tela avisa.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPacoteRenovarTest.php` · `Modules/Fisio/Tests/Feature/FisioPacoteRenovarRegrasTest.php`
+- **Status: 🧪**
+
+## UC-FPK-12 · Venda finalizada soma o saldo uma vez · `must`
+- **Aceite:** Dado pacote de 10 com 1 sessão usada · Quando a 1ª venda com a origem é finalizada · Então ela fica ligada ao pacote e o saldo segue 9 (as sessões entraram na abertura) · Quando uma venda de renovação com 2 unidades do serviço é finalizada, e o aviso chega duas vezes · Então entram +20 uma vez só (saldo 29, contratadas 30, usadas 1) com `ref = venda:<id>`; rascunho não conta; a contagem de `fin_titulos` não muda pelo Fisio (o título nasce da venda, no Financeiro) · Quando a venda da renovação é cancelada · Então sai o que ela creditou (saldo 9) e o pacote segue ativo.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPacoteRenovarTest.php`
+- **Status: 🧪**
+
+## UC-FPK-13 · Só a empresa e o paciente do pacote `[T0]` · `must`
+- **Aceite:** Dado pacote da 98 · Quando chega venda finalizada da 99, ou da 98 para outro cliente, com `origem=fisio_pacote:<id deste pacote>` · Então o pacote não liga venda, o saldo não muda e nenhum lançamento nasce · E a 99 abrindo a aba do paciente da 98 recebe 404.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPacoteRenovarTest.php`
 - **Status: 🧪**

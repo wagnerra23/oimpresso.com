@@ -650,6 +650,10 @@ jobs:
         # ENTRA 2026-11-04 — Fisio/FisioPacoteVendaTest (US-FISIO-022, UC-FPK-07..09): a venda do núcleo
         # é ligada ao pacote pelo id, sem gravar título; venda cancelada tira a sobra do saldo.
         #
+        # ENTRAM 2026-12-01 — Fisio/FisioPacoteRenovarTest e FisioPacoteRenovarRegrasTest (US-FISIO-022,
+        # UC-FPK-11..13): "Renovar pacote" abre a venda do núcleo com paciente, serviço e origem; a venda
+        # finalizada liga ao pacote ou soma as sessões uma vez só; 99 e outro cliente não mexem no pacote.
+        #
         #
         # ENTRAM 2026-11-11 — Fisio/MatrizIfbrmTest e Fisio/FisioLaudoBpsEsquemaTest (US-FISIO-060, UC-FBP-01..03):
         # laudo biopsicossocial no modelo SES-SC; total da matriz IFBr-M (menor valor de cada domínio),
@@ -999,6 +1003,8 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioPacienteContatoTest.php \
             Modules/Fisio/Tests/Feature/FisioPacienteCrudTest.php \
             Modules/Fisio/Tests/Feature/FisioPacienteResponsavelTest.php \
+            Modules/Fisio/Tests/Feature/FisioPacoteRenovarRegrasTest.php \
+            Modules/Fisio/Tests/Feature/FisioPacoteRenovarTest.php \
             Modules/Fisio/Tests/Feature/FisioPacoteSessoesTest.php \
             Modules/Fisio/Tests/Feature/FisioPacoteTelaTest.php \
             Modules/Fisio/Tests/Feature/FisioPacoteVendaTest.php \
