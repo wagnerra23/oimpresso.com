@@ -48,7 +48,14 @@ COPY/DECISÃO vai junto, como pergunta, sem bloquear o resto.
 
 ## Modo econômico na execução
 
-- **Uma sessão por grupo**, `/clear` entre grupos, `/compact` após cada PR mergeado.
+- **Uma sessão por grupo**, `/clear` entre grupos, `/compact` após cada PR mergeado. Na sessão
+  do grupo, abra e meça **só as telas daquele grupo** — o levantamento das outras já está na
+  triagem e não se refaz.
+- **Medição volta como diferença, não como tela inteira.** Cada lado é salvo em arquivo JSON e
+  a conversa recebe só a tabela das propriedades que diferem (o passo a passo é da skill
+  `comparar-design-prod`: `design-diff.mjs --probe` → 2 JSON → `--compare`). Com várias telas,
+  a medição roda num subagente e só a tabela final volta ao chat. Medido em 2026-12-01: a
+  triagem do grupo 6 trouxe cada tela inteira, dos dois lados, para a conversa.
 - Item **P**: sem pré-flight extenso, sem `ciclo-adversary`, sem handoff, sem session log.
 - Leia só os arquivos do item; não explore o módulo inteiro.
 - Varredura mecânica (renomear, buscar em muitos arquivos) → subagente com modelo mais barato.
