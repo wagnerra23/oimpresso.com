@@ -459,10 +459,6 @@ class UniafibroRedeController extends Controller
         return $h.'</p>';
     }
 
-    private static function numero(int $n): string
-    {
-        return [1 => 'Uma', 2 => 'Duas', 3 => 'Três', 4 => 'Quatro', 5 => 'Cinco', 6 => 'Seis', 7 => 'Sete', 8 => 'Oito', 9 => 'Nove', 10 => 'Dez'][$n] ?? (string) $n;
-    }
 
     private function pagina(string $titulo, string $descricao, string $caminho, string $ativo, string $miolo): Response
     {
