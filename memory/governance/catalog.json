@@ -25,14 +25,14 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 43,
-    "nodes": 1134,
-    "edges": 1533,
+    "modules": 44,
+    "nodes": 1141,
+    "edges": 1543,
     "by_node_type": {
-      "module": 48,
+      "module": 50,
       "table": 154,
       "adr": 160,
-      "component": 665,
+      "component": 670,
       "api": 107
     },
     "by_edge_type": {
@@ -41,10 +41,10 @@
       "consumesTable": 27,
       "providesApi": 111,
       "charteredByAdr": 30,
-      "governedByAdr": 91,
-      "hasComponent": 665,
-      "dependsOn": 175,
-      "delegatesTo": 153,
+      "governedByAdr": 92,
+      "hasComponent": 670,
+      "dependsOn": 178,
+      "delegatesTo": 154,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 81,
@@ -5304,6 +5304,41 @@
       "desc": "único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
     },
     {
+      "id": "component:Nutricao/Antropometria",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Antropometria",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Diário alimentar no app",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Diário alimentar no app",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Prescrição de suplementos",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Prescrição de suplementos",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Prontuário",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Prontuário",
+      "desc": "ProntuarioController"
+    },
+    {
+      "id": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Recordatório 24h e plano alimentar calculado",
+      "desc": ""
+    },
+    {
       "id": "component:Officeimpresso/AuditController",
       "type": "component",
       "module": "Officeimpresso",
@@ -6950,6 +6985,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:Fisio (portal e app do paciente)",
+      "type": "module",
+      "module": "Fisio (portal e app do paciente)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
+    },
+    {
       "id": "module:Forja",
       "type": "module",
       "module": "Forja",
@@ -7076,6 +7124,19 @@
       "permission_prefix": "",
       "charter_adr": "",
       "path": "memory/requisitos/NucleoPaciente/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Nutricao",
+      "type": "module",
+      "module": "Nutricao",
+      "purpose": "Prontuário do nutricionista com plano alimentar calculado e diário no app, cruzado com a dor. Construído dentro do oimpresso, sem integrar com outro sistema. Planejado pela ADR 0461; lote 4 em construção em Modules/Nutricao.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Nutricao/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -16054,6 +16115,68 @@
       "source": "url_prefixes"
     },
     {
+      "from": "module:Nutricao",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "App do paciente"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:Fisio (portal e app do paciente)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "App do paciente"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Antropometria",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Diário alimentar no app",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Prescrição de suplementos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Prontuário",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
       "from": "module:Officeimpresso",
       "to": "adr:0080",
       "type": "charteredByAdr",
@@ -18564,6 +18687,10 @@
       },
       {
         "module": "Admin",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
+        "module": "Fisio (portal e app do paciente)",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {

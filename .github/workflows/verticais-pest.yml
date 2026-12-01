@@ -218,6 +218,9 @@ on:
       - 'resources/js/Lib/utils.ts'
       # US-NP-001 — fundo do NucleoPaciente (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/NucleoPaciente/**'
+      # US-NUT-001/002/005 — Nutricao (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
+      - 'Modules/Nutricao/**'
+      - 'resources/js/Pages/Nutricao/**'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
       - 'public/sw-fisio-portal.js'
       # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -411,6 +414,9 @@ jobs:
               - 'resources/js/Lib/utils.ts'
               # US-NP-001 — fundo do NucleoPaciente.
               - 'Modules/NucleoPaciente/**'
+              # US-NUT-001/002/005 — Nutricao.
+              - 'Modules/Nutricao/**'
+              - 'resources/js/Pages/Nutricao/**'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
               - 'public/sw-fisio-portal.js'
               # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -1080,6 +1086,8 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAguardandoMaterialContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAlocacaoContratoTest.php \

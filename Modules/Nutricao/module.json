@@ -1,0 +1,11 @@
+{
+    "name": "Nutricao",
+    "alias": "nutricao",
+    "description": "Nutrição — prontuário nutricional da Res. CFN 594/2017 e antropometria, sobre o plano da linha de cuidado da fibromialgia (ADR 0461). Só nutricionista com CRN escreve.",
+    "keywords": ["nutricao", "fibromialgia", "prontuario", "antropometria", "crn"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Nutricao\\Providers\\NutricaoServiceProvider"
+    ],
+    "files": []
+}

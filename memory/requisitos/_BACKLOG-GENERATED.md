@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1219 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1216 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -40,7 +40,6 @@
 | [`Medicina`](#medicina) | 13 | 0 | 0 | 0 | 13 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
-| [`Nutricao`](#nutricao) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
@@ -52,6 +51,7 @@
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Associacoes`](#associacoes) | 9 | 0 | 0 | 0 | 2 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
+| [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
 | [`ServicoSocial`](#servicosocial) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
@@ -1305,24 +1305,6 @@
 - **US-LC-014** — Programa ACT próprio de 12 semanas — **P2** _(`p2`)_
 - **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2** _(`p2`)_
 
-## Nutricao
-
-
-### todo
-
-- **US-NUT-001** — Prontuário nutricional da Res. CFN 594/2017 — **P0**
-- **US-NUT-002** — Antropometria com gráficos — **P0**
-- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
-- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
-- **US-NUT-005** — Permissão: só CRN prescreve dieta e suplemento — **P0**
-- **US-NUT-006** — Termo de telenutrição e prescrição de suplementos com ICP-Brasil — **P1**
-- **US-NUT-007** — TBCA licenciada — **P2**
-- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
-- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
-- **US-NUT-010** — Importação de bioimpedância — **P2**
-- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
-- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
-
 ## PontoWr2
 
 
@@ -1514,6 +1496,21 @@
 - **US-CRM-084** — Extrato (Ledger) render inline 100% — parar de abrir Blade legacy ao filtrar
 - **US-CRM-085** — Export de portabilidade do titular (registro completo CSV/JSON) — LGPD Art. 18 V
 - **US-CRM-091** — Mapa de clientes: trocar o iframe hardcoded por provedor tokenizado
+
+## Nutricao
+
+
+### todo
+
+- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
+- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
+- **US-NUT-006** — Termo de telenutrição e prescrição de suplementos com ICP-Brasil — **P1**
+- **US-NUT-007** — TBCA licenciada — **P2**
+- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
+- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
+- **US-NUT-010** — Importação de bioimpedância — **P2**
+- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
+- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
 
 ## ServicoSocial
 

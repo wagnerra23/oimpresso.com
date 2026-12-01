@@ -1,9 +1,9 @@
 ---
 module: Nutricao
-purpose: "Prontuário do nutricionista com plano alimentar calculado e diário no app, cruzado com a dor. Construído dentro do oimpresso, sem integrar com outro sistema. Planejado pela ADR 0461; sem código."
-migracao_ui: "n/a — módulo planejado, nascerá Inertia (sem Blade)"
+purpose: "Prontuário do nutricionista com plano alimentar calculado e diário no app, cruzado com a dor. Construído dentro do oimpresso, sem integrar com outro sistema. Planejado pela ADR 0461; lote 4 em construção em Modules/Nutricao."
+migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
-  - "Prontuário (anamnese, diagnóstico nutricional, conduta, evolução)"
+  - "Prontuário (anamnese, diagnóstico nutricional, conduta, evolução) — ProntuarioController"
   - "Antropometria"
   - "Recordatório 24h e plano alimentar calculado (TACO no MVP)"
   - "Diário alimentar no app"
@@ -17,12 +17,12 @@ depends_on:
   - "LinhaCuidado"
   - "Fisio (portal e app do paciente)"
 owner: W
-status: planejado
+status: ativo
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# Nutricao (planejado)
+# Nutricao
 
 ## Por que existe
 
@@ -32,7 +32,7 @@ sua documentação.
 
 ## Contém
 
-- Prontuário (anamnese, diagnóstico nutricional, conduta, evolução)
+- Prontuário (anamnese, diagnóstico nutricional, conduta, evolução) — ProntuarioController
 - Antropometria
 - Recordatório 24h e plano alimentar calculado (TACO no MVP)
 - Diário alimentar no app
@@ -50,6 +50,19 @@ sua documentação.
 - Acesso a dado de outro módulo **só pelo Model do módulo dono**; nunca leitura direta de tabela alheia (ADR 0093).
 - Sigilo do conselho fica dentro deste módulo; para a equipe sai só o que o profissional publicar no LinhaCuidado.
 - Paciente comum vem do NucleoPaciente, pelo LinhaCuidado.
+
+## Models e serviços de outro módulo que este módulo usa
+
+Só estes, e só para ler (nenhuma escrita em tabela alheia):
+
+| Dono | Model / serviço | Para quê |
+|---|---|---|
+| LinhaCuidado | `Modules\LinhaCuidado\Entities\Plano` | o plano de cuidado do paciente (alcance e paciente do prontuário) |
+| LinhaCuidado | `Modules\LinhaCuidado\Entities\Membro` | quem é nutricionista ativo na equipe e o CRN dele (registro e UF) |
+| LinhaCuidado | `Modules\LinhaCuidado\Services\LinhaCuidadoAcesso::pacoteAtivo` | o Nutricao só abre com o pacote do LinhaCuidado ativo |
+| LinhaCuidado | `Modules\LinhaCuidado\Services\PacientesDaLinha` | nome do paciente (o LinhaCuidado lê pelo Model do Fisio, dono do cadastro) |
+
+As tabelas `nut_*` guardam `plano_id` e `paciente_id` sem FK para `lc_planos` nem para o paciente (ADR 0461 D5).
 
 ## Referências
 
