@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 47,
-    "nodes": 1178,
-    "edges": 1592,
+    "nodes": 1182,
+    "edges": 1596,
     "by_node_type": {
       "module": 54,
       "table": 156,
       "adr": 160,
-      "component": 700,
+      "component": 704,
       "api": 108
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 112,
       "charteredByAdr": 30,
       "governedByAdr": 95,
-      "hasComponent": 700,
+      "hasComponent": 704,
       "dependsOn": 187,
       "delegatesTo": 158,
       "migratesTo": 1,
@@ -5039,46 +5039,74 @@
       "desc": ""
     },
     {
-      "id": "component:Medicina/Atestado, pedido de exames e kit de exames de diagnóstico diferencial",
+      "id": "component:Medicina/AlergiasMedicamentosController",
       "type": "component",
       "module": "Medicina",
-      "name": "Atestado, pedido de exames e kit de exames de diagnóstico diferencial",
-      "desc": ""
+      "name": "AlergiasMedicamentosController",
+      "desc": "alergias e medicamentos em uso (inativar/suspender, nunca apagar)"
     },
     {
-      "id": "component:Medicina/Encaminhamento interno para a equipe",
+      "id": "component:Medicina/Contracts/PrescricaoEletronica",
       "type": "component",
       "module": "Medicina",
-      "name": "Encaminhamento interno para a equipe",
-      "desc": ""
+      "name": "Contracts/PrescricaoEletronica",
+      "desc": "ponto de integração da receita pela Memed (desligado, US-MED-002)"
     },
     {
-      "id": "component:Medicina/Escores calculados: WPI e SSS",
+      "id": "component:Medicina/DataController",
       "type": "component",
       "module": "Medicina",
-      "name": "Escores calculados: WPI e SSS",
-      "desc": ""
+      "name": "DataController",
+      "desc": "pacote medicina_module, permissões e menu no grupo SAÚDE"
     },
     {
-      "id": "component:Medicina/Laudo médico da Lei 15.176",
+      "id": "component:Medicina/EscoresController",
       "type": "component",
       "module": "Medicina",
-      "name": "Laudo médico da Lei 15.176",
-      "desc": ""
+      "name": "EscoresController",
+      "desc": "escores calculados PHQ-9, GAD-7 e ISI"
     },
     {
-      "id": "component:Medicina/Prontuário SOAP com CID-10",
+      "id": "component:Medicina/InstallController",
       "type": "component",
       "module": "Medicina",
-      "name": "Prontuário SOAP com CID-10",
-      "desc": ""
+      "name": "InstallController",
+      "desc": "instalação 1-clique"
     },
     {
-      "id": "component:Medicina/Receita pela Memed embutida",
+      "id": "component:Medicina/MedicinaController",
       "type": "component",
       "module": "Medicina",
-      "name": "Receita pela Memed embutida",
-      "desc": ""
+      "name": "MedicinaController",
+      "desc": "pacientes da linha de cuidado no alcance do usuário (alcance do LinhaCuidado)"
+    },
+    {
+      "id": "component:Medicina/MedicosController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "MedicosController",
+      "desc": "perfil do médico com CRM, UF, especialidade e RQE, cadastrado pela gestão"
+    },
+    {
+      "id": "component:Medicina/ProntuarioController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "ProntuarioController",
+      "desc": "prontuário SOAP com CID-10 (M79.7 favorito), adendo, sigilo da nota de psiquiatria e log de acesso"
+    },
+    {
+      "id": "component:Medicina/Services/AvaliacaoAcrAssinada",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Services/AvaliacaoAcrAssinada",
+      "desc": "WPI e SSS da avaliação ACR 2016 assinada no DiagnosticoFibro (contrato do núcleo)"
+    },
+    {
+      "id": "component:Medicina/Services/MedicinaAcesso",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Services/MedicinaAcesso",
+      "desc": "regra única de acesso: só o médico da equipe com CRM escreve; psiquiatria só para médico"
     },
     {
       "id": "component:NfeBrasil/CertificadoController",
@@ -15841,37 +15869,61 @@
     },
     {
       "from": "module:Medicina",
-      "to": "component:Medicina/Atestado, pedido de exames e kit de exames de diagnóstico diferencial",
+      "to": "component:Medicina/AlergiasMedicamentosController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Medicina",
-      "to": "component:Medicina/Encaminhamento interno para a equipe",
+      "to": "component:Medicina/Contracts/PrescricaoEletronica",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Medicina",
-      "to": "component:Medicina/Escores calculados: WPI e SSS",
+      "to": "component:Medicina/DataController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Medicina",
-      "to": "component:Medicina/Laudo médico da Lei 15.176",
+      "to": "component:Medicina/EscoresController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Medicina",
-      "to": "component:Medicina/Prontuário SOAP com CID-10",
+      "to": "component:Medicina/InstallController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Medicina",
-      "to": "component:Medicina/Receita pela Memed embutida",
+      "to": "component:Medicina/MedicinaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/MedicosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/ProntuarioController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Services/AvaliacaoAcrAssinada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Services/MedicinaAcesso",
       "type": "hasComponent",
       "source": "contains"
     },
