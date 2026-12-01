@@ -12,6 +12,7 @@ alcance:
   menu_hook: Modules/Nutricao/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: nutricao_module              # superadmin_package
 tier: B
+related_us: [US-NUT-001, US-NUT-002, US-NUT-005]
 charter_version: 1
 ---
 
