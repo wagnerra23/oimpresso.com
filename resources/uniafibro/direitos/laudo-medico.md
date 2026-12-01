@@ -22,7 +22,7 @@ fontes:
 precisa mostrar **o que você não consegue fazer**, desde quando e com que frequência. Quem
 escreve é o profissional de saúde; o seu papel é contar com detalhes como é o seu dia.
 
-**Manual para baixar:** o [Manual nº 1 – Como conseguir um laudo médico que funcione](/uniafibro/manuais/manual-1-laudo-que-funciona.pdf) (PDF, versão 2, 23 páginas) traz o passo a passo da consulta, exemplos de laudo certo e errado, o relatório do fisioterapeuta com a CIF, um modelo de laudo do reumatologista para cada pedido e a folha-resumo para levar ao médico.
+**Manual para baixar:** o [Manual nº 1 – Como conseguir um laudo médico que funcione](/uniafibro/manuais/manual-1-laudo-que-funciona.pdf) (PDF, versão 2.1, 23 páginas, com revisão técnica do fisioterapeuta Dr. Alex Peplau Kauling, Crefito 10/57.692-F) traz o passo a passo da consulta, exemplos de laudo certo e errado, o relatório do fisioterapeuta com a CIF, um modelo de laudo do reumatologista para cada pedido e a folha-resumo para levar ao médico.
 
 ## Atestado para o INSS
 
