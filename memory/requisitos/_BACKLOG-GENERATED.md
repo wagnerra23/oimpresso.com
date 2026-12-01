@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1215 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1222 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -44,6 +44,7 @@
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
+| [`Associacoes`](#associacoes) | 11 | 0 | 0 | 0 | 4 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`EducacaoFisica`](#educacaofisica) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
@@ -62,7 +63,6 @@
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
-| [`Associacoes`](#associacoes) | 4 | 0 | 0 | 0 | 4 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`Captacao`](#captacao) | 4 | 0 | 0 | 0 | 3 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
@@ -1380,6 +1380,26 @@
 - **US-SUPER-010** — Usuario 360 (visão consolidada do cliente)
 - **US-SUPER-011** — Visão geral da plataforma (`/superadmin`)
 
+## Associacoes
+
+
+### todo
+
+- **US-ASSOC-001** — Camada de dados da rede — **P0**
+- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
+- **US-ASSOC-004** — Painel da rede — **P1**
+- **US-ASSOC-005** — Área da associada no site da Uniafibro e no app — **P1**
+
+### planned
+
+- **US-ASSOC-006** — Cada associação uma empresa, com migração da empresa Uniafibro — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
+
 ## Cms
 
 
@@ -1641,16 +1661,6 @@
 - **US-SHEET-003** — Share via link (público read-only)
 - **US-SHEET-004** — Post-share (revogar / listar shares ativos)
 - **US-SHEET-005** — Embed view (iframe-friendly)
-
-## Associacoes
-
-
-### todo
-
-- **US-ASSOC-001** — Camada de dados da rede — **P0**
-- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
-- **US-ASSOC-004** — Painel da rede — **P1**
-- **US-ASSOC-005** — Área da associada no site da Uniafibro e no app — **P1**
 
 ## Auditoria
 
