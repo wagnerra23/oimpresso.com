@@ -64,6 +64,38 @@ class Record extends Model
         });
     }
 
+    /**
+     * Seção do fisioterapeuta no laudo conjunto do ServicoSocial (US-FISIO-081; ADR 0461): o
+     * diagnóstico e o prognóstico cinesiológico-funcionais e os qualificadores CIF da ÚLTIMA
+     * avaliação assinada do paciente. Outro módulo lê por aqui, pelo Model do dono, nunca pela
+     * tabela. Escopo por empresa (HasBusinessScope): paciente de outra empresa devolve null.
+     *
+     * @return array{diagnostico: ?string, prognostico: ?string, cif: list<array{codigo: string, qualificador: string}>, cif_versao: ?string, assinado_em: ?string, crefito: ?string}|null
+     */
+    public static function secaoDoLaudo(int $pacienteId): ?array
+    {
+        $avaliacao = self::query()
+            ->where('patient_id', $pacienteId)
+            ->where('kind', self::KIND_AVALIACAO)
+            ->whereNotNull('signed_at')
+            ->orderByDesc('signed_at')->orderByDesc('id')
+            ->first();
+        if ($avaliacao === null) {
+            return null;
+        }
+        $body = (array) $avaliacao->body;
+        $texto = fn (string $k): ?string => isset($body[$k]) && is_string($body[$k]) && trim($body[$k]) !== '' ? trim($body[$k]) : null;
+
+        return [
+            'diagnostico' => $texto('diagnostico_cinesiologico'),
+            'prognostico' => $texto('prognostico_cinesiologico'),
+            'cif' => array_values(array_filter((array) ($body['cif'] ?? []), 'is_array')),
+            'cif_versao' => $texto('cif_versao'),
+            'assinado_em' => $avaliacao->signed_at?->toIso8601String(),
+            'crefito' => $avaliacao->signed_crefito,
+        ];
+    }
+
     public function estaAssinado(): bool
     {
         return $this->signed_at !== null;

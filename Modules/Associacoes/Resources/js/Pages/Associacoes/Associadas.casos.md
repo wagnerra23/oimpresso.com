@@ -6,8 +6,8 @@ tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verific�
 por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite, mostrar celular inteiro ou vazar associada de uma associação para outra é dano real a quem a rede existe para proteger.
 owner: wagner
 last_run: "2026-12-01"
-last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 4. O veredito entra quando a lane verticais-pest (MySQL) rodar AssociadasContratoTest."
-related_us: [US-ASSOC-003]
+last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
+related_us: [US-ASSOC-003, US-ASSOC-005]
 ---
 
 # Casos de Uso & Aceite — Associações · Associadas (`/associacoes/associadas`)
@@ -95,13 +95,20 @@ related_us: [US-ASSOC-003]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 - **Status: 🧪**
 
+## UC-ASSOCI-09 · Gerar e revogar o link + PIN da área da associada `[T0]` · `must`
+- **Persona:** representante entregando à associada o acesso à área dela no site da Uniafibro (US-ASSOC-005, ADR 0451 D6).
+- **Aceite:** Dado uma associada ativa sem link · Quando a lista carrega · Então a linha traz `area_ate` nulo. Quando quem edita aperta "Área" → "Gerar link e PIN" · Então recebe uma vez o link (em `associacoes.portal.url_base`, `/associacoes/m/…`) e um PIN de 4 dígitos, e a lista passa a trazer só a data até quando vale — nem token, nem PIN, nem hash. Gerar de novo deixa um link vivo só. Representante de outra associação ou outra empresa: 404; sem `associacoes.editar`: 403. Revogar volta a lista para "sem link ativo" e a linha do link continua no banco.
+- **Regressão que defende:** link da área sem caminho na tela (só por API); PIN ou token vazando na lista; representante gerando acesso para associada de outra associação.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php` — `UC-ASSOCI-09`
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** O app da associada (onda 6) mostra os aceites e permite revogar, usando o mesmo `Consentimentos`.
 - **[BACKLOG]** A busca de contato mostra contatos da empresa que ainda não são associadas a qualquer representante; restringir a busca por associação depende de decisão [W].
 
 ## Trilha do tempo
+- 2026-12-01 · [CC] UC-ASSOCI-09 (botão "Área": gerar e revogar link + PIN da área da associada) — lote A2, US-ASSOC-005 fechada.
 - 2026-12-01 · [CC] UC-ASSOCI-08 (autorizações por finalidade e retirar pela tela) — lote A1, US-ASSOC-003 fechada.
 - 2026-11-13 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 4 da ADR 0451 (US-ASSOC-003).

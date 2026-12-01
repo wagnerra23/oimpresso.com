@@ -58,7 +58,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
  *
  * 6a) Gerar e revogar o link + PIN. Mesmo portão das telas (pacote + `associacoes.access`); o
  *     controller exige `associacoes.editar` e o alcance D4 sobre a associação da associada.
- *     O botão entra na tela de associadas da onda 4 depois do merge.
+ *     O botão "Área" da tela de associadas chama estas rotas (UC-ASSOCI-09).
  */
 Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
     ->prefix('associacoes')

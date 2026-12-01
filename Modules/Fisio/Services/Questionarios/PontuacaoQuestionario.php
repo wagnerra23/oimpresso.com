@@ -19,6 +19,7 @@ namespace Modules\Fisio\Services\Questionarios;
  *    subescalas em vez de ÷130; (b) regra de item "não se aplica". Por isso este serviço EXIGE os 13
  *    itens (não faz rateio de item faltante) e devolve as duas subescalas separadas.
  *  - EVA/END: valor de 0 a 10 marcado pelo paciente.
+ *  - TSK-17, TC6 e TUG (kit de fibromialgia, US-FISIO-080): ver os métodos 	sk e 	ug; TC6 = metros.
  *
  * Exigir TODOS os itens (sem rateio) é a escolha conservadora enquanto a regra de dado faltante de
  * cada manual não for conferida: melhor recusar do que calcular um escore que a publicação não
@@ -52,6 +53,9 @@ final class PontuacaoQuestionario
             'fiqr' => $this->fiqr($respostas),
             'pgic' => $this->categoria($respostas, 1, 7),
             'sentar_levantar_30s' => $this->categoria($respostas, 0, 60),
+            'tsk' => $this->tsk($respostas),
+            'tc6' => $this->categoria($respostas, 0, 1200),
+            'tug' => $this->tug($respostas),
             default => throw new RespostaInvalidaException('instrumento', 'Questionário desconhecido.'),
         };
     }
@@ -130,6 +134,35 @@ final class PontuacaoQuestionario
         $valor = $this->numero($r['valor'] ?? null, $min, $max, 'respostas.valor', true);
 
         return ['escore' => $valor, 'detalhe' => [], 'respostas' => ['valor' => (int) $valor]];
+    }
+
+    /**
+     * TSK-17 (Kori, Miller e Todd 1990; versão brasileira, Siqueira et al. 2007): 17 itens de 1 a 4;
+     * os itens 4, 8, 12 e 16 contam invertidos (5 − resposta). Total de 17 a 68 (US-FISIO-080).
+     *
+     * @param  array<string, mixed>  $r
+     */
+    private function tsk(array $r): array
+    {
+        $itens = $this->itens($r, 17, 1, 4, false);
+        $total = 0;
+        foreach ($itens as $n => $v) {
+            $total += in_array($n, [4, 8, 12, 16], true) ? 5 - $v : $v;
+        }
+
+        return ['escore' => (float) $total, 'detalhe' => [], 'respostas' => ['itens' => $itens]];
+    }
+
+    /**
+     * TUG (Podsiadlo e Richardson 1991): tempo em segundos, com uma casa decimal (US-FISIO-080).
+     *
+     * @param  array<string, mixed>  $r
+     */
+    private function tug(array $r): array
+    {
+        $valor = $this->numero($r['valor'] ?? null, 0, 300, 'respostas.valor', false);
+
+        return ['escore' => $valor, 'detalhe' => [], 'respostas' => ['valor' => $valor]];
     }
 
     /**

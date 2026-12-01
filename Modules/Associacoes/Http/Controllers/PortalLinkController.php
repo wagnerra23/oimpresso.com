@@ -13,8 +13,8 @@ use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\PortalAssociadaService;
 
 /**
- * Gerar e revogar o link da área da associada (ADR 0451 D6 · US-ASSOC-005). Endpoint JSON para o
- * botão da tela de associadas da onda 4 chamar depois do merge; esta onda não edita aquela tela.
+ * Gerar e revogar o link da área da associada (ADR 0451 D6 · US-ASSOC-005). Endpoint JSON chamado
+ * pelo botão "Área" da tela de associadas (Associadas.tsx, UC-ASSOCI-09).
  *
  * Quem pode: `associacoes.editar` (ou superadmin) E alcance sobre a associação da associada (D4):
  * a diretoria com `associacoes.rede` alcança a rede, o representante só a associação dele. Fora do

@@ -25,26 +25,26 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 43,
-    "nodes": 1128,
-    "edges": 1527,
+    "modules": 44,
+    "nodes": 1144,
+    "edges": 1546,
     "by_node_type": {
-      "module": 48,
-      "table": 152,
+      "module": 50,
+      "table": 154,
       "adr": 160,
-      "component": 663,
-      "api": 105
+      "component": 673,
+      "api": 107
     },
     "by_edge_type": {
-      "ownsTable": 126,
+      "ownsTable": 128,
       "ownsLegacyView": 13,
       "consumesTable": 27,
-      "providesApi": 109,
+      "providesApi": 111,
       "charteredByAdr": 30,
-      "governedByAdr": 91,
-      "hasComponent": 663,
-      "dependsOn": 175,
-      "delegatesTo": 153,
+      "governedByAdr": 92,
+      "hasComponent": 673,
+      "dependsOn": 178,
+      "delegatesTo": 154,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 81,
@@ -1385,6 +1385,22 @@
       ]
     },
     {
+      "id": "api:/captacao/aportes",
+      "type": "api",
+      "prefix": "/captacao/aportes",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
+      "id": "api:/captacao/emendas",
+      "type": "api",
+      "prefix": "/captacao/emendas",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
       "id": "api:/captacao/fontes",
       "type": "api",
       "prefix": "/captacao/fontes",
@@ -2341,6 +2357,13 @@
       "desc": "US-CAPT-001"
     },
     {
+      "id": "component:Captacao/AportesController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "AportesController",
+      "desc": "lista PT-01 dos aportes, lançamento com doador do núcleo da mesma empresa, retirada com motivo e total captado contra o aprovado (onda 3) — US-CAPT-003"
+    },
+    {
       "id": "component:Captacao/CaptacaoAcesso + CaptacaoLiberado",
       "type": "component",
       "module": "Captacao",
@@ -2353,6 +2376,13 @@
       "module": "Captacao",
       "name": "DataController",
       "desc": ""
+    },
+    {
+      "id": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
+      "type": "component",
+      "module": "Captacao",
+      "name": "EmendasController + Emenda/EmendaPendencia",
+      "desc": "emendas parlamentares até o pagamento: deputado, indicação, beneficiária em texto, valores, situação, cadastro e pendências no SIGEF/SC Transferências (captacao_emendas, captacao_emenda_pendencias) — US-CAPT-006"
     },
     {
       "id": "component:Captacao/Fontes de recurso",
@@ -3853,6 +3883,13 @@
       "desc": "agenda da clínica: semana, marcar, status, desmarcar, bloqueio de horário, lista de espera e liberar o app (US-FISIO-014/015)"
     },
     {
+      "id": "component:Fisio/Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada",
+      "desc": "US-FISIO-081"
+    },
+    {
       "id": "component:Fisio/Biblioteca de exercícios, protocolos-modelo e programa por paciente",
       "type": "component",
       "module": "Fisio",
@@ -4014,6 +4051,13 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/Kit de avaliação de fibromialgia: TSK",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Kit de avaliação de fibromialgia: TSK",
+      "desc": "US-FISIO-080, ADR 0461); o FIQR é o comum da linha e passa a ser lido do LinhaCuidado pelo Model do dono quando a US-LC-003 publicar"
+    },
+    {
       "id": "component:Fisio/Laudo de avaliação biopsicossocial no modelo SES-SC",
       "type": "component",
       "module": "Fisio",
@@ -4159,6 +4203,13 @@
       "module": "Fisio",
       "name": "ProgramasController",
       "desc": ""
+    },
+    {
+      "id": "component:Fisio/ProgressaoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "ProgressaoController",
+      "desc": "progressão pela regra de dor (RegraProgressao): sugere reduzir carga ou +10% de duração e o fisio aprova ou recusa, com a decisão em fisio_progression_decisions, sem UPDATE nem DELETE (US-FISIO-082)"
     },
     {
       "id": "component:Fisio/ProntuarioPdfController",
@@ -5272,6 +5323,41 @@
       "module": "NucleoPaciente",
       "name": "TransferenciaPorConsentimento + Envio",
       "desc": "único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
+    },
+    {
+      "id": "component:Nutricao/Antropometria",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Antropometria",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Diário alimentar no app",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Diário alimentar no app",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Prescrição de suplementos",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Prescrição de suplementos",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Prontuário",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Prontuário",
+      "desc": "ProntuarioController"
+    },
+    {
+      "id": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Recordatório 24h e plano alimentar calculado",
+      "desc": ""
     },
     {
       "id": "component:Officeimpresso/AuditController",
@@ -6920,6 +7006,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:Fisio (portal e app do paciente)",
+      "type": "module",
+      "module": "Fisio (portal e app do paciente)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
+    },
+    {
       "id": "module:Forja",
       "type": "module",
       "module": "Forja",
@@ -7046,6 +7145,19 @@
       "permission_prefix": "",
       "charter_adr": "",
       "path": "memory/requisitos/NucleoPaciente/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Nutricao",
+      "type": "module",
+      "module": "Nutricao",
+      "purpose": "Prontuário do nutricionista com plano alimentar calculado e diário no app, cruzado com a dor. Construído dentro do oimpresso, sem integrar com outro sistema. Planejado pela ADR 0461; lote 4 em construção em Modules/Nutricao.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Nutricao/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -7320,6 +7432,28 @@
       "id": "table:captacao_comprovantes",
       "type": "table",
       "name": "captacao_comprovantes",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_emenda_pendencias",
+      "type": "table",
+      "name": "captacao_emenda_pendencias",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_emendas",
+      "type": "table",
+      "name": "captacao_emendas",
       "owners": [
         "Captacao"
       ],
@@ -10421,6 +10555,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/AportesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/CaptacaoAcesso + CaptacaoLiberado",
       "type": "hasComponent",
       "source": "contains"
@@ -10428,6 +10568,12 @@
     {
       "from": "module:Captacao",
       "to": "component:Captacao/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -10469,6 +10615,18 @@
     },
     {
       "from": "module:Captacao",
+      "to": "table:captacao_emenda_pendencias",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_emendas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
       "to": "table:captacao_fontes",
       "type": "ownsTable",
       "source": "db_tables_owned"
@@ -10478,6 +10636,18 @@
       "to": "table:captacao_projetos",
       "type": "ownsTable",
       "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/aportes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/emendas",
+      "type": "providesApi",
+      "source": "url_prefixes"
     },
     {
       "from": "module:Captacao",
@@ -12691,6 +12861,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/Biblioteca de exercícios, protocolos-modelo e programa por paciente",
       "type": "hasComponent",
       "source": "contains"
@@ -12829,6 +13005,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Kit de avaliação de fibromialgia: TSK",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/Laudo de avaliação biopsicossocial no modelo SES-SC",
       "type": "hasComponent",
       "source": "contains"
@@ -12950,6 +13132,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/ProgramasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/ProgressaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15966,6 +16154,68 @@
       "source": "url_prefixes"
     },
     {
+      "from": "module:Nutricao",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "App do paciente"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:Fisio (portal e app do paciente)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "App do paciente"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Antropometria",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Diário alimentar no app",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Prescrição de suplementos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Prontuário",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
       "from": "module:Officeimpresso",
       "to": "adr:0080",
       "type": "charteredByAdr",
@@ -18476,6 +18726,10 @@
       },
       {
         "module": "Admin",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
+        "module": "Fisio (portal e app do paciente)",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {

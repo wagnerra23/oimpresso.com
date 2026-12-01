@@ -152,6 +152,11 @@ on:
       - 'scripts/design/tema-escuro-probe.test.mjs'
       - 'scripts/design/tema-escuro-baseline.json'
       - 'scripts/design/design-diff-lote.mjs'
+      # a sonda e o comparador que ela importa: o step "design-diff selftest" roda aqui, e sem
+      # estas linhas um PR que mexe só neles sai verde sem rodar o teste (medido em 2026-12-01:
+      # #11636, #11640, #11641 e #11707 não dispararam esta lane · §5 2026-08-02).
+      - 'scripts/design/design-diff.mjs'
+      - 'scripts/design/style-fingerprint.mjs'
   workflow_dispatch:
 
 concurrency:

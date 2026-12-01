@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Captacao\Http\Controllers\AportesController;
+use Modules\Captacao\Http\Controllers\EmendasController;
 use Modules\Captacao\Http\Controllers\FontesController;
 use Modules\Captacao\Http\Controllers\InstallController;
 use Modules\Captacao\Http\Controllers\ProjetosController;
@@ -37,7 +39,18 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('projetos/{id}', [ProjetosController::class, 'update'])->whereNumber('id')->name('projetos.update');
         Route::post('projetos/{id}/situacao', [ProjetosController::class, 'situacao'])->whereNumber('id')->name('projetos.situacao');
 
-        // ── onda 3 · aportes ──
+        // ── onda 3 · aportes (US-CAPT-003) ──
+        Route::get('aportes', [AportesController::class, 'index'])->name('aportes');
+        Route::post('aportes', [AportesController::class, 'store'])->name('aportes.store');
+        Route::post('aportes/{id}/remover', [AportesController::class, 'remover'])->whereNumber('id')->name('aportes.remover');
+
+        // ── emendas parlamentares até o pagamento (US-CAPT-006) ──
+        Route::get('emendas', [EmendasController::class, 'index'])->name('emendas');
+        Route::post('emendas', [EmendasController::class, 'store'])->name('emendas.store');
+        Route::put('emendas/{id}', [EmendasController::class, 'update'])->whereNumber('id')->name('emendas.update');
+        Route::post('emendas/{id}/situacao', [EmendasController::class, 'situacao'])->whereNumber('id')->name('emendas.situacao');
+        Route::post('emendas/{id}/pendencias', [EmendasController::class, 'pendencia'])->whereNumber('id')->name('emendas.pendencias.store');
+        Route::post('emendas/{id}/pendencias/{pendencia}/resolver', [EmendasController::class, 'resolver'])->whereNumber(['id', 'pendencia'])->name('emendas.pendencias.resolver');
 
         // ── onda 4 · comprovantes e prestação de contas ──
     });

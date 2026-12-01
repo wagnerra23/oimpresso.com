@@ -2,7 +2,7 @@
 id: requisitos-captacao-briefing
 module: Captacao
 status: em-construcao
-status_nota: "ADR 0452 proposta em 2026-11-14; onda 1 = esqueleto + camada de dados (US-CAPT-001); onda 2 = telas de fontes e projetos (US-CAPT-002, 2026-12-01)."
+status_nota: "ADR 0452 proposta em 2026-11-14; onda 1 = esqueleto + camada de dados (US-CAPT-001); onda 2 = telas de fontes e projetos (US-CAPT-002); onda 3 = aportes (US-CAPT-003) e emendas parlamentares até o pagamento (US-CAPT-006), 2026-12-01."
 updated_at: "2026-12-01"
 ---
 
@@ -21,8 +21,13 @@ despesa para a prestação de contas. A primeira empresa a usar é a Uniafibro-S
   padrão) e as quatro tabelas `captacao_*` (US-CAPT-001).
 - **Telas (US-CAPT-002):** `/captacao/projetos` e `/captacao/fontes`, no dropdown "Captação". Emenda
   parlamentar é tipo de fonte e de projeto (já estava na lista da onda 1, sem migration).
-- **Próximas ondas:** aportes (003) → comprovantes e prestação de contas (004) → Financeiro opcional
-  (005). Emendas parlamentares até o pagamento, com SIGEF/SC Transferências, planejada como US-CAPT-006.
+- **Aportes (US-CAPT-003):** `/captacao/aportes` — dinheiro, bens, serviços e horas de voluntário por
+  projeto, com o total captado contra o aprovado. Aporte sai da lista com motivo, não se apaga.
+- **Emendas (US-CAPT-006):** `/captacao/emendas` — deputado, indicação, beneficiária (município ou
+  entidade), valor indicado e pago, situação até a prestação de contas, cadastro e pendências com prazo
+  no SIGEF/SC Transferências (tabelas `captacao_emendas` e `captacao_emenda_pendencias`).
+- **Próximas ondas:** comprovantes e prestação de contas (004) → Financeiro opcional (005). Histórico
+  das emendas, gabinete como contato e emenda paga virando aporte ficaram planejados na US-CAPT-007.
   Ordem e escopo no [SPEC](SPEC.md).
 
 ## O que depende de [W]
@@ -34,5 +39,5 @@ despesa para a prestação de contas. A primeira empresa a usar é a Uniafibro-S
 
 - Tudo com `business_id` e escopo global (ADR 0093).
 - Proponente é nome e CNPJ no projeto, sem FK para o módulo Associações.
-- Aporte e comprovante não se apagam. Voluntário não tem cadastro.
+- Aporte, comprovante e pendência de emenda não se apagam. Voluntário não tem cadastro.
 - Dado pessoal e valor de doação nunca em log, commit ou PR.

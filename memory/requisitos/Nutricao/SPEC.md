@@ -1,11 +1,11 @@
 ---
 id: requisitos-nutricao-spec
 module: Nutricao
-version: "0.1.0"
+version: "0.2.0"
 last_updated: "2026-12-01"
 owners: [W]
-status: rascunho
-status_nota: "Planejado pela ADR 0461; todas as US planejadas (MVP todo, Premium backlog); nenhuma construída"
+status: ativo
+status_nota: "Lote 4 em construção: US-NUT-001, 002 e 005 entregues; 003, 004 e 006 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Nutrição (prontuário nutricional e diário cruzado com a dor)"
 pii: false
@@ -43,9 +43,11 @@ related_adrs:
 
 ### US-NUT-001 · Prontuário nutricional da Res. CFN 594/2017 — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 4 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 4 · ADR 0461
+**Implementado em:** `Modules/Nutricao/Database/Migrations/2026_12_01_000001_create_nutricao_tables.php` · `Modules/Nutricao/Entities/Registro.php` · `Modules/Nutricao/Http/Controllers/ProntuarioController.php` · `Modules/Nutricao/Http/Controllers/DataController.php` · `resources/js/Pages/Nutricao/Index.tsx` · `resources/js/Pages/Nutricao/Prontuario.tsx`
+
+**Testado em:** `Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php` · `Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php`
 
 **Objetivo:** registrar anamnese, diagnóstico nutricional, conduta e evolução.
 
@@ -53,16 +55,22 @@ related_adrs:
 - registro sem exclusão;
 - só CRN escreve.
 
+**Casos:** `resources/js/Pages/Nutricao/Index.casos.md` (UC-NUT-00..01) · `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-01..03).
+
 ### US-NUT-002 · Antropometria com gráficos — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 4 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 4 · ADR 0461
+**Implementado em:** `Modules/Nutricao/Entities/Antropometria.php` · `Modules/Nutricao/Http/Controllers/ProntuarioController.php` · `Modules/Nutricao/Config/config.php` (faixas) · `resources/js/Pages/Nutricao/Prontuario.tsx`
+
+**Testado em:** `Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php` · `Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php`
 
 **Objetivo:** registrar peso, IMC e cintura com gráfico.
 
 **DoD:**
 - evolução em gráfico por data.
+
+**Casos:** `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-05).
 
 ### US-NUT-003 · Recordatório 24h e plano calculado com a TACO — **P0**
 
@@ -73,7 +81,7 @@ related_adrs:
 **Objetivo:** montar o plano alimentar calculado com a base TACO.
 
 **DoD:**
-- termos de reuso comercial da TACO conferidos antes do PR [a conferir];
+- termos de reuso comercial da TACO conferidos antes do PR [a conferir] — **pendente:** o lote 4 não embute a TACO até os termos serem conferidos; se não permitirem, o plano sai por texto e porções e o cálculo fica para a base licenciada (US-NUT-007);
 - teste de cálculo contra valores conhecidos da base.
 
 ### US-NUT-004 · Plano e diário alimentar no app cruzados com a dor — **P0**
@@ -90,14 +98,18 @@ related_adrs:
 
 ### US-NUT-005 · Permissão: só CRN prescreve dieta e suplemento — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 4 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 4 · ADR 0461
+**Implementado em:** `Modules/Nutricao/Services/NutricaoAcesso.php` · `Modules/Nutricao/Http/Middleware/NutricaoLiberado.php` · `Modules/Nutricao/Http/Controllers/ProntuarioController.php`
+
+**Testado em:** `Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php`
 
 **Objetivo:** separar o acesso por categoria: só nutricionista prescreve.
 
 **DoD:**
 - teste de acesso por papel.
+
+**Casos:** `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-01, UC-NUTP-04). A prescrição de suplemento (US-NUT-006) usa a mesma regra (`NutricaoAcesso::podePrescrever`).
 
 ### US-NUT-006 · Termo de telenutrição e prescrição de suplementos com ICP-Brasil — **P1**
 

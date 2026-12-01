@@ -5,42 +5,42 @@ component: resources/js/Pages/Usuarios/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/usuarios-page.jsx
 owner: wagner
 status: draft
-last_validated: "2026-10-07"
+last_validated: "2026-12-01"
 parent_module: User
 related_adrs: [93, 104, 358]
 tier: A
-charter_version: 1
+charter_version: 2
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/usuarios-page.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Usuarios]
-  divergence_from_blueprint: "sem convite por e-mail, link de redefinição, último acesso, 2 etapas, ativar/desativar na lista, atividade e contagem de vendas/OS no nome (sem fonte no legado); cadastrar e editar abrem a Blade; cores por função e avatar neutros"
+  divergence_from_blueprint: "sem convite por e-mail, link de redefinição, último acesso e 2 etapas (sem fonte no legado); cadastro com senha em vez de convite; atividade é a do log do cadastro; cores por função e avatar neutros"
 related_runbook: memory/requisitos/User/RUNBOOK-usuarios.md
 ---
 
 # Page Charter — /users (DRAFT)
 
-> **Status:** draft. Thread `sistema/playbook/01`. `GET /users` (`ManageUserController::index`) responde
-> Inertia **só** com `X-Inertia` ou com a chave `mwart.sistema_usuarios_index` ligada para a empresa —
-> ela nasceu desligada; em 2026-10-07 [W] decidiu ligar para todas (D-USU-LIGAR) e a thread
-> `sistema/playbook/09` trocou o default da chave para `true`. A Blade `manage_user/*` fica como volta
-> (`.env` com `MWART_SISTEMA_USUARIOS_INDEX=false`).
-> Vira `live` com a aprovação do screenshot por [W]. Casos: [`Index.casos.md`](./Index.casos.md).
+> **Status:** draft. Threads `sistema/playbook/01` → `11`. `/users` é só React desde 2026-12-01: a chave
+> `mwart.sistema_usuarios_index` e as Blades `manage_user/*` saíram ([W] "pode remover o blade e fazer
+> tudo novo"). Cadastro, edição e ficha vivem no drawer; `/users/create`, `/users/{id}/edit` e
+> `/users/{id}` redirecionam para `/users?novo=1`, `?editar=ID` e `?usuario=ID`.
+> Casos: [`Index.casos.md`](./Index.casos.md).
 
 ## Mission
 
-Ver quem acessa o ERP do negócio, com que função e se pode entrar, e chegar ao cadastro de cada um.
+Ver quem acessa o ERP do negócio, com que função e se pode entrar, e cadastrar, editar, ativar ou desativar cada um sem sair da tela.
 
 ## Goals
 
 - Lista dos usuários do negócio (sem os comissionados) com função, e-mail, situação e se tem login.
 - Buscar por nome, usuário, e-mail ou função; filtrar por função e por situação.
-- Detalhe em drawer; editar, ver a ficha e cadastrar levam às telas de sempre; excluir com confirmação.
+- Detalhe em drawer com a ficha (desde, lojas, vendas/OS no nome, atividade); ativar/desativar; excluir com confirmação.
+- Cadastrar e editar no drawer, com todos os campos do cadastro antigo: dados, acesso, lojas, vendas, pessoais, banco e RH (Essentials).
 
 ## Non-Goals
 
-- ❌ Formulário de cadastro/edição dentro da tela nesta migração: o `update()` zera login e contatos permitidos que não chegam no corpo.
-- ❌ Mostrar dado que o legado não tem (último acesso, 2 etapas, convite, atividade, vendas/OS no nome).
+- ❌ Mostrar dado que o legado não tem (último acesso, 2 etapas).
+- ❌ Convite por e-mail e link de redefinição: não há envio para isso no sistema.
 
 ## Regras
 
@@ -49,11 +49,13 @@ Ver quem acessa o ERP do negócio, com que função e se pode entrar, e chegar a
 | R1 | Só usuários do negócio da sessão, `user_type = user`, sem comissionados | `ManageUserController::usuariosDoNegocio` |
 | R2 | Ver exige `user.view` ou `user.create`; cada ação exige a sua permissão (`pode`) | `index()` / `telaInertia()` |
 | R3 | Excluir usa o `destroy()` de sempre, por AJAX; a própria conta não oferece excluir | `destroy()` / Page |
-| R4 | Com a chave desligada, GET comum fica na Blade e AJAX sem `X-Inertia` fica na DataTable | `Mwart::telaReact` |
+| R4 | O `update()` grava só o que veio no corpo; campo ausente fica como está (para tirar o login, `allow_login=0`) | `update()` |
+| R5 | Campos de RH ausentes são completados com o valor atual antes do `afterModelSaved` do Essentials | `preservarCamposDeModulo()` |
+| R6 | Ninguém desativa a própria conta pelo drawer | `erroDeValidacao()` |
 
 ## UX Targets
 
-- `/` foca a busca.
+- `/` foca a busca; `n` abre o cadastro.
 - Clicar na linha abre o detalhe; o menu da linha não abre o drawer junto.
 - Excluir quem tem login pede para digitar o usuário.
 

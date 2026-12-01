@@ -2,8 +2,11 @@
 //
 // O prontuário guarda a avaliação nos 6 campos mínimos da Res. COFFITO 414/2012, validados
 // pelo RegistrosController (UC-FPS-03). O formulário em seções só ORGANIZA o que o profissional
-// escreve: cada seção vira texto dentro de um desses campos, sem chave nova no `body` — assim o
-// prontuário na tela, o PDF e o laudo continuam lendo os mesmos campos.
+// escreve: cada seção vira texto dentro de um desses campos — assim o prontuário na tela, o PDF e
+// o laudo continuam lendo os mesmos campos. Exceções (US-FISIO-081, Res. 414/2012): o prognóstico
+// cinesiológico-funcional tem chave própria (`prognostico_cinesiologico`) e os qualificadores CIF
+// do Brief ICF Core Set de dor generalizada vão em `cif` ({ codigo, qualificador }), validados no
+// servidor; são eles que a seção do fisio no laudo conjunto do ServicoSocial lê.
 //
 // Regra que protege a Res. 414: se o texto principal de um campo estiver vazio, o campo vai
 // vazio, mesmo com os complementos preenchidos. O servidor então recusa (422), como recusaria
@@ -20,6 +23,24 @@ export const SINAIS_ALERTA = [
 ] as const;
 
 export interface LinhaExame { teste: string; resultado: string; obs: string }
+
+/** Categoria do Brief ICF Core Set de dor generalizada (CifDorGeneralizada::catalogo). */
+export interface CategoriaCif { codigo: string; categoria: string; componente: string; qualificadores: string[] }
+// 	ype (não interface) para caber no FormDataConvertible do Inertia.
+export type QualificadorCif = { codigo: string; qualificador: string };
+
+export const ROTULO_QUALIFICADOR: Record<string, string> = {
+  '0': 'nenhuma', '1': 'leve', '2': 'moderada', '3': 'grave', '4': 'completa', '8': 'não especificada', '9': 'não aplicável',
+  '+1': 'facilitador leve', '+2': 'facilitador moderado', '+3': 'facilitador substancial', '+4': 'facilitador completo',
+};
+
+/** "b280: 3 (grave); d450: 2 (moderada)" — como a ficha mostra o `cif` assinado. */
+export function cifLegivel(cif: unknown[]): string {
+  const linhas = cif
+    .filter((l): l is QualificadorCif => typeof l === 'object' && l !== null && 'codigo' in l && 'qualificador' in l)
+    .map((l) => `${l.codigo}: ${l.qualificador}${ROTULO_QUALIFICADOR[l.qualificador] ? ` (${ROTULO_QUALIFICADOR[l.qualificador]})` : ''}`);
+  return linhas.length ? linhas.join('; ') : '—';
+}
 
 export interface FormAvaliacao {
   queixa: string;
@@ -41,12 +62,14 @@ export interface FormAvaliacao {
   sessoes: string;
   frequencia: string;
   plano: string;
+  /** código CIF → qualificador marcado ('' = não avaliado). */
+  cif: Record<string, string>;
 }
 
 export const formVazio = (): FormAvaliacao => ({
   queixa: '', historia: '', dorAgora: '', piorDor: '', pioraMelhora: '', tratamentos: '', medicamentos: '',
   atividade: '', trabalho: '', sono: '', antecedentes: '', exame: [{ teste: '', resultado: '', obs: '' }],
-  sinais: SINAIS_ALERTA.map(() => false), diagnostico: '', prognostico: '', objetivo: '', sessoes: '', frequencia: '', plano: '',
+  sinais: SINAIS_ALERTA.map(() => false), diagnostico: '', prognostico: '', objetivo: '', sessoes: '', frequencia: '', plano: '', cif: {},
 });
 
 const t = (v: string) => v.trim();
@@ -62,7 +85,7 @@ export function sinaisMarcados(f: FormAvaliacao): string[] {
   return SINAIS_ALERTA.filter((_, i) => f.sinais[i]);
 }
 
-export function montarCorpoAvaliacao(f: FormAvaliacao): Record<string, string> {
+export function montarCorpoAvaliacao(f: FormAvaliacao): Record<string, string | QualificadorCif[]> {
   const exame = f.exame
     .filter((l) => t(l.teste))
     .map((l) => `${t(l.teste)}: ${t(l.resultado) || '—'}${t(l.obs) ? ` (${t(l.obs)})` : ''}`);
@@ -80,9 +103,11 @@ export function montarCorpoAvaliacao(f: FormAvaliacao): Record<string, string> {
     ]),
     exame_fisico: exame.length ? [...exame, triagem].join('\n') : '',
     diagnostico_cinesiologico: t(f.diagnostico),
+    prognostico_cinesiologico: t(f.prognostico),
+    cif: Object.entries(f.cif).filter(([, q]) => q !== '').map(([codigo, qualificador]) => ({ codigo, qualificador })),
     objetivos: t(f.objetivo),
     plano_tratamento: comComplementos(f.plano, [
-      ['Prognóstico', f.prognostico], ['Nº provável de sessões', f.sessoes], ['Frequência', f.frequencia],
+      ['Nº provável de sessões', f.sessoes], ['Frequência', f.frequencia],
     ]),
   };
 }

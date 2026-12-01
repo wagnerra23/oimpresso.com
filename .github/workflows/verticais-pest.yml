@@ -218,6 +218,9 @@ on:
       - 'resources/js/Lib/utils.ts'
       # US-NP-001 — fundo do NucleoPaciente (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/NucleoPaciente/**'
+      # US-NUT-001/002/005 — Nutricao (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
+      - 'Modules/Nutricao/**'
+      - 'resources/js/Pages/Nutricao/**'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
       - 'public/sw-fisio-portal.js'
       # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -411,6 +414,9 @@ jobs:
               - 'resources/js/Lib/utils.ts'
               # US-NP-001 — fundo do NucleoPaciente.
               - 'Modules/NucleoPaciente/**'
+              # US-NUT-001/002/005 — Nutricao.
+              - 'Modules/Nutricao/**'
+              - 'resources/js/Pages/Nutricao/**'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
               - 'public/sw-fisio-portal.js'
               # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -879,6 +885,8 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
             Modules/Associacoes/Tests/Feature/SemearRedeCommandTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoAportesContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoEmendasContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEsquemaContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
@@ -994,6 +1002,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioJogoConstanciaTest.php \
             Modules/Fisio/Tests/Feature/FisioJogoServicoTest.php \
             Modules/Fisio/Tests/Feature/FisioJogoTest.php \
+            Modules/Fisio/Tests/Feature/FisioKitFibromialgiaTest.php \
             Modules/Fisio/Tests/Feature/FisioLaudoBpsApoioTest.php \
             Modules/Fisio/Tests/Feature/FisioLaudoBpsEscritaTest.php \
             Modules/Fisio/Tests/Feature/FisioLaudoBpsEsquemaTest.php \
@@ -1032,6 +1041,8 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioPreAnamneseTest.php \
             Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php \
             Modules/Fisio/Tests/Feature/FisioProgramaEditorTest.php \
+            Modules/Fisio/Tests/Feature/FisioProgressaoDorTest.php \
+            Modules/Fisio/Tests/Feature/FisioProntuarioCifTest.php \
             Modules/Fisio/Tests/Feature/FisioProntuarioPdfTest.php \
             Modules/Fisio/Tests/Feature/FisioProntuarioTest.php \
             Modules/Fisio/Tests/Feature/FisioProtocolosTelaTest.php \
@@ -1046,13 +1057,17 @@ jobs:
             Modules/Fisio/Tests/Unit/BibliotecaL0Test.php \
             Modules/Fisio/Tests/Unit/BuscaDoSeuJeitoTest.php \
             Modules/Fisio/Tests/Unit/CalculoBordasTest.php \
+            Modules/Fisio/Tests/Unit/CifDorGeneralizadaTest.php \
             Modules/Fisio/Tests/Unit/CompatibilidadeEsperaTest.php \
+            Modules/Fisio/Tests/Unit/KitFibromialgiaTest.php \
             Modules/Fisio/Tests/Unit/LimiarDorCalculatorTest.php \
             Modules/Fisio/Tests/Unit/MatrizIfbrmTest.php \
             Modules/Fisio/Tests/Unit/MedalhasCalculatorTest.php \
             Modules/Fisio/Tests/Unit/MissoesCalculatorTest.php \
             Modules/Fisio/Tests/Unit/NivelCalculatorTest.php \
             Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php \
+            Modules/Fisio/Tests/Unit/RegraProgressaoTest.php \
+            Modules/Fisio/Tests/Unit/Resolucao619Test.php \
             Modules/Fisio/Tests/Unit/SequenciaCalculatorTest.php \
             Modules/Fisio/Tests/Unit/XpDoDiaCalculatorTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
@@ -1078,6 +1093,8 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
+            Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAguardandoMaterialContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAlocacaoContratoTest.php \

@@ -38,7 +38,7 @@ Ter num lugar só de onde o recurso pode vir — edital, lei de incentivo, emend
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Acompanhar a emenda até o pagamento (deputado, indicação, SIGEF/SC Transferências) — US-CAPT-006, planejada.
+- ❌ Acompanhar a emenda até o pagamento (deputado, indicação, SIGEF/SC Transferências) — é a tela `/captacao/emendas` (US-CAPT-006).
 - ❌ Apagar fonte: os aportes da onda 3 apontam para ela.
 - ❌ Inscrever o projeto no sistema do órgão (ADR 0452, fora da decisão).
 

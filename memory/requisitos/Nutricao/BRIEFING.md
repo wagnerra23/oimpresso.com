@@ -1,8 +1,8 @@
 ---
 id: requisitos-nutricao-briefing
 module: Nutricao
-status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo Nutricao."
+status: ativo
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Lote 4 em construção: US-NUT-001, 002 e 005 no código."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -20,7 +20,7 @@ Prontuário do nutricionista com plano alimentar calculado e diário no app, cru
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-NUT-001 a US-NUT-012: 6 do MVP (`todo`) e 6 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum; o módulo Nutricao ainda não tem pasta de código.
+- **Código:** `Modules/Nutricao` (pacote `nutricao_module`, desligado por padrão; depende do pacote do LinhaCuidado) com prontuário da Res. CFN 594/2017 sem exclusão, antropometria com IMC calculado e gráfico, e escrita só para nutricionista da equipe com CRN (US-NUT-001, 002, 005). Telas `/nutricao` e `/nutricao/planos/{id}`, menu no grupo SAÚDE. Próximo: recordatório 24h e plano alimentar (US-NUT-003, depende dos termos da TACO), diário no app cruzado com a dor (US-NUT-004) e termo de telenutrição com suplementos ICP-Brasil (US-NUT-006).
 - **Roadmap:** lote 4, fase 1. Depende de: LinhaCuidado, Fisio (portal e app do paciente).
 
 ## Critério de pronto do MVP
