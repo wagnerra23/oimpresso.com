@@ -430,6 +430,26 @@ Como coordenação da associação, quero um relatório por período com quem fo
 
 ## User Stories — Navegação padronizada (2026-11-30)
 
+### US-FISIO-074 · Portal do paciente no padrão premium do protótipo (Hoje, Check-in, Progresso, Jornada, Consultas, Crise) — **P1**
+
+**Implementado em:** telas `Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Hoje.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Checkin.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Progresso.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Jornada.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Constancia.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Consultas.tsx` · `Modules/Fisio/Services/JogoService.php` (`ritmo`) + `Modules/Fisio/Http/Controllers/PortalController.php` (prop `ritmo`)
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioPortalRitmoTest.php` · `tests/js/fisio-portal-premium.test.tsx`
+
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story
+
+Como paciente, quero que o app do meu programa tenha a cara do protótipo (`PacienteHoje`, `PacienteCheckin`, `PacienteProgresso`, `PacienteJornada`, `PacienteConsultas`, `PacienteCrise`), para ver num relance o que fazer hoje e como estou indo, com o celular numa mão.
+
+**DoD:**
+- Hoje: selo do nível com a sequência (leva à Jornada), barra do XP, a semana de segunda a domingo (dia cumprido, hoje, o que vem), o próximo exercício em destaque (dose em mono, recado da fisio, como fazer, marcar feito) e a lista do dia; "Hoje estou em crise" só com a versão de crise escrita pela fisio.
+- Progresso: dias cumpridos por semana nas últimas 7 semanas contra a meta de sessões, números do tratamento e conquistas; laudo, histórico e envio de exame seguem ali.
+- Jornada: cabeçalho escuro do nível, missões de hoje, desafio da semana, trilha de níveis e medalhas.
+- Consultas: a próxima em destaque (com "Cheguei" na janela), as demais com data, estado e ações, lista de espera e "Agendar nova"; carregando e vazio com estado próprio.
+- Check-in e Crise: forma do protótipo sem mudar o fluxo de 3 toques nem as regras do dia de pausa.
+- O ritmo (`JogoService::ritmo`, prop `ritmo`) conta só dias cumpridos, como `dias_cumpridos`, do paciente do link; nunca dor nem série clínica (UC-FPP-20, ADR 0437 §5) e não vem no dia de pausa — UC-FPP-68, UC-FPP-69.
+- Acessibilidade: alvos de toque ≥ 44 px, foco visível, números em mono tabular, só tokens e raio até `rounded-lg`; barra inferior, `?tela=` e todos os `data-contract` preservados.
+- Ficam de fora (sem fonte no servidor ou fora da F1): "Olá, nome" (o portal não recebe o nome do paciente), câmera e vídeo do exercício (F2), "Consulta seg, 08:30" no Hoje, aba Pacote nas Consultas (lote A3) e o aviso "Febre ou sintoma novo? Não faça os exercícios" da Crise (conduta clínica, ADR 0437 §5).
+
 ### US-FISIO-073 · Ficha do paciente: abas Evolução e Programa no padrão premium do protótipo — **P1**
 
 **Implementado em:** `Modules/Fisio/Services/ColunaDoPaciente.php` (coluna do paciente) · `Modules/Fisio/Services/PainelFisio.php` (`ate` e `itens_programa` da evolução) · `Modules/Fisio/Http/Controllers/PacientesController.php` (prop deferida `coluna`) · telas `Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/_components/ColunaPaciente.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/_components/EvolucaoPaciente.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/_components/EditorPrograma.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/_components/EnviarPrograma.tsx` (`layout="cabecalho"`, aditivo)

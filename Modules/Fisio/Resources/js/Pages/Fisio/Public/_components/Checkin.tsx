@@ -5,12 +5,12 @@
 import { router } from '@inertiajs/react';
 import { Check, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { cn } from '@/Lib/utils';
-import { CartaoJogo } from './Hoje';
 import { ancoraDor, diaDeHoje, enviar, ESFORCOS, guardarNaFila, limparFila, novaChave, SINAIS, type Esforco, type ItemHoje, type Relato, type RespostaCheckin } from './portal';
 
 type Feito = 'tudo' | 'parte' | 'nada';
@@ -63,6 +63,8 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
   const [erro, setErro] = useState<string | null>(null);
   const [resposta, setResposta] = useState<RespostaCheckin | null>(null);
   const [naFila, setNaFila] = useState(false);
+
+  const feitosAgora = itens.filter((i) => (vezes[i.id] ?? 0) >= i.times_per_day).length;
 
   const escolherFeito = (f: Feito) => {
     setFeito(f);
@@ -120,9 +122,15 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
 
   return (
     <form className="flex flex-1 flex-col gap-6" data-contract="fisio-portal-checkin" onSubmit={(e) => { e.preventDefault(); void mandar(); }}>
-      <header className="flex flex-col gap-1">
-        <button type="button" className="self-start text-sm text-primary" onClick={onVoltar}>← Voltar para hoje</button>
-        <h1 className="text-3xl font-semibold leading-tight">Como foi hoje?</h1>
+      <header className="flex flex-col gap-1.5">
+        <button type="button" className="flex min-h-11 items-center self-start rounded-md text-sm font-semibold text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={onVoltar}>← Voltar para hoje</button>
+        {itens.length > 0 && (
+          <Badge variant="success" className="gap-1.5 self-start px-2.5 py-1 text-[13px] font-semibold">
+            <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+            <span className="font-mono tabular-nums">{feitosAgora} de {itens.length}</span> exercícios feitos
+          </Badge>
+        )}
+        <h1 className="text-[32px] font-semibold leading-tight">Como foi hoje?</h1>
         <p className="text-muted-foreground">Leva poucos segundos e ajuda sua fisio a acompanhar você.</p>
       </header>
 
@@ -164,7 +172,7 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
       <fieldset className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
           <legend className="font-semibold">Dor agora</legend>
-          <span className="font-mono text-xl" aria-live="polite">{dor === null ? '—' : `${dor}/10 · ${ancoraDor(dor)}`}</span>
+          <span className="font-mono text-[22px] tabular-nums" aria-live="polite">{dor === null ? '—' : `${dor}/10 · ${ancoraDor(dor)}`}</span>
         </div>
         <div className="grid grid-cols-6 gap-1.5">
           {Array.from({ length: 11 }, (_, v) => (
@@ -185,12 +193,20 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
         {mudou && (
           <div className="flex flex-col gap-1 pt-1">
             <p className="text-sm text-muted-foreground">Marque o que notou. Vamos avisar a sua fisio.</p>
-            {sinais.map((s) => (
-              <div key={s} className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2">
-                <Checkbox id={`sinal-${s}`} checked={flags.includes(s)} onCheckedChange={(v) => setFlags(v === true ? [...flags, s] : flags.filter((f) => f !== s))} />
-                <Label variant="shadcn" htmlFor={`sinal-${s}`} className="font-normal leading-snug">{SINAIS[s] ?? s}</Label>
-              </div>
-            ))}
+            {sinais.map((s) => {
+              const marcado = flags.includes(s);
+              return (
+                <div key={s} className="flex min-h-14 items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-3 py-1.5">
+                  <span id={`sinal-${s}`} className="text-[15px] leading-snug">{SINAIS[s] ?? s}</span>
+                  <button type="button" role="switch" aria-checked={marcado} aria-labelledby={`sinal-${s}`}
+                    onClick={() => setFlags(marcado ? flags.filter((f) => f !== s) : [...flags, s])}
+                    className={cn('h-11 min-w-16 shrink-0 rounded-lg px-3 font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                      marcado ? 'bg-destructive text-destructive-foreground' : 'border border-border bg-muted text-foreground')}>
+                    {marcado ? 'Sim' : 'Não'}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </fieldset>
@@ -222,23 +238,35 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
 function Enviado({ resposta }: { resposta: RespostaCheckin }) {
   if (resposta.modo === 'pausa') {
     return (
-      <div className="flex flex-1 flex-col gap-4" data-contract="fisio-portal-pausa" role="status">
-        <h1 className="text-2xl font-semibold leading-tight">Seu registro foi enviado</h1>
-        <p className="flex items-center gap-2 text-muted-foreground"><ShieldCheck className="size-5 text-primary" aria-hidden="true" />Sua sequência está protegida.</p>
+      <div className="flex flex-1 flex-col gap-4 pt-2" data-contract="fisio-portal-pausa" role="status">
+        <h1 className="text-[28px] font-semibold leading-tight">Seu registro foi enviado</h1>
+        <p className="text-muted-foreground">A clínica recebe o seu registro de hoje.</p>
         <InstrucaoDaFisio instrucao={resposta.instrucao ?? null} />
-        <Button type="button" variant="outline" size="lg" className="mt-auto h-12 rounded-lg" onClick={() => router.reload()}>Voltar ao início</Button>
+        <div className="flex items-center gap-2.5 rounded-lg bg-success-soft px-3.5 py-3 text-success-fg">
+          <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
+          <span className="text-[15px]">Sua sequência está protegida.</span>
+        </div>
+        <Button type="button" size="lg" className="mt-auto h-13 rounded-lg bg-foreground text-background hover:bg-foreground/90" onClick={() => router.reload()}>Voltar ao início</Button>
       </div>
     );
   }
+  const seq = resposta.jogo?.sequencia ?? 0;
   return (
-    <div className="flex flex-1 flex-col items-center gap-4 text-center" data-contract="fisio-portal-enviado" role="status">
-      <span className="mt-6 flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="size-10" aria-hidden="true" /></span>
-      <h1 className="text-2xl font-semibold leading-tight">Registro enviado</h1>
-      <p className="max-w-xs text-muted-foreground">
-        {resposta.xp_ganho ? `+${resposta.xp_ganho} XP. ` : ''}Sua fisio recebeu o registro e acompanha a sua evolução.
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center" data-contract="fisio-portal-enviado" role="status">
+      <span className="flex size-[92px] items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="size-11" strokeWidth={2.5} aria-hidden="true" /></span>
+      <h1 className="text-[30px] font-semibold leading-tight">
+        {seq > 0 ? <><span className="font-mono tabular-nums">{seq}</span> {seq === 1 ? 'dia seguido' : 'dias seguidos'}</> : 'Registro enviado'}
+      </h1>
+      <p className="max-w-[290px] text-muted-foreground">
+        {resposta.xp_ganho ? <><span className="font-mono tabular-nums">+{resposta.xp_ganho} XP</span> por registrar o dia. </> : ''}Sua fisio recebeu o registro e acompanha a sua evolução.
       </p>
-      {resposta.jogo && <div className="w-full text-left"><CartaoJogo jogo={resposta.jogo} /></div>}
-      <Button type="button" size="lg" className="mt-auto h-12 w-full rounded-lg" onClick={() => router.reload()}>Voltar ao início</Button>
+      {resposta.jogo && (
+        <div className="flex w-full flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3 text-left">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Seu nível</span>
+          <span>Nível <span className="font-mono tabular-nums">{resposta.jogo.nivel}</span>{resposta.jogo.xp_para_proximo !== null && <> · faltam <span className="font-mono tabular-nums">{resposta.jogo.xp_para_proximo}</span> XP para o próximo</>}</span>
+        </div>
+      )}
+      <Button type="button" size="lg" className="h-13 w-full rounded-lg bg-foreground text-background hover:bg-foreground/90" onClick={() => router.reload()}>Voltar ao início</Button>
     </div>
   );
 }

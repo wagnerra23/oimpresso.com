@@ -30,6 +30,13 @@ export interface Constancia {
   medalhas: { codigo: string; nome: string }[];
 }
 
+/** Ritmo de constância (US-FISIO-074 · JogoService::ritmo): só dias cumpridos, nunca dor. */
+export interface Ritmo {
+  meta: number;
+  semana: { dia: string; estado: 'feito' | 'hoje' | 'futuro' | 'vazio' }[];
+  semanas: { inicio: string; dias: number }[];
+}
+
 export interface Relato {
   feitos: number[];
   dor: number | null;

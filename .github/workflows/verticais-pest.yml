@@ -1019,6 +1019,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioPortalDocumentosTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalFilaOfflineTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalLinkTest.php \
+            Modules/Fisio/Tests/Feature/FisioPortalRitmoTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalSegurancaClinicaTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalSemLoginTest.php \
             Modules/Fisio/Tests/Feature/FisioPreAnamneseTest.php \
