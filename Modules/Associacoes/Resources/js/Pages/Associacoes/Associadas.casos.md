@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verific�
 por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite, mostrar celular inteiro ou vazar associada de uma associação para outra é dano real a quem a rede existe para proteger.
 owner: wagner
 last_run: "2026-12-01"
-last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 4. O veredito entra quando a lane verticais-pest (MySQL) rodar AssociadasContratoTest."
+last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
 related_us: [US-ASSOC-003, US-ASSOC-005]
 ---
 

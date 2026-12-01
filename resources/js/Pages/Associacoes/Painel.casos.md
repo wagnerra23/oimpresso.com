@@ -78,7 +78,7 @@ last_run: "2026-12-01"
   Alcance vazio e outra empresa não devolvem nada. Fica só no painel; nunca vai para o site público.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php` — `UC-PAINEL-05`.
 - **Regressão que defende:** prontidão dizendo "pode pedir" a quem não tem o tempo ou a certidão em dia.
-- **Status: ⬜**
+- **Status: 🧪** — passou na lane `verticais-pest` (MySQL), run 46670807628, 2026-12-01 (PR #11711).
 
 ---
 
