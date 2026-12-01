@@ -10,6 +10,19 @@ use LogicException;
 /**
  * Despesa executada no projeto (captacao_comprovantes), base da prestação de contas. O arquivo
  * mora no Modules/Arquivos. Não se apaga: sai da lista com `removido_em` + motivo (ADR 0452 D4).
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $projeto_id
+ * @property int|null $aporte_id
+ * @property string $descricao
+ * @property string|null $rubrica
+ * @property string $valor
+ * @property \Illuminate\Support\Carbon $pago_em
+ * @property int|null $arquivo_id
+ * @property \Illuminate\Support\Carbon|null $removido_em
+ * @property string|null $removido_motivo
+ * @property int|null $removido_por
  */
 class Comprovante extends Model
 {
