@@ -34,7 +34,7 @@ Pelo [guia da SEF](https://sef.sc.gov.br/api-portal/Documento/Ver/6581):
 - **quem não dirige:** pessoa com deficiência física, visual, mental severa ou profunda,
   síndrome de Down ou autismo, com até dois condutores autorizados.
 
-Vale para **um veículo** por pessoa, com motor de até 2.0. A
+Vale para **um veículo** por pessoa. Para quem não dirige, o motor deve ser de até 2.0. A
 [página do serviço](https://www.sef.sc.gov.br/servicos/solicitar-isencao-ou-imunidade-de-ipva-pessoa-com-deficiencia-ou-autista)
 fala em veículo de até R$ 200 mil.
 
@@ -77,9 +77,10 @@ Segundo o [guia da SEF](https://sef.sc.gov.br/api-portal/Documento/Ver/6581):
 ## ICMS na compra de carro novo
 
 O mesmo laudo serve para pedir a isenção de ICMS, que precisa ser aprovada **antes** da nota
-fiscal do carro. O benefício vem do Convênio ICMS 38/2012, que o
-[Convênio ICMS 133/2026](https://comsefaz.org.br/novo/?p=16808) prorrogou até 31 de dezembro de
-2027. Veja o guia **Carro novo com isenção**.
+fiscal do carro. O benefício vem do Convênio ICMS 38/2012, que só aceita deficiência física de
+**grau moderado ou grave**. O [Convênio ICMS 133/2026](https://comsefaz.org.br/novo/?p=16808)
+prorroga o benefício até 31 de dezembro de 2027, mas isso depende da ratificação nacional e da
+entrada no regulamento do ICMS de SC. Veja o guia **Carro novo com isenção**.
 
 ## Para levar à policlínica
 

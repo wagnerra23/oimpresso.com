@@ -20,12 +20,10 @@ fontes:
     url: "https://www.previdas.com.br/blog/laudo-de-fibromialgia-para-o-inss"
   - titulo: "Âmbito Jurídico — Fibromialgia e perícia: o maior desafio"
     url: "https://ambitojuridico.com.br/fibromialgia-e-pericia-o-maior-desafio/"
-  - titulo: "Previdenciarista — Reanálise no Atestmed (Portaria Conjunta 54/2026)"
-    url: "https://previdenciarista.com/blog/inss-muda-regras-do-auxilio-doenca/?nonamp=1%2F"
+  - titulo: "DOU — Portaria Conjunta MPS/INSS 54/2026 (reanálise no Atestmed)"
+    url: "https://www.in.gov.br/web/dou/-/portaria-conjunta-mps/inss-n-54-de-5-de-novembro-de-2026-742128744"
   - titulo: "gov.br — Perícia de prorrogação e transformação de espécie"
     url: "https://www.gov.br/pt-br/servicos/solicitar-pericia-de-prorrogacao-e-transformacao-de-especie"
-  - titulo: "Parecer 229/2011/PFE-INSS — fundamentação dos laudos"
-    url: "https://gustavobeirao.com/wp-content/uploads/2021/08/PARECER-229-FUNDAMENTACAO-DOS-LAUDOS-PERICIAIS.pdf"
   - titulo: "gov.br/inss — Cópia de laudo médico pericial"
     url: "https://www.gov.br/inss/pt-br/saiba-mais/seus-direitos-e-deveres/copia-de-laudo-medico-pericial"
   - titulo: "Barbieri Advogados — BPC/LOAS 2026"
@@ -41,6 +39,9 @@ fontes:
 ---
 
 **Em poucas palavras:** a fibromialgia não aparece em exame de sangue nem de imagem. Por isso o perito decide pelo que está **escrito**: um laudo que só diz "fibromialgia, CID M79.7, afastar do trabalho" é a causa mais comum de negativa.
+
+Quem vai pedir a aposentadoria da pessoa com deficiência encontra o passo a passo e os modelos de
+relatório na [Apostila 2](/uniafibro/apostilas/apostila-2-inss-aposentadoria-pcd.pdf).
 
 ## Antes de começar
 
@@ -125,7 +126,7 @@ A [Resolução CFM 2.381/2024](https://sistemas.cfm.org.br/normas/arquivos/resol
 - Telefone ou e-mail profissional
 - Endereço profissional ou residencial do médico
 
-**O CID só sai no documento se você autorizar.** O médico só coloca o diagnóstico no atestado a pedido do paciente, e essa concordância precisa constar **expressamente no documento** e no prontuário (art. 5º, §§ 3º e 4º). Diga ao médico: *"Autorizo a inclusão do diagnóstico e do CID para fins de perícia no INSS"*. Sem CID, o Atestmed recusa.
+**O CID só sai no documento se você autorizar.** O médico só coloca o diagnóstico no atestado a pedido do paciente, e essa concordância precisa constar **expressamente no documento** e no prontuário (art. 5º, §§ 3º e 4º). Diga ao médico: *"Autorizo a inclusão do diagnóstico e do CID para fins de perícia no INSS"*. Para o INSS, o atestado precisa ter o CID **ou a descrição da doença** (veja [INSS e benefícios](/direitos/inss)); sem nenhum dos dois, o Atestmed recusa.
 
 ## O que o relatório do reumatologista precisa ter
 
@@ -133,7 +134,7 @@ A [Resolução CFM 2.381/2024](https://sistemas.cfm.org.br/normas/arquivos/resol
 
 ### Diagnóstico pelos critérios atuais, com os números
 
-Os critérios de 2016 do Colégio Americano de Reumatologia não usam mais a contagem de "pontos-gatilho". Eles medem o **Índice de Dor Generalizada (IDG, 0 a 19 regiões)** e a **Escala de Gravidade dos Sintomas (EGS, 0 a 12)**. O diagnóstico é preenchido com IDG ≥ 7 e EGS ≥ 5, ou IDG de 4 a 6 e EGS ≥ 9, com dor generalizada há pelo menos 3 meses ([TelessaúdeRS-UFRGS](https://www.ufrgs.br/telessauders/perguntas/quando-suspeitar-e-como-realizar-a-investigacao-de-fibromialgia/)). Pedir ao médico que **escreva os valores** transforma "dor no corpo todo" em dado.
+Os critérios de 2016 do Colégio Americano de Reumatologia não usam mais a contagem de "pontos-gatilho". Eles medem o **Índice de Dor Generalizada (IDG, 0 a 19 áreas do corpo)** e a **Escala de Gravidade dos Sintomas (EGS, 0 a 12)**. O diagnóstico é preenchido com IDG ≥ 7 e EGS ≥ 5, ou IDG de 4 a 6 e EGS ≥ 9, com dor generalizada (em pelo menos 4 das 5 regiões do corpo) e sintomas há pelo menos 3 meses ([TelessaúdeRS-UFRGS](https://www.ufrgs.br/telessauders/perguntas/quando-suspeitar-e-como-realizar-a-investigacao-de-fibromialgia/)). Pedir ao médico que **escreva os valores** transforma "dor no corpo todo" em dado.
 
 ### Gravidade e impacto: o FIQR
 
@@ -203,7 +204,7 @@ Relatórios de especialidades diferentes, coerentes entre si, reforçam o caso. 
 |---|---|---|
 | **Primeiro pedido (Atestmed)** | Análise só de documentos, para afastamentos de até 90 dias | — |
 | **Negado no Atestmed** | Reanálise por outro perito, com documentos corrigidos ou novos (Portaria Conjunta MPS/INSS 54/2026) | 10 dias |
-| **Prorrogação** | Pedido no Meu INSS; sempre passa por perícia | Últimos 15 dias antes do fim |
+| **Prorrogação** | Pedido no Meu INSS; em regra, com nova perícia | Últimos 15 dias antes do fim |
 | **Negado na perícia** | Recurso ao Conselho de Recursos da Previdência Social (CRPS) | 30 dias corridos |
 
 ## No dia da perícia
@@ -229,8 +230,8 @@ Relatórios de especialidades diferentes, coerentes entre si, reforçam o caso. 
 
 ## Se for para a Justiça
 
-- Na Justiça, o juiz nomeia um perito, que em regra **não precisa ser especialista** em reumatologia: os tribunais consideram a fibromialgia avaliável por médico generalista (TRF3). Por isso, os relatórios especializados e os quesitos pesam ainda mais.
-- Quando houver incapacidade parcial, a **Súmula 47 da TNU** manda o juiz analisar também as condições pessoais e sociais (idade, escolaridade, profissão, região) para decidir sobre a aposentadoria.
+- Na Justiça, o juiz nomeia um perito, que em regra **não precisa ser especialista** em reumatologia: os tribunais consideram a fibromialgia avaliável por médico generalista. Por isso, os relatórios especializados e os quesitos pesam ainda mais.
+- Quando houver incapacidade parcial, a **Súmula 47 da TNU** (jurisprudência) manda o juiz analisar também as condições pessoais e sociais (idade, escolaridade, profissão, região) para decidir sobre a aposentadoria.
 - Contestar o laudo judicial exige prova técnica: assistente técnico ou quesitos complementares que mostrem contradição.
 
 ## Como fazer o perito responder
@@ -240,11 +241,10 @@ Na perícia do INSS não existem quesitos formais. Mas o laudo do perito é um a
 | Instrumento | Como usar |
 |---|---|
 | **[Lei 9.784/1999, art. 50](https://www.planalto.gov.br/ccivil_03/leis/l9784.htm)** | Atos que neguem ou limitem direitos devem indicar fatos e fundamentos, de forma explícita, clara e congruente. Negativa padronizada que ignora seus relatórios tem vício de motivação |
-| **[Parecer 229/2011 da Procuradoria do INSS](https://gustavobeirao.com/wp-content/uploads/2021/08/PARECER-229-FUNDAMENTACAO-DOS-LAUDOS-PERICIAIS.pdf)** | Concluiu que o laudo pericial deve trazer, no mínimo, diagnóstico, exames, prognóstico e o motivo pelo qual a doença gera ou não incapacidade |
 | **Folha D anexada antes** | Anexe o requerimento no Meu INSS antes da perícia e leve duas vias para protocolo. Fica provado que o perito recebeu as perguntas |
 | **Pedido de SIMA** | O perito pode pedir informações ao seu médico (Solicitação de Informações ao Médico Assistente) em vez de concluir sem dados. Peça isso por escrito |
 | **[Cópia do laudo pericial](https://www.gov.br/inss/pt-br/saiba-mais/seus-direitos-e-deveres/copia-de-laudo-medico-pericial)** | Meu INSS → "Cópia de Laudos Médicos". Leia o que o perito escreveu sobre cada relatório, DII e classificação |
-| **Recurso ao CRPS (30 dias)** | Aponte cada pergunta não respondida e cada relatório ignorado. A reavaliação médica deve ser feita por outro perito ([Lei 8.213/1991, art. 60, § 11](https://www.planalto.gov.br/ccivil_03/leis/l8213cons.htm)) |
+| **Recurso ao CRPS (30 dias)** | Aponte cada pergunta não respondida e cada relatório ignorado. Peça que o recurso seja analisado com base nesses pontos |
 | **Justiça** | Aí a resposta é obrigatória: o CPC exige resposta conclusiva a todos os quesitos (art. 473, IV) e esclarecimento dos pontos divergentes (art. 477, § 2º). Omissão é cerceamento de defesa |
 
 ## Aposentadoria, reabilitação e a família

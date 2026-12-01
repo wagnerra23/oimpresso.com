@@ -217,14 +217,14 @@ it('como pedir: Meu INSS, CadÚnico antes do BPC, FCEE Digital e ajuda gratuita'
     expect($html)->toContain('defensoria.sc.def.br');
 });
 
-it('guias práticos: os 10 guias abrem na seção Guias, sem prometer carteira nacional', function () {
+it('guias práticos: os 11 guias abrem na seção Guias, sem prometer carteira nacional', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
     $slugs = array_map(fn ($p) => $p['slug'], Conteudo::todas()['guias']);
     expect($slugs)->toBe([
         'carteira-cipf', 'laudo-medico', 'modelos-requerimento', 'perguntas-frequentes',
         'identidade-simbolo-pcd', 'cnh-carro-automatico', 'isencao-ipva-icms', 'carro-novo-isencao', 'vaga-estacionamento',
-        'pericia-inss',
+        'pericia-inss', 'roteiro-atendimento',
     ]);
 
     foreach ($slugs as $slug) {
@@ -232,6 +232,27 @@ it('guias práticos: os 10 guias abrem na seção Guias, sem prometer carteira n
     }
     $cipf = $this->get('http://uniafibro.com.br/direitos/carteira-cipf')->getContent();
     expect($cipf)->toContain('Não existe carteira <strong>nacional</strong>');
+});
+
+it('roteiro de atendimento: não promete resultado, encaminha risco ao CVV e publica as duas apostilas', function () {
+    config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
+
+    $html = $this->get('http://uniafibro.com.br/direitos/roteiro-atendimento')->assertOk()->getContent();
+
+    expect($html)->toContain('Nunca prometa resultado');
+    expect($html)->toContain('CVV, 188');
+    expect($html)->toContain('/uniafibro/apostilas/apostila-1-carteira-cipf.pdf');
+    expect($html)->toContain('/uniafibro/apostilas/apostila-2-inss-aposentadoria-pcd.pdf');
+});
+
+it('carteira CIPF: explica a matriz do modelo estadual e o limite de 500 pontos', function () {
+    config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
+
+    $html = $this->get('http://uniafibro.com.br/direitos/carteira-cipf')->assertOk()->getContent();
+
+    expect($html)->toContain('ACR 2016');
+    expect($html)->toContain('equipe pode concluir pela equiparação para a carteira.');
+    expect($html)->toContain('/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf');
 });
 
 it('modelos: avisam que não são formulário oficial e apontam o modelo da FCEE', function () {
