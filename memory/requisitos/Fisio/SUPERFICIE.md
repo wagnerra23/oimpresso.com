@@ -14,7 +14,7 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 414 arquivos em 20 papéis.
+**Total mapeado:** 418 arquivos em 20 papéis.
 
 ## Controllers — 38
 
@@ -61,7 +61,7 @@ module: Fisio
 
 - [FisioLiberado.php](../../../Modules/Fisio/Http/Middleware/FisioLiberado.php)
 
-## Services — 71
+## Services — 72
 
 - [AdesaoCalculator.php](../../../Modules/Fisio/Services/AdesaoCalculator.php)
 - [AgendaDaSemana.php](../../../Modules/Fisio/Services/Agenda/AgendaDaSemana.php)
@@ -74,6 +74,7 @@ module: Fisio
 - [BibliotecaFacetas.php](../../../Modules/Fisio/Services/BibliotecaFacetas.php)
 - [BuscaDoSeuJeito.php](../../../Modules/Fisio/Services/BuscaDoSeuJeito.php)
 - [CheckinDoPortal.php](../../../Modules/Fisio/Services/CheckinDoPortal.php)
+- [ColunaDoPaciente.php](../../../Modules/Fisio/Services/ColunaDoPaciente.php)
 - [ColunasDoPainel.php](../../../Modules/Fisio/Services/ColunasDoPainel.php)
 - [ConfiguracaoClinica.php](../../../Modules/Fisio/Services/ConfiguracaoClinica.php)
 - [Consentimentos.php](../../../Modules/Fisio/Services/Consentimentos.php)
@@ -281,7 +282,7 @@ module: Fisio
 - [Index.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.tsx)
 - [Associacao.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.tsx)
 
-## Componentes / apoio de tela — 39
+## Componentes / apoio de tela — 40
 
 - [AcoesAgenda.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/AcoesAgenda.tsx)
 - [SemanaHoras.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/SemanaHoras.tsx)
@@ -302,6 +303,7 @@ module: Fisio
 - [QuemRecebeu.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/QuemRecebeu.tsx)
 - [Questionario.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Questionario.tsx)
 - [AvaliacaoEstruturada.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/AvaliacaoEstruturada.tsx)
+- [ColunaPaciente.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/ColunaPaciente.tsx)
 - [ConferirTranscricao.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/ConferirTranscricao.tsx)
 - [DadosSociais.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/DadosSociais.tsx)
 - [EditorPrograma.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/EditorPrograma.tsx)
@@ -363,14 +365,14 @@ module: Fisio
 - [Index.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.casos.md)
 - [Associacao.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.casos.md)
 
-## Testes (Pest) — 97
+## Testes (Pest) — 98
 
-- 79 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
+- 80 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
 - 2 em [Modules/Fisio/Tests/Support/](../../../Modules/Fisio/Tests/Support)
 - 16 em [Modules/Fisio/Tests/Unit/](../../../Modules/Fisio/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 24
+## Demais arquivos (manifestos, docs, assets e misc) — 25
 
 - [AssistentePesquisaAgent.php](../../../Modules/Fisio/Ai/Agents/AssistentePesquisaAgent.php)
 - [TranscricaoDocumentoAgent.php](../../../Modules/Fisio/Ai/Agents/TranscricaoDocumentoAgent.php)
@@ -388,6 +390,7 @@ module: Fisio
 - [portal.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/portal.ts)
 - [avaliacao.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/avaliacao.ts)
 - [avisoQr.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/avisoQr.ts)
+- [coluna.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/coluna.ts)
 - [condicoes.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/condicoes.ts)
 - [novoPaciente.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/novoPaciente.ts)
 - [salvarSecao.ts](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/salvarSecao.ts)

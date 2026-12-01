@@ -9,6 +9,7 @@ use Modules\Fisio\Entities\Checkin;
 use Modules\Fisio\Entities\GameLedger;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Program;
+use Modules\Fisio\Entities\ProgramItem;
 
 /**
  * Painel do profissional (US-FISIO-010): lê o banco da empresa da sessão e entrega as contas
@@ -215,7 +216,7 @@ final class PainelFisio
      * negativo do portal); `pontos` traz todo check-in da janela, para os dias com exercício.
      *
      * @return array{
-     *   dias: int, adesao_7d: ?int, sessions_per_week: int,
+     *   dias: int, ate: string, adesao_7d: ?int, sessions_per_week: int, itens_programa: ?int,
      *   pontos: list<array{date:string, pain:?int, feitos:int, red_flags:list<string>}>,
      *   serie_dor: list<array{date:string, pain:int}>
      * }
@@ -228,8 +229,12 @@ final class PainelFisio
 
         return [
             'dias' => self::EVOLUCAO_DIAS,
+            // Último dia da janela (fuso da clínica): a grade "Sessões em casa" desenha os dias sem registro também.
+            'ate' => $hoje,
             'adesao_7d' => $this->adesao->calcular($dele, (int) $p->sessions_per_week, $hoje, $prog !== null),
             'sessions_per_week' => (int) $p->sessions_per_week,
+            // Exercícios do programa ativo: a grade "Sessões em casa" separa dia completo de parcial (US-FISIO-073).
+            'itens_programa' => $prog !== null ? ProgramItem::query()->where('program_id', $prog->id)->count() : null,
             'pontos' => array_map(fn (array $c) => [
                 'date' => $c['date'],
                 'pain' => $c['pain'],
