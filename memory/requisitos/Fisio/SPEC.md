@@ -422,9 +422,9 @@ Como coordenação da associação, quero um relatório por período com quem fo
 
 ### US-FISIO-072 · Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
 
-**Implementado em:** `Modules/Fisio/Services/PainelFisio.php` (variação e tendência dos KPIs) · `Modules/Fisio/Services/ColunasDoPainel.php` (questionário, pacote, próxima sessão, "alta próxima") · `Modules/Fisio/Services/BuscaDoSeuJeito.php` + `Modules/Fisio/Http/Controllers/BibliotecaController.php` (prop `busca`) · telas `Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx`, `Agenda/Index.tsx`, `Biblioteca/Index.tsx`, `Protocolos/Index.tsx` · `resources/js/Components/shared/KpiCard.tsx` (props `trend` e `sparkline`, aditivas)
+**Implementado em:** `Modules/Fisio/Services/PainelFisio.php` (variação e tendência dos KPIs) · `Modules/Fisio/Services/ColunasDoPainel.php` (questionário, pacote, próxima sessão, "alta próxima") · `Modules/Fisio/Services/BuscaDoSeuJeito.php` + `Modules/Fisio/Http/Controllers/BibliotecaController.php` (prop `busca`) · telas `Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Agenda/Index.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Biblioteca/Index.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Protocolos/Index.tsx` · `resources/js/Components/shared/KpiCard.tsx` (props `trend` e `sparkline`, aditivas)
 
-**Testado em:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php` · `Modules/Fisio/Tests/Unit/BuscaDoSeuJeitoTest.php` · `Modules/Fisio/Tests/Feature/FisioPainelPrescreverTest.php`
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php` · `Modules/Fisio/Tests/Unit/BuscaDoSeuJeitoTest.php`
 
 > owner: wagner · priority: p1 · estimate: 8h · status: done · type: story
 
