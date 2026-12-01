@@ -446,7 +446,7 @@ Como paciente, quero que o app do meu programa tenha a cara do protótipo (`Paci
 - Jornada: cabeçalho escuro do nível, missões de hoje, desafio da semana, trilha de níveis e medalhas.
 - Consultas: a próxima em destaque (com "Cheguei" na janela), as demais com data, estado e ações, lista de espera e "Agendar nova"; carregando e vazio com estado próprio.
 - Check-in e Crise: forma do protótipo sem mudar o fluxo de 3 toques nem as regras do dia de pausa.
-- O ritmo (`JogoService::ritmo`, prop `ritmo`) conta só dias cumpridos, como `dias_cumpridos`, do paciente do link; nunca dor nem série clínica (UC-FPP-20, ADR 0437 §5) e não vem no dia de pausa — UC-FPP-68, UC-FPP-69.
+- O ritmo (`JogoService::ritmo`, prop `ritmo`) conta só dias cumpridos, como `dias_cumpridos`, do paciente do link, sem datas (só estados e contagens); nunca dor nem série clínica (UC-FPP-20, ADR 0437 §5) e não vem no dia de pausa — UC-FPP-68, UC-FPP-69.
 - Acessibilidade: alvos de toque ≥ 44 px, foco visível, números em mono tabular, só tokens e raio até `rounded-lg`; barra inferior, `?tela=` e todos os `data-contract` preservados.
 - Ficam de fora (sem fonte no servidor ou fora da F1): "Olá, nome" (o portal não recebe o nome do paciente), câmera e vídeo do exercício (F2), "Consulta seg, 08:30" no Hoje, aba Pacote nas Consultas (lote A3) e o aviso "Febre ou sintoma novo? Não faça os exercícios" da Crise (conduta clínica, ADR 0437 §5).
 
