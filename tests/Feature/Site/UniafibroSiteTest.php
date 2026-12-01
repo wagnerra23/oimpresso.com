@@ -110,9 +110,9 @@ it('quem somos: só entidades, sem nome de dirigente, com as sete associações 
 it('quem somos conta a história de cada associação, cada uma com o Instagram oficial', function () {
     $html = uniafibroHtml();
 
-    $ini = strpos($html, 'Cada associação, sua história');
+    $ini = strpos($html, 'Associações de Santa Catarina com página completa');
     expect($ini)->not->toBeFalse();
-    $bloco = substr($html, $ini, strpos($html, 'O que a rede já conquistou', $ini) - $ini);
+    $bloco = substr($html, $ini, strpos($html, 'A causa em números', $ini) - $ini);
     foreach (['AGFESC Girassóis', 'AFICOR', 'AREFI', 'AFIBROMAR', 'AFASJ', 'AFAGAS', 'ASCAF'] as $nome) {
         expect($bloco)->toContain('<h3>'.$nome.'</h3>');
     }
