@@ -7,7 +7,7 @@ por_que: a ficha é o prontuário legal (Res. COFFITO 414/2012, guarda de 20 ano
 owner: wagner
 last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioProntuarioTest, FisioProgramaEditorTest, FisioPacienteCrudTest, FisioMultiTenantTest e FisioWhatsappJobTest."
-related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073]
+related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-081, US-FISIO-082, US-FISIO-083]
 ---
 
 # Casos de Uso & Aceite — Fisio · Ficha do paciente (`/fisio/pacientes/{id}`)
@@ -72,6 +72,13 @@ related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073]
 | UC-FPS-46 | coluna do paciente (Evolução e Programa): último escore por questionário com o máximo, dor em casa, pacote, diário e histórico, do servidor; outra clínica 404 | should | `FisioFichaPremiumTest` |
 | UC-FPS-47 | grade "Sessões em casa": o servidor diz o último dia da janela e quantos exercícios o programa tem (completo × parcial) | should | `FisioFichaPremiumTest`, `tests/js/fisio-evolucao-sessoes.test.tsx` |
 | UC-FPS-48 | abas Evolução e Programa no padrão do protótipo sem perder contratos: "Enviar ao paciente" no cabeçalho, aviso de contraindicação intacto, nenhum escore lido como "melhorou" | must | `FisioFichaPremiumTest` |
+| UC-FPS-49 | kit de fibromialgia: TSK atrás da licença, TC6 e TUG medidos pelo profissional, escore do servidor | must | `KitFibromialgiaTest`, `FisioKitFibromialgiaTest` |
+| UC-FPS-50 | gráfico T0, T4 e T12 por instrumento na aba Avaliação; marco sem resposta fica vazio | should | `KitFibromialgiaTest`, `FisioKitFibromialgiaTest` |
+| UC-FPS-51 | avaliação com prognóstico cinesiológico e qualificadores CIF do Brief ICF Core Set de dor generalizada | must | `CifDorGeneralizadaTest`, `FisioProntuarioCifTest`, `tests/js/fisio-avaliacao-corpo.test.ts` |
+| UC-FPS-52 | seção do fisio no laudo conjunto lida pelo Model do dono (`Record::secaoDoLaudo`), só da empresa da sessão | must | `FisioProntuarioCifTest` |
+| UC-FPS-53 | sugestão de progressão pela regra de dor, calculada no servidor | must | `RegraProgressaoTest`, `FisioProgressaoDorTest` |
+| UC-FPS-54 | o fisio aprova ou recusa; a decisão fica registrada e não muda | must | `FisioProgressaoDorTest` |
+| UC-FPS-55 | nenhuma referência à resolução de telessaúde revogada no módulo; telessaúde cita a 619/2025 | must | `Resolucao619Test` |
 
 ---
 
@@ -248,6 +255,49 @@ related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioFichaPremiumTest.php`
 - **Status: 🧪**
 
+## UC-FPS-49 · Kit de fibromialgia com escore do servidor · `must`
+- **Âncora:** US-FISIO-080 · ADR 0461 · ADR 0437 §5 e §8.
+- **Aceite:** Dado o paciente na aba Avaliação · Quando o fisioterapeuta registra TSK, TC6 ou TUG · Então o servidor calcula o escore (TSK-17 com os itens 4, 8, 12 e 16 invertidos, 17 a 68; TC6 em metros inteiros; TUG em segundos com uma casa) e ignora `score` do corpo. A TSK só aceita resposta se estiver em `fisio.instrumentos_liberados` (licença a conferir); sem isso, 422 e nada grava. TC6 e TUG não têm texto de questionário. O FIQR do kit é o único FIQR.
+- **Regressão que defende:** instrumento sem licença liberado em produção; escore vindo do navegador; FIQR duplicado.
+- **Teste:** `Modules/Fisio/Tests/Unit/KitFibromialgiaTest.php` · `Modules/Fisio/Tests/Feature/FisioKitFibromialgiaTest.php`
+- **Status: 🧪**
+
+## UC-FPS-50 · Gráfico T0, T4 e T12 · `should`
+- **Âncora:** US-FISIO-080.
+- **Aceite:** A aba Avaliação recebe `kit_fibromialgia` (prop deferida) com FIQR, TSK, PSFS, END, TC6, sentar e levantar e TUG; para cada um, T0 = primeira resposta, T4 = mais perto de 28 dias (21 a 35), T12 = mais perto de 84 dias (70 a 98). Sem resposta na janela, o marco é vazio. A tela desenha só número; nada de "melhorou".
+- **Teste:** `Modules/Fisio/Tests/Unit/KitFibromialgiaTest.php` · `Modules/Fisio/Tests/Feature/FisioKitFibromialgiaTest.php`
+- **Status: 🧪**
+
+## UC-FPS-51 · Avaliação com prognóstico e CIF · `must`
+- **Âncora:** US-FISIO-081 · Res. COFFITO 414/2012 · Brief ICF Core Set de dor generalizada (Cieza et al. 2004).
+- **Aceite:** Dada a avaliação em seções · Quando o fisioterapeuta marca qualificadores CIF e escreve o prognóstico · Então o registro assinado guarda `prognostico_cinesiologico`, `cif` (lista de `{codigo, qualificador}`) e `cif_versao`. Categoria fora do core set, repetida ou qualificador inválido (facilitador só em fator ambiental) = 422 e nada grava. O PDF e a linha do tempo mostram o CIF legível.
+- **Teste:** `Modules/Fisio/Tests/Unit/CifDorGeneralizadaTest.php` · `Modules/Fisio/Tests/Feature/FisioProntuarioCifTest.php` · `tests/js/fisio-avaliacao-corpo.test.ts`
+- **Status: 🧪**
+
+## UC-FPS-52 · Seção do fisio no laudo conjunto `[T0]` · `must`
+- **Âncora:** US-FISIO-081 · ADR 0461 (acesso entre módulos só pelo Model do dono).
+- **Aceite:** `Record::secaoDoLaudo($paciente)` devolve diagnóstico, prognóstico, CIF, CREFITO e data da ÚLTIMA avaliação assinada; paciente de outra empresa devolve null (escopo da sessão).
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioProntuarioCifTest.php`
+- **Status: 🧪**
+
+## UC-FPS-53 · Progressão sugerida pela regra de dor · `must`
+- **Âncora:** US-FISIO-082 · ADR 0461 ("start low, go slow").
+- **Aceite:** Dado o check-in de hoje ou de ontem · Quando a dor está 2 pontos ou mais acima da média dos 7 dias anteriores · Então a aba Programa mostra "Reduzir a carga". Quando a dor ficou estável (amplitude ≤ 1, 3+ check-ins em cada uma das 2 semanas) · Então mostra "Aumentar a duração (~10%)". Sem check-in recente, nada. Depois de um aumento aprovado, a estabilidade conta de novo.
+- **Teste:** `Modules/Fisio/Tests/Unit/RegraProgressaoTest.php` · `Modules/Fisio/Tests/Feature/FisioProgressaoDorTest.php`
+- **Status: 🧪**
+
+## UC-FPS-54 · O fisio aprova ou recusa, e fica registrado `[T0]` · `must`
+- **Âncora:** US-FISIO-082 · ADR 0437 §5 (o software sugere, o profissional decide).
+- **Aceite:** "Aprovar" ou "Recusar" grava em `fisio_progression_decisions` a regra, a evidência recalculada no servidor, o programa ativo, quem e quando; `business_id`, `decided_by` e evidência do corpo são ignorados. Regra diferente da sugestão de agora = 422. Sem `fisio.editar` = 403; outra empresa = 404. A mesma evidência não volta a sugerir. Decisão não se altera nem se apaga (model e trigger).
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioProgressaoDorTest.php`
+- **Status: 🧪**
+
+## UC-FPS-55 · Telessaúde só pela Res. COFFITO 619/2025 · `must`
+- **Âncora:** US-FISIO-083 · Res. COFFITO 619/2025 (revogou a resolução de telessaúde anterior, de 2020).
+- **Aceite:** Nenhum arquivo do `Modules/Fisio` cita a resolução revogada (a guarda procura o número dela); o prontuário cita a 619/2025.
+- **Teste:** `Modules/Fisio/Tests/Unit/Resolucao619Test.php`
+- **Status: 🧪**
+
 ## UC-FPS-17 · Bloqueado: o prontuário só recebe correção · `must`
 - **Persona:** invariante legal (Lei 13.787/2018 — "excluir" é bloquear; ADR 0437 §4 — registro corrigido por adendo, nunca sobrescrito).
 - **Aceite:** Dado um paciente bloqueado · Quando o fisioterapeuta tenta assinar avaliação ou evolução nova · Então responde 422 em `kind` e nada grava. Adendo apontando registro do próprio paciente continua aceito (corrigir o que está guardado segue possível).
@@ -422,3 +472,4 @@ related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073]
 - 2026-11-04 · Lote 1 (canvas Prescreve Pro, ADR 0438) — ajuste só de forma: números da evolução em caixa (rótulo caixa-alta, valor mono) e relato do portal com rótulos legíveis. UCs inalterados.
 - 2026-12-01 · Onda 2, lote E2 (US-FISIO-073) — abas Evolução e Programa no padrão premium do protótipo (`Evolucao.dc.html`, `Prescricao.dc.html`): coluna do paciente à direita (UC-FPS-46), grade "Sessões em casa" (UC-FPS-47), caso clínico + objetivos à esquerda do programa e "Enviar ao paciente" no cabeçalho (UC-FPS-48). UC-FPS-02, 06..10, 21 e 42 revalidados sem mudança de regra; o perfil clínico segue visível em todas as abas (na coluna; na aba Programa, à esquerda).
 - 2026-12-01 · Onda 1, lote B (US-FISIO-011) — aba Avaliação: pedir questionário ao paciente pelo link (UC-FPS-43..44), resumo do último resultado e origem da resposta (UC-FPS-45), link para o catálogo `/fisio/questionarios`. UC-FPS-13..16 revalidados sem mudança de regra.
+- 2026-12-01 · Lote 6 da linha de cuidado da fibromialgia (ADR 0461; US-FISIO-080..083) — kit de avaliação com gráfico T0/T4/T12 na aba Avaliação (UC-FPS-49..50), avaliação com prognóstico e CIF do Brief ICF Core Set de dor generalizada e seção do fisio no laudo conjunto (UC-FPS-51..52), progressão pela regra de dor aprovada pelo fisio na aba Programa (UC-FPS-53..54) e guarda da Res. 619/2025 (UC-FPS-55). Os UCs anteriores não mudam: a avaliação continua com os 6 campos da Res. 414 e as abas mantêm os contratos.

@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 17 |
 | Telas com `casos.md` | 21 |
-| UC declarados | 300 |
-| UC com teste que os cita | 300 |
+| UC declarados | 307 |
+| UC com teste que os cita | 307 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -48,10 +48,6 @@ authority: generated
 
 | US | status | Título |
 |---|---|---|
-| US-FISIO-080 | `todo` | Kit de avaliação de fibromialgia com gráfico T0, T4 e T12 — **P0** |
-| US-FISIO-081 | `todo` | Prontuário da Res. COFFITO 414/2012 com diagnóstico cinesiológico e CIF — **P0** |
-| US-FISIO-082 | `todo` | Progressão por regra de dor, aprovada pelo fisio — **P0** |
-| US-FISIO-083 | `todo` | Trocar as referências à Res. COFFITO 516/2020 pela 619/2025 — **P1** |
 | US-FISIO-084 | `todo` | Laudo biopsicossocial migra para o ServicoSocial — **P1** |
 
 ## UC por status
@@ -342,6 +338,13 @@ authority: generated
 | UC-FPS-46 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FPS-47 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FPS-48 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-49 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-50 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-51 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-52 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-53 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-54 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-55 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FQC-01 | Questionarios/Index | 🧪 aguarda veredito da lane |
 | UC-FQC-02 | Questionarios/Index | 🧪 aguarda veredito da lane |
 | UC-FQC-03 | Questionarios/Index | 🧪 aguarda veredito da lane |

@@ -44,6 +44,14 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0437-modulo-fisio-ve
   estiverem em `config('fisio.instrumentos_liberados')`, desligado em produção até a licença (P-01). A
   versão do instrumento fica em `instrument_version`. O resultado dos critérios ACR é informação para o
   profissional, nunca diagnóstico automático (ADR 0437 §5).
+  Kit de fibromialgia (US-FISIO-080, ADR 0461, 2026-12-01): `tsk` (Escala Tampa de Cinesiofobia,
+  TSK-17; atrás de `fisio.instrumentos_liberados` até a licença), `tc6` (teste de caminhada de 6
+  minutos, metros) e `tug` (Timed Up and Go, segundos) — os dois últimos são testes de desempenho
+  medidos pelo profissional, sem texto de questionário.
+- **Decisão de progressão** (`fisio_progression_decisions`, US-FISIO-082): a regra de dor só sugere
+  `reduzir_carga` (dor das últimas 24 h 2 pontos ou mais acima da média dos 7 dias anteriores) ou
+  `aumentar_duracao` (dor estável por 2 semanas, cerca de +10%); o fisioterapeuta decide `aprovada`
+  ou `recusada`. A decisão é prontuário: sem UPDATE nem DELETE.
 - **Lançamento do pacote** (`fisio_package_ledger.kind`, append-only, US-FISIO-020): `credito`
   (sessões na abertura), `debito` (uma sessão usada; `ref` diz o atendimento), `estorno`
   (devolve um débito, `ref = estorno:<id>`, +1; ou tira a sobra do saldo quando a venda do pacote é
@@ -76,7 +84,9 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0437-modulo-fisio-ve
     "fisio_programs.origin": ["manual", "protocolo"],
     "fisio_programs.pain_alert_mode": ["absoluto", "sobre_basal"],
     "fisio_game_ledger.reason": ["exercicio_concluido", "checkin", "missao", "desafio_semanal"],
-    "fisio_questionnaires.instrument": ["eva", "rmdq", "psfs", "lefs", "spadi", "acr2016", "fiqr", "pgic", "sentar_levantar_30s"],
+    "fisio_questionnaires.instrument": ["eva", "rmdq", "psfs", "lefs", "spadi", "acr2016", "fiqr", "pgic", "sentar_levantar_30s", "tsk", "tc6", "tug"],
+    "fisio_progression_decisions.rule": ["reduzir_carga", "aumentar_duracao"],
+    "fisio_progression_decisions.decision": ["aprovada", "recusada"],
     "fisio_appointment_types.modality": ["presencial", "teleconsulta"],
     "fisio_appointments.source": ["clinica", "online", "lista_espera"],
     "fisio_appointments.cancelled_by": ["clinica", "paciente"],

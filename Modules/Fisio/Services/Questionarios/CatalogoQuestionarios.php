@@ -35,7 +35,7 @@ final class CatalogoQuestionarios
     public const VERSAO = 'f1-v1';
 
     /** Códigos fechados, iguais ao enum de `fisio_questionnaires.instrument`. */
-    public const LIVRES = ['eva', 'rmdq', 'psfs', 'lefs', 'spadi'];
+    public const LIVRES = ['eva', 'rmdq', 'psfs', 'lefs', 'spadi', 'tc6', 'tug'];
 
     /** Bloqueados até haver licença comercial (ADR 0437 §8). */
     public const BLOQUEADOS = ['odi', 'ndi', 'koos', 'quickdash', 'dash', 'womac'];
@@ -46,7 +46,15 @@ final class CatalogoQuestionarios
      * local e staging para teste, desligado em produção até a licença ser confirmada (P-01). O FIQR,
      * em especial, exige licença da Mapi Research Trust para uso comercial.
      */
-    public const FIBROMIALGIA = ['acr2016', 'fiqr', 'pgic', 'sentar_levantar_30s'];
+    public const FIBROMIALGIA = ['acr2016', 'fiqr', 'pgic', 'sentar_levantar_30s', 'tsk'];
+
+    /**
+     * Kit de avaliação de fibromialgia do Fisio (US-FISIO-080; ADR 0461), na ordem do gráfico
+     * T0/T4/T12. O FIQR é instrumento comum da linha de cuidado: quando o LinhaCuidado publicar as
+     * respostas (US-LC-003), o kit lê de lá pelo Model do dono; até lá, lê a resposta do FIQR que já
+     * existe no Fisio — nunca um segundo FIQR.
+     */
+    public const KIT_FIBROMIALGIA = ['fiqr', 'tsk', 'psfs', 'eva', 'tc6', 'sentar_levantar_30s', 'tug'];
 
     /**
      * Áreas do ACR 2016: número => área e região (Wolfe et al. 2016, ordem da publicação original).
@@ -211,7 +219,7 @@ final class CatalogoQuestionarios
                     ['tipo' => 'brasileira', 'citacao' => 'Martins J, Napoles BV, Hoffman CB, Oliveira AS. Versão brasileira do Shoulder Pain and Disability Index: tradução, adaptação cultural e confiabilidade. Rev Bras Fisioter. 2010;14(6):527-36.', 'doi' => '10.1590/S1413-35552010000600012'],
                 ],
             ],
-        ] + self::fibromialgia());
+        ] + self::desempenho() + self::fibromialgia());
     }
 
     /**
@@ -315,6 +323,80 @@ final class CatalogoQuestionarios
                 'licenca' => 'teste de desempenho publicado; sem questionário',
                 'referencias' => [
                     ['tipo' => 'original', 'citacao' => 'Jones CJ, Rikli RE, Beam WC. A 30-s chair-stand test as a measure of lower body strength in community-residing older adults. Res Q Exerc Sport. 1999;70(2):113-9.', 'doi' => '10.1080/02701367.1999.10608028'],
+                ],
+            ],
+            'tsk' => [
+                'codigo' => 'tsk',
+                'nome' => 'TSK — Escala Tampa de Cinesiofobia',
+                'tipo' => 'likert',
+                'regiao' => 'geral',
+                'origem' => 'paciente',
+                'versao' => 'tsk-17-br-siqueira-2007',
+                'itens' => self::itens(17),
+                // Itens de pontuação invertida (5 − resposta), na numeração da TSK-17.
+                'invertidos' => [4, 8, 12, 16],
+                'faixa_item' => [1, 4],
+                'pontuacao' => 'soma dos 17 itens de 1 a 4, com os itens 4, 8, 12 e 16 invertidos (17 a 68)',
+                'faixa_escore' => [17, 68],
+                'direcao' => 'maior = pior',
+                'texto_pendente' => true,
+                // US-FISIO-080: licença não confirmada. O motor de pontuação está pronto; o texto dos
+                // itens fica atrás de `fisio.instrumentos_liberados` + texto conferido pela clínica.
+                'licenca' => 'a conferir: uso em software comercial da TSK-17 e da versão brasileira',
+                'referencias' => [
+                    ['tipo' => 'original', 'citacao' => 'Kori SH, Miller RP, Todd DD. Kinesiophobia: a new view of chronic pain behavior. Pain Management. 1990;3:35-43.', 'doi' => null],
+                    ['tipo' => 'brasileira', 'citacao' => 'Siqueira FB, Teixeira-Salmela LF, Magalhães LC. Análise das propriedades psicométricas da versão brasileira da escala tampa de cinesiofobia. Acta Ortop Bras. 2007;15(1):19-24.', 'doi' => null],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Testes de desempenho do kit de fibromialgia (US-FISIO-080): medidos pelo profissional, sem
+     * texto de questionário a transcrever — por isso não dependem de licença.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function desempenho(): array
+    {
+        return [
+            'tc6' => [
+                'codigo' => 'tc6',
+                'nome' => 'TC6 — teste de caminhada de 6 minutos',
+                'tipo' => 'escala',
+                'regiao' => 'geral',
+                'origem' => 'profissional',
+                'versao' => 'ats-2002',
+                'itens' => [self::item(1)],
+                'faixa_item' => [0, 1200],
+                'inteiro' => true,
+                'pontuacao' => 'distância percorrida em 6 minutos, em metros, medida pelo profissional',
+                'faixa_escore' => [0, 1200],
+                'unidade' => 'm',
+                'direcao' => 'maior = melhor',
+                'texto_pendente' => false,
+                'licenca' => 'teste de desempenho publicado; sem questionário',
+                'referencias' => [
+                    ['tipo' => 'original', 'citacao' => 'ATS Committee on Proficiency Standards for Clinical Pulmonary Function Laboratories. ATS statement: guidelines for the six-minute walk test. Am J Respir Crit Care Med. 2002;166(1):111-7.', 'doi' => '10.1164/ajrccm.166.1.at1102'],
+                ],
+            ],
+            'tug' => [
+                'codigo' => 'tug',
+                'nome' => 'TUG — Timed Up and Go',
+                'tipo' => 'escala',
+                'regiao' => 'geral',
+                'origem' => 'profissional',
+                'versao' => 'podsiadlo-richardson-1991',
+                'itens' => [self::item(1)],
+                'faixa_item' => [0, 300],
+                'pontuacao' => 'tempo em segundos para levantar, andar 3 m, voltar e sentar, medido pelo profissional',
+                'faixa_escore' => [0, 300],
+                'unidade' => 's',
+                'direcao' => 'maior = pior',
+                'texto_pendente' => false,
+                'licenca' => 'teste de desempenho publicado; sem questionário',
+                'referencias' => [
+                    ['tipo' => 'original', 'citacao' => 'Podsiadlo D, Richardson S. The timed "Up & Go": a test of basic functional mobility for frail elderly persons. J Am Geriatr Soc. 1991;39(2):142-8.', 'doi' => '10.1111/j.1532-5415.1991.tb01616.x'],
                 ],
             ],
         ];

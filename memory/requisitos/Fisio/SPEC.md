@@ -528,33 +528,46 @@ Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada 
 
 ### US-FISIO-080 · Kit de avaliação de fibromialgia com gráfico T0, T4 e T12 — **P0**
 
-**Implementado em:** _pendente_
+> owner: wagner · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 6 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 6 · ADR 0461
+**Implementado em:** `Modules/Fisio/Services/Questionarios/CatalogoQuestionarios.php` (TSK, TC6, TUG e `KIT_FIBROMIALGIA`) · `Modules/Fisio/Services/Questionarios/PontuacaoQuestionario.php` (`tsk`, `tug`, `tc6`) · `Modules/Fisio/Services/Fibromialgia/KitAvaliacao.php` (marcos T0/T4/T12) · `Modules/Fisio/Database/Migrations/2026_12_02_000100_add_fibromialgia_lote6_to_fisio.php` (enum) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/KitFibromialgia.tsx` (gráfico na aba Avaliação, prop deferida `kit_fibromialgia`)
+
+**Testado em:** `Modules/Fisio/Tests/Unit/KitFibromialgiaTest.php` · `Modules/Fisio/Tests/Feature/FisioKitFibromialgiaTest.php`
 
 **Objetivo:** avaliar com TSK, PSFS e END com escore automático, mais TC6, sentar-levantar 30 s e TUG, com gráfico T0, T4 e T12 semanas.
 
 **DoD:**
-- FIQR vem do LinhaCuidado (instrumento comum);
-- licença da TSK confirmada antes do PR [a conferir].
+- FIQR vem do LinhaCuidado (instrumento comum) — o kit não cria um segundo FIQR: lê a resposta do FIQR que o Fisio já guarda até o LinhaCuidado publicar as respostas (US-LC-003); aí o `KitAvaliacao` passa a ler pelo Model do dono;
+- TSK-17 (17 itens de 1 a 4, itens 4, 8, 12 e 16 invertidos, 17 a 68), TC6 (metros), TUG (segundos, uma casa), PSFS e END (EVA) com escore do servidor;
+- marcos: T0 = primeira resposta; T4 = mais perto de 28 dias (21 a 35); T12 = mais perto de 84 dias (70 a 98); sem resposta na janela, o marco fica vazio;
+- só números, sem "melhorou" nem faixa de gravidade (ADR 0437 §5).
+
+**Pendência (licença):** a licença da TSK-17 e da versão brasileira (Siqueira et al. 2007) para software comercial **não está confirmada**. O motor de pontuação está pronto; o instrumento fica atrás de `fisio.instrumentos_liberados` (ligado só em local, staging e testes) e o texto dos itens não vem no produto — a clínica cola o texto conferido (`texto_pendente`). Liberar em produção = PR na chave, depois da licença. O FIQR segue com a pendência da Mapi Research Trust (P-01).
 
 ### US-FISIO-081 · Prontuário da Res. COFFITO 414/2012 com diagnóstico cinesiológico e CIF — **P0**
 
-**Implementado em:** _pendente_
+> owner: wagner · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 6 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 6 · ADR 0461
+**Implementado em:** `Modules/Fisio/Services/Prontuario/CifDorGeneralizada.php` · `Modules/Fisio/Http/Controllers/RegistrosController.php` (`prognostico_cinesiologico` e `cif` na avaliação) · `Modules/Fisio/Entities/Record.php` (`secaoDoLaudo`) · `Modules/Fisio/Services/ProntuarioExportacao.php` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/AvaliacaoEstruturada.tsx` (seção 5 · Qualificadores CIF) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/avaliacao.ts`
+
+**Testado em:** `Modules/Fisio/Tests/Unit/CifDorGeneralizadaTest.php` · `Modules/Fisio/Tests/Feature/FisioProntuarioCifTest.php` · `tests/js/fisio-avaliacao-corpo.test.ts`
 
 **Objetivo:** registrar diagnóstico e prognóstico fisioterapêuticos com qualificadores CIF do Brief ICF Core Set de dor generalizada.
 
 **DoD:**
-- os qualificadores CIF alimentam a seção do fisio no laudo conjunto do ServicoSocial;
-- evolução datada, sem exclusão.
+- os qualificadores CIF alimentam a seção do fisio no laudo conjunto do ServicoSocial — o ServicoSocial lê por `Record::secaoDoLaudo()` (Model do dono): diagnóstico, prognóstico e CIF da última avaliação assinada;
+- evolução datada, sem exclusão (o prontuário continua append-only: adendo corrige);
+- categoria fora do core set ou qualificador inválido (0–4, 8, 9; facilitador +1 a +4 só em fator ambiental) é 422.
+
+**Pendência (conteúdo clínico):** a lista de categorias em `CifDorGeneralizada::CATEGORIAS` aguarda conferência da responsável técnica contra Cieza et al. 2004 (J Rehabil Med, 44 Suppl:63-8). Mudar a lista muda `VERSAO`, gravada em cada avaliação (`cif_versao`).
 
 ### US-FISIO-082 · Progressão por regra de dor, aprovada pelo fisio — **P0**
 
-**Implementado em:** _pendente_
+> owner: wagner · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 6 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 6 · ADR 0461
+**Implementado em:** `Modules/Fisio/Services/Fibromialgia/RegraProgressao.php` · `Modules/Fisio/Services/Fibromialgia/ProgressaoDoPaciente.php` · `Modules/Fisio/Entities/ProgressionDecision.php` · `Modules/Fisio/Http/Controllers/ProgressaoController.php` (rota `fisio.pacientes.progressao.store`) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/ProgressaoSugerida.tsx` (aba Programa, prop deferida `progressao`)
+
+**Testado em:** `Modules/Fisio/Tests/Unit/RegraProgressaoTest.php` · `Modules/Fisio/Tests/Feature/FisioProgressaoDorTest.php`
 
 **Objetivo:** sugerir o ajuste de carga pela dor ("start low, go slow").
 
@@ -562,17 +575,20 @@ Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada 
 - dor de 24 h subiu 2 pontos ou mais: a carga cai; estável por 2 semanas: a duração sobe cerca de 10%;
 - sempre sugestão que o fisio aprova, com registro da aprovação.
 
+**Regra explícita (v1, `progressao-dor-v1`):** "dor de 24 h" = check-in de hoje ou de ontem; "subiu" = 2 pontos ou mais acima da média dos 7 dias anteriores (mínimo 2 check-ins); "estável" = nos 14 dias até o último check-in, 3 ou mais check-ins em cada semana e amplitude de no máximo 1 ponto. A decisão (aprovada ou recusada) grava regra, evidência recalculada no servidor, quem e quando em `fisio_progression_decisions` (sem UPDATE nem DELETE). A mesma evidência não volta a sugerir; depois de um aumento aprovado, a estabilidade conta de novo. Aprovar não muda a dose sozinho: o fisio ajusta o programa no editor (aplicar a dose automaticamente fica para depois, com a responsável técnica).
+
 ### US-FISIO-083 · Trocar as referências à Res. COFFITO 516/2020 pela 619/2025 — **P1**
 
-**Implementado em:** _pendente_
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 6 · ADR 0461
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 6 · ADR 0461
+**Implementado em:** `Modules/Fisio/Entities/Record.php` (prontuário cita a Res. 619/2025) · `Modules/Fisio/Tests/Unit/Resolucao619Test.php` (guarda estática) — varredura em 2026-12-01: o código, os textos, os termos e as telas do módulo já citavam só a 619/2025; a guarda impede a volta da 516
+
+**Testado em:** `Modules/Fisio/Tests/Unit/Resolucao619Test.php`
 
 **Objetivo:** atualizar textos, termos e telas que ainda citam a Res. 516/2020, revogada pela 619/2025.
 
 **DoD:**
 - nenhuma referência à 516 no módulo (busca no código e nos textos).
-
 ### US-FISIO-084 · Laudo biopsicossocial migra para o ServicoSocial — **P1**
 
 **Implementado em:** _pendente_

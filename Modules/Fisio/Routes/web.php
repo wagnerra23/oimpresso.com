@@ -31,6 +31,7 @@ use Modules\Fisio\Http\Controllers\ProgramasController;
 use Modules\Fisio\Http\Controllers\FolhaProgramaController;
 use Modules\Fisio\Http\Controllers\ProntuarioPdfController;
 use Modules\Fisio\Http\Controllers\ProtocolosController;
+use Modules\Fisio\Http\Controllers\ProgressaoController;
 use Modules\Fisio\Http\Controllers\QuestionariosController;
 use Modules\Fisio\Http\Controllers\RegistrosController;
 use Modules\Fisio\Http\Controllers\RelatorioAssociacaoController;
@@ -206,6 +207,8 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
 
         // Questionários de uso livre (US-FISIO-011). Pontuação calculada no servidor; só criação.
         Route::post('pacientes/{id}/questionarios', [QuestionariosController::class, 'store'])->whereNumber('id')->name('pacientes.questionarios.store');
+        // Progressão pela regra de dor: o fisio aprova ou recusa a sugestão (US-FISIO-082).
+        Route::post('pacientes/{id}/progressao', [ProgressaoController::class, 'store'])->whereNumber('id')->name('pacientes.progressao.store');
         // Pedir ao paciente que responda pelo link do portal (só com o texto da versão BR conferido) e cancelar o pedido.
         Route::post('pacientes/{id}/questionarios/pedidos', [QuestionariosController::class, 'pedir'])->whereNumber('id')->name('pacientes.questionarios.pedidos.store');
         Route::delete('pacientes/{id}/questionarios/pedidos/{pedido}', [QuestionariosController::class, 'cancelarPedido'])->whereNumber(['id', 'pedido'])->name('pacientes.questionarios.pedidos.destroy');
