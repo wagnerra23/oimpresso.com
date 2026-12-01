@@ -1,0 +1,15 @@
+{
+    "name": "oimpresso/terapiaocupacional",
+    "description": "Terapia ocupacional — prontuário de TO e funcionalidade para o laudo da linha de cuidado da fibromialgia (ADR 0461)",
+    "authors": [{"name": "Wagner"}],
+    "extra": {
+        "laravel": {
+            "providers": ["Modules\\TerapiaOcupacional\\Providers\\TerapiaOcupacionalServiceProvider"]
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\TerapiaOcupacional\\": ""
+        }
+    }
+}

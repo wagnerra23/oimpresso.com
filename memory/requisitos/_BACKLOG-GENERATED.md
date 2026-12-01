@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1201 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1199 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -46,12 +46,12 @@
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
-| [`TerapiaOcupacional`](#terapiaocupacional) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
+| [`TerapiaOcupacional`](#terapiaocupacional) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
@@ -1408,22 +1408,6 @@
 - **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
 - **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
 
-## TerapiaOcupacional
-
-
-### todo
-
-- **US-TO-001** — Prontuário de TO da Res. COFFITO 415/2012 — **P0**
-- **US-TO-002** — WHODAS, Barthel e Lawton com gráfico — **P0**
-- **US-TO-003** — Mapa CIF que pré-preenche a seção funcional do laudo — **P0**
-- **US-TO-004** — Diário de pacing no app — **P1**
-- **US-TO-005** — Termo de telessaúde da Res. COFFITO 619/2025 — **P1**
-- **US-TO-006** — COPM por parceria — **P2**
-- **US-TO-007** — Ergonomia do posto com fotos e carta ao empregador — **P2**
-- **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
-- **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
-- **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
-
 ## Vestuario
 
 
@@ -1507,6 +1491,20 @@
 - **US-KB-006** — Visualização-grafo (ONDA 5) — 🔴 **FACHADA: front sem backend**
 - **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
 - **US-KB-008** — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
+
+## TerapiaOcupacional
+
+
+### todo
+
+- **US-TO-004** — Diário de pacing no app — **P1**
+- **US-TO-005** — Termo de telessaúde da Res. COFFITO 619/2025 — **P1**
+- **US-TO-006** — COPM por parceria — **P2**
+- **US-TO-007** — Ergonomia do posto com fotos e carta ao empregador — **P2**
+- **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
+- **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
+- **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
+- **US-TO-011** — Ligar a seção funcional ao laudo conjunto do ServicoSocial — **P0**
 
 ## Woocommerce
 

@@ -1,9 +1,9 @@
 ---
 module: TerapiaOcupacional
-purpose: "Mede o que a Lei 15.176/2025 exige comprovar: trabalho, locomoção e autocuidado. Alimenta a parte funcional do laudo conjunto com série histórica, não com uma foto única. Planejado pela ADR 0461; sem código."
-migracao_ui: "n/a — módulo planejado, nascerá Inertia (sem Blade)"
+purpose: "Mede o que a Lei 15.176/2025 exige comprovar: trabalho, locomoção e autocuidado. Alimenta a parte funcional do laudo conjunto com série histórica, não com uma foto única. Planejado pela ADR 0461; lote 8 em construção em Modules/TerapiaOcupacional."
+migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
-  - "Prontuário de TO (perfil ocupacional, diagnóstico e prognóstico terapêutico-ocupacional)"
+  - "Prontuário de TO (perfil ocupacional, diagnóstico e prognóstico terapêutico-ocupacional) — ProntuarioController"
   - "Instrumentos funcionais: WHODAS 2.0 (12 e 36 itens), Barthel, Lawton"
   - "Diário de pacing"
   - "Mapeamento CIF para a seção funcional do laudo"
@@ -17,12 +17,12 @@ depends_on:
   - "ServicoSocial (laudo conjunto)"
   - "Fisio (app)"
 owner: W
-status: planejado
+status: ativo
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# TerapiaOcupacional (planejado)
+# TerapiaOcupacional
 
 ## Por que existe
 
@@ -32,7 +32,7 @@ sua documentação.
 
 ## Contém
 
-- Prontuário de TO (perfil ocupacional, diagnóstico e prognóstico terapêutico-ocupacional)
+- Prontuário de TO (perfil ocupacional, diagnóstico e prognóstico terapêutico-ocupacional) — ProntuarioController
 - Instrumentos funcionais: WHODAS 2.0 (12 e 36 itens), Barthel, Lawton
 - Diário de pacing
 - Mapeamento CIF para a seção funcional do laudo
@@ -49,6 +49,25 @@ sua documentação.
 - Acesso a dado de outro módulo **só pelo Model do módulo dono**; nunca leitura direta de tabela alheia (ADR 0093).
 - Sigilo do conselho fica dentro deste módulo; para a equipe sai só o que o profissional publicar no LinhaCuidado.
 - Paciente comum vem do NucleoPaciente, pelo LinhaCuidado.
+
+## Models e serviços de outro módulo que este módulo usa
+
+Só estes, e só para ler (nenhuma escrita em tabela alheia):
+
+| Dono | Model / serviço | Para quê |
+|---|---|---|
+| LinhaCuidado | `Modules\LinhaCuidado\Entities\Plano` | o plano de cuidado do paciente (alcance e paciente do prontuário) |
+| LinhaCuidado | `Modules\LinhaCuidado\Entities\Membro` | quem é terapeuta ocupacional ativo na equipe e o CREFITO dele (registro e UF) |
+| LinhaCuidado | `Modules\LinhaCuidado\Services\LinhaCuidadoAcesso::pacoteAtivo` | o TerapiaOcupacional só abre com o pacote do LinhaCuidado ativo |
+| LinhaCuidado | `Modules\LinhaCuidado\Services\PacientesDaLinha` | nome do paciente (o LinhaCuidado lê pelo Model do Fisio, dono do cadastro) |
+
+As tabelas `to_*` guardam `plano_id` e `paciente_id` sem FK para `lc_planos` nem para o paciente (ADR 0461 D5).
+
+## O que este módulo expõe a outro módulo
+
+| Quem lê | Serviço deste módulo | Para quê |
+|---|---|---|
+| ServicoSocial (laudo conjunto, US-SS-003) | `Modules\TerapiaOcupacional\Services\SecaoFuncionalDoLaudo::resumo` | a seção `terapeuta_ocupacional` pré-preenchida com a série dos instrumentos e os códigos CIF (forma do contrato `FonteDaSecao`). Ligação na US-TO-011, quando o #11725 entrar no main |
 
 ## Referências
 

@@ -1,0 +1,11 @@
+{
+    "name": "TerapiaOcupacional",
+    "alias": "terapiaocupacional",
+    "description": "Terapia ocupacional — prontuário da Res. COFFITO 415/2012, WHODAS 2.0, Barthel e Lawton com gráfico e mapa CIF que alimenta a seção funcional do laudo conjunto, sobre o plano da linha de cuidado da fibromialgia (ADR 0461). Só terapeuta ocupacional com CREFITO escreve.",
+    "keywords": ["terapia ocupacional", "fibromialgia", "prontuario", "whodas", "cif", "crefito"],
+    "priority": 0,
+    "providers": [
+        "Modules\\TerapiaOcupacional\\Providers\\TerapiaOcupacionalServiceProvider"
+    ],
+    "files": []
+}

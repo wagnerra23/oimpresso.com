@@ -1,0 +1,86 @@
+---
+name: "SUPERFÍCIE — TerapiaOcupacional"
+description: "Índice GERADO dos artefatos do módulo TerapiaOcupacional reconhecidos pelo classificador, agrupados por papel. NÃO editar à mão."
+type: reference
+authority: generated
+lifecycle: ativo
+module: TerapiaOcupacional
+---
+
+# 🗺️ Superfície de código — TerapiaOcupacional
+
+> ⚙️ **Gerado por máquina** (`scripts/governance/module-surface.mjs`). NÃO edite à mão — a próxima geração sobrescreve.
+> Regenerar: `node scripts/governance/module-surface.mjs TerapiaOcupacional --write`. Validar frescor: `--check` (exit 1 se a árvore mudou e isto não foi regenerado).
+>
+> **O que isto é:** o inventário completo das raízes `Modules/TerapiaOcupacional/**` + `resources/js/Pages/TerapiaOcupacional/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
+
+**Total mapeado:** 32 arquivos em 13 papéis.
+
+## Controllers — 3
+
+- [DataController.php](../../../Modules/TerapiaOcupacional/Http/Controllers/DataController.php)
+- [InstallController.php](../../../Modules/TerapiaOcupacional/Http/Controllers/InstallController.php)
+- [ProntuarioController.php](../../../Modules/TerapiaOcupacional/Http/Controllers/ProntuarioController.php)
+
+## Middleware — 1
+
+- [TerapiaOcupacionalLiberado.php](../../../Modules/TerapiaOcupacional/Http/Middleware/TerapiaOcupacionalLiberado.php)
+
+## Services — 6
+
+- [CatalogoFuncional.php](../../../Modules/TerapiaOcupacional/Services/Instrumentos/CatalogoFuncional.php)
+- [PontuacaoFuncional.php](../../../Modules/TerapiaOcupacional/Services/Instrumentos/PontuacaoFuncional.php)
+- [RespostaInvalidaException.php](../../../Modules/TerapiaOcupacional/Services/Instrumentos/RespostaInvalidaException.php)
+- [MapaCif.php](../../../Modules/TerapiaOcupacional/Services/MapaCif.php)
+- [SecaoFuncionalDoLaudo.php](../../../Modules/TerapiaOcupacional/Services/SecaoFuncionalDoLaudo.php)
+- [TerapiaOcupacionalAcesso.php](../../../Modules/TerapiaOcupacional/Services/TerapiaOcupacionalAcesso.php)
+
+## Models / Entities — 2
+
+- [Aplicacao.php](../../../Modules/TerapiaOcupacional/Entities/Aplicacao.php)
+- [Registro.php](../../../Modules/TerapiaOcupacional/Entities/Registro.php)
+
+## Providers — 2
+
+- [RouteServiceProvider.php](../../../Modules/TerapiaOcupacional/Providers/RouteServiceProvider.php)
+- [TerapiaOcupacionalServiceProvider.php](../../../Modules/TerapiaOcupacional/Providers/TerapiaOcupacionalServiceProvider.php)
+
+## Rotas — 1
+
+- [web.php](../../../Modules/TerapiaOcupacional/Routes/web.php)
+
+## Migrations (schema) — 1
+
+- [2026_12_01_000001_create_terapiaocupacional_tables.php](../../../Modules/TerapiaOcupacional/Database/Migrations/2026_12_01_000001_create_terapiaocupacional_tables.php)
+
+## Config — 1
+
+- [config.php](../../../Modules/TerapiaOcupacional/Config/config.php)
+
+## Telas (Inertia/React) — 2
+
+- [Index.tsx](../../../resources/js/Pages/TerapiaOcupacional/Index.tsx)
+- [Prontuario.tsx](../../../resources/js/Pages/TerapiaOcupacional/Prontuario.tsx)
+
+## Charters (lei da tela) — 2
+
+- [Index.charter.md](../../../resources/js/Pages/TerapiaOcupacional/Index.charter.md)
+- [Prontuario.charter.md](../../../resources/js/Pages/TerapiaOcupacional/Prontuario.charter.md)
+
+## Casos (contrato UC) — 2
+
+- [Index.casos.md](../../../resources/js/Pages/TerapiaOcupacional/Index.casos.md)
+- [Prontuario.casos.md](../../../resources/js/Pages/TerapiaOcupacional/Prontuario.casos.md)
+
+## Testes (Pest) — 4
+
+- 4 em [Modules/TerapiaOcupacional/Tests/Feature/](../../../Modules/TerapiaOcupacional/Tests/Feature)
+- _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
+
+## Demais arquivos (manifestos, docs, assets e misc) — 5
+
+- [terapiaocupacional.php](../../../Modules/TerapiaOcupacional/Resources/lang/pt-BR/terapiaocupacional.php)
+- [composer.json](../../../Modules/TerapiaOcupacional/composer.json)
+- [module.json](../../../Modules/TerapiaOcupacional/module.json)
+- [SCOPE.md](../../../memory/requisitos/TerapiaOcupacional/SCOPE.md)
+- [tipos.ts](../../../resources/js/Pages/TerapiaOcupacional/_components/tipos.ts)
