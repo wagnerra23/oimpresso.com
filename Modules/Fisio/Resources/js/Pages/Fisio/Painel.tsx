@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /fisio
 //   module: Fisio
-//   stories: US-FISIO-010 (UC-FPN-02..06), US-FISIO-009 (UC-FPN-09), US-FISIO-071
+//   stories: US-FISIO-010 (UC-FPN-02..06), US-FISIO-009 (UC-FPN-09), US-FISIO-071, US-FISIO-072 (UC-FPN-12..14)
 //   permissao: fisio.access
 //
 // Painel do profissional (PT-04 Dashboard), desenhado a partir de
@@ -13,7 +13,7 @@
 // servidor (calculadores puros); nada é calculado aqui.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router } from '@inertiajs/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import FisioAreaHeader from './_components/FisioAreaHeader';
 import { ROTULO_STATUS, type Atendimento } from './Agenda/_components/semana';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -31,6 +31,10 @@ interface Kpis {
   pacientes_ativos: number;
   dor_media: number | null;
   checkins_7d: number;
+  /** Variações calculadas no servidor (US-FISIO-072); a tela só escreve o texto. */
+  variacao?: { adesao_pontos_30d: number | null; dor_30d: number | null; novos_pacientes_30d: number; checkins_vs_7d_antes: number };
+  /** 5 pontos semanais (28 dias atrás → hoje) para a linha de cada KPI. */
+  tendencia?: { adesao: Array<number | null>; pacientes: Array<number | null>; dor: Array<number | null>; checkins: Array<number | null> };
 }
 interface ItemAtencao {
   patient_id: number;
@@ -52,6 +56,13 @@ interface LinhaPaciente {
   nivel: number;
   sequencia: number;
   em_pausa: boolean;
+  /** Colunas do protótipo (US-FISIO-072) — todas montadas no servidor (ColunasDoPainel). */
+  dor_4sem?: number[];
+  questionario?: { instrumento: string; escore: string; variacao: number | null; respondido_em: string } | null;
+  pacote?: { usadas: number; total: number; restantes: number; situacao: 'ativo' | 'esgotado' | 'vencido'; valido_ate: string | null } | null;
+  proxima?: string | null;
+  em_risco?: boolean;
+  alta_proxima?: boolean;
 }
 interface Regras {
   subida_minima_dor: number;
@@ -104,25 +115,51 @@ function Secao({ id, titulo, acao, children, className = '', contrato }: {
   );
 }
 
+const sinal = (n: number, casas = 0) =>
+  `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })}`;
+
 function PainelKpis({ kpis }: { kpis: Kpis }) {
+  const v = kpis.variacao;
+  const t = kpis.tendencia;
   return (
     <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-contract="fisio-painel-kpis">
       <KpiCard
         size="hero"
         variant="feature"
-        label="Adesão média 7 dias"
+        className="rounded-lg"
+        label="Adesão média"
         value={kpis.adesao_media_7d === null ? '—' : `${kpis.adesao_media_7d}%`}
-        description="Dias com exercício feito ÷ meta semanal"
+        sparkline={t?.adesao}
+        trend={v?.adesao_pontos_30d != null
+          ? { text: `${sinal(v.adesao_pontos_30d)} ${Math.abs(v.adesao_pontos_30d) === 1 ? 'ponto' : 'pontos'} em 30 dias`, tone: v.adesao_pontos_30d > 0 ? 'success' : v.adesao_pontos_30d < 0 ? 'danger' : 'neutral' }
+          : { text: 'Dias com exercício ÷ meta, 7 dias', tone: 'neutral' }}
       />
-      <KpiCard size="hero" label="Pacientes ativos" value={kpis.pacientes_ativos} icon="users" description="Sem os bloqueados" />
       <KpiCard
         size="hero"
-        label="Dor média 7 dias"
-        value={kpis.dor_media === null ? '—' : kpis.dor_media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}
-        icon="thermometer"
-        description="Último registro de cada paciente (0 a 10)"
+        className="rounded-lg"
+        label="Pacientes ativos"
+        value={kpis.pacientes_ativos}
+        sparkline={t?.pacientes}
+        trend={{ text: v ? `${v.novos_pacientes_30d} ${v.novos_pacientes_30d === 1 ? 'novo' : 'novos'} em 30 dias` : 'Sem os bloqueados', tone: 'neutral' }}
       />
-      <KpiCard size="hero" label="Registros em 7 dias" value={kpis.checkins_7d} icon="clipboard-check" description="Check-ins enviados pelo portal" />
+      <KpiCard
+        size="hero"
+        className="rounded-lg"
+        label="Dor média"
+        value={kpis.dor_media === null ? '—' : kpis.dor_media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}
+        sparkline={t?.dor}
+        trend={v?.dor_30d != null
+          ? { text: `${sinal(v.dor_30d, 1)} em 30 dias`, tone: v.dor_30d < 0 ? 'success' : v.dor_30d > 0 ? 'warning' : 'neutral' }
+          : { text: 'Último registro de cada um, 0 a 10', tone: 'neutral' }}
+      />
+      <KpiCard
+        size="hero"
+        className="rounded-lg"
+        label="Registros em 7 dias"
+        value={kpis.checkins_7d}
+        sparkline={t?.checkins}
+        trend={{ text: v ? `${sinal(v.checkins_vs_7d_antes)} vs. semana anterior` : 'Check-ins do portal', tone: 'info' }}
+      />
     </section>
   );
 }
@@ -136,11 +173,18 @@ const TOM = {
   abandono: { barra: 'bg-warning', fundo: '', badge: 'warning' as const, rotulo: 'Risco de abandono' },
 };
 
-function FilaItem({ item, regras, eixo }: { item: ItemAtencao; regras: Regras; eixo: 'clinico' | 'abandono' }) {
+function FilaItem({ item, regras, eixo, ativo, onFoco }: {
+  item: ItemAtencao; regras: Regras; eixo: 'clinico' | 'abandono'; ativo: boolean; onFoco: () => void;
+}) {
   const tom = TOM[eixo];
   return (
-    <li className={`relative grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 px-4 py-3 last:border-b-0 ${tom.fundo}`}>
-      <span aria-hidden="true" className={`absolute bottom-2 left-0 top-2 w-0.5 rounded-full ${tom.barra}`} />
+    <li
+      data-fila-item={item.patient_id}
+      aria-current={ativo ? 'true' : undefined}
+      onMouseEnter={onFoco}
+      className={`relative grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 px-4 py-3 last:border-b-0 ${ativo ? 'bg-primary/10' : tom.fundo}`}
+    >
+      <span aria-hidden="true" className={`absolute bottom-0 left-0 top-0 w-0.5 ${ativo ? 'bg-primary' : tom.barra}`} />
       <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">
         {iniciais(item.nome)}
       </span>
@@ -151,47 +195,97 @@ function FilaItem({ item, regras, eixo }: { item: ItemAtencao; regras: Regras; e
           </Link>
           <Badge variant={tom.badge}>{tom.rotulo}</Badge>
         </span>
-        <span className="text-sm text-muted-foreground">
+        <span className="text-sm tabular-nums text-muted-foreground">
           {item[eixo].map((m) => rotuloMotivo(m, regras)).join(' · ')}
-          <span className="font-mono tabular-nums">
-            {' · '}último registro {dataCurta(item.ultimo_registro)}{item.ultima_dor !== null ? ` · dor ${item.ultima_dor}` : ''}
-          </span>
+          {' · '}último registro {dataCurta(item.ultimo_registro)}{item.ultima_dor !== null ? ` · dor ${item.ultima_dor}` : ''}
         </span>
       </div>
       <Button asChild size="sm" variant="outline">
-        <Link href={`/fisio/pacientes/${item.patient_id}`}>{eixo === 'clinico' ? 'Ver evolução' : 'Abrir ficha'}</Link>
+        <Link href={`/fisio/pacientes/${item.patient_id}`} data-fila-acao>{eixo === 'clinico' ? 'Ver evolução' : 'Abrir ficha'}</Link>
       </Button>
     </li>
   );
 }
 
-/** A fila única do protótipo: alertas clínicos primeiro (barra vermelha), depois risco de abandono (âmbar). */
+const ehCampoDeTexto = (alvo: EventTarget | null) => {
+  const el = alvo as HTMLElement | null;
+  return !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+};
+
+function Tecla({ children }: { children: ReactNode }) {
+  return <kbd className="rounded border border-border bg-muted px-1 font-mono text-[10px] leading-4 text-muted-foreground">{children}</kbd>;
+}
+
+/**
+ * A fila única do protótipo: alertas clínicos primeiro (barra vermelha), depois risco de abandono (âmbar).
+ * Teclado (UC-FPN-13): J desce, K sobe, E abre a ação do item marcado — fora de campos de texto.
+ */
 function FilaDeAtencao({ itens, regras }: { itens: ItemAtencao[]; regras: Regras }) {
-  const clinicos = itens.filter((i) => i.clinico.length > 0);
-  const abandono = itens.filter((i) => i.abandono.length > 0 && i.clinico.length === 0);
-  const total = clinicos.length + abandono.length;
+  const { clinicos, abandono, ordem } = useMemo(() => {
+    const c = itens.filter((i) => i.clinico.length > 0);
+    const a = itens.filter((i) => i.abandono.length > 0 && i.clinico.length === 0);
+    return { clinicos: c, abandono: a, ordem: [...c, ...a] };
+  }, [itens]);
+  const total = ordem.length;
+  const [ativo, setAtivo] = useState(0);
+  const lista = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (total === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || ehCampoDeTexto(e.target)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'j' || k === 'k') {
+        e.preventDefault();
+        setAtivo((i) => {
+          const prox = Math.min(total - 1, Math.max(0, i + (k === 'j' ? 1 : -1)));
+          lista.current?.querySelector(`[data-fila-item="${ordem[prox]!.patient_id}"]`)?.scrollIntoView({ block: 'nearest' });
+          return prox;
+        });
+      } else if (k === 'e') {
+        e.preventDefault();
+        const item = ordem[Math.min(ativo, total - 1)];
+        if (item) router.visit(`/fisio/pacientes/${item.patient_id}`);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ordem, total, ativo]);
+
+  const item = (i: ItemAtencao, eixo: 'clinico' | 'abandono') => {
+    const n = ordem.indexOf(i);
+    return <FilaItem key={i.patient_id} item={i} regras={regras} eixo={eixo} ativo={n === ativo} onFoco={() => setAtivo(n)} />;
+  };
+
   return (
     <Secao
       id="fisio-fila"
       titulo={<>Fila de atenção · <span className="font-mono tabular-nums">{total}</span></>}
-      acao={<span className="text-xs text-muted-foreground">Alerta: dor ≥ {regras.limiar_dor_padrao}, subida de {regras.subida_minima_dor}+ ou sinal marcado · abandono: {regras.dias_sem_registro}+ dias sem registro</span>}
+      acao={total > 0 ? (
+        <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:flex" data-contract="fisio-painel-fila-teclado">
+          <Tecla>J</Tecla><Tecla>K</Tecla> navegar · <Tecla>E</Tecla> resolver
+        </span>
+      ) : undefined}
       className="flex-[1.5_1_440px]"
     >
       {total === 0 ? (
         <EmptyState icon="check-circle" title="Ninguém precisa de atenção agora" description="Todos registraram nos últimos dias, sem dor alta nem sinal de alerta." className="py-8" />
       ) : (
-        <>
+        <div ref={lista}>
           {clinicos.length > 0 && (
             <ul className="m-0 list-none p-0" data-contract="fisio-painel-fila-clinico">
-              {clinicos.map((i) => <FilaItem key={i.patient_id} item={i} regras={regras} eixo="clinico" />)}
+              {clinicos.map((i) => item(i, 'clinico'))}
             </ul>
           )}
           {abandono.length > 0 && (
             <ul className="m-0 list-none border-t border-border/60 p-0" data-contract="fisio-painel-fila-abandono">
-              {abandono.map((i) => <FilaItem key={i.patient_id} item={i} regras={regras} eixo="abandono" />)}
+              {abandono.map((i) => item(i, 'abandono'))}
             </ul>
           )}
-        </>
+          <p className="m-0 border-t border-border/60 px-4 py-2 text-xs text-muted-foreground">
+            Alerta: dor ≥ {regras.limiar_dor_padrao}, subida de {regras.subida_minima_dor}+ ou sinal marcado · abandono: {regras.dias_sem_registro}+ dias sem registro
+          </p>
+        </div>
       )}
     </Secao>
   );
@@ -280,7 +374,76 @@ function corAdesao(v: number): string {
   return v >= 70 ? 'bg-success' : v >= 40 ? 'bg-warning' : 'bg-destructive';
 }
 
-function Tabela({ pacientes }: { pacientes: LinhaPaciente[] }) {
+/** Série de dor das últimas 4 semanas (protótipo "Dor · 4 sem"); escala fixa 0–10, último ponto marcado. */
+function SerieDor({ pontos, limiar }: { pontos: number[]; limiar: number }) {
+  if (pontos.length < 2) return null;
+  const W = 72;
+  const H = 18;
+  const x = (i: number) => (i / (pontos.length - 1)) * (W - 4) + 2;
+  const y = (v: number) => H - 2 - (Math.min(10, Math.max(0, v)) / 10) * (H - 4);
+  const d = pontos.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const ultimo = pontos[pontos.length - 1]!;
+  return (
+    <svg aria-hidden="true" width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="shrink-0 overflow-visible">
+      <path d={d} fill="none" strokeWidth={1.25} className="stroke-muted-foreground/70" />
+      <circle cx={x(pontos.length - 1)} cy={y(ultimo)} r={2.25} className={ultimo >= limiar ? 'fill-destructive' : 'fill-primary'} />
+    </svg>
+  );
+}
+
+const ROTULO_PACOTE = { esgotado: 'Pacote esgotado', vencido: 'Pacote vencido' } as const;
+
+function Financeiro({ pacote }: { pacote: LinhaPaciente['pacote'] }) {
+  if (!pacote) return <Badge variant="neutral">Avulso</Badge>;
+  if (pacote.situacao !== 'ativo') return <Badge variant="danger">{ROTULO_PACOTE[pacote.situacao]}</Badge>;
+  return (
+    <Badge variant={pacote.restantes <= 2 ? 'warning' : 'info'} className="font-mono tabular-nums">
+      Pacote {pacote.usadas}/{pacote.total}
+    </Badge>
+  );
+}
+
+const DIA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function proximaCurta(iso: string): string {
+  const d = new Date(iso);
+  const hoje = new Date();
+  const amanha = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
+  const mesmoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  const dia = mesmoDia(d, hoje) ? 'hoje' : mesmoDia(d, amanha) ? 'amanhã'
+    : (d.getTime() - hoje.getTime()) < 6 * 864e5 ? DIA_SEMANA[d.getDay()] : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return `${dia} ${horaCurta(iso)}`;
+}
+
+type Filtro = 'todos' | 'risco' | 'alta';
+
+/** Filtros do protótipo (UC-FPN-12): Todos · Em risco · Alta próxima, com a contagem de cada. */
+function FiltrosTabela({ pacientes, filtro, onFiltro }: { pacientes: LinhaPaciente[]; filtro: Filtro; onFiltro: (f: Filtro) => void }) {
+  const opcoes: Array<{ id: Filtro; rotulo: string; n: number; dica: string }> = [
+    { id: 'todos', rotulo: 'Todos', n: pacientes.length, dica: 'Todos os pacientes ativos' },
+    { id: 'risco', rotulo: 'Em risco', n: pacientes.filter((p) => p.em_risco).length, dica: 'Quem está na fila de atenção' },
+    { id: 'alta', rotulo: 'Alta próxima', n: pacientes.filter((p) => p.alta_proxima).length, dica: 'Pacote ativo com até 2 sessões restantes' },
+  ];
+  return (
+    <div role="group" aria-label="Filtrar pacientes" className="flex flex-wrap gap-1.5" data-contract="fisio-painel-filtros">
+      {opcoes.map((o) => (
+        <Button
+          key={o.id}
+          type="button"
+          size="sm"
+          variant="outline"
+          title={o.dica}
+          aria-pressed={filtro === o.id}
+          onClick={() => onFiltro(o.id)}
+          className="h-7 rounded-full px-3 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+        >
+          {o.rotulo} · <span className="font-mono tabular-nums">{o.n}</span>
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function Tabela({ pacientes, filtro, regras }: { pacientes: LinhaPaciente[]; filtro: Filtro; regras: Regras }) {
   if (pacientes.length === 0) {
     return (
       <EmptyState
@@ -292,26 +455,36 @@ function Tabela({ pacientes }: { pacientes: LinhaPaciente[] }) {
       />
     );
   }
+  const visiveis = pacientes.filter((p) => filtro === 'todos' || (filtro === 'risco' ? p.em_risco : p.alta_proxima));
+  if (visiveis.length === 0) {
+    return (
+      <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+        {filtro === 'risco' ? 'Ninguém em risco agora.' : 'Nenhum pacote perto do fim.'}
+      </p>
+    );
+  }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] border-collapse text-sm" data-contract="fisio-painel-tabela">
+      <table className="w-full min-w-[860px] border-collapse text-sm" data-contract="fisio-painel-tabela">
         <thead>
           <tr className="bg-muted/50 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
             <th scope="col" className="h-8 px-4 font-semibold">Paciente</th>
             <th scope="col" className="px-3 font-semibold">Adesão 7d</th>
-            <th scope="col" className="px-3 font-semibold">Última dor</th>
-            <th scope="col" className="px-3 font-semibold">Último registro</th>
-            <th scope="col" className="px-3 font-semibold">Nível</th>
-            <th scope="col" className="px-4 font-semibold">Sequência</th>
+            <th scope="col" className="px-3 font-semibold">Dor · 4 sem</th>
+            <th scope="col" className="px-3 font-semibold">Questionário</th>
+            <th scope="col" className="px-3 font-semibold">Financeiro</th>
+            <th scope="col" className="px-4 font-semibold">Próxima</th>
           </tr>
         </thead>
         <tbody>
-          {pacientes.map((p) => (
-            <tr key={p.id} className="h-11 border-t border-border/60 hover:bg-muted/30">
-              <td className="px-4">
+          {visiveis.map((p) => (
+            <tr key={p.id} className="h-12 border-t border-border/60 hover:bg-muted/30">
+              <td className="px-4 py-1.5">
                 <Link href={`/fisio/pacientes/${p.id}`} className="font-medium hover:underline">{p.nome ?? 'Contato sem nome'}</Link>
-                <span className="text-muted-foreground">
-                  {' · '}{p.programa_ativo ? `meta ${p.sessions_per_week}× por semana` : 'sem programa ativo'}
+                <span className="block text-xs tabular-nums text-muted-foreground">
+                  {p.programa_ativo ? `meta ${p.sessions_per_week}×/sem` : 'sem programa ativo'}
+                  {' · '}nível {p.nivel} · sequência {p.sequencia} {p.sequencia === 1 ? 'dia' : 'dias'}
+                  {p.em_pausa && ' (em pausa)'}
                 </span>
               </td>
               <td className="px-3">
@@ -326,12 +499,25 @@ function Tabela({ pacientes }: { pacientes: LinhaPaciente[] }) {
                   </span>
                 )}
               </td>
-              <td className="px-3 font-mono tabular-nums">{p.ultima_dor ?? '—'}</td>
-              <td className="px-3 font-mono tabular-nums">{dataCurta(p.ultimo_registro)}</td>
-              <td className="px-3 font-mono tabular-nums">{p.nivel}</td>
+              <td className="px-3">
+                <span className="flex items-center gap-2" title={`Último registro ${dataCurta(p.ultimo_registro)}`}>
+                  <SerieDor pontos={p.dor_4sem ?? []} limiar={regras.limiar_dor_padrao} />
+                  <span className="font-mono tabular-nums">{p.ultima_dor ?? '—'}</span>
+                </span>
+              </td>
+              <td className="px-3 font-mono tabular-nums">
+                {p.questionario ? (
+                  <span title={`Respondido em ${dataCurta(p.questionario.respondido_em)}`}>
+                    {p.questionario.instrumento} {p.questionario.escore}
+                    {p.questionario.variacao !== null && p.questionario.variacao !== 0 && (
+                      <span className="ml-1 text-muted-foreground">{sinal(p.questionario.variacao, Number.isInteger(p.questionario.variacao) ? 0 : 1)}</span>
+                    )}
+                  </span>
+                ) : <span className="text-muted-foreground">—</span>}
+              </td>
+              <td className="px-3"><Financeiro pacote={p.pacote} /></td>
               <td className="px-4 font-mono tabular-nums">
-                {p.sequencia} {p.sequencia === 1 ? 'dia' : 'dias'}
-                {p.em_pausa && <Badge variant="outline" className="ml-2 font-sans">em pausa</Badge>}
+                {p.proxima ? proximaCurta(p.proxima) : <span className="text-muted-foreground">—</span>}
               </td>
             </tr>
           ))}
@@ -376,6 +562,7 @@ const hojePorExtenso = () => {
 
 export default function FisioPainel({ regras, kpis, atencao, pacientes, envios_falhos, agenda_hoje }: Props) {
   const [prescrevendo, setPrescrevendo] = useState(false);
+  const [filtro, setFiltro] = useState<Filtro>('todos');
   const semRegistro = kpis !== undefined && kpis.checkins_7d === 0 && (pacientes?.length ?? 0) > 0;
   const precisam = atencao?.filter((i) => i.clinico.length > 0 || i.abandono.length > 0).length;
 
@@ -437,9 +624,15 @@ export default function FisioPainel({ regras, kpis, atencao, pacientes, envios_f
           </Deferred>
         </div>
 
-        <Secao id="fisio-pacientes-ativos" titulo="Pacientes ativos" acao={<Link href="/fisio/pacientes" className="text-xs font-medium text-primary hover:underline">Ver todos</Link>}>
+        <Secao
+          id="fisio-pacientes-ativos"
+          titulo="Pacientes ativos"
+          acao={pacientes && pacientes.length > 0
+            ? <FiltrosTabela pacientes={pacientes} filtro={filtro} onFiltro={setFiltro} />
+            : <Link href="/fisio/pacientes" className="text-xs font-medium text-primary hover:underline">Ver todos</Link>}
+        >
           <Deferred data="pacientes" fallback={<Skeleton className="m-4 h-40" />}>
-            <Tabela pacientes={pacientes ?? []} />
+            <Tabela pacientes={pacientes ?? []} filtro={filtro} regras={regras} />
           </Deferred>
         </Secao>
       </div>

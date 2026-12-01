@@ -16,25 +16,32 @@ export default function FiltrosFacetas({ facetas, valor, onChange }: {
   onChange: (proximo: FiltrosFacetasValor) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-3" data-contract="fisio-biblioteca-facetas">
+    // `.cw-input` (Select do DS) tem width 100% fora das camadas do Tailwind: a largura vem do invólucro.
+    <div className="flex flex-wrap items-center gap-2" data-contract="fisio-biblioteca-facetas">
+      <div className="w-44">
       <Select value={valor.pose || TODAS} onValueChange={(v) => onChange({ ...valor, pose: v === TODAS ? '' : v })}>
-        <SelectTrigger className="w-48" aria-label="Filtrar por posição"><SelectValue placeholder="Posição" /></SelectTrigger>
+        <SelectTrigger aria-label="Filtrar por posição"><SelectValue placeholder="Posição" /></SelectTrigger>
         <SelectContent>
           <SafeSelectItem value={TODAS}>Todas as posições</SafeSelectItem>
           {facetas.posicoes.map((o) => <SafeSelectItem key={o.value} value={o.value}>{o.label}</SafeSelectItem>)}
         </SelectContent>
       </Select>
+      </div>
+      <div className="w-48">
       <Select value={valor.equipment || TODAS} onValueChange={(v) => onChange({ ...valor, equipment: v === TODAS ? '' : v })}>
-        <SelectTrigger className="w-52" aria-label="Filtrar por equipamento"><SelectValue placeholder="Equipamento" /></SelectTrigger>
+        <SelectTrigger aria-label="Filtrar por equipamento"><SelectValue placeholder="Equipamento" /></SelectTrigger>
         <SelectContent>
           <SafeSelectItem value={TODAS}>Qualquer equipamento</SafeSelectItem>
           {facetas.equipamentos.map((o) => <SafeSelectItem key={o.value} value={o.value}>{o.label}</SafeSelectItem>)}
         </SelectContent>
       </Select>
+      </div>
       <Button
         type="button"
-        variant={valor.fav ? 'default' : 'outline'}
+        size="sm"
+        variant="outline"
         aria-pressed={valor.fav}
+        className="h-7 rounded-full px-3 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
         onClick={() => onChange({ ...valor, fav: !valor.fav })}
       >
         <Star className="size-4" aria-hidden="true" /> Só favoritos

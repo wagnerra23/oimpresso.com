@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /fisio/biblioteca
 //   module: Fisio
-//   stories: US-FISIO-004 (UC-FBI-01..07)
+//   stories: US-FISIO-004 (UC-FBI-01..07), US-FISIO-072 (UC-FBI-13..14)
 //   permissao: fisio.access · cadastrar/editar exercício próprio exige fisio.editar
 //
 // Biblioteca de exercícios (grade). Mostra a biblioteca global do oimpresso (só leitura) e os
@@ -11,7 +11,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Pencil, Plus, Search } from 'lucide-react';
+import { Dumbbell, Pencil, Plus, Search, TriangleAlert } from 'lucide-react';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -45,25 +45,86 @@ interface Exercicio {
   needs_support: boolean;
   global: boolean;
   midia: MidiaResumo | null;
+  /** Termos da busca "do seu jeito" que bateram neste exercício (US-FISIO-072). */
+  motivos?: string[];
 }
+interface TermoBusca { tipo: 'texto' | 'regiao' | 'posicao' | 'equipamento'; valor: string; rotulo: string }
 interface Props {
   filtros: { region: string; q: string } & FiltrosFacetasValor;
   pode_editar: boolean;
   exercicios?: Exercicio[];
   regioes?: string[];
   facetas: Facetas;
+  /** "Entendi assim": como a frase foi lida. Nulo = busca simples por nome. */
+  busca?: { termos: TermoBusca[] } | null;
 }
 
 /** Sentinela do "todas as regiões" — nunca value="" (Radix derruba a tela). */
 const TODAS = '__todas__';
 
+/** Dose compacta do protótipo: "3×8 · 5s", "3× 30s", "2×10 · 2×/dia". */
 function dose(e: Exercicio): string {
-  const partes: string[] = [];
-  if (e.default_sets) partes.push(`${e.default_sets} séries`);
-  if (e.default_reps) partes.push(`${e.default_reps} repetições`);
-  if (e.default_hold_s) partes.push(`${e.default_hold_s} s de sustentação`);
-  partes.push(`${e.times_per_day}× ao dia`);
-  return partes.join(' · ');
+  const series = e.default_sets ? `${e.default_sets}×${e.default_reps ?? ''}` : (e.default_reps ? `${e.default_reps}×` : '');
+  const partes = [series, e.default_hold_s ? `${e.default_hold_s}s` : '', e.times_per_day > 1 ? `${e.times_per_day}×/dia` : ''].filter(Boolean);
+  return partes.join(' · ') || 'dose no programa';
+}
+
+const TOM_TERMO: Record<TermoBusca['tipo'], 'info' | 'success'> = {
+  regiao: 'info', posicao: 'info', equipamento: 'success', texto: 'info',
+};
+
+/** "Buscar do seu jeito" (protótipo BuscaBiblioteca.dc.html): o que a frase virou, termo a termo. */
+function EntendiAssim({ termos }: { termos: TermoBusca[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-muted/60 px-3 py-2" data-contract="fisio-biblioteca-entendi">
+      <span className="mr-1 text-sm font-semibold">Entendi assim:</span>
+      {termos.map((t) => <Badge key={`${t.tipo}-${t.valor}`} variant={TOM_TERMO[t.tipo]}>{t.rotulo}</Badge>)}
+    </div>
+  );
+}
+
+/** Resultado da busca do seu jeito: lista, com o porquê de cada um (UC-FBI-14). */
+function ListaBusca({ exercicios, podeEditar, onEditar }: { exercicios: Exercicio[]; podeEditar: boolean; onEditar: (e: Exercicio) => void }) {
+  return (
+    <ul className="flex flex-col gap-2.5" data-contract="fisio-biblioteca-busca-resultado">
+      {exercicios.map((e) => (
+        <li key={e.id} className="grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-4 rounded-lg border border-border bg-card p-3">
+          <Capa e={e} compacta />
+          <div className="min-w-0">
+            <p className="m-0 truncate font-semibold">{e.name}</p>
+            <p className="m-0 text-sm text-muted-foreground">Apareceu porque: {(e.motivos ?? []).join(' · ')}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-sm tabular-nums text-muted-foreground">{dose(e)}</span>
+            <FavoritoBotao exercicioId={e.id} nome={e.name} favorito={e.favorito} />
+            {podeEditar && !e.global && (
+              <Button variant="ghost" size="icon" aria-label={`Editar ${e.name}`} onClick={() => onEditar(e)}>
+                <Pencil className="size-4" aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Capa escura do protótipo: a mídia do exercício, ou o ícone quando ainda não tem. */
+function Capa({ e, compacta = false }: { e: Exercicio; compacta?: boolean }) {
+  return (
+    <div className={`relative overflow-hidden bg-foreground ${compacta ? 'h-[60px] rounded-md' : 'aspect-[2.2/1]'}`}>
+      {e.midia ? (
+        <MidiaPreview midia={e.midia} nome={e.name} className="h-full rounded-none border-0" />
+      ) : (
+        <span aria-hidden="true" className="grid h-full place-items-center text-background/40">
+          <Dumbbell className={compacta ? 'size-5' : 'size-8'} />
+        </span>
+      )}
+      {!compacta && !e.global && (
+        <span className="absolute left-2 top-2 rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-foreground">Da clínica</span>
+      )}
+    </div>
+  );
 }
 
 function Grade({ exercicios, filtros, facetas, podeEditar, onEditar }: {
@@ -84,20 +145,16 @@ function Grade({ exercicios, filtros, facetas, podeEditar, onEditar }: {
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-contract="fisio-biblioteca-grade">
       {exercicios.map((e) => (
         <li key={e.id}>
-          <Card className="h-full overflow-hidden rounded-lg">
-            {e.midia && <MidiaPreview midia={e.midia} nome={e.name} className="aspect-video" />}
-            <CardHeader className="flex flex-row items-start justify-between gap-2 p-4 pb-2">
+          <Card className="h-full gap-0 overflow-hidden rounded-lg py-0">
+            <Capa e={e} />
+            <CardHeader className="flex flex-row items-start justify-between gap-2 p-3 pb-1">
               <div className="min-w-0">
                 <CardTitle className="text-sm font-medium">{e.name}</CardTitle>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  <Badge variant="info">{legivel(e.region)}</Badge>
-                  <Badge variant="neutral">{legivel(e.type)}</Badge>
-                  {e.global ? <Badge variant="secondary">Biblioteca oimpresso</Badge> : <Badge>Da clínica</Badge>}
-                  {e.pose && <Badge variant="outline">{rotulo(facetas.posicoes, e.pose)}</Badge>}
-                  {e.equipment.map((q) => <Badge key={q} variant="outline">{rotulo(facetas.equipamentos, q)}</Badge>)}
-                </div>
+                <p className="m-0 mt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
+                  {dose(e)}{e.pose && <span className="font-sans"> · {rotulo(facetas.posicoes, e.pose).toLowerCase()}</span>}
+                </p>
               </div>
-              <div className="flex shrink-0">
+              <div className="-mr-1 -mt-1 flex shrink-0">
                 <FavoritoBotao exercicioId={e.id} nome={e.name} favorito={e.favorito} />
                 {podeEditar && !e.global && (
                   <Button variant="ghost" size="icon" aria-label={`Editar ${e.name}`} onClick={() => onEditar(e)}>
@@ -106,16 +163,26 @@ function Grade({ exercicios, filtros, facetas, podeEditar, onEditar }: {
                 )}
               </div>
             </CardHeader>
-            <CardContent className="flex flex-col gap-2 p-4 pt-0 text-sm">
-              <ol className="list-decimal pl-5 text-muted-foreground">
-                {e.steps.map((passo, i) => <li key={i}>{passo}</li>)}
-              </ol>
-              <p className="text-xs text-muted-foreground">{dose(e)}</p>
-              {e.safety_notes.length > 0 && (
-                <ul className="text-xs text-muted-foreground">
-                  {e.safety_notes.map((aviso, i) => <li key={i}>Atenção: {aviso}</li>)}
-                </ul>
-              )}
+            <CardContent className="flex flex-col gap-2 p-3 pt-1 text-sm">
+              <div className="flex flex-wrap gap-1">
+                <Badge variant="info">{legivel(e.region)}</Badge>
+                <Badge variant="neutral">{legivel(e.type)}</Badge>
+                {e.equipment.map((q) => <Badge key={q} variant="success">{q === 'nenhum' ? 'sem material' : rotulo(facetas.equipamentos, q).toLowerCase()}</Badge>)}
+                {e.safety_notes.length > 0 && (
+                  <Badge variant="warning" title={e.safety_notes.join(' · ')}><TriangleAlert className="size-3" aria-hidden="true" /> atenção</Badge>
+                )}
+              </div>
+              <details className="text-xs text-muted-foreground">
+                <summary className="cursor-pointer select-none">Como fazer · {e.steps.length} {e.steps.length === 1 ? 'passo' : 'passos'}</summary>
+                <ol className="mt-1 list-decimal pl-5">
+                  {e.steps.map((passo, i) => <li key={i}>{passo}</li>)}
+                </ol>
+                {e.safety_notes.length > 0 && (
+                  <ul className="mt-1">
+                    {e.safety_notes.map((aviso, i) => <li key={i}>Atenção: {aviso}</li>)}
+                  </ul>
+                )}
+              </details>
             </CardContent>
           </Card>
         </li>
@@ -240,7 +307,7 @@ function FormularioExercicio({ editando, facetas, onClose }: { editando: Exercic
   );
 }
 
-export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regioes, facetas }: Props) {
+export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regioes, facetas, busca }: Props) {
   const [q, setQ] = useState(filtros.q);
   const [formulario, setFormulario] = useState<{ editando: Exercicio | null } | null>(null);
 
@@ -259,15 +326,16 @@ export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regi
     <div data-screen-label="Fisio · Biblioteca">
       <FisioAreaHeader active="biblioteca"
         title="Biblioteca de exercícios"
+        subtitle="Biblioteca do oimpresso e exercícios da clínica. Busque pelo nome ou do seu jeito: região, posição e material."
         actions={pode_editar ? (
           <Button onClick={() => setFormulario({ editando: null })}><Plus className="size-4" aria-hidden="true" /> Novo exercício</Button>
         ) : undefined}
       />
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <form onSubmit={buscar} className="flex min-w-0 max-w-md flex-1 gap-2" role="search">
-            <Input aria-label="Buscar exercício pelo nome" placeholder="Buscar pelo nome ou outro nome" value={q} onChange={(e) => setQ(e.target.value)} />
-            <Button type="submit" variant="outline"><Search className="size-4" aria-hidden="true" /> Buscar</Button>
+      <div className="flex flex-col gap-4 p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <form onSubmit={buscar} className="relative min-w-0 max-w-sm flex-[1_1_260px]" role="search">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input aria-label="Buscar exercício pelo nome" style={{ paddingLeft: 30, height: 32 }} placeholder="Buscar por nome, região ou material" value={q} onChange={(e) => setQ(e.target.value)} />
           </form>
           <Deferred data="regioes" fallback={<Skeleton className="h-9 w-48" />}>
             {/* Região em chips (canvas Prescreve Pro · Biblioteca); mesmo filtro `region` de antes. */}
@@ -277,9 +345,9 @@ export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regi
                   key={r || TODAS}
                   type="button"
                   size="sm"
-                  variant={(filtros.region || '') === r ? 'default' : 'outline'}
+                  variant="outline"
                   aria-pressed={(filtros.region || '') === r}
-                  className="h-7 rounded-full px-3"
+                  className="h-7 rounded-full px-3 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
                   onClick={() => visitar({ region: r })}
                 >
                   {r ? legivel(r) : 'Todas'}
@@ -293,7 +361,18 @@ export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regi
             onChange={(v) => visitar({ pose: v.pose, equipment: v.equipment, fav: v.fav ? '1' : '' })}
           />
         </div>
-        <Deferred data="exercicios" fallback={<Skeleton className="h-64 w-full" />}>
+        <Deferred data={['exercicios', 'busca']} fallback={<Skeleton className="h-64 w-full rounded-lg" />}>
+          {busca && busca.termos.length > 0 ? (
+            <>
+              <EntendiAssim termos={busca.termos} />
+              {(exercicios ?? []).length === 0
+                ? <p className="py-8 text-center text-sm text-muted-foreground">Nenhum exercício bate com esses termos.</p>
+                : <ListaBusca exercicios={exercicios ?? []} podeEditar={pode_editar} onEditar={(e) => setFormulario({ editando: e })} />}
+              <p className="m-0 text-xs text-muted-foreground">
+                A busca só descreve exercícios da biblioteca: região, posição, material e o texto digitado. Ela não escolhe o que o paciente deve fazer. Ordem: quantos termos batem, depois nome.
+              </p>
+            </>
+          ) : (
           <Grade
             exercicios={exercicios ?? []}
             filtros={filtros}
@@ -301,6 +380,7 @@ export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regi
             podeEditar={pode_editar}
             onEditar={(e) => setFormulario({ editando: e })}
           />
+          )}
         </Deferred>
       </div>
       {formulario && <FormularioExercicio editando={formulario.editando} facetas={facetas} onClose={() => setFormulario(null)} />}
