@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1219 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1218 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -60,11 +60,11 @@
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
-| [`Captacao`](#captacao) | 5 | 0 | 0 | 0 | 5 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`Associacoes`](#associacoes) | 4 | 0 | 0 | 0 | 4 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
+| [`Captacao`](#captacao) | 4 | 0 | 0 | 0 | 3 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
 | [`Estoque`](#estoque) | 4 | 1 | 0 | 0 | 3 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
@@ -1620,17 +1620,6 @@
 - **US-SRS-005** — Audit log SRS (validation runs)
 - **US-SRS-006** — Memcofre legacy prefix (compat layer)
 
-## Captacao
-
-
-### todo
-
-- **US-CAPT-001** — Camada de dados dos projetos de captação — **P0**
-- **US-CAPT-002** — Fontes e projetos — **P0**
-- **US-CAPT-003** — Aportes — **P0**
-- **US-CAPT-004** — Comprovantes e prestação de contas — **P1**
-- **US-CAPT-005** — Integração com o Financeiro — **P2**
-
 ## LaravelAI
 
 
@@ -1672,6 +1661,19 @@
 - **US-AUDIT-008** — RevertService com registry UNREVERTIBLE `parcial`
 - **US-AUDIT-009** — Pages Inertia Index + Detail `parcial`
 - **US-AUDIT-010** — AuditoriaController + permissões + redirect 301 `parcial`
+
+## Captacao
+
+
+### todo
+
+- **US-CAPT-003** — Aportes — **P0**
+- **US-CAPT-004** — Comprovantes e prestação de contas — **P1**
+- **US-CAPT-005** — Integração com o Financeiro — **P2**
+
+### planejada
+
+- **US-CAPT-006** — Emendas parlamentares até o pagamento — **P1** _(`p1`)_
 
 ## ConsultaOs
 

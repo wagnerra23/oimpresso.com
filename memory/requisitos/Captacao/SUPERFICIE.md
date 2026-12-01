@@ -14,12 +14,14 @@ module: Captacao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Captacao/**` + `resources/js/Pages/Captacao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 18 arquivos em 10 papéis.
+**Total mapeado:** 27 arquivos em 13 papéis.
 
-## Controllers — 2
+## Controllers — 4
 
 - [DataController.php](../../../Modules/Captacao/Http/Controllers/DataController.php)
+- [FontesController.php](../../../Modules/Captacao/Http/Controllers/FontesController.php)
 - [InstallController.php](../../../Modules/Captacao/Http/Controllers/InstallController.php)
+- [ProjetosController.php](../../../Modules/Captacao/Http/Controllers/ProjetosController.php)
 
 ## Middleware — 1
 
@@ -53,9 +55,24 @@ module: Captacao
 
 - [config.php](../../../Modules/Captacao/Config/config.php)
 
-## Testes (Pest) — 1
+## Telas (Inertia/React) — 2
 
-- 1 em [Modules/Captacao/Tests/Feature/](../../../Modules/Captacao/Tests/Feature)
+- [Fontes.tsx](../../../Modules/Captacao/Resources/js/Pages/Captacao/Fontes.tsx)
+- [Projetos.tsx](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx)
+
+## Charters (lei da tela) — 2
+
+- [Fontes.charter.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Fontes.charter.md)
+- [Projetos.charter.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projetos.charter.md)
+
+## Casos (contrato UC) — 2
+
+- [Fontes.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Fontes.casos.md)
+- [Projetos.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projetos.casos.md)
+
+## Testes (Pest) — 2
+
+- 2 em [Modules/Captacao/Tests/Feature/](../../../Modules/Captacao/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 4

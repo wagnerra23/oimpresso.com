@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1107,
-    "edges": 1502,
+    "nodes": 1116,
+    "edges": 1511,
     "by_node_type": {
       "module": 47,
-      "table": 147,
+      "table": 152,
       "adr": 158,
-      "component": 652,
-      "api": 103
+      "component": 654,
+      "api": 105
     },
     "by_edge_type": {
-      "ownsTable": 122,
+      "ownsTable": 126,
       "ownsLegacyView": 13,
-      "consumesTable": 26,
-      "providesApi": 107,
+      "consumesTable": 27,
+      "providesApi": 109,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 652,
+      "hasComponent": 654,
       "dependsOn": 172,
       "delegatesTo": 151,
       "migratesTo": 1,
@@ -1371,9 +1371,25 @@
       ]
     },
     {
+      "id": "api:/captacao/fontes",
+      "type": "api",
+      "prefix": "/captacao/fontes",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
       "id": "api:/captacao/install",
       "type": "api",
       "prefix": "/captacao/install",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
+      "id": "api:/captacao/projetos",
+      "type": "api",
+      "prefix": "/captacao/projetos",
       "providers": [
         "Captacao"
       ]
@@ -2332,11 +2348,25 @@
       "desc": "US-CAPT-001"
     },
     {
+      "id": "component:Captacao/FontesController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "FontesController",
+      "desc": "lista PT-01 e cadastro das fontes de recurso, inclusive emenda parlamentar; desativa, não apaga (onda 2) — US-CAPT-002"
+    },
+    {
       "id": "component:Captacao/InstallController",
       "type": "component",
       "module": "Captacao",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:Captacao/ProjetosController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "ProjetosController",
+      "desc": "lista PT-01 e cadastro dos projetos com proponente em texto, líder do núcleo da mesma empresa e mudança de situação do D5 (onda 2) — US-CAPT-002"
     },
     {
       "id": "component:Cms/CmsController",
@@ -7186,6 +7216,50 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:captacao_aportes",
+      "type": "table",
+      "name": "captacao_aportes",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_comprovantes",
+      "type": "table",
+      "name": "captacao_comprovantes",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_fontes",
+      "type": "table",
+      "name": "captacao_fontes",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_projetos",
+      "type": "table",
+      "name": "captacao_projetos",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:categories",
       "type": "table",
       "name": "categories",
@@ -7217,6 +7291,17 @@
       "consumers": [],
       "legacy_views": [],
       "ownership_mode": "single"
+    },
+    {
+      "id": "table:contacts",
+      "type": "table",
+      "name": "contacts",
+      "owners": [],
+      "consumers": [
+        "Captacao"
+      ],
+      "legacy_views": [],
+      "ownership_mode": "unowned"
     },
     {
       "id": "table:copiloto_business_profile",
@@ -10180,6 +10265,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "table:contacts",
+      "type": "consumesTable",
+      "source": "db_tables_consumed"
+    },
+    {
+      "from": "module:Captacao",
       "to": "module:Arquivos",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -10252,13 +10343,61 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/FontesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/InstallController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/ProjetosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_aportes",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_comprovantes",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_fontes",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_projetos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/fontes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
       "to": "api:/captacao/install",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/projetos",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -18185,6 +18324,12 @@
         "table": "categories",
         "consumers": [
           "Manufacturing"
+        ]
+      },
+      {
+        "table": "contacts",
+        "consumers": [
+          "Captacao"
         ]
       },
       {

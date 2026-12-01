@@ -2,8 +2,8 @@
 id: requisitos-captacao-briefing
 module: Captacao
 status: em-construcao
-status_nota: "ADR 0452 proposta em 2026-11-14; onda 1 = ADR + esqueleto + camada de dados (US-CAPT-001), sem rota de negócio nem tela."
-updated_at: "2026-11-14"
+status_nota: "ADR 0452 proposta em 2026-11-14; onda 1 = esqueleto + camada de dados (US-CAPT-001); onda 2 = telas de fontes e projetos (US-CAPT-002, 2026-12-01)."
+updated_at: "2026-12-01"
 ---
 
 # BRIEFING — Captação
@@ -18,9 +18,12 @@ despesa para a prestação de contas. A primeira empresa a usar é a Uniafibro-S
 
 - **Decisão:** [ADR 0452](../../decisions/0452-captacao-projetos-de-captacao-de-recursos.md), D1–D8.
 - **Código:** `Modules/Captacao` com instalação 1-clique, pacote `captacao_module` (desligado por
-  padrão) e as quatro tabelas `captacao_*` (US-CAPT-001). Sem tela ainda.
-- **Próximas ondas:** fontes e projetos (US-CAPT-002) → aportes (003) → comprovantes e prestação de
-  contas (004) → Financeiro opcional (005). Ordem e escopo no [SPEC](SPEC.md).
+  padrão) e as quatro tabelas `captacao_*` (US-CAPT-001).
+- **Telas (US-CAPT-002):** `/captacao/projetos` e `/captacao/fontes`, no dropdown "Captação". Emenda
+  parlamentar é tipo de fonte e de projeto (já estava na lista da onda 1, sem migration).
+- **Próximas ondas:** aportes (003) → comprovantes e prestação de contas (004) → Financeiro opcional
+  (005). Emendas parlamentares até o pagamento, com SIGEF/SC Transferências, planejada como US-CAPT-006.
+  Ordem e escopo no [SPEC](SPEC.md).
 
 ## O que depende de [W]
 

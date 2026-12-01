@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Captacao\Http\Controllers\FontesController;
 use Modules\Captacao\Http\Controllers\InstallController;
+use Modules\Captacao\Http\Controllers\ProjetosController;
 use Modules\Captacao\Http\Middleware\CaptacaoLiberado;
 
 /*
@@ -25,7 +27,15 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     ->prefix('captacao')
     ->name('captacao.')
     ->group(function () {
-        // ── onda 2 · fontes e projetos ──
+        // ── onda 2 · fontes e projetos (US-CAPT-002) ──
+        Route::get('fontes', [FontesController::class, 'index'])->name('fontes');
+        Route::post('fontes', [FontesController::class, 'store'])->name('fontes.store');
+        Route::put('fontes/{id}', [FontesController::class, 'update'])->whereNumber('id')->name('fontes.update');
+        Route::get('projetos', [ProjetosController::class, 'index'])->name('projetos');
+        Route::post('projetos', [ProjetosController::class, 'store'])->name('projetos.store');
+        Route::get('projetos/contatos', [ProjetosController::class, 'contatos'])->name('projetos.contatos');
+        Route::put('projetos/{id}', [ProjetosController::class, 'update'])->whereNumber('id')->name('projetos.update');
+        Route::post('projetos/{id}/situacao', [ProjetosController::class, 'situacao'])->whereNumber('id')->name('projetos.situacao');
 
         // ── onda 3 · aportes ──
 

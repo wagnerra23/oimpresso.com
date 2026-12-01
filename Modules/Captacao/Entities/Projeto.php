@@ -13,6 +13,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * CNPJ, vazio quando o grupo ainda não tem CNPJ — e não FK para outro módulo (ADR 0452 D3).
  * O líder é um contato do núcleo, que não precisa ser usuário do sistema. Situação em lista
  * fechada (D5); tipo e área em lista com "outro".
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property string $titulo
+ * @property string|null $objetivo
+ * @property string $proponente_nome
+ * @property string|null $proponente_cnpj
+ * @property int|null $lider_contact_id
+ * @property string $tipo
+ * @property string|null $area
+ * @property string $situacao
+ * @property \Illuminate\Support\Carbon|null $situacao_desde
+ * @property string|null $valor_solicitado
+ * @property string|null $valor_aprovado
+ * @property \Illuminate\Support\Carbon|null $execucao_inicio
+ * @property \Illuminate\Support\Carbon|null $execucao_fim
+ * @property \Illuminate\Support\Carbon|null $prestacao_contas_ate
+ * @property int|null $created_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read \App\Contact|null $lider
  */
 class Projeto extends Model
 {

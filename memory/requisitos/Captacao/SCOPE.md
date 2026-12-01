@@ -8,6 +8,8 @@ contains:
   - "CaptacaoAcesso + CaptacaoLiberado — regra única de acesso: pacote captacao_module e permissão captacao.access — ADR 0452 D1"
   - "Fontes de recurso (captacao_fontes) e projetos com proponente em texto (captacao_projetos) — US-CAPT-001"
   - "Aportes de dinheiro, bens, serviços ou horas de voluntário (captacao_aportes) e comprovantes de despesa (captacao_comprovantes), que não se apagam — US-CAPT-001"
+  - "FontesController — lista PT-01 e cadastro das fontes de recurso, inclusive emenda parlamentar; desativa, não apaga (onda 2) — US-CAPT-002"
+  - "ProjetosController — lista PT-01 e cadastro dos projetos com proponente em texto, líder do núcleo da mesma empresa e mudança de situação do D5 (onda 2) — US-CAPT-002"
 not_contains:
   - "Título a receber e despesa no caixa → Modules/Financeiro (integração opcional na onda 5 da ADR 0452)"
   - "Cadastro da rede de associações e das associadas → Modules/Associacoes (sem FK: o proponente é texto)"
@@ -15,10 +17,21 @@ not_contains:
   - "Recibo de doação dedutível, emissão fiscal e cadastro de voluntário → fora (ADR 0452 §Fora desta decisão)"
 depends_on:
   - Arquivos
+db_tables_owned:
+  - captacao_fontes
+  - captacao_projetos
+  - captacao_aportes
+  - captacao_comprovantes
+db_tables_consumed:
+  # Líder do projeto (D3/D8): leitura pelo Model do dono, `App\Contact` (núcleo), sempre filtrada pela
+  # empresa da sessão; a validação `exists` confere o business_id. Nenhum outro módulo é tocado.
+  - contacts
 owner: wagner
 status: em construção
 url_prefixes:
-  - /captacao/install (instalação 1-clique; as telas chegam nas ondas 2 a 4 da ADR 0452)
+  - /captacao/install (instalação 1-clique)
+  - /captacao/fontes (fontes de recurso — onda 2, US-CAPT-002)
+  - /captacao/projetos (projetos de captação e mudança de situação — onda 2, US-CAPT-002)
 ---
 
 # Modules/Captacao
@@ -32,6 +45,9 @@ A [ADR 0452](../../decisions/0452-captacao-projetos-de-captacao-de-recursos.md) 
 
 O módulo é dono do ciclo do projeto: fonte → projeto → aporte → comprovante. Dinheiro no caixa é do
 `Modules/Financeiro`; arquivo é do `Modules/Arquivos`; cadastro da rede é do `Modules/Associacoes`.
+
+**Acesso a dado de fora:** só o contato do núcleo (líder do projeto), lido pelo Model do dono
+`App\Contact` e filtrado pela empresa da sessão. O módulo não lê tabela de outro módulo.
 
 ## Referências
 
