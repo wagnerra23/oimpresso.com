@@ -8,6 +8,8 @@ disclaimer_version: 2
 fontes:
   - titulo: "Lei 8.213/1991 — Planos de Benefícios da Previdência (Planalto)"
     url: "https://www.planalto.gov.br/ccivil_03/leis/l8213cons.htm"
+  - titulo: "Decreto 12.534/2025 — Bolsa Família na renda do BPC (Planalto)"
+    url: "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12534.htm"
   - titulo: "INSS — Auxílio por incapacidade temporária"
     url: "https://www.gov.br/inss/pt-br/direitos-e-deveres/beneficios-por-incapacidade/auxilio-por-incapacidade-temporaria"
   - titulo: "INSS — Aposentadoria por incapacidade permanente"
@@ -88,6 +90,10 @@ contribuição**, mas tem regras duras:
   por perícia médica e avaliação social do INSS (§ 6º).
 - **Renda:** a renda da família, dividida por pessoa, de até **1/4 do salário mínimo** (§ 3º). A lei
   permite ampliar até 1/2 salário mínimo só se houver regulamento (§ 11-A).
+- **Bolsa Família:** desde o [Decreto 12.534/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12534.htm), o INSS soma o Bolsa Família à
+  renda da família. Há decisões da Justiça Federal que tiram o Bolsa Família da conta
+  ([jurisprudência — JEF/SP, 02/09/2025](https://web.trf3.jus.br/noticias-sjsp/Noticiar/ExibirNoticia/1891-bolsa-familia-nao-deve-integrar-calculo-da-renda-familiar)). Se o BPC for negado só por isso, procure a
+  Defensoria Pública da União.
 - **CadÚnico e CPF em dia:** obrigatórios para pedir e para manter (§ 12), com biometria
   cadastrada. Atualize no CRAS.
 - **Revisão:** o INSS revê o benefício a cada 2 anos (art. 21).

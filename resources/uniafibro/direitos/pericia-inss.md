@@ -268,7 +268,7 @@ Se alguém da sua casa tem deficiência ou mais de 65 anos, pode ter direito ao 
 | **Renda da família** | Até R$ 405,25 por pessoa (1/4 do salário mínimo em 2026) |
 | **Cadastro** | CadÚnico atualizado há no máximo 24 meses, CPF regular e biometria |
 | **Deficiência** | Impedimento de longo prazo, reconhecido em avaliação médica e social do INSS |
-| **O que não entra na renda** | BPC já pago a outro idoso ou pessoa com deficiência da família; benefício previdenciário de até 1 salário mínimo de idoso ou pessoa com deficiência. Atenção: desde o Decreto 12.534/2025, programas de transferência de renda como o Bolsa Família passaram a contar |
+| **O que não entra na renda** | BPC já pago a outro idoso ou pessoa com deficiência da família; benefício previdenciário de até 1 salário mínimo de idoso ou pessoa com deficiência. Atenção: desde o Decreto 12.534/2025, programas de transferência de renda como o Bolsa Família passaram a contar. Há decisões da Justiça Federal que tiram o Bolsa Família da conta ([jurisprudência — JEF/SP, 02/09/2025](https://web.trf3.jus.br/noticias-sjsp/Noticiar/ExibirNoticia/1891-bolsa-familia-nao-deve-integrar-calculo-da-renda-familiar)) |
 
 Como pedir: CadÚnico no CRAS → pedido no Meu INSS ou 135 → perícia médica e avaliação social. A ordem dos pedidos pode mudar a conta da renda: se possível, peça orientação à Defensoria ou a um advogado.
 
