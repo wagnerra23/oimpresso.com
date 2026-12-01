@@ -84,3 +84,53 @@ it('o hub de Direitos abre com o cartão da Biblioteca de leis', function () {
     $html = $this->get('http://uniafibro.com.br/direitos')->assertOk()->getContent();
     expect($html)->toContain('href="/direitos/leis"');
 });
+
+it('a página da associação sempre mostra como participar, o que oferece e o contato', function () {
+    $afasj = $this->get('http://uniafibro.com.br/rede/afasj')->assertOk()->getContent();
+    expect($afasj)->toContain('<h2>Como participar</h2>');
+    expect($afasj)->toContain('comprovante de residência');
+    expect($afasj)->toContain('<h2>O que oferece</h2>');
+    expect($afasj)->toContain('Fale com a AFASJ');
+
+    // Sem dado: aviso, nunca bloco vazio. Blocos opcionais vazios não aparecem.
+    $ascaf = $this->get('http://uniafibro.com.br/rede/ascaf')->assertOk()->getContent();
+    expect($ascaf)->toContain('Ainda não informado. Pergunte à ASCAF pelo Instagram.');
+    expect($ascaf)->not->toContain('<h2>Parceiros</h2>');
+    expect($ascaf)->not->toContain('<h2>Como ajudar</h2>');
+
+    // Cidades atendidas vêm do mapa de cidades.
+    $agfesc = $this->get('http://uniafibro.com.br/rede/agfesc')->assertOk()->getContent();
+    expect($agfesc)->toContain('Cidades atendidas');
+    expect($agfesc)->toContain('href="/direitos/leis/tubarao"');
+});
+
+it('a diretoria publicada lista só cargos e o contato é só da associação', function () {
+    foreach (UniafibroRedeController::dados()['associacoes'] as $a) {
+        foreach (['encontros', 'como_entrar', 'mensalidade', 'whatsapp', 'email', 'cnpj', 'utilidade_publica', 'estatuto_url', 'contas_url'] as $campo) {
+            expect($a)->toHaveKey($campo);
+        }
+        foreach (['oferece', 'parceiros', 'ajudar', 'diretoria', 'conquistas'] as $lista) {
+            expect($a[$lista])->toBeArray();
+        }
+        // Nenhum CPF em dado publicado.
+        expect(json_encode($a, JSON_UNESCAPED_UNICODE))->not->toMatch('/\d{3}\.\d{3}\.\d{3}-\d{2}/');
+    }
+});
+
+it('oportunidades abre sem login e todo requisito existe na lista de documentos', function () {
+    $html = $this->get('http://uniafibro.com.br/oportunidades')->assertOk()->getContent();
+    expect($html)->toContain('<h1>Oportunidades para as associações</h1>');
+    expect($html)->toContain('Agenda do ano');
+    expect($html)->not->toContain('<script');
+
+    $o = UniafibroRedeController::oportunidadesDados();
+    foreach ($o['oportunidades'] as $op) {
+        expect($html)->toContain(e($op['titulo']));
+        expect($op['anos'])->toBeIn([0, 1, 2, 3]);
+        foreach ($op['requisitos'] as $r) {
+            expect($o['documentos'])->toHaveKey($r);
+        }
+    }
+    // A /rede leva às oportunidades.
+    $this->get('http://uniafibro.com.br/rede')->assertOk()->assertSee('href="/oportunidades"', false);
+});

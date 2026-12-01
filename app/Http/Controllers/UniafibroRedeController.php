@@ -113,6 +113,7 @@ class UniafibroRedeController extends Controller
         $miolo = '<main class="hub" id="conteudo"><header class="cabeca">'.self::trilha([])
             .'<h1>A rede</h1>'
             .'<p class="sub">'.self::numero($n).' associações de fibromiálgicos de Santa Catarina, cada uma com o seu nome, a sua diretoria e a sua história, unidas numa voz só.</p>'
+            .'<p class="sub-link"><a href="/oportunidades">Oportunidades para as associações →</a></p>'
             .'</header><ul class="cidades espaco">'.$cartoes.'</ul></main>';
 
         return $this->pagina('A rede', 'As associações de fibromiálgicos de Santa Catarina que formam a Uniafibro.', '/rede', 'rede', $miolo);
@@ -127,6 +128,7 @@ class UniafibroRedeController extends Controller
         }
         $sigla = e($a['sigla']);
         $cidade = e($a['cidade']);
+        $naoInformado = '<p class="nao-informado">Ainda não informado. Pergunte à '.$sigla.' pelo Instagram.</p>';
 
         $fatos = '<li>'.e($a['cidade'].' · '.$a['regiao']).'</li>'
             .($a['desde'] !== '' ? '<li>Desde <strong>'.e($a['desde']).'</strong></li>' : '')
@@ -136,10 +138,69 @@ class UniafibroRedeController extends Controller
         $noticias = array_values(array_filter($d['noticias'], fn ($x) => ($x['associacao'] ?? '') === $slug));
 
         $leis = [];
+        $cidades = '';
         foreach ($d['cidades'] as $cs => $c) {
             if ($c['associacao'] === $slug) {
                 $leis = array_merge($leis, self::leisDaCidade($cs));
+                $cidades .= '<li><a href="/direitos/leis/'.e($cs).'"><b>'.e($c['nome']).'</b><span>leis da cidade</span></a></li>';
             }
+        }
+
+        // 1. Como participar (sempre aparece).
+        $participar = '';
+        foreach ([['Encontros', $a['encontros']], ['Como entrar', $a['como_entrar']], ['Mensalidade', $a['mensalidade']]] as [$rot, $txt]) {
+            if ($txt !== '') {
+                $participar .= '<div><dt>'.$rot.'</dt><dd>'.e($txt).'</dd></div>';
+            }
+        }
+        $participar = $participar === '' ? $naoInformado : '<dl class="dados">'.$participar.'</dl>';
+
+        // 3. O que oferece (sempre aparece).
+        $oferece = $a['oferece'] === [] ? $naoInformado : self::itens($a['oferece']);
+
+        // Transparência: só o que existe.
+        $transp = '';
+        if ($a['cnpj'] !== '') {
+            $transp .= '<div><dt>CNPJ</dt><dd>'.e($a['cnpj']).'</dd></div>';
+        }
+        if ($a['desde'] !== '') {
+            $transp .= '<div><dt>Fundação</dt><dd>'.e($a['desde']).'</dd></div>';
+        }
+        if ($a['utilidade_publica'] !== '') {
+            $transp .= '<div><dt>Utilidade pública</dt><dd>'.e($a['utilidade_publica']).'</dd></div>';
+        }
+        if ($a['estatuto_url'] !== '') {
+            $transp .= '<div><dt>Estatuto</dt><dd><a href="'.e($a['estatuto_url']).'" rel="noopener noreferrer">Ler o estatuto</a></dd></div>';
+        }
+        if ($a['contas_url'] !== '') {
+            $transp .= '<div><dt>Prestação de contas</dt><dd><a href="'.e($a['contas_url']).'" rel="noopener noreferrer">Ver o relatório do ano</a></dd></div>';
+        }
+
+        $secao = fn (string $titulo, string $corpo) => '<section><h2>'.$titulo.'</h2>'.$corpo.'</section>';
+
+        $principal = ($a['historia'] !== '' ? $secao('Quem somos', '<p class="historia">'.e($a['historia']).'</p>') : '')
+            .$secao('Como participar', $participar)
+            .$secao('O que oferece', $oferece)
+            .$secao('Próximos encontros', $eventos === []
+                ? self::vazio(self::ICONE_AGENDA, 'Nenhum encontro marcado por enquanto', "Os encontros, palestras e bazares da {$sigla} aparecem aqui, com data, horário e local, assim que a associação publicar.")
+                : self::listaEventos($eventos, $d))
+            .($noticias === [] ? '' : $secao('Notícias', self::listaNoticias($noticias, $d)))
+            .$secao('Leis da região', $leis === []
+                ? self::vazio(self::ICONE_LEI, 'Nenhuma lei enviada ainda', "Se {$cidade} tem lei sobre fibromialgia, a {$sigla} envia e a Uniafibro confere no site oficial antes de publicar. Enquanto isso, valem a <a href=\"/direitos/leis\">lei federal e a estadual</a>.")
+                : '<ul class="leis">'.implode('', array_map([self::class, 'lei'], $leis)).'</ul>')
+            .($a['conquistas'] === [] ? '' : $secao('Conquistas', self::itens($a['conquistas'])))
+            .($a['parceiros'] === [] ? '' : $secao('Parceiros', self::itens($a['parceiros'])))
+            .($a['diretoria'] === [] ? '' : $secao('Diretoria', self::itens($a['diretoria'])))
+            .($transp === '' ? '' : $secao('Transparência', '<dl class="dados">'.$transp.'</dl>'))
+            .($a['ajudar'] === [] ? '' : $secao('Como ajudar', self::itens($a['ajudar'])));
+
+        // 4. Contato (sempre aparece): só canais DA associação.
+        $contato = '<a class="botao" href="https://www.instagram.com/'.e($a['instagram']).'/" rel="noopener noreferrer">Instagram da '.$sigla.'</a>';
+        if ($a['whatsapp'] !== '') {
+            $contato .= '<a class="botao botao-linha" href="https://wa.me/'.e(preg_replace('/\D/', '', $a['whatsapp'])).'" rel="noopener noreferrer">WhatsApp da '.$sigla.'</a>';
+        }
+        if ($a['email'] !== '') {
+            $contato .= '<a class="botao botao-linha" href="mailto:'.e($a['email']).'">'.e($a['email']).'</a>';
         }
 
         $outras = '';
@@ -150,24 +211,65 @@ class UniafibroRedeController extends Controller
         }
 
         $miolo = '<main class="assoc" id="conteudo"><header class="cabeca">'.self::trilha(['/rede' => 'A rede'])
-            .'<h1>'.$sigla.'</h1><p class="sub">'.e($a['nome']).'</p><ul class="fatos">'.$fatos.'</ul></header><div>'
-            .($a['historia'] !== '' ? '<section><h2>Quem somos</h2><p class="historia">'.e($a['historia']).'</p></section>' : '')
-            .'<section><h2>Próximos encontros</h2>'.($eventos === []
-                ? self::vazio(self::ICONE_AGENDA, 'Nenhum encontro marcado por enquanto', "Os encontros, palestras e bazares da {$sigla} aparecem aqui, com data, horário e local, assim que a associação publicar.")
-                : self::listaEventos($eventos, $d)).'</section>'
-            .'<section><h2>Notícias</h2>'.($noticias === []
-                ? self::vazio(self::ICONE_NOTICIA, 'Ainda sem notícias', "As conquistas e os avisos da {$sigla} aparecem aqui, com o link da publicação original.")
-                : self::listaNoticias($noticias, $d)).'</section>'
-            .'<section><h2>Leis da região</h2>'.($leis === []
-                ? self::vazio(self::ICONE_LEI, 'Nenhuma lei enviada ainda', "Se {$cidade} tem lei sobre fibromialgia, a {$sigla} envia e a Uniafibro confere no site oficial antes de publicar. Enquanto isso, valem a <a href=\"/direitos/leis\">lei federal e a estadual</a>.")
-                : '<ul class="leis">'.implode('', array_map([self::class, 'lei'], $leis)).'</ul>').'</section>'
-            .'</div><aside class="lateral">'
-            .'<div class="ficha"><h3>Participe</h3><p>Para entrar na '.$sigla.' ou saber dos próximos encontros, fale com a associação pelo Instagram.</p>'
-            .'<a class="botao" href="https://www.instagram.com/'.e($a['instagram']).'/" rel="noopener noreferrer">Instagram da '.$sigla.'</a></div>'
+            .'<h1>'.$sigla.'</h1><p class="sub">'.e($a['nome']).'</p><ul class="fatos">'.$fatos.'</ul></header>'
+            .'<div>'.$principal.'</div><aside class="lateral">'
+            .'<div class="ficha"><h3>Fale com a '.$sigla.'</h3><p>Para entrar ou saber dos próximos encontros.</p><div class="contatos">'.$contato.'</div></div>'
+            .($cidades === '' ? '' : '<div class="ficha"><h3>Cidades atendidas</h3><ul class="outras">'.$cidades.'</ul></div>')
             .'<div class="ficha"><h3>Outras da rede</h3><ul class="outras">'.$outras.'</ul></div>'
             .'</aside></main>';
 
-        return $this->pagina($a['sigla'].' — '.$a['cidade'], $a['nome'].': encontros, notícias e leis da região.', '/rede/'.$slug, 'rede', $miolo);
+        return $this->pagina($a['sigla'].' — '.$a['cidade'], $a['nome'].': como participar, o que oferece, encontros e leis da região.', '/rede/'.$slug, 'rede', $miolo);
+    }
+
+    public function oportunidades(): Response
+    {
+        $o = self::oportunidadesDados();
+        $docs = $o['documentos'];
+
+        $lista = '';
+        foreach ($o['oportunidades'] as $op) {
+            $req = implode('', array_map(fn ($k) => '<li>'.e($docs[$k] ?? $k).'</li>', $op['requisitos']));
+            $tempo = $op['anos'] > 0
+                ? '<span class="selo selo-verif">'.$op['anos'].' '.($op['anos'] === 1 ? 'ano' : 'anos').' de CNPJ</span>'
+                : '<span class="selo selo-vigor">Sem tempo mínimo</span>';
+            $lista .= '<li class="oport"><div class="oport-cab"><div><strong>'.e($op['titulo']).'</strong><span>'.e($op['com_quem']).'</span></div>'.$tempo.'</div>'
+                .'<p>'.e($op['resumo']).'</p>'
+                .'<details><summary>O que precisa</summary><ul class="req">'.$req.'</ul>'
+                .($op['nota'] !== '' ? '<p class="por">'.e($op['nota']).'</p>' : '')
+                .'<p class="por">Base: '.e($op['base']).'</p></details></li>';
+        }
+
+        $agenda = '';
+        foreach ($o['agenda'] as $ag) {
+            $agenda .= '<li class="lei"><div class="lei-num">'.e($ag['quando']).'</div><div class="lei-txt"><strong>'.e($ag['titulo']).'</strong><p>'.e($ag['texto']).'</p></div><div class="lei-acoes"></div></li>';
+        }
+
+        $miolo = '<main class="hub" id="conteudo"><header class="cabeca">'.self::trilha(['/rede' => 'A rede'])
+            .'<h1>Oportunidades para as associações</h1>'
+            .'<p class="sub">Onde as associações da rede conseguem recursos, espaço e voz, e o que cada caminho exige. Cada associação acompanha no painel o que já pode pedir e o que falta.</p>'
+            .'</header>'
+            .'<p class="rotulo-sec">Caminhos</p><h2 class="sec">O que existe e o que exige</h2>'
+            .'<p class="sec-sub">O tempo mínimo conta da data do CNPJ. A lei de parcerias pede 1 ano para a prefeitura e 3 para o estado e a União; cada governo pode reduzir.</p>'
+            .'<ul class="oports">'.$lista.'</ul>'
+            .'<p class="rotulo-sec">Calendário</p><h2 class="sec">Agenda do ano</h2>'
+            .'<p class="sec-sub">Emenda tem época certa: quem pede fora dela perde o ano.</p>'
+            .'<ul class="leis">'.$agenda.'</ul>'
+            .'<div class="convite"><div><strong>Quer ajuda com um pedido?</strong><p>A Uniafibro ajuda a montar o projeto e a juntar os documentos.</p></div><a class="botao" href="/#contato">Falar com a Uniafibro</a></div>'
+            .Layout::aviso().'</main>';
+
+        return $this->pagina('Oportunidades para as associações', 'Editais, emendas, parcerias e conselhos: onde as associações de fibromiálgicos conseguem recursos e o que cada caminho exige.', '/oportunidades', 'rede', $miolo);
+    }
+
+    /** @return array<string, mixed> */
+    public static function oportunidadesDados(): array
+    {
+        return require resource_path('uniafibro/oportunidades.php');
+    }
+
+    /** @param  list<string>  $itens */
+    private static function itens(array $itens): string
+    {
+        return '<ul class="itens">'.implode('', array_map(fn ($i) => '<li>'.e($i).'</li>', $itens)).'</ul>';
     }
 
     public function noticias(): Response
