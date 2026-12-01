@@ -3,7 +3,7 @@ title: "Perguntas frequentes"
 resumo: "Respostas curtas para as dúvidas mais comuns sobre direitos de quem tem fibromialgia, cada uma com a fonte oficial."
 secao: guias
 ordem: 4
-updated_at: "2026-11-15"
+updated_at: "2026-11-30"
 disclaimer_version: 2
 fontes:
   - titulo: "Lei 15.176/2025 (Planalto)"
@@ -23,6 +23,9 @@ fontes:
   - titulo: "Defensoria Pública da União — Previdência"
     url: "https://www.dpu.def.br/previdencia"
 ---
+
+Quer tudo num lugar só, para ler ou imprimir? Baixe a
+[Apostila 3 — Seus direitos com fibromialgia em SC (PDF)](/uniafibro/apostilas/apostila-3-direitos-fibromialgia-sc.pdf).
 
 ## Quem tem fibromialgia já é pessoa com deficiência?
 

@@ -243,6 +243,7 @@ it('roteiro de atendimento: não promete resultado, encaminha risco ao CVV e pub
     expect($html)->toContain('CVV, 188');
     expect($html)->toContain('/uniafibro/apostilas/apostila-1-carteira-cipf.pdf');
     expect($html)->toContain('/uniafibro/apostilas/apostila-2-inss-aposentadoria-pcd.pdf');
+    expect($html)->toContain('/uniafibro/apostilas/apostila-3-direitos-fibromialgia-sc.pdf');
 });
 
 it('carteira CIPF: explica a matriz do modelo estadual e o limite de 500 pontos', function () {

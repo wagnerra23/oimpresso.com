@@ -56,16 +56,18 @@ unânime:
 É a “carteirinha” da fibromialgia em SC. Quem emite é a [FCEE](https://www.fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia/carteira-de-identificacao-da-pessoa-com-fibromialgia)
 (Fundação Catarinense de Educação Especial). Segundo a página oficial da FCEE:
 
-- **Documentos (originais):** CPF, documento oficial com foto e o **Laudo de Avaliação
-  Biopsicossocial**, preenchido, datado e assinado por equipe multiprofissional e
-  interdisciplinar, no modelo da Nota Técnica Conjunta 001/2026 (SES e FCEE). O modelo está para
-  baixar na própria página da FCEE.
+- **Laudo:** o **Laudo de Avaliação Biopsicossocial** no [modelo oficial](/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf)
+  (Nota Técnica Conjunta 001/2026, aprovada pela Deliberação 500/CIB/2026), feito pela unidade de
+  saúde do município e assinado por pelo menos dois profissionais de áreas diferentes, um deles
+  médico. Junto vão o CPF e um documento oficial com foto.
 - **Pela internet:** no [FCEE Digital](https://www.fcee.sc.gov.br/fceedigital). A análise e a
   emissão da carteira digital levam **até 30 dias**.
 - **Presencial:** só no Setor de Passe Livre da FCEE, em São José (Rua Paulino Pedro Hermes, 2785,
   Nossa Senhora do Rosário), de segunda a sexta, das 8h às 12h e das 13h às 17h.
 - **O que a carteira dá:** atenção integral, pronto atendimento, prioridade em serviços públicos e
-  privados e gratuidade no transporte intermunicipal, conforme a legislação específica.
+  privados e gratuidade no transporte intermunicipal, conforme a legislação específica. O ônibus
+  intermunicipal gratuito sai pelo **Passe Livre Intermunicipal**, outra carteira, pedida à parte
+  no FCEE Digital.
 - **Validade:** a página da FCEE não informa prazo. A renovação e a segunda via são feitas pelo
   aplicativo ou pelo site do FCEE Digital.
 
