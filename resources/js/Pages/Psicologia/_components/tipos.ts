@@ -65,7 +65,7 @@ export interface EventoLog {
   quando: string;
 }
 
-export const ACOES_LOG: Record<string, string> = {
+export const ACOES_PRONTUARIO: Record<string, string> = {
   perfil_salvo: 'salvou o perfil CRP',
   prontuario_visto: 'abriu o prontuário',
   registro_criado: 'gravou um registro privado',
@@ -76,9 +76,5 @@ export const ACOES_LOG: Record<string, string> = {
   acesso_negado: 'tentou abrir sem permissão',
 };
 
-/** AAAA-MM-DD → DD/MM/AAAA, sem fuso do navegador. */
-export const dataBR = (d: string | null | undefined) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '—');
-
-/** ISO com hora → DD/MM HH:MM no horário de Brasília. */
-export const quandoBR = (iso: string) =>
-  new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+// Datas no mesmo formato da Linha de cuidado (reuso, não cópia).
+export { dataBR, quandoBR } from '@/Pages/LinhaCuidado/_components/tipos';

@@ -26,7 +26,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import {
-  ACOES_LOG,
+  ACOES_PRONTUARIO,
   dataBR,
   quandoBR,
   type AutorizacaoVigente,
@@ -304,7 +304,7 @@ export default function PsicologiaPaciente({ caso, eu, tipos, evolucao_max, regi
                   {historico.map((h) => (
                     <Stack key={h.id} gap={0} className="text-sm" asChild>
                       <li>
-                        <span>{h.quem} {ACOES_LOG[h.acao] ?? h.acao}</span>
+                        <span>{h.quem} {ACOES_PRONTUARIO[h.acao] ?? h.acao}</span>
                         <span className="font-mono text-xs tabular-nums text-muted-foreground">{quandoBR(h.quando)}</span>
                       </li>
                     </Stack>
