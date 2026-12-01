@@ -90,7 +90,8 @@ it('quem somos: só entidades, sem nome de dirigente, com as sete associações 
     $html = uniafibroHtml();
 
     expect($html)->not->toContain('Giselli');
-    expect($html)->toContain('A história da causa');
+    expect($html)->toContain('A história de cada associação');
+    expect($html)->toContain('href="/rede/agfesc"');
     expect($html)->toContain('AMASF');
     $ini = strpos($html, 'class="membros"');
     $lista = substr($html, $ini, strpos($html, '</ul>', $ini) - $ini);

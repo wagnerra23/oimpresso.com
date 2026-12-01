@@ -3,7 +3,7 @@ title: "Laudo médico: o que precisa ter"
 resumo: "O que o INSS e a FCEE pedem no atestado e no laudo, e como contar à equipe de saúde o que a fibromialgia limita no seu dia a dia."
 secao: guias
 ordem: 2
-updated_at: "2026-11-30"
+updated_at: "2026-12-01"
 disclaimer_version: 2
 fontes:
   - titulo: "INSS — requisitos do atestado (auxílio por incapacidade temporária)"
@@ -21,6 +21,8 @@ fontes:
 **Em poucas palavras:** para o INSS e para a carteira, o CID sozinho não basta. O documento
 precisa mostrar **o que você não consegue fazer**, desde quando e com que frequência. Quem
 escreve é o profissional de saúde; o seu papel é contar com detalhes como é o seu dia.
+
+**Manual para baixar:** o [Manual nº 1 – Como conseguir um laudo médico que funcione](/uniafibro/manuais/manual-1-laudo-que-funciona.pdf) (PDF, 22 páginas) traz o passo a passo da consulta, exemplos de laudo certo e errado, um modelo de laudo do reumatologista para cada pedido e a folha-resumo para levar ao médico.
 
 ## Atestado para o INSS
 

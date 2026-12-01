@@ -165,3 +165,18 @@ it('mostra o diretório nacional por estado e os serviços públicos em /rede', 
     expect($html)->toContain(e($dir['servicos'][0]['nome']));
     expect($html)->not->toContain('<script');
 });
+
+it('a história de cada associação fica na página dela, com fonte em cada marco', function () {
+    $agfesc = $this->get('http://uniafibro.com.br/rede/agfesc')->assertOk()->getContent();
+    expect($agfesc)->toContain('Nossa história');
+    expect($agfesc)->toContain('Fundação formal da AGFESC');
+    expect($agfesc)->toContain('class="linha-tempo"');
+
+    foreach (UniafibroRedeController::dados()['associacoes'] as $a) {
+        foreach ($a['linha_do_tempo'] ?? [] as $marco) {
+            expect($marco['ano'])->not->toBe('');
+            expect($marco['texto'])->not->toBe('');
+            expect($marco['fonte'])->not->toBe('');
+        }
+    }
+});
