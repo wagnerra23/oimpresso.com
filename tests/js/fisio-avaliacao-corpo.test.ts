@@ -1,3 +1,4 @@
+// @covers-us US-FISIO-081
 // UC-FAV-01, UC-FAV-02 e UC-FPS-51 (Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show.casos.md).
 // O formulário em seções da avaliação compõe os 6 campos da Res. COFFITO 414/2012 que o
 // RegistrosController valida; principal vazio deixa o campo vazio para o servidor recusar.
