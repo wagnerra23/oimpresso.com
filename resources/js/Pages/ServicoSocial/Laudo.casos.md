@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa da equipe multiprofissional + critério de acei
 por_que: um profissional escrevendo na seção de outro conselho invalida o laudo (CFESS 557/2009); assinatura que não confere com o texto não vale; conclusão sem todas as assinaturas não é conjunta; laudo apresentado como certificação da deficiência induz o paciente a erro.
 owner: wagner
 last_run: "2026-12-01"
-last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar ServicoSocialLaudoConjuntoContratoTest."
+last_run_ci: "2026-12-01 · verticais-pest run 46702928150 (MySQL): ServicoSocialLaudoConjuntoContratoTest verde — todos os UCs passaram."
 related_us: [US-SS-003]
 ---
 

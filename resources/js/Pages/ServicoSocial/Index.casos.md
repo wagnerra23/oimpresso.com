@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa da equipe + critério de aceite verificável (D
 por_que: laudo de outra empresa na lista é vazamento Tier 0; profissional fora da equipe vendo o laudo é quebra de sigilo; quem se registra sozinho como assistente social abre o sigiloso sem controle.
 owner: wagner
 last_run: "2026-12-01"
-last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar ServicoSocialIndexTelaContratoTest."
+last_run_ci: "2026-12-01 · verticais-pest run 46702928150 (MySQL): ServicoSocialIndexTelaContratoTest verde — todos os UCs passaram."
 related_us: [US-SS-001, US-SS-003]
 ---
 
