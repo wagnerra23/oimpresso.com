@@ -27,7 +27,8 @@ Classifique cada item num destes tipos — o tipo decide o custo e quem resolve:
 |---|---|---|
 | **ROTA** | "abre a tela antiga em Blade", "não abre o React", "erro ao abrir" | ver a rota/link e se a Page React existe |
 | **AUSENTE** | "não aparece", "não subiu", "falta a gaveta" | checar flag de cutover, pacote do superadmin e permissão (3 camadas) ANTES de supor que falta construir |
-| **VISUAL** | borda, espaçamento, pílula, fonte, cor, tamanho | medir com a sonda; procurar causa COMUM a várias telas |
+| **VISUAL** | borda, espaçamento, pílula, fonte, cor, tamanho **na tela do sistema** | medir com a sonda; procurar causa COMUM a várias telas |
+| **PROTÓTIPO × DS** | "revisar o protótipo", "o protótipo não está no DS", "fora do design system" — o alvo é o **protótipo**, não a tela do sistema | mapa estático dos arquivos do protótipo (seção própria abaixo); sem navegador e sem produção |
 | **COPY/DECISÃO** | nome confuso, "não sei se deve existir" | decisão do dono — pergunta curta, não código |
 | **VAGO** | "vários componentes diferem" | medir primeiro para virar lista; só então estimar |
 | **VALOR/ESTOQUE** | total, preço, saldo, quantidade (dado, não fonte tipográfica) | Tier 0: dupla prova + antes→depois |
@@ -36,6 +37,9 @@ Regras da triagem:
 1. **Agrupe por causa provável, não por tela.** O mesmo defeito em 4 telas costuma ser um
    componente ou CSS compartilhado — um conserto, não quatro.
 2. Marque ambiguidade em vez de supor (ex.: "fonte" = tipografia ou origem do dado?).
+   **VISUAL × PROTÓTIPO × DS** se decide pelo alvo: se o item fala da tela que o cliente usa, é
+   VISUAL (protótipo × produção); se fala do arquivo de protótipo, é PROTÓTIPO × DS. Quando o
+   texto não deixa claro qual dos dois, **pergunte** — os dois custam e se executam diferente.
 3. Tamanho: **P** (1–2 arquivos), **M** (uma tela), **G** (gaveta/tela inteira a construir ou
    módulo) — e diga se cabe numa sessão.
 4. Saída: tabela `item · tipo · tamanho · grupo` + ordem sugerida + perguntas abertas.
@@ -73,6 +77,23 @@ Todo item VISUAL roda com este pedido como padrão, sem o usuário precisar cola
 > propriedades que diferem, com antes e depois. O que não puder ficar igual, me diga qual e
 > por quê antes de abrir o PR.
 
+**Inventário antes de igualar.** Pedido de "igualar o módulo X" costuma deixar de fora uma aba,
+uma tela de Novo/Editar, uma gaveta ou uma tela ligada — o que não está numa lista some em
+silêncio. Antes de medir:
+1. Liste TODA vista do protótipo do módulo — aba da lista, Novo, Editar, gaveta, **as abas dentro de cada gaveta e
+   modal**, tela ligada — e, ao
+   lado, a tela viva correspondente ou "não existe na produção". Fontes:
+   `node scripts/design/detectar-telas.mjs --staging prototipo-ui/cowork` (telas do protótipo e
+   o alvo de cada uma; acusa as sem par) + a tabela de rotas do próprio `-page.jsx` do módulo
+   (qual aba/gaveta/edição cada rota abre). ⚠️ Confira na primeira execução se o
+   `detectar-telas` enxerga aba e gaveta dentro de um mesmo arquivo; se não enxergar, a tabela
+   de rotas cobre.
+2. A lista mora no dono que já existe: `memory/requisitos/<Mod>/<Tela>-visual-comparison.md`.
+   Não crie arquivo novo de inventário.
+3. Cada linha fecha como **igual**, **diferente** (com a tabela de diferenças) ou **não medida**
+   (com o motivo). Só se diz "igualado" com **todas** as linhas fechadas — linha sem veredito
+   impede declarar pronto.
+
 Execução pela skill `comparar-design-prod` (âncora via `node scripts/design/ancora.mjs`).
 ⚠️ Medir produção exige navegador com acesso e login (sessão local com browser, ou staging).
 Uma sessão na nuvem sem acesso à produção pode medir o protótipo e ler o código, mas não pode
@@ -96,3 +117,26 @@ virou dois PRs (#11702 e #11716). Para sair certo de primeira:
 - **Protótipo × DS.** Confira botão, campo e cabeçalho em `prototipo-ui/design-system/components/`
   antes de codar. Onde o protótipo sai do DS, a escolha é do dono, não do agente.
 - **Um checkout, uma sessão.** Se outra sessão estiver usando o checkout, não troque de branch.
+
+## Revisão protótipo × DS — modo barato
+
+Para o tipo **PROTÓTIPO × DS**. O alvo é o arquivo de protótipo em `prototipo-ui/cowork/<dono>/`,
+que está no git: não precisa de produção, login nem navegador para começar.
+
+1. **Mapa estático primeiro.** Conte, por arquivo do módulo, os sinais de "fora do DS" e ordene
+   do maior para o menor: cor escrita à mão em CSS (hex, `oklch(`, `rgb(` fora de `var(--…)`),
+   `font-size` em px, `style={{` dentro dos `.jsx`. É uma contagem bruta para ORDENAR o
+   trabalho, não veredito: transparência e definição de token aparecem na conta e podem estar
+   certas. A lista do módulo sai do host `oimpresso.com.html` (todo arquivo carregado por ele).
+2. **Uma sessão por arquivo ou tela**, do maior desvio para o menor. Leia só aquele arquivo,
+   troque o que está fora pelos tokens e componentes do DS (`prototipo-ui/design-system/`) e
+   confira no navegador **só a tela tocada**.
+3. **Feche cada sessão com** `node scripts/design/ds-guard.mjs <arquivos tocados>`.
+   ⚠️ Ele só pega paleta inventada (≥4 cores com o mesmo prefixo); "limpo" nele NÃO quer dizer
+   "dentro do DS". Não amplie a regra dele por conta própria — ampliar para cor solta já foi
+   medido e recusado (§5 2026-09-04, em `memory/proibicoes.md`).
+
+Para abrir o protótipo com o DS: atalho `cowork-felipe` do `.claude/launch.json` (serve
+`prototipo-ui`), endereço `/cowork/<dono>/oimpresso.com.html`, painel do navegador visível.
+O que é "dentro do DS" continua com os donos de sempre (`ds-guard` e o processo §8 do
+protótipo); esta seção só define a ordem barata de trabalhar.
