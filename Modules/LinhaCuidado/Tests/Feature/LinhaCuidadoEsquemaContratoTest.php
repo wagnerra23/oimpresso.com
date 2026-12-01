@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-LC-001
+// @covers-us US-LC-002
 
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
