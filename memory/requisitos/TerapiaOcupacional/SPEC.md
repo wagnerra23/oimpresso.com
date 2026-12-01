@@ -44,7 +44,7 @@ related_adrs:
 
 > owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 8 · ADR 0461
 
-**Implementado em:** `Modules/TerapiaOcupacional/Database/Migrations/2026_12_01_000001_create_terapiaocupacional_tables.php` · `Modules/TerapiaOcupacional/Entities/Registro.php` · `Modules/TerapiaOcupacional/Services/TerapiaOcupacionalAcesso.php` · `Modules/TerapiaOcupacional/Http/Controllers/ProntuarioController.php` · `Modules/TerapiaOcupacional/Http/Controllers/DataController.php` · `resources/js/Pages/TerapiaOcupacional/Index.tsx` · `resources/js/Pages/TerapiaOcupacional/Prontuario.tsx`
+**Implementado em:** `Modules/TerapiaOcupacional/Database/Migrations/2026_12_01_000001_create_terapiaocupacional_tables.php` · `Modules/TerapiaOcupacional/Entities/Registro.php` · `Modules/TerapiaOcupacional/Services/TerapiaOcupacionalAcesso.php` · `Modules/TerapiaOcupacional/Http/Controllers/ProntuarioController.php` · `Modules/TerapiaOcupacional/Http/Controllers/DataController.php` · `resources/js/Pages/TerapiaOcupacional/Index.tsx` · `resources/js/Pages/TerapiaOcupacional/ProntuarioTo.tsx`
 
 **Testado em:** `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalEsquemaContratoTest.php` · `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalProntuarioContratoTest.php`
 
@@ -56,13 +56,13 @@ related_adrs:
 
 **Entregue:** perfil ocupacional, diagnóstico, prognóstico e evolução; cada registro assinado (SHA-256 do conteúdo + CREFITO do autor autenticado) e com `guardar_ate` = data + 5 anos; sem UPDATE/DELETE (model e trigger); só a TO ativa da equipe com CREFITO completo escreve. Assinatura ICP-Brasil: quando o ServicoSocial (que já a tem) estiver no main.
 
-**Casos:** `resources/js/Pages/TerapiaOcupacional/Index.casos.md` (UC-TO-00..01) · `resources/js/Pages/TerapiaOcupacional/Prontuario.casos.md` (UC-TOP-01..04).
+**Casos:** `resources/js/Pages/TerapiaOcupacional/Index.casos.md` (UC-TO-00..01) · `resources/js/Pages/TerapiaOcupacional/ProntuarioTo.casos.md` (UC-TOP-01..04).
 
 ### US-TO-002 · WHODAS, Barthel e Lawton com gráfico — **P0**
 
 > owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 8 · ADR 0461
 
-**Implementado em:** `Modules/TerapiaOcupacional/Services/Instrumentos/CatalogoFuncional.php` · `Modules/TerapiaOcupacional/Services/Instrumentos/PontuacaoFuncional.php` · `Modules/TerapiaOcupacional/Entities/Aplicacao.php` · `Modules/TerapiaOcupacional/Http/Controllers/ProntuarioController.php` · `Modules/TerapiaOcupacional/Config/config.php` (instrumentos liberados) · `resources/js/Pages/TerapiaOcupacional/Prontuario.tsx`
+**Implementado em:** `Modules/TerapiaOcupacional/Services/Instrumentos/CatalogoFuncional.php` · `Modules/TerapiaOcupacional/Services/Instrumentos/PontuacaoFuncional.php` · `Modules/TerapiaOcupacional/Entities/Aplicacao.php` · `Modules/TerapiaOcupacional/Http/Controllers/ProntuarioController.php` · `Modules/TerapiaOcupacional/Config/config.php` (instrumentos liberados) · `resources/js/Pages/TerapiaOcupacional/ProntuarioTo.tsx`
 
 **Testado em:** `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalPontuacaoContratoTest.php` · `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalInstrumentosContratoTest.php` · `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalEsquemaContratoTest.php`
 
@@ -74,13 +74,13 @@ related_adrs:
 
 **Entregue:** motor próprio do módulo (o do Fisio é interno dele), no mesmo padrão: estrutura publicada, respostas transcritas por código de item, **sem enunciado** (a TO aplica o formulário impresso da versão validada). WHODAS 2.0 com pontuação simples por domínio e total (o percentual é transformação linear da faixa, não o escore IRT da OMS); WHODAS 36 com D5.5 a D5.8 só para quem trabalha; Barthel de 0 a 100; Lawton (Lawton e Brody 1969) de 0 a 8. Todo item obrigatório, sem rateio. Gráfico por data por instrumento. Aplicação sem UPDATE/DELETE.
 
-**Casos:** `resources/js/Pages/TerapiaOcupacional/Prontuario.casos.md` (UC-TOP-05..06).
+**Casos:** `resources/js/Pages/TerapiaOcupacional/ProntuarioTo.casos.md` (UC-TOP-05..06).
 
 ### US-TO-003 · Mapa CIF que pré-preenche a seção funcional do laudo — **P0**
 
 > owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 8 · ADR 0461
 
-**Implementado em:** `Modules/TerapiaOcupacional/Services/MapaCif.php` · `Modules/TerapiaOcupacional/Services/SecaoFuncionalDoLaudo.php` · `Modules/TerapiaOcupacional/Services/Instrumentos/CatalogoFuncional.php` (código CIF por item) · `resources/js/Pages/TerapiaOcupacional/Prontuario.tsx`
+**Implementado em:** `Modules/TerapiaOcupacional/Services/MapaCif.php` · `Modules/TerapiaOcupacional/Services/SecaoFuncionalDoLaudo.php` · `Modules/TerapiaOcupacional/Services/Instrumentos/CatalogoFuncional.php` (código CIF por item) · `resources/js/Pages/TerapiaOcupacional/ProntuarioTo.tsx`
 
 **Testado em:** `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalPontuacaoContratoTest.php` · `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalInstrumentosContratoTest.php`
 
@@ -92,7 +92,7 @@ related_adrs:
 
 **Entregue:** cada item do WHODAS, do Barthel e do Lawton tem código CIF (mapa a conferir pela responsável técnica). `SecaoFuncionalDoLaudo::resumo(businessId, pacienteId)` devolve a seção no formato do contrato `FonteDaSecao` do ServicoSocial (título, referência, itens rótulo/valor) mais os domínios com a série histórica e os códigos CIF; nenhum qualificador, grau ou IFBr-M. A prévia aparece no prontuário da TO. O ServicoSocial (#11725) ainda não está no main: a ligação ao laudo conjunto é a US-TO-011.
 
-**Casos:** `resources/js/Pages/TerapiaOcupacional/Prontuario.casos.md` (UC-TOP-07).
+**Casos:** `resources/js/Pages/TerapiaOcupacional/ProntuarioTo.casos.md` (UC-TOP-07).
 
 ### US-TO-004 · Diário de pacing no app — **P1**
 

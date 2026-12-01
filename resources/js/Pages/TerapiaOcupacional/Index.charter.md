@@ -47,5 +47,5 @@ quantos registros e aplicações o prontuário tem e o último WHODAS (ADR 0461 
 
 ## Refs
 
-- Casos: [Index.casos.md](Index.casos.md) · Prontuário: [Prontuario.charter.md](Prontuario.charter.md)
+- Casos: [Index.casos.md](Index.casos.md) · Prontuário: [ProntuarioTo.charter.md](ProntuarioTo.charter.md)
 - ADR 0461 (D4, D5) · ADR 0462 (grupo SAÚDE) · SPEC US-TO-001

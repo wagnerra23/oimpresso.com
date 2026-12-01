@@ -60,17 +60,17 @@ module: TerapiaOcupacional
 ## Telas (Inertia/React) — 2
 
 - [Index.tsx](../../../resources/js/Pages/TerapiaOcupacional/Index.tsx)
-- [Prontuario.tsx](../../../resources/js/Pages/TerapiaOcupacional/Prontuario.tsx)
+- [ProntuarioTo.tsx](../../../resources/js/Pages/TerapiaOcupacional/ProntuarioTo.tsx)
 
 ## Charters (lei da tela) — 2
 
 - [Index.charter.md](../../../resources/js/Pages/TerapiaOcupacional/Index.charter.md)
-- [Prontuario.charter.md](../../../resources/js/Pages/TerapiaOcupacional/Prontuario.charter.md)
+- [ProntuarioTo.charter.md](../../../resources/js/Pages/TerapiaOcupacional/ProntuarioTo.charter.md)
 
 ## Casos (contrato UC) — 2
 
 - [Index.casos.md](../../../resources/js/Pages/TerapiaOcupacional/Index.casos.md)
-- [Prontuario.casos.md](../../../resources/js/Pages/TerapiaOcupacional/Prontuario.casos.md)
+- [ProntuarioTo.casos.md](../../../resources/js/Pages/TerapiaOcupacional/ProntuarioTo.casos.md)
 
 ## Testes (Pest) — 4
 

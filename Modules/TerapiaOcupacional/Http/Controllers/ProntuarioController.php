@@ -89,7 +89,7 @@ class ProntuarioController extends Controller
             ->orderBy('aplicado_em')->orderBy('id')->get();
         $liberados = CatalogoFuncional::liberados();
 
-        return Inertia::render('TerapiaOcupacional/Prontuario', [
+        return Inertia::render('TerapiaOcupacional/ProntuarioTo', [
             'plano' => [
                 'id' => $plano->id,
                 'titulo' => $plano->titulo,

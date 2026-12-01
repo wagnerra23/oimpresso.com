@@ -138,7 +138,7 @@ export const DOMINIOS_WHODAS: Record<string, string> = {
   D6: 'Participação',
 };
 
-export const VARIANTE_TIPO: Record<string, Variante> = {
+export const VARIANTE_REGISTRO_TO: Record<string, Variante> = {
   perfil_ocupacional: 'neutral',
   diagnostico: 'info',
   prognostico: 'info',

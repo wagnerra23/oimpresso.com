@@ -3,7 +3,7 @@
 declare(strict_types=1);
 // @covers-us US-TO-002
 // @covers-us US-TO-003
-// Cobre UC-TOP-05..07 (resources/js/Pages/TerapiaOcupacional/Prontuario.casos.md).
+// Cobre UC-TOP-05..07 (resources/js/Pages/TerapiaOcupacional/ProntuarioTo.casos.md).
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

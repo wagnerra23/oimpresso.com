@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-TO-001
-// Cobre UC-TO-00..01 (resources/js/Pages/TerapiaOcupacional/Index.casos.md) e UC-TOP-01..04 (Prontuario.casos.md).
+// Cobre UC-TO-00..01 (resources/js/Pages/TerapiaOcupacional/Index.casos.md) e UC-TOP-01..04 (ProntuarioTo.casos.md).
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -144,7 +144,7 @@ it('UC-TO-01 · a lista traz só os planos em que o usuário é terapeuta ocupac
 it('UC-TOP-01 · só a TO do plano abre o prontuário; fisioterapeuta, carteira e 99 → 404', function () {
     toPComo($this, $this->to);
     $this->get("/terapia-ocupacional/planos/{$this->plano->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->component('TerapiaOcupacional/Prontuario')
+        ->component('TerapiaOcupacional/ProntuarioTo')
         ->where('plano.id', (int) $this->plano->id)
         ->where('perfil.pode_escrever', true)
         ->where('perfil.registro', '12345-TO'));

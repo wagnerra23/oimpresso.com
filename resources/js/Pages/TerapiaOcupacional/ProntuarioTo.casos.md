@@ -1,7 +1,7 @@
 ---
 id: pages-terapiaocupacional-prontuario-casos
 casos: Prontuário de terapia ocupacional · /terapia-ocupacional/planos/{id}
-irmaos: Prontuario.charter.md (lei) · Prontuario.tsx (tela)
+irmaos: ProntuarioTo.charter.md (lei) · ProntuarioTo.tsx (tela)
 tecnica: Caso de uso = narrativa da terapeuta ocupacional da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: prontuário apagado, alterado ou sem assinatura fere a Res. COFFITO 415/2012; escore digitado à mão diverge das respostas; laudo com foto única em vez de série não comprova o que a Lei 15.176/2025 pede; TO calculando a deficiência invade a conclusão da equipe.
 owner: wagner

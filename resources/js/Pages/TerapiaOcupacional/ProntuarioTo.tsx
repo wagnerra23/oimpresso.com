@@ -29,7 +29,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import {
   DOMINIOS_WHODAS,
   ROTULO_INSTRUMENTO,
-  VARIANTE_TIPO,
+  VARIANTE_REGISTRO_TO,
   dataBR,
   inteiro,
   pct,
@@ -342,7 +342,7 @@ function ListaRegistros({ registros, rotulo, podeEscrever, onRetificar }: { regi
             <li>
               <Inline gap={2} align="center" justify="between" wrap>
                 <Inline gap={2} align="center" wrap>
-                  <Badge variant={VARIANTE_TIPO[r.tipo] ?? 'neutral'}>{rotulo(r.tipo)}</Badge>
+                  <Badge variant={VARIANTE_REGISTRO_TO[r.tipo] ?? 'neutral'}>{rotulo(r.tipo)}</Badge>
                   {r.retifica_id !== null && <Badge variant="warning">retificação</Badge>}
                   <span className="text-xs text-muted-foreground">
                     {r.autor} · <span className="font-mono tabular-nums">{r.crefito}</span> · {quandoBR(r.em)}
@@ -370,7 +370,7 @@ function ListaRegistros({ registros, rotulo, podeEscrever, onRetificar }: { regi
   );
 }
 
-export default function Prontuario({ plano, perfil, tipos, registros, instrumentos, aplicacoes, secao }: Props) {
+export default function ProntuarioTo({ plano, perfil, tipos, registros, instrumentos, aplicacoes, secao }: Props) {
   const [aberto, setAberto] = useState<'registro' | 'instrumento' | null>(null);
   const [retifica, setRetifica] = useState<RegistroTo | null>(null);
   const [filtro, setFiltro] = useState<string>('todos');
@@ -482,4 +482,4 @@ export default function Prontuario({ plano, perfil, tipos, registros, instrument
   );
 }
 
-Prontuario.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+ProntuarioTo.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

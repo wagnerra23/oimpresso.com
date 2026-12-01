@@ -1,6 +1,6 @@
 ---
 page: /terapia-ocupacional/planos
-component: resources/js/Pages/TerapiaOcupacional/Prontuario.tsx
+component: resources/js/Pages/TerapiaOcupacional/ProntuarioTo.tsx
 owner: wagner
 status: draft
 parent_module: TerapiaOcupacional
@@ -16,7 +16,7 @@ related_us: [US-TO-001, US-TO-002, US-TO-003]
 charter_version: 1
 ---
 
-# Page Charter — TerapiaOcupacional/Prontuario (DRAFT · herda PT-03)
+# Page Charter — TerapiaOcupacional/ProntuarioTo (DRAFT · herda PT-03)
 
 > Herda o Padrão de Tela **PT-03 Detalhe** (UI-0013), no mesmo molde do `Nutricao/Prontuario`.
 > Golden do arquétipo: [PT-03](../../../../memory/requisitos/_DesignSystem/padroes-tela/PT-03-Detalhe.md).
@@ -53,5 +53,5 @@ laudo conjunto, com os códigos CIF e a série histórica (ADR 0461 · US-TO-001
 
 ## Refs
 
-- Casos: [Prontuario.casos.md](Prontuario.casos.md) · Lista: [Index.charter.md](Index.charter.md)
+- Casos: [ProntuarioTo.casos.md](ProntuarioTo.casos.md) · Lista: [Index.charter.md](Index.charter.md)
 - ADR 0461 (D4, D5) · Res. COFFITO 415/2012 · SPEC US-TO-001, US-TO-002, US-TO-003
