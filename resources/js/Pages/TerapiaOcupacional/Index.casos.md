@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa da terapeuta ocupacional da equipe multiprofiss
 por_que: prontuário de TO aparecendo para outra profissão (o fisioterapeuta também é CREFITO) ou para a carteira é quebra de sigilo do conselho; menu sem pacote vende o que a empresa não comprou.
 owner: wagner
 last_run: "2026-12-01"
-last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar TerapiaOcupacionalProntuarioContratoTest."
+last_run_ci: "2026-12-01 — lane verticais-pest (MySQL), run 46760095585: os 5 arquivos de teste do TerapiaOcupacional passaram (a única falha do run é a FisioQuestionarioTest UC-FPS-39, que já falha no main)."
 related_us: [US-TO-001]
 ---
 
