@@ -72,7 +72,7 @@ Prestação de contas pelas regras do MROSC (Lei 13.019/2014): plano de trabalho
 
 > owner: claude · priority: p2 · status: done · type: story
 
-**Implementado em:** `Modules/Captacao/Events/AporteLancado.php` · `Modules/Captacao/Listeners/AporteViraTitulo.php` · `Modules/Captacao/Providers/CaptacaoServiceProvider.php` (escuta o evento) · `Modules/Captacao/Http/Controllers/AportesController.php` (dispara o evento) · `Modules/Captacao/Config/config.php` (`titulo_no_financeiro`, env `CAPT_TITULO_NO_FINANCEIRO`)
+**Implementado em:** `Modules/Captacao/Events/AporteLancado.php` · `Modules/Captacao/Listeners/AporteViraTitulo.php` · `Modules/Captacao/Providers/CaptacaoServiceProvider.php` (escuta o evento) · `Modules/Captacao/Http/Controllers/AportesController.php` (dispara o evento) · `Modules/Captacao/Config/config.php` (`titulo_no_financeiro`, literal desligado)
 
 **Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php` (UC-CAPTA-07..08, lane verticais-pest)
 

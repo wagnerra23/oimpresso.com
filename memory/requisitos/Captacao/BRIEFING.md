@@ -31,7 +31,7 @@ despesa para a prestação de contas. A primeira empresa a usar é a Uniafibro-S
   MROSC, Lei 13.019/2014), resultado de cada meta, prazo do projeto ou 90 dias do fim da execução com
   alerta (D6), e relatórios de execução do objeto e financeira em PDF. Tabela nova `captacao_plano_itens`.
 - **Financeiro (US-CAPT-005):** aporte em dinheiro vira título a receber pela porta pública
-  `CriaTituloAReceber`, por evento e atrás de `CAPT_TITULO_NO_FINANCEIRO` (desligado por padrão).
+  `CriaTituloAReceber`, por evento e atrás de `captacao.titulo_no_financeiro` (desligado por padrão).
 - **Próximas:** histórico das emendas, gabinete como contato e emenda paga virando aporte (US-CAPT-007).
   Presença ligada à meta e painel do gabinete são da US-ASSOC-011 (Associações). Ordem e escopo no
   [SPEC](SPEC.md).
@@ -40,7 +40,7 @@ despesa para a prestação de contas. A primeira empresa a usar é a Uniafibro-S
 
 - Papel de **Capivari de Baixo (SC)** na captação: [W] informou em 2026-11-14 que é um **grupo vinculado** à rede. A primeira leitura ("edital municipal") foi corrigida por ele no mesmo dia. Falta saber se o grupo tem CNPJ: sem CNPJ ele não pode ser proponente em Rouanet, FIA ou FUMPROAD, e entra como beneficiário de um projeto inscrito por uma associação com CNPJ. Nada no módulo muda: proponente e objetivo são texto no projeto (ADR 0452 D3).
 - Ligar o pacote `captacao_module` para a empresa da Uniafibro-SC no superadmin.
-- Ligar `CAPT_TITULO_NO_FINANCEIRO` quando quiser conciliar os aportes no Financeiro (US-CAPT-005).
+- Ligar `captacao.titulo_no_financeiro` quando quiser conciliar os aportes no Financeiro (US-CAPT-005).
 
 ## Regras que não mudam
 

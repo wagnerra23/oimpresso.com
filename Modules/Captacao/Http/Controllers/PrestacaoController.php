@@ -109,7 +109,7 @@ class PrestacaoController extends Controller
             'motivo.required' => 'Diga por que o item sai do plano.',
             'motivo.min' => 'Diga por que o item sai do plano.',
         ]);
-        if (Comprovante::query()->where('plano_item_id', (int) $i->id)->whereNull('removido_em')->exists()) {
+        if (Comprovante::query()->where('business_id', (int) $i->business_id)->where('plano_item_id', (int) $i->id)->whereNull('removido_em')->exists()) {
             throw ValidationException::withMessages(['motivo' => 'Este item tem despesas lançadas. Retire as despesas antes de tirar o item do plano.']);
         }
         if ($i->removido_em === null) {

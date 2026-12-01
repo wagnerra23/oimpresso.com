@@ -13,6 +13,7 @@ return [
     'alerta_prestacao_contas_dias' => 30,
 
     // US-CAPT-005 (D7, onda 5): aporte em dinheiro vira título a receber no Financeiro, pela porta
-    // CriaTituloAReceber. Default OFF: ligar é decisão [W].
-    'titulo_no_financeiro' => env('CAPT_TITULO_NO_FINANCEIRO', false),
+    // CriaTituloAReceber. Desligado: ligar é decisão [W], trocando este literal. Sem env() aqui: o
+    // Larastan recusa env() fora de config/ da raiz (noEnvCallsOutsideOfConfig).
+    'titulo_no_financeiro' => false,
 ];
