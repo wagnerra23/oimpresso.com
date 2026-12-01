@@ -680,7 +680,24 @@ export const PROBE_SOURCE = /* js */ `(() => {
       const emVoo = document.getAnimations().filter((a) => a && typeof a.transitionProperty === 'string' && a.playState !== 'finished' && a.playState !== 'idle');
       return { n: emVoo.length, props: [...new Set(emVoo.map((a) => a.transitionProperty))].slice(0, 12) };
     })();
-    return { folhasVazias: vazias, tokensMortos: mortos, escopoTokens, nFolhas: document.styleSheets.length, fontes, transicoes, instavel: transicoes ? transicoes.n > 0 : null };
+    // TELA AINDA MONTANDO (2026-12-01). Lista que chega por prop adiada, gaveta que abre em
+    // etapas: medida no meio da montagem, o snapshot traz a tela pela metade. A sonda guarda a
+    // contagem de elementos na janela e, na injeção seguinte (mesma URL, 500ms ou mais depois),
+    // compara: contagem diferente = ainda montando. Primeira leitura (ou intervalo curto) sai
+    // estavel null = não medi, nunca "estável". O lote já faz as duas leituras antes de injetar.
+    const dom = (() => {
+      const n = document.querySelectorAll('*').length;
+      const agora = Date.now();
+      const ant = window.__DD_DOM_LEITURA;
+      window.__DD_DOM_LEITURA = { n: n, t: agora, url: location.href };
+      if (!ant || ant.url !== location.href) return { n: n, anterior: null, intervaloMs: null, leituras: 1, estavel: null };
+      const intervaloMs = agora - ant.t;
+      return { n: n, anterior: ant.n, intervaloMs: intervaloMs, leituras: 2, estavel: intervaloMs >= 500 ? n === ant.n : null };
+    })();
+    // JANELA E ZOOM (2026-12-01). Largura de janela diferente muda quebra de linha, colunas e
+    // respiro; zoom diferente muda innerWidth e devicePixelRatio. O comparador exige os dois iguais.
+    const janela = { largura: window.innerWidth, dpr: typeof window.devicePixelRatio === 'number' ? window.devicePixelRatio : null };
+    return { folhasVazias: vazias, tokensMortos: mortos, escopoTokens, nFolhas: document.styleSheets.length, fontes, transicoes, instavel: transicoes ? transicoes.n > 0 : null, dom, janela };
   })();
   // TEMA VERIFICÁVEL (2026-11-27). O campo 'theme' lê só o html, e nesta aplicação o escuro só
   // fica completo com TRÊS marcas (classe dark no html, data-theme no html, data-theme no
@@ -1722,10 +1739,41 @@ export function compare(prodSnap, designSnap, opts = {}) {
       brutas.push({ dim: 'SAÚDE', campo: `estavel.${lado}`, prod: lado === 'prod' ? q : '—', design: lado === 'design' ? q : '—',
         veredito: 'NÃO MEDI', detalhe: 'snapshot tirado com transição CSS ainda correndo (troca de tema, hover): cor e tamanho deste lado são um quadro do meio do caminho. Espere a transição terminar e meça de novo' });
     }
+    const dm = s.dom;
+    if (dm && dm.estavel === false) {
+      const q = `${dm.anterior} → ${dm.n} elementos em ${dm.intervaloMs}ms`;
+      brutas.push({ dim: 'SAÚDE', campo: `dom.${lado}`, prod: lado === 'prod' ? q : '—', design: lado === 'design' ? q : '—',
+        veredito: 'NÃO MEDI', detalhe: 'a contagem de elementos mudou entre duas leituras: a tela ainda estava montando e este lado é um retrato do meio do caminho. Espere a tela parar e injete a sonda de novo' });
+    }
+  }
+  // JANELA OU ZOOM DIFERENTE ENTRE OS LADOS -> NÃO MEDI (2026-12-01). Quebra de linha, colunas e
+  // respiro dependem da largura; zoom muda a largura e o devicePixelRatio. Sem os dois iguais, a
+  // divergência pode ser da janela e não da tela. Snapshot antigo traz só pagina.janela.
+  {
+    const jan = (snap) => {
+      const j = snap && snap.saude && snap.saude.janela;
+      return { largura: j && typeof j.largura === 'number' ? j.largura : (snap && snap.pagina && typeof snap.pagina.janela === 'number' ? snap.pagina.janela : null),
+        dpr: j && typeof j.dpr === 'number' ? j.dpr : null };
+    };
+    const jp = jan(prodSnap), jd = jan(designSnap);
+    const difL = jp.largura != null && jd.largura != null && jp.largura !== jd.largura;
+    const difZ = jp.dpr != null && jd.dpr != null && jp.dpr !== jd.dpr;
+    if (difL || difZ) {
+      const q = (j) => `${j.largura == null ? '?' : j.largura}px · zoom ${j.dpr == null ? '?' : j.dpr}`;
+      brutas.push({ dim: 'SAÚDE', campo: 'janela.lados', prod: q(jp), design: q(jd),
+        veredito: 'NÃO MEDI', detalhe: `${difL ? 'largura da janela' : ''}${difL && difZ ? ' e ' : ''}${difZ ? 'zoom (devicePixelRatio)' : ''} diferente(s) entre os lados: largura e zoom precisam ser iguais nos dois lados. Ajuste a janela e meça de novo` });
+    }
+  }
+  // TEMAS DIFERENTES ENTRE OS LADOS -> NÃO MEDI (2026-12-01). Era aviso de console e as linhas de
+  // cor saíam 'DIVERGE (tema)': o protocolo exige o mesmo tema e o PROTOCOLO-COMPARACAO-RUNTIME
+  // pedia estender ao tema o tratamento do shell (1 = medi e divergiu · 2 = não medi).
+  if (prodSnap.theme && designSnap.theme && prodSnap.theme !== designSnap.theme) {
+    brutas.push({ dim: 'SAÚDE', campo: 'tema.lados', prod: prodSnap.theme, design: designSnap.theme,
+      veredito: 'NÃO MEDI', detalhe: 'lados em temas diferentes: cor e contraste não se comparam. Ponha os dois no mesmo tema e meça de novo' });
   }
   // TEMA PELA METADE -> NÃO MEDI. Fora do 'if (!s)' acima de propósito: 'tema' é campo irmão de
-  // 'saude' no snapshot. Temas DIFERENTES entre os lados, cada um coerente, NÃO entram aqui —
-  // seguem como 'DIVERGE (tema)' nas dimensões (sameTheme).
+  // 'saude' no snapshot. Temas DIFERENTES entre os lados, cada um coerente, NÃO entram aqui:
+  // saem na linha 'tema.lados' acima (NÃO MEDI desde 2026-12-01).
   for (const [lado, snap] of [['prod', prodSnap], ['design', designSnap]]) {
     const probs = temaIncoerente(snap && snap.tema);
     if (!probs || !probs.length) continue;
@@ -2033,6 +2081,20 @@ function runCompare(argvBruto) {
   if (emVoo.length) {
     console.error(`\n  ⛔ NÃO MEDI — snapshot instável (transição em curso) em: ${emVoo.map((r) => `${r.campo} (${r.prod !== '—' ? r.prod : r.design})`).join('; ')}. Espere a transição terminar e rode a sonda de novo.\n`);
     process.exit(2);
+  }
+  // TELA MONTANDO, JANELA/ZOOM E TEMAS DIFERENTES SAEM 2 PELO MESMO MOTIVO (2026-12-01).
+  const preCond = res.rows.filter((r) => r.dim === 'SAÚDE' && /^(dom\.|janela\.lados$|tema\.lados$)/.test(r.campo) && r.veredito === 'NÃO MEDI');
+  if (preCond.length) {
+    console.error(`\n  ⛔ NÃO MEDI — ${preCond.map((r) => `${r.campo} (${r.prod} × ${r.design})`).join('; ')}. ${preCond.map((r) => r.detalhe).join(' · ')}.\n`);
+    process.exit(2);
+  }
+  // UMA LEITURA SÓ: a estabilidade da montagem não foi medida. Aviso no relatório humano; o lote
+  // (--json) já lê a contagem duas vezes antes de injetar a sonda.
+  if (!argv.includes('--json')) {
+    for (const [lado, snap] of [['prod', prodSnap], ['design', designSnap]]) {
+      const dm = snap && snap.saude && snap.saude.dom;
+      if (dm && dm.estavel == null) console.log(`  ℹ dom.${lado}: ${dm.leituras === 1 ? '1 leitura só' : `2ª leitura ${dm.intervaloMs}ms depois (mínimo 500)`} — a montagem da tela não foi conferida. Injete a sonda de novo depois de 1s e salve a 2ª.`);
+    }
   }
   if (argv.includes('--check') && res.bugs > 0) process.exit(1);
 
@@ -2985,7 +3047,13 @@ function selftest() {
     ['TEMA: CONTROLE -- protótipo no claro não acusa', vazioOk(tProtoClaro)],
     ['TEMA: CONTROLE -- snapshot sem o campo tema não gera linha', temaIncoerente(undefined) === null && rowsTema({ theme: 'dark', roles: {} }, { theme: 'dark', roles: {} }).length === 0],
     ['TEMA: o comparador diz NÃO MEDI no lado pela metade e só nele', rowsTema(sMeio, sEsc).some((r) => r.campo === 'tema.prod' && r.veredito === 'NÃO MEDI') && !rowsTema(sMeio, sEsc).some((r) => /\.design$/.test(r.campo))],
-    ['TEMA: CONTROLE -- lados em temas DIFERENTES e coerentes seguem DIVERGE (tema), sem NÃO MEDI', rDifTema.some((r) => r.veredito === 'DIVERGE (tema)') && !rDifTema.some((r) => r.dim === 'SAÚDE')],
+    // Este controle esperava 'DIVERGE (tema)' sem SAÚDE (#11571): guardava que temas diferentes e
+    // coerentes não fossem lidos como tema PELA METADE. Essa parte segue; desde 2026-12-01 os temas
+    // diferentes saem NÃO MEDI na linha própria 'tema.lados' (bite logo abaixo).
+    ['TEMA: CONTROLE -- lados em temas DIFERENTES e coerentes não acusam tema pela metade', !rDifTema.some((r) => /^tema\.(prod|design)$/.test(r.campo))],
+    ['TEMAS DIFERENTES morde: dark × light coerentes → NÃO MEDI em tema.lados', rDifTema.some((r) => r.dim === 'SAÚDE' && r.campo === 'tema.lados' && r.veredito === 'NÃO MEDI')],
+    ['TEMAS DIFERENTES: CONTROLE -- mesmo tema não gera tema.lados', !compare(sEsc, sEsc).rows.some((r) => r.campo === 'tema.lados')],
+    ['BITE CLI temas diferentes: --check sai 2, não 1', cli(['--compare', tCliEsc, tmpJson(sClaro), '--check']).status === 2],
     ['BITE CLI tema: --compare com tema pela metade sai 2', rcTemaMeio === 2],
     ['BITE CLI tema: com --check sai 2, não 1', rcTemaMeioCheck === 2],
     ['BITE CLI tema: CONTROLE -- escuro coerente com --check sai 0', rcTemaOk === 0],
@@ -2993,6 +3061,64 @@ function selftest() {
     ['TEMA controle de mutação: sem ler o .cockpit, as marcas divergentes passam' + (mCockpit.erro ? ' — ' + mCockpit.erro : ''), !mCockpit.erro && vazioOk(mCockpit)],
   );
   for (const p of [tCliMeio, tCliEsc]) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } }
+
+  // JANELA E ZOOM (2026-12-01) — largura de janela ou devicePixelRatio diferente entre os lados
+  // é NÃO MEDI. Snapshot antigo traz só pagina.janela e também conta.
+  const snapJ = (largura, dpr) => ({ theme: 'dark', saude: { folhasVazias: [], tokensMortos: [], nFolhas: 3, janela: { largura, dpr } }, roles: { chart: svgBase() } });
+  const rowsJan = (a, b) => compare(a, b).rows.filter((r) => r.campo === 'janela.lados');
+  const jIgual = rowsJan(snapJ(1440, 1), snapJ(1440, 1)), jLarg = rowsJan(snapJ(1440, 1), snapJ(1280, 1)), jZoom = rowsJan(snapJ(1440, 1), snapJ(1440, 1.25));
+  const jAntigo = rowsJan({ theme: 'dark', pagina: { janela: 1440 }, roles: {} }, { theme: 'dark', pagina: { janela: 1280 }, roles: {} });
+  const jUmLado = rowsJan(snapJ(1440, 1), { theme: 'dark', roles: {} });
+  const fJ1 = tmpJson(snapJ(1440, 1)), fJ2 = tmpJson(snapJ(1280, 1));
+  checks.push(
+    ['JANELA: a sonda grava largura e zoom' + (sNova.erro ? ' — ' + sNova.erro : ''), !!sNova.saude && !!sNova.saude.janela && typeof sNova.saude.janela.largura === 'number' && typeof sNova.saude.janela.dpr === 'number'],
+    ['JANELA morde: 1440 × 1280 → NÃO MEDI', jLarg.length === 1 && jLarg[0].veredito === 'NÃO MEDI' && /largura/.test(jLarg[0].detalhe)],
+    ['JANELA morde: zoom 1 × 1.25 na mesma largura → NÃO MEDI', jZoom.length === 1 && jZoom[0].veredito === 'NÃO MEDI' && /zoom/.test(jZoom[0].detalhe)],
+    ['JANELA morde: snapshot antigo (só pagina.janela) com larguras diferentes → NÃO MEDI', jAntigo.length === 1],
+    ['JANELA: CONTROLE -- mesma largura e zoom não geram linha', jIgual.length === 0],
+    ['JANELA: CONTROLE -- um lado sem a medida não acusa', jUmLado.length === 0],
+    ['BITE CLI janela: larguras diferentes com --check sai 2', cli(['--compare', fJ1, fJ2, '--check']).status === 2],
+    ['BITE CLI janela: CONTROLE -- mesma largura com --check sai 0', cli(['--compare', fJ1, fJ1, '--check']).status === 0],
+  );
+  for (const p of [fJ1, fJ2]) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } }
+
+  // TELA AINDA MONTANDO (2026-12-01) — a sonda guarda a contagem de elementos na janela; a
+  // injeção seguinte (500ms ou mais depois, mesma URL) compara. Contagem diferente = NÃO MEDI.
+  const leituraAnterior = (delta, idadeMs, url) => (w) => {
+    w.__DD_DOM_LEITURA = { n: w.document.querySelectorAll('*').length + delta, t: Date.now() - idadeMs, url: url || w.location.href };
+  };
+  // Fluxo real: a 1ª injeção grava a leitura; a tela cresce; a 2ª injeção (1s depois) acusa.
+  const duasInjecoes = (w) => {
+    w.eval(PROBE_SOURCE);
+    w.__DD_DOM_LEITURA.t -= 1000;
+    w.document.querySelector('main').appendChild(w.document.createElement('div'));
+  };
+  const dMontando = sondaNoDom(PROBE_SOURCE, ROLES_DV, leituraAnterior(5, 1000));
+  const dParada = sondaNoDom(PROBE_SOURCE, ROLES_DV, leituraAnterior(0, 1000));
+  const dCurto = sondaNoDom(PROBE_SOURCE, ROLES_DV, leituraAnterior(5, 100));
+  const dOutraUrl = sondaNoDom(PROBE_SOURCE, ROLES_DV, leituraAnterior(5, 1000, 'http://outra/tela'));
+  const dReal = sondaNoDom(PROBE_SOURCE, ROLES_DV, duasInjecoes);
+  const ESTAVEL_SONDA = 'estavel: intervaloMs >= 500 ? n === ant.n : null';
+  const fonteSemDom = PROBE_SOURCE.split(ESTAVEL_SONDA).length === 2 ? PROBE_SOURCE.replace(ESTAVEL_SONDA, 'estavel: true') : null;
+  const dMut = fonteSemDom ? sondaNoDom(fonteSemDom, ROLES_DV, leituraAnterior(5, 1000)) : { erro: 'conferência da contagem não encontrada na sonda' };
+  const domDe = (snap) => (snap && snap.saude ? snap.saude.dom : undefined);
+  const snapD = (saude) => ({ theme: 'dark', saude, roles: { chart: svgBase() } });
+  const rowsDom = (a, b) => compare(a, b).rows.filter((r) => r.dim === 'SAÚDE' && /^dom\./.test(r.campo));
+  const fDm = dMontando.saude ? tmpJson(snapD(dMontando.saude)) : null, fDp = dParada.saude ? tmpJson(snapD(dParada.saude)) : null;
+  checks.push(
+    ['MONTANDO: 1ª leitura sai estavel null (não medi), nunca "estável"' + (sNova.erro ? ' — ' + sNova.erro : ''), !!domDe(sNova) && domDe(sNova).leituras === 1 && domDe(sNova).estavel === null && domDe(sNova).n > 0],
+    ['MONTANDO morde: contagem mudou entre leituras → estavel false', !!domDe(dMontando) && domDe(dMontando).estavel === false && domDe(dMontando).anterior === domDe(dMontando).n + 5],
+    ['MONTANDO morde: fluxo real de duas injeções com a tela crescendo → estavel false', !!domDe(dReal) && domDe(dReal).estavel === false && domDe(dReal).n === domDe(dReal).anterior + 1],
+    ['MONTANDO: CONTROLE -- contagem igual com intervalo → estavel true', !!domDe(dParada) && domDe(dParada).estavel === true],
+    ['MONTANDO: intervalo curto (100ms) não vale como 2ª leitura → null', !!domDe(dCurto) && domDe(dCurto).estavel === null],
+    ['MONTANDO: leitura de outra URL não vale → 1 leitura, null', !!domDe(dOutraUrl) && domDe(dOutraUrl).leituras === 1 && domDe(dOutraUrl).estavel === null],
+    ['MONTANDO: o comparador diz NÃO MEDI no lado montando e só nele', !!dMontando.saude && rowsDom(snapD(dMontando.saude), snapD(dParada.saude)).some((r) => r.campo === 'dom.prod' && r.veredito === 'NÃO MEDI') && !rowsDom(snapD(dMontando.saude), snapD(dParada.saude)).some((r) => /\.design$/.test(r.campo))],
+    ['MONTANDO: CONTROLE -- lados estáveis e 1ª leitura não geram linha', !!dParada.saude && rowsDom(snapD(dParada.saude), snapD(sNova.saude)).length === 0],
+    ['BITE CLI montando: com --check sai 2', !!fDm && cli(['--compare', fDm, fDp, '--check']).status === 2],
+    ['BITE CLI montando: CONTROLE -- estáveis com --check sai 0', !!fDp && cli(['--compare', fDp, fDp, '--check']).status === 0],
+    ['MONTANDO controle de mutação: sem conferir a contagem, a tela montando passa' + (dMut.erro ? ' — ' + dMut.erro : ''), !dMut.erro && !!domDe(dMut) && domDe(dMut).estavel === true],
+  );
+  for (const p of [fDm, fDp]) { if (p) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } } }
 
   // TABELA DENTRO DE TABELA (2026-12-01). Caso real: Nova devolução › Usar esta venda no
   // protótipo — a tabela de itens tem a tabela de tributos dentro de uma célula. A sonda lia
