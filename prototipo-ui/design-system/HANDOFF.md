@@ -56,6 +56,7 @@ A versão anterior tinha virado catálogo da própria bagunça: uma seção "Err
 | `templates/pt-01-lista/` | padrão, não tela — `Cliente/Index`, `Produto/Index`, `Sells/Index` | canon PT-01 |
 | `templates/pt-05-dashboard/` | `Pages/Home/Index.tsx`, `Pages/governance/Dashboard.tsx` | canon PT-05 |
 | `templates/atendimento/` | sem par 1:1 (adjacentes: `Pages/Jana/`, `Pages/Whatsapp/_components/`) | tela nova → exige charter |
+| `templates/devolucao/` | `Pages/SellReturn/Create.tsx` + `Add.tsx` (Vendas › Devoluções; `related_prototype` na linha 8 dos dois charters). Compras › Devoluções ainda não tem tela ancorada: `PurchaseReturn/Index.charter.md:5` aponta pra `compras-extras.jsx` | existe — a âncora oficial é `prototipo-ui/cowork/Wagner/devolucao-v3-2.html`; o `devolucao-v3-2.html` daqui é cópia dela, só com o caminho das fontes trocado. Editar a âncora, nunca a cópia |
 
 ---
 
