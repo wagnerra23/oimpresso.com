@@ -23,7 +23,7 @@ use LogicException;
  * @property string|null                     $observacao
  * @property int                             $autor_id
  * @property \Illuminate\Support\Carbon      $created_at
- * @property-read User                       $autor
+ * @property-read User|null                  $autor
  */
 class Antropometria extends Model
 {

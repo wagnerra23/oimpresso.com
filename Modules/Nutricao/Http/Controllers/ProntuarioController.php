@@ -40,8 +40,11 @@ class ProntuarioController extends Controller
         $nomes = $this->pacientes->nomes($planos->pluck('paciente_id')->map('intval')->all());
         // business_id explícito além do HasBusinessScope (Tier 0 · ADR 0093).
         $biz = $this->empresa($request);
+        /** @var array<int, array{total: int, ultimo: string|null}> $registros */
         $registros = Registro::query()->where('business_id', $biz)->whereIn('plano_id', $ids)
-            ->selectRaw('plano_id, count(*) as total, max(created_at) as ultimo')->groupBy('plano_id')->get()->keyBy('plano_id');
+            ->selectRaw('plano_id, count(*) as total, max(created_at) as ultimo')->groupBy('plano_id')->toBase()->get()
+            ->mapWithKeys(static fn (\stdClass $r) => [(int) $r->plano_id => ['total' => (int) $r->total, 'ultimo' => $r->ultimo !== null ? substr((string) $r->ultimo, 0, 10) : null]])
+            ->all();
         $medidas = Antropometria::query()->where('business_id', $biz)->whereIn('plano_id', $ids)
             ->orderBy('medido_em')->orderBy('id')->get()->groupBy('plano_id');
 
@@ -54,8 +57,8 @@ class ProntuarioController extends Controller
                     'paciente' => $nomes[$p->paciente_id] ?? 'Paciente #'.$p->paciente_id,
                     'linha' => $p->linha->nome ?? '',
                     'situacao' => $p->situacao,
-                    'registros' => (int) ($registros->get($p->id)->total ?? 0),
-                    'ultimo_registro' => $registros->get($p->id)?->ultimo ? substr((string) $registros->get($p->id)->ultimo, 0, 10) : null,
+                    'registros' => $registros[$p->id]['total'] ?? 0,
+                    'ultimo_registro' => $registros[$p->id]['ultimo'] ?? null,
                     'peso' => $ultima ? (float) $ultima->peso_kg : null,
                     'imc' => $ultima?->imc(),
                 ];

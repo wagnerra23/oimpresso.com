@@ -24,7 +24,7 @@ use LogicException;
  * @property string                          $crn_registro
  * @property string                          $crn_uf
  * @property \Illuminate\Support\Carbon      $created_at
- * @property-read User                       $autor
+ * @property-read User|null                  $autor
  * @property-read Registro|null              $retificado
  */
 class Registro extends Model
