@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1132 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1133 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -10,7 +10,7 @@
 |---|---:|---:|---:|---:|---:|
 | [`Jana`](#jana) | 84 | 2 | 0 | 0 | 82 |
 | [`Whatsapp`](#whatsapp) | 78 | 0 | 0 | 0 | 78 |
-| [`Sells`](#sells) | 73 | 6 | 0 | 0 | 67 |
+| [`Sells`](#sells) | 74 | 6 | 0 | 0 | 68 |
 | [`Financeiro`](#financeiro) | 57 | 6 | 1 | 0 | 50 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
@@ -331,6 +331,7 @@
 - **US-SELL-071** — Pesquisa de satisfação depois da entrega (UC-FLX-25) — **P2**
 - **US-SELL-072** — Venda com nota ou pagamento trava itens e valores — **P1**
 - **US-SELL-073** — Volumes no protocolo de entrega (UC-FLX-23) — **P2**
+- **US-SELL-080** — A venda abre com cliente e produto do link (porta do "Renovar pacote" do Fisio)
 
 ## Financeiro
 

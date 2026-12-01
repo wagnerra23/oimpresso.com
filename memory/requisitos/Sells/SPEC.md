@@ -1755,3 +1755,24 @@ Aceite:
 - Só para venda; a OS do Repair que usa o mesmo efeito não muda.
 - Tier 0: outra empresa não cancela.
 
+
+### US-SELL-080 · A venda abre com cliente e produto do link (porta do "Renovar pacote" do Fisio)
+
+**Implementado em:** `app/Services/Sells/VendaPreenchida.php` · `app/Http/Controllers/SellController.php` · `app/Http/Controllers/SellPosController.php` · `resources/js/Pages/Sells/_components/vendaPreenchida.ts` · `resources/js/Pages/Sells/Create.tsx` · `database/migrations/2026_12_01_110100_add_origem_to_transactions.php`
+
+**Testado em:** `tests/Feature/Sells/VendaPreenchidaContratoTest.php` · `tests/Unit/Sells/VendaPreenchidaRegrasTest.php` · `tests/js/sells-venda-preenchida.test.ts` (covers US-SELL-080)
+
+> owner: wagner · priority: p0 · estimate: 4h · status: done · type: story · origin: fisio-premium-onda1-lote-a2
+> blocked_by: —
+
+Lacuna 4 do núcleo apontada pelo Fisio (`memory/requisitos/Fisio/SPEC.md`, "Lacunas do núcleo"): o "Renovar pacote" (US-FISIO-022) levava a `/sells/create` vazio, porque a tela de venda não aceitava contato e produto pré-preenchidos.
+
+**Aceite:** (UC-SPRE-01..06 em `resources/js/Pages/Sells/Create.casos.md`)
+
+- `/sells/create` e `/pos/create` aceitam `?contact_id=&product_id=&variation_id=&qty=&origem=`. O servidor (`App\Services\Sells\VendaPreenchida`) resolve e entrega a prop `prefill`; sem nenhum desses parâmetros a prop é `null` e a tela fica idêntica à de antes.
+- Tier 0 (ADR 0093): contato (cliente ou cliente+fornecedor) e produto só do business da sessão. Id de outra empresa, inexistente ou malformado é ignorado, com o mesmo aviso de "não encontrado" — a tela não revela nada de fora.
+- Valor: o link não traz preço. A linha chega pelo preço que o operador teria ao adicionar o produto à mão (`ProductUtil::filterProduct` com o local e o grupo de preço da abertura, `variation_group_price ?? selling_price`, a regra do `precoDaBusca.ts`); o cliente entra pelo `handleCustomerSelect` de sempre, que aplica prazo, endereço e grupo de preço dele. Nenhum cálculo novo.
+- `qty` vazia ou inválida vale 1; aceita vírgula; teto 9999.
+- `origem` só no formato `<modulo>:<id>` (ex.: `fisio_pacote:12`) e fica gravada em `transactions.origem` (coluna nova, nullable) para o módulo de origem ligar a venda depois. Não entra em valor nem estoque.
+- Venda aberta pelo link não recupera rascunho por cima (mesma regra da venda aberta pela OS).
+- Fora: o Fisio montar o link e creditar as sessões ao finalizar (US-FISIO-022, módulo Fisio).

@@ -345,6 +345,14 @@ class SellPosController extends Controller
                 // Reparo como tipo de venda (UC-S05): as opções que o POS Blade já monta via
                 // getModuleData('get_pos_screen_view') e o React descartava. Sem query nova.
                 'repairPos'            => $this->repairPosProps($pos_module_data, $default_price_group_id),
+                // US-SELL-080 — cliente/produto/origem vindos da query, só do business da sessão.
+                // null = sem parâmetros (a tela de sempre).
+                'prefill'              => app(\App\Services\Sells\VendaPreenchida::class)->paraTela(
+                    (int) $business_id,
+                    request()->query(),
+                    !empty($default_location->id) ? (int) $default_location->id : null,
+                    $default_price_group_id !== null ? (int) $default_price_group_id : null,
+                ),
             ]);
         }
 
@@ -764,6 +772,10 @@ class SellPosController extends Controller
                     DB::table('transactions')->where('id', $transaction->id)->where('business_id', $business_id)
                         ->update(['sinal_minimo_pct' => round((float) $request->input('sinal_minimo_pct'), 2)]);
                 }
+
+                // US-SELL-080 — origem da venda (ex.: fisio_pacote:12). Só o formato <modulo>:<id>;
+                // não entra em valor nem estoque.
+                \App\Services\Sells\VendaPreenchida::gravarOrigem((int) $business_id, (int) $transaction->id, $request->input('origem'));
 
                 if ($offlineUuid) {
                     VendaOffline::registrar($business_id, $offlineUuid, (int) $transaction->id, $request->input('offline_vendida_em'));
