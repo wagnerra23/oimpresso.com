@@ -5,8 +5,8 @@ irmaos: Config.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-24"
-last_run_ci: "revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
+last_run: "2026-12-01"
+last_run_ci: "2026-12-01: a aba Ambiente ganhou o card da classificação RTC da NFS-e (cTribNac, NBS, CST, cClassTrib, cIndOp); UC-FCFG-20 nasce com NfseClassificacaoRtcTest, veredito da lane NFSe MySQL pendente do CI. UC-FCFG-13/14 relidos: o formulário de ambiente e prestador não mudou. Anterior: revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
 related_us: [US-FISCAL-009]
 ---
 
@@ -84,6 +84,7 @@ related_us: [US-FISCAL-009]
 | UC-FCFG-14 | trocar o ambiente da NFS-e tem a trava da NF-e | `[must]` `[T0]` | CU-FISC-13 | `NfseConfiguracaoContratoTest` | 🧪 |
 | UC-FCFG-15 | a aba Séries mostra as séries reais da empresa | `[must]` `[T0]` | CU-FISC-16 | `ConfigControllerTest` | 🧪 |
 | UC-FCFG-16 | o envio automático do DANFE é escolhido por empresa | `[must]` `[T0]` | CU-FISC-12 | `ConfigControllerTest` | 🧪 |
+| UC-FCFG-20 | a classificação RTC da NFS-e é editada na tela, com validação de dígitos | `[must]` `[T0]` | CU-FISC-12 · US-NFSE-024 | `NfseClassificacaoRtcTest` | 🧪 |
 
 ---
 
@@ -374,6 +375,17 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
 - **Fonte:** `NfeBusinessConfig::envioDanfeAtivo`, lido por `EnviarDanfePorEmail` e `EnviarDanfeNFCePorEmail` com o `business_id` da própria nota (a fila não tem sessão).
 - **Teste:** `Modules/Fiscal/Tests/Feature/ConfigControllerTest.php` — `it('UC-FCFG-16 · o envio automático do DANFE é escolhido por empresa e grava só na empresa da sessão')`
 - **Status:** 🧪 veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+## UC-FCFG-20 — A classificação RTC da NFS-e é editada na tela, com validação de dígitos `[must]` `[T0]`
+
+**Dado** a NFS-e da empresa configurada (ambiente e prestador salvos)
+**Quando** quem tem `fiscal.config.edit` grava cTribNac, NBS, CST, cClassTrib e cIndOp no card "NFS-e — classificação do serviço" (com ou sem máscara, mesmo mandando o `business_id` da outra empresa)
+**Então** grava só os dígitos na configuração da empresa da sessão; recusa cTribNac fora de 6 dígitos ou de outro item e subitem da LC 116 do serviço padrão, NBS fora de 9, CST fora de 3, cClassTrib fora de 6 ou que não comece pelo CST, cIndOp fora de 6, e o grupo CST/cClassTrib/cIndOp pela metade; limpar tudo é válido. Sem a NFS-e configurada, nada grava. Sem `fiscal.config.edit`, 403.
+
+- **Fonte:** tamanhos do XSD oficial v1.01 da NFS-e Nacional (`TSCodTribNac`, `TSCodNBS`, `TCRTCInfoIBSCBS`, `TSRTCCodIndOp`, versionados em `Modules/NfeBrasil/Resources/schemas/nfse/v1.01/`); cIndOp no Anexo VII (AnexoVII-IndOp_IBSCBS) da documentação RTC em gov.br/nfse.
+- **Por que existe:** até aqui estes códigos só mudavam pelo botão "Deixar pronta" do Fisio (preset de fisioterapia) ou no banco.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseClassificacaoRtcTest.php` — `it('UC-FCFG-20 · ...')` (3 casos)
+- **Status:** 🧪 veredito da lane `PHP / Pest (NFSe · MySQL)`.
 
 ---
 

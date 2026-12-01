@@ -42,6 +42,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
         // Ambiente + prestador por empresa — tela em /fiscal/config?tab=ambiente.
         Route::post('/configuracao', [NfseConfiguracaoController::class, 'update'])->name('configuracao.update');
+        // US-NFSE-024: classificação do serviço padrão no leiaute RTC (cTribNac, NBS, IBS/CBS).
+        Route::post('/configuracao/classificacao', [NfseConfiguracaoController::class, 'classificacao'])
+            ->name('configuracao.classificacao');
 
         // US-NFSE-006: detalhe + cancelar + PDF
         Route::get('/{nfse}', [NfseController::class, 'show'])->name('show');

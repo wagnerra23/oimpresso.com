@@ -128,6 +128,8 @@ class NfseController extends Controller
                 'ambiente'             => $config->ambiente,
                 'cert_valido'          => $certificado?->isVencido() === false,
                 'cert_expira'          => $certificado?->valido_ate?->format('d/m/Y'),
+                // US-NFSE-025: com cIndOp de serviço presencial (0301xx) a tela oferece "atendimento domiciliar".
+                'ibscbs_cindop'        => $config->ibscbs_cindop,
             ] : null,
             'venda'    => $venda,
             'flash'    => session('status'),
@@ -164,7 +166,8 @@ class NfseController extends Controller
      * (montarPayload + despacharEmissaoAsync) — emite em homologação por config.
      *
      * POST /nfse/transactions/{tx}/emitir
-     * Body opcional: descricao, lc116_codigo, valor_servicos, aliquota_iss, iss_retido.
+     * Body opcional: descricao, lc116_codigo, valor_servicos, aliquota_iss, iss_retido,
+     * atendimento_domiciliar (US-NFSE-025: cIndOp 030102 só nesta nota).
      */
     public function emitirParaTransaction(Request $request, int $tx)
     {
@@ -219,6 +222,7 @@ class NfseController extends Controller
             'aliquota_iss'   => (float) ($request->input('aliquota_iss') ?: ($config->aliquota_iss ?? 0.05)),
             'iss_retido'     => (bool) $request->input('iss_retido', false),
             'transaction_id' => $transaction->id,
+            'atendimento_domiciliar' => $request->boolean('atendimento_domiciliar'),
         ];
         if ($separacao !== null) {
             $data['valor_servicos'] = $separacao['total'];

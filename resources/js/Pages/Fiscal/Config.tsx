@@ -114,6 +114,27 @@ interface ConfigProps {
   nfse?: NfseConfig | null;
 }
 
+/** Classificação do serviço padrão no leiaute RTC da NFS-e (US-NFSE-024). */
+interface NfseClassificacao {
+  lc116: string | null;
+  cTribNac: string | null;
+  nbs: string | null;
+  cst: string | null;
+  cClassTrib: string | null;
+  cIndOp: string | null;
+}
+
+type CampoRtc = 'ctrib_nac_default' | 'nbs_default' | 'ibscbs_cst' | 'ibscbs_cclasstrib' | 'ibscbs_cindop';
+
+/** Tamanhos do XSD oficial v1.01 da NFS-e Nacional; o servidor confere de novo (UC-FCFG-20). */
+const CAMPOS_RTC: { campo: CampoRtc; rotulo: string; digitos: number; exemplo: string; ajuda: string }[] = [
+  { campo: 'ctrib_nac_default', rotulo: 'cTribNac', digitos: 6, exemplo: '040802', ajuda: 'Tributação nacional: item e subitem da LC 116 mais o desdobro.' },
+  { campo: 'nbs_default', rotulo: 'NBS', digitos: 9, exemplo: '123019200', ajuda: 'Nomenclatura Brasileira de Serviços, só os números.' },
+  { campo: 'ibscbs_cst', rotulo: 'CST do IBS/CBS', digitos: 3, exemplo: '200', ajuda: 'Situação tributária. 200 = alíquota reduzida.' },
+  { campo: 'ibscbs_cclasstrib', rotulo: 'cClassTrib', digitos: 6, exemplo: '200029', ajuda: 'Classificação tributária; começa pelo CST.' },
+  { campo: 'ibscbs_cindop', rotulo: 'cIndOp', digitos: 6, exemplo: '030101', ajuda: 'Indicador da operação. Atendimento domiciliar marca 030102 na própria nota.' },
+];
+
 /** NFS-e lê `nfse_provider_configs.ambiente` — campo SEPARADO do ambiente SEFAZ da NF-e. */
 interface NfseConfig {
   existe: boolean;
@@ -124,6 +145,7 @@ interface NfseConfig {
   serie: string | null;
   cnae: string | null;
   temCertificado: boolean;
+  classificacao?: NfseClassificacao;
 }
 
 /** Cadastro do contador — salvar também cria o papel `Contador#{business}`, se faltar. */
@@ -296,6 +318,23 @@ export default function Config({
     nfseForm.data.confirmacao.trim().localeCompare(nfseDestino, 'pt-BR', { sensitivity: 'base' }) === 0
     && nfseForm.data.motivo.trim().length >= 15
   );
+  // Classificação RTC do serviço padrão (US-NFSE-024) → POST /nfse/configuracao/classificacao.
+  const rtcForm = useForm<Record<CampoRtc, string>>({
+    ctrib_nac_default: nfse?.classificacao?.cTribNac ?? '',
+    nbs_default: nfse?.classificacao?.nbs ?? '',
+    ibscbs_cst: nfse?.classificacao?.cst ?? '',
+    ibscbs_cclasstrib: nfse?.classificacao?.cClassTrib ?? '',
+    ibscbs_cindop: nfse?.classificacao?.cIndOp ?? '',
+  });
+  const submitRtc = (e: FormEvent) => {
+    e.preventDefault();
+    rtcForm.post('/nfse/configuracao/classificacao', {
+      preserveScroll: true,
+      onSuccess: () => toast.success('Classificação da NFS-e salva.'),
+      onError: () => toast.error('Classificação NÃO salva — confira os campos.'),
+    });
+  };
+
   const submitNfse = (e: FormEvent) => {
     e.preventDefault();
     if (!nfseCerimoniaOk) return;
@@ -1034,6 +1073,35 @@ export default function Config({
               </Button>
             </div>
             {nfseErro('ambiente')}
+          </form>
+        </section>
+        )}
+
+        {/* NFS-e — classificação do serviço padrão no leiaute RTC (US-NFSE-024). */}
+        {nfse?.existe && (
+        <section className="fx-cert-card" style={{ marginBottom: 14 }} data-contract="fiscal-config-nfse-rtc">
+          <h3>NFS-e — classificação do serviço (reforma tributária)</h3>
+          <p className="lead">
+            Códigos do leiaute RTC da NFS-e Nacional para o serviço padrão
+            {nfse.classificacao?.lc116 ? <> (LC 116 item <code className="fx-mono">{nfse.classificacao.lc116}</code>)</> : null}.
+            Valem na nota desse serviço. O grupo IBS/CBS só vai na nota do regime normal; Simples e MEI ficam fora em 2026.
+          </p>
+          <form onSubmit={submitRtc} style={{ marginTop: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 12 }}>
+              {CAMPOS_RTC.map((c) => (
+                <div key={c.campo}>
+                  <label htmlFor={`nfse-rtc-${c.campo}`} style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--fx-text-mute)', marginBottom: 6 }}>{c.rotulo} ({c.digitos} dígitos)</label>
+                  <Input id={`nfse-rtc-${c.campo}`} value={rtcForm.data[c.campo]} onChange={(e) => rtcForm.setData(c.campo, e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={c.digitos} placeholder={c.exemplo} />
+                  <small style={{ display: 'block', fontSize: 11, color: 'var(--fx-text-mute)', marginTop: 4 }}>{c.ajuda}</small>
+                  {rtcForm.errors[c.campo] && <small style={{ color: 'var(--bad)', display: 'block', fontSize: 11 }}>{rtcForm.errors[c.campo]}</small>}
+                </div>
+              ))}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="submit" variant="cowork-ghost" disabled={rtcForm.processing}>
+                {rtcForm.processing ? 'Salvando…' : 'Salvar classificação'}
+              </Button>
+            </div>
           </form>
         </section>
         )}

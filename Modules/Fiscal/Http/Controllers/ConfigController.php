@@ -238,6 +238,16 @@ class ConfigController extends Controller
             'serie'         => $c?->serie_default,
             'cnae'          => $c?->cnae,
             'temCertificado' => (bool) $c?->cert_id,
+            // Classificação do serviço padrão no leiaute RTC (US-NFSE-024), editada em
+            // POST /nfse/configuracao/classificacao.
+            'classificacao' => [
+                'lc116'      => $c?->lc116_codigo_default,
+                'cTribNac'   => $c?->ctrib_nac_default,
+                'nbs'        => $c?->nbs_default,
+                'cst'        => $c?->ibscbs_cst,
+                'cClassTrib' => $c?->ibscbs_cclasstrib,
+                'cIndOp'     => $c?->ibscbs_cindop,
+            ],
         ];
     }
 

@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 29 |
+| US no SPEC | 31 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 15 |
-| Telas com `casos.md` | 19 |
-| UC declarados | 253 |
-| UC com teste que os cita | 253 |
+| Telas (.tsx) | 16 |
+| Telas com `casos.md` | 20 |
+| UC declarados | 274 |
+| UC com teste que os cita | 274 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -36,6 +36,8 @@ authority: generated
 | `US-FISIO-011` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Questionários de uso livre (EVA, RMDQ, PSFS, LEFS, SPADI) —  |
 | `US-FISIO-051` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pré-anamnese no portal antes da primeira consulta — **P1** |
 | `US-FISIO-013` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Schema da agenda: tipos, atendimentos, bloqueios, lista de e |
+| `US-FISIO-025` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Planos do produto Fisio no Superadmin — **P1** |
+| `US-FISIO-071` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Painel no padrão do protótipo, com "Prescrever" direto — **P |
 
 ### Backlog — NÃO é lacuna
 
@@ -47,8 +49,6 @@ authority: generated
 | US | status | Título |
 |---|---|---|
 | US-FISIO-012 | `todo` | Fecha o loop da F1 — **P1** |
-| US-FISIO-024 | `todo` | Lote do Receita Saúde no layout oficial — **P1** |
-| US-FISIO-025 | `todo` | Planos do produto Fisio no Superadmin — **P1** |
 
 ## UC por status
 
@@ -92,6 +92,11 @@ authority: generated
 | UC-FBP-14 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
 | UC-FBP-15 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
 | UC-FBP-16 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
+| UC-FBP-17 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
+| UC-FBP-18 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
+| UC-FBP-19 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
+| UC-FBP-20 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
+| UC-FBP-21 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
 | UC-FCA-01 | Configuracoes/Agendamento | 🧪 aguarda veredito da lane |
 | UC-FCA-02 | Configuracoes/Agendamento | 🧪 aguarda veredito da lane |
 | UC-FCA-03 | Configuracoes/Agendamento | 🧪 aguarda veredito da lane |
@@ -108,6 +113,15 @@ authority: generated
 | UC-FCW-04 | Configuracoes/Whatsapp | 🧪 aguarda veredito da lane |
 | UC-FCW-05 | Configuracoes/Whatsapp | 🧪 aguarda veredito da lane |
 | UC-FCW-06 | Configuracoes/Whatsapp | 🧪 aguarda veredito da lane |
+| UC-FEH-01 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
+| UC-FEH-02 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
+| UC-FEH-03 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
+| UC-FEH-04 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
+| UC-FEH-05 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
+| UC-FEH-06 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
+| UC-FEH-07 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
+| UC-FEH-08 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
+| UC-FEH-09 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
 | UC-FER-01 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
 | UC-FER-02 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
 | UC-FER-03 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
@@ -157,6 +171,8 @@ authority: generated
 | UC-FFI-04 | Fiscal/Index | 🧪 aguarda veredito da lane |
 | UC-FFI-05 | Fiscal/Index | 🧪 aguarda veredito da lane |
 | UC-FFI-06 | Fiscal/Index | 🧪 aguarda veredito da lane |
+| UC-FFI-07 | Fiscal/Index | 🧪 aguarda veredito da lane |
+| UC-FFI-08 | Fiscal/Index | 🧪 aguarda veredito da lane |
 | UC-FJG-01 | jogo-constancia (blade) | 🧪 aguarda veredito da lane |
 | UC-FJG-02 | jogo-constancia (blade) | 🧪 aguarda veredito da lane |
 | UC-FJG-03 | jogo-constancia (blade) | 🧪 aguarda veredito da lane |
@@ -191,6 +207,7 @@ authority: generated
 | UC-FPI-07 | Pacientes/Index | 🧪 aguarda veredito da lane |
 | UC-FPI-20 | Pacientes/Index | 🧪 aguarda veredito da lane |
 | UC-FPI-21 | Pacientes/Index | 🧪 aguarda veredito da lane |
+| UC-FPI-22 | Pacientes/Index | 🧪 aguarda veredito da lane |
 | UC-FPK-01 | Pacientes/Pacote | 🧪 aguarda veredito da lane |
 | UC-FPK-02 | Pacientes/Pacote | 🧪 aguarda veredito da lane |
 | UC-FPK-03 | Pacientes/Pacote | 🧪 aguarda veredito da lane |
@@ -210,6 +227,8 @@ authority: generated
 | UC-FPN-07 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPN-08 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPN-09 | Painel | 🧪 aguarda veredito da lane |
+| UC-FPN-10 | Painel | 🧪 aguarda veredito da lane |
+| UC-FPN-11 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPP-01 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-02 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-03 | Public/Portal | 🧪 aguarda veredito da lane |
@@ -257,6 +276,8 @@ authority: generated
 | UC-FPP-60 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-61 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-62 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-FPP-63 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-FPP-64 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPR-01 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-02 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-03 | Protocolos/Index | 🧪 aguarda veredito da lane |

@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /nfse/emitir
 //   module: NFSe
-//   stories: US-NFSE-009
+//   stories: US-NFSE-009 · US-NFSE-025 (atendimento domiciliar, UC-NFSEM-07)
 //   permissao: nfse.emit
 
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -25,6 +25,8 @@ interface Config {
   ambiente: string;
   cert_valido: boolean;
   cert_expira: string | null;
+  /** cIndOp padrão da empresa (leiaute RTC); 0301xx = serviço presencial, aceita atendimento domiciliar. */
+  ibscbs_cindop?: string | null;
 }
 
 interface Venda {
@@ -71,6 +73,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
     aliquota_iss:   config?.aliquota_iss != null ? String(config.aliquota_iss) : '0.05',
     iss_retido:     false as boolean,
     retencao_federal_sujeito: false as boolean,
+    atendimento_domiciliar: false as boolean,
     ctrib_nac:      '',
     transaction_id: venda?.transaction_id ?? null as number | null,
   });
@@ -345,6 +348,27 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
                     ISS retido na fonte pelo tomador
                   </Label>
                 </div>
+
+                {config?.ibscbs_cindop?.startsWith('0301') && (
+                  <div data-contract="nfse-emitir-domiciliar">
+                    <Inline gap={3} align="start">
+                      <Switch
+                        id="atendimento_domiciliar"
+                        checked={data.atendimento_domiciliar}
+                        onCheckedChange={(v) => setData('atendimento_domiciliar', v)}
+                        className="mt-0.5"
+                      />
+                      <div>
+                        <Label htmlFor="atendimento_domiciliar" className="text-sm cursor-pointer">
+                          Atendimento domiciliar (serviço feito na casa do cliente)
+                        </Label>
+                        <p className="text-xs text-[color:var(--text-mute)] mt-0.5">
+                          Só esta nota sai com o indicador da operação 030102. O padrão da empresa ({config.ibscbs_cindop}) não muda.
+                        </p>
+                      </div>
+                    </Inline>
+                  </div>
+                )}
 
                 <Inline gap={3} align="start">
                   <Switch
