@@ -634,7 +634,7 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
                   <b className="font-mono text-xl tabular-nums">{fmtQtd(unidadesAgora)} un</b>
                   <span className="font-mono tabular-nums text-muted-foreground">{fmtBRL(algoVolta ? valorAgora : 0)}</span>
                 </Inline>
-                <Button type="submit" disabled={!podeSalvar} className="h-[42px] border border-primary px-3 text-[13.5px] font-semibold">
+                <Button type="submit" disabled={!podeSalvar} className="h-9 border border-transparent px-4 text-[13px] font-semibold">
                   {salvando ? 'Salvando…' : acao}
                 </Button>
                 <span className={`text-center text-xs ${podeSalvar || salvando ? 'text-muted-foreground' : 'text-destructive'}`}>
@@ -717,12 +717,14 @@ export default function SellReturnAdd({ venda }: SellReturnAddProps) {
       <Head title="Devolução de venda" />
 
       {/* Moldura do protótipo Devolução V3.2: área de até 1480px centralizada, 24px em cima e 28px nas
-          laterais, título e cartões juntos e sem linha sob o título. Sem ela os cartões encostavam no
-          menu e na barra de rolagem (margem 0, medido em 01/12/2026). */}
+          laterais, título e cartões juntos. Sem ela os cartões encostavam no menu e na barra de rolagem
+          (margem 0, medido em 01/12/2026). O cabeçalho e o botão principal seguem o DS, não o protótipo
+          (decisão [M] 2026-12-01): o PageHeader do DS tem recuo 14px 0 e linha --border embaixo; o
+          botão grande do DS tem 36px, 13px, peso 600 e borda transparente. */}
       <div className="mx-auto w-full max-w-[1536px] px-7 pb-7 pt-6">
         <div data-contract="cabecalho">
           <PageHeader
-            className="!border-b-0 [&>div]:!p-0 [&_h1]:tracking-[-0.02em] [&_p]:text-[12.5px] [&_p]:text-[var(--text-dim)]"
+            className="border-[var(--border)] [&>div]:!px-0 [&>div]:!py-[14px] [&_h1]:tracking-[-0.02em] [&_p]:text-[12.5px] [&_p]:text-[var(--text-dim)]"
             title={venda?.devolucao ? `Devolução ${venda.devolucao.numero}` : 'Devolver itens da venda'}
             subtitle="O que volta ao estoque e quanto fica a pagar ao cliente"
           />
