@@ -92,7 +92,7 @@ Câmara ou pela prefeitura.
    leis ou legislação municipal.
 2. Se não achar, procure também no site da **prefeitura** (diário oficial do município).
 3. Achou? Anote o **número e a data** da lei e o que ela garante.
-4. Mande para a associação da sua região ou para a Uniafibro pelo [contato do site](/#contato).
+4. Mande para a associação da sua região ou para a VivaFibro pelo [contato do site](/#contato).
    A gente confere e coloca aqui, com o link oficial.
 
 Não achou nada? Isso também ajuda: cidades sem lei são onde a associação pode levar o pedido à

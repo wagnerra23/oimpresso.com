@@ -70,7 +70,7 @@ e o cansaço impedem você de fazer.
 - [Modelo de atestado (PDF)](/uniafibro/modelos/atestado-simbolo-pcd-identidade.pdf)
 - [Modelo de atestado (Word, para editar)](/uniafibro/modelos/atestado-simbolo-pcd-identidade.docx)
 
-É uma ajuda da Uniafibro, **não** um formulário oficial.
+É uma ajuda da VivaFibro, **não** um formulário oficial.
 
 ## Se negarem
 

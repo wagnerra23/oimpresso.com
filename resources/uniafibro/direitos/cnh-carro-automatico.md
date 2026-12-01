@@ -64,7 +64,7 @@ renovação.
 - [Relatório médico para o Detran (PDF)](/uniafibro/modelos/relatorio-medico-cnh-adaptada.pdf)
 - [Relatório médico para o Detran (Word, para editar)](/uniafibro/modelos/relatorio-medico-cnh-adaptada.docx)
 
-É uma ajuda da Uniafibro, **não** um formulário oficial. A decisão final é do perito ou da junta.
+É uma ajuda da VivaFibro, **não** um formulário oficial. A decisão final é do perito ou da junta.
 
 ## Se discordar do resultado
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Uniafibro;
 
 /**
- * Moldura HTML das páginas de direitos da Uniafibro: HTML + CSS, sem JavaScript, sem rastreador.
+ * Moldura HTML das páginas de direitos da VivaFibro: HTML + CSS, sem JavaScript, sem rastreador.
  * Não é Blade de propósito (catraca da migração Blade→React, ADR 0277). Todo texto vindo do
  * frontmatter passa por e(); o corpo vem do CommonMark com html_input=strip.
  *
@@ -37,9 +37,9 @@ final class Layout
         <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>{$t} — Uniafibro</title>
+            <title>{$t} — VivaFibro</title>
             <meta name="description" content="{$d}">
-            <meta name="theme-color" content="#6b3fa0">
+            <meta name="theme-color" content="#42307D">
             <link rel="canonical" href="{$url}">
             <link rel="icon" type="image/png" href="/uniafibro/favicon.png">
             <link rel="stylesheet" href="/uniafibro/direitos.css?v=2026-12-01b">
@@ -83,7 +83,7 @@ final class Layout
         }
 
         return '<nav class="nav" aria-label="Menu do site"><div class="nav-in">'
-            .'<a class="marca" href="/"><img src="/uniafibro/simbolo-180.png" alt="" width="34" height="34">Uniafibro</a>'
+            .'<a class="marca" href="/"><img src="/uniafibro/vivafibro-simbolo.svg" alt="" width="34" height="34">VivaFibro</a>'
             .'<input type="checkbox" id="menu-abre" class="menu-chk"><label for="menu-abre" class="menu-btn">Menu</label>'
             .'<ul>'.$itens.'</ul>'.self::AJUSTES.'</div></nav>';
     }
@@ -115,7 +115,7 @@ final class Layout
         return <<<HTML
         <footer class="rodape">
             {$contato}
-            <p>Uniafibro — plataforma independente sobre fibromialgia. Cada associação tem aqui a sua página.</p>
+            <p>VivaFibro — plataforma independente sobre fibromialgia. Cada associação tem aqui a sua página.</p>
             <p>Este site não usa rastreadores nem publicidade.</p>
         </footer>
         {$zap}

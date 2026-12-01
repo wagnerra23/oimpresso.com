@@ -37,7 +37,9 @@ it('a página traz nome, lema, app "em breve" e logo do próprio domínio', func
 
     expect($html)->toStartWith('<!DOCTYPE html>');
     expect($html)->toContain('Plataforma independente de informação sobre fibromialgia');
-    expect($html)->toContain('Juntas somos mais fortes.');
+    expect($html)->toContain('<h1>VivaFibro</h1>');
+    expect($html)->toContain('Você no centro. A equipe ao redor.');
+    expect($html)->not->toContain('>Uniafibro<');
     expect($html)->toContain('Em breve na Google Play');
     // A imagem vem do próprio domínio (caminho relativo), não de oimpresso.com.
     expect($html)->toContain('src="/uniafibro/logo.png"');
@@ -177,6 +179,8 @@ it('usa a logomarca oficial no topo e o símbolo no ícone da aba', function () 
     expect($html)->toContain('href="/uniafibro/favicon.png"');
     expect(is_file(public_path('uniafibro/logomarca.png')))->toBeTrue();
     expect(is_file(public_path('uniafibro/favicon.png')))->toBeTrue();
+    expect($html)->toContain('src="/uniafibro/vivafibro-simbolo.svg"');
+    expect(is_file(public_path('uniafibro/vivafibro-simbolo.svg')))->toBeTrue();
 });
 
 it('conquistas: cada marco da luta pelas leis aponta o documento oficial', function () {

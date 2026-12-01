@@ -12,8 +12,8 @@ test('home da Uniafibro abre pelo domínio, sem sessão do ERP', async ({ page, 
   const resposta = await page.goto('/');
   expect(resposta?.status()).toBe(200);
 
-  await expect(page).toHaveTitle(/Uniafibro/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Uniafibro');
+  await expect(page).toHaveTitle(/VivaFibro/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('VivaFibro');
 });
 
 test('sonda de feature: caminho desconhecido conta como ausente', async ({ page }) => {

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-    Página inicial da Uniafibro — https://vivafibro.com.br
+    Página inicial da VivaFibro — https://vivafibro.com.br
     HTML estático servido por UniafibroSiteController@home (sem Blade, sem JavaScript, sem
     cookies de rastreio, sem analytics). Imagens por caminho relativo no próprio domínio.
     Ver memory/requisitos/Site/RUNBOOK-uniafibro.md.
@@ -13,15 +13,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Uniafibro — fibromialgia: informação, direitos e as associações do Brasil</title>
-    <meta name="description" content="Uniafibro, plataforma independente sobre fibromialgia: o que é a fibromialgia, cuidado em equipe, seus direitos (Lei 14.705/2023, carteirinha da FCEE), onde buscar atendimento pelo SUS e o mapa das associações e grupos do Brasil.">
-    <meta name="theme-color" content="#6b3fa0">
+    <title>VivaFibro — fibromialgia: informação, direitos e as associações do Brasil</title>
+    <meta name="description" content="VivaFibro, plataforma independente sobre fibromialgia: o que é a fibromialgia, cuidado em equipe, seus direitos (Lei 14.705/2023, carteirinha da FCEE), onde buscar atendimento pelo SUS e o mapa das associações e grupos do Brasil.">
+    <meta name="theme-color" content="#42307D">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Uniafibro">
-    <meta property="og:title" content="Uniafibro — fibromialgia: informação, direitos e as associações do Brasil">
-    <meta property="og:description" content="Informação, direitos e o mapa das associações e grupos de fibromialgia do Brasil, num lugar só. Juntas somos mais fortes.">
+    <meta property="og:site_name" content="VivaFibro">
+    <meta property="og:title" content="VivaFibro — fibromialgia: informação, direitos e as associações do Brasil">
+    <meta property="og:description" content="Informação, direitos e o mapa das associações e grupos de fibromialgia do Brasil, num lugar só. Você no centro. A equipe ao redor.">
     <meta property="og:image" content="https://vivafibro.com.br/uniafibro/logomarca.png">
-    <meta property="og:image:alt" content="Logomarca da Uniafibro">
+    <meta property="og:image:alt" content="Logomarca da VivaFibro">
     <meta name="twitter:card" content="summary">
     <meta property="og:url" content="https://vivafibro.com.br/">
     <meta property="og:locale" content="pt_BR">
@@ -33,29 +33,29 @@
         @font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 200 900; font-display: swap; src: url("/uniafibro/fontes/source-serif-4-latin-wght-italic.woff2") format("woff2"); }
         @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/uniafibro/fontes/inter-latin-wght-normal.woff2") format("woff2"); }
         :root {
-            --roxo: #6b3fa0;
-            --lilas: #a78bdb;
-            --lilas-claro: #efe8f9;
-            --fundo: #faf7fd;
+            --roxo: #42307D;
+            --lilas: #6E56CF;
+            --lilas-claro: #ECE7FA;
+            --fundo: #F7F5FB;
             --superficie: #ffffff;
-            --texto: #2a2135;
-            --texto-suave: #5d5270;
-            --borda: #e6ddf2;
-            --banda: #f1e9fb;
+            --texto: #1B1530;
+            --texto-suave: #5A536E;
+            --borda: #E4DFF0;
+            --banda: #F1EDFB;
             --sombra: 0 10px 30px rgba(75, 36, 119, 0.10);
         }
         /* Claro é o padrão; escuro só por escolha no botão "Escuro" ([W] 2026-11-30). */
         :root { color-scheme: light; }
         html:has(#tema-escuro:checked) {
             color-scheme: dark;
-            --roxo: #c3a9ef;
-            --lilas-claro: #2c2238;
-            --fundo: #15111b;
-            --superficie: #1f1828;
-            --texto: #f1ecf7;
-            --texto-suave: #c3b8d3;
-            --borda: #3a2f48;
-            --banda: #1c1525;
+            --roxo: #B9A9F2;
+            --lilas-claro: #2D2450;
+            --fundo: #1B1530;
+            --superficie: #2D2450;
+            --texto: #F7F5FB;
+            --texto-suave: #C9BFF5;
+            --borda: #3A3160;
+            --banda: #221A3B;
             --sombra: 0 10px 30px rgba(0, 0, 0, 0.35);
         }
         * { box-sizing: border-box; }
@@ -73,7 +73,7 @@
         a:focus-visible { outline: 3px solid var(--lilas); outline-offset: 3px; border-radius: 4px; }
         .pular {
             position: absolute; left: -9999px; top: 8px; z-index: 10;
-            background: #fff; color: #4b2477; padding: 8px 14px; border-radius: 8px;
+            background: #fff; color: #2D2450; padding: 8px 14px; border-radius: 8px;
         }
         .pular:focus { left: 16px; }
 
@@ -92,9 +92,9 @@
         .marca img { width: 34px; height: 34px; background: #fff; border-radius: 50%; padding: 3px; }
         .nav ul { list-style: none; margin: 0 0 0 auto; padding: 0; display: flex; gap: 4px 18px; flex-wrap: wrap; }
         /* Alvo de toque >= 44px (público com dor crônica, muitas vezes com dor nas mãos). */
-        .nav ul a { display: inline-block; padding: 12px 6px; color: #f3ecfc; text-decoration: none; font-size: 1rem; }
+        .nav ul a { display: inline-block; padding: 12px 6px; color: #F7F5FB; text-decoration: none; font-size: 1rem; }
         .nav ul a:hover { text-decoration: underline; }
-        .nav ul a.destaque { background: #efe8f9; color: #4b2477; border: 2px solid #fff; border-radius: 999px; padding: 10px 14px; font-weight: 700; }
+        .nav ul a.destaque { background: #ECE7FA; color: #2D2450; border: 2px solid #fff; border-radius: 999px; padding: 10px 14px; font-weight: 700; }
         .escudo { vertical-align: -3px; margin-right: 6px; }
 
         /* Topo */
@@ -103,7 +103,7 @@
             background:
                 radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.22), transparent 38%),
                 radial-gradient(circle at 88% 78%, rgba(255, 255, 255, 0.12), transparent 42%),
-                linear-gradient(135deg, #a78bdb 0%, #6b3fa0 55%, #4b2477 100%);
+                linear-gradient(135deg, #6E56CF 0%, #42307D 55%, #2D2450 100%);
             color: #fff;
         }
         /* Camada: a onda que "derrete" o topo na página. */
@@ -127,16 +127,16 @@
             display: inline-block; padding: 12px 22px; border-radius: 999px; font-weight: 700;
             text-decoration: none; font-size: 1rem;
         }
-        .btn-claro { background: #fff; color: #4b2477; }
+        .btn-claro { background: #fff; color: #2D2450; }
         .topo-direitos { margin: 22px 0 0; }
-        .btn-grande { padding: 16px 32px; font-size: 1.25rem; box-shadow: 0 8px 22px rgba(30, 10, 60, 0.3); }
+        .btn-grande { padding: 16px 32px; font-size: 1.25rem; box-shadow: 0 8px 22px rgba(27, 21, 48, 0.3); }
         .btn-contorno { border: 2px solid rgba(255, 255, 255, 0.85); color: #fff; }
         /* A logomarca tem fundo branco e o nome embaixo: vai num cartão quadrado, nunca num círculo que a corte. */
         .topo-logo img {
             width: min(340px, 78vw); height: auto; aspect-ratio: 1;
             background: #fff; border-radius: 28px; padding: 10px;
             outline: 10px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 18px 48px rgba(30, 10, 60, 0.35), 0 0 0 26px rgba(255, 255, 255, 0.07);
+            box-shadow: 0 18px 48px rgba(27, 21, 48, 0.35), 0 0 0 26px rgba(255, 255, 255, 0.07);
         }
 
         /* Seções */
@@ -185,7 +185,7 @@
         /* Fundadora + linha do tempo */
         .fundadora {
             display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start;
-            background: linear-gradient(135deg, #6b3fa0, #4b2477); color: #fff;
+            background: linear-gradient(135deg, #42307D, #2D2450); color: #fff;
             border-radius: 20px; padding: 26px; box-shadow: var(--sombra); margin-bottom: 28px;
         }
         @media (min-width: 720px) { .fundadora { grid-template-columns: 220px 1fr; gap: 28px; align-items: center; } }
@@ -242,10 +242,10 @@
         .voz figcaption { margin-top: auto; display: flex; flex-direction: column; font-size: 0.95rem; }
         .voz figcaption span { color: var(--texto-suave); }
         .voz figcaption a { display: inline-block; padding: 6px 0 0; }
-        .voz.destaque { grid-column: 1 / -1; background: linear-gradient(135deg, #6b3fa0, #4b2477); color: #fff; border: 0; }
+        .voz.destaque { grid-column: 1 / -1; background: linear-gradient(135deg, #42307D, #2D2450); color: #fff; border: 0; }
         .voz.destaque blockquote p { font-size: clamp(1.25rem, 2.6vw, 1.6rem); max-width: 46ch; }
         .voz.destaque blockquote::before { color: rgba(255, 255, 255, 0.45); }
-        .voz.destaque figcaption span, .voz.destaque figcaption a { color: #f1e9fb; }
+        .voz.destaque figcaption span, .voz.destaque figcaption a { color: #F1EDFB; }
 
         /* App */
         .app {
@@ -295,7 +295,7 @@
         .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
         .seg label { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 999px; color: #e9ddf8; cursor: pointer; font-family: "Inter", system-ui, sans-serif; font-weight: 700; line-height: 1; }
         .seg label:hover { background: rgba(255, 255, 255, 0.12); }
-        .seg input:checked + label { background: #fff; color: #4b2477; }
+        .seg input:checked + label { background: #fff; color: #2D2450; }
         .seg input:focus-visible + label { outline: 2px solid #fff; outline-offset: 2px; }
         .a1 { font-size: 12px; } .a2 { font-size: 15px; } .a3 { font-size: 18px; }
         html:has(#fonte-2:checked) body { font-size: 20px; }
@@ -323,7 +323,7 @@
 
     <nav class="nav" aria-label="Seções da página">
         <div class="nav-in">
-            <a class="marca" href="#topo"><img src="/uniafibro/simbolo-180.png" alt="" width="34" height="34">Uniafibro</a>
+            <a class="marca" href="#topo"><img src="/uniafibro/vivafibro-simbolo.svg" alt="" width="34" height="34">VivaFibro</a>
             <!-- Menu: [W] 2026-11-30 aprovou "A rede" abrindo /rede e o item "Notícias" (10 itens). Antes: [W] 2026-11-15 manteve os 9 itens e pediu só o destaque em "Direitos", que leva ao hub /direitos.
                  O Portal da Associada entra quando a onda 6 da ADR 0451 existir. -->
             <input type="checkbox" id="menu-abre" class="menu-chk"><label for="menu-abre" class="menu-btn">Menu</label>
@@ -346,16 +346,16 @@
     <header class="topo" id="topo">
         <div class="topo-in">
             <div>
-                <h1>Uniafibro</h1>
+                <h1>VivaFibro</h1>
                 <p class="nome">Plataforma independente de informação sobre fibromialgia e de gestão para as associações</p>
                 <p class="topo-direitos"><a class="btn btn-claro btn-grande" href="/direitos"><svg class="escudo" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor"/></svg>Seus Direitos</a></p>
-                <p class="lema">Juntas somos mais fortes.</p>
+                <p class="lema">Você no centro. A equipe ao redor.</p>
                 <div class="topo-acoes">
                     <a class="btn btn-contorno" href="#contato">Fale com a gente</a>
                 </div>
             </div>
             <div class="topo-logo">
-                <img src="/uniafibro/logomarca.png" alt="Logomarca da Uniafibro: seis pessoas de mãos dadas em roda em volta do mapa de Santa Catarina e do laço roxo da fibromialgia; abaixo, Uniafibro — União das Associações de Fibromialgia — Juntas somos mais fortes." width="320" height="320">
+                <img src="/uniafibro/logomarca.png" alt="Logomarca da VivaFibro: um ponto verde-água, a pessoa, no centro de três arcos roxos, a equipe; abaixo, o nome vivafibro e a frase Você no centro. A equipe ao redor." width="320" height="320">
             </div>
         </div>
         <svg class="onda" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 44 C240 84 480 4 720 34 C960 64 1200 14 1440 44 L1440 80 L0 80 Z" fill="currentColor"/></svg>
@@ -412,7 +412,7 @@
 
         <section class="secao" id="cuidado" aria-labelledby="t-cuidado">
             <h2 id="t-cuidado">Cuidado em equipe</h2>
-            <p class="sub">A fibromialgia mexe com o corpo, o sono, o humor e a rotina. Por isso a Uniafibro
+            <p class="sub">A fibromialgia mexe com o corpo, o sono, o humor e a rotina. Por isso a VivaFibro
                 defende que o cuidado seja feito por uma equipe, e não por um profissional sozinho. É o que a
                 Lei 14.705/2023 prevê para o SUS.</p>
             <div class="grade">
@@ -485,7 +485,7 @@
             <!-- Fonte (Wagner, 2026-11-12): docs "AGFESC — Diagnóstico crítico e plano de expansão"
                  e "Exposição de motivos – Estatuto da UNIAFIBRO-SC". Decisão [W] 2026-11-13: sem nomes
                  de dirigentes no site por enquanto — só as entidades, com destaque equivalente. -->
-            <p class="sub">A Uniafibro é uma plataforma independente sobre fibromialgia. Reúne num lugar só a informação sobre a condição, os direitos, os serviços de saúde e o mapa das associações e grupos do Brasil, e oferece às associações um sistema para se organizarem e prestarem contas. Não é uma entidade e não fala em nome de nenhuma associação: cada associação e cada grupo tem aqui a sua página, com o seu nome e a sua história.</p>
+            <p class="sub">A VivaFibro é uma plataforma independente sobre fibromialgia. Reúne num lugar só a informação sobre a condição, os direitos, os serviços de saúde e o mapa das associações e grupos do Brasil, e oferece às associações um sistema para se organizarem e prestarem contas. Não é uma entidade e não fala em nome de nenhuma associação: cada associação e cada grupo tem aqui a sua página, com o seu nome e a sua história.</p>
 
             <!-- Histórias de cada associação: fontes nos Instagrams oficiais (lidos em 2026-11-23) e
                  na cronologia abaixo. Decisão [W] 2026-11-23: a página conta a história de todas,
@@ -556,7 +556,7 @@
                 <div><strong>27</strong><span>municípios com acesso ao AMASF pelo consórcio de saúde
                     da região (Cisamrec)</span><a href="https://www.4oito.com.br/noticia/fibromialgia-o-atendimento-que-oportuniza-a-chance-de-uma-vida-sem-dor-57396" rel="noopener">4oito, mai. 2022</a></div>
                 <div><strong>5</strong><span>congressos regionais sobre fibromialgia feitos pela AFICOR, em Concórdia</span><a href="https://www.instagram.com/aficor2021/" rel="noopener">Instagram da AFICOR</a></div>
-                <div><strong>Mais de 26 mil</strong><span>pessoas acompanham as associações da rede no Instagram (soma dos perfis, nov. 2026)</span><span class="fonte relato">contagem da Uniafibro</span></div>
+                <div><strong>Mais de 26 mil</strong><span>pessoas acompanham as associações da rede no Instagram (soma dos perfis, nov. 2026)</span><span class="fonte relato">contagem da VivaFibro</span></div>
                 <div><strong>119</strong><span>associações e grupos de fibromialgia mapeados em 23 estados, conferidos na Receita Federal ou em fonte pública (dez. 2026)</span><a href="/rede">Mapa da rede</a></div>
                 <div><strong>13</strong><span>serviços públicos e de universidades que atendem fibromialgia e dor crônica, com o caminho para chegar a cada um</span><a href="/rede#servicos">Onde tratar</a></div>
             </div>
@@ -604,11 +604,11 @@
             </div>
         </section>
 
-        <!-- Fonte: material da reunião das lideranças da Uniafibro ([W], 2026-11-12). Sem prazos
+        <!-- Fonte: material da reunião das lideranças da VivaFibro ([W], 2026-11-12). Sem prazos
              nem valores: só o que vale para qualquer associação que entra na rede. -->
         <section class="secao" id="rede" aria-labelledby="t-rede">
             <h2 id="t-rede">Como a plataforma funciona</h2>
-            <p class="sub">A Uniafibro não substitui nem representa as associações. Cada associação continua com seu nome, sua diretoria e seu CNPJ, e usa a plataforma para aparecer, se organizar e prestar contas.</p>
+            <p class="sub">A VivaFibro não substitui nem representa as associações. Cada associação continua com seu nome, sua diretoria e seu CNPJ, e usa a plataforma para aparecer, se organizar e prestar contas.</p>
             <div class="grade">
                 <div class="cartao">
                     <span class="rotulo">Para as associações · grátis</span>
@@ -776,14 +776,14 @@
 
 
         <section class="secao banda" id="app" aria-labelledby="t-app">
-            <h2 id="t-app">App Uniafibro</h2>
+            <h2 id="t-app">App VivaFibro</h2>
             <!-- Recursos conferidos no portal do paciente (Modules/Fisio, rotas fisio.portal.*):
                  check-in, questionários (FIQR), agenda e documentos; acesso por link + PIN.
                  NÃO prometer atendimento a distância nem cuidado interdisciplinar no app: hoje é fisioterapia. -->
             <div class="app">
-                <img src="/uniafibro/logo.png" alt="Ícone do app Uniafibro" width="120" height="120">
+                <img src="/uniafibro/logo.png" alt="Ícone do app VivaFibro" width="120" height="120">
                 <div>
-                    <p>O app Uniafibro é o espaço do paciente que faz acompanhamento de fisioterapia. Com ele,
+                    <p>O app VivaFibro é o espaço do paciente que faz acompanhamento de fisioterapia. Com ele,
                         você:</p>
                     <ul class="lista">
                         <li>registra como está a dor, o sono e o cansaço em cada dia (o check-in);</li>
@@ -847,19 +847,19 @@
 
         <section class="secao" id="contato" aria-labelledby="t-contato">
             <h2 id="t-contato">Contato</h2>
-            <!-- Redes sociais autorizadas pela presidência da Uniafibro (informado por [W] 2026-11-23).
+            <!-- Redes sociais autorizadas pela presidência da VivaFibro (informado por [W] 2026-11-23).
                  PREENCHER [W]: e-mail e telefone da associação, quando houver. -->
             <div class="grade">
                 <div class="cartao">
-                    <span class="rotulo">Uniafibro</span>
-                    <h3>Instagram da Uniafibro</h3>
+                    <span class="rotulo">Redes</span>
+                    <h3>Instagram</h3>
                     <p>Notícias, encontros e informação sobre fibromialgia em Santa Catarina.</p>
                     <p><a href="https://www.instagram.com/uniafibro2026/" rel="noopener">@uniafibro2026</a></p>
                 </div>
                 <div class="cartao">
-                    <span class="rotulo">Grupo da Uniafibro</span>
+                    <span class="rotulo">Grupo de apoio</span>
                     <h3>Homens de Fibro SC</h3>
-                    <p>O grupo de apoio da Uniafibro para homens. Fibromialgia em homem existe e não é frescura: conversa de homem para homem, sem julgamento.</p>
+                    <p>O grupo de apoio para homens. Fibromialgia em homem existe e não é frescura: conversa de homem para homem, sem julgamento.</p>
                     <p><a href="https://www.instagram.com/homensdefibro.sc/" rel="noopener">@homensdefibro.sc</a></p>
                     <p><a href="https://wa.me/5548999872822" rel="noopener">WhatsApp (48) 99987-2822</a></p>
                 </div>
@@ -870,7 +870,7 @@
 
     <footer>
         <div class="rodape">
-            <span>&copy; Uniafibro · plataforma independente sobre fibromialgia</span>
+            <span>&copy; VivaFibro · plataforma independente sobre fibromialgia</span>
             <span>feito com oimpresso</span>
         </div>
     </footer>

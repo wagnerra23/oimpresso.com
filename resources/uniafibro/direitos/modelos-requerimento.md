@@ -1,6 +1,6 @@
 ---
 title: "Modelos de requerimento"
-resumo: "Todos os documentos num lugar só: o formulário oficial de cada órgão, os modelos da Uniafibro para baixar, o roteiro para a consulta e a carta à empresa."
+resumo: "Todos os documentos num lugar só: o formulário oficial de cada órgão, os modelos da VivaFibro para baixar, o roteiro para a consulta e a carta à empresa."
 secao: guias
 ordem: 3
 updated_at: "2026-11-30"
@@ -17,7 +17,7 @@ fontes:
 ---
 
 **Como usar:** toque em **Baixar em PDF**, no alto desta página, imprima e preencha à mão os
-espaços com linha. Estes modelos são uma ajuda da Uniafibro, **não** são formulários oficiais.
+espaços com linha. Estes modelos são uma ajuda da VivaFibro, **não** são formulários oficiais.
 
 ## Modelos para baixar
 
@@ -46,10 +46,10 @@ O modelo oficial do laudo da carteira está no
 ## Todos os documentos, por órgão
 
 Cada pedido tem o **formulário do órgão** (que é o que vale) e, quando ajuda, um **modelo da
-Uniafibro** para levar ao médico ou à unidade de saúde. Toque no nome do pedido para abrir o
+VivaFibro** para levar ao médico ou à unidade de saúde. Toque no nome do pedido para abrir o
 passo a passo.
 
-| Pedido (abre o guia) | Órgão | Formulário ou serviço oficial | Modelo da Uniafibro |
+| Pedido (abre o guia) | Órgão | Formulário ou serviço oficial | Modelo da VivaFibro |
 |---|---|---|---|
 | [Carteira catarinense (CIPF)](/direitos/carteira-cipf) | FCEE e unidade de saúde do município | [Laudo de Avaliação Biopsicossocial (Deliberação 500/CIB/2026)](/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf) · [página da FCEE](https://www.fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia/carteira-de-identificacao-da-pessoa-com-fibromialgia) | [Pedido de avaliação](/uniafibro/modelos/pedido-avaliacao-biopsicossocial.pdf) |
 | [Identidade com o símbolo](/direitos/identidade-simbolo-pcd) | Polícia Científica (CIN) | [Portaria 043/2024/PCI](https://tijucas.sc.gov.br/conteudo/paginas/213/portaria-no-043-2024-pci.pdf) | [Atestado para o símbolo](/uniafibro/modelos/atestado-simbolo-pcd-identidade.pdf) |
@@ -59,7 +59,7 @@ passo a passo.
 | [Vaga de estacionamento](/direitos/vaga-estacionamento) | Gov.br ou órgão de trânsito da prefeitura | [Credencial digital (gov.br)](https://www.gov.br/pt-br/servicos/emitir-credencial-de-estacionamento-digital) | — |
 | [Afastamento, aposentadoria e BPC](/direitos/pericia-inss) | INSS | [Meu INSS](https://meu.inss.gov.br/) ou telefone 135, sem formulário em papel | Folhas A a D do guia da perícia |
 
-Use sempre o formulário do órgão. Os modelos da Uniafibro **não substituem** o formulário oficial:
+Use sempre o formulário do órgão. Os modelos da VivaFibro **não substituem** o formulário oficial:
 são roteiros para o médico ou para você.
 
 ## Modelo 1: roteiro para levar à consulta

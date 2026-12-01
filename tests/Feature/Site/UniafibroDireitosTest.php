@@ -267,7 +267,7 @@ it('modelos: avisam que não são formulário oficial e apontam o modelo da FCEE
     expect($html)->toContain('<table class="doc-cartoes">');
     // Cada dado leva o nome da coluna, para a linha virar cartão no celular sem perder o rótulo.
     expect($html)->toContain('data-label="Órgão"');
-    expect($html)->toContain('data-label="Modelo da Uniafibro"');
+    expect($html)->toContain('data-label="Modelo da VivaFibro"');
     expect($html)->toContain('href="/direitos/isencao-ipva-icms"');
     expect($html)->toContain('fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia');
     // As linhas para preencher à mão não podem virar itálico nem linha horizontal no Markdown.
