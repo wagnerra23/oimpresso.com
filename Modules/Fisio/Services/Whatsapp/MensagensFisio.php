@@ -10,7 +10,7 @@ namespace Modules\Fisio\Services\Whatsapp;
  * Sem dado clínico no corpo: nada de diagnóstico, condição ou dor — só "seus exercícios". O PIN
  * nunca vai na mesma mensagem do link (precedente OficinaAuto).
  *
- * ⚠️ Texto ao paciente: revisão da Dra. Dejeane (responsável técnica) antes de produção (ADR 0437).
+ * ⚠️ Texto ao paciente: revisão da responsável técnica antes de produção (ADR 0437).
  */
 final class MensagensFisio
 {

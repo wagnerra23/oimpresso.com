@@ -1,6 +1,6 @@
 # Protocolo-modelo 11 — Fibromialgia
 
-> **Status:** aprovado pelo produto ([W], 2026-10-18) · **aguardando revisão clínica da Dra. Dejeane** antes de publicar (trilha C-04 de `etapas/01-biblioteca.md`). Até a revisão, o seed entra como `rascunho`.
+> **Status:** aprovado pelo produto ([W], 2026-10-18) · **aguardando revisão clínica da responsável técnica** antes de publicar (trilha C-04 de `etapas/01-biblioteca.md`). Até a revisão, o seed entra como `rascunho`.
 > **Aviso fixo na tela:** "Modelo de referência. A decisão clínica é do fisioterapeuta."
 > **Linha da Anvisa (ADR 0437 §5):** o protocolo mostra a lógica toda (P58); a passagem de fase é sempre manual; o software nunca ajusta dose pela dor. A "versão de crise" abaixo é escrita pelo profissional e escolhida pelo paciente — o software não decide nada.
 

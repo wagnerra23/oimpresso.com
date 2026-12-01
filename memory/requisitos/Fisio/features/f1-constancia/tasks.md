@@ -32,7 +32,7 @@ As 11 tabelas do HANDOFF; `Exercise` com escopo `business_id = sessão OU nulo`;
 
 38 exercícios com `times_per_day`, avisos e `contraindication_flags`, seguindo `etapas/01-biblioteca.md`.
 
-**DoD:** `FisioBibliotecaTest` verde; revisão da Dra. Dejeane anotada no PR.
+**DoD:** `FisioBibliotecaTest` verde; revisão da responsável técnica anotada no PR.
 
 ### T-04 · Pacientes e prontuário
 > blocked_by: T-02 · covers: AC-3 · us: US-FISIO-005 · estimate: 8h

@@ -19,7 +19,7 @@ Vertical de fisioterapia dentro do oimpresso: o profissional monta o programa de
 
 ## Estado atual
 
-Medido em 2026-11-23 sobre `main` `ed8598c` (SPEC, telas e lane `Pest (Verticais · MySQL)`, run 44962970620). Decisão: [ADR 0437](../../decisions/0437-modulo-fisio-vertical-fisioterapia.md). Responsável técnica do conteúdo clínico: Dra. Dejeane.
+Medido em 2026-11-23 sobre `main` `ed8598c` (SPEC, telas e lane `Pest (Verticais · MySQL)`, run 44962970620). Decisão: [ADR 0437](../../decisions/0437-modulo-fisio-vertical-fisioterapia.md). Responsável técnica do conteúdo clínico: a fisioterapeuta responsável técnica.
 
 O que está no ar, por bloco (detalhe e âncoras no [`SPEC.md`](SPEC.md)):
 
@@ -31,7 +31,7 @@ O que está no ar, por bloco (detalhe e âncoras no [`SPEC.md`](SPEC.md)):
 
 O que falta:
 
-- **Fechar com a Dra. Dejeane:** textos dos questionários (US-FISIO-011), posição e equipamento dos exercícios globais da biblioteca, e o fechamento da F1 (US-FISIO-012).
+- **Fechar com a responsável técnica:** textos dos questionários (US-FISIO-011), posição e equipamento dos exercícios globais da biblioteca, e o fechamento da F1 (US-FISIO-012).
 - **Terminar:** laudo biopsicossocial (US-FISIO-060) e exames por foto (US-FISIO-063); na agenda do portal, a nota 1–5 e o confirmar pelo link da mensagem não têm caso próprio.
 - **Decisão de [W]:** renovar pacote pela venda do núcleo (US-FISIO-022, mexe em valor), planos do Fisio no Superadmin (US-FISIO-025).
 - **Bloqueado fora do Fisio:** lote do Receita Saúde sem o layout oficial (US-FISIO-024); NFS-e sem IBS/CBS, tela de venda sem contato e produto pré-preenchidos, e mensalidade do RecurringBilling que não vira título no Financeiro (lacunas do núcleo no SPEC).
@@ -55,11 +55,11 @@ O que falta:
 - Linha da Anvisa (o que vira SaMD) — [ADR 0437 §5](../../decisions/0437-modulo-fisio-vertical-fisioterapia.md)
 - Decisões ainda abertas — [ADR 0437 §14](../../decisions/0437-modulo-fisio-vertical-fisioterapia.md)
 - Fisioterapeuta responsável pelo paciente (2026-10-18): a transferência fica no `activity_log`, sem tabela própria; pacientes anteriores à coluna ficam sem responsável até alguém atribuir — [SPEC US-FISIO-005](SPEC.md)
-- Biblioteca com favoritos por profissional e filtros de posição e equipamento (listas fechadas em `Modules/Fisio/Config/config.php`, de `etapas/01-biblioteca.md` §3.3) — casos UC-FBI-08..10 em [`Biblioteca/Index.casos.md`](../../../Modules/Fisio/Resources/js/Pages/Fisio/Biblioteca/Index.casos.md). Os exercícios globais ainda não declaram posição nem equipamento: isso vem com o seed revisado pela Dra. Dejeane.
+- Biblioteca com favoritos por profissional e filtros de posição e equipamento (listas fechadas em `Modules/Fisio/Config/config.php`, de `etapas/01-biblioteca.md` §3.3) — casos UC-FBI-08..10 em [`Biblioteca/Index.casos.md`](../../../Modules/Fisio/Resources/js/Pages/Fisio/Biblioteca/Index.casos.md). Os exercícios globais ainda não declaram posição nem equipamento: isso vem com o seed revisado pela responsável técnica.
 
 ## Próxima ação verificável
 
-- US-FISIO-011 (textos dos questionários) e seed da biblioteca revisados pela Dra. Dejeane — dono: [W] — evidência: PR com a revisão anotada e `FisioQuestionarioTest` verde; depois fecha a US-FISIO-012.
+- US-FISIO-011 (textos dos questionários) e seed da biblioteca revisados pela responsável técnica — dono: [W] — evidência: PR com a revisão anotada e `FisioQuestionarioTest` verde; depois fecha a US-FISIO-012.
 
 ## Regra de manutenção
 

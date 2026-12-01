@@ -142,7 +142,7 @@ class Component extends DCLogic {
     // [3] = vínculo: 'proprio' · 'responsavel' (responsável legal cadastrado de menor) · 'sem' (adulto sem autorização registrada)
     const PESSOAS = { eu: ['Eu', 8, 10, 'proprio'], filho: ['[NOME] (filho)', 0, 0, 'responsavel'], mae: ['[NOME] (mãe)', 0, 0, 'sem'] };
     const TIPOS = { retorno: ['Sessão do pacote', '50 min', 'Consome 1 sessão do pacote. Sem sinal.'], tele: ['Teleconsulta', '30 min', 'A distância. A clínica combina com você como será o contato.'], aval: ['Reavaliação', '60 min', 'Revisa o programa e as metas.'] };
-    const PROFS = { dj: ['Dra. Dejeane', 'Fisioterapeuta · acompanha você', 'DR', P, 'amanhã'], rf: ['Dr. [NOME]', 'Fisioterapeuta', 'DN', 'oklch(0.45 0.08 220)', 'qua'] };
+    const PROFS = { dj: ['[PROFISSIONAL]', 'Fisioterapeuta · acompanha você', 'DR', P, 'amanhã'], rf: ['Dr. [NOME]', 'Fisioterapeuta', 'DN', 'oklch(0.45 0.08 220)', 'qua'] };
     const DIAS = [['seg', '20', false], ['ter', '21', true], ['qua', '22', true], ['qui', '23', true], ['sex', '24', true], ['sáb', '25', false]];
     const HORAS = ['08:30', '10:00', '14:00', '15:30', '17:30', '18:00'];
     const pes = PESSOAS[s.pessoa];

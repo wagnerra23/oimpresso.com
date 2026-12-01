@@ -24,7 +24,7 @@
   <sc-if value="{{aProx}}" hint-placeholder-val="{{ true }}">
     <div style="flex: 1; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 10px; overflow: hidden">
       <div style="padding: 14px; border-radius: 16px; background: oklch(0.22 0.01 80); color: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
-        <span style="font-size: 13px; opacity: 0.75">Hoje · 08:30 · Dra. Dejeane</span>
+        <span style="font-size: 13px; opacity: 0.75">Hoje · 08:30 · [PROFISSIONAL]</span>
         <b style="font-weight: 600; font-size: 17px">Sessão do pacote</b>
         <button type="button" onClick="{{checkin}}" aria-pressed="{{chegouAttr}}" style="height: 46px; border-radius: 12px; border: 0; background: {{chegouBg}}; color: {{chegouFg}}; font: inherit; font-weight: 600; cursor: pointer">{{chegouT}}</button>
       </div>
@@ -57,7 +57,7 @@
       <div style="padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid oklch(0.90 0.004 90); display: flex; flex-direction: column; gap: 10px">
         <span style="display: flex; justify-content: space-between"><b style="font-weight: 600">Pacote 10 sessões · joelho</b><span style="font-family: 'IBM Plex Mono', monospace; color: oklch(0.42 0.09 70)">8/10</span></span>
         <span style="height: 10px; border-radius: 5px; background: oklch(0.94 0.004 90); overflow: hidden"><span style="display: block; width: 80%; height: 100%; background: oklch(0.55 0.15 295)"></span></span>
-        <span style="font-size: 14px; color: oklch(0.38 0.01 80)">Faltam 2 sessões. A Dra. Dejeane indica mais 10 para fechar o tratamento.</span>
+        <span style="font-size: 14px; color: oklch(0.38 0.01 80)">Faltam 2 sessões. [PROFISSIONAL] indica mais 10 para fechar o tratamento.</span>
       </div>
       <button type="button" onClick="{{renovar}}" style="height: 52px; border-radius: 14px; border: 0; background: {{renBg}}; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 16px; cursor: pointer">{{renT}}</button>
       <span style="font-size: 13px; color: oklch(0.50 0.01 80)">A renovação só aparece quando a fisio indica continuar. Sem desconto relâmpago nem oferta: a decisão é clínica.</span>
@@ -100,8 +100,8 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state;
     const PROX = [
-      { id: 2, dow: 'qui', dia: '23', t: 'Sessão do pacote · 08:30', d: 'Dra. Dejeane · 9 de 10' },
-      { id: 3, dow: 'ter', dia: '28', t: 'Reavaliação · 10:00', d: 'Dra. Dejeane · sinal pago' }
+      { id: 2, dow: 'qui', dia: '23', t: 'Sessão do pacote · 08:30', d: '[PROFISSIONAL] · 9 de 10' },
+      { id: 3, dow: 'ter', dia: '28', t: 'Reavaliação · 10:00', d: '[PROFISSIONAL] · sinal pago' }
     ];
     const HIST = [
       { dow: 'qui', dia: '16', t: 'Sessão do pacote', d: 'Compareceu · 7 de 10', recibo: true, falta: false },
