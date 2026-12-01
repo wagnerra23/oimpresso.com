@@ -1,8 +1,8 @@
 ---
 id: requisitos-servicosocial-briefing
 module: ServicoSocial
-status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo ServicoSocial."
+status: ativo
+status_nota: "Lote 5 em construção (ADR 0461): laudo conjunto em seções, compartimento sigiloso e estudo/parecer social entregues em Modules/ServicoSocial; checklist de direitos e ficha CadÚnico planejados."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -18,10 +18,11 @@ Serviço social mais o laudo biopsicossocial conjunto, em que cada profissional 
 ## Estado
 
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
-- **Especificação:** [SPEC](SPEC.md), US-SS-001 a US-SS-009: 5 do MVP (`todo`) e 4 do Premium (`backlog`).
+- **Especificação:** [SPEC](SPEC.md), US-SS-001 a US-SS-009: 001, 002 e 003 `done`; 004 e 005 do MVP `todo`; 4 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum; o módulo ServicoSocial ainda não tem pasta de código.
-- **Roadmap:** lote 5, fase 1. Depende de: LinhaCuidado, Medicina, Psicologia.
+- **Código:** `Modules/ServicoSocial` (instalação 1-clique, pacote `servicosocial_module` desligado por padrão, menu no grupo Saúde) e telas `resources/js/Pages/ServicoSocial` (Index, Laudo, Caso). Inventário: [SUPERFICIE](SUPERFICIE.md).
+- **Assinatura:** ICP-Brasil por CMS destacado (.p7s) do assinador do profissional; cadeia até a AC Raiz só com `SERVICOSOCIAL_ICP_CADEIA` configurado.
+- **Roadmap:** lote 5, fase 1. Depende de: LinhaCuidado. Medicina, Psicologia e TO entram como fontes das seções quando existirem (lotes 2 e 3); até lá, texto livre do profissional.
 
 ## Critério de pronto do MVP
 

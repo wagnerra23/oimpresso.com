@@ -1,0 +1,98 @@
+<?php
+
+/*
+ * Parâmetros do Modules/ServicoSocial (ADR 0461 · US-SS-001/002/003).
+ *
+ * Nada aqui liga o módulo para empresa alguma: habilitação é SÓ pelo pacote
+ * `servicosocial_module` do superadmin + permissão `servicosocial.access` do papel.
+ */
+return [
+    'name' => 'ServicoSocial',
+
+    // O laudo sai como subsídio técnico da equipe; nunca certifica a deficiência (BRIEFING · riscos).
+    'aviso_subsidio' => 'Subsídio técnico da equipe multiprofissional para a avaliação biopsicossocial (Lei 13.146/2015, art. 2º; Lei 15.176/2025). Não é certificação da deficiência: quem certifica é o órgão competente.',
+
+    /*
+     * Seções do laudo conjunto (US-SS-003 · Res. CFESS 557/2009): uma por profissão, cada uma escrita
+     * e assinada só por quem tem aquele papel na equipe do plano (LinhaCuidado). `papel` é o papel
+     * do LinhaCuidado; `fonte` é a classe do módulo dono que entrega os dados da seção, lida pelo
+     * Model dele. Sem fonte (módulo ainda não existe), a seção é texto livre do profissional.
+     */
+    'secoes' => [
+        'medico' => [
+            'rotulo' => 'Avaliação médica',
+            'papel' => 'medico',
+            'conselho' => 'CRM',
+            'obrigatoria' => true,
+            // Modules/Medicina (lote 2) entra aqui quando existir.
+            'fonte' => null,
+        ],
+        'assistente_social' => [
+            'rotulo' => 'Avaliação social',
+            'papel' => 'assistente_social',
+            'conselho' => 'CRESS',
+            'obrigatoria' => true,
+            'fonte' => null,
+        ],
+        'psicologo' => [
+            'rotulo' => 'Avaliação psicológica',
+            'papel' => 'psicologo',
+            'conselho' => 'CRP',
+            'obrigatoria' => false,
+            // Modules/Psicologia (lote 3) entra aqui quando existir.
+            'fonte' => null,
+        ],
+        'fisioterapeuta' => [
+            'rotulo' => 'Avaliação fisioterapêutica',
+            'papel' => 'fisioterapeuta',
+            'conselho' => 'CREFITO',
+            'obrigatoria' => false,
+            'fonte' => \Modules\ServicoSocial\Services\Fontes\FonteFisio::class,
+        ],
+        'terapeuta_ocupacional' => [
+            'rotulo' => 'Avaliação funcional (terapia ocupacional)',
+            'papel' => 'terapeuta_ocupacional',
+            'conselho' => 'CREFITO',
+            'obrigatoria' => false,
+            // Modules/TerapiaOcupacional (lote 3) entra aqui quando existir.
+            'fonte' => null,
+        ],
+    ],
+
+    // Conclusão conjunta: respostas Sim/Não marcadas pela equipe, nunca pelo software.
+    'conclusao_perguntas' => [
+        'impedimento_longo_prazo' => 'Há impedimento de longo prazo de natureza física, mental, intelectual ou sensorial?',
+        'barreiras_participacao' => 'Em interação com barreiras, o impedimento pode obstruir a participação plena e efetiva em igualdade de condições?',
+        'recomenda_encaminhamento' => 'A equipe recomenda o encaminhamento aos direitos da pessoa com deficiência?',
+    ],
+
+    // Modelos do estudo social e do parecer social (US-SS-002): campo => rótulo.
+    'documentos' => [
+        'estudo_social' => [
+            'rotulo' => 'Estudo social',
+            'campos' => [
+                'demanda' => 'Identificação e demanda',
+                'procedimentos' => 'Procedimentos e instrumentos utilizados',
+                'situacao' => 'Situação socioeconômica e familiar',
+                'analise' => 'Análise da situação social',
+                'consideracoes' => 'Considerações finais',
+            ],
+        ],
+        'parecer_social' => [
+            'rotulo' => 'Parecer social',
+            'campos' => [
+                'demanda' => 'Demanda',
+                'analise' => 'Análise',
+                'parecer' => 'Parecer técnico',
+            ],
+        ],
+    ],
+
+    // Assinatura ICP-Brasil: CMS destacado (CAdES) feito pelo assinador do profissional.
+    'icp' => [
+        // Organização que o emissor do certificado precisa ter.
+        'emissor' => 'ICP-Brasil',
+        // Arquivo PEM com a cadeia da AC Raiz. Sem ele a assinatura é conferida e a cadeia fica pendente.
+        'cadeia' => getenv('SERVICOSOCIAL_ICP_CADEIA') ?: null,
+    ],
+];

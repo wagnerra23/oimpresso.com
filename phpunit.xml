@@ -74,6 +74,7 @@
             <directory>./Modules/LinhaCuidado/Tests/Feature</directory>
             <directory>./Modules/Nutricao/Tests/Feature</directory>
             <directory>./Modules/Psicologia/Tests/Feature</directory>
+            <directory>./Modules/ServicoSocial/Tests/Feature</directory>
         </testsuite>
     </testsuites>
     <source>

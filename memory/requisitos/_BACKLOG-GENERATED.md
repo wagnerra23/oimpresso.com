@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1211 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1208 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -51,7 +51,6 @@
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
-| [`ServicoSocial`](#servicosocial) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
@@ -60,6 +59,7 @@
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
+| [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
@@ -1494,21 +1494,6 @@
 - **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
 - **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
 
-## ServicoSocial
-
-
-### todo
-
-- **US-SS-001** — Compartimento sigiloso do assistente social — **P0**
-- **US-SS-002** — Estudo social e parecer social no padrão CFESS — **P0**
-- **US-SS-003** — Laudo biopsicossocial conjunto em seções — **P0**
-- **US-SS-004** — Checklist de direitos com encaminhamentos — **P1**
-- **US-SS-005** — Ficha socioeconômica compatível com o CadÚnico — **P1**
-- **US-SS-006** — IFBr-M digital com dois avaliadores — **P2**
-- **US-SS-007** — Simulador do grau da LC 142 — **P2**
-- **US-SS-008** — Dossiê para FCEE, INSS e Defensoria — **P2**
-- **US-SS-009** — Painel anônimo de funcionalidade para a associação — **P2**
-
 ## TaskRegistry
 
 
@@ -1617,6 +1602,18 @@
 - **US-REPA-006** — Indicadores da OS de assistência no Painel _(`p2`)_
 - **US-REPA-004** — Listar e filtrar as ordens de serviço abertas _(`p3`)_
 - **US-REPA-001** — [TODO — título]
+
+## ServicoSocial
+
+
+### todo
+
+- **US-SS-004** — Checklist de direitos com encaminhamentos — **P1**
+- **US-SS-005** — Ficha socioeconômica compatível com o CadÚnico — **P1**
+- **US-SS-006** — IFBr-M digital com dois avaliadores — **P2**
+- **US-SS-007** — Simulador do grau da LC 142 — **P2**
+- **US-SS-008** — Dossiê para FCEE, INSS e Defensoria — **P2**
+- **US-SS-009** — Painel anônimo de funcionalidade para a associação — **P2**
 
 ## SRS
 
