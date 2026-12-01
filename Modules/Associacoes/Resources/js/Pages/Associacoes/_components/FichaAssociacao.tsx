@@ -10,6 +10,7 @@ import { DocumentInput } from '@/Components/ui/document-input';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { SITUACOES, TIPOS_DOCUMENTO, VARIANTE_PENDENCIA, dataBR, rotuloPendencia, type Ficha } from './tipos';
 
@@ -45,6 +46,7 @@ function Dados({ ficha, podeEditar, podeRede, onCriada }: Props) {
     cidade: ficha?.cidade ?? '',
     regiao: ficha?.regiao ?? '',
     cnpj: ficha?.cnpj ?? '',
+    fundada_em: ficha?.fundada_em ?? '',
     situacao: ficha?.situacao ?? 'em_adesao',
     representantes: ficha?.representantes ?? [],
   });
@@ -85,6 +87,12 @@ function Dados({ ficha, podeEditar, podeRede, onCriada }: Props) {
           <div className="flex flex-col gap-1">
             <Label htmlFor="assoc-regiao">Região</Label>
             <Input id="assoc-regiao" value={form.data.regiao} disabled={travado} onChange={(e) => form.setData('regiao', e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1">
+            {/* Abertura do CNPJ: a prontidão conta daqui o tempo mínimo da Lei 13.019/2014 (art. 33, V, a). */}
+            <Label htmlFor="assoc-fundada">Fundada em</Label>
+            <Input id="assoc-fundada" type="date" value={form.data.fundada_em} disabled={travado} onChange={(e) => form.setData('fundada_em', e.target.value)} />
+            <Erro msg={form.errors.fundada_em} />
           </div>
         </div>
         <div className="flex flex-col gap-1">
@@ -181,8 +189,13 @@ function Documentos({ ficha, podeEditar }: { ficha: Ficha; podeEditar: boolean }
       {podeEditar && (
         <form onSubmit={anexar} className="flex flex-col gap-2 border-t border-border pt-3">
           <span id="doc-tipo" className="text-sm font-medium">Anexar documento</span>
-          <Segmented aria-labelledby="doc-tipo" value={form.data.tipo} onValueChange={(v) => v && form.setData('tipo', v)}
-            options={Object.entries(TIPOS_DOCUMENTO).map(([value, label]) => ({ value, label }))} />
+          {/* 10 tipos não cabem num Segmented de 760px: lista suspensa. */}
+          <Select value={form.data.tipo} onValueChange={(v) => v && form.setData('tipo', v)}>
+            <SelectTrigger aria-labelledby="doc-tipo"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {Object.entries(TIPOS_DOCUMENTO).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            </SelectContent>
+          </Select>
           <div className="grid grid-cols-2 gap-2">
             <Input aria-label="Descrição" placeholder="Descrição (opcional)" value={form.data.descricao} onChange={(e) => form.setData('descricao', e.target.value)} />
             <Input aria-label="Validade" type="date" value={form.data.validade} onChange={(e) => form.setData('validade', e.target.value)} />

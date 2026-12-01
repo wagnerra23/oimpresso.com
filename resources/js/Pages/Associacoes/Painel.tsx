@@ -30,8 +30,14 @@ interface Pendencia {
   dias: number | null;
 }
 
+interface OportunidadeProntidao { chave: string; titulo: string; pode: boolean; falta: string[]; a_partir_de: string | null }
+
+interface Prontidao { associacao_id: number; associacao: string; tem: string[]; oportunidades: OportunidadeProntidao[] }
+
 interface Props {
   alcance: 'rede' | 'associacao';
+  prontidao?: Prontidao[];
+  documentosProntidao: Record<string, string>;
   prazoAtaDias: number;
   kpis?: Kpis;
   associadasPorAssociacao?: LinhaAssociacao[];
@@ -55,7 +61,48 @@ function SeloPendencia({ p, prazo }: { p: Pendencia; prazo: number }) {
   return <Badge variant="neutral">Pendente</Badge>;
 }
 
-export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias }: Props) {
+const dataBR = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR');
+
+/** O que a associação já pode pedir e o que falta (Lei 13.019/2014, arts. 33 e 34). */
+function CartaoProntidao({ p, docs }: { p: Prontidao; docs: Record<string, string> }) {
+  const podem = p.oportunidades.filter((o) => o.pode).length;
+  return (
+    <Card>
+      <CardHeader>
+        <Inline justify="between" gap={3}>
+          <CardTitle>{p.associacao}</CardTitle>
+          <Badge variant={podem > 0 ? 'success' : 'neutral'}>{podem} de {p.oportunidades.length} prontas</Badge>
+        </Inline>
+      </CardHeader>
+      <CardContent>
+        <ul className="divide-y divide-border">
+          {p.oportunidades.map((o) => (
+            <li key={o.chave} className="py-2 text-sm">
+              <Inline justify="between" gap={3}>
+                <span className="font-medium">{o.titulo}</span>
+                {o.pode ? (
+                  <Badge variant="success">Pode pedir</Badge>
+                ) : o.falta.length === 0 && o.a_partir_de ? (
+                  <Badge variant="info">A partir de {dataBR(o.a_partir_de)}</Badge>
+                ) : (
+                  <Badge variant="warning">Faltam {o.falta.length}</Badge>
+                )}
+              </Inline>
+              {!o.pode && o.falta.length > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Falta: {o.falta.map((f) => docs[f] ?? f).join(' · ')}
+                  {o.a_partir_de ? ` · tempo de CNPJ a partir de ${dataBR(o.a_partir_de)}` : ''}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias, prontidao, documentosProntidao }: Props) {
   const subtitulo = alcance === 'rede'
     ? 'Números da rede inteira e pendências de documentação'
     : 'Números da sua associação e pendências de documentação';
@@ -145,6 +192,22 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
           </CardContent>
         </Card>
       </Grid>
+
+      <section data-contract="prontidao" className="mt-8">
+        <h2 className="text-lg font-semibold">Prontidão para as oportunidades</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          O que cada associação já pode pedir e o que falta. Os documentos entram pela ficha da associação.
+        </p>
+        <Deferred data="prontidao" fallback={<Skeleton className="h-40 w-full" />}>
+          {(prontidao ?? []).length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma associação ativa no seu alcance.</p>
+          ) : (
+            <Grid fit="lg" gap={6}>
+              {(prontidao ?? []).map((p) => <CartaoProntidao key={p.associacao_id} p={p} docs={documentosProntidao} />)}
+            </Grid>
+          )}
+        </Deferred>
+      </section>
     </AppShellV2>
   );
 }

@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-11-15"
+last_run: "2026-12-01"
 ---
 
 # Casos de Uso & Aceite — Associacoes/Painel
@@ -65,6 +65,20 @@ last_run: "2026-11-15"
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php` — `UC-PAINEL-04`.
 - **Regressão que defende:** documento removido (`removido_em`, D3) contando como presente.
 - **Status: 🧪** — passou na lane `verticais-pest` (MySQL), run 43764702981, 2026-11-15 (revalidado depois da troca de layout por Grid e Inline).
+
+---
+
+## UC-PAINEL-05 · Prontidão: o que cada associação já pode pedir e o que falta
+- **Persona:** diretoria da rede e representante, preparando pedidos de recurso ([W] 2026-11-30).
+- **Aceite:** Dado o catálogo `resources/uniafibro/oportunidades.php` (a mesma fonte da página pública /oportunidades) ·
+  Quando a associação tem CNPJ e estatuto · Então pode pedir acordo de cooperação (Lei 13.019/2014, art. 33, § 1º).
+  Parceria com a prefeitura exige 1 ano de CNPJ e os documentos do art. 34; o painel diz o que falta e
+  **a partir de quando** cumpre o tempo (fundada em 2026-06-01 → 2027-06-01). Estado e União, 3 anos.
+  Sem data de fundação, o tempo entra como falta. Certidão vencida e documento removido (D3) não contam.
+  Alcance vazio e outra empresa não devolvem nada. Fica só no painel; nunca vai para o site público.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php` — `UC-PAINEL-05`.
+- **Regressão que defende:** prontidão dizendo "pode pedir" a quem não tem o tempo ou a certidão em dia.
+- **Status: ⬜**
 
 ---
 

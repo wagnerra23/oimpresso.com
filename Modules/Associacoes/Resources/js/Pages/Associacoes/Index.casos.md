@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa da diretoria da rede e do representante + critério de aceite verificável (Dado/Quando/Então)
 por_que: o representante enxergar ou editar outra associação é vazamento dentro da rede (D4); empresa vizinha na lista é vazamento Tier 0; documento apagado perde a prova da regularidade da associação.
 owner: wagner
-last_run: "2026-11-13"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar AssociacoesTelaContratoTest."
 related_us: [US-ASSOC-002]
 ---
@@ -28,6 +28,7 @@ related_us: [US-ASSOC-002]
 | UC-ASSOC-05 | tirar da lista com motivo, sem apagar; sem `associacoes.editar` não grava | must | `AssociacoesTelaContratoTest` |
 | UC-ASSOC-06 | mudança de diretoria abre pendência; ata nova fecha | must | `AssociacoesTelaContratoTest` |
 | UC-ASSOC-07 | prazo da config: pendente dentro, atrasada depois | must | `AssociacoesTelaContratoTest` |
+| UC-ASSOC-08 | data de fundação e documentos da prontidão (Lei 13.019/2014) | must | `AssociacoesTelaContratoTest` |
 
 ---
 
@@ -70,6 +71,14 @@ related_us: [US-ASSOC-002]
 - **Aceite:** Dado `associacoes.prazo_ata_diretoria_dias` = 30 · Quando a mudança tem 30 dias · Então pendente (vence hoje). Com 31 dias · Então atrasada há 1 dia. O prazo vem da config: com 60 dias, a mesma data volta a pendente. Avisa; não bloqueia nada.
 - **Teste:** `AssociacoesTelaContratoTest` — `UC-ASSOC-07`.
 - **Status: 🧪**
+
+---
+
+## UC-ASSOC-08 · Data de fundação e documentos da prontidão · `must`
+- **Persona:** diretoria da rede preparando a associação para as oportunidades ([W] 2026-11-30).
+- **Aceite:** Dado a ficha da associação · Quando grava "Fundada em" · Então a data fica salva; data no futuro é recusada. Os documentos da prontidão (relação dos dirigentes, comprovante de endereço, conta bancária, relatório de atividades, utilidade pública municipal e estadual — Lei 13.019/2014, art. 34) podem ser anexados; tipo fora da lista é recusado. O tipo do documento é escolhido numa lista suspensa (10 tipos não cabem no seletor de botões).
+- **Teste:** `AssociacoesTelaContratoTest` — `UC-ASSOC-08`.
+- **Status: ⬜**
 
 ---
 

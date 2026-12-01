@@ -12,7 +12,7 @@ alcance:
   menu_hook: Modules/Associacoes/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: associacoes_module              # superadmin_package
 tier: B
-charter_version: 1
+charter_version: 2
 ---
 
 # Page Charter — Associacoes/Painel (DRAFT · carimbado do PT-04)
@@ -33,6 +33,9 @@ tela: quantas associações, cidades e associadas ativas, e o que falta de docum
 - Pendências de documentação: sem estatuto, sem ata da diretoria, certidão vencida, diretoria
   que mudou sem ata nova (no prazo × atrasada após `associacoes.prazo_ata_diretoria_dias`, D7)
 - Alcance pela regra D4: com `associacoes.rede` vê a rede; sem ela, só as associações em que é representante
+- Prontidão por associação ([W] 2026-11-30): o que já pode pedir, o que falta e a partir de quando
+  cumpre o tempo de CNPJ (Lei 13.019/2014, arts. 33 e 34), lendo o catálogo único
+  `resources/uniafibro/oportunidades.php` — a mesma fonte da página pública /oportunidades
 - Toda prop que consulta é `Inertia::defer`
 - PT-BR em todo label/placeholder/mensagem
 
@@ -41,6 +44,7 @@ tela: quantas associações, cidades e associadas ativas, e o que falta de docum
 - ❌ Mostrar dado pessoal de associada (nome, telefone, contato) — só números e nomes de associação (ADR 0451 D5)
 - ❌ Bloquear a associação com ata atrasada — o atraso avisa, não bloqueia (ADR 0451 D7)
 - ❌ Cadastrar ou editar associação/documento — isso é a tela da onda 3
+- ❌ Publicar a prontidão no site ou comparar associações em ranking — a prontidão é só do painel
 
 ## UX Targets
 

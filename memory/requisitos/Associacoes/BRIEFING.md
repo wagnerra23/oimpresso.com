@@ -3,7 +3,7 @@ id: requisitos-associacoes-briefing
 module: Associacoes
 status: em-construcao
 status_nota: "ADR 0451 proposta em 2026-11-13; onda 2 = esqueleto + camada de dados (US-ASSOC-001), sem rota de negócio nem tela."
-updated_at: "2026-11-13"
+updated_at: "2026-12-01"
 ---
 
 # BRIEFING — Associações
@@ -22,6 +22,10 @@ Uniafibro-SC, em formação. A rede inteira é uma empresa no oimpresso.
   documentos e a pendência de ata da diretoria (US-ASSOC-002).
 - **Próximas ondas:** associações e documentos (US-ASSOC-002) → associadas (003) → painel (004) →
   área no app (005). Ordem e escopo no [SPEC](SPEC.md).
+- **Prontidão (2026-12-01, [W] "faça todos"):** a ficha guarda a data de fundação e 6 documentos novos
+  da Lei 13.019/2014 (art. 34); o painel mostra, por associação, o que já pode pedir, o que falta e a
+  partir de quando cumpre o tempo de CNPJ (art. 33, V, a). Catálogo único em
+  `resources/uniafibro/oportunidades.php`, o mesmo da página pública uniafibro.com.br/oportunidades.
 
 ## O que depende de [W]
 

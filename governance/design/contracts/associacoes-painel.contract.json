@@ -14,16 +14,22 @@
     {
       "id": "kpis",
       "copy": []
+    },
+    {
+      "id": "prontidao",
+      "copy": []
     }
   ],
   "ordem": [
     "cabecalho",
-    "kpis"
+    "kpis",
+    "prontidao"
   ],
   "_pendente_w": [
     "COPY DE CADA SEÇÃO — hoje todas as `copy` estão vazias, e o gate passa sem exigir string nenhuma. A copy literal que o design exige é decisão [W] (how-trabalhar.md §Pedido de tela: \"`## Contrato visual` (copy literal + ordem)\"). Preencha seção a seção conforme os TODO do .tsx forem virando texto real — cada string vira match exato no alvo.",
     "ESTADOS — `estados` foi omitido de propósito (empty/loading/erro dependem do domínio, não do arquétipo). Declare quando a tela tiver os estados de verdade.",
     "seção `cabecalho` — PageHeader — identidade do painel. Copy pendente.",
-    "seção `kpis` — a KpiGrid com os agregados. Copy pendente."
+    "seção `kpis` — a KpiGrid com os agregados. Copy pendente.",
+    "seção `prontidao` — cartões de prontidão por associação ([W] 2026-11-30). Copy pendente."
   ]
 }

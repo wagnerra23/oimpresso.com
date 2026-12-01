@@ -26,7 +26,16 @@ class DocumentoAssociacao extends Model
 {
     use HasBusinessScope;
 
-    public const TIPOS = ['estatuto', 'ata_diretoria', 'certidao', 'outro'];
+    /**
+     * Os da prontidão (relação dos dirigentes em diante) vêm da Lei 13.019/2014, art. 34, e do
+     * catálogo resources/uniafibro/oportunidades.php ([W] 2026-11-30). 'outro' fica por último.
+     */
+    public const TIPOS = [
+        'estatuto', 'ata_diretoria', 'certidao',
+        'relacao_dirigentes', 'comprovante_endereco', 'conta_bancaria', 'relatorio_anual',
+        'utilidade_publica_municipal', 'utilidade_publica_estadual',
+        'outro',
+    ];
 
     protected $table = 'assoc_documentos';
 

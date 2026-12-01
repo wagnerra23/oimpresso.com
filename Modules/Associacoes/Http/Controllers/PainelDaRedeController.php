@@ -11,6 +11,7 @@ use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\PendenciasDaRede;
+use Modules\Associacoes\Services\ProntidaoDaRede;
 
 /**
  * Painel da rede — tela inicial do /associacoes (ADR 0451, onda 5 · US-ASSOC-004 · PT-04).
@@ -26,6 +27,7 @@ class PainelDaRedeController extends Controller
     public function __construct(
         private readonly AssociacoesAcesso $acesso,
         private readonly PendenciasDaRede $pendencias,
+        private readonly ProntidaoDaRede $prontidao,
     ) {}
 
     public function index(Request $request): Response
@@ -39,6 +41,9 @@ class PainelDaRedeController extends Controller
             'kpis' => Inertia::defer(fn () => $this->kpis($user, $biz)),
             'associadasPorAssociacao' => Inertia::defer(fn () => $this->associadasPorAssociacao($user, $biz)),
             'pendencias' => Inertia::defer(fn () => $this->pendencias->calcular($biz, $this->acesso->associacoesVisiveis($user))),
+            // Prontidão para as oportunidades (catálogo único com a página pública /oportunidades).
+            'prontidao' => Inertia::defer(fn () => $this->prontidao->calcular($biz, $this->acesso->associacoesVisiveis($user))),
+            'documentosProntidao' => ProntidaoDaRede::catalogo()['documentos'] + ['fundada_em' => 'Data de fundação na ficha'],
         ]);
     }
 
