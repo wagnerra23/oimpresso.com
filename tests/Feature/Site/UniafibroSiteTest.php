@@ -52,8 +52,8 @@ it('não publica link da Play nem carrega script ou rastreador', function () {
 });
 
 it('www.vivafibro.com.br redireciona (301) para o domínio principal', function () {
-    $this->get('http://www.vivafibro.com.br/')->assertRedirect('https://vivafibro.com.br')->assertStatus(301);
-    $this->get('http://www.vivafibro.com.br/qualquer')->assertRedirect('https://vivafibro.com.br');
+    $this->get('http://www.vivafibro.com.br/')->assertRedirect('https://vivafibro.com.br/')->assertStatus(301);
+    $this->get('http://www.vivafibro.com.br/qualquer')->assertRedirect('https://vivafibro.com.br/qualquer');
 });
 
 it('outro caminho no domínio da associação volta ao início em vez de abrir o ERP', function () {

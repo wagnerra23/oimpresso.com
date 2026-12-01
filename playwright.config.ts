@@ -11,17 +11,17 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8000';
 
-// Site PÚBLICO da Uniafibro (Route::domain('uniafibro.com.br') em routes/web.php). Sem login.
+// Site PÚBLICO da Uniafibro (Route::domain(config('uniafibro.dominio'), padrão vivafibro.com.br) em routes/web.php). Sem login.
 // Default: o mesmo `php artisan serve` do CI, alcançado pelo NOME do domínio — o Chromium
-// resolve uniafibro.com.br para 127.0.0.1 (--host-resolver-rules), então o Laravel casa a rota
+// resolve vivafibro.com.br (e os domínios antigos) para 127.0.0.1 (--host-resolver-rules), então o Laravel casa a rota
 // de domínio. Efeito colateral desejado: com o mapa ativo, um redirect para
-// https://uniafibro.com.br/ cai em 127.0.0.1:443 e falha, em vez de chegar ao site real.
-// O job noturno aponta UNIAFIBRO_BASE_URL para https://uniafibro.com.br e aí NÃO há mapa
+// https://vivafibro.com.br/ cai em 127.0.0.1:443 e falha, em vez de chegar ao site real.
+// O job noturno aponta UNIAFIBRO_BASE_URL para https://vivafibro.com.br e aí NÃO há mapa
 // (só specs de leitura rodam lá — ver e2e/publico/README.md).
-const publicoBaseURL = process.env.UNIAFIBRO_BASE_URL ?? 'http://uniafibro.com.br:8000';
+const publicoBaseURL = process.env.UNIAFIBRO_BASE_URL ?? 'http://vivafibro.com.br:8000';
 const publicoLocal = !process.env.UNIAFIBRO_BASE_URL;
 const publicoLaunch = publicoLocal
-  ? { args: ['--host-resolver-rules=MAP uniafibro.com.br 127.0.0.1, MAP www.uniafibro.com.br 127.0.0.1'] }
+  ? { args: ['--host-resolver-rules=MAP vivafibro.com.br 127.0.0.1, MAP www.vivafibro.com.br 127.0.0.1, MAP uniafibro.com.br 127.0.0.1, MAP www.uniafibro.com.br 127.0.0.1'] }
   : {};
 // Páginas públicas não herdam a sessão logada do ERP.
 const semSessao = { cookies: [], origins: [] };
