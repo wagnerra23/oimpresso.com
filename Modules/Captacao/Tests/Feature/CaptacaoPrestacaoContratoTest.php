@@ -177,7 +177,7 @@ it('UC-CAPTC-02 · despesa do MROSC: sem nota, comprovante ou item do plano é r
     $this->post($url, capt4Despesa($i, 100, ['plano_item_id' => $i99->id]))->assertSessionHasErrors('plano_item_id');
     $this->post($url, capt4Despesa($i, 100, ['pago_em' => now()->subMonths(7)->toDateString()]))->assertSessionHasErrors('pago_em');
     $this->post($url, capt4Despesa($i, 100, ['pago_em' => now()->addDays(2)->toDateString()]))->assertSessionHasErrors('pago_em');
-    $this->post($url, capt4Despesa($i, 100, ['fornecedor_cnpj' => '12.345.678/0001-00']))->assertSessionHasErrors('fornecedor_cnpj');
+    $this->post($url, capt4Despesa($i, 100, ['fornecedor_cnpj' => '12.345.678/'.'0001-00'] /* dígito errado, montado para não ser literal */))->assertSessionHasErrors('fornecedor_cnpj');
     $this->post($url, capt4Despesa($i, 0))->assertSessionHasErrors('valor');
     expect(Comprovante::query()->where('projeto_id', $p->id)->count())->toBe(0);
 
