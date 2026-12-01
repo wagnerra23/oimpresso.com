@@ -30,6 +30,7 @@
     "PaymentGateway": true,
     "Ponto": true,
     "Producao": true,
+    "Psicologia": true,
     "ProductCatalogue": true,
     "Forja": true,
     "RecurringBilling": true,

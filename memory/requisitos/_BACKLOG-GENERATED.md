@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1212 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1209 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -46,7 +46,6 @@
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`EducacaoFisica`](#educacaofisica) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
-| [`Psicologia`](#psicologia) | 10 | 0 | 0 | 0 | 10 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Associacoes`](#associacoes) | 9 | 0 | 0 | 0 | 2 |
@@ -57,6 +56,7 @@
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
+| [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
@@ -1406,22 +1406,6 @@
 - **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
 - **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
 
-## Psicologia
-
-
-### todo
-
-- **US-PSI-001** — Registro privado só do psicólogo — **P0**
-- **US-PSI-002** — Evolução para a equipe publicada pelo psicólogo — **P0**
-- **US-PSI-003** — Prontuário no formato da Res. CFP 001/2009 — **P0**
-- **US-PSI-004** — Escalas com gráfico e alerta restrito — **P0**
-- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
-- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
-- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
-- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
-- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
-- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
-
 ## TerapiaOcupacional
 
 
@@ -1581,6 +1565,19 @@
 - **US-EVOL-005** — Subagent CC `evolucao.md`
 - **US-EVOL-006** — Tier-2 autonomia: comentar PR
 - **US-EVOL-007** — Tier-3 autonomia: PR-draft autônomo
+
+## Psicologia
+
+
+### todo
+
+- **US-PSI-004** — Escalas com gráfico e alerta restrito — **P0**
+- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
+- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
+- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
+- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
+- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
+- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
 
 ## TeamMcp
 

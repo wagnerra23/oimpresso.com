@@ -25,14 +25,14 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 44,
-    "nodes": 1144,
-    "edges": 1546,
+    "modules": 45,
+    "nodes": 1153,
+    "edges": 1556,
     "by_node_type": {
-      "module": 50,
+      "module": 51,
       "table": 154,
       "adr": 160,
-      "component": 673,
+      "component": 681,
       "api": 107
     },
     "by_edge_type": {
@@ -41,9 +41,9 @@
       "consumesTable": 27,
       "providesApi": 111,
       "charteredByAdr": 30,
-      "governedByAdr": 92,
-      "hasComponent": 673,
-      "dependsOn": 178,
+      "governedByAdr": 93,
+      "hasComponent": 681,
+      "dependsOn": 179,
       "delegatesTo": 154,
       "migratesTo": 1,
       "supersedes": 27,
@@ -6109,6 +6109,62 @@
       "desc": ""
     },
     {
+      "id": "component:Psicologia/Autorização do autor para outro psicólogo ler os registros dele de um paciente",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Autorização do autor para outro psicólogo ler os registros dele de um paciente",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Documentos da Res. CFP 06/2019",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Evolução para a equipe, escrita e publicada pelo psicólogo",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Evolução para a equipe, escrita e publicada pelo psicólogo",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Grupos terapêuticos com registro individual",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Grupos terapêuticos com registro individual",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Log de todo acesso ao prontuário psicológico, inclusive tentativa negada",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Log de todo acesso ao prontuário psicológico, inclusive tentativa negada",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Perfil CRP do psicólogo na empresa",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Perfil CRP do psicólogo na empresa",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Registro privado",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Registro privado",
+      "desc": ""
+    },
+    {
       "id": "component:RecurringBilling/AsaasWebhookController",
       "type": "component",
       "module": "RecurringBilling",
@@ -7264,6 +7320,19 @@
       "path": null,
       "catalog_kind": "referenced-only",
       "catalog_status": "referenced-only"
+    },
+    {
+      "id": "module:Psicologia",
+      "type": "module",
+      "module": "Psicologia",
+      "purpose": "Prontuário psicológico com sigilo em dois níveis: um registro privado que só o psicólogo autor (e quem ele autorizar) lê, mais uma evolução para a equipe que ele mesmo publica. Planejado pela ADR 0461; lote 3 em construção em Modules/Psicologia.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Psicologia/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
     },
     {
       "id": "module:RecurringBilling",
@@ -17426,6 +17495,66 @@
       "to": "api:/show-catalogue/*",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Autorização do autor para outro psicólogo ler os registros dele de um paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Evolução para a equipe, escrita e publicada pelo psicólogo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Grupos terapêuticos com registro individual",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Log de todo acesso ao prontuário psicológico, inclusive tentativa negada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Perfil CRP do psicólogo na empresa",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Registro privado",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:RecurringBilling",
