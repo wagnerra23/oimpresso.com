@@ -27,7 +27,7 @@
   "stats": {
     "modules": 49,
     "nodes": 1197,
-    "edges": 1617,
+    "edges": 1619,
     "by_node_type": {
       "module": 59,
       "table": 156,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 97,
       "hasComponent": 714,
-      "dependsOn": 194,
-      "delegatesTo": 160,
+      "dependsOn": 195,
+      "delegatesTo": 161,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 81,
@@ -18467,6 +18467,13 @@
     },
     {
       "from": "module:ServicoSocial",
+      "to": "module:TerapiaOcupacional",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Evidência funcional da seção da TO (série dos instrumentos e códigos CIF)"
+    },
+    {
+      "from": "module:ServicoSocial",
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -18484,6 +18491,13 @@
       "to": "module:LinhaCuidado",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "module:TerapiaOcupacional",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Evidência funcional da seção da TO (série dos instrumentos e códigos CIF)"
     },
     {
       "from": "module:ServicoSocial",

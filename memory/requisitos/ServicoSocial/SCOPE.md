@@ -20,6 +20,7 @@ not_contains:
   - "Integração automática com o CadÚnico (não há API)"
   - "Laudo médico → Medicina (entra como seção, lido pelo Model do dono)"
   - "Seção funcional → TerapiaOcupacional; seção psicológica → Psicologia; seção do fisio → Modules/Fisio"
+  - "Evidência funcional da seção da TO (série dos instrumentos e códigos CIF) → Modules/TerapiaOcupacional (lida pelo serviço SecaoFuncionalDoLaudo, US-TO-011)"
   - "Plano, equipe e instrumentos comuns → LinhaCuidado"
   - "Laudo SES-SC já emitido → continua no Modules/Fisio (US-FISIO-084 decide a migração)"
 depends_on:
