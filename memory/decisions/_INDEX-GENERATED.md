@@ -5,13 +5,13 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **468** arquivos · **452** números únicos · máx **0462**
+- **468** arquivos · **453** números únicos · máx **0463**
 - **ADRs ATIVOS (lifecycle ativo): 420** ← resposta única a "quantos ADRs ativos"
 - Por status: aceito 399 · superseded 28 · proposto 27 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 420 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
-## Colisões de número (14) — auto-detectadas
+## Colisões de número (13) — auto-detectadas
 - **0102** ×2: 0102-nfce-status-polling-vs-broadcast · 0102-s6-charter-capterra-postmortem-s7-backlog
 - **0119** ×2: 0119-migration-factory-capacidade-institucional · 0119-paralelismo-sessoes-whats-active-tier-1
 - **0126** ×2: 0126-mcp-jira-projects-modulos-verticais · 0126-vault-chunked-encryption-sprint-2
@@ -25,7 +25,6 @@
 - **0236** ×3: 0236-extrato-conciliacao-modelo-unificado · 0236-governanca-evolucao-doc-design · 0236-scorecard-universal-entidade-arbitraria
 - **0246** ×2: 0246-sessao-2026-05-30-ds-harmonizacao · 0246-tipo-outros-default-migracoes-legacy
 - **0294** ×2: 0294-mcp-audit-log-hash-chain-tamper-evident · 0294-metodo-dual-track-shapeup-catraca
-- **0462** ×2: 0462-associacoes-cada-associacao-uma-empresa-documentos-e-processos · 0462-sidebar-grupos-saude-e-rede-emenda-0180
 
 ## Integridade de supersessão (0 alertas)
 _(íntegra)_
@@ -506,5 +505,5 @@ _(nenhuma)_
 | 0459 | aceito | ativo | decision | Transferência do histórico do paciente por ordem dele, entre empresas, em pacote |
 | 0460 | aceito | ativo | decision | Fisio sem veredito do ACR 2016: verificar critério diagnóstico a partir de respo |
 | 0461 | aceito | ativo | decision | Linha de cuidado multiprofissional da fibromialgia em módulos separados, com Lin |
-| 0462 | aceito | ativo | decision | Associações: cada associação é uma empresa, controladora dos dados das associada |
 | 0462 | aceito | ativo | decision | Sidebar ganha os grupos SAÚDE e REDE logo após COMERCIAL, declarados pelo DataCo |
+| 0463 | aceito | ativo | decision | Associações: cada associação é uma empresa, controladora dos dados das associada |

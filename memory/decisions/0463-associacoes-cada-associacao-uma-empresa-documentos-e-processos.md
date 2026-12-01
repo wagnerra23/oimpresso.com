@@ -1,6 +1,6 @@
 ---
-slug: 0462-associacoes-cada-associacao-uma-empresa-documentos-e-processos
-number: 462
+slug: 0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos
+number: 463
 title: "Associações: cada associação é uma empresa, controladora dos dados das associadas; motor único de documentos e motor de processos para a associação e a associada"
 type: adr
 status: aceito
@@ -30,7 +30,7 @@ review_triggers:
   - "o estatuto de alguma associação exigir CPF da associada"
 ---
 
-# ADR 0462 · Associações: cada associação é uma empresa; documentos e processos
+# ADR 0463 · Associações: cada associação é uma empresa; documentos e processos
 
 > **Status `aceito`.** Pedido de [W] em 2026-12-01: plano do sistema "para aceitar os documentos e
 > gerenciar os processos da associação e dos associados". Aprovado por [W] no mesmo dia, textual:
