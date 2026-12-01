@@ -68,7 +68,7 @@ class PainelController extends Controller
         $nomes = $this->pacientes->nomes($planos->pluck('paciente_id')->map(static fn ($v) => (int) $v)->all());
         // Só datas e contagem dos registros que ele mesmo pode ler — nada de conteúdo na lista.
         $ultimos = Registro::query()->where('autor_id', $psi->id)->whereIn('paciente_id', $planos->pluck('paciente_id'))
-            ->selectRaw('paciente_id, max(atendido_em) as ultimo, count(*) as total')->groupBy('paciente_id')->get()->keyBy('paciente_id');
+            ->selectRaw('paciente_id, max(atendido_em) as ultimo, count(*) as total')->groupBy('paciente_id')->toBase()->get()->keyBy('paciente_id');
 
         return $planos->map(fn (Plano $p) => [
             'plano_id' => (int) $p->id,
