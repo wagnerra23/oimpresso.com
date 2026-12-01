@@ -41,7 +41,8 @@ e o art. 59 da [Lei 8.213/1991](https://www.planalto.gov.br/ccivil_03/leis/l8213
 - **Quem tem direito:** quem contribui para o INSS e, na perícia, comprova que não consegue
   trabalhar por **mais de 15 dias seguidos**.
 - **Carência:** em regra, **12 contribuições** (art. 25, I). A fibromialgia **não está** na lista
-  de doenças que dispensam carência (art. 151 da mesma lei).
+  de doenças que dispensam carência (Portaria Interministerial MTP/MS 22/2022, atualizada pela
+  MPS/MS 15/2026).
 - **Quem trabalha com carteira assinada:** a empresa paga os **15 primeiros dias**; o INSS paga a
   partir do 16º (art. 60, § 3º).
 - **Atestado aceito pelo INSS:** com seu nome, CID ou descrição da doença, data, tempo de repouso
@@ -59,6 +60,9 @@ pela incapacidade permanente. O benefício continua enquanto a incapacidade dura
 revisto.
 
 ## Aposentadoria da pessoa com deficiência (LC 142/2013)
+
+Para a equipe de saúde preparar os relatórios, veja a
+[Apostila 2 — Aposentadoria da pessoa com deficiência no INSS (PDF)](/uniafibro/apostilas/apostila-2-inss-aposentadoria-pcd.pdf).
 
 Quem for **reconhecida como pessoa com deficiência** pelo INSS pode se aposentar com menos tempo
 de contribuição. Pela [Lei Complementar 142/2013](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp142.htm),
@@ -82,9 +86,10 @@ contribuição**, mas tem regras duras:
 
 - **Deficiência de longo prazo:** impedimento que dure **pelo menos 2 anos** (§ 10), comprovado
   por perícia médica e avaliação social do INSS (§ 6º).
-- **Renda:** a renda da família, dividida por pessoa, de até **1/4 do salário mínimo** (§ 3º). O
-  regulamento pode ampliar até 1/2 salário mínimo em alguns casos (§ 11-A).
-- **CadÚnico e CPF em dia:** obrigatórios para pedir e para manter (§ 12). Atualize no CRAS.
+- **Renda:** a renda da família, dividida por pessoa, de até **1/4 do salário mínimo** (§ 3º). A lei
+  permite ampliar até 1/2 salário mínimo só se houver regulamento (§ 11-A).
+- **CadÚnico e CPF em dia:** obrigatórios para pedir e para manter (§ 12), com biometria
+  cadastrada. Atualize no CRAS.
 - **Revisão:** o INSS revê o benefício a cada 2 anos (art. 21).
 
 Segundo o [INSS](https://www.gov.br/inss/pt-br/direitos-e-deveres/beneficios-assistenciais/beneficio-assistencial-a-pessoa-com-deficiencia-bpc-loas),
@@ -97,7 +102,7 @@ XIV, da [Lei 7.713/1988](https://www.planalto.gov.br/ccivil_03/leis/l7713.htm): 
 profissional, tuberculose ativa, alienação mental, esclerose múltipla, câncer (neoplasia
 maligna), cegueira, hanseníase, paralisia irreversível e incapacitante, cardiopatia grave,
 doença de Parkinson, espondiloartrose anquilosante, nefropatia grave, hepatopatia grave, estados
-avançados da doença de Paget, contaminação por radiação e AIDS. **A fibromialgia não está na
+avançados da doença de Paget, contaminação por radiação, AIDS e fibrose cística (mucoviscidose). **A fibromialgia não está na
 lista.**
 
 Segundo a [Receita Federal](https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/isencoes/irpf/molestia-grave),
@@ -110,6 +115,11 @@ Defensoria Pública da União. Discussão judicial sobre a equiparação existe,
 garantido**.
 
 ## Se o INSS negar
+
+**Se a negativa veio pelo Atestmed (análise por atestado):** peça antes a **reanálise em 10 dias**,
+pelo Meu INSS, com documentos novos. Quem recorre direto dentro desses 10 dias perde a reanálise; se
+pedir, os 30 dias do recurso contam da nova decisão
+([Portaria Conjunta MPS/INSS 54/2026](https://www.in.gov.br/web/dou/-/portaria-conjunta-mps/inss-n-54-de-5-de-novembro-de-2026-742128744)).
 
 O pedido pode ser contestado: o INSS aceita recurso em **30 dias** a partir da ciência da
 decisão, pelo Meu INSS ou na agência, com agendamento pelo 135

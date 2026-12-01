@@ -87,8 +87,9 @@ O assistente social do CRAS também pode ajudar a encaminhar o pedido.
 
 Na [FCEE](https://www.fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia/carteira-de-identificacao-da-pessoa-com-fibromialgia):
 
-1. Baixe o **modelo do Laudo de Avaliação Biopsicossocial** na página da FCEE e leve para a
-   equipe que acompanha você preencher, datar e assinar.
+1. O **Laudo de Avaliação Biopsicossocial** é feito pela **unidade de saúde do seu município**, no
+   [modelo oficial](/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf) (Deliberação 500/CIB/2026), assinado por pelo menos dois profissionais
+   de áreas diferentes, sendo um deles médico. Veja o guia [Carteira catarinense](/direitos/carteira-cipf).
 2. Entre no **FCEE Digital** e envie CPF, documento com foto e o laudo. No cadastro, em "Tipo
    Deficiência", escolha **Fibromialgia**.
 3. A análise leva **até 30 dias**. A carteira digital fica no aplicativo FCEE Digital.
@@ -98,6 +99,8 @@ documentos originais.
 
 ## Se o pedido for negado
 
+- **Negado no Atestmed:** peça primeiro a **reanálise em 10 dias** no Meu INSS
+  ([Portaria Conjunta 54/2026](https://www.in.gov.br/web/dou/-/portaria-conjunta-mps/inss-n-54-de-5-de-novembro-de-2026-742128744)). Recorrer direto nesse prazo faz perder a reanálise.
 - **Recurso no INSS:** em até **30 dias** da decisão, pelo Meu INSS ou na agência, com
   agendamento pelo 135
   ([INSS](https://www.gov.br/inss/pt-br/direitos-e-deveres/beneficios-por-incapacidade/auxilio-por-incapacidade-temporaria)).
@@ -118,4 +121,4 @@ documentos originais.
 - **Meu INSS:** [meu.inss.gov.br](https://meu.inss.gov.br/) ou o aplicativo Meu INSS.
 - **CRAS:** procure o endereço na prefeitura da sua cidade.
 - **FCEE (presencial):** Rua Paulino Pedro Hermes, 2785, Nossa Senhora do Rosário, São José — de
-  segunda a sexta, das 8h às 12h e das 13h às 17h.
+  segunda a sexta, das 8h às 12h e das 13h às 17h. Telefone e WhatsApp (48) 3664-4948.
