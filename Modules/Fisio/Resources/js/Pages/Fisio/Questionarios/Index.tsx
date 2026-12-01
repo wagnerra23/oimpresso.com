@@ -47,42 +47,44 @@ const NOME_BLOQUEADO: Record<string, string> = {
 };
 
 function SituacaoTexto({ i }: { i: InstrumentoCatalogo }) {
-  if (i.pronto_para_paciente) return <Badge className="bg-success-soft text-success-fg hover:bg-success-soft">Texto conferido · vai pelo link</Badge>;
-  if (!i.texto_pendente) return <Badge variant="secondary">Texto conferido</Badge>;
-  return <Badge variant="outline">Texto da versão BR a conferir</Badge>;
+  if (i.pronto_para_paciente) return <Badge className="bg-success-soft font-mono text-[11px] font-normal text-success-fg hover:bg-success-soft">conferido · vai pelo link</Badge>;
+  if (!i.texto_pendente) return <Badge variant="secondary" className="font-mono text-[11px] font-normal">conferido</Badge>;
+  return <Badge variant="outline" className="font-mono text-[11px] font-normal text-muted-foreground">texto a conferir</Badge>;
 }
 
 function Linha({ i }: { i: InstrumentoCatalogo }) {
   const br = i.referencias.find((r) => r.tipo === 'brasileira');
+  const [titulo, ...resto] = i.nome.split(' — ');
+  const detalhe = [
+    `Pontuação: ${i.pontuacao}${i.direcao ? ` (${i.direcao})` : ''}`,
+    i.versao ? `versão ${i.versao}` : null,
+    br ? `Versão brasileira: ${br.citacao}${br.doi ? ` · DOI ${br.doi}` : ''}` : null,
+    i.conferido ? `Texto conferido por ${i.conferido.por}${i.conferido.em ? ` em ${new Date(`${i.conferido.em}T12:00:00`).toLocaleDateString('pt-BR')}` : ''}` : null,
+    i.licenca ? `Licença: ${i.licenca}` : null,
+  ].filter(Boolean).join(' · ');
   return (
-    <li className="flex flex-col gap-1.5 border-b border-border py-3 last:border-b-0" data-contract="fisio-questionarios-item">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{i.nome}</span>
-        <span className="text-sm text-muted-foreground">· {i.regiao}</span>
-        <span className="ml-auto flex flex-wrap gap-1.5"><SituacaoTexto i={i} /></span>
+    <li className="flex flex-col gap-1 border-t border-border px-4 py-3" data-contract="fisio-questionarios-item">
+      <div className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="font-medium">{titulo}</span>
+          <span className="text-xs text-muted-foreground">{[resto.join(' — '), i.regiao].filter(Boolean).join(' · ')}</span>
+        </div>
+        <SituacaoTexto i={i} />
       </div>
-      <span className="text-xs text-muted-foreground">
-        Pontuação: {i.pontuacao}{i.faixa_escore ? ` · de ${i.faixa_escore[0]} a ${i.faixa_escore[1]}` : ''}{i.direcao ? ` · ${i.direcao}` : ''}
-        {i.versao ? ` · versão ${i.versao}` : ''}
-      </span>
-      {br && <span className="text-xs text-muted-foreground">Versão brasileira: {br.citacao}{br.doi ? ` · DOI ${br.doi}` : ''}</span>}
-      {i.conferido && <span className="text-xs text-muted-foreground">Texto conferido por {i.conferido.por}{i.conferido.em ? ` em ${new Date(`${i.conferido.em}T12:00:00`).toLocaleDateString('pt-BR')}` : ''}.</span>}
-      {i.licenca && <span className="text-xs text-muted-foreground">Licença: {i.licenca}.</span>}
+      <span className="text-xs leading-relaxed text-muted-foreground">{detalhe}.</span>
     </li>
   );
 }
 
 function Grupo({ titulo, selo, nota, children, contrato }: { titulo: string; selo: ReactNode; nota: string; children: ReactNode; contrato: string }) {
   return (
-    <Card data-contract={contrato}>
-      <CardHeader className="flex flex-row flex-wrap items-center gap-2 space-y-0 pb-2">
-        <CardTitle className="text-base">{titulo}</CardTitle>
-        {selo}
-        <span className="w-full text-sm text-muted-foreground">{nota}</span>
-      </CardHeader>
-      <CardContent className="pt-0">
-        <ul className="flex flex-col">{children}</ul>
-      </CardContent>
+    <Card data-contract={contrato} className="gap-0 overflow-hidden py-0">
+      <div className="flex items-center gap-2 px-4 py-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{titulo}</h2>
+        <span className="ml-auto">{selo}</span>
+      </div>
+      <ul className="flex flex-col">{children}</ul>
+      <p className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">{nota}</p>
     </Card>
   );
 }
@@ -101,7 +103,7 @@ export default function QuestionariosIndex({ instrumentos, bloqueados }: Props) 
       />
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-4">
-          <Grupo contrato="fisio-questionarios-livres" titulo="Liberados" selo={<Badge className="bg-success-soft text-success-fg hover:bg-success-soft">uso livre</Badge>} nota="Prontos para usar na ficha do paciente, aba Avaliação.">
+          <Grupo contrato="fisio-questionarios-livres" titulo="Liberados" selo={<Badge className="bg-success-soft text-success-fg hover:bg-success-soft">uso livre</Badge>} nota="Prontos para usar na ficha do paciente, aba Avaliação. Pelo link, só os de texto conferido.">
             {livres.map((i) => <Linha key={i.codigo} i={i} />)}
           </Grupo>
           {fibro.length > 0 && (
@@ -112,7 +114,7 @@ export default function QuestionariosIndex({ instrumentos, bloqueados }: Props) 
           )}
           <Grupo contrato="fisio-questionarios-bloqueados" titulo="Bloqueados" selo={<Badge variant="destructive">licença paga</Badge>} nota="Exigem licença comercial. Não aparecem na ficha e o sistema recusa resposta.">
             {bloqueados.map((c) => (
-              <li key={c} className="border-b border-border py-3 text-sm text-muted-foreground last:border-b-0">{NOME_BLOQUEADO[c] ?? c}</li>
+              <li key={c} className="border-t border-border px-4 py-2.5 text-sm text-muted-foreground">{NOME_BLOQUEADO[c] ?? c}</li>
             ))}
           </Grupo>
         </div>

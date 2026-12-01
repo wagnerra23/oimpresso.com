@@ -237,6 +237,7 @@ function NovoQuestionario({ pacienteId, instrumentos }: { pacienteId: number; in
 
   return (
     <form onSubmit={registrar} className="flex flex-col gap-3 rounded-lg border border-border p-4" data-contract="fisio-questionario-novo">
+      <span className="text-sm font-medium">Registrar as respostas do formulário impresso</span>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="q-instrumento">Questionário</Label>
         <Select value={form.data.instrumento} onValueChange={(v) => { form.setData('instrumento', v); form.clearErrors(); }}>

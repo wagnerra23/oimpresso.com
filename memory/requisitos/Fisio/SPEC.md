@@ -152,7 +152,7 @@ Implementado em `Modules/Fisio/Http/Controllers/ResponsavelController.php` · `M
 
 ### US-FISIO-011 · Questionários de uso livre (EVA, RMDQ, PSFS, LEFS, SPADI) — **P1**
 
-**Implementado em:** `Modules/Fisio/Services/Questionarios/PontuacaoQuestionario.php` · `Modules/Fisio/Services/Questionarios/CatalogoQuestionarios.php` (texto da versão BR por `config('fisio.questionarios_textos')`, só conferido) · `Modules/Fisio/Services/Questionarios/PedidosDeQuestionario.php` · `Modules/Fisio/Http/Controllers/QuestionariosController.php` · `Modules/Fisio/Http/Controllers/PortalQuestionarioController.php` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/Questionarios.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Questionario.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.tsx` · migration `2026_12_01_120100_create_fisio_questionnaire_requests.php` · verificado@f90ba92 (2026-12-01, onda 1 lote B)
+**Implementado em:** `Modules/Fisio/Services/Questionarios/PontuacaoQuestionario.php` · `Modules/Fisio/Services/Questionarios/CatalogoQuestionarios.php` (texto da versão BR por `config('fisio.questionarios_textos')`, só conferido) · `Modules/Fisio/Services/Questionarios/PedidosDeQuestionario.php` · `Modules/Fisio/Http/Controllers/QuestionariosController.php` · `Modules/Fisio/Http/Controllers/PortalQuestionarioController.php` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/Questionarios.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Questionario.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.tsx` · migration `2026_12_01_120100_create_fisio_questionnaire_requests.php` · verificado@f61dc8d (2026-12-01, onda 1 lote B)
 
 > owner: — · priority: p1 · estimate: 6h · status: done · type: story
 > blocked_by: US-FISIO-005. Texto da versão brasileira validada, referência na tela; pontuação conferida com a publicação. ODI, NDI, KOOS, QuickDASH e WOMAC bloqueados até licença.
@@ -163,7 +163,7 @@ Implementado em `Modules/Fisio/Http/Controllers/ResponsavelController.php` · `M
 
 ### US-FISIO-012 · Fecha o loop da F1 — **P1**
 
-**Implementado em:** _pendente_ — em 2026-12-01 a US-FISIO-011 tem âncora (verificado@f90ba92) e 002 a 010 já tinham; falta a âncora da US-FISIO-001 (trio da F1, documento, sem `@covers-us`), que fecha junto com esta. O texto literal das versões BR é conteúdo (config), não bloqueia o código.
+**Implementado em:** _pendente_ — em 2026-12-01 a US-FISIO-011 tem âncora (verificado@f61dc8d) e 002 a 010 já tinham; falta a âncora da US-FISIO-001 (trio da F1, documento, sem `@covers-us`), que fecha junto com esta. O texto literal das versões BR é conteúdo (config), não bloqueia o código.
 
 > owner: wagner · priority: p1 · estimate: 1h · status: doing · type: story
 > blocked_by: US-FISIO-001. Âncoras `Implementado em:` com `verificado@sha7` (ADR 0273).

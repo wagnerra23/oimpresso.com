@@ -70,7 +70,7 @@ related_us: [US-FISIO-007, US-FISIO-008]
 | UC-FPP-63 | "Baixar meu histórico" só com o pacote do núcleo ligado, e o arquivo só tem o paciente do link | must | `HistoricoFisioDownloadTest` |
 | UC-FPP-64 | "Baixar em PDF" ao lado do JSON, com os mesmos itens; `Condition` só de fonte registrada | must | `HistoricoFisioPdfTest` |
 | UC-FPP-65 | convite no Hoje para o questionário pedido pela clínica, com o texto conferido e sem pontuação | must | `FisioQuestionarioPedidoTest` |
-| UC-FPP-66 | uma frase por vez; o servidor pontua, o número não volta ao paciente e aparece na ficha | must | `FisioQuestionarioPedidoTest` |
+| UC-FPP-66 | uma frase por vez; o servidor pontua, o número não volta ao paciente e aparece na ficha | must | `FisioQuestionarioPedidoTest`, `tests/js/fisio-portal-questionario.test.tsx` |
 | UC-FPP-67 | portões do portal; pedido de outro paciente, cancelado ou já respondido não grava | must | `FisioQuestionarioPedidoTest` |
 
 > **Laudo biopsicossocial (US-FISIO-060, 2026-11-12):** o cartão "Seu laudo biopsicossocial" na tela Hoje e o download
@@ -380,7 +380,7 @@ related_us: [US-FISIO-007, US-FISIO-008]
 ## UC-FPP-66 · Responder uma frase por vez, sem ver o número · `must`
 - **Aceite:** O paciente responde uma frase por vez (contador "frase N de M", barra de progresso, "voltar à frase anterior"; escala e PSFS numa tela só) e pode parar e continuar depois (rascunho no aparelho). Ao enviar, o servidor pontua com a mesma regra da ficha (`score` do corpo ignorado), grava com `origin = portal` e responde só `{ok: true}`; a tela agradece e diz que a clínica vai ver antes da consulta. Resposta incompleta: 422 apontando a frase, o pedido continua aberto.
 - **Regressão que defende:** paciente vendo e interpretando o próprio escore (ADR 0437 §5); número calculado no navegador.
-- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php` · `tests/js/fisio-portal-questionario.test.tsx` (a tela)
 - **Status: 🧪**
 
 ## UC-FPP-67 · Portões e pedido de outro · `must` `[T0]`

@@ -150,7 +150,7 @@ export function TelaQuestionario({ token, clinica, q, onVoltar }: { token: strin
   };
 
   const escolher = (v: number) => {
-    const novas = { ...respostas, [String(umaTela ? 1 : q.itens[i - 1].numero)]: v };
+    const novas = { ...respostas, [String(umaTela ? 1 : (q.itens[i - 1]?.numero ?? i))]: v };
     setRespostas(novas);
     if (!umaTela) {
       if (i >= total) void mandar(novas);
