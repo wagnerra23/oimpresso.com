@@ -59,12 +59,24 @@ laudo e o relatório que descrevem as suas limitações: é o que os órgãos t�
 Sabemos de leis aprovadas em outras cidades, mas ainda estamos conferindo o número e o texto
 oficial antes de publicar o que cada uma garante:
 
-- **Tubarão:** lei que reconhece a fibromialgia como deficiência, do vereador Professor Mauricio
-  da Silva, aprovada pela Câmara em agosto de 2025. Segundo a
-  [notícia da UNITV](https://unitv.com.br/politica/camara-aprova-lei-que-reconhece-fibromialgia-como-deficiencia-em-tubarao/),
-  ela prevê atendimento prioritário nos serviços públicos e de saúde, acessibilidade no transporte
-  coletivo e isenção de taxas de concursos e tributos municipais. A notícia não traz o número da lei:
-  peça o texto sancionado à Câmara de Tubarão antes de usar.
+- **Tubarão** tem três normas:
+  - [Lei 4.027/2014](http://www.folharegionalwebtv.com/saúde/portadores-de-fibromialgia-poderão-ter-atendimento-preferencial-em-tubarão-1.2329000):
+    Semana Municipal de Conscientização e Enfrentamento à Fibromialgia, na semana de 12 de maio.
+  - **Lei 5.545/2021**, regulamentada pelo
+    [Decreto 6.421/2022](https://tubarao.sc.gov.br/noticia-725161/): atendimento preferencial em
+    empresas públicas, concessionárias, bancos e empresas que recebem pagamento de contas, e
+    inclusão em programas de atendimento médico especializado. Vale com o **cartão municipal da
+    fibromialgia**, gratuito: pedido pelo Protocolo Web ou no Facilita Tubarão e retirado na
+    Unidade Básica de Saúde do bairro, com documento com foto, laudo médico e comprovante de
+    residência ([Prefeitura](https://tubarao.sc.gov.br/noticia-725161/);
+    [Hora Hiper](https://horahiper.com.br/saude/tubaronenses-ja-podem-solicitar-a-carteirinha-de-identificacao-para-pessoas-com-fibromialgia-21169)).
+  - **Projeto de Lei 40/2025**, do vereador Professor Maurício da Silva, aprovado pela Câmara em
+    agosto de 2025 ([texto na Câmara](https://www.legislador.com.br/LegisladorWEB.ASP?WCI=ProjetoTexto&ID=8&inEspecie=1&nrProjeto=40&aaProjeto=2025&inObjetoAnexo=2&nrEmenda=4&nrSubemenda=0);
+    [UNITV](https://unitv.com.br/politica/camara-aprova-lei-que-reconhece-fibromialgia-como-deficiencia-em-tubarao/)):
+    reconhece a fibromialgia para acesso a direitos no município, com isenção de taxas, e dá
+    acesso às cotas e condições especiais dos concursos municipais mediante o Cartão Municipal da
+    Fibromialgia. O número da lei sancionada não foi encontrado em fonte pública: confirme na
+    Câmara (protocolo) antes de citar.
 - **Laguna:** lei de pessoa com deficiência (abril de 2024) e lei que reduz a jornada de servidores
   com fibromialgia (outubro de 2025) ([notícia do Agora Laguna](https://agoralaguna.com.br/2025/10/fibromialgia-vereadores-aprovam-lei-para-reduzir-jornada-de-servidores/)).
 
