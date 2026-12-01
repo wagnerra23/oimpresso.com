@@ -45,7 +45,7 @@ return [
 
     // Encaminhamento anexado à passagem.
     'encaminhamento' => [
-        'disco' => env('EDUCACAOFISICA_DISCO', 'local'),
+        'disco' => 'local',
         'mimes' => ['pdf', 'jpg', 'jpeg', 'png'],
         'max_kb' => 10240,
     ],

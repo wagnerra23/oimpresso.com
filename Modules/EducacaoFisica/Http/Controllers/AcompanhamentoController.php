@@ -126,7 +126,7 @@ class AcompanhamentoController extends Controller
             'passagens' => $passagens->map(fn (Passagem $p) => [
                 'id' => $p->id,
                 'resumo_alta' => $p->resumo_alta,
-                'restricoes' => array_values((array) $p->restricoes),
+                'restricoes' => (array) $p->restricoes,
                 'encaminhamento_nome' => $p->encaminhamento_nome,
                 'fisio_assinado_em' => $p->fisio_assinado_em?->toIso8601String(),
                 'recebido_por' => $p->recebedor !== null ? trim($p->recebedor->first_name.' '.$p->recebedor->last_name) : 'Usuário #'.$p->recebido_por,

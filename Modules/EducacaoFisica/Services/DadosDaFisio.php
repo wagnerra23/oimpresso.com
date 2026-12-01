@@ -37,7 +37,7 @@ class DadosDaFisio
             $secao['diagnostico'] !== null ? 'Diagnóstico cinesiológico-funcional: '.$secao['diagnostico'] : null,
             $secao['prognostico'] !== null ? 'Prognóstico: '.$secao['prognostico'] : null,
             $secao['cif'] !== [] ? 'CIF: '.implode(', ', array_map(
-                static fn (array $c) => trim(($c['codigo'] ?? '').(isset($c['qualificador']) ? '.'.$c['qualificador'] : '')),
+                static fn (array $c) => $c['codigo'].'.'.$c['qualificador'],
                 $secao['cif'],
             )) : null,
             $secao['crefito'] !== null ? 'Fisioterapeuta: CREFITO '.$secao['crefito'] : null,

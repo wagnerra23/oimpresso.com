@@ -123,9 +123,11 @@ class EducacaoFisicaAcesso
             return [];
         }
 
-        return array_values(array_keys(array_filter(
+        $codigos = array_keys(array_filter(
             (array) config('educacaofisica.modalidades', []),
             static fn ($m) => in_array($membro->conselho, (array) ($m['conselhos'] ?? []), true),
-        )));
+        ));
+
+        return array_map('strval', $codigos);
     }
 }
