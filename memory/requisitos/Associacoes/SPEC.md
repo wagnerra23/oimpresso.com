@@ -121,6 +121,8 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 **DoD:** emenda → plano de trabalho → parceria → execução (despesa com nota, comprovante e item do plano; presença ligada à meta) → prestação de contas em PDF, integrado ao `Modules/Captacao`; painel do gabinete só com agregados. Piloto: emenda de Capivari. ADR 0463 D5.
 
+**Parte entregue no `Modules/Captacao` (sem duplicar aqui):** emenda até o pagamento (US-CAPT-006), plano de trabalho, despesa com nota, comprovante e item do plano, prazo e relatórios de execução do objeto e financeira em PDF (US-CAPT-004, `/captacao/prestacao`). Fica para esta US só a presença ligada à meta e o painel do gabinete com agregados.
+
 ### US-ASSOC-012 · Pedidos de direitos e atividades com presença — **P2**
 
 > owner: wagner · priority: p2 · status: planned · type: story

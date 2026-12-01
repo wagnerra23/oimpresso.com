@@ -5,6 +5,7 @@ use Modules\Captacao\Http\Controllers\AportesController;
 use Modules\Captacao\Http\Controllers\EmendasController;
 use Modules\Captacao\Http\Controllers\FontesController;
 use Modules\Captacao\Http\Controllers\InstallController;
+use Modules\Captacao\Http\Controllers\PrestacaoController;
 use Modules\Captacao\Http\Controllers\ProjetosController;
 use Modules\Captacao\Http\Middleware\CaptacaoLiberado;
 
@@ -52,5 +53,15 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('emendas/{id}/pendencias', [EmendasController::class, 'pendencia'])->whereNumber('id')->name('emendas.pendencias.store');
         Route::post('emendas/{id}/pendencias/{pendencia}/resolver', [EmendasController::class, 'resolver'])->whereNumber(['id', 'pendencia'])->name('emendas.pendencias.resolver');
 
-        // ── onda 4 · comprovantes e prestação de contas ──
+        // ── onda 4 · comprovantes e prestação de contas (US-CAPT-004) ──
+        Route::get('prestacao', [PrestacaoController::class, 'index'])->name('prestacao');
+        Route::post('prestacao/projetos/{id}/plano', [PrestacaoController::class, 'planoStore'])->whereNumber('id')->name('prestacao.plano.store');
+        Route::post('prestacao/plano/{item}/resultado', [PrestacaoController::class, 'planoResultado'])->whereNumber('item')->name('prestacao.plano.resultado');
+        Route::post('prestacao/plano/{item}/remover', [PrestacaoController::class, 'planoRemover'])->whereNumber('item')->name('prestacao.plano.remover');
+        Route::post('prestacao/projetos/{id}/despesas', [PrestacaoController::class, 'despesaStore'])->whereNumber('id')->name('prestacao.despesas.store');
+        Route::post('prestacao/despesas/{despesa}/remover', [PrestacaoController::class, 'despesaRemover'])->whereNumber('despesa')->name('prestacao.despesas.remover');
+        Route::get('prestacao/despesas/{despesa}/comprovante', [PrestacaoController::class, 'despesaComprovante'])->whereNumber('despesa')->name('prestacao.despesas.comprovante');
+        Route::post('prestacao/projetos/{id}/entregue', [PrestacaoController::class, 'entregue'])->whereNumber('id')->name('prestacao.entregue');
+        Route::get('prestacao/projetos/{id}/relatorio-objeto.pdf', [PrestacaoController::class, 'relatorioObjeto'])->whereNumber('id')->name('prestacao.relatorio.objeto');
+        Route::get('prestacao/projetos/{id}/relatorio-financeiro.pdf', [PrestacaoController::class, 'relatorioFinanceiro'])->whereNumber('id')->name('prestacao.relatorio.financeiro');
     });
