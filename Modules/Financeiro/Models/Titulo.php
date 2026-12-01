@@ -23,6 +23,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  *
  * @property \Illuminate\Support\Carbon|null $emissao
  * @property string|null $competencia_mes
+ * @property string|null $origem_chave tipo:id[:pN] do módulo de origem (US-FIN-085)
  */
 class Titulo extends Model
 {
@@ -61,7 +62,7 @@ class Titulo extends Model
         'cliente_id', 'cliente_descricao',
         'valor_total', 'valor_aberto', 'moeda',
         'emissao', 'vencimento', 'competencia_mes',
-        'origem', 'origem_id', 'parcela_numero', 'parcela_total', 'titulo_pai_id',
+        'origem', 'origem_id', 'origem_chave', 'parcela_numero', 'parcela_total', 'titulo_pai_id',
         'plano_conta_id', 'categoria_id',
         'forma_pagamento', 'conta_bancaria_id',
         'observacoes', 'metadata',

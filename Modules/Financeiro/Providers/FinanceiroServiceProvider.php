@@ -119,6 +119,11 @@ class FinanceiroServiceProvider extends ServiceProvider
         // Wave 18 D4 — Repositories como singleton (sem state, cache OTel friendly).
         // Consumers injetam via type-hint nos Controllers/Services.
         $this->app->singleton(\Modules\Financeiro\Repositories\TituloRepository::class);
+        // US-FIN-085 — porta pública para outro módulo lançar conta a receber.
+        $this->app->bind(
+            \Modules\Financeiro\Contracts\CriaTituloAReceber::class,
+            \Modules\Financeiro\Services\LancamentoDeTitulo::class
+        );
         // Wave 18 RETRY D4 saturação granular — BaixaRepository agrupa baixas (read-side).
         $this->app->singleton(\Modules\Financeiro\Repositories\BaixaRepository::class);
     }

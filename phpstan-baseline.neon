@@ -8996,7 +8996,7 @@ parameters:
 		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 3
+			count: 4
 			path: Modules/RecurringBilling/Config/config.php
 
 		-

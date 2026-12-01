@@ -1405,6 +1405,29 @@ _Próximos PRs:_
 
 **Credenciais que faltam ([W]):** Banco do Brasil (Client ID, Client Secret, chave de aplicação e certificado A1 da conta); Bradesco (par de credenciais de extrato pelo gerente); C6 e Cora a confirmar se oferecem API de extrato. Caixa: OFX.
 
+### US-FIN-085 · Porta pública para outro módulo lançar conta a receber (e fonte única da criação de título) — **P1**
+
+> owner: — · priority: p1 · estimate: 6h · status: done · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (porta pública, bind no `Modules/Financeiro/Providers/FinanceiroServiceProvider.php`) · `Modules/Financeiro/Services/LancamentoDeTitulo.php` (implementação e receita única de criação) · `Modules/Financeiro/Dto/NovoTituloAReceber.php` (pedido validado) · `Modules/Financeiro/Database/Migrations/2026_12_01_100100_add_origem_chave_to_fin_titulos.php` (`fin_titulos.origem_chave` + UNIQUE por empresa) · criadores migrados: `Modules/Financeiro/Http/Controllers/UnificadoController.php` (store), `Modules/Financeiro/Http/Controllers/ImpostosController.php` (lancar), `Modules/Financeiro/Services/DdaService.php` (aceitar), `Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php`, `Modules/Financeiro/Services/TituloAutoService.php` (fechamento de caixa).
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/CriacaoDeTituloCaracterizacaoTest.php` (caracterização, escrita antes da migração) · `Modules/Financeiro/Tests/Feature/CriaTituloAReceberContratoTest.php` · `Modules/Financeiro/Tests/Unit/NovoTituloAReceberTest.php`
+
+**Origem:** lacunas do núcleo levantadas pelo Fisio (`memory/requisitos/Fisio/SPEC.md`, "Lacunas do núcleo", itens 2 e 3); pré-requisito da US-FISIO-022 (renovar pacote gera conta a receber). Medido em 2026-11-30: a mesma receita de criação (número R-/P- com `lockForUpdate`, aberto, `valor_aberto = valor_total`, BRL, emissão hoje) estava repetida na Visão Unificada, em Impostos, no DDA e na API do app; cobrança paga e fechamento de caixa criavam com número fixo. Nenhum módulo de fora tinha como pedir um título sem escrever em `fin_titulos`.
+
+⚠️ **REGRA MESTRE — VALOR** ([proibicoes.md](../../proibicoes.md)): cria conta a receber com valor.
+
+**Aceite:**
+- [x] Outro módulo pede o título pela interface `CriaTituloAReceber` com empresa, contato, valor, vencimento, descrição e origem (tipo + id, parcela opcional) e recebe o `Titulo` aberto, número `R-` da sequência da empresa.
+- [x] Idempotência por origem: a mesma origem na mesma empresa devolve o título que já existe (`wasRecentlyCreated = false`); corrida entre dois pedidos é segurada pelo UNIQUE `(business_id, origem_chave)`. Parcelas da mesma origem são títulos distintos.
+- [x] Tier 0: tudo no `business_id` do pedido (nunca o da sessão); a mesma origem em outra empresa é outro título; contato de outra empresa é recusado sem gravar nada (98 × 99).
+- [x] Origens que o próprio Financeiro sincroniza (venda, compra, despesa, caixa, manual) são recusadas; `recurring` e `folha` ocupam o enum `origem` da tabela.
+- [x] `TituloCriado` sai depois do commit, só quando o título nasce.
+- [x] Os cinco criadores do Financeiro passam a criar pelo `LancamentoDeTitulo` sem mudar o que gravam (caracterização campo a campo antes da migração; os testes de cobrança paga e de caixa seguem iguais).
+
+**Fora desta US (fora do escopo do Financeiro, ficam para o dono):** `app/Http/Controllers/Api/App/FinanceiroLancamentosController.php` (API do app, núcleo) e `Modules/PaymentGateway/Console/Commands/InterImportarRecebimentosCommand.php` repetem a receita e podem passar a usar `LancamentoDeTitulo::criar()`. `Modules/Financeiro/Console/Commands/BridgeExpenseToTitulosCommand.php` grava em lote por `insertOrIgnore` sem evento nem log de atividade; passar pelo serviço mudaria esse comportamento e fica como está. `TituloAutoService::sincronizarDeTransacao` é sincronização (`updateOrCreate`), não criação, e também fica.
+
 ### US-FIN-035 · Repetir lançamento próximo mês + Combobox autocomplete contraparte
 
 > owner: — · sprint: Onda 29 · priority: p2 · estimate: 4h · type: story

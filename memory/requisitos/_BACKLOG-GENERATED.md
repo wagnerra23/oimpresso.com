@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1131 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1132 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -20,7 +20,7 @@
 | [`Arquivos`](#arquivos) | 33 | 0 | 0 | 0 | 33 |
 | [`Fisio`](#fisio) | 31 | 0 | 0 | 0 | 31 |
 | [`Fiscal`](#fiscal) | 29 | 0 | 0 | 0 | 29 |
-| [`RecurringBilling`](#recurringbilling) | 28 | 0 | 0 | 0 | 28 |
+| [`RecurringBilling`](#recurringbilling) | 29 | 0 | 0 | 0 | 29 |
 | [`Crm`](#crm) | 27 | 0 | 0 | 0 | 27 |
 | [`Marketplaces`](#marketplaces) | 27 | 0 | 0 | 0 | 27 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
@@ -777,6 +777,7 @@
 - **US-RB-052** — Ativar gateway nas 109 assinaturas com gateway=NULL (cobranças dormentes) _(`p1`)_
 - **US-RB-055** — Aplicar recalibração de pricing (setup · trial · anual) — 3 ajustes _(`p1`)_
 - **US-RB-056** — Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/PT) — REGRA MESTRE _(`p1`)_
+- **US-RB-058** — Fatura recorrente da empresa cliente vira título a receber no Financeiro _(`p1`)_
 - **US-RECURRINGBILLING-004** — Escopo 3 — NFSe assíncrona ao pagar (Focus/PlugNotas adapter) _(`p1` · @wagner)_
 - **US-RB-001** — Cadastrar plano de assinatura
 - **US-RB-002** — Criar contrato (subscription)

@@ -13,4 +13,7 @@ return [
     // US-RB-011 (reaberta [W] 2026-10-27): fatura paga no cartão guarda o TOKEN do cartão (nunca o
     // número) e liga à assinatura. Default OFF; não mexe em valor.
     'salvar_cartao' => env('RB_SALVAR_CARTAO', false),
+    // US-RB-058: a fatura gerada vira título a receber no Financeiro (porta CriaTituloAReceber).
+    // Default OFF: ligar é decisão [W]. Na empresa dona do SaaS nunca lança (lá a cobrança paga já vira PG-).
+    'titulo_no_financeiro' => env('RB_TITULO_NO_FINANCEIRO', false),
 ];

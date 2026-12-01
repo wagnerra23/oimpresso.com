@@ -870,7 +870,8 @@ class TituloAutoService
 
         // Cria titulo dentro de transaction (rollback em falha)
         return DB::transaction(function () use ($cr, $totals, $contaCaixa, $dataFechamento, $userName, $metadata) {
-            return Titulo::create([
+            // US-FIN-085: criação pelo LancamentoDeTitulo; o número CX- segue fixo (não usa a sequência R-).
+            return app(LancamentoDeTitulo::class)->criar([
                 'business_id'       => $cr->business_id,
                 'numero'            => 'CX-' . $cr->id, // CX prefix pra distinguir de R/P
                 'tipo'              => 'receber',       // fechamento = entrada de dinheiro

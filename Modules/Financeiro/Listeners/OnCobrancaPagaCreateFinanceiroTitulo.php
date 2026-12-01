@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\LancamentoDeTitulo;
 use Modules\Financeiro\Services\LinkDePagamentoDoTitulo;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Models\Cobranca;
@@ -107,7 +108,8 @@ final class OnCobrancaPagaCreateFinanceiroTitulo
             $clienteDescricao = $cobranca->payer_name
                 ?? ($cobranca->descricao !== '' ? $cobranca->descricao : null);
 
-            $titulo = Titulo::create([
+            // US-FIN-085: criação pelo LancamentoDeTitulo; o número PG- segue fixo (não usa a sequência R-).
+            $titulo = app(LancamentoDeTitulo::class)->criar([
                 'business_id'        => $biz,
                 'numero'             => 'PG-' . $event->cobrancaId,
                 'tipo'               => 'receber',
