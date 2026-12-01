@@ -81,14 +81,57 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 - Abre dentro do app só depois de o TWA da Play aceitar `/associacoes/m/` no intent-filter (hoje só `/fisio/p/`); até lá abre no navegador.
 - Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-01..06) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`.
 
+### US-ASSOC-006 · Cada associação uma empresa, com migração da empresa Uniafibro — **P0**
+
+> owner: wagner · priority: p0 · status: planned · type: story
+
+**DoD:** associação nova entra como empresa própria, com contrato de operador LGPD aceito; a empresa Uniafibro de teste é desmembrada uma empresa por associação levando documentos e consentimentos, sem apagar nada; nenhuma tela lê dado de outra empresa (98 × 99). ADR 0463 D1 e Migração.
+
+### US-ASSOC-007 · Motor de documentos — **P0**
+
+> owner: wagner · priority: p0 · status: planned · type: story
+
+**DoD:** catálogo de tipos com quem envia, validade, formatos e marca de sensível; envio por foto ou PDF pela tela e pelo link + PIN; situação enviado → em conferência → aceito ou recusado, recusa com motivo visível a quem enviou; aviso 30 dias antes do vencimento; versão nova substitui sem apagar, com hash e trilha de quem viu; tipo sensível é recusado no módulo e vai para o NucleoPaciente. ADR 0463 D3.
+
+### US-ASSOC-008 · Motor de processos — **P0**
+
+> owner: wagner · priority: p0 · status: planned · type: story
+
+**DoD:** modelo de processo com etapas, checklist de documentos (ligado à US-ASSOC-007), responsável e prazo; instância com linha do tempo; processo novo por cadastro, sem código; atraso aparece no painel e não bloqueia. ADR 0463 D4.
+
+### US-ASSOC-009 · Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story
+
+**DoD:** modelos prontos para entrada na plataforma, diretoria e mandato (estende a US-ASSOC-002), as 5 certidões com prontidão por esfera pelo tempo de CNPJ, SIGEF, Transferegov, conselhos e utilidade pública. Meta da onda: 5 associações com prontidão verde. ADR 0463 D5.
+
+### US-ASSOC-010 · Carteirinha e laudo da associada, sem Argus — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story
+
+**DoD:** dossiê com checklist pelo link + PIN; agendamento registrado; laudo conjunto em seções no ServicoSocial com saída no modelo da Deliberação 500/CIB/2026; a associação vê só a situação e abre o laudo só com autorização do titular; lançamento no Argus marcado como feito pela pessoa da associação, sem integração. Meta: 1 carteirinha do pedido à emissão. ADR 0463 D6 e ADR 0457 D5.
+
+### US-ASSOC-011 · Do recurso à prestação de contas — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story
+
+**DoD:** emenda → plano de trabalho → parceria → execução (despesa com nota, comprovante e item do plano; presença ligada à meta) → prestação de contas em PDF, integrado ao `Modules/Captacao`; painel do gabinete só com agregados. Piloto: emenda de Capivari. ADR 0463 D5.
+
+### US-ASSOC-012 · Pedidos de direitos e atividades com presença — **P2**
+
+> owner: wagner · priority: p2 · status: planned · type: story
+
+**DoD:** modelos de processo para IPVA/ICMS, CNH, INSS, passe e cota, cada um com checklist e o modelo de documento do site; encontros com presença pelo celular e relatório do mês gerado sem digitação. ADR 0463 D5 e D6.
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
 - 2026-12-01 · v1.1 — US-ASSOC-003 fechada (lote A1): autorizações por finalidade na lista e retirar autorização opcional pela tela (UC-ASSOCI-08); status done.
+- 2026-12-01 · v1.2 — ADR 0463: cada associação uma empresa, motor de documentos e motor de processos; US-ASSOC-006 a 012 planejadas.
 
 ## Referências
 
 - [ADR 0451 — área de membros da rede Uniafibro](../../decisions/0451-associacoes-rede-uniafibro-area-de-membros.md)
+- [ADR 0463 — cada associação uma empresa; documentos e processos](../../decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md)
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)

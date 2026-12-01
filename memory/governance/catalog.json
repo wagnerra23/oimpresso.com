@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 43,
-    "nodes": 1127,
-    "edges": 1526,
+    "nodes": 1128,
+    "edges": 1527,
     "by_node_type": {
       "module": 48,
       "table": 152,
-      "adr": 159,
+      "adr": 160,
       "component": 663,
       "api": 105
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 153,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 80,
+      "supersedesPartially": 81,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1165,6 +1165,13 @@
       "type": "adr",
       "num": "0461",
       "slug": "0461-linha-cuidado-fibromialgia-modulos-multiprofissionais",
+      "exists": true
+    },
+    {
+      "id": "adr:0463",
+      "type": "adr",
+      "num": "0463",
+      "slug": "0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos",
       "exists": true
     },
     {
@@ -9800,6 +9807,12 @@
     },
     {
       "from": "adr:0454",
+      "to": "adr:0451",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0463",
       "to": "adr:0451",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
