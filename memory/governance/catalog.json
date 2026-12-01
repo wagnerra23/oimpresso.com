@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 43,
-    "nodes": 1128,
-    "edges": 1527,
+    "nodes": 1134,
+    "edges": 1533,
     "by_node_type": {
       "module": 48,
-      "table": 152,
+      "table": 154,
       "adr": 160,
-      "component": 663,
-      "api": 105
+      "component": 665,
+      "api": 107
     },
     "by_edge_type": {
-      "ownsTable": 126,
+      "ownsTable": 128,
       "ownsLegacyView": 13,
       "consumesTable": 27,
-      "providesApi": 109,
+      "providesApi": 111,
       "charteredByAdr": 30,
       "governedByAdr": 91,
-      "hasComponent": 663,
+      "hasComponent": 665,
       "dependsOn": 175,
       "delegatesTo": 153,
       "migratesTo": 1,
@@ -1385,6 +1385,22 @@
       ]
     },
     {
+      "id": "api:/captacao/aportes",
+      "type": "api",
+      "prefix": "/captacao/aportes",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
+      "id": "api:/captacao/emendas",
+      "type": "api",
+      "prefix": "/captacao/emendas",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
       "id": "api:/captacao/fontes",
       "type": "api",
       "prefix": "/captacao/fontes",
@@ -2341,6 +2357,13 @@
       "desc": "US-CAPT-001"
     },
     {
+      "id": "component:Captacao/AportesController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "AportesController",
+      "desc": "lista PT-01 dos aportes, lançamento com doador do núcleo da mesma empresa, retirada com motivo e total captado contra o aprovado (onda 3) — US-CAPT-003"
+    },
+    {
       "id": "component:Captacao/CaptacaoAcesso + CaptacaoLiberado",
       "type": "component",
       "module": "Captacao",
@@ -2353,6 +2376,13 @@
       "module": "Captacao",
       "name": "DataController",
       "desc": ""
+    },
+    {
+      "id": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
+      "type": "component",
+      "module": "Captacao",
+      "name": "EmendasController + Emenda/EmendaPendencia",
+      "desc": "emendas parlamentares até o pagamento: deputado, indicação, beneficiária em texto, valores, situação, cadastro e pendências no SIGEF/SC Transferências (captacao_emendas, captacao_emenda_pendencias) — US-CAPT-006"
     },
     {
       "id": "component:Captacao/Fontes de recurso",
@@ -7328,6 +7358,28 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:captacao_emenda_pendencias",
+      "type": "table",
+      "name": "captacao_emenda_pendencias",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_emendas",
+      "type": "table",
+      "name": "captacao_emendas",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:captacao_fontes",
       "type": "table",
       "name": "captacao_fontes",
@@ -10421,6 +10473,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/AportesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/CaptacaoAcesso + CaptacaoLiberado",
       "type": "hasComponent",
       "source": "contains"
@@ -10428,6 +10486,12 @@
     {
       "from": "module:Captacao",
       "to": "component:Captacao/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -10469,6 +10533,18 @@
     },
     {
       "from": "module:Captacao",
+      "to": "table:captacao_emenda_pendencias",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_emendas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
       "to": "table:captacao_fontes",
       "type": "ownsTable",
       "source": "db_tables_owned"
@@ -10478,6 +10554,18 @@
       "to": "table:captacao_projetos",
       "type": "ownsTable",
       "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/aportes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/emendas",
+      "type": "providesApi",
+      "source": "url_prefixes"
     },
     {
       "from": "module:Captacao",

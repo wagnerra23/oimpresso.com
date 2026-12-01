@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1222 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1221 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -64,9 +64,9 @@
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
-| [`Captacao`](#captacao) | 4 | 0 | 0 | 0 | 3 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
 | [`Estoque`](#estoque) | 4 | 1 | 0 | 0 | 3 |
+| [`Captacao`](#captacao) | 3 | 0 | 0 | 0 | 2 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
 | [`VozDoCliente`](#vozdocliente) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
@@ -1672,19 +1672,6 @@
 - **US-AUDIT-009** — Pages Inertia Index + Detail `parcial`
 - **US-AUDIT-010** — AuditoriaController + permissões + redirect 301 `parcial`
 
-## Captacao
-
-
-### todo
-
-- **US-CAPT-003** — Aportes — **P0**
-- **US-CAPT-004** — Comprovantes e prestação de contas — **P1**
-- **US-CAPT-005** — Integração com o Financeiro — **P2**
-
-### planejada
-
-- **US-CAPT-006** — Emendas parlamentares até o pagamento — **P1** _(`p1`)_
-
 ## ConsultaOs
 
 
@@ -1707,6 +1694,18 @@
 - **US-ESTOQUE-004** — Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivada _(`p1` · @wagner)_
 - **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
 - **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
+
+## Captacao
+
+
+### todo
+
+- **US-CAPT-004** — Comprovantes e prestação de contas — **P1**
+- **US-CAPT-005** — Integração com o Financeiro — **P2**
+
+### planejada
+
+- **US-CAPT-007** — Emendas — histórico, gabinete e emenda paga virando aporte — **P2** _(`p2`)_
 
 ## Dashboard
 
