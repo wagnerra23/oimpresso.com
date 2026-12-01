@@ -1,0 +1,11 @@
+{
+    "name": "Medicina",
+    "alias": "medicina",
+    "description": "Medicina — prontuário médico da linha de cuidado da fibromialgia: perfil do médico (CRM), registro SOAP com CID-10, alergias, medicamentos em uso e escores calculados (ADR 0461).",
+    "keywords": ["medicina", "prontuario-medico", "fibromialgia", "linha-de-cuidado", "crm"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Medicina\\Providers\\MedicinaServiceProvider"
+    ],
+    "files": []
+}
