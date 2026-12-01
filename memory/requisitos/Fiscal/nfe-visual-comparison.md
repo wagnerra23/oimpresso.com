@@ -227,7 +227,7 @@ Mesma sonda (computed style) nos dois lados: protótipo `prototipo-ui/cowork/Wag
 |---|---|---|---|
 | Barra de abas do módulo (fonte, tamanho, padding, altura, sublinhado) | 13px/500 · ativo 600 · 36px · `0 14px` | idêntico | **igual** |
 | Barra de abas do módulo — quantas | 9 (inclui MDF-e · CT-e e Tributação) | 7 | **diferente** — 2 telas não existem na produção |
-| Fileira de filas NF-e (55) · NFC-e (65) · Entrada (XML) | não existe (o protótipo filtra por "Todos os tipos" + chips) | `.fx-subtabs` | **diferente** — decisão [W] pendente |
+| Fileira de filas NF-e (55) · NFC-e (65) · Entrada (XML) | não existe (o protótipo filtra por "Todos os tipos" + chips) | `.fx-subtabs` | **corrigido** — decidido em 2026-12-01: fileira removida, caixa "Todos os tipos · N / NF-e / NFC-e" no lugar, padrão = todos |
 | Chips de filtro (Todas, Autorizadas…) | 28px · 12,5px/400 · ativo roxo-claro · tom só no contador mono 10,5/700 | 24px · 12px/500 · ativo roxo sólido · tom no chip inteiro · contador 10px/600 | **diferente** → corrigido em `_lib/chip-filtro.ts` (NF-e, NFS-e, Eventos, DF-e, SPED) |
 | Blocos de aviso (Alert) | título 13/600 · texto 12,5 | 14 / 14 · `<small>` 10,8–11,2 | **diferente** → corrigido em `fiscal-cockpit.css`, escopo `.fx-page` (conferido injetando a regra na produção: 13 / 12,5 / 11,5) |
 | Checkbox do grid | nativo 13×13 | DS 16×16, raio 6 | **diferente, aceito** — decidido em 2026-12-01: segue o DS (16px) por enquanto, apesar de visualmente pior; reabrir quando o DS revisar o Checkbox |

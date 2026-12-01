@@ -746,8 +746,9 @@ Status: 🧪
 ## UC-FNFE-66 · A lista deferida filtra por aba, situação e busca · `must` `[T0]`
 
 **Dado** NF-e e NFC-e da empresa, uma delas rejeitada com motivo, e uma NF-e da vizinha **Quando** a lista
-deferida é montada **Então** a aba NF-e traz só modelo 55, da mais nova para a mais antiga, e a aba NFC-e
-só o 65; os chips "rejeitadas" e "autorizadas" separam as situações; a busca acha pelo número e pelo motivo
+deferida é montada **Então** o tipo NF-e traz só modelo 55, da mais nova para a mais antiga, o tipo NFC-e
+só o 65, e "Todos os tipos" (o padrão desde 2026-12-01, quando a fileira de abas virou a caixa de tipo do
+protótipo) traz os dois juntos; os chips "rejeitadas" e "autorizadas" separam as situações; a busca acha pelo número e pelo motivo
 da rejeição; a nota da vizinha nunca aparece; e a página tem 50 linhas. Âncora: CU-FISC-01 · CU-FISC-12.
 Teste: `NfeCockpitMultiTenantTest`.
 
