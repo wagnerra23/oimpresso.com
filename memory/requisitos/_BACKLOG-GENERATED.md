@@ -1238,7 +1238,7 @@
 - **US-LC-005** — Painel de evolução e linha do tempo da equipe — **P0**
 - **US-LC-006** — Evolução publicada e consentimento LGPD — **P0**
 - **US-LC-007** — Mural de discussão de caso — **P1**
-- **US-LC-008** — Painel da carteira com alerta de abandono — **P1**
+- **US-LC-008** — Painel da carteira com alerta de abandono — **P2**
 - **US-LC-009** — Trilha educativa de neurociência da dor — **P1**
 - **US-LC-010** — Grupos com presença — **P2**
 - **US-LC-011** — Teleconsulta da linha de cuidado — **P2**

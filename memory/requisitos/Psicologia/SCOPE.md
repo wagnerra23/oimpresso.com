@@ -15,7 +15,7 @@ not_contains:
   - "Laudo biopsicossocial conjunto → Modules/ServicoSocial (o bloco psicológico entra como seção)"
 depends_on:
   - "LinhaCuidado"
-owner: wagner
+owner: W
 status: planejado
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais

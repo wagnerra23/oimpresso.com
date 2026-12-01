@@ -134,18 +134,6 @@ related_adrs:
 - mensagens ligadas ao paciente e ao plano;
 - aviso na tela para não copiar registro sigiloso no mural.
 
-### US-LC-008 · Painel da carteira com alerta de abandono — **P1**
-
-**Implementado em:** _pendente_
-
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 1 · ADR 0461
-
-**Objetivo:** mostrar o FIQR de todos os pacientes da linha e alertar quem parou de responder.
-
-**DoD:**
-- lista da carteira com último FIQR e marco;
-- alerta de abandono por regra explícita.
-
 ### US-LC-009 · Trilha educativa de neurociência da dor — **P1**
 
 **Implementado em:** _pendente_
@@ -159,6 +147,18 @@ related_adrs:
 - progresso da trilha visível para a equipe.
 
 ## 2. User stories — Premium
+
+### US-LC-008 · Painel da carteira com alerta de abandono — **P2**
+
+**Implementado em:** _pendente_
+
+> owner: — · priority: p2 · status: backlog · type: story · fase: Premium · ADR 0461
+
+**Objetivo:** mostrar o FIQR de todos os pacientes da linha e alertar quem parou de responder.
+
+**DoD:**
+- lista da carteira com último FIQR e marco;
+- alerta de abandono por regra explícita.
 
 ### US-LC-010 · Grupos com presença — **P2**
 

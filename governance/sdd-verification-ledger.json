@@ -2259,6 +2259,44 @@
       "pii_hits": 0,
       "veredito": "aprovado",
       "evidencia": "memory/sessions/2026-11-18-refutacao-gt-g5-lote-11161-r1.md"
+    },
+    {
+      "pr": 11692,
+      "lote_id": "gt-g5-lote-11692",
+      "data": "2026-12-01",
+      "tipo": "prosa",
+      "pii_scan": true,
+      "marcador_absorcao": "n/a — lote não afrouxa baseline nenhum",
+      "gerador": "claude-opus-5-5 (Anthropic) — sessão session_01LzSPYoEhYZcVYWprsY5EBt, que autorou o lote (ADR 0461, 7 módulos, US-FISIO-080 a 084)",
+      "refutador": "claude-opus-5-5 (Anthropic) — subagente novo, contexto próprio, só lote + doc-fonte; r1",
+      "sessao_fresca": true,
+      "amostra_pct": 100,
+      "itens_verificados": 160,
+      "erros_confirmados": 1,
+      "error_rate_pct": 0.63,
+      "pii_hits": 7,
+      "veredito": "reprovado",
+      "evidencia": "memory/sessions/2026-12-01-refutacao-gt-g5-lote-11692-r1.md (reprovada por PII: owner com nome nos SCOPE; 1 erro de fase; ambos corrigidos no PR)",
+      "trajetoria": "1 rodada: 0,63% (r1, 1/160), PII 7"
+    },
+    {
+      "pr": 11692,
+      "lote_id": "gt-g5-lote-11692",
+      "data": "2026-12-01",
+      "tipo": "prosa",
+      "pii_scan": true,
+      "marcador_absorcao": "n/a — lote não afrouxa baseline nenhum",
+      "gerador": "claude-opus-5-5 (Anthropic) — sessão session_01LzSPYoEhYZcVYWprsY5EBt, que autorou o lote",
+      "refutador": "claude-opus-5-5 (Anthropic) — subagente NOVO (instância diferente da r1), contexto próprio, instruído a não ler a r1; r2",
+      "sessao_fresca": true,
+      "amostra_pct": 100,
+      "itens_verificados": 190,
+      "erros_confirmados": 1,
+      "error_rate_pct": 0.53,
+      "pii_hits": 0,
+      "veredito": "aprovado",
+      "evidencia": "memory/sessions/2026-12-01-refutacao-gt-g5-lote-11692-r2.md (rodada aprovada); anterior: memory/sessions/2026-12-01-refutacao-gt-g5-lote-11692-r1.md",
+      "trajetoria": "2 rodadas: 0,63% com PII 7 (r1) → 0,53% com PII 0 (r2)"
     }
   ]
 }

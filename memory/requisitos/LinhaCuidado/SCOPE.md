@@ -21,7 +21,7 @@ not_contains:
   - "Apoio ao diagnóstico por IA → componente separado (ADR 0458)"
 depends_on:
   - "NucleoPaciente"
-owner: wagner
+owner: W
 status: planejado
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
@@ -59,7 +59,7 @@ sua documentação.
 ## Fronteira
 
 - Acesso a dado de outro módulo **só pelo Model do módulo dono**; nunca leitura direta de tabela alheia (ADR 0093).
-- Sigilo do conselho fica dentro deste módulo; para a equipe sai só o que o profissional publicar no LinhaCuidado.
+- Este módulo não guarda registro sigiloso de profissão: o sigilo fica no módulo de cada profissão, e o LinhaCuidado recebe só o resumo que o profissional liberou.
 - Paciente comum vem do NucleoPaciente, pelo LinhaCuidado.
 
 ## Referências

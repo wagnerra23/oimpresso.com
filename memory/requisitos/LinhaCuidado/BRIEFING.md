@@ -18,7 +18,7 @@ Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o 
 ## Estado
 
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
-- **Especificação:** [SPEC](SPEC.md), US-LC-001 a US-LC-015: 9 do MVP (`todo`) e 6 do Premium (`backlog`).
+- **Especificação:** [SPEC](SPEC.md), US-LC-001 a US-LC-015: 8 do MVP (`todo`) e 7 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
 - **Código:** nenhum. `Modules/LinhaCuidado` ainda não existe.
 - **Roadmap:** lote 1, fase 1. Depende de: NucleoPaciente.

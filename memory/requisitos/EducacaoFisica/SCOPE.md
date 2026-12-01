@@ -16,7 +16,7 @@ not_contains:
 depends_on:
   - "LinhaCuidado"
   - "Fisio (biblioteca de exercícios e app)"
-owner: wagner
+owner: W
 status: planejado
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais

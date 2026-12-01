@@ -18,7 +18,7 @@ not_contains:
 depends_on:
   - "LinhaCuidado"
   - "Fisio (Documentos e assinatura, lote G)"
-owner: wagner
+owner: W
 status: planejado
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais

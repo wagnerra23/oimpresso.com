@@ -16,7 +16,7 @@ depends_on:
   - "LinhaCuidado"
   - "ServicoSocial (laudo conjunto)"
   - "Fisio (app)"
-owner: wagner
+owner: W
 status: planejado
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
