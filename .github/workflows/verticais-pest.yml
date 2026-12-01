@@ -981,6 +981,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioEventoAdversoTest.php \
             Modules/Fisio/Tests/Feature/FisioEvolucaoTest.php \
             Modules/Fisio/Tests/Feature/FisioExportacaoEstudoTest.php \
+            Modules/Fisio/Tests/Feature/FisioFichaPremiumTest.php \
             Modules/Fisio/Tests/Feature/FisioFiscalFilaTest.php \
             Modules/Fisio/Tests/Feature/FisioFolhaProgramaTest.php \
             Modules/Fisio/Tests/Feature/FisioJogoConstanciaTest.php \

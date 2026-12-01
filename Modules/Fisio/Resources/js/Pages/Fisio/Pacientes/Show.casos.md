@@ -7,7 +7,7 @@ por_que: a ficha é o prontuário legal (Res. COFFITO 414/2012, guarda de 20 ano
 owner: wagner
 last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioProntuarioTest, FisioProgramaEditorTest, FisioPacienteCrudTest, FisioMultiTenantTest e FisioWhatsappJobTest."
-related_us: [US-FISIO-009, US-FISIO-061]
+related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073]
 ---
 
 # Casos de Uso & Aceite — Fisio · Ficha do paciente (`/fisio/pacientes/{id}`)
@@ -69,6 +69,9 @@ related_us: [US-FISIO-009, US-FISIO-061]
 | UC-FSO-03 | gravar exige `fisio.editar`; outra clínica 404; bloqueado não muda | must | `FisioDadosSociaisTest` |
 | UC-FSO-04 | dados sociais não vão ao portal nem à exportação da pesquisa | must | `FisioDadosSociaisTest` |
 | UC-FSO-05 | listas junto, valores por prop deferida; log só com os nomes dos campos | should | `FisioDadosSociaisTest` |
+| UC-FPS-46 | coluna do paciente (Evolução e Programa): último escore por questionário com o máximo, dor em casa, pacote, diário e histórico, do servidor; outra clínica 404 | should | `FisioFichaPremiumTest` |
+| UC-FPS-47 | grade "Sessões em casa": o servidor diz o último dia da janela e quantos exercícios o programa tem (completo × parcial) | should | `FisioFichaPremiumTest`, `tests/js/fisio-evolucao-sessoes.test.tsx` |
+| UC-FPS-48 | abas Evolução e Programa no padrão do protótipo sem perder contratos: "Enviar ao paciente" no cabeçalho, aviso de contraindicação intacto, nenhum escore lido como "melhorou" | must | `FisioFichaPremiumTest` |
 
 ---
 
@@ -222,6 +225,27 @@ related_us: [US-FISIO-009, US-FISIO-061]
 - **Âncora:** protótipo `Avaliacao.dc.html` (bloco "Questionários iniciais").
 - **Aceite:** O topo da seção mostra o último resultado de cada questionário pontuado (número / máximo), a data e quem preencheu ("Pelo paciente, no link" ou "Na clínica"); o histórico marca as respostas que vieram do portal. Nenhuma leitura do número ("melhorou", faixa de gravidade) — ADR 0437 §5.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php` (o payload traz `origem`, do mais novo para o mais velho)
+- **Status: 🧪**
+
+## UC-FPS-46 · Coluna do paciente nas abas Evolução e Programa · `should`
+- **Âncora:** protótipos `Evolucao.dc.html` (coluna "Diário · Financeiro · Histórico") e `Prescricao.dc.html` (coluna "Paciente · Avaliação · Financeiro · Histórico"); ADR 0437 §4 e §5.
+- **Aceite:** Dado um paciente com questionários, check-ins, pacote e registros assinados · Quando a ficha carrega a aba Evolução ou Programa (prop deferida `coluna`) · Então vêm o último escore de cada questionário pontuado (sigla, número, máximo do catálogo, diferença para a resposta anterior do mesmo instrumento — sem leitura de "melhorou"; ACR 2016 fora), a primeira e a última dor do check-in em 30 dias, o pacote ativo (título, usadas/total, situação — sem valor), os últimos recados do check-in e o histórico (registros assinados, programas, pacotes, questionários) do mais novo ao mais velho. Ficha de outra clínica responde 404.
+- **Regressão que defende:** coluna calculando na tela; escore lido como juízo clínico; dado de outra clínica na coluna.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioFichaPremiumTest.php`
+- **Status: 🧪**
+
+## UC-FPS-47 · Sessões em casa, completo e parcial · `should`
+- **Âncora:** protótipo `Evolucao.dc.html` (bloco "Sessões em casa"); UC-FPS-21 (a mesma janela de 30 dias).
+- **Aceite:** Dado um programa ativo e check-ins · Quando a aba Evolução carrega · Então `evolucao` traz o último dia da janela no fuso da clínica (`ate`) e quantos exercícios o programa ativo tem (`itens_programa`, nulo sem programa); a tela desenha os 30 dias — completo quando o paciente fez todos, parcial quando fez parte, vazio sem registro — e marca o dia com sinal de alerta.
+- **Regressão que defende:** dia sem check-in sumindo da grade; "completo" sem saber o tamanho do programa; janela pelo relógio do navegador.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioFichaPremiumTest.php`
+- **Status: 🧪**
+
+## UC-FPS-48 · Forma do protótipo sem perder contrato · `must`
+- **Âncora:** US-FISIO-070 (abas e contratos da ficha) e UC-FPS-10 (aviso de contraindicação); protótipo `Prescricao.dc.html` ("Enviar ao paciente" como ação primária do cabeçalho).
+- **Aceite:** A ficha mantém `fisio-ficha-aba-{aba}`, `fisio-prontuario` e o header do Fisio; o editor mantém o aviso de contraindicação com justificativa (`confirmar_contraindicacao`), item, adicionar, protocolos, novo programa e a folha A4; "Enviar ao paciente" vive no cabeçalho da aba Programa; a aba Evolução não escreve juízo sobre escore.
+- **Regressão que defende:** redesenho apagando o aviso de contraindicação ou um contrato que outra tela/teste usa.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioFichaPremiumTest.php`
 - **Status: 🧪**
 
 ## UC-FPS-17 · Bloqueado: o prontuário só recebe correção · `must`
@@ -396,4 +420,5 @@ related_us: [US-FISIO-009, US-FISIO-061]
 - 2026-10-18 · US-FISIO-010 — aba Evolução (componente `_components/EvolucaoPaciente.tsx`) vira UC-FPS-21, com teste escrito junto da tela.
 - 2026-10-18 · US-FISIO-005 — a tela `.tsx` nasce (#9546) para os casos UC-FPS-02..05 e 07; os UCs não mudaram e seguem derivados do HANDOFF F1, não do `.tsx`. Veredito: lane Verticais.
 - 2026-11-04 · Lote 1 (canvas Prescreve Pro, ADR 0438) — ajuste só de forma: números da evolução em caixa (rótulo caixa-alta, valor mono) e relato do portal com rótulos legíveis. UCs inalterados.
+- 2026-12-01 · Onda 2, lote E2 (US-FISIO-073) — abas Evolução e Programa no padrão premium do protótipo (`Evolucao.dc.html`, `Prescricao.dc.html`): coluna do paciente à direita (UC-FPS-46), grade "Sessões em casa" (UC-FPS-47), caso clínico + objetivos à esquerda do programa e "Enviar ao paciente" no cabeçalho (UC-FPS-48). UC-FPS-02, 06..10, 21 e 42 revalidados sem mudança de regra; o perfil clínico segue visível em todas as abas (na coluna; na aba Programa, à esquerda).
 - 2026-12-01 · Onda 1, lote B (US-FISIO-011) — aba Avaliação: pedir questionário ao paciente pelo link (UC-FPS-43..44), resumo do último resultado e origem da resposta (UC-FPS-45), link para o catálogo `/fisio/questionarios`. UC-FPS-13..16 revalidados sem mudança de regra.

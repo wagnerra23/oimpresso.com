@@ -430,6 +430,23 @@ Como coordenação da associação, quero um relatório por período com quem fo
 
 ## User Stories — Navegação padronizada (2026-11-30)
 
+### US-FISIO-073 · Ficha do paciente: abas Evolução e Programa no padrão premium do protótipo — **P1**
+
+**Implementado em:** `Modules/Fisio/Services/ColunaDoPaciente.php` (coluna do paciente) · `Modules/Fisio/Services/PainelFisio.php` (`ate` e `itens_programa` da evolução) · `Modules/Fisio/Http/Controllers/PacientesController.php` (prop deferida `coluna`) · telas `Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Show.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/_components/ColunaPaciente.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/_components/EvolucaoPaciente.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/_components/EditorPrograma.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/_components/EnviarPrograma.tsx` (`layout="cabecalho"`, aditivo)
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioFichaPremiumTest.php`
+
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story
+
+Como fisioterapeuta, quero que as abas Evolução e Programa da ficha tenham a cara do protótipo (`Evolucao.dc.html`, `Prescricao.dc.html`), para ver o caso, o programa e o paciente lado a lado e enviar o programa sem procurar o botão.
+
+**DoD:**
+- Coluna do paciente à direita nas duas abas, calculada no servidor (`ColunaDoPaciente`): último escore de cada questionário (número/máximo, diferença sem juízo — ADR 0437 §5; ACR 2016 fora), dor em casa, pacote ativo (usadas/total e situação, nunca valor), diário (recados do check-in) e histórico. Outra clínica 404 (UC-FPS-46).
+- Evolução: quatro números em caixa (dor em casa, último questionário, adesão 7 dias, dias com exercício), gráfico de dor, exercícios por dia e a grade "Sessões em casa" de 30 dias (completo × parcial × sem registro, dia com sinal de alerta marcado); o servidor manda o último dia da janela e o tamanho do programa (UC-FPS-47). Prontuário abre no botão "Registrar evolução"; ação primária do cabeçalho: "Ajustar programa".
+- Programa: caso clínico e objetivos/contexto à esquerda (o perfil clínico, editável ali), o programa ao centro (fase, exercício com dose mono e vezes por dia, ajustar dose, ordem, remover; rodapé com instrução de parada, versão de crise e a conta de exercícios) e "Enviar ao paciente" como ação primária do cabeçalho. O aviso de contraindicação segue avisando e pedindo justificativa (UC-FPS-10) (UC-FPS-48).
+- Contratos da ficha preservados (US-FISIO-070): `fisio-ficha-aba-*`, `fisio-prontuario`, header do Fisio, contratos do editor. Só tokens, raio até `rounded-lg`, números mono tabular, estados vazio e carregando, sem rolagem horizontal em 390 px.
+- Fora: bloco "Medido pela câmera" (o Fisio não registra séries da câmera), fases múltiplas do protocolo (o programa guarda uma fase) e "Responder" no diário (sem canal de resposta pela ficha).
+
 ### US-FISIO-072 · Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
 
 **Implementado em:** `Modules/Fisio/Services/PainelFisio.php` (variação e tendência dos KPIs) · `Modules/Fisio/Services/ColunasDoPainel.php` (questionário, pacote, próxima sessão, "alta próxima") · `Modules/Fisio/Services/BuscaDoSeuJeito.php` + `Modules/Fisio/Http/Controllers/BibliotecaController.php` (prop `busca`) · telas `Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Agenda/Index.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Biblioteca/Index.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Protocolos/Index.tsx` · `resources/js/Components/shared/KpiCard.tsx` (props `trend` e `sparkline`, aditivas)

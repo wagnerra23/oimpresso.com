@@ -22,7 +22,12 @@ const MOTIVO: Record<string, string> = {
   portal_indisponivel: 'Não foi possível gerar o link do portal agora. Tente de novo.',
 };
 
-export default function EnviarPrograma({ programaId }: { programaId: number }) {
+/**
+ * `layout="cabecalho"` (US-FISIO-073): o botão vive no cabeçalho da ficha como ação primária,
+ * como no protótipo, e a resposta abre numa caixa sob ele em vez de empurrar o cabeçalho.
+ */
+export default function EnviarPrograma({ programaId, layout = 'bloco' }: { programaId: number; layout?: 'bloco' | 'cabecalho' }) {
+  const noCabecalho = layout === 'cabecalho';
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [manual, setManual] = useState<Manual | null>(null);
@@ -48,16 +53,10 @@ export default function EnviarPrograma({ programaId }: { programaId: number }) {
     }
   };
 
-  return (
-    <div className="flex flex-col gap-2" data-contract="fisio-enviar-programa">
-      <div>
-        <Button size="sm" onClick={enviar} disabled={enviando}>
-          <Send className="size-4" aria-hidden="true" />
-          Enviar ao paciente
-        </Button>
-      </div>
+  const resposta = (manual || msg) && (
+    <div className={noCabecalho ? 'absolute right-0 top-full z-20 mt-2 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-lg border border-border bg-popover p-3 text-left shadow-md' : 'flex flex-col gap-2'}>
       {manual && (
-        <div className="flex flex-col gap-2 rounded-lg border border-border p-3 text-sm">
+        <div className={noCabecalho ? 'flex flex-col gap-2 text-sm' : 'flex flex-col gap-2 rounded-lg border border-border p-3 text-sm'}>
           <p>A clínica não tem número de WhatsApp ativo. Envie do seu aparelho, nesta ordem:</p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" asChild><a href={manual.link} target="_blank" rel="noopener noreferrer">1. Enviar o link</a></Button>
@@ -67,6 +66,19 @@ export default function EnviarPrograma({ programaId }: { programaId: number }) {
         </div>
       )}
       {msg && <p className="text-xs text-muted-foreground" role="status">{msg}</p>}
+      {noCabecalho && <Button size="sm" variant="ghost" className="self-end" onClick={() => { setMsg(null); setManual(null); }}>Fechar</Button>}
+    </div>
+  );
+
+  return (
+    <div className={noCabecalho ? 'relative' : 'flex flex-col gap-2'} data-contract="fisio-enviar-programa">
+      <div>
+        <Button size={noCabecalho ? 'default' : 'sm'} onClick={enviar} disabled={enviando}>
+          <Send className="size-4" aria-hidden="true" />
+          Enviar ao paciente
+        </Button>
+      </div>
+      {resposta}
     </div>
   );
 }

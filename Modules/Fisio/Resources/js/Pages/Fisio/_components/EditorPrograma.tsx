@@ -4,9 +4,13 @@
 // de crise. O software não sugere conduta. A contraindicação AVISA e nunca bloqueia: o servidor
 // responde 409 com as marcações que cruzaram e o profissional confirma com justificativa escrita,
 // que vai para o prontuário. Nada deste aviso aparece para o paciente.
+//
+// Forma premium (US-FISIO-073, protótipo `Prescricao.dc.html`): cartão do programa com a fase,
+// cada exercício em linha (nome, dose mono, observação), rodapé com a regra de parada e a conta
+// de exercícios; "Enviar ao paciente" sobe para o cabeçalho da ficha (Show.tsx).
 import { router } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, Printer, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Printer, SlidersHorizontal, Trash2 } from 'lucide-react';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -16,7 +20,6 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Textarea } from '@/Components/ui/textarea';
 import { rotuloCondicao } from './condicoes';
-import EnviarPrograma from './EnviarPrograma';
 
 export interface ItemPrograma {
   id: number;
@@ -100,6 +103,9 @@ const recarregar = () => router.reload({ only: ['programa', 'exercicios', 'proto
 const linhas = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean);
 const doseTexto = (s: number | null, r: number | null, h: number | null) =>
   [s ? `${s}×` : null, r ? `${r}` : null, h ? `${h}s` : null].filter(Boolean).join(' ') || '—';
+/** Dose compacta da linha do programa, como no protótipo: "2×10 · 5s". */
+const doseCompacta = (s: number | null, r: number | null, h: number | null) =>
+  [s && r ? `${s}×${r}` : r ? `${r} rep.` : s ? `${s} ${s === 1 ? 'série' : 'séries'}` : null, h ? `${h}s` : null].filter(Boolean).join(' · ') || '—';
 
 function Erro({ texto }: { texto?: string }) {
   return texto ? <p className="text-xs text-destructive">{texto}</p> : null;
@@ -169,6 +175,8 @@ function NovoPrograma({ pacienteId, temAnterior }: { pacienteId: number; temAnte
   const [dados, setDados] = useState(cabecalhoDe(null));
   const [erros, setErros] = useState<Erros>({});
   const [enviando, setEnviando] = useState(false);
+  // Com programa ativo o formulário fica recolhido: abrir um novo encerra o atual.
+  const [aberto, setAberto] = useState(!temAnterior);
 
   const criar = async (e: FormEvent) => {
     e.preventDefault();
@@ -179,12 +187,24 @@ function NovoPrograma({ pacienteId, temAnterior }: { pacienteId: number; temAnte
     else setErros(errosDe(r.json));
   };
 
+  if (!aberto) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border p-3" data-contract="fisio-programa-novo">
+        <p className="text-sm text-muted-foreground">Mudou de fase? Um programa novo encerra o atual; o histórico fica no prontuário.</p>
+        <Button size="sm" variant="outline" onClick={() => setAberto(true)}>Novo programa</Button>
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={criar} className="flex flex-col gap-3 rounded-lg border border-border p-4" data-contract="fisio-programa-novo">
-      <h3 className="text-sm font-semibold">{temAnterior ? 'Novo programa (encerra o atual)' : 'Criar programa'}</h3>
+    <form onSubmit={criar} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-contract="fisio-programa-novo">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">{temAnterior ? 'Novo programa (encerra o atual)' : 'Criar programa'}</h3>
       <CamposCabecalho dados={dados} set={(c, v) => setDados({ ...dados, [c]: v })} erros={erros} />
       <Erro texto={erros.paciente} />
-      <div><Button type="submit" disabled={enviando}>Criar programa</Button></div>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={enviando}>Criar programa</Button>
+        {temAnterior && <Button type="button" variant="ghost" onClick={() => setAberto(false)}>Cancelar</Button>}
+      </div>
     </form>
   );
 }
@@ -195,19 +215,19 @@ function Cabecalho({ programa, podeEditar }: { programa: Programa; podeEditar: b
   const [erros, setErros] = useState<Erros>({});
 
   if (!editando) {
+    const vezes = programa.itens.reduce((t, i) => t + i.times_per_day, 0);
     return (
-      <dl className="flex flex-col gap-2 text-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">{programa.origin === 'protocolo' ? 'A partir de protocolo' : 'Montado manualmente'}</Badge>
-          {programa.phase && <Badge variant="outline">{programa.phase}</Badge>}
-          <span className="text-muted-foreground">
-            Alerta de dor: {programa.limiar_efetivo}{programa.pain_alert_threshold ? '' : ' (padrão)'} · {programa.pain_alert_mode === 'sobre_basal' ? 'acima da dor de base' : 'valor absoluto'}
-          </span>
-          {podeEditar && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setEditando(true)}>Editar instruções</Button>}
+      <div className="flex flex-col gap-2 border-t border-border bg-muted/40 px-4 py-3.5 text-sm" data-contract="fisio-programa-rodape">
+        <p><span className="font-semibold">Instrução de parada:</span> {programa.stop_instruction || '—'}</p>
+        <p><span className="font-semibold">Versão de crise:</span> {programa.crisis_items.length ? programa.crisis_items.join('; ') : 'não escrita'}</p>
+        <p className="font-mono text-xs tabular-nums text-muted-foreground">
+          {programa.itens.length} {programa.itens.length === 1 ? 'exercício' : 'exercícios'} · {vezes} {vezes === 1 ? 'execução' : 'execuções'}/dia · alerta de dor {programa.limiar_efetivo}{programa.pain_alert_threshold ? '' : ' (padrão)'} · {programa.pain_alert_mode === 'sobre_basal' ? 'acima da base' : 'absoluto'}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">Modelo de referência, ajustado por você. A conduta é do fisioterapeuta responsável.</p>
+          {podeEditar && <Button size="sm" variant="ghost" onClick={() => setEditando(true)}>Editar instruções</Button>}
         </div>
-        <div><dt className="text-muted-foreground">Instrução de parada</dt><dd>{programa.stop_instruction || '—'}</dd></div>
-        <div><dt className="text-muted-foreground">Versão de crise</dt><dd>{programa.crisis_items.length ? programa.crisis_items.join('; ') : 'Não escrita'}</dd></div>
-      </dl>
+      </div>
     );
   }
 
@@ -217,7 +237,7 @@ function Cabecalho({ programa, podeEditar }: { programa: Programa; podeEditar: b
     if (r.status === 200) { setEditando(false); recarregar(); } else setErros(errosDe(r.json));
   };
   return (
-    <form onSubmit={salvar} className="flex flex-col gap-3">
+    <form onSubmit={salvar} className="flex flex-col gap-3 border-t border-border p-4">
       <CamposCabecalho dados={dados} set={(c, v) => setDados({ ...dados, [c]: v })} erros={erros} />
       <div className="flex gap-2">
         <Button type="submit">Salvar</Button>
@@ -235,6 +255,7 @@ function LinhaItem({ programaId, item, podeEditar, primeiro, ultimo, onMover }: 
     times_per_day: String(item.times_per_day), notes: item.notes ?? '',
   });
   const [erros, setErros] = useState<Erros>({});
+  const [ajustando, setAjustando] = useState(false);
   const mudou = dose.sets !== String(item.sets ?? '') || dose.reps !== String(item.reps ?? '') || dose.hold_s !== String(item.hold_s ?? '')
     || dose.times_per_day !== String(item.times_per_day) || dose.notes !== (item.notes ?? '');
 
@@ -255,35 +276,48 @@ function LinhaItem({ programaId, item, podeEditar, primeiro, ultimo, onMover }: 
   );
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border p-3" data-contract="fisio-programa-item">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">{item.position}. {item.nome ?? 'Exercício'}</span>
-        {item.regiao && <span className="text-muted-foreground">{item.regiao}</span>}
-        {item.contraindicacao.map((f) => <Badge key={f} variant="warning">{rotuloCondicao(f)}</Badge>)}
+    <li className="flex flex-col gap-2 border-b border-border px-4 py-3 last:border-b-0" data-contract="fisio-programa-item">
+      <div className="flex flex-wrap items-start gap-3">
+        <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md border border-border bg-muted font-mono text-sm tabular-nums text-muted-foreground" aria-hidden>
+          {String(item.position).padStart(2, '0')}
+        </span>
+        <div className="flex min-w-[10rem] flex-1 flex-col gap-0.5">
+          <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+            <span className="font-medium">{item.nome ?? 'Exercício'}</span>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">{doseCompacta(item.sets, item.reps, item.hold_s)} · {item.times_per_day}×/dia</span>
+          </p>
+          {(item.notes || item.regiao) && <p className="text-xs text-muted-foreground">{item.notes || item.regiao}</p>}
+          {item.contraindicacao.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {item.contraindicacao.map((f) => <Badge key={f} variant="warning">{rotuloCondicao(f)}</Badge>)}
+              <span className="text-xs text-muted-foreground">
+                Mantido com contraindicação marcada{item.justificativa ? `: ${item.justificativa}` : ''}. Registrado no prontuário.
+              </span>
+            </div>
+          )}
+        </div>
         {podeEditar && (
-          <div className="ml-auto flex gap-1">
-            <Button size="icon" variant="ghost" aria-label="Subir" disabled={primeiro} onClick={() => onMover(-1)}><ArrowUp className="size-4" aria-hidden="true" /></Button>
-            <Button size="icon" variant="ghost" aria-label="Descer" disabled={ultimo} onClick={() => onMover(1)}><ArrowDown className="size-4" aria-hidden="true" /></Button>
-            <Button size="icon" variant="ghost" aria-label="Remover do programa" onClick={remover}><Trash2 className="size-4" aria-hidden="true" /></Button>
+          <div className="ml-auto flex shrink-0 gap-1">
+            <Button size="icon" variant="outline" className="size-8" aria-label="Ajustar dose" aria-expanded={ajustando} onClick={() => setAjustando(!ajustando)}><SlidersHorizontal className="size-4" aria-hidden="true" /></Button>
+            <Button size="icon" variant="outline" className="size-8" aria-label="Subir" disabled={primeiro} onClick={() => onMover(-1)}><ArrowUp className="size-4" aria-hidden="true" /></Button>
+            <Button size="icon" variant="outline" className="size-8" aria-label="Descer" disabled={ultimo} onClick={() => onMover(1)}><ArrowDown className="size-4" aria-hidden="true" /></Button>
+            <Button size="icon" variant="outline" className="size-8" aria-label="Remover do programa" onClick={remover}><Trash2 className="size-4" aria-hidden="true" /></Button>
           </div>
         )}
       </div>
-      {item.contraindicacao.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Mantido com contraindicação marcada{item.justificativa ? `: ${item.justificativa}` : ''}. Registrado no prontuário.
-        </p>
-      )}
-      <div className="flex flex-wrap items-end gap-3">
-        {campo('sets', 'Séries')}
-        {campo('reps', 'Repetições')}
-        {campo('hold_s', 'Sustentação (s)')}
-        {campo('times_per_day', 'Vezes por dia')}
-        <div className="flex min-w-48 flex-1 flex-col gap-1">
-          <Label htmlFor={`it-${item.id}-notes`} className="text-xs text-muted-foreground">Observação</Label>
-          <Input id={`it-${item.id}-notes`} disabled={!podeEditar} value={dose.notes} onChange={(e) => setDose({ ...dose, notes: e.target.value })} />
+      {podeEditar && (ajustando || mudou) ? (
+        <div className="flex flex-wrap items-end gap-3 sm:pl-[68px]">
+          {campo('sets', 'Séries')}
+          {campo('reps', 'Repetições')}
+          {campo('hold_s', 'Sustentação (s)')}
+          {campo('times_per_day', 'Vezes por dia')}
+          <div className="flex min-w-48 flex-1 flex-col gap-1">
+            <Label htmlFor={`it-${item.id}-notes`} className="text-xs text-muted-foreground">Observação</Label>
+            <Input id={`it-${item.id}-notes`} disabled={!podeEditar} value={dose.notes} onChange={(e) => setDose({ ...dose, notes: e.target.value })} />
+          </div>
+          {podeEditar && mudou && <Button size="sm" onClick={salvar}>Salvar dose</Button>}
         </div>
-        {podeEditar && mudou && <Button size="sm" onClick={salvar}>Salvar dose</Button>}
-      </div>
+      ) : null}
     </li>
   );
 }
@@ -409,7 +443,7 @@ function Protocolos({ programa, protocolos, podeEditar, onAviso }: {
 
   return (
     <section className="flex flex-col gap-3" data-contract="fisio-protocolos">
-      <h3 className="text-sm font-semibold">Protocolos-modelo</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">Protocolos-modelo</h3>
       <p className="text-xs text-muted-foreground">Modelo de referência. A decisão clínica é do fisioterapeuta.</p>
       {protocolos.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum protocolo disponível. Os modelos do oimpresso aguardam a revisão clínica; a clínica pode salvar um programa como protocolo próprio.</p>
@@ -459,26 +493,35 @@ export default function EditorPrograma({ pacienteId, podeEditar, programa, exerc
     if ((await chamar('PUT', `/fisio/programas/${programa.id}/itens/ordem`, { ids })).status === 200) recarregar();
   };
 
+  const CARTAO = 'overflow-hidden rounded-lg border border-border bg-card';
+  const ROTULO = 'text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground';
+
   return (
     <div className="flex flex-col gap-4" data-contract="fisio-editor-programa">
       {programa ? (
-        <>
-          <Cabecalho key={programa.id} programa={programa} podeEditar={podeEditar} />
-          {podeEditar && <EnviarPrograma programaId={programa.id} />}
-          {/* B-12 (UC-FPS-37): folha A4 para quem prefere papel. Sem QR: o link do portal não é guardado em claro, e gerar outro derrubaria o do paciente. */}
-          <div className="flex flex-wrap items-center gap-2">
+        <section className={CARTAO} data-contract="fisio-programa-cartao">
+          <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+            <h3 className={ROTULO}>
+              Programa · {programa.origin === 'protocolo' ? 'a partir de protocolo' : 'montado por você'}
+            </h3>
+            {/* B-12 (UC-FPS-37): folha A4 para quem prefere papel. Sem QR: o link do portal não é guardado em claro, e gerar outro derrubaria o do paciente. */}
             <Button size="sm" variant="outline" asChild>
-              <a href={`/fisio/programas/${programa.id}/folha.pdf`} target="_blank" rel="noopener noreferrer">
+              <a href={`/fisio/programas/${programa.id}/folha.pdf`} target="_blank" rel="noopener noreferrer" title="Sai sem o QR do portal: o paciente segue usando o link e o PIN que já recebeu.">
                 <Printer className="size-4" aria-hidden="true" />
                 Imprimir folha
               </a>
             </Button>
-            <span className="text-xs text-muted-foreground">Sai sem o QR do portal: o paciente segue usando o link e o PIN que já recebeu.</span>
+          </header>
+          <div className="flex gap-1 border-b border-border px-4 pt-3" role="list" aria-label="Fase">
+            <span role="listitem" className="-mb-px border-b-2 border-primary px-3 pb-2 text-sm font-medium">
+              {programa.phase || 'Fase não nomeada'}
+              {programa.starts_at && <span className="ml-2 font-mono text-xs tabular-nums text-muted-foreground">desde {programa.starts_at.slice(8, 10)}/{programa.starts_at.slice(5, 7)}</span>}
+            </span>
           </div>
           {programa.itens.length === 0 ? (
-            <p className="text-sm text-muted-foreground">O programa ainda não tem exercícios.</p>
+            <p className="px-4 py-6 text-sm text-muted-foreground">O programa ainda não tem exercícios. Aplique um protocolo-modelo ou adicione da biblioteca.</p>
           ) : (
-            <ol className="flex flex-col gap-2">
+            <ol className="flex flex-col">
               {programa.itens.map((item, i) => (
                 <LinhaItem
                   key={`${item.id}-${item.position}-${item.sets}-${item.reps}-${item.hold_s}-${item.times_per_day}`}
@@ -488,14 +531,23 @@ export default function EditorPrograma({ pacienteId, podeEditar, programa, exerc
               ))}
             </ol>
           )}
-          {aviso && <AvisoContraindicacao aviso={aviso} onFechar={() => setAviso(null)} />}
-          {podeEditar && !aviso && <AdicionarExercicio programaId={programa.id} exercicios={exercicios} onAviso={setAviso} />}
-        </>
+          <Cabecalho key={programa.id} programa={programa} podeEditar={podeEditar} />
+        </section>
       ) : (
         !podeEditar && <p className="text-sm text-muted-foreground">Este paciente não tem programa ativo.</p>
       )}
-      {podeEditar && <NovoPrograma pacienteId={pacienteId} temAnterior={programa !== null} />}
-      <Protocolos programa={programa} protocolos={protocolos} podeEditar={podeEditar} onAviso={setAviso} />
+      {programa && aviso && <AvisoContraindicacao aviso={aviso} onFechar={() => setAviso(null)} />}
+      {programa && podeEditar && !aviso && (
+        <section className={`${CARTAO} p-4`}>
+          <AdicionarExercicio programaId={programa.id} exercicios={exercicios} onAviso={setAviso} />
+        </section>
+      )}
+      {/* Sem programa, criar vem primeiro (os protocolos só se aplicam a um programa existente). */}
+      {podeEditar && !programa && <NovoPrograma pacienteId={pacienteId} temAnterior={false} />}
+      <section className={`${CARTAO} p-4`}>
+        <Protocolos programa={programa} protocolos={protocolos} podeEditar={podeEditar} onAviso={setAviso} />
+      </section>
+      {podeEditar && programa && <NovoPrograma pacienteId={pacienteId} temAnterior />}
     </div>
   );
 }

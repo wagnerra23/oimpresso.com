@@ -20,6 +20,7 @@ use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Entities\Record;
 use Modules\Fisio\Entities\DocumentoPaciente;
 use Modules\Fisio\Services\DocumentosDoPaciente;
+use Modules\Fisio\Services\ColunaDoPaciente;
 use Modules\Fisio\Services\EditorProgramaPayload;
 use Modules\Fisio\Services\FisioAcesso;
 use Modules\Fisio\Services\MedicamentosDoPaciente;
@@ -155,6 +156,8 @@ class PacientesController extends Controller
                 'programa' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->programaAtivo($paciente), 'programa'),
                 'exercicios' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->exercicios($paciente), 'programa'),
                 'protocolos' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->protocolos(), 'programa'),
+                // Coluna do paciente (US-FISIO-073): avaliação, pacote e histórico — query → defer.
+                'coluna' => Inertia::defer(fn () => app(ColunaDoPaciente::class)->montar($paciente), 'coluna'),
             ],
             'avaliacao' => [
                 // Catálogo com a escolha e o texto da clínica (uma leitura de fisio_settings): vai junto.
@@ -189,6 +192,8 @@ class PacientesController extends Controller
                     return $e;
                 }),
                 'serie_dor' => Inertia::defer(fn () => ($evolucao ??= app(PainelFisio::class)->evolucao($paciente))['serie_dor']),
+                // Coluna do paciente (US-FISIO-073): diário, dor em casa, último questionário, pacote e histórico.
+                'coluna' => Inertia::defer(fn () => app(ColunaDoPaciente::class)->montar($paciente), 'coluna'),
             ],
         };
 
