@@ -24,6 +24,10 @@ use LogicException;
  * @property \Illuminate\Support\Carbon|null $removido_em
  * @property string|null $removido_motivo
  * @property int|null $removido_por
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read Projeto $projeto
+ * @property-read Fonte|null $fonte
  */
 class Aporte extends Model
 {

@@ -38,7 +38,7 @@ Saber, para cada projeto de captação, quem propõe, quanto pede, quanto foi ap
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Aportes e total captado (onda 3) e comprovantes com alerta de prazo (onda 4).
+- ❌ Aportes e total captado (tela `/captacao/aportes`, US-CAPT-003) e comprovantes com alerta de prazo (onda 4).
 - ❌ Ligar o proponente por FK à associação (ADR 0452 D3).
 - ❌ FSM canônico de Vendas/OS (ADR 0452 D5).
 
