@@ -3,12 +3,13 @@
 declare(strict_types=1);
 // @covers-us US-FISIO-011
 // Cobre UC-FPS-43, UC-FPS-44, UC-FPS-45 (Fisio/Pacientes/Show.casos.md), UC-FPP-65, UC-FPP-66,
-// UC-FPP-67 (Fisio/Public/Portal.casos.md) e UC-FQC-01, UC-FQC-03 (Fisio/Questionarios/Index.casos.md).
+// UC-FPP-67 (Fisio/Public/Portal.casos.md) e UC-FQC-01, UC-FQC-03, UC-FQC-04, UC-FQC-05 (Fisio/Questionarios/Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Entities\QuestionnaireRequest;
+use Modules\Fisio\Services\Questionarios\QuestionariosDaClinica;
 use Modules\Fisio\Tests\Support\FisioFixtures as F;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
@@ -16,13 +17,13 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 /**
  * Questionário pedido ao paciente pelo link (protótipo PacienteQuestionario.dc.html): a clínica
  * pede, o paciente responde no portal uma frase por vez, o servidor pontua e o número só aparece na
- * ficha. Só vai ao paciente instrumento com o texto da versão BR conferido (config
- * `fisio.questionarios_textos`); os textos abaixo são MARCADORES de teste, não enunciados.
+ * ficha. Só vai ao paciente instrumento que a clínica usa e cujo texto da versão BR ela colou e
+ * confirmou (QuestionariosDaClinica); os textos abaixo são MARCADORES de teste, não enunciados.
  *
  * Tenant 98 contra 99 (ADR 0358). ⚠️ SKIP em SQLite: schema MySQL do UltimatePOS (LC-13).
  */
 beforeEach(function () {
-    if ($motivo = F::motivoDeSkip(['fisio_questionnaires', 'fisio_questionnaire_requests'])) {
+    if ($motivo = F::motivoDeSkip(['fisio_questionnaires', 'fisio_questionnaire_requests', 'fisio_settings'])) {
         $this->markTestSkipped($motivo);
     }
     F::configurar();
@@ -31,7 +32,6 @@ beforeEach(function () {
     for ($n = 1; $n <= 24; $n++) {
         $itens[$n] = "[marcador de teste {$n}]";
     }
-    config(['fisio.questionarios_textos' => ['rmdq' => ['conferido_por' => 'Responsável técnica (teste)', 'conferido_em' => '2026-12-01', 'instrucao' => '[instrução]', 'itens' => $itens]]]);
 
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
@@ -39,6 +39,8 @@ beforeEach(function () {
     $this->u99 = $this->usuarioComPermissoes([F::PERM_ACESSO, F::PERM_EDITAR], $this->seededSupportClientTenant());
     F::pacote([$this->b98, $this->b99]);
     $this->p = F::paciente($this->b98, $this->u98->id);
+    // A clínica 98 colou e confirmou o texto do RMDQ (UC-FQC-04); a 99 não.
+    expect(app(QuestionariosDaClinica::class)->gravarTexto($this->b98, 'rmdq', ['instrucao' => '[instrução]', 'itens' => $itens], (int) $this->u98->id, 'Profissional Teste'))->toBeNull();
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -174,6 +176,56 @@ it('UC-FPS-45 · o histórico da ficha diz quem preencheu, do mais novo para o m
         ->and((float) $hist[0]['score'])->toBe(12.0);
 });
 
+it('UC-FQC-04 · o profissional cola o texto e confirma; fica quem e quando; incompleto ou sem confirmar não grava', function () {
+    $outro = F::paciente($this->b98, $this->u98->id);
+    F::como($this, $this->u98);
+    $frases = array_combine(range(1, 20), array_map(fn (int $n) => "[frase LEFS {$n}]", range(1, 20)));
+    $rotulos = ['[r0]', '[r1]', '[r2]', '[r3]', '[r4]'];
+
+    $this->putJson('/fisio/questionarios/lefs/texto', ['confirmo' => false, 'itens' => $frases, 'opcoes' => $rotulos])->assertStatus(422)->assertJsonValidationErrors('confirmo');
+    $this->putJson('/fisio/questionarios/lefs/texto', ['confirmo' => true, 'itens' => $frases])->assertStatus(422)->assertJsonValidationErrors('itens'); // sem rótulos
+    fqpPedir($this, $outro->id, 'lefs')->assertStatus(422);
+
+    $this->putJson('/fisio/questionarios/lefs/texto', ['confirmo' => true, 'itens' => $frases, 'opcoes' => $rotulos])->assertOk();
+    $texto = app(QuestionariosDaClinica::class)->doBusiness($this->b98)['textos']['lefs'];
+    expect($texto['conferido_por_id'])->toBe((int) $this->u98->id)
+        ->and($texto['conferido_em'])->toBe('2026-12-01')
+        ->and($texto['impressao'])->toHaveLength(16);
+    fqpPedir($this, $outro->id, 'lefs')->assertCreated();
+
+    // Outra clínica não herda o texto da 98.
+    expect(app(QuestionariosDaClinica::class)->doBusiness($this->b99)['textos'])->not->toHaveKey('lefs');
+
+    // Sem fisio.editar: 403.
+    F::como($this, $this->usuarioComPermissoes([F::PERM_ACESSO], $this->seededTenant()));
+    $this->putJson('/fisio/questionarios/lefs/texto', ['confirmo' => true, 'itens' => $frases, 'opcoes' => $rotulos])->assertForbidden();
+});
+
+it('UC-FQC-05 · a clínica desliga um questionário: some da ficha, não registra e não vai pelo link', function () {
+    F::como($this, $this->u98);
+    $this->putJson('/fisio/questionarios/ativos', ['ativos' => ['eva', 'psfs', 'lefs', 'spadi']])->assertOk();
+    $this->putJson('/fisio/questionarios/ativos', ['ativos' => ['odi']])->assertStatus(422); // bloqueado não entra
+
+    $this->postJson("/fisio/pacientes/{$this->p->id}/questionarios", fqRmdqClinica([1]))->assertStatus(422)->assertJsonValidationErrors('instrumento');
+    fqpPedir($this, $this->p->id)->assertStatus(422);
+    $fic = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}?aba=avaliacao", 'Fisio/Pacientes/Show', 'instrumentos');
+    expect(array_column($fic, 'codigo'))->not->toContain('rmdq')->toContain('eva');
+
+    // Ligar de novo devolve tudo como antes.
+    $this->putJson('/fisio/questionarios/ativos', ['ativos' => ['eva', 'rmdq', 'psfs', 'lefs', 'spadi']])->assertOk();
+    fqpPedir($this, $this->p->id)->assertCreated();
+});
+
+function fqRmdqClinica(array $sim): array
+{
+    $itens = [];
+    for ($n = 1; $n <= 24; $n++) {
+        $itens[(string) $n] = in_array($n, $sim, true) ? 1 : 0;
+    }
+
+    return ['instrumento' => 'rmdq', 'respostas' => ['itens' => $itens]];
+}
+
 it('UC-FQC-01 · catálogo lista liberados, de teste e bloqueados com a referência e a situação do texto', function () {
     F::como($this, $this->u98);
     $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
@@ -182,7 +234,9 @@ it('UC-FQC-01 · catálogo lista liberados, de teste e bloqueados com a referên
 
     $porCodigo = collect($r->json('props.instrumentos'))->keyBy('codigo');
     expect($porCodigo->keys()->take(5)->all())->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi'])
-        ->and($porCodigo['rmdq']['pronto_para_paciente'])->toBeTrue()          // texto conferido no teste
+        ->and($porCodigo['rmdq']['pronto_para_paciente'])->toBeTrue()          // texto confirmado pela 98 no beforeEach
+        ->and($porCodigo['rmdq']['texto']['itens']['1'] ?? null)->toBe('[marcador de teste 1]')
+        ->and($r->json('props.pode_editar'))->toBeTrue()
         ->and($porCodigo['lefs']['texto_pendente'])->toBeTrue()
         ->and($porCodigo['spadi']['referencias'])->not->toBeEmpty()
         ->and($r->json('props.bloqueados'))->toContain('odi', 'womac');

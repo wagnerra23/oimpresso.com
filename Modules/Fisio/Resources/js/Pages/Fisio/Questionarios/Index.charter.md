@@ -31,13 +31,15 @@ Mostrar ao fisioterapeuta quais questionários clínicos ele pode usar, com a re
 
 - Três grupos, como no protótipo: Liberados (uso livre), Fibromialgia · pesquisa (só em teste) e Bloqueados (licença paga), com região, regra de pontuação, faixa, versão e referência — UC-FQC-01.
 - Situação do texto de cada instrumento: "a conferir", "conferido" ou "conferido · vai pelo link". O texto só entra transcrito e conferido pela responsável técnica, completo — UC-FQC-02.
-- Abre com `fisio.access`, só leitura, sem query (catálogo estático) — UC-FQC-03.
+- Abre com `fisio.access`; escolher e colar texto exigem `fisio.editar` — UC-FQC-03.
+- O profissional escolhe quais questionários a clínica usa (interruptor por questionário) — UC-FQC-05.
+- O profissional cola o texto da versão brasileira validada e confirma que é o original; fica quem e quando, e a impressão digital do texto vai com cada resposta pelo link — UC-FQC-04.
 - Painel "Como o paciente responde": uma frase por vez, sem ver a pontuação; o resultado aparece só na ficha.
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Pontuar ou interpretar resultado ("melhorou", faixa de gravidade, conduta): SaMD (ADR 0437 §5).
-- ❌ Escrever, parafrasear ou traduzir enunciado: o texto vem da versão brasileira validada, conferido (ADR 0437 §8).
+- ❌ Escrever, parafrasear ou traduzir enunciado: o texto é o que a clínica colou da versão brasileira validada e confirmou (ADR 0437 §8). O sistema só confere se está completo.
 - ❌ Aplicar ou pedir questionário: isso acontece na ficha do paciente, aba Avaliação.
 
 ## Diferença para o protótipo (registrada, não inventada)

@@ -13,8 +13,8 @@ use Modules\Fisio\Entities\QuestionnaireRequest;
  * Questionário pedido ao paciente pelo link do portal (US-FISIO-011, protótipo
  * `PacienteQuestionario.dc.html`).
  *
- *  - A clínica pede (`fisio.editar`); só instrumento `prontoParaPaciente` — com o texto da versão
- *    brasileira conferido. Sem texto conferido, nada vai para o paciente (ADR 0437 §8).
+ *  - A clínica pede (`fisio.editar`); só instrumento `prontoParaPaciente` — que a clínica usa e
+ *    cujo texto da versão brasileira ela colou e confirmou. Sem isso, nada vai para o paciente (ADR 0437 §8).
  *  - O paciente responde no portal, uma frase por vez. A pontuação é a MESMA do registro na ficha
  *    (`PontuacaoQuestionario`), calculada aqui; o paciente nunca vê o número.
  *  - Um pedido pendente por instrumento: pedir de novo devolve o mesmo pedido.
@@ -28,13 +28,16 @@ final class PedidosDeQuestionario
 
     public const ORIGEM_CLINICA = 'clinica';
 
-    public function __construct(private readonly PontuacaoQuestionario $pontuacao) {}
+    public function __construct(
+        private readonly PontuacaoQuestionario $pontuacao,
+        private readonly QuestionariosDaClinica $daClinica,
+    ) {}
 
     /** @throws RespostaInvalidaException instrumento que não pode ir ao paciente */
     public function pedir(Patient $paciente, string $instrumento, ?int $userId): QuestionnaireRequest
     {
-        if (! CatalogoQuestionarios::prontoParaPaciente($instrumento)) {
-            throw new RespostaInvalidaException('instrumento', 'Este questionário ainda não pode ir para o paciente: o texto da versão brasileira não foi conferido.');
+        if (! CatalogoQuestionarios::prontoParaPaciente($instrumento, $this->daClinica->doBusiness((int) $paciente->business_id))) {
+            throw new RespostaInvalidaException('instrumento', 'Este questionário ainda não pode ir para o paciente: a clínica não confirmou o texto da versão brasileira ou não usa este questionário.');
         }
 
         $existente = $this->pendentes($paciente)->firstWhere('instrument', $instrumento);
@@ -77,14 +80,19 @@ final class PedidosDeQuestionario
             return null;
         }
         // O texto pode ter saído do catálogo depois do pedido: sem texto conferido, não aceita.
-        if (! CatalogoQuestionarios::prontoParaPaciente($pedido->instrument)) {
+        $clinica = $this->daClinica->doBusiness((int) $paciente->business_id);
+        if (! CatalogoQuestionarios::prontoParaPaciente($pedido->instrument, $clinica)) {
             throw new RespostaInvalidaException('instrumento', 'Este questionário não está mais disponível pelo link.');
         }
 
         $resultado = $this->pontuacao->pontuar($pedido->instrument, $respostas);
-        $versao = CatalogoQuestionarios::definicao($pedido->instrument)['versao'] ?? null;
+        $def = (array) CatalogoQuestionarios::definicao($pedido->instrument, $clinica);
+        $versao = $def['versao'] ?? null;
+        // Com qual texto o paciente respondeu: quem confirmou, quando e a impressão digital do texto.
+        $texto = ($clinica['textos'][$pedido->instrument] ?? null);
+        $comTexto = is_array($texto) ? ['conferido_por' => $texto['conferido_por'] ?? null, 'conferido_em' => $texto['conferido_em'] ?? null, 'impressao' => $texto['impressao'] ?? QuestionariosDaClinica::impressao($texto)] : null;
 
-        return DB::transaction(function () use ($paciente, $pedido, $resultado, $versao) {
+        return DB::transaction(function () use ($paciente, $pedido, $resultado, $versao, $comTexto) {
             $q = Questionnaire::query()->withoutGlobalScopes()->create([ // SUPERADMIN: portal sem sessão; business do token.
                 'business_id' => (int) $paciente->business_id,
                 'patient_id' => (int) $paciente->id,
@@ -98,6 +106,7 @@ final class PedidosDeQuestionario
                     'detalhe' => $resultado['detalhe'],
                     'origem' => self::ORIGEM_PORTAL,
                     'pedido_id' => (int) $pedido->id,
+                    'texto' => $comTexto,
                 ],
                 'score' => $resultado['escore'],
                 'answered_at' => now(),
@@ -117,11 +126,12 @@ final class PedidosDeQuestionario
     public function paraOPortal(Patient $paciente): array
     {
         $out = [];
+        $clinica = $this->daClinica->doBusiness((int) $paciente->business_id);
         foreach ($this->pendentes($paciente) as $pedido) {
-            if (! CatalogoQuestionarios::prontoParaPaciente($pedido->instrument)) {
+            if (! CatalogoQuestionarios::prontoParaPaciente($pedido->instrument, $clinica)) {
                 continue;
             }
-            $def = (array) CatalogoQuestionarios::definicao($pedido->instrument);
+            $def = (array) CatalogoQuestionarios::definicao($pedido->instrument, $clinica);
             $out[] = [
                 'pedido_id' => (int) $pedido->id,
                 'codigo' => $pedido->instrument,

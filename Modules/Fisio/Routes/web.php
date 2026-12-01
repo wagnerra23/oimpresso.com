@@ -211,6 +211,10 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::delete('pacientes/{id}/questionarios/pedidos/{pedido}', [QuestionariosController::class, 'cancelarPedido'])->whereNumber(['id', 'pedido'])->name('pacientes.questionarios.pedidos.destroy');
         // Catálogo dos questionários (leitura: fisio.access).
         Route::get('questionarios', [QuestionariosController::class, 'index'])->name('questionarios.index');
+        // A clínica escolhe quais usa e cola o texto da versão BR validada (escrita: fisio.editar, no controller).
+        Route::put('questionarios/ativos', [QuestionariosController::class, 'gravarAtivos'])->name('questionarios.ativos');
+        Route::put('questionarios/{codigo}/texto', [QuestionariosController::class, 'gravarTexto'])->where('codigo', '[a-z0-9_]+')->name('questionarios.texto.update');
+        Route::delete('questionarios/{codigo}/texto', [QuestionariosController::class, 'removerTexto'])->where('codigo', '[a-z0-9_]+')->name('questionarios.texto.destroy');
 
         // Editor de programa (US-FISIO-006). JSON; escrita exige `fisio.editar` (checada no controller).
         // `itens/ordem` vem antes de `itens/{item}` para não ser lido como id.

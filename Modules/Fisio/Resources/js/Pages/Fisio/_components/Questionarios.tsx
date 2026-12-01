@@ -174,7 +174,7 @@ export function PedidosAoPaciente({ pacienteId, instrumentos, podeEditar }: { pa
       )}
       {prontos.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          Nenhum questionário pode ir pelo link ainda: o texto da versão brasileira validada precisa ser conferido pela responsável técnica antes de chegar ao paciente.
+          Nenhum questionário pode ir pelo link ainda. Em <a href="/fisio/questionarios" className="text-primary underline-offset-4 hover:underline">Questionários</a>, ligue o questionário e cole o texto da versão brasileira validada.
         </p>
       ) : podeEditar && (
         <div className="flex flex-wrap items-end gap-2">
