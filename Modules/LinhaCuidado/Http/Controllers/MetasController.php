@@ -55,7 +55,8 @@ class MetasController extends Controller
     {
         $user = $request->user();
         $plano = $this->acesso->planoOuFalha($id, $user);
-        $m = Meta::query()->where('plano_id', $plano->id)->whereKey($meta)->firstOrFail();
+        // business_id explícito além do HasBusinessScope (Tier 0 · ADR 0093).
+        $m = Meta::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->whereKey($meta)->firstOrFail();
         abort_unless($this->acesso->podeAlterarMeta($m, $plano, $user), 403);
         $gere = $this->acesso->podeGerirEquipe($plano, $user);
 

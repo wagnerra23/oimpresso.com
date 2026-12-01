@@ -1,12 +1,13 @@
 // @memcofre
 //   tela: /linha-cuidado
 //   module: LinhaCuidado
-//   stories: US-LC-001, US-LC-004 (UC-LC-00..04)
+//   stories: US-LC-001, US-LC-004 (UC-LC-00..03)
 //   permissao: linhacuidado.access · criar plano exige linhacuidado.editar · ver todos exige linhacuidado.carteira
 //
 // Planos de cuidado da linha (PT-01 · ADR 0461 D2/D3). O servidor já entrega só o alcance do
 // usuário: com a carteira, todos os planos da empresa; sem ela, só os planos em que ele está na
 // equipe. O plano novo nasce com o paciente (e o cuidador, se houver) na equipe.
+// Layout só por primitivos (Stack/Inline — ADR 0253).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -14,6 +15,7 @@ import { Plus, Search } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import { PageHeader } from '@/Components/PageHeader';
+import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -76,56 +78,66 @@ function NovoPlano({ linha, pacientes, onClose }: { linha: Props['linha']; pacie
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="flex flex-col gap-4 overflow-y-auto sm:max-w-lg">
+      <SheetContent className="overflow-y-auto sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>Novo plano de cuidado</SheetTitle>
           <SheetDescription>O paciente entra na equipe do plano. Depois você inclui os profissionais e as metas.</SheetDescription>
         </SheetHeader>
-        <form onSubmit={buscar} className="mx-4 flex gap-2" role="search">
-          <Input aria-label="Buscar paciente" placeholder="Nome do paciente" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          <Button type="submit" variant="outline"><Search className="size-4" aria-hidden="true" /> Buscar</Button>
-        </form>
-        <form onSubmit={enviar} className="mx-4 flex flex-col gap-4">
-          <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium">Paciente</legend>
-            {pacientes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Busque o paciente pelo nome.</p>
-            ) : (
-              <RadioGroup
-                aria-label="Paciente"
-                className="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-lg border border-border p-2"
-                value={form.data.paciente_id === '' ? '' : String(form.data.paciente_id)}
-                onValueChange={(v) => form.setData('paciente_id', Number(v))}
-              >
-                {pacientes.map((p) => (
-                  <label key={p.id} htmlFor={`lc-pac-${p.id}`} className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-muted">
-                    <RadioGroupItem id={`lc-pac-${p.id}`} value={String(p.id)} />
-                    {p.nome}
-                  </label>
-                ))}
-              </RadioGroup>
-            )}
-            <Erro msg={form.errors.paciente_id} />
-          </fieldset>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="lc-titulo">Título do plano</Label>
-            <Input id="lc-titulo" value={form.data.titulo} onChange={(e) => form.setData('titulo', e.target.value)} />
-            <Erro msg={form.errors.titulo} />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="lc-inicio">Início (marco basal)</Label>
-            <Input id="lc-inicio" type="date" value={form.data.inicio} onChange={(e) => form.setData('inicio', e.target.value)} />
-            <Erro msg={form.errors.inicio} />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="lc-cuidador">Cuidador (opcional)</Label>
-            <Input id="lc-cuidador" placeholder="Nome de quem cuida do paciente" value={form.data.cuidador_nome} onChange={(e) => form.setData('cuidador_nome', e.target.value)} />
-            <Erro msg={form.errors.cuidador_nome} />
-          </div>
-          <div className="flex justify-end">
-            <Button type="submit" disabled={form.processing || form.data.paciente_id === ''}>Criar plano</Button>
-          </div>
-        </form>
+        <Stack gap={4} className="px-4">
+          <Inline gap={2} asChild>
+            <form onSubmit={buscar} role="search">
+              <Input aria-label="Buscar paciente" placeholder="Nome do paciente" value={busca} onChange={(e) => setBusca(e.target.value)} />
+              <Button type="submit" variant="outline"><Search className="size-4" aria-hidden="true" /> Buscar</Button>
+            </form>
+          </Inline>
+          <Stack gap={4} asChild>
+            <form onSubmit={enviar}>
+              <Stack gap={2} asChild>
+                <fieldset>
+                  <legend className="text-sm font-medium">Paciente</legend>
+                  {pacientes.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Busque o paciente pelo nome.</p>
+                  ) : (
+                    <RadioGroup
+                      aria-label="Paciente"
+                      className="max-h-56 overflow-y-auto rounded-lg border border-border p-2"
+                      value={form.data.paciente_id === '' ? '' : String(form.data.paciente_id)}
+                      onValueChange={(v) => form.setData('paciente_id', Number(v))}
+                    >
+                      {pacientes.map((p) => (
+                        <Inline key={p.id} gap={2} align="center" className="rounded-md px-2 py-1 text-sm hover:bg-muted" asChild>
+                          <label htmlFor={`lc-pac-${p.id}`}>
+                            <RadioGroupItem id={`lc-pac-${p.id}`} value={String(p.id)} />
+                            {p.nome}
+                          </label>
+                        </Inline>
+                      ))}
+                    </RadioGroup>
+                  )}
+                  <Erro msg={form.errors.paciente_id} />
+                </fieldset>
+              </Stack>
+              <Stack gap={1}>
+                <Label htmlFor="lc-titulo">Título do plano</Label>
+                <Input id="lc-titulo" value={form.data.titulo} onChange={(e) => form.setData('titulo', e.target.value)} />
+                <Erro msg={form.errors.titulo} />
+              </Stack>
+              <Stack gap={1}>
+                <Label htmlFor="lc-inicio">Início (marco basal)</Label>
+                <Input id="lc-inicio" type="date" value={form.data.inicio} onChange={(e) => form.setData('inicio', e.target.value)} />
+                <Erro msg={form.errors.inicio} />
+              </Stack>
+              <Stack gap={1}>
+                <Label htmlFor="lc-cuidador">Cuidador (opcional)</Label>
+                <Input id="lc-cuidador" placeholder="Nome de quem cuida do paciente" value={form.data.cuidador_nome} onChange={(e) => form.setData('cuidador_nome', e.target.value)} />
+                <Erro msg={form.errors.cuidador_nome} />
+              </Stack>
+              <Inline justify="end">
+                <Button type="submit" disabled={form.processing || form.data.paciente_id === ''}>Criar plano</Button>
+              </Inline>
+            </form>
+          </Stack>
+        </Stack>
       </SheetContent>
     </Sheet>
   );
@@ -150,17 +162,19 @@ export default function LinhaCuidadoIndex({ filtros, linha, pode_editar, ve_cart
           actions={pode_editar && pacientes_disponivel ? <Button onClick={abrirNovo}><Plus className="size-4" aria-hidden="true" /> Novo plano</Button> : undefined}
         />
       </div>
-      <div className="flex flex-col gap-4 p-4">
+      <Stack gap={4} className="p-4">
         {!pacientes_disponivel && (
           <p className="rounded-lg border border-border bg-muted p-3 text-sm text-muted-foreground">
             O cadastro de pacientes vem do módulo Fisio. Instale-o para criar planos de cuidado.
           </p>
         )}
         <div data-contract="filtros">
-          <form onSubmit={buscar} className="flex max-w-md gap-2" role="search">
-            <Input aria-label="Buscar plano" placeholder="Paciente ou título do plano" value={q} onChange={(e) => setQ(e.target.value)} />
-            <Button type="submit" variant="outline"><Search className="size-4" aria-hidden="true" /> Buscar</Button>
-          </form>
+          <Inline gap={2} className="max-w-md" asChild>
+            <form onSubmit={buscar} role="search">
+              <Input aria-label="Buscar plano" placeholder="Paciente ou título do plano" value={q} onChange={(e) => setQ(e.target.value)} />
+              <Button type="submit" variant="outline"><Search className="size-4" aria-hidden="true" /> Buscar</Button>
+            </form>
+          </Inline>
         </div>
         <div data-contract="lista">
           <Deferred data="planos" fallback={<Skeleton className="h-40 w-full" />}>
@@ -174,7 +188,7 @@ export default function LinhaCuidadoIndex({ filtros, linha, pode_editar, ve_cart
             />
           </Deferred>
         </div>
-      </div>
+      </Stack>
       {novo && <NovoPlano linha={linha} pacientes={pacientes ?? []} onClose={() => setNovo(false)} />}
     </div>
   );

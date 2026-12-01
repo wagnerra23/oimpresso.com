@@ -7,6 +7,7 @@
 // Plano de cuidado compartilhado (PT-03 · FHIR CarePlan/CareTeam/Goal · ADR 0461 D3/D4). Mostra a
 // equipe por papel de conselho, as metas com responsável e prazo e o histórico de acesso ao caso.
 // Não há conteúdo de prontuário aqui: cada profissão guarda o seu registro no módulo dela (D4).
+// Layout só por primitivos (Stack/Inline/Grid — ADR 0253).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -15,6 +16,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -48,7 +50,7 @@ interface Props {
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
-const CARTAO = 'flex flex-col gap-3 rounded-lg border border-border bg-card p-4';
+const CARTAO = 'rounded-lg border border-border bg-card p-4';
 const ROTULO = 'text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground';
 const OPCOES = { preserveScroll: true, preserveState: true };
 
@@ -58,11 +60,25 @@ function Erro({ msg }: { msg?: string }) {
 
 function Campo({ id, rotulo, erro, children }: { id: string; rotulo: string; erro?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
+    <Stack gap={1}>
       <Label htmlFor={id}>{rotulo}</Label>
       {children}
       <Erro msg={erro} />
-    </div>
+    </Stack>
+  );
+}
+
+function Gaveta({ titulo, descricao, onClose, children }: { titulo: string; descricao: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="overflow-y-auto sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>{titulo}</SheetTitle>
+          <SheetDescription>{descricao}</SheetDescription>
+        </SheetHeader>
+        {children}
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -76,13 +92,9 @@ function IncluirMembro({ plano, papeis, usuarios, onClose }: { plano: PlanoDetal
   };
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="flex flex-col gap-4 overflow-y-auto sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>Incluir na equipe</SheetTitle>
-          <SheetDescription>O conselho sai do papel. Cada profissional registra o prontuário no módulo da profissão dele.</SheetDescription>
-        </SheetHeader>
-        <form onSubmit={enviar} className="mx-4 flex flex-col gap-4">
+    <Gaveta titulo="Incluir na equipe" descricao="O conselho sai do papel. Cada profissional registra o prontuário no módulo da profissão dele." onClose={onClose}>
+      <Stack gap={4} className="px-4" asChild>
+        <form onSubmit={enviar}>
           <Campo id="lc-papel" rotulo="Papel" erro={form.errors.papel}>
             <Select value={form.data.papel} onValueChange={(v) => form.setData('papel', v)}>
               <SelectTrigger id="lc-papel"><SelectValue placeholder="Escolha o papel" /></SelectTrigger>
@@ -107,22 +119,22 @@ function IncluirMembro({ plano, papeis, usuarios, onClose }: { plano: PlanoDetal
                   </SelectContent>
                 </Select>
               </Campo>
-              <div className="grid grid-cols-[1fr_96px] gap-3">
+              <Grid gap={3} className="grid-cols-[1fr_96px]">
                 <Campo id="lc-registro" rotulo={`Registro no ${escolhido?.conselho ?? 'conselho'}`} erro={form.errors.registro}>
                   <Input id="lc-registro" value={form.data.registro} onChange={(e) => form.setData('registro', e.target.value)} />
                 </Campo>
                 <Campo id="lc-uf" rotulo="UF" erro={form.errors.uf}>
                   <Input id="lc-uf" maxLength={2} value={form.data.uf} onChange={(e) => form.setData('uf', e.target.value.toUpperCase())} />
                 </Campo>
-              </div>
+              </Grid>
             </>
           )}
-          <div className="flex justify-end">
+          <Inline justify="end">
             <Button type="submit" disabled={form.processing || form.data.papel === ''}>Incluir</Button>
-          </div>
+          </Inline>
         </form>
-      </SheetContent>
-    </Sheet>
+      </Stack>
+    </Gaveta>
   );
 }
 
@@ -134,13 +146,9 @@ function NovaMeta({ plano, responsaveis, fixo, onClose }: { plano: PlanoDetalhe;
   };
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="flex flex-col gap-4 overflow-y-auto sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>Nova meta</SheetTitle>
-          <SheetDescription>Toda meta tem um profissional responsável e um prazo. A equipe inteira vê.</SheetDescription>
-        </SheetHeader>
-        <form onSubmit={enviar} className="mx-4 flex flex-col gap-4">
+    <Gaveta titulo="Nova meta" descricao="Toda meta tem um profissional responsável e um prazo. A equipe inteira vê." onClose={onClose}>
+      <Stack gap={4} className="px-4" asChild>
+        <form onSubmit={enviar}>
           <Campo id="lc-meta-desc" rotulo="Meta" erro={form.errors.descricao}>
             <Input id="lc-meta-desc" placeholder="Ex.: caminhar 20 minutos, 3 vezes por semana" value={form.data.descricao} onChange={(e) => form.setData('descricao', e.target.value)} />
           </Campo>
@@ -155,29 +163,34 @@ function NovaMeta({ plano, responsaveis, fixo, onClose }: { plano: PlanoDetalhe;
           <Campo id="lc-meta-prazo" rotulo="Prazo" erro={form.errors.prazo}>
             <Input id="lc-meta-prazo" type="date" value={form.data.prazo} onChange={(e) => form.setData('prazo', e.target.value)} />
           </Campo>
-          <div className="flex justify-end">
+          <Inline justify="end">
             <Button type="submit" disabled={form.processing}>Incluir meta</Button>
-          </div>
+          </Inline>
         </form>
-      </SheetContent>
-    </Sheet>
+      </Stack>
+    </Gaveta>
   );
 }
 
 function SituacaoPlano({ plano }: { plano: PlanoDetalhe }) {
-  const form = useForm({ titulo: plano.titulo, situacao: plano.situacao, fim: plano.fim ?? '' });
-  const mudar = (situacao: string) => {
-    form.setData('situacao', situacao);
-    router.put(`/linha-cuidado/planos/${plano.id}`, { titulo: plano.titulo, situacao, fim: plano.fim ?? '' }, OPCOES);
-  };
+  const mudar = (situacao: string) => router.put(`/linha-cuidado/planos/${plano.id}`, { titulo: plano.titulo, situacao, fim: plano.fim ?? '' }, OPCOES);
 
   return (
-    <Select value={form.data.situacao} onValueChange={mudar}>
+    <Select value={plano.situacao} onValueChange={mudar}>
       <SelectTrigger aria-label="Situação do plano" className="w-44"><SelectValue /></SelectTrigger>
       <SelectContent>
         {Object.entries(SITUACOES_PLANO).map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}
       </SelectContent>
     </Select>
+  );
+}
+
+function Cabecalho({ titulo, id, children }: { titulo: string; id: string; children?: ReactNode }) {
+  return (
+    <Inline gap={2} align="center" justify="between">
+      <h2 id={id} className={ROTULO}>{titulo}</h2>
+      {children}
+    </Inline>
   );
 }
 
@@ -187,8 +200,8 @@ export default function Plano({ plano, equipe, metas, papeis, usuarios, permisso
   const profissionais = ativos.filter((m) => m.tipo === 'profissional');
   const coordenador = profissionais.find((m) => m.coordenador) ?? null;
   const abertas = metas.filter((m) => m.situacao === 'proposta' || m.situacao === 'em_andamento');
-  const nomeDe = (id: number) => equipe.find((m) => m.id === id);
-  const papeisNaMeta = new Set(metas.map((m) => nomeDe(m.responsavel_id)?.papel).filter(Boolean));
+  const membro = (id: number) => equipe.find((m) => m.id === id);
+  const papeisNaMeta = new Set(metas.map((m) => membro(m.responsavel_id)?.papel).filter(Boolean));
   const soAsMinhas = !permissoes.gerir_equipe;
 
   return (
@@ -197,14 +210,14 @@ export default function Plano({ plano, equipe, metas, papeis, usuarios, permisso
         title={plano.paciente}
         subtitle={`${plano.titulo} · ${plano.linha} · basal em ${dataBR(plano.inicio)}`}
         actions={
-          <div className="flex items-center gap-2">
+          <Inline gap={2} align="center">
             <Button variant="outline" asChild><Link href="/linha-cuidado"><ArrowLeft className="size-4" aria-hidden="true" /> Planos</Link></Button>
             {permissoes.editar_plano ? <SituacaoPlano plano={plano} /> : <Badge variant={VARIANTE_PLANO[plano.situacao] ?? 'neutral'}>{SITUACOES_PLANO[plano.situacao] ?? plano.situacao}</Badge>}
-          </div>
+          </Inline>
         }
       />
-      <div className="grid gap-4 p-4 lg:grid-cols-[1fr_320px]">
-        <div data-contract="detalhe" className="flex flex-col gap-4">
+      <Grid gap={4} className="p-4 lg:grid-cols-[1fr_320px]">
+        <Stack gap={4} data-contract="detalhe">
           <KpiGrid cols={4}>
             <KpiCard label="Profissionais" value={profissionais.length} icon="users" />
             <KpiCard label="Profissões com meta" value={papeisNaMeta.size} icon="target" description="o MVP pede metas de 3 profissionais" />
@@ -212,91 +225,107 @@ export default function Plano({ plano, equipe, metas, papeis, usuarios, permisso
             <KpiCard label="Coordenador" value={coordenador?.nome ?? '—'} icon="crown" />
           </KpiGrid>
 
-          <section className={CARTAO} data-contract="lc-equipe" aria-labelledby="lc-equipe-titulo">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="lc-equipe-titulo" className={ROTULO}>Equipe de cuidado</h2>
-              {permissoes.gerir_equipe && <Button size="sm" variant="outline" onClick={() => setAberto('membro')}><Plus className="size-4" aria-hidden="true" /> Incluir</Button>}
-            </div>
-            <ul className="flex flex-col divide-y divide-border">
-              {ativos.map((m) => (
-                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <div className="flex flex-col">
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      {m.nome}
-                      {m.coordenador && <Badge variant="info">coordenador do caso</Badge>}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {m.papel_rotulo}
-                      {m.conselho ? <span className="font-mono tabular-nums"> · {m.conselho} {m.registro}/{m.uf}</span> : null}
-                    </span>
-                  </div>
-                  {permissoes.gerir_equipe && m.tipo !== 'paciente' && (
-                    <div className="flex gap-1">
-                      {m.tipo === 'profissional' && !m.coordenador && (
-                        <Button size="sm" variant="ghost" onClick={() => router.post(`/linha-cuidado/planos/${plano.id}/equipe/${m.id}/coordenador`, {}, OPCOES)}>
-                          <Crown className="size-4" aria-hidden="true" /> Coordenar
-                        </Button>
-                      )}
-                      <Button size="sm" variant="ghost" onClick={() => router.post(`/linha-cuidado/planos/${plano.id}/equipe/${m.id}/saida`, {}, OPCOES)}>
-                        <UserMinus className="size-4" aria-hidden="true" /> Tirar
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Stack gap={3} className={CARTAO} data-contract="lc-equipe" aria-labelledby="lc-equipe-titulo" asChild>
+            <section>
+              <Cabecalho titulo="Equipe de cuidado" id="lc-equipe-titulo">
+                {permissoes.gerir_equipe && <Button size="sm" variant="outline" onClick={() => setAberto('membro')}><Plus className="size-4" aria-hidden="true" /> Incluir</Button>}
+              </Cabecalho>
+              <Stack gap={0} divider asChild>
+                <ul>
+                  {ativos.map((m) => (
+                    <Inline key={m.id} gap={2} align="center" justify="between" wrap className="py-2" asChild>
+                      <li>
+                        <Stack gap={0}>
+                          <Inline gap={2} align="center" className="text-sm font-medium">
+                            {m.nome}
+                            {m.coordenador && <Badge variant="info">coordenador do caso</Badge>}
+                          </Inline>
+                          <span className="text-xs text-muted-foreground">
+                            {m.papel_rotulo}
+                            {m.conselho ? <span className="font-mono tabular-nums"> · {m.conselho} {m.registro}/{m.uf}</span> : null}
+                          </span>
+                        </Stack>
+                        {permissoes.gerir_equipe && m.tipo !== 'paciente' && (
+                          <Inline gap={1}>
+                            {m.tipo === 'profissional' && !m.coordenador && (
+                              <Button size="sm" variant="ghost" onClick={() => router.post(`/linha-cuidado/planos/${plano.id}/equipe/${m.id}/coordenador`, {}, OPCOES)}>
+                                <Crown className="size-4" aria-hidden="true" /> Coordenar
+                              </Button>
+                            )}
+                            <Button size="sm" variant="ghost" onClick={() => router.post(`/linha-cuidado/planos/${plano.id}/equipe/${m.id}/saida`, {}, OPCOES)}>
+                              <UserMinus className="size-4" aria-hidden="true" /> Tirar
+                            </Button>
+                          </Inline>
+                        )}
+                      </li>
+                    </Inline>
+                  ))}
+                </ul>
+              </Stack>
+            </section>
+          </Stack>
 
-          <section className={CARTAO} data-contract="lc-metas" aria-labelledby="lc-metas-titulo">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="lc-metas-titulo" className={ROTULO}>Metas do plano</h2>
-              {permissoes.criar_meta && profissionais.length > 0 && <Button size="sm" variant="outline" onClick={() => setAberto('meta')}><Plus className="size-4" aria-hidden="true" /> Nova meta</Button>}
-            </div>
-            {metas.length === 0 ? (
-              <EmptyState icon="target" title="Nenhuma meta ainda" description="Cada profissional da equipe inclui as metas dele, com prazo." />
-            ) : (
-              <ul className="flex flex-col divide-y divide-border">
-                {metas.map((m) => {
-                  const resp = nomeDe(m.responsavel_id);
-                  return (
-                    <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                      <div className="flex flex-col">
-                        <span className="text-sm font-medium">{m.descricao}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {resp ? `${resp.nome} · ${resp.papel_rotulo}` : 'responsável fora da equipe'} · prazo <span className="font-mono tabular-nums">{dataBR(m.prazo)}</span>
-                        </span>
-                      </div>
-                      {m.pode_alterar ? (
-                        <Select value={m.situacao} onValueChange={(v) => router.put(`/linha-cuidado/planos/${plano.id}/metas/${m.id}`, { situacao: v }, OPCOES)}>
-                          <SelectTrigger aria-label={`Situação da meta ${m.descricao}`} className="w-40"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {Object.entries(SITUACOES_META).map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Badge variant={VARIANTE_META[m.situacao] ?? 'neutral'}>{SITUACOES_META[m.situacao] ?? m.situacao}</Badge>
-                      )}
+          <Stack gap={3} className={CARTAO} data-contract="lc-metas" aria-labelledby="lc-metas-titulo" asChild>
+            <section>
+              <Cabecalho titulo="Metas do plano" id="lc-metas-titulo">
+                {permissoes.criar_meta && profissionais.length > 0 && <Button size="sm" variant="outline" onClick={() => setAberto('meta')}><Plus className="size-4" aria-hidden="true" /> Nova meta</Button>}
+              </Cabecalho>
+              {metas.length === 0 ? (
+                <EmptyState icon="target" title="Nenhuma meta ainda" description="Cada profissional da equipe inclui as metas dele, com prazo." />
+              ) : (
+                <Stack gap={0} divider asChild>
+                  <ul>
+                    {metas.map((m) => {
+                      const resp = membro(m.responsavel_id);
+                      return (
+                        <Inline key={m.id} gap={2} align="center" justify="between" wrap className="py-2" asChild>
+                          <li>
+                            <Stack gap={0}>
+                              <span className="text-sm font-medium">{m.descricao}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {resp ? `${resp.nome} · ${resp.papel_rotulo}` : 'responsável fora da equipe'} · prazo <span className="font-mono tabular-nums">{dataBR(m.prazo)}</span>
+                              </span>
+                            </Stack>
+                            {m.pode_alterar ? (
+                              <Select value={m.situacao} onValueChange={(v) => router.put(`/linha-cuidado/planos/${plano.id}/metas/${m.id}`, { situacao: v }, OPCOES)}>
+                                <SelectTrigger aria-label={`Situação da meta ${m.descricao}`} className="w-40"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  {Object.entries(SITUACOES_META).map(([v, r]) => <SelectItem key={v} value={v}>{r}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <Badge variant={VARIANTE_META[m.situacao] ?? 'neutral'}>{SITUACOES_META[m.situacao] ?? m.situacao}</Badge>
+                            )}
+                          </li>
+                        </Inline>
+                      );
+                    })}
+                  </ul>
+                </Stack>
+              )}
+            </section>
+          </Stack>
+        </Stack>
+
+        <Stack gap={3} className={CARTAO} data-contract="acoes-fsm" aria-labelledby="lc-historico-titulo" asChild>
+          <aside>
+            <h2 id="lc-historico-titulo" className={ROTULO}>Histórico de acesso</h2>
+            <p className="text-xs text-muted-foreground">Todo acesso a este caso fica registrado.</p>
+            <Stack gap={2} asChild>
+              <ol>
+                {historico.map((h) => (
+                  <Stack key={h.id} gap={0} className="text-sm" asChild>
+                    <li>
+                      <span>{h.quem} {ACOES_LOG[h.acao] ?? h.acao}</span>
+                      <span className="font-mono text-xs tabular-nums text-muted-foreground">{quandoBR(h.quando)}</span>
                     </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <aside data-contract="acoes-fsm" className={CARTAO} aria-labelledby="lc-historico-titulo">
-          <h2 id="lc-historico-titulo" className={ROTULO}>Histórico de acesso</h2>
-          <p className="text-xs text-muted-foreground">Todo acesso a este caso fica registrado.</p>
-          <ol className="flex flex-col gap-2">
-            {historico.map((h) => (
-              <li key={h.id} className="flex flex-col text-sm">
-                <span>{h.quem} {ACOES_LOG[h.acao] ?? h.acao}</span>
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">{quandoBR(h.quando)}</span>
-              </li>
-            ))}
-          </ol>
-        </aside>
-      </div>
+                  </Stack>
+                ))}
+              </ol>
+            </Stack>
+          </aside>
+        </Stack>
+      </Grid>
 
       {aberto === 'membro' && <IncluirMembro plano={plano} papeis={papeis} usuarios={usuarios} onClose={() => setAberto(null)} />}
       {aberto === 'meta' && (

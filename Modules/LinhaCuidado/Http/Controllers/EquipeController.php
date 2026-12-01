@@ -60,7 +60,7 @@ class EquipeController extends Controller
             if (! $daEmpresa) {
                 throw ValidationException::withMessages(['user_id' => 'Escolha um usuário ativo desta empresa.']);
             }
-            $jaEsta = Membro::query()->ativos()->where('plano_id', $plano->id)->where('tipo', 'profissional')->where('user_id', $uid)->exists();
+            $jaEsta = Membro::query()->ativos()->where('business_id', $biz)->where('plano_id', $plano->id)->where('tipo', 'profissional')->where('user_id', $uid)->exists();
             if ($jaEsta) {
                 throw ValidationException::withMessages(['user_id' => 'Este profissional já está na equipe.']);
             }
@@ -80,11 +80,12 @@ class EquipeController extends Controller
         $user = $request->user();
         $plano = $this->acesso->planoOuFalha($id, $user);
         abort_unless($this->acesso->podeGerirEquipe($plano, $user), 403);
-        $m = Membro::query()->ativos()->where('plano_id', $plano->id)->whereKey($membro)->firstOrFail();
+        // business_id explícito além do HasBusinessScope (Tier 0 · ADR 0093).
+        $m = Membro::query()->ativos()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->whereKey($membro)->firstOrFail();
         if ($m->tipo === 'paciente') {
             throw ValidationException::withMessages(['membro' => 'O paciente não sai da equipe do próprio plano.']);
         }
-        $abertas = Meta::query()->where('responsavel_id', $m->id)->whereIn('situacao', Meta::ABERTAS)->exists();
+        $abertas = Meta::query()->where('business_id', $plano->business_id)->where('responsavel_id', $m->id)->whereIn('situacao', Meta::ABERTAS)->exists();
         if ($abertas) {
             throw ValidationException::withMessages(['membro' => 'Passe as metas abertas deste profissional para outro antes de tirá-lo da equipe.']);
         }
@@ -99,10 +100,10 @@ class EquipeController extends Controller
         $user = $request->user();
         $plano = $this->acesso->planoOuFalha($id, $user);
         abort_unless($this->acesso->podeGerirEquipe($plano, $user), 403);
-        $m = Membro::query()->ativos()->where('plano_id', $plano->id)->where('tipo', 'profissional')->whereKey($membro)->firstOrFail();
+        $m = Membro::query()->ativos()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->where('tipo', 'profissional')->whereKey($membro)->firstOrFail();
 
         DB::transaction(function () use ($plano, $m) {
-            Membro::query()->where('plano_id', $plano->id)->whereKeyNot($m->id)->where('coordenador', true)->update(['coordenador' => false]);
+            Membro::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->whereKeyNot($m->id)->where('coordenador', true)->update(['coordenador' => false]);
             $m->update(['coordenador' => true]);
         });
         $this->log->registrar($plano, $user, 'coordenador_definido', ['membro_id' => $m->id]);

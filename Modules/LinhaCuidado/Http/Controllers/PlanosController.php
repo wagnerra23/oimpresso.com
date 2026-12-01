@@ -120,7 +120,8 @@ class PlanosController extends Controller
 
         $gere = $this->acesso->podeGerirEquipe($plano, $user);
         $eu = $this->acesso->membroDoUsuario($plano, $user);
-        $membros = Membro::query()->with('usuario:id,first_name,last_name')->where('plano_id', $plano->id)
+        // business_id explícito além do HasBusinessScope (Tier 0 · ADR 0093).
+        $membros = Membro::query()->with('usuario:id,first_name,last_name')->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
             ->orderByDesc('coordenador')->orderBy('id')->get();
         $nomePaciente = $this->pacientes->nome($plano->paciente_id) ?? 'Paciente #'.$plano->paciente_id;
 
@@ -136,7 +137,7 @@ class PlanosController extends Controller
                 'fim' => $plano->fim?->toDateString(),
             ],
             'equipe' => $membros->map(fn (Membro $m) => $this->membroParaTela($m, $nomePaciente))->values()->all(),
-            'metas' => Meta::query()->where('plano_id', $plano->id)->orderBy('prazo')->orderBy('id')->get()
+            'metas' => Meta::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderBy('prazo')->orderBy('id')->get()
                 ->map(fn (Meta $m) => [
                     'id' => $m->id,
                     'descricao' => $m->descricao,
@@ -172,7 +173,7 @@ class PlanosController extends Controller
             $dados['fim'] = now()->toDateString();
         }
         if (in_array($dados['situacao'], Plano::ABERTAS, true) && ! $plano->aberto()) {
-            $outroAberto = Plano::query()->where('linha_id', $plano->linha_id)->where('paciente_id', $plano->paciente_id)
+            $outroAberto = Plano::query()->where('business_id', $plano->business_id)->where('linha_id', $plano->linha_id)->where('paciente_id', $plano->paciente_id)
                 ->whereKeyNot($plano->id)->whereIn('situacao', Plano::ABERTAS)->exists();
             if ($outroAberto) {
                 throw ValidationException::withMessages(['situacao' => 'O paciente já tem outro plano aberto nesta linha.']);
@@ -212,7 +213,7 @@ class PlanosController extends Controller
         ];
     }
 
-    /** @return list<array{id: int, nome: string, paciente: string, linha: string, situacao: string, inicio: string, coordenador: string|null, profissionais: int, metas_abertas: int}> */
+    /** @return array<int, array<string, mixed>> */
     private function listar(Request $request, string $q): array
     {
         $planos = $this->acesso->restringir(Plano::query(), $request->user())
@@ -257,7 +258,7 @@ class PlanosController extends Controller
      */
     private function historico(Plano $plano): array
     {
-        $acessos = Acesso::query()->where('plano_id', $plano->id)->latest('id')->limit(30)->get();
+        $acessos = Acesso::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->latest('id')->limit(30)->get();
         $ids = $acessos->pluck('user_id')->filter()->unique()->values()->all();
         $nomes = User::query()->whereIn('id', $ids)->get(['id', 'first_name', 'last_name'])
             ->mapWithKeys(fn (User $u) => [(int) $u->id => trim($u->first_name.' '.$u->last_name)])->all();
