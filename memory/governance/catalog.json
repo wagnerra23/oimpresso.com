@@ -25,14 +25,14 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 46,
-    "nodes": 1170,
-    "edges": 1581,
+    "modules": 47,
+    "nodes": 1178,
+    "edges": 1592,
     "by_node_type": {
-      "module": 52,
+      "module": 54,
       "table": 156,
       "adr": 160,
-      "component": 694,
+      "component": 700,
       "api": 108
     },
     "by_edge_type": {
@@ -41,10 +41,10 @@
       "consumesTable": 28,
       "providesApi": 112,
       "charteredByAdr": 30,
-      "governedByAdr": 94,
-      "hasComponent": 694,
-      "dependsOn": 184,
-      "delegatesTo": 157,
+      "governedByAdr": 95,
+      "hasComponent": 700,
+      "dependsOn": 187,
+      "delegatesTo": 158,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 81,
@@ -5039,6 +5039,48 @@
       "desc": ""
     },
     {
+      "id": "component:Medicina/Atestado, pedido de exames e kit de exames de diagnóstico diferencial",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Atestado, pedido de exames e kit de exames de diagnóstico diferencial",
+      "desc": ""
+    },
+    {
+      "id": "component:Medicina/Encaminhamento interno para a equipe",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Encaminhamento interno para a equipe",
+      "desc": ""
+    },
+    {
+      "id": "component:Medicina/Escores calculados: WPI e SSS",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Escores calculados: WPI e SSS",
+      "desc": ""
+    },
+    {
+      "id": "component:Medicina/Laudo médico da Lei 15.176",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Laudo médico da Lei 15.176",
+      "desc": ""
+    },
+    {
+      "id": "component:Medicina/Prontuário SOAP com CID-10",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Prontuário SOAP com CID-10",
+      "desc": ""
+    },
+    {
+      "id": "component:Medicina/Receita pela Memed embutida",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Receita pela Memed embutida",
+      "desc": ""
+    },
+    {
       "id": "component:NfeBrasil/CertificadoController",
       "type": "component",
       "module": "NfeBrasil",
@@ -7161,6 +7203,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:Fisio (Documentos e assinatura, lote G)",
+      "type": "module",
+      "module": "Fisio (Documentos e assinatura, lote G)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
+    },
+    {
       "id": "module:Fisio (portal e app do paciente)",
       "type": "module",
       "module": "Fisio (portal e app do paciente)",
@@ -7261,6 +7316,19 @@
       "permission_prefix": "",
       "charter_adr": "",
       "path": "memory/requisitos/Marketplaces/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Medicina",
+      "type": "module",
+      "module": "Medicina",
+      "purpose": "Prontuário do médico (reumatologista, médico da dor, clínico/MFC, psiquiatra), com receita pela Memed e o laudo médico da Lei 15.176/2025. Planejado pela ADR 0461; lote 2 em construção em Modules/Medicina.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Medicina/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -15740,6 +15808,74 @@
       "source": "url_prefixes"
     },
     {
+      "from": "module:Medicina",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Prontuário de outras profissões"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "module:Fisio (Documentos e assinatura, lote G)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Prontuário de outras profissões"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Atestado, pedido de exames e kit de exames de diagnóstico diferencial",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Encaminhamento interno para a equipe",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Escores calculados: WPI e SSS",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Laudo médico da Lei 15.176",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Prontuário SOAP com CID-10",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Receita pela Memed embutida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
       "from": "module:NfeBrasil",
       "to": "adr:0080",
       "type": "charteredByAdr",
@@ -19145,6 +19281,10 @@
       },
       {
         "module": "Admin",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
+        "module": "Fisio (Documentos e assinatura, lote G)",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {

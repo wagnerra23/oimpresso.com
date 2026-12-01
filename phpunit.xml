@@ -75,6 +75,8 @@
             <directory>./Modules/Nutricao/Tests/Feature</directory>
             <directory>./Modules/Psicologia/Tests/Feature</directory>
             <directory>./Modules/ServicoSocial/Tests/Feature</directory>
+            <directory>./Modules/Medicina/Tests/Feature</directory>
+            <directory>./Modules/Medicina/Tests/Unit</directory>
         </testsuite>
     </testsuites>
     <source>

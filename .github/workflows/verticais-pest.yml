@@ -203,6 +203,9 @@ on:
       # US-SS-001/002/003 — ServicoSocial (FK, escopo 98×99, sigilo CFESS e triggers só-inclusão exigem MySQL).
       - 'Modules/ServicoSocial/**'
       - 'resources/js/Pages/ServicoSocial/**'
+      # US-MED-001/003/005 — Medicina (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
+      - 'Modules/Medicina/**'
+      - 'resources/js/Pages/Medicina/**'
       # US-DFIB-003/004 — fundo do DiagnosticoFibro (FK, escopo 98×99 e trigger só-inclusão exigem MySQL);
       # US-DFIB-006/007 — núcleo regulado e casos de referência (Tests/Unit, puro).
       # US-DFIB-010/013 — confirmação item a item e registro só-inclusão (trigger exige MySQL).
@@ -411,6 +414,9 @@ jobs:
               # US-SS-001/002/003 — ServicoSocial.
               - 'Modules/ServicoSocial/**'
               - 'resources/js/Pages/ServicoSocial/**'
+              # US-MED-001/003/005 — Medicina.
+              - 'Modules/Medicina/**'
+              - 'resources/js/Pages/Medicina/**'
               # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
               - 'Modules/DiagnosticoFibro/**'
               # US-DFIB-012 — contrato do prontuário que recebe a avaliação assinada.
@@ -1098,6 +1104,10 @@ jobs:
             Modules/Marketplaces/Tests/Feature/MarketplacesPedidosTelaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPipelineFsmContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesRenovacaoTokenContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaEsquemaContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaIndexTelaContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php \
+            Modules/Medicina/Tests/Unit/MedicinaQuestionariosTest.php \
             Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php \

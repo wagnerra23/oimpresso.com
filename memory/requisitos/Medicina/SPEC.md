@@ -1,15 +1,15 @@
 ---
 id: requisitos-medicina-spec
 module: Medicina
-version: "0.1.0"
+version: "0.2.0"
 last_updated: "2026-12-01"
 owners: [W]
-status: rascunho
-status_nota: "Planejado pela ADR 0461; todas as US planejadas (MVP todo, Premium backlog); nenhuma construída"
+status: ativo
+status_nota: "Lote 2 em construção: US-MED-001, 003 e 005 entregues; 002 (Memed), 004, 006, 007 e 014 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Medicina (prontuário médico da linha de cuidado)"
 pii: false
-us_count: 13
+us_count: 14
 us_list:
   - US-MED-001
   - US-MED-002
@@ -24,10 +24,12 @@ us_list:
   - US-MED-011
   - US-MED-012
   - US-MED-013
+  - US-MED-014
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
   - 0093-multi-tenant-isolation-tier-0
+  - 0458-modulo-apoio-diagnostico-fibromialgia-dispositivo-separado
 ---
 
 # Especificação funcional — Medicina (prontuário médico da linha de cuidado)
@@ -38,21 +40,29 @@ related_adrs:
 > **Testes:** quando houver código, Pest no tenant fictício 98, com 99 nos testes de isolamento (ADR 0358).
 > **Fonte:** doc "Fibromialgia — plano por profissional e comparativo com os melhores sistemas", aba Medicina.
 
+**Estado (2026-12-01):** US-MED-001, 003 e 005 entregues em `Modules/Medicina`; o resto do MVP segue planejado.
+
 **Critério de pronto do MVP:** o médico atende, receita pela Memed, calcula o ACR 2016 e emite o laudo assinado que entra no laudo biopsicossocial.
 
 ## 1. User stories — MVP (lote 2, fase 1)
 
 ### US-MED-001 · Prontuário SOAP com CID-10, alergias e medicamentos em uso — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 2 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 2 · ADR 0461
+**Implementado em:** `Modules/Medicina/Database/Migrations/2026_12_01_200001_create_medicina_tables.php` · `Modules/Medicina/Entities/Medico.php` · `Modules/Medicina/Entities/Registro.php` · `Modules/Medicina/Entities/Alergia.php` · `Modules/Medicina/Entities/Medicamento.php` · `Modules/Medicina/Http/Controllers/MedicinaController.php` · `Modules/Medicina/Http/Controllers/MedicosController.php` · `Modules/Medicina/Http/Controllers/ProntuarioController.php` · `Modules/Medicina/Http/Controllers/AlergiasMedicamentosController.php` · `Modules/Medicina/Config/config.php` (CID-10 favoritos) · `resources/js/Pages/Medicina/Index.tsx` · `resources/js/Pages/Medicina/Prontuario.tsx`
+
+**Testado em:** `Modules/Medicina/Tests/Feature/MedicinaEsquemaContratoTest.php` · `Modules/Medicina/Tests/Feature/MedicinaIndexTelaContratoTest.php` · `Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php`
 
 **Objetivo:** o médico registra a consulta em SOAP, com CID-10 (M79.7 favorito), alergias e medicamentos em uso.
 
 **DoD:**
 - registro sem exclusão, com adendo;
 - guarda de 20 anos (CFM 1.821/2007).
+
+**Casos:** `resources/js/Pages/Medicina/Index.casos.md` (UC-MED-00..02) · `resources/js/Pages/Medicina/Prontuario.casos.md` (UC-MEDP-01, 02, 05).
+
+**Nota de entrega:** o perfil do médico (CRM, UF, especialidade, RQE) é cadastrado pela gestão (`medicina.gerir`), nunca autodeclarado. O registro é só inclusão no Model e no banco (trigger); correção é adendo, que herda o sigilo da consulta. `guardar_ate` = data do registro + 20 anos. Alergia e medicamento não se apagam: ficam inativos/suspensos. O CID-10 aceita qualquer código bem formado; a config traz 13 favoritos da linha da fibromialgia, com M79.7 primeiro.
 
 ### US-MED-002 · Receita pela Memed embutida — **P0**
 
@@ -66,17 +76,29 @@ related_adrs:
 - antes de integrar, confirmar se a Memed cobre a receita de controle especial pelo SNCR (RDC 1.000/2025) [a conferir];
 - nenhum cálculo de dose no oimpresso.
 
+**Plano (ponto de integração já no código, sem implementação):**
+1. Confirmar com a Memed a cobertura do SNCR (controle especial) e o contrato comercial [a conferir].
+2. Implementar um adaptador que cumpra `Modules/Medicina/Contracts/PrescricaoEletronica.php` (`iniciar` e `itensDaPrescricao`), com `business_id` explícito, e ligá-lo no provider atrás de `medicina.memed.habilitado`.
+3. Botão "Receitar pela Memed" no prontuário embute o prescritor; ao concluir, os itens entram em `med_medicamentos` com `origem = memed` e `prescricao_externa_id` (as colunas já existem).
+4. Teste de contrato com o adaptador falso: nenhum campo de dose é gravado ou calculado no oimpresso.
+
 ### US-MED-003 · Escores calculados com gráfico — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 2 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 2 · ADR 0461
+**Implementado em:** `Modules/Medicina/Services/Questionarios.php` · `Modules/Medicina/Services/AvaliacaoAcrAssinada.php` · `Modules/Medicina/Entities/Escore.php` · `Modules/Medicina/Http/Controllers/EscoresController.php` · `Modules/Medicina/Config/config.php` (instrumentos) · `resources/js/Pages/Medicina/Prontuario.tsx`
 
-**Objetivo:** calcular WPI e SSS (ACR 2016), FIQR, PHQ-9, GAD-7 e ISI e mostrar a evolução.
+**Testado em:** `Modules/Medicina/Tests/Unit/MedicinaQuestionariosTest.php` · `Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php`
+
+**Objetivo:** calcular PHQ-9, GAD-7 e ISI, mostrar WPI e SSS (ACR 2016) e mostrar a evolução.
 
 **DoD:**
 - a tela diz "escore calculado", nunca "diagnóstico" (RDC 657/2022);
-- os instrumentos comuns vêm do LinhaCuidado.
+- WPI e SSS vêm da avaliação assinada no núcleo regulado (ADR 0458 D7), pelo contrato `ForneceAvaliacaoAssinada`; o Medicina não soma o ACR 2016.
+
+**Casos:** `resources/js/Pages/Medicina/Prontuario.casos.md` (UC-MEDP-06, 07).
+
+**Nota de entrega (refinamento do SPEC, 2026-12-01):** a versão 0.1.0 pedia "WPI e SSS, FIQR, PHQ-9, GAD-7 e ISI" com "os instrumentos comuns vindos do LinhaCuidado". Medido no `main`: a soma do ACR 2016 só pode morar no núcleo regulado do DiagnosticoFibro (ADR 0458 D7), e os instrumentos comuns do LinhaCuidado (US-LC-003) ainda não existem. Por isso: PHQ-9, GAD-7 e ISI são calculados aqui (soma simples, sem faixa); WPI e SSS são lidos da avaliação assinada; o FIQR fica no LinhaCuidado (US-LC-003, licença [a conferir]); a publicação no plano da equipe virou a US-MED-014. O item 9 do PHQ-9 pontuado gera aviso "revise com o paciente", só para médico. Licença comercial do ISI [a conferir].
 
 ### US-MED-004 · Laudo médico da Lei 15.176 com ICP-Brasil — **P0**
 
@@ -90,17 +112,25 @@ related_adrs:
 - assinatura ICP-Brasil verificável no validador do ITI, com QR (CFM 2.299/2021);
 - o ServicoSocial lê o laudo pelo Model deste módulo.
 
+**Dependência:** a assinatura e os documentos do Fisio (lote G, PR #11696) ainda não estão no `main`; o laudo usa CID e escores já gravados por este módulo (US-MED-001/003).
+
 ### US-MED-005 · Permissões: só CRM escreve e nota de psiquiatria restrita — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 2 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 2 · ADR 0461
+**Implementado em:** `Modules/Medicina/Services/MedicinaAcesso.php` · `Modules/Medicina/Services/RegistroDeAcessoMedico.php` · `Modules/Medicina/Entities/Acesso.php` · `Modules/Medicina/Http/Middleware/MedicinaLiberado.php` · `Modules/Medicina/Http/Controllers/DataController.php` · `Modules/Medicina/Http/Controllers/ProntuarioController.php`
+
+**Testado em:** `Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php` · `Modules/Medicina/Tests/Feature/MedicinaIndexTelaContratoTest.php` · `Modules/Medicina/Tests/Feature/MedicinaEsquemaContratoTest.php`
 
 **Objetivo:** garantir que só médico escreve no prontuário e que nota de psiquiatria fica restrita a médicos.
 
 **DoD:**
 - fisio e demais papéis não leem nota de psiquiatria (teste de acesso);
-- publica no LinhaCuidado só o resumo que o médico liberar.
+- todo acesso ao prontuário fica em log.
+
+**Casos:** `resources/js/Pages/Medicina/Prontuario.casos.md` (UC-MEDP-03, 04, 08) · `resources/js/Pages/Medicina/Index.casos.md` (UC-MED-00, 02).
+
+**Nota de entrega:** escreve só o médico com perfil ativo que está na equipe do plano no papel `medico` (papel do LinhaCuidado, lido por `LinhaCuidadoAcesso::membroDoUsuario()`). Lê o prontuário o médico com perfil ativo ou quem tem `medicina.ler`; a nota de psiquiatria, o adendo dela e o aviso do item 9 do PHQ-9 só aparecem para médico. O fisioterapeuta da equipe não abre o prontuário médico (403). O item da DoD 0.1.0 "publica no LinhaCuidado só o resumo que o médico liberar" passou para a US-MED-014, porque depende da US-LC-006.
 
 ### US-MED-006 · Kit de exames de diagnóstico diferencial e encaminhamento interno — **P1**
 
@@ -113,6 +143,8 @@ related_adrs:
 **DoD:**
 - pedido de exames e encaminhamento assinados com ICP-Brasil.
 
+**Dependência:** reaproveita os documentos e a assinatura do Fisio (lote G, PR #11696 — aberto em 2026-12-01, fora do `main`).
+
 ### US-MED-007 · Atestado e documentos com QR do ITI — **P1**
 
 **Implementado em:** _pendente_
@@ -123,6 +155,23 @@ related_adrs:
 
 **DoD:**
 - QR do ITI em todo documento médico.
+
+**Dependência:** a mesma da US-MED-006 (documentos do Fisio, lote G).
+
+### US-MED-014 · Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
+
+**Implementado em:** _pendente_
+
+> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 2 · ADR 0461
+
+**Objetivo:** o médico escolhe o que sai do prontuário para a equipe (resumo e último escore) e publica no LinhaCuidado.
+
+**DoD:**
+- nada é publicado automaticamente (ADR 0461 D4);
+- a publicação usa o Model do LinhaCuidado (evolução publicada, US-LC-006) e fica no log;
+- nota de psiquiatria nunca é publicável.
+
+**Dependência:** US-LC-006 (evolução publicada) e US-LC-003 (instrumentos comuns) do LinhaCuidado, ainda planejadas. Nasceu do refinamento da US-MED-003 e da US-MED-005 em 2026-12-01.
 
 ## 2. User stories — Premium
 
