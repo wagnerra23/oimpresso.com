@@ -221,39 +221,6 @@
 /* ─── BODY ─────────────────────────────────────────────────────── */
 .fx-body { flex: 1; display: flex; flex-direction: column; gap: 18px; }
 
-/* ─── SUB-TABS (modelo NFe/NFCe/Entrada) ──────────────────────── */
-.fx-subtabs {
-  display: flex;
-  gap: 0;
-  border-bottom: 1px solid var(--fx-border);
-  margin-bottom: 14px;
-}
-.fx-subtab {
-  padding: 8px 14px;
-  font-size: 12.5px;
-  font-weight: 500;
-  background: transparent;
-  color: var(--fx-text-dim);
-  border: none;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.fx-subtab.active {
-  color: var(--fis);
-  border-bottom-color: var(--fis);
-  font-weight: 600;
-}
-.fx-subtab .n {
-  padding: 1px 6px;
-  background: var(--fx-bg-2);
-  border-radius: 99px;
-  font-size: var(--fs-1);
-  font-weight: 600;
-  color: var(--fx-text-dim);
-}
 
 /* ─── FILTROS (search + chips) ────────────────────────────────── */
 .fx-filters {
@@ -1396,9 +1363,6 @@
 .fx-saved-view.t-bad .n { color: var(--bad); }
 .fx-saved-view.t-warn .n { color: var(--warn); }
 
-.fx-subtab .n.t-warn { background: var(--warn-soft); color: var(--warn); }
-.fx-subtab .n.t-bad  { background: var(--bad-soft);  color: var(--bad);  }
-.fx-subtab .n.t-ok   { background: var(--ok-soft);   color: var(--ok);   }
 
 
 /* Onda 3 — rodapé de paginação da lista unificada.
@@ -1534,14 +1498,9 @@
 .fx-debito b { font-size: var(--fs-3); color: var(--fx-text); }
 .fx-debito small { font-size: var(--fs-2); color: var(--fx-text-dim); text-wrap: pretty; max-width: 92ch; }
 
-/* ─── Alert do DS dentro do Fiscal: tamanhos do DS e do protótipo (2026-12-01) ───
- * A primitiva `ui/alert.tsx` escreve `text-sm` (14px) no corpo e no título. O DS
- * (prototipo-ui/design-system/components/Alert) e o protótipo do Fiscal (.fx-callout)
- * pedem título 13px/600 e texto 12,5px; o <small> dos callouts sai em 11,5px. Medido na
- * produção: SPED, Manifesto DF-e e Certificado tinham 14px/10,8px/11,2px fora da escala.
- * Escopado em .fx-page de propósito: a primitiva é usada em ~47 telas e trocá-la é outra
- * decisão. Fica fora de @layer (como o resto deste arquivo), por isso vence o utilitário. */
-.fx-page [data-slot="alert"] { font-size: 12.5px; }
-.fx-page [data-slot="alert-title"] { font-size: 13px; font-weight: 600; }
-.fx-page [data-slot="alert-description"] { font-size: 12.5px; }
-.fx-page [data-slot="alert"] small { font-size: 11.5px; }
+/* ─── Alert do DS no Fiscal (2026-12-01): ui/alert escreve text-sm (14px); DS e protótipo pedem
+ * texto 12,5 e título 13, que fica no --fs-4 (13,5) porque 13px está fora da escala do DS.
+ * Escopo .fx-page: a primitiva serve ~47 telas. Fora de @layer, vence o utilitário. */
+.fx-page [data-slot="alert"], .fx-page [data-slot="alert-description"] { font-size: var(--fs-3); }
+.fx-page [data-slot="alert-title"] { font-size: var(--fs-4); font-weight: 600; }
+.fx-page [data-slot="alert"] small { font-size: var(--fs-2); }
