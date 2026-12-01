@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1209 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1211 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -43,12 +43,12 @@
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
+| [`Associacoes`](#associacoes) | 11 | 0 | 0 | 0 | 2 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`EducacaoFisica`](#educacaofisica) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
-| [`Associacoes`](#associacoes) | 9 | 0 | 0 | 0 | 2 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
 | [`ServicoSocial`](#servicosocial) | 9 | 0 | 0 | 0 | 9 |
@@ -1358,6 +1358,26 @@
 - **US-SUPER-010** — Usuario 360 (visão consolidada do cliente)
 - **US-SUPER-011** — Visão geral da plataforma (`/superadmin`)
 
+## Associacoes
+
+
+### todo
+
+- **US-ASSOC-001** — Camada de dados da rede — **P0**
+- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
+
+### planned
+
+- **US-ASSOC-006** — Cada associação uma empresa, com migração da empresa Uniafibro — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
+
 ## Cms
 
 
@@ -1440,24 +1460,6 @@
 - **US-VEST-027** — Provador / fila / pré-venda (separação reserva 24h) `p3` _(`p3`)_
 - **US-VEST-028** — Vendas externas (sacoleira / venda direta) `p3` _(`p3`)_
 - **US-VEST-030** — Ecommerce (loja virtual / WhatsApp catálogo) `p3` _(`p3`)_
-
-## Associacoes
-
-
-### todo
-
-- **US-ASSOC-001** — Camada de dados da rede — **P0**
-- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
-
-### planned
-
-- **US-ASSOC-006** — Cada associação uma empresa, com migração da empresa Uniafibro — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
 
 ## Cliente
 
