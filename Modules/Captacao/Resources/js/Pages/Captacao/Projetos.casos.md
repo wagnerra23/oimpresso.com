@@ -1,0 +1,98 @@
+---
+id: modules-captacao-pages-captacao-projetos-casos
+casos: Captação · Projetos · /captacao/projetos
+irmaos: Projetos.charter.md (lei) · Projetos.tsx (tela)
+tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
+por_que: o grupo de fibromialgia ainda sem CNPJ precisa começar o projeto mesmo assim; líder de outra empresa ou projeto vazando entre empresas é dano Tier 0; valor errado em projeto é prestação de contas errada.
+owner: wagner
+last_run: "2026-12-01"
+last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 2. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoFontesProjetosContratoTest."
+related_us: [US-CAPT-002]
+---
+
+# Casos de Uso & Aceite — Captação · Projetos (`/captacao/projetos`)
+
+> **Âncora:** ADR 0452 D1, D2, D3 (proponente e líder), D5 (situação) e D8 (dado pessoal). Padrão de tela PT-01 Lista. Os UCs não derivam do `.tsx`.
+>
+> **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
+
+## Rastreabilidade
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-CAPTP-00 | item "Projetos" no menu, mesma regra da rota | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-01 | projeto de grupo sem CNPJ nasce como ideia, com data | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-02 | CNPJ do proponente validado | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-03 | líder só da empresa da sessão (D8) | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-04 | situação pela lista do D5, com data da mudança | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-05 | empresa 99 não vê nem altera projeto da 98 | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-06 | gravar exige `captacao.editar` | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-07 | valor volta como número e negativo é recusado | must | `CaptacaoFontesProjetosContratoTest` |
+
+---
+
+## UC-CAPTP-00 · Chegar à tela pelo menu `[T0]` · `must`
+- **Persona:** diretoria da associação abrindo o sistema.
+- **Aceite:** Dado usuário com `captacao.access` numa empresa com o pacote `captacao_module` · Quando o menu é montado · Então o dropdown "Captação" tem o item que leva a `/captacao/projetos`. Sem o pacote, o item some.
+- **Regressão que defende:** tela que responde 200 e ninguém alcança.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTP-01 · Projeto de grupo ainda sem CNPJ `[T0]` · `must`
+- **Persona:** líder do grupo vinculado à rede, com um projeto de saúde e sem CNPJ.
+- **Aceite:** Dado título, proponente sem CNPJ e tipo · Quando cadastra · Então o projeto nasce na empresa da sessão, em `ideia`, com a data de hoje e o autor — a situação e a empresa vindas do request são ignoradas — e aparece na lista.
+- **Regressão que defende:** grupo em formação barrado; projeto nascendo em situação forjada.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTP-02 · CNPJ do proponente validado · `must`
+- **Persona:** quem cadastra a associação proponente.
+- **Aceite:** Dado um CNPJ com dígito verificador errado · Quando cadastra · Então o servidor recusa no campo e nada nasce. Com CNPJ válido, grava como digitado.
+- **Regressão que defende:** inscrição em lei de incentivo com CNPJ que o órgão recusa.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTP-03 · Líder é contato da mesma empresa `[T0]` · `must`
+- **Persona:** quem escolhe a líder do projeto.
+- **Aceite:** Dado um contato da empresa 99 · Quando um usuário da 98 o indica como líder · Então o servidor recusa. Com contato da 98, grava e a lista mostra o nome. A busca de líder só devolve contatos da empresa da sessão.
+- **Regressão que defende:** a FK para `contacts` aceita contato de outra empresa (ADR 0452 D8).
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTP-04 · Situação com a data da mudança · `must`
+- **Persona:** diretoria acompanhando o projeto de ideia a encerrado.
+- **Aceite:** Dado um projeto em `ideia` · Quando muda para `inscrito` · Então a situação e a data de hoje ficam gravadas; repetir a mesma situação não muda a data; situação fora da lista do D5 é recusada.
+- **Regressão que defende:** perder quando o projeto mudou de fase.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTP-05 · Isolamento entre empresas `[T0]` · `must`
+- **Persona:** usuário de outra empresa com o mesmo módulo.
+- **Aceite:** Dado um projeto da empresa 98 · Quando um usuário da 99 abre a lista, edita ou muda a situação · Então o projeto não aparece e as duas ações respondem 404 sem mudar nada.
+- **Regressão que defende:** vazamento Tier 0 (ADR 0093).
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTP-06 · Gravar exige permissão de edição · `must`
+- **Persona:** membro da diretoria só com leitura.
+- **Aceite:** Dado `captacao.access` sem `captacao.editar` · Quando abre a lista, cadastra, edita, muda situação ou busca líder · Então vê a lista e as outras ações respondem 403.
+- **Regressão que defende:** quem só consulta alterando projeto.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTP-07 · Valor como número · `must`
+- **Persona:** tesoureira conferindo o pedido e o aprovado.
+- **Aceite:** Dado valor negativo ou fim de execução antes do início · Quando cadastra · Então o servidor recusa. Com valores válidos, a lista devolve número (não texto) e a tela formata a moeda em runtime.
+- **Regressão que defende:** valor gravado como texto de moeda e somado errado na onda 3.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
+---
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Alerta de prestação de contas vencendo ou vencida (ADR 0452 D6) — onda 4.
+- **[BACKLOG]** Mostrar na lista de projetos o total captado contra o aprovado (hoje só na tela `/captacao/aportes`, US-CAPT-003).
+
+## Trilha do tempo
+- 2026-12-01 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 2 da ADR 0452 (US-CAPT-002).

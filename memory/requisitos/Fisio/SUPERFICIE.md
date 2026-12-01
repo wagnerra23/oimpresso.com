@@ -14,9 +14,9 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 421 arquivos em 20 papéis.
+**Total mapeado:** 437 arquivos em 20 papéis.
 
-## Controllers — 38
+## Controllers — 39
 
 - [AgendaController.php](../../../Modules/Fisio/Http/Controllers/AgendaController.php)
 - [BibliotecaController.php](../../../Modules/Fisio/Http/Controllers/BibliotecaController.php)
@@ -49,6 +49,7 @@ module: Fisio
 - [PortalLinkController.php](../../../Modules/Fisio/Http/Controllers/PortalLinkController.php)
 - [PortalQuestionarioController.php](../../../Modules/Fisio/Http/Controllers/PortalQuestionarioController.php)
 - [ProgramasController.php](../../../Modules/Fisio/Http/Controllers/ProgramasController.php)
+- [ProgressaoController.php](../../../Modules/Fisio/Http/Controllers/ProgressaoController.php)
 - [ProntuarioPdfController.php](../../../Modules/Fisio/Http/Controllers/ProntuarioPdfController.php)
 - [ProtocolosController.php](../../../Modules/Fisio/Http/Controllers/ProtocolosController.php)
 - [QuestionariosController.php](../../../Modules/Fisio/Http/Controllers/QuestionariosController.php)
@@ -61,7 +62,7 @@ module: Fisio
 
 - [FisioLiberado.php](../../../Modules/Fisio/Http/Middleware/FisioLiberado.php)
 
-## Services — 72
+## Services — 76
 
 - [AdesaoCalculator.php](../../../Modules/Fisio/Services/AdesaoCalculator.php)
 - [AgendaDaSemana.php](../../../Modules/Fisio/Services/Agenda/AgendaDaSemana.php)
@@ -87,6 +88,9 @@ module: Fisio
 - [DorFhir.php](../../../Modules/Fisio/Services/Fhir/DorFhir.php)
 - [PacienteFhir.php](../../../Modules/Fisio/Services/Fhir/PacienteFhir.php)
 - [QuestionarioFhir.php](../../../Modules/Fisio/Services/Fhir/QuestionarioFhir.php)
+- [KitAvaliacao.php](../../../Modules/Fisio/Services/Fibromialgia/KitAvaliacao.php)
+- [ProgressaoDoPaciente.php](../../../Modules/Fisio/Services/Fibromialgia/ProgressaoDoPaciente.php)
+- [RegraProgressao.php](../../../Modules/Fisio/Services/Fibromialgia/RegraProgressao.php)
 - [FilaFiscalDoDia.php](../../../Modules/Fisio/Services/Fiscal/FilaFiscalDoDia.php)
 - [LoteReceitaSaude.php](../../../Modules/Fisio/Services/Fiscal/LoteReceitaSaude.php)
 - [FisioAcesso.php](../../../Modules/Fisio/Services/FisioAcesso.php)
@@ -116,6 +120,7 @@ module: Fisio
 - [ExportacaoEstudo.php](../../../Modules/Fisio/Services/Pesquisa/ExportacaoEstudo.php)
 - [PortalTokenService.php](../../../Modules/Fisio/Services/PortalTokenService.php)
 - [PreAnamneseDoPortal.php](../../../Modules/Fisio/Services/PreAnamneseDoPortal.php)
+- [CifDorGeneralizada.php](../../../Modules/Fisio/Services/Prontuario/CifDorGeneralizada.php)
 - [ProntuarioExportacao.php](../../../Modules/Fisio/Services/ProntuarioExportacao.php)
 - [CatalogoQuestionarios.php](../../../Modules/Fisio/Services/Questionarios/CatalogoQuestionarios.php)
 - [PedidosDeQuestionario.php](../../../Modules/Fisio/Services/Questionarios/PedidosDeQuestionario.php)
@@ -136,7 +141,7 @@ module: Fisio
 - [MensagensFisio.php](../../../Modules/Fisio/Services/Whatsapp/MensagensFisio.php)
 - [XpDoDiaCalculator.php](../../../Modules/Fisio/Services/XpDoDiaCalculator.php)
 
-## Models / Entities — 37
+## Models / Entities — 38
 
 - [Appointment.php](../../../Modules/Fisio/Entities/Appointment.php)
 - [AppointmentType.php](../../../Modules/Fisio/Entities/AppointmentType.php)
@@ -162,6 +167,7 @@ module: Fisio
 - [PreAnamnese.php](../../../Modules/Fisio/Entities/PreAnamnese.php)
 - [Program.php](../../../Modules/Fisio/Entities/Program.php)
 - [ProgramItem.php](../../../Modules/Fisio/Entities/ProgramItem.php)
+- [ProgressionDecision.php](../../../Modules/Fisio/Entities/ProgressionDecision.php)
 - [Protocol.php](../../../Modules/Fisio/Entities/Protocol.php)
 - [Questionnaire.php](../../../Modules/Fisio/Entities/Questionnaire.php)
 - [QuestionnaireRequest.php](../../../Modules/Fisio/Entities/QuestionnaireRequest.php)
@@ -209,7 +215,7 @@ module: Fisio
 
 - [web.php](../../../Modules/Fisio/Routes/web.php)
 
-## Migrations (schema) — 29
+## Migrations (schema) — 30
 
 - [2026_10_18_000001_create_fisio_tables.php](../../../Modules/Fisio/Database/Migrations/2026_10_18_000001_create_fisio_tables.php)
 - [2026_10_18_000002_add_synonyms_to_fisio_exercises.php](../../../Modules/Fisio/Database/Migrations/2026_10_18_000002_add_synonyms_to_fisio_exercises.php)
@@ -240,6 +246,7 @@ module: Fisio
 - [2026_11_11_000850_create_fisio_document_transcriptions.php](../../../Modules/Fisio/Database/Migrations/2026_11_11_000850_create_fisio_document_transcriptions.php)
 - [2026_12_01_120100_create_fisio_questionnaire_requests.php](../../../Modules/Fisio/Database/Migrations/2026_12_01_120100_create_fisio_questionnaire_requests.php)
 - [2026_12_01_200100_add_product_id_to_fisio_packages.php](../../../Modules/Fisio/Database/Migrations/2026_12_01_200100_add_product_id_to_fisio_packages.php)
+- [2026_12_02_000100_add_fibromialgia_lote6_to_fisio.php](../../../Modules/Fisio/Database/Migrations/2026_12_02_000100_add_fibromialgia_lote6_to_fisio.php)
 
 ## Seeders — 3
 
@@ -282,7 +289,7 @@ module: Fisio
 - [Index.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.tsx)
 - [Associacao.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.tsx)
 
-## Componentes / apoio de tela — 42
+## Componentes / apoio de tela — 44
 
 - [AcoesAgenda.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/AcoesAgenda.tsx)
 - [SemanaHoras.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/SemanaHoras.tsx)
@@ -318,12 +325,14 @@ module: Fisio
 - [FisioConfigAbas.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioConfigAbas.tsx)
 - [FisioPacienteHeader.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioPacienteHeader.tsx)
 - [FisioSubNav.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioSubNav.tsx)
+- [KitFibromialgia.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/KitFibromialgia.tsx)
 - [LaudoBiopsicossocial.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/LaudoBiopsicossocial.tsx)
 - [LaudoEvolucaoCard.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/LaudoEvolucaoCard.tsx)
 - [LinkPortal.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/LinkPortal.tsx)
 - [MedicamentosEmUso.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/MedicamentosEmUso.tsx)
 - [MidiaExercicio.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/MidiaExercicio.tsx)
 - [PerfilClinicoCampos.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/PerfilClinicoCampos.tsx)
+- [ProgressaoSugerida.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/ProgressaoSugerida.tsx)
 - [Questionarios.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/Questionarios.tsx)
 - [ResponsavelPaciente.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/_components/ResponsavelPaciente.tsx)
 
@@ -367,11 +376,11 @@ module: Fisio
 - [Index.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.casos.md)
 - [Associacao.casos.md](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.casos.md)
 
-## Testes (Pest) — 99
+## Testes (Pest) — 106
 
-- 81 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
+- 84 em [Modules/Fisio/Tests/Feature/](../../../Modules/Fisio/Tests/Feature)
 - 2 em [Modules/Fisio/Tests/Support/](../../../Modules/Fisio/Tests/Support)
-- 16 em [Modules/Fisio/Tests/Unit/](../../../Modules/Fisio/Tests/Unit)
+- 20 em [Modules/Fisio/Tests/Unit/](../../../Modules/Fisio/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 25

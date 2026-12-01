@@ -141,7 +141,8 @@ it('UC-FPS-16 · o histórico é deferido e o catálogo vai com referências e s
         ->and($r->json('deferredProps.default'))->toContain('questionarios');
 
     $codigos = collect($r->json('props.instrumentos'))->pluck('codigo')->all();
-    expect($codigos)->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi'])
+    // TC6 e TUG: testes de desempenho do kit de fibromialgia, sem licença (US-FISIO-080).
+    expect($codigos)->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi', 'tc6', 'tug'])
         ->and(collect($r->json('props.instrumentos'))->every(fn ($i) => count($i['referencias']) > 0))->toBeTrue();
 });
 
@@ -167,7 +168,8 @@ it('UC-FPS-39 · desligado: o instrumento de fibromialgia não aparece na ficha 
     }
 
     $codigos = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'instrumentos'))->pluck('codigo')->all();
-    expect($codigos)->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi'])
+    // TC6 e TUG: testes de desempenho do kit de fibromialgia, sem licença (US-FISIO-080).
+    expect($codigos)->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi', 'tc6', 'tug'])
         ->and(Questionnaire::query()->where('patient_id', $this->p->id)->count())->toBe(0);
 });
 

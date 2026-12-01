@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /fisio/pacientes/{id}
 //   module: Fisio
-//   stories: US-FISIO-005 (UC-FPS-02..05, UC-FPS-07, UC-FPS-19..20) · US-FISIO-006 (UC-FPS-06, 08..10) · US-FISIO-011 (UC-FPS-13..16) · US-FISIO-007a (UC-FPS-33..35) · US-FISIO-060 (UC-FBP-15) · US-FISIO-061 (UC-FSO-01..05) · US-FISIO-063 (UC-FER-01..16) · US-FISIO-073 (UC-FPS-46..48)
+//   stories: US-FISIO-080 (UC-FPS-49..50) · US-FISIO-081 (UC-FPS-51..52) · US-FISIO-082 (UC-FPS-53..54) · US-FISIO-005 (UC-FPS-02..05, UC-FPS-07, UC-FPS-19..20) · US-FISIO-006 (UC-FPS-06, 08..10) · US-FISIO-011 (UC-FPS-13..16) · US-FISIO-007a (UC-FPS-33..35) · US-FISIO-060 (UC-FBP-15) · US-FISIO-061 (UC-FSO-01..05) · US-FISIO-063 (UC-FER-01..16) · US-FISIO-073 (UC-FPS-46..48)
 //   permissao: fisio.access · editar, assinar e bloquear exigem fisio.editar
 //
 // Ficha do paciente: perfil clínico e prontuário (Res. COFFITO 414/2012). O prontuário só
@@ -32,6 +32,9 @@ import EnviarPrograma from '../_components/EnviarPrograma';
 import EditorPrograma, { type ExercicioBiblioteca, type Programa, type ProtocoloModelo } from '../_components/EditorPrograma';
 import ExportarProntuarioPdf from '../_components/ExportarProntuarioPdf';
 import AvaliacaoEstruturada from '../_components/AvaliacaoEstruturada';
+import KitFibromialgia, { type InstrumentoKit } from '../_components/KitFibromialgia';
+import ProgressaoSugerida, { type Progressao } from '../_components/ProgressaoSugerida';
+import { cifLegivel, type CategoriaCif } from '../_components/avaliacao';
 import LinkPortal from '../_components/LinkPortal';
 import LaudoBiopsicossocial, { type Dominio, type LaudoBps } from '../_components/LaudoBiopsicossocial';
 import ExamesReceitas, { type DocumentoFicha } from '../_components/ExamesReceitas';
@@ -85,6 +88,12 @@ interface Props {
   dados_sociais?: DadosSociaisValores;
   /** Coluna do paciente nas abas Evolução e Programa (US-FISIO-073). */
   coluna?: ColunaFicha | null;
+  /** Kit de fibromialgia T0/T4/T12 na aba Avaliação (US-FISIO-080). */
+  kit_fibromialgia?: InstrumentoKit[];
+  /** Progressão pela regra de dor na aba Programa (US-FISIO-082). */
+  progressao?: Progressao;
+  /** Brief ICF Core Set de dor generalizada para a avaliação (US-FISIO-081). */
+  cif_catalogo?: CategoriaCif[];
 }
 
 const TIPO: Record<Registro['kind'], string> = {
@@ -92,7 +101,8 @@ const TIPO: Record<Registro['kind'], string> = {
 };
 const CAMPOS_AVALIACAO: [string, string][] = [
   ['queixa_principal', 'Queixa principal'], ['historia_doenca', 'História da doença'], ['exame_fisico', 'Exame físico'],
-  ['diagnostico_cinesiologico', 'Diagnóstico cinesiológico-funcional'], ['objetivos', 'Objetivos'], ['plano_tratamento', 'Plano de tratamento'],
+  ['diagnostico_cinesiologico', 'Diagnóstico cinesiológico-funcional'], ['prognostico_cinesiologico', 'Prognóstico cinesiológico-funcional'],
+  ['cif', 'Qualificadores CIF (dor generalizada)'], ['objetivos', 'Objetivos'], ['plano_tratamento', 'Plano de tratamento'],
 ];
 const CAMPOS_EVOLUCAO: [string, string][] = [['conduta', 'Conduta'], ['resposta_paciente', 'Resposta do paciente']];
 // Relato do portal (CheckinDoPortal::corpoDoRelato) chega com chave técnica; a ficha mostra o nome.
@@ -111,6 +121,7 @@ const dataHora = (iso: string | null) =>
 // Só os campos do relato traduzem valor (autor, esforço, sinais); texto clínico sai como foi assinado.
 const TRADUZ = new Set(['autor', 'effort', 'red_flags']);
 const texto = (v: unknown, campo = ''): string => {
+  if (campo === 'cif' && Array.isArray(v)) return cifLegivel(v);
   if (Array.isArray(v)) return v.length ? v.map((x) => texto(x, campo)).join('; ') : '—';
   if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
   if (v === null || v === undefined || v === '') return '—';
@@ -228,7 +239,7 @@ function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Pacie
   );
 }
 
-function NovoRegistro({ pacienteId, corrigindo, onPronto }: { pacienteId: number; corrigindo: Registro | null; onPronto: () => void }) {
+function NovoRegistro({ pacienteId, corrigindo, onPronto, cif }: { pacienteId: number; corrigindo: Registro | null; onPronto: () => void; cif: CategoriaCif[] }) {
   const [tipo, setTipo] = useState<'avaliacao' | 'evolucao'>('evolucao');
   const kind = corrigindo ? 'adendo' : tipo;
   const campos = corrigindo ? [['texto', 'Correção'] as [string, string]] : tipo === 'avaliacao' ? CAMPOS_AVALIACAO : CAMPOS_EVOLUCAO;
@@ -244,7 +255,7 @@ function NovoRegistro({ pacienteId, corrigindo, onPronto }: { pacienteId: number
   };
   const erros = form.errors as Record<string, string>;
   // Avaliação usa o formulário em seções do protótipo (Lote 2); evolução e adendo seguem aqui.
-  if (!corrigindo && tipo === 'avaliacao') return <AvaliacaoEstruturada pacienteId={pacienteId} onPronto={onPronto} onEvolucao={() => setTipo('evolucao')} />;
+  if (!corrigindo && tipo === 'avaliacao') return <AvaliacaoEstruturada pacienteId={pacienteId} cif={cif} onPronto={onPronto} onEvolucao={() => setTipo('evolucao')} />;
 
   return (
     <form onSubmit={assinar} className="flex flex-col gap-3 rounded-lg border border-border p-4">
@@ -307,7 +318,7 @@ function LinhaDoTempo({ registros, podeEditar, onCorrigir }: { registros: Regist
 const iniciais = (nome: string | null) =>
   (nome ?? 'P').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
 
-export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna }: Props) {
+export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna, kit_fibromialgia, progressao, cif_catalogo }: Props) {
   const [corrigindo, setCorrigindo] = useState<Registro | null>(null);
   // O formulário do prontuário abre no botão (como "Ditar evolução" no protótipo) ou ao corrigir.
   const [registrando, setRegistrando] = useState(false);
@@ -354,7 +365,7 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
                   )}
                 </div>
                 {editavel && (registrando || corrigindo) && (
-                  <NovoRegistro key={corrigindo?.id ?? 'novo'} pacienteId={paciente.id} corrigindo={corrigindo} onPronto={() => { setCorrigindo(null); setRegistrando(false); }} />
+                  <NovoRegistro key={corrigindo?.id ?? 'novo'} pacienteId={paciente.id} corrigindo={corrigindo} cif={cif_catalogo ?? []} onPronto={() => { setCorrigindo(null); setRegistrando(false); }} />
                 )}
                 <Deferred data="prontuario" fallback={<Skeleton className="h-40 w-full" />}>
                   <LinhaDoTempo registros={prontuario ?? []} podeEditar={editavel} onCorrigir={setCorrigindo} />
@@ -369,6 +380,9 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
                 <h2 className={ROTULO}>Prescrição</h2>
                 <p className="text-sm text-muted-foreground">Comece pelo protocolo-modelo e ajuste a dose. A conduta é sua.</p>
               </div>
+              <Deferred data="progressao" fallback={<Skeleton className="h-24 w-full rounded-lg" />}>
+                {progressao ? <ProgressaoSugerida pacienteId={paciente.id} progressao={progressao} podeDecidir={editavel} /> : <span />}
+              </Deferred>
               <div className="grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
                 <Perfil paciente={paciente} condicoes={condicoes} podeEditar={pode_editar} variante="caso" />
                 <Deferred data={['programa', 'exercicios', 'protocolos']} fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
@@ -386,6 +400,13 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
 
           {ativa === 'avaliacao' && (
             <>
+              <Card>
+                <CardContent className="flex flex-col gap-4 p-4">
+                  <Deferred data="kit_fibromialgia" fallback={<Skeleton className="h-32 w-full" />}>
+                    <KitFibromialgia kit={kit_fibromialgia ?? []} />
+                  </Deferred>
+                </CardContent>
+              </Card>
               <Card>
                 <CardContent className="flex flex-col gap-4 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">

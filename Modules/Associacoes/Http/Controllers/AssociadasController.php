@@ -17,6 +17,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
+use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
@@ -174,6 +175,28 @@ class AssociadasController extends Controller
         return back()->with('success', 'Associada desligada. O cadastro continua guardado.');
     }
 
+    /**
+     * Retirar uma autorização opcional a pedido da associada (por telefone, no encontro). Grava
+     * `revoked_at` pelo mesmo {@see Consentimentos} do app; nada se apaga. `associada` não se
+     * retira aqui: sair da associação é desligar.
+     */
+    public function revogarConsentimento(Request $request, int $id, string $finalidade): RedirectResponse
+    {
+        $this->exigirEdicao($request);
+        if (! in_array($finalidade, $this->consentimentos->finalidades(), true) || $finalidade === Consentimentos::ASSOCIADA) {
+            throw ValidationException::withMessages(['finalidade' => 'Esta autorização não se retira aqui. Para sair da associação, use Desligar.']);
+        }
+        // business_id explícito além do HasBusinessScope (ADR 0093), e o alcance por associação (D4).
+        $query = Associada::query()->where('assoc_associadas.business_id', $this->businessId($request));
+        $this->acesso->restringir($query, $request->user());
+        /** @var Associada $associada */
+        $associada = $query->findOrFail($id);
+
+        $this->consentimentos->revogar($associada, $finalidade);
+
+        return back()->with('success', 'Autorização retirada. O registro do aceite continua guardado.');
+    }
+
     /** @return list<array<string, mixed>> */
     private function listar(Request $request, ?int $associacaoId, string $situacao): array
     {
@@ -191,9 +214,25 @@ class AssociadasController extends Controller
 
         // Nome visível: quem representa a associação vê sempre; a diretoria só com `visivel_rede` (D5).
         $representadas = Representante::query()->where('user_id', (int) $user->id)->pluck('associacao_id')->map(static fn ($v) => (int) $v)->all();
-        $comAceiteRede = $this->consentimentos->comVigente($this->businessId($request), $linhas->pluck('id')->map(static fn ($v) => (int) $v)->all(), Consentimentos::VISIVEL_REDE);
+        $ids = $linhas->pluck('id')->map(static fn ($v) => (int) $v)->all();
+        // Uma consulta por finalidade (lista fechada da config), nunca uma por associada.
+        $vigentes = [];
+        foreach ($this->consentimentos->finalidades() as $f) {
+            $vigentes[$f] = $this->consentimentos->comVigente($this->businessId($request), $ids, $f);
+        }
+        $comAceiteRede = $vigentes[Consentimentos::VISIVEL_REDE] ?? [];
+        // Área da associada (US-ASSOC-005): só a data até quando o link vale. Token e PIN nunca
+        // saem na lista; o banco só tem os hashes. Uma consulta para a página inteira.
+        $areaAte = PortalAssociada::query()
+            ->where('business_id', $this->businessId($request))
+            ->whereIn('associada_id', $ids)
+            ->whereNull('revogado_em')
+            ->where('expires_at', '>', now())
+            ->selectRaw('associada_id, MAX(expires_at) as ate')
+            ->groupBy('associada_id')
+            ->pluck('ate', 'associada_id');
 
-        return $linhas->map(function ($a) use ($representadas, $comAceiteRede) {
+        return $linhas->map(function ($a) use ($representadas, $comAceiteRede, $vigentes, $areaAte) {
             /** @var Associada $a */
             $contato = $a->contato;
             $nomeVisivel = in_array((int) $a->associacao_id, $representadas, true) || in_array((int) $a->id, $comAceiteRede, true);
@@ -207,6 +246,9 @@ class AssociadasController extends Controller
                 'situacao' => (string) $a->situacao,
                 'entrou_em' => $a->entrou_em?->format('Y-m-d'),
                 'desligada_em' => $a->desligada_em?->format('Y-m-d'),
+                // Só sim/não por finalidade, sem data nem canal: é o que a tela precisa (D5).
+                'autorizacoes' => array_map(static fn (array $comAceite) => in_array((int) $a->id, $comAceite, true), $vigentes),
+                'area_ate' => isset($areaAte[$a->id]) ? substr((string) $areaAte[$a->id], 0, 10) : null,
             ];
         })->all();
     }

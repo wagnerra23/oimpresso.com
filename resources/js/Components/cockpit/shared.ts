@@ -227,6 +227,9 @@ export const SIDEBAR_GROUP_HUE: Record<string, number> = {
   cadastro: 202,     // ciano — dados/registro
   sistema: 245,      // índigo — autoridade/configuração
   estoque: 315,      // magenta — organização/inventory
+  // ADR 0462 ([W] 2026-12-01): grupos de vertical, nos vãos livres do círculo.
+  saude: 340,        // rosa — cuidado/clínica
+  rede: 115,         // verde-oliva — rede de associações e captação
 
   // ── Legacy v2 aliases (preservadas durante migração — removíveis na F9) ──
   vender: 55,        // → comercial

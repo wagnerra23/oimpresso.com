@@ -5,9 +5,17 @@ irmaos: Add.charter.md (lei) · Add.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o registro grava valor e estoque — a troca de Blade por React não pode mudar nenhum dos dois.
 owner: wagner
-last_run: "2026-11-25"
-last_run_ci: "UC-SRADD-01..08 verdes na lane PHP / Pest (Sells · MySQL), run 40976713795 (634 passed · 5182 assertions)"
+last_run: "2026-12-01"
+last_run_ci: "UC-SRADD-01..13 e UC-SRADDV-01..02 verdes na lane PHP / Pest (Sells · MySQL) do PR #11702, run 46651896395 (817 passed · 6420 assertions)"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-01 (G-6: o .tsx mudou depois do last_run de 25/11).
+     A mudança no Add.tsx é só de forma: espaçamento, fonte e cor medidos no protótipo Devolução V3.2
+     nos temas claro e escuro (moldura de 1480px com 28px, cartões com --border e --shadow-soft,
+     rótulos, campos, cabeçalho e células da tabela, botão principal). Estados, calcularTotais, o
+     post ao store() e as âncoras data-contract são os mesmos; nenhum UC muda. Os UC-SRADD-01..13 e
+     UC-SRADDV-01..02 rodaram verdes na lane do PR #11702 (run 46651896395). Os Status seguem 🧪:
+     o ✅ vem do manifesto G-7, não desta nota. -->
 
 <!-- REVALIDAÇÃO 2026-11-25 (G-6: o .tsx mudou depois do last_run de 24/11).
      A mudança no Add.tsx é só de forma (cores do protótipo Devolução V3): os Card viraram

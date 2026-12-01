@@ -1,0 +1,64 @@
+---
+id: pages-nutricao-prontuario-casos
+casos: Prontuário nutricional · /nutricao/planos/{id}
+irmaos: Prontuario.charter.md (lei) · Prontuario.tsx (tela)
+tecnica: Caso de uso = narrativa do nutricionista da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
+por_que: prontuário apagado ou alterado fere a Res. CFN 594/2017; prescrição por quem não tem CRN é exercício ilegal; outra profissão lendo o prontuário é quebra de sigilo; IMC digitado à mão diverge do peso.
+owner: wagner
+last_run: "2026-12-01"
+last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar NutricaoProntuarioContratoTest."
+related_us: [US-NUT-001, US-NUT-002, US-NUT-005]
+---
+
+# Casos de Uso & Aceite — Prontuário nutricional (`/nutricao/planos/{id}`)
+
+> **Âncora:** ADR 0461 D4 (prontuário e sigilo por profissão), Res. CFN 594/2017 e SPEC US-NUT-001, US-NUT-002 e US-NUT-005. Padrão de tela PT-03 Detalhe. Os UCs não derivam do `.tsx`.
+>
+> **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
+
+## Rastreabilidade
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-NUTP-01 | só o nutricionista do plano abre; fisioterapeuta da equipe, carteira do LinhaCuidado e 99 → 404, inclusive ao gravar | must | `NutricaoProntuarioContratoTest` |
+| UC-NUTP-02 | anamnese, diagnóstico nutricional, conduta e evolução gravam com o CRN do autor; tipo fora da norma e texto vazio recusados | must | `NutricaoProntuarioContratoTest` |
+| UC-NUTP-03 | corrigir é retificar: o original fica; retificar registro de outro prontuário é recusado | must | `NutricaoProntuarioContratoTest` |
+| UC-NUTP-04 | só nutricionista com CRN completo escreve e prescreve; sem CRN lê e recebe 403 ao gravar | must | `NutricaoProntuarioContratoTest` |
+| UC-NUTP-05 | antropometria: IMC calculado, data futura e peso fora da faixa recusados, série por data na tela | must | `NutricaoProntuarioContratoTest` |
+
+---
+
+## UC-NUTP-01 · Sigilo do prontuário nutricional · `must`
+- **Aceite:** Dado um plano com nutricionista e fisioterapeuta na equipe · Quando o nutricionista abre · Então vê o prontuário e pode escrever. A fisioterapeuta (mesmo com `nutricao.access`), quem tem a carteira do LinhaCuidado e o nutricionista da 99 recebem 404, inclusive ao gravar registro; nada é gravado.
+- **Teste:** `NutricaoProntuarioContratoTest` — `UC-NUTP-01`.
+- **Status: 🧪**
+
+## UC-NUTP-02 · As 4 partes da Res. CFN 594/2017 · `must`
+- **Aceite:** Dado o nutricionista com CRN 12345/SC · Quando grava anamnese, diagnóstico nutricional, conduta e evolução · Então os 4 registros ficam no plano, com o paciente do plano, a empresa da sessão e o CRN 12345/SC gravados. Tipo "receita" e texto vazio são recusados.
+- **Teste:** `NutricaoProntuarioContratoTest` — `UC-NUTP-02`.
+- **Status: 🧪**
+
+## UC-NUTP-03 · Corrigir sem apagar · `must`
+- **Aceite:** Dado um diagnóstico com erro · Quando o nutricionista retifica · Então o original continua com o texto dele e a retificação aponta para ele, com o tipo do original. Retificar um registro de outro prontuário (da 99) é recusado.
+- **Teste:** `NutricaoProntuarioContratoTest` — `UC-NUTP-03`.
+- **Status: 🧪**
+
+## UC-NUTP-04 · Só CRN escreve e prescreve · `must`
+- **Persona:** nutricionista recém-incluída na equipe, ainda sem o número do CRN cadastrado.
+- **Aceite:** Dado a nutricionista sem registro · Quando abre o prontuário · Então lê, com `pode_escrever` falso; ao gravar registro ou medida · Então 403. A fisioterapeuta da equipe recebe 404. Só o nutricionista com CRN, registro e UF pode prescrever.
+- **Teste:** `NutricaoProntuarioContratoTest` — `UC-NUTP-04`.
+- **Status: 🧪**
+
+## UC-NUTP-05 · Antropometria com gráfico · `must`
+- **Aceite:** Dado 68,4 kg hoje e 72 kg há 4 semanas, com 165 cm · Quando a tela abre · Então as medidas vêm em ordem de data, com IMC 26,4 (sobrepeso) e 25,1 calculados no servidor e a cintura de 80 cm. Data no futuro e peso de 7 kg são recusados.
+- **Teste:** `NutricaoProntuarioContratoTest` — `UC-NUTP-05`.
+- **Status: 🧪**
+
+---
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Recordatório 24h e plano alimentar (US-NUT-003); diário do app com sintomas intestinais e dor (US-NUT-004); termo de telenutrição e suplementos com ICP-Brasil (US-NUT-006).
+
+## Trilha do tempo
+- 2026-12-01 · [CC] criado com a US-NUT-001/002/005 (lote 4 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.

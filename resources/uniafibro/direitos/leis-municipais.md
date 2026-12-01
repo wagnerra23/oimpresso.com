@@ -77,7 +77,10 @@ oficial antes de publicar o que cada uma garante:
     acesso às cotas e condições especiais dos concursos municipais mediante o Cartão Municipal da
     Fibromialgia. O número da lei sancionada não foi encontrado em fonte pública: confirme na
     Câmara (protocolo) antes de citar.
-- **Laguna:** lei de pessoa com deficiência (abril de 2024) e lei que reduz a jornada de servidores
+- **Laguna:** projeto de 2021 que institui o Dia Municipal da Fibromialgia (12 de maio), filas
+  preferenciais e vagas de estacionamento preferencial
+  ([projeto na Câmara](https://www.camaradelaguna.sc.gov.br/proposicoes/Projeto-de-Lei/2021/1/0/12044));
+  lei de pessoa com deficiência (abril de 2024) e lei que reduz a jornada de servidores
   com fibromialgia (outubro de 2025) ([notícia do Agora Laguna](https://agoralaguna.com.br/2025/10/fibromialgia-vereadores-aprovam-lei-para-reduzir-jornada-de-servidores/)).
 
 Enquanto não confirmarmos, use a notícia só como pista: o que vale é o texto publicado pela

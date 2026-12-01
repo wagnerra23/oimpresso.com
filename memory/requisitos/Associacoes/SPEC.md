@@ -2,8 +2,8 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "1.0"
-last_updated: "2026-11-13"
+version: "1.2"
+last_updated: "2026-12-01"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
@@ -38,7 +38,9 @@ Cadastro e lista das associações-membro (nome, cidade, região, CNPJ, represen
 
 ### US-ASSOC-003 · Associadas com consentimento — **P0**
 
-**Implementado em:** `Modules/Associacoes/Http/Controllers/AssociadasController.php` · `Modules/Associacoes/Services/Consentimentos.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx` · teste `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
+> owner: wagner · priority: p0 · status: done · done_at: 2026-12-01 · type: story
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/AssociadasController.php` · `Modules/Associacoes/Services/Consentimentos.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx` · `Modules/Associacoes/Routes/web.php` · teste `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 
 Cadastro da associada pelo contato do núcleo (nome, celular, cidade; sem CPF), com consentimento explícito por finalidade e celular mascarado nas listas.
 
@@ -46,13 +48,16 @@ Cadastro da associada pelo contato do núcleo (nome, celular, cidade; sem CPF), 
 - Cadastro pelo contato do núcleo: busca no servidor ou contato novo pelo `ContactUtil`, sem duplicar celular na empresa.
 - Aceite por finalidade no cadastro (`associada` obrigatório; `whatsapp` e `visivel_rede` opcionais), na versão de `config('associacoes.consentimento_versoes')`. O Service `Consentimentos` (conceder, revogar, vigente) é o mesmo que o app da onda 6 vai usar.
 - Desligar guarda situação e data; nada se apaga.
-- Casos: `Associadas.casos.md` (UC-ASSOCI-00..07).
+- A lista mostra, por associada, as autorizações vigentes por finalidade (só sim/não). Quem edita retira uma autorização opcional (`whatsapp`, `visivel_rede`) a pedido da associada: `POST /associacoes/associadas/{id}/consentimentos/{finalidade}/revogar` grava `revoked_at` pelo mesmo `Consentimentos`; `associada` não se retira ali (é Desligar).
+- Casos: `Associadas.casos.md` (UC-ASSOCI-00..08).
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 
-**DoD:** a lista e o cadastro passam por `AssociacoesAcesso::restringir()` (diretoria vê a rede, representante só a associação dele, 98 não vê 99); o celular sai mascarado do servidor e o nome só aparece para a diretoria com o aceite `visivel_rede`; sem o aceite `associada` o cadastro é recusado, e a versão gravada vem da config, nunca do request; gravar e desligar exigem `associacoes.editar`; desligar guarda situação e data, e consentimento não se apaga, só se revoga. Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md` (UC-ASSOCI-00..07).
+**DoD:** a lista e o cadastro passam por `AssociacoesAcesso::restringir()` (diretoria vê a rede, representante só a associação dele, 98 não vê 99); o celular sai mascarado do servidor e o nome só aparece para a diretoria com o aceite `visivel_rede`; sem o aceite `associada` o cadastro é recusado, e a versão gravada vem da config, nunca do request; gravar e desligar exigem `associacoes.editar`; desligar guarda situação e data, e consentimento não se apaga, só se revoga; a lista mostra as autorizações por finalidade e retirar uma opcional exige `associacoes.editar` e o alcance D4 (`associada` só sai por Desligar). Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md` (UC-ASSOCI-00..08).
 
 ### US-ASSOC-004 · Painel da rede — **P1**
+
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-01 · type: story
 
 **Implementado em:** `Modules/Associacoes/Http/Controllers/PainelDaRedeController.php` · `Modules/Associacoes/Services/PendenciasDaRede.php` · `resources/js/Pages/Associacoes/Painel.tsx`
 
@@ -64,27 +69,74 @@ Quantas associações, cidades e associadas ativas, e as pendências de document
 
 ### US-ASSOC-005 · Área da associada no site da Uniafibro e no app — **P1**
 
-**Implementado em:** `Modules/Associacoes/Services/PortalAssociadaService.php`, `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php`, `Modules/Associacoes/Http/Controllers/PortalLinkController.php`, `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-01 · type: story
 
-**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
+**Implementado em:** `Modules/Associacoes/Services/PortalAssociadaService.php`, `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php`, `Modules/Associacoes/Http/Controllers/PortalLinkController.php`, `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`, botão "Área" em `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx` (+ `area_ate` em `AssociadasController`)
 
-**DoD:** link válido pede o PIN e não entrega dado antes dele; link de outra empresa, adulterado ou substituído é o mesmo estado vazio; 5 PINs errados travam por 30 min; PIN certo mostra nome, associação, situação, data de entrada e as autorizações; retirar autorização grava `revoked_at` sem apagar e `associada` não se retira pelo app; gerar e revogar o link exige `associacoes.editar` e alcance D4, nunca de outra empresa (98 × 99); o link gerado abre em `uniafibro.com.br`, onde o PIN funciona e o resto do site continua igual.
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php` · `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php` (UC-ASSOCI-09)
+
+**DoD:** link válido pede o PIN e não entrega dado antes dele; link de outra empresa, adulterado ou substituído é o mesmo estado vazio; 5 PINs errados travam por 30 min; PIN certo mostra nome, associação, situação, data de entrada e as autorizações; retirar autorização grava `revoked_at` sem apagar e `associada` não se retira pelo app; gerar e revogar o link exige `associacoes.editar` e alcance D4, nunca de outra empresa (98 × 99); o link gerado abre em `uniafibro.com.br`, onde o PIN funciona e o resto do site continua igual; a tela de associadas gera e revoga o link pelo botão "Área" e a lista só mostra até quando ele vale (nem token, nem PIN).
 
 Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rota de domínio em `routes/web.php`, emenda D6 de 2026-11-14), e a mesma área segue no domínio que o app da Play já abre. A associada vê o próprio cadastro e os consentimentos, e pode revogar.
 
 - Rota pública `/associacoes/m/{token}` (sem login, throttle): PIN → "Meus dados" (nome, associação, situação, data de entrada) → autorizações com "Retirar". Retirar grava `revoked_at`; `associada` só a associação encerra.
-- Gerar/revogar: `POST|DELETE /associacoes/associadas/{id}/portal` (`associacoes.editar` + alcance D4). O botão entra na tela de associadas da onda 4.
+- Gerar/revogar: `POST|DELETE /associacoes/associadas/{id}/portal` (`associacoes.editar` + alcance D4). O botão "Área" fica na tela de associadas (UC-ASSOCI-09): mostra link e PIN uma vez, com copiar, e a lista diz só até quando o link vale.
 - Token HMAC com o business assinado, PIN de 4 dígitos com trava de 5 erros / 30 min, só hashes em `assoc_portal_tokens`. "Lembrar este aparelho" ainda não existe.
 - Abre dentro do app só depois de o TWA da Play aceitar `/associacoes/m/` no intent-filter (hoje só `/fisio/p/`); até lá abre no navegador.
-- Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-01..06) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`.
+- Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-01..07) e `Associadas.casos.md` (UC-ASSOCI-09) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`.
 
+### US-ASSOC-006 · Cada associação uma empresa, com migração da empresa Uniafibro — **P0**
+
+> owner: wagner · priority: p0 · status: planned · type: story
+
+**DoD:** associação nova entra como empresa própria, com contrato de operador LGPD aceito; a empresa Uniafibro de teste é desmembrada uma empresa por associação levando documentos e consentimentos, sem apagar nada; nenhuma tela lê dado de outra empresa (98 × 99). ADR 0463 D1 e Migração.
+
+### US-ASSOC-007 · Motor de documentos — **P0**
+
+> owner: wagner · priority: p0 · status: planned · type: story
+
+**DoD:** catálogo de tipos com quem envia, validade, formatos e marca de sensível; envio por foto ou PDF pela tela e pelo link + PIN; situação enviado → em conferência → aceito ou recusado, recusa com motivo visível a quem enviou; aviso 30 dias antes do vencimento; versão nova substitui sem apagar, com hash e trilha de quem viu; tipo sensível é recusado no módulo e vai para o NucleoPaciente. ADR 0463 D3.
+
+### US-ASSOC-008 · Motor de processos — **P0**
+
+> owner: wagner · priority: p0 · status: planned · type: story
+
+**DoD:** modelo de processo com etapas, checklist de documentos (ligado à US-ASSOC-007), responsável e prazo; instância com linha do tempo; processo novo por cadastro, sem código; atraso aparece no painel e não bloqueia. ADR 0463 D4.
+
+### US-ASSOC-009 · Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story
+
+**DoD:** modelos prontos para entrada na plataforma, diretoria e mandato (estende a US-ASSOC-002), as 5 certidões com prontidão por esfera pelo tempo de CNPJ, SIGEF, Transferegov, conselhos e utilidade pública. Meta da onda: 5 associações com prontidão verde. ADR 0463 D5.
+
+### US-ASSOC-010 · Carteirinha e laudo da associada, sem Argus — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story
+
+**DoD:** dossiê com checklist pelo link + PIN; agendamento registrado; laudo conjunto em seções no ServicoSocial com saída no modelo da Deliberação 500/CIB/2026; a associação vê só a situação e abre o laudo só com autorização do titular; lançamento no Argus marcado como feito pela pessoa da associação, sem integração. Meta: 1 carteirinha do pedido à emissão. ADR 0463 D6 e ADR 0457 D5.
+
+### US-ASSOC-011 · Do recurso à prestação de contas — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story
+
+**DoD:** emenda → plano de trabalho → parceria → execução (despesa com nota, comprovante e item do plano; presença ligada à meta) → prestação de contas em PDF, integrado ao `Modules/Captacao`; painel do gabinete só com agregados. Piloto: emenda de Capivari. ADR 0463 D5.
+
+### US-ASSOC-012 · Pedidos de direitos e atividades com presença — **P2**
+
+> owner: wagner · priority: p2 · status: planned · type: story
+
+**DoD:** modelos de processo para IPVA/ICMS, CNH, INSS, passe e cota, cada um com checklist e o modelo de documento do site; encontros com presença pelo celular e relatório do mês gerado sem digitação. ADR 0463 D5 e D6.
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
+- 2026-12-01 · v1.1 — US-ASSOC-003 fechada (lote A1): autorizações por finalidade na lista e retirar autorização opcional pela tela (UC-ASSOCI-08); status done.
+- 2026-12-01 · v1.2 — ADR 0463: cada associação uma empresa, motor de documentos e motor de processos; US-ASSOC-006 a 012 planejadas.
+- 2026-12-01 · v1.3 — lote A2: US-ASSOC-004 fechada (painel da rede, UC-PAINEL-00..05) e US-ASSOC-005 fechada com o botão "Área" na tela de associadas (UC-ASSOCI-09); status done nas duas. Pendente fora do código: o TWA da Play aceitar `/associacoes/m/` no intent-filter.
 
 ## Referências
 
 - [ADR 0451 — área de membros da rede Uniafibro](../../decisions/0451-associacoes-rede-uniafibro-area-de-membros.md)
+- [ADR 0463 — cada associação uma empresa; documentos e processos](../../decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md)
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)

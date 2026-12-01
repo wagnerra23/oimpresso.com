@@ -75,11 +75,14 @@ export function SecaoDevolucao({
   'data-contract'?: string;
 }) {
   return (
-    <section data-contract={rest['data-contract']} data-tom={tom} className="min-w-0 overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+    <section data-contract={rest['data-contract']} data-tom={tom} className="min-w-0 overflow-hidden rounded-lg border border-[var(--border)] bg-card shadow-[var(--shadow-soft)]">
       <header
-        style={{ background: `color-mix(in oklch, ${HUE[tom]} 5%, var(--color-card))` }}
+        // Mistura com --surface, não com --color-card: no claro --color-card é oklch(1 0 0), com matiz 0
+        // DECLARADO, e a mistura em oklch arrastava o matiz para perto de 0° — toda faixa saía rosada
+        // (medido 01/12/2026: 295° virava 356,75°). --surface é #ffffff, sem matiz, como no protótipo.
+        style={{ background: `color-mix(in oklch, ${HUE[tom]} 5%, var(--surface))` }}
         // inline-flex (não `flex`): o gate `Layout primitives` conta `flex` solto em className.
-        className="inline-flex w-full flex-wrap items-center gap-3 border-b border-border px-4 py-3"
+        className="inline-flex w-full flex-wrap items-center gap-3 border-b border-[var(--border)] px-4 py-3"
       >
         {icone && (
           <span
@@ -91,11 +94,11 @@ export function SecaoDevolucao({
           </span>
         )}
         <div className="min-w-0">
-          <h3 className="m-0 text-[15px] font-semibold leading-[1.3] text-foreground">
+          <h3 className="m-0 text-[15px] font-semibold leading-[1.3] text-[var(--text)]">
             {passo !== undefined && <Passo n={passo} />}
             {titulo}
           </h3>
-          {sub && <p className="mt-0.5 text-[11.5px] leading-[1.35] text-muted-foreground">{sub}</p>}
+          {sub && <p className="mt-0.5 text-[11.5px] leading-[1.35] text-[var(--text-dim)]">{sub}</p>}
         </div>
         {direita && (
           <Inline gap={2} align="center" wrap className="ml-auto">
@@ -114,7 +117,7 @@ export function AvisoConferencia({ tom, icone, titulo, children }: { tom: Tom; i
     <div
       className="inline-flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-[12.5px] leading-[1.45] text-foreground"
       style={{
-        background: `color-mix(in oklch, ${HUE[tom]} 9%, var(--color-card))`,
+        background: `color-mix(in oklch, ${HUE[tom]} 9%, var(--surface))`,
         borderColor: `color-mix(in oklch, ${HUE[tom]} 26%, transparent)`,
       }}
     >

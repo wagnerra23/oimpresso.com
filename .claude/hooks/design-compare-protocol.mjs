@@ -59,6 +59,7 @@ Antes de qualquer veredito "igual/aplicado/fiel", cumpra o fluxo da skill \`comp
 3. **Mesma sonda medida**: \`node scripts/design/design-diff.mjs --probe\` nos DOIS renders → \`--compare a.json b.json --check\` (D2/D4/D6/D8 medidos).
 4. **D1 rede sempre** (partial-reload) + D3/D5 pelo PROTOCOLO-COMPARACAO-RUNTIME.
 5. **Canário**: valide a sonda contra 1 diferença conhecida antes de concluir.
+6. **Inventário antes de igualar**: liste TODA vista do protótipo do módulo (aba da lista, Novo, Editar, gaveta, **as abas dentro de cada gaveta e modal**, tela ligada) com a tela viva de cada uma — \`node scripts/design/detectar-telas.mjs --staging prototipo-ui/cowork\` + a tabela de rotas do \`-page.jsx\`. A lista mora no \`memory/requisitos/<Mod>/<Tela>-visual-comparison.md\`; "igualado" só com todas as linhas fechadas (igual · diferente · não medida, com motivo).
 ⛔ Screenshot é ilustração, NÃO prova — print não distingue center×left (o erro dos strikes 1 e 2).`);
     process.exit(0);
   } catch {

@@ -2,7 +2,7 @@
 id: modules-nucleopaciente-pages-nucleopaciente-recebimentos-index-charter
 page: /nucleo-paciente/recebimentos
 component: Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.tsx
-related_prototype: "n/a (herda PT-01 Lista; segue o Padrão de Tela)"
+related_prototype: "n/a (herda PT-07 Feed/Timeline; segue o Padrão de Tela)"
 runbook: memory/requisitos/NucleoPaciente/RUNBOOK-recebimentos.md
 owner: wagner
 status: draft

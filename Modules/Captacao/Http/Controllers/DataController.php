@@ -3,14 +3,15 @@
 namespace Modules\Captacao\Http\Controllers;
 
 use Illuminate\Routing\Controller;
+use Menu;
 use Modules\Captacao\Services\CaptacaoAcesso;
 
 /**
  * DataController — Modules/Captacao (ADR 0452).
  *
  * Habilitação é SEMPRE por UI (pacote do superadmin + permissão do papel), nunca por if de
- * business no código ({@see memory/proibicoes.md}). Sem item de menu até existir a primeira
- * tela (onda 2).
+ * business no código ({@see memory/proibicoes.md}). O dropdown "Captação" nasce na onda 2 com
+ * projetos e fontes; aportes (onda 3) e emendas (US-CAPT-006) entram nele, e a onda 4 acrescenta uma linha.
  */
 class DataController extends Controller
 {
@@ -31,8 +32,44 @@ class DataController extends Controller
         ];
     }
 
+    /**
+     * Dropdown "Captação". A mesma regra do middleware das rotas ({@see CaptacaoAcesso::liberado}),
+     * para menu e rota nunca discordarem.
+     */
     public function modifyAdminMenu(): void
     {
-        // A onda 2 da ADR 0452 cria a tela de projetos e o item de menu.
+        if (! app(CaptacaoAcesso::class)->liberado(auth()->user(), session()->get('user.business_id'))) {
+            return;
+        }
+
+        $ativo = request()->segment(1) === 'captacao';
+
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo) {
+            $menu->dropdown('Captação', function ($sub) {
+                // onda 2 · US-CAPT-002
+                $sub->url(url('/captacao/projetos'), 'Projetos', [
+                    'icon' => 'fa fa-folder-open',
+                    'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'projetos',
+                ]);
+                $sub->url(url('/captacao/fontes'), 'Fontes de recurso', [
+                    'icon' => 'fa fa-landmark',
+                    'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'fontes',
+                ]);                // onda 3 · US-CAPT-003
+                $sub->url(url('/captacao/aportes'), 'Aportes', [
+                    'icon' => 'fa fa-donate',
+                    'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'aportes',
+                ]);
+                // US-CAPT-006
+                $sub->url(url('/captacao/emendas'), 'Emendas parlamentares', [
+                    'icon' => 'fa fa-file-signature',
+                    'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'emendas',
+                ]);
+            }, [
+                'icon' => 'fa fa-hand-holding-usd',
+                'active' => $ativo,
+                // [W] 2026-12-01 (lote S1 · ADR 0462): grupo REDE do sidebar.
+                'group' => 'rede',
+            ]);
+        });
     }
 }

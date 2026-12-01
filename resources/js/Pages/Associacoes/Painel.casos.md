@@ -78,7 +78,7 @@ last_run: "2026-12-01"
   Alcance vazio e outra empresa não devolvem nada. Fica só no painel; nunca vai para o site público.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php` — `UC-PAINEL-05`.
 - **Regressão que defende:** prontidão dizendo "pode pedir" a quem não tem o tempo ou a certidão em dia.
-- **Status: ⬜**
+- **Status: 🧪** — passou na lane `verticais-pest` (MySQL), run 46670807628, 2026-12-01 (PR #11711).
 
 ---
 
@@ -88,5 +88,6 @@ last_run: "2026-12-01"
 - **[BACKLOG]** Unificar a regra de pendência com o Service da onda 3 (tela de associações).
 
 ## Trilha do tempo
+- 2026-12-01 · [CC] lote A2: US-ASSOC-004 fechada; UC-PAINEL-05 revalidado na lane `verticais-pest`.
 - 2026-11-13 · [CC] UCs 00–04 escritos da ADR 0451 (D4, D5, D7) e da US-ASSOC-004; teste de contrato 98×99.
 - 2026-11-13 · [CC] carimbado por criar-tela.mjs — trio nascido junto (charter + casos + teste). Refs: UI-0013 · ADR 0264 G-1/G-2.

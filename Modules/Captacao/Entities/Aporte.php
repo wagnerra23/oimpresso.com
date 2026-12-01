@@ -10,6 +10,24 @@ use LogicException;
 /**
  * Recurso que entrou num projeto (captacao_aportes): dinheiro, bens, serviços ou horas de
  * voluntário (ADR 0452 D4/D8). Não se apaga: sai da lista com `removido_em` + motivo.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $projeto_id
+ * @property int|null $fonte_id
+ * @property string $natureza
+ * @property int|null $contact_id
+ * @property string|null $descricao
+ * @property string $valor
+ * @property string|null $horas
+ * @property \Illuminate\Support\Carbon $recebido_em
+ * @property \Illuminate\Support\Carbon|null $removido_em
+ * @property string|null $removido_motivo
+ * @property int|null $removido_por
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read Projeto $projeto
+ * @property-read Fonte|null $fonte
  */
 class Aporte extends Model
 {

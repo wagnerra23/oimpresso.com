@@ -111,8 +111,12 @@ it('a página da associação sempre mostra como participar, o que oferece e o c
     // Sem dado: aviso, nunca bloco vazio. Blocos opcionais vazios não aparecem.
     $ascaf = $this->get('http://uniafibro.com.br/rede/ascaf')->assertOk()->getContent();
     expect($ascaf)->toContain('Ainda não informado. Pergunte à ASCAF pelo Instagram.');
-    expect($ascaf)->not->toContain('<h2>Parceiros</h2>');
-    expect($ascaf)->not->toContain('<h2>Como ajudar</h2>');
+    $dadosAscaf = \App\Http\Controllers\UniafibroRedeController::dados()['associacoes']['ascaf'];
+    foreach (['parceiros' => 'Parceiros', 'ajudar' => 'Como ajudar'] as $campo => $titulo) {
+        $dadosAscaf[$campo] === []
+            ? expect($ascaf)->not->toContain('<h2>'.$titulo.'</h2>')
+            : expect($ascaf)->toContain('<h2>'.$titulo.'</h2>');
+    }
 
     // Cidades atendidas vêm do mapa de cidades.
     $agfesc = $this->get('http://uniafibro.com.br/rede/agfesc')->assertOk()->getContent();
@@ -149,4 +153,15 @@ it('oportunidades abre sem login e todo requisito existe na lista de documentos'
     }
     // A /rede leva às oportunidades.
     $this->get('http://uniafibro.com.br/rede')->assertOk()->assertSee('href="/oportunidades"', false);
+});
+
+it('mostra o diretório nacional por estado e os serviços públicos em /rede', function () {
+    $dir = \App\Http\Controllers\UniafibroRedeController::diretorio();
+    expect($dir['associacoes'])->not->toBeEmpty();
+    $html = $this->get('http://uniafibro.com.br/rede')->assertOk()->getContent();
+    expect($html)->toContain('Associações e grupos por estado');
+    expect($html)->toContain('Bahia');
+    expect($html)->toContain('id="servicos"');
+    expect($html)->toContain(e($dir['servicos'][0]['nome']));
+    expect($html)->not->toContain('<script');
 });

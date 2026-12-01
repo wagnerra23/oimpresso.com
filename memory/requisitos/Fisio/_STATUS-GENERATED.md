@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 31 |
+| US no SPEC | 39 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 16 |
-| Telas com `casos.md` | 20 |
-| UC declarados | 274 |
-| UC com teste que os cita | 274 |
+| Telas (.tsx) | 17 |
+| Telas com `casos.md` | 21 |
+| UC declarados | 307 |
+| UC com teste que os cita | 307 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -33,7 +33,7 @@ authority: generated
 | `US-FISIO-004` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Biblioteca semeada e revisada pela responsável técnica — **P |
 | `US-FISIO-005` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pacientes e prontuário conforme Res. COFFITO 414/2012 — **P0 |
 | `US-FISIO-010` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Painel, evolução e fila de atenção — **P0** |
-| `US-FISIO-011` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Questionários de uso livre (EVA, RMDQ, PSFS, LEFS, SPADI) —  |
+| `US-FISIO-012` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Fecha o loop da F1 — **P1** |
 | `US-FISIO-051` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Pré-anamnese no portal antes da primeira consulta — **P1** |
 | `US-FISIO-013` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Schema da agenda: tipos, atendimentos, bloqueios, lista de e |
 | `US-FISIO-025` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Planos do produto Fisio no Superadmin — **P1** |
@@ -48,7 +48,7 @@ authority: generated
 
 | US | status | Título |
 |---|---|---|
-| US-FISIO-012 | `todo` | Fecha o loop da F1 — **P1** |
+| US-FISIO-084 | `todo` | Laudo biopsicossocial migra para o ServicoSocial — **P1** |
 
 ## UC por status
 
@@ -76,6 +76,8 @@ authority: generated
 | UC-FBI-10 | Biblioteca/Index | 🧪 aguarda veredito da lane |
 | UC-FBI-11 | Biblioteca/Index | 🧪 aguarda veredito da lane |
 | UC-FBI-12 | Biblioteca/Index | 🧪 aguarda veredito da lane |
+| UC-FBI-13 | Biblioteca/Index | 🧪 aguarda veredito da lane |
+| UC-FBI-14 | Biblioteca/Index | 🧪 aguarda veredito da lane |
 | UC-FBP-01 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
 | UC-FBP-02 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
 | UC-FBP-03 | laudo-biopsicossocial (blade) | 🧪 aguarda veredito da lane |
@@ -185,6 +187,8 @@ authority: generated
 | UC-FLD-01 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FLD-02 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FLD-03 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FLD-04 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FLD-05 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FOB-01 | Onboarding | 🧪 aguarda veredito da lane |
 | UC-FOB-02 | Onboarding | 🧪 aguarda veredito da lane |
 | UC-FOB-03 | Onboarding | 🧪 aguarda veredito da lane |
@@ -218,6 +222,9 @@ authority: generated
 | UC-FPK-08 | Pacientes/Pacote | 🧪 aguarda veredito da lane |
 | UC-FPK-09 | Pacientes/Pacote | 🧪 aguarda veredito da lane |
 | UC-FPK-10 | Pacientes/Pacote | 🧪 aguarda veredito da lane |
+| UC-FPK-11 | Pacientes/Pacote | 🧪 aguarda veredito da lane |
+| UC-FPK-12 | Pacientes/Pacote | 🧪 aguarda veredito da lane |
+| UC-FPK-13 | Pacientes/Pacote | 🧪 aguarda veredito da lane |
 | UC-FPN-01 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPN-02 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPN-03 | Painel | 🧪 aguarda veredito da lane |
@@ -229,6 +236,9 @@ authority: generated
 | UC-FPN-09 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPN-10 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPN-11 | Painel | 🧪 aguarda veredito da lane |
+| UC-FPN-12 | Painel | 🧪 aguarda veredito da lane |
+| UC-FPN-13 | Painel | 🧪 aguarda veredito da lane |
+| UC-FPN-14 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPP-01 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-02 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-03 | Public/Portal | 🧪 aguarda veredito da lane |
@@ -278,6 +288,11 @@ authority: generated
 | UC-FPP-62 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-63 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-64 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-FPP-65 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-FPP-66 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-FPP-67 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-FPP-68 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-FPP-69 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPR-01 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-02 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-03 | Protocolos/Index | 🧪 aguarda veredito da lane |
@@ -317,6 +332,24 @@ authority: generated
 | UC-FPS-40 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FPS-41 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FPS-42 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-43 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-44 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-45 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-46 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-47 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-48 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-49 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-50 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-51 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-52 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-53 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-54 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FPS-55 | Pacientes/Show | 🧪 aguarda veredito da lane |
+| UC-FQC-01 | Questionarios/Index | 🧪 aguarda veredito da lane |
+| UC-FQC-02 | Questionarios/Index | 🧪 aguarda veredito da lane |
+| UC-FQC-03 | Questionarios/Index | 🧪 aguarda veredito da lane |
+| UC-FQC-04 | Questionarios/Index | 🧪 aguarda veredito da lane |
+| UC-FQC-05 | Questionarios/Index | 🧪 aguarda veredito da lane |
 | UC-FRA-01 | Relatorio/Associacao | 🧪 aguarda veredito da lane |
 | UC-FRA-02 | Relatorio/Associacao | 🧪 aguarda veredito da lane |
 | UC-FRA-03 | Relatorio/Associacao | 🧪 aguarda veredito da lane |

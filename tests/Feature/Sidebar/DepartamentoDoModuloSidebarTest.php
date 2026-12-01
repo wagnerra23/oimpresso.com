@@ -15,7 +15,10 @@
  */
 dataset('departamentos', [
     'Produção → PRODUÇÃO' => ['Producao', 'producao'],
-    'Fisio → COMERCIAL (Vendas)' => ['Fisio', 'comercial'],
+    // [W] 2026-12-01 (lote S1 · ADR 0462): Fisio saiu de COMERCIAL para SAÚDE.
+    'Fisio → SAÚDE' => ['Fisio', 'saude'],
+    'Associações → REDE' => ['Associacoes', 'rede'],
+    'Captação → REDE' => ['Captacao', 'rede'],
     'Arquivos → SISTEMA' => ['Arquivos', 'sistema'],
 ]);
 

@@ -16,6 +16,7 @@ import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { fmtRelative } from '@/Lib/datetime-br';
 
 interface Recebimento {
   id: number;
@@ -64,7 +65,7 @@ function Pacote({ r }: { r: Recebimento }) {
         <span className="font-medium">{r.paciente_nome || 'Paciente sem nome'}</span>
         {r.paciente_nascimento && <span className="text-muted-foreground">nasc. {new Date(`${r.paciente_nascimento}T12:00:00`).toLocaleDateString('pt-BR')}</span>}
         <span className="flex-1" />
-        <span className="text-xs text-muted-foreground">recebido em {new Date(r.recebido_em).toLocaleString('pt-BR')}</span>
+        <span className="text-xs text-muted-foreground tabular-nums" title={new Date(r.recebido_em).toLocaleString('pt-BR')}>recebido {fmtRelative(r.recebido_em)}</span>
       </div>
       <p className="text-muted-foreground">Enviado por <strong>{r.origem}</strong> · {r.itens} itens</p>
       <div className="flex flex-wrap gap-1">{r.tipos.map((t) => <Badge key={t} variant="outline">{ROTULO_TIPO[t] ?? t}</Badge>)}</div>
@@ -97,7 +98,7 @@ export default function CaixaDeEntrada({ recebimentos }: Props) {
           <Deferred data="recebimentos" fallback={<Skeleton className="h-24 w-full" />}>
             {(recebimentos ?? []).length === 0
               ? <p className="text-sm text-muted-foreground">Nenhum histórico aguardando.</p>
-              : <ul className="divide-y rounded-md border">{(recebimentos ?? []).map((r) => <Pacote key={r.id} r={r} />)}</ul>}
+              : <ul data-testid="np-recebimentos-feed" className="divide-y rounded-md border">{(recebimentos ?? []).map((r) => <Pacote key={r.id} r={r} />)}</ul>}
           </Deferred>
         </CardContent></Card>
       </div>

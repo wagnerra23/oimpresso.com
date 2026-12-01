@@ -25,29 +25,29 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 42,
-    "nodes": 1107,
-    "edges": 1502,
+    "modules": 45,
+    "nodes": 1155,
+    "edges": 1558,
     "by_node_type": {
-      "module": 47,
-      "table": 147,
-      "adr": 158,
-      "component": 652,
-      "api": 103
+      "module": 51,
+      "table": 154,
+      "adr": 160,
+      "component": 683,
+      "api": 107
     },
     "by_edge_type": {
-      "ownsTable": 122,
+      "ownsTable": 128,
       "ownsLegacyView": 13,
-      "consumesTable": 26,
-      "providesApi": 107,
+      "consumesTable": 27,
+      "providesApi": 111,
       "charteredByAdr": 30,
-      "governedByAdr": 90,
-      "hasComponent": 652,
-      "dependsOn": 172,
-      "delegatesTo": 151,
+      "governedByAdr": 93,
+      "hasComponent": 683,
+      "dependsOn": 179,
+      "delegatesTo": 154,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 80,
+      "supersedesPartially": 81,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1161,6 +1161,20 @@
       "exists": true
     },
     {
+      "id": "adr:0461",
+      "type": "adr",
+      "num": "0461",
+      "slug": "0461-linha-cuidado-fibromialgia-modulos-multiprofissionais",
+      "exists": true
+    },
+    {
+      "id": "adr:0463",
+      "type": "adr",
+      "num": "0463",
+      "slug": "0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos",
+      "exists": true
+    },
+    {
       "id": "api:/.well-known/assetlinks.json",
       "type": "api",
       "prefix": "/.well-known/assetlinks.json",
@@ -1371,9 +1385,41 @@
       ]
     },
     {
+      "id": "api:/captacao/aportes",
+      "type": "api",
+      "prefix": "/captacao/aportes",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
+      "id": "api:/captacao/emendas",
+      "type": "api",
+      "prefix": "/captacao/emendas",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
+      "id": "api:/captacao/fontes",
+      "type": "api",
+      "prefix": "/captacao/fontes",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
       "id": "api:/captacao/install",
       "type": "api",
       "prefix": "/captacao/install",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
+      "id": "api:/captacao/projetos",
+      "type": "api",
+      "prefix": "/captacao/projetos",
       "providers": [
         "Captacao"
       ]
@@ -2154,7 +2200,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "AssociadasController",
-      "desc": "lista de associadas com celular mascarado, cadastro pelo contato do núcleo e desligamento (onda 4) — US-ASSOC-003"
+      "desc": "lista de associadas com celular mascarado, cadastro pelo contato do núcleo, desligamento e retirar autorização opcional (onda 4) — US-ASSOC-003"
     },
     {
       "id": "component:Associacoes/Consentimentos",
@@ -2311,6 +2357,13 @@
       "desc": "US-CAPT-001"
     },
     {
+      "id": "component:Captacao/AportesController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "AportesController",
+      "desc": "lista PT-01 dos aportes, lançamento com doador do núcleo da mesma empresa, retirada com motivo e total captado contra o aprovado (onda 3) — US-CAPT-003"
+    },
+    {
       "id": "component:Captacao/CaptacaoAcesso + CaptacaoLiberado",
       "type": "component",
       "module": "Captacao",
@@ -2325,6 +2378,13 @@
       "desc": ""
     },
     {
+      "id": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
+      "type": "component",
+      "module": "Captacao",
+      "name": "EmendasController + Emenda/EmendaPendencia",
+      "desc": "emendas parlamentares até o pagamento: deputado, indicação, beneficiária em texto, valores, situação, cadastro e pendências no SIGEF/SC Transferências (captacao_emendas, captacao_emenda_pendencias) — US-CAPT-006"
+    },
+    {
       "id": "component:Captacao/Fontes de recurso",
       "type": "component",
       "module": "Captacao",
@@ -2332,11 +2392,25 @@
       "desc": "US-CAPT-001"
     },
     {
+      "id": "component:Captacao/FontesController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "FontesController",
+      "desc": "lista PT-01 e cadastro das fontes de recurso, inclusive emenda parlamentar; desativa, não apaga (onda 2) — US-CAPT-002"
+    },
+    {
       "id": "component:Captacao/InstallController",
       "type": "component",
       "module": "Captacao",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:Captacao/ProjetosController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "ProjetosController",
+      "desc": "lista PT-01 e cadastro dos projetos com proponente em texto, líder do núcleo da mesma empresa e mudança de situação do D5 (onda 2) — US-CAPT-002"
     },
     {
       "id": "component:Cms/CmsController",
@@ -3809,6 +3883,13 @@
       "desc": "agenda da clínica: semana, marcar, status, desmarcar, bloqueio de horário, lista de espera e liberar o app (US-FISIO-014/015)"
     },
     {
+      "id": "component:Fisio/Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada",
+      "desc": "US-FISIO-081"
+    },
+    {
       "id": "component:Fisio/Biblioteca de exercícios, protocolos-modelo e programa por paciente",
       "type": "component",
       "module": "Fisio",
@@ -3970,6 +4051,13 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/Kit de avaliação de fibromialgia: TSK",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Kit de avaliação de fibromialgia: TSK",
+      "desc": "US-FISIO-080, ADR 0461); o FIQR é o comum da linha e passa a ser lido do LinhaCuidado pelo Model do dono quando a US-LC-003 publicar"
+    },
+    {
       "id": "component:Fisio/Laudo de avaliação biopsicossocial no modelo SES-SC",
       "type": "component",
       "module": "Fisio",
@@ -4115,6 +4203,13 @@
       "module": "Fisio",
       "name": "ProgramasController",
       "desc": ""
+    },
+    {
+      "id": "component:Fisio/ProgressaoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "ProgressaoController",
+      "desc": "progressão pela regra de dor (RegraProgressao): sugere reduzir carga ou +10% de duração e o fisio aprova ou recusa, com a decisão em fisio_progression_decisions, sem UPDATE nem DELETE (US-FISIO-082)"
     },
     {
       "id": "component:Fisio/ProntuarioPdfController",
@@ -4705,6 +4800,69 @@
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
     },
     {
+      "id": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Consentimento LGPD da linha de cuidado e log de todo acesso",
+      "desc": ""
+    },
+    {
+      "id": "component:LinhaCuidado/EquipeCuidado",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "EquipeCuidado",
+      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam)"
+    },
+    {
+      "id": "component:LinhaCuidado/Evolução publicada",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Evolução publicada",
+      "desc": "o resumo que cada profissional libera no seu módulo"
+    },
+    {
+      "id": "component:LinhaCuidado/Instrumento comum",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Instrumento comum",
+      "desc": "triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC, EVA nos marcos basal, 4, 8 e 12 semanas"
+    },
+    {
+      "id": "component:LinhaCuidado/LinhaCuidado",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "LinhaCuidado",
+      "desc": "a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
+    },
+    {
+      "id": "component:LinhaCuidado/Meta",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Meta",
+      "desc": "meta com dono e prazo (FHIR Goal)"
+    },
+    {
+      "id": "component:LinhaCuidado/Mural de discussão de caso",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Mural de discussão de caso",
+      "desc": ""
+    },
+    {
+      "id": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Painel de evolução, linha do tempo e painel da carteira",
+      "desc": ""
+    },
+    {
+      "id": "component:LinhaCuidado/PlanoCuidado",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "PlanoCuidado",
+      "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan)"
+    },
+    {
       "id": "component:Manufacturing/DataController",
       "type": "component",
       "module": "Manufacturing",
@@ -5165,6 +5323,41 @@
       "module": "NucleoPaciente",
       "name": "TransferenciaPorConsentimento + Envio",
       "desc": "único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
+    },
+    {
+      "id": "component:Nutricao/Antropometria",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Antropometria",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Diário alimentar no app",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Diário alimentar no app",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Prescrição de suplementos",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Prescrição de suplementos",
+      "desc": ""
+    },
+    {
+      "id": "component:Nutricao/Prontuário",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Prontuário",
+      "desc": "ProntuarioController"
+    },
+    {
+      "id": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "type": "component",
+      "module": "Nutricao",
+      "name": "Recordatório 24h e plano alimentar calculado",
+      "desc": ""
     },
     {
       "id": "component:Officeimpresso/AuditController",
@@ -5913,6 +6106,76 @@
       "type": "component",
       "module": "ProductCatalogue",
       "name": "ProductCatalogueRepository",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Autorização do autor para outro psicólogo ler os registros dele de um paciente",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Autorização do autor para outro psicólogo ler os registros dele de um paciente",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Documentos da Res. CFP 06/2019",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Evolução para a equipe, escrita e publicada pelo psicólogo",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Evolução para a equipe, escrita e publicada pelo psicólogo",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Exportação do prontuário ao paciente",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Exportação do prontuário ao paciente",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Grupos terapêuticos com registro individual",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Grupos terapêuticos com registro individual",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Log de todo acesso ao prontuário psicológico, inclusive tentativa negada",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Log de todo acesso ao prontuário psicológico, inclusive tentativa negada",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Perfil CRP do psicólogo e painel dos casos dele",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Perfil CRP do psicólogo e painel dos casos dele",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Prontuário do paciente com os dois níveis de sigilo",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Prontuário do paciente com os dois níveis de sigilo",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Registro privado",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Registro privado",
       "desc": ""
     },
     {
@@ -6813,6 +7076,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:Fisio (portal e app do paciente)",
+      "type": "module",
+      "module": "Fisio (portal e app do paciente)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
+    },
+    {
       "id": "module:Forja",
       "type": "module",
       "module": "Forja",
@@ -6861,6 +7137,19 @@
       "permission_prefix": "kb.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/KB/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:LinhaCuidado",
+      "type": "module",
+      "module": "LinhaCuidado",
+      "purpose": "Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o NucleoPaciente), plano de cuidado, equipe, metas, instrumentos comuns e painel de evolução. Não tem prontuário de nenhuma profissão. Planejado pela ADR 0461; lote 1 em construção em Modules/LinhaCuidado.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/LinhaCuidado/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -6926,6 +7215,19 @@
       "permission_prefix": "",
       "charter_adr": "",
       "path": "memory/requisitos/NucleoPaciente/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Nutricao",
+      "type": "module",
+      "module": "Nutricao",
+      "purpose": "Prontuário do nutricionista com plano alimentar calculado e diário no app, cruzado com a dor. Construído dentro do oimpresso, sem integrar com outro sistema. Planejado pela ADR 0461; lote 4 em construção em Modules/Nutricao.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Nutricao/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -7032,6 +7334,19 @@
       "path": null,
       "catalog_kind": "referenced-only",
       "catalog_status": "referenced-only"
+    },
+    {
+      "id": "module:Psicologia",
+      "type": "module",
+      "module": "Psicologia",
+      "purpose": "Prontuário psicológico com sigilo em dois níveis: um registro privado que só o psicólogo autor (e quem ele autorizar) lê, mais uma evolução para a equipe que ele mesmo publica. Planejado pela ADR 0461; lote 3 em construção em Modules/Psicologia.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Psicologia/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
     },
     {
       "id": "module:RecurringBilling",
@@ -7186,6 +7501,72 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:captacao_aportes",
+      "type": "table",
+      "name": "captacao_aportes",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_comprovantes",
+      "type": "table",
+      "name": "captacao_comprovantes",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_emenda_pendencias",
+      "type": "table",
+      "name": "captacao_emenda_pendencias",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_emendas",
+      "type": "table",
+      "name": "captacao_emendas",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_fontes",
+      "type": "table",
+      "name": "captacao_fontes",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_projetos",
+      "type": "table",
+      "name": "captacao_projetos",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:categories",
       "type": "table",
       "name": "categories",
@@ -7217,6 +7598,17 @@
       "consumers": [],
       "legacy_views": [],
       "ownership_mode": "single"
+    },
+    {
+      "id": "table:contacts",
+      "type": "table",
+      "name": "contacts",
+      "owners": [],
+      "consumers": [
+        "Captacao"
+      ],
+      "legacy_views": [],
+      "ownership_mode": "unowned"
     },
     {
       "id": "table:copiloto_business_profile",
@@ -9637,6 +10029,12 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0463",
+      "to": "adr:0451",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -10180,6 +10578,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "table:contacts",
+      "type": "consumesTable",
+      "source": "db_tables_consumed"
+    },
+    {
+      "from": "module:Captacao",
       "to": "module:Arquivos",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -10234,6 +10638,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/AportesController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/CaptacaoAcesso + CaptacaoLiberado",
       "type": "hasComponent",
       "source": "contains"
@@ -10246,7 +10656,19 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/Fontes de recurso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "component:Captacao/FontesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -10258,7 +10680,73 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/ProjetosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_aportes",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_comprovantes",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_emenda_pendencias",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_emendas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_fontes",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_projetos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/aportes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/emendas",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/fontes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
       "to": "api:/captacao/install",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/projetos",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -12456,6 +12944,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/Biblioteca de exercícios, protocolos-modelo e programa por paciente",
       "type": "hasComponent",
       "source": "contains"
@@ -12594,6 +13088,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Kit de avaliação de fibromialgia: TSK",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/Laudo de avaliação biopsicossocial no modelo SES-SC",
       "type": "hasComponent",
       "source": "contains"
@@ -12715,6 +13215,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/ProgramasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/ProgressaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14590,6 +15096,100 @@
       "source": "url_prefixes"
     },
     {
+      "from": "module:LinhaCuidado",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Prontuário de qualquer profissão"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Transferência do histórico entre empresas"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Prontuário de qualquer profissão"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Transferência do histórico entre empresas"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/EquipeCuidado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Evolução publicada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Instrumento comum",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/LinhaCuidado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Meta",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Mural de discussão de caso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/PlanoCuidado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
       "from": "module:Manufacturing",
       "to": "adr:0080",
       "type": "charteredByAdr",
@@ -15635,6 +16235,68 @@
       "to": "api:/nucleo-paciente",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "App do paciente"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:Fisio (portal e app do paciente)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "App do paciente"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Antropometria",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Diário alimentar no app",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Prescrição de suplementos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Prontuário",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Nutricao",
+      "to": "component:Nutricao/Recordatório 24h e plano alimentar calculado",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Officeimpresso",
@@ -16847,6 +17509,78 @@
       "to": "api:/show-catalogue/*",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Autorização do autor para outro psicólogo ler os registros dele de um paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Evolução para a equipe, escrita e publicada pelo psicólogo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Exportação do prontuário ao paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Grupos terapêuticos com registro individual",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Log de todo acesso ao prontuário psicológico, inclusive tentativa negada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Perfil CRP do psicólogo e painel dos casos dele",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Prontuário do paciente com os dois níveis de sigilo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Registro privado",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:RecurringBilling",
@@ -18150,6 +18884,10 @@
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {
+        "module": "Fisio (portal e app do paciente)",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
         "module": "Project",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
@@ -18185,6 +18923,12 @@
         "table": "categories",
         "consumers": [
           "Manufacturing"
+        ]
+      },
+      {
+        "table": "contacts",
+        "consumers": [
+          "Captacao"
         ]
       },
       {

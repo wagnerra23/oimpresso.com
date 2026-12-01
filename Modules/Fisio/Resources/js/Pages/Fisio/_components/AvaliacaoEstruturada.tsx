@@ -1,7 +1,8 @@
 // Avaliação em seções (protótipo prototipo-ui/cowork/Wagner/prototipos/fisio/Avaliacao.dc.html).
 // Montada no lugar do formulário simples quando o profissional escolhe "Avaliação" na ficha.
 // Grava pelo mesmo POST /fisio/pacientes/{id}/registros (kind=avaliacao), com os 6 campos da
-// Res. COFFITO 414/2012 compostos por montarCorpoAvaliacao (UC-FAV-01). Assinada, não muda:
+// Res. COFFITO 414/2012 compostos por montarCorpoAvaliacao (UC-FAV-01), mais o prognóstico e os
+// qualificadores CIF do Brief ICF Core Set de dor generalizada (US-FISIO-081, UC-FPS-51). Assinada, não muda:
 // correção só por adendo. Sinal de alerta marcado só AVISA; a decisão é do profissional (UC-FAV-02).
 import { router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -10,8 +11,12 @@ import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
-import { formVazio, montarCorpoAvaliacao, sinaisMarcados, SINAIS_ALERTA, type FormAvaliacao } from './avaliacao';
+import { formVazio, montarCorpoAvaliacao, ROTULO_QUALIFICADOR, sinaisMarcados, SINAIS_ALERTA, type CategoriaCif, type FormAvaliacao } from './avaliacao';
+
+const NAO_AVALIADO = 'nao_avaliado';
 
 const MAPA_ERRO: Record<string, string> = {
   'body.queixa_principal': 'Queixa principal', 'body.historia_doenca': 'História da doença atual', 'body.exame_fisico': 'Exame físico-funcional (ao menos um teste)',
@@ -27,7 +32,7 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-export default function AvaliacaoEstruturada({ pacienteId, onPronto, onEvolucao }: { pacienteId: number; onPronto: () => void; onEvolucao: () => void }) {
+export default function AvaliacaoEstruturada({ pacienteId, cif = [], onPronto, onEvolucao }: { pacienteId: number; cif?: CategoriaCif[]; onPronto: () => void; onEvolucao: () => void }) {
   const [f, setF] = useState<FormAvaliacao>(formVazio);
   const [crefito, setCrefito] = useState('');
   const [erros, setErros] = useState<Record<string, string>>({});
@@ -56,6 +61,8 @@ export default function AvaliacaoEstruturada({ pacienteId, onPronto, onEvolucao 
     });
   };
   const faltando = Object.keys(erros).filter((k) => MAPA_ERRO[k]).map((k) => MAPA_ERRO[k]);
+  const errosCif = Object.entries(erros).filter(([k]) => k.startsWith('body.cif')).map(([, v]) => v);
+  const componentes = [...new Set(cif.map((c) => c.componente))];
   const marcados = sinaisMarcados(f);
 
   return (
@@ -110,7 +117,7 @@ export default function AvaliacaoEstruturada({ pacienteId, onPronto, onEvolucao 
       </Secao>
       <Secao titulo="4 · Diagnóstico, prognóstico e plano">
         {campo('diagnostico', 'Diagnóstico fisioterapêutico', 2)}
-        {campo('prognostico', 'Prognóstico', 2)}
+        {campo('prognostico', 'Prognóstico cinesiológico-funcional', 2)}
         {campo('objetivo', 'Objetivo principal', 2)}
         <div className="grid gap-3 sm:grid-cols-2">
           {campo('sessoes', 'Nº provável de sessões', 0, { type: 'number' })}
@@ -118,6 +125,29 @@ export default function AvaliacaoEstruturada({ pacienteId, onPronto, onEvolucao 
         </div>
         {campo('plano', 'Plano de tratamento', 3)}
       </Secao>
+      {cif.length > 0 && (
+        <Secao titulo="5 · Qualificadores CIF · dor generalizada">
+          <p className="text-xs text-muted-foreground">Brief ICF Core Set de dor generalizada. Marque só o que avaliou; o qualificador vai para a seção do fisio no laudo conjunto.</p>
+          {componentes.map((comp) => (
+            <div key={comp} className="flex flex-col gap-2" role="group" aria-label={comp}>
+              <span className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">{comp}</span>
+              {cif.filter((c) => c.componente === comp).map((c) => (
+                <div key={c.codigo} className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+                  <Label htmlFor={`av-cif-${c.codigo}`} className="font-normal"><span className="font-mono tabular-nums">{c.codigo}</span> {c.categoria}</Label>
+                  <Select value={f.cif[c.codigo] || NAO_AVALIADO} onValueChange={(v) => set('cif', { ...f.cif, [c.codigo]: v === NAO_AVALIADO ? '' : v })}>
+                    <SelectTrigger id={`av-cif-${c.codigo}`} aria-label={`Qualificador de ${c.codigo}`}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SafeSelectItem value={NAO_AVALIADO}>Não avaliado</SafeSelectItem>
+                      {c.qualificadores.map((q) => <SafeSelectItem key={q} value={q}>{q} · {ROTULO_QUALIFICADOR[q] ?? q}</SafeSelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </div>
+          ))}
+          {errosCif.length > 0 && <p className="text-sm text-destructive">{errosCif.join(' ')}</p>}
+        </Secao>
+      )}
       {faltando.length > 0 && <p className="text-sm text-destructive">Falta para assinar (Res. COFFITO 414/2012): {faltando.join(', ')}.</p>}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="av-crefito">CREFITO de quem assina</Label>

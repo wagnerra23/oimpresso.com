@@ -85,6 +85,9 @@
  *
  * Uso:
  *   node scripts/design/design-diff.mjs --probe                       # imprime a sonda pra injetar
+ *   node scripts/design/design-diff.mjs --probe --min                 # a mesma sonda reduzida (~13 KB), pra colar à mão; exit 2 sem esbuild
+ *   Papéis opcionais em __DD_ROLES: `cartao` (seletor do cartão de seção: margem e espaço dos
+ *   cartões, além da do título) e `componentes` ({ nome: seletor } — pareia pelo NOME, não pela ordem).
  *   node scripts/design/design-diff.mjs --probe --salvar prod         # sonda que GRAVA prod.json (download) e devolve recibo
  *   node scripts/design/design-diff.mjs --recibo prod.json --esperado <fnv>      # confere o arquivo contra o recibo (0/1/2)
  *   node scripts/design/design-diff.mjs --probe --partes prod [--tam 6000]  # sonda que guarda o snapshot NA ABA e devolve recibo + nº de partes
@@ -344,9 +347,16 @@ export const PROBE_SOURCE = /* js */ `(() => {
       letterSpacing: Number.isFinite(ls) ? Math.round(ls * 100) / 100 : null,
     };
   };
+  // TABELA DENTRO DE TABELA (2026-12-01). querySelectorAll('thead tr') desce nas tabelas
+  // aninhadas: na Nova devolução › Usar esta venda (protótipo), a tabela de tributos mora numa
+  // célula da tabela de itens, e a sonda ficava com a última linha do thead INTERNO (CST/Base/
+  // Valor, 10px/0,5) no lugar de ITEM/SALDO/RESOLUÇÃO (10,5px/0,42). Cabeçalho, corpo e colgroup
+  // saem só das seções que são filhas diretas da tabela da linha, e as linhas são filhas diretas
+  // dessas seções.
+  const filhosDaTabela = (tb, tag) => [...tb.children].filter((c) => c.tagName === tag).flatMap((s) => [...s.children]);
   const cabecalhos = (() => {
     const tb = linhaEl ? linhaEl.closest('table') : null;
-    const trs = tb ? [...tb.querySelectorAll('thead tr')].filter(visivelEl) : [];
+    const trs = tb ? filhosDaTabela(tb, 'THEAD').filter(visivelEl) : [];
     const tr = trs[trs.length - 1];
     if (!tr) return null;
     const out = [];
@@ -377,11 +387,11 @@ export const PROBE_SOURCE = /* js */ `(() => {
   // e um sinal que não distingue "capacidade ausente" de "nenhuma linha nesse estado hoje"
   // não pode reprovar ninguém. Mesma regra do 'blocos'.
   const tabelaEl = linhaEl ? linhaEl.closest('table') : null;
-  const corpo = tabelaEl ? [...tabelaEl.querySelectorAll('tbody tr')] : [];
+  const corpo = tabelaEl ? filhosDaTabela(tabelaEl, 'TBODY') : [];
   const tabela = tabelaEl
     ? {
         tableLayout: cs(tabelaEl).tableLayout,
-        colunasDeclaradas: [...tabelaEl.querySelectorAll('colgroup col')].filter((c) => {
+        colunasDeclaradas: filhosDaTabela(tabelaEl, 'COLGROUP').filter((c) => {
           const w = cs(c).width;
           return w && w !== 'auto' && w !== '0px';
         }).length,
@@ -500,6 +510,12 @@ export const PROBE_SOURCE = /* js */ `(() => {
       : null;
     return { papeis, atalhos };
   })() : null;
+  // COMPONENTES POR PAPEL (2026-12-01). '__DD_ROLES.componentes' = { <nome>: '<seletor DESTE
+  // lado>' } pareia elemento com elemento pelo NOME que quem mede escolheu ('campoForm',
+  // 'qtdTabela', 'botaoPrincipal'), não pela ordem no DOM. Medido na devolução: o 1º input de
+  // cada lado era outra coisa (a quantidade da tabela no protótipo, o número da devolução na
+  // prod), e a comparação por ordem pareou um com o outro. Mesma medida do shell (papelInfo).
+  const componentes = R.componentes ? Object.fromEntries(Object.keys(R.componentes).map((k) => [k, papelInfo(R.componentes[k])])) : null;
   // ── GAVETA (drawer/Sheet) — 2026-10-19 ────────────────────────────────────────
   // Config em '__DD_ROLES.drawer' = { raiz: '<seletor da gaveta>', <papel>: '<seletor>' }, no
   // molde do SHELL: o seletor difere por lado, o papel é o mesmo, e cada papel é medido pela
@@ -652,7 +668,36 @@ export const PROBE_SOURCE = /* js */ `(() => {
       });
       return { usadas, naoCarregadas, comErro: [...new Set(faces.filter((f) => f.status === 'error').map((f) => nomeFam(f.family)))], carregando: fset.status === 'loading' };
     })();
-    return { folhasVazias: vazias, tokensMortos: mortos, escopoTokens, nFolhas: document.styleSheets.length, fontes };
+    // ESTADO EM VOO (2026-12-01). Medido logo depois de trocar para o escuro, o snapshot trouxe
+    // cor no meio da transição (oklab, texto escuro sobre fundo escuro, body ainda branco), e
+    // nada dizia que o estado era instável. A aplicação e o protótipo têm transition em color e
+    // background (cockpit.css e o protótipo da Devolução), então a troca de tema passa por estados
+    // intermediários. Transição CSS ainda não terminada = snapshot instável. Só transição conta:
+    // animação (spinner infinito) não para nunca e não diz nada sobre o tema. Sem a API (jsdom,
+    // browser antigo) sai null = não medi, nunca "estável".
+    const transicoes = (() => {
+      if (typeof document.getAnimations !== 'function') return null;
+      const emVoo = document.getAnimations().filter((a) => a && typeof a.transitionProperty === 'string' && a.playState !== 'finished' && a.playState !== 'idle');
+      return { n: emVoo.length, props: [...new Set(emVoo.map((a) => a.transitionProperty))].slice(0, 12) };
+    })();
+    // TELA AINDA MONTANDO (2026-12-01). Lista que chega por prop adiada, gaveta que abre em
+    // etapas: medida no meio da montagem, o snapshot traz a tela pela metade. A sonda guarda a
+    // contagem de elementos na janela e, na injeção seguinte (mesma URL, 500ms ou mais depois),
+    // compara: contagem diferente = ainda montando. Primeira leitura (ou intervalo curto) sai
+    // estavel null = não medi, nunca "estável". O lote já faz as duas leituras antes de injetar.
+    const dom = (() => {
+      const n = document.querySelectorAll('*').length;
+      const agora = Date.now();
+      const ant = window.__DD_DOM_LEITURA;
+      window.__DD_DOM_LEITURA = { n: n, t: agora, url: location.href };
+      if (!ant || ant.url !== location.href) return { n: n, anterior: null, intervaloMs: null, leituras: 1, estavel: null };
+      const intervaloMs = agora - ant.t;
+      return { n: n, anterior: ant.n, intervaloMs: intervaloMs, leituras: 2, estavel: intervaloMs >= 500 ? n === ant.n : null };
+    })();
+    // JANELA E ZOOM (2026-12-01). Largura de janela diferente muda quebra de linha, colunas e
+    // respiro; zoom diferente muda innerWidth e devicePixelRatio. O comparador exige os dois iguais.
+    const janela = { largura: window.innerWidth, dpr: typeof window.devicePixelRatio === 'number' ? window.devicePixelRatio : null };
+    return { folhasVazias: vazias, tokensMortos: mortos, escopoTokens, nFolhas: document.styleSheets.length, fontes, transicoes, instavel: transicoes ? transicoes.n > 0 : null, dom, janela };
   })();
   // TEMA VERIFICÁVEL (2026-11-27). O campo 'theme' lê só o html, e nesta aplicação o escuro só
   // fica completo com TRÊS marcas (classe dark no html, data-theme no html, data-theme no
@@ -683,7 +728,25 @@ export const PROBE_SOURCE = /* js */ `(() => {
       if (e === area) break;
     }
     const ra = area.getBoundingClientRect(), rt = t.getBoundingClientRect();
+    // CARTÕES (2026-12-01). A margem acima é medida a partir do TÍTULO, e o título pode ter
+    // recuo próprio enquanto os cartões encostam na borda: na Nova devolução › Usar esta venda a
+    // prod tinha 24px no título e 0px nos cartões (o menu e a barra de rolagem colavam neles), e
+    // a sonda dizia margem 24. Com '__DD_ROLES.cartao' (seletor do cartão de seção DESTE lado)
+    // sai a margem dos cartões e o espaço entre eles; sem o papel, 'cartoes' fica null.
+    const cartoes = (() => {
+      if (!R.cartao) return null;
+      const els = qa(R.cartao).filter(visivelEl);
+      if (!els.length) return { n: 0, esq: null, dir: null, espaco: null };
+      const rs = els.map((e) => e.getBoundingClientRect());
+      const esq = Math.min(...rs.map((r) => r.left)), dir = Math.max(...rs.map((r) => r.right));
+      // Espaço vertical entre cartões da MESMA coluna (mesma borda esquerda), em ordem de altura.
+      const col = rs.filter((r) => Math.abs(r.left - rs[0].left) <= 2).sort((x, y) => x.top - y.top);
+      let espaco = null;
+      for (let i = 1; i < col.length; i++) { const g = col[i].top - col[i - 1].bottom; if (g >= 0) { espaco = meio(g); break; } }
+      return { n: els.length, esq: meio(esq - ra.left), dir: meio(ra.right - dir), espaco };
+    })();
     return {
+      cartoes,
       area: area.tagName.toLowerCase() + (area.className && typeof area.className === 'string' ? '.' + area.className.trim().split(/\\s+/)[0] : ''),
       areaLargura: meio(ra.width), janela: window.innerWidth,
       paddingEsq: meio(padE), paddingDir: meio(padD), maxWidth: maxW,
@@ -718,7 +781,7 @@ export const PROBE_SOURCE = /* js */ `(() => {
     // view mede a TELA ERRADA e devolve veredito plausível — o pior tipo de erro.
     assinatura: textoVisivel(document.body).slice(0, 20000),
     pagina,
-    roles: { kpi, title, primary, filterRows: filterEls.length ? visualRows(filterEls) : null, contratos, celulas, tabela, shell, chart, drawer, ocultos },
+    roles: { kpi, title, primary, filterRows: filterEls.length ? visualRows(filterEls) : null, contratos, celulas, tabela, shell, componentes, chart, drawer, ocultos },
   };
 })()`;
 
@@ -1608,11 +1671,37 @@ function dimPagina(prod, design) {
   if ((a.maxWidth || 'none') !== (b.maxWidth || 'none')) rows.push({ dim: 'D7', campo: 'pagina.maxWidth', prod: a.maxWidth || 'none', design: b.maxWidth || 'none', veredito: 'DIVERGE (a classificar)' });
   if (Math.abs(a.areaLargura - b.areaLargura) <= LIMIAR_MARGEM_PX) { num('respiroEsq'); num('respiroTopo'); }
   else rows.push({ dim: 'D7', campo: 'pagina.respiro', prod: a.areaLargura + 'px de área', design: b.areaLargura + 'px de área', veredito: 'SEM-DADO', detalhe: 'áreas de largura diferente: o respiro geométrico não se compara. Meça os dois lados na mesma largura de janela' });
+  // Cartões: só quando alguém declarou o papel. Um lado só, ou papel sem elemento visível, é
+  // SEM-DADO — nunca IGUAL por omissão.
+  const ca = a.cartoes, cb = b.cartoes;
+  if (ca || cb) {
+    if (!ca || !cb || !ca.n || !cb.n) {
+      rows.push({ dim: 'D7', campo: 'pagina.cartoes', prod: ca ? `${ca.n} cartão(ões)` : 'não medido', design: cb ? `${cb.n} cartão(ões)` : 'não medido', veredito: 'SEM-DADO', detalhe: 'declare `cartao` em __DD_ROLES nos DOIS lados, com seletor que case cartão visível' });
+    } else {
+      for (const k of ['esq', 'dir', 'espaco']) {
+        if (ca[k] === null || cb[k] === null) {
+          if (ca[k] !== cb[k]) rows.push({ dim: 'D7', campo: 'pagina.cartoes.' + k, prod: ca[k] === null ? 'não medido' : ca[k] + 'px', design: cb[k] === null ? 'não medido' : cb[k] + 'px', veredito: 'SEM-DADO', detalhe: k === 'espaco' ? 'um dos lados tem um cartão só na coluna' : '' });
+          continue;
+        }
+        if ((k === 'esq' || k === 'dir') && Math.abs(a.areaLargura - b.areaLargura) > LIMIAR_MARGEM_PX) continue;
+        if (Math.abs(ca[k] - cb[k]) > LIMIAR_MARGEM_PX) rows.push({ dim: 'D7', campo: 'pagina.cartoes.' + k, prod: ca[k] + 'px', design: cb[k] + 'px', veredito: 'DIVERGE (a classificar)', detalhe: `Δ ${Math.abs(ca[k] - cb[k])}px` });
+      }
+    }
+  }
   if (!rows.length) rows.push({ dim: 'D7', campo: 'pagina', prod: 'ok', design: 'ok', veredito: 'IGUAL' });
   return rows;
 }
 
-const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, dimCelulas, dimShell, dimGaveta, dimGrafico, dimPagina];
+// COMPONENTES POR PAPEL — a mesma régua do shell (dimShell), aplicada a '__DD_ROLES.componentes'.
+// Opt-in: sem o papel nos dois lados, nenhuma linha. Num lado só, SEM-DADO.
+function dimComponentes(prod, design) {
+  const P = prod.componentes, D = design.componentes;
+  if (!P && !D) return [];
+  if (!P || !D) return [{ dim: 'COMPONENTE', campo: 'componentes', prod: P ? 'ok' : 'não medido', design: D ? 'ok' : 'não medido', veredito: 'SEM-DADO', detalhe: 'declare `componentes` em __DD_ROLES nos DOIS lados, com os MESMOS nomes' }];
+  return dimShell({ shell: { papeis: P, atalhos: [] } }, { shell: { papeis: D, atalhos: [] } })
+    .map((r) => ({ ...r, dim: 'COMPONENTE', campo: r.campo === 'shell' ? 'componentes' : r.campo.replace(/^shell\./, 'comp.') }));
+}
+const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, dimCelulas, dimShell, dimComponentes, dimGaveta, dimGrafico, dimPagina];
 
 /**
  * @param {any} prodSnap @param {any} designSnap
@@ -1645,10 +1734,46 @@ export function compare(prodSnap, designSnap, opts = {}) {
       brutas.push({ dim: 'SAÚDE', campo: `fontes.${lado}`, prod: lado === 'prod' ? q : '—', design: lado === 'design' ? q : '—',
         veredito: 'NÃO MEDI', detalhe: 'família declarada e usada que NÃO carregou (face em erro: 404 ou caminho errado): a tela desenhou na fonte reserva, e tipografia e largura deste lado NÃO são confiáveis' });
     }
+    if (s.instavel === true) {
+      const q = `${s.transicoes.n} transição(ões): ${(s.transicoes.props || []).join(', ')}`;
+      brutas.push({ dim: 'SAÚDE', campo: `estavel.${lado}`, prod: lado === 'prod' ? q : '—', design: lado === 'design' ? q : '—',
+        veredito: 'NÃO MEDI', detalhe: 'snapshot tirado com transição CSS ainda correndo (troca de tema, hover): cor e tamanho deste lado são um quadro do meio do caminho. Espere a transição terminar e meça de novo' });
+    }
+    const dm = s.dom;
+    if (dm && dm.estavel === false) {
+      const q = `${dm.anterior} → ${dm.n} elementos em ${dm.intervaloMs}ms`;
+      brutas.push({ dim: 'SAÚDE', campo: `dom.${lado}`, prod: lado === 'prod' ? q : '—', design: lado === 'design' ? q : '—',
+        veredito: 'NÃO MEDI', detalhe: 'a contagem de elementos mudou entre duas leituras: a tela ainda estava montando e este lado é um retrato do meio do caminho. Espere a tela parar e injete a sonda de novo' });
+    }
+  }
+  // JANELA OU ZOOM DIFERENTE ENTRE OS LADOS -> NÃO MEDI (2026-12-01). Quebra de linha, colunas e
+  // respiro dependem da largura; zoom muda a largura e o devicePixelRatio. Sem os dois iguais, a
+  // divergência pode ser da janela e não da tela. Snapshot antigo traz só pagina.janela.
+  {
+    const jan = (snap) => {
+      const j = snap && snap.saude && snap.saude.janela;
+      return { largura: j && typeof j.largura === 'number' ? j.largura : (snap && snap.pagina && typeof snap.pagina.janela === 'number' ? snap.pagina.janela : null),
+        dpr: j && typeof j.dpr === 'number' ? j.dpr : null };
+    };
+    const jp = jan(prodSnap), jd = jan(designSnap);
+    const difL = jp.largura != null && jd.largura != null && jp.largura !== jd.largura;
+    const difZ = jp.dpr != null && jd.dpr != null && jp.dpr !== jd.dpr;
+    if (difL || difZ) {
+      const q = (j) => `${j.largura == null ? '?' : j.largura}px · zoom ${j.dpr == null ? '?' : j.dpr}`;
+      brutas.push({ dim: 'SAÚDE', campo: 'janela.lados', prod: q(jp), design: q(jd),
+        veredito: 'NÃO MEDI', detalhe: `${difL ? 'largura da janela' : ''}${difL && difZ ? ' e ' : ''}${difZ ? 'zoom (devicePixelRatio)' : ''} diferente(s) entre os lados: largura e zoom precisam ser iguais nos dois lados. Ajuste a janela e meça de novo` });
+    }
+  }
+  // TEMAS DIFERENTES ENTRE OS LADOS -> NÃO MEDI (2026-12-01). Era aviso de console e as linhas de
+  // cor saíam 'DIVERGE (tema)': o protocolo exige o mesmo tema e o PROTOCOLO-COMPARACAO-RUNTIME
+  // pedia estender ao tema o tratamento do shell (1 = medi e divergiu · 2 = não medi).
+  if (prodSnap.theme && designSnap.theme && prodSnap.theme !== designSnap.theme) {
+    brutas.push({ dim: 'SAÚDE', campo: 'tema.lados', prod: prodSnap.theme, design: designSnap.theme,
+      veredito: 'NÃO MEDI', detalhe: 'lados em temas diferentes: cor e contraste não se comparam. Ponha os dois no mesmo tema e meça de novo' });
   }
   // TEMA PELA METADE -> NÃO MEDI. Fora do 'if (!s)' acima de propósito: 'tema' é campo irmão de
-  // 'saude' no snapshot. Temas DIFERENTES entre os lados, cada um coerente, NÃO entram aqui —
-  // seguem como 'DIVERGE (tema)' nas dimensões (sameTheme).
+  // 'saude' no snapshot. Temas DIFERENTES entre os lados, cada um coerente, NÃO entram aqui:
+  // saem na linha 'tema.lados' acima (NÃO MEDI desde 2026-12-01).
   for (const [lado, snap] of [['prod', prodSnap], ['design', designSnap]]) {
     const probs = temaIncoerente(snap && snap.tema);
     if (!probs || !probs.length) continue;
@@ -1950,6 +2075,26 @@ function runCompare(argvBruto) {
   if (temaMeio.length) {
     console.error(`\n  ⛔ NÃO MEDI — tema pela metade em: ${temaMeio.map((r) => `${r.campo} (${r.prod !== '—' ? r.prod : r.design})`).join('; ')}.\n`);
     process.exit(2);
+  }
+  // ESTADO EM VOO SAI 2 PELO MESMO MOTIVO (2026-12-01): cor de quadro intermediário não é bug.
+  const emVoo = res.rows.filter((r) => r.dim === 'SAÚDE' && /^estavel\./.test(r.campo) && r.veredito === 'NÃO MEDI');
+  if (emVoo.length) {
+    console.error(`\n  ⛔ NÃO MEDI — snapshot instável (transição em curso) em: ${emVoo.map((r) => `${r.campo} (${r.prod !== '—' ? r.prod : r.design})`).join('; ')}. Espere a transição terminar e rode a sonda de novo.\n`);
+    process.exit(2);
+  }
+  // TELA MONTANDO, JANELA/ZOOM E TEMAS DIFERENTES SAEM 2 PELO MESMO MOTIVO (2026-12-01).
+  const preCond = res.rows.filter((r) => r.dim === 'SAÚDE' && /^(dom\.|janela\.lados$|tema\.lados$)/.test(r.campo) && r.veredito === 'NÃO MEDI');
+  if (preCond.length) {
+    console.error(`\n  ⛔ NÃO MEDI — ${preCond.map((r) => `${r.campo} (${r.prod} × ${r.design})`).join('; ')}. ${preCond.map((r) => r.detalhe).join(' · ')}.\n`);
+    process.exit(2);
+  }
+  // UMA LEITURA SÓ: a estabilidade da montagem não foi medida. Aviso no relatório humano; o lote
+  // (--json) já lê a contagem duas vezes antes de injetar a sonda.
+  if (!argv.includes('--json')) {
+    for (const [lado, snap] of [['prod', prodSnap], ['design', designSnap]]) {
+      const dm = snap && snap.saude && snap.saude.dom;
+      if (dm && dm.estavel == null) console.log(`  ℹ dom.${lado}: ${dm.leituras === 1 ? '1 leitura só' : `2ª leitura ${dm.intervaloMs}ms depois (mínimo 500)`} — a montagem da tela não foi conferida. Injete a sonda de novo depois de 1s e salve a 2ª.`);
+    }
   }
   if (argv.includes('--check') && res.bugs > 0) process.exit(1);
 
@@ -2902,7 +3047,13 @@ function selftest() {
     ['TEMA: CONTROLE -- protótipo no claro não acusa', vazioOk(tProtoClaro)],
     ['TEMA: CONTROLE -- snapshot sem o campo tema não gera linha', temaIncoerente(undefined) === null && rowsTema({ theme: 'dark', roles: {} }, { theme: 'dark', roles: {} }).length === 0],
     ['TEMA: o comparador diz NÃO MEDI no lado pela metade e só nele', rowsTema(sMeio, sEsc).some((r) => r.campo === 'tema.prod' && r.veredito === 'NÃO MEDI') && !rowsTema(sMeio, sEsc).some((r) => /\.design$/.test(r.campo))],
-    ['TEMA: CONTROLE -- lados em temas DIFERENTES e coerentes seguem DIVERGE (tema), sem NÃO MEDI', rDifTema.some((r) => r.veredito === 'DIVERGE (tema)') && !rDifTema.some((r) => r.dim === 'SAÚDE')],
+    // Este controle esperava 'DIVERGE (tema)' sem SAÚDE (#11571): guardava que temas diferentes e
+    // coerentes não fossem lidos como tema PELA METADE. Essa parte segue; desde 2026-12-01 os temas
+    // diferentes saem NÃO MEDI na linha própria 'tema.lados' (bite logo abaixo).
+    ['TEMA: CONTROLE -- lados em temas DIFERENTES e coerentes não acusam tema pela metade', !rDifTema.some((r) => /^tema\.(prod|design)$/.test(r.campo))],
+    ['TEMAS DIFERENTES morde: dark × light coerentes → NÃO MEDI em tema.lados', rDifTema.some((r) => r.dim === 'SAÚDE' && r.campo === 'tema.lados' && r.veredito === 'NÃO MEDI')],
+    ['TEMAS DIFERENTES: CONTROLE -- mesmo tema não gera tema.lados', !compare(sEsc, sEsc).rows.some((r) => r.campo === 'tema.lados')],
+    ['BITE CLI temas diferentes: --check sai 2, não 1', cli(['--compare', tCliEsc, tmpJson(sClaro), '--check']).status === 2],
     ['BITE CLI tema: --compare com tema pela metade sai 2', rcTemaMeio === 2],
     ['BITE CLI tema: com --check sai 2, não 1', rcTemaMeioCheck === 2],
     ['BITE CLI tema: CONTROLE -- escuro coerente com --check sai 0', rcTemaOk === 0],
@@ -2910,6 +3061,200 @@ function selftest() {
     ['TEMA controle de mutação: sem ler o .cockpit, as marcas divergentes passam' + (mCockpit.erro ? ' — ' + mCockpit.erro : ''), !mCockpit.erro && vazioOk(mCockpit)],
   );
   for (const p of [tCliMeio, tCliEsc]) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } }
+
+  // JANELA E ZOOM (2026-12-01) — largura de janela ou devicePixelRatio diferente entre os lados
+  // é NÃO MEDI. Snapshot antigo traz só pagina.janela e também conta.
+  const snapJ = (largura, dpr) => ({ theme: 'dark', saude: { folhasVazias: [], tokensMortos: [], nFolhas: 3, janela: { largura, dpr } }, roles: { chart: svgBase() } });
+  const rowsJan = (a, b) => compare(a, b).rows.filter((r) => r.campo === 'janela.lados');
+  const jIgual = rowsJan(snapJ(1440, 1), snapJ(1440, 1)), jLarg = rowsJan(snapJ(1440, 1), snapJ(1280, 1)), jZoom = rowsJan(snapJ(1440, 1), snapJ(1440, 1.25));
+  const jAntigo = rowsJan({ theme: 'dark', pagina: { janela: 1440 }, roles: {} }, { theme: 'dark', pagina: { janela: 1280 }, roles: {} });
+  const jUmLado = rowsJan(snapJ(1440, 1), { theme: 'dark', roles: {} });
+  const fJ1 = tmpJson(snapJ(1440, 1)), fJ2 = tmpJson(snapJ(1280, 1));
+  checks.push(
+    ['JANELA: a sonda grava largura e zoom' + (sNova.erro ? ' — ' + sNova.erro : ''), !!sNova.saude && !!sNova.saude.janela && typeof sNova.saude.janela.largura === 'number' && typeof sNova.saude.janela.dpr === 'number'],
+    ['JANELA morde: 1440 × 1280 → NÃO MEDI', jLarg.length === 1 && jLarg[0].veredito === 'NÃO MEDI' && /largura/.test(jLarg[0].detalhe)],
+    ['JANELA morde: zoom 1 × 1.25 na mesma largura → NÃO MEDI', jZoom.length === 1 && jZoom[0].veredito === 'NÃO MEDI' && /zoom/.test(jZoom[0].detalhe)],
+    ['JANELA morde: snapshot antigo (só pagina.janela) com larguras diferentes → NÃO MEDI', jAntigo.length === 1],
+    ['JANELA: CONTROLE -- mesma largura e zoom não geram linha', jIgual.length === 0],
+    ['JANELA: CONTROLE -- um lado sem a medida não acusa', jUmLado.length === 0],
+    ['BITE CLI janela: larguras diferentes com --check sai 2', cli(['--compare', fJ1, fJ2, '--check']).status === 2],
+    ['BITE CLI janela: CONTROLE -- mesma largura com --check sai 0', cli(['--compare', fJ1, fJ1, '--check']).status === 0],
+  );
+  for (const p of [fJ1, fJ2]) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } }
+
+  // TELA AINDA MONTANDO (2026-12-01) — a sonda guarda a contagem de elementos na janela; a
+  // injeção seguinte (500ms ou mais depois, mesma URL) compara. Contagem diferente = NÃO MEDI.
+  const leituraAnterior = (delta, idadeMs, url) => (w) => {
+    w.__DD_DOM_LEITURA = { n: w.document.querySelectorAll('*').length + delta, t: Date.now() - idadeMs, url: url || w.location.href };
+  };
+  // Fluxo real: a 1ª injeção grava a leitura; a tela cresce; a 2ª injeção (1s depois) acusa.
+  const duasInjecoes = (w) => {
+    w.eval(PROBE_SOURCE);
+    w.__DD_DOM_LEITURA.t -= 1000;
+    w.document.querySelector('main').appendChild(w.document.createElement('div'));
+  };
+  const dMontando = sondaNoDom(PROBE_SOURCE, ROLES_DV, leituraAnterior(5, 1000));
+  const dParada = sondaNoDom(PROBE_SOURCE, ROLES_DV, leituraAnterior(0, 1000));
+  const dCurto = sondaNoDom(PROBE_SOURCE, ROLES_DV, leituraAnterior(5, 100));
+  const dOutraUrl = sondaNoDom(PROBE_SOURCE, ROLES_DV, leituraAnterior(5, 1000, 'http://outra/tela'));
+  const dReal = sondaNoDom(PROBE_SOURCE, ROLES_DV, duasInjecoes);
+  const ESTAVEL_SONDA = 'estavel: intervaloMs >= 500 ? n === ant.n : null';
+  const fonteSemDom = PROBE_SOURCE.split(ESTAVEL_SONDA).length === 2 ? PROBE_SOURCE.replace(ESTAVEL_SONDA, 'estavel: true') : null;
+  const dMut = fonteSemDom ? sondaNoDom(fonteSemDom, ROLES_DV, leituraAnterior(5, 1000)) : { erro: 'conferência da contagem não encontrada na sonda' };
+  const domDe = (snap) => (snap && snap.saude ? snap.saude.dom : undefined);
+  const snapD = (saude) => ({ theme: 'dark', saude, roles: { chart: svgBase() } });
+  const rowsDom = (a, b) => compare(a, b).rows.filter((r) => r.dim === 'SAÚDE' && /^dom\./.test(r.campo));
+  const fDm = dMontando.saude ? tmpJson(snapD(dMontando.saude)) : null, fDp = dParada.saude ? tmpJson(snapD(dParada.saude)) : null;
+  checks.push(
+    ['MONTANDO: 1ª leitura sai estavel null (não medi), nunca "estável"' + (sNova.erro ? ' — ' + sNova.erro : ''), !!domDe(sNova) && domDe(sNova).leituras === 1 && domDe(sNova).estavel === null && domDe(sNova).n > 0],
+    ['MONTANDO morde: contagem mudou entre leituras → estavel false', !!domDe(dMontando) && domDe(dMontando).estavel === false && domDe(dMontando).anterior === domDe(dMontando).n + 5],
+    ['MONTANDO morde: fluxo real de duas injeções com a tela crescendo → estavel false', !!domDe(dReal) && domDe(dReal).estavel === false && domDe(dReal).n === domDe(dReal).anterior + 1],
+    ['MONTANDO: CONTROLE -- contagem igual com intervalo → estavel true', !!domDe(dParada) && domDe(dParada).estavel === true],
+    ['MONTANDO: intervalo curto (100ms) não vale como 2ª leitura → null', !!domDe(dCurto) && domDe(dCurto).estavel === null],
+    ['MONTANDO: leitura de outra URL não vale → 1 leitura, null', !!domDe(dOutraUrl) && domDe(dOutraUrl).leituras === 1 && domDe(dOutraUrl).estavel === null],
+    ['MONTANDO: o comparador diz NÃO MEDI no lado montando e só nele', !!dMontando.saude && rowsDom(snapD(dMontando.saude), snapD(dParada.saude)).some((r) => r.campo === 'dom.prod' && r.veredito === 'NÃO MEDI') && !rowsDom(snapD(dMontando.saude), snapD(dParada.saude)).some((r) => /\.design$/.test(r.campo))],
+    ['MONTANDO: CONTROLE -- lados estáveis e 1ª leitura não geram linha', !!dParada.saude && rowsDom(snapD(dParada.saude), snapD(sNova.saude)).length === 0],
+    ['BITE CLI montando: com --check sai 2', !!fDm && cli(['--compare', fDm, fDp, '--check']).status === 2],
+    ['BITE CLI montando: CONTROLE -- estáveis com --check sai 0', !!fDp && cli(['--compare', fDp, fDp, '--check']).status === 0],
+    ['MONTANDO controle de mutação: sem conferir a contagem, a tela montando passa' + (dMut.erro ? ' — ' + dMut.erro : ''), !dMut.erro && !!domDe(dMut) && domDe(dMut).estavel === true],
+  );
+  for (const p of [fDm, fDp]) { if (p) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } } }
+
+  // TABELA DENTRO DE TABELA (2026-12-01). Caso real: Nova devolução › Usar esta venda no
+  // protótipo — a tabela de itens tem a tabela de tributos dentro de uma célula. A sonda lia
+  // 'thead tr' em profundidade, pegava a última linha (a do thead INTERNO) e reportava
+  // CST/Base/Valor no lugar de ITEM/SALDO/RESOLUÇÃO, com a tipografia do cabeçalho interno.
+  // O cabeçalho só pode vir do thead filho direto da tabela da linha.
+  const prepAninhada = (w) => {
+    const TH_EXT = 'font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.42px';
+    const TH_INT = 'font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px';
+    w.document.querySelectorAll('table.tb')[1].innerHTML = '<colgroup><col style="width:40%"></colgroup>'
+      + '<thead><tr><th style="' + TH_EXT + '">Item</th><th style="' + TH_EXT + '">Saldo</th><th style="' + TH_EXT + '">Resolução</th></tr></thead>'
+      + '<tbody><tr><td>Camiseta</td><td>2</td><td><table class="trib"><colgroup><col style="width:30%"><col style="width:30%"></colgroup>'
+      + '<thead><tr><th style="' + TH_INT + '">CST</th><th style="' + TH_INT + '">Base</th><th style="' + TH_INT + '">Valor</th></tr></thead>'
+      + '<tbody><tr><td>00</td><td>10</td><td>1</td></tr><tr><td>20</td><td>5</td><td>1</td></tr></tbody></table></td></tr></tbody>';
+  };
+  const aninhadaOk = (snap) => {
+    const c = snap && snap.roles && snap.roles.celulas;
+    const t = c && c[0] && c[0].cabecalhoTipo;
+    return !!(c && JSON.stringify(c.map((x) => x.cabecalho)) === '["Item","Saldo","Resolução"]'
+      && t && t.fontPx === 10.5 && t.letterSpacing === 0.42);
+  };
+  const sAninh = sondaNoDom(PROBE_SOURCE, ROLES_DV, prepAninhada);
+  const TABELA_DIRETA = 'const filhosDaTabela = ';
+  const fonteProfunda = PROBE_SOURCE.split(TABELA_DIRETA).length === 2
+    ? PROBE_SOURCE.replace(TABELA_DIRETA, 'const filhosDaTabela = (tb, tag) => [...tb.querySelectorAll(tag.toLowerCase() + " > *")]; const filhosDaTabelaDireto = ')
+    : null;
+  const sAninhMut = fonteProfunda ? sondaNoDom(fonteProfunda, ROLES_DV, prepAninhada) : { erro: 'leitura dos filhos diretos da tabela não encontrada na sonda' };
+  checks.push(
+    ['TABELA ANINHADA: cabeçalho e tipografia vêm do thead da tabela da linha, não do interno' + (sAninh.erro ? ' — ' + sAninh.erro : ''), aninhadaOk(sAninh)],
+    ['TABELA ANINHADA: linhas e colunas declaradas contam só a tabela da linha', !!(sAninh.roles && sAninh.roles.tabela && sAninh.roles.tabela.linhas === 1 && sAninh.roles.tabela.colunasDeclaradas === 1)],
+    ['TABELA ANINHADA controle de mutação: lendo em profundidade, o cabeçalho interno volta' + (sAninhMut.erro ? ' — ' + sAninhMut.erro : ''),
+      !sAninhMut.erro && !aninhadaOk(sAninhMut) && JSON.stringify(((sAninhMut.roles && sAninhMut.roles.celulas) || []).map((x) => x.cabecalho)) === '["CST","Base","Valor"]'],
+  );
+
+  // CARTÕES NA MOLDURA (2026-12-01). Na devolução a prod tinha 24px no título e 0px nos cartões,
+  // e a margem medida pelo título escondia isso. O papel 'cartao' mede a margem e o espaço dos
+  // cartões; sem o papel nos dois lados, nada muda (opt-in).
+  const pgC = (cartoes) => ({ area: 'main', areaLargura: 1180, janela: 1440, paddingEsq: 24, paddingDir: 24, maxWidth: 'none', respiroEsq: 24, respiroTopo: 16, cartoes });
+  const linhasC = (a, b) => compare({ theme: 'light', pagina: a, roles: {} }, { theme: 'light', pagina: b, roles: {} }).rows.filter((r) => /^pagina/.test(r.campo));
+  const CART_PROD = { n: 4, esq: 0, dir: 15, espaco: 16 }, CART_PROTO = { n: 5, esq: 28, dir: 28, espaco: 12 };
+  const rCMorde = linhasC(pgC(CART_PROD), pgC(CART_PROTO));
+  const rCIgual = linhasC(pgC(CART_PROTO), pgC(CART_PROTO));
+  const rCUm = linhasC(pgC(CART_PROD), pgC(undefined));
+  const rCVazio = linhasC(pgC({ n: 0, esq: null, dir: null, espaco: null }), pgC(CART_PROTO));
+  // Sonda no jsdom: dois cartões visíveis um sobre o outro (0-20 e 40-60) e um escondido.
+  const prepCart = (w) => {
+    const sec = w.document.querySelectorAll('section')[1];
+    sec.insertAdjacentHTML('beforeend', '<div class="card" data-r="0,0,100,20">a</div><div class="card" data-r="0,40,100,60">b</div>');
+    w.document.querySelector('section').insertAdjacentHTML('beforeend', '<div class="card">oculto</div>');
+    const orig = w.Element.prototype.getBoundingClientRect;
+    w.Element.prototype.getBoundingClientRect = function () {
+      const d = this.getAttribute && this.getAttribute('data-r');
+      if (!d) return orig.call(this);
+      const [l, t, r, b] = d.split(',').map(Number);
+      return { x: l, y: t, left: l, top: t, right: r, bottom: b, width: r - l, height: b - t };
+    };
+  };
+  const cartOk = (snap) => { const c = snap && snap.pagina && snap.pagina.cartoes; return !!(c && c.n === 2 && c.esq === 0 && c.dir === 0 && c.espaco === 20); };
+  const sCart = sondaNoDom(PROBE_SOURCE, { ...ROLES_DV, cartao: '.card' }, prepCart);
+  const sCartSem = sondaNoDom(PROBE_SOURCE, ROLES_DV, prepCart);
+  const FILTRO_CART = 'qa(R.cartao).filter(visivelEl)';
+  const fonteCartTodos = PROBE_SOURCE.split(FILTRO_CART).length === 2 ? PROBE_SOURCE.replace(FILTRO_CART, 'qa(R.cartao)') : null;
+  const sCartMut = fonteCartTodos ? sondaNoDom(fonteCartTodos, { ...ROLES_DV, cartao: '.card' }, prepCart) : { erro: 'filtro de visibilidade dos cartões não encontrado na sonda' };
+  checks.push(
+    ['CARTÕES morde: margem 0×28, direita 15×28 e espaço 16×12 viram aviso', ['pagina.cartoes.esq', 'pagina.cartoes.dir', 'pagina.cartoes.espaco'].every((c) => rCMorde.some((r) => r.campo === c && r.veredito === 'DIVERGE (a classificar)'))],
+    ['CARTÕES: aviso, nunca bug', compare({ theme: 'light', pagina: pgC(CART_PROD), roles: {} }, { theme: 'light', pagina: pgC(CART_PROTO), roles: {} }).bugs === 0],
+    ['CARTÕES: CONTROLE -- iguais geram só a linha IGUAL da página', rCIgual.length === 1 && rCIgual[0].veredito === 'IGUAL'],
+    ['CARTÕES: papel só num lado sai SEM-DADO, nunca IGUAL', rCUm.some((r) => r.campo === 'pagina.cartoes' && r.veredito === 'SEM-DADO')],
+    ['CARTÕES: seletor que não casa cartão visível sai SEM-DADO', rCVazio.some((r) => r.campo === 'pagina.cartoes' && r.veredito === 'SEM-DADO')],
+    ['CARTÕES na sonda: margem e espaço dos visíveis' + (sCart.erro ? ' — ' + sCart.erro : ''), cartOk(sCart)],
+    ['CARTÕES na sonda: CONTROLE -- sem o papel, cartoes fica null', !!sCartSem.pagina && sCartSem.pagina.cartoes === null],
+    ['CARTÕES controle de mutação: sem o filtro de visibilidade, o escondido entra e a medida muda' + (sCartMut.erro ? ' — ' + sCartMut.erro : ''), !sCartMut.erro && !cartOk(sCartMut)],
+  );
+
+  // COMPONENTES POR PAPEL (2026-12-01). Na devolução o 1º input de cada lado era outra coisa, e o
+  // pareamento por ordem comparou a quantidade da tabela com o número da devolução. O papel nomeia.
+  const compo = (h, fs) => ({ seletor: '#x', n: 1, ocultos: 0, css: { height: h + 'px', fontSize: fs + 'px', borderRadius: '6px' }, caixa: { w: 200, h }, icone: null });
+  const linhasK = (a, b) => compare({ theme: 'light', roles: { componentes: a } }, { theme: 'light', roles: { componentes: b } }).rows.filter((r) => r.dim === 'COMPONENTE');
+  const rKMorde = linhasK({ campoForm: compo(30, 12.5) }, { campoForm: compo(35, 13) });
+  const rKIgual = linhasK({ campoForm: compo(35, 13) }, { campoForm: compo(35, 13) });
+  const rKUm = linhasK({ campoForm: compo(35, 13) }, undefined);
+  const rKNenhum = compare({ theme: 'light', roles: {} }, { theme: 'light', roles: {} }).rows.filter((r) => r.dim === 'COMPONENTE');
+  const sComp = sondaNoDom(PROBE_SOURCE, { ...ROLES_DV, componentes: { botaoPrincipal: '.bp' } });
+  checks.push(
+    ['COMPONENTES morde: o MESMO nome com altura e fonte diferentes vira aviso', rKMorde.some((r) => r.campo === 'comp.campoForm.height') && rKMorde.some((r) => r.campo === 'comp.campoForm.fontSize') && rKMorde.every((r) => r.veredito !== 'IGUAL')],
+    ['COMPONENTES: CONTROLE -- iguais geram uma linha IGUAL', rKIgual.length === 1 && rKIgual[0].campo === 'componentes' && rKIgual[0].veredito === 'IGUAL'],
+    ['COMPONENTES: papel só num lado sai SEM-DADO', rKUm.length === 1 && rKUm[0].veredito === 'SEM-DADO'],
+    ['COMPONENTES: CONTROLE -- sem o papel nos dois lados, nenhuma linha', rKNenhum.length === 0],
+    ['COMPONENTES na sonda: mede pelo nome, só o elemento visível' + (sComp.erro ? ' — ' + sComp.erro : ''), !!(sComp.roles && sComp.roles.componentes && sComp.roles.componentes.botaoPrincipal && sComp.roles.componentes.botaoPrincipal.n === 1)],
+  );
+
+  // --min (2026-12-01): sonda reduzida para colar à mão. Com esbuild, compila e fica menor;
+  // sem esbuild, sai 2 em vez de entregar a sonda inteira calada.
+  const rMin = cli(['--probe', '--min']);
+  let temEsbuild = true;
+  try { createRequire(import.meta.url)('esbuild'); } catch { temEsbuild = false; }
+  const minCompila = (() => { try { new Function(rMin.stdout); return true; } catch { return false; } })();
+  checks.push(
+    temEsbuild
+      ? ['--min: compila e é menor que a sonda inteira (' + String(rMin.stdout).length + ' de ' + PROBE_SOURCE.length + ' caracteres)', rMin.status === 0 && minCompila && String(rMin.stdout).length < PROBE_SOURCE.length * 0.6]
+      : ['--min sem esbuild: sai 2 e não entrega a sonda inteira', rMin.status === 2 && !String(rMin.stdout).trim()],
+  );
+
+  // TROCA DE TEMA EM VOO (2026-12-01). Medido logo depois de trocar para o escuro, o snapshot
+  // trouxe cor no meio da transição (oklab, texto escuro sobre fundo escuro, body ainda branco)
+  // e nada dizia que o estado era instável. A sonda lê document.getAnimations(): transição CSS
+  // ainda correndo = snapshot instável, e o comparador diz NÃO MEDI. Animação infinita (spinner)
+  // e transição já terminada não contam. jsdom não tem getAnimations: o teste a injeta.
+  const anim = (playState, transitionProperty) => (transitionProperty ? { playState, transitionProperty } : { playState, animationName: 'spin' });
+  const comAnimacoes = (lista) => (w) => { w.document.getAnimations = () => lista; };
+  const vEmVoo = sondaNoDom(PROBE_SOURCE, ROLES_DV, comAnimacoes([anim('running', 'color'), anim('running', 'background-color'), anim('running', 'color')]));
+  const vSpinner = sondaNoDom(PROBE_SOURCE, ROLES_DV, comAnimacoes([anim('running')]));
+  const vTerminada = sondaNoDom(PROBE_SOURCE, ROLES_DV, comAnimacoes([anim('finished', 'color')]));
+  const instavelDe = (snap) => (snap && snap.saude ? snap.saude.instavel : undefined);
+  const LE_ANIM = 'document.getAnimations()';
+  const fonteSemAnim = PROBE_SOURCE.split(LE_ANIM).length === 2 ? PROBE_SOURCE.replace(LE_ANIM, '[]') : null;
+  const vMut = fonteSemAnim ? sondaNoDom(fonteSemAnim, ROLES_DV, comAnimacoes([anim('running', 'color')])) : { erro: 'leitura de document.getAnimations() não encontrada na sonda (ou duplicada)' };
+  const snapV = (saude) => ({ theme: 'dark', saude, roles: { primary: { bg: 'oklch(0.72 0.15 295)', color: 'oklch(0.99 0 0)', border: 'oklch(0.45 0.15 295)' } } });
+  const rowsEst = (a, b) => compare(a, b).rows.filter((r) => r.dim === 'SAÚDE' && /^estavel\./.test(r.campo));
+  const fVoo = tmpJson(snapV(vEmVoo.saude)), fParado = tmpJson(snapV(vTerminada.saude));
+  const rcVoo = cli(['--compare', fVoo, fParado]).status, rcVooCheck = cli(['--compare', fVoo, fParado, '--check']).status;
+  const rcParado = cli(['--compare', fParado, fParado, '--check']).status;
+  checks.push(
+    ['TEMA EM VOO morde: transição de cor correndo → snapshot instável, com as propriedades' + (vEmVoo.erro ? ' — ' + vEmVoo.erro : ''),
+      instavelDe(vEmVoo) === true && !!vEmVoo.saude.transicoes && vEmVoo.saude.transicoes.n === 3 && JSON.stringify(vEmVoo.saude.transicoes.props) === '["color","background-color"]'],
+    ['TEMA EM VOO: CONTROLE -- animação infinita (spinner) não marca instável', instavelDe(vSpinner) === false],
+    ['TEMA EM VOO: CONTROLE -- transição terminada não marca instável', instavelDe(vTerminada) === false],
+    ['TEMA EM VOO: sem getAnimations (jsdom) sai null = não medi, nunca "estável"', !!sNova.saude && sNova.saude.instavel === null && sNova.saude.transicoes === null],
+    ['TEMA EM VOO: o comparador diz NÃO MEDI no lado instável e só nele', rowsEst(snapV(vEmVoo.saude), snapV(vTerminada.saude)).some((r) => r.campo === 'estavel.prod' && r.veredito === 'NÃO MEDI') && !rowsEst(snapV(vEmVoo.saude), snapV(vTerminada.saude)).some((r) => /\.design$/.test(r.campo))],
+    ['TEMA EM VOO: CONTROLE -- snapshot sem o campo não gera linha', rowsEst({ theme: 'dark', roles: {} }, { theme: 'dark', roles: {} }).length === 0],
+    ['BITE CLI tema em voo: --compare sai 2', rcVoo === 2],
+    ['BITE CLI tema em voo: com --check sai 2, não 1 nem 0', rcVooCheck === 2],
+    ['BITE CLI tema em voo: CONTROLE -- estável com --check sai 0', rcParado === 0],
+    ['TEMA EM VOO controle de mutação: sem ler as animações, a transição passa despercebida' + (vMut.erro ? ' — ' + vMut.erro : ''), !vMut.erro && instavelDe(vMut) === false],
+  );
+  for (const p of [fVoo, fParado]) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } }
 
   // COLUNAS PELO CABEÇALHO (2026-11-27). Caso real: Nova devolução, prod com a caixa de seleção
   // como 1ª coluna e "Ações" titulada; protótipo sem a caixa e com a coluna de ações sem título.
@@ -3339,7 +3684,26 @@ function runRecibo(argv) {
   process.exit(0);
 }
 
+/**
+ * --min (2026-12-01): a sonda tem ~37 KB e era colada inteira em cada lado, duas vezes por
+ * medição. Minificada pelo esbuild do projeto fica com ~12 KB e o MESMO comportamento. Sem
+ * esbuild instalado, sai 2 ("não minifiquei") em vez de entregar a sonda inteira calada.
+ */
+export function minificarSonda(js) {
+  let esbuild;
+  try { esbuild = createRequire(import.meta.url)('esbuild'); } catch { return null; }
+  return esbuild.transformSync(js, { minify: true }).code;
+}
+
 const argv = process.argv.slice(2);
+if (argv.includes('--probe') && argv.includes('--min')) {
+  const original = console.log;
+  console.log = (txt) => {
+    const m = minificarSonda(String(txt));
+    if (m === null) { console.error('NÃO MINIFIQUEI: esbuild ausente — rode npm ci, ou use --probe sem --min'); process.exit(2); }
+    original(m);
+  };
+}
 if (argv.includes('--selftest')) selftest();
 else if (argv.includes('--probe') && argv.includes('--salvar')) {
   const nome = argv[argv.indexOf('--salvar') + 1];

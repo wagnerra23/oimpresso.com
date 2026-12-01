@@ -414,3 +414,44 @@ it('UC-JSIDX-07: o recorte filtra pendentes, concluídas, entrega vencida e toda
         DB::table('repair_statuses')->where('id', $statusConcluido)->delete();
     }
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UC-JSIDX-08 — o filtro de status chega como id => nome (a Page não quebra)
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('UC-JSIDX-08: com status cadastrado, filters.status_dropdown chega como mapa id => nome', function () {
+    if (! Schema::hasTable('repair_statuses')) {
+        $this->markTestSkipped('Schema incompleto — tabela repair_statuses ausente');
+    }
+
+    $biz = $this->seededTenant();
+    $user = jobSheetIndexUser((int) $biz->id);
+
+    $nome = 'Em bancada JSIDX '.uniqid();
+    $statusId = (int) DB::table('repair_statuses')->insertGetId([
+        'business_id' => (int) $biz->id,
+        'name' => $nome,
+        'sort_order' => 1,
+        'is_completed_status' => 0,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    try {
+        $response = jobSheetIndexInertia($this, $user);
+        expect($response->status())->toBe(200);
+
+        // A Page faz Object.entries(status_dropdown) e põe cada valor dentro de <option>.
+        // Se chegar o envelope {statuses, template} de RepairStatus::forDropdown, o valor
+        // é um objeto e o React aborta a tela inteira (erro #31).
+        $dropdown = $response->json('props.filters.status_dropdown');
+        expect($dropdown)->toBeArray();
+        expect($dropdown)->not->toHaveKey('statuses');
+        expect($dropdown[(string) $statusId] ?? null)->toBe($nome);
+        foreach ($dropdown as $rotulo) {
+            expect($rotulo)->toBeString();
+        }
+    } finally {
+        DB::table('repair_statuses')->where('id', $statusId)->delete();
+    }
+});

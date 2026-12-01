@@ -46,6 +46,8 @@
  *   node scripts/design/design-diff-lote.mjs                       # todas as `anchored` c/ âncora resolvível
  *   node scripts/design/design-diff-lote.mjs --tela Compras/Index --base-url http://127.0.0.1:8000
  *   node scripts/design/design-diff-lote.mjs --tema dark           # força o mesmo tema nos 2 lados
+ *   node scripts/design/design-diff-lote.mjs --tema ambos          # claro e escuro numa rodada: <Tela>/<tema>/ e RESUMO-<tema>.md
+ *     (aplica as TRÊS marcas do tema — html e .cockpit — e espera a transição acabar antes de medir)
  *   node scripts/design/design-diff-lote.mjs --lado design --tela superadmin/Negocios/Index
  *     só o protótipo (sem app vivo, sem login); `--lado prod` = só o vivo. Um lado só NÃO compara:
  *     o resultado.json registra o lado e o sha do arquivo gravado.
@@ -385,6 +387,34 @@ export function colisoesDeHash(itens) {
 }
 
 /** `--lado design|prod|ambos` (default `ambos`). Valor fora da lista = `null` (o CLI sai 2). */
+/**
+ * `--tema` (2026-12-01): light|dark (ou claro|escuro), uma lista por vírgula ou `ambos`.
+ * Sem a flag → [null] (não força tema, como antes). Valor fora da lista → null (o CLI sai 2).
+ */
+export function temasDe(v) {
+  if (v === undefined || v === null || v === '') return [null];
+  const mapa = { light: 'light', claro: 'light', dark: 'dark', escuro: 'dark' };
+  const bruto = String(v).trim().toLowerCase();
+  const partes = bruto === 'ambos' ? ['light', 'dark'] : bruto.split(',').map((x) => x.trim()).filter(Boolean);
+  const out = [];
+  for (const parte of partes) { const t = mapa[parte]; if (!t) return null; if (!out.includes(t)) out.push(t); }
+  return out.length ? out : null;
+}
+
+/**
+ * As TRÊS marcas do tema da aplicação (useTheme.ts applyClass): classe `dark` e `data-theme` no
+ * html, e `data-theme` em todo `.cockpit` interno. Até 2026-12-01 o lote marcava só o html, e na
+ * produção o `.cockpit` ficava no tema anterior: fundo escuro com título na cor do claro, que a
+ * sonda acusa como tema pela metade (NÃO MEDI). Recebe o `document` para rodar no browser e no
+ * selftest.
+ */
+export function aplicarMarcasTema(doc, t) {
+  const h = doc.documentElement;
+  h.setAttribute('data-theme', t);
+  h.classList.toggle('dark', t === 'dark');
+  for (const c of doc.querySelectorAll('.cockpit')) if (c !== h) c.setAttribute('data-theme', t);
+}
+
 export function ladoDe(v) {
   const l = v == null ? 'ambos' : String(v);
   return ['design', 'prod', 'ambos'].includes(l) ? l : null;
@@ -765,7 +795,15 @@ async function executarAbrir(page, passo) {
 }
 
 async function medirLado(page, { probe, roles, shell, tema }) {
-  if (tema) { await page.evaluate((t) => { document.documentElement.setAttribute('data-theme', t); document.documentElement.classList.toggle('dark', t === 'dark'); }, tema); await page.waitForTimeout(300); }
+  if (tema) {
+    await page.evaluate(([src, t]) => (new Function('return ' + src)())(document, t), [aplicarMarcasTema.toString(), tema]);
+    // Espera a TRANSIÇÃO de tema acabar, em vez de 300ms fixos: medido em 01/12/2026, a troca
+    // para o escuro ainda corria depois disso e o retrato saía com cor do meio do caminho.
+    try {
+      await page.waitForFunction(() => !document.getAnimations
+        || !document.getAnimations().some((a) => a.playState === 'running' && a.constructor && a.constructor.name === 'CSSTransition'), null, { timeout: 5000 });
+    } catch { throw Object.assign(new Error(`tema ${tema}: a transição não terminou em 5s`), { naoMedi: true }); }
+  }
   await page.evaluate(({ r, s }) => { window.__DD_ROLES = r; if (s) window.__SB_ROLES = s; }, { r: roles, s: shell || null });
   // A sonda é síncrona e lê document.fonts no instante: sem esperar, fonte ainda baixando sai
   // como "carregando" (NÃO MEDI). Teto de 10s — fonte que não chega nisso é a que deu 404.
@@ -835,8 +873,8 @@ export const semGaveta = (roles) => { const { drawer, ...resto } = roles || {}; 
  * Grava em `<slug>/gaveta/` e compara com `--check-drawer`. Shell e papéis da página ficam fora:
  * já saíram na medida da página fechada, e repeti-los aqui duplicaria cada divergência.
  */
-async function medirGaveta(p, { lado, fazDesign, fazProd, browser, espelho, probe, baseUrl, userId, cookie, tema, sha }) {
-  const dirG = join(DIR_MEDIDAS, p.slug, 'gaveta');
+async function medirGaveta(p, { lado, fazDesign, fazProd, browser, espelho, probe, baseUrl, userId, cookie, tema, sha, sufixo = null }) {
+  const dirG = sufixo ? join(DIR_MEDIDAS, p.slug, sufixo, 'gaveta') : join(DIR_MEDIDAS, p.slug, 'gaveta');
   const g = { id: `${p.id} · gaveta`, module: p.module, source: p.source, target: p.target, token: p.token, lado, contrato: p.contrato || null, compare: null, veredito: null, motivo: '', medido: false, gaveta: true, dirAbs: dirG };
   if (p.abrirErro) { g.veredito = 'NÃO MEDI'; g.motivo = p.abrirErro; console.log(`○ ${g.id} — NÃO MEDI: ${g.motivo}`); return g; }
   mkdirSync(dirG, { recursive: true });
@@ -873,7 +911,7 @@ async function medirGaveta(p, { lado, fazDesign, fazProd, browser, espelho, prob
   return g;
 }
 
-async function rodarLote(planoObj, { baseUrl, userId, cookie, tema, lado = 'ambos' }) {
+async function rodarLote(planoObj, { baseUrl, userId, cookie, tema, lado = 'ambos', sufixo = null }) {
   const { plano, bundle } = planoObj;
   const fazDesign = lado !== 'prod', fazProd = lado !== 'design';
   const probe = sondaCanonica();
@@ -884,7 +922,7 @@ async function rodarLote(planoObj, { baseUrl, userId, cookie, tema, lado = 'ambo
   const sha = (txt) => createHash('sha256').update(txt).digest('hex');
   try {
     for (const p of plano) {
-      const dir = join(DIR_MEDIDAS, p.slug);
+      const dir = sufixo ? join(DIR_MEDIDAS, p.slug, sufixo) : join(DIR_MEDIDAS, p.slug);
       const item = { id: p.id, module: p.module, source: p.source, target: p.target, token: p.token, lado, contrato: p.contrato || null, compare: null, veredito: null, motivo: '', medido: false, dirAbs: dir };
       if (!p.executavel) { item.veredito = 'NÃO MEDI'; item.motivo = (lado === 'design' ? p.problemasDesign : lado === 'prod' ? p.problemasProd : p.problemas).join('; '); resultados.push(item); console.log(`○ ${p.id} — ${item.motivo}`); continue; }
       mkdirSync(dir, { recursive: true });
@@ -920,7 +958,7 @@ async function rodarLote(planoObj, { baseUrl, userId, cookie, tema, lado = 'ambo
         console.log(`○ ${p.id} — ${item.veredito}: ${item.motivo}`);
       }
       resultados.push(item);
-      if (p.abrir || p.abrirErro) resultados.push(await medirGaveta(p, { lado, fazDesign, fazProd, browser, espelho, probe, baseUrl, userId, cookie, tema, sha }));
+      if (p.abrir || p.abrirErro) resultados.push(await medirGaveta(p, { lado, fazDesign, fazProd, browser, espelho, probe, baseUrl, userId, cookie, tema, sha, sufixo }));
     }
   } finally {
     await browser.close();
@@ -943,8 +981,9 @@ async function rodarLote(planoObj, { baseUrl, userId, cookie, tema, lado = 'ambo
     writeFileSync(join(dirAbs, 'resultado.json'), JSON.stringify({ ...semDir, medidoEm: new Date().toISOString(), baseUrl: fazProd ? baseUrl : null, bundle }, null, 2) + '\n');
   }
   mkdirSync(DIR_MEDIDAS, { recursive: true });
-  writeFileSync(RESUMO, gerarResumo(resultados, { baseUrl, bundle, geradoEm: new Date().toISOString() }));
-  console.log(`\nRESUMO: ${relative(ROOT, RESUMO).replace(/\\/g, '/')}`);
+  const resumoArq = sufixo ? join(DIR_MEDIDAS, `RESUMO-${sufixo}.md`) : RESUMO;
+  writeFileSync(resumoArq, gerarResumo(resultados, { baseUrl, bundle, geradoEm: new Date().toISOString() }));
+  console.log(`\nRESUMO: ${relative(ROOT, resumoArq).replace(/\\/g, '/')}`);
   const naoMedi = resultados.filter((r) => !r.medido || r.compare && (r.compare.veredito === 'NÃO MEDI' || r.compare.rc === 2 && !r.compare.rows)).length;
   // Gaveta divergente é `a classificar`, não bug: não muda o exit 1 do lote.
   const bugs = resultados.filter((r) => r.compare && r.compare.rc === 1 && !r.gaveta).length;
@@ -1064,6 +1103,30 @@ async function selftest() {
   ok('colisoesDeHash CONTROLE: sha diferente, ou outro módulo, não colide', !colH.has('M/C') && !colH.has('N/A'));
   ok('ladoDe: default ambos · aceita design/prod', ladoDe(null) === 'ambos' && ladoDe('design') === 'design' && ladoDe('prod') === 'prod');
   ok('ladoDe MORDE: valor fora da lista → null', ladoDe('vivo') === null);
+  ok('temasDe: sem flag → [null] (não força tema)', JSON.stringify(temasDe(null)) === '[null]');
+  ok('temasDe: ambos · claro,escuro · dark', JSON.stringify(temasDe('ambos')) === '["light","dark"]' && JSON.stringify(temasDe('claro, escuro')) === '["light","dark"]' && JSON.stringify(temasDe('dark')) === '["dark"]');
+  ok('temasDe: repetido conta uma vez', JSON.stringify(temasDe('dark,escuro')) === '["dark"]');
+  ok('temasDe MORDE: valor fora da lista → null', temasDe('sepia') === null && temasDe('light,sepia') === null);
+  {
+    // Documento mínimo: o html e um .cockpit interno, como na produção.
+    const fazEl = () => { const a = {}, cls = new Set(); return { a, cls, setAttribute: (k, v) => { a[k] = v; }, classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)) } }; };
+    const html = fazEl(), cockpit = fazEl();
+    const doc = { documentElement: html, querySelectorAll: (sel) => (sel === '.cockpit' ? [cockpit] : []) };
+    aplicarMarcasTema(doc, 'dark');
+    const tres = html.a['data-theme'] === 'dark' && html.cls.has('dark') && cockpit.a['data-theme'] === 'dark';
+    aplicarMarcasTema(doc, 'light');
+    const volta = html.a['data-theme'] === 'light' && !html.cls.has('dark') && cockpit.a['data-theme'] === 'light';
+    ok('aplicarMarcasTema: as TRÊS marcas (classe e data-theme no html, data-theme no .cockpit)', tres);
+    ok('aplicarMarcasTema: volta ao claro tirando a classe dark', volta);
+    // Controle: o comportamento antigo (só o html) deixa o .cockpit no tema anterior.
+    const html2 = fazEl(), cockpit2 = fazEl();
+    html2.setAttribute('data-theme', 'dark'); html2.classList.toggle('dark', true);
+    ok('aplicarMarcasTema CONTROLE: marcar só o html deixa o .cockpit sem tema', cockpit2.a['data-theme'] === undefined);
+    // Roda pelo mesmo caminho do browser (toString + new Function), que é como o medirLado a usa.
+    const html3 = fazEl(), cockpit3 = fazEl();
+    (new Function('return ' + aplicarMarcasTema.toString())())({ documentElement: html3, querySelectorAll: () => [cockpit3] }, 'dark');
+    ok('aplicarMarcasTema: funciona serializada (toString + new Function)', cockpit3.a['data-theme'] === 'dark' && html3.cls.has('dark'));
+  }
   const repSrc = readFileSync(join(COWORK_DIR, 'repair-page.jsx'), 'utf8');
   const repTab = rotasDaAncora(repSrc);
   ok('espelho real: repair-page.jsx tem ROTAS por tela', !!repTab && repTab.get('Repair/Index') === 'rep-reparos' && repTab.get('Repair/Status/Index') === 'rep-status');
@@ -1232,6 +1295,36 @@ async function selftestSonda() {
     ok('CLI: fora × dentro + --check-drawer → exit 1, acusando o token do lado prod', rRuim.status === 1 && /drawer\.tokens\.prod/.test(rRuim.stdout), `rc=${rRuim.status}`);
     ok('CLI: dentro × dentro → exit 0', rBoa.status === 0, `rc=${rBoa.status} ${String(rBoa.stderr).slice(0, 120)}`);
     ok('CLI: gaveta fechada → exit 2 (não medi)', rFechada.status === 2, `rc=${rFechada.status}`);
+
+    // TEMA (2026-12-01): o .cockpit interno tem de receber o tema junto com o html, e a medida
+    // espera a transição de cor acabar. Página com transição de 400ms no título.
+    const FIX_TEMA = '<html><head><style>'
+      + '.cockpit h1{color:rgb(20, 20, 20);transition:color .4s}'
+      + '.cockpit[data-theme=dark] h1{color:rgb(240, 240, 240)}'
+      + '</style></head><body><main class="cockpit" data-theme="light"><h1>Título</h1></main></body></html>';
+    const medirTema = async (antigo) => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      try {
+        const page = await ctx.newPage();
+        await page.setContent(FIX_TEMA);
+        if (!antigo) return await medirLado(page, { probe, roles: { title: 'h1' }, shell: null, tema: 'dark' });
+        // Controle: o comportamento de antes (só o html, espera fixa curta).
+        await page.evaluate(() => { document.documentElement.setAttribute('data-theme', 'dark'); document.documentElement.classList.toggle('dark', true); });
+        await page.waitForTimeout(50);
+        await page.evaluate(({ r }) => { window.__DD_ROLES = r; }, { r: { title: 'h1' } });
+        return await page.evaluate(probe);
+      } finally { await ctx.close(); }
+    };
+    const tNovo = await medirTema(false), tAntigo = await medirTema(true);
+    ok('tema escuro: as três marcas chegam ao .cockpit interno',
+      tNovo.tema && tNovo.tema.htmlDark === true && tNovo.tema.htmlDataTheme === 'dark' && tNovo.tema.cockpitDataTheme === 'dark',
+      JSON.stringify(tNovo.tema && { d: tNovo.tema.htmlDark, h: tNovo.tema.htmlDataTheme, c: tNovo.tema.cockpitDataTheme }));
+    ok('tema escuro: mede depois da transição (estável e já na cor do escuro)',
+      tNovo.saude && tNovo.saude.instavel === false && tNovo.roles.title && tNovo.roles.title.color === 'rgb(240, 240, 240)',
+      `instavel=${tNovo.saude && tNovo.saude.instavel} cor=${tNovo.roles.title && tNovo.roles.title.color}`);
+    ok('tema CONTROLE: marcando só o html, o .cockpit fica no claro e o título não muda',
+      tAntigo.tema && tAntigo.tema.cockpitDataTheme === 'light' && tAntigo.roles.title && tAntigo.roles.title.color === 'rgb(20, 20, 20)',
+      `cockpit=${tAntigo.tema && tAntigo.tema.cockpitDataTheme} cor=${tAntigo.roles.title && tAntigo.roles.title.color}`);
   } finally {
     await browser.close();
     rmSync(tmp, { recursive: true, force: true });
@@ -1257,13 +1350,19 @@ async function main() {
   const planoObj = await montarPlano({ filtro, urlForcada, baseUrl, lado });
   if (!planoObj.plano.length) { console.error(`nenhuma tela anchored${filtro ? ` casa com "${filtro}"` : ''} no application-report`); return 2; }
   if (flag('--dry')) { imprimirPlano(planoObj, { baseUrl }); return 0; }
-  return rodarLote(planoObj, {
-    baseUrl,
-    userId: Number(val('--user-id', '1')),
-    cookie: process.env.DESIGN_DIFF_COOKIE || null,
-    tema: val('--tema'),
-    lado,
-  });
+  const temas = temasDe(val('--tema'));
+  if (!temas) { console.error('--tema aceita light | dark | claro | escuro, uma lista por vírgula, ou ambos'); return 2; }
+  const base = { baseUrl, userId: Number(val('--user-id', '1')), cookie: process.env.DESIGN_DIFF_COOKIE || null, lado };
+  if (temas.length === 1) return rodarLote(planoObj, { ...base, tema: temas[0] });
+  // Vários temas: uma rodada por tema, cada um na sua subpasta (`<Tela>/<tema>/`) e no seu
+  // `RESUMO-<tema>.md`. O exit é o pior dos temas: NÃO MEDI (2) > diverge (1) > igual (0).
+  let pior = 0;
+  for (const t of temas) {
+    console.log(`\n══ tema ${t} ══`);
+    const rc = await rodarLote(planoObj, { ...base, tema: t, sufixo: t });
+    if (rc === 2 || (rc === 1 && pior === 0)) pior = rc;
+  }
+  return pior;
 }
 
 const invocadoDireto = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

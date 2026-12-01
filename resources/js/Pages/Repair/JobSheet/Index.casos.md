@@ -118,6 +118,13 @@ last_run: "2026-11-06"
 - **Status: 🧪** _(teste cita o UC e passa — CI `PHP / Pest (Verticais · MySQL)`, run
   [37041333904](https://github.com/wagnerra23/oimpresso.com/actions/runs/37041333904), 2026-10-02: passed, 22 asserções, não pulado)_
 
+## UC-JSIDX-08 · Com status cadastrado, a lista abre
+- **Persona:** atendente de uma empresa que já configurou os status de reparo.
+- **Aceite:** Dado ao menos 1 status de reparo na empresa · Quando abro `/repair/job-sheet` · Então a tela carrega e o filtro **Status** lista cada status pelo nome.
+- **Por que é assim:** a Page lê `filters.status_dropdown` como mapa id → nome. Em 2026-12-01 a lista ficou em branco em produção na empresa 1 assim que ela ganhou status (erro React #31): o controller mandava o envelope `{statuses, template}` de `RepairStatus::forDropdown`. Com zero status o defeito não aparecia, por isso passou despercebido.
+- **Teste:** `RepairJobSheetIndexContratoTest` — *"UC-JSIDX-08: com status cadastrado, filters.status_dropdown chega como mapa id => nome"*.
+- **Status: 🧪** _(teste novo; veredito vem da lane `PHP / Pest (Verticais · MySQL)`)_
+
 ---
 
 ## Ainda sem teste (prosa, sem id)

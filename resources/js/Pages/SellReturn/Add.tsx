@@ -111,7 +111,11 @@ function csrf(): string {
 // ──────────────────────────────────────────────────────────────
 // FORMULÁRIO
 // ──────────────────────────────────────────────────────────────
-const rotulo = 'text-xs font-medium uppercase tracking-wide text-muted-foreground';
+// Rótulo, campo e cabeçalho da tabela medidos no protótipo Devolução V3.2 (01/12/2026, temas claro e
+// escuro): 10,5px/600/0,42px em --text-dim; campo de formulário 35px, 13px, raio 6. Só nesta tela
+// (decisão [M] 2026-12-01): os componentes do sistema seguem como estão.
+const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
+const campo = 'h-[35px] rounded-[6px] px-2.5 py-[7px] text-[13px]';
 
 function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
   // Protótipo Devolução V3.2 (venda sem nota): o campo é "Volta agora" — o que volta NESTA vez.
@@ -328,8 +332,8 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
   // estoque e a ação. Os estados, a conta (calcularTotais) e o post ao store() são os de antes.
   return (
     <form onSubmit={salvar} data-contract="formulario">
-      <Grid gap={4} className="mt-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Stack gap={4} className="min-w-0">
+      <Grid gap={4} className="mt-4 lg:grid-cols-[minmax(0,1fr)_336px]">
+        <Stack gap={3} className="min-w-0">
           <SecaoDevolucao
             data-contract="venda-origem"
             passo={1}
@@ -363,15 +367,15 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
                   </Stack>
                   <Stack gap={1}>
                     <Label htmlFor="devolucao-numero" className={rotulo}>Número da devolução</Label>
-                    <Input id="devolucao-numero" value={numeroDevolucao} placeholder="gerado ao salvar" onChange={(e) => setNumeroDevolucao(e.target.value)} />
+                    <Input id="devolucao-numero" className={campo} value={numeroDevolucao} placeholder="gerado ao salvar" onChange={(e) => setNumeroDevolucao(e.target.value)} />
                   </Stack>
                   <Stack gap={1}>
                     <Label htmlFor="devolucao-data" className={rotulo}>Data</Label>
-                    <Input id="devolucao-data" value={venda.data_devolucao_txt} readOnly />
+                    <Input id="devolucao-data" className={campo} value={venda.data_devolucao_txt} readOnly />
                   </Stack>
                 </Grid>
                 <Inline justify="end">
-                  <Button asChild variant="ghost" size="sm">
+                  <Button asChild variant="ghost" size="sm" className="text-[12.5px] font-semibold text-[var(--text-dim)]">
                     <Link href="/sell-return/create">Trocar venda</Link>
                   </Button>
                 </Inline>
@@ -400,7 +404,7 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-[12.5px]" aria-label="Itens da venda e quantidade que volta agora">
                   <thead>
-                    <tr className="border-b border-border bg-muted text-left text-[10.5px] font-semibold uppercase tracking-[.04em] text-muted-foreground">
+                    <tr className="border-b border-[var(--border)] bg-[var(--bg-2)] text-left text-[10.5px] uppercase tracking-[.04em] text-[var(--text-dim)] [&>th]:font-semibold [&>th]:leading-[1.3]">
                       <th className="px-2.5 py-2">Produto</th>
                       <th className="px-2.5 py-2 text-right">Vendido</th>
                       <th className="px-2.5 py-2 text-right">Já voltou</th>
@@ -416,17 +420,17 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
                       const qAgora = numUf(voltaAgora[i] ?? '');
                       const preco = numUf(l.preco_unitario_txt);
                       return (
-                        <tr key={l.sell_line_id} className="border-b border-border align-top hover:bg-[color-mix(in_oklch,var(--color-primary)_4%,var(--color-card))]">
-                          <td className="px-2.5 py-2">
+                        <tr key={l.sell_line_id} className="border-b border-[var(--border)] align-top hover:bg-[color-mix(in_oklch,var(--color-primary)_4%,var(--surface))]">
+                          <td className="px-2.5 py-[9px]">
                             <strong>{l.produto}</strong>
                             {l.sku && <div className="font-mono text-xs text-muted-foreground">{l.sku}</div>}
                           </td>
-                          <td className="px-2.5 py-2 text-right font-mono tabular-nums">{l.quantidade_vendida_txt}</td>
-                          <td className="px-2.5 py-2 text-right font-mono tabular-nums">{ja > 0 ? l.quantidade_devolvida_txt : '—'}</td>
-                          <td className="px-2.5 py-2 text-right font-mono font-semibold tabular-nums">{fmtQtd(saldo)}</td>
-                          <td className="w-32 px-2.5 py-2 text-right">
+                          <td className="px-2.5 py-[9px] text-right font-mono tabular-nums">{l.quantidade_vendida_txt}</td>
+                          <td className="px-2.5 py-[9px] text-right font-mono tabular-nums">{ja > 0 ? l.quantidade_devolvida_txt : '—'}</td>
+                          <td className="px-2.5 py-[9px] text-right font-mono font-semibold tabular-nums">{fmtQtd(saldo)}</td>
+                          <td className="w-32 px-2.5 py-[9px] text-right">
                             <Input
-                              className="text-right"
+                              className="h-[34px] rounded-[6px] px-2.5 py-[7px] text-right font-mono text-[13px]"
                               inputMode="decimal"
                               value={voltaAgora[i] ?? ''}
                               placeholder="0"
@@ -437,7 +441,7 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
                             />
                             {erros[i] && <p className="mt-1 text-xs text-destructive">{erros[i]}</p>}
                           </td>
-                          <td className="px-2.5 py-2 text-right font-mono tabular-nums">
+                          <td className="px-2.5 py-[9px] text-right font-mono tabular-nums">
                             {qAgora > 0 ? fmtBRL(qAgora * preco) : '—'}
                             <small className="block text-xs text-muted-foreground">{fmtBRL(preco)} /{l.unidade || 'un'}</small>
                           </td>
@@ -446,21 +450,21 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="bg-muted font-semibold">
-                      <td className="px-2.5 py-2">{itensAgora} {itensAgora === 1 ? 'item voltando' : 'itens voltando'}</td>
+                    <tr className="bg-[var(--bg-2)] font-semibold">
+                      <td className="px-2.5 py-[9px]">{itensAgora} {itensAgora === 1 ? 'item voltando' : 'itens voltando'}</td>
                       <td /><td /><td />
-                      <td className="px-2.5 py-2 text-right font-mono tabular-nums">{fmtQtd(unidadesAgora)}</td>
-                      <td className="px-2.5 py-2 text-right font-mono tabular-nums">{fmtBRL(algoVolta ? valorAgora : 0)}</td>
+                      <td className="px-2.5 py-[9px] text-right font-mono tabular-nums">{fmtQtd(unidadesAgora)}</td>
+                      <td className="px-2.5 py-[9px] text-right font-mono tabular-nums">{fmtBRL(algoVolta ? valorAgora : 0)}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
-              <div className="border-t border-border p-4" data-contract="desconto">
+              <div className="border-t border-[var(--border)] p-4" data-contract="desconto">
                 <Grid min="sm" gap={4}>
                   <Stack gap={1}>
-                    <Label htmlFor="devolucao-desconto-tipo" className="text-xs text-muted-foreground">Tipo de desconto</Label>
+                    <Label htmlFor="devolucao-desconto-tipo" className={rotulo}>Tipo de desconto</Label>
                     <Select value={descontoTipo || SEM_DESCONTO} onValueChange={(v) => setDescontoTipo(v === SEM_DESCONTO ? '' : v)}>
-                      <SelectTrigger id="devolucao-desconto-tipo" className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="devolucao-desconto-tipo" className={`w-full ${campo}`}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value={SEM_DESCONTO}>Nenhum</SelectItem>
                         <SelectItem value="fixed">Valor fixo</SelectItem>
@@ -469,8 +473,8 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
                     </Select>
                   </Stack>
                   <Stack gap={1}>
-                    <Label htmlFor="devolucao-desconto" className="text-xs text-muted-foreground">Desconto</Label>
-                    <Input id="devolucao-desconto" inputMode="decimal" value={descontoValor} onChange={(e) => setDescontoValor(e.target.value)} />
+                    <Label htmlFor="devolucao-desconto" className={rotulo}>Desconto</Label>
+                    <Input id="devolucao-desconto" className={campo} inputMode="decimal" value={descontoValor} onChange={(e) => setDescontoValor(e.target.value)} />
                   </Stack>
                 </Grid>
               </div>
@@ -523,7 +527,7 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
           </SecaoDevolucao>
         </Stack>
 
-        <Stack gap={4} className="h-fit lg:sticky lg:top-4">
+        <Stack gap={3} className="h-fit lg:sticky lg:top-4">
           <SecaoDevolucao
             data-contract="totais"
             icone={<PackageOpen />}
@@ -630,7 +634,7 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
                   <b className="font-mono text-xl tabular-nums">{fmtQtd(unidadesAgora)} un</b>
                   <span className="font-mono tabular-nums text-muted-foreground">{fmtBRL(algoVolta ? valorAgora : 0)}</span>
                 </Inline>
-                <Button type="submit" disabled={!podeSalvar}>
+                <Button type="submit" disabled={!podeSalvar} className="h-9 border border-transparent px-4 text-[13px] font-semibold">
                   {salvando ? 'Salvando…' : acao}
                 </Button>
                 <span className={`text-center text-xs ${podeSalvar || salvando ? 'text-muted-foreground' : 'text-destructive'}`}>
@@ -712,35 +716,43 @@ export default function SellReturnAdd({ venda }: SellReturnAddProps) {
     >
       <Head title="Devolução de venda" />
 
-      <div data-contract="cabecalho">
-        <PageHeader
-          title={venda?.devolucao ? `Devolução ${venda.devolucao.numero}` : 'Devolver itens da venda'}
-          subtitle="O que volta ao estoque e quanto fica a pagar ao cliente"
-        />
+      {/* Moldura do protótipo Devolução V3.2: área de até 1480px centralizada, 24px em cima e 28px nas
+          laterais, título e cartões juntos. Sem ela os cartões encostavam no menu e na barra de rolagem
+          (margem 0, medido em 01/12/2026). O cabeçalho e o botão principal seguem o DS, não o protótipo
+          (decisão [M] 2026-12-01): o PageHeader do DS tem recuo 14px 0 e linha --border embaixo; o
+          botão grande do DS tem 36px, 13px, peso 600 e borda transparente. */}
+      <div className="mx-auto w-full max-w-[1536px] px-7 pb-7 pt-6">
+        <div data-contract="cabecalho">
+          <PageHeader
+            className="border-[var(--border)] [&>div]:!px-0 [&>div]:!py-[14px] [&_h1]:tracking-[-0.02em] [&_p]:text-[12.5px] [&_p]:text-[var(--text-dim)]"
+            title={venda?.devolucao ? `Devolução ${venda.devolucao.numero}` : 'Devolver itens da venda'}
+            subtitle="O que volta ao estoque e quanto fica a pagar ao cliente"
+          />
+        </div>
+
+        <AvisoFila />
+
+        {/* Aviso do protótipo (venda-blade-caixa.jsx, VendaDevolucaoForm), texto literal. */}
+        <Alert className="mt-4" data-contract="aviso-devolucao">
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>Devolução de venda</AlertTitle>
+          <AlertDescription>
+            A devolução volta o item pro estoque e gera crédito pro cliente. O que já foi produzido sob medida costuma não
+            voltar — confira antes de confirmar.
+          </AlertDescription>
+        </Alert>
+
+        <Deferred data="venda" fallback={<Skeleton className="mt-4 h-96 w-full" />}>
+          {venda ? (
+            <>
+              <FormularioDevolucao venda={venda} />
+              {venda.nfe_devolucao && <SecaoNfeDevolucao nfe={venda.nfe_devolucao} />}
+            </>
+          ) : (
+            <></>
+          )}
+        </Deferred>
       </div>
-
-      <AvisoFila />
-
-      {/* Aviso do protótipo (venda-blade-caixa.jsx, VendaDevolucaoForm), texto literal. */}
-      <Alert className="mt-4" data-contract="aviso-devolucao">
-        <TriangleAlert aria-hidden="true" />
-        <AlertTitle>Devolução de venda</AlertTitle>
-        <AlertDescription>
-          A devolução volta o item pro estoque e gera crédito pro cliente. O que já foi produzido sob medida costuma não
-          voltar — confira antes de confirmar.
-        </AlertDescription>
-      </Alert>
-
-      <Deferred data="venda" fallback={<Skeleton className="mt-4 h-96 w-full" />}>
-        {venda ? (
-          <>
-            <FormularioDevolucao venda={venda} />
-            {venda.nfe_devolucao && <SecaoNfeDevolucao nfe={venda.nfe_devolucao} />}
-          </>
-        ) : (
-          <></>
-        )}
-      </Deferred>
     </AppShellV2>
   );
 }

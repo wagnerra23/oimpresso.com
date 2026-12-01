@@ -65,11 +65,11 @@ return [
      * na ficha e só aceita resposta se o código estiver nesta lista. Ligado em local, staging e
      * testes (para testar antes de levar à Anvisa) e vazio em qualquer outro ambiente — produção
      * é `live`. A lista é de quem LIGA: ambiente desconhecido fica desligado. O FIQR exige
-     * licença da Mapi Research Trust para uso comercial. Liberar em produção = PR nesta chave,
+     * licença da Mapi Research Trust para uso comercial; a TSK, licença a conferir. Liberar em produção = PR nesta chave,
      * depois de a licença ser confirmada (P-01).
      */
     'instrumentos_liberados' => in_array(config('app.env'), ['local', 'staging', 'testing'], true)
-        ? ['acr2016', 'fiqr', 'pgic', 'sentar_levantar_30s']
+        ? ['acr2016', 'fiqr', 'pgic', 'sentar_levantar_30s', 'tsk'] // TSK: licença a conferir (US-FISIO-080)
         : [],
 
     /*

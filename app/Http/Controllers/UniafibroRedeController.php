@@ -108,16 +108,68 @@ class UniafibroRedeController extends Controller
             $cartoes .= '<li><a class="cidade" href="/rede/'.e($slug).'"><b>'.e($a['sigla']).'</b>'
                 .'<i>'.e($a['cidade'].' · '.$a['regiao']).'</i><span class="conta zero">'.e($a['nome']).'</span></a></li>';
         }
-        $n = count($d['associacoes']);
 
+        $dir = self::diretorio();
+        $porUf = [];
+        foreach ($dir['associacoes'] as $x) {
+            $porUf[$x['uf']][] = $x;
+        }
+        uksort($porUf, fn ($a, $b) => strcoll(self::UFS[$a] ?? $a, self::UFS[$b] ?? $b));
+        $estados = '';
+        foreach ($porUf as $uf => $lista) {
+            usort($lista, fn ($a, $b) => strcoll($a['cidade'], $b['cidade']));
+            $itens = '';
+            foreach ($lista as $x) {
+                $nome = e($x['nome']).($x['sigla'] !== '' && ! str_contains($x['nome'], $x['sigla']) ? ' ('.e($x['sigla']).')' : '');
+                $onde = $x['cidade'] !== '' ? e($x['cidade']) : 'atuação estadual';
+                $insta = $x['instagram'] !== '' ? ' · <a href="https://www.instagram.com/'.e($x['instagram']).'/" rel="noopener noreferrer">@'.e($x['instagram']).'</a>' : '';
+                $itens .= '<li><strong>'.$nome.'</strong> — '.$onde.$insta.'</li>';
+            }
+            $n = count($lista);
+            $estados .= '<li class="oport"><div class="oport-cab"><div><strong>'.e(self::UFS[$uf] ?? $uf).'</strong>'
+                .'<span>'.$n.' '.($n === 1 ? 'associação ou grupo' : 'associações e grupos').'</span></div></div>'
+                .'<details><summary>Ver a lista</summary><ul class="req">'.$itens.'</ul></details></li>';
+        }
+
+        $servicos = '';
+        foreach ($dir['servicos'] as $x) {
+            $servicos .= '<li class="oport"><div class="oport-cab"><div><strong>'.e($x['nome']).'</strong>'
+                .'<span>'.e($x['cidade'].' · '.$x['uf']).'</span></div></div>'
+                .'<p>'.e($x['oferece']).'</p>'
+                .'<details><summary>Como chegar lá</summary><ul class="req"><li>'.e($x['acesso']).'</li>'
+                .($x['endereco'] !== '' ? '<li>'.e($x['endereco']).'</li>' : '').'</ul>'
+                .($x['fonte'] !== '' ? '<p class="por"><a href="'.e($x['fonte']).'" rel="noopener noreferrer">Fonte</a></p>' : '')
+                .'</details></li>';
+        }
+
+        $total = count($dir['associacoes']);
         $miolo = '<main class="hub" id="conteudo"><header class="cabeca">'.self::trilha([])
             .'<h1>A rede</h1>'
-            .'<p class="sub">'.self::numero($n).' associações de fibromiálgicos de Santa Catarina, cada uma com o seu nome, a sua diretoria e a sua história, unidas numa voz só.</p>'
+            .'<p class="sub">'.$total.' associações e grupos de fibromialgia em '.count($porUf).' estados, conferidos na Receita Federal ou em fonte pública. '
+            .'Cada um com o seu nome, a sua diretoria e a sua história; o site só os reúne num mapa.</p>'
             .'<p class="sub-link"><a href="/oportunidades">Oportunidades para as associações →</a></p>'
-            .'</header><ul class="cidades espaco">'.$cartoes.'</ul></main>';
+            .'</header>'
+            .'<p class="rotulo-sec">Santa Catarina</p><h2 class="sec">Com página completa</h2>'
+            .'<p class="sec-sub">Encontros, como entrar, o que oferecem e as leis da região.</p>'
+            .'<ul class="cidades espaco">'.$cartoes.'</ul>'
+            .'<p class="rotulo-sec">Brasil</p><h2 class="sec">Associações e grupos por estado</h2>'
+            .'<p class="sec-sub">A sua associação não está aqui ou quer a página completa? É grátis: fale com a gente. Dados conferidos em '.e(self::dataLonga($dir['atualizado'])).'.</p>'
+            .'<ul class="oports">'.$estados.'</ul>'
+            .'<p class="rotulo-sec" id="servicos">Onde tratar</p><h2 class="sec">Serviços públicos que atendem fibromialgia</h2>'
+            .'<p class="sec-sub">A porta de entrada quase sempre é a UBS: leve o laudo e peça o encaminhamento. Horários e regras mudam; ligue antes de ir.</p>'
+            .'<ul class="oports">'.$servicos.'</ul>'
+            .Layout::aviso().'</main>';
 
-        return $this->pagina('A rede', 'As associações de fibromiálgicos de Santa Catarina que formam a Uniafibro.', '/rede', 'rede', $miolo);
+        return $this->pagina('A rede', 'Associações e grupos de fibromialgia do Brasil, por estado, e os serviços públicos que atendem.', '/rede', 'rede', $miolo);
     }
+
+    /** @return array{atualizado: string, associacoes: list<array<string, string>>, servicos: list<array<string, string>>} */
+    public static function diretorio(): array
+    {
+        return require resource_path('uniafibro/diretorio.php');
+    }
+
+    private const UFS = ['AC' => 'Acre', 'AL' => 'Alagoas', 'AP' => 'Amapá', 'AM' => 'Amazonas', 'BA' => 'Bahia', 'CE' => 'Ceará', 'DF' => 'Distrito Federal', 'ES' => 'Espírito Santo', 'GO' => 'Goiás', 'MA' => 'Maranhão', 'MT' => 'Mato Grosso', 'MS' => 'Mato Grosso do Sul', 'MG' => 'Minas Gerais', 'PA' => 'Pará', 'PB' => 'Paraíba', 'PR' => 'Paraná', 'PE' => 'Pernambuco', 'PI' => 'Piauí', 'RJ' => 'Rio de Janeiro', 'RN' => 'Rio Grande do Norte', 'RS' => 'Rio Grande do Sul', 'RO' => 'Rondônia', 'RR' => 'Roraima', 'SC' => 'Santa Catarina', 'SP' => 'São Paulo', 'SE' => 'Sergipe', 'TO' => 'Tocantins'];
 
     public function associacao(string $slug): Response|RedirectResponse
     {
@@ -407,10 +459,6 @@ class UniafibroRedeController extends Controller
         return $h.'</p>';
     }
 
-    private static function numero(int $n): string
-    {
-        return [1 => 'Uma', 2 => 'Duas', 3 => 'Três', 4 => 'Quatro', 5 => 'Cinco', 6 => 'Seis', 7 => 'Sete', 8 => 'Oito', 9 => 'Nove', 10 => 'Dez'][$n] ?? (string) $n;
-    }
 
     private function pagina(string $titulo, string $descricao, string $caminho, string $ativo, string $miolo): Response
     {

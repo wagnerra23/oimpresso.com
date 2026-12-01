@@ -699,6 +699,8 @@ Modules/Producao/Tests/Feature/ProducaoModuloAtivacaoTest.php
 
 # [W] 2026-10-19: departamento do sidebar de Produção/Fisio/Arquivos (leitura de fonte, sem DB).
 tests/Feature/Sidebar/DepartamentoDoModuloSidebarTest.php
+# [W] 2026-12-01 (lote S1 · ADR 0462): grupos SAÚDE e REDE — pacote + permissão no modifyAdminMenu (sem DB).
+tests/Feature/Sidebar/GruposSaudeRedeSidebarTest.php
 
 # 2026-10-28: PaymentGateway 'era-sqlite' — schema sintético montado no beforeEach, pulam no MySQL
 # (markTestSkipped quando o driver não é sqlite). Saíram da paymentgateway-pest (run 40735435457);

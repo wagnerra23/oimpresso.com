@@ -1,8 +1,8 @@
 // @memcofre
 //   tela: /associacoes/associadas
 //   module: Associacoes
-//   stories: US-ASSOC-003 (UC-ASSOCI-00..06)
-//   permissao: associacoes.access · cadastrar e desligar exigem associacoes.editar
+//   stories: US-ASSOC-003 (UC-ASSOCI-00..08) · US-ASSOC-005 (UC-ASSOCI-09, link + PIN da área da associada)
+//   permissao: associacoes.access · cadastrar, desligar e gerar o link exigem associacoes.editar
 //
 // Lista de associadas (PT-01). A associada é um contato do núcleo (ADR 0451 D3/D5): o cadastro
 // busca um contato existente no servidor ou cria um novo (nome, celular, cidade — sem CPF) e
@@ -11,7 +11,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { Check, Copy, Plus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import { PageHeader } from '@/Components/PageHeader';
@@ -37,6 +37,9 @@ interface Associada {
   situacao: string;
   entrou_em: string | null;
   desligada_em: string | null;
+  autorizacoes: Record<string, boolean>;
+  /** Até quando vale o link da área da associada; null = sem link vivo. Token e PIN nunca vêm na lista. */
+  area_ate: string | null;
 }
 interface AssociacaoOpcao { id: number; nome: string; cidade: string }
 interface Termo { finalidade: string; versao: string; titulo: string; texto: string; obrigatorio: boolean }
@@ -52,11 +55,13 @@ interface Props {
 
 const TODAS = '__todas__';
 const ROTULO_SITUACAO: Record<string, string> = { ativa: 'Ativa', desligada: 'Desligada' };
+const ROTULO_CURTO: Record<string, string> = { associada: 'Associação', whatsapp: 'WhatsApp', visivel_rede: 'Rede' };
+const rotuloCurto = (t: Termo) => ROTULO_CURTO[t.finalidade] ?? t.titulo;
 const hoje = () => new Date().toLocaleDateString('en-CA');
 const dataBr = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—');
 const Erro = ({ msg }: { msg?: string }) => (msg ? <p className="text-xs text-destructive">{msg}</p> : null);
 
-function colunas(podeEditar: boolean, onDesligar: (a: Associada) => void): ColumnDef<Associada, unknown>[] {
+function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada) => void, onAutorizacoes: (a: Associada) => void, onArea: (a: Associada) => void): ColumnDef<Associada, unknown>[] {
   const cols: ColumnDef<Associada, unknown>[] = [
     {
       id: 'nome',
@@ -80,15 +85,36 @@ function colunas(podeEditar: boolean, onDesligar: (a: Associada) => void): Colum
       ),
     },
     { id: 'entrou_em', accessorFn: (a) => a.entrou_em ?? '', header: 'Entrada', cell: ({ row: { original: a } }) => dataBr(a.entrou_em) },
+    {
+      id: 'autorizacoes',
+      header: 'Autorizações',
+      enableSorting: false,
+      cell: ({ row: { original: a } }) => (
+        <div className="flex flex-wrap gap-1">
+          {termos.map((t) => {
+            const sim = a.autorizacoes?.[t.finalidade] === true;
+            return (
+              <Badge key={t.finalidade} variant={sim ? 'secondary' : 'outline'} title={`: ${sim ? 'autorizado' : 'não autorizado'}`}>
+                {rotuloCurto(t)} · {sim ? 'sim' : 'não'}
+              </Badge>
+            );
+          })}
+        </div>
+      ),
+    },
   ];
   if (podeEditar) {
     cols.push({
       id: 'acoes',
       header: '',
       enableSorting: false,
-      cell: ({ row: { original: a } }) => (a.situacao === 'ativa'
-        ? <Button variant="ghost" size="sm" onClick={() => onDesligar(a)}>Desligar</Button>
-        : null),
+      cell: ({ row: { original: a } }) => (
+        <div className="flex justify-end gap-1">
+          <Button variant="ghost" size="sm" onClick={() => onAutorizacoes(a)}>Autorizações</Button>
+          {a.situacao === 'ativa' && <Button variant="ghost" size="sm" onClick={() => onArea(a)}>Área</Button>}
+          {a.situacao === 'ativa' && <Button variant="ghost" size="sm" onClick={() => onDesligar(a)}>Desligar</Button>}
+        </div>
+      ),
     });
   }
   return cols;
@@ -272,6 +298,126 @@ function Desligar({ associada, onClose }: { associada: Associada; onClose: () =>
   );
 }
 
+/** Retirar uma autorização opcional a pedido da associada. "Fazer parte" não se retira: é Desligar. */
+function Autorizacoes({ associada, termos, onClose }: { associada: Associada; termos: Termo[]; onClose: () => void }) {
+  const [enviando, setEnviando] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | undefined>();
+  const retirar = (finalidade: string) => {
+    setEnviando(finalidade);
+    router.post(`/associacoes/associadas/${associada.id}/consentimentos/${finalidade}/revogar`, {}, {
+      preserveScroll: true,
+      onError: (e) => setErro((e as Record<string, string>).finalidade),
+      onSuccess: onClose,
+      onFinish: () => setEnviando(null),
+    });
+  };
+  return (
+    <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>Autorizações</SheetTitle>
+          <SheetDescription>Se a associada pedir, retire a autorização aqui. O registro do aceite continua guardado.</SheetDescription>
+        </SheetHeader>
+        <ul className="mx-4 flex flex-col gap-3" aria-label="Autorizações da associada">
+          {termos.map((t) => {
+            const sim = associada.autorizacoes?.[t.finalidade] === true;
+            return (
+              <li key={t.finalidade} className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-sm font-medium">{t.titulo}</span>
+                  <span className="text-xs text-muted-foreground">{sim ? 'Autorizado' : 'Não autorizado'}{t.obrigatorio ? ' · para sair, use Desligar' : ''}</span>
+                </div>
+                {sim && !t.obrigatorio && (
+                  <Button variant="outline" size="sm" disabled={enviando !== null} onClick={() => retirar(t.finalidade)}>Retirar</Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="mx-4"><Erro msg={erro} /></div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+interface LinkGerado { link: string; pin: string; expira_em: string }
+const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+
+/**
+ * Área da associada no site da Uniafibro (US-ASSOC-005 · UC-ASSOCI-09). Gerar devolve link e PIN
+ * UMA vez (o banco guarda só os hashes); gerar de novo derruba o anterior. Revogar fecha a área.
+ */
+function AreaDaAssociada({ associada, onClose }: { associada: Associada; onClose: () => void }) {
+  const [gerado, setGerado] = useState<LinkGerado | null>(null);
+  const [ate, setAte] = useState<string | null>(associada.area_ate);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+
+  const chamar = async (metodo: 'POST' | 'DELETE') => {
+    setEnviando(true);
+    setMsg(null);
+    const res = await fetch(`/associacoes/associadas/${associada.id}/portal`, {
+      method: metodo,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+    }).catch(() => null);
+    setEnviando(false);
+    const json = res ? ((await res.json().catch(() => ({}))) as Partial<LinkGerado> & { erro?: string }) : {};
+    if (metodo === 'POST' && res?.status === 201) {
+      setGerado(json as LinkGerado);
+      setAte((json as LinkGerado).expira_em);
+    } else if (metodo === 'DELETE' && res?.ok) {
+      setGerado(null);
+      setAte(null);
+      setMsg('Link revogado. Ela não entra mais com ele.');
+    } else {
+      setMsg(json.erro === 'associada_desligada' ? 'Associada desligada não recebe link.' : 'Não foi possível concluir. Tente de novo.');
+      return;
+    }
+    router.reload({ only: ['associadas'] });
+  };
+  const copiar = async () => {
+    if (!gerado) return;
+    await navigator.clipboard?.writeText(gerado.link).catch(() => undefined);
+    setCopiado(true);
+  };
+
+  return (
+    <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>Área da associada</SheetTitle>
+          <SheetDescription>Link e PIN para ela ver os próprios dados e as autorizações no site da Uniafibro, e retirar o que quiser.</SheetDescription>
+        </SheetHeader>
+        <div className="mx-4 flex flex-col gap-3" data-contract="area-associada">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
+            <span className="text-sm">Situação do link</span>
+            <Badge variant={ate ? 'secondary' : 'outline'}>{ate ? `Ativo até ${dataBr(ate)}` : 'Sem link ativo'}</Badge>
+          </div>
+          {gerado && (
+            <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm" role="status">
+              <div className="flex items-start gap-2">
+                <p className="min-w-0 flex-1 break-all">{gerado.link}</p>
+                <Button type="button" variant="ghost" size="sm" onClick={copiar} aria-label="Copiar link">
+                  {copiado ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+                </Button>
+              </div>
+              <p>PIN: <strong className="font-mono tracking-widest">{gerado.pin}</strong></p>
+              <p className="text-xs text-muted-foreground">Anote ou envie agora: o PIN não aparece de novo. Mande o PIN separado do link.</p>
+            </div>
+          )}
+          {msg && <p className="text-xs text-muted-foreground" role="status">{msg}</p>}
+        </div>
+        <SheetFooter className="flex-col items-stretch gap-2">
+          <Button type="button" disabled={enviando} onClick={() => chamar('POST')}>{ate ? 'Gerar novo link (o anterior deixa de valer)' : 'Gerar link e PIN'}</Button>
+          {ate && <Button type="button" variant="outline" disabled={enviando} onClick={() => chamar('DELETE')}>Revogar link</Button>}
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="mx-4 flex flex-col gap-3 rounded-lg border border-border p-4">
@@ -284,6 +430,8 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
 export default function Associadas({ filtros, pode_editar, situacoes, termos, associacoes, associadas }: Props) {
   const [criando, setCriando] = useState(false);
   const [desligando, setDesligando] = useState<Associada | null>(null);
+  const [autorizando, setAutorizando] = useState<Associada | null>(null);
+  const [area, setArea] = useState<Associada | null>(null);
   const filtrar = (campo: 'associacao' | 'situacao', valor: string) => {
     const f = { ...filtros, [campo]: valor };
     router.get('/associacoes/associadas', Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });
@@ -326,7 +474,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
         <div data-contract="lista">
           <Deferred data="associadas" fallback={<Skeleton className="h-40 w-full" />}>
             <DataTable<Associada>
-              columns={colunas(pode_editar, setDesligando)}
+              columns={colunas(pode_editar, termos, setDesligando, setAutorizando, setArea)}
               data={associadas ?? []}
               caption="Associadas"
               rowKey={(a) => a.id}
@@ -337,6 +485,8 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
       </div>
       {criando && associacoes && <NovaAssociada associacoes={associacoes} termos={termos} onClose={() => setCriando(false)} />}
       {desligando && <Desligar associada={desligando} onClose={() => setDesligando(null)} />}
+      {autorizando && <Autorizacoes associada={autorizando} termos={termos} onClose={() => setAutorizando(null)} />}
+      {area && <AreaDaAssociada associada={area} onClose={() => setArea(null)} />}
     </div>
   );
 }
