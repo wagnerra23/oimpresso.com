@@ -4,9 +4,9 @@ casos: Emitir NFS-e · /nfse/emitir
 irmaos: Emitir.charter.md (lei) · Emitir.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-related_us: [US-NFSE-009, US-NFSE-006]
-last_run: "2026-11-18"
-last_run_ci: "2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
+related_us: [US-NFSE-009, US-NFSE-006, US-NFSE-025]
+last_run: "2026-12-01"
+last_run_ci: "2026-12-01 — a tela ganhou o interruptor \"Atendimento domiciliar\" (só com cIndOp 0301xx); UC-NFSEM-07 nasce com NfseAtendimentoDomiciliarTest (sem banco, passou local) e NfseClassificacaoRtcTest (MySQL, veredito pendente). UC-NFSEM-01..06 relidos: nenhum aceite muda. Anterior: 2026-10-13 — UC-NFSEM-04 verde na lane PHP / Pest (NfeBrasil · MySQL), run 38414970371 (NfseRetencoesDpsTest); UC-NFSEM-01..03 na lane PHP / Pest (Unit), NfseTelasContratoTest; UC-NFSEM-05 nasce no PR do R-NFSE-006, veredito pendente da lane NfeBrasil MySQL (ListaServicoNacionalTest)"
 ---
 
 # Casos de Uso & Aceite — Emitir NFS-e (`/nfse/emitir`)
@@ -41,6 +41,7 @@ Nunca biz=4.
 | UC-NFSEM-04 | Marcar "serviço sujeito à retenção" retém PIS/COFINS/CSLL na DPS; desmarcado não muda nada | must `[V0]` `[T0]` | charter Goals (marcação art. 30, decisão [W] 2026-10-13) · R-NFSE-003 | `NfseRetencoesDpsTest` | 🧪 |
 | UC-NFSEM-05 | Item LC 116 com vários desdobros nacionais exige escolher o desdobro; com um só, resolve sozinho | must | charter Goals (desdobro nacional) · R-NFSE-006 · Anexo B oficial | `ListaServicoNacionalTest` | 🧪 |
 | UC-NFSEM-06 | A NFS-e só se liga a venda da própria empresa | must `[T0]` | charter Automation hooks (*"`transaction_id` resolve uma `Transaction` do tenant"*) · ADR 0093 | `NfseVendaDaPropriaEmpresaTest` | 🧪 |
+| UC-NFSEM-07 | Atendimento domiciliar marca cIndOp 030102 só na nota; o padrão da empresa não muda | must | US-NFSE-025 · Anexo VII (cIndOp) · XSD v1.01 | `NfseAtendimentoDomiciliarTest`, `NfseClassificacaoRtcTest` | 🧪 |
 
 ## UC-NFSEM-01 · Emissão exige os dados fiscais mínimos · `must`
 
@@ -99,7 +100,15 @@ Nunca biz=4.
 - **Regressão que defende:** `StoreNfseRequest` aceitava `transaction_id` só como inteiro, e
   `App\Transaction` não tem escopo de empresa.
 - **Status: 🧪**
-- **Id combinado com o lote 2:** UC-NFSEM-07 em diante fica para os casos do lote 2 (2026-11-16).
+- **Id combinado com o lote 2:** UC-NFSEM-07 em diante fica para os casos do lote 2 (2026-11-16). _2026-12-01: o lote 2 fechou sem caso novo; o UC-NFSEM-07 ficou com o atendimento domiciliar (US-NFSE-025)._
+
+## UC-NFSEM-07 · Atendimento domiciliar por nota · `must`
+
+- **Persona:** clínica de fisioterapia com CNPJ que atende na clínica e, às vezes, na casa do paciente.
+- **Fonte:** Anexo VII da NFS-e Nacional (AnexoVII-IndOp_IBSCBS, documentação RTC em gov.br/nfse): grupo 0301, serviço prestado fisicamente sobre a pessoa (LC 214/2025, art. 11, III); 030101 no estabelecimento do prestador, 030102 fora dele (decisão de [W] para o Fisio). XSD v1.01 (`TSRTCCodIndOp`).
+- **Aceite:** Dado a empresa com cIndOp padrão 030101 · Quando emite marcando "Atendimento domiciliar" (tela ou `atendimento_domiciliar=true` em `POST /nfse/transactions/{tx}/emitir`) · Então a DPS sai com cIndOp 030102, válida no XSD oficial, e a configuração da empresa continua 030101; sem marcar, sai 030101. Com cIndOp fora do grupo 0301 ou sem classificação RTC, o interruptor não aparece e o flag não muda nada.
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseAtendimentoDomiciliarTest.php` (sem banco) · `Modules/NFSe/Tests/Feature/NfseClassificacaoRtcTest.php` (`montarPayload`, MySQL)
+- **Status: 🧪**
 
 ## Fora do contrato por enquanto
 

@@ -468,3 +468,31 @@ Gap C14 (nota 0/10, AUSENTE). No padrão nacional/municipal a carta de correçã
 - [ ] Os dois `retention.php` passam a declarar o mesmo valor (mudança técnica feita depois, por dev).
 
 **Fora daqui:** a troca do apagamento em cascata da empresa (`onDelete('cascade')` em `nfse_emissoes`) é correção técnica e não depende desta resposta.
+
+### US-NFSE-024 · Classificação RTC do serviço padrão editável na configuração
+
+> owner: wagner · priority: p1 · estimate: 3h · status: done · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/NFSe/Http/Controllers/NfseConfiguracaoController.php` (`classificacao`) · `Modules/Fiscal/Http/Controllers/ConfigController.php` (`nfsePayload.classificacao`) · `resources/js/Pages/Fiscal/Config.tsx` (card "NFS-e — classificação do serviço") — 2026-12-01
+
+**Testado em:** `Modules/NFSe/Tests/Feature/NfseClassificacaoRtcTest.php` (UC-FCFG-20, MySQL)
+
+Os campos do leiaute RTC gravados em `nfse_provider_configs` (`ctrib_nac_default`, `nbs_default`, `ibscbs_cst`, `ibscbs_cclasstrib`, `ibscbs_cindop`) só mudavam pelo preset de fisioterapia ou no banco. Agora aparecem e são editados em Fiscal › Configuração, aba Ambiente, com texto de ajuda curto.
+
+**Regras (fonte: XSD oficial v1.01 da NFS-e Nacional, versionado em `Modules/NfeBrasil/Resources/schemas/nfse/v1.01/`):** cTribNac 6 dígitos (`TSCodTribNac`: 2 item + 2 subitem da LC 116 + 2 desdobro) e começa pelo item e subitem do serviço padrão; NBS 9 (`TSCodNBS`); CST 3 e cClassTrib 6 (`TCRTCInfoIBSCBS`), o cClassTrib começa pelo CST; cIndOp 6 (`TSRTCCodIndOp`, tabela do Anexo VII). CST, cClassTrib e cIndOp vão juntos ou nenhum (a emissão recusa grupo pela metade). Gate `fiscal.config.edit`, empresa da sessão (ADR 0093). O grupo IBSCBS só vai na DPS do regime normal em 2026 (ADR 0442).
+
+**DoD:** grava só dígitos na empresa da sessão; tamanhos e grupo validados no servidor; sem configuração não grava; 403 sem o gate.
+
+### US-NFSE-025 · Atendimento domiciliar por emissão (cIndOp 030102)
+
+> owner: wagner · priority: p1 · estimate: 2h · status: done · type: story
+> blocked_by: —
+
+**Implementado em:** `Modules/NFSe/Services/PresetsServico.php` (`indOpDaEmissao`, `INDOP_DOMICILIO`) · `Modules/NFSe/Services/NfseEmissaoService.php` (`montarPayload`) · `Modules/NFSe/Http/Requests/StoreNfseRequest.php` · `Modules/NFSe/Http/Controllers/NfseController.php` (`create`, `emitirParaTransaction`) · `resources/js/Pages/Nfse/Emitir.tsx` — 2026-12-01
+
+**Testado em:** `Modules/NFSe/Tests/Feature/NfseAtendimentoDomiciliarTest.php` (DPS no XSD v1.01, sem banco, PASS local) · `Modules/NFSe/Tests/Feature/NfseClassificacaoRtcTest.php` (`montarPayload`, MySQL) — UC-NFSEM-07
+
+A clínica emite com cIndOp padrão 030101 (serviço presencial no estabelecimento do prestador). A sessão feita na casa do paciente marca `atendimento_domiciliar` na emissão (tela `/nfse/emitir` ou corpo de `POST /nfse/transactions/{tx}/emitir`) e só aquela DPS sai com 030102; a configuração da empresa não muda. Vale só no grupo 0301 do Anexo VII (serviço prestado fisicamente sobre a pessoa, LC 214/2025, art. 11, III); fora dele, ou sem classificação RTC, o flag não muda nada.
+
+**DoD:** DPS com 030102 válida no XSD oficial; nota sem o flag sai 030101; configuração intacta.
