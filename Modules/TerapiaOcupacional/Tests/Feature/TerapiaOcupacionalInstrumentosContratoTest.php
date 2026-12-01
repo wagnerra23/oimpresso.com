@@ -102,8 +102,9 @@ it('UC-TOP-05 · WHODAS 12 em 3 momentos: pontuado no servidor e em série por d
     $this->get($this->url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->has('aplicacoes', 3)
         ->where('aplicacoes.0.momento', 'basal')
-        ->where('aplicacoes.0.percentual', 75.0)
-        ->where('aplicacoes.2.percentual', 25.0)
+        // O JSON da página manda 75.0 como 75: compara o número, não o tipo.
+        ->where('aplicacoes.0.percentual', fn ($v) => (float) $v === 75.0)
+        ->where('aplicacoes.2.percentual', fn ($v) => (float) $v === 25.0)
         ->where('aplicacoes.2.detalhe.D2.soma', 4)
         ->has('instrumentos', 4));
 });
