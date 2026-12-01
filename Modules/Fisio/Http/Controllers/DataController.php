@@ -148,9 +148,9 @@ class DataController extends Controller
             $menu->url(url('/fisio'), 'Fisio', [
                 'icon' => 'fa fa-heartbeat',
                 'active' => $segmento_ativo,
-                // [W] 2026-10-19: Fisio vai para VENDAS — no sidebar é o grupo COMERCIAL
-                // (key 'comercial': CRM · Vendas). Sem `group` caía no fallback MAIS.
-                'group' => 'comercial',
+                // [W] 2026-12-01 (lote S1 · ADR 0462): Fisio sai de COMERCIAL e vai para o grupo
+                // SAÚDE, ao lado da Linha de cuidado. Antes ([W] 2026-10-19) era 'comercial'.
+                'group' => 'saude',
                 'primary' => [
                     // Botão "Novo paciente" do protótipo: abre o formulário da lista (?novo=1).
                     'label' => 'Novo paciente',

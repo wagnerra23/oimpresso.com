@@ -111,6 +111,7 @@ jobs:
             tests/js/sidebar-filhos-inline.test.tsx \
             tests/js/sidebar-superadmin-plataforma.test.tsx \
             tests/js/sidebar-subitem-ativo.test.tsx \
+            tests/js/sidebar-saude-rede.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cockpit-sidebar-jsdom-junit.xml

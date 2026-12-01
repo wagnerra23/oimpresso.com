@@ -154,3 +154,14 @@ it('oportunidades abre sem login e todo requisito existe na lista de documentos'
     // A /rede leva às oportunidades.
     $this->get('http://uniafibro.com.br/rede')->assertOk()->assertSee('href="/oportunidades"', false);
 });
+
+it('mostra o diretório nacional por estado e os serviços públicos em /rede', function () {
+    $dir = \App\Http\Controllers\UniafibroRedeController::diretorio();
+    expect($dir['associacoes'])->not->toBeEmpty();
+    $html = $this->get('http://uniafibro.com.br/rede')->assertOk()->getContent();
+    expect($html)->toContain('Associações e grupos por estado');
+    expect($html)->toContain('Bahia');
+    expect($html)->toContain('id="servicos"');
+    expect($html)->toContain(e($dir['servicos'][0]['nome']));
+    expect($html)->not->toContain('<script');
+});

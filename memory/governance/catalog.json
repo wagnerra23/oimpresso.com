@@ -1168,10 +1168,10 @@
       "exists": true
     },
     {
-      "id": "adr:0462",
+      "id": "adr:0462-associacoes-cada-associacao-uma-empresa-documentos-e-processos",
       "type": "adr",
       "num": "0462",
-      "slug": "0462-associacoes-cada-associacao-uma-empresa-documentos-e-processos",
+      "slug": "",
       "exists": true
     },
     {
@@ -9812,7 +9812,7 @@
       "source": "supersedes_partially"
     },
     {
-      "from": "adr:0462",
+      "from": "adr:0462-associacoes-cada-associacao-uma-empresa-documentos-e-processos",
       "to": "adr:0451",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
