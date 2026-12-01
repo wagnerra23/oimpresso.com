@@ -2154,7 +2154,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "AssociadasController",
-      "desc": "lista de associadas com celular mascarado, cadastro pelo contato do núcleo e desligamento (onda 4) — US-ASSOC-003"
+      "desc": "lista de associadas com celular mascarado, cadastro pelo contato do núcleo, desligamento e retirar autorização opcional (onda 4) — US-ASSOC-003"
     },
     {
       "id": "component:Associacoes/Consentimentos",

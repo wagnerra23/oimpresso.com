@@ -5,7 +5,7 @@ irmaos: Associadas.charter.md (lei) · Associadas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite, mostrar celular inteiro ou vazar associada de uma associação para outra é dano real a quem a rede existe para proteger.
 owner: wagner
-last_run: "2026-11-13"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 4. O veredito entra quando a lane verticais-pest (MySQL) rodar AssociadasContratoTest."
 related_us: [US-ASSOC-003]
 ---
@@ -28,6 +28,7 @@ related_us: [US-ASSOC-003]
 | UC-ASSOCI-05 | sem o aceite obrigatório não há cadastro | must | `AssociadasContratoTest` |
 | UC-ASSOCI-06 | desligar não apaga; consentimento só revoga | must | `AssociadasContratoTest` |
 | UC-ASSOCI-07 | gravar exige `associacoes.editar` | must | `AssociadasContratoTest` |
+| UC-ASSOCI-08 | autorizações por finalidade na lista; retirar opcional sem apagar | must | `AssociadasContratoTest` |
 
 ---
 
@@ -87,6 +88,13 @@ related_us: [US-ASSOC-003]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 - **Status: 🧪**
 
+## UC-ASSOCI-08 · Ver e retirar autorização por finalidade `[T0]` · `must`
+- **Persona:** representante atendendo uma associada que pediu, por telefone, para não receber mais WhatsApp.
+- **Aceite:** Dado uma associada com aceites `associada` e `whatsapp` vigentes · Quando a lista é carregada · Então cada linha traz `autorizacoes` com sim/não por finalidade da config (sem data nem canal). Quando quem edita retira `whatsapp` · Então o aceite ganha `revoked_at`, deixa de valer e a linha continua no banco. Retirar `associada` ou uma finalidade fora da config é recusado com mensagem no campo; associada de outra associação (representante) ou de outra empresa responde 404; sem `associacoes.editar`, 403.
+- **Regressão que defende:** pedido de parar o WhatsApp sem caminho na tela (só no app); aceite apagado em vez de revogado; representante mexendo em associada de outra associação.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -95,4 +103,5 @@ related_us: [US-ASSOC-003]
 - **[BACKLOG]** A busca de contato mostra contatos da empresa que ainda não são associadas a qualquer representante; restringir a busca por associação depende de decisão [W].
 
 ## Trilha do tempo
+- 2026-12-01 · [CC] UC-ASSOCI-08 (autorizações por finalidade e retirar pela tela) — lote A1, US-ASSOC-003 fechada.
 - 2026-11-13 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 4 da ADR 0451 (US-ASSOC-003).

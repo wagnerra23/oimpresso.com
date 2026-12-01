@@ -2,8 +2,8 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "1.0"
-last_updated: "2026-11-13"
+version: "1.1"
+last_updated: "2026-12-01"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
@@ -38,7 +38,9 @@ Cadastro e lista das associações-membro (nome, cidade, região, CNPJ, represen
 
 ### US-ASSOC-003 · Associadas com consentimento — **P0**
 
-**Implementado em:** `Modules/Associacoes/Http/Controllers/AssociadasController.php` · `Modules/Associacoes/Services/Consentimentos.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx` · teste `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
+> owner: wagner · priority: p0 · status: done · done_at: 2026-12-01 · type: story
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/AssociadasController.php` · `Modules/Associacoes/Services/Consentimentos.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx` · `Modules/Associacoes/Routes/web.php` · teste `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 
 Cadastro da associada pelo contato do núcleo (nome, celular, cidade; sem CPF), com consentimento explícito por finalidade e celular mascarado nas listas.
 
@@ -46,11 +48,12 @@ Cadastro da associada pelo contato do núcleo (nome, celular, cidade; sem CPF), 
 - Cadastro pelo contato do núcleo: busca no servidor ou contato novo pelo `ContactUtil`, sem duplicar celular na empresa.
 - Aceite por finalidade no cadastro (`associada` obrigatório; `whatsapp` e `visivel_rede` opcionais), na versão de `config('associacoes.consentimento_versoes')`. O Service `Consentimentos` (conceder, revogar, vigente) é o mesmo que o app da onda 6 vai usar.
 - Desligar guarda situação e data; nada se apaga.
-- Casos: `Associadas.casos.md` (UC-ASSOCI-00..07).
+- A lista mostra, por associada, as autorizações vigentes por finalidade (só sim/não). Quem edita retira uma autorização opcional (`whatsapp`, `visivel_rede`) a pedido da associada: `POST /associacoes/associadas/{id}/consentimentos/{finalidade}/revogar` grava `revoked_at` pelo mesmo `Consentimentos`; `associada` não se retira ali (é Desligar).
+- Casos: `Associadas.casos.md` (UC-ASSOCI-00..08).
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 
-**DoD:** a lista e o cadastro passam por `AssociacoesAcesso::restringir()` (diretoria vê a rede, representante só a associação dele, 98 não vê 99); o celular sai mascarado do servidor e o nome só aparece para a diretoria com o aceite `visivel_rede`; sem o aceite `associada` o cadastro é recusado, e a versão gravada vem da config, nunca do request; gravar e desligar exigem `associacoes.editar`; desligar guarda situação e data, e consentimento não se apaga, só se revoga. Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md` (UC-ASSOCI-00..07).
+**DoD:** a lista e o cadastro passam por `AssociacoesAcesso::restringir()` (diretoria vê a rede, representante só a associação dele, 98 não vê 99); o celular sai mascarado do servidor e o nome só aparece para a diretoria com o aceite `visivel_rede`; sem o aceite `associada` o cadastro é recusado, e a versão gravada vem da config, nunca do request; gravar e desligar exigem `associacoes.editar`; desligar guarda situação e data, e consentimento não se apaga, só se revoga; a lista mostra as autorizações por finalidade e retirar uma opcional exige `associacoes.editar` e o alcance D4 (`associada` só sai por Desligar). Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md` (UC-ASSOCI-00..08).
 
 ### US-ASSOC-004 · Painel da rede — **P1**
 
@@ -81,6 +84,7 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
+- 2026-12-01 · v1.1 — US-ASSOC-003 fechada (lote A1): autorizações por finalidade na lista e retirar autorização opcional pela tela (UC-ASSOCI-08); status done.
 
 ## Referências
 

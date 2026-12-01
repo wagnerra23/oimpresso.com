@@ -4,7 +4,7 @@ page: /associacoes/associadas
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx
 owner: wagner
 status: draft
-last_validated: "2026-11-13"
+last_validated: "2026-12-01"
 parent_module: Associacoes
 related_prototype: "n/a (herda PT-01 Lista; não há canvas Cowork da área de membros — gerada ancorada no Design System)"
 related_adrs: [93, 358, 451]
@@ -36,8 +36,9 @@ Saber quem faz parte de cada associação da rede e cadastrar uma nova associada
 - Cadastro a partir de um contato da empresa (busca no servidor) ou de um contato novo (nome, celular, cidade), sem duplicar celular na empresa — UC-ASSOCI-01.
 - Aceite por finalidade no cadastro: fazer parte da associação (obrigatório), WhatsApp e aparecer para a rede (opcionais). A versão vem da configuração do módulo — UC-ASSOCI-01, UC-ASSOCI-05.
 - Desligar com data, sem apagar — UC-ASSOCI-06.
+- Autorizações por finalidade visíveis na lista (sim/não) e retirar uma opcional a pedido da associada, sem apagar — UC-ASSOCI-08.
 - Lista só da empresa da sessão; o representante só vê e só cadastra na associação dele — UC-ASSOCI-02, UC-ASSOCI-03.
-- Ver exige `associacoes.access`; cadastrar e desligar exigem `associacoes.editar` — UC-ASSOCI-07.
+- Ver exige `associacoes.access`; cadastrar, desligar e retirar autorização exigem `associacoes.editar` — UC-ASSOCI-07, UC-ASSOCI-08.
 
 ## Non-Goals — Features (NÃO faz)
 

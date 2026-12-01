@@ -46,6 +46,8 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('associadas/contatos', [AssociadasController::class, 'contatos'])->name('associadas.contatos');
         Route::post('associadas', [AssociadasController::class, 'store'])->name('associadas.store');
         Route::post('associadas/{id}/desligar', [AssociadasController::class, 'desligar'])->whereNumber('id')->name('associadas.desligar');
+        Route::post('associadas/{id}/consentimentos/{finalidade}/revogar', [AssociadasController::class, 'revogarConsentimento'])
+            ->whereNumber('id')->where('finalidade', '[a-z_]{1,40}')->name('associadas.consentimentos.revogar');
 
         // ── onda 5 · painel da rede (US-ASSOC-004) ──
         Route::get('/', [PainelDaRedeController::class, 'index'])->name('painel');
