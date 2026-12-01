@@ -266,6 +266,11 @@ it('UC-MEDP-07 · WPI e SSS vêm só da avaliação ASSINADA no DiagnosticoFibro
             ];
         }
     });
+    // O serviço, chamado direto, já devolve só os escores (sem critério nem decisão).
+    expect(app(\Modules\Medicina\Services\PacienteDoPlano::class)->contatoId((int) $this->pac->id))->toBe($contato);
+    $direto = app(\Modules\Medicina\Services\AvaliacaoAcrAssinada::class)->maisRecente($this->b98, (int) $this->pac->id);
+    expect($direto)->toBe(['wpi' => 9, 'sss' => 6, 'assinado_em' => '2026-11-30T10:00:00-03:00', 'medico' => 'Médica Fixture · CRM 12345/SC']);
+
     $acr = null;
     $this->get(medProUrl($this->plano))->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->loadDeferredProps(function (AssertableInertia $r) use (&$acr) {

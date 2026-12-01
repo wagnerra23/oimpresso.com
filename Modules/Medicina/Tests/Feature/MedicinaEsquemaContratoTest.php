@@ -106,8 +106,10 @@ it('US-MED-001 · os models só enxergam a empresa da sessão (98 × 99)', funct
 it('UC-MEDP-02 · registro, escore e log só aceitam inclusão (model e banco); a correção é o adendo', function () {
     $s = medEsqSemear($this->b98, (int) $this->u98->id);
     medEsqComo($this, $this->u98);
-    foreach (['consulta' => 'med_registros', 'escore' => 'med_escores', 'log' => 'med_acessos'] as $chave => $tabela) {
-        expect(fn () => $s[$chave]->update(['created_at' => now()->subDay()]))->toThrow(LogicException::class);
+    // Campo fillable de cada model: update com campo fora do $fillable nem chega ao evento `updating`.
+    $campos = ['consulta' => ['med_registros', ['avaliacao' => 'Alterada']], 'escore' => ['med_escores', ['escore' => 21]], 'log' => ['med_acessos', ['acao' => 'registro_criado']]];
+    foreach ($campos as $chave => [$tabela, $mudanca]) {
+        expect(fn () => $s[$chave]->update($mudanca))->toThrow(LogicException::class);
         expect(fn () => $s[$chave]->delete())->toThrow(LogicException::class);
         expect(fn () => DB::table($tabela)->where('id', $s[$chave]->id)->update(['created_at' => now()->subDay()]))->toThrow(QueryException::class);
         expect(fn () => DB::table($tabela)->where('id', $s[$chave]->id)->delete())->toThrow(QueryException::class);
