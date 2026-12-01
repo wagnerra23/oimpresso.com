@@ -230,7 +230,7 @@ Mesma sonda (computed style) nos dois lados: protótipo `prototipo-ui/cowork/Wag
 | Fileira de filas NF-e (55) · NFC-e (65) · Entrada (XML) | não existe (o protótipo filtra por "Todos os tipos" + chips) | `.fx-subtabs` | **diferente** — decisão [W] pendente |
 | Chips de filtro (Todas, Autorizadas…) | 28px · 12,5px/400 · ativo roxo-claro · tom só no contador mono 10,5/700 | 24px · 12px/500 · ativo roxo sólido · tom no chip inteiro · contador 10px/600 | **diferente** → corrigido em `_lib/chip-filtro.ts` (NF-e, NFS-e, Eventos, DF-e, SPED) |
 | Blocos de aviso (Alert) | título 13/600 · texto 12,5 | 14 / 14 · `<small>` 10,8–11,2 | **diferente** → corrigido em `fiscal-cockpit.css`, escopo `.fx-page` (conferido injetando a regra na produção: 13 / 12,5 / 11,5) |
-| Checkbox do grid | nativo 13×13 | DS 16×16, raio 6 | **diferente** — protótipo × DS divergem, decisão [W] pendente |
+| Checkbox do grid | nativo 13×13 | DS 16×16, raio 6 | **diferente, aceito** — decidido em 2026-12-01: segue o DS (16px) por enquanto, apesar de visualmente pior; reabrir quando o DS revisar o Checkbox |
 | Altura da linha do grid | padding `10px 14px`, line-height 18,125 | idêntico | **igual** no estilo; a altura varia só pelo conteúdo (motivo de rejeição em 2 linhas) |
 | Fonte das células e do cabeçalho | IBM Plex Sans 12,5 / th 10,5/600 caixa-alta | idêntico | **igual** |
 | Botões da aba Certificado | `fx-btn` 12,5px | `Button` 14px | **diferente** — não corrigido nesta rodada |
