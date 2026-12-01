@@ -343,3 +343,22 @@ html:has(#tema-escuro:checked) .filtros a[aria-current] { color: #15111b; }
 .oport summary { cursor: pointer; font-family: "Inter", system-ui, sans-serif; font-size: 0.88rem; font-weight: 600; color: var(--roxo); min-height: 32px; display: flex; align-items: center; }
 .oport .req { margin: 8px 0 4px; padding-left: 20px; font-size: 0.93rem; line-height: 1.6; color: var(--texto); }
 .oport .por { margin: 6px 0 0; font-family: "Inter", system-ui, sans-serif; font-size: 0.8rem; color: var(--texto-suave); }
+
+/* Notícias e agenda: cartão empilhado (associação e data em cima, título, resumo, link). */
+.notas { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--borda); }
+.nota, .evento { padding: 20px 0; border-bottom: 1px solid var(--borda); }
+.evento { display: grid; grid-template-columns: 58px 1fr; gap: 16px; align-items: start; }
+.nota-meta { margin: 0 0 6px; font-family: "Inter", system-ui, sans-serif; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--roxo); }
+.nota-meta a { color: inherit; text-decoration: none; }
+.nota-meta a:hover { text-decoration: underline; }
+.nota h3, .evento h3 { margin: 0 0 6px; font-family: "Inter", system-ui, sans-serif; font-size: 1.12rem; font-weight: 600; line-height: 1.35; color: var(--texto); }
+.nota p:not(.nota-meta), .evento .nota-corpo p:not(.nota-meta) { margin: 0; color: var(--texto-suave); line-height: 1.6; }
+.nota-link { display: inline-block; margin-top: 10px; font-family: "Inter", system-ui, sans-serif; font-size: 0.88rem; font-weight: 500; color: var(--roxo); text-decoration: none; }
+.nota-link:hover { text-decoration: underline; }
+.cal { width: 58px; border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; text-align: center; background: var(--superficie); font-family: "Inter", system-ui, sans-serif; }
+.cal span { display: block; background: var(--roxo); color: #fff; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 0; }
+html:has(#tema-escuro:checked) .cal span { color: #15111b; }
+.cal b { display: block; font-size: 1.45rem; font-weight: 700; color: var(--texto); padding: 6px 0 4px; order: -1; }
+.cal { display: flex; flex-direction: column; }
+.cal b { order: 2; }
+@media (min-width: 980px) { .duas.agenda-larga { grid-template-columns: 1fr 1.6fr; } }

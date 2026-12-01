@@ -288,6 +288,13 @@ return [
     // Preenchido pelo painel das associações, com aprovação da Uniafibro.
     // evento: ['associacao','data' (Y-m-d),'hora','titulo','local','cidade','link']
     // noticia: ['associacao','data' (Y-m-d),'titulo','resumo','link']
-    'eventos' => [],
-    'noticias' => [],
+    'eventos' => [
+        ['associacao' => 'afibromar', 'data' => '2026-12-05', 'hora' => '8h às 17h', 'titulo' => 'Brechó Solidário', 'local' => 'Sede do Fla Maravilha, Rua Palmitos, 730, Bela Vista', 'cidade' => 'Maravilha', 'link' => 'https://www.instagram.com/afibromar2025/'],
+    ],
+    'noticias' => [
+        ['associacao' => 'afagas', 'data' => '2026-11-27', 'titulo' => 'Na Conferência Municipal de Saúde de Gaspar', 'resumo' => 'A AFAGAS participou da conferência que define as prioridades da saúde da cidade e levou as demandas de quem tem fibromialgia.', 'link' => 'https://www.instagram.com/afagas2026/'],
+        ['associacao' => 'aficor', 'data' => '2026-11-26', 'titulo' => 'Reunião com a Prefeitura de Concórdia', 'resumo' => 'A AFICOR se reuniu com a Prefeitura para tratar de fomento às ações da associação.', 'link' => 'https://www.instagram.com/aficor2021/'],
+        ['associacao' => 'afasj', 'data' => '2026-11-26', 'titulo' => 'Visitas às unidades de saúde de São José', 'resumo' => 'A AFASJ visitou as UBS Zanellato (20/11) e Ipiranga (26/11) para apresentar a associação às equipes de saúde.', 'link' => 'https://www.instagram.com/associacaofibromialgiaamigossj/'],
+        ['associacao' => 'aficor', 'data' => '2026-11-06', 'titulo' => 'V Congresso Regional de Fibromialgia', 'resumo' => 'O quinto congresso da AFICOR reuniu pacientes e profissionais na Casa da Cultura de Concórdia.', 'link' => 'https://www.instagram.com/aficor2021/'],
+    ],
 ];
