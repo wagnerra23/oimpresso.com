@@ -462,21 +462,22 @@ if (app()->environment(['local', 'testing', 'staging'])) {
 // sem banco. Fica ANTES do `/` sem domínio: o roteador devolve a 1ª rota registrada que casa.
 // O portal do paciente continua em oimpresso.com/fisio — nada do Fisio vem para cá.
 // Ver memory/requisitos/Site/RUNBOOK-uniafibro.md.
-// Domínio principal em config('uniafibro.dominio'); os antigos e o www respondem 301 para o mesmo
-// caminho no principal (RUNBOOK §8).
-$siteDominio = (string) config('uniafibro.dominio', 'vivafibro.com.br');
-foreach ((array) config('uniafibro.redirecionar', []) as $i => $dominioAntigo) {
-    Route::domain($dominioAntigo)->group(function () use ($siteDominio, $i) {
-        Route::get('/{caminho?}', function (?string $caminho = null) use ($siteDominio) {
+// Dois sites, as mesmas páginas (decisão [W] 2026-12-01): uniafibro.com.br (institucional) e
+// vivafibro.com.br (comercial). A marca de cada um vem do domínio (App\Support\Uniafibro\Marca);
+// os nomes de rota levam o prefixo da marca (uniafibro.* e vivafibro.*). O www responde 301.
+foreach ((array) config('uniafibro.redirecionar', []) as $deDominio => $paraDominio) {
+    Route::domain((string) $deDominio)->group(function () use ($paraDominio) {
+        Route::get('/{caminho?}', function (?string $caminho = null) use ($paraDominio) {
             $q = request()->getQueryString();
 
-            return redirect()->away('https://'.$siteDominio.'/'.ltrim((string) $caminho, '/').($q ? '?'.$q : ''), 301);
-        })->where('caminho', '.*')->name('uniafibro.redirecionar.'.$i);
+            return redirect()->away('https://'.$paraDominio.'/'.ltrim((string) $caminho, '/').($q ? '?'.$q : ''), 301);
+        })->where('caminho', '.*')->name('site.redirecionar.'.str_replace('.', '-', (string) $deDominio));
     });
 }
-Route::domain($siteDominio)->middleware('throttle:60,1')->group(function () use ($siteDominio) {
+foreach ((array) config('uniafibro.sites', ['vivafibro.com.br' => 'vivafibro', 'uniafibro.com.br' => 'uniafibro']) as $siteDominio => $siteMarca) {
+Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMarca.'.')->group(function () use ($siteDominio) {
     Route::get('/', [\App\Http\Controllers\UniafibroSiteController::class, 'home'])
-        ->name('uniafibro.home');
+        ->name('home');
     // Área da associada (ADR 0451 D6 · US-ASSOC-005): o link + PIN abre aqui, no site da rede.
     // Mesmo caminho e mesmo controller da rota do módulo (que o app segue usando), então a tela
     // não muda. Fica ANTES do caminho genérico abaixo, senão ele captura o link.
@@ -484,46 +485,47 @@ Route::domain($siteDominio)->middleware('throttle:60,1')->group(function () use 
         ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
         ->group(function () {
             Route::get('/', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'show'])
-                ->name('uniafibro.membro.show');
+                ->name('membro.show');
             Route::post('pin', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'pin'])
-                ->name('uniafibro.membro.pin');
+                ->name('membro.pin');
             Route::delete('consentimentos/{finalidade}', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'revogarConsentimento'])
                 ->where('finalidade', '[a-z_]{1,40}')
-                ->name('uniafibro.membro.consentimentos.destroy');
+                ->name('membro.consentimentos.destroy');
         });
     // Seus Direitos + Guias Práticos: páginas geradas de resources/uniafibro/direitos/*.md.
     // O slug só aceita [a-z0-9-]; slug sem arquivo volta para /direitos (RUNBOOK §6).
     Route::get('/direitos', [\App\Http\Controllers\UniafibroConteudoController::class, 'indice'])
-        ->name('uniafibro.direitos');
+        ->name('direitos');
     // Biblioteca de leis, páginas das associações e notícias/agenda (RUNBOOK §7). Antes de
     // /direitos/{slug}, senão "leis" cairia como slug sem arquivo.
     Route::get('/direitos/leis', [\App\Http\Controllers\UniafibroRedeController::class, 'leis'])
-        ->name('uniafibro.leis');
+        ->name('leis');
     Route::get('/direitos/leis/{cidade}', [\App\Http\Controllers\UniafibroRedeController::class, 'cidade'])
         ->where('cidade', \App\Http\Controllers\UniafibroRedeController::SLUG)
-        ->name('uniafibro.leis.cidade');
+        ->name('leis.cidade');
     Route::get('/rede', [\App\Http\Controllers\UniafibroRedeController::class, 'rede'])
-        ->name('uniafibro.rede');
+        ->name('rede');
     Route::get('/rede/{associacao}', [\App\Http\Controllers\UniafibroRedeController::class, 'associacao'])
         ->where('associacao', \App\Http\Controllers\UniafibroRedeController::SLUG)
-        ->name('uniafibro.rede.associacao');
+        ->name('rede.associacao');
     Route::get('/noticias', [\App\Http\Controllers\UniafibroRedeController::class, 'noticias'])
-        ->name('uniafibro.noticias');
+        ->name('noticias');
     Route::get('/oportunidades', [\App\Http\Controllers\UniafibroRedeController::class, 'oportunidades'])
-        ->name('uniafibro.oportunidades');
+        ->name('oportunidades');
     Route::get('/direitos/{slug}.pdf', [\App\Http\Controllers\UniafibroConteudoController::class, 'pdf'])
         ->where('slug', \App\Support\Uniafibro\Conteudo::SLUG)
         ->middleware('throttle:10,1')
-        ->name('uniafibro.direitos.pdf');
+        ->name('direitos.pdf');
     Route::get('/direitos/{slug}', [\App\Http\Controllers\UniafibroConteudoController::class, 'pagina'])
         ->where('slug', \App\Support\Uniafibro\Conteudo::SLUG)
-        ->name('uniafibro.direitos.pagina');
+        ->name('direitos.pagina');
     // Qualquer outro caminho no domínio da associação volta para a página inicial, em vez de
     // cair numa tela do ERP.
     Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
         ->where('caminho', '.*')
-        ->name('uniafibro.outros');
+        ->name('outros');
 });
+}
 
 // Política de privacidade PÚBLICA do app oimpresso (ERP + ponto) — sem login. As lojas
 // (Google Play / App Store) exigem URL estável. Só texto: não lê banco nem sessão.

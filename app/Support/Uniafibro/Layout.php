@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Uniafibro;
 
 /**
- * Moldura HTML das páginas de direitos da VivaFibro: HTML + CSS, sem JavaScript, sem rastreador.
+ * Moldura HTML das páginas de direitos da Uniafibro (e da VivaFibro, via Marca): HTML + CSS, sem JavaScript, sem rastreador.
  * Não é Blade de propósito (catraca da migração Blade→React, ADR 0277). Todo texto vindo do
  * frontmatter passa por e(); o corpo vem do CommonMark com html_input=strip.
  *
@@ -19,13 +19,19 @@ final class Layout
         .'Antes de pedir um benefício ou entrar na Justiça, fale com um advogado ou com a Defensoria Pública (do Estado; para o INSS, a da União). '
         .'Sobre a sua saúde, fale com o seu médico.';
 
-    /** Endereço do site sem barra final, ex.: https://vivafibro.com.br (config uniafibro.dominio). */
+    /** Endereço do site desta requisição, sem barra final (uniafibro.com.br ou vivafibro.com.br). */
     public static function base(): string
     {
-        return 'https://'.config('uniafibro.dominio', 'vivafibro.com.br');
+        return Marca::base();
     }
 
+    /** Página completa, já com a marca do domínio (Marca::aplicar). */
     public static function documento(string $titulo, string $descricao, string $caminho, string $miolo): string
+    {
+        return Marca::aplicar(self::moldura($titulo, $descricao, $caminho, $miolo));
+    }
+
+    private static function moldura(string $titulo, string $descricao, string $caminho, string $miolo): string
     {
         $t = e($titulo);
         $d = e($descricao);
@@ -37,9 +43,9 @@ final class Layout
         <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>{$t} — VivaFibro</title>
+            <title>{$t} — Uniafibro</title>
             <meta name="description" content="{$d}">
-            <meta name="theme-color" content="#42307D">
+            <meta name="theme-color" content="#6b3fa0">
             <link rel="canonical" href="{$url}">
             <link rel="icon" type="image/png" href="/uniafibro/favicon.png">
             <link rel="stylesheet" href="/uniafibro/direitos.css?v=2026-12-01b">
@@ -83,7 +89,7 @@ final class Layout
         }
 
         return '<nav class="nav" aria-label="Menu do site"><div class="nav-in">'
-            .'<a class="marca" href="/"><img src="/uniafibro/vivafibro-simbolo.svg" alt="" width="34" height="34">VivaFibro</a>'
+            .'<a class="marca" href="/"><img src="/uniafibro/simbolo-180.png" alt="" width="34" height="34">Uniafibro</a>'
             .'<input type="checkbox" id="menu-abre" class="menu-chk"><label for="menu-abre" class="menu-btn">Menu</label>'
             .'<ul>'.$itens.'</ul>'.self::AJUSTES.'</div></nav>';
     }
@@ -115,7 +121,7 @@ final class Layout
         return <<<HTML
         <footer class="rodape">
             {$contato}
-            <p>VivaFibro — plataforma independente sobre fibromialgia. Cada associação tem aqui a sua página.</p>
+            <p>Uniafibro — plataforma independente sobre fibromialgia. Cada associação tem aqui a sua página.</p>
             <p>Este site não usa rastreadores nem publicidade.</p>
         </footer>
         {$zap}

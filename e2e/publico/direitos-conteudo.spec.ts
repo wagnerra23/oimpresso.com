@@ -46,7 +46,7 @@ test('9 · sem banner de cookies, sem script e sem cookie de terceiros', async (
   await expect(page.getByText('Este site não usa rastreadores nem publicidade.')).toBeVisible();
 
   // Cookie de sessão do próprio Laravel pode existir; de outro domínio, nenhum.
-  const alheios = (await context.cookies()).filter((c) => !c.domain.replace(/^\./, '').endsWith('vivafibro.com.br'));
+  const alheios = (await context.cookies()).filter((c) => !c.domain.replace(/^\./, '').endsWith('uniafibro.com.br'));
   expect(alheios.map((c) => `${c.name}@${c.domain}`)).toEqual([]);
 });
 

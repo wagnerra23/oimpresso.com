@@ -97,7 +97,7 @@ class UniafibroConteudoController extends Controller
             .'<p class="trilha"><a href="/">Início</a> <span aria-hidden="true">›</span> <a href="/direitos">'.e($secao).'</a></p>'
             .'<h1>'.e((string) $m['title']).'</h1>'
             .'<p class="sub">'.e((string) ($m['resumo'] ?? '')).'</p>'
-            .'<p class="meta">Revisado em '.Layout::data($m['updated_at'] ?? '').' · Guia da VivaFibro <a class="btn-pdf" href="/direitos/'.e($slug).'.pdf">Baixar em PDF</a></p>'
+            .'<p class="meta">Revisado em '.Layout::data($m['updated_at'] ?? '').' · Guia da Uniafibro <a class="btn-pdf" href="/direitos/'.e($slug).'.pdf">Baixar em PDF</a></p>'
             .'</header>'
             .'<aside class="lado-esq">'.$indice.'</aside>'
             .'<main id="conteudo">'
@@ -121,21 +121,22 @@ class UniafibroConteudoController extends Controller
         if (is_file($estatico)) {
             return response()->file($estatico, [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="uniafibro-'.$slug.'.pdf"',
+                'Content-Disposition' => 'inline; filename="'.\App\Support\Uniafibro\Marca::chave().'-'.$slug.'.pdf"',
             ]);
         }
         $p = Conteudo::pagina($slug);
         $m = $p['meta'];
         $html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>'
             .'body{font-family:DejaVu Sans,sans-serif;font-size:12pt;line-height:1.5;color:#222}'
-            .'h1{color:#2D2450;font-size:20pt}h2{color:#2D2450;font-size:15pt;margin-top:18pt}'
-            .'.aviso{border:1pt solid #42307D;padding:8pt;background:#f3eefa}a{color:#2D2450}'
+            .'h1{color:#4b2477;font-size:20pt}h2{color:#4b2477;font-size:15pt;margin-top:18pt}'
+            .'.aviso{border:1pt solid #6b3fa0;padding:8pt;background:#f3eefa}a{color:#4b2477}'
             .'table{border-collapse:collapse}td,th{border:1pt solid #999;padding:4pt}</style></head><body>'
-            .'<p>'.e(config('uniafibro.dominio', 'vivafibro.com.br')).'/direitos/'.e($slug).'</p>'
+            .'<p>'.e(\App\Support\Uniafibro\Marca::dominio()).'/direitos/'.e($slug).'</p>'
             .'<h1>'.e((string) $m['title']).'</h1><p>Revisado em '.Layout::data($m['updated_at'] ?? '').'</p>'
             .Layout::aviso().$p['html'].Layout::fontes((array) ($m['fontes'] ?? [])).'</body></html>';
 
-        return Pdf::loadHTML($html)->setPaper('a4', 'portrait')->download("uniafibro-{$slug}.pdf");
+        return Pdf::loadHTML(\App\Support\Uniafibro\Marca::aplicar($html))->setPaper('a4', 'portrait')
+            ->download(\App\Support\Uniafibro\Marca::chave()."-{$slug}.pdf");
     }
 
     private function html(string $html): Response

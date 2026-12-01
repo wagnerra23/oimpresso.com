@@ -79,8 +79,8 @@ Veja a página **Trabalho (CLT)** e procure o sindicato ou um advogado trabalhis
 [Defensoria Pública da União](https://www.dpu.def.br/previdencia) atende de graça quem não pode
 pagar. Para assuntos do Estado, a Defensoria Pública de SC. Veja **Como pedir cada benefício**.
 
-## A VivaFibro faz o meu pedido ou entra com ação por mim?
+## A Uniafibro faz o meu pedido ou entra com ação por mim?
 
-**Não.** A VivaFibro informa e orienta, mas não é escritório de advocacia nem órgão público. Os
+**Não.** A Uniafibro informa e orienta, mas não é escritório de advocacia nem órgão público. Os
 pedidos são feitos por você (ou por quem você autorizar) no INSS, na FCEE ou na Justiça. A
 associação da sua cidade pode ajudar você a se organizar.

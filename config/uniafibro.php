@@ -12,10 +12,20 @@
  * entidades, sem nome de dirigente — tests/Feature/Site/UniafibroSiteTest.php).
  */
 return [
-    // Domínio principal do site (decisão [W] 2026-12-01: vivafibro.com.br). Os de 'redirecionar'
-    // respondem 301 para o mesmo caminho no principal (o uniafibro.com.br continua do [W]).
+    // Dois sites no mesmo app (decisão [W] 2026-12-01): uniafibro.com.br é o institucional (a rede)
+    // e vivafibro.com.br o comercial (plataforma da WR Sistemas). Domínio => marca; a marca decide
+    // nome, logo, cores e folha de estilo (App\Support\Uniafibro\Marca).
+    'sites' => [
+        'vivafibro.com.br' => 'vivafibro',
+        'uniafibro.com.br' => 'uniafibro',
+    ],
+    // Fora de uma requisição (fila, console), vale este domínio.
     'dominio' => env('SITE_DOMINIO', 'vivafibro.com.br'),
-    'redirecionar' => ['www.vivafibro.com.br', 'uniafibro.com.br', 'www.uniafibro.com.br'],
+    // www => domínio sem www, com 301 para o mesmo caminho.
+    'redirecionar' => [
+        'www.vivafibro.com.br' => 'vivafibro.com.br',
+        'www.uniafibro.com.br' => 'uniafibro.com.br',
+    ],
     'contatos' => [
         'wagner' => [
             'whatsapp' => env('UNIAFIBRO_WAGNER_WHATSAPP', ''),

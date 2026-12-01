@@ -87,7 +87,7 @@ class UniafibroRedeController extends Controller
         }
 
         $lista = $leis === []
-            ? self::vazio(self::ICONE_LEI, 'Nenhuma lei enviada ainda', 'Se '.e($c['nome']).' tem lei sobre fibromialgia, a associação da região envia e a VivaFibro confere no site oficial antes de publicar. Enquanto isso, valem a <a href="/direitos/leis">lei federal e a estadual</a>.')
+            ? self::vazio(self::ICONE_LEI, 'Nenhuma lei enviada ainda', 'Se '.e($c['nome']).' tem lei sobre fibromialgia, a associação da região envia e a Uniafibro confere no site oficial antes de publicar. Enquanto isso, valem a <a href="/direitos/leis">lei federal e a estadual</a>.')
             : '<ul class="leis">'.implode('', array_map([self::class, 'lei'], $leis)).'</ul>';
 
         $miolo = '<main class="hub" id="conteudo"><header class="cabeca">'
@@ -184,7 +184,7 @@ class UniafibroRedeController extends Controller
 
         $fatos = '<li>'.e($a['cidade'].' · '.$a['regiao']).'</li>'
             .($a['desde'] !== '' ? '<li>Desde <strong>'.e($a['desde']).'</strong></li>' : '')
-            .'<li>Associação da rede VivaFibro</li>';
+            .'<li>Associação da rede Uniafibro</li>';
 
         $eventos = array_values(array_filter($d['eventos'], fn ($x) => ($x['associacao'] ?? '') === $slug));
         $noticias = array_values(array_filter($d['noticias'], fn ($x) => ($x['associacao'] ?? '') === $slug));
@@ -239,7 +239,7 @@ class UniafibroRedeController extends Controller
                 : self::listaEventos($eventos, $d))
             .($noticias === [] ? '' : $secao('Notícias', self::listaNoticias($noticias, $d)))
             .$secao('Leis da região', $leis === []
-                ? self::vazio(self::ICONE_LEI, 'Nenhuma lei enviada ainda', "Se {$cidade} tem lei sobre fibromialgia, a {$sigla} envia e a VivaFibro confere no site oficial antes de publicar. Enquanto isso, valem a <a href=\"/direitos/leis\">lei federal e a estadual</a>.")
+                ? self::vazio(self::ICONE_LEI, 'Nenhuma lei enviada ainda', "Se {$cidade} tem lei sobre fibromialgia, a {$sigla} envia e a Uniafibro confere no site oficial antes de publicar. Enquanto isso, valem a <a href=\"/direitos/leis\">lei federal e a estadual</a>.")
                 : '<ul class="leis">'.implode('', array_map([self::class, 'lei'], $leis)).'</ul>')
             .($a['conquistas'] === [] ? '' : $secao('Conquistas', self::itens($a['conquistas'])))
             .($a['parceiros'] === [] ? '' : $secao('Parceiros', self::itens($a['parceiros'])))
@@ -307,7 +307,7 @@ class UniafibroRedeController extends Controller
             .'<p class="rotulo-sec">Calendário</p><h2 class="sec">Agenda do ano</h2>'
             .'<p class="sec-sub">Emenda tem época certa: quem pede fora dela perde o ano.</p>'
             .'<ul class="leis">'.$agenda.'</ul>'
-            .'<div class="convite"><div><strong>Quer ajuda com um pedido?</strong><p>A VivaFibro ajuda a montar o projeto e a juntar os documentos.</p></div><a class="botao" href="/#contato">Falar com a VivaFibro</a></div>'
+            .'<div class="convite"><div><strong>Quer ajuda com um pedido?</strong><p>A Uniafibro ajuda a montar o projeto e a juntar os documentos.</p></div><a class="botao" href="/#contato">Falar com a Uniafibro</a></div>'
             .Layout::aviso().'</main>';
 
         return $this->pagina('Oportunidades para as associações', 'Editais, emendas, parcerias e conselhos: onde as associações de fibromiálgicos conseguem recursos e o que cada caminho exige.', '/oportunidades', 'rede', $miolo);
@@ -342,7 +342,7 @@ class UniafibroRedeController extends Controller
                 ? self::vazio(self::ICONE_AGENDA, 'Nenhum encontro marcado por enquanto', 'Quando uma associação publicar um encontro, ele aparece aqui com data, horário, cidade e local.')
                 : self::listaEventos($eventos, $d)).'</section>'
             .'<section><p class="rotulo-sec">Notícias</p><h2 class="sec">Da rede</h2>'.($noticias === []
-                ? self::vazio(self::ICONE_NOTICIA, 'Ainda sem notícias', 'As associações publicam pelo painel. A VivaFibro revisa cada notícia antes de ela aparecer aqui.')
+                ? self::vazio(self::ICONE_NOTICIA, 'Ainda sem notícias', 'As associações publicam pelo painel. A Uniafibro revisa cada notícia antes de ela aparecer aqui.')
                 : self::listaNoticias($noticias, $d)).'</section>'
             .'</div>'.self::convite('noticia').'</main>';
 
@@ -443,10 +443,10 @@ class UniafibroRedeController extends Controller
     private static function convite(string $tipo): string
     {
         [$t, $p] = $tipo === 'lei'
-            ? ['A sua associação conhece uma lei da cidade?', 'Mande para a VivaFibro o número, a data e o link do site da Câmara ou da Prefeitura. A gente confere no site oficial antes de publicar.']
-            : ['A sua associação tem novidade?', 'Encontro, palestra, bazar ou conquista: mande para a VivaFibro com a data, o local e o link do post. A gente revisa antes de publicar.'];
+            ? ['A sua associação conhece uma lei da cidade?', 'Mande para a Uniafibro o número, a data e o link do site da Câmara ou da Prefeitura. A gente confere no site oficial antes de publicar.']
+            : ['A sua associação tem novidade?', 'Encontro, palestra, bazar ou conquista: mande para a Uniafibro com a data, o local e o link do post. A gente revisa antes de publicar.'];
 
-        return '<div class="convite"><div><strong>'.$t.'</strong><p>'.$p.'</p></div><a class="botao" href="/#contato">Enviar para a VivaFibro</a></div>';
+        return '<div class="convite"><div><strong>'.$t.'</strong><p>'.$p.'</p></div><a class="botao" href="/#contato">Enviar para a Uniafibro</a></div>';
     }
 
     /** @param  array<string, string>  $niveis */

@@ -106,7 +106,7 @@ return [
             'conquistas' => [
                 'Cinco congressos regionais sobre fibromialgia, o último em novembro de 2026',
                 'Declarada de utilidade pública estadual pela Lei nº 19.025/2024',
-                'Representa a rede VivaFibro no Grande Oeste, junto com a AFIBROMAR',
+                'Representa a rede Uniafibro no Grande Oeste, junto com a AFIBROMAR',
             ],
         ],
         'arefi' => [
@@ -175,7 +175,7 @@ return [
             ],
             'diretoria' => [],
             'conquistas' => [
-                'Representa a rede VivaFibro no Grande Oeste, junto com a AFICOR',
+                'Representa a rede Uniafibro no Grande Oeste, junto com a AFICOR',
             ],
         ],
         'afasj' => [
@@ -309,14 +309,14 @@ return [
             'titulo' => 'Pessoa com deficiência no município',
             'resumo' => 'A pessoa com fibromialgia é considerada pessoa com deficiência em Criciúma, com os direitos das leis e decretos municipais. A Câmara derrubou o veto do prefeito.',
             'situacao' => 'vigor', 'oficial' => 'https://www.camaracriciuma.sc.gov.br/lei-municipal/lei-ordinaria-28/lei-8394-2023-8394',
-            'guia' => 'leis-municipais', 'nota' => 'Conferida pela VivaFibro no site da Câmara',
+            'guia' => 'leis-municipais', 'nota' => 'Conferida pela Uniafibro no site da Câmara',
         ],
         [
             'nivel' => 'municipal', 'cidade' => 'criciuma', 'numero' => 'Lei 7.764', 'data' => '12/08/2020',
             'titulo' => 'Atendimento preferencial, vaga e ônibus',
             'resumo' => 'Atendimento preferencial em estabelecimentos públicos e privados, vaga de estacionamento com credenciamento e assento preferencial no ônibus municipal.',
             'situacao' => 'vigor', 'oficial' => 'https://www.camaracriciuma.sc.gov.br/lei-municipal/lei-ordinaria-28/lei-no-7764-de-12-de-agosto-de-2020-7764',
-            'guia' => 'leis-municipais', 'nota' => 'Conferida pela VivaFibro no site da Câmara',
+            'guia' => 'leis-municipais', 'nota' => 'Conferida pela Uniafibro no site da Câmara',
         ],
         [
             'nivel' => 'municipal', 'cidade' => 'criciuma', 'numero' => 'Decreto SG 2.343', 'data' => '2025',
@@ -369,7 +369,7 @@ return [
         ],
     ],
 
-    // Preenchido pelo painel das associações, com aprovação da VivaFibro.
+    // Preenchido pelo painel das associações, com aprovação da Uniafibro.
     // evento: ['associacao','data' (Y-m-d),'hora','titulo','local','cidade','link']
     // noticia: ['associacao','data' (Y-m-d),'titulo','resumo','link']
     'eventos' => [

@@ -21,10 +21,10 @@ function uniafibroHtml(): string
     return (string) file_get_contents(resource_path('uniafibro/home.html'));
 }
 
-it('abre a página da associação em vivafibro.com.br, sem login', function () {
+it('abre a página da rede em uniafibro.com.br, sem login', function () {
     $this->assertGuest();
 
-    $r = $this->get('http://vivafibro.com.br/');
+    $r = $this->get('http://uniafibro.com.br/');
 
     $r->assertOk();
     expect((string) $r->headers->get('Content-Type'))->toContain('text/html');
@@ -37,9 +37,7 @@ it('a página traz nome, lema, app "em breve" e logo do próprio domínio', func
 
     expect($html)->toStartWith('<!DOCTYPE html>');
     expect($html)->toContain('Plataforma independente de informação sobre fibromialgia');
-    expect($html)->toContain('<h1>VivaFibro</h1>');
-    expect($html)->toContain('Você no centro. A equipe ao redor.');
-    expect($html)->not->toContain('>Uniafibro<');
+    expect($html)->toContain('Juntas somos mais fortes.');
     expect($html)->toContain('Em breve na Google Play');
     // A imagem vem do próprio domínio (caminho relativo), não de oimpresso.com.
     expect($html)->toContain('src="/uniafibro/logo.png"');
@@ -63,7 +61,8 @@ it('outro caminho no domínio da associação volta ao início em vez de abrir o
 });
 
 it('as rotas da Uniafibro não capturam oimpresso.com', function () {
-    expect(uniafibroRotaPara('http://vivafibro.com.br/'))->toBe('uniafibro.home');
+    expect(uniafibroRotaPara('http://uniafibro.com.br/'))->toBe('uniafibro.home');
+    expect(uniafibroRotaPara('http://vivafibro.com.br/'))->toBe('vivafibro.home');
     expect((string) uniafibroRotaPara('https://oimpresso.com/'))->not->toStartWith('uniafibro.');
     expect((string) uniafibroRotaPara('https://oimpresso.com/login'))->not->toStartWith('uniafibro.');
     expect(uniafibroRotaPara('https://oimpresso.com/privacidade'))->toBe('publico.privacidade');
@@ -179,8 +178,6 @@ it('usa a logomarca oficial no topo e o símbolo no ícone da aba', function () 
     expect($html)->toContain('href="/uniafibro/favicon.png"');
     expect(is_file(public_path('uniafibro/logomarca.png')))->toBeTrue();
     expect(is_file(public_path('uniafibro/favicon.png')))->toBeTrue();
-    expect($html)->toContain('src="/uniafibro/vivafibro-simbolo.svg"');
-    expect(is_file(public_path('uniafibro/vivafibro-simbolo.svg')))->toBeTrue();
 });
 
 it('conquistas: cada marco da luta pelas leis aponta o documento oficial', function () {
@@ -242,7 +239,7 @@ it('SEO: description e Open Graph próprios', function () {
     expect($html)->toMatch('/<meta name="description" content="[^"]{80,}">/');
     expect($html)->toContain('<meta property="og:title"');
     expect($html)->toContain('<meta property="og:description"');
-    expect($html)->toContain('<link rel="canonical" href="https://vivafibro.com.br/">');
+    expect($html)->toContain('<link rel="canonical" href="https://uniafibro.com.br/">');
 });
 
 it('atendimento: começa pelo posto de saúde e lista os serviços de referência com fonte', function () {
@@ -260,8 +257,42 @@ it('apresenta o site como plataforma independente, não como entidade', function
     expect($html)->toContain('Não é uma entidade e não fala em nome de nenhuma');
 });
 
-it('o domínio antigo e o www respondem 301 para o mesmo caminho no vivafibro.com.br', function () {
-    $this->get('http://uniafibro.com.br/rede?x=1')->assertStatus(301)->assertRedirect('https://vivafibro.com.br/rede?x=1');
-    $this->get('http://www.uniafibro.com.br/')->assertStatus(301)->assertRedirect('https://vivafibro.com.br/');
+it('o www responde 301 para o mesmo caminho no domínio sem www, cada site no seu', function () {
+    $this->get('http://www.uniafibro.com.br/rede?x=1')->assertStatus(301)->assertRedirect('https://uniafibro.com.br/rede?x=1');
     $this->get('http://www.vivafibro.com.br/direitos')->assertStatus(301)->assertRedirect('https://vivafibro.com.br/direitos');
+    $this->get('http://uniafibro.com.br/rede')->assertOk();
+});
+
+it('dois sites: uniafibro.com.br é o institucional e vivafibro.com.br o comercial', function () {
+    $uni = $this->get('http://uniafibro.com.br/')->assertOk();
+    expect($uni->baseResponse->getFile()->getRealPath())->toBe(realpath(resource_path('uniafibro/home.html')));
+    $viva = $this->get('http://vivafibro.com.br/')->assertOk();
+    expect($viva->baseResponse->getFile()->getRealPath())->toBe(realpath(resource_path('vivafibro/home.html')));
+});
+
+it('a página do comercial traz a marca VivaFibro e os arquivos dela', function () {
+    $html = (string) file_get_contents(resource_path('vivafibro/home.html'));
+    expect($html)->toContain('<h1>VivaFibro</h1>')
+        ->toContain('Você no centro. A equipe ao redor.')
+        ->toContain('src="/uniafibro/vivafibro-logomarca.png"')
+        ->toContain('<link rel="canonical" href="https://vivafibro.com.br/">')
+        ->not->toContain('>Uniafibro<');
+    foreach (['vivafibro-logomarca.png', 'vivafibro-simbolo-180.png', 'vivafibro-favicon.png', 'vivafibro-app.png', 'vivafibro-simbolo.svg', 'direitos-vivafibro.css'] as $f) {
+        expect(is_file(public_path('uniafibro/'.$f)))->toBeTrue();
+    }
+});
+
+it('as páginas geradas levam a marca do domínio', function () {
+    $uni = $this->get('http://uniafibro.com.br/direitos')->assertOk()->getContent();
+    expect($uni)->toContain('— Uniafibro</title>')
+        ->toContain('/uniafibro/direitos.css')
+        ->toContain('<link rel="canonical" href="https://uniafibro.com.br/direitos">')
+        ->not->toContain('VivaFibro');
+    $viva = $this->get('http://vivafibro.com.br/direitos')->assertOk()->getContent();
+    expect($viva)->toContain('— VivaFibro</title>')
+        ->toContain('/uniafibro/direitos-vivafibro.css')
+        ->toContain('/uniafibro/vivafibro-simbolo.svg')
+        ->toContain('<link rel="canonical" href="https://vivafibro.com.br/direitos">')
+        ->not->toContain('>Uniafibro<')
+        ->not->toContain('#6b3fa0');
 });

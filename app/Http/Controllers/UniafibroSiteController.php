@@ -26,7 +26,10 @@ class UniafibroSiteController extends Controller
 {
     public function home(): BinaryFileResponse
     {
-        return response()->file(resource_path('uniafibro/home.html'), [
+        // Dois sites: o comercial (vivafibro.com.br) tem a sua página; o institucional, a da rede.
+        $arquivo = \App\Support\Uniafibro\Marca::viva() ? 'vivafibro/home.html' : 'uniafibro/home.html';
+
+        return response()->file(resource_path($arquivo), [
             'Content-Type' => 'text/html; charset=UTF-8',
         ]);
     }

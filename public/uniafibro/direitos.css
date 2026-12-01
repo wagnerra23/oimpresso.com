@@ -10,14 +10,14 @@
 @font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 200 900; font-display: swap; src: url("/uniafibro/fontes/source-serif-4-latin-wght-italic.woff2") format("woff2"); }
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/uniafibro/fontes/inter-latin-wght-normal.woff2") format("woff2"); }
 :root {
-    --roxo: #42307D;
-    --roxo-escuro: #2D2450;
-    --lilas: #6E56CF;
+    --roxo: #6b3fa0;
+    --roxo-escuro: #4b2477;
+    --lilas: #a78bdb;
     --fundo: #ffffff;
     --fundo-2: #f7f3fc;
     --superficie: #ffffff;
-    --texto: #1B1530;
-    --texto-suave: #5A536E;
+    --texto: #2a2135;
+    --texto-suave: #5d5270;
     --borda: #e8e0f2;
     --aviso: #fff6dc;
     --aviso-borda: #b07d00;
@@ -26,14 +26,14 @@
 :root { color-scheme: light; }
 html:has(#tema-escuro:checked) {
     color-scheme: dark;
-    --roxo: #B9A9F2;
-    --roxo-escuro: #ECE7FA;
-    --fundo: #1B1530;
+    --roxo: #c3a9ef;
+    --roxo-escuro: #e3d6f7;
+    --fundo: #15111b;
     --fundo-2: #1b1622;
-    --superficie: #2D2450;
-    --texto: #F7F5FB;
-    --texto-suave: #C9BFF5;
-    --borda: #3A3160;
+    --superficie: #1f1828;
+    --texto: #f1ecf7;
+    --texto-suave: #c3b8d3;
+    --borda: #3a2f48;
     --aviso: #2b2412;
     --aviso-borda: #e0b54a;
 }
@@ -55,15 +55,15 @@ a:focus-visible, button:focus-visible, input:focus-visible + label, summary:focu
 
 /* Menu */
 /* Fixo só na tela larga: no celular o menu quebra em 3 linhas e comeria um terço da tela. */
-.nav { background: #2D2450; }
+.nav { background: #4b2477; }
 @media (min-width: 820px) { .nav { position: sticky; top: 0; z-index: 5; } }
 .nav-in { max-width: 1080px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; }
 .marca { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 700; }
 .marca img { background: #fff; border-radius: 50%; padding: 3px; }
 .nav ul { list-style: none; margin: 0 0 0 auto; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; }
-.nav ul a { display: inline-block; padding: 10px 4px; color: #F7F5FB; text-decoration: none; font-size: 0.95rem; }
+.nav ul a { display: inline-block; padding: 10px 4px; color: #f3ecfc; text-decoration: none; font-size: 0.95rem; }
 .nav ul a:hover { text-decoration: underline; }
-.nav ul a.destaque { background: #ECE7FA; color: #2D2450; border: 2px solid #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
+.nav ul a.destaque { background: #efe8f9; color: #4b2477; border: 2px solid #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
 /* Títulos, menus, botões, rótulos e tabelas em sem serifa. */
 h1, h2, h3, h4, .nav, .trilha, .meta, .btn-pdf, .busca, .aviso, .indice, .cartao, .texto th, .texto table.doc-cartoes td::before, .texto table.doc-cartoes td:first-child, .rodape, .zap, .pular { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 /* Ajustes (tamanho do texto e fundo): ícones pequenos dentro do menu roxo. */
@@ -73,7 +73,7 @@ h1, h2, h3, h4, .nav, .trilha, .meta, .btn-pdf, .busca, .aviso, .indice, .cartao
 .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .seg label { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 999px; color: #e9ddf8; cursor: pointer; font-weight: 700; line-height: 1; }
 .seg label:hover { background: rgba(255, 255, 255, 0.12); }
-.seg input:checked + label { background: #fff; color: #2D2450; }
+.seg input:checked + label { background: #fff; color: #4b2477; }
 .seg input:focus-visible + label { outline: 2px solid #fff; outline-offset: 2px; }
 .a1 { font-size: 12px; } .a2 { font-size: 15px; } .a3 { font-size: 18px; }
 /* Menu numa linha só no computador, com os ajustes à direita. */
@@ -260,7 +260,7 @@ html:has(#tema-escuro:checked) .selo-verif { color: var(--aviso-borda); }
 .convite p { margin: 0; color: var(--texto-suave); font-size: 0.95rem; }
 .botao { display: inline-block; font-family: "Inter", system-ui, sans-serif; font-weight: 600; font-size: 0.92rem; padding: 11px 18px; border-radius: 999px; background: var(--roxo); color: #fff; text-decoration: none; white-space: nowrap; }
 .botao:hover { background: var(--roxo-escuro); }
-html:has(#tema-escuro:checked) .botao { color: #1B1530; }
+html:has(#tema-escuro:checked) .botao { color: #15111b; }
 .botao-linha { background: transparent; color: var(--roxo); border: 1px solid var(--lilas); }
 .botao-linha:hover { background: var(--fundo-2); }
 
@@ -305,7 +305,7 @@ html:has(#tema-escuro:checked) .botao { color: #1B1530; }
 .filtros a { display: inline-block; font-family: "Inter", system-ui, sans-serif; font-size: 0.85rem; padding: 7px 14px; border: 1px solid var(--borda); border-radius: 999px; color: var(--texto); text-decoration: none; }
 .filtros a:hover { border-color: var(--lilas); }
 .filtros a[aria-current] { background: var(--roxo); border-color: var(--roxo); color: #fff; }
-html:has(#tema-escuro:checked) .filtros a[aria-current] { color: #1B1530; }
+html:has(#tema-escuro:checked) .filtros a[aria-current] { color: #15111b; }
 .duas { display: grid; gap: 0 56px; grid-template-columns: 1fr; }
 @media (min-width: 980px) { .duas { grid-template-columns: 1fr 1fr; } }
 
@@ -363,7 +363,7 @@ html:has(#tema-escuro:checked) .filtros a[aria-current] { color: #1B1530; }
 .nota-link:hover { text-decoration: underline; }
 .cal { width: 58px; border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; text-align: center; background: var(--superficie); font-family: "Inter", system-ui, sans-serif; }
 .cal span { display: block; background: var(--roxo); color: #fff; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 0; }
-html:has(#tema-escuro:checked) .cal span { color: #1B1530; }
+html:has(#tema-escuro:checked) .cal span { color: #15111b; }
 .cal b { display: block; font-size: 1.45rem; font-weight: 700; color: var(--texto); padding: 6px 0 4px; order: -1; }
 .cal { display: flex; flex-direction: column; }
 .cal b { order: 2; }
