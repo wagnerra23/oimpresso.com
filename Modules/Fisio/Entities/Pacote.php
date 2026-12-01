@@ -23,6 +23,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  * @property int|null $sessions_per_week
  * @property \Illuminate\Support\Carbon|null $valid_until
  * @property int|null $transaction_id
+ * @property int|null $product_id serviço do núcleo vendido no pacote (US-FISIO-022)
  * @property string $status
  * @property int $created_by
  * @property \Illuminate\Support\Carbon|null $created_at
@@ -46,6 +47,7 @@ class Pacote extends Model
         'sessions_total' => 'integer',
         'sessions_per_week' => 'integer',
         'transaction_id' => 'integer',
+        'product_id' => 'integer',
     ];
 
     /** @return BelongsTo<Patient, $this> */

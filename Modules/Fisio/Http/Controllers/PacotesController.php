@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Http\Controllers;
 
+use App\Product;
+use App\Transaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,6 +18,7 @@ use Modules\Fisio\Entities\PacoteLancamento;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Exceptions\PacoteIndisponivelException;
 use Modules\Fisio\Services\Pacotes\SaldoDoPacote;
+use Modules\Fisio\Services\Pacotes\VendaDoPacote;
 use Modules\NFSe\Models\NfseEmissao;
 
 /**
@@ -24,11 +26,12 @@ use Modules\NFSe\Models\NfseEmissao;
  *
  * Escreve só SESSÕES (ledger do pacote). Dinheiro é leitura: títulos pelo model do Financeiro,
  * nota pelo model do NFSe, os dois pela venda do núcleo ligada ao pacote (`transaction_id`).
- * Nenhum valor é gravado aqui (regra do lote 4; vender/renovar é a US-FISIO-022).
+ * Nenhum valor é gravado aqui. Vender e renovar (US-FISIO-022) é levar à venda do núcleo com
+ * o paciente, o serviço e a origem do pacote; a volta é o `LigarVendaAoPacote`.
  */
 class PacotesController extends Controller
 {
-    public function __construct(private readonly SaldoDoPacote $saldo) {}
+    public function __construct(private readonly SaldoDoPacote $saldo, private readonly VendaDoPacote $vendaDoPacote) {}
 
     public function show(Request $request, int $id): Response
     {
@@ -40,26 +43,35 @@ class PacotesController extends Controller
         return Inertia::render('Fisio/Pacientes/Pacote', [
             'paciente' => ['id' => $paciente->id, 'nome' => $paciente->contact?->name],
             'pode_editar' => (bool) $request->user()?->can('fisio.editar'),
-            'pacote' => Inertia::defer(fn () => $atual ? $this->resumo($atual) : null),
+            'pacote' => Inertia::defer(fn () => $atual ? $this->resumo($atual, $paciente->contact_id) : null),
             'cobranca' => Inertia::defer(fn () => $this->titulos($atual)),
             'nota' => Inertia::defer(fn () => $this->nota($atual)),
             'vendas' => Inertia::defer(fn () => $this->vendasDoPaciente($paciente)),
+            'servicos' => Inertia::defer(fn () => $atual === null ? $this->servicos($biz) : []),
         ]);
     }
 
     public function store(Request $request, int $id): RedirectResponse
     {
         abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
-        $paciente = Patient::query()->where('business_id', $this->businessId($request))->findOrFail($id);
+        $biz = $this->businessId($request);
+        $paciente = Patient::query()->where('business_id', $biz)->findOrFail($id);
         $dados = $request->validate([
+            'product_id' => ['nullable', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:120'],
             'sessions_total' => ['required', 'integer', 'min:1', 'max:200'],
             'sessions_per_week' => ['nullable', 'integer', 'min:1', 'max:7'],
             'valid_until' => ['nullable', 'date', 'after_or_equal:today'],
         ]);
 
+        // Tier 0: o serviço tem de ser da empresa da sessão.
+        $produto = isset($dados['product_id']) ? (int) $dados['product_id'] : null;
+        if ($produto !== null && ! Product::query()->where('business_id', $biz)->whereKey($produto)->exists()) {
+            throw ValidationException::withMessages(['product_id' => 'Serviço não encontrado.']);
+        }
+
         $this->saldo->abrir($paciente, $dados['title'], (int) $dados['sessions_total'], $dados['valid_until'] ?? null,
-            isset($dados['sessions_per_week']) ? (int) $dados['sessions_per_week'] : null, (int) $request->user()->id);
+            isset($dados['sessions_per_week']) ? (int) $dados['sessions_per_week'] : null, (int) $request->user()->id, $produto);
 
         return back()->with('success', 'Pacote aberto.');
     }
@@ -97,7 +109,7 @@ class PacotesController extends Controller
         abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
         $p = Pacote::query()->where('business_id', $this->businessId($request))->with('patient')->findOrFail($pacote);
         $txId = (int) $request->validate(['transaction_id' => ['required', 'integer']])['transaction_id'];
-        $venda = DB::table('transactions')->where('id', $txId)->where('business_id', $p->business_id)
+        $venda = Transaction::query()->whereKey($txId)->where('business_id', $p->business_id)
             ->where('type', 'sell')->where('status', 'final')->where('contact_id', $p->patient->contact_id)->exists();
         if (! $venda) {
             throw ValidationException::withMessages(['transaction_id' => 'Venda não encontrada para este paciente.']);
@@ -118,9 +130,13 @@ class PacotesController extends Controller
      */
     private function vendasDoPaciente(Patient $paciente): array
     {
-        $ligadas = Pacote::query()->where('business_id', $paciente->business_id)->whereNotNull('transaction_id')->pluck('transaction_id');
+        $ligadas = Pacote::query()->where('business_id', $paciente->business_id)->whereNotNull('transaction_id')->pluck('transaction_id')
+            ->merge(PacoteLancamento::query()->where('business_id', $paciente->business_id)->where('kind', PacoteLancamento::CREDITO)
+                ->where('ref', 'like', SaldoDoPacote::REF_VENDA.'%')->pluck('ref')
+                ->map(fn ($r) => (int) substr((string) $r, strlen(SaldoDoPacote::REF_VENDA))))
+            ->all();
 
-        return DB::table('transactions')->where('business_id', $paciente->business_id)
+        return Transaction::query()->where('business_id', $paciente->business_id)
             ->where('contact_id', $paciente->contact_id)->where('type', 'sell')->where('status', 'final')
             ->whereNotIn('id', $ligadas)->orderByDesc('transaction_date')->limit(20)
             ->get(['id', 'invoice_no', 'transaction_date', 'final_total'])
@@ -134,8 +150,20 @@ class PacotesController extends Controller
         return (int) $request->session()->get('user.business_id');
     }
 
+    /**
+     * Serviços que o pacote pode vender: produtos da empresa (o preço fica na venda).
+     *
+     * @return list<array{id: int, nome: string}>
+     */
+    private function servicos(int $biz): array
+    {
+        return Product::query()->where('business_id', $biz)->where('type', '!=', 'modifier')
+            ->orderBy('name')->limit(300)->get(['id', 'name'])
+            ->map(fn (Product $p) => ['id' => (int) $p->id, 'nome' => (string) $p->name])->values()->all();
+    }
+
     /** @return array<string, mixed> */
-    private function resumo(Pacote $p): array
+    private function resumo(Pacote $p, ?int $contatoId): array
     {
         $estornados = PacoteLancamento::query()->where('business_id', $p->business_id)->where('package_id', $p->id)->where('kind', PacoteLancamento::ESTORNO)
             ->pluck('ref')->map(fn ($r) => (int) str_replace('estorno:', '', (string) $r))->all();
@@ -144,9 +172,17 @@ class PacotesController extends Controller
             'id' => $p->id,
             'title' => $p->title,
             'sessions_total' => $p->sessions_total,
+            'contratadas' => $this->saldo->contratadas($p),
+            'usadas' => $this->saldo->usadas($p),
             'saldo' => $this->saldo->saldo($p),
             'validade' => $this->saldo->validade($p)?->toDateString(),
             'tem_venda' => $p->transaction_id !== null,
+            // US-FISIO-022: sem venda o botão vende (liga); com venda, renova (soma sessões).
+            'venda' => [
+                'acao' => $p->transaction_id === null ? 'vender' : 'renovar',
+                'link' => $this->vendaDoPacote->link($p, $contatoId),
+                'com_servico' => $p->product_id !== null,
+            ],
             'sessoes' => PacoteLancamento::query()->where('business_id', $p->business_id)->where('package_id', $p->id)->where('kind', PacoteLancamento::DEBITO)
                 ->orderBy('id')->get(['id', 'created_at', 'note', 'ref'])
                 ->map(fn (PacoteLancamento $l, int $i) => [
@@ -156,15 +192,19 @@ class PacotesController extends Controller
         ];
     }
 
-    /** Títulos da venda do pacote, lidos do Financeiro (só leitura). @return list<array<string, mixed>> */
+    /**
+     * Títulos das vendas do pacote (a que vendeu e as de renovação), lidos do Financeiro.
+     * Só leitura: o título nasce no Financeiro pela própria venda. @return list<array<string, mixed>>
+     */
     private function titulos(?Pacote $p): array
     {
-        if ($p?->transaction_id === null || ! class_exists(Titulo::class)) {
+        $vendas = $p === null ? [] : $this->saldo->vendas($p);
+        if ($vendas === [] || ! class_exists(Titulo::class)) {
             return [];
         }
 
         return Titulo::query()->where('business_id', $p->business_id)->where('tipo', 'receber')
-            ->where('origem', 'venda')->where('origem_id', $p->transaction_id)->orderBy('vencimento')
+            ->where('origem', 'venda')->whereIn('origem_id', $vendas)->orderBy('vencimento')
             ->get(['id', 'numero', 'status', 'valor_total', 'vencimento', 'forma_pagamento'])
             ->map(fn (Titulo $t) => [
                 'id' => $t->id, 'numero' => $t->numero, 'status' => $t->status,
@@ -175,10 +215,11 @@ class PacotesController extends Controller
     /** Última NFS-e da venda do pacote (só leitura). @return array<string, mixed>|null */
     private function nota(?Pacote $p): ?array
     {
-        if ($p?->transaction_id === null || ! class_exists(NfseEmissao::class)) {
+        $vendas = $p === null ? [] : $this->saldo->vendas($p);
+        if ($vendas === [] || ! class_exists(NfseEmissao::class)) {
             return null;
         }
-        $n = NfseEmissao::query()->where('business_id', $p->business_id)->where('transaction_id', $p->transaction_id)->latest('id')->first();
+        $n = NfseEmissao::query()->where('business_id', $p->business_id)->whereIn('transaction_id', $vendas)->latest('id')->first();
 
         return $n ? ['numero' => $n->numero, 'status' => $n->status, 'erro' => $n->status === 'erro' ? $n->erro_mensagem : null] : null;
     }
