@@ -18,6 +18,7 @@ import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
 import { Eraser, FileSearch, Plus, RefreshCw } from 'lucide-react';
@@ -46,7 +47,7 @@ import '../../../css/fiscal-cockpit.css';
 interface Filters {
   search: string;
   status: 'todas' | 'autorizadas' | 'rejeitadas' | 'processando' | 'canceladas' | 'cancelaveis';
-  tab: 'saida_nfe' | 'saida_nfce' | 'entrada';
+  tab: 'todos' | 'saida_nfe' | 'saida_nfce';
   focus?: string;
 }
 
@@ -198,42 +199,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
           </>
         }
       >
-        {/* Tabs internas: modelo */}
-        <div className="fx-subtabs">
-          <button
-            type="button"
-            className={`fx-subtab${filters.tab === 'saida_nfe' ? ' active' : ''}`}
-            onClick={() => applyFilters({ tab: 'saida_nfe' })}
-          >
-            NF-e (55) <span className="n">{counts.nfe}</span>
-          </button>
-          <button
-            type="button"
-            className={`fx-subtab${filters.tab === 'saida_nfce' ? ' active' : ''}`}
-            onClick={() => applyFilters({ tab: 'saida_nfce' })}
-          >
-            NFC-e (65) <span className="n">{counts.nfce}</span>
-          </button>
-          <button
-            type="button"
-            className={`fx-subtab${filters.tab === 'entrada' ? ' active' : ''}`}
-            onClick={() => applyFilters({ tab: 'entrada' })}
-          >
-            Entrada (XML) <span className="n">0</span>
-          </button>
-        </div>
-
-        {filters.tab === 'entrada' ? (
-          <div className="fx-empty">
-            <b>Importação de XML de fornecedor</b>
-            <p>
-              Arraste um XML aqui para vincular a um pedido em <a href="/purchases" className="fx-link">Compras</a>,
-              baixar estoque e gerar título a pagar.
-            </p>
-            <small>Backlog F2 · depende de Modules/NfeBrasil expor o endpoint de importação.</small>
-          </div>
-        ) : (
-          <>
+        <>
             {/* Filtros chip-row */}
             <Inline gap={2} align="center" wrap className="mb-3" data-contract="fiscal-nfe-filters">
               {/* Busca na primitiva <Input> do DS. O espaço da lupa vem da utilitária
@@ -259,6 +225,19 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
                   }}
                 />
               </div>
+              {/* Tipo de nota numa caixa, como no protótipo (fiscal-page.jsx "Todos os tipos · N").
+                  Substitui a fileira NF-e (55) · NFC-e (65) · Entrada (XML), que o protótipo não tem
+                  — decisão do dono em 2026-12-01. "Todos" não filtra por modelo no Controller. */}
+              <Select value={filters.tab} onValueChange={(v) => applyFilters({ tab: v as Filters['tab'] })}>
+                <SelectTrigger size="sm" className="w-auto" aria-label="Filtrar por tipo">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos os tipos · {counts.total}</SelectItem>
+                  <SelectItem value="saida_nfe">NF-e · {counts.nfe}</SelectItem>
+                  <SelectItem value="saida_nfce">NFC-e · {counts.nfce}</SelectItem>
+                </SelectContent>
+              </Select>
               <Button
                 type="button"
                 {...chipProps(filters.status === 'todas')}
@@ -440,7 +419,6 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
               )}
             </Deferred>
           </>
-        )}
       </FxShell>
 
       <NotaDrawer nota={opened} sefazCodes={sefazCodes} onClose={() => setOpened(null)} />

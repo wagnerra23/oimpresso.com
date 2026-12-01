@@ -267,6 +267,7 @@ it('UC-FNFE-66 · a lista deferida filtra por aba, situação e busca, da mais n
 
     expect($numeros([]))->toBe([9302, 9301]);                                   // NF-e, mais nova primeiro, sem a da vizinha
     expect($numeros(['tab' => 'saida_nfce']))->toBe([9303]);                     // só NFC-e
+    expect($numeros(['tab' => 'todos']))->toBe([9302, 9303, 9301]);             // "Todos os tipos": 55 e 65 juntos, sem a da vizinha
     expect($numeros(['status' => 'rejeitadas']))->toBe([9302]);
     expect($numeros(['status' => 'autorizadas']))->toBe([9301]);
     expect($numeros(['search' => '9301']))->toBe([9301]);                        // por número
