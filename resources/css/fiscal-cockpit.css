@@ -1533,3 +1533,15 @@
 .fx-debito[data-tom="info"] { border-left-color: var(--fis); }
 .fx-debito b { font-size: var(--fs-3); color: var(--fx-text); }
 .fx-debito small { font-size: var(--fs-2); color: var(--fx-text-dim); text-wrap: pretty; max-width: 92ch; }
+
+/* ─── Alert do DS dentro do Fiscal: tamanhos do DS e do protótipo (2026-12-01) ───
+ * A primitiva `ui/alert.tsx` escreve `text-sm` (14px) no corpo e no título. O DS
+ * (prototipo-ui/design-system/components/Alert) e o protótipo do Fiscal (.fx-callout)
+ * pedem título 13px/600 e texto 12,5px; o <small> dos callouts sai em 11,5px. Medido na
+ * produção: SPED, Manifesto DF-e e Certificado tinham 14px/10,8px/11,2px fora da escala.
+ * Escopado em .fx-page de propósito: a primitiva é usada em ~47 telas e trocá-la é outra
+ * decisão. Fica fora de @layer (como o resto deste arquivo), por isso vence o utilitário. */
+.fx-page [data-slot="alert"] { font-size: 12.5px; }
+.fx-page [data-slot="alert-title"] { font-size: 13px; font-weight: 600; }
+.fx-page [data-slot="alert-description"] { font-size: 12.5px; }
+.fx-page [data-slot="alert"] small { font-size: 11.5px; }
