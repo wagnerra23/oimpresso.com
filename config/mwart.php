@@ -248,14 +248,9 @@ return [
         'business_ids' => $parseBizIds('MWART_VENDAS_COTACOES_BIZ'),
     ],
 
-    // ManageUserController@index → Usuarios/Index (thread sistema/playbook/01).
-    // Nasceu desligada (thread 01). Em 2026-10-07 [W] decidiu ligar para todas as empresas
-    // (D-USU-LIGAR, thread sistema/playbook/09): o default passou a `true`. Um `.env` que fixe
-    // `MWART_SISTEMA_USUARIOS_INDEX=false` ainda desliga — o recibo da 09 diz o valor lido no servidor.
-    'sistema_usuarios_index' => [
-        'enabled'      => env('MWART_SISTEMA_USUARIOS_INDEX', true),
-        'business_ids' => $parseBizIds('MWART_SISTEMA_USUARIOS_INDEX_BIZ'),
-    ],
+    // sistema_usuarios_index: removida em 2026-12-01 (F5) — Usuarios/Index serve todas as empresas
+    // desde a D-USU-LIGAR (thread 09), e as Blades manage_user/* saíram (thread sistema/playbook/11):
+    // cadastro, edição e ficha vivem no drawer da tela React.
 
     // product_catalogue_qr: removida em 2026-10-27 (F5) — ProductCatalogue/CatalogueQr serve todas as
     // empresas desde o cutover [W] de 2026-10-13, e a Blade catalogue/generate_qr saiu.
