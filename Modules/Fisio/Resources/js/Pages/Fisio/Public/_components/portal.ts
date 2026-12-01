@@ -30,11 +30,26 @@ export interface Constancia {
   medalhas: { codigo: string; nome: string }[];
 }
 
-/** Ritmo de constância (US-FISIO-074 · JogoService::ritmo): só dias cumpridos, nunca dor. */
+/**
+ * Ritmo de constância (US-FISIO-074 · JogoService::ritmo): só dias cumpridos, nunca dor nem datas
+ * (UC-FPP-20). `semana` = segunda a domingo da semana corrente; `semanas` = dias cumpridos nas
+ * últimas 7 semanas, a última é a corrente.
+ */
 export interface Ritmo {
   meta: number;
-  semana: { dia: string; estado: 'feito' | 'hoje' | 'futuro' | 'vazio' }[];
-  semanas: { inicio: string; dias: number }[];
+  semana: Array<'feito' | 'hoje' | 'futuro' | 'vazio'>;
+  semanas: number[];
+}
+
+/** Número do dia do mês de cada dia da semana corrente (segunda a domingo), calculado no aparelho. */
+export function diasDaSemanaAtual(base = new Date()): number[] {
+  const seg = new Date(base);
+  seg.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(seg);
+    d.setDate(seg.getDate() + i);
+    return d.getDate();
+  });
 }
 
 export interface Relato {

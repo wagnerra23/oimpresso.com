@@ -392,7 +392,7 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074]
 
 ## UC-FPP-68 · O ritmo mostra constância, e só a do paciente `[T0]` · `must`
 - **Persona:** paciente que abre o Hoje e o Progresso para ver como está indo (protótipos `PacienteHoje.dc.html` e `PacienteProgresso.dc.html`).
-- **Aceite:** Fora da pausa, a tela traz `ritmo` com `meta` (sessões por semana), `semana` (segunda a domingo, cada dia `feito`, `hoje`, `futuro` ou `vazio`) e `semanas` (as últimas 7, com os dias cumpridos de cada uma). Dia cumprido é o mesmo de `dias_cumpridos`: fez algum exercício ou registrou crise; registro sem nada feito não conta. Check-in de outro paciente da mesma clínica ou de outra empresa no mesmo dia não entra. O ritmo nunca leva dor, sinal de alerta ou série clínica (UC-FPP-20).
+- **Aceite:** Fora da pausa, a tela traz `ritmo` com `meta` (sessões por semana), `semana` (os 7 estados de segunda a domingo: `feito`, `hoje`, `futuro` ou `vazio`) e `semanas` (dias cumpridos em cada uma das últimas 7 semanas, a última é a corrente). Dia cumprido é o mesmo de `dias_cumpridos`: fez algum exercício ou registrou crise; registro sem nada feito não conta. Check-in de outro paciente da mesma clínica ou de outra empresa no mesmo dia não entra. O ritmo não leva data, dor, sinal de alerta nem série clínica (UC-FPP-20): o número do dia é posto pela tela a partir de hoje.
 - **Regressão que defende:** o gráfico do portal virar série de dor (SaMD, ADR 0437 §5) ou somar dia de outro paciente.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPortalRitmoTest.php` · `tests/js/fisio-portal-premium.test.tsx` (a tela)
 - **Status: 🧪**

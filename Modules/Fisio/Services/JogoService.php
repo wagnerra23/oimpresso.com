@@ -316,12 +316,13 @@ final class JogoService
     }
 
     /**
-     * Ritmo de constância do paciente para o portal (US-FISIO-074): a semana corrente dia a dia
-     * (segunda a domingo) e os dias cumpridos em cada uma das últimas 7 semanas, com a meta de
-     * sessões por semana. Só constância, contada como em `dias_cumpridos` (fez algo ou crise):
-     * nunca dor nem série clínica (UC-FPP-20, ADR 0437 §5). Só o próprio paciente.
+     * Ritmo de constância do paciente para o portal (US-FISIO-074): o estado de cada dia da semana
+     * corrente (segunda a domingo) e quantos dias foram cumpridos em cada uma das últimas 7 semanas
+     * (a última é a corrente), com a meta de sessões por semana. Só constância, contada como em
+     * `dias_cumpridos` (fez algo ou crise), e sem datas: o portal nunca recebe série histórica
+     * (UC-FPP-20, ADR 0437 §5) — a tela põe o número do dia a partir de hoje. Só o próprio paciente.
      *
-     * @return array{meta:int, semana:list<array{dia:string, estado:string}>, semanas:list<array{inicio:string, dias:int}>}
+     * @return array{meta:int, semana:list<string>, semanas:list<int>}
      */
     public function ritmo(Patient $p, ?DateTimeInterface $agora = null): array
     {
@@ -339,7 +340,7 @@ final class JogoService
         for ($i = 0; $i < 7; $i++) {
             $dia = DiaLocal::somar($segunda, $i);
             $estado = isset($cumpridos[$dia]) ? 'feito' : ($dia === $hoje ? 'hoje' : ($dia > $hoje ? 'futuro' : 'vazio'));
-            $semana[] = ['dia' => $dia, 'estado' => $estado];
+            $semana[] = $estado;
         }
 
         $semanas = [];
@@ -349,7 +350,7 @@ final class JogoService
             for ($i = 0; $i < 7; $i++) {
                 $dias += isset($cumpridos[DiaLocal::somar($inicio, $i)]) ? 1 : 0;
             }
-            $semanas[] = ['inicio' => $inicio, 'dias' => $dias];
+            $semanas[] = $dias;
         }
 
         return ['meta' => max(1, (int) $p->sessions_per_week), 'semana' => $semana, 'semanas' => $semanas];

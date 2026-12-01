@@ -19,8 +19,8 @@ const item = (id: number, nome: string, extra = {}) => ({
 const jogo = { xp: 2120, nivel: 8, xp_no_nivel: 1120, xp_para_proximo: 680, sequencia: 13, em_pausa: false, dias_cumpridos: 27 };
 const ritmo = {
   meta: 5,
-  semana: (['feito', 'hoje', 'futuro', 'futuro', 'futuro', 'futuro', 'futuro'] as const).map((estado, i) => ({ dia: `2026-12-${String(i + 1).padStart(2, '0')}`, estado })),
-  semanas: [3, 4, 4, 5, 5, 4, 1].map((dias, i) => ({ inicio: `2026-10-${String(19 + i).padStart(2, '0')}`, dias })),
+  semana: ['feito', 'hoje', 'futuro', 'futuro', 'futuro', 'futuro', 'futuro'] as Array<'feito' | 'hoje' | 'futuro' | 'vazio'>,
+  semanas: [3, 4, 4, 5, 5, 4, 1],
 };
 
 describe('portal do paciente · padrão premium', () => {

@@ -37,7 +37,7 @@ function Conquista({ titulo, detalhe, feita, icone }: { titulo: string; detalhe:
 
 /** Dias cumpridos por semana nas últimas 7 semanas, contra a meta (protótipo). Só constância. */
 function BarrasSemanais({ ritmo }: { ritmo: Ritmo }) {
-  const teto = Math.max(ritmo.meta, ...ritmo.semanas.map((s) => s.dias), 1);
+  const teto = Math.max(ritmo.meta, ...ritmo.semanas, 1);
   return (
     <section aria-labelledby="fisio-semanas" data-contract="fisio-portal-semanas" className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
       <div className="flex items-baseline justify-between">
@@ -45,17 +45,17 @@ function BarrasSemanais({ ritmo }: { ritmo: Ritmo }) {
         <span className="font-mono text-sm tabular-nums text-muted-foreground">meta {ritmo.meta}</span>
       </div>
       <ol className="grid h-[132px] grid-cols-7 items-end gap-2">
-        {ritmo.semanas.map((s, i) => {
-          const atual = i === ritmo.semanas.length - 1;
-          const rotulo = atual ? 'Esta' : `S${i + 1}`;
-          const data = new Date(`${s.inicio}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        {ritmo.semanas.map((dias, i) => {
+          const atras = ritmo.semanas.length - 1 - i;
+          const rotulo = atras === 0 ? 'Esta' : `S${i + 1}`;
+          const nome = atras === 0 ? 'Esta semana' : atras === 1 ? 'Semana passada' : `${atras} semanas atrás`;
           return (
-            <li key={s.inicio} className="flex h-full flex-col items-center justify-end gap-1"
-              aria-label={`Semana de ${data}: ${s.dias} ${s.dias === 1 ? 'dia cumprido' : 'dias cumpridos'}`}>
-              <span className="font-mono text-xs tabular-nums text-muted-foreground" aria-hidden="true">{s.dias}</span>
-              <span className={cn('w-full rounded-t-md', s.dias >= ritmo.meta ? 'bg-primary' : 'bg-muted-foreground/25')}
-                style={{ height: `${Math.max(4, Math.round((s.dias / teto) * 104))}px` }} aria-hidden="true" />
-              <span className={cn('text-[11px]', atual ? 'font-semibold text-foreground' : 'text-muted-foreground')} aria-hidden="true">{rotulo}</span>
+            <li key={i} className="flex h-full flex-col items-center justify-end gap-1"
+              aria-label={`${nome}: ${dias} ${dias === 1 ? 'dia cumprido' : 'dias cumpridos'}`}>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground" aria-hidden="true">{dias}</span>
+              <span className={cn('w-full rounded-t-md', dias >= ritmo.meta ? 'bg-primary' : 'bg-muted-foreground/25')}
+                style={{ height: `${Math.max(4, Math.round((dias / teto) * 104))}px` }} aria-hidden="true" />
+              <span className={cn('text-[11px]', atras === 0 ? 'font-semibold text-foreground' : 'text-muted-foreground')} aria-hidden="true">{rotulo}</span>
             </li>
           );
         })}

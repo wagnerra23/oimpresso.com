@@ -8,25 +8,26 @@ import { useState, type ReactNode } from 'react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { cn } from '@/Lib/utils';
-import { dose, hojePorExtenso, progressoNivel, type ItemHoje, type Jogo, type Ritmo } from './portal';
+import { diasDaSemanaAtual, dose, hojePorExtenso, progressoNivel, type ItemHoje, type Jogo, type Ritmo } from './portal';
 
 const LETRA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 
 /** A semana corrente, segunda a domingo (protótipo): dia cumprido, hoje e o que vem. Só constância. */
 function SemanaDoPaciente({ semana }: { semana: Ritmo['semana'] }) {
-  const feitos = semana.filter((d) => d.estado === 'feito').length;
+  const feitos = semana.filter((e) => e === 'feito').length;
+  const numeros = diasDaSemanaAtual();
   return (
     <ol className="grid grid-cols-7 gap-1.5" aria-label={`Esta semana: ${feitos} ${feitos === 1 ? 'dia cumprido' : 'dias cumpridos'}`} data-contract="fisio-portal-semana">
-      {semana.map((d, i) => (
-        <li key={d.dia} className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
+      {semana.map((estado, i) => (
+        <li key={i} className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
           <span className={cn('grid size-9 place-items-center rounded-full font-mono text-[13px] tabular-nums',
-            d.estado === 'feito' && 'bg-primary text-primary-foreground',
-            d.estado === 'hoje' && 'border-2 border-foreground bg-card text-foreground',
-            (d.estado === 'vazio' || d.estado === 'futuro') && 'border border-border bg-card text-foreground')}>
-            {Number(d.dia.slice(8, 10))}
+            estado === 'feito' && 'bg-primary text-primary-foreground',
+            estado === 'hoje' && 'border-2 border-foreground bg-card text-foreground',
+            (estado === 'vazio' || estado === 'futuro') && 'border border-border bg-card text-foreground')}>
+            {numeros[i]}
           </span>
           <span aria-hidden="true">{LETRA[i]}</span>
-          <span className="sr-only">{d.estado === 'feito' ? 'cumprido' : d.estado === 'hoje' ? 'hoje' : d.estado === 'futuro' ? 'a vir' : 'sem registro'}</span>
+          <span className="sr-only">{estado === 'feito' ? 'cumprido' : estado === 'hoje' ? 'hoje' : estado === 'futuro' ? 'a vir' : 'sem registro'}</span>
         </li>
       ))}
     </ol>

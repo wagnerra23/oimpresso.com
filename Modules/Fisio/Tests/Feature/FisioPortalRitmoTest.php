@@ -54,16 +54,13 @@ it('UC-FPP-68 · ritmo: semana dia a dia e dias cumpridos por semana, só do pac
 
     expect(array_keys($ritmo))->toEqualCanonicalizing(['meta', 'semana', 'semanas'])
         ->and($ritmo['meta'])->toBe(3)
-        ->and(array_column($ritmo['semana'], 'dia'))->toBe(['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17', '2026-10-18'])
-        ->and(array_column($ritmo['semana'], 'estado'))->toBe(['feito', 'vazio', 'hoje', 'futuro', 'futuro', 'futuro', 'futuro'])
-        ->and($ritmo['semanas'])->toHaveCount(7)
-        ->and(end($ritmo['semanas']))->toBe(['inicio' => '2026-10-12', 'dias' => 1])
-        ->and($ritmo['semanas'][5])->toBe(['inicio' => '2026-10-05', 'dias' => 2])
-        ->and(array_sum(array_column($ritmo['semanas'], 'dias')))->toBe(3);
+        ->and($ritmo['semana'])->toBe(['feito', 'vazio', 'hoje', 'futuro', 'futuro', 'futuro', 'futuro'])  // seg 12 … dom 18
+        ->and($ritmo['semanas'])->toBe([0, 0, 0, 0, 0, 2, 1]);                                             // 25/08 fica fora
 
-    // Nenhuma dor nem série clínica no ritmo (UC-FPP-20).
-    $json = json_encode($ritmo);
-    expect($json)->not->toContain('pain')->not->toContain('dor')->not->toContain('red_flags');
+    // Nenhuma dor, data nem série clínica no ritmo (UC-FPP-20): só estados e contagens.
+    $json = (string) json_encode($ritmo);
+    expect($json)->not->toContain('pain')->not->toContain('dor')->not->toContain('red_flags')
+        ->not->toMatch('/\d{4}-\d{2}-\d{2}/');
 });
 
 it('UC-FPP-69 · dia de pausa: o portal não manda o ritmo, só a palavra do profissional', function () {
