@@ -5329,7 +5329,7 @@
       "type": "component",
       "module": "Nutricao",
       "name": "Prontuário",
-      "desc": ""
+      "desc": "ProntuarioController"
     },
     {
       "id": "component:Nutricao/Recordatório 24h e plano alimentar calculado",

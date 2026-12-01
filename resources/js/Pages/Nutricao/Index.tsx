@@ -16,7 +16,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import { Inline, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Badge } from '@/Components/ui/badge';
-import { dataBR, num, type PacienteNutricao } from './_components/tipos';
+import { dataBR, decimal1, type PacienteNutricao } from './_components/tipos';
 
 interface Props {
   pacientes: PacienteNutricao[];
@@ -42,8 +42,8 @@ const COLUNAS: ColumnDef<PacienteNutricao, unknown>[] = [
   },
   { id: 'registros', accessorFn: (p) => p.registros, header: 'Registros', meta: { align: 'right' } },
   { id: 'ultimo', accessorFn: (p) => p.ultimo_registro ?? '', header: 'Último registro', cell: ({ row: { original: p } }) => <span className="font-mono tabular-nums">{dataBR(p.ultimo_registro)}</span> },
-  { id: 'peso', accessorFn: (p) => p.peso ?? 0, header: 'Peso (kg)', meta: { align: 'right' }, cell: ({ row: { original: p } }) => <span className="font-mono tabular-nums">{num(p.peso)}</span> },
-  { id: 'imc', accessorFn: (p) => p.imc ?? 0, header: 'IMC', meta: { align: 'right' }, cell: ({ row: { original: p } }) => <span className="font-mono tabular-nums">{num(p.imc)}</span> },
+  { id: 'peso', accessorFn: (p) => p.peso ?? 0, header: 'Peso (kg)', meta: { align: 'right' }, cell: ({ row: { original: p } }) => <span className="font-mono tabular-nums">{decimal1(p.peso)}</span> },
+  { id: 'imc', accessorFn: (p) => p.imc ?? 0, header: 'IMC', meta: { align: 'right' }, cell: ({ row: { original: p } }) => <span className="font-mono tabular-nums">{decimal1(p.imc)}</span> },
 ];
 
 export default function NutricaoIndex({ pacientes }: Props) {

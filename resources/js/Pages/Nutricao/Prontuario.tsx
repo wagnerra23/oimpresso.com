@@ -29,7 +29,7 @@ import {
   VARIANTE_IMC,
   VARIANTE_TIPO,
   dataBR,
-  num,
+  decimal1,
   quandoBR,
   type Medida,
   type PerfilCrn,
@@ -202,9 +202,9 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
       <Grid gap={4} className="p-4 lg:grid-cols-[1fr_320px]">
         <Stack gap={4} data-contract="detalhe">
           <KpiGrid cols={4}>
-            <KpiCard label="Peso atual (kg)" value={num(ultima?.peso_kg)} icon="scale" description={ultima ? `em ${dataBR(ultima.medido_em)}` : 'sem medida'} />
-            <KpiCard label="IMC" value={num(ultima?.imc)} icon="activity" description={ultima ? FAIXAS_IMC[ultima.faixa_imc] : undefined} />
-            <KpiCard label="Cintura (cm)" value={num(ultima?.cintura_cm)} icon="ruler" />
+            <KpiCard label="Peso atual (kg)" value={decimal1(ultima?.peso_kg)} icon="scale" description={ultima ? `em ${dataBR(ultima.medido_em)}` : 'sem medida'} />
+            <KpiCard label="IMC" value={decimal1(ultima?.imc)} icon="activity" description={ultima ? FAIXAS_IMC[ultima.faixa_imc] : undefined} />
+            <KpiCard label="Cintura (cm)" value={decimal1(ultima?.cintura_cm)} icon="ruler" />
             <KpiCard label="Registros" value={registros.length} icon="file-text" />
           </KpiGrid>
 
@@ -216,7 +216,7 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
               ) : (
                 <>
                   <figure aria-label="Evolução do peso por data">
-                    <Chart type="line" height={160} data={medidas.map((m) => ({ label: dataBR(m.medido_em), value: m.peso_kg }))} formatValue={(v) => `${num(v)} kg`} />
+                    <Chart type="line" height={160} data={medidas.map((m) => ({ label: dataBR(m.medido_em), value: m.peso_kg }))} formatValue={(v) => `${decimal1(v)} kg`} />
                     <figcaption className="text-xs text-muted-foreground">Peso (kg) por data da medida</figcaption>
                   </figure>
                   <div className="overflow-x-auto">
@@ -235,15 +235,15 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
                         {[...medidas].reverse().map((m) => (
                           <tr key={m.id}>
                             <td className="py-1.5 font-mono tabular-nums">{dataBR(m.medido_em)}</td>
-                            <td className="py-1.5 text-right font-mono tabular-nums">{num(m.peso_kg)}</td>
-                            <td className="py-1.5 text-right font-mono tabular-nums">{num(m.altura_cm)}</td>
+                            <td className="py-1.5 text-right font-mono tabular-nums">{decimal1(m.peso_kg)}</td>
+                            <td className="py-1.5 text-right font-mono tabular-nums">{decimal1(m.altura_cm)}</td>
                             <td className="py-1.5 text-right">
                               <Inline gap={2} align="center" justify="end">
-                                <span className="font-mono tabular-nums">{num(m.imc)}</span>
+                                <span className="font-mono tabular-nums">{decimal1(m.imc)}</span>
                                 <Badge variant={VARIANTE_IMC[m.faixa_imc] ?? 'neutral'}>{FAIXAS_IMC[m.faixa_imc] ?? m.faixa_imc}</Badge>
                               </Inline>
                             </td>
-                            <td className="py-1.5 text-right font-mono tabular-nums">{num(m.cintura_cm)}</td>
+                            <td className="py-1.5 text-right font-mono tabular-nums">{decimal1(m.cintura_cm)}</td>
                           </tr>
                         ))}
                       </tbody>

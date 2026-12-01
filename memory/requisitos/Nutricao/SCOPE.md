@@ -3,7 +3,7 @@ module: Nutricao
 purpose: "Prontuário do nutricionista com plano alimentar calculado e diário no app, cruzado com a dor. Construído dentro do oimpresso, sem integrar com outro sistema. Planejado pela ADR 0461; lote 4 em construção em Modules/Nutricao."
 migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
-  - "Prontuário (anamnese, diagnóstico nutricional, conduta, evolução)"
+  - "Prontuário (anamnese, diagnóstico nutricional, conduta, evolução) — ProntuarioController"
   - "Antropometria"
   - "Recordatório 24h e plano alimentar calculado (TACO no MVP)"
   - "Diário alimentar no app"
@@ -32,7 +32,7 @@ sua documentação.
 
 ## Contém
 
-- Prontuário (anamnese, diagnóstico nutricional, conduta, evolução)
+- Prontuário (anamnese, diagnóstico nutricional, conduta, evolução) — ProntuarioController
 - Antropometria
 - Recordatório 24h e plano alimentar calculado (TACO no MVP)
 - Diário alimentar no app

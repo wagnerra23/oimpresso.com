@@ -1,3 +1,5 @@
+import { formatDecimalPtBR } from '@/Lib/numberPtBR';
+
 // Tipos e rótulos compartilhados do Nutricao (US-NUT-001/002 · ADR 0461 · Res. CFN 594/2017).
 // Os códigos são os do servidor; o rótulo das partes do prontuário vem em `tipos` (config).
 
@@ -77,19 +79,10 @@ export const VARIANTE_TIPO: Record<string, Variante> = {
   evolucao: 'neutral',
 };
 
-/** 2026-12-01 → 01/12/2026 (sem fuso: a data já vem do servidor). */
-export function dataBR(iso: string | null): string {
-  if (!iso) return '—';
-  const [a, m, d] = iso.slice(0, 10).split('-');
-  return `${d}/${m}/${a}`;
-}
+// Datas: reusa os formatadores do LinhaCuidado (módulo de que o Nutricao depende).
+export { dataBR, quandoBR } from '@/Pages/LinhaCuidado/_components/tipos';
 
-/** Data e hora locais de um ISO 8601. */
-export function quandoBR(iso: string): string {
-  return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-}
-
-/** Número com vírgula decimal e casas fixas (68,4 · 25,1). */
-export function num(v: number | null | undefined, casas = 1): string {
-  return v === null || v === undefined ? '—' : v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+/** Medida com 1 casa e vírgula (68,4 · 25,1), sobre o formatador canônico. Nulo → "—". */
+export function decimal1(v: number | null | undefined): string {
+  return v === null || v === undefined ? '—' : formatDecimalPtBR(v, 1);
 }
