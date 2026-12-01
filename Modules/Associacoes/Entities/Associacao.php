@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $cidade
  * @property string|null $regiao
  * @property string|null $cnpj
+ * @property \Illuminate\Support\Carbon|null $fundada_em
  * @property int|null $representante_contact_id
  * @property string $situacao
  * @property \Illuminate\Support\Carbon|null $diretoria_atualizada_em

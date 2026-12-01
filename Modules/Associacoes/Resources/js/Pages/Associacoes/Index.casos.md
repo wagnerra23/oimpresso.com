@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa da diretoria da rede e do representante + critério de aceite verificável (Dado/Quando/Então)
 por_que: o representante enxergar ou editar outra associação é vazamento dentro da rede (D4); empresa vizinha na lista é vazamento Tier 0; documento apagado perde a prova da regularidade da associação.
 owner: wagner
-last_run: "2026-11-13"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar AssociacoesTelaContratoTest."
 related_us: [US-ASSOC-002]
 ---

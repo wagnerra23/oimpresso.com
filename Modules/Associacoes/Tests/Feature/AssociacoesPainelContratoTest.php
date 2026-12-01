@@ -197,13 +197,13 @@ it('UC-PAINEL-05 · prontidão: o que a associação já pode pedir, o que falta
 
     // Nova: só CNPJ e estatuto, fundada há 6 meses.
     $nova = assocPainelAssociacao($this->b98, 'Associação Prontidão Nova', 'Cidade P1', [
-        'cnpj' => '11.222.333/0001-81', 'fundada_em' => $hoje->subMonths(6)->toDateString(),
+        'cnpj' => 'cnpj-ficticio-98', 'fundada_em' => $hoje->subMonths(6)->toDateString(),
     ]);
     assocPainelDocumento($nova, 'estatuto');
 
     // Madura: tudo da Lei 13.019 art. 34, fundada há 4 anos; a certidão vale até amanhã.
     $madura = assocPainelAssociacao($this->b98, 'Associação Prontidão Madura', 'Cidade P2', [
-        'cnpj' => '11.222.333/0001-81', 'fundada_em' => $hoje->subYears(4)->toDateString(),
+        'cnpj' => 'cnpj-ficticio-98', 'fundada_em' => $hoje->subYears(4)->toDateString(),
     ]);
     foreach (['estatuto', 'ata_diretoria', 'relacao_dirigentes', 'comprovante_endereco', 'conta_bancaria', 'relatorio_anual'] as $tipo) {
         assocPainelDocumento($madura, $tipo);
@@ -211,7 +211,7 @@ it('UC-PAINEL-05 · prontidão: o que a associação já pode pedir, o que falta
     assocPainelDocumento($madura, 'certidao', ['validade' => $hoje->addDay()->toDateString()]);
 
     // Sem data de fundação, com a certidão vencida e o relatório removido (D3).
-    $semData = assocPainelAssociacao($this->b98, 'Associação Prontidão Sem Data', 'Cidade P3', ['cnpj' => '11.222.333/0001-81']);
+    $semData = assocPainelAssociacao($this->b98, 'Associação Prontidão Sem Data', 'Cidade P3', ['cnpj' => 'cnpj-ficticio-98']);
     assocPainelDocumento($semData, 'certidao', ['validade' => $hoje->subDay()->toDateString()]);
     assocPainelDocumento($semData, 'relatorio_anual', ['removido_em' => now(), 'removido_motivo' => 'errado']);
 
