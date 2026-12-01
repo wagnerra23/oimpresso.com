@@ -1,5 +1,5 @@
 // SellReturn/Create — "+ Nova devolução" (/sell-return/create), visita Inertia.
-// Etapa 1 do protótipo Devolução V3 (prototipo-ui/cowork/Wagner/devolucao-v3.html):
+// Etapa 1 do protótipo Devolução V3.2 (prototipo-ui/cowork/Wagner/devolucao-v3-2.html):
 // "Origem da devolução" no modo venda — escolher a venda finalizada que está voltando.
 // Só LÊ: escolhida a venda, o registro que já existe (/sell-return/add/{venda} →
 // SellReturn/Add) faz a devolução. Não grava, não calcula valor, não mexe em estoque.

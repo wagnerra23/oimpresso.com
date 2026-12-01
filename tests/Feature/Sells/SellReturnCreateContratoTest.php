@@ -13,7 +13,7 @@ use Tests\Support\EstoqueFixture;
 
 /**
  * Contrato da "+ Nova devolução" (`GET /sell-return/create` → `SellReturnController@create`
- * → `SellReturn/Create`): etapa 1 do protótipo Devolução V3, escolher a venda que volta.
+ * → `SellReturn/Create`): etapa 1 do protótipo Devolução V3.2, escolher a venda que volta.
  *
  * UCs: resources/js/Pages/SellReturn/Create.casos.md (UC-SRCRE-01..07).
  *

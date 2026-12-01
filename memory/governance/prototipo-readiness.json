@@ -787,7 +787,7 @@
       "arquivo": "resources/js/Pages/SellReturn/Create.tsx",
       "modulo": "core",
       "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3.html",
+      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
       "falta": [
         "scorecard"
       ]

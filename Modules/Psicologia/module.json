@@ -1,0 +1,11 @@
+{
+    "name": "Psicologia",
+    "alias": "psicologia",
+    "description": "Psicologia — prontuário psicológico da linha de cuidado com sigilo em dois níveis: registro privado do psicólogo (Res. CFP 001/2009) e evolução curta publicada para a equipe (ADR 0461).",
+    "keywords": ["psicologia", "fibromialgia", "prontuario", "sigilo", "crp"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Psicologia\\Providers\\PsicologiaServiceProvider"
+    ],
+    "files": []
+}

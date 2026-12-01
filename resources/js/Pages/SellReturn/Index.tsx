@@ -133,7 +133,7 @@ export default function SellReturnIndex({ kpis, devolucoes, permissions }: SellR
           subtitle={`Devoluções registradas, venda de origem e o que falta pagar ao cliente${soProprias ? ' · só as suas' : ''}`}
           subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
           actions={
-            // Abre a etapa 1 do protótipo Devolução V3: escolher a venda que está voltando
+            // Abre a etapa 1 do protótipo Devolução V3.2: escolher a venda que está voltando
             // (SellReturn/Create). Antes levava a /sells, e a pessoa saía da área de devoluções.
             <Button asChild>
               <Link href="/sell-return/create" title="Escolha a venda finalizada que está voltando">

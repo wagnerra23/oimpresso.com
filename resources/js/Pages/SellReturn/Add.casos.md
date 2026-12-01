@@ -95,7 +95,7 @@ last_run_ci: "UC-SRADD-01..13 e UC-SRADDV-01..02 verdes na lane PHP / Pest (Sell
 - **Origem:** pedido P-039 (processo "Devolução, troca e garantia" de Fluxos: "quantidade até a vendida").
 - **Persona:** Larissa — o cliente devolveu 2 de 3 e volta depois com a terceira.
 - **Aceite:** Dado 3 unidades vendidas e 2 já devolvidas · Quando reabro a devolução · Então a linha traz as 2 já devolvidas e o teto segue 3, logo só 1 ainda pode voltar · E ao salvar 3 o estoque sobe só 1 (12 → 13), a devolução continua uma só e o total vai a 3.333,15, o mesmo de devolver as 3 de uma vez · E 4 é recusado sem mexer em nada.
-- **Como a tela conta:** desde 2026-11-24 (layout do protótipo Devolução V3, venda sem nota) o operador digita só o que **volta agora** e a coluna "Pode voltar" mostra vendida − já devolvida (aqui 1). O que vai ao store() continua sendo o **acumulado** (já devolvido + volta agora = 3), por `acumuladoTxt()` em `_components/devolucaoCalculo.ts` — provado em `tests/js/sell-return-volta-agora.test.ts`. Linha sem nada voltando reenvia o já devolvido exatamente como veio, para nunca reduzir o que já voltou.
+- **Como a tela conta:** desde 2026-11-24 (layout do protótipo Devolução V3.2, venda sem nota) o operador digita só o que **volta agora** e a coluna "Pode voltar" mostra vendida − já devolvida (aqui 1). O que vai ao store() continua sendo o **acumulado** (já devolvido + volta agora = 3), por `acumuladoTxt()` em `_components/devolucaoCalculo.ts` — provado em `tests/js/sell-return-volta-agora.test.ts`. Linha sem nada voltando reenvia o já devolvido exatamente como veio, para nunca reduzir o que já voltou.
 - **Teste:** `SellReturnAddContratoTest` — `UC-SRADD-07 [V0][E0] a segunda devolução da mesma venda desconta a primeira`.
 - **Regressão que defende:** a segunda devolução somar de novo as unidades da primeira (estoque e valor em dobro).
 - **Status: 🧪**
@@ -117,10 +117,10 @@ last_run_ci: "UC-SRADD-01..13 e UC-SRADDV-01..02 verdes na lane PHP / Pest (Sell
 
 ---
 
-## NF-e de devolução a partir da devolução salva (onda 1 do protótipo Devolução V3)
+## NF-e de devolução a partir da devolução salva (onda 1 do protótipo Devolução V3.2)
 
 > **Âncora:** [RUNBOOK-sell-return-add §6.2](../../../../memory/requisitos/Sells/RUNBOOK-sell-return-add.md) onda 1 ·
-> protótipo `prototipo-ui/cowork/Wagner/devolucao-v3.html` (seção "Identificação da NF-e") · UC-FNFE-73..80 em
+> protótipo `prototipo-ui/cowork/Wagner/devolucao-v3-2.html` (seção "Identificação da NF-e") · UC-FNFE-73..80 em
 > `Fiscal/Nfe.casos.md`, que provam a rota `POST /fiscal/acoes/venda-devolucao/{id}/nfe` e o valor da nota.
 > A seção fica fora do formulário: vale para a devolução já salva, nunca para o que está sendo editado.
 
@@ -226,9 +226,9 @@ last_run_ci: "UC-SRADD-01..13 e UC-SRADDV-01..02 verdes na lane PHP / Pest (Sell
 
 ---
 
-## Venda sem nota (layout do protótipo Devolução V3, 2026-11-24)
+## Venda sem nota (layout do protótipo Devolução V3.2, 2026-11-24)
 
-> **Âncora:** `prototipo-ui/cowork/Wagner/devolucao-v3.html` — `blocoSn()` / `renderSnItens()` (venda finalizada sem nota que volta: Origem com "Documento fiscal · Sem nota", "Itens que voltam ao estoque", Conferência, "Retorno ao estoque · Sem tributos").
+> **Âncora:** `prototipo-ui/cowork/Wagner/devolucao-v3-2.html` — `blocoSn()` / `renderSnItens()` (venda finalizada sem nota que volta: Origem com "Documento fiscal · Sem nota", "Itens que voltam ao estoque", Conferência, "Retorno ao estoque · Sem tributos").
 
 ## UC-SRADD-13 · A tela sabe se a venda tem nota `[T0]` `[must]`
 - **Persona:** Larissa — devolve uma venda de balcão sem NF-e.

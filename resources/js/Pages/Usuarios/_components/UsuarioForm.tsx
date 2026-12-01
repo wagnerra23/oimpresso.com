@@ -160,6 +160,9 @@ export default function UsuarioForm({ id, onFechar, onSalvo }: { id?: number; on
     return () => { vivo = false; };
   }, [id, novo]);
 
+  // Erro de uma tentativa anterior some assim que a pessoa mexe no formulário.
+  useEffect(() => { setErro(null); }, [campos, funcao, login, senha, confirma, todasLojas, lojas]);
+
   const c = (k: string) => campos[k] ?? '';
   const muda = (k: string, v: string) => setCampos((s) => ({ ...s, [k]: v }));
   const pedeUsuario = login && !tinhaLogin;

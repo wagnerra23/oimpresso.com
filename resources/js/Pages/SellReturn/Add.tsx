@@ -59,7 +59,7 @@ interface VendaOrigem {
   linhas: LinhaVenda[];
   // Nota fiscal autorizada da venda; null = venda sem nota (retorno só ao estoque, sem documento fiscal).
   nota: { numero: string; tipo: string } | null;
-  // Onda 1 Devolução V3: null esconde a seção (flag desligada, sem permissão fiscal ou sem devolução salva).
+  // Onda 1 Devolução V3.2: null esconde a seção (flag desligada, sem permissão fiscal ou sem devolução salva).
   nfe_devolucao: NfeDevolucao | null;
 }
 
@@ -118,7 +118,7 @@ const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var
 const campo = 'h-[35px] rounded-[6px] px-2.5 py-[7px] text-[13px]';
 
 function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
-  // Protótipo Devolução V3 (venda sem nota): o campo é "Volta agora" — o que volta NESTA vez.
+  // Protótipo Devolução V3.2 (venda sem nota): o campo é "Volta agora" — o que volta NESTA vez.
   // O store() segue recebendo o acumulado; acumuladoTxt() faz a ponte (UC-SRADD-07/08 intactos).
   const [voltaAgora, setVoltaAgora] = useState<string[]>(() => venda.linhas.map(() => ''));
   const [numeroDevolucao, setNumeroDevolucao] = useState(venda.numero_devolucao_txt);
@@ -327,7 +327,7 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
   const tomAviso = { neg: 'destructive', pos: 'success', info: 'info' } as const;
   const iconeAviso = { neg: <TriangleAlert />, pos: <CircleCheck />, info: <Info /> } as const;
 
-  // Layout do protótipo Devolução V3 (prototipo-ui/cowork/Wagner/devolucao-v3.html, venda sem
+  // Layout do protótipo Devolução V3.2 (prototipo-ui/cowork/Wagner/devolucao-v3-2.html, venda sem
   // nota — blocoSn/renderSnItens): origem, itens que voltam, conferência; à direita o retorno ao
   // estoque e a ação. Os estados, a conta (calcularTotais) e o post ao store() são os de antes.
   return (
@@ -652,7 +652,7 @@ function FormularioDevolucao({ venda }: { venda: VendaOrigem }) {
 }
 
 // ──────────────────────────────────────────────────────────────
-// NF-E DE DEVOLUÇÃO (onda 1 do protótipo Devolução V3)
+// NF-E DE DEVOLUÇÃO (onda 1 do protótipo Devolução V3.2)
 // ──────────────────────────────────────────────────────────────
 // Fica fora do formulário: vale para a devolução JÁ SALVA, nunca para o que está sendo editado.
 // O servidor diz se dá para emitir e por quê não; o botão só chama a rota do Fiscal.

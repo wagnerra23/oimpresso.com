@@ -1,11 +1,11 @@
 ---
 id: requisitos-psicologia-spec
 module: Psicologia
-version: "0.1.0"
+version: "0.2.0"
 last_updated: "2026-12-01"
 owners: [W]
-status: rascunho
-status_nota: "Planejado pela ADR 0461; todas as US planejadas (MVP todo, Premium backlog); nenhuma construída"
+status: ativo
+status_nota: "Lote 3 em construção: US-PSI-001, 002 e 003 entregues; 004 e 005 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Psicologia (prontuário psicológico com sigilo em dois níveis)"
 pii: false
@@ -32,7 +32,7 @@ related_adrs:
 > **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — decidida por [W] em 2026-12-01.
 > **Convenção do ID:** `US-PSI-NNN`. MVP = `status: todo`; Premium = `status: backlog`.
 > **Fronteira:** acesso a outro módulo só pelo Model do dono ([SCOPE](SCOPE.md)).
-> **Testes:** quando houver código, Pest no tenant fictício 98, com 99 nos testes de isolamento (ADR 0358).
+> **Testes:** Pest no tenant fictício 98, com 99 nos testes de isolamento (ADR 0358), na lane verticais-pest (MySQL).
 > **Fonte:** doc "Fibromialgia — plano por profissional e comparativo com os melhores sistemas", aba Psicologia.
 
 **Critério de pronto do MVP:** a equipe vê só a evolução publicada, e um teste de acesso prova que nenhum outro papel lê o registro privado.
@@ -41,9 +41,11 @@ related_adrs:
 
 ### US-PSI-001 · Registro privado só do psicólogo — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 3 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 3 · ADR 0461
+**Implementado em:** `Modules/Psicologia/Entities/Psicologo.php` · `Modules/Psicologia/Entities/Registro.php` · `Modules/Psicologia/Entities/Autorizacao.php` · `Modules/Psicologia/Entities/Acesso.php` · `Modules/Psicologia/Casts/CifradoPorEmpresa.php` · `Modules/Psicologia/Services/CofreDaEmpresa.php` · `Modules/Psicologia/Services/PsicologiaAcesso.php` · `Modules/Psicologia/Services/RegistroDeAcesso.php` · `Modules/Psicologia/Http/Controllers/PainelController.php` · `Modules/Psicologia/Http/Controllers/PacienteController.php` · `Modules/Psicologia/Http/Controllers/AutorizacoesController.php` · `resources/js/Pages/Psicologia/Index.tsx` · `resources/js/Pages/Psicologia/Paciente.tsx`
+
+**Testado em:** `Modules/Psicologia/Tests/Feature/PsicologiaSigiloContratoTest.php` · `Modules/Psicologia/Tests/Feature/PsicologiaProntuarioContratoTest.php`
 
 **Objetivo:** guardar o registro privado que só o autor e os psicólogos que ele autorizar leem, nem o dono da clínica.
 
@@ -52,11 +54,15 @@ related_adrs:
 - log de todo acesso;
 - criptografia por tenant.
 
+**Casos:** `resources/js/Pages/Psicologia/Paciente.casos.md` (UC-PSIP-01..03) · `resources/js/Pages/Psicologia/Index.casos.md` (UC-PSI-00..01).
+
 ### US-PSI-002 · Evolução para a equipe publicada pelo psicólogo — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 3 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 3 · ADR 0461
+**Implementado em:** `Modules/Psicologia/Entities/Evolucao.php` · `Modules/Psicologia/Http/Controllers/EvolucoesController.php` · `resources/js/Pages/Psicologia/Paciente.tsx`
+
+**Testado em:** `Modules/Psicologia/Tests/Feature/PsicologiaSigiloContratoTest.php`
 
 **Objetivo:** o psicólogo escreve e publica uma evolução curta para a equipe.
 
@@ -64,17 +70,23 @@ related_adrs:
 - o resumo nunca é gerado automaticamente a partir do registro privado;
 - o LinhaCuidado recebe só o que foi publicado.
 
+**Casos:** `resources/js/Pages/Psicologia/Paciente.casos.md` (UC-PSIP-04). Mostrar na tela do plano do LinhaCuidado fica com a US-LC-006 (consentimento LGPD); o contrato é `Evolucao::publicadasDoPlano()`.
+
 ### US-PSI-003 · Prontuário no formato da Res. CFP 001/2009 — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 3 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 3 · ADR 0461
+**Implementado em:** `Modules/Psicologia/Database/Migrations/2026_12_01_000010_create_psicologia_tables.php` · `Modules/Psicologia/Entities/Registro.php` · `Modules/Psicologia/Http/Controllers/RegistrosController.php` · `Modules/Psicologia/Http/Controllers/ExportacaoController.php` · `resources/js/Pages/Psicologia/Paciente.tsx`
+
+**Testado em:** `Modules/Psicologia/Tests/Feature/PsicologiaProntuarioContratoTest.php`
 
 **Objetivo:** registrar no formato da Res. 001/2009, sem exclusão e com exportação para o paciente.
 
 **DoD:**
 - guarda mínima de 5 anos;
 - exportação para o paciente.
+
+**Casos:** `resources/js/Pages/Psicologia/Paciente.casos.md` (UC-PSIP-05..06).
 
 ### US-PSI-004 · Escalas com gráfico e alerta restrito — **P0**
 
@@ -89,6 +101,8 @@ related_adrs:
 - licença do HADS e da escala de sono confirmada antes do PR [a conferir];
 - nenhum teste restrito do SATEPSI.
 
+**Plano de entrega (próximo PR):** `psi_escalas`/`psi_respostas` com PHQ-9, GAD-7 e PCS (catastrofização da dor), escritas no Psicologia e cifradas como o registro; gráfico por escala no prontuário; item 9 do PHQ-9 > 0 cria alerta visível só ao autor (nem equipe nem administrador), com log; HADS só entra com licença livre confirmada.
+
 ### US-PSI-005 · Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
 
 **Implementado em:** _pendente_
@@ -100,6 +114,8 @@ related_adrs:
 **DoD:**
 - declaração com trava contra citar sintomas;
 - o modelo de atestado médico não é reaproveitado.
+
+**Plano de entrega (depois da US-PSI-004):** declaração, atestado psicológico, relatório e relatório multiprofissional da Res. CFP 06/2019, cada um com o seu modelo; a declaração recusa texto com sintomas, CID ou diagnóstico; assinatura ICP-Brasil pelo mesmo caminho dos documentos do Fisio; laudo e parecer depois.
 
 ## 2. User stories — Premium
 

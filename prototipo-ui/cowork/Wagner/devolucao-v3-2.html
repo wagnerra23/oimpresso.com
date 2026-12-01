@@ -608,7 +608,7 @@ hr { border: 0; border-top: 1px solid var(--color-border); margin: 1.5rem 0; }
 }
 
 </style>
-<style id="devolucao-v3">
+<style id="devolucao">
 /* Layout: mesma grade de sells/create-v3 — trabalho à esquerda (nota → regime → itens → texto),
    fechamento fiscal à direita com o finalizador sempre visível. Nenhuma cor nova:
    tudo vem dos tokens .cockpit do DS v6. Cores de tributo usam os matizes de domínio. */
@@ -909,7 +909,7 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 .efeito span { display: block; font: 11.5px/1.4 var(--font-sans); color: var(--text-dim); margin-top: 2px; }
 </style>
 <style id="oi-sidebar">
-/* Sidebar do sistema — trechos de resources/css/cockpit.css (origin/main 31612f7570), sem edição. */
+/* Sidebar do sistema — trechos de resources/css/cockpit.css, sem edição. */
 /* ────────────────── Sidebar — DARK FIXO (Wagner 2026-05-05) ──────────────────
    Sobrescreve tokens --sb-* DENTRO da .sb com paleta dark, independente do
    data-theme. Reverte UI-0009 (que tinha tornado sidebar adaptativa).
@@ -2003,17 +2003,17 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 }
 
 
-/* ── V3.2: moldura do sistema (AppShellV2) em volta da Devolução V3 ─────────────────────
-   A V3 rola o documento inteiro (o fechamento .fin é sticky no rodapé da página), então a
+/* ── Devolução V3.2: moldura do sistema (AppShellV2) em volta da tela ───────────────────
+   A tela rola o documento inteiro (o fechamento .fin é sticky no rodapé da página), então a
    sidebar fica sticky na coluna da esquerda em vez do grid de 100vh do AppShellV2.
    Mesmas larguras do vivo: 260px expandida, 56px no trilho, sem coluna no modo oculto.
-   O <html> já carrega a classe .cockpit da V3, então as regras `.cockpit .sb…` copiadas
+   O <html> já carrega a classe .cockpit da tela, então as regras `.cockpit .sb…` copiadas
    do resources/css/cockpit.css casam sem mudança; data-sidebar e data-mobile-menu também
    moram no <html>, onde o cockpit.css os procura. */
 .dv-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
 html[data-sidebar="rail"] .dv-shell { grid-template-columns: 56px minmax(0, 1fr); }
 html[data-sidebar="hidden"] .dv-shell { grid-template-columns: minmax(0, 1fr); }
-/* a página responde à largura da própria coluna (os @media de layout da V3 viraram @container dv) */
+/* a página responde à largura da própria coluna (os breakpoints de layout da tela são @container dv) */
 .dv-main { min-width: 0; container: dv / inline-size; }
 /* largura ocupada pela sidebar, pra o que é position: fixed na página (finalizador, aviso) */
 html { --dv-sb-w: 260px; }
@@ -2025,12 +2025,12 @@ html .toast { left: calc(50% + var(--dv-sb-w, 0px) / 2); }
 #sbFora, #sbFora * { box-sizing: border-box; }
 /* O vivo roda com o preflight do Tailwind e o cockpit.css conta com ele (botão sem fundo nem
    borda, link herdando cor). Reset mínimo, só dentro da sidebar e com especificidade baixa:
-   as regras `.cockpit .sb-…` continuam vencendo; o `a { color }` da página da V3 não. */
+   as regras `.cockpit .sb-…` continuam vencendo; o `a { color }` da página não. */
 :where(#sbApp, #sbFora) :where(*, ::before, ::after) { border-width: 0; border-style: solid; }
 :where(#sbApp, #sbFora) a { color: inherit; text-decoration: inherit; }
 :where(#sbApp, #sbFora) button { appearance: none; background-color: transparent; background-image: none; margin: 0; padding: 0; font: inherit; color: inherit; line-height: inherit; text-align: inherit; cursor: pointer; }
 :where(#sbApp, #sbFora) svg { display: block; vertical-align: middle; }
-/* O shell do vivo define fonte e corpo na raiz .cockpit (13,5px); aqui a raiz é a página da V3. */
+/* O shell do vivo define fonte e corpo na raiz .cockpit (13,5px); aqui a raiz é a página da tela. */
 html .dv-shell > aside.sb { font-family: var(--font-sans); font-size: 13.5px; line-height: normal; -webkit-font-smoothing: antialiased; }
 
 @media (min-width: 769px) {
@@ -3796,7 +3796,7 @@ renderPagina();
    Menu = prototipo-ui/cowork/Wagner/data.jsx (espelho do shell.menu do vivo).
    Navegam de verdade só as telas deste protótipo: Vendas › Devoluções e Compras › Devoluções;
    o resto avisa que fica fora. A área da tela (Vendas ou Compras) é escolhida SÓ aqui, como no
-   sistema: a tela não tem mais abas de área. Conversa com o script da V3 por dois ganchos,
+   sistema: a tela não tem abas de área. Conversa com o script da tela por dois ganchos,
    window.__dvEstado() e window.__dvIr(area, visão). */
 (function () {
   var D = document, H = D.documentElement;

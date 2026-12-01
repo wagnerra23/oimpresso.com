@@ -136,10 +136,10 @@ describe('dense — o que já funcionava continua funcionando', () => {
   });
 });
 
-// `lista` — a `table.tb` do protótipo Devolução V3, medida num Chromium em 2026-11-30 (dois temas):
+// `lista` — a `table.tb` do protótipo Devolução V3.2, medida num Chromium em 2026-11-30 (dois temas):
 // th 600 10,5px · .04em · uppercase · fundo --bg-2 · pad 8×10; td 12,5px · pad 9×10 · topo. Os
 // números vêm do protótipo, não do componente (§5 2026-06-05).
-describe('lista — anatomia da table.tb da Devolução V3', () => {
+describe('lista — anatomia da table.tb da Devolução V3.2', () => {
   it('th: 10,5px · uppercase · .04em · 600 · pad 8×10 · fundo --bg-2', () => {
     const { table } = montar({ density: 'lista' });
     expect(cls(table.querySelector('th'))).toEqual(expect.arrayContaining([

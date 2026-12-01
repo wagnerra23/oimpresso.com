@@ -2,7 +2,7 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "1.2"
+version: "1.4"
 last_updated: "2026-12-01"
 lifecycle: em-construcao
 related_adrs:
@@ -126,12 +126,37 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 > owner: wagner · priority: p2 · status: planned · type: story
 
 **DoD:** modelos de processo para IPVA/ICMS, CNH, INSS, passe e cota, cada um com checklist e o modelo de documento do site; encontros com presença pelo celular e relatório do mês gerado sem digitação. ADR 0463 D5 e D6.
+
+### US-ASSOC-013 · Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story
+
+Vem do Manual nº 1, "Como conseguir um laudo médico que funcione", publicado no site em `/uniafibro/manuais/manual-1-laudo-que-funciona.pdf` (PR #11734). O que no manual é papel, no sistema vira a parte de cada associada, sempre pelo link + PIN (ADR 0463 D7).
+
+- **Folha-resumo:** a associada preenche online os 11 campos da folha (finalidade; desde quando sente dor e o documento que prova; remédios já usados com período e resultado; terapias; quanto tempo aguenta sentada, em pé e andando; peso que carrega; crises por semana; o que deixou de fazer; quem ajuda e em quê; efeitos dos remédios) e baixa o PDF de uma página para levar ao médico. A finalidade escolhida (encosto no INSS, aposentadoria, carro, CNH, identidade, vaga, BPC, passe livre, remédio) mostra o lembrete do que aquele avaliador procura, o mesmo do capítulo "Um laudo para cada pedido".
+- **Diário de sintomas:** um registro por dia, em até 2 minutos (dor de 0 a 10, horas de sono, o que não conseguiu fazer, quem ajudou). O resumo de 2 a 4 semanas (crises, dor média, sono médio, dias com ajuda) entra sozinho na folha-resumo.
+- **Conferência do laudo:** a associada envia o laudo pelo motor de documentos (US-ASSOC-007) e a pessoa da associação confere os 7 itens do manual: diagnóstico com CID por extenso, data de início com documento, longo prazo, tratamento com resultado, limitações com números, efeitos dos remédios, assinatura com CRM e data recente. Item faltando vira recusa com o motivo visível a quem enviou.
+
+**DoD:** folha, diário e laudo são dado sensível e ficam no NucleoPaciente (ADR 0463 D3, ADR 0459); a associação vê só a situação ("folha pronta", "laudo conferido: 6 de 7") e abre o conteúdo só com autorização do titular; o PDF da folha sai no layout da página 21 do manual; nada sem link + PIN; 98 não vê 99. Depende de US-ASSOC-007 e 008. ADR 0463 D3, D6 e D7.
+
+### US-ASSOC-014 · Registrar onde o pedido travou — **P2**
+
+> owner: wagner · priority: p2 · status: planned · type: story
+
+Substitui o "conte pelo Instagram" do site: comentário público expõe dado de saúde.
+
+- A associada (link + PIN) ou a pessoa da associação registra a negativa ligada ao pedido (US-ASSOC-012): órgão, cidade, etapa, o que disseram e a negativa por escrito como documento.
+- A associação vê os casos dela por órgão e etapa. A visão de rede é só o agregado publicado por adesão (ADR 0463 D2), para levar a ofício, à Secretaria de Saúde, ao Detran ou a deputado.
+
+**DoD:** nada de texto público; anexo pelo motor de documentos; agregado sem nome; consentimento por finalidade antes de usar o caso num ofício. ADR 0463 D2 e D6.
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
 - 2026-12-01 · v1.1 — US-ASSOC-003 fechada (lote A1): autorizações por finalidade na lista e retirar autorização opcional pela tela (UC-ASSOCI-08); status done.
 - 2026-12-01 · v1.2 — ADR 0463: cada associação uma empresa, motor de documentos e motor de processos; US-ASSOC-006 a 012 planejadas.
 - 2026-12-01 · v1.3 — lote A2: US-ASSOC-004 fechada (painel da rede, UC-PAINEL-00..05) e US-ASSOC-005 fechada com o botão "Área" na tela de associadas (UC-ASSOCI-09); status done nas duas. Pendente fora do código: o TWA da Play aceitar `/associacoes/m/` no intent-filter.
+- 2026-12-01 · v1.4 — US-ASSOC-013 e 014 planejadas a partir do Manual nº 1: folha-resumo e diário online, conferência dos 7 itens do laudo e registro de onde o pedido travou.
 
 ## Referências
 
