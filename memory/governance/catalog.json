@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 42,
-    "nodes": 1105,
-    "edges": 1498,
+    "nodes": 1106,
+    "edges": 1499,
     "by_node_type": {
       "module": 47,
       "table": 147,
       "adr": 158,
-      "component": 650,
+      "component": 651,
       "api": 103
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 107,
       "charteredByAdr": 30,
       "governedByAdr": 90,
-      "hasComponent": 650,
+      "hasComponent": 651,
       "dependsOn": 171,
       "delegatesTo": 150,
       "migratesTo": 1,
@@ -4101,6 +4101,13 @@
       "module": "Fisio",
       "name": "PortalLinkController",
       "desc": "link do portal gerado e revogado na ficha (US-FISIO-007a)"
+    },
+    {
+      "id": "component:Fisio/PortalQuestionarioController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PortalQuestionarioController",
+      "desc": "paciente responde pelo portal o questionário que a clínica pediu (só com o texto da versão brasileira conferido); a pontuação é do servidor e não volta para ele (US-FISIO-011, UC-FPP-65..67)"
     },
     {
       "id": "component:Fisio/ProgramasController",
@@ -12675,6 +12682,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/PortalLinkController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/PortalQuestionarioController",
       "type": "hasComponent",
       "source": "contains"
     },
