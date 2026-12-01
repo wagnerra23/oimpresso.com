@@ -1009,6 +1009,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioPortalSegurancaClinicaTest.php \
             Modules/Fisio/Tests/Feature/FisioPortalSemLoginTest.php \
             Modules/Fisio/Tests/Feature/FisioPreAnamneseTest.php \
+            Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php \
             Modules/Fisio/Tests/Feature/FisioProgramaEditorTest.php \
             Modules/Fisio/Tests/Feature/FisioProntuarioPdfTest.php \
             Modules/Fisio/Tests/Feature/FisioProntuarioTest.php \
@@ -1022,6 +1023,7 @@ jobs:
             Modules/Fisio/Tests/Unit/AgendaDeEnvioTest.php \
             Modules/Fisio/Tests/Unit/AtencaoDetectorTest.php \
             Modules/Fisio/Tests/Unit/BibliotecaL0Test.php \
+            Modules/Fisio/Tests/Unit/BuscaDoSeuJeitoTest.php \
             Modules/Fisio/Tests/Unit/CalculoBordasTest.php \
             Modules/Fisio/Tests/Unit/CompatibilidadeEsperaTest.php \
             Modules/Fisio/Tests/Unit/LimiarDorCalculatorTest.php \

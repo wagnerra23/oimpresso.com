@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a agenda decide quem é atendido e quando. Sessão marcada em cima de outra, falta que não bloqueia quem falta sempre, ou paciente de outra clínica na semana são erro de operação ou vazamento Tier 0.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — FisioAgendaTelaTest entra na lane Verticais · MySQL; o veredito é da lane."
 related_us: [US-FISIO-014, US-FISIO-015]
 ---
@@ -78,3 +78,6 @@ related_us: [US-FISIO-014, US-FISIO-015]
 - **Âncora:** etapa 04 §3.2 A21.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php` · `tests/js/fisio-agenda-acoes.test.tsx`
 - **Status: 🧪**
+
+## Trilha do tempo
+- 2026-12-01 · US-FISIO-072 — só forma (padrão premium do protótipo): rótulo da vaga liberada "qui 10:00", números em mono tabular, "Tirar" discreto. Casos revalidados: nenhum UC muda de comportamento. O botão "Oferecer pelo WhatsApp" do protótipo não entra: a Agenda ainda não tem a oferta automática da vaga.

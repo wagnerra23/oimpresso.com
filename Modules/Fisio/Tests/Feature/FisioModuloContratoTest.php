@@ -22,9 +22,9 @@ uses(Tests\TestCase::class);
 it('nasce com o pacote fisio_module desligado por padrão (add-on contratado, nunca por if de business)', function () {
     $pacote = (new DataController())->superadmin_package();
 
-    expect($pacote)->toHaveCount(1)
-        ->and($pacote[0]['name'])->toBe('fisio_module')
-        ->and($pacote[0]['default'])->toBeFalse();
+    // US-FISIO-025 (#11663) somou o plano grátis como 2º pacote: os dois nascem desligados.
+    expect(array_column($pacote, 'name'))->toBe(['fisio_module', 'fisio_plano_gratis'])
+        ->and(array_unique(array_column($pacote, 'default')))->toBe([false]);
 });
 
 it('expõe fisio.access e fisio.editar, todas com prefixo fisio. e nenhuma concedida por padrão', function () {

@@ -50,7 +50,12 @@ const somaDias = (iso: string, n: number) => {
   return d.toLocaleDateString('en-CA');
 };
 const ddmm = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
-const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+// "qui 10:00" (protótipo: "VAGA LIBERADA · QUI 10:00") — sem o "qui., 10:00" do toLocaleString.
+const quando = (iso: string) => {
+  const d = new Date(iso);
+  const dia = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  return `${dia} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+};
 
 export default function FisioAgenda(p: Props) {
   // ?paciente=ID vem do "Agendar" da ficha (US-FISIO-070): abre a nova sessão já com o paciente.
@@ -117,7 +122,7 @@ export default function FisioAgenda(p: Props) {
               <section className="flex flex-col gap-2 border-b border-border bg-primary/10 px-4 py-3.5" data-vaga={p.vaga.appointment_id}>
                 <h2 className="text-xs font-semibold uppercase tracking-wide text-primary">Vaga liberada · {quando(p.vaga.inicio)}</h2>
                 <p className="text-sm">{p.vaga.quem_cancelou} cancelou. {p.vaga.candidatos} {p.vaga.candidatos === 1 ? 'paciente da lista de espera serve' : 'pacientes da lista de espera servem'} neste horário.</p>
-                <p className="text-xs text-muted-foreground">Quem responder primeiro fica com a vaga.</p>
+                <p className="text-xs text-muted-foreground">Quem responder primeiro fica com a vaga. A lista de espera está logo abaixo.</p>
               </section>
             ) : <></>}
           </Deferred>
@@ -135,7 +140,7 @@ export default function FisioAgenda(p: Props) {
                     <span className="text-xs text-muted-foreground">{w.preferencia}</span>
                   </div>
                   {p.pode_editar && (
-                    <Button size="sm" variant="ghost" aria-label={`Tirar ${w.paciente} da lista de espera`}
+                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground" aria-label={`Tirar ${w.paciente} da lista de espera`}
                       onClick={() => router.delete(`/fisio/agenda/espera/${w.id}`, { preserveScroll: true })}>Tirar</Button>
                   )}
                 </div>
@@ -153,7 +158,7 @@ export default function FisioAgenda(p: Props) {
 }
 
 function Numero({ v, r }: { v: ReactNode; r: string }) {
-  return <div><div className="font-mono text-xl">{v}</div><div className="text-[11px] text-muted-foreground">{r}</div></div>;
+  return <div><div className="font-mono text-xl tabular-nums">{v}</div><div className="text-[11px] text-muted-foreground">{r}</div></div>;
 }
 
 /** Nova sessão em 3 campos: paciente, tipo, horário (etapa 04 §3.2 UX). */

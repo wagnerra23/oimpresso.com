@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o modelo do produto é o mesmo para todas as clínicas e não pode ser alterado por uma delas; o protocolo da clínica é dado dela. Escopo errado esconde os modelos ou vaza o protocolo de outra clínica.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o veredito entra quando a lane Verticais rodar FisioProtocolosTelaTest."
 related_us: [US-FISIO-006]
 ---
@@ -54,3 +54,6 @@ related_us: [US-FISIO-006]
 - **Aceite:** A 98 tentando editar ou copiar o protocolo da 99 → 404, e nada muda.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioProtocolosTelaTest.php`
 - **Status: 🧪**
+
+## Trilha do tempo
+- 2026-12-01 · US-FISIO-072 — só forma (padrão premium do protótipo): lista numerada com o protocolo aberto marcado, cabeçalho "Protocolo N", exercícios com dose compacta em mono e as observações em "A lógica à mostra". Casos revalidados: nenhum UC muda de comportamento. Diretriz citada, fases e versão de crise do protótipo não entram: o protocolo ainda não guarda esses campos.

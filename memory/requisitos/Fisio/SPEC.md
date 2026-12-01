@@ -420,6 +420,24 @@ Como coordenação da associação, quero um relatório por período com quem fo
 
 ## User Stories — Navegação padronizada (2026-11-30)
 
+### US-FISIO-072 · Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
+
+**Implementado em:** `Modules/Fisio/Services/PainelFisio.php` (variação e tendência dos KPIs) · `Modules/Fisio/Services/ColunasDoPainel.php` (questionário, pacote, próxima sessão, "alta próxima") · `Modules/Fisio/Services/BuscaDoSeuJeito.php` + `Modules/Fisio/Http/Controllers/BibliotecaController.php` (prop `busca`) · telas `Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Agenda/Index.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Biblioteca/Index.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Protocolos/Index.tsx` · `resources/js/Components/shared/KpiCard.tsx` (props `trend` e `sparkline`, aditivas)
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php` · `Modules/Fisio/Tests/Unit/BuscaDoSeuJeitoTest.php`
+
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story
+
+Como fisioterapeuta, quero que o Painel, a Agenda, a Biblioteca e os Protocolos tenham a mesma cara do protótipo (`Main.dc.html`, `Agenda.dc.html`, `Biblioteca.dc.html`, `BuscaBiblioteca.dc.html`, `Protocolos.dc.html`), para ler o dia rápido e achar exercício do meu jeito.
+
+**DoD:**
+- Painel: cada KPI mostra a variação ("+9 pontos em 30 dias", "12 novos em 30 dias", "−1,8 em 30 dias", "+18 vs. semana anterior") e a linha de 5 semanas, calculadas no servidor (`PainelFisio::variacao`, `TENDENCIA_DIAS`); a tela só escreve o texto.
+- Painel: tabela com filtros Todos · Em risco · Alta próxima (com contagem) e colunas Questionário · Financeiro · Próxima. "Em risco" = está na fila de atenção; "Alta próxima" = pacote ativo com até 2 sessões restantes (o Fisio não tem estado de alta). Questionário mostra a diferença para a resposta anterior do mesmo instrumento, sem dizer se melhorou (ADR 0437 §5). Financeiro mostra o pacote (usadas/total, esgotado, vencido), nunca valor.
+- Painel: fila navegável por teclado — J desce, K sobe, E abre a ação do item —, fora de campos de texto.
+- Biblioteca: cartão com capa escura, dose compacta em mono e etiquetas; "Buscar do seu jeito": frase com região, posição ou material vira "Entendi assim" e cada resultado diz "Apareceu porque", ordenado por quantos termos batem e depois nome. Regra pura sobre o vocabulário fechado, sem modelo de linguagem.
+- Agenda e Protocolos: forma do protótipo (rótulos em caixa-alta, mono tabular, raio até `rounded-lg`, lista numerada com o protocolo aberto marcado).
+- O bloco "Câmera · semana" do protótipo fica de fora: o Fisio ainda não registra séries da câmera.
+
 ### US-FISIO-071 · Painel no padrão do protótipo, com "Prescrever" direto — **P1**
 
 **Implementado em:** `Modules/Fisio/Resources/js/Pages/Fisio/Painel.tsx` · `resources/js/Components/shared/KpiCard.tsx` (`size="hero"` e `variant="feature"`, aditivos)

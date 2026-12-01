@@ -171,6 +171,14 @@ interface Props
   onClick?: () => void;
   /** Visual de "selecionado" quando card é clicável e representa filtro ativo. */
   selected?: boolean;
+  /**
+   * Variação em texto já pronto ("+9 pontos em 30 dias"), abaixo do valor — protótipo
+   * fisio/Main.dc.html. O número vem do servidor; o card só pinta. Opt-in: sem `trend`,
+   * nada muda para os demais consumidores.
+   */
+  trend?: { text: string; tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral' };
+  /** Série curta (5–8 pontos) desenhada à direita do valor. Opt-in, como `trend`. */
+  sparkline?: Array<number | null>;
 }
 
 export default function KpiCard({
@@ -188,6 +196,8 @@ export default function KpiCard({
   className,
   onClick,
   selected,
+  trend,
+  sparkline,
 }: Props) {
   const isFilter = variant === 'filter';
   const iconSize = size === 'compact' ? 14 : size === 'large' ? 22 : 18;
@@ -288,7 +298,9 @@ export default function KpiCard({
             proíbe, e `warning` colorido brigaria com o Delta ao lado. */}
         <span className={cn(valueClass, isFeature ? 'text-background' : tone === 'danger' ? 'text-destructive' : 'text-foreground', 'tabular-nums truncate')}>{value}</span>
         {delta && <Delta {...delta} isGood={deltaIsGood} />}
+        {sparkline && <Sparkline pontos={sparkline} feature={isFeature} />}
       </div>
+      {trend && <Trend {...trend} feature={isFeature} />}
       {description && (
         <p className={cn('text-xs leading-snug break-words', dimClass)}>{description}</p>
       )}
@@ -410,5 +422,48 @@ function Delta({
       {value}
       {label && <span className="text-muted-foreground font-normal ml-1">{label}</span>}
     </span>
+  );
+}
+
+// Tons do `trend` — tokens semânticos, sem cor crua. No cartão em destaque (fundo invertido)
+// vira texto simples, como no protótipo.
+const TREND_TONE: Record<NonNullable<Props['trend']>['tone'] & string, string> = {
+  success: 'bg-success/10 text-success',
+  warning: 'bg-warning/10 text-warning',
+  danger: 'bg-destructive/10 text-destructive',
+  info: 'bg-info/10 text-info',
+  neutral: 'bg-muted text-muted-foreground',
+};
+
+function Trend({ text, tone = 'neutral', feature }: NonNullable<Props['trend']> & { feature: boolean }) {
+  if (feature) {
+    const cor = tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-destructive' : tone === 'warning' ? 'text-warning' : 'text-background/70';
+    return <span data-slot="kpi-trend" className={cn('text-xs tabular-nums', cor)}>{text}</span>;
+  }
+  return (
+    <span data-slot="kpi-trend" className={cn('w-fit rounded-full px-2 py-0.5 text-xs font-medium tabular-nums', TREND_TONE[tone])}>
+      {text}
+    </span>
+  );
+}
+
+/** Linha da série (SVG 84×28), último ponto marcado. Pontos nulos ficam de fora. */
+function Sparkline({ pontos, feature }: { pontos: Array<number | null>; feature: boolean }) {
+  const validos = pontos.map((v, i) => [i, v] as const).filter((p): p is readonly [number, number] => p[1] !== null);
+  if (validos.length < 2) return null;
+  const W = 84;
+  const H = 28;
+  const vs = validos.map((p) => p[1]);
+  const min = Math.min(...vs);
+  const max = Math.max(...vs);
+  const x = (i: number) => (pontos.length === 1 ? W / 2 : (i / (pontos.length - 1)) * (W - 4) + 2);
+  const y = (v: number) => (max === min ? H / 2 : H - 3 - ((v - min) / (max - min)) * (H - 6));
+  const d = validos.map(([i, v], n) => `${n === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const [ui, uv] = validos[validos.length - 1]!;
+  return (
+    <svg data-slot="kpi-sparkline" aria-hidden="true" width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="ml-auto hidden shrink-0 overflow-visible sm:block">
+      <path d={d} fill="none" strokeWidth={1.5} className={feature ? 'stroke-background/50' : 'stroke-muted-foreground/60'} />
+      <circle cx={x(ui)} cy={y(uv)} r={2.5} className={feature ? 'fill-success' : 'fill-primary'} />
+    </svg>
   );
 }

@@ -18,7 +18,7 @@
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 33 | 0 | 0 | 0 | 33 |
-| [`Fisio`](#fisio) | 31 | 0 | 0 | 0 | 31 |
+| [`Fisio`](#fisio) | 32 | 0 | 0 | 0 | 32 |
 | [`Fiscal`](#fiscal) | 29 | 0 | 0 | 0 | 29 |
 | [`RecurringBilling`](#recurringbilling) | 29 | 0 | 0 | 0 | 29 |
 | [`Crm`](#crm) | 27 | 0 | 0 | 0 | 27 |
@@ -725,6 +725,7 @@
 - **US-FISIO-063** — Exames e receitas por foto, com transcrição sugerida e conferida — **P1**
 - **US-FISIO-070** — Navegação do módulo e da ficha no padrão do oimpresso — **P0**
 - **US-FISIO-071** — Painel no padrão do protótipo, com "Prescrever" direto — **P1**
+- **US-FISIO-072** — Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
 
 ## Fiscal
 
