@@ -1,0 +1,15 @@
+{
+    "name": "oimpresso/direitos",
+    "description": "Direitos da pessoa com fibromialgia — guia, checklist, dossiê, gerador de documentos, simulador LC 142 e prazos (ADR 0461)",
+    "authors": [{"name": "Wagner"}],
+    "extra": {
+        "laravel": {
+            "providers": ["Modules\\Direitos\\Providers\\DireitosServiceProvider"]
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Direitos\\": ""
+        }
+    }
+}

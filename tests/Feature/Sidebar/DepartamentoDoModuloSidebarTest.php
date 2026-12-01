@@ -19,6 +19,8 @@ dataset('departamentos', [
     'Fisio → SAÚDE' => ['Fisio', 'saude'],
     'Associações → REDE' => ['Associacoes', 'rede'],
     'Captação → REDE' => ['Captacao', 'rede'],
+    // ADR 0461 lote D1: Direitos no grupo REDE (ADR 0462).
+    'Direitos → REDE' => ['Direitos', 'rede'],
     'Arquivos → SISTEMA' => ['Arquivos', 'sistema'],
 ]);
 

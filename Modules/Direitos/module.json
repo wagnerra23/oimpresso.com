@@ -1,0 +1,11 @@
+{
+    "name": "Direitos",
+    "alias": "direitos",
+    "description": "Direitos da pessoa com fibromialgia — guia e checklist gratuitos (Lei 14.705/2023, Lei 15.176/2025, BPC/LOAS, LC 142, isenções, prioridade) e pacote premium com dossiê, gerador de documentos com instrução campo a campo, simulador de tempo da LC 142 e acompanhamento de pedidos com aviso por WhatsApp (ADR 0461). Conteúdo educativo: não é parecer jurídico.",
+    "keywords": ["direitos", "fibromialgia", "pcd", "lc 142", "bpc", "inss", "documentos"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Direitos\\Providers\\DireitosServiceProvider"
+    ],
+    "files": []
+}
