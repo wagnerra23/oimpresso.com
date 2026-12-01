@@ -20,9 +20,9 @@ use Illuminate\Container\Container;
  *    `texto_pendente => true`: a tela pede para transcrever as respostas do formulário impresso da
  *    versão validada, item por item, pelo número. Inventar ou parafrasear o enunciado é proibido.
  *  - DOI marcado `null` onde não foi confirmado.
- *  - Quando a responsável técnica transcreve e confere o texto, ele entra por
- *    `config('fisio.questionarios_textos')` (ver `textos()`) e só então o instrumento pode ser
- *    pedido ao paciente pelo link do portal (`pronto_para_paciente`).
+ *  - Cada clínica escolhe quais questionários usa e cola o texto da versão brasileira validada,
+ *    confirmando que é o original (QuestionariosDaClinica, `fisio_settings`). Só com esse texto
+ *    completo o instrumento pode ser pedido ao paciente pelo link (`pronto_para_paciente`).
  *
  * O software NÃO interpreta a pontuação (sem faixa "melhorou", sem conduta): isso é SaMD
  * (RDC 657/2022, P&R P11/P79; ADR 0437 §5). Ele só soma, como uma calculadora (P34).
@@ -82,29 +82,50 @@ final class CatalogoQuestionarios
         return array_values(array_intersect(self::FIBROMIALGIA, is_array($lista) ? $lista : []));
     }
 
-    /** Pode aparecer na ficha e receber resposta: de uso livre, ou de fibromialgia liberado. */
-    public static function disponivel(string $codigo): bool
+    /**
+     * Pode aparecer na ficha e receber resposta: de uso livre, ou de fibromialgia liberado, e
+     * escolhido pela clínica.
+     *
+     * @param  array{textos?: array<string, array<string, mixed>>, ativos?: list<string>|null}  $clinica  QuestionariosDaClinica::doBusiness()
+     */
+    public static function disponivel(string $codigo, array $clinica = []): bool
     {
-        return in_array($codigo, self::LIVRES, true) || in_array($codigo, self::fibromialgiaLiberados(), true);
+        $doProduto = in_array($codigo, self::LIVRES, true) || in_array($codigo, self::fibromialgiaLiberados(), true);
+        // A clínica escolhe quais usa (null = todos os do produto).
+        $ativos = $clinica['ativos'] ?? null;
+
+        return $doProduto && ($ativos === null || in_array($codigo, $ativos, true));
     }
 
     /**
      * Catálogo que a ficha recebe: os de uso livre e os de fibromialgia liberados. Desligado, o
-     * instrumento não aparece (P-03).
+     * instrumento não aparece (P-03); nem o que a clínica não escolheu.
      *
+     * @param  array{textos?: array<string, array<string, mixed>>, ativos?: list<string>|null}  $clinica  QuestionariosDaClinica::doBusiness()
      * @return array<string, array<string, mixed>>
      */
-    public static function disponiveis(): array
+    public static function disponiveis(array $clinica = []): array
     {
-        return array_filter(self::todos(), fn (array $d) => self::disponivel((string) $d['codigo']));
+        return array_filter(self::todos($clinica), fn (array $d) => (bool) $d['ativo']);
     }
 
     /**
+     * @param  array{textos?: array<string, array<string, mixed>>, ativos?: list<string>|null}  $clinica  QuestionariosDaClinica::doBusiness()
      * @return array<string, array<string, mixed>>
      */
-    public static function todos(): array
+    public static function todos(array $clinica = []): array
     {
-        return self::comTextos([
+        return self::comTextos(self::base(), $clinica);
+    }
+
+    /**
+     * Catálogo do produto, sem o texto da clínica.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function base(): array
+    {
+        return ([
             'eva' => [
                 'codigo' => 'eva',
                 'nome' => 'EVA/END — intensidade da dor',
@@ -303,95 +324,89 @@ final class CatalogoQuestionarios
     public const TIPOS_DO_PORTAL = ['escala', 'sim_nao', 'likert', 'numerica', 'atividades'];
 
     /**
-     * Texto da versão brasileira validada, transcrito e CONFERIDO pela responsável técnica, em
-     * `config('fisio.questionarios_textos.<codigo>')`. Sem `conferido_por` não vale: o catálogo
-     * segue com `texto => null` e nada vai para o paciente (ADR 0437 §8 — nada parafraseado).
+     * Pode ser pedido ao paciente pelo link: disponível na clínica, respondido pelo próprio paciente,
+     * num tipo que o portal mostra e com o texto da versão brasileira confirmado pela clínica.
      *
-     * Formato: ['conferido_por' => 'nome · CREFITO', 'conferido_em' => 'AAAA-MM-DD',
-     *           'instrucao' => 'enunciado geral', 'itens' => [1 => 'texto do item 1', …],
-     *           'opcoes' => [0 => 'rótulo do 0', …] (likert), 'ancoras' => ['rótulo do mínimo', 'rótulo do máximo']]
-     *
-     * @return array<string, mixed>|null
+     * @param  array{textos?: array<string, array<string, mixed>>, ativos?: list<string>|null}  $clinica  QuestionariosDaClinica::doBusiness()
      */
-    public static function textos(string $codigo): ?array
+    public static function prontoParaPaciente(string $codigo, array $clinica = []): bool
     {
-        $t = self::config("fisio.questionarios_textos.{$codigo}", null);
-        if (! is_array($t) || trim((string) ($t['conferido_por'] ?? '')) === '') {
-            return null;
-        }
-
-        return $t;
-    }
-
-    /**
-     * Pode ser pedido ao paciente pelo link: disponível, respondido pelo próprio paciente, num tipo
-     * que o portal mostra e com o texto da versão brasileira conferido (`texto_pendente` false).
-     */
-    public static function prontoParaPaciente(string $codigo): bool
-    {
-        $def = self::definicao($codigo);
+        $def = self::definicao($codigo, $clinica);
 
         return $def !== null && (bool) ($def['pronto_para_paciente'] ?? false);
     }
 
     /**
-     * Junta o texto conferido (se houver) em cada instrumento e decide `texto_pendente` e
-     * `pronto_para_paciente`. Texto incompleto não entra pela metade: o instrumento fica pendente.
+     * O que falta no texto que a clínica colou para o instrumento valer pelo link, ou null se está
+     * completo: todas as frases; PSFS com o enunciado; LEFS com o rótulo de cada valor da faixa.
+     * Texto incompleto não entra pela metade.
      *
-     * @param  array<string, array<string, mixed>>  $catalogo
-     * @return array<string, array<string, mixed>>
+     * @param  array<string, mixed>  $texto
      */
-    private static function comTextos(array $catalogo): array
+    public static function faltaNoTexto(string $codigo, array $texto): ?string
     {
-        foreach ($catalogo as $codigo => $def) {
-            $textos = self::textos($codigo);
-            if ($textos !== null && self::textoCompleto($def, $textos)) {
-                $porNumero = (array) $textos['itens'];
-                $def['itens'] = array_map(fn (array $it) => ['texto' => trim((string) $porNumero[$it['numero']])] + $it, $def['itens']);
-                $def['instrucao'] = trim((string) ($textos['instrucao'] ?? '')) ?: null;
-                $def['opcoes'] = isset($textos['opcoes']) && is_array($textos['opcoes']) ? array_map('strval', $textos['opcoes']) : null;
-                $def['ancoras'] = isset($textos['ancoras']) && is_array($textos['ancoras']) ? array_values(array_map('strval', $textos['ancoras'])) : null;
-                $def['conferido'] = ['por' => (string) $textos['conferido_por'], 'em' => isset($textos['conferido_em']) ? (string) $textos['conferido_em'] : null];
-                $def['texto_pendente'] = false;
-            }
-            $def['pronto_para_paciente'] = $def['texto_pendente'] === false
-                && ($def['origem'] ?? 'paciente') !== 'profissional'
-                && in_array($def['tipo'], self::TIPOS_DO_PORTAL, true)
-                && in_array($codigo, [...self::LIVRES, ...self::fibromialgiaLiberados()], true);
-            $catalogo[$codigo] = $def;
+        $def = self::base()[$codigo] ?? null;
+        if ($def === null) {
+            return 'Questionário desconhecido.';
         }
-
-        return $catalogo;
-    }
-
-    /**
-     * @param  array<string, mixed>  $def
-     * @param  array<string, mixed>  $textos
-     */
-    private static function textoCompleto(array $def, array $textos): bool
-    {
-        $itens = is_array($textos['itens'] ?? null) ? $textos['itens'] : [];
+        $itens = is_array($texto['itens'] ?? null) ? $texto['itens'] : [];
+        $faltando = [];
         foreach ($def['itens'] as $it) {
             if (trim((string) ($itens[$it['numero']] ?? '')) === '') {
-                return false;
+                $faltando[] = $it['numero'];
             }
         }
-        // PSFS não tem itens fixos: o enunciado geral é o texto a conferir.
-        if ($def['itens'] === [] && trim((string) ($textos['instrucao'] ?? '')) === '') {
-            return false;
+        if ($faltando !== []) {
+            $total = count($def['itens']);
+
+            return 'Faltam '.count($faltando)." de {$total} frases (".implode(', ', array_slice($faltando, 0, 6)).(count($faltando) > 6 ? '…' : '').').';
         }
-        // Likert: cada valor da faixa precisa do rótulo da versão validada.
+        if ($def['itens'] === [] && trim((string) ($texto['instrucao'] ?? '')) === '') {
+            return 'Falta o enunciado.';
+        }
         if ($def['tipo'] === 'likert') {
             [$min, $max] = $def['faixa_item'];
-            $opcoes = is_array($textos['opcoes'] ?? null) ? $textos['opcoes'] : [];
+            $opcoes = is_array($texto['opcoes'] ?? null) ? $texto['opcoes'] : [];
             foreach (range($min, $max) as $v) {
                 if (trim((string) ($opcoes[$v] ?? '')) === '') {
-                    return false;
+                    return "Falta o rótulo das respostas de {$min} a {$max}.";
                 }
             }
         }
 
-        return true;
+        return null;
+    }
+
+    /**
+     * Junta o texto que a clínica confirmou (se houver) em cada instrumento e decide
+     * `texto_pendente`, `ativo` e `pronto_para_paciente`.
+     *
+     * @param  array<string, array<string, mixed>>  $catalogo
+     * @param  array{textos?: array<string, array<string, mixed>>, ativos?: list<string>|null}  $clinica
+     * @return array<string, array<string, mixed>>
+     */
+    private static function comTextos(array $catalogo, array $clinica): array
+    {
+        foreach ($catalogo as $codigo => $def) {
+            $texto = $clinica['textos'][$codigo] ?? null;
+            if (is_array($texto) && trim((string) ($texto['conferido_por'] ?? '')) !== '' && self::faltaNoTexto($codigo, $texto) === null) {
+                $porNumero = (array) $texto['itens'];
+                $def['itens'] = array_map(fn (array $it) => ['texto' => trim((string) $porNumero[$it['numero']])] + $it, $def['itens']);
+                $def['instrucao'] = trim((string) ($texto['instrucao'] ?? '')) ?: null;
+                $def['opcoes'] = isset($texto['opcoes']) && is_array($texto['opcoes']) ? array_map('strval', $texto['opcoes']) : null;
+                $def['ancoras'] = isset($texto['ancoras']) && is_array($texto['ancoras']) ? array_values(array_map('strval', $texto['ancoras'])) : null;
+                $def['conferido'] = ['por' => (string) $texto['conferido_por'], 'em' => isset($texto['conferido_em']) ? (string) $texto['conferido_em'] : null];
+                $def['texto_pendente'] = false;
+            }
+            $def['ativo'] = self::disponivel($codigo, $clinica);
+            $def['pronto_para_paciente'] = $def['texto_pendente'] === false
+                && $def['ativo']
+                && ($def['origem'] ?? 'paciente') !== 'profissional'
+                && in_array($def['tipo'], self::TIPOS_DO_PORTAL, true);
+            $catalogo[$codigo] = $def;
+        }
+
+        return $catalogo;
     }
 
     /**
@@ -403,10 +418,13 @@ final class CatalogoQuestionarios
         return Container::getInstance()->bound('config') ? config($chave, $padrao) : $padrao;
     }
 
-    /** @return array<string, mixed>|null */
-    public static function definicao(string $codigo): ?array
+    /**
+     * @param  array{textos?: array<string, array<string, mixed>>, ativos?: list<string>|null}  $clinica  QuestionariosDaClinica::doBusiness()
+     * @return array<string, mixed>|null
+     */
+    public static function definicao(string $codigo, array $clinica = []): ?array
     {
-        return self::todos()[$codigo] ?? null;
+        return self::todos($clinica)[$codigo] ?? null;
     }
 
     /** @return array{numero: int, texto: null} */

@@ -21,8 +21,10 @@ related_us: [US-FISIO-011]
 | UC | O que defende | Peso | Teste |
 |---|---|---|---|
 | UC-FQC-01 | catálogo com liberados, de teste e bloqueados, com referência e situação do texto | must | `FisioQuestionarioPedidoTest` |
-| UC-FQC-02 | texto da versão BR só entra conferido e completo; sem ele nada vai ao paciente | must | `QuestionariosReferenciaTest` |
-| UC-FQC-03 | só leitura com `fisio.access` | must | `FisioQuestionarioPedidoTest` |
+| UC-FQC-02 | texto da versão BR só entra confirmado e completo, por clínica; sem ele nada vai ao paciente | must | `QuestionariosReferenciaTest` |
+| UC-FQC-03 | abre com `fisio.access`; escolher e colar texto exigem `fisio.editar` | must | `FisioQuestionarioPedidoTest` |
+| UC-FQC-04 | o profissional cola o texto da versão BR e confirma; fica quem e quando; incompleto não grava | must | `FisioQuestionarioPedidoTest` |
+| UC-FQC-05 | a clínica escolhe quais questionários usa; desligado some da ficha e não vai pelo link | must | `FisioQuestionarioPedidoTest`, `QuestionariosReferenciaTest` |
 
 ---
 
@@ -32,17 +34,29 @@ related_us: [US-FISIO-011]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
 - **Status: 🧪**
 
-## UC-FQC-02 · Texto só entra conferido `[T0]` · `must`
-- **Aceite:** Dado `fisio.questionarios_textos` vazio (produção hoje) · Então nenhum instrumento pode ir pelo link. Dado o texto do Roland-Morris com as 24 frases e `conferido_por` · Então o RMDQ fica "conferido · vai pelo link" e os demais seguem pendentes. Texto sem `conferido_por`, com frase faltando, LEFS sem os 5 rótulos ou PSFS sem enunciado não entra pela metade.
+## UC-FQC-02 · Texto só entra confirmado e completo `[T0]` · `must`
+- **Aceite:** Clínica sem texto colado · Então nenhum instrumento pode ir pelo link. Dado o texto do Roland-Morris com as 24 frases, confirmado por um profissional da clínica · Então o RMDQ fica "vai pelo link" nessa clínica, e só nela; os demais seguem sem texto. Texto sem quem confirmou, com frase faltando, LEFS sem os 5 rótulos ou PSFS sem enunciado não entra pela metade, e a tela diz o que falta ("Faltam 2 de 24 frases (3, 9).").
 - **Regressão que defende:** enunciado parcial ou não conferido chegando ao paciente.
 - **Teste:** `Modules/Fisio/Tests/Unit/QuestionariosReferenciaTest.php`
 - **Status: 🧪**
 
 ## UC-FQC-03 · Quem abre · `must`
-- **Aceite:** Usuário com `fisio.access` abre a tela (200); sem acesso ao módulo, 403. A tela não tem ação de escrita.
+- **Aceite:** Usuário com `fisio.access` abre a tela (200) e vê `pode_editar` falso; sem acesso ao módulo, 403. Ligar/desligar e colar texto exigem `fisio.editar` (403 sem ela).
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
+- **Status: 🧪**
+
+## UC-FQC-04 · O profissional cola o texto e confirma [T0] · `must`
+- **Aceite:** Em "Colar o texto para o paciente", o profissional cola o enunciado, as frases (uma por linha, na ordem do formulário), os rótulos da LEFS ou as âncoras, marca "Confirmo que é o texto da versão brasileira validada, sem alteração" e salva. Sem a confirmação: 422 em `confirmo`. Incompleto: 422 dizendo o que falta. Gravado: fica quem confirmou (id e nome), a data e uma impressão digital do texto, que vai junto de cada resposta pelo link. "Tirar o texto" faz o questionário deixar de ir pelo link (o que já foi respondido fica). Outra clínica não vê nem herda o texto.
+- **Regressão que defende:** texto sem dono chegando ao paciente; texto de uma clínica vazando para outra; não saber com qual texto o paciente respondeu.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
+- **Status: 🧪**
+
+## UC-FQC-05 · A clínica escolhe quais usa · `must`
+- **Aceite:** Cada questionário liberado tem um interruptor "usar na clínica". Desligado: some da ficha (registrar e pedir), o registro responde 422 "A clínica não usa este questionário" e o pedido pelo link 422. Ligar de novo devolve tudo. Sem escolha gravada, vale tudo o que o produto libera. Bloqueado por licença não entra na lista (422).
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php` · `Modules/Fisio/Tests/Unit/QuestionariosReferenciaTest.php`
 - **Status: 🧪**
 
 ## Histórico
 
 - 2026-12-01 · Onda 1, lote B — nasce a tela (protótipo `Questionarios.dc.html`), UC-FQC-01..03.
+- 2026-12-01 · A pedido do Wagner, o profissional escolhe os questionários e cola o texto da versão BR na própria clínica (UC-FQC-04..05); sai a config central `fisio.questionarios_textos`.

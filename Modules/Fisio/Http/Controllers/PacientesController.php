@@ -28,6 +28,7 @@ use Modules\Fisio\Services\Laudo\MatrizIfbrm;
 use Modules\Fisio\Services\PainelFisio;
 use Modules\Fisio\Services\Questionarios\CatalogoQuestionarios;
 use Modules\Fisio\Services\Questionarios\PedidosDeQuestionario;
+use Modules\Fisio\Services\Questionarios\QuestionariosDaClinica;
 use Modules\Fisio\Services\ResponsavelPaciente;
 use Modules\Fisio\Services\TranscricaoDocumentos;
 use Modules\Fisio\Services\Social\DadosSociais;
@@ -156,8 +157,9 @@ class PacientesController extends Controller
                 'protocolos' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->protocolos(), 'programa'),
             ],
             'avaliacao' => [
-                // Catálogo estático (sem query): vai junto. O histórico é query → defer (US-FISIO-011).
-                'instrumentos' => array_values(CatalogoQuestionarios::disponiveis()),
+                // Catálogo com a escolha e o texto da clínica (uma leitura de fisio_settings): vai junto.
+                // O histórico é query → defer (US-FISIO-011).
+                'instrumentos' => array_values(CatalogoQuestionarios::disponiveis(app(QuestionariosDaClinica::class)->doBusiness($this->businessId($request)))),
                 'questionarios' => Inertia::defer(fn () => $this->historicoQuestionarios($paciente)),
                 // Pedidos ao paciente pelo link ainda sem resposta (mesmo grupo deferido do histórico).
                 'pedidos_questionario' => Inertia::defer(fn () => app(PedidosDeQuestionario::class)->daFicha($paciente)),

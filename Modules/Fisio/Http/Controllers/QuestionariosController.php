@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,6 +17,7 @@ use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Services\Questionarios\CatalogoQuestionarios;
 use Modules\Fisio\Services\Questionarios\PedidosDeQuestionario;
 use Modules\Fisio\Services\Questionarios\PontuacaoQuestionario;
+use Modules\Fisio\Services\Questionarios\QuestionariosDaClinica;
 use Modules\Fisio\Services\Questionarios\RespostaInvalidaException;
 
 /**
@@ -48,11 +50,14 @@ class QuestionariosController extends Controller
         ]);
 
         $instrumento = (string) $dados['instrumento'];
-        // De fibromialgia fora de `fisio.instrumentos_liberados` é recusado como os bloqueados (P-03).
-        if (! CatalogoQuestionarios::disponivel($instrumento)) {
+        $clinica = app(QuestionariosDaClinica::class)->doBusiness($biz);
+        // De fibromialgia fora de `fisio.instrumentos_liberados` é recusado como os bloqueados (P-03);
+        // o que a clínica não usa também.
+        if (! CatalogoQuestionarios::disponivel($instrumento, $clinica)) {
             $msg = match (true) {
                 in_array($instrumento, CatalogoQuestionarios::BLOQUEADOS, true) => 'Questionário bloqueado até haver licença de uso (ADR 0437 §8).',
-                in_array($instrumento, CatalogoQuestionarios::FIBROMIALGIA, true) => 'Questionário não liberado nesta instalação até a licença ser confirmada (ADR 0437 §8).',
+                in_array($instrumento, CatalogoQuestionarios::FIBROMIALGIA, true) && ! in_array($instrumento, CatalogoQuestionarios::fibromialgiaLiberados(), true) => 'Questionário não liberado nesta instalação até a licença ser confirmada (ADR 0437 §8).',
+                CatalogoQuestionarios::definicao($instrumento) !== null => 'A clínica não usa este questionário. Ligue em Questionários.',
                 default => 'Questionário desconhecido.',
             };
             throw ValidationException::withMessages(['instrumento' => $msg]);
@@ -65,7 +70,7 @@ class QuestionariosController extends Controller
         }
 
         // Versão do instrumento vem do catálogo, nunca do corpo: o estudo não mistura versões (P-03).
-        $versao = CatalogoQuestionarios::definicao($instrumento)['versao'] ?? null;
+        $versao = CatalogoQuestionarios::definicao($instrumento, $clinica)['versao'] ?? null;
 
         $questionario = Questionnaire::query()->create([
             'business_id' => $biz,
@@ -96,9 +101,11 @@ class QuestionariosController extends Controller
      * bloqueados por licença, com a referência e se o texto da versão brasileira já foi conferido.
      * Leitura com `fisio.access` (grupo de rotas). Estático: sem query.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $todos = CatalogoQuestionarios::todos();
+        $biz = (int) $request->session()->get('user.business_id');
+        $clinica = app(QuestionariosDaClinica::class)->doBusiness($biz);
+        $todos = CatalogoQuestionarios::todos($clinica);
 
         return Inertia::render('Fisio/Questionarios/Index', [
             'instrumentos' => array_values(array_map(fn (array $d) => [
@@ -113,11 +120,24 @@ class QuestionariosController extends Controller
                 'pronto_para_paciente' => (bool) ($d['pronto_para_paciente'] ?? false),
                 'grupo' => in_array($d['codigo'], CatalogoQuestionarios::LIVRES, true) ? 'livre' : 'fibromialgia',
                 'liberado' => CatalogoQuestionarios::disponivel((string) $d['codigo']),
+                // Escolha da clínica e o texto que ela colou (para editar na tela).
+                'ativo' => (bool) $d['ativo'],
+                'tipo' => $d['tipo'],
+                'n_itens' => count($d['itens']),
+                'faixa_item' => $d['faixa_item'],
+                'origem' => $d['origem'] ?? 'paciente',
+                'texto' => isset($clinica['textos'][$d['codigo']]) ? [
+                    'instrucao' => $clinica['textos'][$d['codigo']]['instrucao'] ?? null,
+                    'itens' => (array) ($clinica['textos'][$d['codigo']]['itens'] ?? []),
+                    'opcoes' => $clinica['textos'][$d['codigo']]['opcoes'] ?? null,
+                    'ancoras' => $clinica['textos'][$d['codigo']]['ancoras'] ?? null,
+                ] : null,
                 'licenca' => $d['licenca'] ?? null,
                 'conferido' => $d['conferido'] ?? null,
                 'referencias' => $d['referencias'],
             ], $todos)),
             'bloqueados' => CatalogoQuestionarios::BLOQUEADOS,
+            'pode_editar' => (bool) $request->user()?->can('fisio.editar'),
         ]);
     }
 
@@ -149,6 +169,58 @@ class QuestionariosController extends Controller
         $paciente = Patient::daSessaoOuFalha($id);
         abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
         abort_unless($pedidos->cancelar($paciente, $pedido), 404);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * O profissional cola o texto da versão brasileira validada e confirma que é o original
+     * (`confirmo`). Fica registrado quem confirmou e quando; incompleto não grava (422 com o que falta).
+     */
+    public function gravarTexto(Request $request, string $codigo, QuestionariosDaClinica $daClinica): JsonResponse
+    {
+        abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
+        abort_if(CatalogoQuestionarios::definicao($codigo) === null || in_array($codigo, CatalogoQuestionarios::BLOQUEADOS, true), 404);
+        $dados = $request->validate([
+            'confirmo' => ['accepted'],
+            'instrucao' => ['nullable', 'string', 'max:1000'],
+            'itens' => ['nullable', 'array', 'max:40'],
+            'itens.*' => ['nullable', 'string', 'max:1000'],
+            'opcoes' => ['nullable', 'array', 'max:11'],
+            'opcoes.*' => ['nullable', 'string', 'max:200'],
+            'ancoras' => ['nullable', 'array', 'size:2'],
+            'ancoras.*' => ['nullable', 'string', 'max:200'],
+        ], ['confirmo.accepted' => 'Confirme que é o texto da versão brasileira validada, sem alteração.']);
+
+        $user = $request->user();
+        $nome = trim(implode(' ', array_filter([$user->surname ?? null, $user->first_name ?? null, $user->last_name ?? null]))) ?: (string) ($user->username ?? 'usuário '.$user->id);
+        $erro = $daClinica->gravarTexto((int) $request->session()->get('user.business_id'), $codigo, $dados, (int) $user->id, $nome);
+        if ($erro !== null) {
+            throw ValidationException::withMessages(['itens' => $erro]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Tira o texto da clínica: o questionário deixa de ir pelo link (respostas já gravadas ficam). */
+    public function removerTexto(Request $request, string $codigo, QuestionariosDaClinica $daClinica): JsonResponse
+    {
+        abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
+        abort_if(CatalogoQuestionarios::definicao($codigo) === null, 404);
+        $daClinica->removerTexto((int) $request->session()->get('user.business_id'), $codigo, (int) $request->user()->id);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Quais questionários a clínica usa. Só códigos do produto; os bloqueados por licença não entram. */
+    public function gravarAtivos(Request $request, QuestionariosDaClinica $daClinica): JsonResponse
+    {
+        abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
+        $dados = $request->validate([
+            'ativos' => ['present', 'array'],
+            'ativos.*' => ['string', Rule::in(array_keys(CatalogoQuestionarios::todos()))],
+        ]);
+        $daClinica->gravarAtivos((int) $request->session()->get('user.business_id'), array_values($dados['ativos']), (int) $request->user()->id);
 
         return response()->json(['ok' => true]);
     }

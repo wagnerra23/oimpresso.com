@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 // @covers-us US-FISIO-011
-// Cobre, na regra pura, UC-FQC-02 (Fisio/Questionarios/Index.casos.md) e UC-FPS-13 (Fisio/Pacientes/Show.casos.md).
+// Cobre, na regra pura, UC-FQC-02 e UC-FQC-05 (Fisio/Questionarios/Index.casos.md) e UC-FPS-13 (Fisio/Pacientes/Show.casos.md).
 
-use Illuminate\Config\Repository;
-use Illuminate\Container\Container;
 use Modules\Fisio\Services\Questionarios\CatalogoQuestionarios;
 use Modules\Fisio\Services\Questionarios\PontuacaoQuestionario;
 
@@ -85,26 +83,9 @@ it('UC-FPS-13 · FIQR (Bennett 2009): máximo publicado de cada domínio (30, 20
 });
 
 /*
- * Texto da versão brasileira (UC-FQC-02): entra por config, só CONFERIDO e COMPLETO. Os textos
- * abaixo são marcadores de teste, não o enunciado de nenhum instrumento.
+ * Texto da versão brasileira (UC-FQC-02): cada clínica cola e confirma o seu (QuestionariosDaClinica);
+ * o catálogo só usa texto CONFIRMADO e COMPLETO. Os textos abaixo são marcadores de teste.
  */
-function uqrComConfig(array $textos, callable $fn): mixed
-{
-    $c = Container::getInstance();
-    $antes = $c->bound('config') ? $c->make('config') : null;
-    $c->instance('config', new Repository(['fisio' => ['questionarios_textos' => $textos, 'instrumentos_liberados' => []]]));
-    try {
-        return $fn();
-    } finally {
-        if ($antes !== null) {
-            $c->instance('config', $antes);
-        } else {
-            $c->forgetInstance('config');
-            unset($c['config']);
-        }
-    }
-}
-
 function uqrTexto(int $quantos, array $extra = []): array
 {
     $itens = [];
@@ -112,48 +93,64 @@ function uqrTexto(int $quantos, array $extra = []): array
         $itens[$n] = "[marcador de teste {$n}]";
     }
 
-    return ['conferido_por' => 'Responsável técnica (teste)', 'conferido_em' => '2026-12-01', 'instrucao' => '[instrução de teste]', 'itens' => $itens] + $extra;
+    return ['conferido_por' => 'Profissional Teste', 'conferido_em' => '2026-12-01', 'instrucao' => '[instrução de teste]', 'itens' => $itens] + $extra;
 }
 
-it('UC-FQC-02 · sem texto conferido nada vai ao paciente (padrão de produção)', function () {
+it('UC-FQC-02 · sem texto da clínica nada vai ao paciente', function () {
     foreach (CatalogoQuestionarios::LIVRES as $codigo) {
         expect(CatalogoQuestionarios::prontoParaPaciente($codigo))->toBeFalse("{$codigo} pronto sem texto");
         expect(CatalogoQuestionarios::definicao($codigo)['texto_pendente'])->toBeTrue();
     }
 });
 
-it('UC-FQC-02 · texto completo e conferido entra no catálogo e libera o pedido pelo link', function () {
-    uqrComConfig(['rmdq' => uqrTexto(24)], function () {
-        $def = CatalogoQuestionarios::definicao('rmdq');
-        expect($def['texto_pendente'])->toBeFalse()
-            ->and($def['itens'][0])->toBe(['texto' => '[marcador de teste 1]', 'numero' => 1])
-            ->and($def['conferido'])->toBe(['por' => 'Responsável técnica (teste)', 'em' => '2026-12-01'])
-            ->and(CatalogoQuestionarios::prontoParaPaciente('rmdq'))->toBeTrue()
-            // os outros seguem pendentes
-            ->and(CatalogoQuestionarios::prontoParaPaciente('lefs'))->toBeFalse();
-    });
+it('UC-FQC-02 · texto completo e confirmado pela clínica entra no catálogo dela e libera o pedido pelo link', function () {
+    $clinica = ['textos' => ['rmdq' => uqrTexto(24)], 'ativos' => null];
+    $def = CatalogoQuestionarios::definicao('rmdq', $clinica);
+    expect($def['texto_pendente'])->toBeFalse()
+        ->and($def['itens'][0])->toBe(['texto' => '[marcador de teste 1]', 'numero' => 1])
+        ->and($def['conferido'])->toBe(['por' => 'Profissional Teste', 'em' => '2026-12-01'])
+        ->and(CatalogoQuestionarios::prontoParaPaciente('rmdq', $clinica))->toBeTrue()
+        // os outros seguem pendentes, e outra clínica (sem o texto) não ganha nada
+        ->and(CatalogoQuestionarios::prontoParaPaciente('lefs', $clinica))->toBeFalse()
+        ->and(CatalogoQuestionarios::prontoParaPaciente('rmdq'))->toBeFalse();
 });
 
-it('UC-FQC-02 · texto sem conferência, incompleto ou LEFS sem os rótulos não entra pela metade', function (string $codigo, array $texto) {
-    uqrComConfig([$codigo => $texto], function () use ($codigo) {
-        $def = CatalogoQuestionarios::definicao($codigo);
-        expect($def['texto_pendente'])->toBeTrue()
-            ->and(collect($def['itens'])->pluck('texto')->filter()->all())->toBe([])
-            ->and(CatalogoQuestionarios::prontoParaPaciente($codigo))->toBeFalse();
-    });
+it('UC-FQC-02 · texto sem confirmação, incompleto ou LEFS sem os rótulos não entra pela metade', function (string $codigo, array $texto) {
+    $clinica = ['textos' => [$codigo => $texto], 'ativos' => null];
+    $def = CatalogoQuestionarios::definicao($codigo, $clinica);
+    expect($def['texto_pendente'])->toBeTrue()
+        ->and(collect($def['itens'])->pluck('texto')->filter()->all())->toBe([])
+        ->and(CatalogoQuestionarios::prontoParaPaciente($codigo, $clinica))->toBeFalse();
 })->with([
-    'RMDQ sem conferido_por' => ['rmdq', ['conferido_por' => ''] + uqrTexto(24)],
+    'RMDQ sem quem confirmou' => ['rmdq', ['conferido_por' => ''] + uqrTexto(24)],
     'RMDQ com 23 frases' => ['rmdq', (function () { $t = uqrTexto(24); unset($t['itens'][24]); return $t; })()],
     'LEFS sem os rótulos de 0 a 4' => ['lefs', uqrTexto(20)],
     'LEFS com rótulo faltando' => ['lefs', uqrTexto(20, ['opcoes' => [0 => 'a', 1 => 'b', 2 => 'c', 3 => 'd']])],
-    'PSFS sem instrução' => ['psfs', ['instrucao' => ''] + uqrTexto(0)],
+    'PSFS sem enunciado' => ['psfs', ['instrucao' => ''] + uqrTexto(0)],
 ]);
 
-it('UC-FQC-02 · LEFS com os 20 itens e os 5 rótulos entra; sentar e levantar nunca vai ao paciente', function () {
-    uqrComConfig(['lefs' => uqrTexto(20, ['opcoes' => [0 => 'r0', 1 => 'r1', 2 => 'r2', 3 => 'r3', 4 => 'r4']])], function () {
-        expect(CatalogoQuestionarios::prontoParaPaciente('lefs'))->toBeTrue()
-            ->and(CatalogoQuestionarios::definicao('lefs')['opcoes'])->toBe([0 => 'r0', 1 => 'r1', 2 => 'r2', 3 => 'r3', 4 => 'r4']);
-    });
+it('UC-FQC-02 · faltaNoTexto diz o que falta, para a tela mostrar', function () {
+    $t = uqrTexto(24);
+    unset($t['itens'][3], $t['itens'][9]);
+    expect(CatalogoQuestionarios::faltaNoTexto('rmdq', $t))->toBe('Faltam 2 de 24 frases (3, 9).')
+        ->and(CatalogoQuestionarios::faltaNoTexto('rmdq', uqrTexto(24)))->toBeNull()
+        ->and(CatalogoQuestionarios::faltaNoTexto('lefs', uqrTexto(20)))->toBe('Falta o rótulo das respostas de 0 a 4.')
+        ->and(CatalogoQuestionarios::faltaNoTexto('psfs', ['instrucao' => '']))->toBe('Falta o enunciado.');
+});
+
+it('UC-FQC-05 · questionário que a clínica não usa sai da ficha e não vai pelo link', function () {
+    $clinica = ['textos' => ['rmdq' => uqrTexto(24)], 'ativos' => ['eva', 'psfs']];
+    expect(array_keys(CatalogoQuestionarios::disponiveis($clinica)))->not->toContain('rmdq')->toContain('eva', 'psfs')
+        ->and(CatalogoQuestionarios::disponivel('rmdq', $clinica))->toBeFalse()
+        ->and(CatalogoQuestionarios::prontoParaPaciente('rmdq', $clinica))->toBeFalse()
+        // sem escolha gravada (null) vale tudo do produto
+        ->and(CatalogoQuestionarios::disponivel('rmdq', ['ativos' => null]))->toBeTrue();
+});
+
+it('UC-FQC-02 · LEFS com as 20 frases e os 5 rótulos entra; sentar e levantar nunca vai ao paciente', function () {
+    $clinica = ['textos' => ['lefs' => uqrTexto(20, ['opcoes' => [0 => 'r0', 1 => 'r1', 2 => 'r2', 3 => 'r3', 4 => 'r4']])], 'ativos' => null];
+    expect(CatalogoQuestionarios::prontoParaPaciente('lefs', $clinica))->toBeTrue()
+        ->and(CatalogoQuestionarios::definicao('lefs', $clinica)['opcoes'])->toBe([0 => 'r0', 1 => 'r1', 2 => 'r2', 3 => 'r3', 4 => 'r4']);
     // Teste de desempenho contado pelo profissional: sem texto pendente, mas não é do paciente.
     expect(CatalogoQuestionarios::prontoParaPaciente('sentar_levantar_30s'))->toBeFalse();
 });

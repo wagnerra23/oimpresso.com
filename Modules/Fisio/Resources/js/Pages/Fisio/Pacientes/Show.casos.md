@@ -206,7 +206,7 @@ related_us: [US-FISIO-009, US-FISIO-061]
 
 ## UC-FPS-43 · Pedir ao paciente que responda pelo link · `must`
 - **Âncora:** protótipo `PacienteQuestionario.dc.html` · ADR 0437 §8 (texto literal da versão brasileira validada).
-- **Aceite:** Na aba Avaliação, com `fisio.editar`, o fisioterapeuta escolhe um questionário e toca "Pedir pelo link". Só aparecem os que têm o texto da versão BR conferido (`CatalogoQuestionarios::prontoParaPaciente`); sem nenhum, a tela explica que o texto precisa ser conferido pela responsável técnica. Pedir de novo o mesmo instrumento devolve o pedido aberto (200), sem duplicar. Instrumento sem texto conferido, bloqueado ou desconhecido: 422 em `instrumento`. Sem `fisio.editar`: 403; paciente de outra empresa: 404.
+- **Aceite:** Na aba Avaliação, com `fisio.editar`, o fisioterapeuta escolhe um questionário e toca "Pedir pelo link". Só aparecem os que a clínica usa e cujo texto da versão BR ela colou e confirmou em Questionários (`CatalogoQuestionarios::prontoParaPaciente`); sem nenhum, a tela aponta para Questionários. Pedir de novo o mesmo instrumento devolve o pedido aberto (200), sem duplicar. Instrumento sem texto confirmado, que a clínica não usa, bloqueado ou desconhecido: 422 em `instrumento`. Sem `fisio.editar`: 403; paciente de outra empresa: 404.
 - **Regressão que defende:** enunciado não conferido chegando ao paciente; pedido em paciente de outra clínica.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
 - **Status: 🧪**
