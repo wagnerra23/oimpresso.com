@@ -5,8 +5,15 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-11-26"
+last_run: "2026-12-01"
 ---
+
+> ℹ️ **`last_run` 2026-11-26 → 2026-12-01 (G-6): forma da lista igual ao protótipo, medida nos dois lados (tema claro).**
+> O que mudou em `Index.tsx` e em `KpiStripClickable.tsx`: tabela com cantos de 8px; filtro inativo com borda cinza
+> (`--border`) e texto `--text-dim`; busca com fundo `--bg-2`, 39px de altura e cantos de 6px; nome do cliente em 13px/600;
+> cabeçalho da tabela em 10,5px com espaçamento 0,06em; folga das células de 16 para 12px; bloco do nome limitado a 296px,
+> para a tabela caber em 1280px e as ações não saírem da tela; cartões de KPI com cantos de 10px e sombra leve.
+> Nenhum handler, rota, prop, filtro nem gravação mudou. **Nenhum UC foi reexecutado**; o bump marca o trio reconciliado com a tela nesta data.
 
 > ℹ️ **`last_run` 2026-11-21 → 2026-11-25 (G-6): pendências da medição de 2026-11-25, seção A (texto e forma).**
 > O que mudou em `Index.tsx`: o cabeçalho da gaveta lê o tipo PF/PJ do contato e acompanha a troca na aba Identificação

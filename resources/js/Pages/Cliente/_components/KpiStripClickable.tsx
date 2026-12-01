@@ -217,7 +217,7 @@ export function KpiStripClickable({
             // `clientes-page.css` do protótipo (`[data-theme="dark"] .cli-kpihero-tone-*`), e o card
             // ativo no escuro fica na superfície, só com o contorno (`.cli-kpihero-on`).
             className={
-              'group flex items-center gap-3 p-3 rounded-md border text-left transition-all ' +
+              'group flex items-center gap-3 py-3 px-[13px] rounded-[10px] border text-left transition-all shadow-[0_1px_2px_oklch(0.2_0.03_280/0.05)] ' +
               (on ? 'shadow-sm bg-[var(--kpi-bg-on)] dark:bg-card' : 'bg-card hover:shadow-sm')
             }
             // canon v3.4 polish (Wagner 2026-05-25): contorno warm no light (era hardcoded

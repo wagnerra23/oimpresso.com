@@ -1172,7 +1172,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Buscar nome, CNPJ/CPF, contato, telefone, cidade..."
                 className="cw-input-icon-left cw-input-icon-right"
-                style={{ borderColor: 'var(--border)', ...(searchInput ? {} : { paddingRight: 190 }) }}
+                style={{ borderColor: 'var(--border)', background: 'var(--bg-2)', height: 39, borderRadius: 6, ...(searchInput ? {} : { paddingRight: 190 }) }}
                 aria-label="Buscar contato"
               />
               {searchInput ? (
@@ -1312,14 +1312,14 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         </div>
 
         <Deferred data="customers" fallback={<TableSkeleton />}>
-          {/* canon v3.6 (Wagner 2026-05-25): tabela FLAT — `rounded-lg` removido pra
+          {/* 2026-12-01: cantos de 8px de volta (protótipo `.cli-table-v2`, UI-0029). Histórico: canon v3.6 (Wagner 2026-05-25): tabela FLAT — `rounded-lg` removido pra
               parar com aparencia de card. Lista usa borders retas igual /sells.
               canon v3.7 (Wagner 2026-05-25): `mt-1` (4px) gap entre toolbar e tabela
               pra evitar borders coladas.
               canon v3.9 (Wagner 2026-05-25 polish #5): `mt-0` — lista COLADA na
               linha separadora da toolbar (Wagner: "remova o espaço entre lista
               e a linha, cole nela"). 0px gap · borders compartilham · cleaner. */}
-          <div className="border border-border bg-background overflow-hidden" data-contract="tabela-linhas">
+          <div className="rounded-lg border border-border bg-background overflow-hidden" data-contract="tabela-linhas">
             <div className="overflow-x-auto">
               {/* Wave G — Tabela turbinada (paridade Cowork blueprint score 9,4/10).
                   Colunas: Avatar HSL · Cliente+sub · Tipo · Documento · Cidade/UF ·
@@ -1375,10 +1375,10 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                             if (!row.excluido_em) openDrawer(row.id);
                           }}
                         >
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             {/* Thread cliente/02 — foto dentro da célula Cliente, como no protótipo
                                 (clientes-page.jsx `.cli-name`: avatar 32px + bloco, gap 10px). */}
-                            <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="flex items-center gap-2.5 min-w-0 max-w-[296px]">
                             {/* Wave G — Avatar HSL hash determinístico (Pages/Cliente/_components/Avatar.tsx). */}
                             <ClienteAvatar
                               name={nomeDeExibicao(row)}
@@ -1386,7 +1386,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                               seed={row.avatar_hash_seed ?? row.name}
                             />
                             <div className="min-w-0">
-                            <div className="text-foreground font-medium leading-tight flex items-center gap-1.5">
+                            <div className="text-foreground text-[13px] font-semibold leading-tight flex items-center gap-1.5">
                               {nomeDeExibicao(row) || (
                                 // Cadastro sem nome nem fantasia (dado de migração): antes a linha
                                 // ficava em branco com avatar "?" (medição 2026-11-25, A-12).
@@ -1430,25 +1430,25 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                             </div>
                             </div>
                           </td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             <TipoPill tipo={row.tipo ?? null} />
                           </td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             <span className="font-mono text-[11.5px] tracking-[-0.01em] text-muted-foreground tabular-nums whitespace-nowrap">
                               {row.tax_number_masked ?? '—'}
                             </span>
                           </td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             <CidadeUf cidade={row.cidade ?? row.city} uf={row.uf ?? row.state} />
                           </td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             <FrescorPill lastPurchaseAt={row.last_purchase_at ?? row.last_os_at ?? null} />
                           </td>
-                          <td className="px-4 py-2.5 text-right">
+                          <td className="px-3 py-2.5 text-right">
                             <SaldoCell valor={saldoExibir} />
                           </td>
-                          <td className="px-4 py-2.5 text-right tabular-nums text-foreground">{row.total_os}</td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5 text-right tabular-nums text-foreground">{row.total_os}</td>
+                          <td className="px-3 py-2.5">
                             {tags.length === 0 ? (
                               <span className="text-xs text-muted-foreground/50">—</span>
                             ) : (
@@ -1469,7 +1469,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                           </td>
                           {/* Thread cliente/02 — "Última OS" do protótipo: nº da venda mais recente,
                               mono 11.5px semibold, leva à venda sem abrir o drawer da linha. */}
-                          <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
+                          <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                             {row.last_os ? (
                               <a
                                 href={`/sells/${row.last_os.id}`}
@@ -1724,14 +1724,15 @@ function FilterDropdown({ label, value, options, onChange, multi = false }: Filt
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        // canon v3.6 (Wagner 2026-05-25): FILTRO INATIVO ghost/flat — `border-transparent
+        // 2026-12-01: filtro inativo com borda cinza, como `.cli-fdrop-btn` do protótipo (UI-0029).
+        // Histórico: canon v3.6 (Wagner 2026-05-25): FILTRO INATIVO ghost/flat — `border-transparent
         // bg-transparent` (zero peso visual, herda fundo cream do toolbar). FILTRO ATIVO
         // mantido como antes — border-blue + bg-blue + text-blue (estado claro de selecionado).
         className={
-          'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ' +
+          'inline-flex items-center gap-1 rounded-md border px-2.5 py-[5px] text-xs leading-[1.4] font-medium transition-colors ' +
           (hasSel
             ? 'border-primary/40 bg-primary/10 text-primary'
-            : 'border-transparent bg-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground')
+            : 'border-[color:var(--border)] bg-transparent text-[color:var(--text-dim)] hover:bg-muted/50 hover:text-foreground')
         }
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -1899,7 +1900,7 @@ function Th({ children, className = '' }: { children: ReactNode; className?: str
   return (
     <th
       className={
-        'text-left px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground ' +
+        'text-left px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground ' +
         className
       }
     >
@@ -1932,7 +1933,7 @@ function SortableTh({
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={
         (align === 'right' ? 'text-right ' : 'text-left ') +
-        'px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground ' +
+        'px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground ' +
         className
       }
     >
