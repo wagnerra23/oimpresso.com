@@ -12,6 +12,10 @@
  * entidades, sem nome de dirigente — tests/Feature/Site/UniafibroSiteTest.php).
  */
 return [
+    // Domínio principal do site (decisão [W] 2026-12-01: vivafibro.com.br). Os de 'redirecionar'
+    // respondem 301 para o mesmo caminho no principal (o uniafibro.com.br continua do [W]).
+    'dominio' => env('SITE_DOMINIO', 'vivafibro.com.br'),
+    'redirecionar' => ['www.vivafibro.com.br', 'uniafibro.com.br', 'www.uniafibro.com.br'],
     'contatos' => [
         'wagner' => [
             'whatsapp' => env('UNIAFIBRO_WAGNER_WHATSAPP', ''),

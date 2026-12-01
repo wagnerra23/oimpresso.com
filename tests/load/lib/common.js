@@ -10,8 +10,8 @@ import { check, fail } from 'k6';
 const HOSTS_PROIBIDOS = [
   'oimpresso.com',
   'www.oimpresso.com',
-  'uniafibro.com.br',
-  'www.uniafibro.com.br',
+  'vivafibro.com.br',
+  'www.vivafibro.com.br',
 ];
 
 export function baseUrl() {

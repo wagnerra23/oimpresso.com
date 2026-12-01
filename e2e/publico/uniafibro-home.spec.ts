@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { rotaExiste } from './_lib/feature';
 
 // Site público da Uniafibro — prova da infra dos projetos publico-desktop / publico-mobile.
-// Rota: Route::domain('uniafibro.com.br') em routes/web.php (UniafibroSiteController@home).
+// Rota: Route::domain('vivafibro.com.br') em routes/web.php (UniafibroSiteController@home).
 // Só leitura: roda no CI (app local) e no job noturno contra o site real.
 
 test('home da Uniafibro abre pelo domínio, sem sessão do ERP', async ({ page, context }) => {

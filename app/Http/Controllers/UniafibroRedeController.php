@@ -68,7 +68,7 @@ class UniafibroRedeController extends Controller
         $d = self::dados();
         $c = $d['cidades'][$slug] ?? null;
         if ($c === null) {
-            return redirect('https://uniafibro.com.br/direitos/leis');
+            return redirect(\App\Support\Uniafibro\Layout::base().'/direitos/leis');
         }
         $a = $d['associacoes'][$c['associacao']] ?? null;
         $leis = self::leisDaCidade($slug);
@@ -176,7 +176,7 @@ class UniafibroRedeController extends Controller
         $d = self::dados();
         $a = $d['associacoes'][$slug] ?? null;
         if ($a === null) {
-            return redirect('https://uniafibro.com.br/rede');
+            return redirect(\App\Support\Uniafibro\Layout::base().'/rede');
         }
         $sigla = e($a['sigla']);
         $cidade = e($a['cidade']);

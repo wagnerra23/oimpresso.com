@@ -45,7 +45,7 @@ export const options = {
 };
 
 const BASE = baseUrl();
-const HOST = __ENV.SITE_HOST || 'uniafibro.com.br';
+const HOST = __ENV.SITE_HOST || 'vivafibro.com.br';
 const PAGINAS = (__ENV.PAGINAS || '').split(',').map((p) => p.trim()).filter(Boolean);
 const PDF = __ENV.PDF || '';
 const params = (name) => ({ headers: { Host: HOST }, redirects: 0, tags: { name } });

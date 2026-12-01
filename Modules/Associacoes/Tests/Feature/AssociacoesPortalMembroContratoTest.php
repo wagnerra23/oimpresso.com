@@ -199,19 +199,19 @@ it('UC-AMB-06 · gerar e revogar o link: só quem edita e alcança a associada, 
 });
 
 it('UC-AMB-07 · o link abre no site da Uniafibro, o PIN funciona lá, e o site segue igual', function () {
-    config(['associacoes.portal.url_base' => 'https://uniafibro.com.br']);
+    config(['associacoes.portal.url_base' => 'https://vivafibro.com.br']);
     $this->actingAs($this->u98);
     session(['user.business_id' => $this->b98]);
     $r = $this->postJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertCreated();
-    expect($r->json('link'))->toStartWith('https://uniafibro.com.br/associacoes/m/');
+    expect($r->json('link'))->toStartWith('https://vivafibro.com.br/associacoes/m/');
     auth()->logout();
 
     // O link de UMA associada: o mesmo PIN vale no domínio do site.
     $g = $this->servico->emitir($this->a98);
-    $this->get('https://uniafibro.com.br/associacoes/m/'.$g['token'])->assertOk();
-    $this->postJson('https://uniafibro.com.br/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $this->get('https://vivafibro.com.br/associacoes/m/'.$g['token'])->assertOk();
+    $this->postJson('https://vivafibro.com.br/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 
     // Âncora negativa: a rota nova não abre o caminho genérico do site para o ERP.
-    $this->get('https://uniafibro.com.br/associacoes/lista')->assertRedirect('https://uniafibro.com.br');
-    $this->get('https://uniafibro.com.br/')->assertOk();
+    $this->get('https://vivafibro.com.br/associacoes/lista')->assertRedirect('https://vivafibro.com.br');
+    $this->get('https://vivafibro.com.br/')->assertOk();
 });

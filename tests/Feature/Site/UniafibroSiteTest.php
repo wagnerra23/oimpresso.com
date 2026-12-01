@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /**
- * Página inicial da Uniafibro (https://uniafibro.com.br), servida pelo app do oimpresso.
+ * Página inicial da Uniafibro (https://vivafibro.com.br), servida pelo app do oimpresso.
  * Ver memory/requisitos/Site/RUNBOOK-uniafibro.md.
  *
  * Sem tenant e sem banco: a página é só texto e imagem (sqlite-safe).
@@ -21,10 +21,10 @@ function uniafibroHtml(): string
     return (string) file_get_contents(resource_path('uniafibro/home.html'));
 }
 
-it('abre a página da associação em uniafibro.com.br, sem login', function () {
+it('abre a página da associação em vivafibro.com.br, sem login', function () {
     $this->assertGuest();
 
-    $r = $this->get('http://uniafibro.com.br/');
+    $r = $this->get('http://vivafibro.com.br/');
 
     $r->assertOk();
     expect((string) $r->headers->get('Content-Type'))->toContain('text/html');
@@ -51,17 +51,17 @@ it('não publica link da Play nem carrega script ou rastreador', function () {
     expect($html)->not->toMatch('/googletagmanager|google-analytics|gtag\(|fbq\(/i');
 });
 
-it('www.uniafibro.com.br redireciona (301) para o domínio principal', function () {
-    $this->get('http://www.uniafibro.com.br/')->assertRedirect('https://uniafibro.com.br')->assertStatus(301);
-    $this->get('http://www.uniafibro.com.br/qualquer')->assertRedirect('https://uniafibro.com.br');
+it('www.vivafibro.com.br redireciona (301) para o domínio principal', function () {
+    $this->get('http://www.vivafibro.com.br/')->assertRedirect('https://vivafibro.com.br')->assertStatus(301);
+    $this->get('http://www.vivafibro.com.br/qualquer')->assertRedirect('https://vivafibro.com.br');
 });
 
 it('outro caminho no domínio da associação volta ao início em vez de abrir o ERP', function () {
-    $this->get('http://uniafibro.com.br/login')->assertRedirect('https://uniafibro.com.br');
+    $this->get('http://vivafibro.com.br/login')->assertRedirect('https://vivafibro.com.br');
 });
 
 it('as rotas da Uniafibro não capturam oimpresso.com', function () {
-    expect(uniafibroRotaPara('http://uniafibro.com.br/'))->toBe('uniafibro.home');
+    expect(uniafibroRotaPara('http://vivafibro.com.br/'))->toBe('uniafibro.home');
     expect((string) uniafibroRotaPara('https://oimpresso.com/'))->not->toStartWith('uniafibro.');
     expect((string) uniafibroRotaPara('https://oimpresso.com/login'))->not->toStartWith('uniafibro.');
     expect(uniafibroRotaPara('https://oimpresso.com/privacidade'))->toBe('publico.privacidade');
@@ -237,7 +237,7 @@ it('SEO: description e Open Graph próprios', function () {
     expect($html)->toMatch('/<meta name="description" content="[^"]{80,}">/');
     expect($html)->toContain('<meta property="og:title"');
     expect($html)->toContain('<meta property="og:description"');
-    expect($html)->toContain('<link rel="canonical" href="https://uniafibro.com.br/">');
+    expect($html)->toContain('<link rel="canonical" href="https://vivafibro.com.br/">');
 });
 
 it('atendimento: começa pelo posto de saúde e lista os serviços de referência com fonte', function () {
@@ -253,4 +253,10 @@ it('apresenta o site como plataforma independente, não como entidade', function
     $html = uniafibroHtml();
     expect($html)->not->toContain('Em formação');
     expect($html)->toContain('Não é uma entidade e não fala em nome de nenhuma');
+});
+
+it('o domínio antigo e o www respondem 301 para o mesmo caminho no vivafibro.com.br', function () {
+    $this->get('http://uniafibro.com.br/rede?x=1')->assertStatus(301)->assertRedirect('https://vivafibro.com.br/rede?x=1');
+    $this->get('http://www.uniafibro.com.br/')->assertStatus(301)->assertRedirect('https://vivafibro.com.br/');
+    $this->get('http://www.vivafibro.com.br/direitos')->assertStatus(301)->assertRedirect('https://vivafibro.com.br/direitos');
 });

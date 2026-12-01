@@ -462,12 +462,19 @@ if (app()->environment(['local', 'testing', 'staging'])) {
 // sem banco. Fica ANTES do `/` sem domínio: o roteador devolve a 1ª rota registrada que casa.
 // O portal do paciente continua em oimpresso.com/fisio — nada do Fisio vem para cá.
 // Ver memory/requisitos/Site/RUNBOOK-uniafibro.md.
-Route::domain('www.uniafibro.com.br')->group(function () {
-    Route::permanentRedirect('/{caminho?}', 'https://uniafibro.com.br/')
-        ->where('caminho', '.*')
-        ->name('uniafibro.www');
-});
-Route::domain('uniafibro.com.br')->middleware('throttle:60,1')->group(function () {
+// Domínio principal em config('uniafibro.dominio'); os antigos e o www respondem 301 para o mesmo
+// caminho no principal (RUNBOOK §8).
+$siteDominio = (string) config('uniafibro.dominio', 'vivafibro.com.br');
+foreach ((array) config('uniafibro.redirecionar', []) as $i => $dominioAntigo) {
+    Route::domain($dominioAntigo)->group(function () use ($siteDominio, $i) {
+        Route::get('/{caminho?}', function (?string $caminho = null) use ($siteDominio) {
+            $q = request()->getQueryString();
+
+            return redirect()->away('https://'.$siteDominio.'/'.ltrim((string) $caminho, '/').($q ? '?'.$q : ''), 301);
+        })->where('caminho', '.*')->name('uniafibro.redirecionar.'.$i);
+    });
+}
+Route::domain($siteDominio)->middleware('throttle:60,1')->group(function () use ($siteDominio) {
     Route::get('/', [\App\Http\Controllers\UniafibroSiteController::class, 'home'])
         ->name('uniafibro.home');
     // Área da associada (ADR 0451 D6 · US-ASSOC-005): o link + PIN abre aqui, no site da rede.
@@ -513,7 +520,7 @@ Route::domain('uniafibro.com.br')->middleware('throttle:60,1')->group(function (
         ->name('uniafibro.direitos.pagina');
     // Qualquer outro caminho no domínio da associação volta para a página inicial, em vez de
     // cair numa tela do ERP.
-    Route::redirect('/{caminho}', 'https://uniafibro.com.br/')
+    Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
         ->where('caminho', '.*')
         ->name('uniafibro.outros');
 });

@@ -51,6 +51,6 @@ return [
         // também no endereço do app; aqui só se escolhe qual vai no link que a diretoria envia.
         // Literal, sem env(): o Larastan recusa env() fora de config/ da raiz
         // (noEnvCallsOutsideOfConfig), e o endereço é decisão fixa da D6, não de ambiente.
-        'url_base' => 'https://uniafibro.com.br',
+        'url_base' => 'https://vivafibro.com.br',
     ],
 ];

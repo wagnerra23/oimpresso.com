@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Diretório nacional do uniafibro.com.br: associações e grupos de fibromialgia do Brasil e serviços públicos.
+ * Diretório nacional do vivafibro.com.br: associações e grupos de fibromialgia do Brasil e serviços públicos.
  * Fonte: Gerente de Associações (só campos públicos, entidades conferidas na Receita ou em fonte pública), 01/12/2026.
  * Grupos masculinos de outros estados ficam de fora até autorizarem. Nada de telefone, presidente ou dado interno.
  */
