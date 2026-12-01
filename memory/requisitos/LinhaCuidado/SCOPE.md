@@ -13,9 +13,9 @@ contains:
   - "Consentimento LGPD da linha de cuidado e log de todo acesso"
   - "Painel de evolução, linha do tempo e painel da carteira"
 not_contains:
-  - "Prontuário de qualquer profissão → Modules/Medicina, Modules/Psicologia, Modules/Nutricao, Modules/Fisio, Modules/EducacaoFisica, Modules/TerapiaOcupacional, Modules/ServicoSocial"
-  - "Receita → Modules/Medicina (só via Memed)"
-  - "Laudo biopsicossocial por seção → Modules/ServicoSocial"
+  - "Prontuário de qualquer profissão → Medicina, Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial"
+  - "Receita → Medicina (só via Memed)"
+  - "Laudo biopsicossocial por seção → ServicoSocial"
   - "Faturamento → ERP (Financeiro, NFSe)"
   - "Transferência do histórico entre empresas → Modules/NucleoPaciente (ADR 0459)"
   - "Apoio ao diagnóstico por IA → componente separado (ADR 0458)"
@@ -27,7 +27,7 @@ related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# Modules/LinhaCuidado (planejado)
+# LinhaCuidado (planejado)
 
 ## Por que existe
 
@@ -49,9 +49,9 @@ sua documentação.
 
 ## Não contém
 
-- Prontuário de qualquer profissão → Modules/Medicina, Modules/Psicologia, Modules/Nutricao, Modules/Fisio, Modules/EducacaoFisica, Modules/TerapiaOcupacional, Modules/ServicoSocial
-- Receita → Modules/Medicina (só via Memed)
-- Laudo biopsicossocial por seção → Modules/ServicoSocial
+- Prontuário de qualquer profissão → Medicina, Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial
+- Receita → Medicina (só via Memed)
+- Laudo biopsicossocial por seção → ServicoSocial
 - Faturamento → ERP (Financeiro, NFSe)
 - Transferência do histórico entre empresas → Modules/NucleoPaciente (ADR 0459)
 - Apoio ao diagnóstico por IA → componente separado (ADR 0458)

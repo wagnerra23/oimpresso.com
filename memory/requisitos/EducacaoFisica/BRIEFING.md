@@ -2,7 +2,7 @@
 id: requisitos-educacaofisica-briefing
 module: EducacaoFisica
 status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código em Modules/EducacaoFisica."
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo EducacaoFisica."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -20,7 +20,7 @@ O exercício para a vida toda depois da alta da fisio: dose controlada pelo sint
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-EF-001 a US-EF-010: 5 do MVP (`todo`) e 5 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum. `Modules/EducacaoFisica` ainda não existe.
+- **Código:** nenhum; o módulo EducacaoFisica ainda não tem pasta de código.
 - **Roadmap:** lote 7, fase 2. Depende de: LinhaCuidado, Fisio (biblioteca de exercícios e app).
 
 ## Critério de pronto do MVP

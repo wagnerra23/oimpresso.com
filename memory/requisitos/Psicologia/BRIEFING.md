@@ -2,7 +2,7 @@
 id: requisitos-psicologia-briefing
 module: Psicologia
 status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código em Modules/Psicologia."
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo Psicologia."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -20,7 +20,7 @@ Prontuário psicológico com sigilo em dois níveis: um registro privado que só
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-PSI-001 a US-PSI-010: 5 do MVP (`todo`) e 5 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum. `Modules/Psicologia` ainda não existe.
+- **Código:** nenhum; o módulo Psicologia ainda não tem pasta de código.
 - **Roadmap:** lote 3, fase 1. Depende de: LinhaCuidado.
 
 ## Critério de pronto do MVP

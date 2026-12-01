@@ -12,7 +12,7 @@ not_contains:
   - "Paridade com o Dietbox em receitas e cardápios prontos"
   - "Fitoterapia sem habilitação registrada"
   - "App do paciente → Modules/Fisio (o diário é hospedado no portal do Fisio)"
-  - "Plano, equipe e instrumentos comuns → Modules/LinhaCuidado"
+  - "Plano, equipe e instrumentos comuns → LinhaCuidado"
 depends_on:
   - "LinhaCuidado"
   - "Fisio (portal e app do paciente)"
@@ -22,7 +22,7 @@ related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# Modules/Nutricao (planejado)
+# Nutricao (planejado)
 
 ## Por que existe
 
@@ -43,7 +43,7 @@ sua documentação.
 - Paridade com o Dietbox em receitas e cardápios prontos
 - Fitoterapia sem habilitação registrada
 - App do paciente → Modules/Fisio (o diário é hospedado no portal do Fisio)
-- Plano, equipe e instrumentos comuns → Modules/LinhaCuidado
+- Plano, equipe e instrumentos comuns → LinhaCuidado
 
 ## Fronteira
 

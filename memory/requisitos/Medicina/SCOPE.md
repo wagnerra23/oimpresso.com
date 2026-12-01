@@ -12,9 +12,9 @@ contains:
 not_contains:
   - "Prescritor próprio → receita só via Memed"
   - "Teleconsulta → fase 3 (Premium)"
-  - "Prontuário de outras profissões → Modules/Psicologia, Modules/Nutricao, Modules/Fisio, Modules/EducacaoFisica, Modules/TerapiaOcupacional, Modules/ServicoSocial"
-  - "Plano, equipe e instrumentos comuns → Modules/LinhaCuidado"
-  - "Laudo biopsicossocial conjunto → Modules/ServicoSocial (o laudo médico entra como seção)"
+  - "Prontuário de outras profissões → Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial"
+  - "Plano, equipe e instrumentos comuns → LinhaCuidado"
+  - "Laudo biopsicossocial conjunto → ServicoSocial (o laudo médico entra como seção)"
 depends_on:
   - "LinhaCuidado"
   - "Fisio (Documentos e assinatura, lote G)"
@@ -24,7 +24,7 @@ related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# Modules/Medicina (planejado)
+# Medicina (planejado)
 
 ## Por que existe
 
@@ -45,9 +45,9 @@ sua documentação.
 
 - Prescritor próprio → receita só via Memed
 - Teleconsulta → fase 3 (Premium)
-- Prontuário de outras profissões → Modules/Psicologia, Modules/Nutricao, Modules/Fisio, Modules/EducacaoFisica, Modules/TerapiaOcupacional, Modules/ServicoSocial
-- Plano, equipe e instrumentos comuns → Modules/LinhaCuidado
-- Laudo biopsicossocial conjunto → Modules/ServicoSocial (o laudo médico entra como seção)
+- Prontuário de outras profissões → Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial
+- Plano, equipe e instrumentos comuns → LinhaCuidado
+- Laudo biopsicossocial conjunto → ServicoSocial (o laudo médico entra como seção)
 
 ## Fronteira
 

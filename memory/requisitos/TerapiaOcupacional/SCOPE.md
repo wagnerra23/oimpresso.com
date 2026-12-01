@@ -8,10 +8,10 @@ contains:
   - "Diário de pacing"
   - "Mapeamento CIF para a seção funcional do laudo"
 not_contains:
-  - "IFBr-M oficial e cálculo da deficiência (só subsídio à equipe) → Modules/ServicoSocial"
+  - "IFBr-M oficial e cálculo da deficiência (só subsídio à equipe) → ServicoSocial"
   - "COPM e MIF copiadas sem licença"
   - "App do paciente → Modules/Fisio"
-  - "Laudo conjunto → Modules/ServicoSocial (a seção funcional é lida pelo Model deste módulo)"
+  - "Laudo conjunto → ServicoSocial (a seção funcional é lida pelo Model deste módulo)"
 depends_on:
   - "LinhaCuidado"
   - "ServicoSocial (laudo conjunto)"
@@ -22,7 +22,7 @@ related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# Modules/TerapiaOcupacional (planejado)
+# TerapiaOcupacional (planejado)
 
 ## Por que existe
 
@@ -39,10 +39,10 @@ sua documentação.
 
 ## Não contém
 
-- IFBr-M oficial e cálculo da deficiência (só subsídio à equipe) → Modules/ServicoSocial
+- IFBr-M oficial e cálculo da deficiência (só subsídio à equipe) → ServicoSocial
 - COPM e MIF copiadas sem licença
 - App do paciente → Modules/Fisio
-- Laudo conjunto → Modules/ServicoSocial (a seção funcional é lida pelo Model deste módulo)
+- Laudo conjunto → ServicoSocial (a seção funcional é lida pelo Model deste módulo)
 
 ## Fronteira
 

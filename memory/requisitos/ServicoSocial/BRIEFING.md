@@ -2,7 +2,7 @@
 id: requisitos-servicosocial-briefing
 module: ServicoSocial
 status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código em Modules/ServicoSocial."
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo ServicoSocial."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -20,7 +20,7 @@ Serviço social mais o laudo biopsicossocial conjunto, em que cada profissional 
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-SS-001 a US-SS-009: 5 do MVP (`todo`) e 4 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum. `Modules/ServicoSocial` ainda não existe.
+- **Código:** nenhum; o módulo ServicoSocial ainda não tem pasta de código.
 - **Roadmap:** lote 5, fase 1. Depende de: LinhaCuidado, Medicina, Psicologia.
 
 ## Critério de pronto do MVP

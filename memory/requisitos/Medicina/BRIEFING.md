@@ -2,7 +2,7 @@
 id: requisitos-medicina-briefing
 module: Medicina
 status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código em Modules/Medicina."
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo Medicina."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -20,7 +20,7 @@ Prontuário do médico (reumatologista, médico da dor, clínico/MFC, psiquiatra
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-MED-001 a US-MED-013: 7 do MVP (`todo`) e 6 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum. `Modules/Medicina` ainda não existe.
+- **Código:** nenhum; o módulo Medicina ainda não tem pasta de código.
 - **Roadmap:** lote 2, fase 1. Depende de: LinhaCuidado, Fisio (Documentos e assinatura, lote G).
 
 ## Critério de pronto do MVP

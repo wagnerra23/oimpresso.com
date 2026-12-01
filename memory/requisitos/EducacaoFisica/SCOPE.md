@@ -12,7 +12,7 @@ not_contains:
   - "Gestão completa de academia (catraca, contratos de musculação)"
   - "Prescrição sem encaminhamento"
   - "Biblioteca de exercícios e app do paciente → Modules/Fisio"
-  - "FIQR e instrumentos comuns → Modules/LinhaCuidado"
+  - "FIQR e instrumentos comuns → LinhaCuidado"
 depends_on:
   - "LinhaCuidado"
   - "Fisio (biblioteca de exercícios e app)"
@@ -22,7 +22,7 @@ related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# Modules/EducacaoFisica (planejado)
+# EducacaoFisica (planejado)
 
 ## Por que existe
 
@@ -43,7 +43,7 @@ sua documentação.
 - Gestão completa de academia (catraca, contratos de musculação)
 - Prescrição sem encaminhamento
 - Biblioteca de exercícios e app do paciente → Modules/Fisio
-- FIQR e instrumentos comuns → Modules/LinhaCuidado
+- FIQR e instrumentos comuns → LinhaCuidado
 
 ## Fronteira
 

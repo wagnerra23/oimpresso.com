@@ -12,9 +12,9 @@ contains:
 not_contains:
   - "Certificação da deficiência → quem conclui é a equipe"
   - "Integração automática com o CadÚnico (não há API)"
-  - "Laudo médico → Modules/Medicina (entra como seção, lido pelo Model do dono)"
-  - "Seção funcional → Modules/TerapiaOcupacional; seção psicológica → Modules/Psicologia; seção do fisio → Modules/Fisio"
-  - "Plano, equipe e instrumentos comuns → Modules/LinhaCuidado"
+  - "Laudo médico → Medicina (entra como seção, lido pelo Model do dono)"
+  - "Seção funcional → TerapiaOcupacional; seção psicológica → Psicologia; seção do fisio → Modules/Fisio"
+  - "Plano, equipe e instrumentos comuns → LinhaCuidado"
 depends_on:
   - "LinhaCuidado"
   - "Medicina"
@@ -25,7 +25,7 @@ related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# Modules/ServicoSocial (planejado)
+# ServicoSocial (planejado)
 
 ## Por que existe
 
@@ -46,9 +46,9 @@ sua documentação.
 
 - Certificação da deficiência → quem conclui é a equipe
 - Integração automática com o CadÚnico (não há API)
-- Laudo médico → Modules/Medicina (entra como seção, lido pelo Model do dono)
-- Seção funcional → Modules/TerapiaOcupacional; seção psicológica → Modules/Psicologia; seção do fisio → Modules/Fisio
-- Plano, equipe e instrumentos comuns → Modules/LinhaCuidado
+- Laudo médico → Medicina (entra como seção, lido pelo Model do dono)
+- Seção funcional → TerapiaOcupacional; seção psicológica → Psicologia; seção do fisio → Modules/Fisio
+- Plano, equipe e instrumentos comuns → LinhaCuidado
 
 ## Fronteira
 

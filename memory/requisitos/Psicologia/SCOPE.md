@@ -11,8 +11,8 @@ contains:
 not_contains:
   - "Testes psicológicos restritos do SATEPSI (ex.: BDI-II)"
   - "Resumo gerado automaticamente a partir do registro privado"
-  - "Plano, equipe e instrumentos comuns → Modules/LinhaCuidado"
-  - "Laudo biopsicossocial conjunto → Modules/ServicoSocial (o bloco psicológico entra como seção)"
+  - "Plano, equipe e instrumentos comuns → LinhaCuidado"
+  - "Laudo biopsicossocial conjunto → ServicoSocial (o bloco psicológico entra como seção)"
 depends_on:
   - "LinhaCuidado"
 owner: W
@@ -21,7 +21,7 @@ related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# Modules/Psicologia (planejado)
+# Psicologia (planejado)
 
 ## Por que existe
 
@@ -41,8 +41,8 @@ sua documentação.
 
 - Testes psicológicos restritos do SATEPSI (ex.: BDI-II)
 - Resumo gerado automaticamente a partir do registro privado
-- Plano, equipe e instrumentos comuns → Modules/LinhaCuidado
-- Laudo biopsicossocial conjunto → Modules/ServicoSocial (o bloco psicológico entra como seção)
+- Plano, equipe e instrumentos comuns → LinhaCuidado
+- Laudo biopsicossocial conjunto → ServicoSocial (o bloco psicológico entra como seção)
 
 ## Fronteira
 

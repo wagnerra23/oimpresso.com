@@ -2,7 +2,7 @@
 id: requisitos-linhacuidado-briefing
 module: LinhaCuidado
 status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código em Modules/LinhaCuidado."
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo LinhaCuidado."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -20,7 +20,7 @@ Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o 
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-LC-001 a US-LC-015: 8 do MVP (`todo`) e 7 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum. `Modules/LinhaCuidado` ainda não existe.
+- **Código:** nenhum; o módulo LinhaCuidado ainda não tem pasta de código.
 - **Roadmap:** lote 1, fase 1. Depende de: NucleoPaciente.
 
 ## Critério de pronto do MVP
