@@ -231,6 +231,7 @@ class UniafibroRedeController extends Controller
         $secao = fn (string $titulo, string $corpo) => '<section><h2>'.$titulo.'</h2>'.$corpo.'</section>';
 
         $principal = ($a['historia'] !== '' ? $secao('Quem somos', '<p class="historia">'.e($a['historia']).'</p>') : '')
+            .(($a['linha_do_tempo'] ?? []) === [] ? '' : $secao('Nossa história', self::linhaDoTempo($a['linha_do_tempo'])))
             .$secao('Como participar', $participar)
             .$secao('O que oferece', $oferece)
             .$secao('Próximos encontros', $eventos === []
@@ -465,5 +466,19 @@ class UniafibroRedeController extends Controller
         $corpo = Layout::nav($ativo).$miolo.Layout::rodape();
 
         return response(Layout::documento($titulo, $descricao, $caminho, $corpo), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    /** Linha do tempo da associação: cada marco com o ano, o texto e a fonte (link ou relato). */
+    private static function linhaDoTempo(array $itens): string
+    {
+        $li = '';
+        foreach ($itens as $i) {
+            $fonte = ($i['url'] ?? '') !== ''
+                ? '<a class="fonte" href="'.e($i['url']).'" rel="noopener noreferrer">'.e($i['fonte']).'</a>'
+                : '<span class="fonte relato">'.e($i['fonte']).'</span>';
+            $li .= '<li><span class="ano">'.e($i['ano']).'</span><p>'.e($i['texto']).'</p>'.$fonte.'</li>';
+        }
+
+        return '<ol class="linha-tempo">'.$li.'</ol>';
     }
 }
