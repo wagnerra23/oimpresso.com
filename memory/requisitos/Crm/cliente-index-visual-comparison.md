@@ -102,6 +102,11 @@ o protótipo no tema **escuro** (padrão dele) contra a produção no **claro**:
 coluna de ações ficava fora da tela. Estimado com a janela em 2560px (o Chrome não aceitou reduzir): **conferir no
 deploy a 1280px**. Não medido nesta rodada: a gaveta (fundo, topo, abas — ver G-01, G-03, G-04) e a produção no escuro.
 
+**Re-medição pós-deploy do #11745 (2026-12-01, produção, tema claro):** filtro (borda `--border`, 28,8px), busca
+(`--bg-2`, 39px, cantos 6px), KPI (cantos 10px + sombra), nome 13px/600, cabeçalho 10,5px/0,63px e células 12px
+iguais ao protótipo. Dois desvios corrigidos no PR seguinte: cantos da tabela saíram 12px (`rounded-lg` vale 12px
+nesta base → `rounded-[8px]`) e a largura mínima ficou 1.178px (coluna Cliente 320px) → bloco do nome até 260px.
+
 ## Medição 2026-11-25 — todas as pendências de Contatos (prod × protótipo), lista de execução
 
 > Escrita para o Claude que vai resolver: cada item diz onde está, o que a produção faz hoje, o que deve
