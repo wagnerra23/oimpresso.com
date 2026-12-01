@@ -116,6 +116,14 @@ class UniafibroConteudoController extends Controller
         if (! Conteudo::existe($slug)) {
             return redirect('https://uniafibro.com.br/direitos');
         }
+        // Guia diagramado (PDF estático) tem prioridade sobre o PDF gerado do markdown.
+        $estatico = public_path("uniafibro/guias/{$slug}.pdf");
+        if (is_file($estatico)) {
+            return response()->file($estatico, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="uniafibro-'.$slug.'.pdf"',
+            ]);
+        }
         $p = Conteudo::pagina($slug);
         $m = $p['meta'];
         $html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><style>'
