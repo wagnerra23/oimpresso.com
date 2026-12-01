@@ -24,7 +24,7 @@ steps:
 > **Thread:** `prototipo-ui/cowork/Wagner/cowork-inbox/venda-menu/playbook/01-telas-legadas.md` §03 — PR 2 de 2
 > (o PR 1 é a lista, `RUNBOOK-sell-return-index.md`).
 > **Refs:** ADR 0104 (MWART) · ADR 0093 (multi-tenant) · `memory/requisitos/Sells/CASOS-USO-DEVOLUCAO.md`.
-> **Protótipo (desde 2026-11-23):** `prototipo-ui/cowork/Wagner/devolucao-v3.html` — matriz e ondas no §6.
+> **Protótipo (desde 2026-11-23; versão 3.2 desde 2026-12-01):** `prototipo-ui/cowork/Wagner/devolucao-v3.html` — matriz e ondas no §6.
 
 ## 1. Objetivo
 
@@ -88,6 +88,21 @@ a âncora desta tela desde 2026-11-23 (`related_prototype` do charter). Ele dese
 que o registro de hoje: a devolução de venda e a de compra, a NF-e de devolução por regime, o
 financeiro, o retorno da consignação e as resoluções em que a peça não volta. A matriz abaixo
 diz, para cada parte, o que o repo já faz e onde. Medida em `origin/main` de 2026-11-23.
+
+> **Versão 3.2 (2026-12-01): a V3 foi aposentada.** O mesmo arquivo guarda agora a Devolução V3.2,
+> que passa a ser o padrão oficial; a V3 fica só no histórico do git (#11371). As etapas da
+> devolução são as da V3, sem mudança de conteúdo. Mudam a moldura e a navegação:
+>
+> - a tela vem dentro do shell do sistema, com a sidebar do `AppShellV2` (marcação de
+>   `Components/cockpit/Sidebar.tsx`, CSS copiado de `resources/css/cockpit.css`, menu do
+>   `prototipo-ui/cowork/Wagner/data.jsx`);
+> - a área deixa de ser escolhida por abas na tela: COMERCIAL › Vendas abre só a devolução de
+>   venda, e ESTOQUE › Compras só a de compra, como a produção já separa (`SellReturn/*` ×
+>   `PurchaseReturn/Index`);
+> - os breakpoints de layout medem a coluna da página (`@container`), não a janela, porque a
+>   sidebar ocupa 260 px.
+>
+> A matriz abaixo continua valendo.
 
 ### 6.1 Matriz
 
