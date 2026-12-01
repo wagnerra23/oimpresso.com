@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 // @covers-us US-ASSOC-003
-// Cobre UC-ASSOCI-00..08 (Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md).
+// @covers-us US-ASSOC-005
+// Cobre UC-ASSOCI-00..09 (Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md).
 
 use App\Facades\Menu;
 use App\Services\LegacyMenuAdapter;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
+use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Http\Controllers\AssociadasController;
 use Modules\Associacoes\Http\Controllers\DataController;
@@ -311,4 +313,50 @@ it('UC-ASSOCI-08 · a lista mostra as autorizações por finalidade e quem edita
     assocdComo($this, $this->diretoria);
     $this->post('/associacoes/associadas/'.$naB->id.'/consentimentos/whatsapp/revogar')->assertSessionHasNoErrors();
     expect($servico->vigente($naB, Consentimentos::WHATSAPP))->toBeFalse();
+});
+it('UC-ASSOCI-09 · a tela gera e revoga o link + PIN da área da associada; a lista só diz até quando vale', function () {
+    if (! Schema::hasTable('assoc_portal_tokens')) {
+        $this->markTestSkipped('Exige a migration assoc_portal_tokens.');
+    }
+    $associada = assocdAssociada($this->b98, (int) $this->a->id, assocdContato($this->b98, $this->diretoria->id));
+    $naB = assocdAssociada($this->b98, (int) $this->b->id, assocdContato($this->b98, $this->diretoria->id));
+    app(Consentimentos::class)->conceder($associada, Consentimentos::ASSOCIADA, 'cadastro');
+
+    assocdComo($this, $this->repA);
+    $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
+    expect($linha)->toHaveKey('area_ate')->and($linha['area_ate'])->toBeNull();
+
+    // Gerar: link no site da Uniafibro e PIN de 4 dígitos, uma vez só.
+    $r = $this->postJson('/associacoes/associadas/'.$associada->id.'/portal')->assertCreated();
+    expect((string) $r->json('link'))->toStartWith(rtrim((string) config('associacoes.portal.url_base'), '/').'/associacoes/m/')
+        ->and((string) $r->json('pin'))->toMatch('/^\d{4}$/');
+    $token = (string) str((string) $r->json('link'))->afterLast('/associacoes/m/');
+
+    // A lista diz só até quando vale: nem token, nem PIN, nem hash.
+    $props = assocdLista($this);
+    $linha = collect($props['associadas'])->firstWhere('id', (int) $associada->id);
+    expect($linha['area_ate'])->toBe((string) $r->json('expira_em'));
+    $bruto = json_encode($props['associadas']);
+    expect($bruto)->not->toContain($token)->not->toContain('"'.$r->json('pin').'"')->not->toContain('hash');
+
+    // Gerar de novo derruba o anterior; fica um link vivo só.
+    $this->postJson('/associacoes/associadas/'.$associada->id.'/portal')->assertCreated();
+    expect(PortalAssociada::withoutGlobalScopes()->where('associada_id', $associada->id)->whereNull('revogado_em')->count())->toBe(1);
+
+    // Alcance D4 e empresa: o representante de A não gera para B; a 99 não alcança a 98; sem editar, 403.
+    $this->postJson('/associacoes/associadas/'.$naB->id.'/portal')->assertNotFound();
+    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t99);
+    assocdComo($this, $u99);
+    $this->postJson('/associacoes/associadas/'.$associada->id.'/portal')->assertNotFound();
+    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE], $this->t98);
+    assocdComo($this, $leitor);
+    $this->postJson('/associacoes/associadas/'.$associada->id.'/portal')->assertForbidden();
+    $this->deleteJson('/associacoes/associadas/'.$associada->id.'/portal')->assertForbidden();
+
+    // Revogar fecha a área: a lista volta a "sem link ativo", e a linha continua no banco.
+    assocdComo($this, $this->repA);
+    $this->deleteJson('/associacoes/associadas/'.$associada->id.'/portal')->assertOk();
+    $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
+    expect($linha['area_ate'])->toBeNull()
+        ->and(PortalAssociada::withoutGlobalScopes()->where('associada_id', $associada->id)->count())->toBe(2);
 });

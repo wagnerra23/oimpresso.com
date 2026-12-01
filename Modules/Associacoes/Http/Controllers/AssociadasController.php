@@ -17,6 +17,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
+use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
@@ -220,8 +221,18 @@ class AssociadasController extends Controller
             $vigentes[$f] = $this->consentimentos->comVigente($this->businessId($request), $ids, $f);
         }
         $comAceiteRede = $vigentes[Consentimentos::VISIVEL_REDE] ?? [];
+        // Área da associada (US-ASSOC-005): só a data até quando o link vale. Token e PIN nunca
+        // saem na lista; o banco só tem os hashes. Uma consulta para a página inteira.
+        $areaAte = PortalAssociada::query()
+            ->where('business_id', $this->businessId($request))
+            ->whereIn('associada_id', $ids)
+            ->whereNull('revogado_em')
+            ->where('expires_at', '>', now())
+            ->selectRaw('associada_id, MAX(expires_at) as ate')
+            ->groupBy('associada_id')
+            ->pluck('ate', 'associada_id');
 
-        return $linhas->map(function ($a) use ($representadas, $comAceiteRede, $vigentes) {
+        return $linhas->map(function ($a) use ($representadas, $comAceiteRede, $vigentes, $areaAte) {
             /** @var Associada $a */
             $contato = $a->contato;
             $nomeVisivel = in_array((int) $a->associacao_id, $representadas, true) || in_array((int) $a->id, $comAceiteRede, true);
@@ -237,6 +248,7 @@ class AssociadasController extends Controller
                 'desligada_em' => $a->desligada_em?->format('Y-m-d'),
                 // Só sim/não por finalidade, sem data nem canal: é o que a tela precisa (D5).
                 'autorizacoes' => array_map(static fn (array $comAceite) => in_array((int) $a->id, $comAceite, true), $vigentes),
+                'area_ate' => isset($areaAte[$a->id]) ? substr((string) $areaAte[$a->id], 0, 10) : null,
             ];
         })->all();
     }

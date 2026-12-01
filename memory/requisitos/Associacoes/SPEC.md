@@ -2,7 +2,7 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "1.1"
+version: "1.2"
 last_updated: "2026-12-01"
 lifecycle: em-construcao
 related_adrs:
@@ -57,6 +57,8 @@ Cadastro da associada pelo contato do núcleo (nome, celular, cidade; sem CPF), 
 
 ### US-ASSOC-004 · Painel da rede — **P1**
 
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-01 · type: story
+
 **Implementado em:** `Modules/Associacoes/Http/Controllers/PainelDaRedeController.php` · `Modules/Associacoes/Services/PendenciasDaRede.php` · `resources/js/Pages/Associacoes/Painel.tsx`
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php`
@@ -67,19 +69,21 @@ Quantas associações, cidades e associadas ativas, e as pendências de document
 
 ### US-ASSOC-005 · Área da associada no site da Uniafibro e no app — **P1**
 
-**Implementado em:** `Modules/Associacoes/Services/PortalAssociadaService.php`, `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php`, `Modules/Associacoes/Http/Controllers/PortalLinkController.php`, `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-01 · type: story
 
-**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
+**Implementado em:** `Modules/Associacoes/Services/PortalAssociadaService.php`, `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php`, `Modules/Associacoes/Http/Controllers/PortalLinkController.php`, `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx`, botão "Área" em `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx` (+ `area_ate` em `AssociadasController`)
 
-**DoD:** link válido pede o PIN e não entrega dado antes dele; link de outra empresa, adulterado ou substituído é o mesmo estado vazio; 5 PINs errados travam por 30 min; PIN certo mostra nome, associação, situação, data de entrada e as autorizações; retirar autorização grava `revoked_at` sem apagar e `associada` não se retira pelo app; gerar e revogar o link exige `associacoes.editar` e alcance D4, nunca de outra empresa (98 × 99); o link gerado abre em `uniafibro.com.br`, onde o PIN funciona e o resto do site continua igual.
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php` · `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php` (UC-ASSOCI-09)
+
+**DoD:** link válido pede o PIN e não entrega dado antes dele; link de outra empresa, adulterado ou substituído é o mesmo estado vazio; 5 PINs errados travam por 30 min; PIN certo mostra nome, associação, situação, data de entrada e as autorizações; retirar autorização grava `revoked_at` sem apagar e `associada` não se retira pelo app; gerar e revogar o link exige `associacoes.editar` e alcance D4, nunca de outra empresa (98 × 99); o link gerado abre em `uniafibro.com.br`, onde o PIN funciona e o resto do site continua igual; a tela de associadas gera e revoga o link pelo botão "Área" e a lista só mostra até quando ele vale (nem token, nem PIN).
 
 Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rota de domínio em `routes/web.php`, emenda D6 de 2026-11-14), e a mesma área segue no domínio que o app da Play já abre. A associada vê o próprio cadastro e os consentimentos, e pode revogar.
 
 - Rota pública `/associacoes/m/{token}` (sem login, throttle): PIN → "Meus dados" (nome, associação, situação, data de entrada) → autorizações com "Retirar". Retirar grava `revoked_at`; `associada` só a associação encerra.
-- Gerar/revogar: `POST|DELETE /associacoes/associadas/{id}/portal` (`associacoes.editar` + alcance D4). O botão entra na tela de associadas da onda 4.
+- Gerar/revogar: `POST|DELETE /associacoes/associadas/{id}/portal` (`associacoes.editar` + alcance D4). O botão "Área" fica na tela de associadas (UC-ASSOCI-09): mostra link e PIN uma vez, com copiar, e a lista diz só até quando o link vale.
 - Token HMAC com o business assinado, PIN de 4 dígitos com trava de 5 erros / 30 min, só hashes em `assoc_portal_tokens`. "Lembrar este aparelho" ainda não existe.
 - Abre dentro do app só depois de o TWA da Play aceitar `/associacoes/m/` no intent-filter (hoje só `/fisio/p/`); até lá abre no navegador.
-- Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-01..06) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`.
+- Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-01..07) e `Associadas.casos.md` (UC-ASSOCI-09) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`.
 
 ### US-ASSOC-006 · Cada associação uma empresa, com migração da empresa Uniafibro — **P0**
 
@@ -127,6 +131,7 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
 - 2026-12-01 · v1.1 — US-ASSOC-003 fechada (lote A1): autorizações por finalidade na lista e retirar autorização opcional pela tela (UC-ASSOCI-08); status done.
 - 2026-12-01 · v1.2 — ADR 0463: cada associação uma empresa, motor de documentos e motor de processos; US-ASSOC-006 a 012 planejadas.
+- 2026-12-01 · v1.3 — lote A2: US-ASSOC-004 fechada (painel da rede, UC-PAINEL-00..05) e US-ASSOC-005 fechada com o botão "Área" na tela de associadas (UC-ASSOCI-09); status done nas duas. Pendente fora do código: o TWA da Play aceitar `/associacoes/m/` no intent-filter.
 
 ## Referências
 
