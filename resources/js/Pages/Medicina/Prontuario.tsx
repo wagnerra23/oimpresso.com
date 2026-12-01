@@ -255,7 +255,7 @@ function AplicarQuestionario({ planoId, codigo, q, onClose }: { planoId: number;
             <Stack key={item} gap={2} asChild>
               <fieldset>
                 <legend className="text-sm font-medium">{i + 1}. {item}</legend>
-                <RadioGroup aria-label={item} value={form.data.respostas[i] < 0 ? '' : String(form.data.respostas[i])} onValueChange={(v) => marcar(i, Number(v))}>
+                <RadioGroup aria-label={item} value={(form.data.respostas[i] ?? -1) < 0 ? '' : String(form.data.respostas[i])} onValueChange={(v) => marcar(i, Number(v))}>
                   <Inline gap={3} wrap>
                     {q.opcoes.map((op, v) => (
                       <Inline key={op} gap={1} align="center" className="text-xs" asChild>
@@ -328,6 +328,7 @@ function Consulta({ r, escrever, onAdendo }: { r: RegistroSoap; escrever: boolea
 export default function Prontuario({ plano, permissoes, eu, registros, alergias, medicamentos, escores, questionarios, acr, cid_favoritos, memed, historico }: Props) {
   const [gaveta, setGaveta] = useState<Gaveta>(null);
   const fechar = () => setGaveta(null);
+  const qAberto: Questionario | undefined = gaveta?.tipo === 'questionario' ? questionarios[gaveta.codigo] : undefined;
   const ativas = alergias.filter((a) => a.situacao === 'ativa');
   const emUso = medicamentos.filter((m) => m.situacao === 'em_uso');
   const porInstrumento = useMemo(() => {
@@ -526,8 +527,8 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
       {gaveta?.tipo === 'adendo' && <NovoAdendo planoId={plano.id} registro={gaveta.registro} onClose={fechar} />}
       {gaveta?.tipo === 'alergia' && <NovaAlergia planoId={plano.id} onClose={fechar} />}
       {gaveta?.tipo === 'medicamento' && <NovoMedicamento planoId={plano.id} onClose={fechar} />}
-      {gaveta?.tipo === 'questionario' && questionarios[gaveta.codigo] && (
-        <AplicarQuestionario planoId={plano.id} codigo={gaveta.codigo} q={questionarios[gaveta.codigo]} onClose={fechar} />
+      {gaveta?.tipo === 'questionario' && qAberto && (
+        <AplicarQuestionario planoId={plano.id} codigo={gaveta.codigo} q={qAberto} onClose={fechar} />
       )}
     </div>
   );
