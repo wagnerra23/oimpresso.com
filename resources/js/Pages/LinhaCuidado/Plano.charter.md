@@ -1,0 +1,55 @@
+---
+page: /linha-cuidado/planos
+component: resources/js/Pages/LinhaCuidado/Plano.tsx
+owner: wagner
+status: draft
+parent_module: LinhaCuidado
+related_prototype: n/a (herda PT-03 Detalhe; segue o Padrão de Tela)
+alcance:
+  rota: /linha-cuidado/planos
+  rota_nome: linha-cuidado.plano        # name() da rota — é o que o guard procura
+  permission: linhacuidado.access      # declarada em DataController::user_permissions
+  menu_hook: Modules/LinhaCuidado/Http/Controllers/DataController.php::modifyAdminMenu
+  pacote: linhacuidado_module              # superadmin_package
+tier: B
+charter_version: 1
+---
+
+# Page Charter — LinhaCuidado/Plano (DRAFT · carimbado do PT-03)
+
+> Nascida do Padrão de Tela **PT-03 Detalhe** via `criar-tela.mjs` (UI-0013 — herança
+> de padrão, NÃO bespoke). Golden do arquétipo: [PT-03](../../../../memory/requisitos/_DesignSystem/padroes-tela/PT-03-Detalhe.md).
+> Rota real: `/linha-cuidado/planos/{id}`, aberta pela lista. Sobe de `draft` → `live` com screenshot aprovado por Wagner.
+
+## Mission
+
+Ser o plano de cuidado compartilhado do paciente: a equipe por papel de conselho, o coordenador
+do caso e as metas com dono e prazo, vistos pela equipe inteira (ADR 0461 D3 · US-LC-002/004).
+
+## Goals — Features (faz)
+
+- Equipe (FHIR CareTeam): profissional com papel → conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS), registro e UF; paciente e cuidador também na equipe
+- Um coordenador do caso, sempre profissional; quem tem `linhacuidado.editar` ou o coordenador monta a equipe
+- Metas (FHIR Goal) com responsável, prazo e situação; o profissional cria e atualiza as dele
+- Sair da equipe não apaga; quem tem meta aberta não sai antes de passá-la adiante
+- Histórico de acesso ao caso (quem, o quê, quando) — sem conteúdo clínico
+- Cartões no padrão premium do Fisio (rótulo caixa-alta 12px/600, borda e raio do DS, números mono tabulares)
+- PT-BR em todo label/placeholder/mensagem
+
+## Non-Goals — Features (NÃO faz)
+
+- ❌ Prontuário de profissão ou registro sigiloso — fica no módulo de cada profissão (ADR 0461 D4)
+- ❌ Instrumentos comuns e gráfico de evolução — US-LC-003/005, próximo PR
+- ❌ Evolução publicada pelos módulos e consentimento LGPD da equipe — US-LC-006
+- ❌ Mural de discussão de caso — US-LC-007
+
+## UX Targets
+
+- Cabe em 1280px sem scroll horizontal (monitor da Larissa/ROTA LIVRE)
+
+## Refs
+
+- Casos: [Plano.casos.md](Plano.casos.md) · Lista: [Index.charter.md](Index.charter.md)
+- ADR 0461 (D3, D4, D5) · SPEC US-LC-002, US-LC-004
+- Padrão de Tela: PT-03 Detalhe (KpiGrid + seções + histórico)
+- Constituição UI v2: UI-0013

@@ -25,14 +25,14 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 42,
-    "nodes": 1116,
-    "edges": 1511,
+    "modules": 43,
+    "nodes": 1127,
+    "edges": 1526,
     "by_node_type": {
-      "module": 47,
+      "module": 48,
       "table": 152,
-      "adr": 158,
-      "component": 654,
+      "adr": 159,
+      "component": 663,
       "api": 105
     },
     "by_edge_type": {
@@ -41,10 +41,10 @@
       "consumesTable": 27,
       "providesApi": 109,
       "charteredByAdr": 30,
-      "governedByAdr": 90,
-      "hasComponent": 654,
-      "dependsOn": 172,
-      "delegatesTo": 151,
+      "governedByAdr": 91,
+      "hasComponent": 663,
+      "dependsOn": 175,
+      "delegatesTo": 153,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 80,
@@ -1158,6 +1158,13 @@
       "type": "adr",
       "num": "0454",
       "slug": "0454-uniafibro-estatuto-tipos-de-membro-projetos-e-dinheiro",
+      "exists": true
+    },
+    {
+      "id": "adr:0461",
+      "type": "adr",
+      "num": "0461",
+      "slug": "0461-linha-cuidado-fibromialgia-modulos-multiprofissionais",
       "exists": true
     },
     {
@@ -4735,6 +4742,69 @@
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
     },
     {
+      "id": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Consentimento LGPD da linha de cuidado e log de todo acesso",
+      "desc": ""
+    },
+    {
+      "id": "component:LinhaCuidado/EquipeCuidado",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "EquipeCuidado",
+      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam)"
+    },
+    {
+      "id": "component:LinhaCuidado/Evolução publicada",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Evolução publicada",
+      "desc": "o resumo que cada profissional libera no seu módulo"
+    },
+    {
+      "id": "component:LinhaCuidado/Instrumento comum",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Instrumento comum",
+      "desc": "triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC, EVA nos marcos basal, 4, 8 e 12 semanas"
+    },
+    {
+      "id": "component:LinhaCuidado/LinhaCuidado",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "LinhaCuidado",
+      "desc": "a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
+    },
+    {
+      "id": "component:LinhaCuidado/Meta",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Meta",
+      "desc": "meta com dono e prazo (FHIR Goal)"
+    },
+    {
+      "id": "component:LinhaCuidado/Mural de discussão de caso",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Mural de discussão de caso",
+      "desc": ""
+    },
+    {
+      "id": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Painel de evolução, linha do tempo e painel da carteira",
+      "desc": ""
+    },
+    {
+      "id": "component:LinhaCuidado/PlanoCuidado",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "PlanoCuidado",
+      "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan)"
+    },
+    {
       "id": "component:Manufacturing/DataController",
       "type": "component",
       "module": "Manufacturing",
@@ -6891,6 +6961,19 @@
       "permission_prefix": "kb.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/KB/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:LinhaCuidado",
+      "type": "module",
+      "module": "LinhaCuidado",
+      "purpose": "Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o NucleoPaciente), plano de cuidado, equipe, metas, instrumentos comuns e painel de evolução. Não tem prontuário de nenhuma profissão. Planejado pela ADR 0461; lote 1 em construção em Modules/LinhaCuidado.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/LinhaCuidado/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -14727,6 +14810,100 @@
       "to": "api:/sops/*",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Prontuário de qualquer profissão"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Transferência do histórico entre empresas"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Prontuário de qualquer profissão"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Transferência do histórico entre empresas"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/EquipeCuidado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Evolução publicada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Instrumento comum",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/LinhaCuidado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Meta",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Mural de discussão de caso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Painel de evolução, linha do tempo e painel da carteira",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/PlanoCuidado",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Manufacturing",

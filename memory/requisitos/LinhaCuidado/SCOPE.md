@@ -1,7 +1,7 @@
 ---
 module: LinhaCuidado
-purpose: "Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o NucleoPaciente), plano de cuidado, equipe, metas, instrumentos comuns e painel de evolução. Não tem prontuário de nenhuma profissão. Planejado pela ADR 0461; sem código."
-migracao_ui: "n/a — módulo planejado, nascerá Inertia (sem Blade)"
+purpose: "Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o NucleoPaciente), plano de cuidado, equipe, metas, instrumentos comuns e painel de evolução. Não tem prontuário de nenhuma profissão. Planejado pela ADR 0461; lote 1 em construção em Modules/LinhaCuidado."
+migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
   - "LinhaCuidado — a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
   - "PlanoCuidado — plano compartilhado com metas e responsáveis (FHIR CarePlan)"
@@ -22,12 +22,12 @@ not_contains:
 depends_on:
   - "NucleoPaciente"
 owner: W
-status: planejado
+status: ativo
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# LinhaCuidado (planejado)
+# LinhaCuidado
 
 ## Por que existe
 
@@ -61,6 +61,19 @@ sua documentação.
 - Acesso a dado de outro módulo **só pelo Model do módulo dono**; nunca leitura direta de tabela alheia (ADR 0093).
 - Este módulo não guarda registro sigiloso de profissão: o sigilo fica no módulo de cada profissão, e o LinhaCuidado recebe só o resumo que o profissional liberou.
 - Paciente comum vem do NucleoPaciente, pelo LinhaCuidado.
+
+## Leituras de outros módulos (declaradas)
+
+Nenhuma leitura de tabela de outro módulo. O que o LinhaCuidado usa de fora, e por onde:
+
+| O quê | Dono | Por onde | Onde no código |
+|---|---|---|---|
+| Paciente comum (`paciente_id`, o mesmo id dos `np_*` do NucleoPaciente) | Modules/Fisio (o portal do Fisio é o app do paciente, ADR 0461 D5) | Model `Modules\Fisio\Entities\Patient` e a relação `contact` dele, com o escopo de empresa do próprio Model | `Modules/LinhaCuidado/Services/PacientesDaLinha.php` (porta única) |
+| Usuário do profissional e nome no histórico | núcleo (`App\User`) | Model do núcleo, filtrado pela empresa da sessão | `Modules/LinhaCuidado/Http/Controllers/PlanosController.php` · `EquipeController.php` |
+| Pacote e permissão | núcleo (`App\Utils\ModuleUtil`) | serviço do núcleo | `Modules/LinhaCuidado/Services/LinhaCuidadoAcesso.php` |
+
+`lc_planos.paciente_id` não tem FK para tabela de outro módulo. Sem o Fisio instalado, a tela avisa e não cria plano.
+Para os módulos de profissão, o LinhaCuidado oferece o papel do usuário no plano por `LinhaCuidadoAcesso::membroDoUsuario()`.
 
 ## Referências
 

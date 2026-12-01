@@ -194,6 +194,9 @@ on:
       - 'resources/js/Pages/Associacoes/**'
       # US-CAPT-001 — fundo do Captacao (FK e escopo 98×99 exigem MySQL).
       - 'Modules/Captacao/**'
+      # US-LC-001/002/004 — LinhaCuidado (FK, escopo 98×99 e trigger só-inclusão do log exigem MySQL).
+      - 'Modules/LinhaCuidado/**'
+      - 'resources/js/Pages/LinhaCuidado/**'
       # US-DFIB-003/004 — fundo do DiagnosticoFibro (FK, escopo 98×99 e trigger só-inclusão exigem MySQL);
       # US-DFIB-006/007 — núcleo regulado e casos de referência (Tests/Unit, puro).
       # US-DFIB-010/013 — confirmação item a item e registro só-inclusão (trigger exige MySQL).
@@ -390,6 +393,9 @@ jobs:
               - 'resources/js/Pages/Associacoes/**'
               # US-CAPT-001 — fundo do Captacao.
               - 'Modules/Captacao/**'
+              # US-LC-001/002/004 — LinhaCuidado.
+              - 'Modules/LinhaCuidado/**'
+              - 'resources/js/Pages/LinhaCuidado/**'
               # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
               - 'Modules/DiagnosticoFibro/**'
               # US-DFIB-012 — contrato do prontuário que recebe a avaliação assinada.
@@ -1049,6 +1055,9 @@ jobs:
             Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php \
             Modules/Fisio/Tests/Unit/SequenciaCalculatorTest.php \
             Modules/Fisio/Tests/Unit/XpDoDiaCalculatorTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPlanosTelaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesDestinatarioContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesEsquemaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNfePedidoContratoTest.php \

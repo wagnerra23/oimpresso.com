@@ -71,6 +71,7 @@
             <directory>./Modules/DiagnosticoFibro/Tests/Feature</directory>
             <directory>./Modules/DiagnosticoFibro/Tests/Unit</directory>
             <directory>./Modules/NucleoPaciente/Tests/Feature</directory>
+            <directory>./Modules/LinhaCuidado/Tests/Feature</directory>
         </testsuite>
     </testsuites>
     <source>

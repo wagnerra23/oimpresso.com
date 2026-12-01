@@ -1,8 +1,8 @@
 ---
 id: requisitos-linhacuidado-briefing
 module: LinhaCuidado
-status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo LinhaCuidado."
+status: ativo
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Lote 1 em construção: US-LC-001, 002 e 004 no código."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -20,7 +20,7 @@ Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o 
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-LC-001 a US-LC-015: 8 do MVP (`todo`) e 7 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum; o módulo LinhaCuidado ainda não tem pasta de código.
+- **Código:** `Modules/LinhaCuidado` (pacote `linhacuidado_module`, desligado por padrão) com plano, equipe por papel de conselho, coordenador, metas e log de acesso (US-LC-001, 002, 004). Telas `/linha-cuidado` e `/linha-cuidado/planos/{id}`. Próximo: instrumentos comuns (US-LC-003) e painel de evolução (US-LC-005), que dependem das decisões em "Riscos e pendências".
 - **Roadmap:** lote 1, fase 1. Depende de: NucleoPaciente.
 
 ## Critério de pronto do MVP
@@ -33,7 +33,7 @@ LGPD; Anvisa RDC 657/2022 (a calculadora ACR mostra "escore calculado", nunca "d
 
 ## Riscos e pendências [a conferir]
 
-Licença comercial do FIQR e do FSQ não confirmada; enquadramento da calculadora ACR 2016 na Anvisa a confirmar.
+Licença comercial do FIQR e do FSQ não confirmada; enquadramento da calculadora ACR 2016 na Anvisa a confirmar. A soma do ACR 2016 (WPI, SSS, FSQ) mora hoje só no núcleo regulado do DiagnosticoFibro (ADR 0458 D7): conciliar com a ADR 0461 D8 antes da US-LC-003.
 
 ## Fonte
 

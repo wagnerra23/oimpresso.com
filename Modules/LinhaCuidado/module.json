@@ -1,0 +1,11 @@
+{
+    "name": "LinhaCuidado",
+    "alias": "linhacuidado",
+    "description": "Linha de cuidado — núcleo multiprofissional da fibromialgia: plano de cuidado, equipe por papel de conselho e metas (FHIR CarePlan/CareTeam/Goal) sobre o paciente comum (ADR 0461).",
+    "keywords": ["linha-de-cuidado", "fibromialgia", "multiprofissional", "careplan", "careteam"],
+    "priority": 0,
+    "providers": [
+        "Modules\\LinhaCuidado\\Providers\\LinhaCuidadoServiceProvider"
+    ],
+    "files": []
+}
