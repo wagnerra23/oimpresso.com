@@ -83,6 +83,20 @@ function EntendiAssim({ termos }: { termos: TermoBusca[] }) {
   );
 }
 
+/** Frases de exemplo do protótipo (BuscaBiblioteca.dc.html): clicar preenche e busca. */
+const EXEMPLOS = ['glúteo médio deitado de lado sem material', 'equilíbrio em pé com cadeira', 'joelho sentado sem material'];
+
+function Exemplos({ onUsar }: { onUsar: (q: string) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" data-contract="fisio-biblioteca-exemplos">
+      <span>Busque do seu jeito, por exemplo:</span>
+      {EXEMPLOS.map((q) => (
+        <Button key={q} type="button" size="sm" variant="outline" className="h-6 rounded-full px-2.5 text-xs font-normal" onClick={() => onUsar(q)}>{q}</Button>
+      ))}
+    </div>
+  );
+}
+
 /** Resultado da busca do seu jeito: lista, com o porquê de cada um (UC-FBI-14). */
 function ListaBusca({ exercicios, podeEditar, onEditar }: { exercicios: Exercicio[]; podeEditar: boolean; onEditar: (e: Exercicio) => void }) {
   return (
@@ -361,6 +375,7 @@ export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regi
             onChange={(v) => visitar({ pose: v.pose, equipment: v.equipment, fav: v.fav ? '1' : '' })}
           />
         </div>
+        {!filtros.q && <Exemplos onUsar={(frase) => { setQ(frase); visitar({ q: frase }); }} />}
         <Deferred data={['exercicios', 'busca']} fallback={<Skeleton className="h-64 w-full rounded-lg" />}>
           {busca && busca.termos.length > 0 ? (
             <>
