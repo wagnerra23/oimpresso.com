@@ -312,3 +312,34 @@ html:has(#tema-escuro:checked) .filtros a[aria-current] { color: #15111b; }
     .assoc .lei { grid-template-columns: 150px 1fr; }
     .assoc .lei-acoes { grid-column: 2; flex-direction: row; align-items: center; text-align: left; }
 }
+
+/* Página completa da associação: dados, listas e contatos. */
+.nao-informado { margin: 0; padding: 14px 18px; border-radius: 12px; background: var(--fundo-2); color: var(--texto-suave); font-size: 0.95rem; }
+.dados { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--borda); }
+.dados > div { display: grid; grid-template-columns: 1fr; gap: 2px 24px; padding: 12px 0; border-bottom: 1px solid var(--borda); }
+@media (min-width: 640px) { .dados > div { grid-template-columns: 170px 1fr; } }
+.dados dt { font-family: "Inter", system-ui, sans-serif; font-size: 0.85rem; font-weight: 600; color: var(--texto-suave); }
+.dados dd { margin: 0; color: var(--texto); line-height: 1.55; }
+.dados a, .sub-link a { color: var(--roxo); font-weight: 500; }
+.itens { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.itens li { position: relative; padding-left: 22px; line-height: 1.55; }
+.itens li::before { content: ""; position: absolute; left: 4px; top: 0.62em; width: 7px; height: 7px; border-radius: 50%; background: var(--lilas); }
+.contatos { display: grid; gap: 8px; }
+.contatos .botao { width: 100%; box-sizing: border-box; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.sub-link { margin: 14px 0 0; font-family: "Inter", system-ui, sans-serif; font-size: 0.95rem; }
+.sub-link a { text-decoration: none; }
+.sub-link a:hover { text-decoration: underline; }
+
+/* Oportunidades: um cartão por caminho, com o que exige escondido em "O que precisa". */
+.oports { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .oports { grid-template-columns: 1fr 1fr; } }
+.oport { border: 1px solid var(--borda); border-radius: 14px; padding: 20px 22px; background: var(--superficie); }
+.oport-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 12px; }
+.oport-cab > div { min-width: 0; flex: 1 1 180px; }
+.oport-cab strong { display: block; font-family: "Inter", system-ui, sans-serif; font-size: 1.05rem; font-weight: 600; color: var(--texto); }
+.oport-cab span:not(.selo) { display: block; font-family: "Inter", system-ui, sans-serif; font-size: 0.82rem; color: var(--texto-suave); margin-top: 2px; }
+.oport > p { margin: 10px 0 0; color: var(--texto-suave); font-size: 0.97rem; line-height: 1.55; }
+.oport details { margin-top: 12px; border-top: 1px solid var(--borda); padding-top: 10px; }
+.oport summary { cursor: pointer; font-family: "Inter", system-ui, sans-serif; font-size: 0.88rem; font-weight: 600; color: var(--roxo); min-height: 32px; display: flex; align-items: center; }
+.oport .req { margin: 8px 0 4px; padding-left: 20px; font-size: 0.93rem; line-height: 1.6; color: var(--texto); }
+.oport .por { margin: 6px 0 0; font-family: "Inter", system-ui, sans-serif; font-size: 0.8rem; color: var(--texto-suave); }

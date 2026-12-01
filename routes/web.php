@@ -502,6 +502,8 @@ Route::domain('uniafibro.com.br')->middleware('throttle:60,1')->group(function (
         ->name('uniafibro.rede.associacao');
     Route::get('/noticias', [\App\Http\Controllers\UniafibroRedeController::class, 'noticias'])
         ->name('uniafibro.noticias');
+    Route::get('/oportunidades', [\App\Http\Controllers\UniafibroRedeController::class, 'oportunidades'])
+        ->name('uniafibro.oportunidades');
     Route::get('/direitos/{slug}.pdf', [\App\Http\Controllers\UniafibroConteudoController::class, 'pdf'])
         ->where('slug', \App\Support\Uniafibro\Conteudo::SLUG)
         ->middleware('throttle:10,1')

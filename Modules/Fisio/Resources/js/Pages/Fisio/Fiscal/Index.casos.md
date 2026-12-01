@@ -5,9 +5,9 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o recibo do Receita Saúde é obrigatório para o profissional pessoa física desde 2025 (IN RFB 2.240/2024) e é emitido no dia do pagamento; pagamento sem recibo é risco fiscal do profissional.
 owner: wagner
-last_run: "2026-11-30"
-last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioFiscalFilaTest."
-related_us: [US-FISIO-023]
+last_run: "2026-12-01"
+last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL do Fisio rodar FisioFiscalFilaTest e FisioLoteReceitaSaudeTest. 2026-12-01: UC-FFI-08 nasce com o lote do Receita Saúde; a parte sem banco (FisioLoteReceitaSaudeLayoutTest) passou local. UC-FFI-01..07 relidos: o botão desligado virou o formulário do lote, nenhum aceite deles muda."
+related_us: [US-FISIO-023, US-FISIO-024]
 ---
 
 # Casos de Uso & Aceite — Fisio · Documentos fiscais do dia (`/fisio/fiscal`)
@@ -27,6 +27,7 @@ related_us: [US-FISIO-023]
 | UC-FFI-05 | pagamento de outra empresa não entra nem aceita marca | must | `FisioFiscalFilaTest` |
 | UC-FFI-06 | marcar "retificar" em recibo enviado: idempotente, sem copiar valor, só na empresa, só com `fisio.editar` | must | `FisioFiscalFilaTest` |
 | UC-FFI-07 | "Deixar pronta": grava na NFS-e da clínica o serviço de fisioterapia classificado (cTribNac, NBS, IBS/CBS) | must | `FisioPlanosTest`, `NfseDpsXmlTest` |
+| UC-FFI-08 | "Baixar o lote do dia": CSV do Receita Saúde no leiaute do manual v2.1, só pendentes com CPF, só na empresa | must | `FisioLoteReceitaSaudeLayoutTest`, `FisioLoteReceitaSaudeTest` |
 
 ---
 
@@ -69,4 +70,12 @@ related_us: [US-FISIO-023]
 - **Aceite:** Dado a NFS-e da clínica configurada · Quando a aba PJ abre · Então mostra "pendente" até a classificação de fisioterapia estar gravada. Quando clica "Deixar pronta" (só com `fisio.editar`) · Então a configuração recebe 4.08 · cTribNac 040802 · NBS 123019200 · CST 200 · cClassTrib 200029 · cIndOp 030101 e o estado vira "pronta". Sem NFS-e configurada · Então explica o que falta e não grava nada. A DPS só leva o grupo `IBSCBS` no regime normal; Simples e MEI seguem sem ele em 2026 (ADR 0442).
 - **Regressão que defende:** nota de fisioterapia saindo sem NBS/IBS-CBS depois de 01/10/2026; grupo IBSCBS pela metade rejeitado pela Sefin.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPlanosTest.php` · `Modules/NfeBrasil/Tests/Feature/NfseDpsXmlTest.php`
+- **Status: 🧪**
+
+## UC-FFI-08 · Lote do dia no leiaute oficial do Receita Saúde `[T0]` · `must`
+- **Persona:** fisioterapeuta autônomo que emite os recibos do dia de uma vez.
+- **Fonte:** Receita Federal, "Receita Saúde — Orientações para emissão do Recibo" v2.1 (outubro de 2025), pergunta 24 (emissão em lote, págs. 22 a 25) — https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/manuais/orientacao-tributaria/receita-saude-2.1.pdf
+- **Aceite:** Dado pagamentos do dia de pacientes (um pendente com CPF, um já enviado, um sem CPF) e um da outra empresa · Quando clica "Baixar o lote do dia" com o CPF do profissional e a ocupação (231 ou 232) · Então baixa um CSV sem cabeçalho, uma linha por recibo pendente com CPF, 16 campos separados por ponto e vírgula na ordem do manual (data DD/MM/AAAA; R01.001.001; ocupação; valor com vírgula e sem milhar; dedução vazia; descrição; PF; CPF do pagador; CPF do beneficiário; quatro vazios; S; CPF do profissional; registro até 15), só em ASCII. O lote não marca nada: o recibo segue pendente até "Marquei como enviado". Sem CPF do profissional, sem recibo pendente ou com ocupação fora da tabela, nada baixa e o erro aparece. Sem `fisio.editar`, 403. A outra empresa não leva os recibos da 98. O CPF do profissional fica salvo na preferência dele e a tela recebe só os 2 últimos dígitos. Mais de 1000 linhas, anos diferentes ou fração de centavo são recusados.
+- **Regressão que defende:** recibo do dia redigitado um a um no app; arquivo rejeitado na importação por máscara de CPF, ponto decimal ou separador de milhar.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioLoteReceitaSaudeLayoutTest.php` · `Modules/Fisio/Tests/Feature/FisioLoteReceitaSaudeTest.php`
 - **Status: 🧪**

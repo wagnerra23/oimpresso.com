@@ -57,6 +57,8 @@ class StoreNfseRequest extends FormRequest
             'ibscbs_cst'        => ['nullable', 'digits:3'],
             'ibscbs_cclasstrib' => ['nullable', 'digits:6'],
             'ibscbs_cindop'     => ['nullable', 'digits:6'],
+            // US-NFSE-025: sessão feita na casa do cliente → cIndOp 030102 só nesta nota.
+            'atendimento_domiciliar' => ['nullable', 'boolean'],
         ];
     }
 

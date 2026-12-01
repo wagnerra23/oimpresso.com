@@ -195,6 +195,8 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         // Documentos fiscais do dia (US-FISIO-023): NFS-e lida do NFSe; Receita Saúde só marca o envio.
         Route::get('fiscal', [FiscalController::class, 'index'])->name('fiscal.index');
         Route::post('fiscal/nfse-fisioterapia', [FiscalController::class, 'aplicarNfseFisioterapia'])->name('fiscal.nfse-fisioterapia');
+        // US-FISIO-024: lote do Receita Saúde (CSV do manual v2.1). POST: leva o CPF do profissional.
+        Route::post('fiscal/lote-receita-saude', [FiscalController::class, 'lote'])->name('fiscal.lote-receita-saude');
         Route::post('fiscal/recibos/{payment}/enviado', [FiscalController::class, 'marcarEnviado'])->whereNumber('payment')->name('fiscal.recibos.enviado');
 
         // Exportação do prontuário em PDF (UC-FPS-19..20). Leitura: basta `fisio.access`; a exportação fica no activity_log.
