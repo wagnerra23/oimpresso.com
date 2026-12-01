@@ -2,7 +2,7 @@
 id: requisitos-fisio-spec
 module: Fisio
 version: "1.0"
-last_updated: "2026-11-11"
+last_updated: "2026-12-01"
 owner: wagner
 status: rascunho
 status_nota: "ativo desde 2026-10-18 (ADR 0437 aceita); F1 no main, atrás do pacote fisio_module; em 2026-10-19 só US-FISIO-011 (texto dos questionários) e US-FISIO-012 seguem abertas"
@@ -521,3 +521,68 @@ Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada 
 **Também nesta história:** Painel com "Agenda de hoje" (prop `agenda_hoje`) e "Novo paciente"; "Agendar" na ficha abre a nova sessão já com o paciente (`/fisio/agenda?paciente=ID`); cada atendimento da Agenda mostra o saldo do pacote e leva à aba Pacote; o pagador da Fila fiscal leva ao pacote; o portal do paciente tem barra inferior Hoje · Progresso · Jornada · Consultas com a tela na URL (`?tela=`), e Configurações no topo; a ficha manda só as props da aba aberta.
 
 **Testado em:** `Modules/Fisio/Tests/Feature/FisioNavegacaoTest.php` · `Modules/Fisio/Tests/Feature/FisioModuloVisibilidadeTest.php`
+
+## User Stories — linha de cuidado da fibromialgia (ADR 0461, lote 6)
+
+> Planejadas pela [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) em 2026-12-01. O Fisio continua como está e ganha o conteúdo de fibromialgia; o laudo biopsicossocial e os questionários comuns saem para o ServicoSocial e o LinhaCuidado.
+
+### US-FISIO-080 · Kit de avaliação de fibromialgia com gráfico T0, T4 e T12 — **P0**
+
+**Implementado em:** _pendente_
+
+> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 6 · ADR 0461
+
+**Objetivo:** avaliar com TSK, PSFS e END com escore automático, mais TC6, sentar-levantar 30 s e TUG, com gráfico T0, T4 e T12 semanas.
+
+**DoD:**
+- FIQR vem do LinhaCuidado (instrumento comum);
+- licença da TSK confirmada antes do PR [a conferir].
+
+### US-FISIO-081 · Prontuário da Res. COFFITO 414/2012 com diagnóstico cinesiológico e CIF — **P0**
+
+**Implementado em:** _pendente_
+
+> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 6 · ADR 0461
+
+**Objetivo:** registrar diagnóstico e prognóstico fisioterapêuticos com qualificadores CIF do Brief ICF Core Set de dor generalizada.
+
+**DoD:**
+- os qualificadores CIF alimentam a seção do fisio no laudo conjunto do ServicoSocial;
+- evolução datada, sem exclusão.
+
+### US-FISIO-082 · Progressão por regra de dor, aprovada pelo fisio — **P0**
+
+**Implementado em:** _pendente_
+
+> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 6 · ADR 0461
+
+**Objetivo:** sugerir o ajuste de carga pela dor ("start low, go slow").
+
+**DoD:**
+- dor de 24 h subiu 2 pontos ou mais: a carga cai; estável por 2 semanas: a duração sobe cerca de 10%;
+- sempre sugestão que o fisio aprova, com registro da aprovação.
+
+### US-FISIO-083 · Trocar as referências à Res. COFFITO 516/2020 pela 619/2025 — **P1**
+
+**Implementado em:** _pendente_
+
+> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 6 · ADR 0461
+
+**Objetivo:** atualizar textos, termos e telas que ainda citam a Res. 516/2020, revogada pela 619/2025.
+
+**DoD:**
+- nenhuma referência à 516 no módulo (busca no código e nos textos).
+
+### US-FISIO-084 · Laudo biopsicossocial migra para o ServicoSocial — **P1**
+
+**Implementado em:** _pendente_
+
+> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 6 · ADR 0461
+
+**Objetivo:** tirar do Fisio o laudo biopsicossocial SES-SC e os questionários comuns (FIQR), que passam para o ServicoSocial (laudo conjunto) e o LinhaCuidado.
+
+**DoD:**
+- o Fisio passa a fornecer só a sua seção do laudo, lida pelo Model do Fisio;
+- laudos já emitidos continuam legíveis;
+- depende de US-SS-003 e US-LC-003.
+

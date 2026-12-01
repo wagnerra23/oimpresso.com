@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **465** arquivos · **450** números únicos · máx **0460**
-- **ADRs ATIVOS (lifecycle ativo): 417** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 396 · superseded 28 · proposto 27 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 417 · substituido 28 · arquivado 20
+- **466** arquivos · **451** números únicos · máx **0461**
+- **ADRs ATIVOS (lifecycle ativo): 418** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 397 · superseded 28 · proposto 27 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 418 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (465)
+## Todas as ADRs (466)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -504,3 +504,4 @@ _(nenhuma)_
 | 0458 | aceito | ativo | decision | Módulo de apoio ao diagnóstico de fibromialgia: dispositivo médico separado, com |
 | 0459 | aceito | ativo | decision | Transferência do histórico do paciente por ordem dele, entre empresas, em pacote |
 | 0460 | aceito | ativo | decision | Fisio sem veredito do ACR 2016: verificar critério diagnóstico a partir de respo |
+| 0461 | aceito | ativo | decision | Linha de cuidado multiprofissional da fibromialgia em módulos separados, com Lin |

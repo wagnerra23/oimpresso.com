@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1136 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1220 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -14,9 +14,9 @@
 | [`Financeiro`](#financeiro) | 57 | 6 | 1 | 0 | 50 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
+| [`Fisio`](#fisio) | 39 | 0 | 0 | 0 | 39 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
-| [`Fisio`](#fisio) | 34 | 0 | 0 | 0 | 34 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 33 | 0 | 0 | 0 | 33 |
 | [`Fiscal`](#fiscal) | 29 | 0 | 0 | 0 | 29 |
@@ -36,15 +36,22 @@
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
+| [`LinhaCuidado`](#linhacuidado) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
+| [`Medicina`](#medicina) | 13 | 0 | 0 | 0 | 13 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
+| [`Nutricao`](#nutricao) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
+| [`EducacaoFisica`](#educacaofisica) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
+| [`Psicologia`](#psicologia) | 10 | 0 | 0 | 0 | 10 |
+| [`TerapiaOcupacional`](#terapiaocupacional) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
+| [`ServicoSocial`](#servicosocial) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
@@ -517,6 +524,51 @@
 
 - **US-GOV-013** — Tornar o gate visual ADR 0108 (visual-regression) REAL — sair do stub _(`p2`)_
 
+## Fisio
+
+
+### todo
+
+- **US-FISIO-001** — Trio SDD da F1 e US no SPEC — **P0**
+- **US-FISIO-002** — Esqueleto `Modules/Fisio` (ativação por empresa, permissões, menu condicionado) — **P0**
+- **US-FISIO-003** — Schema, models e append-only de prontuário e ledger do jogo — **P0**
+- **US-FISIO-004** — Biblioteca semeada e revisada pela responsável técnica — **P0**
+- **US-FISIO-005** — Pacientes e prontuário conforme Res. COFFITO 414/2012 — **P0**
+- **US-FISIO-006** — Editor de programa, protocolos-modelo e aviso de contraindicação — **P0**
+- **US-FISIO-007** — Portal do paciente (link + PIN, consentimentos, check-in, telemonitoramento) — **P0**
+- **US-FISIO-008** — Jogo de constância (XP, nível, sequência, missões, pausa por dor) — **P1**
+- **US-FISIO-009** — Lembrete diário e envio do programa por WhatsApp (canal escolhido pela clínica) — **P0**
+- **US-FISIO-010** — Painel, evolução e fila de atenção — **P0**
+- **US-FISIO-011** — Questionários de uso livre (EVA, RMDQ, PSFS, LEFS, SPADI) — **P1**
+- **US-FISIO-012** — Fecha o loop da F1 — **P1**
+- **US-FISIO-013** — Schema da agenda: tipos, atendimentos, bloqueios, lista de espera e regras da clínica — **P0**
+- **US-FISIO-014** — Regras da agenda: conflito, status, falta, cancelamento e lista de espera — **P0**
+- **US-FISIO-015** — Tela Agenda da clínica e configuração do agendamento pelo app — **P0**
+- **US-FISIO-016** — Agenda no portal do paciente: marcar, minhas consultas, confirmar, cheguei — **P0**
+- **US-FISIO-017** — Confirmação da consulta pelo WhatsApp, com resposta de um toque — **P0**
+- **US-FISIO-020** — Pacote de sessões com saldo derivado de ledger append-only — **P0**
+- **US-FISIO-021** — Tela "Pacote e cobrança" da ficha do paciente — **P0**
+- **US-FISIO-022** — Vender e renovar pacote pela venda do núcleo — **P0**
+- **US-FISIO-023** — Fila fiscal do dia: NFS-e (CNPJ) e Receita Saúde (CPF) — **P0**
+- **US-FISIO-024** — Lote do Receita Saúde no layout oficial — **P1**
+- **US-FISIO-025** — Planos do produto Fisio no Superadmin — **P1**
+- **US-FISIO-050** — Primeira configuração da clínica (Onboarding, 5 passos) — **P1**
+- **US-FISIO-051** — Pré-anamnese no portal antes da primeira consulta — **P1**
+- **US-FISIO-060** — Laudo de avaliação biopsicossocial no modelo SES-SC — **P1**
+- **US-FISIO-061** — Dados sociais do paciente, todos opcionais — **P1**
+- **US-FISIO-062** — Relatório agregado para a associação — **P1**
+- **US-FISIO-063** — Exames e receitas por foto, com transcrição sugerida e conferida — **P1**
+- **US-FISIO-070** — Navegação do módulo e da ficha no padrão do oimpresso — **P0**
+- **US-FISIO-071** — Painel no padrão do protótipo, com "Prescrever" direto — **P1**
+- **US-FISIO-072** — Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
+- **US-FISIO-073** — Ficha do paciente: abas Evolução e Programa no padrão premium do protótipo — **P1**
+- **US-FISIO-074** — Portal do paciente no padrão premium do protótipo (Hoje, Check-in, Progresso, Jornada, Consultas, Crise) — **P1**
+- **US-FISIO-080** — Kit de avaliação de fibromialgia com gráfico T0, T4 e T12 — **P0**
+- **US-FISIO-081** — Prontuário da Res. COFFITO 414/2012 com diagnóstico cinesiológico e CIF — **P0**
+- **US-FISIO-082** — Progressão por regra de dor, aprovada pelo fisio — **P0**
+- **US-FISIO-083** — Trocar as referências à Res. COFFITO 516/2020 pela 619/2025 — **P1**
+- **US-FISIO-084** — Laudo biopsicossocial migra para o ServicoSocial — **P1**
+
 ## OficinaAuto
 
 
@@ -606,46 +658,6 @@
 - **US-NFE-008** — Manifestar NF-e recebida (destinatário)
 - **US-NFE-009** — Gerar SPED Fiscal/EFD ICMS-IPI mensal
 - **US-NFE-010** — Cadastrar regra tributária por NCM (motor)
-
-## Fisio
-
-
-### todo
-
-- **US-FISIO-001** — Trio SDD da F1 e US no SPEC — **P0**
-- **US-FISIO-002** — Esqueleto `Modules/Fisio` (ativação por empresa, permissões, menu condicionado) — **P0**
-- **US-FISIO-003** — Schema, models e append-only de prontuário e ledger do jogo — **P0**
-- **US-FISIO-004** — Biblioteca semeada e revisada pela responsável técnica — **P0**
-- **US-FISIO-005** — Pacientes e prontuário conforme Res. COFFITO 414/2012 — **P0**
-- **US-FISIO-006** — Editor de programa, protocolos-modelo e aviso de contraindicação — **P0**
-- **US-FISIO-007** — Portal do paciente (link + PIN, consentimentos, check-in, telemonitoramento) — **P0**
-- **US-FISIO-008** — Jogo de constância (XP, nível, sequência, missões, pausa por dor) — **P1**
-- **US-FISIO-009** — Lembrete diário e envio do programa por WhatsApp (canal escolhido pela clínica) — **P0**
-- **US-FISIO-010** — Painel, evolução e fila de atenção — **P0**
-- **US-FISIO-011** — Questionários de uso livre (EVA, RMDQ, PSFS, LEFS, SPADI) — **P1**
-- **US-FISIO-012** — Fecha o loop da F1 — **P1**
-- **US-FISIO-013** — Schema da agenda: tipos, atendimentos, bloqueios, lista de espera e regras da clínica — **P0**
-- **US-FISIO-014** — Regras da agenda: conflito, status, falta, cancelamento e lista de espera — **P0**
-- **US-FISIO-015** — Tela Agenda da clínica e configuração do agendamento pelo app — **P0**
-- **US-FISIO-016** — Agenda no portal do paciente: marcar, minhas consultas, confirmar, cheguei — **P0**
-- **US-FISIO-017** — Confirmação da consulta pelo WhatsApp, com resposta de um toque — **P0**
-- **US-FISIO-020** — Pacote de sessões com saldo derivado de ledger append-only — **P0**
-- **US-FISIO-021** — Tela "Pacote e cobrança" da ficha do paciente — **P0**
-- **US-FISIO-022** — Vender e renovar pacote pela venda do núcleo — **P0**
-- **US-FISIO-023** — Fila fiscal do dia: NFS-e (CNPJ) e Receita Saúde (CPF) — **P0**
-- **US-FISIO-024** — Lote do Receita Saúde no layout oficial — **P1**
-- **US-FISIO-025** — Planos do produto Fisio no Superadmin — **P1**
-- **US-FISIO-050** — Primeira configuração da clínica (Onboarding, 5 passos) — **P1**
-- **US-FISIO-051** — Pré-anamnese no portal antes da primeira consulta — **P1**
-- **US-FISIO-060** — Laudo de avaliação biopsicossocial no modelo SES-SC — **P1**
-- **US-FISIO-061** — Dados sociais do paciente, todos opcionais — **P1**
-- **US-FISIO-062** — Relatório agregado para a associação — **P1**
-- **US-FISIO-063** — Exames e receitas por foto, com transcrição sugerida e conferida — **P1**
-- **US-FISIO-070** — Navegação do módulo e da ficha no padrão do oimpresso — **P0**
-- **US-FISIO-071** — Painel no padrão do protótipo, com "Prescrever" direto — **P1**
-- **US-FISIO-072** — Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
-- **US-FISIO-073** — Ficha do paciente: abas Evolução e Programa no padrão premium do protótipo — **P1**
-- **US-FISIO-074** — Portal do paciente no padrão premium do protótipo (Hoje, Check-in, Progresso, Jornada, Consultas, Crise) — **P1**
 
 ## Producao
 
@@ -1214,6 +1226,27 @@
 - **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
 - **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
 
+## LinhaCuidado
+
+
+### todo
+
+- **US-LC-001** — Modelo da linha de cuidado sobre o NucleoPaciente (CarePlan, CareTeam, Goal) — **P0**
+- **US-LC-002** — Papéis por conselho e coordenador do caso — **P0**
+- **US-LC-003** — Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas — **P0**
+- **US-LC-004** — Plano compartilhado com metas e responsáveis — **P0**
+- **US-LC-005** — Painel de evolução e linha do tempo da equipe — **P0**
+- **US-LC-006** — Evolução publicada e consentimento LGPD — **P0**
+- **US-LC-007** — Mural de discussão de caso — **P1**
+- **US-LC-008** — Painel da carteira com alerta de abandono — **P2**
+- **US-LC-009** — Trilha educativa de neurociência da dor — **P1**
+- **US-LC-010** — Grupos com presença — **P2**
+- **US-LC-011** — Teleconsulta da linha de cuidado — **P2**
+- **US-LC-012** — Painel do gestor para as equipes de reabilitação do SUS — **P2**
+- **US-LC-013** — Envio do Registro de Atendimento Clínico à RNDS — **P2**
+- **US-LC-014** — Programa ACT próprio de 12 semanas — **P2**
+- **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2**
+
 ## PaymentGateway
 
 
@@ -1234,6 +1267,25 @@
 - **US-PG-012** — Extrato/saldo bancário unificado + conciliação contábil
 - **US-PG-013** — Split de pagamento (múltiplos recebedores) — feature-wish até sinal de cliente
 
+## Medicina
+
+
+### todo
+
+- **US-MED-001** — Prontuário SOAP com CID-10, alergias e medicamentos em uso — **P0**
+- **US-MED-002** — Receita pela Memed embutida — **P0**
+- **US-MED-003** — Escores calculados com gráfico — **P0**
+- **US-MED-004** — Laudo médico da Lei 15.176 com ICP-Brasil — **P0**
+- **US-MED-005** — Permissões: só CRM escreve e nota de psiquiatria restrita — **P0**
+- **US-MED-006** — Kit de exames de diagnóstico diferencial e encaminhamento interno — **P1**
+- **US-MED-007** — Atestado e documentos com QR do ITI — **P1**
+- **US-MED-008** — Painel longitudinal da equipe — **P2**
+- **US-MED-009** — Telemedicina — **P2**
+- **US-MED-010** — Nota escrita por IA como rascunho — **P2**
+- **US-MED-011** — Alerta de baixa adesão ao exercício — **P2**
+- **US-MED-012** — Relatório de desfechos para operadoras — **P2**
+- **US-MED-013** — Integração RNDS/FHIR — **P2**
+
 ## NFSe
 
 
@@ -1252,6 +1304,24 @@
 - **US-NFSE-022** — Carta de correção (campo discriminação dos serviços) _(`p2` · @eliana)_
 - **US-NFSE-023** — Definir o prazo de guarda das notas fiscais (NFS-e e NF-e) de cada empresa cliente _(`p2` · @eliana)_
 - **US-NFSE-011** — Testes Pest end-to-end
+
+## Nutricao
+
+
+### todo
+
+- **US-NUT-001** — Prontuário nutricional da Res. CFN 594/2017 — **P0**
+- **US-NUT-002** — Antropometria com gráficos — **P0**
+- **US-NUT-003** — Recordatório 24h e plano calculado com a TACO — **P0**
+- **US-NUT-004** — Plano e diário alimentar no app cruzados com a dor — **P0**
+- **US-NUT-005** — Permissão: só CRN prescreve dieta e suplemento — **P0**
+- **US-NUT-006** — Termo de telenutrição e prescrição de suplementos com ICP-Brasil — **P1**
+- **US-NUT-007** — TBCA licenciada — **P2**
+- **US-NUT-008** — Protocolo low-FODMAP em 3 fases — **P2**
+- **US-NUT-009** — Modelos anti-inflamatório e mediterrâneo — **P2**
+- **US-NUT-010** — Importação de bioimpedância — **P2**
+- **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
+- **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
 
 ## PontoWr2
 
@@ -1326,6 +1396,22 @@
 - **US-CMS-009** — Importer WordPress (XML/REST API)
 - **US-CMS-010** — Editor visual drag-drop (page builder)
 
+## EducacaoFisica
+
+
+### todo
+
+- **US-EF-001** — Perfil CREF, plano assinado e termo da Res. CONFEF 542/2024 — **P0**
+- **US-EF-002** — Passagem da fisio para o educador físico — **P0**
+- **US-EF-003** — Motor de dose por regra explícita — **P0**
+- **US-EF-004** — Bateria de testes com reavaliação — **P1**
+- **US-EF-005** — Turmas com check-in por QR Code e lista de espera — **P1**
+- **US-EF-006** — Wearables — **P2**
+- **US-EF-007** — Painel de adesão por turma e alerta de abandono — **P2**
+- **US-EF-008** — Aula ao vivo — **P2**
+- **US-EF-009** — Câmera com IA só para contar repetições — **P2**
+- **US-EF-010** — Modo rede de estúdios com Wellhub e TotalPass — **P2**
+
 ## NucleoPaciente
 
 
@@ -1341,6 +1427,38 @@
 - **US-NP-008** — Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
 - **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
 - **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
+
+## Psicologia
+
+
+### todo
+
+- **US-PSI-001** — Registro privado só do psicólogo — **P0**
+- **US-PSI-002** — Evolução para a equipe publicada pelo psicólogo — **P0**
+- **US-PSI-003** — Prontuário no formato da Res. CFP 001/2009 — **P0**
+- **US-PSI-004** — Escalas com gráfico e alerta restrito — **P0**
+- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
+- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
+- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
+- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
+- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
+- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
+
+## TerapiaOcupacional
+
+
+### todo
+
+- **US-TO-001** — Prontuário de TO da Res. COFFITO 415/2012 — **P0**
+- **US-TO-002** — WHODAS, Barthel e Lawton com gráfico — **P0**
+- **US-TO-003** — Mapa CIF que pré-preenche a seção funcional do laudo — **P0**
+- **US-TO-004** — Diário de pacing no app — **P1**
+- **US-TO-005** — Termo de telessaúde da Res. COFFITO 619/2025 — **P1**
+- **US-TO-006** — COPM por parceria — **P2**
+- **US-TO-007** — Ergonomia do posto com fotos e carta ao empregador — **P2**
+- **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
+- **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
+- **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
 
 ## Vestuario
 
@@ -1378,6 +1496,21 @@
 - **US-CRM-084** — Extrato (Ledger) render inline 100% — parar de abrir Blade legacy ao filtrar
 - **US-CRM-085** — Export de portabilidade do titular (registro completo CSV/JSON) — LGPD Art. 18 V
 - **US-CRM-091** — Mapa de clientes: trocar o iframe hardcoded por provedor tokenizado
+
+## ServicoSocial
+
+
+### todo
+
+- **US-SS-001** — Compartimento sigiloso do assistente social — **P0**
+- **US-SS-002** — Estudo social e parecer social no padrão CFESS — **P0**
+- **US-SS-003** — Laudo biopsicossocial conjunto em seções — **P0**
+- **US-SS-004** — Checklist de direitos com encaminhamentos — **P1**
+- **US-SS-005** — Ficha socioeconômica compatível com o CadÚnico — **P1**
+- **US-SS-006** — IFBr-M digital com dois avaliadores — **P2**
+- **US-SS-007** — Simulador do grau da LC 142 — **P2**
+- **US-SS-008** — Dossiê para FCEE, INSS e Defensoria — **P2**
+- **US-SS-009** — Painel anônimo de funcionalidade para a associação — **P2**
 
 ## TaskRegistry
 
