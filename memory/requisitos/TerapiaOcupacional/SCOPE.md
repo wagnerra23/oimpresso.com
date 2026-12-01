@@ -7,6 +7,7 @@ contains:
   - "Instrumentos funcionais: WHODAS 2.0 (12 e 36 itens), Barthel, Lawton"
   - "Diário de pacing"
   - "Mapeamento CIF para a seção funcional do laudo"
+  - "Instalação 1-clique, pacote e menu — InstallController, DataController"
 not_contains:
   - "IFBr-M oficial e cálculo da deficiência (só subsídio à equipe) → ServicoSocial"
   - "COPM e MIF copiadas sem licença"
@@ -36,6 +37,7 @@ sua documentação.
 - Instrumentos funcionais: WHODAS 2.0 (12 e 36 itens), Barthel, Lawton
 - Diário de pacing
 - Mapeamento CIF para a seção funcional do laudo
+- Instalação 1-clique, pacote e menu — InstallController, DataController
 
 ## Não contém
 
@@ -67,7 +69,7 @@ As tabelas `to_*` guardam `plano_id` e `paciente_id` sem FK para `lc_planos` nem
 
 | Quem lê | Serviço deste módulo | Para quê |
 |---|---|---|
-| ServicoSocial (laudo conjunto, US-SS-003) | `Modules\TerapiaOcupacional\Services\SecaoFuncionalDoLaudo::resumo` | a seção `terapeuta_ocupacional` pré-preenchida com a série dos instrumentos e os códigos CIF (forma do contrato `FonteDaSecao`). Ligação na US-TO-011, quando o #11725 entrar no main |
+| ServicoSocial (laudo conjunto, US-SS-003) | `Modules\TerapiaOcupacional\Services\SecaoFuncionalDoLaudo::resumo` | a seção `terapeuta_ocupacional` pré-preenchida com a série dos instrumentos e os códigos CIF (forma do contrato `FonteDaSecao`). Lida por `Modules/ServicoSocial/Services/Fontes/FonteTerapiaOcupacional.php` (US-TO-011) |
 
 ## Referências
 

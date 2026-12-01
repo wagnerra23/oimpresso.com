@@ -6,8 +6,8 @@ tecnica: Caso de uso = narrativa da terapeuta ocupacional da equipe multiprofiss
 por_que: prontuário apagado, alterado ou sem assinatura fere a Res. COFFITO 415/2012; escore digitado à mão diverge das respostas; laudo com foto única em vez de série não comprova o que a Lei 15.176/2025 pede; TO calculando a deficiência invade a conclusão da equipe.
 owner: wagner
 last_run: "2026-12-01"
-last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar TerapiaOcupacionalProntuarioContratoTest e TerapiaOcupacionalInstrumentosContratoTest."
-related_us: [US-TO-001, US-TO-002, US-TO-003]
+last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar TerapiaOcupacionalProntuarioContratoTest, TerapiaOcupacionalInstrumentosContratoTest e TerapiaOcupacionalLaudoConjuntoContratoTest."
+related_us: [US-TO-001, US-TO-002, US-TO-003, US-TO-011]
 ---
 
 # Casos de Uso & Aceite — Prontuário de TO (`/terapia-ocupacional/planos/{id}`)
@@ -27,6 +27,7 @@ related_us: [US-TO-001, US-TO-002, US-TO-003]
 | UC-TOP-05 | WHODAS 12 em 3 momentos pontuado no servidor e em série por data para o gráfico | must | `TerapiaOcupacionalInstrumentosContratoTest` |
 | UC-TOP-06 | Barthel, Lawton e WHODAS 36; resposta inválida, data futura, instrumento fora do catálogo e WHODAS sem registro na OMS recusados | must | `TerapiaOcupacionalInstrumentosContratoTest` |
 | UC-TOP-07 | seção funcional do laudo pré-preenchida com a série e os códigos CIF; a 99 não entra; nenhum cálculo de deficiência | must | `TerapiaOcupacionalInstrumentosContratoTest` |
+| UC-TOP-08 | a seção da TO no laudo conjunto do ServicoSocial vem deste módulo com a série e os códigos CIF; sem o pacote da TO ou para outra empresa, texto livre | must | `TerapiaOcupacionalLaudoConjuntoContratoTest` |
 
 ---
 
@@ -66,11 +67,15 @@ related_us: [US-TO-001, US-TO-002, US-TO-003]
 - **Teste:** `TerapiaOcupacionalInstrumentosContratoTest` — `UC-TOP-07`.
 - **Status: 🧪**
 
+## UC-TOP-08 · A seção chega ao laudo conjunto · `must`
+- **Aceite:** Dado o WHODAS 12 em 3 momentos e a TO e o assistente social na equipe · Quando o assistente social inicia o laudo com a seção da TO e a TO salva o texto · Então a seção grava a evidência vinda deste módulo (referência `to_aplicacoes#…`, série 8 → 6 → 4 de locomoção, códigos d4154 e d4501, autocuidado, trabalho e o aviso de que não calcula a deficiência). Sem o pacote da TO na empresa, ou para a 99, não há dados: texto livre.
+- **Teste:** `TerapiaOcupacionalLaudoConjuntoContratoTest` — `UC-TOP-08`.
+- **Status: 🧪**
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Seção lida pelo laudo conjunto do ServicoSocial (US-TO-011, quando o #11725 entrar); diário de pacing (US-TO-004); termo de telessaúde (US-TO-005).
+- **[BACKLOG]** Diário de pacing (US-TO-004); termo de telessaúde (US-TO-005).
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] criado com a US-TO-001/002/003 (lote 8 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.

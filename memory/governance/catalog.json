@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 49,
-    "nodes": 1196,
-    "edges": 1616,
+    "nodes": 1197,
+    "edges": 1617,
     "by_node_type": {
       "module": 59,
       "table": 156,
       "adr": 160,
-      "component": 713,
+      "component": 714,
       "api": 108
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 112,
       "charteredByAdr": 30,
       "governedByAdr": 97,
-      "hasComponent": 713,
+      "hasComponent": 714,
       "dependsOn": 194,
       "delegatesTo": 160,
       "migratesTo": 1,
@@ -6647,6 +6647,13 @@
       "module": "TerapiaOcupacional",
       "name": "Diário de pacing",
       "desc": ""
+    },
+    {
+      "id": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Instalação 1-clique, pacote e menu",
+      "desc": "InstallController, DataController"
     },
     {
       "id": "component:TerapiaOcupacional/Instrumentos funcionais: WHODAS 2.0",
@@ -18941,6 +18948,12 @@
     {
       "from": "module:TerapiaOcupacional",
       "to": "component:TerapiaOcupacional/Diário de pacing",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
       "type": "hasComponent",
       "source": "contains"
     },

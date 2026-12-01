@@ -54,8 +54,8 @@ return [
             'papel' => 'terapeuta_ocupacional',
             'conselho' => 'CREFITO',
             'obrigatoria' => false,
-            // Modules/TerapiaOcupacional (lote 3) entra aqui quando existir.
-            'fonte' => null,
+            // Lida pelo serviço do Modules/TerapiaOcupacional (US-TO-011); sem o pacote da TO, texto livre.
+            'fonte' => \Modules\ServicoSocial\Services\Fontes\FonteTerapiaOcupacional::class,
         ],
     ],
 

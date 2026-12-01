@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1199 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1198 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -51,12 +51,12 @@
 | [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
-| [`TerapiaOcupacional`](#terapiaocupacional) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
+| [`TerapiaOcupacional`](#terapiaocupacional) | 7 | 0 | 0 | 0 | 7 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
@@ -1492,20 +1492,6 @@
 - **US-KB-007** — Imprimir SOP balcão físico (ONDA 5) — ⬜ **não começou**
 - **US-KB-008** — `KbController@index` pagina 2000 nós de uma vez — revisar antes de virar dor — ⬜ **não começou**
 
-## TerapiaOcupacional
-
-
-### todo
-
-- **US-TO-004** — Diário de pacing no app — **P1**
-- **US-TO-005** — Termo de telessaúde da Res. COFFITO 619/2025 — **P1**
-- **US-TO-006** — COPM por parceria — **P2**
-- **US-TO-007** — Ergonomia do posto com fotos e carta ao empregador — **P2**
-- **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
-- **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
-- **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
-- **US-TO-011** — Ligar a seção funcional ao laudo conjunto do ServicoSocial — **P0**
-
 ## Woocommerce
 
 
@@ -1571,6 +1557,19 @@
 - **US-TEAM-005** — Permission per tool/módulo (gates execução)
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
+
+## TerapiaOcupacional
+
+
+### todo
+
+- **US-TO-004** — Diário de pacing no app — **P1**
+- **US-TO-005** — Termo de telessaúde da Res. COFFITO 619/2025 — **P1**
+- **US-TO-006** — COPM por parceria — **P2**
+- **US-TO-007** — Ergonomia do posto com fotos e carta ao empregador — **P2**
+- **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
+- **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
+- **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
 
 ## NotificationTemplate
 

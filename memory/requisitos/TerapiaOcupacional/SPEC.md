@@ -5,7 +5,7 @@ version: "0.2.0"
 last_updated: "2026-12-01"
 owners: [W]
 status: ativo
-status_nota: "Lote 8 em construção: US-TO-001, 002 e 003 entregues; 004, 005 e 011 planejadas (MVP todo); Premium backlog"
+status_nota: "Lote 8 em construção: US-TO-001, 002, 003 e 011 entregues; 004 e 005 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Terapia ocupacional (funcionalidade para o laudo)"
 pii: false
@@ -90,7 +90,7 @@ related_adrs:
 - autocuidado: Barthel e WHODAS D3; trabalho: WHODAS D5, Lawton e ergonomia; locomoção: WHODAS D2;
 - a TO fornece evidência; não calcula a deficiência.
 
-**Entregue:** cada item do WHODAS, do Barthel e do Lawton tem código CIF (mapa a conferir pela responsável técnica). `SecaoFuncionalDoLaudo::resumo(businessId, pacienteId)` devolve a seção no formato do contrato `FonteDaSecao` do ServicoSocial (título, referência, itens rótulo/valor) mais os domínios com a série histórica e os códigos CIF; nenhum qualificador, grau ou IFBr-M. A prévia aparece no prontuário da TO. O ServicoSocial (#11725) ainda não está no main: a ligação ao laudo conjunto é a US-TO-011.
+**Entregue:** cada item do WHODAS, do Barthel e do Lawton tem código CIF (mapa a conferir pela responsável técnica). `SecaoFuncionalDoLaudo::resumo(businessId, pacienteId)` devolve a seção no formato do contrato `FonteDaSecao` do ServicoSocial (título, referência, itens rótulo/valor) mais os domínios com a série histórica e os códigos CIF; nenhum qualificador, grau ou IFBr-M. A prévia aparece no prontuário da TO. A ligação ao laudo conjunto do ServicoSocial é a US-TO-011.
 
 **Casos:** `resources/js/Pages/TerapiaOcupacional/ProntuarioTo.casos.md` (UC-TOP-07).
 
@@ -119,15 +119,21 @@ related_adrs:
 
 ### US-TO-011 · Ligar a seção funcional ao laudo conjunto do ServicoSocial — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 8 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 8 · ADR 0461
+**Implementado em:** `Modules/ServicoSocial/Services/Fontes/FonteTerapiaOcupacional.php` · `Modules/ServicoSocial/Config/config.php` (`secoes.terapeuta_ocupacional.fonte`) · `Modules/TerapiaOcupacional/Services/SecaoFuncionalDoLaudo.php`
+
+**Testado em:** `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalLaudoConjuntoContratoTest.php`
 
 **Objetivo:** a seção `terapeuta_ocupacional` do laudo conjunto (US-SS-003) vem pré-preenchida pela TO.
 
 **DoD:**
 - depois do #11725 no main: `FonteTerapiaOcupacional` no ServicoSocial implementa `FonteDaSecao` chamando `Modules\TerapiaOcupacional\Services\SecaoFuncionalDoLaudo::resumo`, e `servicosocial.secoes.terapeuta_ocupacional.fonte` aponta para ela;
 - teste: seção do laudo com a série e os códigos CIF; sem o pacote da TO, texto livre.
+
+**Entregue:** o #11725 entrou no main durante o lote; a fonte da seção `terapeuta_ocupacional` do laudo conjunto agora é `FonteTerapiaOcupacional` (do ServicoSocial), que lê pelo serviço deste módulo e devolve a série dos instrumentos, os códigos CIF e o aviso de que não calcula a deficiência. Sem o pacote da TO na empresa, a seção fica em texto livre.
+
+**Casos:** `resources/js/Pages/TerapiaOcupacional/ProntuarioTo.casos.md` (UC-TOP-08).
 
 ## 2. User stories — Premium
 
