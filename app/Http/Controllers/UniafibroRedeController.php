@@ -284,7 +284,7 @@ class UniafibroRedeController extends Controller
         $miolo = '<main class="hub" id="conteudo"><header class="cabeca">'.self::trilha([])
             .'<h1>Notícias e agenda</h1>'
             .'<p class="sub">O que as associações da rede estão fazendo: encontros, palestras, bazares, conquistas na Câmara e na Prefeitura. Cada notícia com o nome da associação e o link do post original.</p>'
-            .'</header><div class="duas">'
+            .'</header><div class="duas agenda-larga">'
             .'<section><p class="rotulo-sec">Agenda</p><h2 class="sec">Próximos encontros</h2>'.($eventos === []
                 ? self::vazio(self::ICONE_AGENDA, 'Nenhum encontro marcado por enquanto', 'Quando uma associação publicar um encontro, ele aparece aqui com data, horário, cidade e local.')
                 : self::listaEventos($eventos, $d)).'</section>'
@@ -335,19 +335,36 @@ class UniafibroRedeController extends Controller
         return '<span class="conta zero">Nenhuma lei enviada ainda</span>';
     }
 
+    private const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+    private const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+    /** "2026-11-26" → "26 de novembro de 2026". */
+    private static function dataLonga(string $iso): string
+    {
+        $t = strtotime($iso);
+
+        return $t === false ? e($iso) : (int) date('j', $t).' de '.self::MESES_LONGOS[(int) date('n', $t) - 1].' de '.date('Y', $t);
+    }
+
     /** @param  list<array<string, string>>  $eventos */
     private static function listaEventos(array $eventos, array $d): string
     {
         $h = '';
         foreach ($eventos as $ev) {
             $a = $d['associacoes'][$ev['associacao']] ?? ['sigla' => ''];
-            $h .= '<li class="lei"><div class="lei-num">'.Layout::data($ev['data']).'<small>'.e($ev['hora'] ?? '').'</small></div>'
-                .'<div class="lei-txt"><strong>'.e($ev['titulo']).'</strong><p>'.e(trim(($ev['local'] ?? '').' · '.($ev['cidade'] ?? ''), ' ·')).'</p>'
-                .'<div class="por">'.e($a['sigla']).'</div></div>'
-                .'<div class="lei-acoes">'.(! empty($ev['link']) ? '<a href="'.e($ev['link']).'" rel="noopener noreferrer">Ver o post <span aria-hidden="true">↗</span></a>' : '').'</div></li>';
+            $t = strtotime((string) $ev['data']);
+            $dia = $t === false ? '' : date('d', $t);
+            $mes = $t === false ? '' : self::MESES[(int) date('n', $t) - 1];
+            $onde = trim(($ev['local'] ?? '').' · '.($ev['cidade'] ?? ''), ' ·');
+            $h .= '<li class="evento"><div class="cal" aria-hidden="true"><b>'.$dia.'</b><span>'.$mes.'</span></div>'
+                .'<div class="nota-corpo"><p class="nota-meta">'.e($a['sigla']).' · '.self::dataLonga((string) $ev['data']).(! empty($ev['hora']) ? ' · '.e($ev['hora']) : '').'</p>'
+                .'<h3>'.e($ev['titulo']).'</h3>'.($onde !== '' ? '<p>'.e($onde).'</p>' : '')
+                .(! empty($ev['link']) ? '<a class="nota-link" href="'.e($ev['link']).'" rel="noopener noreferrer">Ver no Instagram <span aria-hidden="true">↗</span></a>' : '')
+                .'</div></li>';
         }
 
-        return '<ul class="leis">'.$h.'</ul>';
+        return '<ul class="notas">'.$h.'</ul>';
     }
 
     /** @param  list<array<string, string>>  $noticias */
@@ -356,12 +373,13 @@ class UniafibroRedeController extends Controller
         $h = '';
         foreach ($noticias as $n) {
             $a = $d['associacoes'][$n['associacao']] ?? ['sigla' => ''];
-            $h .= '<li class="lei"><div class="lei-num">'.e($a['sigla']).'<small>'.Layout::data($n['data']).'</small></div>'
-                .'<div class="lei-txt"><strong>'.e($n['titulo']).'</strong><p>'.e($n['resumo'] ?? '').'</p></div>'
-                .'<div class="lei-acoes">'.(! empty($n['link']) ? '<a href="'.e($n['link']).'" rel="noopener noreferrer">Ver o post <span aria-hidden="true">↗</span></a>' : '').'</div></li>';
+            $h .= '<li class="nota"><p class="nota-meta"><a href="/rede/'.e($n['associacao']).'">'.e($a['sigla']).'</a> · '.self::dataLonga((string) $n['data']).'</p>'
+                .'<h3>'.e($n['titulo']).'</h3>'.(! empty($n['resumo']) ? '<p>'.e($n['resumo']).'</p>' : '')
+                .(! empty($n['link']) ? '<a class="nota-link" href="'.e($n['link']).'" rel="noopener noreferrer">Ver no Instagram <span aria-hidden="true">↗</span></a>' : '')
+                .'</li>';
         }
 
-        return '<ul class="leis">'.$h.'</ul>';
+        return '<ul class="notas">'.$h.'</ul>';
     }
 
     private static function vazio(string $icone, string $titulo, string $texto): string

@@ -72,11 +72,27 @@ it('a rede lista as 7 associações e cada uma tem página com o Instagram dela'
     $this->get('http://uniafibro.com.br/rede/nao-existe')->assertRedirect('https://uniafibro.com.br/rede');
 });
 
-it('notícias e agenda abrem com o aviso de vazio enquanto ninguém publicou', function () {
+it('notícias e agenda mostram o que foi aprovado e tiram da agenda o evento que já passou', function () {
     $html = $this->get('http://uniafibro.com.br/noticias')->assertOk()->getContent();
     expect($html)->toContain('<h1>Notícias e agenda</h1>');
-    expect($html)->toContain('Nenhum encontro marcado por enquanto');
     expect($html)->toContain('<a href="/noticias" aria-current="page">Notícias</a>');
+
+    $dados = \App\Http\Controllers\UniafibroRedeController::dados();
+    foreach ($dados['noticias'] as $n) {
+        expect($html)->toContain(e($n['titulo']));
+    }
+    $futuros = 0;
+    foreach ($dados['eventos'] as $ev) {
+        if ($ev['data'] >= date('Y-m-d')) {
+            $futuros++;
+            expect($html)->toContain(e($ev['titulo']));
+        } else {
+            expect($html)->not->toContain(e($ev['titulo']));
+        }
+    }
+    if ($futuros === 0) {
+        expect($html)->toContain('Nenhum encontro marcado por enquanto');
+    }
 });
 
 it('o hub de Direitos abre com o cartão da Biblioteca de leis', function () {
