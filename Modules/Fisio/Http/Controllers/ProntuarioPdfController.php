@@ -72,7 +72,9 @@ class ProntuarioPdfController extends Controller
         $paciente = Patient::daSessaoOuFalha($id);
         $biz = (int) $request->session()->get('user.business_id');
 
-        $dados = $laudo->montar($paciente, $biz, $request->user()?->id);
+        // Destinatário opcional (médico ou convênio): só vai para o PDF, não para o log.
+        $destinatario = $request->validate(['destinatario' => ['nullable', 'string', 'max:120']])['destinatario'] ?? null;
+        $dados = $laudo->montar($paciente, $biz, $request->user()?->id, $destinatario !== null ? strip_tags($destinatario) : null);
         $pdf = $this->impresso->gerar('fisio::pdf.laudo-evolucao', $dados);
 
         activity('fisio')
