@@ -26,25 +26,25 @@
   ],
   "stats": {
     "modules": 46,
-    "nodes": 1165,
-    "edges": 1573,
+    "nodes": 1170,
+    "edges": 1581,
     "by_node_type": {
       "module": 52,
-      "table": 154,
+      "table": 156,
       "adr": 160,
-      "component": 692,
-      "api": 107
+      "component": 694,
+      "api": 108
     },
     "by_edge_type": {
-      "ownsTable": 128,
+      "ownsTable": 129,
       "ownsLegacyView": 13,
-      "consumesTable": 27,
-      "providesApi": 111,
+      "consumesTable": 28,
+      "providesApi": 112,
       "charteredByAdr": 30,
       "governedByAdr": 94,
-      "hasComponent": 692,
-      "dependsOn": 182,
-      "delegatesTo": 156,
+      "hasComponent": 694,
+      "dependsOn": 184,
+      "delegatesTo": 157,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 81,
@@ -1417,6 +1417,14 @@
       ]
     },
     {
+      "id": "api:/captacao/prestacao",
+      "type": "api",
+      "prefix": "/captacao/prestacao",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
       "id": "api:/captacao/projetos",
       "type": "api",
       "prefix": "/captacao/projetos",
@@ -2350,6 +2358,13 @@
       "desc": "whitelist do que NUNCA reverte (append-only legal/fiscal)"
     },
     {
+      "id": "component:Captacao/AporteLancado + AporteViraTitulo",
+      "type": "component",
+      "module": "Captacao",
+      "name": "AporteLancado + AporteViraTitulo",
+      "desc": "aporte em dinheiro vira título a receber no Financeiro pela porta CriaTituloAReceber, atrás de flag (onda 5) — US-CAPT-005"
+    },
+    {
       "id": "component:Captacao/Aportes de dinheiro, bens, serviços ou horas de voluntário",
       "type": "component",
       "module": "Captacao",
@@ -2404,6 +2419,13 @@
       "module": "Captacao",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:Captacao/PrestacaoController + PrestacaoDeContas/DespesasDoProjeto/RelatorioPrestacaoPdf + PlanoItem",
+      "type": "component",
+      "module": "Captacao",
+      "name": "PrestacaoController + PrestacaoDeContas/DespesasDoProjeto/RelatorioPrestacaoPdf + PlanoItem",
+      "desc": "prestação de contas pelo MROSC: plano de trabalho (captacao_plano_itens), despesa com nota, comprovante e item do plano, prazo com alerta (D6) e relatórios de execução do objeto e financeira em PDF (onda 4) — US-CAPT-004"
     },
     {
       "id": "component:Captacao/ProjetosController",
@@ -7555,6 +7577,17 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "table:arquivos",
+      "type": "table",
+      "name": "arquivos",
+      "owners": [],
+      "consumers": [
+        "Captacao"
+      ],
+      "legacy_views": [],
+      "ownership_mode": "unowned"
+    },
+    {
       "id": "table:business",
       "type": "table",
       "name": "business",
@@ -7624,6 +7657,17 @@
       "id": "table:captacao_fontes",
       "type": "table",
       "name": "captacao_fontes",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_plano_itens",
+      "type": "table",
+      "name": "captacao_plano_itens",
       "owners": [
         "Captacao"
       ],
@@ -10654,6 +10698,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "table:arquivos",
+      "type": "consumesTable",
+      "source": "db_tables_consumed"
+    },
+    {
+      "from": "module:Captacao",
       "to": "table:contacts",
       "type": "consumesTable",
       "source": "db_tables_consumed"
@@ -10671,6 +10721,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Cadastro da rede de associações e das associadas"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "module:Associacoes",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Presença ligada à meta e painel do gabinete"
     },
     {
       "from": "module:Captacao",
@@ -10701,10 +10758,29 @@
     },
     {
       "from": "module:Captacao",
+      "to": "module:Associacoes",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Presença ligada à meta e painel do gabinete"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Captacao",
       "to": "module:Financeiro",
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Título a receber e despesa no caixa"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "component:Captacao/AporteLancado + AporteViraTitulo",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Captacao",
@@ -10756,6 +10832,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/PrestacaoController + PrestacaoDeContas/DespesasDoProjeto/RelatorioPrestacaoPdf + PlanoItem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/ProjetosController",
       "type": "hasComponent",
       "source": "contains"
@@ -10792,6 +10874,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "table:captacao_plano_itens",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
       "to": "table:captacao_projetos",
       "type": "ownsTable",
       "source": "db_tables_owned"
@@ -10817,6 +10905,12 @@
     {
       "from": "module:Captacao",
       "to": "api:/captacao/install",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/prestacao",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -19077,6 +19171,12 @@
       }
     ],
     "consumed_tables_without_catalog_owner": [
+      {
+        "table": "arquivos",
+        "consumers": [
+          "Captacao"
+        ]
+      },
       {
         "table": "business_locations",
         "consumers": [

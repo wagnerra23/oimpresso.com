@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1208 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1206 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -66,7 +66,6 @@
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
 | [`Estoque`](#estoque) | 4 | 1 | 0 | 0 | 3 |
-| [`Captacao`](#captacao) | 3 | 0 | 0 | 0 | 2 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
 | [`VozDoCliente`](#vozdocliente) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
@@ -76,6 +75,7 @@
 | [`Relatorios`](#relatorios) | 2 | 1 | 0 | 0 | 1 |
 | [`Admin`](#admin) | 1 | 0 | 0 | 0 | 1 |
 | [`Backup`](#backup) | 1 | 0 | 0 | 0 | 1 |
+| [`Captacao`](#captacao) | 1 | 0 | 0 | 0 | 0 |
 | [`Mcp`](#mcp) | 1 | 0 | 0 | 0 | 1 |
 | [`ProductCatalogue`](#productcatalogue) | 1 | 0 | 0 | 0 | 1 |
 
@@ -1682,18 +1682,6 @@
 - **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
 - **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
 
-## Captacao
-
-
-### todo
-
-- **US-CAPT-004** — Comprovantes e prestação de contas — **P1**
-- **US-CAPT-005** — Integração com o Financeiro — **P2**
-
-### planejada
-
-- **US-CAPT-007** — Emendas — histórico, gabinete e emenda paga virando aporte — **P2** _(`p2`)_
-
 ## Dashboard
 
 
@@ -1768,6 +1756,13 @@
 ### todo
 
 - **US-BKP-001** — A empresa exporta os próprios dados num arquivo _(`p2`)_
+
+## Captacao
+
+
+### planejada
+
+- **US-CAPT-007** — Emendas — histórico, gabinete e emenda paga virando aporte — **P2** _(`p2`)_
 
 ## Mcp
 

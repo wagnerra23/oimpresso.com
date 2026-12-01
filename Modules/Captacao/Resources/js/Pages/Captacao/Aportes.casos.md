@@ -6,8 +6,8 @@ tecnica: Caso de uso = narrativa de quem lança + critério de aceite verificáv
 por_que: a associação precisa saber quanto já entrou em cada projeto contra o aprovado para prestar contas; aporte de uma empresa aparecendo em outra é vazamento Tier 0, e total errado é dinheiro de projeto contado errado.
 owner: wagner
 last_run: "2026-12-01"
-last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 3. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoAportesContratoTest."
-related_us: [US-CAPT-003]
+last_run_ci: "_pendente_ — UC-CAPTA-00..06 em CaptacaoAportesContratoTest e UC-CAPTA-07..08 (US-CAPT-005) em CaptacaoFinanceiroContratoTest, na lane verticais-pest (MySQL)."
+related_us: [US-CAPT-003, US-CAPT-005]
 ---
 
 # Casos de Uso & Aceite — Captação · Aportes (`/captacao/aportes`)
@@ -27,6 +27,8 @@ related_us: [US-CAPT-003]
 | UC-CAPTA-04 | lançar e retirar exigem `captacao.editar` | must | `CaptacaoAportesContratoTest` |
 | UC-CAPTA-05 | retirar com motivo, sem apagar | must | `CaptacaoAportesContratoTest` |
 | UC-CAPTA-06 | total captado contra o aprovado, com dupla prova e antes→depois | must | `CaptacaoAportesContratoTest` |
+| UC-CAPTA-07 | ligado, aporte em dinheiro vira um título a receber, pela porta do Financeiro | must | `CaptacaoFinanceiroContratoTest` |
+| UC-CAPTA-08 | bens, serviços e horas não viram título; desligado, nada vira | must | `CaptacaoFinanceiroContratoTest` |
 
 ---
 
@@ -79,13 +81,28 @@ related_us: [US-CAPT-003]
 - **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoAportesContratoTest.php`
 - **Status: 🧪**
 
+## UC-CAPTA-07 · Aporte em dinheiro vira título no Financeiro `[T0]` `[valor]` · `must`
+- **Persona:** tesoureira que concilia o extrato do projeto no Financeiro.
+- **Aceite:** Dado `captacao.titulo_no_financeiro` ligado · Quando lança aporte em dinheiro · Então nasce um título a receber na empresa do aporte, pela porta pública `CriaTituloAReceber` (origem `captacao_aporte`), com o valor do aporte (dois caminhos: aporte e título) e vencimento na data em que entrou. O mesmo evento de novo devolve o mesmo título; a empresa 99 não ganha título, e evento com a empresa errada não acha o aporte.
+- **Regressão que defende:** aporte contado duas vezes no caixa; Captação escrevendo em tabela do Financeiro.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTA-08 · Só dinheiro, e só ligado · `must`
+- **Persona:** coordenadora registrando doação de bens.
+- **Aceite:** Dado a integração ligada · Quando lança aporte de bens · Então nenhum título nasce. Dado a integração desligada (padrão) · Quando lança aporte em dinheiro · Então nenhum título nasce.
+- **Regressão que defende:** doação de bens virando conta a receber; integração ligada sem decisão [W].
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php`
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Corrigir aporte lançado (hoje: retirar com motivo e lançar de novo).
 - **[BACKLOG]** Emenda paga virar aporte do projeto ligado, sem digitar duas vezes — US-CAPT-007 (planejada).
-- **[BACKLOG]** Aporte virar título no Financeiro — US-CAPT-005, atrás de flag (D7).
+- **[BACKLOG]** Aporte retirado cancelar o título no Financeiro — depende de porta pública de cancelamento no Financeiro.
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 3 da ADR 0452 (US-CAPT-003).
+- 2026-12-01 · [CC] UC-CAPTA-07..08: aporte em dinheiro vira título a receber no Financeiro, atrás de flag (US-CAPT-005, onda 5).

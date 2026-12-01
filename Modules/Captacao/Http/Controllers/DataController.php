@@ -11,7 +11,7 @@ use Modules\Captacao\Services\CaptacaoAcesso;
  *
  * Habilitação é SEMPRE por UI (pacote do superadmin + permissão do papel), nunca por if de
  * business no código ({@see memory/proibicoes.md}). O dropdown "Captação" nasce na onda 2 com
- * projetos e fontes; aportes (onda 3) e emendas (US-CAPT-006) entram nele, e a onda 4 acrescenta uma linha.
+ * projetos e fontes; aportes (onda 3) e emendas (US-CAPT-006) entram nele, e a prestação de contas (onda 4) fecha a lista.
  */
 class DataController extends Controller
 {
@@ -63,6 +63,11 @@ class DataController extends Controller
                 $sub->url(url('/captacao/emendas'), 'Emendas parlamentares', [
                     'icon' => 'fa fa-file-signature',
                     'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'emendas',
+                ]);
+                // onda 4 · US-CAPT-004
+                $sub->url(url('/captacao/prestacao'), 'Prestação de contas', [
+                    'icon' => 'fa fa-file-invoice-dollar',
+                    'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'prestacao',
                 ]);
             }, [
                 'icon' => 'fa fa-hand-holding-usd',

@@ -2,7 +2,7 @@
 id: requisitos-captacao-spec
 module: Captacao
 status: ativo
-version: "1.2"
+version: "1.3"
 last_updated: "2026-12-01"
 lifecycle: em-construcao
 related_adrs:
@@ -56,13 +56,31 @@ Registro dos recursos que entram em cada projeto (dinheiro, bens, serviços, hor
 
 ### US-CAPT-004 · Comprovantes e prestação de contas — **P1**
 
-**Implementado em:** _pendente_ — onda 4 da ADR 0452.
+> owner: claude · priority: p1 · status: done · type: story
 
-Despesas com arquivo e rubrica, relatório de prestação de contas por projeto e alerta de prazo vencendo ou vencido.
+**Implementado em:** `Modules/Captacao/Database/Migrations/2026_12_01_000002_create_captacao_prestacao_tables.php` · `Modules/Captacao/Entities/PlanoItem.php` · `Modules/Captacao/Entities/Comprovante.php` · `Modules/Captacao/Services/PrestacaoDeContas.php` · `Modules/Captacao/Services/DespesasDoProjeto.php` · `Modules/Captacao/Services/RelatorioPrestacaoPdf.php` · `Modules/Captacao/Http/Controllers/PrestacaoController.php` · `Modules/Captacao/Http/Controllers/DataController.php` (item "Prestação de contas") · `Modules/Captacao/Routes/web.php` · `Modules/Captacao/Resources/js/Pages/Captacao/Prestacao.tsx`
+
+**Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoPrestacaoContratoTest.php` (UC-CAPTC-00..08, lane verticais-pest)
+
+Prestação de contas pelas regras do MROSC (Lei 13.019/2014): plano de trabalho por projeto (tabela nova `captacao_plano_itens`, item numerado com meta, valor previsto e resultado alcançado); despesa com **nota** (número), **comprovante** (arquivo no `Modules/Arquivos`) e **item do plano** que executa, paga dentro do período de execução, fornecedor em texto com CNPJ opcional (D8, sem CPF); execução financeira por item contra o dinheiro recebido; prazo do projeto ou, sem ele, 90 dias do fim da execução (art. 69); relatórios de **execução do objeto** e de **execução financeira** em PDF (art. 66).
+
+**DoD:** `/captacao/prestacao` no dropdown "Captação" (grupo Rede), com a mesma regra de acesso da rota; item do plano nasce numerado na empresa do projeto; despesa sem nota, comprovante ou item do plano (do mesmo projeto e empresa) é recusada, e também fora do período de execução ou no futuro; o comprovante abre por rota própria com `nosniff`; 98 não vê 99 (tudo de outra empresa responde 404); gravar exige `captacao.editar`; despesa e item saem da lista com motivo, sem apagar, e item com despesa não sai; o executado sai de uma soma no banco e o contrato prova a mesma conta pela soma das linhas e por item (dupla prova) e pelo antes→depois de lançar e retirar; o alerta lista os projetos em execução ou em prestação de contas com prazo a até 30 dias ou vencido, e para com a entrega registrada; os PDFs trazem os mesmos números da tela, formatados só na hora de gerar; valores voltam como número.
+
+**Relação com a US-ASSOC-011** (Associações, "do recurso à prestação de contas"): a execução e a prestação de contas do recurso moram **aqui** — plano de trabalho, despesa com nota, comprovante e item do plano, e os PDFs. A US-ASSOC-011 usa este módulo para isso e fica só com o que é da rede: presença ligada à meta e painel do gabinete com agregados. Nada é duplicado lá.
 
 ### US-CAPT-005 · Integração com o Financeiro — **P2**
 
-**Implementado em:** _pendente_ — onda 5 da ADR 0452, opcional e atrás de flag.
+> owner: claude · priority: p2 · status: done · type: story
+
+**Implementado em:** `Modules/Captacao/Events/AporteLancado.php` · `Modules/Captacao/Listeners/AporteViraTitulo.php` · `Modules/Captacao/Providers/CaptacaoServiceProvider.php` (escuta o evento) · `Modules/Captacao/Http/Controllers/AportesController.php` (dispara o evento) · `Modules/Captacao/Config/config.php` (`titulo_no_financeiro`, literal desligado)
+
+**Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php` (UC-CAPTA-07..08, lane verticais-pest)
+
+Onda 5 da ADR 0452 (D7), opcional e atrás de flag (desligada por padrão; ligar é decisão [W]). Lançar aporte dispara `AporteLancado`; o listener, se a flag estiver ligada e a natureza for `financeiro`, pede um título a receber pela porta pública do dono, `Modules\Financeiro\Contracts\CriaTituloAReceber` (US-FIN-085), com origem `captacao_aporte:{id}`. O Captação **não lê nem escreve tabela do Financeiro**.
+
+**DoD:** ligado, aporte em dinheiro vira um título a receber na empresa do aporte, com o valor do aporte (conferido pelos dois lados) e vencimento na data em que entrou; o mesmo aporte nunca vira dois títulos; bens, serviços e horas não viram título; desligado, nada vira; falha no Financeiro não desfaz o aporte e o aviso no log não leva dado pessoal nem valor.
+
+**Fora (pendente no Financeiro):** despesa virar título a pagar e aporte retirado cancelar o título — o Financeiro ainda não tem porta pública para contas a pagar nem para cancelamento.
 
 ### US-CAPT-006 · Emendas parlamentares até o pagamento — **P1**
 
@@ -97,13 +115,14 @@ As associações de fibromialgia (primeira: Uniafibro-SC / AGFESC) recebem recur
 - **Histórico de cada mudança de situação** (hoje fica a data da última, como no projeto — D5).
 - **Gabinete do deputado** como contato do núcleo, opcional, validado na empresa da sessão (D8).
 - **Emenda paga vira aporte** `financeiro` do projeto ligado, com a fonte `emenda_parlamentar`, sem digitar duas vezes — segue a regra mestre de valor.
-- **Alerta de prazo** (pendência e prestação de contas da emenda) fora da tela de emendas, junto do alerta do D6.
+- **Alerta de prazo** (pendência e prestação de contas da emenda) fora da tela de emendas, junto do alerta do D6 (que a US-CAPT-004 entregou para os projetos em `/captacao/prestacao`).
 
 ## Histórico
 
 - 2026-11-14 · v1.0 — criado com a onda 1 da ADR 0452; US-CAPT-001 entregue (camada de dados), 002 a 005 planejadas.
 - 2026-12-01 · v1.1 — US-CAPT-002 entregue (telas de fontes e projetos, onda 2); emenda parlamentar registrada como tipo de fonte (já existia na lista, sem migration); US-CAPT-006 (emendas até o pagamento) planejada.
 - 2026-12-01 · v1.2 — lote C2: US-CAPT-003 entregue (aportes e total captado contra o aprovado, onda 3); US-CAPT-006 entregue no menor recorte útil (cadastro, situação até o pagamento, SIGEF e pendências com prazo; decisão [W] registrada na própria US); US-CAPT-007 planejada com o restante das emendas.
+- 2026-12-01 · v1.3 — lote C3: US-CAPT-004 entregue (prestação de contas pelo MROSC: plano de trabalho, despesa com nota, comprovante e item do plano, prazo com alerta e relatórios em PDF, onda 4); US-CAPT-005 entregue (aporte em dinheiro vira título a receber pela porta `CriaTituloAReceber`, por evento e atrás de flag, onda 5); relação com a US-ASSOC-011 registrada.
 
 ## Referências
 

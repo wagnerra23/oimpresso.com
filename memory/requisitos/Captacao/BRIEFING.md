@@ -2,7 +2,7 @@
 id: requisitos-captacao-briefing
 module: Captacao
 status: em-construcao
-status_nota: "ADR 0452 proposta em 2026-11-14; onda 1 = esqueleto + camada de dados (US-CAPT-001); onda 2 = telas de fontes e projetos (US-CAPT-002); onda 3 = aportes (US-CAPT-003) e emendas parlamentares até o pagamento (US-CAPT-006), 2026-12-01."
+status_nota: "ADR 0452 proposta em 2026-11-14; onda 1 = esqueleto + camada de dados (US-CAPT-001); onda 2 = telas de fontes e projetos (US-CAPT-002); onda 3 = aportes (US-CAPT-003) e emendas parlamentares até o pagamento (US-CAPT-006), 2026-12-01; onda 4 = prestação de contas do MROSC (US-CAPT-004) e onda 5 = aporte virando título no Financeiro, atrás de flag (US-CAPT-005), lote C3 em 2026-12-01."
 updated_at: "2026-12-01"
 ---
 
@@ -26,18 +26,25 @@ despesa para a prestação de contas. A primeira empresa a usar é a Uniafibro-S
 - **Emendas (US-CAPT-006):** `/captacao/emendas` — deputado, indicação, beneficiária (município ou
   entidade), valor indicado e pago, situação até a prestação de contas, cadastro e pendências com prazo
   no SIGEF/SC Transferências (tabelas `captacao_emendas` e `captacao_emenda_pendencias`).
-- **Próximas ondas:** comprovantes e prestação de contas (004) → Financeiro opcional (005). Histórico
-  das emendas, gabinete como contato e emenda paga virando aporte ficaram planejados na US-CAPT-007.
-  Ordem e escopo no [SPEC](SPEC.md).
+- **Prestação de contas (US-CAPT-004):** `/captacao/prestacao` — plano de trabalho com meta e valor
+  previsto, despesa só com nota, comprovante (arquivo no `Modules/Arquivos`) e item do plano (regras do
+  MROSC, Lei 13.019/2014), resultado de cada meta, prazo do projeto ou 90 dias do fim da execução com
+  alerta (D6), e relatórios de execução do objeto e financeira em PDF. Tabela nova `captacao_plano_itens`.
+- **Financeiro (US-CAPT-005):** aporte em dinheiro vira título a receber pela porta pública
+  `CriaTituloAReceber`, por evento e atrás de `captacao.titulo_no_financeiro` (desligado por padrão).
+- **Próximas:** histórico das emendas, gabinete como contato e emenda paga virando aporte (US-CAPT-007).
+  Presença ligada à meta e painel do gabinete são da US-ASSOC-011 (Associações). Ordem e escopo no
+  [SPEC](SPEC.md).
 
 ## O que depende de [W]
 
 - Papel de **Capivari de Baixo (SC)** na captação: [W] informou em 2026-11-14 que é um **grupo vinculado** à rede. A primeira leitura ("edital municipal") foi corrigida por ele no mesmo dia. Falta saber se o grupo tem CNPJ: sem CNPJ ele não pode ser proponente em Rouanet, FIA ou FUMPROAD, e entra como beneficiário de um projeto inscrito por uma associação com CNPJ. Nada no módulo muda: proponente e objetivo são texto no projeto (ADR 0452 D3).
 - Ligar o pacote `captacao_module` para a empresa da Uniafibro-SC no superadmin.
+- Ligar `captacao.titulo_no_financeiro` quando quiser conciliar os aportes no Financeiro (US-CAPT-005).
 
 ## Regras que não mudam
 
 - Tudo com `business_id` e escopo global (ADR 0093).
 - Proponente é nome e CNPJ no projeto, sem FK para o módulo Associações.
-- Aporte, comprovante e pendência de emenda não se apagam. Voluntário não tem cadastro.
+- Aporte, comprovante, item do plano de trabalho e pendência de emenda não se apagam. Voluntário não tem cadastro.
 - Dado pessoal e valor de doação nunca em log, commit ou PR.

@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $execucao_inicio
  * @property \Illuminate\Support\Carbon|null $execucao_fim
  * @property \Illuminate\Support\Carbon|null $prestacao_contas_ate
+ * @property \Illuminate\Support\Carbon|null $prestacao_entregue_em
  * @property int|null $created_by
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -49,7 +50,7 @@ class Projeto extends Model
 
     protected $fillable = [
         'business_id', 'titulo', 'objetivo', 'proponente_nome', 'proponente_cnpj', 'lider_contact_id', 'tipo', 'area', 'situacao', 'situacao_desde',
-        'valor_solicitado', 'valor_aprovado', 'execucao_inicio', 'execucao_fim', 'prestacao_contas_ate', 'created_by',
+        'valor_solicitado', 'valor_aprovado', 'execucao_inicio', 'execucao_fim', 'prestacao_contas_ate', 'prestacao_entregue_em', 'created_by',
     ];
 
     protected $casts = [
@@ -57,6 +58,7 @@ class Projeto extends Model
         'execucao_inicio' => 'date',
         'execucao_fim' => 'date',
         'prestacao_contas_ate' => 'date',
+        'prestacao_entregue_em' => 'date',
         'valor_solicitado' => 'decimal:4',
         'valor_aprovado' => 'decimal:4',
     ];
@@ -75,5 +77,11 @@ class Projeto extends Model
     public function comprovantes(): HasMany
     {
         return $this->hasMany(Comprovante::class, 'projeto_id');
+    }
+
+    /** Plano de trabalho do projeto (US-CAPT-004). */
+    public function planoItens(): HasMany
+    {
+        return $this->hasMany(PlanoItem::class, 'projeto_id');
     }
 }
