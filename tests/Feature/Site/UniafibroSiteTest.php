@@ -36,7 +36,7 @@ it('a página traz nome, lema, app "em breve" e logo do próprio domínio', func
     $html = uniafibroHtml();
 
     expect($html)->toStartWith('<!DOCTYPE html>');
-    expect($html)->toContain('União das Associações de Fibromiálgicos de Santa Catarina');
+    expect($html)->toContain('Plataforma independente de informação sobre fibromialgia');
     expect($html)->toContain('Juntas somos mais fortes.');
     expect($html)->toContain('Em breve na Google Play');
     // A imagem vem do próprio domínio (caminho relativo), não de oimpresso.com.
@@ -90,7 +90,7 @@ it('quem somos: só entidades, sem nome de dirigente, com as sete associações 
     $html = uniafibroHtml();
 
     expect($html)->not->toContain('Giselli');
-    expect($html)->toContain('Nossa história');
+    expect($html)->toContain('A história da causa');
     expect($html)->toContain('AMASF');
     $ini = strpos($html, 'class="membros"');
     $lista = substr($html, $ini, strpos($html, '</ul>', $ini) - $ini);
@@ -208,7 +208,7 @@ it('a rede: associação mantém nome, diretoria e CNPJ e sabe como entrar', fun
     expect($html)->toContain('id="rede"');
     expect($html)->toContain('continua com seu nome, sua diretoria e seu CNPJ');
     expect($html)->toContain('Lei estadual 18.162/2021');
-    expect($html)->toContain('Sua associação quer entrar na rede?');
+    expect($html)->toContain('Sua associação quer a página dela?');
 });
 
 it('app: descreve o portal (check-in, FIQR, link + PIN) sem prometer teleconsulta', function () {
@@ -249,8 +249,8 @@ it('atendimento: começa pelo posto de saúde e lista os serviços de referênci
     expect($html)->toContain('saude.sc.gov.br');
 });
 
-it('diz que a Uniafibro está em formação enquanto o registro não sai', function () {
+it('apresenta o site como plataforma independente, não como entidade', function () {
     $html = uniafibroHtml();
-    expect($html)->toContain('Em formação · registro em andamento');
-    expect($html)->toContain('A Uniafibro-SC está em formação');
+    expect($html)->not->toContain('Em formação');
+    expect($html)->toContain('Não é uma entidade e não fala em nome de nenhuma');
 });

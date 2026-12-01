@@ -31,7 +31,7 @@ final class Layout
         <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>{$t} — Uniafibro-SC</title>
+            <title>{$t} — Uniafibro</title>
             <meta name="description" content="{$d}">
             <meta name="theme-color" content="#6b3fa0">
             <link rel="canonical" href="{$url}">
@@ -109,7 +109,7 @@ final class Layout
         return <<<HTML
         <footer class="rodape">
             {$contato}
-            <p>Uniafibro-SC — União das Associações de Fibromiálgicos de Santa Catarina · em formação.</p>
+            <p>Uniafibro — plataforma independente sobre fibromialgia. Cada associação tem aqui a sua página.</p>
             <p>Este site não usa rastreadores nem publicidade.</p>
         </footer>
         {$zap}
