@@ -48,7 +48,7 @@ class SimuladorLc142
 
     /**
      * @param  'M'|'F'|string  $sexo
-     * @param  list<array{meses: mixed, deficiencia: mixed}>  $periodos
+     * @param  array<int|string, mixed>  $periodos  cada um: [meses (int), deficiencia (bool)]; validado aqui
      * @return array{
      *   versao: string,
      *   meses_com_deficiencia: int,

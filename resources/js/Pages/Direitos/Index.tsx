@@ -76,14 +76,14 @@ export default function DireitosIndex({ pacientes, prazos }: Props) {
           ) : (
             <ul className="mt-2 divide-y divide-border">
               {prazos.map((p) => (
-                <li key={`${p.pedido_id}-${p.o_que}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <Inline key={`${p.pedido_id}-${p.o_que}`} gap={2} wrap align="center" justify="between" className="py-2 text-sm" asChild><li>
                   <span>
                     <Badge variant={p.o_que === 'Perícia' ? 'warning' : 'danger'}>{p.o_que}</Badge>{' '}
                     <span className="font-medium">{p.paciente}</span> · {p.tipo}
                   </span>
                   <span className="font-mono tabular-nums">{p.quando.includes(' ') ? dataHoraBR(p.quando) : dataBR(p.quando)}</span>
                   <Link href={`/meus-direitos/planos/${p.plano_id}`} className="text-primary underline">Abrir dossiê</Link>
-                </li>
+                </li></Inline>
               ))}
             </ul>
           )}

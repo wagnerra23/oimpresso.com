@@ -169,7 +169,7 @@ class AcompanhamentoDePedido
             $r = ['enviado' => false, 'motivo' => 'sem_contato'];
         } else {
             $r = app(AvisaClienteWhatsapp::class)->avisar((int) $pedido->business_id, $contato, $texto);
-            $r = ['enviado' => (bool) ($r['enviado'] ?? false), 'motivo' => $r['motivo'] ?? null];
+            $r = ['enviado' => $r['enviado'], 'motivo' => $r['motivo']];
         }
         $this->evento($pedido, 'aviso', $pedido->situacao, ['texto' => $texto] + $r, $user);
 

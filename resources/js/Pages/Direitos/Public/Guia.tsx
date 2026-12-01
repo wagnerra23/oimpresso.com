@@ -11,6 +11,7 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { BookOpen, ExternalLink, ListChecks, Scale } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
+import { Inline, Stack } from '@/Components/layout';
 import { cn } from '@/Lib/utils';
 import { avaliar, type Respostas } from '../_components/checklist';
 import type { DireitoChecklist, Pergunta, SecaoGuia } from '../_components/tipos';
@@ -52,16 +53,16 @@ function SimNao({ pergunta, valor, onChange }: { pergunta: Pergunta; valor: bool
   );
 
   return (
-    <li className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
+    <Stack gap={2} className="border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between" asChild><li>
       <div>
         <p className="text-sm text-foreground">{pergunta.texto}</p>
         {pergunta.ajuda && <p className="text-xs text-muted-foreground">{pergunta.ajuda}</p>}
       </div>
-      <div className="flex shrink-0 gap-2" role="group" aria-label={pergunta.texto}>
+      <Inline gap={2} className="shrink-0" role="group" aria-label={pergunta.texto}>
         {opcao(true, 'Sim')}
         {opcao(false, 'Não')}
-      </div>
-    </li>
+      </Inline>
+    </li></Stack>
   );
 }
 
@@ -74,8 +75,8 @@ export default function Guia({ secoes, perguntas, direitos, links, aviso, versao
   return (
     <div className="min-h-screen bg-background text-foreground" data-screen-label="Meus direitos">
       <Head title="Meus direitos com fibromialgia" />
-      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
-        <header data-contract="cabecalho" className="flex flex-col gap-2">
+      <Stack gap={6} className="mx-auto max-w-3xl px-4 py-6" asChild><main>
+        <Stack gap={2} asChild><header data-contract="cabecalho">
           <p className={ROTULO}>Guia gratuito</p>
           <h1 className="text-2xl font-semibold">Meus direitos com fibromialgia</h1>
           <p className="text-sm text-muted-foreground">
@@ -87,19 +88,19 @@ export default function Guia({ secoes, perguntas, direitos, links, aviso, versao
               <a href="/meus-direitos">Abrir o dossiê dos pacientes</a>
             </Button>
           )}
-        </header>
+        </header></Stack>
 
         <section aria-labelledby="checklist-titulo" data-contract="checklist" className={CARTAO}>
-          <h2 id="checklist-titulo" className="flex items-center gap-2 text-lg font-semibold">
+          <Inline gap={2} align="center" asChild><h2 id="checklist-titulo" className="text-lg font-semibold">
             <ListChecks className="size-5" aria-hidden /> Checklist: o que pode se aplicar a você
-          </h2>
+          </h2></Inline>
           <p className="text-xs text-muted-foreground">Suas respostas ficam só neste aparelho. Nada é enviado nem guardado.</p>
           <ul className="mt-2">
             {perguntas.map((p) => (
               <SimNao key={p.chave} pergunta={p} valor={respostas[p.chave]} onChange={(v) => setRespostas((r) => ({ ...r, [p.chave]: v }))} />
             ))}
           </ul>
-          <div aria-live="polite" className="mt-4 flex flex-col gap-3">
+          <Stack gap={3} aria-live="polite" className="mt-4">
             {respondidas === 0 ? (
               <p className="text-sm text-muted-foreground">Responda às perguntas para ver os caminhos.</p>
             ) : aplicaveis.length === 0 ? (
@@ -118,13 +119,13 @@ export default function Guia({ secoes, perguntas, direitos, links, aviso, versao
                 </article>
               ))
             )}
-          </div>
+          </Stack>
         </section>
 
-        <section aria-labelledby="guia-titulo" data-contract="guia" className="flex flex-col gap-4">
-          <h2 id="guia-titulo" className="flex items-center gap-2 text-lg font-semibold">
+        <Stack gap={4} asChild><section aria-labelledby="guia-titulo" data-contract="guia">
+          <Inline gap={2} align="center" asChild><h2 id="guia-titulo" className="text-lg font-semibold">
             <BookOpen className="size-5" aria-hidden /> O guia
-          </h2>
+          </h2></Inline>
           {secoes.map((s) => (
             <article key={s.chave} id={s.chave} className={CARTAO}>
               <h3 className="text-base font-semibold">{s.titulo}</h3>
@@ -136,10 +137,10 @@ export default function Guia({ secoes, perguntas, direitos, links, aviso, versao
               <p className="mt-2 text-xs text-muted-foreground">Base legal: {s.base_legal.join(' · ')}</p>
             </article>
           ))}
-        </section>
+        </section></Stack>
 
-        <footer className="flex flex-col gap-2 pb-8">
-          <ul className="flex flex-wrap gap-4 text-sm">
+        <Stack gap={2} className="pb-8" asChild><footer>
+          <Inline gap={4} wrap className="text-sm" asChild><ul>
             {links.map((l) => (
               <li key={l.href}>
                 <a href={l.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline">
@@ -147,11 +148,11 @@ export default function Guia({ secoes, perguntas, direitos, links, aviso, versao
                 </a>
               </li>
             ))}
-          </ul>
+          </ul></Inline>
           <Aviso texto={aviso} />
           <p className="text-xs text-muted-foreground">Guia versão {versao.guia} · checklist versão {versao.checklist}</p>
-        </footer>
-      </main>
+        </footer></Stack>
+      </main></Stack>
     </div>
   );
 }

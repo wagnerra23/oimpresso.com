@@ -29,7 +29,7 @@ class ModelosDeDocumento
         $nome = self::campo('nome', 'Nome completo', 'texto', true, 'paciente.nome',
             'Escreva como está no documento de identidade, sem abreviar.', 'Maria Aparecida dos Santos Souza', 'Maria A. S. Souza');
         $cpf = self::campo('cpf', 'CPF', 'texto', true, null,
-            'Só os 11 números, conferidos no documento.', '123.456.789-09', 'o mesmo do meu marido');
+            'Os 11 números do seu CPF, copiados do documento, sem pular nenhum.', 'Os 11 números do CPF da própria pessoa, iguais aos do documento', 'o mesmo do meu marido');
         $limitacoes = self::campo('limitacoes', 'Limitações no dia a dia', 'textarea', true, null,
             'Descreva o que você NÃO consegue fazer ou faz com ajuda, com tempo e frequência. O diagnóstico sozinho não basta: a lei e o TJSC exigem mostrar o impedimento no caso concreto.',
             'Não consigo ficar em pé mais de 15 minutos; preciso de ajuda para lavar o cabelo 4 dias por semana; parei de dirigir há 1 ano por dor nas mãos.',
@@ -104,7 +104,7 @@ class ModelosDeDocumento
                 'onde_entregar' => 'Junto do pedido no Meu INSS ou na agência.',
                 'campos' => [
                     $nome, $cpf,
-                    self::campo('procurador', 'Nome e CPF do procurador', 'texto', true, null, 'A pessoa que vai representar você, com o CPF dela.', 'Ana Souza, CPF 987.654.321-00', 'minha filha'),
+                    self::campo('procurador', 'Nome e CPF do procurador', 'texto', true, null, 'A pessoa que vai representar você, com o CPF dela.', 'Ana Souza, filha, com os 11 números do CPF dela', 'minha filha'),
                     self::campo('finalidade', 'Para qual pedido', 'texto', true, null, 'Diga o pedido; a procuração vale só para ele.', 'Pedido de BPC à pessoa com deficiência', 'para tudo'),
                     $cidadeData,
                 ],

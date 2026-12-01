@@ -205,12 +205,12 @@ function CartaoPedido({ pedido, onMudar }: { pedido: PedidoDossie; onMudar: () =
           {pedido.situacao_rotulo}{pedido.resultado ? ` · ${pedido.resultado}` : ''}
         </Badge>
       </Inline>
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+      <Grid cols={2} gap={1} className="mt-2 text-sm" asChild><dl>
         {pedido.protocolado_em && <><dt className="text-muted-foreground">Protocolado</dt><dd className="font-mono tabular-nums">{dataBR(pedido.protocolado_em)}</dd></>}
         {pedido.pericia_em && <><dt className="text-muted-foreground">Perícia</dt><dd className="font-mono tabular-nums">{dataHoraBR(pedido.pericia_em)}{pedido.pericia_local ? ` · ${pedido.pericia_local}` : ''}</dd></>}
         {pedido.decidido_em && <><dt className="text-muted-foreground">Decisão</dt><dd className="font-mono tabular-nums">{dataBR(pedido.decidido_em)}</dd></>}
         {pedido.prazo_recurso_ate && <><dt className="text-muted-foreground">Recorrer até (conferir a carta)</dt><dd className="font-mono tabular-nums">{dataBR(pedido.prazo_recurso_ate)}</dd></>}
-      </dl>
+      </dl></Grid>
       <ol className="mt-3 border-l border-border pl-3 text-xs text-muted-foreground" aria-label="Linha do tempo">
         {pedido.eventos.map((e) => (
           <li key={e.id} className="py-0.5">
@@ -276,10 +276,10 @@ export default function Dossie({ plano, laudos, pedidos, documentos, modelos, ti
               ) : (
                 <ul className="mt-2 text-sm">
                   {laudos.map((l) => (
-                    <li key={l.id} className="flex items-center justify-between gap-2 py-1">
+                    <Inline key={l.id} gap={2} align="center" justify="between" className="py-1" asChild><li>
                       <span>Laudo #{l.id} · {l.situacao_rotulo}{l.concluido_em ? ` em ${dataBR(l.concluido_em)}` : ''}</span>
                       <a href={l.href} className="text-primary underline">Abrir</a>
-                    </li>
+                    </li></Inline>
                   ))}
                 </ul>
               )}

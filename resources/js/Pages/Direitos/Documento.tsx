@@ -39,11 +39,11 @@ function ComoPreencher({ campo }: { campo: CampoModelo }) {
       <p>{campo.como_preencher}</p>
       <Grid fit="sm" gap={2}>
         <div className="rounded-md border border-border bg-background p-2">
-          <p className="flex items-center gap-1 text-xs font-semibold text-success"><Check className="size-3" aria-hidden /> Certo</p>
+          <Inline gap={1} align="center" asChild><p className="text-xs font-semibold text-success"><Check className="size-3" aria-hidden /> Certo</p></Inline>
           <p className="whitespace-pre-line">{campo.certo}</p>
         </div>
         <div className="rounded-md border border-border bg-background p-2">
-          <p className="flex items-center gap-1 text-xs font-semibold text-destructive"><X className="size-3" aria-hidden /> Errado</p>
+          <Inline gap={1} align="center" asChild><p className="text-xs font-semibold text-destructive"><X className="size-3" aria-hidden /> Errado</p></Inline>
           <p className="whitespace-pre-line">{campo.errado}</p>
         </div>
       </Grid>
