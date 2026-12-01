@@ -45,7 +45,7 @@ final class CifDorGeneralizada
         'e580' => 'Serviços, sistemas e políticas de saúde',
     ];
 
-    /** @var array<string, string> */
+    /** @var array<int, string> chave = qualificador (0–4, 8, 9) */
     public const QUALIFICADORES = [
         '0' => 'nenhuma',
         '1' => 'leve',
@@ -92,12 +92,12 @@ final class CifDorGeneralizada
         foreach ($cif as $i => $linha) {
             $codigo = is_array($linha) ? (string) ($linha['codigo'] ?? '') : '';
             $qual = is_array($linha) ? (string) ($linha['qualificador'] ?? '') : '';
-            if (! isset(self::CATEGORIAS[$codigo])) {
+            if (! array_key_exists($codigo, self::CATEGORIAS)) {
                 $erros["body.cif.{$i}.codigo"] = 'Categoria fora do Brief ICF Core Set de dor generalizada.';
 
                 continue;
             }
-            if (isset($vistos[$codigo])) {
+            if (in_array($codigo, $vistos, true)) {
                 $erros["body.cif.{$i}.codigo"] = "Categoria {$codigo} repetida.";
 
                 continue;
@@ -107,7 +107,7 @@ final class CifDorGeneralizada
 
                 continue;
             }
-            $vistos[$codigo] = true;
+            $vistos[] = $codigo;
             $saida[] = ['codigo' => $codigo, 'qualificador' => $qual];
         }
 
@@ -124,7 +124,7 @@ final class CifDorGeneralizada
             }
             $c = (string) ($l['codigo'] ?? '');
             $q = (string) ($l['qualificador'] ?? '');
-            $rotulo = self::QUALIFICADORES[$q] ?? self::FACILITADORES[$q] ?? '';
+            $rotulo = ctype_digit($q) ? (self::QUALIFICADORES[(int) $q] ?? '') : (self::FACILITADORES[$q] ?? '');
             $linhas[] = trim("{$c} ".(self::CATEGORIAS[$c] ?? '').": {$q}".($rotulo !== '' ? " ({$rotulo})" : ''));
         }
 
@@ -134,13 +134,14 @@ final class CifDorGeneralizada
     /** @return list<array{codigo: string, categoria: string, componente: string, qualificadores: list<string>}> */
     public static function catalogo(): array
     {
+        /** @var array<string, string> $comp */
         $comp = ['b' => 'Funções do corpo', 'd' => 'Atividades e participação', 'e' => 'Fatores ambientais'];
         $saida = [];
         foreach (self::CATEGORIAS as $codigo => $categoria) {
             $saida[] = [
                 'codigo' => $codigo,
                 'categoria' => $categoria,
-                'componente' => $comp[$codigo[0]] ?? '',
+                'componente' => $comp[$codigo[0]],
                 'qualificadores' => self::qualificadoresDe($codigo),
             ];
         }

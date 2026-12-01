@@ -581,7 +581,7 @@ Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada 
 
 > owner: wagner · priority: p1 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 6 · ADR 0461
 
-**Implementado em:** varredura em 2026-12-01: o código, os textos, os termos e as telas do `Modules/Fisio` já citam só a Res. 619/2025 (`Entities/Record.php`, SCOPE, telemonitoramento); a guarda estática impede a volta da 516
+**Implementado em:** `Modules/Fisio/Entities/Record.php` (prontuário cita a Res. 619/2025) · `Modules/Fisio/Tests/Unit/Resolucao619Test.php` (guarda estática) — varredura em 2026-12-01: o código, os textos, os termos e as telas do módulo já citavam só a 619/2025; a guarda impede a volta da 516
 
 **Testado em:** `Modules/Fisio/Tests/Unit/Resolucao619Test.php`
 
