@@ -699,7 +699,7 @@ class AcoesController extends Controller
     /**
      * POST /fiscal/acoes/venda-devolucao/{sellReturn}/nfe
      *
-     * Onda 1 do protótipo Devolução V3: a NF-e de devolução sai da devolução de venda registrada,
+     * Onda 1 do protótipo Devolução V3.2: a NF-e de devolução sai da devolução de venda registrada,
      * declarando só o saldo ainda não declarado. O vínculo linha → item e as recusas estão em
      * DevolucaoService::planoDaDevolucaoDeVenda; a recusa volta com a mensagem dela, porque é o
      * que diz ao usuário por que ir à tela do Fiscal.

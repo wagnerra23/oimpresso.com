@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// @covers-us US-NFE-064 — onda 1 do protótipo Devolução V3: a NF-e de devolução sai da devolução
+// @covers-us US-NFE-064 — onda 1 do protótipo Devolução V3.2: a NF-e de devolução sai da devolução
 // de venda registrada (RUNBOOK-sell-return-add §6.2).
 
 use Illuminate\Support\Facades\Auth;

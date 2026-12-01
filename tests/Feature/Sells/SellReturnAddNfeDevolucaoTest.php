@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Modules\NfeBrasil\Services\DevolucaoService;
 
 /**
- * Onda 1 do protótipo Devolução V3 (RUNBOOK-sell-return-add §6.2): o registro mostra a seção
+ * Onda 1 do protótipo Devolução V3.2 (RUNBOOK-sell-return-add §6.2): o registro mostra a seção
  * "NF-e de devolução" com o que a rota POST /fiscal/acoes/venda-devolucao/{id}/nfe vai fazer.
  *
  * UCs: resources/js/Pages/SellReturn/Add.casos.md (UC-SRADD-10..12). O que se prova aqui é a

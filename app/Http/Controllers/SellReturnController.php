@@ -311,7 +311,7 @@ class SellReturnController extends Controller
 
     /**
      * "+ Nova devolução" (`GET /sell-return/create` → `SellReturn/Create`): a etapa 1 do
-     * protótipo Devolução V3 — "Origem da devolução", escolher a venda finalizada que volta.
+     * protótipo Devolução V3.2 — "Origem da devolução", escolher a venda finalizada que volta.
      * Só LEITURA: lista vendas e manda para o registro que já existe (`/sell-return/add/{id}`).
      * Não grava, não calcula valor, não mexe em estoque.
      *
@@ -567,7 +567,7 @@ class SellReturnController extends Controller
     /**
      * A nota fiscal da venda (emissão autorizada, da MESMA empresa) — mesma regra do filtro
      * "Com NF-e / Sem nota" de /sell-return/create (origemVendas). Null = venda sem nota: a tela
-     * mostra o retorno ao estoque sem documento fiscal (protótipo Devolução V3, venda sem nota).
+     * mostra o retorno ao estoque sem documento fiscal (protótipo Devolução V3.2, venda sem nota).
      *
      * @return array{numero:string, tipo:string}|null
      */
@@ -590,7 +590,7 @@ class SellReturnController extends Controller
     }
 
     /**
-     * Onda 1 do protótipo Devolução V3 (RUNBOOK-sell-return-add §6.2): se a devolução salva pode
+     * Onda 1 do protótipo Devolução V3.2 (RUNBOOK-sell-return-add §6.2): se a devolução salva pode
      * virar NF-e de devolução. Null esconde a seção na tela: flag desligada, sem permissão fiscal
      * ou devolução ainda não salva. A resposta usa a MESMA checagem da rota de emissão
      * (DevolucaoService::planoDaDevolucaoDeVenda), então a tela nunca promete o que a rota recusa.
