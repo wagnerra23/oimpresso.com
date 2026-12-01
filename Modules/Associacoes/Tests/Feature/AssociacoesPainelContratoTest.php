@@ -15,6 +15,7 @@ use Modules\Associacoes\Entities\DocumentoAssociacao;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\PendenciasDaRede;
+use Modules\Associacoes\Services\ProntidaoDaRede;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -188,6 +189,59 @@ it('UC-PAINEL-04 · pendências de documento: estatuto, ata e certidão vencida;
     expect(app(PendenciasDaRede::class)->calcular($this->b98, [], $hoje))->toBe([]);
     // Empresa errada: as associações da 98 não aparecem pedindo pela 99.
     expect(app(PendenciasDaRede::class)->calcular($this->b99, [$furada->id], $hoje))->toBe([]);
+});
+
+it('UC-PAINEL-05 · prontidão: o que a associação já pode pedir, o que falta e quando cumpre o tempo de CNPJ', function () {
+    $hoje = CarbonImmutable::parse('2026-12-01');
+    $op = fn (array $p, string $chave) => collect($p['oportunidades'])->firstWhere('chave', $chave);
+
+    // Nova: só CNPJ e estatuto, fundada há 6 meses.
+    $nova = assocPainelAssociacao($this->b98, 'Associação Prontidão Nova', 'Cidade P1', [
+        'cnpj' => '11.222.333/0001-81', 'fundada_em' => $hoje->subMonths(6)->toDateString(),
+    ]);
+    assocPainelDocumento($nova, 'estatuto');
+
+    // Madura: tudo da Lei 13.019 art. 34, fundada há 4 anos; a certidão vale até amanhã.
+    $madura = assocPainelAssociacao($this->b98, 'Associação Prontidão Madura', 'Cidade P2', [
+        'cnpj' => '11.222.333/0001-81', 'fundada_em' => $hoje->subYears(4)->toDateString(),
+    ]);
+    foreach (['estatuto', 'ata_diretoria', 'relacao_dirigentes', 'comprovante_endereco', 'conta_bancaria', 'relatorio_anual'] as $tipo) {
+        assocPainelDocumento($madura, $tipo);
+    }
+    assocPainelDocumento($madura, 'certidao', ['validade' => $hoje->addDay()->toDateString()]);
+
+    // Sem data de fundação, com a certidão vencida e o relatório removido (D3).
+    $semData = assocPainelAssociacao($this->b98, 'Associação Prontidão Sem Data', 'Cidade P3', ['cnpj' => '11.222.333/0001-81']);
+    assocPainelDocumento($semData, 'certidao', ['validade' => $hoje->subDay()->toDateString()]);
+    assocPainelDocumento($semData, 'relatorio_anual', ['removido_em' => now(), 'removido_motivo' => 'errado']);
+
+    $r = collect(app(ProntidaoDaRede::class)->calcular($this->b98, [$nova->id, $madura->id, $semData->id], $hoje))->keyBy('associacao_id');
+
+    // Acordo de cooperação: só CNPJ e estatuto (art. 33, § 1º).
+    expect($op($r[$nova->id], 'acordo-cooperacao')['pode'])->toBeTrue();
+    // Parceria municipal: 1 ano; a nova tem os documentos faltando E o tempo para 2027-06-01.
+    $mun = $op($r[$nova->id], 'fomento-municipal');
+    expect($mun['pode'])->toBeFalse()
+        ->and($mun['falta'])->toContain('ata_diretoria')
+        ->and($mun['falta'])->toContain('certidao')
+        ->and($mun['a_partir_de'])->toBe('2027-06-01');
+
+    // A madura pode tudo o que não pede título de utilidade pública.
+    foreach (['acordo-cooperacao', 'fomento-municipal', 'emenda-vereador', 'emenda-deputado-estadual', 'emenda-deputado-federal', 'editais-privados', 'conselhos', 'utilidade-publica'] as $chave) {
+        expect($op($r[$madura->id], $chave)['pode'])->toBeTrue();
+    }
+
+    // Sem data: o tempo vira falta; certidão vencida e documento removido não contam.
+    $est = $op($r[$semData->id], 'emenda-deputado-estadual');
+    expect($est['falta'])->toContain('fundada_em')
+        ->and($est['falta'])->toContain('certidao')
+        ->and($est['falta'])->toContain('relatorio_anual')
+        ->and($est['a_partir_de'])->toBeNull();
+    expect($r[$semData->id]['tem'])->toBe(['cnpj']);
+
+    // Alcance vazio e empresa errada não devolvem nada (ADR 0093).
+    expect(app(ProntidaoDaRede::class)->calcular($this->b98, [], $hoje))->toBe([]);
+    expect(app(ProntidaoDaRede::class)->calcular($this->b99, [$madura->id], $hoje))->toBe([]);
 });
 
 it('UC-PAINEL-00 · a tela tem entrada no menu "Associações", com a mesma regra do middleware', function () {

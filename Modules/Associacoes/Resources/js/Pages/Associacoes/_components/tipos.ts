@@ -39,6 +39,7 @@ export interface Ficha {
   cidade: string;
   regiao: string | null;
   cnpj: string | null;
+  fundada_em: string | null;
   situacao: string;
   diretoria_atualizada_em: string | null;
   pendencia: Pendencia;
@@ -56,7 +57,13 @@ export const SITUACOES: Record<string, string> = {
 export const TIPOS_DOCUMENTO: Record<string, string> = {
   estatuto: 'Estatuto',
   ata_diretoria: 'Ata da diretoria',
-  certidao: 'Certidão',
+  certidao: 'Certidão negativa',
+  relacao_dirigentes: 'Relação dos dirigentes',
+  comprovante_endereco: 'Comprovante de endereço',
+  conta_bancaria: 'Conta bancária',
+  relatorio_anual: 'Relatório de atividades',
+  utilidade_publica_municipal: 'Utilidade pública municipal',
+  utilidade_publica_estadual: 'Utilidade pública estadual',
   outro: 'Outro',
 };
 

@@ -142,6 +142,7 @@ class AssociacoesController extends Controller
             'cidade' => $a->cidade,
             'regiao' => $a->regiao,
             'cnpj' => $a->cnpj,
+            'fundada_em' => $a->fundada_em?->toDateString(),
             'situacao' => $a->situacao,
             'diretoria_atualizada_em' => $a->diretoria_atualizada_em?->toDateString(),
             'pendencia' => $this->pendencia->situacao($a),
@@ -174,6 +175,7 @@ class AssociacoesController extends Controller
             'cidade' => ['required', 'string', 'max:120'],
             'regiao' => ['nullable', 'string', 'max:120'],
             'cnpj' => ['nullable', 'string', 'max:18', 'regex:/^[0-9.\/-]{14,18}$/'],
+            'fundada_em' => ['nullable', 'date', 'before_or_equal:today'],
             'situacao' => ['required', Rule::in(Associacao::SITUACOES)],
             'representante_contact_id' => ['nullable', 'integer',
                 Rule::exists('contacts', 'id')->where('business_id', $biz)->whereNull('deleted_at')],
@@ -191,6 +193,7 @@ class AssociacoesController extends Controller
             'nome.unique' => 'Já existe uma associação com esse nome na rede.',
             'cidade.required' => 'Informe a cidade.',
             'cnpj.regex' => 'CNPJ inválido.',
+            'fundada_em.before_or_equal' => 'A data de fundação não pode ser no futuro.',
             'situacao.in' => 'Escolha a situação.',
             'representantes.*.exists' => 'Representante precisa ser usuário desta empresa.',
         ];
@@ -199,7 +202,7 @@ class AssociacoesController extends Controller
     /** @param array<string, mixed> $dados @return array<string, mixed> */
     private function campos(array $dados): array
     {
-        return array_intersect_key($dados, array_flip(['nome', 'sigla', 'cidade', 'regiao', 'cnpj', 'situacao', 'representante_contact_id']));
+        return array_intersect_key($dados, array_flip(['nome', 'sigla', 'cidade', 'regiao', 'cnpj', 'fundada_em', 'situacao', 'representante_contact_id']));
     }
 
     /** @param list<int> $userIds */

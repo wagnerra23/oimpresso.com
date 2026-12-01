@@ -31,12 +31,13 @@ class Associacao extends Model
     protected $table = 'assoc_associacoes';
 
     protected $fillable = [
-        'business_id', 'nome', 'sigla', 'cidade', 'regiao', 'cnpj', 'representante_contact_id',
+        'business_id', 'nome', 'sigla', 'cidade', 'regiao', 'cnpj', 'fundada_em', 'representante_contact_id',
         'situacao', 'diretoria_atualizada_em', 'diretoria_mudou_em',
     ];
 
     protected $casts = [
         'diretoria_atualizada_em' => 'date',
+        'fundada_em' => 'date',
         'diretoria_mudou_em' => 'date',
     ];
 

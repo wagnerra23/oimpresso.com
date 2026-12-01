@@ -217,3 +217,20 @@ it('UC-ASSOC-07 · passado o prazo da config sem ata nova, a pendência fica atr
     expect($p->situacao($a, $hoje)['estado'])->toBe(PendenciaDiretoria::PENDENTE)
         ->and($p->situacao(new Associacao(), $hoje)['estado'])->toBe(PendenciaDiretoria::EM_DIA);
 });
+
+it('UC-ASSOC-08 · data de fundação e os documentos da prontidão: grava, rejeita data futura e tipo fora da lista', function () {
+    assocTelaComo($this, $this->diretoria);
+    $this->from('/associacoes/lista')->put("/associacoes/{$this->a->id}", [
+        'nome' => $this->a->nome, 'cidade' => $this->a->cidade, 'situacao' => 'ativa', 'fundada_em' => '2021-03-15',
+    ])->assertSessionHasNoErrors();
+    expect($this->a->fresh()->fundada_em?->toDateString())->toBe('2021-03-15');
+
+    $this->from('/associacoes/lista')->put("/associacoes/{$this->a->id}", [
+        'nome' => $this->a->nome, 'cidade' => $this->a->cidade, 'situacao' => 'ativa', 'fundada_em' => now()->addDay()->toDateString(),
+    ])->assertSessionHasErrors('fundada_em');
+
+    // Os tipos novos (Lei 13.019/2014, art. 34) entram; tipo inventado, não.
+    $this->from('/associacoes/lista')->post("/associacoes/{$this->a->id}/documentos", ['tipo' => 'relacao_dirigentes', 'arquivo' => assocTelaPdf()])->assertSessionHasNoErrors();
+    $this->from('/associacoes/lista')->post("/associacoes/{$this->a->id}/documentos", ['tipo' => 'utilidade_publica_estadual', 'arquivo' => assocTelaPdf()])->assertSessionHasNoErrors();
+    $this->from('/associacoes/lista')->post("/associacoes/{$this->a->id}/documentos", ['tipo' => 'inventado', 'arquivo' => assocTelaPdf()])->assertSessionHasErrors('tipo');
+});
