@@ -15,28 +15,28 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 93.2,
+      "value": 93.6,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 93.2,
-        "specs_total": 61,
-        "us_total": 1300,
-        "anchor_coverage_pct": 93.2,
+        "coverage_pct": 93.6,
+        "specs_total": 68,
+        "us_total": 1384,
+        "anchor_coverage_pct": 93.6,
         "by_state": {
           "sem_campo": 79,
           "placeholder": 6,
-          "pendente": 532,
+          "pendente": 616,
           "parcial": 161,
           "anchored_ok": 518,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1228,
+        "fields_total": 1312,
         "fields_placeholder": 6,
-        "fields_grammar_ok": 975,
+        "fields_grammar_ok": 1059,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -166,8 +166,8 @@
       "target": 100,
       "source": "scripts/governance/knowledge-drift.mjs --json (BRIEFING.md presente por módulo)",
       "detail": {
-        "with_door": 88,
-        "modules": 88
+        "with_door": 95,
+        "modules": 95
       },
       "stream": "MEM"
     },
@@ -210,9 +210,9 @@
       "target": 0,
       "source": "memory/requisitos/*/BRIEFING.md frontmatter distilled_at vs UNIÃO(data-git do doc não-gerado mais novo, data-git do código do módulo) — determinístico, ADR 0291 D-D",
       "detail": {
-        "portas": 91,
+        "portas": 98,
         "carimbadas": 15,
-        "sem_carimbo": 76,
+        "sem_carimbo": 83,
         "stale": 12,
         "oldest_distilled_at": "2026-09-06",
         "datadas_por_codigo": 14
@@ -227,7 +227,7 @@
       "target": 1,
       "source": "scripts/governance/knowledge-drift.mjs --json .[].hops → mediana (mesma fórmula do relatório humano · ADR 0270 D-5)",
       "detail": {
-        "modules": 88,
+        "modules": 95,
         "hops_worst": 8
       },
       "stream": "MEM"
@@ -256,10 +256,10 @@
       "target": "<2%",
       "source": "governance/sdd-verification-ledger.json .entries[veredito=aprovado] → max(error_rate_pct) (GT-G5 · P08)",
       "detail": {
-        "entries_aprovadas": 84,
+        "entries_aprovadas": 85,
         "max_error_rate_pct": 1.98,
-        "last_pr": 11161,
-        "last_lote": "gt-g5-lote-11161"
+        "last_pr": 11692,
+        "last_lote": "gt-g5-lote-11692"
       },
       "stream": "GT"
     }
