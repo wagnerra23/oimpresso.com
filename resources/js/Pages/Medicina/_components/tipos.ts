@@ -1,5 +1,6 @@
 // Tipos e rótulos compartilhados do Medicina (US-MED-001/003/005 · ADR 0461).
 // Os códigos são os do servidor; nada aqui decide acesso — o servidor já entrega só o permitido.
+// Datas: `fmtDataBr` / `fmtDataHoraBr` do `@/Lib/datetime-br` (reuse > recriar).
 
 export type Variante = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -107,7 +108,7 @@ export const GRAVIDADES: Record<string, string> = { leve: 'Leve', moderada: 'Mod
 
 export const VARIANTE_GRAVIDADE: Record<string, Variante> = { leve: 'neutral', moderada: 'warning', grave: 'danger' };
 
-export const ACOES_LOG: Record<string, string> = {
+export const ACOES_ACESSO_MEDICO: Record<string, string> = {
   prontuario_visto: 'abriu o prontuário',
   registro_criado: 'registrou uma consulta',
   adendo_criado: 'incluiu um adendo',
@@ -119,14 +120,3 @@ export const ACOES_LOG: Record<string, string> = {
   medico_cadastrado: 'cadastrou um médico',
   medico_desativado: 'desativou um médico',
 };
-
-export function dataBR(iso: string | null): string {
-  if (!iso) return '—';
-  const [a, m, d] = iso.slice(0, 10).split('-');
-  return `${d}/${m}/${a}`;
-}
-
-export function quandoBR(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-}

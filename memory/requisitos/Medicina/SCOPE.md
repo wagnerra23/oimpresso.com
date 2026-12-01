@@ -3,12 +3,16 @@ module: Medicina
 purpose: "Prontuário do médico (reumatologista, médico da dor, clínico/MFC, psiquiatra), com receita pela Memed e o laudo médico da Lei 15.176/2025. Planejado pela ADR 0461; lote 2 em construção em Modules/Medicina."
 migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
-  - "Prontuário SOAP com CID-10 (M79.7 favorito), alergias e medicamentos em uso"
-  - "Escores calculados: WPI e SSS (ACR 2016), FIQR, PHQ-9, GAD-7, ISI"
-  - "Receita pela Memed embutida"
-  - "Laudo médico da Lei 15.176 (CID, critérios, escores, limitações funcionais)"
-  - "Atestado, pedido de exames e kit de exames de diagnóstico diferencial"
-  - "Encaminhamento interno para a equipe"
+  - "MedicinaController — pacientes da linha de cuidado no alcance do usuário (alcance do LinhaCuidado)"
+  - "MedicosController — perfil do médico com CRM, UF, especialidade e RQE, cadastrado pela gestão"
+  - "ProntuarioController — prontuário SOAP com CID-10 (M79.7 favorito), adendo, sigilo da nota de psiquiatria e log de acesso"
+  - "AlergiasMedicamentosController — alergias e medicamentos em uso (inativar/suspender, nunca apagar)"
+  - "EscoresController — escores calculados PHQ-9, GAD-7 e ISI"
+  - "Services/AvaliacaoAcrAssinada — WPI e SSS da avaliação ACR 2016 assinada no DiagnosticoFibro (contrato do núcleo)"
+  - "Services/MedicinaAcesso — regra única de acesso: só o médico da equipe com CRM escreve; psiquiatria só para médico"
+  - "Contracts/PrescricaoEletronica — ponto de integração da receita pela Memed (desligado, US-MED-002)"
+  - "DataController — pacote medicina_module, permissões e menu no grupo SAÚDE"
+  - "InstallController — instalação 1-clique"
 not_contains:
   - "Prescritor próprio → receita só via Memed"
   - "Teleconsulta → fase 3 (Premium)"
@@ -34,12 +38,16 @@ sua documentação.
 
 ## Contém
 
-- Prontuário SOAP com CID-10 (M79.7 favorito), alergias e medicamentos em uso
-- Escores calculados: WPI e SSS (ACR 2016), FIQR, PHQ-9, GAD-7, ISI
-- Receita pela Memed embutida
-- Laudo médico da Lei 15.176 (CID, critérios, escores, limitações funcionais)
-- Atestado, pedido de exames e kit de exames de diagnóstico diferencial
-- Encaminhamento interno para a equipe
+- Prontuário SOAP com CID-10 (M79.7 favorito), adendo, alergias e medicamentos em uso (US-MED-001)
+- Perfil do médico com CRM, cadastrado pela gestão (US-MED-001/005)
+- Escores calculados: PHQ-9, GAD-7 e ISI; WPI e SSS lidos da avaliação assinada no DiagnosticoFibro (US-MED-003)
+- Sigilo: só o médico da equipe escreve; nota de psiquiatria só para médico; log de todo acesso (US-MED-005)
+
+## Planejado (roadmap do módulo)
+
+- Receita pela Memed embutida (US-MED-002) — ponto de integração `Contracts/PrescricaoEletronica`
+- Laudo médico da Lei 15.176 (US-MED-004), kit de exames e encaminhamento interno (US-MED-006), atestado com QR do ITI (US-MED-007) — dependem dos documentos e da assinatura do Fisio (lote G)
+- Publicar no plano da equipe o resumo e os escores que o médico liberar (US-MED-014) — depende da US-LC-006
 
 ## Não contém
 

@@ -42,8 +42,8 @@ final class Questionarios
             $out[$codigo] = [
                 'nome' => $d['nome'],
                 'periodo' => $d['periodo'],
-                'opcoes' => array_values($d['opcoes']),
-                'itens' => array_values($d['itens']),
+                'opcoes' => $d['opcoes'],
+                'itens' => $d['itens'],
                 'maximo' => $this->maximo($codigo),
             ];
         }

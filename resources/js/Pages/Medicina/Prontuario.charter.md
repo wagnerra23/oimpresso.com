@@ -11,6 +11,7 @@ alcance:
   permission: medicina.access      # declarada em DataController::user_permissions
   menu_hook: Modules/Medicina/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: medicina_module              # superadmin_package (exige também linhacuidado_module)
+related_us: [US-MED-001, US-MED-003, US-MED-005]
 tier: A
 charter_version: 1
 ---

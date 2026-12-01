@@ -19,6 +19,7 @@ import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
 import Chart from '@/Components/shared/Chart';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { fmtDataBr, fmtDataHoraBr } from '@/Lib/datetime-br';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -30,11 +31,9 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Textarea } from '@/Components/ui/textarea';
 import {
-  ACOES_LOG,
+  ACOES_ACESSO_MEDICO,
   GRAVIDADES,
   VARIANTE_GRAVIDADE,
-  dataBR,
-  quandoBR,
   type AlergiaPaciente,
   type AvaliacaoAcr,
   type EscoreAplicado,
@@ -160,7 +159,7 @@ function NovoAdendo({ planoId, registro, onClose }: { planoId: number; registro:
   };
 
   return (
-    <Lateral titulo="Adendo" descricao={`Complementa a consulta de ${quandoBR(registro.quando)}. O registro original não muda.`} onClose={onClose}>
+    <Lateral titulo="Adendo" descricao={`Complementa a consulta de ${fmtDataHoraBr(registro.quando)}. O registro original não muda.`} onClose={onClose}>
       <Stack gap={4} className="px-4 pb-4" asChild>
         <form onSubmit={enviar}>
           <Campo id="med-adendo" rotulo="Adendo" erro={form.errors.adendo}>
@@ -291,7 +290,7 @@ function Consulta({ r, escrever, onAdendo }: { r: RegistroSoap; escrever: boolea
       <li>
         <Inline gap={2} align="center" justify="between" wrap>
           <Inline gap={2} align="center" wrap>
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">{quandoBR(r.quando)}</span>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">{fmtDataHoraBr(r.quando)}</span>
             {r.cid_principal && <Badge variant="info">{r.cid_principal}{r.cid_rotulo ? ` · ${r.cid_rotulo}` : ''}</Badge>}
             {r.cids_secundarios.map((c) => <Badge key={c} variant="neutral">{c}</Badge>)}
             {r.psiquiatria && <Badge variant="warning"><Lock className="size-3" aria-hidden="true" /> psiquiatria · só médicos</Badge>}
@@ -306,7 +305,7 @@ function Consulta({ r, escrever, onAdendo }: { r: RegistroSoap; escrever: boolea
             </Stack>
           ))}
         </Grid>
-        <span className="text-xs text-muted-foreground">{r.medico} · <span className="font-mono tabular-nums">{r.crm}</span> · guarda até {dataBR(r.guardar_ate)}</span>
+        <span className="text-xs text-muted-foreground">{r.medico} · <span className="font-mono tabular-nums">{r.crm}</span> · guarda até {fmtDataBr(r.guardar_ate)}</span>
         {r.adendos.length > 0 && (
           <Stack gap={2} className="rounded-md border border-border bg-muted p-3" asChild>
             <ol aria-label="Adendos">
@@ -314,7 +313,7 @@ function Consulta({ r, escrever, onAdendo }: { r: RegistroSoap; escrever: boolea
                 <Stack key={a.id} gap={0} className="text-sm" asChild>
                   <li>
                     <span className="whitespace-pre-line">{a.texto}</span>
-                    <span className="text-xs text-muted-foreground">Adendo · {a.medico} · <span className="font-mono tabular-nums">{quandoBR(a.quando)}</span></span>
+                    <span className="text-xs text-muted-foreground">Adendo · {a.medico} · <span className="font-mono tabular-nums">{fmtDataHoraBr(a.quando)}</span></span>
                   </li>
                 </Stack>
               ))}
@@ -341,7 +340,7 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
     <div data-screen-label="Prontuário médico">
       <PageHeader
         title={plano.paciente}
-        subtitle={`Prontuário médico · ${plano.titulo} · basal em ${dataBR(plano.inicio)}`}
+        subtitle={`Prontuário médico · ${plano.titulo} · basal em ${fmtDataBr(plano.inicio)}`}
         actions={
           <Inline gap={2} align="center">
             <Button variant="outline" asChild><Link href="/medicina"><ArrowLeft className="size-4" aria-hidden="true" /> Pacientes</Link></Button>
@@ -396,14 +395,14 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
                       {ultimo ? (
                         <>
                           <span className="text-sm">Escore calculado: <span className="font-mono font-semibold tabular-nums">{ultimo.escore} de {ultimo.maximo}</span></span>
-                          <span className="font-mono text-xs tabular-nums text-muted-foreground">em {dataBR(ultimo.aplicado_em)}</span>
+                          <span className="font-mono text-xs tabular-nums text-muted-foreground">em {fmtDataBr(ultimo.aplicado_em)}</span>
                           {ultimo.atencao && (
                             <Inline gap={1} align="center" className="text-xs text-warning-fg">
                               <TriangleAlert className="size-3" aria-hidden="true" /> Item 9 pontuado: revise com o paciente.
                             </Inline>
                           )}
                           {lista.length > 1 && (
-                            <Chart type="line" height={56} data={lista.map((e) => ({ label: dataBR(e.aplicado_em), value: e.escore }))} formatValue={(v) => `${v} de ${q.maximo}`} />
+                            <Chart type="line" height={56} data={lista.map((e) => ({ label: fmtDataBr(e.aplicado_em), value: e.escore }))} formatValue={(v) => `${v} de ${q.maximo}`} />
                           )}
                         </>
                       ) : (
@@ -419,7 +418,7 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
                   {acr ? (
                     <span className="text-sm">
                       WPI <span className="font-mono font-semibold tabular-nums">{acr.wpi}</span> · SSS <span className="font-mono font-semibold tabular-nums">{acr.sss}</span>
-                      <span className="block text-xs text-muted-foreground">Da avaliação assinada por {acr.medico} em {dataBR(acr.assinado_em)}.</span>
+                      <span className="block text-xs text-muted-foreground">Da avaliação assinada por {acr.medico} em {fmtDataBr(acr.assinado_em)}.</span>
                     </span>
                   ) : (
                     <span className="text-xs text-muted-foreground">Sem avaliação ACR 2016 assinada para este paciente.</span>
@@ -482,7 +481,7 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
                             <Inline gap={1} align="center" className={m.situacao === 'em_uso' ? 'text-sm font-medium' : 'text-sm text-muted-foreground line-through'}>
                               <Pill className="size-3" aria-hidden="true" /> {m.nome}
                             </Inline>
-                            <span className="text-xs text-muted-foreground">{m.posologia ?? 'sem posologia informada'}{m.inicio ? ` · desde ${dataBR(m.inicio)}` : ''}</span>
+                            <span className="text-xs text-muted-foreground">{m.posologia ?? 'sem posologia informada'}{m.inicio ? ` · desde ${fmtDataBr(m.inicio)}` : ''}</span>
                           </Stack>
                           {permissoes.escrever && (
                             <Button size="sm" variant="ghost" onClick={() => router.put(`/medicina/planos/${plano.id}/medicamentos/${m.id}`, { situacao: m.situacao === 'em_uso' ? 'suspenso' : 'em_uso' }, OPCOES)}>
@@ -511,8 +510,8 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
                   {historico.map((h) => (
                     <Stack key={h.id} gap={0} className="text-sm" asChild>
                       <li>
-                        <span>{h.quem} {ACOES_LOG[h.acao] ?? h.acao}</span>
-                        <span className="font-mono text-xs tabular-nums text-muted-foreground">{quandoBR(h.quando)}</span>
+                        <span>{h.quem} {ACOES_ACESSO_MEDICO[h.acao] ?? h.acao}</span>
+                        <span className="font-mono text-xs tabular-nums text-muted-foreground">{fmtDataHoraBr(h.quando)}</span>
                       </li>
                     </Stack>
                   ))}

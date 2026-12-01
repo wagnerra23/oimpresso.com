@@ -16,6 +16,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import { PageHeader } from '@/Components/PageHeader';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { fmtDataBr } from '@/Lib/datetime-br';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -23,7 +24,7 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import { dataBR, type LinhaPaciente, type MedicoPerfil, type Opcao } from './_components/tipos';
+import { type LinhaPaciente, type MedicoPerfil, type Opcao } from './_components/tipos';
 
 interface Props {
   filtros: { q: string };
@@ -62,7 +63,7 @@ const COLUNAS: ColumnDef<LinhaPaciente, unknown>[] = [
     id: 'ultimo',
     accessorFn: (p) => p.ultimo_registro ?? '',
     header: 'Último registro',
-    cell: ({ row: { original: p } }) => <span className="font-mono tabular-nums">{dataBR(p.ultimo_registro)}</span>,
+    cell: ({ row: { original: p } }) => <span className="font-mono tabular-nums">{fmtDataBr(p.ultimo_registro)}</span>,
   },
 ];
 
