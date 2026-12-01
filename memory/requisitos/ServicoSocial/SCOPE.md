@@ -3,6 +3,9 @@ module: ServicoSocial
 purpose: "Serviço social mais o laudo biopsicossocial conjunto, em que cada profissional assina só a sua seção. É o módulo que fecha a equiparação a PcD da Lei 15.176/2025 e a carteira da FCEE. Planejado pela ADR 0461; lote 5 em construção em Modules/ServicoSocial."
 migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
+  - "LaudosController — laudo conjunto em seções: lista, iniciar, seções, conclusão e assinaturas"
+  - "CasoController — caso do assistente social: compartimento sigiloso, estudo social e parecer social"
+  - "PerfisController — perfil CRESS e desligamento com transferência formal"
   - "Perfil CRESS do assistente social e compartimento sigiloso (Res. CFESS 556/2009), com auditoria e transferência formal no desligamento"
   - "Estudo social e parecer social no modelo CFESS, assinados com ICP-Brasil"
   - "Laudo conjunto em seções (Res. CFESS 557/2009): uma seção por profissão, assinada com ICP-Brasil só pelo seu profissional, e conclusão conjunta com todas as assinaturas"
@@ -10,6 +13,9 @@ contains:
   - "Checklist de direitos"
   - "Encaminhamentos à rede com status"
 not_contains:
+  - "LaudosController — laudo conjunto em seções: lista, iniciar, seções, conclusão e assinaturas"
+  - "CasoController — caso do assistente social: compartimento sigiloso, estudo social e parecer social"
+  - "PerfisController — perfil CRESS e desligamento com transferência formal"
   - "Certificação da deficiência → quem conclui é a equipe; o laudo sai como subsídio técnico"
   - "Integração automática com o CadÚnico (não há API)"
   - "Laudo médico → Medicina (entra como seção, lido pelo Model do dono)"
@@ -34,6 +40,9 @@ sua documentação.
 
 ## Contém
 
+- LaudosController — laudo conjunto em seções: lista, iniciar, seções, conclusão e assinaturas
+- CasoController — caso do assistente social: compartimento sigiloso, estudo social e parecer social
+- PerfisController — perfil CRESS e desligamento com transferência formal
 - Perfil CRESS do assistente social e compartimento sigiloso (Res. CFESS 556/2009), com auditoria e transferência formal no desligamento
 - Estudo social e parecer social no modelo CFESS, assinados com ICP-Brasil
 - Laudo conjunto em seções (Res. CFESS 557/2009): uma seção por profissão, assinada com ICP-Brasil só pelo seu profissional, e conclusão conjunta com todas as assinaturas

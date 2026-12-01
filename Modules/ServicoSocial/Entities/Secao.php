@@ -64,7 +64,7 @@ class Secao extends Model
         return $this->assinada_em !== null;
     }
 
-    /** @return array{rotulo: string, papel: string, conselho: string, obrigatoria: bool, fonte: string|null} */
+    /** @return array<string, mixed> rotulo, papel, conselho, obrigatoria e fonte da config */
     public static function config(string $profissao): array
     {
         return (array) config("servicosocial.secoes.{$profissao}");

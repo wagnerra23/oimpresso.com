@@ -8,6 +8,7 @@
 // visível só a assistentes sociais, e o estudo social e o parecer social no modelo CFESS, assinados
 // com ICP-Brasil. Toda abertura fica na auditoria. Layout só por primitivos (ADR 0253).
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { fmtDataHoraBr } from '@/Lib/datetime-br';
 import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, Lock, PenLine, Plus, ShieldCheck } from 'lucide-react';
@@ -22,7 +23,6 @@ import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Textarea } from '@/Components/ui/textarea';
 import AssinarIcp from './_components/AssinarIcp';
-import { quandoBR } from './_components/tipos';
 
 interface Modelo { tipo: string; rotulo: string; campos: { campo: string; rotulo: string }[] }
 interface DocumentoTela { id: number; tipo: string; rotulo: string; campos: Record<string, string>; assinado_em: string | null; hash: string | null; documento: string | null }
@@ -141,7 +141,7 @@ export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, m
                           <Inline gap={2} align="center" wrap className="text-xs text-muted-foreground">
                             <Badge variant="neutral">{tipos[s.tipo] ?? s.tipo}</Badge>
                             <span>{s.autor}</span>
-                            <span className="font-mono tabular-nums">{quandoBR(s.em)}</span>
+                            <span className="font-mono tabular-nums">{fmtDataHoraBr(s.em)}</span>
                             <span>custódia: {s.custodiante}</span>
                           </Inline>
                           <p className="whitespace-pre-wrap text-sm">{s.texto}</p>
@@ -179,7 +179,7 @@ export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, m
                   <Inline gap={2} align="center" wrap>
                     <span className="text-sm font-medium">{d.rotulo}</span>
                     {d.assinado_em ? (
-                      <Badge variant="success"><ShieldCheck className="size-3" aria-hidden="true" /> assinado em {quandoBR(d.assinado_em)}</Badge>
+                      <Badge variant="success"><ShieldCheck className="size-3" aria-hidden="true" /> assinado em {fmtDataHoraBr(d.assinado_em)}</Badge>
                     ) : (
                       <Badge variant="neutral">rascunho</Badge>
                     )}

@@ -9,6 +9,7 @@
 // CRESS e o desligamento com transferência formal do sigiloso (Res. CFESS 556/2009).
 // Layout só por primitivos (Stack/Inline/Grid — ADR 0253).
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { fmtDataHoraBr } from '@/Lib/datetime-br';
 import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { FileSignature, Lock, Plus, Search, UserMinus, UserPlus } from 'lucide-react';
@@ -25,7 +26,7 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import { SITUACOES_LAUDO, VARIANTE_LAUDO, quandoBR, type LinhaLaudo, type Opcao, type PerfilCress, type PlanoResumo, type Profissao } from './_components/tipos';
+import { SITUACOES_LAUDO, VARIANTE_LAUDO, type LinhaLaudo, type Opcao, type PerfilCress, type PlanoResumo, type Profissao } from './_components/tipos';
 
 interface Props {
   perfil: { cress_numero: string; cress_regiao: string; uf: string } | null;
@@ -67,7 +68,7 @@ const COLUNAS: ColumnDef<LinhaLaudo, unknown>[] = [
     meta: { align: 'right' },
     cell: ({ row: { original: l } }) => <span className="font-mono tabular-nums">{l.secoes_assinadas}/{l.secoes_total}</span>,
   },
-  { id: 'criado', accessorFn: (l) => l.criado_em ?? '', header: 'Iniciado em', cell: ({ row: { original: l } }) => <span className="font-mono tabular-nums">{quandoBR(l.criado_em)}</span> },
+  { id: 'criado', accessorFn: (l) => l.criado_em ?? '', header: 'Iniciado em', cell: ({ row: { original: l } }) => <span className="font-mono tabular-nums">{fmtDataHoraBr(l.criado_em)}</span> },
 ];
 
 function Erro({ msg }: { msg?: string }) {
@@ -169,7 +170,7 @@ function Perfis({ perfis, usuarios }: { perfis: PerfilCress[]; usuarios: Opcao[]
                   {p.situacao === 'ativo' ? (
                     <Button size="sm" variant="ghost" onClick={() => setDesligar(p)}><UserMinus className="size-4" aria-hidden="true" /> Desligar</Button>
                   ) : (
-                    <Badge variant="neutral">desligado em {quandoBR(p.desligado_em)}</Badge>
+                    <Badge variant="neutral">desligado em {fmtDataHoraBr(p.desligado_em)}</Badge>
                   )}
                 </li>
               </Inline>

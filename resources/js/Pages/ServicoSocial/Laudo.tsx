@@ -10,6 +10,7 @@
 // profissões. Sai como subsídio técnico, nunca como certificação da deficiência.
 // Layout só por primitivos (Stack/Inline/Grid — ADR 0253).
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { fmtDataHoraBr } from '@/Lib/datetime-br';
 import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, Lock, PenLine, ShieldCheck } from 'lucide-react';
@@ -23,7 +24,7 @@ import { Label } from '@/Components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Textarea } from '@/Components/ui/textarea';
 import AssinarIcp from './_components/AssinarIcp';
-import { ACOES_AUDITORIA, SITUACOES_LAUDO, VARIANTE_LAUDO, quandoBR, type EventoLog, type SecaoLaudo } from './_components/tipos';
+import { ACOES_AUDITORIA, SITUACOES_LAUDO, VARIANTE_LAUDO, type EventoLog, type SecaoLaudo } from './_components/tipos';
 
 interface Conclusao {
   perguntas: { chave: string; texto: string; resposta: boolean | null }[];
@@ -106,7 +107,7 @@ function Secao({ laudoId, s, onAssinar }: { laudoId: number; s: SecaoLaudo; onAs
         {s.assinatura && (
           <Inline gap={2} align="center" wrap className="text-xs text-muted-foreground">
             <ShieldCheck className="size-4 text-success" aria-hidden="true" />
-            {s.assinatura.nome} · {s.assinatura.conselho} · {quandoBR(s.assinatura.em)}
+            {s.assinatura.nome} · {s.assinatura.conselho} · {fmtDataHoraBr(s.assinatura.em)}
             <span>{s.assinatura.cadeia_verificada ? 'cadeia ICP-Brasil conferida' : 'cadeia ICP-Brasil a conferir'}</span>
             <span className="font-mono tabular-nums">SHA-256 {s.assinatura.hash.slice(0, 16)}…</span>
           </Inline>
@@ -145,7 +146,7 @@ function ConclusaoConjunta({ laudoId, c, onAssinar }: { laudoId: number; c: Conc
                 <Stack key={p.chave} gap={1}>
                   <span className="text-sm">{p.texto}</span>
                   {c.pode_editar ? (
-                    <RadioGroup aria-label={p.texto} className="flex gap-4" value={form.data.respostas[p.chave] ?? ''}
+                    <RadioGroup aria-label={p.texto} value={form.data.respostas[p.chave] ?? ''}
                       onValueChange={(v) => form.setData('respostas', { ...form.data.respostas, [p.chave]: v })}>
                       <Inline gap={1} align="center" className="text-sm" asChild><label htmlFor={`ss-${p.chave}-s`}><RadioGroupItem id={`ss-${p.chave}-s`} value="1" /> Sim</label></Inline>
                       <Inline gap={1} align="center" className="text-sm" asChild><label htmlFor={`ss-${p.chave}-n`}><RadioGroupItem id={`ss-${p.chave}-n`} value="0" /> Não</label></Inline>
@@ -180,7 +181,7 @@ function ConclusaoConjunta({ laudoId, c, onAssinar }: { laudoId: number; c: Conc
             <ul>
               {c.assinaturas.map((a) => (
                 <Inline key={a.profissao} gap={2} align="center" className="text-xs text-muted-foreground" asChild>
-                  <li><ShieldCheck className="size-4 text-success" aria-hidden="true" /> {a.rotulo}: {a.nome} · {a.conselho} · {quandoBR(a.em)}</li>
+                  <li><ShieldCheck className="size-4 text-success" aria-hidden="true" /> {a.rotulo}: {a.nome} · {a.conselho} · {fmtDataHoraBr(a.em)}</li>
                 </Inline>
               ))}
             </ul>
@@ -213,7 +214,7 @@ export default function Laudo({ laudo, secoes, conclusao, historico }: Props) {
           <KpiGrid cols={3}>
             <KpiCard label="Seções assinadas" value={`${assinadas}/${secoes.length}`} icon="pen-line" />
             <KpiCard label="Assinaturas da conclusão" value={`${conclusao.assinaturas.length}/${secoes.length}`} icon="shield-check" />
-            <KpiCard label="Concluído em" value={laudo.concluido_em ? quandoBR(laudo.concluido_em) : '—'} icon="calendar-check" />
+            <KpiCard label="Concluído em" value={laudo.concluido_em ? fmtDataHoraBr(laudo.concluido_em) : '—'} icon="calendar-check" />
           </KpiGrid>
           <p className="rounded-lg border border-border bg-muted p-3 text-sm text-muted-foreground">{laudo.aviso}</p>
           {secoes.map((s) => <Secao key={s.id} laudoId={laudo.id} s={s} onAssinar={setAssinando} />)}
@@ -230,7 +231,7 @@ export default function Laudo({ laudo, secoes, conclusao, historico }: Props) {
                   <Stack key={h.id} gap={0} className="text-sm" asChild>
                     <li>
                       <span>{h.quem} {ACOES_AUDITORIA[h.acao] ?? h.acao}</span>
-                      <span className="font-mono text-xs tabular-nums text-muted-foreground">{quandoBR(h.quando)}</span>
+                      <span className="font-mono text-xs tabular-nums text-muted-foreground">{fmtDataHoraBr(h.quando)}</span>
                     </li>
                   </Stack>
                 ))}

@@ -12,6 +12,7 @@ alcance:
   menu_hook: Modules/ServicoSocial/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: servicosocial_module              # superadmin_package
 tier: B
+related_us: [US-SS-001, US-SS-003]
 charter_version: 1
 ---
 

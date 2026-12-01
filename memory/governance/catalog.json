@@ -6333,6 +6333,13 @@
       "desc": ""
     },
     {
+      "id": "component:ServicoSocial/CasoController",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "CasoController",
+      "desc": "caso do assistente social: compartimento sigiloso, estudo social e parecer social"
+    },
+    {
       "id": "component:ServicoSocial/Checklist de direitos",
       "type": "component",
       "module": "ServicoSocial",
@@ -6368,11 +6375,25 @@
       "desc": ""
     },
     {
+      "id": "component:ServicoSocial/LaudosController",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "LaudosController",
+      "desc": "laudo conjunto em seções: lista, iniciar, seções, conclusão e assinaturas"
+    },
+    {
       "id": "component:ServicoSocial/Perfil CRESS do assistente social e compartimento sigiloso",
       "type": "component",
       "module": "ServicoSocial",
       "name": "Perfil CRESS do assistente social e compartimento sigiloso",
       "desc": ""
+    },
+    {
+      "id": "component:ServicoSocial/PerfisController",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "PerfisController",
+      "desc": "perfil CRESS e desligamento com transferência formal"
     },
     {
       "id": "component:Spreadsheet/DataController",
@@ -17993,6 +18014,12 @@
     },
     {
       "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/CasoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
       "to": "component:ServicoSocial/Checklist de direitos",
       "type": "hasComponent",
       "source": "contains"
@@ -18023,7 +18050,19 @@
     },
     {
       "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/LaudosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
       "to": "component:ServicoSocial/Perfil CRESS do assistente social e compartimento sigiloso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/PerfisController",
       "type": "hasComponent",
       "source": "contains"
     },

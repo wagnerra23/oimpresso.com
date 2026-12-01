@@ -93,6 +93,6 @@ return [
         // Organização que o emissor do certificado precisa ter.
         'emissor' => 'ICP-Brasil',
         // Arquivo PEM com a cadeia da AC Raiz. Sem ele a assinatura é conferida e a cadeia fica pendente.
-        'cadeia' => env('SERVICOSOCIAL_ICP_CADEIA'),
+        'cadeia' => getenv('SERVICOSOCIAL_ICP_CADEIA') ?: null,
     ],
 ];
