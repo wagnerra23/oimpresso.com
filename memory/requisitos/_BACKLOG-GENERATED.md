@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1218 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1215 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -36,10 +36,10 @@
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
-| [`LinhaCuidado`](#linhacuidado) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`Medicina`](#medicina) | 13 | 0 | 0 | 0 | 13 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
+| [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
 | [`Nutricao`](#nutricao) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
@@ -1226,27 +1226,6 @@
 - **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
 - **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
 
-## LinhaCuidado
-
-
-### todo
-
-- **US-LC-001** — Modelo da linha de cuidado sobre o NucleoPaciente (CarePlan, CareTeam, Goal) — **P0**
-- **US-LC-002** — Papéis por conselho e coordenador do caso — **P0**
-- **US-LC-003** — Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas — **P0**
-- **US-LC-004** — Plano compartilhado com metas e responsáveis — **P0**
-- **US-LC-005** — Painel de evolução e linha do tempo da equipe — **P0**
-- **US-LC-006** — Evolução publicada e consentimento LGPD — **P0**
-- **US-LC-007** — Mural de discussão de caso — **P1**
-- **US-LC-008** — Painel da carteira com alerta de abandono — **P2**
-- **US-LC-009** — Trilha educativa de neurociência da dor — **P1**
-- **US-LC-010** — Grupos com presença — **P2**
-- **US-LC-011** — Teleconsulta da linha de cuidado — **P2**
-- **US-LC-012** — Painel do gestor para as equipes de reabilitação do SUS — **P2**
-- **US-LC-013** — Envio do Registro de Atendimento Clínico à RNDS — **P2**
-- **US-LC-014** — Programa ACT próprio de 12 semanas — **P2**
-- **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2**
-
 ## PaymentGateway
 
 
@@ -1304,6 +1283,27 @@
 - **US-NFSE-022** — Carta de correção (campo discriminação dos serviços) _(`p2` · @eliana)_
 - **US-NFSE-023** — Definir o prazo de guarda das notas fiscais (NFS-e e NF-e) de cada empresa cliente _(`p2` · @eliana)_
 - **US-NFSE-011** — Testes Pest end-to-end
+
+## LinhaCuidado
+
+
+### todo
+
+- **US-LC-003** — Instrumentos comuns nos marcos basal, 4, 8 e 12 semanas — **P0** _(`p0`)_
+- **US-LC-005** — Painel de evolução e linha do tempo da equipe — **P0** _(`p0`)_
+- **US-LC-006** — Evolução publicada e consentimento LGPD — **P0** _(`p0`)_
+- **US-LC-007** — Mural de discussão de caso — **P1** _(`p1`)_
+- **US-LC-009** — Trilha educativa de neurociência da dor — **P1** _(`p1`)_
+
+### backlog
+
+- **US-LC-008** — Painel da carteira com alerta de abandono — **P2** _(`p2`)_
+- **US-LC-010** — Grupos com presença — **P2** _(`p2`)_
+- **US-LC-011** — Teleconsulta da linha de cuidado — **P2** _(`p2`)_
+- **US-LC-012** — Painel do gestor para as equipes de reabilitação do SUS — **P2** _(`p2`)_
+- **US-LC-013** — Envio do Registro de Atendimento Clínico à RNDS — **P2** _(`p2`)_
+- **US-LC-014** — Programa ACT próprio de 12 semanas — **P2** _(`p2`)_
+- **US-LC-015** — Estudo de vida real e pesquisa anônima para associações — **P2** _(`p2`)_
 
 ## Nutricao
 
