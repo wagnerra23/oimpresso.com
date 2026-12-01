@@ -151,6 +151,8 @@ class PortalController extends Controller
             'red_flags' => array_values(array_map('strval', (array) config('fisio.red_flags', []))),
             // Missões, desafio e medalhas (T-08c): só fora da pausa — no dia ruim o jogo sai da tela.
             'constancia' => $this->jogo->constancia($paciente),
+            // Ritmo da semana e das últimas 7 semanas (US-FISIO-074): só dias cumpridos, nunca dor.
+            'ritmo' => $this->jogo->ritmo($paciente),
             // Questionário pedido pela clínica (US-FISIO-011): só com o texto da versão BR conferido; sem pontuação.
             // Fora da pausa, como o jogo: no dia ruim o portal só mostra a palavra do profissional.
             'questionarios' => app(PedidosDeQuestionario::class)->paraOPortal($paciente),

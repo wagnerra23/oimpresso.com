@@ -17,13 +17,14 @@
 // aparelho lembrado (o servidor decide pelo cabeçalho X-Fisio-Offline)  → _components/Instalar.tsx
 // Nada clínico aparece antes do PIN e do consentimento: isso é garantido no servidor.
 import { Head, router } from '@inertiajs/react';
-import { CalendarDays, Download, FileText, HeartPulse, Settings, ShieldCheck, Sun, TrendingUp, Trophy } from 'lucide-react';
+import { Award, CalendarDays, FlaskConical, HeartPulse, House, Settings, ShieldCheck, TrendingUp } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { useEffect, useState, type ReactNode } from 'react';
 import { TelaCheckin, InstrucaoDaFisio } from './_components/Checkin';
 import { EtapaConsentimento, EtapaPin } from './_components/Entrada';
-import { CartaoConstancia } from './_components/Constancia';
-import { CartaoJogo, TelaCrise, TelaHoje } from './_components/Hoje';
+import { TelaCrise, TelaHoje } from './_components/Hoje';
+import { TelaJornada } from './_components/Jornada';
+import { TelaProgresso, type LaudoDoPortal } from './_components/Progresso';
 import { ConviteInstalar } from './_components/Instalar';
 import { TelaConfiguracoes, type EstudoAceito } from './_components/Configuracoes';
 import { TelaPreAnamnese, type OpcoesPreAnamnese } from './_components/PreAnamnese';
@@ -32,7 +33,7 @@ import { TelaConsultas } from './_components/Consultas';
 import { TelaEnviarDocumento, type EnvioDocumentos } from './_components/EnviarDocumento';
 import { TelaQuestionario, type QuestionarioDoPortal } from './_components/Questionario';
 import type { ConsultaPortal } from './_components/agendaPortal';
-import { enviarFila, limparFila, registrarAppDoPortal, type Constancia, type ItemHoje, type Jogo, type Relato, type Termo } from './_components/portal';
+import { enviarFila, limparFila, registrarAppDoPortal, type Constancia, type ItemHoje, type Jogo, type Relato, type Ritmo, type Termo } from './_components/portal';
 
 interface Props {
   erro: 'link_invalido' | 'sem_link' | null;
@@ -47,6 +48,8 @@ interface Props {
   instrucao?: string | null;
   jogo?: Jogo;
   constancia?: Constancia;
+  /** Semana dia a dia e dias cumpridos por semana (US-FISIO-074): só constância, nunca dor. */
+  ritmo?: Ritmo;
   registrado_hoje?: boolean;
   guardar_offline?: boolean;
   hoje?: { itens: ItemHoje[] };
@@ -64,9 +67,6 @@ interface Props {
   /** Questionários pedidos pela clínica (US-FISIO-011): só com o texto da versão BR conferido; sem pontuação. */
   questionarios?: QuestionarioDoPortal[];
 }
-
-/** Laudo biopsicossocial finalizado e vigente (UC-FBP-16): o paciente baixa o PDF para levar à unidade de saúde. */
-interface LaudoDoPortal { id: number; finalizado_em: string }
 
 /** Avaliação do estudo em aberto (etapa 07 P-05). A clínica aplica na sessão; o portal só avisa. */
 interface AvaliacaoEstudo { moment_id: number; momento: string; ate: string; questionarios: string[] }
@@ -100,10 +100,10 @@ const TELAS: Tela[] = ['hoje', 'progresso', 'jornada', 'checkin', 'crise', 'chec
  * Consultas. As demais telas (check-in, crise, agendar, configurações…) são passos de uma delas
  * e escondem a barra.
  */
-const ABAS: Array<{ tela: Tela; rotulo: string; icone: typeof Sun }> = [
-  { tela: 'hoje', rotulo: 'Hoje', icone: Sun },
+const ABAS: Array<{ tela: Tela; rotulo: string; icone: typeof House }> = [
+  { tela: 'hoje', rotulo: 'Hoje', icone: House },
   { tela: 'progresso', rotulo: 'Progresso', icone: TrendingUp },
-  { tela: 'jornada', rotulo: 'Jornada', icone: Trophy },
+  { tela: 'jornada', rotulo: 'Jornada', icone: Award },
   { tela: 'consultas', rotulo: 'Consultas', icone: CalendarDays },
 ];
 
@@ -136,11 +136,11 @@ function useTelaNaUrl(): [Tela, (t: Tela) => void] {
 function BarraDoPortal({ tela, ir }: { tela: Tela; ir: (t: Tela) => void }) {
   return (
     <nav aria-label="Seções do app" data-contract="fisio-portal-barra"
-      className="sticky bottom-0 -mx-4 mt-auto grid grid-cols-4 border-t border-border bg-background/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1 backdrop-blur">
+      className="sticky bottom-0 -mx-4 mt-auto grid grid-cols-4 border-t border-border bg-card px-2 pt-2 pb-[max(env(safe-area-inset-bottom),1.375rem)]">
       {ABAS.map(({ tela: t, rotulo, icone: Icone }) => (
         <button key={t} type="button" onClick={() => ir(t)} aria-current={tela === t ? 'page' : undefined}
-          className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-md text-xs ${tela === t ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>
-          <Icone className="size-5" aria-hidden="true" />
+          className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${tela === t ? 'text-primary' : 'text-muted-foreground'}`}>
+          <Icone className="size-[22px]" aria-hidden="true" />
           {rotulo}
         </button>
       ))}
@@ -201,40 +201,54 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
   }
 
   const aba: Tela = tela === 'progresso' || tela === 'jornada' || tela === 'consultas' ? tela : 'hoje';
+  const pedidos = props.questionarios ?? [];
+
+  const avisos = (
+    <>
+      {props.pre_anamnese && (
+        <button type="button" data-contract="fisio-portal-pre-anamnese-convite" onClick={() => setTela('pre-anamnese')}
+          className="flex flex-col gap-1 rounded-lg border border-primary/30 bg-primary/5 px-3.5 py-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <span className="font-semibold">Antes da sua primeira consulta</span>
+          <span className="text-sm text-muted-foreground">Três perguntas rápidas sobre a sua dor. Leva uns 2 minutos.</span>
+        </button>
+      )}
+      {questionario && (
+        <button type="button" data-contract="fisio-portal-questionario-convite" onClick={() => setTela('questionario')}
+          className="flex flex-col gap-1 rounded-lg border border-primary/30 bg-primary/5 px-3.5 py-3 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <span className="font-semibold">{pedidos.length > 1 ? <><span className="font-mono tabular-nums">{pedidos.length}</span> questionários da sua fisio</> : 'Um questionário da sua fisio'}</span>
+          <span className="text-sm text-muted-foreground">{questionario.nome}. Uma pergunta por vez; se cansar, pode parar e continuar depois.</span>
+        </button>
+      )}
+      {(props.avaliacoes_estudo ?? []).map((a) => (
+        <section key={a.moment_id} data-contract="fisio-portal-avaliacao-estudo" aria-label={`Avaliação do estudo · ${a.momento}`}
+          className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3.5 py-3">
+          <FlaskConical className="size-[22px] shrink-0 text-primary" aria-hidden="true" />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-semibold">Avaliação do estudo · {a.momento}</span>
+            <span className="text-sm text-muted-foreground">
+              Até <span className="font-mono tabular-nums">{new Date(`${a.ate}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span>. {props.clinica ?? 'A clínica'} aplica com você na próxima sessão.
+            </span>
+          </span>
+        </section>
+      ))}
+    </>
+  );
 
   return (
     <>
-      <div className="flex justify-end -mt-2">
-        <Button variant="ghost" size="sm" onClick={() => setTela('config')} data-contract="fisio-portal-config">
-          <Settings className="size-4" aria-hidden="true" /> Configurações
-        </Button>
-      </div>
-
       {aba === 'hoje' && (
         <>
-          {props.pre_anamnese && (
-            <button type="button" data-contract="fisio-portal-pre-anamnese-convite" onClick={() => setTela('pre-anamnese')}
-              className="flex flex-col gap-1 rounded-lg border-2 border-primary bg-primary/5 p-4 text-left">
-              <span className="font-semibold">Antes da sua primeira consulta</span>
-              <span className="text-sm text-muted-foreground">Três perguntas rápidas sobre a sua dor. Leva uns 2 minutos.</span>
-            </button>
-          )}
-          {questionario && (
-            <button type="button" data-contract="fisio-portal-questionario-convite" onClick={() => setTela('questionario')}
-              className="flex flex-col gap-1 rounded-lg border-2 border-primary bg-primary/5 p-4 text-left">
-              <span className="font-semibold">{(props.questionarios ?? []).length > 1 ? ` questionários da sua fisio` : 'Um questionário da sua fisio'}</span>
-              <span className="text-sm text-muted-foreground">{questionario.nome}. Uma pergunta por vez; se cansar, pode parar e continuar depois.</span>
-            </button>
-          )}
-          {(props.avaliacoes_estudo ?? []).map((a) => (
-            <section key={a.moment_id} data-contract="fisio-portal-avaliacao-estudo" aria-label={`Avaliação do estudo · ${a.momento}`}
-              className="flex flex-col gap-1 rounded-lg border border-primary/30 bg-primary/5 p-4">
-              <span className="font-semibold">Avaliação do estudo · {a.momento}</span>
-              <span className="text-sm text-muted-foreground">
-                Até {new Date(`${a.ate}T12:00:00`).toLocaleDateString('pt-BR')}. {props.clinica ?? 'A clínica'} aplica com você na próxima sessão.
+          <div className="-mt-2 flex items-center justify-between gap-2">
+            {props.clinica ? (
+              <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><HeartPulse className="size-4" aria-hidden="true" /></span>
+                <span className="truncate font-medium">{props.clinica}</span>
               </span>
-            </section>
-          ))}
+            ) : <span />}
+            <Button variant="ghost" size="icon" className="size-11 rounded-lg" onClick={() => setTela('config')} data-contract="fisio-portal-config" aria-label="Configurações e autorizações">
+              <Settings className="size-5" aria-hidden="true" />
+            </Button>
+          </div>
           <TelaHoje
             itens={itens}
             jogo={jogo}
@@ -244,70 +258,27 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
             temCrise={crise.length > 0}
             onCheckin={() => setTela('checkin')}
             onCrise={() => setTela('crise')}
+            onJornada={() => setTela('jornada')}
+            avisos={avisos}
+            ritmo={props.ritmo ?? null}
           />
           <ConviteInstalar diasCumpridos={jogo.dias_cumpridos} />
         </>
       )}
 
-      {aba === 'jornada' && (
-        <div className="flex flex-col gap-4" data-contract="fisio-portal-jornada">
-          <h1 className="text-2xl font-semibold leading-tight">Sua jornada</h1>
-          <CartaoJogo jogo={jogo} />
-          {props.constancia
-            ? <CartaoConstancia token={token} inicial={props.constancia} />
-            : <p className="text-sm text-muted-foreground">As missões e as medalhas aparecem quando seu programa começar.</p>}
-        </div>
-      )}
+      {aba === 'jornada' && <TelaJornada token={token} jogo={jogo} constancia={props.constancia ?? null} />}
 
       {aba === 'progresso' && (
-        <div className="flex flex-col gap-4" data-contract="fisio-portal-progresso">
-          <h1 className="text-2xl font-semibold leading-tight">Seu progresso</h1>
-          <section className="grid grid-cols-2 gap-3" aria-label="Resumo">
-            <div className="rounded-lg border border-border bg-card p-4">
-              <span className="block font-mono text-2xl tabular-nums">{jogo.dias_cumpridos}</span>
-              <span className="text-sm text-muted-foreground">{jogo.dias_cumpridos === 1 ? 'dia cumprido' : 'dias cumpridos'}</span>
-            </div>
-            <div className="rounded-lg border border-border bg-card p-4">
-              <span className="block font-mono text-2xl tabular-nums">{jogo.sequencia}</span>
-              <span className="text-sm text-muted-foreground">{jogo.sequencia === 1 ? 'dia seguido' : 'dias seguidos'}</span>
-            </div>
-          </section>
-          {(props.laudos_bps ?? []).map((l) => (
-            <section key={l.id} data-contract="fisio-portal-laudo-bps" aria-label="Seu laudo biopsicossocial"
-              className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-              <span className="font-semibold">Seu laudo biopsicossocial</span>
-              <span className="text-sm text-muted-foreground">
-                Finalizado em {new Date(`${l.finalizado_em}T12:00:00`).toLocaleDateString('pt-BR')}. Você pode imprimir e levar à unidade de saúde. A carteira de fibromialgia segue o fluxo da FCEE.
-              </span>
-              <Button asChild variant="outline" className="h-12">
-                <a href={`/fisio/p/${token}/laudos-bps/${l.id}/pdf`}><FileText className="size-4" aria-hidden="true" /> Baixar o laudo (PDF)</a>
-              </Button>
-            </section>
-          ))}
-          {props.baixar_historico && (
-            <section data-contract="fisio-portal-baixar-historico" aria-label="Seu histórico"
-              className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-              <span className="font-semibold">Seu histórico</span>
-              <span className="text-sm text-muted-foreground">
-                Atendimentos, dor, questionários, diagnósticos registrados e documentos num arquivo que outra clínica consegue ler (padrão FHIR), ou em PDF para você ler.
-              </span>
-              <div className="grid grid-cols-2 gap-2">
-                <Button asChild variant="outline" className="h-12">
-                  <a href={`/fisio/p/${token}/historico.json`} download><Download className="size-4" aria-hidden="true" /> Baixar meu histórico</a>
-                </Button>
-                <Button asChild variant="outline" className="h-12">
-                  <a href={`/fisio/p/${token}/historico.pdf`} download data-contract="fisio-portal-baixar-historico-pdf"><FileText className="size-4" aria-hidden="true" /> Baixar em PDF</a>
-                </Button>
-              </div>
-              <a href={`/fisio/p/${token}/envio`} className="self-center text-sm text-primary underline-offset-4 hover:underline">Enviar para outra clínica ou ver quem recebeu</a>
-            </section>
-          )}
-          {props.envio_documentos && (
-            <Button variant="outline" className="h-12" data-contract="fisio-portal-enviar-documento-convite" onClick={() => setTela('documentos')}>
-              <FileText className="size-4" aria-hidden="true" /> Enviar exame, receita ou atestado
-            </Button>
-          )}
-        </div>
+        <TelaProgresso
+          token={token}
+          jogo={jogo}
+          constancia={props.constancia ?? null}
+          ritmo={props.ritmo ?? null}
+          laudos={props.laudos_bps ?? []}
+          baixarHistorico={props.baixar_historico ?? false}
+          podeEnviarDocumento={!!props.envio_documentos}
+          onEnviarDocumento={() => setTela('documentos')}
+        />
       )}
 
       {aba === 'consultas' && (
@@ -392,7 +363,7 @@ export default function Portal(props: Props) {
   }
 
   return (
-    <Moldura titulo="Hoje" clinica={clinica} token={token}>
+    <Moldura titulo="Hoje" token={token}>
       <AreaDoDia token={token} props={props} />
     </Moldura>
   );
