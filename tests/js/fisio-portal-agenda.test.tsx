@@ -14,7 +14,7 @@ import { erroDe, podeChegar } from '../../Modules/Fisio/Resources/js/Pages/Fisio
 
 const agora = new Date('2026-11-12T09:15:00');
 const consulta = (id: number, inicio: string, extra = {}) => ({
-  id, inicio, tipo: 'Sessão', type_id: 1, professional_id: 7, teleconsulta: false, profissional: 'Dra. Dejeane',
+  id, inicio, tipo: 'Sessão', type_id: 1, professional_id: 7, teleconsulta: false, profissional: 'Profissional Teste',
   status: 'confirmado', pode_mexer: false, nota: null, ...extra,
 });
 

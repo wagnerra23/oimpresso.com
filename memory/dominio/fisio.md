@@ -11,7 +11,7 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0437-modulo-fisio-ve
 > **Fonte única do vocabulário de domínio** do Fisio (ADR 0264 G-4). Nasceu com o fundo do módulo
 > (US-FISIO-003, 2026-10-18; modelo de dados do `memory/requisitos/Fisio/HANDOFF-F1.md`).
 > **Editar aqui é uma decisão de domínio** — e, no que toca prontuário, contraindicação ou texto ao
-> paciente, passa pela revisão clínica da Dra. Dejeane.
+> paciente, passa pela revisão clínica da responsável técnica.
 
 ## Semântica
 

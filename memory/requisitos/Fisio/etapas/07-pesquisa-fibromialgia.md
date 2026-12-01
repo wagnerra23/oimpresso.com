@@ -101,7 +101,7 @@ Hoje existe uma finalidade só, `pesquisa_ia` (`Config/config.php`), que junta "
 - Registro no ReBEC, se o desenho virar ensaio clínico.
 - Cálculo do tamanho da amostra e plano de análise.
 - Acordo entre clínica e universidade: guarda da chave de volta, prazo, publicação.
-- Revisão clínica do protocolo 11 pela Dra. Dejeane (pendente desde 2026-10-18).
+- Revisão clínica do protocolo 11 pela responsável técnica (pendente desde 2026-10-18).
 
 ---
 
@@ -127,7 +127,7 @@ Cada tarefa vira um PR pequeno. A ordem respeita as dependências.
 ## 7. Perguntas abertas para [W]
 
 1. Qual universidade e quem é a pesquisadora responsável?
-2. A Dra. Dejeane participa como pesquisadora ou só como responsável técnica da clínica?
+2. A responsável técnica participa como pesquisadora ou só como responsável técnica da clínica?
 3. Os momentos de avaliação (entrada, 4, 8, 12 semanas e seguimento) ficam assim ou a universidade define?
 4. A chave que liga o código ao paciente fica só na clínica, como proposto?
 

@@ -15,7 +15,7 @@ use Modules\Fisio\Services\Questionarios\RespostaInvalidaException;
  * PontuacaoQuestionario): RMDQ = nº de "sim" em 24 itens; PSFS = média das atividades 0–10
  * (Stratford 1995); LEFS = soma de 20 itens 0–4 (Binkley 1999); SPADI = subescalas ÷50 e ÷80 e
  * total ÷130 (Roach 1991). Os números esperados abaixo saem dessas regras, contados à mão — não do
- * código. Conteúdo clínico aguarda revisão da Dra. Dejeane.
+ * código. Conteúdo clínico aguarda revisão da responsável técnica.
  */
 function upqItens(int $quantos, int|callable $valor): array
 {

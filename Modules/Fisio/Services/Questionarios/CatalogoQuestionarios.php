@@ -9,7 +9,7 @@ use Illuminate\Container\Container;
 /**
  * Catálogo dos questionários de uso livre da F1 (ADR 0437 §8; US-FISIO-011).
  *
- * ⚠️ CONTEÚDO CLÍNICO AGUARDA REVISÃO DA DRA. DEJEANE (responsável técnica, ADR 0437).
+ * ⚠️ CONTEÚDO CLÍNICO AGUARDA REVISÃO DA RESPONSÁVEL TÉCNICA (ADR 0437).
  *
  * O que está aqui e o que NÃO está:
  *  - ESTRUTURA confirmada em fonte publicada: nº de itens, faixa de cada item, regra de soma/média,

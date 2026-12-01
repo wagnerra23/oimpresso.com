@@ -167,7 +167,7 @@ related_us: [US-FISIO-009, US-FISIO-061]
 ## UC-FPS-13 · Questionário pontuado pelo servidor · `must`
 - **Persona:** fisioterapeuta aplicando EVA, Roland-Morris, PSFS, LEFS ou SPADI (ADR 0437 §8).
 - **Aceite:** Quando registra as respostas de um questionário de uso livre · Então a resposta grava com `business_id` da sessão, a data/hora do servidor e a pontuação calculada pela regra publicada do instrumento (RMDQ = nº de "sim"; PSFS = média das atividades; LEFS = soma; SPADI = dor ÷50, incapacidade ÷80, total ÷130). `score` vindo do corpo é ignorado. O sistema mostra o número, não uma interpretação (SaMD, ADR 0437 §5).
-- **Fonte:** estrutura de cada instrumento conforme as referências no catálogo (`CatalogoQuestionarios`). Enunciados da versão brasileira validada **pendentes** de conferência pela Dra. Dejeane — a tela pede a transcrição pelo número do item.
+- **Fonte:** estrutura de cada instrumento conforme as referências no catálogo (`CatalogoQuestionarios`). Enunciados da versão brasileira validada **pendentes** de conferência pela responsável técnica — a tela pede a transcrição pelo número do item.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php` · `Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php`
 - **Status: 🧪**
 
@@ -355,9 +355,9 @@ related_us: [US-FISIO-009, US-FISIO-061]
 ## Backlog (prosa honesta — vira UC quando ganhar teste que o cite)
 
 - `[BACKLOG]` Render do gráfico de dor na aba Evolução — os dados têm teste (UC-FPS-21); o desenho no navegador, não.
-- `[BACKLOG]` Protocolos-modelo: aplicar ao programa (`origin=protocolo`), copiar o modelo global para a clínica e editar só a cópia (modelo global = 403), salvar o programa como protocolo — rotas existem desde a US-FISIO-006 (`ProtocolosController`, `ProgramasController::aplicarProtocolo`), ainda sem teste que as cite; o seed dos protocolos 1–11 aguarda a revisão clínica da Dra. Dejeane.
+- `[BACKLOG]` Protocolos-modelo: aplicar ao programa (`origin=protocolo`), copiar o modelo global para a clínica e editar só a cópia (modelo global = 403), salvar o programa como protocolo — rotas existem desde a US-FISIO-006 (`ProtocolosController`, `ProgramasController::aplicarProtocolo`), ainda sem teste que as cite; o seed dos protocolos 1–11 aguarda a revisão clínica da responsável técnica.
 - `[BACKLOG]` Justificativa da contraindicação gravada no item e no prontuário: implementada na US-FISIO-006, sem asserção na suíte (o `FisioProgramaEditorTest` cobre 409 e quem/quando/quais).
-- `[BACKLOG]` Enunciados literais da versão brasileira validada de EVA, RMDQ, PSFS, LEFS e SPADI na tela do questionário (aguarda conferência da Dra. Dejeane contra a publicação).
+- `[BACKLOG]` Enunciados literais da versão brasileira validada de EVA, RMDQ, PSFS, LEFS e SPADI na tela do questionário (aguarda conferência da responsável técnica contra a publicação).
 
 ## Trilha do tempo
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.

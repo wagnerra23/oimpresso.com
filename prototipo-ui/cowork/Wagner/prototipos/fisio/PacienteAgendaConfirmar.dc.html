@@ -18,7 +18,7 @@ a{color:oklch(0.45 0.15 295)}a:hover{color:oklch(0.22 0.01 80)}
   <header style="display: flex; align-items: center; gap: 12px; padding: 22px 16px 12px; background: #FFFFFF; border-bottom: 1px solid oklch(0.90 0.004 90)">
     <span style="width: 44px; height: 44px; border-radius: 50%; background: oklch(0.55 0.15 295); color: #FFFFFF; display: grid; place-items: center; font-weight: 600">DR</span>
     <span style="display: flex; flex-direction: column; line-height: 1.25">
-      <span style="font-weight: 600">Dra. Dejeane · Fisioterapia</span>
+      <span style="font-weight: 600">[PROFISSIONAL] · Fisioterapia</span>
       <span style="font-size: 13px; color: oklch(0.50 0.01 80)">CREFITO [Nº] · Clínica [NOME]</span>
     </span>
   </header>
@@ -63,8 +63,8 @@ class Component extends DCLogic {
     const s = this.state;
     const R = {
       ok: ['Confirmo', 'Confirmado! Até amanhã às 08:30. Leve roupa confortável.'],
-      re: ['Preciso remarcar', 'Sem problema. Estes horários estão livres com a Dra. Dejeane:'],
-      no: ['Não vou poder ir', 'Tudo bem, avisei a Dra. Dejeane. Ela vai falar com você sobre o pacote.']
+      re: ['Preciso remarcar', 'Sem problema. Estes horários estão livres com [PROFISSIONAL]:'],
+      no: ['Não vou poder ir', 'Tudo bem, avisei [PROFISSIONAL]. Ela vai falar com você sobre o pacote.']
     };
     let reply = s.a ? R[s.a][1] : '';
     if (s.a === 're' && s.slot) reply = 'Remarcado para ' + s.slot + '. A vaga de terça foi oferecida a quem está na lista de espera.';

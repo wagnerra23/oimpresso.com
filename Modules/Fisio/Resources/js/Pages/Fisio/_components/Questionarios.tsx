@@ -2,7 +2,7 @@
 //
 // O profissional transcreve as respostas do formulário impresso da versão brasileira validada,
 // item por item, pelo número. Os enunciados ainda NÃO estão no sistema: aguardam a conferência
-// da Dra. Dejeane contra a publicação (nada é parafraseado aqui). A pontuação é do servidor.
+// da responsável técnica contra a publicação (nada é parafraseado aqui). A pontuação é do servidor.
 // A tela mostra o número, nunca uma interpretação ("melhorou", conduta) — SaMD, ADR 0437 §5.
 // Com o texto conferido, o questionário pode ser pedido ao paciente pelo link (PedidosAoPaciente).
 import { router, useForm, usePage } from '@inertiajs/react';

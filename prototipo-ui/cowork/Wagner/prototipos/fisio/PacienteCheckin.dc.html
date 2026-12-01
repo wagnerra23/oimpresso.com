@@ -64,7 +64,7 @@ a{color:oklch(0.45 0.15 295)}a:hover{color:oklch(0.22 0.01 80)}
         </div>
       </section>
 
-      <button type="button" onClick="{{send}}" style="margin-top: auto; height: 54px; border-radius: 14px; border: 0; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 17px">Enviar para a Dra. Dejeane</button>
+      <button type="button" onClick="{{send}}" style="margin-top: auto; height: 54px; border-radius: 14px; border: 0; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 17px">Enviar para [PROFISSIONAL]</button>
     </div>
   </sc-if>
 
@@ -72,7 +72,7 @@ a{color:oklch(0.45 0.15 295)}a:hover{color:oklch(0.22 0.01 80)}
     <div style="flex: 1; padding: 28px 24px; display: flex; flex-direction: column; gap: 18px; justify-content: center; align-items: center; text-align: center">
       <span style="width: 92px; height: 92px; border-radius: 50%; background: {{accent}}; display: grid; place-items: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
       <h1 style="margin: 0; font-family: 'IBM Plex Sans', sans-serif; font-size: 30px; line-height: 1.15">13 dias seguidos</h1>
-      <span style="color: oklch(0.38 0.01 80); max-width: 290px">+20 XP por registrar o dia. A Dra. Dejeane recebeu seu registro e acompanha sua evolução.</span>
+      <span style="color: oklch(0.38 0.01 80); max-width: 290px">+20 XP por registrar o dia. [PROFISSIONAL] recebeu seu registro e acompanha sua evolução.</span>
       <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border-radius: 14px; background: #FFFFFF; border: 1px solid oklch(0.90 0.004 90); width: 100%; box-sizing: border-box; text-align: left">
         <span style="font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: oklch(0.50 0.01 80); font-weight: 600">Amanhã</span>
         <span>5 exercícios, ~14 min</span>
@@ -88,7 +88,7 @@ a{color:oklch(0.45 0.15 295)}a:hover{color:oklch(0.22 0.01 80)}
     <div role="status" style="flex: 1; padding: 28px 24px; display: flex; flex-direction: column; gap: 16px">
       <h1 style="margin: 0; font-size: 28px; font-weight: 600; line-height: 1.15">Dor alta hoje</h1>
       <span style="color: oklch(0.38 0.01 80)">Você registrou dor {{painText}}. A clínica foi avisada pelo seu registro.</span>
-      <div style="padding: 12px 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid oklch(0.90 0.004 90); font-size: 15px"><b style="font-weight: 600">Orientação da Dra. Dejeane para dor alta:</b> “Pare os exercícios de hoje e descanse. Amanhã, faça só a versão curta. Se a dor ficar diferente da habitual, procure atendimento.”</div>
+      <div style="padding: 12px 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid oklch(0.90 0.004 90); font-size: 15px"><b style="font-weight: 600">Orientação de [PROFISSIONAL] para dor alta:</b> “Pare os exercícios de hoje e descanse. Amanhã, faça só a versão curta. Se a dor ficar diferente da habitual, procure atendimento.”</div>
       <div style="display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: oklch(0.95 0.075 150); color: oklch(0.40 0.12 150)">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
         <span style="font-size: 15px">Sua sequência de <b>13 dias</b> fica protegida.</span>
@@ -123,7 +123,7 @@ class Component extends DCLogic {
     const sel = (on) => ({ border: on ? '0' : '1px solid oklch(0.90 0.004 90)', bg: on ? 'oklch(0.22 0.01 80)' : '#FFFFFF', fg: on ? '#FFFFFF' : 'oklch(0.22 0.01 80)', on: on ? 'true' : 'false' });
     const pains = [];
     for (let v = 0; v <= 10; v++) pains.push(Object.assign({ v: String(v), pick: () => this.setState({ pain: v }) }, sel(s.pain === v)));
-    // Sinais de alerta: texto clínico aguarda revisão da Dra. Dejeane (responsável técnica).
+    // Sinais de alerta: texto clínico aguarda revisão de [PROFISSIONAL] (responsável técnica).
     const flags = ['Febre', 'Dormência na região íntima', 'Dificuldade nova para urinar', 'Fraqueza que piora nas pernas', 'Dor diferente da habitual'].map(t => { const on = !!(s.flags || {})[t]; return { t, label: on ? 'Sim' : 'Não', pick: () => this.setState({ flags: Object.assign({}, s.flags, { [t]: !on }) }), on: on ? 'true' : 'false', bd: on ? '0' : '1px solid oklch(0.90 0.004 90)', bg: on ? 'oklch(0.55 0.18 25)' : 'oklch(0.965 0.004 90)', fg: on ? '#FFFFFF' : 'oklch(0.22 0.01 80)' }; });
     const marked = Object.keys(s.flags || {}).filter(k => s.flags[k]), alert = marked.length > 0, highPain = s.pain >= 7;
     const efforts = ['Fácil', 'Adequado', 'Difícil'].map(label => Object.assign({ label, pick: () => this.setState({ effort: label }) }, sel(s.effort === label)));

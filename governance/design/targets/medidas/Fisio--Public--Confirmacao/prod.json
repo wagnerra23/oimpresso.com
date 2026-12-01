@@ -14,7 +14,7 @@
     "nFolhas": 6
   },
   "theme": "light",
-  "assinatura": "Clínica [NOME] Sua sessão terça, 21/10, às 08:30 com Dra. Dejeane Confirmo Preciso remarcar Não vou poder ir Desmarcar com menos de 24 h segue a política da clínica, sempre confirmada pela profissional.",
+  "assinatura": "Clínica [NOME] Sua sessão terça, 21/10, às 08:30 com [PROFISSIONAL] Confirmo Preciso remarcar Não vou poder ir Desmarcar com menos de 24 h segue a política da clínica, sempre confirmada pela profissional.",
   "roles": {
     "kpi": {
       "count": 0,

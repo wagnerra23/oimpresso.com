@@ -2,7 +2,7 @@
 
 > Cole este arquivo como primeira mensagem de uma sessão Claude Code no repo `oimpresso.com`.
 > **ADR 0437 aceita por [W] em 2026-10-18**, incluindo a seção "Fisio" na sidebar (§3.3).
-> **Revisão clínica:** Dra. Dejeane (responsável técnica). Todo PR que toca biblioteca, protocolo, contraindicação, sinal de alerta ou texto ao paciente leva a revisão dela anotada.
+> **Revisão clínica:** responsável técnica. Todo PR que toca biblioteca, protocolo, contraindicação, sinal de alerta ou texto ao paciente leva a revisão dela anotada.
 
 ## O que a F1 entrega, em uma frase
 
@@ -87,7 +87,7 @@ Cada tela nova leva `.charter.md` e `casos.md` (ADR 0264).
 | T-01 | `sdd:init` do módulo + trio `features/f1-constancia/` + US no SPEC | T-00 | `feature-lint --check` verde |
 | T-02 | Esqueleto `Modules/Fisio`: ativação por business, permissões, menu condicionado | T-01 | business sem módulo não vê menu nem rota |
 | T-03 | Migrations, models, scopes, append-only de `fisio_records` e `fisio_game_ledger` | T-02 | isolamento entre 2 businesses; UPDATE em registro assinado falha |
-| T-04 | Seed da biblioteca (38 exercícios) com `times_per_day`, avisos de respiração/apoio e `contraindication_flags` | T-03 | revisão da Dra. Dejeane anotada no PR |
+| T-04 | Seed da biblioteca (38 exercícios) com `times_per_day`, avisos de respiração/apoio e `contraindication_flags` | T-03 | revisão da responsável técnica anotada no PR |
 | T-05 | Pacientes, prontuário (avaliação + evolução + adendo), marcadores de condição | T-03 | campos mínimos da Res. 414 obrigatórios |
 | T-06 | Editor de programa + protocolos-modelo + alerta de contraindicação ao prescrever | T-04, T-05 | marcador do paciente dispara aviso no exercício certo |
 | T-07 | Portal: token + PIN + lockout, consentimentos, check-in com sinais de alerta, registro de telemonitoramento | T-06 | testes de PIN, expiração, revogação, consentimento, idempotência |

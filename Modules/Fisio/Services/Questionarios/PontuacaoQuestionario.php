@@ -7,7 +7,7 @@ namespace Modules\Fisio\Services\Questionarios;
 /**
  * Pontuação dos questionários de uso livre (US-FISIO-011) — serviço PURO: sem DB, sem sessão.
  *
- * ⚠️ Regras de pontuação aguardam revisão da Dra. Dejeane (responsável técnica, ADR 0437) contra
+ * ⚠️ Regras de pontuação aguardam revisão da responsável técnica (ADR 0437) contra
  * a publicação de cada versão brasileira. Fontes consultadas para a ESTRUTURA (2026-10-18):
  *  - RMDQ: 24 itens sim/não, escore = nº de "sim" (0–24), item não marcado conta 0 (Roland & Morris 1983).
  *  - PSFS: 1 a 5 atividades de 0 a 10, escore = soma ÷ nº de atividades (Stratford et al. 1995,

@@ -22,7 +22,7 @@ use Modules\Fisio\Services\LinguagemAnvisa;
  *
  * Dois tipos convivem na mesma tabela, com o mesmo escopo da biblioteca:
  *  - modelo do produto (`business_id` nulo): leitura para toda clínica, editável por nenhuma.
- *    O conteúdo clínico é da responsável técnica (Dra. Dejeane) e chega por seed revisado;
+ *    O conteúdo clínico é da responsável técnica e chega por seed revisado;
  *    este controller não cria modelo global.
  *  - protocolo da clínica (`business_id` da sessão): cópia de um modelo (`origin_protocol_id`)
  *    ou montado a partir de um programa. A clínica edita só o dela; revisar o modelo nunca

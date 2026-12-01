@@ -22,7 +22,7 @@ a{color:oklch(0.45 0.15 295)}a:hover{color:oklch(0.22 0.01 80)}
 
   <section style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 1px solid oklch(0.90 0.004 90); border-radius: 12px; padding: 16px">
     <h1 style="margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px">Sua sessão</h1>
-    <p style="margin: 0"><span style="font-weight: 500">terça, 21/10, às 08:30</span> com Dra. Dejeane</p>
+    <p style="margin: 0"><span style="font-weight: 500">terça, 21/10, às 08:30</span> com [PROFISSIONAL]</p>
     <sc-if value="{{linhaSituacao}}" hint-placeholder-val="{{ false }}">
       <p style="margin: 0; font-size: 14px; color: oklch(0.50 0.01 80)">Sessão confirmada.</p>
     </sc-if>
@@ -66,7 +66,7 @@ class Component extends DCLogic {
     const s = this.state;
     const T = {
       confirmado: 'Confirmado! Até terça, 21/10, às 08:30.',
-      cancelado: 'Tudo bem, avisamos Dra. Dejeane. A sessão de terça, 21/10, às 08:30 foi desmarcada.',
+      cancelado: 'Tudo bem, avisamos [PROFISSIONAL]. A sessão de terça, 21/10, às 08:30 foi desmarcada.',
       fora_do_prazo: 'Faltam menos de 24 h para a sessão. Para desmarcar agora, fale com a clínica.'
     };
     const ver = (estado) => () => this.setState({ estado, remarcar: false });

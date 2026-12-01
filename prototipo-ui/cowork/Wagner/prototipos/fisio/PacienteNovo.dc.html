@@ -104,7 +104,7 @@ body{margin:0}
         </div>
       </sc-for>
     </nav>
-    <div class="sb-user"><button type="button" class="sb-user-btn"><span class="avatar">DR</span><span class="who"><b>Dra. Dejeane</b><small>Fisioterapeuta · CREFITO [Nº]</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    <div class="sb-user"><button type="button" class="sb-user-btn"><span class="avatar">DR</span><span class="who"><b>[PROFISSIONAL]</b><small>Fisioterapeuta · CREFITO [Nº]</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   </aside>
 
   <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
@@ -264,7 +264,7 @@ class Component extends DCLogic {
         ch('qr', 'Número da clínica por QR', 'Conexão não oficial: pode ser bloqueado pela Meta. Lembrete só depois da autorização.'),
         ch('proprio', 'Pelo meu WhatsApp', 'Abre o seu WhatsApp com a mensagem pronta. Sem lembrete automático.')
       ],
-      msg: s.menor ? 'Olá, [NOME DO RESPONSÁVEL]! Aqui é a Dra. Dejeane (CREFITO [Nº]). Os exercícios de ' + nome + ' estão neste link: [LINK DO PORTAL]. Antes da consulta de terça, responda umas perguntas rápidas por lá.' : 'Olá, ' + nome + '! Aqui é a Dra. Dejeane (CREFITO [Nº]). Seus exercícios estão neste link: [LINK DO PORTAL]. Antes da consulta de terça, responda umas perguntas rápidas por lá.',
+      msg: s.menor ? 'Olá, [NOME DO RESPONSÁVEL]! Aqui é [PROFISSIONAL] (CREFITO [Nº]). Os exercícios de ' + nome + ' estão neste link: [LINK DO PORTAL]. Antes da consulta de terça, responda umas perguntas rápidas por lá.' : 'Olá, ' + nome + '! Aqui é [PROFISSIONAL] (CREFITO [Nº]). Seus exercícios estão neste link: [LINK DO PORTAL]. Antes da consulta de terça, responda umas perguntas rápidas por lá.',
       novoOpen: s.novo, novoClosed: !s.novo,
       openNovo: () => this.setState({ novo: true }), fecharNovo: () => this.setState({ novo: false }),
       criarNovo: () => this.setState({ novo: false, criado: true }),
