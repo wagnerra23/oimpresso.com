@@ -22,7 +22,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import PerfilClinicoCampos, { type PerfilClinico } from '../_components/PerfilClinicoCampos';
 import { SINAIS } from '../Public/_components/portal';
 import { limparObjetivos, rotuloCondicao } from '../_components/condicoes';
-import Questionarios, { HistoricoQuestionarios, type Instrumento, type RespostaQuestionario } from '../_components/Questionarios';
+import Questionarios, { HistoricoQuestionarios, PedidosAoPaciente, ResumoQuestionarios, type Instrumento, type RespostaQuestionario } from '../_components/Questionarios';
 import ResponsavelPaciente, { type Profissional, type Transferencia } from '../_components/ResponsavelPaciente';
 import EvolucaoPaciente, { type Evolucao, type PontoDor } from '../_components/EvolucaoPaciente';
 import EditorPrograma, { type ExercicioBiblioteca, type Programa, type ProtocoloModelo } from '../_components/EditorPrograma';
@@ -316,10 +316,19 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
             <>
               <Card>
                 <CardContent className="flex flex-col gap-4 p-4">
-                  <h2 className="text-base font-semibold">Questionários</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-base font-semibold">Questionários</h2>
+                    <Link href="/fisio/questionarios" className="text-sm text-primary underline-offset-4 hover:underline" data-contract="fisio-questionarios-catalogo-link">Ver o catálogo</Link>
+                  </div>
+                  <Deferred data={['questionarios', 'pedidos_questionario']} fallback={<Skeleton className="h-16 w-full" />}>
+                    <ResumoQuestionarios respostas={questionarios ?? []} instrumentos={instrumentos ?? []} />
+                  </Deferred>
                   <Questionarios pacienteId={paciente.id} instrumentos={instrumentos ?? []} podeRegistrar={editavel} />
-                  <Deferred data="questionarios" fallback={<Skeleton className="h-24 w-full" />}>
-                    <HistoricoQuestionarios respostas={questionarios ?? []} instrumentos={instrumentos ?? []} />
+                  <Deferred data={['questionarios', 'pedidos_questionario']} fallback={<Skeleton className="h-24 w-full" />}>
+                    <>
+                      <PedidosAoPaciente pacienteId={paciente.id} instrumentos={instrumentos ?? []} podeEditar={editavel} />
+                      <HistoricoQuestionarios respostas={questionarios ?? []} instrumentos={instrumentos ?? []} />
+                    </>
                   </Deferred>
                 </CardContent>
               </Card>

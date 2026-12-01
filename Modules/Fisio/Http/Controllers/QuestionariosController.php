@@ -9,9 +9,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Services\Questionarios\CatalogoQuestionarios;
+use Modules\Fisio\Services\Questionarios\PedidosDeQuestionario;
 use Modules\Fisio\Services\Questionarios\PontuacaoQuestionario;
 use Modules\Fisio\Services\Questionarios\RespostaInvalidaException;
 
@@ -69,6 +72,7 @@ class QuestionariosController extends Controller
             'patient_id' => $paciente->id,
             'instrument' => $instrumento,
             'instrument_version' => $versao,
+            'origin' => PedidosDeQuestionario::ORIGEM_CLINICA,
             'answers' => [
                 'definicao' => CatalogoQuestionarios::VERSAO,
                 'versao_instrumento' => $versao,
@@ -85,5 +89,67 @@ class QuestionariosController extends Controller
         }
 
         return back()->with('success', 'Questionário registrado.');
+    }
+
+    /**
+     * Catálogo dos questionários (protótipo `Questionarios.dc.html`): liberados, só em teste e
+     * bloqueados por licença, com a referência e se o texto da versão brasileira já foi conferido.
+     * Leitura com `fisio.access` (grupo de rotas). Estático: sem query.
+     */
+    public function index(): Response
+    {
+        $todos = CatalogoQuestionarios::todos();
+
+        return Inertia::render('Fisio/Questionarios/Index', [
+            'instrumentos' => array_values(array_map(fn (array $d) => [
+                'codigo' => $d['codigo'],
+                'nome' => $d['nome'],
+                'regiao' => $d['regiao'],
+                'pontuacao' => $d['pontuacao'],
+                'faixa_escore' => $d['faixa_escore'],
+                'direcao' => $d['direcao'],
+                'versao' => $d['versao'] ?? null,
+                'texto_pendente' => (bool) $d['texto_pendente'],
+                'pronto_para_paciente' => (bool) ($d['pronto_para_paciente'] ?? false),
+                'grupo' => in_array($d['codigo'], CatalogoQuestionarios::LIVRES, true) ? 'livre' : 'fibromialgia',
+                'liberado' => CatalogoQuestionarios::disponivel((string) $d['codigo']),
+                'licenca' => $d['licenca'] ?? null,
+                'conferido' => $d['conferido'] ?? null,
+                'referencias' => $d['referencias'],
+            ], $todos)),
+            'bloqueados' => CatalogoQuestionarios::BLOQUEADOS,
+        ]);
+    }
+
+    /**
+     * Pede ao paciente que responda pelo link do portal (protótipo `PacienteQuestionario.dc.html`).
+     * Só instrumento com o texto da versão brasileira conferido; pedir de novo devolve o mesmo pedido.
+     */
+    public function pedir(Request $request, int $id, PedidosDeQuestionario $pedidos): JsonResponse
+    {
+        $paciente = Patient::daSessaoOuFalha($id);
+        abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
+        if ($paciente->estaBloqueado()) {
+            throw ValidationException::withMessages(['instrumento' => 'Paciente bloqueado: a ficha é só leitura.']);
+        }
+        $dados = $request->validate(['instrumento' => ['required', 'string', 'max:40']]);
+
+        try {
+            $pedido = $pedidos->pedir($paciente, (string) $dados['instrumento'], (int) $request->user()->id);
+        } catch (RespostaInvalidaException $e) {
+            throw ValidationException::withMessages([$e->campo => $e->getMessage()]);
+        }
+
+        return response()->json(['id' => $pedido->id, 'instrumento' => $pedido->instrument], $pedido->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /** Cancela um pedido ainda não respondido (fica guardado com `cancelled_at`). */
+    public function cancelarPedido(Request $request, int $id, int $pedido, PedidosDeQuestionario $pedidos): JsonResponse
+    {
+        $paciente = Patient::daSessaoOuFalha($id);
+        abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
+        abort_unless($pedidos->cancelar($paciente, $pedido), 404);
+
+        return response()->json(['ok' => true]);
     }
 }

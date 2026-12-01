@@ -27,6 +27,7 @@ use Modules\Fisio\Services\Laudo\LaudoBiopsicossocialDocumento;
 use Modules\Fisio\Services\Laudo\MatrizIfbrm;
 use Modules\Fisio\Services\PainelFisio;
 use Modules\Fisio\Services\Questionarios\CatalogoQuestionarios;
+use Modules\Fisio\Services\Questionarios\PedidosDeQuestionario;
 use Modules\Fisio\Services\ResponsavelPaciente;
 use Modules\Fisio\Services\TranscricaoDocumentos;
 use Modules\Fisio\Services\Social\DadosSociais;
@@ -158,6 +159,8 @@ class PacientesController extends Controller
                 // Catálogo estático (sem query): vai junto. O histórico é query → defer (US-FISIO-011).
                 'instrumentos' => array_values(CatalogoQuestionarios::disponiveis()),
                 'questionarios' => Inertia::defer(fn () => $this->historicoQuestionarios($paciente)),
+                // Pedidos ao paciente pelo link ainda sem resposta (mesmo grupo deferido do histórico).
+                'pedidos_questionario' => Inertia::defer(fn () => app(PedidosDeQuestionario::class)->daFicha($paciente)),
                 // Dados sociais (US-FISIO-061): listas fechadas vão junto (estáticas); os valores são query → defer.
                 'opcoes_sociais' => ['opcoes' => DadosSociais::OPCOES, 'comorbidades' => DadosSociais::COMORBIDADES, 'ufs' => DadosSociais::UFS],
                 'dados_sociais' => Inertia::defer(fn () => app(DadosSociais::class)->doPaciente($paciente), 'dados_sociais'),
@@ -440,6 +443,8 @@ public function update(Request $request, int $id): RedirectResponse
                 'id' => $q->id,
                 'instrumento' => $q->instrument,
                 'versao' => $q->instrument_version,
+                // Quem preencheu: o paciente pelo link (portal) ou o profissional transcrevendo (clinica).
+                'origem' => $q->origin === PedidosDeQuestionario::ORIGEM_PORTAL ? PedidosDeQuestionario::ORIGEM_PORTAL : PedidosDeQuestionario::ORIGEM_CLINICA,
                 'score' => $q->score !== null && $q->instrument !== 'acr2016' ? (float) $q->score : null,
                 'detalhe' => $q->instrument === 'acr2016' ? [] : (array) ($q->answers['detalhe'] ?? []),
                 'answered_at' => $q->answered_at?->toIso8601String(),

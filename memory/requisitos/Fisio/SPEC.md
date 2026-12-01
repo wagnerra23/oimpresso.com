@@ -152,21 +152,21 @@ Implementado em `Modules/Fisio/Http/Controllers/ResponsavelController.php` · `M
 
 ### US-FISIO-011 · Questionários de uso livre (EVA, RMDQ, PSFS, LEFS, SPADI) — **P1**
 
-**Implementado em:** _pendente_ — parcial: pontuação (`Modules/Fisio/Services/Questionarios/PontuacaoQuestionario.php`), catálogo, `Modules/Fisio/Http/Controllers/QuestionariosController.php` e a seção na ficha existem; o texto literal dos itens da versão brasileira validada não está transcrito (`texto: null`) e aguarda a Dra. Dejeane. A âncora fecha com os enunciados.
+**Implementado em:** `Modules/Fisio/Services/Questionarios/PontuacaoQuestionario.php` · `Modules/Fisio/Services/Questionarios/CatalogoQuestionarios.php` (texto da versão BR por `config('fisio.questionarios_textos')`, só conferido) · `Modules/Fisio/Services/Questionarios/PedidosDeQuestionario.php` · `Modules/Fisio/Http/Controllers/QuestionariosController.php` · `Modules/Fisio/Http/Controllers/PortalQuestionarioController.php` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/Questionarios.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Questionario.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.tsx` · migration `2026_12_01_120100_create_fisio_questionnaire_requests.php` · verificado@f61dc8d (2026-12-01, onda 1 lote B)
 
-> owner: — · priority: p1 · estimate: 6h · status: doing · type: story
+> owner: — · priority: p1 · estimate: 6h · status: done · type: story
 > blocked_by: US-FISIO-005. Texto da versão brasileira validada, referência na tela; pontuação conferida com a publicação. ODI, NDI, KOOS, QuickDASH e WOMAC bloqueados até licença.
 
-**DoD:** resposta gravada com a pontuação calculada no servidor (RMDQ soma de "sim", PSFS média, LEFS soma, SPADI subescalas ÷50/÷80 e total ÷130), `score` do corpo ignorado; bloqueados por licença e respostas incompletas recusados; escrita exige `fisio.editar`, outra empresa 404; histórico na ficha por prop deferida; referência bibliográfica na tela; o sistema não interpreta a pontuação. Pendente fora do código: texto literal dos itens da versão BR validada (revisão da Dra. Dejeane) — `FisioQuestionarioTest`, `PontuacaoQuestionarioTest`.
+**DoD:** resposta gravada com a pontuação calculada no servidor (RMDQ soma de "sim", PSFS média, LEFS soma, SPADI subescalas ÷50/÷80 e total ÷130), `score` do corpo ignorado; bloqueados por licença e respostas incompletas recusados; escrita exige `fisio.editar`, outra empresa 404; histórico na ficha por prop deferida; referência bibliográfica na tela; o sistema não interpreta a pontuação. Onda 1 (lote B, 2026-12-01): pontuação conferida contra a regra publicada de cada instrumento, com a fonte citada no teste; catálogo em `/fisio/questionarios` (protótipo `Questionarios.dc.html`); a clínica pede o questionário ao paciente pelo link e ele responde no portal uma frase por vez, sem ver o número (protótipo `PacienteQuestionario.dc.html`); a aba Avaliação mostra o último resultado de cada questionário e quem preencheu (protótipo `Avaliacao.dc.html`). Só vai ao paciente instrumento com o texto da versão BR completo e conferido (`conferido_por`); sem ele, o profissional segue transcrevendo do formulário impresso pelo número do item. Conteúdo pendente, sem mudança de código: a Dra. Dejeane transcreve e confere o texto literal de cada versão BR em `fisio.questionarios_textos`.
 
-**Testado em:** `Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php` · `Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php`
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php` · `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php` · `Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php` · `Modules/Fisio/Tests/Unit/QuestionariosReferenciaTest.php`
 
 ### US-FISIO-012 · Fecha o loop da F1 — **P1**
 
-**Implementado em:** _pendente_ — em 2026-10-19 só falta a US-FISIO-011 (texto dos questionários, depende da Dra. Dejeane); 001 a 010 já têm âncora.
+**Implementado em:** _pendente_ — em 2026-12-01 a US-FISIO-011 tem âncora (verificado@f61dc8d) e 002 a 010 já tinham; falta a âncora da US-FISIO-001 (trio da F1, documento, sem `@covers-us`), que fecha junto com esta. O texto literal das versões BR é conteúdo (config), não bloqueia o código.
 
-> owner: wagner · priority: p1 · estimate: 1h · status: todo · type: story
-> blocked_by: US-FISIO-001..011. Âncoras `Implementado em:` com `verificado@sha7` (ADR 0273).
+> owner: wagner · priority: p1 · estimate: 1h · status: doing · type: story
+> blocked_by: US-FISIO-001. Âncoras `Implementado em:` com `verificado@sha7` (ADR 0273).
 
 ## User Stories — Lote 5 · entrada (canvas Prescreve Pro, 2026-11-04)
 

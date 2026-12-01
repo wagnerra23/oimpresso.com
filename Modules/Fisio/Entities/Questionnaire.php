@@ -19,6 +19,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  * @property int $patient_id
  * @property string $instrument
  * @property ?string $instrument_version versão do instrumento (etapa 07, P-03)
+ * @property ?string $origin clinica (transcrito pelo profissional) ou portal (respondido pelo paciente); nulo = clinica
  * @property array $answers
  * @property ?string $score
  * @property \Illuminate\Support\Carbon $answered_at

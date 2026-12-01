@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /fisio/p/{token}
 //   module: Fisio
-//   stories: US-NP-003 (Baixar meu histórico, UC-FPP-63) · US-NP-010 (PDF legível, UC-FPP-64) · US-FISIO-007a (UC-FPP-01..07, UC-FPP-21) · US-FISIO-007b (UC-FPP-08..20, UC-FPP-22..25) · US-FISIO-008 (jogo; missões, desafio e medalhas UC-FPP-33..34)
+//   stories: US-FISIO-011 (questionário pedido pela clínica, UC-FPP-65..67) · US-NP-003 (Baixar meu histórico, UC-FPP-63) · US-NP-010 (PDF legível, UC-FPP-64) · US-FISIO-007a (UC-FPP-01..07, UC-FPP-21) · US-FISIO-007b (UC-FPP-08..20, UC-FPP-22..25) · US-FISIO-008 (jogo; missões, desafio e medalhas UC-FPP-33..34)
 //   permissao: pública (sem login) — o business viaja assinado no token
 //
 // Portal do paciente, mobile-first, fora do AppShellV2 (o paciente não tem conta). Uma página
@@ -30,6 +30,7 @@ import { TelaPreAnamnese, type OpcoesPreAnamnese } from './_components/PreAnamne
 import { TelaAgendar } from './_components/Agendar';
 import { TelaConsultas } from './_components/Consultas';
 import { TelaEnviarDocumento, type EnvioDocumentos } from './_components/EnviarDocumento';
+import { TelaQuestionario, type QuestionarioDoPortal } from './_components/Questionario';
 import type { ConsultaPortal } from './_components/agendaPortal';
 import { enviarFila, limparFila, registrarAppDoPortal, type Constancia, type ItemHoje, type Jogo, type Relato, type Termo } from './_components/portal';
 
@@ -60,6 +61,8 @@ interface Props {
   laudos_bps?: LaudoDoPortal[];
   /** "Baixar meu histórico" (UC-FPP-63): o servidor só manda true com o pacote do núcleo do paciente ligado. */
   baixar_historico?: boolean;
+  /** Questionários pedidos pela clínica (US-FISIO-011): só com o texto da versão BR conferido; sem pontuação. */
+  questionarios?: QuestionarioDoPortal[];
 }
 
 /** Laudo biopsicossocial finalizado e vigente (UC-FBP-16): o paciente baixa o PDF para levar à unidade de saúde. */
@@ -88,9 +91,9 @@ function Moldura({ titulo, clinica, token, children }: { titulo: string; clinica
   );
 }
 
-type Tela = 'hoje' | 'progresso' | 'jornada' | 'checkin' | 'crise' | 'checkin-crise' | 'config' | 'pre-anamnese' | 'consultas' | 'agendar' | 'documentos';
+type Tela = 'hoje' | 'progresso' | 'jornada' | 'checkin' | 'crise' | 'checkin-crise' | 'config' | 'pre-anamnese' | 'consultas' | 'agendar' | 'documentos' | 'questionario';
 
-const TELAS: Tela[] = ['hoje', 'progresso', 'jornada', 'checkin', 'crise', 'checkin-crise', 'config', 'pre-anamnese', 'consultas', 'agendar', 'documentos'];
+const TELAS: Tela[] = ['hoje', 'progresso', 'jornada', 'checkin', 'crise', 'checkin-crise', 'config', 'pre-anamnese', 'consultas', 'agendar', 'documentos', 'questionario'];
 
 /**
  * Barra inferior do protótipo (`PacienteHoje.dc.html` e irmãos): Hoje · Progresso · Jornada ·
@@ -170,6 +173,11 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
   if (tela === 'pre-anamnese' && props.pre_anamnese) {
     return <TelaPreAnamnese token={token} clinica={props.clinica ?? null} opcoes={props.pre_anamnese} onVoltar={() => setTela('hoje')} />;
   }
+  // Um pedido por vez: ao terminar, o portal recarrega e o próximo aparece no Hoje.
+  const questionario = (props.questionarios ?? [])[0];
+  if (tela === 'questionario' && questionario) {
+    return <TelaQuestionario key={questionario.pedido_id} token={token} clinica={props.clinica ?? null} q={questionario} onVoltar={() => setTela('hoje')} />;
+  }
   if (tela === 'config') {
     return <TelaConfiguracoes token={token} clinica={props.clinica ?? null} consentimentos={props.consentimentos ?? {}} estudos={props.estudos_pesquisa ?? []} onVoltar={() => setTela('hoje')} />;
   }
@@ -209,6 +217,13 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
               className="flex flex-col gap-1 rounded-lg border-2 border-primary bg-primary/5 p-4 text-left">
               <span className="font-semibold">Antes da sua primeira consulta</span>
               <span className="text-sm text-muted-foreground">Três perguntas rápidas sobre a sua dor. Leva uns 2 minutos.</span>
+            </button>
+          )}
+          {questionario && (
+            <button type="button" data-contract="fisio-portal-questionario-convite" onClick={() => setTela('questionario')}
+              className="flex flex-col gap-1 rounded-lg border-2 border-primary bg-primary/5 p-4 text-left">
+              <span className="font-semibold">{(props.questionarios ?? []).length > 1 ? ` questionários da sua fisio` : 'Um questionário da sua fisio'}</span>
+              <span className="text-sm text-muted-foreground">{questionario.nome}. Uma pergunta por vez; se cansar, pode parar e continuar depois.</span>
             </button>
           )}
           {(props.avaliacoes_estudo ?? []).map((a) => (
