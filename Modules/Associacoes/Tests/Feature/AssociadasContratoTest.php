@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-ASSOC-003
-// Cobre UC-ASSOCI-00..07 (Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md).
+// Cobre UC-ASSOCI-00..08 (Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md).
 
 use App\Facades\Menu;
 use App\Services\LegacyMenuAdapter;
@@ -270,4 +270,45 @@ it('UC-ASSOCI-07 · sem associacoes.editar não cadastra nem desliga, mas vê a 
     $this->post('/associacoes/associadas/'.$associada->id.'/desligar', ['desligada_em' => now()->toDateString()])->assertForbidden();
     $this->getJson('/associacoes/associadas/contatos?q=a')->assertForbidden();
     expect($associada->fresh()->situacao)->toBe('ativa');
+});
+
+it('UC-ASSOCI-08 · a lista mostra as autorizações por finalidade e quem edita retira uma opcional, sem apagar', function () {
+    $associada = assocdAssociada($this->b98, (int) $this->a->id, assocdContato($this->b98, $this->diretoria->id));
+    $naB = assocdAssociada($this->b98, (int) $this->b->id, assocdContato($this->b98, $this->diretoria->id));
+    $servico = app(Consentimentos::class);
+    foreach ([$associada, $naB] as $x) {
+        $servico->conceder($x, Consentimentos::ASSOCIADA, 'cadastro');
+        $servico->conceder($x, Consentimentos::WHATSAPP, 'cadastro');
+    }
+
+    assocdComo($this, $this->repA);
+    $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
+    expect($linha['autorizacoes'])->toBe(['associada' => true, 'whatsapp' => true, 'visivel_rede' => false]);
+
+    $this->post('/associacoes/associadas/'.$associada->id.'/consentimentos/whatsapp/revogar')->assertSessionHasNoErrors()->assertRedirect();
+    expect($servico->vigente($associada, Consentimentos::WHATSAPP))->toBeFalse()
+        ->and(ConsentimentoAssociada::query()->where('associada_id', $associada->id)->where('finalidade', 'whatsapp')->whereNotNull('revoked_at')->exists())->toBeTrue();
+    $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
+    expect($linha['autorizacoes']['whatsapp'])->toBeFalse()->and($linha['autorizacoes']['associada'])->toBeTrue();
+
+    // "Fazer parte" não se retira aqui (é Desligar), nem finalidade fora da lista da config.
+    $this->post('/associacoes/associadas/'.$associada->id.'/consentimentos/associada/revogar')->assertSessionHasErrors('finalidade');
+    $this->post('/associacoes/associadas/'.$associada->id.'/consentimentos/inventada/revogar')->assertSessionHasErrors('finalidade');
+    expect($servico->vigente($associada, Consentimentos::ASSOCIADA))->toBeTrue();
+
+    // Alcance D4: o representante de A não mexe na associada de B; a empresa 99 não alcança a 98.
+    $this->post('/associacoes/associadas/'.$naB->id.'/consentimentos/whatsapp/revogar')->assertNotFound();
+    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t99);
+    assocdComo($this, $u99);
+    $this->post('/associacoes/associadas/'.$naB->id.'/consentimentos/whatsapp/revogar')->assertNotFound();
+    // Sem associacoes.editar: 403.
+    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE], $this->t98);
+    assocdComo($this, $leitor);
+    $this->post('/associacoes/associadas/'.$naB->id.'/consentimentos/whatsapp/revogar')->assertForbidden();
+    expect($servico->vigente($naB, Consentimentos::WHATSAPP))->toBeTrue();
+
+    // Controle positivo: a diretoria da rede retira a da associação B.
+    assocdComo($this, $this->diretoria);
+    $this->post('/associacoes/associadas/'.$naB->id.'/consentimentos/whatsapp/revogar')->assertSessionHasNoErrors();
+    expect($servico->vigente($naB, Consentimentos::WHATSAPP))->toBeFalse();
 });
