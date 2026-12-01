@@ -222,7 +222,7 @@ class ManageUserController extends Controller
             'desde' => optional($user->created_at)->format('d/m/Y'),
             'lojas' => $locais === 'all' ? 'Todas as lojas' : (empty($nomesLojas) ? 'Nenhuma loja' : implode(', ', $nomesLojas)),
             'contato' => $user->contact_number,
-            'comissao' => $user->cmmsn_percent !== null ? (float) $user->cmmsn_percent : null,
+            'comissao' => $user->getAttribute('cmmsn_percent') !== null ? (float) $user->getAttribute('cmmsn_percent') : null,
             'vendas' => $vendas,
             'os' => $os,
             'atividade' => $atividade,
@@ -446,7 +446,7 @@ class ManageUserController extends Controller
         $faltando = [];
         foreach (self::CAMPOS_RH as $campo) {
             if (! $request->exists($campo)) {
-                $faltando[$campo] = $user->getOriginal($campo) ?? $user->{$campo};
+                $faltando[$campo] = $user->getAttribute($campo);
             }
         }
         if (! $request->exists('pay_components') && class_exists(\Modules\Essentials\Entities\EssentialsUserAllowancesAndDeduction::class)) {
@@ -561,7 +561,7 @@ class ManageUserController extends Controller
             $rh = [
                 'departamentos' => $paraLista(\App\Category::forDropdown($business_id, 'hrm_department')),
                 'cargos' => $paraLista(\App\Category::forDropdown($business_id, 'hrm_designation')),
-                'locais' => $paraLista(BusinessLocation::forDropdown($business_id, false, false, true, false)),
+                'locais' => $paraLista(BusinessLocation::forDropdown($business_id, false, [], true, false)),
                 'componentes' => $paraLista(\Modules\Essentials\Entities\EssentialsAllowanceAndDeduction::forDropdown($business_id)),
             ];
         }
@@ -605,8 +605,10 @@ class ManageUserController extends Controller
             $campos[$c] = (string) ($u->{$c} ?? '');
         }
         $campos['dob'] = $u->dob ? \Carbon\Carbon::parse($u->dob)->format('Y-m-d') : '';
-        $campos['cmmsn_percent'] = $u->cmmsn_percent !== null ? rtrim(rtrim(number_format((float) $u->cmmsn_percent, 2, '.', ''), '0'), '.') : '';
-        $campos['max_sales_discount_percent'] = $u->max_sales_discount_percent !== null ? rtrim(rtrim(number_format((float) $u->max_sales_discount_percent, 2, '.', ''), '0'), '.') : '';
+        $comissao = $u->getAttribute('cmmsn_percent');
+        $campos['cmmsn_percent'] = $comissao !== null ? rtrim(rtrim(number_format((float) $comissao, 2, '.', ''), '0'), '.') : '';
+        $desconto = $u->getAttribute('max_sales_discount_percent');
+        $campos['max_sales_discount_percent'] = $desconto !== null ? rtrim(rtrim(number_format((float) $desconto, 2, '.', ''), '0'), '.') : '';
 
         $banco = json_decode((string) $u->bank_details, true) ?: [];
         foreach (['account_holder_name', 'account_number', 'bank_name', 'bank_code', 'branch', 'tax_payer_id'] as $c) {
@@ -616,11 +618,11 @@ class ManageUserController extends Controller
         $rh = null;
         if ($this->rhAtivo($business_id)) {
             $rh = [
-                'essentials_department_id' => $u->essentials_department_id ? (string) $u->essentials_department_id : '',
-                'essentials_designation_id' => $u->essentials_designation_id ? (string) $u->essentials_designation_id : '',
-                'location_id' => $u->location_id ? (string) $u->location_id : '',
-                'essentials_salary' => $u->essentials_salary !== null ? (string) (float) $u->essentials_salary : '',
-                'essentials_pay_period' => (string) ($u->essentials_pay_period ?? ''),
+                'essentials_department_id' => (string) ($u->getAttribute('essentials_department_id') ?? ''),
+                'essentials_designation_id' => (string) ($u->getAttribute('essentials_designation_id') ?? ''),
+                'location_id' => (string) ($u->getAttribute('location_id') ?? ''),
+                'essentials_salary' => $u->getAttribute('essentials_salary') !== null ? (string) (float) $u->getAttribute('essentials_salary') : '',
+                'essentials_pay_period' => (string) ($u->getAttribute('essentials_pay_period') ?? ''),
                 'pay_components' => \Modules\Essentials\Entities\EssentialsUserAllowancesAndDeduction::where('user_id', $u->id)
                     ->pluck('allowance_deduction_id')->map(fn ($i) => (int) $i)->all(),
             ];
@@ -635,7 +637,7 @@ class ManageUserController extends Controller
             'ativo' => $u->status === 'active',
             'login' => (bool) $u->allow_login,
             'usuario' => $u->username,
-            'funcao_id' => optional($u->roles->first())->id ? (int) $u->roles->first()->id : null,
+            'funcao_id' => ($papel = $u->roles->first()) ? (int) $papel->getKey() : null,
             'todas_lojas' => $locais === 'all',
             'lojas' => is_array($locais) ? array_map('intval', $locais) : [],
             'pin_ativo' => (bool) $u->is_enable_service_staff_pin,
