@@ -199,6 +199,7 @@ class ManageUserController extends Controller
         }
 
         [$vendas, $os] = $this->contagemNoNome($business_id, (int) $user->id);
+        /** @var string|array<int, int|string> $locais o docblock do User diz string; vem array quando não é 'all' */
         $locais = $user->permitted_locations($business_id);
         $nomesLojas = is_array($locais)
             ? BusinessLocation::where('business_id', $business_id)->whereIn('id', $locais)->pluck('name')->all()
@@ -373,6 +374,7 @@ class ManageUserController extends Controller
             }
 
             if ($request->exists('access_all_locations') || $request->exists('location_permissions')) {
+                /** @var string|array<int, int|string> $antes */
                 $antes = $user->permitted_locations($negocio);
                 $this->moduleUtil->giveLocationPermissions($user, $request);
                 // O giveLocationPermissions não revoga nada quando a lista nova vem vazia.
@@ -624,6 +626,7 @@ class ManageUserController extends Controller
             ];
         }
 
+        /** @var string|array<int, int|string> $locais */
         $locais = $u->permitted_locations($business_id);
 
         return [
