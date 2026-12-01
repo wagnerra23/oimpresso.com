@@ -79,6 +79,29 @@ Com a coluna deslocada, o `--compare` pareia `col1` da prod (Cliente) com `col1`
 - **Altura da linha:** 55,56px, sem mudança.
 - **O que segue divergindo** (10 `DIVERGE (bug)`, fora da decisão desta thread): Tipo, Documento e Cidade em mono no protótipo; pílulas/dot de Frescor e Tags; alinhamento das colunas ★ e ⋮ (center no protótipo). Candidatos a uma próxima thread.
 
+## Medição 2026-12-01 — lista no tema claro (prod × protótipo)
+
+Pedido de [M] (triagem de 11 itens). Mesma função de medição (`getComputedStyle` por papel) nos dois lados, 2560px,
+tema claro: produção `https://oimpresso.com/cliente` (sessão logada, só leitura) × protótipo `clientes-page.jsx`
+(rota `clientes` do `oimpresso.com.html`). Os itens "fundo das linhas mais escuro" e "fundo atrás da gaveta" eram
+o protótipo no tema **escuro** (padrão dele) contra a produção no **claro**: no claro, linhas transparentes nos dois.
+
+| Item | Produção (antes) | Protótipo | Corrigido para |
+|---|---|---|---|
+| Cantos da tabela | 0px | 8px | `rounded-lg` (8px) |
+| Filtro inativo | borda transparente, 26px | borda `--border`, 29px, texto `--text-dim` | borda e texto do protótipo, `py-[5px] leading-[1.4]` |
+| Busca | fundo branco, 30px, cantos 5px | fundo `--bg-2`, 39px, cantos 6px | igual ao protótipo (style inline, vence `.cw-input`) |
+| Nome do cliente | 14px/500 | 13px/600 | 13px/600 |
+| Cabeçalho da tabela | 11px · 0,55px | 10,5px · 0,63px | 10,5px · 0,06em |
+| Folga das células | 16px | 12px | 12px |
+| Cartão de KPI | cantos 6px, sem sombra, padding 12px | cantos 10px, sombra leve, 12/13px | igual ao protótipo |
+| Fontes do KPI | rótulo e número iguais; apoio 10px | apoio 10,5px | sem mudança (diferença de 0,5px fica registrada) |
+| Largura mínima da tabela | 1.385px (coluna Cliente 458px: fantasia sem quebra) | 1.160px | bloco do nome até 296px + folga 12px |
+
+**Ações a 1280px:** o sidebar vai para 56px em ≤1280 (`AppShellV2.charter.md`), sobrando ~1.160px; com 1.385px a
+coluna de ações ficava fora da tela. Estimado com a janela em 2560px (o Chrome não aceitou reduzir): **conferir no
+deploy a 1280px**. Não medido nesta rodada: a gaveta (fundo, topo, abas — ver G-01, G-03, G-04) e a produção no escuro.
+
 ## Medição 2026-11-25 — todas as pendências de Contatos (prod × protótipo), lista de execução
 
 > Escrita para o Claude que vai resolver: cada item diz onde está, o que a produção faz hoje, o que deve
