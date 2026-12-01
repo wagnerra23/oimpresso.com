@@ -25,7 +25,7 @@ Documento gerado a partir do prontuário (Res. COFFITO 414/2012). Contém dados 
     <tr><th>Paciente</th><td>{{ $paciente ?: '—' }}</td></tr>
     <tr><th>Período</th><td>{{ $periodo ?? 'sem registro assinado' }}</td></tr>
     <tr><th>Registros</th><td>{{ $contagem['avaliacoes'] }} avaliação(ões) · {{ $contagem['evolucoes'] }} evolução(ões) · {{ $contagem['telemonitoramentos'] }} telemonitoramento(s)</td></tr>
-    <tr><th>Destinatário</th><td>&nbsp;</td></tr>
+    <tr><th>Destinatário</th><td>{{ $destinatario ?? '' }}&nbsp;</td></tr>
 </table>
 
 <div class="secao">Diagnóstico fisioterapêutico</div>
@@ -47,6 +47,31 @@ Documento gerado a partir do prontuário (Res. COFFITO 414/2012). Contém dados 
 @else
     <p class="nota">Nenhum questionário aplicado.</p>
 @endif
+
+<div class="secao">Acompanhamento em casa</div>
+@php($ac = $acompanhamento ?? ['dor' => null, 'adesao' => null, 'avisos' => []])
+@if($ac['dor'] || $ac['adesao'])
+    <table class="grade bloco">
+        <tr><th>Registro do paciente no portal</th><th>Período</th><th class="num">Valor</th></tr>
+        @if($ac['dor'])
+            <tr>
+                <td>Dor referida no check-in diário (0 a 10)</td>
+                <td>{{ $ac['dor']['periodo'] }}</td>
+                <td class="num"><b>média {{ number_format((float) $ac['dor']['media'], 1, ',', '') }}</b> <span class="nota">(mín. {{ $ac['dor']['minima'] }}, máx. {{ $ac['dor']['maxima'] }}, {{ $ac['dor']['registros_dor'] }} dias)</span></td>
+            </tr>
+        @endif
+        @if($ac['adesao'])
+            <tr>
+                <td>Adesão ao programa em casa</td>
+                <td>{{ $ac['adesao']['periodo'] }}</td>
+                <td class="num"><b>{{ $ac['adesao']['percentual'] }}%</b> <span class="nota">({{ $ac['adesao']['dias_com_exercicio'] }} dias com exercício, meta de {{ $ac['adesao']['meta_semanal'] }} por semana)</span></td>
+            </tr>
+        @endif
+    </table>
+@endif
+@foreach($ac['avisos'] as $aviso)
+    <p class="nota">{{ $aviso }}</p>
+@endforeach
 
 <div class="secao">Conduta realizada</div>
 <p class="texto">{{ $conduta ?? 'Não registrada na última evolução.' }}</p>

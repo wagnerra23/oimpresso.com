@@ -58,6 +58,8 @@ related_us: [US-FISIO-009, US-FISIO-061]
 | UC-FLD-01 | laudo de evolução: síntese do que está assinado (diagnóstico, conduta, medidas, plano) | should | `FisioLaudoEvolucaoTest` |
 | UC-FLD-02 | o laudo baixa em PDF e cada emissão fica no log de auditoria sem PII | must | `FisioLaudoEvolucaoTest` |
 | UC-FLD-03 | laudo de outra clínica 404; sem `fisio.access` 403 | must | `FisioLaudoEvolucaoTest` |
+| UC-FLD-04 | destinatário do laudo (médico ou convênio) sai no PDF e não vai ao log; texto longo recusado | should | `FisioLaudoEvolucaoTest` |
+| UC-FLD-05 | laudo traz o acompanhamento em casa (dor do check-in e adesão, 30 dias, com período); sem dado, aviso | should | `FisioLaudoEvolucaoTest` |
 | UC-FPS-21 | aba Evolução: dor e dias com exercício em 30 dias, só na visão do profissional | should | `FisioEvolucaoTest` |
 | UC-FPS-33 | gerar link do portal: link e PIN uma vez, só hash no banco, link anterior morre | must | `FisioPortalLinkTest` |
 | UC-FPS-34 | revogar o link do portal derruba o acesso e fica registrado | must | `FisioPortalLinkTest` |
@@ -285,6 +287,21 @@ related_us: [US-FISIO-009, US-FISIO-061]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioLaudoEvolucaoTest.php`
 - **Status: 🧪**
 
+## UC-FLD-04 · Para quem vai o laudo · `should`
+- **Persona:** fisioterapeuta mandando o laudo ao ortopedista ou ao convênio.
+- **Âncora:** protótipo `Laudo.dc.html` (campo "Destinatário: [MÉDICO OU CONVÊNIO]") e aviso do rodapé ("compartilhar só com o destinatário indicado").
+- **Aceite:** Dado o cartão "Laudo de evolução" na aba Documentos · Quando digito o destinatário e baixo o PDF · Então o nome sai na linha "Destinatário" do laudo (sem espaços nas pontas; em branco, a linha fica vazia para preencher à mão) · E a linha `laudo_exportado` do `activity_log` não leva o destinatário. Destinatário com mais de 120 caracteres é recusado (422) e nada é registrado.
+- **Regressão que defende:** nome de terceiro no log de auditoria; laudo sem destinatário quando a clínica sabe para quem vai.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioLaudoEvolucaoTest.php`
+- **Status: 🧪**
+
+## UC-FLD-05 · O que o paciente fez em casa · `should`
+- **Âncora:** protótipo `Laudo.dc.html` (linha "Adesão ao programa em casa"); mesmo cálculo do apoio ao laudo biopsicossocial (UC-FBP-10).
+- **Aceite:** Dado um paciente com programa ativo e check-ins nos últimos 30 dias · Quando o laudo é montado · Então a seção "Acompanhamento em casa" mostra a dor referida no check-in (média, mínima, máxima e dias com registro) e a adesão (dias com exercício ÷ meta semanal), cada uma com o período · Com menos de 7 registros de dor ou sem programa ativo, o número não sai e entra o aviso. Check-in de outra empresa não conta. O sistema não interpreta a medida.
+- **Regressão que defende:** número estimado sem dado suficiente; laudo omitindo o que o paciente registrou no portal.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioLaudoEvolucaoTest.php`
+- **Status: 🧪**
+
 ## UC-FPS-37 · Folha para imprimir do programa · `should`
 - **Persona:** fisioterapeuta atendendo paciente que prefere papel na geladeira (muitos idosos).
 - **Aceite:** Dado um programa com exercícios · Quando clica "Imprimir folha" no editor de programa · Então recebe um PDF A4 em letra grande com o nome do paciente, a instrução de parada, a versão de crise e cada exercício na ordem do programa: nome, dose por extenso (séries, repetições, tempo segurando, vezes ao dia), passos, observação e cuidados; a foto própria do exercício vai embutida, e exercício com vídeo aponta o portal. Cada folha grava uma linha no `activity_log` (`programa_impresso`) só com ids e a quantidade de itens.
@@ -360,6 +377,7 @@ related_us: [US-FISIO-009, US-FISIO-061]
 - `[BACKLOG]` Enunciados literais da versão brasileira validada de EVA, RMDQ, PSFS, LEFS e SPADI na tela do questionário (aguarda conferência da responsável técnica contra a publicação).
 
 ## Trilha do tempo
+- 2026-12-01 · Lote D (US-FISIO-060/063) — aba Documentos ganha o cartão "Laudo de evolução" com destinatário (`_components/LaudoEvolucaoCard.tsx`) e o laudo ganha o acompanhamento em casa: UC-FLD-04..05, com teste escrito junto. Exames e receitas: o que o paciente mandou pelo portal fica num bloco próprio acima da lista e o botão passa a "Recusar", como no protótipo (UC-FER-19 sem mudança de comportamento). Demais UCs revalidados: nenhum muda.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-23 · auditoria d6 — a rota `fisio.programas.enviar` não tinha botão em tela nenhuma. Botão "Enviar ao paciente" (`_components/EnviarPrograma.tsx`, no `EditorPrograma.tsx`) vira UC-FPS-42, com teste escrito junto; o Non-Goal do charter que excluía o envio caiu (era anterior à US-FISIO-009).
 - 2026-11-11 · US-FISIO-061 — seção "Dados sociais" na ficha (`_components/DadosSociais.tsx`, `DadosSociaisController`, tabela `fisio_patient_social`) vira UC-FSO-01..05, com teste escrito junto. Prefixo próprio (FSO) para não colidir com os UC-FPS de outras sessões na mesma ficha.

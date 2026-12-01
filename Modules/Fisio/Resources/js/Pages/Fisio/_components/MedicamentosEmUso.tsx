@@ -25,6 +25,11 @@ export interface Medicamento {
 
 const data = (iso: string | null) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR') : '—');
 const hoje = () => new Date().toLocaleDateString('sv-SE');
+/** "Receita de 03/11/2026" quando a receita está na lista; senão só "Da receita". */
+const origemReceita = (m: Medicamento, receitas: Record<number, string | null>) => {
+  const dia = m.documento_id != null ? receitas[m.documento_id] : null;
+  return dia ? `Receita de ${data(dia.slice(0, 10))}` : 'Da receita';
+};
 
 function Novo({ pacienteId, onPronto }: { pacienteId: number; onPronto: () => void }) {
   const [f, setF] = useState({ nome: '', dose: '', frequencia: '', desde: '', ate: '' });
@@ -58,7 +63,7 @@ function Novo({ pacienteId, onPronto }: { pacienteId: number; onPronto: () => vo
   );
 }
 
-function Linha({ m, podeEditar }: { m: Medicamento; podeEditar: boolean }) {
+function Linha({ m, podeEditar, receitas }: { m: Medicamento; podeEditar: boolean; receitas: Record<number, string | null> }) {
   const [tirando, setTirando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -79,7 +84,7 @@ function Linha({ m, podeEditar }: { m: Medicamento; podeEditar: boolean }) {
       <td className="py-2 pr-2">{data(m.desde)}</td>
       <td className="py-2 pr-2">{data(m.ate)}</td>
       <td className="py-2 pr-2 text-muted-foreground">
-        {m.origem === 'transcricao' ? `Da receita, conferido${m.conferido_por ? ` por ${m.conferido_por}` : ''}` : 'Digitado'}
+        {m.origem === 'transcricao' ? `${origemReceita(m, receitas)}, conferido${m.conferido_por ? ` por ${m.conferido_por}` : ''}` : 'Digitado'}
       </td>
       <td className="py-2">
         {podeEditar && (tirando ? (
@@ -103,7 +108,7 @@ function Linha({ m, podeEditar }: { m: Medicamento; podeEditar: boolean }) {
   );
 }
 
-export default function MedicamentosEmUso({ pacienteId, medicamentos, podeEditar }: { pacienteId: number; medicamentos: Medicamento[]; podeEditar: boolean }) {
+export default function MedicamentosEmUso({ pacienteId, medicamentos, podeEditar, receitas = {} }: { pacienteId: number; medicamentos: Medicamento[]; podeEditar: boolean; receitas?: Record<number, string | null> }) {
   const [novo, setNovo] = useState(false);
 
   return (
@@ -121,7 +126,7 @@ export default function MedicamentosEmUso({ pacienteId, medicamentos, podeEditar
                 <th className="py-1 pr-2 font-normal">Até</th><th className="py-1 pr-2 font-normal">Origem</th><th />
               </tr>
             </thead>
-            <tbody>{medicamentos.map((m) => <Linha key={m.id} m={m} podeEditar={podeEditar} />)}</tbody>
+            <tbody>{medicamentos.map((m) => <Linha key={m.id} m={m} podeEditar={podeEditar} receitas={receitas} />)}</tbody>
           </table>
         </div>
       )}

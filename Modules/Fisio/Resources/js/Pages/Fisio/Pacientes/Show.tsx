@@ -31,6 +31,7 @@ import AvaliacaoEstruturada from '../_components/AvaliacaoEstruturada';
 import LinkPortal from '../_components/LinkPortal';
 import LaudoBiopsicossocial, { type Dominio, type LaudoBps } from '../_components/LaudoBiopsicossocial';
 import ExamesReceitas, { type DocumentoFicha } from '../_components/ExamesReceitas';
+import LaudoEvolucaoCard from '../_components/LaudoEvolucaoCard';
 import type { Medicamento } from '../_components/MedicamentosEmUso';
 import DadosSociais, { type DadosSociaisValores, type OpcoesSociais } from '../_components/DadosSociais';
 
@@ -344,6 +345,12 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
 
           {ativa === 'documentos' && (
             <>
+              <Card>
+                <CardContent className="flex flex-col gap-4 p-4">
+                  <h2 className="text-base font-semibold">Laudo de evolução</h2>
+                  <LaudoEvolucaoCard pacienteId={paciente.id} />
+                </CardContent>
+              </Card>
               <Card>
                 <CardContent className="flex flex-col gap-4 p-4">
                   <h2 className="text-base font-semibold">Laudo biopsicossocial</h2>

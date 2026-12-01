@@ -108,7 +108,7 @@ function Linha({ doc, tipos, podeEditar, transcricaoIa }: { doc: DocumentoFicha;
   };
 
   const pendente = doc.status === 'pendente';
-  // Pendente do portal: "Não aceitar" usa o mesmo painel de motivo, na rota de recusa.
+  // Pendente do portal: "Recusar" usa o mesmo painel de motivo, na rota de recusa.
   const tirar = async () => {
     const e = await mandar('POST', `/fisio/documentos/${doc.id}/${pendente ? 'recusar' : 'tirar'}`, { motivo });
     if (e) setErro(e.motivo ?? e.geral ?? 'Não foi possível tirar da lista.');
@@ -122,7 +122,7 @@ function Linha({ doc, tipos, podeEditar, transcricaoIa }: { doc: DocumentoFicha;
     <li className="flex flex-col gap-2 rounded-lg border border-border p-3" data-contract="fisio-documento">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant="secondary">{tipos[doc.tipo] ?? doc.tipo}</Badge>
-        {doc.status === 'pendente' && <Badge variant="outline">Enviado pelo paciente · aguardando conferência</Badge>}
+        {pendente && <Badge variant="outline">enviado pelo portal{doc.anexado_em ? ` em ${data(doc.anexado_em)}` : ''}</Badge>}
         <span className="text-muted-foreground">{data(doc.data_documento)}</span>
         {doc.anexado_por && <span className="text-muted-foreground">· anexado por {doc.anexado_por}</span>}
         <span className="ml-auto flex gap-2">
@@ -136,7 +136,7 @@ function Linha({ doc, tipos, podeEditar, transcricaoIa }: { doc: DocumentoFicha;
           )}
           {podeEditar && pendente && !tirando && (
             <>
-              <Button size="sm" variant="ghost" onClick={() => setTirando(true)}>Não aceitar</Button>
+              <Button size="sm" variant="ghost" onClick={() => setTirando(true)}>Recusar</Button>
               <Button size="sm" onClick={() => void aceitar()}>Aceitar no prontuário</Button>
             </>
           )}
@@ -153,12 +153,12 @@ function Linha({ doc, tipos, podeEditar, transcricaoIa }: { doc: DocumentoFicha;
       {!tirando && erro && <p className="text-xs text-destructive">{erro}</p>}
       {tirando && (
         <div className="flex flex-col gap-2">
-          <Label htmlFor={`doc-motivo-${doc.id}`}>{pendente ? 'Por que não aceitar?' : 'Por que sai da lista?'}</Label>
+          <Label htmlFor={`doc-motivo-${doc.id}`}>{pendente ? 'Por que recusar?' : 'Por que sai da lista?'}</Label>
           <Input id={`doc-motivo-${doc.id}`} maxLength={255} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           {erro && <p className="text-xs text-destructive">{erro}</p>}
           <p className="text-xs text-muted-foreground">{pendente ? 'O envio sai da lista e não entra no prontuário. Fica registrado quem recusou e por quê.' : 'O documento continua guardado no prontuário. Fica registrado quem tirou e quando.'}</p>
           <div className="flex gap-2">
-            <Button size="sm" variant="destructive" onClick={() => void tirar()}>{pendente ? 'Não aceitar' : 'Tirar da lista'}</Button>
+            <Button size="sm" variant="destructive" onClick={() => void tirar()}>{pendente ? 'Recusar' : 'Tirar da lista'}</Button>
             <Button size="sm" variant="ghost" onClick={() => { setTirando(false); setErro(null); }}>Cancelar</Button>
           </div>
         </div>
@@ -197,19 +197,37 @@ export default function ExamesReceitas({ pacienteId, tipos, documentos, medicame
   podeEditar: boolean;
   transcricaoIa?: boolean;
 }) {
+  // Como no protótipo: o que o paciente mandou pelo portal fica à parte, até alguém da clínica conferir.
+  const pendentes = documentos.filter((d) => d.status === 'pendente');
+  const noProntuario = documentos.filter((d) => d.status !== 'pendente');
+  // Origem do medicamento transcrito: "Receita de dd/mm/aaaa" (data do documento).
+  const receitas = Object.fromEntries(noProntuario.map((d) => [d.id, d.data_documento]));
+
   return (
     <div className="flex flex-col gap-4" data-contract="fisio-exames-receitas">
       <p className="text-sm text-muted-foreground">Documentos que o paciente trouxe. Fazem parte do prontuário: tirar da lista não apaga o arquivo.</p>
       {podeEditar && <ChaveTranscricao ligada={transcricaoIa} />}
       {podeEditar && <Anexar pacienteId={pacienteId} tipos={tipos} />}
-      {documentos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhum exame ou receita anexado.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {documentos.map((d) => <Linha key={d.id} doc={d} tipos={tipos} podeEditar={podeEditar} transcricaoIa={transcricaoIa} />)}
-        </ul>
+      {pendentes.length > 0 && (
+        <section className="flex flex-col gap-2" aria-labelledby={`doc-pendentes-${pacienteId}`} data-contract="fisio-documentos-pendentes">
+          <h3 id={`doc-pendentes-${pacienteId}`} className="text-sm font-semibold">Enviados pelo paciente · aguardando conferência ({pendentes.length})</h3>
+          <p className="text-xs text-muted-foreground">Só entram no prontuário quando alguém da clínica aceita.</p>
+          <ul className="flex flex-col gap-2">
+            {pendentes.map((d) => <Linha key={d.id} doc={d} tipos={tipos} podeEditar={podeEditar} transcricaoIa={transcricaoIa} />)}
+          </ul>
+        </section>
       )}
-      <MedicamentosEmUso pacienteId={pacienteId} medicamentos={medicamentos} podeEditar={podeEditar} />
+      <section className="flex flex-col gap-2" aria-labelledby={`doc-lista-${pacienteId}`}>
+        <h3 id={`doc-lista-${pacienteId}`} className="text-sm font-semibold">Documentos</h3>
+        {noProntuario.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhum exame ou receita no prontuário.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {noProntuario.map((d) => <Linha key={d.id} doc={d} tipos={tipos} podeEditar={podeEditar} transcricaoIa={transcricaoIa} />)}
+          </ul>
+        )}
+      </section>
+      <MedicamentosEmUso pacienteId={pacienteId} medicamentos={medicamentos} podeEditar={podeEditar} receitas={receitas} />
     </div>
   );
 }

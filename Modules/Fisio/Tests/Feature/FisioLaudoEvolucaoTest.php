@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 // @covers-us US-FISIO-005
-// Cobre UC-FLD-01..UC-FLD-03 (Fisio/Pacientes/Show.casos.md).
+// Cobre UC-FLD-01..UC-FLD-05 (Fisio/Pacientes/Show.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\Fisio\Entities\Checkin;
+use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Entities\Record;
 use Modules\Fisio\Services\LaudoEvolucao;
@@ -100,4 +102,51 @@ it('UC-FLD-03 · outra clínica recebe 404 e sem fisio.access 403; nada é regis
     // Controle: a 99 tira o laudo do próprio paciente (o 404 de cima é do escopo, não da rota).
     F::como($this, $this->u99);
     $this->get('/fisio/pacientes/'.F::paciente($this->b99, $this->u99->id)->id.'/laudo.pdf')->assertOk();
+});
+
+it('UC-FLD-04 · o destinatário digitado sai no PDF e não vai para o log; texto longo demais é recusado', function () {
+    $d = app(LaudoEvolucao::class)->montar($this->p->fresh(), $this->b98, $this->u98->id, '  Dr. Paulo Mendes — ortopedia  ');
+    expect($d['destinatario'])->toBe('Dr. Paulo Mendes — ortopedia')
+        ->and(view('fisio::pdf.laudo-evolucao', $d)->render())->toContain('Dr. Paulo Mendes — ortopedia');
+    expect(app(LaudoEvolucao::class)->montar($this->p->fresh(), $this->b98, $this->u98->id, '   ')['destinatario'])->toBeNull();
+
+    $this->get("/fisio/pacientes/{$this->p->id}/laudo.pdf?destinatario=".urlencode('Unimed Grande Florianópolis'))->assertOk();
+    $log = DB::table('activity_log')->where('description', 'laudo_exportado')->where('subject_id', $this->p->id)->sole();
+    expect(str_contains((string) $log->properties, 'Unimed'))->toBeFalse();
+
+    $this->getJson("/fisio/pacientes/{$this->p->id}/laudo.pdf?destinatario=".str_repeat('x', 121))->assertUnprocessable();
+    expect(DB::table('activity_log')->where('description', 'laudo_exportado')->where('subject_id', $this->p->id)->count())->toBe(1);
+});
+
+it('UC-FLD-05 · acompanhamento em casa: dor do check-in e adesão de 30 dias com período; sem dado sai o aviso; a 99 não entra', function () {
+    // Sem programa e sem check-in: nada é calculado, só os avisos.
+    $vazio = app(LaudoEvolucao::class)->montar($this->p->fresh(), $this->b98, $this->u98->id)['acompanhamento'];
+    expect($vazio['dor'])->toBeNull()->and($vazio['adesao'])->toBeNull()
+        ->and($vazio['avisos'])->toHaveCount(2);
+
+    // SUPERADMIN: fixture de estado inicial na 98.
+    Patient::withoutGlobalScopes()->whereKey($this->p->id)->update(['sessions_per_week' => 3]);
+    $prog = F::programa($this->p->fresh(), [F::exercicio(null)], $this->u98->id);
+    $item = F::itens($prog)[0];
+    // Janela de 30 dias até 21/10: 22/09 a 21/10. Sete dias, dor 2..8 (soma 35), exercício em 4.
+    foreach ([['2026-09-25', 2, true], ['2026-09-30', 3, true], ['2026-10-03', 4, true], ['2026-10-07', 5, true],
+        ['2026-10-10', 6, false], ['2026-10-14', 7, false], ['2026-10-19', 8, false]] as [$dia, $dor, $fez]) {
+        F::checkin($this->p, $prog, $dia, $fez ? [$item] : [], $dor);
+    }
+    F::checkin($this->p, $prog, '2026-09-10', [$item], 0); // fora da janela
+    // Check-in de paciente da 99 no mesmo dia não entra.
+    $p99 = F::paciente($this->b99, $this->u99->id);
+    F::checkin($p99, null, '2026-10-20', [], 0);
+
+    $ac = app(LaudoEvolucao::class)->montar($this->p->fresh(), $this->b98, $this->u98->id)['acompanhamento'];
+    expect($ac['dor'])->toMatchArray(['registros_dor' => 7, 'media' => 5.0, 'minima' => 2, 'maxima' => 8, 'periodo' => '22/09/2026 a 21/10/2026'])
+        // 4 dias ÷ (3 × 30 ÷ 7 = 12,857) = 31,1% → 31.
+        ->and($ac['adesao'])->toMatchArray(['dias_com_exercicio' => 4, 'meta_semanal' => 3, 'percentual' => 31])
+        ->and($ac['avisos'])->toBe([]);
+
+    $html = view('fisio::pdf.laudo-evolucao', app(LaudoEvolucao::class)->montar($this->p->fresh(), $this->b98, $this->u98->id))->render();
+    expect($html)->toContain('Acompanhamento em casa')
+        ->and($html)->toContain('média 5,0')
+        ->and($html)->toContain('31%');
+    expect(Checkin::withoutGlobalScopes()->where('patient_id', $this->p->id)->count())->toBe(8);
 });

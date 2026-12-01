@@ -5,7 +5,7 @@ irmaos: ../SPEC.md (US-FISIO-063) · ../../../../Modules/Fisio/Resources/js/Page
 tecnica: Caso de uso = narrativa do profissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: exame e receita que o paciente traz são parte do prontuário. Arquivo que some, que outra clínica abre ou que a IA "interpreta" tira o valor do registro e muda o enquadramento do software na Anvisa.
 owner: wagner
-last_run: "2026-11-11"
+last_run: "2026-12-01"
 last_run_ci: "0 UC executado em MySQL nesta sessão (ADR 0358: MySQL só no CT 100/CI). Veredito: lane PHP / Pest (Verticais · MySQL)."
 related_us: [US-FISIO-063]
 ---
@@ -173,7 +173,8 @@ related_us: [US-FISIO-063]
 - **Status:** 🧪
 
 ## UC-FER-19 · A clínica confere o envio `[must]`
-- **Aceite:** Dado um envio pendente · Então ele aparece na ficha marcado como pendente · Quando
+- **Aceite:** Dado um envio pendente · Então ele aparece na ficha num bloco próprio, "Enviados pelo
+  paciente · aguardando conferência", acima da lista do prontuário · Quando
   aceito (podendo acertar tipo e data) · Então entra no prontuário com quem aceitou e quando, e
   aceitar de novo dá 422 · Quando recuso sem motivo · Então 422 · Com motivo · Então fica
   `recusado`, sai da lista, e a linha e o arquivo continuam · E o portal mostra "guardado no seu
@@ -194,3 +195,6 @@ related_us: [US-FISIO-063]
   E como o texto do termo `documentos` passou a nomear o atestado, a versão do termo sobe e quem
   aceitou a anterior precisa aceitar de novo antes do próximo envio (403 `consentimento_documentos`).
 - **Status:** 🧪
+
+## Trilha do tempo
+- 2026-12-01 · Lote D — forma do protótipo `ExamesReceitas.dc.html`: envios do portal num bloco à parte, lista "Documentos" abaixo, botão "Recusar" (antes "Não aceitar") e a origem do medicamento transcrito como "Receita de dd/mm/aaaa". UCs revalidados: nenhum muda de comportamento; UC-FER-19 só ganha onde o pendente aparece.
