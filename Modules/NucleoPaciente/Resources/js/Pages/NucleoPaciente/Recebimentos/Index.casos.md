@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa de quem recebe + critério de aceite verificável (Dado/Quando/Então)
 por_que: o histórico só passa a ser registro da clínica de destino depois do aceite (ADR 0459 D2/D6); aceitar o pacote errado ou de outra empresa seria vazamento de dado de saúde.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL rodar NpCaixaEntradaTest."
 related_us: [US-NP-008]
 ---
