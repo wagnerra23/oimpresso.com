@@ -16,6 +16,7 @@ use Inertia\Response;
 use Modules\Fisio\Entities\Exercise;
 use Modules\Fisio\Services\MidiaExercicio;
 use Modules\Fisio\Services\BibliotecaFacetas;
+use Modules\Fisio\Services\BuscaDoSeuJeito;
 use Modules\Fisio\Services\LinguagemAnvisa;
 
 /**
@@ -43,10 +44,18 @@ class BibliotecaController extends Controller
         // Posição, equipamento e "só favoritos" (BibliotecaFacetas): combinam com região e busca.
         $facetas = BibliotecaFacetas::doRequest($request);
 
+        // "Buscar do seu jeito" (US-FISIO-072): frase com região/posição/equipamento é lida contra o
+        // vocabulário fechado; a lista e o "Entendi assim" saem do MESMO cálculo (memo por request).
+        $memo = null;
+        $resultado = function () use (&$memo, $regiao, $q, $facetas): array {
+            return $memo ??= $this->buscarDoSeuJeito($regiao, $q, $facetas);
+        };
+
         return Inertia::render('Fisio/Biblioteca/Index', [
             'filtros' => ['region' => $regiao, 'q' => $q, ...$facetas->paraTela()],
             'pode_editar' => $this->podeEditar($request),
-            'exercicios' => Inertia::defer(fn () => $this->listar($regiao, $q, $facetas)),
+            'exercicios' => Inertia::defer(fn () => $resultado()['exercicios']),
+            'busca' => Inertia::defer(fn () => $resultado()['busca']),
             'regioes' => Inertia::defer(fn () => $this->regioes()),
             'facetas' => BibliotecaFacetas::opcoes(),
         ]);
@@ -159,6 +168,28 @@ class BibliotecaController extends Controller
         }
 
         return BibliotecaFacetas::normalizarCadastro($dados);
+    }
+
+    /**
+     * Frase com mais de uma palavra que cita região, posição ou equipamento: pontua a biblioteca
+     * visível por termo que bate (BuscaDoSeuJeito). Senão, a busca de sempre por nome e sinônimos.
+     *
+     * @return array{exercicios: list<array<string, mixed>>, busca: array{termos: list<array{tipo: string, valor: string, rotulo: string}>}|null}
+     */
+    private function buscarDoSeuJeito(string $regiao, string $q, BibliotecaFacetas $facetas): array
+    {
+        if ($q === '' || ! str_contains(trim($q), ' ')) {
+            return ['exercicios' => $this->listar($regiao, $q, $facetas), 'busca' => null];
+        }
+        $leitura = app(BuscaDoSeuJeito::class)->interpretar($q, $this->regioes(), BibliotecaFacetas::posicoes(), BibliotecaFacetas::equipamentos());
+        if (! $leitura['interpretou']) {
+            return ['exercicios' => $this->listar($regiao, $q, $facetas), 'busca' => null];
+        }
+
+        return [
+            'exercicios' => app(BuscaDoSeuJeito::class)->ordenar($this->listar($regiao, '', $facetas), $leitura['termos']),
+            'busca' => ['termos' => $leitura['termos']],
+        ];
     }
 
     /** @return list<array<string, mixed>> */

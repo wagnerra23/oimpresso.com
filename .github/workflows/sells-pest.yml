@@ -46,6 +46,7 @@ on:
       - 'app/Exceptions/MargemAbaixoDoMinimo.php'
       - 'database/migrations/2026_10_19_220000_add_margem_minima_to_fsm_modelos_empresa.php'
       - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
+      - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
       - 'database/migrations/2026_10_19_220100_add_sell_aprovar_margem_baixa_permission.php'
       - 'app/TransactionSellLine.php'
       - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
@@ -248,6 +249,7 @@ jobs:
               - 'app/Exceptions/MargemAbaixoDoMinimo.php'
               - 'database/migrations/2026_10_19_220000_add_margem_minima_to_fsm_modelos_empresa.php'
               - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
+              - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
               - 'database/migrations/2026_10_19_220100_add_sell_aprovar_margem_baixa_permission.php'
               - 'app/TransactionSellLine.php'
               - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
@@ -629,6 +631,7 @@ jobs:
             tests/Feature/Sells/Wave1ShowInertiaTest.php \
             tests/Feature/Sells/SellsCaixaContratoTest.php \
             tests/Feature/Sells/SellsRepairSubtipoContratoTest.php \
+            tests/Feature/Sells/VendaPreenchidaContratoTest.php \
             tests/Feature/Sells/SellsShipmentsContratoTest.php \
             tests/Feature/Sells/BuscaProdutoPrecoDeGrupoContratoTest.php \
             tests/Feature/Sells/BuscaProdutoVariasPalavrasTest.php \

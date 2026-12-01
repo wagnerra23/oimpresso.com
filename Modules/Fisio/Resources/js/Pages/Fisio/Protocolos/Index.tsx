@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /fisio/protocolos
 //   module: Fisio
-//   stories: US-FISIO-006 (UC-FPR-01..05)
+//   stories: US-FISIO-006 (UC-FPR-01..05), US-FISIO-072 (forma do protótipo)
 //   permissao: fisio.access · copiar e editar exigem fisio.editar
 //
 // Protocolos-modelo (fonte: prototipo-ui/cowork/Wagner/prototipos/fisio/Protocolos.dc.html).
@@ -15,7 +15,6 @@ import FisioAreaHeader from '../_components/FisioAreaHeader';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
@@ -55,9 +54,16 @@ async function chamar(metodo: 'POST' | 'PUT', url: string, corpo?: unknown) {
   return { status: res.status, json: (await res.json().catch(() => ({}))) as { id?: number; message?: string; errors?: Record<string, string[]> } };
 }
 
+/** Dose compacta do protótipo: "2×10 · 3s · 1×/dia". */
 function dose(i: Item): string {
-  const partes = [i.sets ? `${i.sets} séries` : null, i.reps ? `${i.reps} repetições` : null, i.hold_s ? `${i.hold_s} s` : null, i.times_per_day ? `${i.times_per_day}× ao dia` : null];
+  const series = i.sets ? `${i.sets}×${i.reps ?? ''}` : (i.reps ? `${i.reps}×` : null);
+  const partes = [series, i.hold_s ? `${i.hold_s}s` : null, i.times_per_day ? `${i.times_per_day}×/dia` : null];
   return partes.filter(Boolean).join(' · ') || 'dose no programa';
+}
+
+/** Rótulo de seção do protótipo: 12px, caixa-alta, muted. */
+function Eyebrow({ children, id }: { children: ReactNode; id?: string }) {
+  return <h3 id={id} className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{children}</h3>;
 }
 
 function Edicao({ protocolo, onFim }: { protocolo: Protocolo; onFim: (msg: string) => void }) {
@@ -94,7 +100,7 @@ function Edicao({ protocolo, onFim }: { protocolo: Protocolo; onFim: (msg: strin
   );
 }
 
-function Detalhe({ protocolo, podeEditar }: { protocolo: Protocolo; podeEditar: boolean }) {
+function Detalhe({ protocolo, numero, podeEditar }: { protocolo: Protocolo; numero: number; podeEditar: boolean }) {
   const [editando, setEditando] = useState(false);
   const [msg, setMsg] = useState('');
   const recarregar = () => router.reload({ only: ['protocolos'] });
@@ -106,38 +112,55 @@ function Detalhe({ protocolo, podeEditar }: { protocolo: Protocolo; podeEditar: 
   };
 
   return (
-    <Card className="min-w-0 flex-[2_1_520px]" data-contract="fisio-protocolo-detalhe">
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">{protocolo.modelo_global ? 'Modelo do produto' : 'Protocolo da clínica'}{protocolo.regiao ? ` · ${protocolo.regiao}` : ''}</span>
-          <CardTitle className="text-xl">{protocolo.nome}</CardTitle>
+    <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-4" data-contract="fisio-protocolo-detalhe">
+      <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+              Protocolo {numero} · {protocolo.modelo_global ? 'modelo do produto' : 'da clínica'}{protocolo.regiao ? ` · ${protocolo.regiao}` : ''}
+            </span>
+            <h2 className="m-0 text-xl font-semibold">{protocolo.nome}</h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {podeEditar && protocolo.modelo_global && <Button variant="outline" onClick={copiar}>Copiar para a clínica</Button>}
+            {podeEditar && !protocolo.modelo_global && !editando && <Button variant="outline" onClick={() => setEditando(true)}>Editar</Button>}
+            <Button asChild><Link href="/fisio/pacientes">Aplicar a um paciente</Link></Button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {podeEditar && protocolo.modelo_global && <Button variant="outline" onClick={copiar}>Copiar para a clínica</Button>}
-          {podeEditar && !protocolo.modelo_global && !editando && <Button variant="outline" onClick={() => setEditando(true)}>Editar</Button>}
-          <Button asChild><Link href="/fisio/pacientes">Aplicar a um paciente</Link></Button>
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">Modelo de referência. A decisão clínica é do fisioterapeuta.</p>
-        {msg && <p role="status" className="text-sm">{msg}</p>}
-        {editando ? (
-          <Edicao protocolo={protocolo} onFim={(m) => { setEditando(false); setMsg(m); if (m) recarregar(); }} />
-        ) : protocolo.notes && <p className="whitespace-pre-line text-sm">{protocolo.notes}</p>}
-        <section className="flex flex-col gap-1" aria-labelledby="pr-itens">
-          <h3 id="pr-itens" className="text-sm font-semibold">Exercícios ({protocolo.itens.length})</h3>
+        <p className="m-0 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">Modelo de referência. A decisão clínica é do fisioterapeuta.</p>
+        {msg && <p role="status" className="m-0 text-sm">{msg}</p>}
+        {editando && <Edicao protocolo={protocolo} onFim={(m) => { setEditando(false); setMsg(m); if (m) recarregar(); }} />}
+      </section>
+
+      <div className="flex flex-wrap items-stretch gap-4">
+        <section className="flex min-w-0 flex-[2_1_320px] flex-col gap-3 rounded-lg border border-border bg-card p-4" aria-labelledby="pr-itens">
+          <Eyebrow id="pr-itens">Exercícios · <span className="font-mono tabular-nums">{protocolo.itens.length}</span></Eyebrow>
           {protocolo.itens.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum exercício deste protocolo está disponível na sua clínica.</p>
-          ) : protocolo.itens.map((i, n) => (
-            <div key={n} className="flex justify-between gap-3 border-b border-border py-1.5 text-sm last:border-0">
-              <span>{i.exercicio}{i.notes && <span className="block text-xs text-muted-foreground">{i.notes}</span>}</span>
-              <span className="shrink-0 text-right font-mono text-xs text-muted-foreground">{dose(i)}</span>
-            </div>
-          ))}
+            <p className="m-0 text-sm text-muted-foreground">Nenhum exercício deste protocolo está disponível na sua clínica.</p>
+          ) : (
+            <ul className="m-0 list-none p-0">
+              {protocolo.itens.map((i, n) => (
+                <li key={n} className="flex items-baseline justify-between gap-3 border-b border-border/60 py-2 text-sm last:border-0">
+                  <span className="min-w-0">{i.exercicio}{i.notes && <span className="block text-xs text-muted-foreground">{i.notes}</span>}</span>
+                  <span className="shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">{dose(i)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-        <p className="text-xs text-muted-foreground">Para usar, abra o paciente, crie o programa e aplique o protocolo no editor. A passagem de fase é sempre sua.</p>
-      </CardContent>
-    </Card>
+        {!editando && (
+          <section className="flex min-w-0 flex-[1_1_240px] flex-col gap-3 rounded-lg border border-border bg-card p-4" aria-labelledby="pr-logica">
+            <Eyebrow id="pr-logica">A lógica à mostra</Eyebrow>
+            {protocolo.notes ? (
+              <p className="m-0 whitespace-pre-line rounded-md bg-primary/10 px-3 py-2 text-sm text-primary">{protocolo.notes}</p>
+            ) : (
+              <p className="m-0 text-sm text-muted-foreground">Este protocolo ainda não tem observações escritas.</p>
+            )}
+            <p className="m-0 mt-auto text-xs text-muted-foreground">Para usar, abra o paciente, crie o programa e aplique o protocolo no editor. A passagem de fase é sempre sua.</p>
+          </section>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -156,27 +179,31 @@ function Conteudo({ protocolos, podeEditar }: { protocolos: Protocolo[]; podeEdi
 
   return (
     <div className="flex flex-wrap items-start gap-5">
-      <Card className="min-w-0 max-w-sm flex-[1_1_300px] overflow-hidden" data-contract="fisio-protocolos-lista">
-        <CardHeader className="border-b border-border py-3"><CardTitle className="text-sm">{protocolos.length} protocolos</CardTitle></CardHeader>
+      <section className="min-w-0 max-w-sm flex-[1_1_300px] overflow-hidden rounded-lg border border-border bg-card" data-contract="fisio-protocolos-lista">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <Eyebrow><span className="font-mono tabular-nums">{protocolos.length}</span> protocolos</Eyebrow>
+          <span className="text-xs text-muted-foreground">do produto e da clínica</span>
+        </div>
         <nav aria-label="Protocolos">
-          {protocolos.map((p) => (
+          {protocolos.map((p, n) => (
             <button
               key={p.id}
               type="button"
               aria-current={p.id === aberto.id ? 'true' : undefined}
               onClick={() => setAbertoId(p.id)}
-              className={`flex min-h-11 w-full flex-col gap-0.5 border-b border-border px-4 py-2.5 text-left text-sm last:border-0 ${p.id === aberto.id ? 'bg-accent' : 'hover:bg-muted'}`}
+              className={`relative flex min-h-11 w-full flex-col gap-1 border-b border-border/60 px-4 py-2.5 text-left text-sm last:border-0 ${p.id === aberto.id ? 'bg-primary/10' : 'hover:bg-muted'}`}
             >
-              <span className="font-medium">{p.nome}</span>
+              {p.id === aberto.id && <span aria-hidden="true" className="absolute bottom-0 left-0 top-0 w-0.5 bg-primary" />}
+              <span className="font-medium"><span className="font-mono tabular-nums text-muted-foreground">{n + 1}</span> · {p.nome}</span>
               <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Badge variant={p.modelo_global ? 'secondary' : 'outline'}>{p.modelo_global ? 'modelo do produto' : 'da clínica'}</Badge>
                 {p.regiao}
+                <Badge variant={p.modelo_global ? 'warning' : 'info'}>{p.modelo_global ? 'modelo do produto' : 'da clínica'}</Badge>
               </span>
             </button>
           ))}
         </nav>
-      </Card>
-      <Detalhe key={aberto.id} protocolo={aberto} podeEditar={podeEditar} />
+      </section>
+      <Detalhe key={aberto.id} protocolo={aberto} numero={protocolos.indexOf(aberto) + 1} podeEditar={podeEditar} />
     </div>
   );
 }
@@ -185,8 +212,8 @@ export default function ProtocolosIndex({ pode_editar, protocolos }: Props) {
   return (
     <div data-screen-label="Fisio · Protocolos">
       <FisioAreaHeader active="protocolos" title="Protocolos-modelo" subtitle="Modelos de referência com a lógica à mostra. A passagem de fase é sempre sua." />
-      <div className="p-4">
-        <Deferred data="protocolos" fallback={<Skeleton className="h-64 w-full" />}>
+      <div className="p-6">
+        <Deferred data="protocolos" fallback={<Skeleton className="h-64 w-full rounded-lg" />}>
           <Conteudo protocolos={protocolos ?? []} podeEditar={pode_editar} />
         </Deferred>
       </div>

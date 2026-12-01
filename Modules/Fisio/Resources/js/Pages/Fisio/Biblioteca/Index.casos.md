@@ -5,9 +5,9 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a biblioteca global é a mesma para todos e não pode ser alterada por um cliente; o exercício próprio de uma clínica é dado dela. Escopo errado ou esconde os globais de todo mundo ou vaza o próprio.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioBibliotecaTest."
-related_us: []
+related_us: [US-FISIO-072]
 ---
 
 # Casos de Uso & Aceite — Fisio · Biblioteca (`/fisio/biblioteca`)
@@ -32,6 +32,8 @@ related_us: []
 | UC-FBI-10 | exercício próprio aceita posição e equipamento da lista fechada | should | `FisioBibliotecaFavoritosTest` |
 | UC-FBI-11 | biblioteca global vem com os 38 do lote L0, no vocabulário das listas fechadas | must | `BibliotecaL0Test` |
 | UC-FBI-12 | texto da clínica com promessa clínica (ADR 0437 §5) é recusado ao salvar | must | `FisioLinguagemAnvisaTest` |
+| UC-FBI-13 | cartão no padrão do protótipo (capa, dose compacta, etiquetas) e o "Entendi assim" da busca | could | `FisioPremiumVisualTest` |
+| UC-FBI-14 | "Buscar do seu jeito": frase com região, posição ou material vira termos, e cada resultado diz por que apareceu | should | `FisioPremiumVisualTest`, `BuscaDoSeuJeitoTest` |
 
 ---
 
@@ -102,6 +104,20 @@ related_us: []
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioLinguagemAnvisaTest.php`
 - **Status: 🧪**
 
+## UC-FBI-13 · O cartão do protótipo · `could`
+- **Persona:** fisioterapeuta procurando exercício na grade.
+- **Aceite:** Cada cartão mostra a capa (mídia da clínica ou o ícone), o nome, a dose compacta em mono ("3×8 · 5s") e as etiquetas de região, objetivo e material; "Da clínica" na capa do exercício próprio; os passos ficam em "Como fazer", recolhidos. A busca do seu jeito mostra a faixa "Entendi assim" com os termos lidos. Os contratos `fisio-biblioteca-grade` e `fisio-biblioteca-facetas` continuam.
+- **Fonte:** `prototipo-ui/cowork/Wagner/prototipos/fisio/Biblioteca.dc.html` e `BuscaBiblioteca.dc.html`.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php`
+- **Status: 🧪**
+
+## UC-FBI-14 · Buscar do seu jeito · `should`
+- **Persona:** fisioterapeuta que lembra do exercício pela posição e pelo material, não pelo nome.
+- **Aceite:** Dada uma frase com mais de uma palavra que cita região, posição ou material ("glúteo médio deitado de lado sem material") · Quando busca · Então a tela mostra "Entendi assim" (texto, posição, material, região, do vocabulário fechado de `config('fisio.biblioteca')`) e a lista ordenada por quantos termos batem, depois nome, cada um com "Apareceu porque". Exercício que não bate termo nenhum fica de fora. Frase só de texto segue a busca de sempre por nome e outros nomes (UC-FBI-04). Regra pura, sem modelo de linguagem; só descreve exercícios, não escolhe o que o paciente deve fazer (ADR 0437 §5).
+- **Regressão que defende:** busca que "adivinha" sem mostrar o que entendeu; sugerir exercício para paciente.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php` · `Modules/Fisio/Tests/Unit/BuscaDoSeuJeitoTest.php`
+- **Status: 🧪**
+
 ---
 
 ## Backlog (prosa honesta — vira UC quando ganhar teste que o cite)
@@ -111,6 +127,7 @@ related_us: []
 - `[BACKLOG]` Mídia do exercício no portal do paciente (US-FISIO-007).
 
 ## Trilha do tempo
+- 2026-12-01 · US-FISIO-072 — cartão do protótipo (UC-FBI-13) e "Buscar do seu jeito" (UC-FBI-14). Revalidados UC-FBI-04 (frase só de texto segue a busca por nome) e UC-FBI-08..09 (favorito e filtros na mesma barra). Demais UCs inalterados.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-10-17 · suíte TDD da F1 — casos nascem antes da tela e do código.
 - 2026-10-18 · US-FISIO-004 — `BibliotecaController`, tela e lane Verticais com `FisioBibliotecaTest`. Busca por texto na F1 aceita por [W] em 2026-10-18 (ADR 0437 §14 nº 3). Status segue 🧪 até o veredito da lane.

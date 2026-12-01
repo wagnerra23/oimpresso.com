@@ -35,11 +35,21 @@ final class PainelFisio
         private readonly NivelCalculator $nivel,
         private readonly SequenciaCalculator $sequencia,
         private readonly JogoService $jogo,
+        private readonly ColunasDoPainel $colunas,
     ) {}
+
+    /** Pontos da tendência dos KPIs (dias atrás): 5 semanas, do mais antigo ao de hoje. */
+    public const TENDENCIA_DIAS = [28, 21, 14, 7, 0];
+
+    /** Janela da variação dos KPIs ("+9 pontos em 30 dias"). */
+    public const VARIACAO_DIAS = 30;
+
+    /** Janela da série de dor de cada paciente na tabela ("Dor · 4 sem"). */
+    public const DOR_SERIE_DIAS = 28;
 
     /**
      * @return array{
-     *   kpis: array{adesao_media_7d: ?int, pacientes_ativos: int, dor_media: ?float, checkins_7d: int},
+     *   kpis: array{adesao_media_7d: ?int, pacientes_ativos: int, dor_media: ?float, checkins_7d: int, variacao: array<string, int|float|null>, tendencia: array<string, list<int|float|null>>},
      *   atencao: list<array<string, mixed>>,
      *   pacientes: list<array<string, mixed>>
      * }
@@ -64,6 +74,20 @@ final class PainelFisio
             ->selectRaw('patient_id, SUM(xp) as total')
             ->pluck('total', 'patient_id');
         $limiares = JogoService::tabelaDeNiveis();
+
+        $questionarios = $this->colunas->questionarios($ids);
+        $pacotes = $this->colunas->pacotes($ids, $agora);
+        $proximas = $this->colunas->proximas($ids, $agora);
+
+        // Mesmas contas dos KPIs, refeitas em datas passadas, para a tendência e a variação.
+        // Cada ponto usa só os check-ins até aquela data; nada é interpolado.
+        $datas = [];
+        foreach ([...self::TENDENCIA_DIAS, self::VARIACAO_DIAS] as $d) {
+            $datas[$d] = DiaLocal::somar($hoje, -$d);
+        }
+        $passado = array_fill_keys(array_keys($datas), ['adesao' => [], 'dor' => [], 'checkins' => 0, 'pacientes' => 0]);
+        $inicioSerieDor = DiaLocal::somar($hoje, -(self::DOR_SERIE_DIAS - 1));
+        $novos30d = 0;
 
         $linhas = [];
         $fila = [];
@@ -94,6 +118,33 @@ final class PainelFisio
                 }
             }
 
+            $criado = $p->getAttribute('created_at');
+            $criadoEm = $criado instanceof DateTimeInterface ? DiaLocal::de($criado) : $hoje;
+            if ($criadoEm > $datas[self::VARIACAO_DIAS]) {
+                $novos30d++;
+            }
+            $inicioProg = $prog ? $this->inicioPrograma($prog) : null;
+            foreach ($datas as $d => $dia) {
+                if ($criadoEm > $dia) {
+                    continue;
+                }
+                $ate = array_values(array_filter($dele, fn (array $c) => $c['date'] <= $dia));
+                $iniJanela = DiaLocal::somar($dia, -(AdesaoCalculator::JANELA_DIAS - 1));
+                $passado[$d]['pacientes']++;
+                $passado[$d]['adesao'][] = $this->adesao->calcular($ate, (int) $p->sessions_per_week, $dia, $inicioProg !== null && $inicioProg <= $dia);
+                $dorDia = null;
+                foreach ($ate as $c) {
+                    if ($c['date'] >= $iniJanela) {
+                        $passado[$d]['checkins']++;
+                        if ($c['pain'] !== null) {
+                            $dorDia = $c['pain'];
+                        }
+                    }
+                }
+                $passado[$d]['dor'][] = $dorDia;
+            }
+
+            $pacote = $pacotes[(int) $p->id] ?? null;
             $linha = [
                 'id' => (int) $p->id,
                 'nome' => $p->contact?->name,
@@ -106,6 +157,17 @@ final class PainelFisio
                 'nivel' => $this->nivel->nivel((int) ($xp[$p->id] ?? 0), $limiares),
                 'sequencia' => $seq['sequencia'],
                 'em_pausa' => $seq['em_pausa'],
+                // Colunas do protótipo (US-FISIO-072): série de dor, questionário, pacote e próxima sessão.
+                'dor_4sem' => array_values(array_map(
+                    fn (array $c) => (int) $c['pain'],
+                    array_filter($dele, fn (array $c) => $c['pain'] !== null && $c['date'] >= $inicioSerieDor),
+                )),
+                'questionario' => $questionarios[(int) $p->id] ?? null,
+                'pacote' => $pacote,
+                'proxima' => $proximas[(int) $p->id] ?? null,
+                // Filtros da tabela: "Em risco" = está na fila de atenção; "Alta próxima" = pacote acabando.
+                'em_risco' => $motivos !== [],
+                'alta_proxima' => $pacote !== null && $pacote['restantes'] <= ColunasDoPainel::SESSOES_ALTA_PROXIMA,
             ];
             $linhas[] = $linha;
 
@@ -132,6 +194,13 @@ final class PainelFisio
                 'pacientes_ativos' => count($linhas),
                 'dor_media' => $this->mediaDecimal(array_column($linhas, 'dor_7d')),
                 'checkins_7d' => $checkins7d,
+                'variacao' => $this->variacao($passado, $checkins7d, $novos30d),
+                'tendencia' => [
+                    'adesao' => array_map(fn (int $d) => $this->mediaInteira($passado[$d]['adesao']), self::TENDENCIA_DIAS),
+                    'pacientes' => array_map(fn (int $d) => $passado[$d]['pacientes'], self::TENDENCIA_DIAS),
+                    'dor' => array_map(fn (int $d) => $this->mediaDecimal($passado[$d]['dor']), self::TENDENCIA_DIAS),
+                    'checkins' => array_map(fn (int $d) => $passado[$d]['checkins'], self::TENDENCIA_DIAS),
+                ],
             ],
             'atencao' => $fila,
             'pacientes' => $linhas,
@@ -171,6 +240,29 @@ final class PainelFisio
                 fn (array $c) => ['date' => $c['date'], 'pain' => (int) $c['pain']],
                 array_filter($dele, fn (array $c) => $c['pain'] !== null),
             )),
+        ];
+    }
+
+    /**
+     * Variação de cada KPI (calculada aqui, nunca na tela): adesão e dor contra 30 dias atrás,
+     * pacientes novos em 30 dias e registros contra os 7 dias anteriores. Sem valor nos dois
+     * pontos, a variação é nula — a tela não mostra nada em vez de inventar.
+     *
+     * @param  array<int, array{adesao: list<?int>, dor: list<?int>, checkins: int, pacientes: int}>  $passado
+     * @return array{adesao_pontos_30d: ?int, dor_30d: ?float, novos_pacientes_30d: int, checkins_vs_7d_antes: int}
+     */
+    private function variacao(array $passado, int $checkins7d, int $novos30d): array
+    {
+        $adesaoHoje = $this->mediaInteira($passado[0]['adesao']);
+        $adesaoAntes = $this->mediaInteira($passado[self::VARIACAO_DIAS]['adesao']);
+        $dorHoje = $this->mediaDecimal($passado[0]['dor']);
+        $dorAntes = $this->mediaDecimal($passado[self::VARIACAO_DIAS]['dor']);
+
+        return [
+            'adesao_pontos_30d' => $adesaoHoje !== null && $adesaoAntes !== null ? $adesaoHoje - $adesaoAntes : null,
+            'dor_30d' => $dorHoje !== null && $dorAntes !== null ? round($dorHoje - $dorAntes, 1) : null,
+            'novos_pacientes_30d' => $novos30d,
+            'checkins_vs_7d_antes' => $checkins7d - $passado[7]['checkins'],
         ];
     }
 

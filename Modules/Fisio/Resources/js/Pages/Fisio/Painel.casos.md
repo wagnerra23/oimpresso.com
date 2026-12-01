@@ -5,9 +5,9 @@ irmaos: Painel.charter.md (lei) · Painel.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: o painel decide quem o fisioterapeuta chama hoje. Número errado de adesão esconde quem vai abandonar; fila de atenção que perde dor alta ou sinal de alerta é risco clínico; paciente de outra clínica no painel é vazamento Tier 0.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — US-FISIO-010 (2026-10-18) liga FisioPainelTest, FisioMultiTenantTest e FisioModuloVisibilidadeTest na lane Verticais · MySQL; o veredito é da lane. UC-FPN-05 depende do portal (F::portalPronto → PortalTokenService, US-FISIO-007) e UC-FPN-07 do job de WhatsApp (US-FISIO-009)."
-related_us: [US-FISIO-009]
+related_us: [US-FISIO-009, US-FISIO-072]
 ---
 
 # Casos de Uso & Aceite — Fisio · Painel (`/fisio`)
@@ -31,6 +31,9 @@ related_us: [US-FISIO-009]
 | UC-FPN-09 | envio de WhatsApp que não chegou vira link `wa.me` no painel | must | `FisioPainelEnviosFalhosTest` |
 | UC-FPN-10 | "Prescrever" direto do Painel: escolhe o paciente e abre a aba Programa | should | `FisioPainelPrescreverTest` |
 | UC-FPN-11 | layout do protótipo: KPIs mono 30px com destaque, fila única ao lado da agenda | could | `FisioPainelPrescreverTest` |
+| UC-FPN-12 | tabela com filtros Todos · Em risco · Alta próxima e colunas Questionário · Financeiro · Próxima, montadas no servidor | should | `FisioPremiumVisualTest` |
+| UC-FPN-13 | fila de atenção pelo teclado: J desce, K sobe, E abre | could | `FisioPremiumVisualTest` |
+| UC-FPN-14 | variação e tendência de cada KPI calculadas no servidor | should | `FisioPremiumVisualTest` |
 
 ---
 
@@ -113,12 +116,36 @@ related_us: [US-FISIO-009]
 - **Regressão que defende:** voltar ao painel de cartões soltos que o [W] reprovou; perder um contrato que o teste de navegador usa.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPainelPrescreverTest.php`
 - **Status: 🧪**
+## UC-FPN-12 · Quem está em risco e quem está perto da alta · `should`
+- **Persona:** fisioterapeuta olhando a tabela de pacientes ativos.
+- **Aceite:** Dado pacientes com e sem questionário, pacote e sessão marcada · Quando o Painel abre · Então cada linha traz a última resposta de questionário (sigla, escore e a diferença para a resposta anterior do mesmo instrumento, sem dizer se melhorou), o pacote ativo (usadas/total, esgotado ou vencido — nunca valor) e a próxima sessão agendada ou confirmada. Os filtros Todos · Em risco · Alta próxima mostram a contagem; "Em risco" = está na fila de atenção; "Alta próxima" = pacote ativo com até 2 sessões restantes. Sem dado, a coluna mostra "—" ou "Avulso".
+- **Regressão que defende:** a tela calcular status por conta própria e discordar da fila; mostrar valor em dinheiro no Painel; interpretar a pontuação do questionário (ADR 0437 §5).
+- **Fonte:** `prototipo-ui/cowork/Wagner/prototipos/fisio/Main.dc.html` (tabela "Pacientes ativos").
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php`
+- **Status: 🧪**
+
+## UC-FPN-13 · A fila anda pelo teclado · `could`
+- **Persona:** fisioterapeuta resolvendo a fila de manhã.
+- **Aceite:** Com a fila aberta e o foco fora de campo de texto · J marca o próximo item, K o anterior, E abre a ação do item marcado (a ficha do paciente). Dentro de campo de texto as teclas digitam normalmente. A dica "J K navegar · E resolver" aparece no cabeçalho da fila.
+- **Regressão que defende:** atalho disparando enquanto se digita; fila que só anda com o mouse.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php`
+- **Status: 🧪**
+
+## UC-FPN-14 · Cada número diz para onde está indo · `should`
+- **Persona:** fisioterapeuta.
+- **Aceite:** Cada KPI traz a variação calculada no servidor — adesão em pontos e dor média contra 30 dias atrás, pacientes novos em 30 dias, registros contra os 7 dias anteriores — e a linha de 5 semanas. Sem valor nos dois pontos, a variação é nula e a tela mostra a explicação do número, nunca um valor inventado.
+- **Regressão que defende:** variação feita no navegador com dado parcial; seta "melhorou" sem base.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php`
+- **Status: 🧪**
+
 ## Backlog (prosa honesta — vira UC quando ganhar teste que o cite)
 
-- `[BACKLOG]` Navegação por teclado na tabela (J/K) e na fila — sem teste de comportamento em navegador.
+- `[BACKLOG]` Navegação por teclado na tabela (J/K) — a fila já anda (UC-FPN-13); a tabela não.
+- `[BACKLOG]` Bloco "Câmera · semana" do protótipo — o Fisio ainda não registra séries da câmera.
 - `[BACKLOG]` Painel responde em ≤ 800 ms p50 com 300 pacientes — sem medição no CI.
 
 ## Trilha do tempo
+- 2026-12-01 · US-FISIO-072 — padrão premium do protótipo: variação e linha nos KPIs (UC-FPN-14), filtros e colunas Questionário · Financeiro · Próxima (UC-FPN-12), fila por teclado (UC-FPN-13). UC-FPN-05 revalidado: nível e sequência seguem na linha do paciente. UC-FPN-01..11 inalterados.
 - 2026-11-30 · US-FISIO-071 / US-FISIO-025 — Painel no padrão do protótipo com "Prescrever" (UC-FPN-10/11), plano grátis (UC-FPI-22) e NFS-e de fisioterapia (UC-FFI-07). UCs antigos inalterados.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-10-19 · etapa 02 T-09e — fallback humano no painel, lido de `activity_log` (reserva do Fisio) e `whatsapp_messages` (módulo Whatsapp), sem tabela própria; UC-FPN-09 nasce com o teste.

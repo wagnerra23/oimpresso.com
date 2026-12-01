@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1132 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1133 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -10,7 +10,7 @@
 |---|---:|---:|---:|---:|---:|
 | [`Jana`](#jana) | 84 | 2 | 0 | 0 | 82 |
 | [`Whatsapp`](#whatsapp) | 78 | 0 | 0 | 0 | 78 |
-| [`Sells`](#sells) | 73 | 6 | 0 | 0 | 67 |
+| [`Sells`](#sells) | 74 | 6 | 0 | 0 | 68 |
 | [`Financeiro`](#financeiro) | 57 | 6 | 1 | 0 | 50 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
@@ -18,7 +18,7 @@
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 33 | 0 | 0 | 0 | 33 |
-| [`Fisio`](#fisio) | 31 | 0 | 0 | 0 | 31 |
+| [`Fisio`](#fisio) | 32 | 0 | 0 | 0 | 32 |
 | [`Fiscal`](#fiscal) | 29 | 0 | 0 | 0 | 29 |
 | [`RecurringBilling`](#recurringbilling) | 29 | 0 | 0 | 0 | 29 |
 | [`Crm`](#crm) | 27 | 0 | 0 | 0 | 27 |
@@ -331,6 +331,7 @@
 - **US-SELL-071** — Pesquisa de satisfação depois da entrega (UC-FLX-25) — **P2**
 - **US-SELL-072** — Venda com nota ou pagamento trava itens e valores — **P1**
 - **US-SELL-073** — Volumes no protocolo de entrega (UC-FLX-23) — **P2**
+- **US-SELL-080** — A venda abre com cliente e produto do link (porta do "Renovar pacote" do Fisio)
 
 ## Financeiro
 
@@ -724,6 +725,7 @@
 - **US-FISIO-063** — Exames e receitas por foto, com transcrição sugerida e conferida — **P1**
 - **US-FISIO-070** — Navegação do módulo e da ficha no padrão do oimpresso — **P0**
 - **US-FISIO-071** — Painel no padrão do protótipo, com "Prescrever" direto — **P1**
+- **US-FISIO-072** — Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
 
 ## Fiscal
 

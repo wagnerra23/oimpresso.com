@@ -3,13 +3,21 @@ title: "Lei federal"
 resumo: "O que as leis nacionais garantem: tratamento integral pelo SUS e a possibilidade de ser reconhecida como pessoa com deficiência, depois de avaliação."
 secao: direitos
 ordem: 1
-updated_at: "2026-11-15"
+updated_at: "2026-11-30"
 disclaimer_version: 2
 fontes:
   - titulo: "Lei 14.705/2023 — atendimento pelo SUS (Planalto)"
     url: "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14705.htm"
   - titulo: "Lei 15.176/2025 — programa nacional e equiparação (Planalto)"
     url: "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15176.htm"
+  - titulo: "Lei 10.048/2000 — atendimento prioritário (Planalto)"
+    url: "https://www.planalto.gov.br/ccivil_03/leis/l10048.htm"
+  - titulo: "Lei 14.624/2023 — cordão de girassol (Câmara)"
+    url: "https://www2.camara.leg.br/legin/fed/lei/2023/lei-14624-17-julho-2023-794443-publicacaooriginal-168489-pl.html"
+  - titulo: "Portaria Interministerial 3/2026 — Passe Livre interestadual"
+    url: "https://www.legisweb.com.br/legislacao/?id=491709"
+  - titulo: "Decreto 8.537/2015 — meia-entrada (Planalto)"
+    url: "https://www.planalto.gov.br/ccivil_03/_Ato2015-2018/2015/Decreto/D8537.htm"
   - titulo: "Lei 13.146/2015 — Lei Brasileira de Inclusão (Planalto)"
     url: "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm"
 ---
@@ -81,6 +89,27 @@ Alguns deles:
   desproporcional, para que você exerça seus direitos em igualdade.
 
 Os detalhes sobre INSS, benefícios e trabalho estão nas próximas páginas de **Seus Direitos**.
+
+## Outros direitos nacionais
+
+- **Atendimento prioritário:** a [Lei 10.048/2000](https://www.planalto.gov.br/ccivil_03/leis/l10048.htm)
+  e o art. 9º da [Lei Brasileira de Inclusão](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm)
+  garantem prioridade à pessoa com deficiência em repartições, bancos e serviços.
+- **Cordão de girassol:** a [Lei 14.624/2023](https://www2.camara.leg.br/legin/fed/lei/2023/lei-14624-17-julho-2023-794443-publicacaooriginal-168489-pl.html)
+  criou o cordão como símbolo nacional das deficiências ocultas. O uso é opcional, e não usar não
+  tira nenhum direito. Mas o cordão **não dispensa** documento que comprove a deficiência, se o
+  atendente pedir.
+- **Passe Livre interestadual:** ônibus, trem ou barco entre estados de graça, com pelo menos
+  duas vagas por veículo. Tem direito a pessoa com deficiência que recebe o BPC, ou que está no
+  Registro de Referência da Pessoa com Deficiência e no CadÚnico ou tem renda familiar de até 1
+  salário mínimo por pessoa (Lei 8.899/1994; [Portarias Interministeriais 2 e 3/2026](https://www.legisweb.com.br/legislacao/?id=491709)). O
+  acompanhante também viaja de graça quando a necessidade é comprovada. O pedido é feito pela
+  internet, no portal do Passe Livre da ANTT, com a conta gov.br.
+- **Meia-entrada:** em eventos culturais e esportivos, a pessoa com deficiência paga meia, e o
+  acompanhante também, quando necessário. A prova exigida é o **cartão do BPC** ou o **documento
+  do INSS da aposentadoria da pessoa com deficiência** (LC 142), com documento de identidade
+  ([Decreto 8.537/2015, art. 6º](https://www.planalto.gov.br/ccivil_03/_Ato2015-2018/2015/Decreto/D8537.htm)).
+  A carteira catarinense (CIPF) e o laudo médico não estão nessa lista.
 
 ## O que a lei federal não diz
 
