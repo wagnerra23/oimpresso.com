@@ -92,7 +92,7 @@ related_us: [US-CAPT-002]
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Alerta de prestação de contas vencendo ou vencida (ADR 0452 D6) — onda 4.
-- **[BACKLOG]** Total captado contra o aprovado — onda 3 (aportes).
+- **[BACKLOG]** Mostrar na lista de projetos o total captado contra o aprovado (hoje só na tela `/captacao/aportes`, US-CAPT-003).
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 2 da ADR 0452 (US-CAPT-002).

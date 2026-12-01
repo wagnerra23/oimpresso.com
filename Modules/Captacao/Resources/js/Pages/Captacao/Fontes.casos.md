@@ -67,7 +67,7 @@ related_us: [US-CAPT-002]
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Emenda parlamentar com deputado, indicação, beneficiária, valor e pendências no SIGEF/SC Transferências — US-CAPT-006 (planejada).
+- **[BACKLOG]** Escolher a fonte `emenda_parlamentar` já ligada à emenda acompanhada em `/captacao/emendas` (US-CAPT-006 entregue; ligação automática na US-CAPT-007).
 - **[BACKLOG]** Aviso de prazo de inscrição perto do fim também no painel, não só na lista.
 
 ## Trilha do tempo
