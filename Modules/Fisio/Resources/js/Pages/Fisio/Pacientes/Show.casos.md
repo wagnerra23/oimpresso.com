@@ -78,7 +78,7 @@ related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-08
 | UC-FPS-52 | seção do fisio no laudo conjunto lida pelo Model do dono (`Record::secaoDoLaudo`), só da empresa da sessão | must | `FisioProntuarioCifTest` |
 | UC-FPS-53 | sugestão de progressão pela regra de dor, calculada no servidor | must | `RegraProgressaoTest`, `FisioProgressaoDorTest` |
 | UC-FPS-54 | o fisio aprova ou recusa; a decisão fica registrada e não muda | must | `FisioProgressaoDorTest` |
-| UC-FPS-55 | nenhuma referência à Res. COFFITO 516/2020 no módulo; telessaúde cita a 619/2025 | must | `Resolucao619Test` |
+| UC-FPS-55 | nenhuma referência à resolução de telessaúde revogada no módulo; telessaúde cita a 619/2025 | must | `Resolucao619Test` |
 
 ---
 
@@ -292,9 +292,9 @@ related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-08
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioProgressaoDorTest.php`
 - **Status: 🧪**
 
-## UC-FPS-55 · Res. COFFITO 619/2025, nunca a 516/2020 · `must`
-- **Âncora:** US-FISIO-083 · Res. COFFITO 619/2025 (revogou a 516/2020).
-- **Aceite:** Nenhum arquivo do `Modules/Fisio` cita a Res. 516/2020; o prontuário cita a 619/2025.
+## UC-FPS-55 · Telessaúde só pela Res. COFFITO 619/2025 · `must`
+- **Âncora:** US-FISIO-083 · Res. COFFITO 619/2025 (revogou a resolução de telessaúde anterior, de 2020).
+- **Aceite:** Nenhum arquivo do `Modules/Fisio` cita a resolução revogada (a guarda procura o número dela); o prontuário cita a 619/2025.
 - **Teste:** `Modules/Fisio/Tests/Unit/Resolucao619Test.php`
 - **Status: 🧪**
 
