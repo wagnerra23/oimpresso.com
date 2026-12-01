@@ -12,7 +12,7 @@ related_us: [US-CAPT-006]
 
 # Casos de Uso & Aceite — Captação · Emendas parlamentares (`/captacao/emendas`)
 
-> **Âncora:** ADR 0452 D1 (acesso), D2 (Tier 0), D3 (beneficiária em texto, como o proponente) e o aditivo de 2026-12-01 (emendas). Padrão de tela PT-01 Lista. Os UCs não derivam do `.tsx`.
+> **Âncora:** ADR 0452 D1 (acesso), D2 (Tier 0), D3 (beneficiária em texto, como o proponente) e a decisão [W] de 2026-12-01 registrada no SPEC (US-CAPT-006). Padrão de tela PT-01 Lista. Os UCs não derivam do `.tsx`.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 

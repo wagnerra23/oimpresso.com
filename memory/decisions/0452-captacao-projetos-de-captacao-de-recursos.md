@@ -98,24 +98,11 @@ natureza do projeto não está definida, por isso tipo e área nascem com "outro
    `business_id` da sessão (Tier 0, a partir da onda 2). Voluntário não tem cadastro: o aporte guarda horas e
    descrição. Nenhum dado pessoal ou valor de doação em log, commit ou PR.
 
-### Aditivo de 2026-12-01 (lote C2, pedido de [W])
-
-9. **D9 — Emendas parlamentares até o pagamento.** Emenda tem ciclo próprio, que a fonte genérica não
-   guarda: tabelas `captacao_emendas` (deputado e partido em texto, número e ano únicos por empresa,
-   data da indicação, objeto, beneficiária município ou entidade com nome e CNPJ em texto — mesma regra
-   do D3 —, valor indicado e pago, situação com a data da última mudança, nº e data do cadastro no
-   SIGEF/SC Transferências, prazo da prestação de contas, ligação opcional com projeto e fonte) e
-   `captacao_emenda_pendencias` (descrição, prazo e data de resolução; não se apaga). Situação por lista
-   fechada, como o D5: `indicada` → `cadastrada_sigef` → `em_analise` → `com_pendencia` → `aprovada` →
-   `empenhada` → `paga` → `prestada_contas`, ou `cancelada`. O envio ao SIGEF continua no sistema do
-   Estado. Primeiro uso: associações de fibromialgia (Uniafibro-SC, AGFESC). Histórico de cada mudança,
-   gabinete como contato e emenda paga virando aporte ficam para a US-CAPT-007.
-
 ## Fora desta decisão
 
 - Recibo de doação dedutível e qualquer emissão fiscal.
 - Cadastro de voluntário como pessoa, com termo de adesão.
-- Envio de prestação de contas ou de cadastro para sistemas do governo (Salic, Transferegov, SIGEF/SC Transferências).
+- Envio de prestação de contas para sistemas do governo (Salic, Transferegov).
 - Mensalidade e repasse entre associações (já fora pela ADR 0451).
 - Ligar projeto à associação-membro por FK (D3).
 

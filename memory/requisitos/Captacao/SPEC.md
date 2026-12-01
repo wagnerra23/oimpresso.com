@@ -72,7 +72,7 @@ Despesas com arquivo e rubrica, relatório de prestação de contas por projeto 
 
 **Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoEmendasContratoTest.php` (UC-CAPTE-00..06, lane verticais-pest)
 
-**Decisão:** [W] pediu a entrega no lote C2 (2026-12-01), registrada como aditivo D9 da [ADR 0452](../../decisions/0452-captacao-projetos-de-captacao-de-recursos.md). Entregue no **menor recorte útil**: cadastro, situação até o pagamento, SIGEF e pendências com prazo. O resto ficou na US-CAPT-007.
+**Decisão:** [W] pediu a entrega no lote C2 (2026-12-01), registrada aqui, dentro da [ADR 0452](../../decisions/0452-captacao-projetos-de-captacao-de-recursos.md) (D2 Tier 0, D3 texto em vez de FK, D5 situação por lista fechada com data, D8 contato do núcleo). A 0452 é append-only no canon: se [W] quiser a emenda como decisão própria, ela vira ADR nova que cite esta US. Tabelas novas: `captacao_emendas` e `captacao_emenda_pendencias`; situação `indicada` → `cadastrada_sigef` → `em_analise` → `com_pendencia` → `aprovada` → `empenhada` → `paga` → `prestada_contas`, ou `cancelada`. Entregue no **menor recorte útil**: cadastro, situação até o pagamento, SIGEF e pendências com prazo. O resto ficou na US-CAPT-007.
 
 **DoD:** (recorte entregue) `/captacao/emendas` no dropdown "Captação"; emenda nasce `indicada` com a data, na empresa da sessão; número único por empresa e ano; beneficiária município ou entidade com CNPJ opcional validado; "cadastrada no SIGEF" exige o número do cadastro e "paga" exige o valor pago; a data da última mudança fica gravada; pendência tem descrição e prazo, põe a emenda em "com pendência" quando ela está cadastrada ou em análise, e é resolvida sem ser apagada; 98 não vê 99 (tudo de outra empresa responde 404); gravar exige `captacao.editar`; valores voltam como número.
 
@@ -103,7 +103,7 @@ As associações de fibromialgia (primeira: Uniafibro-SC / AGFESC) recebem recur
 
 - 2026-11-14 · v1.0 — criado com a onda 1 da ADR 0452; US-CAPT-001 entregue (camada de dados), 002 a 005 planejadas.
 - 2026-12-01 · v1.1 — US-CAPT-002 entregue (telas de fontes e projetos, onda 2); emenda parlamentar registrada como tipo de fonte (já existia na lista, sem migration); US-CAPT-006 (emendas até o pagamento) planejada.
-- 2026-12-01 · v1.2 — lote C2: US-CAPT-003 entregue (aportes e total captado contra o aprovado, onda 3); US-CAPT-006 entregue no menor recorte útil (cadastro, situação até o pagamento, SIGEF e pendências com prazo; aditivo D9 da ADR 0452); US-CAPT-007 planejada com o restante das emendas.
+- 2026-12-01 · v1.2 — lote C2: US-CAPT-003 entregue (aportes e total captado contra o aprovado, onda 3); US-CAPT-006 entregue no menor recorte útil (cadastro, situação até o pagamento, SIGEF e pendências com prazo; decisão [W] registrada na própria US); US-CAPT-007 planejada com o restante das emendas.
 
 ## Referências
 

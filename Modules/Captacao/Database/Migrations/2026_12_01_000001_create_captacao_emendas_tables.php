@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Emendas parlamentares até o pagamento (US-CAPT-006 · ADR 0452, aditivo do lote C2).
+ * Emendas parlamentares até o pagamento (US-CAPT-006 · ADR 0452, decisão [W] do lote C2 no SPEC).
  *
  * Regras fixadas no banco:
  *  - Toda tabela tem `business_id` NOT NULL, indexado e com FK (ADR 0093).

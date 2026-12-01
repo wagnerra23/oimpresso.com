@@ -20,7 +20,7 @@ charter_version: 1
 
 # Page Charter — /captacao/emendas (DRAFT · emendas parlamentares)
 
-> Nasce na US-CAPT-006 (ADR 0452, aditivo de 2026-12-01), carimbada do PT-01 Lista por `criar-tela.mjs`.
+> Nasce na US-CAPT-006 (ADR 0452 + decisão [W] de 2026-12-01 no SPEC), carimbada do PT-01 Lista por `criar-tela.mjs`.
 > Casos: [`Emendas.casos.md`](Emendas.casos.md). Non-Goals e Anti-hooks além dos abaixo são de [W].
 
 ## Mission
@@ -49,4 +49,4 @@ Acompanhar cada emenda parlamentar da indicação do deputado até o pagamento e
 
 ## Refs
 
-- ADR 0452 (D1, D2, D3 e aditivo de 2026-12-01) · PT-01 Lista · UI-0013 · molde: `Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx`
+- ADR 0452 (D1, D2, D3) e SPEC US-CAPT-006 · PT-01 Lista · UI-0013 · molde: `Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx`
