@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Services\Questionarios;
 
+use Illuminate\Container\Container;
+
 /**
  * Catálogo dos questionários de uso livre da F1 (ADR 0437 §8; US-FISIO-011).
  *
@@ -18,6 +20,9 @@ namespace Modules\Fisio\Services\Questionarios;
  *    `texto_pendente => true`: a tela pede para transcrever as respostas do formulário impresso da
  *    versão validada, item por item, pelo número. Inventar ou parafrasear o enunciado é proibido.
  *  - DOI marcado `null` onde não foi confirmado.
+ *  - Quando a responsável técnica transcreve e confere o texto, ele entra por
+ *    `config('fisio.questionarios_textos')` (ver `textos()`) e só então o instrumento pode ser
+ *    pedido ao paciente pelo link do portal (`pronto_para_paciente`).
  *
  * O software NÃO interpreta a pontuação (sem faixa "melhorou", sem conduta): isso é SaMD
  * (RDC 657/2022, P&R P11/P79; ADR 0437 §5). Ele só soma, como uma calculadora (P34).
@@ -72,7 +77,7 @@ final class CatalogoQuestionarios
     /** @return list<string> instrumentos de fibromialgia liberados nesta instalação */
     public static function fibromialgiaLiberados(): array
     {
-        $lista = config('fisio.instrumentos_liberados', []);
+        $lista = self::config('fisio.instrumentos_liberados', []);
 
         return array_values(array_intersect(self::FIBROMIALGIA, is_array($lista) ? $lista : []));
     }
@@ -99,7 +104,7 @@ final class CatalogoQuestionarios
      */
     public static function todos(): array
     {
-        return [
+        return self::comTextos([
             'eva' => [
                 'codigo' => 'eva',
                 'nome' => 'EVA/END — intensidade da dor',
@@ -185,7 +190,7 @@ final class CatalogoQuestionarios
                     ['tipo' => 'brasileira', 'citacao' => 'Martins J, Napoles BV, Hoffman CB, Oliveira AS. Versão brasileira do Shoulder Pain and Disability Index: tradução, adaptação cultural e confiabilidade. Rev Bras Fisioter. 2010;14(6):527-36.', 'doi' => '10.1590/S1413-35552010000600012'],
                 ],
             ],
-        ] + self::fibromialgia();
+        ] + self::fibromialgia());
     }
 
     /**
@@ -292,6 +297,110 @@ final class CatalogoQuestionarios
                 ],
             ],
         ];
+    }
+
+    /** Tipos que o portal do paciente sabe mostrar uma pergunta por vez (PacienteQuestionario). */
+    public const TIPOS_DO_PORTAL = ['escala', 'sim_nao', 'likert', 'numerica', 'atividades'];
+
+    /**
+     * Texto da versão brasileira validada, transcrito e CONFERIDO pela responsável técnica, em
+     * `config('fisio.questionarios_textos.<codigo>')`. Sem `conferido_por` não vale: o catálogo
+     * segue com `texto => null` e nada vai para o paciente (ADR 0437 §8 — nada parafraseado).
+     *
+     * Formato: ['conferido_por' => 'nome · CREFITO', 'conferido_em' => 'AAAA-MM-DD',
+     *           'instrucao' => 'enunciado geral', 'itens' => [1 => 'texto do item 1', …],
+     *           'opcoes' => [0 => 'rótulo do 0', …] (likert), 'ancoras' => ['rótulo do mínimo', 'rótulo do máximo']]
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function textos(string $codigo): ?array
+    {
+        $t = self::config("fisio.questionarios_textos.{$codigo}", null);
+        if (! is_array($t) || trim((string) ($t['conferido_por'] ?? '')) === '') {
+            return null;
+        }
+
+        return $t;
+    }
+
+    /**
+     * Pode ser pedido ao paciente pelo link: disponível, respondido pelo próprio paciente, num tipo
+     * que o portal mostra e com o texto da versão brasileira conferido (`texto_pendente` false).
+     */
+    public static function prontoParaPaciente(string $codigo): bool
+    {
+        $def = self::definicao($codigo);
+
+        return $def !== null && (bool) ($def['pronto_para_paciente'] ?? false);
+    }
+
+    /**
+     * Junta o texto conferido (se houver) em cada instrumento e decide `texto_pendente` e
+     * `pronto_para_paciente`. Texto incompleto não entra pela metade: o instrumento fica pendente.
+     *
+     * @param  array<string, array<string, mixed>>  $catalogo
+     * @return array<string, array<string, mixed>>
+     */
+    private static function comTextos(array $catalogo): array
+    {
+        foreach ($catalogo as $codigo => $def) {
+            $textos = self::textos($codigo);
+            if ($textos !== null && self::textoCompleto($def, $textos)) {
+                $porNumero = (array) $textos['itens'];
+                $def['itens'] = array_map(fn (array $it) => ['texto' => trim((string) $porNumero[$it['numero']])] + $it, $def['itens']);
+                $def['instrucao'] = trim((string) ($textos['instrucao'] ?? '')) ?: null;
+                $def['opcoes'] = isset($textos['opcoes']) && is_array($textos['opcoes']) ? array_map('strval', $textos['opcoes']) : null;
+                $def['ancoras'] = isset($textos['ancoras']) && is_array($textos['ancoras']) ? array_values(array_map('strval', $textos['ancoras'])) : null;
+                $def['conferido'] = ['por' => (string) $textos['conferido_por'], 'em' => isset($textos['conferido_em']) ? (string) $textos['conferido_em'] : null];
+                $def['texto_pendente'] = false;
+            }
+            $def['pronto_para_paciente'] = $def['texto_pendente'] === false
+                && ($def['origem'] ?? 'paciente') !== 'profissional'
+                && in_array($def['tipo'], self::TIPOS_DO_PORTAL, true)
+                && in_array($codigo, [...self::LIVRES, ...self::fibromialgiaLiberados()], true);
+            $catalogo[$codigo] = $def;
+        }
+
+        return $catalogo;
+    }
+
+    /**
+     * @param  array<string, mixed>  $def
+     * @param  array<string, mixed>  $textos
+     */
+    private static function textoCompleto(array $def, array $textos): bool
+    {
+        $itens = is_array($textos['itens'] ?? null) ? $textos['itens'] : [];
+        foreach ($def['itens'] as $it) {
+            if (trim((string) ($itens[$it['numero']] ?? '')) === '') {
+                return false;
+            }
+        }
+        // PSFS não tem itens fixos: o enunciado geral é o texto a conferir.
+        if ($def['itens'] === [] && trim((string) ($textos['instrucao'] ?? '')) === '') {
+            return false;
+        }
+        // Likert: cada valor da faixa precisa do rótulo da versão validada.
+        if ($def['tipo'] === 'likert') {
+            [$min, $max] = $def['faixa_item'];
+            $opcoes = is_array($textos['opcoes'] ?? null) ? $textos['opcoes'] : [];
+            foreach (range($min, $max) as $v) {
+                if (trim((string) ($opcoes[$v] ?? '')) === '') {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Leitura de config que tolera o serviço puro: sem o app (teste de unidade) não há config e vale
+     * o padrão — nada liberado e nada conferido, o lado seguro.
+     */
+    private static function config(string $chave, mixed $padrao): mixed
+    {
+        return Container::getInstance()->bound('config') ? config($chave, $padrao) : $padrao;
     }
 
     /** @return array<string, mixed>|null */

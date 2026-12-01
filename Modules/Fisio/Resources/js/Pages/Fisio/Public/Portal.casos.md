@@ -5,7 +5,7 @@ irmaos: Portal.charter.md (lei) · Portal.tsx (tela) + _components/Entrada.tsx, 
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o portal é público na internet e mostra dado de saúde. Sem PIN/lockout é força bruta; sem consentimento é LGPD; sem telemonitoramento o check-in não vale como prontuário (Res. COFFITO 619/2025); conduta calculada pelo software vira dispositivo médico (Anvisa/SaMD); XP que premia exceder o prescrito incentiva lesão.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — a US-FISIO-007b põe FisioCheckinTest, FisioJogoTest, FisioPortalSegurancaClinicaTest e FisioPortalAparelhoTest na lane Verticais (MySQL); o veredito por UC entra quando o manifesto da lane for regenerado."
 related_us: [US-FISIO-007, US-FISIO-008]
 ---
@@ -69,6 +69,9 @@ related_us: [US-FISIO-007, US-FISIO-008]
 | UC-FPP-62 | Configurações mostra o estudo aceito e o treino de IA; o paciente sai do estudo por ali | must | `FisioConsentimentoPesquisaTest` |
 | UC-FPP-63 | "Baixar meu histórico" só com o pacote do núcleo ligado, e o arquivo só tem o paciente do link | must | `HistoricoFisioDownloadTest` |
 | UC-FPP-64 | "Baixar em PDF" ao lado do JSON, com os mesmos itens; `Condition` só de fonte registrada | must | `HistoricoFisioPdfTest` |
+| UC-FPP-65 | convite no Hoje para o questionário pedido pela clínica, com o texto conferido e sem pontuação | must | `FisioQuestionarioPedidoTest` |
+| UC-FPP-66 | uma frase por vez; o servidor pontua, o número não volta ao paciente e aparece na ficha | must | `FisioQuestionarioPedidoTest` |
+| UC-FPP-67 | portões do portal; pedido de outro paciente, cancelado ou já respondido não grava | must | `FisioQuestionarioPedidoTest` |
 
 > **Laudo biopsicossocial (US-FISIO-060, 2026-11-12):** o cartão "Seu laudo biopsicossocial" na tela Hoje e o download
 > do PDF têm o caso em `memory/requisitos/Fisio/_telas/laudo-biopsicossocial.casos.md` (UC-FBP-16, testado em
@@ -368,8 +371,25 @@ related_us: [US-FISIO-007, US-FISIO-008]
 - **Teste:** `Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php`
 - **Status: 🧪**
 
+## UC-FPP-65 · Questionário pedido pela clínica no Hoje · `must`
+- **Persona:** paciente que recebeu um questionário da fisio (protótipo `PacienteQuestionario.dc.html`).
+- **Aceite:** Com um pedido aberto e o texto da versão BR conferido, o Hoje mostra "Um questionário da sua fisio" com o nome do instrumento. A prop `questionarios` traz as frases e as opções, sem regra de pontuação, faixa de escore nem direção. Fora do modo pausa, como o jogo. Sem texto conferido, o pedido não aparece.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
+- **Status: 🧪**
+
+## UC-FPP-66 · Responder uma frase por vez, sem ver o número · `must`
+- **Aceite:** O paciente responde uma frase por vez (contador "frase N de M", barra de progresso, "voltar à frase anterior"; escala e PSFS numa tela só) e pode parar e continuar depois (rascunho no aparelho). Ao enviar, o servidor pontua com a mesma regra da ficha (`score` do corpo ignorado), grava com `origin = portal` e responde só `{ok: true}`; a tela agradece e diz que a clínica vai ver antes da consulta. Resposta incompleta: 422 apontando a frase, o pedido continua aberto.
+- **Regressão que defende:** paciente vendo e interpretando o próprio escore (ADR 0437 §5); número calculado no navegador.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
+- **Status: 🧪**
+
+## UC-FPP-67 · Portões e pedido de outro · `must` `[T0]`
+- **Aceite:** Sem PIN: 403. Pedido de outro paciente (mesmo da mesma clínica), cancelado ou já respondido: 409 e nada grava. O business vem do token.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
+- **Status: 🧪**
+
 ## Trilha do tempo
-- 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
+- 2026-12-01 · Onda 1, lote B (US-FISIO-011) — questionário pedido pela clínica: convite no Hoje e tela de uma frase por vez (`_components/Questionario.tsx`, rota `fisio.portal.questionarios.store`), UC-FPP-65..67. Demais casos revalidados sem mudança.- 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-29 · US-NP-010 — "Baixar em PDF" ao lado do JSON no cartão "Seu histórico" (UC-FPP-64); `Condition` e `DocumentReference` no pacote.
 - 2026-11-29 · US-NP-003 — cartão "Seu histórico" no Hoje (UC-FPP-63), link para o download FHIR que a US-NP-002 entregou só pela rota. PDF, `Condition` e `DocumentReference` ficam para o PR seguinte.
 - 2026-11-11 · etapa 07 P-02 — seção Pesquisa nas Configurações do portal (estudo aceito com saída confirmada e treino de IA), conforme `PacienteConfig.dc.html` (#10761). Achado no smoke de staging: a rota de saída existia, a tela não.

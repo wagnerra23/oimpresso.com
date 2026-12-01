@@ -6,7 +6,7 @@ related_prototype: "prototipo-ui/cowork/Wagner/prototipos/fisio/PacienteHoje.dc.
 related_us: [US-FISIO-007a, US-FISIO-007b]
 owner: wagner
 status: draft
-last_validated: "2026-10-19"
+last_validated: "2026-12-01"
 parent_module: Fisio
 related_adrs: [93, 358, 437]
 alcance:
@@ -46,6 +46,7 @@ Deixar o paciente abrir, pelo link que a clínica gerou e com o PIN que a fisiot
 - Fila offline do check-in: sem rede, o check-in fica no aparelho lembrado e vai quando a internet volta, uma vez só (chave por envio); de outro dia é recusado — UC-FPP-30 a UC-FPP-32.
 - Configurações do paciente: as autorizações por finalidade, cada uma ligada e desligada sozinha (protótipo `PacienteConfig.dc.html`) — UC-FPP-50, UC-FPP-51.
 - Pré-anamnese antes da primeira consulta: onde dói, há quanto tempo, dor, o que piora/melhora e sinais de alerta da lista do check-in; sinal avisa o profissional (protótipo `PacientePreAnamnese.dc.html`) — UC-FPP-52 a UC-FPP-55.
+- Responder o questionário que a clínica pediu, uma frase por vez, com o texto da versão brasileira conferido; a pontuação é do servidor e não volta para o paciente — UC-FPP-65..67 (protótipo `PacienteQuestionario.dc.html`).
 
 ## Non-Goals — Features (NÃO faz)
 

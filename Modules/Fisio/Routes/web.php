@@ -26,6 +26,7 @@ use Modules\Fisio\Http\Controllers\PortalEnvioController;
 use Modules\Fisio\Http\Controllers\PortalHistoricoController;
 use Modules\Fisio\Http\Controllers\PortalLaudoController;
 use Modules\Fisio\Http\Controllers\PortalLinkController;
+use Modules\Fisio\Http\Controllers\PortalQuestionarioController;
 use Modules\Fisio\Http\Controllers\ProgramasController;
 use Modules\Fisio\Http\Controllers\FolhaProgramaController;
 use Modules\Fisio\Http\Controllers\ProntuarioPdfController;
@@ -203,6 +204,11 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
 
         // Questionários de uso livre (US-FISIO-011). Pontuação calculada no servidor; só criação.
         Route::post('pacientes/{id}/questionarios', [QuestionariosController::class, 'store'])->whereNumber('id')->name('pacientes.questionarios.store');
+        // Pedir ao paciente que responda pelo link do portal (só com o texto da versão BR conferido) e cancelar o pedido.
+        Route::post('pacientes/{id}/questionarios/pedidos', [QuestionariosController::class, 'pedir'])->whereNumber('id')->name('pacientes.questionarios.pedidos.store');
+        Route::delete('pacientes/{id}/questionarios/pedidos/{pedido}', [QuestionariosController::class, 'cancelarPedido'])->whereNumber(['id', 'pedido'])->name('pacientes.questionarios.pedidos.destroy');
+        // Catálogo dos questionários (leitura: fisio.access).
+        Route::get('questionarios', [QuestionariosController::class, 'index'])->name('questionarios.index');
 
         // Editor de programa (US-FISIO-006). JSON; escrita exige `fisio.editar` (checada no controller).
         // `itens/ordem` vem antes de `itens/{item}` para não ser lido como id.
@@ -247,6 +253,8 @@ Route::middleware(['web', 'throttle:60,1'])
             ->whereNumber('study')->name('consentimentos.pesquisa.destroy');
         Route::post('checkin', [PortalController::class, 'checkin'])->name('checkin');
         Route::post('pre-anamnese', [PortalController::class, 'preAnamnese'])->name('pre-anamnese');
+        // Questionário pedido pela clínica (US-FISIO-011): o paciente responde; a pontuação não volta para ele.
+        Route::post('questionarios/{pedido}', [PortalQuestionarioController::class, 'store'])->whereNumber('pedido')->name('questionarios.store');
         Route::post('desafio', [PortalController::class, 'desafio'])->name('desafio');
         // Foto de exame ou receita (US-FISIO-063 parte 4): exige o consentimento `documentos`; chega pendente à clínica.
         Route::post('documentos', [PortalDocumentosController::class, 'store'])->name('documentos.store');

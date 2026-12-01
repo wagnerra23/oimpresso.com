@@ -73,6 +73,15 @@ return [
         : [],
 
     /*
+     * Texto da versão brasileira validada de cada questionário (US-FISIO-011; ADR 0437 §8), por código
+     * do CatalogoQuestionarios. Vazio de propósito: o texto só entra transcrito e CONFERIDO pela
+     * responsável técnica contra a publicação, com `conferido_por` preenchido. Sem ele o profissional
+     * transcreve as respostas do formulário impresso pelo número do item e o instrumento não pode
+     * ser pedido ao paciente pelo link. Formato em CatalogoQuestionarios::textos().
+     */
+    'questionarios_textos' => [],
+
+    /*
      * Versão vigente de cada consentimento (fisio_consents, ADR 0437 §7). Consentimento
      * dado numa versão antiga não vale: a versão vem SEMPRE daqui, nunca do corpo do
      * request. Mudar o texto de um termo = subir a versão dele aqui.

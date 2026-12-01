@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a ficha é o prontuário legal (Res. COFFITO 414/2012, guarda de 20 anos pela Lei 13.787/2018) e o editor do programa que o paciente executa sozinho em casa. Editar evolução assinada, apagar paciente ou prescrever contra uma contraindicação sem aviso são falhas legais e clínicas.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioProntuarioTest, FisioProgramaEditorTest, FisioPacienteCrudTest, FisioMultiTenantTest e FisioWhatsappJobTest."
 related_us: [US-FISIO-009, US-FISIO-061]
 ---
@@ -43,6 +43,9 @@ related_us: [US-FISIO-009, US-FISIO-061]
 | UC-FPS-39 | questionário de fibromialgia só aparece e só grava se liberado em `fisio.instrumentos_liberados` | must | `FisioQuestionarioTest` |
 | UC-FPS-40 | FIQR, PGIC e sentar e levantar pontuados no servidor, com a versão do instrumento gravada | must | `FisioQuestionarioTest`, `PontuacaoQuestionarioTest` |
 | UC-FPS-41 | ACR 2016 só registrado: sem soma, sem limiar e sem conclusão no Fisio (ADR 0458 D7 · emenda 0460) | must | `FisioQuestionarioTest`, `PontuacaoQuestionarioTest`, `FisioSemVereditoAcrTest`, `tests/js/fisio-questionarios-fibro.test.tsx` |
+| UC-FPS-43 | pedir ao paciente pelo link só questionário com texto da versão BR conferido; um pedido aberto por instrumento | must | `FisioQuestionarioPedidoTest` |
+| UC-FPS-44 | cancelar pedido ainda sem resposta (guardado com `cancelled_at`) | must | `FisioQuestionarioPedidoTest` |
+| UC-FPS-45 | resumo do último resultado de cada questionário e de quem preencheu (paciente pelo link ou clínica) | should | `FisioQuestionarioPedidoTest` |
 | UC-FPS-17 | paciente bloqueado: prontuário só aceita adendo | must | `FisioProntuarioTest` |
 | UC-FPS-18 | paciente bloqueado: perfil clínico não aceita edição | must | `FisioPacienteCrudTest` |
 | UC-FPS-30 | quem cadastra é o responsável; a ficha mostra o responsável | should | `FisioPacienteResponsavelTest` |
@@ -201,6 +204,24 @@ related_us: [US-FISIO-009, US-FISIO-061]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioSemVereditoAcrTest.php` · `Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php` · `Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php` · `tests/js/fisio-questionarios-fibro.test.tsx` (a ficha mostra "respostas registradas, sem pontuação")
 - **Status: 🧪**
 
+## UC-FPS-43 · Pedir ao paciente que responda pelo link · `must`
+- **Âncora:** protótipo `PacienteQuestionario.dc.html` · ADR 0437 §8 (texto literal da versão brasileira validada).
+- **Aceite:** Na aba Avaliação, com `fisio.editar`, o fisioterapeuta escolhe um questionário e toca "Pedir pelo link". Só aparecem os que têm o texto da versão BR conferido (`CatalogoQuestionarios::prontoParaPaciente`); sem nenhum, a tela explica que o texto precisa ser conferido pela responsável técnica. Pedir de novo o mesmo instrumento devolve o pedido aberto (200), sem duplicar. Instrumento sem texto conferido, bloqueado ou desconhecido: 422 em `instrumento`. Sem `fisio.editar`: 403; paciente de outra empresa: 404.
+- **Regressão que defende:** enunciado não conferido chegando ao paciente; pedido em paciente de outra clínica.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
+- **Status: 🧪**
+
+## UC-FPS-44 · Cancelar o pedido · `must`
+- **Aceite:** Pedido ainda sem resposta pode ser cancelado na ficha; some da ficha e do portal e fica guardado com `cancelled_at` (não é apagado). Cancelar de novo ou pedido de outra empresa: 404.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php`
+- **Status: 🧪**
+
+## UC-FPS-45 · Resumo dos questionários na avaliação · `should`
+- **Âncora:** protótipo `Avaliacao.dc.html` (bloco "Questionários iniciais").
+- **Aceite:** O topo da seção mostra o último resultado de cada questionário pontuado (número / máximo), a data e quem preencheu ("Pelo paciente, no link" ou "Na clínica"); o histórico marca as respostas que vieram do portal. Nenhuma leitura do número ("melhorou", faixa de gravidade) — ADR 0437 §5.
+- **Teste:** `Modules/Fisio/Tests/Feature/FisioQuestionarioPedidoTest.php` (o payload traz `origem`, do mais novo para o mais velho)
+- **Status: 🧪**
+
 ## UC-FPS-17 · Bloqueado: o prontuário só recebe correção · `must`
 - **Persona:** invariante legal (Lei 13.787/2018 — "excluir" é bloquear; ADR 0437 §4 — registro corrigido por adendo, nunca sobrescrito).
 - **Aceite:** Dado um paciente bloqueado · Quando o fisioterapeuta tenta assinar avaliação ou evolução nova · Então responde 422 em `kind` e nada grava. Adendo apontando registro do próprio paciente continua aceito (corrigir o que está guardado segue possível).
@@ -357,3 +378,4 @@ related_us: [US-FISIO-009, US-FISIO-061]
 - 2026-10-18 · US-FISIO-010 — aba Evolução (componente `_components/EvolucaoPaciente.tsx`) vira UC-FPS-21, com teste escrito junto da tela.
 - 2026-10-18 · US-FISIO-005 — a tela `.tsx` nasce (#9546) para os casos UC-FPS-02..05 e 07; os UCs não mudaram e seguem derivados do HANDOFF F1, não do `.tsx`. Veredito: lane Verticais.
 - 2026-11-04 · Lote 1 (canvas Prescreve Pro, ADR 0438) — ajuste só de forma: números da evolução em caixa (rótulo caixa-alta, valor mono) e relato do portal com rótulos legíveis. UCs inalterados.
+- 2026-12-01 · Onda 1, lote B (US-FISIO-011) — aba Avaliação: pedir questionário ao paciente pelo link (UC-FPS-43..44), resumo do último resultado e origem da resposta (UC-FPS-45), link para o catálogo `/fisio/questionarios`. UC-FPS-13..16 revalidados sem mudança de regra.

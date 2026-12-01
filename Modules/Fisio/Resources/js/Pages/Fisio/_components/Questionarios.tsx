@@ -4,8 +4,9 @@
 // item por item, pelo número. Os enunciados ainda NÃO estão no sistema: aguardam a conferência
 // da Dra. Dejeane contra a publicação (nada é parafraseado aqui). A pontuação é do servidor.
 // A tela mostra o número, nunca uma interpretação ("melhorou", conduta) — SaMD, ADR 0437 §5.
-import { useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+// Com o texto conferido, o questionário pode ser pedido ao paciente pelo link (PedidosAoPaciente).
+import { router, useForm, usePage } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -34,6 +35,8 @@ export interface Instrumento {
   inteiro?: boolean;
   versao?: string;
   texto_pendente: boolean;
+  /** Texto da versão BR conferido e tipo que o portal mostra: pode ser pedido ao paciente pelo link. */
+  pronto_para_paciente?: boolean;
   referencias: Referencia[];
 }
 export interface RespostaQuestionario {
@@ -43,6 +46,8 @@ export interface RespostaQuestionario {
   score: number | null;
   detalhe: Record<string, number>;
   answered_at: string | null;
+  /** Quem preencheu: o paciente pelo link (portal) ou o profissional na clínica. */
+  origem?: 'clinica' | 'portal';
 }
 
 type Atividade = { descricao: string; nota: string };
@@ -72,6 +77,124 @@ const REGIOES_ACR: Record<string, string> = {
   inferior_direita: 'Região inferior direita',
   axial: 'Região axial',
 };
+
+export interface PedidoQuestionario {
+  id: number;
+  instrumento: string;
+  pedido_em: string | null;
+}
+
+const csrf = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+
+async function chamar(metodo: 'POST' | 'DELETE', url: string, corpo?: unknown) {
+  const res = await fetch(url, {
+    method: metodo,
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  });
+  return { status: res.status, json: (await res.json().catch(() => ({}))) as { message?: string; errors?: Record<string, string[]> } };
+}
+
+/**
+ * Último resultado de cada questionário (protótipo `Avaliacao.dc.html`, "Questionários iniciais"):
+ * o número e a faixa, nunca uma leitura do número. Diz se foi o paciente que respondeu pelo link.
+ */
+export function ResumoQuestionarios({ respostas, instrumentos }: { respostas: RespostaQuestionario[]; instrumentos: Instrumento[] }) {
+  const porCodigo = Object.fromEntries(instrumentos.map((i) => [i.codigo, i]));
+  const ultimos = new Map<string, RespostaQuestionario>();
+  for (const r of respostas) if (!ultimos.has(r.instrumento)) ultimos.set(r.instrumento, r); // já vem do mais novo para o mais velho
+  const linhas = [...ultimos.values()].filter((r) => porCodigo[r.instrumento]?.faixa_escore);
+  if (linhas.length === 0) return null;
+  return (
+    <dl className="grid gap-2 sm:grid-cols-3" data-contract="fisio-questionarios-resumo">
+      {linhas.map((r) => {
+        const def = porCodigo[r.instrumento];
+        return (
+          <div key={r.instrumento} className="flex flex-col gap-0.5 rounded-lg border border-border bg-muted/30 p-3">
+            <dt className="text-xs text-muted-foreground">{def?.nome.split(' — ')[0] ?? r.instrumento}</dt>
+            <dd className="text-lg font-semibold tabular-nums">
+              {numeroBr(r.score)}
+              {def?.faixa_escore && <span className="text-sm font-normal text-muted-foreground"> / {def.faixa_escore[1]}</span>}
+            </dd>
+            <dd className="text-xs text-muted-foreground">{r.origem === 'portal' ? 'Pelo paciente, no link' : 'Na clínica'} · {dataHora(r.answered_at)}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/**
+ * Pedir ao paciente que responda pelo link do portal (protótipo `PacienteQuestionario.dc.html`).
+ * Só os instrumentos com o texto da versão brasileira conferido aparecem; sem nenhum, a tela diz
+ * por quê. Os pedidos vêm na mesma prop deferida do histórico (`pedidos_questionario`).
+ */
+export function PedidosAoPaciente({ pacienteId, instrumentos, podeEditar }: { pacienteId: number; instrumentos: Instrumento[]; podeEditar: boolean }) {
+  const pedidos = ((usePage().props as { pedidos_questionario?: PedidoQuestionario[] }).pedidos_questionario) ?? [];
+  const [escolhido, setEscolhido] = useState('');
+  const [erro, setErro] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const prontos = instrumentos.filter((i) => i.pronto_para_paciente);
+  const nome = (codigo: string) => instrumentos.find((i) => i.codigo === codigo)?.nome ?? codigo;
+  const recarregar = () => router.reload({ only: ['questionarios', 'pedidos_questionario'] });
+
+  const pedir = async () => {
+    if (!escolhido) return;
+    setOcupado(true);
+    setErro('');
+    const r = await chamar('POST', `/fisio/pacientes/${pacienteId}/questionarios/pedidos`, { instrumento: escolhido });
+    setOcupado(false);
+    if (r.status === 201 || r.status === 200) {
+      setEscolhido('');
+      recarregar();
+    } else setErro(Object.values(r.json.errors ?? {})[0]?.[0] ?? r.json.message ?? 'Não foi possível pedir agora.');
+  };
+  const cancelar = async (id: number) => {
+    setOcupado(true);
+    await chamar('DELETE', `/fisio/pacientes/${pacienteId}/questionarios/pedidos/${id}`);
+    setOcupado(false);
+    recarregar();
+  };
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border p-4" data-contract="fisio-questionario-pedidos">
+      <span className="text-sm font-medium">Pedir para o paciente responder pelo link</span>
+      {pedidos.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {pedidos.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center gap-2 text-sm">
+              <Badge variant="outline">Aguardando o paciente</Badge>
+              <span>{nome(p.instrumento)}</span>
+              <span className="text-muted-foreground">pedido em {dataHora(p.pedido_em)}</span>
+              {podeEditar && <Button type="button" size="sm" variant="ghost" className="ml-auto" disabled={ocupado} onClick={() => void cancelar(p.id)}>Cancelar pedido</Button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {prontos.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Nenhum questionário pode ir pelo link ainda: o texto da versão brasileira validada precisa ser conferido pela responsável técnica antes de chegar ao paciente.
+        </p>
+      ) : podeEditar && (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="flex min-w-56 flex-col gap-1.5">
+            <Label htmlFor="q-pedir">Questionário</Label>
+            <Select value={escolhido} onValueChange={setEscolhido}>
+              <SelectTrigger id="q-pedir"><SelectValue placeholder="Escolha o questionário" /></SelectTrigger>
+              <SelectContent>
+                {prontos.map((i) => <SafeSelectItem key={i.codigo} value={i.codigo}>{i.nome}</SafeSelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button type="button" disabled={!escolhido || ocupado} onClick={() => void pedir()}>Pedir pelo link</Button>
+        </div>
+      )}
+      {erro && <p className="text-xs text-destructive" role="alert">{erro}</p>}
+      <p className="text-xs text-muted-foreground">O paciente responde uma frase por vez e não vê a pontuação. O resultado aparece só aqui na ficha.</p>
+    </div>
+  );
+}
 
 function Referencias({ instrumento }: { instrumento: Instrumento }) {
   return (
@@ -262,6 +385,7 @@ export function HistoricoQuestionarios({ respostas, instrumentos }: { respostas:
         return (
           <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm">
             <Badge variant="secondary">{def?.nome ?? r.instrumento}</Badge>
+            {r.origem === 'portal' && <Badge variant="outline" data-contract="fisio-questionario-pelo-paciente">Pelo paciente, no link</Badge>}
             {def && def.faixa_escore === null ? (
               <span className="text-muted-foreground" data-contract="fisio-questionario-so-registro">Respostas registradas, sem pontuação</span>
             ) : (
