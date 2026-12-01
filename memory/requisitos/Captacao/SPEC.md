@@ -74,7 +74,7 @@ Despesas com arquivo e rubrica, relatório de prestação de contas por projeto 
 
 **Decisão:** [W] pediu a entrega no lote C2 (2026-12-01), registrada como aditivo D9 da [ADR 0452](../../decisions/0452-captacao-projetos-de-captacao-de-recursos.md). Entregue no **menor recorte útil**: cadastro, situação até o pagamento, SIGEF e pendências com prazo. O resto ficou na US-CAPT-007.
 
-**DoD (recorte entregue):** `/captacao/emendas` no dropdown "Captação"; emenda nasce `indicada` com a data, na empresa da sessão; número único por empresa e ano; beneficiária município ou entidade com CNPJ opcional validado; "cadastrada no SIGEF" exige o número do cadastro e "paga" exige o valor pago; a data da última mudança fica gravada; pendência tem descrição e prazo, põe a emenda em "com pendência" quando ela está cadastrada ou em análise, e é resolvida sem ser apagada; 98 não vê 99 (tudo de outra empresa responde 404); gravar exige `captacao.editar`; valores voltam como número.
+**DoD:** (recorte entregue) `/captacao/emendas` no dropdown "Captação"; emenda nasce `indicada` com a data, na empresa da sessão; número único por empresa e ano; beneficiária município ou entidade com CNPJ opcional validado; "cadastrada no SIGEF" exige o número do cadastro e "paga" exige o valor pago; a data da última mudança fica gravada; pendência tem descrição e prazo, põe a emenda em "com pendência" quando ela está cadastrada ou em análise, e é resolvida sem ser apagada; 98 não vê 99 (tudo de outra empresa responde 404); gravar exige `captacao.editar`; valores voltam como número.
 
 As associações de fibromialgia (primeira: Uniafibro-SC / AGFESC) recebem recurso por emenda parlamentar estadual. A emenda tem ciclo próprio, que a fonte genérica não guarda:
 
