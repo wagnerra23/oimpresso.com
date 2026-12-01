@@ -11,6 +11,10 @@ outcomes:
 
 # Refutação GT-G5 · lote PR #11692 · rodada r1
 
+## TL;DR
+
+Veredito **reprovado** por PII (7 hits: owner com o primeiro nome do dono nos 7 SCOPE.md). Conteúdo: 1 erro em ~160 itens (~0,6%), US-LC-008 no MVP quando a fonte a põe no Premium. As duas correções entraram no PR antes da r2.
+
 ## Cabeçalho
 
 | campo | valor |

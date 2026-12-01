@@ -504,4 +504,4 @@ _(nenhuma)_
 | 0458 | aceito | ativo | decision | Módulo de apoio ao diagnóstico de fibromialgia: dispositivo médico separado, com |
 | 0459 | aceito | ativo | decision | Transferência do histórico do paciente por ordem dele, entre empresas, em pacote |
 | 0460 | aceito | ativo | decision | Fisio sem veredito do ACR 2016: verificar critério diagnóstico a partir de respo |
-| 0461 | aceito | ativo | decision | Linha de cuidado multiprofissional da fibromialgia em módulos separados: LinhaCu |
+| 0461 | aceito | ativo | decision | Linha de cuidado multiprofissional da fibromialgia em módulos separados, com Lin |

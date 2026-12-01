@@ -1,7 +1,7 @@
 ---
 slug: 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 number: 461
-title: "Linha de cuidado multiprofissional da fibromialgia em módulos separados: LinhaCuidado como núcleo sobre o NucleoPaciente, modelo FHIR CarePlan/CareTeam, sigilo por conselho dentro de cada módulo, receita só via Memed e laudo conjunto em seções no ServicoSocial"
+title: "Linha de cuidado multiprofissional da fibromialgia em módulos separados, com LinhaCuidado como núcleo sobre o NucleoPaciente, FHIR CarePlan/CareTeam, sigilo por conselho, receita via Memed e laudo conjunto no ServicoSocial"
 type: adr
 status: aceito
 authority: canonical

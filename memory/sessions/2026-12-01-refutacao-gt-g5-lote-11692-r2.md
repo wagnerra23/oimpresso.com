@@ -11,6 +11,10 @@ outcomes:
 
 # Refutação GT-G5 · lote PR #11692 · rodada r2
 
+## TL;DR
+
+Veredito **aprovado**: ~190 itens verificados (amostra 100%), 1 erro de gravidade baixa (~0,5%, corrigido no PR) e 0 hits de PII.
+
 ## Cabeçalho
 
 | campo | valor |
