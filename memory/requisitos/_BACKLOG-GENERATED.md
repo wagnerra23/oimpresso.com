@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1132 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1133 tarefas abertas** em **63 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
