@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Dados da rede no site uniafibro.com.br: associações, biblioteca de leis, notícias e agenda.
+ * Dados da rede no site vivafibro.com.br: associações, biblioteca de leis, notícias e agenda.
  *
  * Por enquanto o conteúdo fica aqui, versionado. Depois as associações enviam pelo painel e a
  * Uniafibro aprova antes de publicar ([W] 2026-11-30: "o conteúdo vai vir depois com os usuários").

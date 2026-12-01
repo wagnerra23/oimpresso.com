@@ -19,11 +19,17 @@ final class Layout
         .'Antes de pedir um benefício ou entrar na Justiça, fale com um advogado ou com a Defensoria Pública (do Estado; para o INSS, a da União). '
         .'Sobre a sua saúde, fale com o seu médico.';
 
+    /** Endereço do site sem barra final, ex.: https://vivafibro.com.br (config uniafibro.dominio). */
+    public static function base(): string
+    {
+        return 'https://'.config('uniafibro.dominio', 'vivafibro.com.br');
+    }
+
     public static function documento(string $titulo, string $descricao, string $caminho, string $miolo): string
     {
         $t = e($titulo);
         $d = e($descricao);
-        $url = e('https://uniafibro.com.br'.$caminho);
+        $url = e(self::base().$caminho);
 
         return <<<HTML
         <!DOCTYPE html>

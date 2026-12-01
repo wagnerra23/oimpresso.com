@@ -65,7 +65,7 @@ class UniafibroConteudoController extends Controller
     public function pagina(string $slug): Response|RedirectResponse
     {
         if (! Conteudo::existe($slug)) {
-            return redirect('https://uniafibro.com.br/direitos');
+            return redirect(\App\Support\Uniafibro\Layout::base().'/direitos');
         }
         $p = Conteudo::pagina($slug);
         $m = $p['meta'];
@@ -114,7 +114,7 @@ class UniafibroConteudoController extends Controller
     public function pdf(string $slug): \Symfony\Component\HttpFoundation\Response
     {
         if (! Conteudo::existe($slug)) {
-            return redirect('https://uniafibro.com.br/direitos');
+            return redirect(\App\Support\Uniafibro\Layout::base().'/direitos');
         }
         // Guia diagramado (PDF estático) tem prioridade sobre o PDF gerado do markdown.
         $estatico = public_path("uniafibro/guias/{$slug}.pdf");
@@ -131,7 +131,7 @@ class UniafibroConteudoController extends Controller
             .'h1{color:#4b2477;font-size:20pt}h2{color:#4b2477;font-size:15pt;margin-top:18pt}'
             .'.aviso{border:1pt solid #6b3fa0;padding:8pt;background:#f3eefa}a{color:#4b2477}'
             .'table{border-collapse:collapse}td,th{border:1pt solid #999;padding:4pt}</style></head><body>'
-            .'<p>Uniafibro-SC · uniafibro.com.br/direitos/'.e($slug).'</p>'
+            .'<p>'.e(config('uniafibro.dominio', 'vivafibro.com.br')).'/direitos/'.e($slug).'</p>'
             .'<h1>'.e((string) $m['title']).'</h1><p>Revisado em '.Layout::data($m['updated_at'] ?? '').'</p>'
             .Layout::aviso().$p['html'].Layout::fontes((array) ($m['fontes'] ?? [])).'</body></html>';
 

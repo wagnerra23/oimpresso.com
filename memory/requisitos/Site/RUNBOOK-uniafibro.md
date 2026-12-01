@@ -131,3 +131,22 @@ Página da associação ([W] 2026-11-30, "pode ter todos"): os blocos Como parti
 o contato aparecem sempre ("ainda não informado" quando vazios); Notícias, Conquistas, Parceiros,
 Diretoria (só cargos), Transparência e Como ajudar só aparecem preenchidos. Cidades atendidas vêm
 do mapa `cidades` do `rede.php`.
+
+## 8. Domínio principal vivafibro.com.br (desde 2026-12-01)
+
+Decisão [W] 2026-12-01: o site passa a responder em `vivafibro.com.br`. O domínio fica em
+`config('uniafibro.dominio')` (env `SITE_DOMINIO`, padrão `vivafibro.com.br`); os de
+`config('uniafibro.redirecionar')` (`www.vivafibro.com.br`, `uniafibro.com.br`, `www.uniafibro.com.br`)
+respondem **301 para o mesmo caminho e query** no principal, então links antigos (inclusive o link + PIN
+da associada) continuam funcionando. Links novos da área da associada saem com
+`https://vivafibro.com.br/associacoes/m/` (`Modules/Associacoes/Config/config.php`).
+
+**Ordem obrigatória do deploy:** primeiro o `vivafibro.com.br` precisa abrir com SSL (hPanel: domínio
+adicionado/estacionado no mesmo site do oimpresso.com + SSL emitido; Registro.br: DNS com `A` de `@` e
+`www` iguais aos do `uniafibro.com.br`); só depois mesclar o PR do domínio, senão o 301 do
+`uniafibro.com.br` aponta para um endereço que ainda não abre.
+
+Smoke pós-deploy:
+- `curl -sI https://vivafibro.com.br/ | head -1` → `200`
+- `curl -sI https://uniafibro.com.br/rede | grep -i '^location'` → `https://vivafibro.com.br/rede`
+- `curl -sI https://www.vivafibro.com.br/ | grep -i '^location'` → `https://vivafibro.com.br/`

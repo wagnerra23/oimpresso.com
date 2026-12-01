@@ -11,7 +11,7 @@ fontes:
   - titulo: "FCEE — laudo biopsicossocial da CIPF"
     url: "https://www.fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia/carteira-de-identificacao-da-pessoa-com-fibromialgia"
   - titulo: "Deliberação 500/CIB/2026 — modelo oficial do laudo biopsicossocial (SES-SC)"
-    url: "https://uniafibro.com.br/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf"
+    url: "https://vivafibro.com.br/uniafibro/oficiais/ses-laudo-biopsicossocial-cipf-deliberacao-500-2026.pdf"
   - titulo: "Lei 13.146/2015, art. 2º, § 1º — avaliação biopsicossocial (Planalto)"
     url: "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm"
   - titulo: "TJSC, 10/06/2026 — o diagnóstico sozinho não basta"
