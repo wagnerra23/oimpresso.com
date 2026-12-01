@@ -18,7 +18,7 @@ not_contains:
   - "Páginas públicas do site da Uniafibro (/direitos) → routes/web.php (UniafibroConteudoController)"
 depends_on:
   - "LinhaCuidado"
-  - "ServicoSocial (laudo conjunto)"
+  - "ServicoSocial"
   - "Whatsapp"
 owner: W
 status: ativo
