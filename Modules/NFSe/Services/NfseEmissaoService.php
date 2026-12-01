@@ -139,7 +139,11 @@ class NfseEmissaoService
             cNbs: ($data['cnbs'] ?? null) ?: ($padrao ? $config?->nbs_default : null),
             ibsCbsCst: ($data['ibscbs_cst'] ?? null) ?: ($padrao ? $config?->ibscbs_cst : null),
             ibsCbsClassTrib: ($data['ibscbs_cclasstrib'] ?? null) ?: ($padrao ? $config?->ibscbs_cclasstrib : null),
-            ibsCbsIndOp: ($data['ibscbs_cindop'] ?? null) ?: ($padrao ? $config?->ibscbs_cindop : null),
+            // US-NFSE-025: atendimento domiciliar marca 030102 só nesta nota; o padrão da empresa fica.
+            ibsCbsIndOp: PresetsServico::indOpDaEmissao(
+                ($data['ibscbs_cindop'] ?? null) ?: ($padrao ? $config?->ibscbs_cindop : null),
+                (bool) ($data['atendimento_domiciliar'] ?? false),
+            ),
         );
     }
 

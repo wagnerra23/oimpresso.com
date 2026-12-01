@@ -115,6 +115,7 @@ O conteúdo vem depois das próprias associações; por enquanto fica versionado
 | `GET /rede` | `uniafibro.rede` | as associações da rede |
 | `GET /rede/{associacao}` | `uniafibro.rede.associacao` | encontros, notícias e leis da região de uma associação |
 | `GET /noticias` | `uniafibro.noticias` | agenda (só datas futuras) e notícias de todas |
+| `GET /oportunidades` | `uniafibro.oportunidades` | caminhos de recurso (Lei 13.019/2014) e agenda anual; dados em `resources/uniafibro/oportunidades.php`, a mesma fonte da prontidão do painel |
 
 Regras de conteúdo (cabeçalho do `rede.php`): lei só "em vigor" com link do site oficial; sem link
 é "em verificação". Associação só com dado público. Notícia e evento só com aprovação [W], sem
@@ -125,3 +126,8 @@ Menu: 10 itens ("A rede" abre `/rede`, "Notícias" abre `/noticias`); o menu de 
 1259px. Próximo passo: painel para cada associação enviar e a Uniafibro aprovar.
 
 Pest: `tests/Feature/Site/UniafibroRedeTest.php` (lane sqlite per-PR).
+
+Página da associação ([W] 2026-11-30, "pode ter todos"): os blocos Como participar, O que oferece e
+o contato aparecem sempre ("ainda não informado" quando vazios); Notícias, Conquistas, Parceiros,
+Diretoria (só cargos), Transparência e Como ajudar só aparecem preenchidos. Cidades atendidas vêm
+do mapa `cidades` do `rede.php`.

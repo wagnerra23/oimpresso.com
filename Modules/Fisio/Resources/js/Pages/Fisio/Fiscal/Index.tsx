@@ -1,25 +1,29 @@
 // @memcofre
 //   tela: /fisio/fiscal
 //   module: Fisio
-//   stories: US-FISIO-023 (UC-FFI-01..06)
-//   permissao: fisio.access · marcar recibo enviado ou para retificar exige fisio.editar
+//   stories: US-FISIO-023 (UC-FFI-01..07) · US-FISIO-024 (UC-FFI-08)
+//   permissao: fisio.access · marcar recibo e baixar o lote do Receita Saúde exigem fisio.editar
 //
 // Documentos fiscais do dia (fonte: prototipo-ui/cowork/Wagner/prototipos/fisio/FiscalFila.dc.html).
 // Aba CNPJ: NFS-e lidas do módulo NFSe. Aba CPF: fila do Receita Saúde sobre os pagamentos do
-// núcleo; o Fisio só marca o envio. O lote oficial espera o layout do Manual v2.1 (US-FISIO-024).
+// núcleo; o Fisio só marca o envio. O lote do dia sai no CSV do Manual do Receita Saúde v2.1,
+// pergunta 24 (US-FISIO-024), para importar no e-CAC › Carnê-Leão › Escrituração.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, Link } from '@inertiajs/react';
+import { Deferred, router, Link, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
 import SubNav from '@/Components/shared/SubNav';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
 
 interface Nota { id: number; numero: string | null; status: string; tomador: string; erro: string | null }
 interface Recibo { payment_id: number; patient_id: number; pagador: string; valor: string; cpf_ok: boolean; cpf_fim: string | null; status: string; numero: string | null }
-interface Props { dia: string; pode_editar: boolean; notas?: Nota[]; recibos?: Recibo[]; nfse_fisioterapia?: { estado: 'sem_nfse' | 'pendente' | 'pronta' } }
+interface Lote { tem_cpf: boolean; cpf_fim: string | null; ocupacao: string; registro: string | null }
+interface Props { dia: string; pode_editar: boolean; notas?: Nota[]; recibos?: Recibo[]; nfse_fisioterapia?: { estado: 'sem_nfse' | 'pendente' | 'pronta' }; lote?: Lote }
 
 const moeda = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const ROTULO_NOTA: Record<string, string> = { emitida: 'autorizada', erro: 'rejeitada', processando: 'enviando', rascunho: 'rascunho', cancelada: 'cancelada' };
@@ -56,7 +60,41 @@ function Recibos({ recibos, podeEditar }: { recibos: Recibo[]; podeEditar: boole
   );
 }
 
-export default function FiscalDoDia({ dia, pode_editar, notas, recibos, nfse_fisioterapia }: Props) {
+// Lote do dia no CSV oficial (UC-FFI-08). Form HTML comum: a resposta é o arquivo, não uma página.
+function LoteDoDia({ dia, lote }: { dia: string; lote: Lote }) {
+  const { errors } = usePage<{ errors: Record<string, string | undefined> }>().props;
+  const [ocupacao, setOcupacao] = useState(lote.ocupacao);
+  const csrf = typeof document === 'undefined' ? '' : ((document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '');
+  const erro = errors.lote ?? errors.cpf_profissional ?? errors.ocupacao ?? errors.registro;
+  return (
+    <form method="post" action="/fisio/fiscal/lote-receita-saude" data-contract="fisio-fiscal-lote-receita-saude" className="grid gap-3 rounded-md border border-border p-3 text-sm">
+      <input type="hidden" name="_token" value={csrf} />
+      <input type="hidden" name="dia" value={dia} />
+      <input type="hidden" name="ocupacao" value={ocupacao} />
+      <p className="font-medium">Lote do dia no layout oficial do Receita Saúde</p>
+      <SubNav variant="segmented" ariaLabel="Ocupação no Receita Saúde" value={ocupacao} onChange={setOcupacao}
+        items={[{ value: '231', label: '231 · Fisioterapeuta' }, { value: '232', label: '232 · Terapeuta ocupacional' }]} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1">
+          <Label htmlFor="lote-cpf">CPF do profissional</Label>
+          <Input id="lote-cpf" name="cpf_profissional" inputMode="numeric" maxLength={14} autoComplete="off"
+            placeholder={lote.tem_cpf ? `usar o salvo · …${lote.cpf_fim ?? ''}` : 'o mesmo do Carnê-Leão'} />
+        </div>
+        <div className="grid gap-1">
+          <Label htmlFor="lote-registro">Registro profissional (CREFITO)</Label>
+          <Input id="lote-registro" name="registro" maxLength={15} defaultValue={lote.registro ?? ''} placeholder="vazio se só um registro ativo" />
+        </div>
+      </div>
+      {erro && <p className="text-destructive">{erro}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="outline">Baixar o lote do dia</Button>
+        <span className="flex-1 text-xs text-muted-foreground">Entram os recibos pendentes com CPF. Importe no e-CAC › Carnê-Leão › Escrituração › Importar Escrituração, confira em &quot;Analisar Arquivo&quot; e depois marque cada recibo como enviado.</span>
+      </div>
+    </form>
+  );
+}
+
+export default function FiscalDoDia({ dia, pode_editar, notas, recibos, nfse_fisioterapia, lote }: Props) {
   const estadoNfse = nfse_fisioterapia?.estado ?? 'sem_nfse';
   const [aba, setAba] = useState<'pj' | 'pf'>('pj');
   return (
@@ -100,8 +138,7 @@ export default function FiscalDoDia({ dia, pode_editar, notas, recibos, nfse_fis
             <Deferred data="recibos" fallback={<Skeleton className="h-24 w-full" />}>
               <Recibos recibos={recibos ?? []} podeEditar={pode_editar} />
             </Deferred>
-            <div><Button variant="outline" disabled title="Espera o layout oficial do lote (Manual do Receita Saúde v2.1)">Baixar o lote do dia</Button></div>
-            <p className="text-xs text-muted-foreground">O layout do lote ainda precisa de conferência antes do piloto.</p>
+            {pode_editar && lote && <LoteDoDia dia={dia} lote={lote} />}
           </CardContent></Card>
         )}
       </div>

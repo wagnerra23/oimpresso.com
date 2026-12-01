@@ -59,6 +59,7 @@ passo**. A pessoa sai do atendimento sabendo o que fazer, com o papel certo na m
 | "Tenho perícia marcada. Como me preparo?" | [Perícia do INSS](/direitos/pericia-inss) | Folhas para o perito, no próprio guia | Ler os erros comuns, levar relatórios e descrever o dia comum e o dia de crise |
 | "Nunca contribuí e não tenho renda." | [INSS e benefícios](/direitos/inss) | — | BPC: primeiro o CadÚnico no CRAS, depois o pedido no Meu INSS |
 | "O INSS negou." | [Perícia do INSS](/direitos/pericia-inss) | — | Negado no Atestmed: pedir primeiro a reanálise em até 10 dias no Meu INSS (recorrer direto nesse prazo faz perder a reanálise). Negado na perícia: ver a seção "Prazos" do guia; o recurso ao Conselho de Recursos é em até 30 dias, pelo Meu INSS. Para a Justiça, Defensoria Pública da União, sem custo |
+| "Quanto vou receber se me aposentar?" | [INSS e benefícios](/direitos/inss) | — | Mostrar a tabela "Quanto paga cada benefício": incapacidade permanente paga 60% da média + 2 pontos por ano extra; a da pessoa com deficiência, 100%. Indicar a DPU ou advogado para calcular os dois caminhos |
 | "Fibromialgia dá isenção de imposto de renda?" | [INSS e benefícios](/direitos/inss) | — | Não dá. Explicar sem dar esperança falsa |
 
 ## Laudo e relatórios
@@ -79,6 +80,8 @@ passo**. A pessoa sai do atendimento sabendo o que fazer, com o papel certo na m
 | "Posso usar vaga especial?" | [Vaga de estacionamento](/direitos/vaga-estacionamento) | — | A credencial vale no país inteiro: digital, se a pessoa estiver no cadastro federal; senão, em papel no órgão de trânsito do município. |
 | "Quero o símbolo na identidade." | [Identidade com o símbolo](/direitos/identidade-simbolo-pcd) | [Atestado para o símbolo](/uniafibro/modelos/atestado-simbolo-pcd-identidade.pdf) | Seguir o guia |
 | "A empresa pode me demitir?" | [Trabalho (CLT)](/direitos/trabalho) | — | A fibromialgia sozinha não dá estabilidade. Demissão discriminatória é proibida |
+| "Tenho direito a ônibus grátis para outro estado?" | [Lei federal](/direitos/lei-federal) | — | Passe Livre interestadual: BPC, ou cadastro de pessoa com deficiência com CadÚnico ou renda de até 1 salário mínimo por pessoa. Pedido no portal da ANTT |
+| "Tenho meia-entrada ou atendimento prioritário?" | [Lei federal](/direitos/lei-federal) | — | Prioridade vale para pessoa com deficiência. Meia-entrada exige cartão do BPC ou documento do INSS da aposentadoria PcD; a CIPF não serve. Cordão de girassol é opcional e não substitui documento |
 | "Existe lei na minha cidade?" | [Leis da sua cidade](/direitos/leis-municipais) | — | Se a cidade não estiver na lista, anotar o pedido para a associação verificar |
 
 ## Material de formação da equipe

@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Validator;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NfeBrasil\Models\NfeCertificado;
 
@@ -139,5 +140,80 @@ class NfseConfiguracaoController extends Controller
         return back()->with('success', $trocaAmbiente
             ? 'Ambiente da NFS-e alterado para ' . ($ambienteNovo === 'producao' ? 'PRODUÇÃO' : 'HOMOLOGAÇÃO') . '.'
             : 'Dados da NFS-e salvos.');
+    }
+
+    /**
+     * POST /nfse/configuracao/classificacao — classificação do serviço padrão no leiaute RTC da
+     * NFS-e Nacional (US-NFSE-024). Mesmo gate da tela (`fiscal.config.edit`); empresa = a da sessão.
+     *
+     * Tamanhos pelo XSD oficial v1.01 (`Modules/NfeBrasil/Resources/schemas/nfse/v1.01/`):
+     * cTribNac 6 (TSCodTribNac: 2 item + 2 subitem da LC 116 + 2 desdobro), NBS 9 (TSCodNBS),
+     * CST 3, cClassTrib 6 e cIndOp 6 (TCRTCInfoIBSCBS / TSRTCCodIndOp). O cClassTrib começa pelo CST
+     * (tabela de CST e cClassTrib do IBS e da CBS) e o cTribNac começa pelo item e subitem do serviço
+     * padrão. CST, cClassTrib e cIndOp vão juntos: o grupo IBSCBS pela metade a emissão recusa
+     * (SnNfseAdapter::ibsCbs). São códigos de classificação, não valor: o imposto é calculado pela Sefin.
+     */
+    public function classificacao(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if (! ($user && ($user->can('superadmin') || $user->can('fiscal.config.edit')))) {
+            abort(403, 'Exige fiscal.config.edit');
+        }
+
+        $businessId = (int) $request->session()->get('business.id', 0);
+        if ($businessId === 0) {
+            return back()->withErrors(['ibscbs_cst' => 'Sessão sem empresa.']);
+        }
+
+        // SUPERADMIN: business_id explícito da sessão, como no update().
+        $config = NfseProviderConfig::withoutGlobalScopes()
+            ->where('business_id', $businessId)
+            ->whereNull('deleted_at')
+            ->first();
+        if (! $config) {
+            return back()->withErrors(['ctrib_nac_default' => 'Salve antes o ambiente e o prestador da NFS-e.']);
+        }
+
+        $campos = ['ctrib_nac_default', 'nbs_default', 'ibscbs_cst', 'ibscbs_cclasstrib', 'ibscbs_cindop'];
+        // Aceita com máscara ("1.2301.92.00"): grava só os dígitos.
+        $request->merge(collect($campos)->mapWithKeys(fn (string $c) => [
+            $c => (preg_replace('/\D/', '', (string) $request->input($c)) ?? '') ?: null,
+        ])->all());
+
+        $grupo = 'required_with:ibscbs_cst,ibscbs_cclasstrib,ibscbs_cindop';
+        $validador = validator($request->only($campos), [
+            'ctrib_nac_default' => ['nullable', 'digits:6'],
+            'nbs_default'       => ['nullable', 'digits:9'],
+            'ibscbs_cst'        => ['nullable', $grupo, 'digits:3'],
+            'ibscbs_cclasstrib' => ['nullable', $grupo, 'digits:6'],
+            'ibscbs_cindop'     => ['nullable', $grupo, 'digits:6'],
+        ], [
+            'ctrib_nac_default.digits' => 'O cTribNac tem 6 dígitos: item, subitem da LC 116 e desdobro.',
+            'nbs_default.digits'       => 'A NBS tem 9 dígitos.',
+            'ibscbs_cst.digits'        => 'O CST do IBS/CBS tem 3 dígitos.',
+            'ibscbs_cclasstrib.digits' => 'O cClassTrib tem 6 dígitos.',
+            'ibscbs_cindop.digits'     => 'O cIndOp tem 6 dígitos.',
+            'required_with'            => 'CST, cClassTrib e cIndOp vão juntos: preencha os três ou nenhum.',
+        ]);
+        $validador->after(function (Validator $v) use ($request, $config) {
+            $cst = (string) $request->input('ibscbs_cst');
+            $classTrib = (string) $request->input('ibscbs_cclasstrib');
+            if (strlen($cst) === 3 && strlen($classTrib) === 6 && ! str_starts_with($classTrib, $cst)) {
+                $v->errors()->add('ibscbs_cclasstrib', "O cClassTrib começa pelo CST ({$cst}).");
+            }
+            $cTribNac = (string) $request->input('ctrib_nac_default');
+            if (strlen($cTribNac) === 6
+                && preg_match('/^(\d{1,2})\.(\d{1,2})$/', (string) $config->lc116_codigo_default, $m)) {
+                $prefixo = sprintf('%02d%02d', (int) $m[1], (int) $m[2]);
+                if (! str_starts_with($cTribNac, $prefixo)) {
+                    $v->errors()->add('ctrib_nac_default', "O cTribNac começa por {$prefixo}, o item {$config->lc116_codigo_default} da LC 116 do serviço padrão.");
+                }
+            }
+        });
+        $dados = $validador->validate();
+
+        $config->forceFill(array_merge(array_fill_keys($campos, null), $dados))->save();
+
+        return back()->with('success', 'Classificação da NFS-e salva.');
     }
 }

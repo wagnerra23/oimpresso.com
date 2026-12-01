@@ -331,10 +331,18 @@ Implementado em `Modules/Fisio/Http/Controllers/ResponsavelController.php` · `M
 
 ### US-FISIO-024 · Lote do Receita Saúde no layout oficial — **P1**
 
-**Implementado em:** _pendente_ — bloqueado por fonte externa.
+**Implementado em:** _pendente_ — parcial em 2026-12-01. Feito: o CSV no leiaute do manual v2.1 (`Modules/Fisio/Services/Fiscal/LoteReceitaSaude.php`), a rota de download (`FiscalController::lote`) e o formulário "Baixar o lote do dia" da Fila fiscal. Falta: a conferência do DoD, importar no e-CAC com 3 recibos de teste.
 
-> owner: — · priority: p1 · estimate: 3h · status: todo · type: story
-> blocked_by: layout do Manual do Receita Saúde v2.1 (perguntas 24 e 25), ainda não obtido (etapa F3 §3.6, F3-T12). O botão "Baixar o lote do dia" do protótipo fica desligado, com o aviso do próprio protótipo, até lá.
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioLoteReceitaSaudeLayoutTest.php` (leiaute, sem banco, PASS local) · `Modules/Fisio/Tests/Feature/FisioLoteReceitaSaudeTest.php` (rota, MySQL, UC-FFI-08)
+
+> owner: wagner · priority: p1 · estimate: 3h · status: doing · type: story
+> blocked_by: importação de conferência no e-CAC com 3 recibos de teste (ato de [W] com o CPF do profissional; o sistema não envia ao e-CAC).
+
+**Fonte oficial:** Receita Federal, "Receita Saúde — Orientações para emissão do Recibo", versão 2.1 (outubro de 2025), pergunta 24 ("É possível emitir vários Recibos simultaneamente?", págs. 22 a 25) e pergunta 25 (desfazer a escrituração) — https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/manuais/orientacao-tributaria/receita-saude-2.1.pdf. Notícia da RFB "Disponibilizada nova funcionalidade para emissão em lote de recibos do Receita Saúde" (novembro de 2025).
+
+**Leiaute aplicado:** CSV com campos separados por ponto e vírgula, até 1000 linhas, pagamentos do mesmo ano; 16 campos na ordem do manual: data do pagamento (DD/MM/AAAA) · código do rendimento R01.001.001 · ocupação (231 fisioterapeuta, 232 terapeuta ocupacional) · valor (vírgula decimal, sem milhar) · dedução vazia · descrição (até 255) · recebido de PF · CPF do pagador · CPF do beneficiário (11 números) · 4 campos vazios (CPF não informado, CNPJ, indicador e valor de IRRF) · indicador de recibo S · CPF do profissional (o do Carnê-Leão) · registro profissional (até 15). Importação no e-CAC › Carnê-Leão › Escrituração › Importar Escrituração › Analisar Arquivo.
+
+**Escolhas onde o manual cala:** sem linha de cabeçalho; só ASCII (descrição e registro sem acento), porque o manual não fixa codificação; linhas em CRLF; pagador e beneficiário com o mesmo CPF (o paciente é o contato da venda); valor com fração de centavo é recusado, nunca arredondado. Entram só pagamentos de paciente do dia com CPF e sem marca; o lote não marca nada.
 
 **DoD:** arquivo aceito na importação oficial com 3 recibos de teste.
 
