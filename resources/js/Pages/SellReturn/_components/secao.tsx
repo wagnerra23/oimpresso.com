@@ -1,4 +1,4 @@
-// Seção, selo e aviso do protótipo Devolução V3 (prototipo-ui/cowork/Wagner/devolucao-v3.html,
+// Seção, selo e aviso do protótipo Devolução V3.2 (prototipo-ui/cowork/Wagner/devolucao-v3-2.html,
 // `.sec` · `.pill` · `.al` · `.plate`). Produção tinha caído para o Card genérico: cabeçalho
 // chapado, sem ícone, sem matiz por bloco. Aqui o desenho volta, com a cor sempre por TOKEN
 // (`--color-*` do DS) e o color-mix na mesma proporção do protótipo: 5% no cabeçalho, 14% no

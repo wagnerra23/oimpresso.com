@@ -210,7 +210,7 @@ const CLASSE_DENSIDADE: Record<DensidadeDaTabela, { thead: string; th: string; t
   // que as telas do CRM do protótipo usam (pendência CRM-32, linha de 45px medida em 2026-11-25).
   // Todo o resto é o `grid`.
   'grid-relaxed': { ...DENSIDADE_GRID, td: DENSIDADE_GRID.td.replace('py-[5px]', 'py-[9px]') },
-  // `lista` — a `table.tb` do protótipo Devolução V3 (`prototipo-ui/cowork/Wagner/devolucao-v3.html`,
+  // `lista` — a `table.tb` do protótipo Devolução V3.2 (`prototipo-ui/cowork/Wagner/devolucao-v3-2.html`,
   // linhas 768-771), medida num Chromium em 2026-11-30 nos dois temas: th 600 10,5px/1,3 · .04em ·
   // uppercase · `--text-dim` sobre `--bg-2` · pad 8×10 · borda `--border`; td 12,5px/1,35 · pad 9×10 ·
   // alinhada ao topo · borda `--border-2`, a última linha sem borda; hover no roxo da marca a 4-5%.

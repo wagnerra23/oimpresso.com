@@ -126,7 +126,7 @@ export const PROBE_SOURCE = /* js */ `(() => {
   const qa = (sel) => sel ? [...document.querySelectorAll(sel)] : [];
   // VISIBILIDADE dos papéis principais (2026-11-27). Até aqui título, primary, KPI e a linha
   // da tabela saíam de querySelector cru: o PRIMEIRO no DOM, visível ou não. Medido no
-  // protótipo da Devolução V3, a lista continua no DOM, escondida, quando se abre a etapa
+  // protótipo da Devolução V3.2, a lista continua no DOM, escondida, quando se abre a etapa
   // "Nova devolução" — e 'table.tb tbody tr' mediu a tabela ESCONDIDA (DV-0232...) no lugar
   // da visível (V-1051...), com resultado plausível. Agora cada papel pega o primeiro elemento
   // com caixa (largura e altura > 0). Seletor que só casa elemento oculto deixa o papel NÃO
@@ -622,14 +622,14 @@ export const PROBE_SOURCE = /* js */ `(() => {
     // token saía "morto" por construção. Agora lê no elemento do título — onde a página desenha,
     // herdando de .cockpit e de qualquer wrapper local —, com fallback para o 1º .cockpit e
     // depois o html. '--sunken' saiu da lista: não existe nos tokens da aplicação nem no DS do
-    // repo (nenhum ':' de definição em resources/css), e acusava o protótipo da Devolução V3,
+    // repo (nenhum ':' de definição em resources/css), e acusava o protótipo da Devolução V3.2,
     // que está são. No lugar, '--bg-2', que os dois definem.
     const elTokens = t || document.querySelector('.cockpit') || document.documentElement;
     const escopoTokens = t ? 'título' : (elTokens === document.documentElement ? 'html' : '.cockpit');
     const raiz = getComputedStyle(elTokens);
     const mortos = ['--accent', '--pos', '--neg', '--warn', '--text-dim', '--bg-2', '--border']
       .filter((tk) => !raiz.getPropertyValue(tk).trim());
-    // FONTE QUE NÃO CARREGOU (2026-11-27). Medido no protótipo da Devolução V3: as IBM Plex vêm
+    // FONTE QUE NÃO CARREGOU (2026-11-27). Medido no protótipo da Devolução V3.2: as IBM Plex vêm
     // por arroba-font-face com url relativa; servido da pasta errada, o arquivo deu 404, a tela
     // desenhou na fonte reserva do sistema e a saúde dizia OK — folha e tokens estavam sãos.
     // A pergunta é sobre a família que a tela USA (a 1ª do font-family do body e do título),
@@ -823,7 +823,7 @@ function dimTipografia(prod, design) { // D4
 /* TEMA PELA METADE (2026-11-27). Duas provas independentes, cada uma suficiente:
  *  1. MARCAS DIVERGENTES — entre as marcas EXPLÍCITAS (classe dark no html, data-theme do html,
  *     data-theme de um .cockpit interno), duas dizem temas diferentes. AUSÊNCIA não é marca:
- *     o protótipo (devolucao-v3.html) usa html.cockpit[data-theme] sem a classe dark, e isso é
+ *     o protótipo (devolucao-v3-2.html) usa html.cockpit[data-theme] sem a classe dark, e isso é
  *     coerente; e um .cockpit interno sem data-theme fica com a prova 2.
  *  2. CONTRASTE — L (OKLab) da cor do título contra o 1º fundo opaco atrás dele: os dois do mesmo
  *     lado da escala (< 0.5 ou ≥ 0.5) e |ΔL| abaixo do limiar = texto do tema A num fundo do tema B.
@@ -2699,7 +2699,7 @@ function selftest() {
   // SONDA REAL NUM DOM — papel escondido (2026-11-27). Todos os casos acima testam o COMPARADOR
   // com snapshot montado à mão; a sonda em si nunca rodava no selftest. Aqui ela roda inteira
   // (a mesma string do --probe) num DOM de jsdom em que a lista ESCONDIDA vem antes da visível,
-  // como no protótipo da Devolução V3. O jsdom não tem layout: getBoundingClientRect é trocado
+  // como no protótipo da Devolução V3.2. O jsdom não tem layout: getBoundingClientRect é trocado
   // por um que devolve caixa 0 dentro de [hidden] e 100x20 fora. jsdom é dependência de dev; a
   // lane do CI o instala antes deste step. Sem ele, o caso FALHA dizendo isso — nunca pula.
   const FILTRO_VISIVEL = 'const visivelEl = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };';
@@ -2806,7 +2806,7 @@ function selftest() {
   }
 
   // FONTE QUE NÃO CARREGOU (2026-11-27) — a sonda inteira no jsdom, com um document.fonts
-  // falso no formato da API (forEach + status de cada face). Caso real: Devolução V3 servida
+  // falso no formato da API (forEach + status de cada face). Caso real: Devolução V3.2 servida
   // da pasta errada, IBM Plex em 404, tela na fonte reserva e saúde OK. O jsdom não tem
   // document.fonts: o stub é o que permite medir aqui; sem stub, o campo tem que sair null.
   const comFontes = (faces, status) => (w) => {

@@ -50,7 +50,7 @@ return [
     'entrada_xml_enabled' => env('NFEBRASIL_ENTRADA_XML', false),
 
     /**
-     * Onda 1 do protótipo Devolução V3 (RUNBOOK-sell-return-add §6): emitir a NF-e de devolução
+     * Onda 1 do protótipo Devolução V3.2 (RUNBOOK-sell-return-add §6): emitir a NF-e de devolução
      * a partir de uma devolução de venda registrada (POST /fiscal/acoes/venda-devolucao/{id}/nfe).
      * Desligada: mexe em imposto declarado (REGRA MESTRE); o [W] liga depois do smoke em biz=1.
      * Por empresa, como as flags MWART: `NFEBRASIL_DEVOLUCAO_PELA_VENDA_BIZ=1` liga só a empresa 1

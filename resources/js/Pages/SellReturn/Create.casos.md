@@ -10,7 +10,7 @@ last_run_ci: "revalidado em 2026-11-30 (pesos da tabela: nome do cliente e botã
 
 # Casos de Uso & Aceite — Nova devolução · origem
 
-> **Fonte:** etapa 1 "Origem da devolução" do protótipo `prototipo-ui/cowork/Wagner/devolucao-v3.html`
+> **Fonte:** etapa 1 "Origem da devolução" do protótipo `prototipo-ui/cowork/Wagner/devolucao-v3-2.html`
 > (modo venda) + o escopo do caminho Blade que acha a venda pelo número
 > (`SellReturnController@validateInvoiceToReturn`).
 >

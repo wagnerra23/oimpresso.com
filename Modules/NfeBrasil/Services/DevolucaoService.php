@@ -136,7 +136,7 @@ class DevolucaoService
     }
 
     /**
-     * Onda 1 do protótipo Devolução V3 · emite a NF-e de devolução a partir de uma devolução de
+     * Onda 1 do protótipo Devolução V3.2 · emite a NF-e de devolução a partir de uma devolução de
      * venda já registrada (`transactions.type = sell_return`), declarando só o SALDO: o que a venda
      * tem em `quantity_returned` menos o que outras NF-e de devolução da mesma origem já declararam.
      *

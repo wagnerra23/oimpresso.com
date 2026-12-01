@@ -68,7 +68,7 @@ export function calcularTotais(
 }
 
 /**
- * Layout do protótipo Devolução V3 (venda sem nota): o operador digita o que VOLTA AGORA, mas o
+ * Layout do protótipo Devolução V3.2 (venda sem nota): o operador digita o que VOLTA AGORA, mas o
  * store() continua recebendo o ACUMULADO da devolução da venda (UC-SRADD-07/08) — a escrita não
  * muda. Esta função faz a ponte, linha a linha:
  *   - nada voltando agora → reenvia o já devolvido EXATAMENTE como veio do servidor (o mesmo texto

@@ -1,4 +1,4 @@
-// SellReturn/Add — layout do protótipo Devolução V3: o operador digita "Volta agora", e a tela
+// SellReturn/Add — layout do protótipo Devolução V3.2: o operador digita "Volta agora", e a tela
 // posta ao store() o ACUMULADO (UC-SRADD-07/08). Estes casos provam a ponte entre os dois.
 import { describe, expect, it } from 'vitest';
 import { acumuladoTxt, numUf, podeVoltar } from '@/Pages/SellReturn/_components/devolucaoCalculo';

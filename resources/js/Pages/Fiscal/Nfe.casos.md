@@ -755,10 +755,10 @@ Status: 🧪
 
 ---
 
-## A NF-e de devolução sai da devolução de venda registrada (onda 1 do protótipo Devolução V3)
+## A NF-e de devolução sai da devolução de venda registrada (onda 1 do protótipo Devolução V3.2)
 
 > **Âncora:** [RUNBOOK-sell-return-add §6.2](../../../../memory/requisitos/Sells/RUNBOOK-sell-return-add.md)
-> onda 1 (protótipo `prototipo-ui/cowork/Wagner/devolucao-v3.html`) · R-NFE-026/027 do SPEC do NfeBrasil
+> onda 1 (protótipo `prototipo-ui/cowork/Wagner/devolucao-v3-2.html`) · R-NFE-026/027 do SPEC do NfeBrasil
 > (a base e as alíquotas vêm da nota de origem) · CU-DEV-03 de `memory/requisitos/Sells/CASOS-USO-DEVOLUCAO.md`
 > (a segunda devolução substitui a primeira — por isso a NF-e é ação própria e declara só o saldo).
 > Rota `POST /fiscal/acoes/venda-devolucao/{sellReturn}/nfe`, atrás de `nfebrasil.devolucao_pela_venda`
