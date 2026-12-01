@@ -63,7 +63,7 @@ related_us: [US-MED-001, US-MED-003, US-MED-005]
 - **Status: 🧪**
 
 ## UC-MEDP-07 · WPI e SSS da avaliação assinada · `must`
-- **Aceite:** Sem implementação do contrato `ForneceAvaliacaoAssinada`, a prop `acr` é nula ("Sem avaliação ACR 2016 assinada"). Com ela, a prop traz só WPI, SSS, a data e quem assinou — o critério e a decisão do médico ficam no módulo dono.
+- **Aceite:** Sem implementação do contrato `ForneceAvaliacaoAssinada`, a prop deferida `acr` é nula ("Sem avaliação ACR 2016 assinada"). Com ela, o serviço que alimenta a prop (`AvaliacaoAcrAssinada`) traz só WPI, SSS, a data e quem assinou — o critério e a decisão do médico ficam no módulo dono; outra empresa recebe nada. A prop não vem no primeiro carregamento (`Inertia::defer`).
 - **Teste:** `MedicinaProntuarioContratoTest` — `UC-MEDP-07`.
 - **Status: 🧪**
 

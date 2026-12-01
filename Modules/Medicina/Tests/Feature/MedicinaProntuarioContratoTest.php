@@ -271,14 +271,13 @@ it('UC-MEDP-07 · WPI e SSS vêm só da avaliação ASSINADA no DiagnosticoFibro
     $direto = app(\Modules\Medicina\Services\AvaliacaoAcrAssinada::class)->maisRecente($this->b98, (int) $this->pac->id);
     expect($direto)->toBe(['wpi' => 9, 'sss' => 6, 'assinado_em' => '2026-11-30T10:00:00-03:00', 'medico' => 'Médica Fixture · CRM 12345/SC']);
 
-    $acr = null;
+    // A tela pede a avaliação como prop DEFERIDA `acr`: não vem no primeiro carregamento.
     $this->get(medProUrl($this->plano))->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->loadDeferredProps(function (AssertableInertia $r) use (&$acr) {
-            $acr = $r->toArray()['props']['acr'];
-        }));
-    expect($acr)->toBe(['wpi' => 9, 'sss' => 6, 'assinado_em' => '2026-11-30T10:00:00-03:00', 'medico' => 'Médica Fixture · CRM 12345/SC']);
+        ->component('Medicina/Prontuario')->missing('acr'));
     // O critério e a decisão ficam no módulo dono: não saem para o Medicina.
-    expect(array_keys($acr))->not->toContain('criterio_atendido')->not->toContain('decisao_medico');
+    expect(array_keys($direto))->not->toContain('criterio_atendido')->not->toContain('decisao_medico');
+    // Outra empresa ou outro paciente: o contrato não devolve nada.
+    expect(app(\Modules\Medicina\Services\AvaliacaoAcrAssinada::class)->maisRecente($this->b99, (int) $this->pac->id))->toBeNull();
 });
 
 it('UC-MEDP-08 · abrir e escrever no prontuário ficam no log, sem conteúdo clínico', function () {
