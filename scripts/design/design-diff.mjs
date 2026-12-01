@@ -344,9 +344,16 @@ export const PROBE_SOURCE = /* js */ `(() => {
       letterSpacing: Number.isFinite(ls) ? Math.round(ls * 100) / 100 : null,
     };
   };
+  // TABELA DENTRO DE TABELA (2026-12-01). querySelectorAll('thead tr') desce nas tabelas
+  // aninhadas: na Nova devolução › Usar esta venda (protótipo), a tabela de tributos mora numa
+  // célula da tabela de itens, e a sonda ficava com a última linha do thead INTERNO (CST/Base/
+  // Valor, 10px/0,5) no lugar de ITEM/SALDO/RESOLUÇÃO (10,5px/0,42). Cabeçalho, corpo e colgroup
+  // saem só das seções que são filhas diretas da tabela da linha, e as linhas são filhas diretas
+  // dessas seções.
+  const filhosDaTabela = (tb, tag) => [...tb.children].filter((c) => c.tagName === tag).flatMap((s) => [...s.children]);
   const cabecalhos = (() => {
     const tb = linhaEl ? linhaEl.closest('table') : null;
-    const trs = tb ? [...tb.querySelectorAll('thead tr')].filter(visivelEl) : [];
+    const trs = tb ? filhosDaTabela(tb, 'THEAD').filter(visivelEl) : [];
     const tr = trs[trs.length - 1];
     if (!tr) return null;
     const out = [];
@@ -377,11 +384,11 @@ export const PROBE_SOURCE = /* js */ `(() => {
   // e um sinal que não distingue "capacidade ausente" de "nenhuma linha nesse estado hoje"
   // não pode reprovar ninguém. Mesma regra do 'blocos'.
   const tabelaEl = linhaEl ? linhaEl.closest('table') : null;
-  const corpo = tabelaEl ? [...tabelaEl.querySelectorAll('tbody tr')] : [];
+  const corpo = tabelaEl ? filhosDaTabela(tabelaEl, 'TBODY') : [];
   const tabela = tabelaEl
     ? {
         tableLayout: cs(tabelaEl).tableLayout,
-        colunasDeclaradas: [...tabelaEl.querySelectorAll('colgroup col')].filter((c) => {
+        colunasDeclaradas: filhosDaTabela(tabelaEl, 'COLGROUP').filter((c) => {
           const w = cs(c).width;
           return w && w !== 'auto' && w !== '0px';
         }).length,
@@ -652,7 +659,19 @@ export const PROBE_SOURCE = /* js */ `(() => {
       });
       return { usadas, naoCarregadas, comErro: [...new Set(faces.filter((f) => f.status === 'error').map((f) => nomeFam(f.family)))], carregando: fset.status === 'loading' };
     })();
-    return { folhasVazias: vazias, tokensMortos: mortos, escopoTokens, nFolhas: document.styleSheets.length, fontes };
+    // ESTADO EM VOO (2026-12-01). Medido logo depois de trocar para o escuro, o snapshot trouxe
+    // cor no meio da transição (oklab, texto escuro sobre fundo escuro, body ainda branco), e
+    // nada dizia que o estado era instável. A aplicação e o protótipo têm transition em color e
+    // background (cockpit.css e o protótipo da Devolução), então a troca de tema passa por estados
+    // intermediários. Transição CSS ainda não terminada = snapshot instável. Só transição conta:
+    // animação (spinner infinito) não para nunca e não diz nada sobre o tema. Sem a API (jsdom,
+    // browser antigo) sai null = não medi, nunca "estável".
+    const transicoes = (() => {
+      if (typeof document.getAnimations !== 'function') return null;
+      const emVoo = document.getAnimations().filter((a) => a && typeof a.transitionProperty === 'string' && a.playState !== 'finished' && a.playState !== 'idle');
+      return { n: emVoo.length, props: [...new Set(emVoo.map((a) => a.transitionProperty))].slice(0, 12) };
+    })();
+    return { folhasVazias: vazias, tokensMortos: mortos, escopoTokens, nFolhas: document.styleSheets.length, fontes, transicoes, instavel: transicoes ? transicoes.n > 0 : null };
   })();
   // TEMA VERIFICÁVEL (2026-11-27). O campo 'theme' lê só o html, e nesta aplicação o escuro só
   // fica completo com TRÊS marcas (classe dark no html, data-theme no html, data-theme no
@@ -1645,6 +1664,11 @@ export function compare(prodSnap, designSnap, opts = {}) {
       brutas.push({ dim: 'SAÚDE', campo: `fontes.${lado}`, prod: lado === 'prod' ? q : '—', design: lado === 'design' ? q : '—',
         veredito: 'NÃO MEDI', detalhe: 'família declarada e usada que NÃO carregou (face em erro: 404 ou caminho errado): a tela desenhou na fonte reserva, e tipografia e largura deste lado NÃO são confiáveis' });
     }
+    if (s.instavel === true) {
+      const q = `${s.transicoes.n} transição(ões): ${(s.transicoes.props || []).join(', ')}`;
+      brutas.push({ dim: 'SAÚDE', campo: `estavel.${lado}`, prod: lado === 'prod' ? q : '—', design: lado === 'design' ? q : '—',
+        veredito: 'NÃO MEDI', detalhe: 'snapshot tirado com transição CSS ainda correndo (troca de tema, hover): cor e tamanho deste lado são um quadro do meio do caminho. Espere a transição terminar e meça de novo' });
+    }
   }
   // TEMA PELA METADE -> NÃO MEDI. Fora do 'if (!s)' acima de propósito: 'tema' é campo irmão de
   // 'saude' no snapshot. Temas DIFERENTES entre os lados, cada um coerente, NÃO entram aqui —
@@ -1949,6 +1973,12 @@ function runCompare(argvBruto) {
   const temaMeio = res.rows.filter((r) => r.dim === 'SAÚDE' && /^tema\./.test(r.campo) && r.veredito === 'NÃO MEDI');
   if (temaMeio.length) {
     console.error(`\n  ⛔ NÃO MEDI — tema pela metade em: ${temaMeio.map((r) => `${r.campo} (${r.prod !== '—' ? r.prod : r.design})`).join('; ')}.\n`);
+    process.exit(2);
+  }
+  // ESTADO EM VOO SAI 2 PELO MESMO MOTIVO (2026-12-01): cor de quadro intermediário não é bug.
+  const emVoo = res.rows.filter((r) => r.dim === 'SAÚDE' && /^estavel\./.test(r.campo) && r.veredito === 'NÃO MEDI');
+  if (emVoo.length) {
+    console.error(`\n  ⛔ NÃO MEDI — snapshot instável (transição em curso) em: ${emVoo.map((r) => `${r.campo} (${r.prod !== '—' ? r.prod : r.design})`).join('; ')}. Espere a transição terminar e rode a sonda de novo.\n`);
     process.exit(2);
   }
   if (argv.includes('--check') && res.bugs > 0) process.exit(1);
@@ -2910,6 +2940,73 @@ function selftest() {
     ['TEMA controle de mutação: sem ler o .cockpit, as marcas divergentes passam' + (mCockpit.erro ? ' — ' + mCockpit.erro : ''), !mCockpit.erro && vazioOk(mCockpit)],
   );
   for (const p of [tCliMeio, tCliEsc]) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } }
+
+  // TABELA DENTRO DE TABELA (2026-12-01). Caso real: Nova devolução › Usar esta venda no
+  // protótipo — a tabela de itens tem a tabela de tributos dentro de uma célula. A sonda lia
+  // 'thead tr' em profundidade, pegava a última linha (a do thead INTERNO) e reportava
+  // CST/Base/Valor no lugar de ITEM/SALDO/RESOLUÇÃO, com a tipografia do cabeçalho interno.
+  // O cabeçalho só pode vir do thead filho direto da tabela da linha.
+  const prepAninhada = (w) => {
+    const TH_EXT = 'font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.42px';
+    const TH_INT = 'font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px';
+    w.document.querySelectorAll('table.tb')[1].innerHTML = '<colgroup><col style="width:40%"></colgroup>'
+      + '<thead><tr><th style="' + TH_EXT + '">Item</th><th style="' + TH_EXT + '">Saldo</th><th style="' + TH_EXT + '">Resolução</th></tr></thead>'
+      + '<tbody><tr><td>Camiseta</td><td>2</td><td><table class="trib"><colgroup><col style="width:30%"><col style="width:30%"></colgroup>'
+      + '<thead><tr><th style="' + TH_INT + '">CST</th><th style="' + TH_INT + '">Base</th><th style="' + TH_INT + '">Valor</th></tr></thead>'
+      + '<tbody><tr><td>00</td><td>10</td><td>1</td></tr><tr><td>20</td><td>5</td><td>1</td></tr></tbody></table></td></tr></tbody>';
+  };
+  const aninhadaOk = (snap) => {
+    const c = snap && snap.roles && snap.roles.celulas;
+    const t = c && c[0] && c[0].cabecalhoTipo;
+    return !!(c && JSON.stringify(c.map((x) => x.cabecalho)) === '["Item","Saldo","Resolução"]'
+      && t && t.fontPx === 10.5 && t.letterSpacing === 0.42);
+  };
+  const sAninh = sondaNoDom(PROBE_SOURCE, ROLES_DV, prepAninhada);
+  const TABELA_DIRETA = 'const filhosDaTabela = ';
+  const fonteProfunda = PROBE_SOURCE.split(TABELA_DIRETA).length === 2
+    ? PROBE_SOURCE.replace(TABELA_DIRETA, 'const filhosDaTabela = (tb, tag) => [...tb.querySelectorAll(tag.toLowerCase() + " > *")]; const filhosDaTabelaDireto = ')
+    : null;
+  const sAninhMut = fonteProfunda ? sondaNoDom(fonteProfunda, ROLES_DV, prepAninhada) : { erro: 'leitura dos filhos diretos da tabela não encontrada na sonda' };
+  checks.push(
+    ['TABELA ANINHADA: cabeçalho e tipografia vêm do thead da tabela da linha, não do interno' + (sAninh.erro ? ' — ' + sAninh.erro : ''), aninhadaOk(sAninh)],
+    ['TABELA ANINHADA: linhas e colunas declaradas contam só a tabela da linha', !!(sAninh.roles && sAninh.roles.tabela && sAninh.roles.tabela.linhas === 1 && sAninh.roles.tabela.colunasDeclaradas === 1)],
+    ['TABELA ANINHADA controle de mutação: lendo em profundidade, o cabeçalho interno volta' + (sAninhMut.erro ? ' — ' + sAninhMut.erro : ''),
+      !sAninhMut.erro && !aninhadaOk(sAninhMut) && JSON.stringify(((sAninhMut.roles && sAninhMut.roles.celulas) || []).map((x) => x.cabecalho)) === '["CST","Base","Valor"]'],
+  );
+
+  // TROCA DE TEMA EM VOO (2026-12-01). Medido logo depois de trocar para o escuro, o snapshot
+  // trouxe cor no meio da transição (oklab, texto escuro sobre fundo escuro, body ainda branco)
+  // e nada dizia que o estado era instável. A sonda lê document.getAnimations(): transição CSS
+  // ainda correndo = snapshot instável, e o comparador diz NÃO MEDI. Animação infinita (spinner)
+  // e transição já terminada não contam. jsdom não tem getAnimations: o teste a injeta.
+  const anim = (playState, transitionProperty) => (transitionProperty ? { playState, transitionProperty } : { playState, animationName: 'spin' });
+  const comAnimacoes = (lista) => (w) => { w.document.getAnimations = () => lista; };
+  const vEmVoo = sondaNoDom(PROBE_SOURCE, ROLES_DV, comAnimacoes([anim('running', 'color'), anim('running', 'background-color'), anim('running', 'color')]));
+  const vSpinner = sondaNoDom(PROBE_SOURCE, ROLES_DV, comAnimacoes([anim('running')]));
+  const vTerminada = sondaNoDom(PROBE_SOURCE, ROLES_DV, comAnimacoes([anim('finished', 'color')]));
+  const instavelDe = (snap) => (snap && snap.saude ? snap.saude.instavel : undefined);
+  const LE_ANIM = 'document.getAnimations()';
+  const fonteSemAnim = PROBE_SOURCE.split(LE_ANIM).length === 2 ? PROBE_SOURCE.replace(LE_ANIM, '[]') : null;
+  const vMut = fonteSemAnim ? sondaNoDom(fonteSemAnim, ROLES_DV, comAnimacoes([anim('running', 'color')])) : { erro: 'leitura de document.getAnimations() não encontrada na sonda (ou duplicada)' };
+  const snapV = (saude) => ({ theme: 'dark', saude, roles: { primary: { bg: 'oklch(0.72 0.15 295)', color: 'oklch(0.99 0 0)', border: 'oklch(0.45 0.15 295)' } } });
+  const rowsEst = (a, b) => compare(a, b).rows.filter((r) => r.dim === 'SAÚDE' && /^estavel\./.test(r.campo));
+  const fVoo = tmpJson(snapV(vEmVoo.saude)), fParado = tmpJson(snapV(vTerminada.saude));
+  const rcVoo = cli(['--compare', fVoo, fParado]).status, rcVooCheck = cli(['--compare', fVoo, fParado, '--check']).status;
+  const rcParado = cli(['--compare', fParado, fParado, '--check']).status;
+  checks.push(
+    ['TEMA EM VOO morde: transição de cor correndo → snapshot instável, com as propriedades' + (vEmVoo.erro ? ' — ' + vEmVoo.erro : ''),
+      instavelDe(vEmVoo) === true && !!vEmVoo.saude.transicoes && vEmVoo.saude.transicoes.n === 3 && JSON.stringify(vEmVoo.saude.transicoes.props) === '["color","background-color"]'],
+    ['TEMA EM VOO: CONTROLE -- animação infinita (spinner) não marca instável', instavelDe(vSpinner) === false],
+    ['TEMA EM VOO: CONTROLE -- transição terminada não marca instável', instavelDe(vTerminada) === false],
+    ['TEMA EM VOO: sem getAnimations (jsdom) sai null = não medi, nunca "estável"', !!sNova.saude && sNova.saude.instavel === null && sNova.saude.transicoes === null],
+    ['TEMA EM VOO: o comparador diz NÃO MEDI no lado instável e só nele', rowsEst(snapV(vEmVoo.saude), snapV(vTerminada.saude)).some((r) => r.campo === 'estavel.prod' && r.veredito === 'NÃO MEDI') && !rowsEst(snapV(vEmVoo.saude), snapV(vTerminada.saude)).some((r) => /\.design$/.test(r.campo))],
+    ['TEMA EM VOO: CONTROLE -- snapshot sem o campo não gera linha', rowsEst({ theme: 'dark', roles: {} }, { theme: 'dark', roles: {} }).length === 0],
+    ['BITE CLI tema em voo: --compare sai 2', rcVoo === 2],
+    ['BITE CLI tema em voo: com --check sai 2, não 1 nem 0', rcVooCheck === 2],
+    ['BITE CLI tema em voo: CONTROLE -- estável com --check sai 0', rcParado === 0],
+    ['TEMA EM VOO controle de mutação: sem ler as animações, a transição passa despercebida' + (vMut.erro ? ' — ' + vMut.erro : ''), !vMut.erro && instavelDe(vMut) === false],
+  );
+  for (const p of [fVoo, fParado]) { try { rmSync(p, { force: true }); } catch { /* best-effort */ } }
 
   // COLUNAS PELO CABEÇALHO (2026-11-27). Caso real: Nova devolução, prod com a caixa de seleção
   // como 1ª coluna e "Ações" titulada; protótipo sem a caixa e com a coluna de ações sem título.
