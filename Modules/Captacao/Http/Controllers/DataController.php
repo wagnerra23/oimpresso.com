@@ -55,7 +55,12 @@ class DataController extends Controller
                     'icon' => 'fa fa-landmark',
                     'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'fontes',
                 ]);
-            }, ['icon' => 'fa fa-hand-holding-usd', 'active' => $ativo]);
+            }, [
+                'icon' => 'fa fa-hand-holding-usd',
+                'active' => $ativo,
+                // [W] 2026-12-01 (lote S1 · ADR 0462): grupo REDE do sidebar.
+                'group' => 'rede',
+            ]);
         });
     }
 }

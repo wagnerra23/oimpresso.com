@@ -27,6 +27,12 @@ enum SidebarGroup: string
     case Pessoas  = 'pessoas';
     case Sistema  = 'sistema';
 
+    // ── Saúde e Rede (ADR 0462, emenda à ADR 0180 · [W] 2026-12-01) ──────────
+    // Grupos de vertical: só aparecem quando há item visível (pacote ativo +
+    // permissão do usuário, decididos no modifyAdminMenu de cada módulo).
+    case Saude = 'saude';
+    case Rede  = 'rede';
+
     // ── Fallback (collapse fechado por default) ─────────────────────────
     case Mais = 'mais';
 

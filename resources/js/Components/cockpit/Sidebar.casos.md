@@ -4,7 +4,7 @@ irmaos: Sidebar.charter.md (lei) · ../../Layouts/AppShellV2.casos.md (largura/a
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a sidebar aparece em TODA tela — regressão aqui atinge o ERP inteiro de uma vez.
 owner: wagner
-last_run: "2026-09-29"
+last_run: "2026-12-01"
 ---
 
 # Casos de Uso & Aceite — `Sidebar`
@@ -173,3 +173,25 @@ last_run: "2026-09-29"
   e a regra no `cockpit.css`; o jsdom não aplica CSS). Cor computada medida em produção com as
   regras injetadas em 2026-11-19: ativo `oklch(0.34 0.05 295)` com barra `oklch(0.62 0.15 295)`,
   demais `oklch(0.28 0.035 295 / 0.35)`.
+
+### UC-SB-18 · SAÚDE e REDE só aparecem com o pacote do módulo ativo 🧪
+- **Aceite:** Dado uma empresa sem nenhum pacote de Saúde/Rede · Então os cabeçalhos SAÚDE e REDE
+  não aparecem. Dado o pacote do Fisio (ou Associações/Captação) ativo e a permissão do usuário ·
+  Então o item é publicado e o grupo aparece **logo após COMERCIAL**, na ordem SAÚDE → REDE.
+- **Origem:** lote S1, [W] 2026-12-01 (prévia aprovada) · ADR 0462 (emenda à ADR 0180), ADR 0461.
+- **Teste:** `tests/Feature/Sidebar/GruposSaudeRedeSidebarTest.php` (Pest, lane sqlite: roda o
+  `modifyAdminMenu` real com a regra de acesso real do módulo) e `tests/js/sidebar-saude-rede.test.tsx`
+  (render, lane `cockpit-sidebar-jsdom-gate`). Medido em 2026-12-01: 20/20 Pest e 6/6 vitest.
+
+### UC-SB-19 · Profissional sem a permissão do módulo não vê o item 🧪
+- **Aceite:** Dado o pacote ativo e um usuário sem a permissão daquele módulo (ex.: tem só a de
+  outro módulo da vertical) · Então o módulo não publica item nenhum e o React não inventa entrada.
+  Cada profissional vê só o módulo do seu conselho; Jurídico só para quem tem a permissão de advogado.
+- **Teste:** os mesmos dois arquivos do UC-SB-18 (casos `UC-SB-19`).
+
+### UC-SB-20 · O grupo vem do DataController, não do React 🧪
+- **Aceite:** Fisio declara `'group' => 'saude'` (saiu de COMERCIAL); Associações e Captação declaram
+  `'group' => 'rede'` no dropdown. O `SIDEBAR_GROUPS` só tem cabeçalho, ordem e fallback por rótulo:
+  "Linha de cuidado" (PR #11706, ainda sem `group`) já cai em SAÚDE, antes do Fisio.
+- **Teste:** `tests/Feature/Sidebar/DepartamentoDoModuloSidebarTest.php`,
+  `tests/Feature/Sidebar/GruposSaudeRedeSidebarTest.php` e `tests/js/sidebar-saude-rede.test.tsx`.

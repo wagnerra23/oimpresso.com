@@ -12,7 +12,7 @@ import {
   ArrowRightLeft, Banknote, BarChart3, Bell, BookOpen, Bot, Box, Calculator, Calendar,
   Check, ChevronDown, ChevronRight, ChevronUp, ClipboardList, Clock, CreditCard,
   Archive, Car, Factory, FileSearch, FileSpreadsheet, FileText, Folder, FolderKanban, HandCoins, Hash, Home, Inbox, Keyboard, LifeBuoy, LogOut,
-  Globe, LayoutGrid, List, MessageCircle, Moon, Pencil, Phone, Plus, Printer, Scale, Send, Truck, Upload, Package, PackageCheck, Palette, Plug, Receipt,
+  Globe, HeartPulse, LayoutGrid, List, Network, MessageCircle, Moon, Pencil, Phone, Plus, Printer, Scale, Send, Truck, Upload, Package, PackageCheck, Palette, Plug, Receipt,
   RefreshCw, Rocket, Search, Settings, Sheet, ShieldAlert, ShieldCheck, ShoppingCart, Sun,
   TrendingUp, UserCog, Users, Utensils, User, Vault, Wallet, Wrench,
   type LucideIcon,
@@ -154,6 +154,8 @@ function findMenuIcon(label: string): LucideIcon {
 const GROUP_ICON_MAP: Record<string, LucideIcon> = {
   cadastro:  BookOpen,      // cadastros/dados base
   comercial: ShoppingCart,  // vendas
+  saude:     HeartPulse,    // clínica/cuidado (ADR 0462)
+  rede:      Network,       // associações/captação (ADR 0462)
   financas:  Wallet,        // dinheiro
   fiscal:    FileText,      // NF-e/NFSe/SPED (Wagner 2026-05-22)
   producao:  Factory,       // fábrica/produção
@@ -225,9 +227,33 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // ProductCatalogue + Woocommerce viraram NO-OP no modifyAdminMenu —
     // canais de venda subordinados ao hub Vendas (overflow [...] PageHeader).
     items: ['Crm', 'CRM', 'Vendas', 'Oficina Auto'],
-    // Protótipo `data.jsx`, grupo COMERCIAL ([W] 2026-11-04 "alinha o app"). Fisio e itens de
-    // pacote que o protótipo não desenha vão depois, na ordem em que chegam.
+    // Protótipo `data.jsx`, grupo COMERCIAL ([W] 2026-11-04 "alinha o app"). Itens de pacote
+    // que o protótipo não desenha vão depois, na ordem em que chegam. (Fisio saiu daqui para
+    // SAÚDE em 2026-12-01 — ADR 0462.)
     ordem: ['CRM', 'Vendas', 'Oficina Auto', 'Vestuário'],
+  },
+  // ── Grupos de vertical (ADR 0462, emenda à ADR 0180 · [W] 2026-12-01, lote S1) ──
+  // Logo após COMERCIAL. Pertencer ao grupo é declarado no DataController de cada módulo
+  // (`'group' => 'saude' | 'rede'`); os `items` abaixo são só o fallback por label para
+  // módulo que ainda não declara `group` (ex.: LinhaCuidado, PR #11706). O grupo só sai na
+  // tela quando tem item visível — e o item só existe se o pacote do módulo está ativo e o
+  // usuário tem a permissão (o `modifyAdminMenu` sai cedo sem isso). Nada de menu aqui.
+  {
+    key: 'saude',
+    label: 'SAÚDE',
+    // "Equipe clínica" é a entrada da coordenação que agrupa os módulos de profissão;
+    // cada profissional vê só o módulo do seu conselho (permissão do próprio módulo).
+    items: ['Linha de cuidado', 'Fisio', 'Equipe clínica',
+            'Medicina', 'Psicologia', 'Nutrição', 'Educação Física',
+            'Terapia Ocupacional', 'Serviço Social'],
+    ordem: ['Linha de cuidado', 'Fisio', 'Equipe clínica'],
+  },
+  {
+    key: 'rede',
+    label: 'REDE',
+    // Jurídico só chega aqui para quem tem a permissão de advogado do próprio módulo.
+    items: ['Associações', 'Captação', 'Direitos', 'Jurídico'],
+    ordem: ['Associações', 'Captação', 'Direitos', 'Jurídico'],
   },
   {
     key: 'financas',
