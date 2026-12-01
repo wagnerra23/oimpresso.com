@@ -75,6 +75,22 @@ Todo item VISUAL roda com este pedido como padrão, sem o usuário precisar cola
 > que diferem, com antes e depois. O que não puder ficar igual, me diga qual e por quê antes
 > de abrir o PR.
 
+**Inventário antes de igualar.** Pedido de "igualar o módulo X" costuma deixar de fora uma aba,
+uma tela de Novo/Editar, uma gaveta ou uma tela ligada — o que não está numa lista some em
+silêncio. Antes de medir:
+1. Liste TODA vista do protótipo do módulo — aba, Novo, Editar, gaveta, tela ligada — e, ao
+   lado, a tela viva correspondente ou "não existe na produção". Fontes:
+   `node scripts/design/detectar-telas.mjs --staging prototipo-ui/cowork` (telas do protótipo e
+   o alvo de cada uma; acusa as sem par) + a tabela de rotas do próprio `-page.jsx` do módulo
+   (qual aba/gaveta/edição cada rota abre). ⚠️ Confira na primeira execução se o
+   `detectar-telas` enxerga aba e gaveta dentro de um mesmo arquivo; se não enxergar, a tabela
+   de rotas cobre.
+2. A lista mora no dono que já existe: `memory/requisitos/<Mod>/<Tela>-visual-comparison.md`.
+   Não crie arquivo novo de inventário.
+3. Cada linha fecha como **igual**, **diferente** (com a tabela de diferenças) ou **não medida**
+   (com o motivo). Só se diz "igualado" com **todas** as linhas fechadas — linha sem veredito
+   impede declarar pronto.
+
 Execução pela skill `comparar-design-prod` (âncora via `node scripts/design/ancora.mjs`).
 ⚠️ Medir produção exige navegador com acesso e login (sessão local com browser, ou staging).
 Uma sessão na nuvem sem acesso à produção pode medir o protótipo e ler o código, mas não pode
