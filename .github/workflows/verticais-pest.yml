@@ -200,6 +200,9 @@ on:
       # US-PSI-001/002/003 — Psicologia (sigilo do registro privado, escopo 98×99 e triggers só-inclusão exigem MySQL).
       - 'Modules/Psicologia/**'
       - 'resources/js/Pages/Psicologia/**'
+      # US-SS-001/002/003 — ServicoSocial (FK, escopo 98×99, sigilo CFESS e triggers só-inclusão exigem MySQL).
+      - 'Modules/ServicoSocial/**'
+      - 'resources/js/Pages/ServicoSocial/**'
       # US-DFIB-003/004 — fundo do DiagnosticoFibro (FK, escopo 98×99 e trigger só-inclusão exigem MySQL);
       # US-DFIB-006/007 — núcleo regulado e casos de referência (Tests/Unit, puro).
       # US-DFIB-010/013 — confirmação item a item e registro só-inclusão (trigger exige MySQL).
@@ -405,6 +408,9 @@ jobs:
               # US-PSI-001/002/003 — Psicologia.
               - 'Modules/Psicologia/**'
               - 'resources/js/Pages/Psicologia/**'
+              # US-SS-001/002/003 — ServicoSocial.
+              - 'Modules/ServicoSocial/**'
+              - 'resources/js/Pages/ServicoSocial/**'
               # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
               - 'Modules/DiagnosticoFibro/**'
               # US-DFIB-012 — contrato do prontuário que recebe a avaliação assinada.
@@ -1156,6 +1162,10 @@ jobs:
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialIndexTelaContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialLaudoConjuntoContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialSigilosoContratoTest.php \
             Modules/Superadmin/Tests/Feature/AssinaturaAtivaDeterministaTest.php \
             Modules/Superadmin/Tests/Feature/CrossTenantSuperadminTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaPagaUpdateSubscriptionTest.php \

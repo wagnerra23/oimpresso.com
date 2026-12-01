@@ -40,5 +40,6 @@
     "Vestuario": true,
     "VozDoCliente": true,
     "Whatsapp": true,
-    "Woocommerce": true
+    "Woocommerce": true,
+    "ServicoSocial": true
 }

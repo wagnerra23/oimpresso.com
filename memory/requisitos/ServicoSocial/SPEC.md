@@ -1,11 +1,11 @@
 ---
 id: requisitos-servicosocial-spec
 module: ServicoSocial
-version: "0.1.0"
+version: "0.2.0"
 last_updated: "2026-12-01"
 owners: [W]
-status: rascunho
-status_nota: "Planejado pela ADR 0461; todas as US planejadas (MVP todo, Premium backlog); nenhuma construída"
+status: ativo
+status_nota: "Lote 5 em construção: US-SS-001, 002 e 003 entregues; 004 e 005 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Serviço social e laudo biopsicossocial conjunto"
 pii: false
@@ -40,9 +40,11 @@ related_adrs:
 
 ### US-SS-001 · Compartimento sigiloso do assistente social — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 5 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 5 · ADR 0461
+**Implementado em:** `Modules/ServicoSocial/Services/CompartimentoSigiloso.php` · `Modules/ServicoSocial/Services/ServicoSocialAcesso.php` · `Modules/ServicoSocial/Services/Auditar.php` · `Modules/ServicoSocial/Entities/Perfil.php` · `Modules/ServicoSocial/Entities/Sigiloso.php` · `Modules/ServicoSocial/Entities/Transferencia.php` · `Modules/ServicoSocial/Entities/Auditoria.php` · `Modules/ServicoSocial/Http/Controllers/PerfisController.php` · `Modules/ServicoSocial/Http/Controllers/CasoController.php` · `resources/js/Pages/ServicoSocial/Caso.tsx` · `resources/js/Pages/ServicoSocial/Index.tsx`
+
+**Testado em:** `Modules/ServicoSocial/Tests/Feature/ServicoSocialSigilosoContratoTest.php` · `Modules/ServicoSocial/Tests/Feature/ServicoSocialIndexTelaContratoTest.php` · `Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php`
 
 **Objetivo:** guardar o material sigiloso só para assistentes sociais, com auditoria e transferência formal no desligamento.
 
@@ -50,22 +52,34 @@ related_adrs:
 - teste de acesso: nenhum outro papel lê;
 - transferência formal registrada (Res. CFESS 556/2009).
 
+**Casos:** `resources/js/Pages/ServicoSocial/Caso.casos.md` (UC-SSC-01..04) · `resources/js/Pages/ServicoSocial/Index.casos.md` (UC-SS-03).
+
+**Nota de entrega:** abre só quem tem perfil CRESS ativo na empresa e é o assistente social do caso (papel na equipe do LinhaCuidado) ou o custodiante do registro; nem superadmin nem `servicosocial.gerir` leem. O texto é cifrado e não se apaga (trigger). O gestor registra o perfil de outro usuário (ninguém registra o próprio) e, no desligamento, transfere ao substituto ou lacra para o CRESS sem ler o conteúdo. Toda abertura e toda tentativa negada ficam em `ss_auditoria` (só inclusão).
+
 ### US-SS-002 · Estudo social e parecer social no padrão CFESS — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 5 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 5 · ADR 0461
+**Implementado em:** `Modules/ServicoSocial/Services/DocumentosSociais.php` · `Modules/ServicoSocial/Services/AssinaturaIcpBrasil.php` · `Modules/ServicoSocial/Entities/Documento.php` · `Modules/ServicoSocial/Entities/Assinatura.php` · `Modules/ServicoSocial/Config/config.php` (modelos) · `Modules/ServicoSocial/Http/Controllers/CasoController.php` · `resources/js/Pages/ServicoSocial/Caso.tsx` · `resources/js/Pages/ServicoSocial/_components/AssinarIcp.tsx`
+
+**Testado em:** `Modules/ServicoSocial/Tests/Feature/ServicoSocialSigilosoContratoTest.php`
 
 **Objetivo:** oferecer os modelos de estudo social e de parecer social.
 
 **DoD:**
 - assinados com ICP-Brasil.
 
+**Casos:** `resources/js/Pages/ServicoSocial/Caso.casos.md` (UC-SSC-05).
+
+**Nota de entrega:** a assinatura é o CMS destacado (.p7s) que o profissional gera no assinador dele sobre o documento exato que a tela entrega; o servidor confere a assinatura contra o documento, exige emissor ICP-Brasil e certificado na validade. A cadeia até a AC Raiz só é conferida com `SERVICOSOCIAL_ICP_CADEIA` configurado; sem ela, a assinatura fica marcada "cadeia a conferir" [a conferir com o CRESS-SC].
+
 ### US-SS-003 · Laudo biopsicossocial conjunto em seções — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 5 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 5 · ADR 0461
+**Implementado em:** `Modules/ServicoSocial/Services/LaudoConjunto.php` · `Modules/ServicoSocial/Services/FontesDaSecao.php` · `Modules/ServicoSocial/Services/Fontes/FonteFisio.php` · `Modules/ServicoSocial/Contracts/FonteDaSecao.php` · `Modules/ServicoSocial/Services/AssinaturaIcpBrasil.php` · `Modules/ServicoSocial/Entities/Laudo.php` · `Modules/ServicoSocial/Entities/Secao.php` · `Modules/ServicoSocial/Http/Controllers/LaudosController.php` · `resources/js/Pages/ServicoSocial/Laudo.tsx` · `resources/js/Pages/ServicoSocial/Index.tsx`
+
+**Testado em:** `Modules/ServicoSocial/Tests/Feature/ServicoSocialLaudoConjuntoContratoTest.php` · `Modules/ServicoSocial/Tests/Feature/ServicoSocialIndexTelaContratoTest.php` · `Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php`
 
 **Objetivo:** montar o laudo com seções de médico, assistente social, psicólogo, fisio e TO, cada uma travada para os demais e assinada com ICP-Brasil.
 
@@ -74,6 +88,10 @@ related_adrs:
 - cada seção é lida do módulo dono pelo Model dele;
 - substitui o laudo SES-SC atual do Fisio (ver US-FISIO-084);
 - formato da Lei 15.176/2025.
+
+**Casos:** `resources/js/Pages/ServicoSocial/Laudo.casos.md` (UC-SSL-01..06) · `resources/js/Pages/ServicoSocial/Index.casos.md` (UC-SS-00..02).
+
+**Nota de entrega:** seções de médico, assistente social, psicólogo, fisioterapeuta e TO (médico e assistente social obrigatórias); cada uma é escrita e assinada só por quem tem aquele papel na equipe do plano e trava depois de assinada. A seção do fisio lê o laudo SES-SC finalizado pelo Model do Fisio; Medicina, Psicologia e TO ainda não existem, então as seções delas são texto livre e passam a receber dados quando o módulo registrar a sua `FonteDaSecao` (lotes 2 e 3). A conclusão conjunta abre com todas as seções assinadas e fecha com a assinatura de todas as profissões. O laudo SES-SC do Fisio continua funcionando: "substitui" vira caminho preferido; a migração dos laudos antigos fica na US-FISIO-084. O laudo sai como subsídio técnico, nunca certificação da deficiência.
 
 ### US-SS-004 · Checklist de direitos com encaminhamentos — **P1**
 
