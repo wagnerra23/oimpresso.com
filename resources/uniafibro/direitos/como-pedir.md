@@ -110,7 +110,10 @@ documentos originais.
 - **Juizado Especial Federal:** causas contra o INSS de até 60 salários mínimos vão para o
   Juizado Especial Federal, e a lei permite indicar representante que não seja advogado (arts.
   3º e 10 da [Lei 10.259/2001](https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10259.htm)).
-  Mesmo assim, ter orientação da DPU ou de um advogado ajuda muito.
+  Mesmo assim, ter orientação da DPU ou de um advogado ajuda muito. **Antes de entrar na Justiça,
+  é preciso ter pedido o benefício no INSS:** o STF decidiu que, em regra, sem o pedido prévio não
+  há ação ([STF, Tema 350](https://portal.stf.jus.br/jurisprudenciaRepercussao/tema.asp?num=350)).
+  Leve à Justiça Federal a decisão do INSS, a cópia do laudo pericial, os relatórios e os exames.
 - **Assuntos do Estado** (carteira catarinense, atendimento no SUS estadual): procure a
   [Defensoria Pública de Santa Catarina](https://www.defensoria.sc.def.br/). Se a sua cidade não
   tiver Defensoria, pergunte no fórum sobre assistência judiciária gratuita.

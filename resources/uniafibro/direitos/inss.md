@@ -8,6 +8,8 @@ disclaimer_version: 2
 fontes:
   - titulo: "Lei 8.213/1991 — Planos de Benefícios da Previdência (Planalto)"
     url: "https://www.planalto.gov.br/ccivil_03/leis/l8213cons.htm"
+  - titulo: "EC 103/2019, art. 26 — cálculo das aposentadorias (Planalto)"
+    url: "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc103.htm"
   - titulo: "Decreto 12.534/2025 — Bolsa Família na renda do BPC (Planalto)"
     url: "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12534.htm"
   - titulo: "INSS — Auxílio por incapacidade temporária"
@@ -79,6 +81,27 @@ art. 3º, para a **mulher**:
 
 Para o homem, os tempos são 25, 29 e 33 anos, e a idade é 60 anos. O grau é definido por
 **avaliação médica e funcional** do INSS (art. 4º).
+
+## Quanto paga cada benefício
+
+O INSS calcula a **média** de todos os salários de contribuição desde julho de 1994 e aplica um
+percentual, que muda conforme o benefício:
+
+| Benefício | Quanto paga |
+|---|---|
+| Afastamento (auxílio por incapacidade temporária) | 91% do salário de benefício ([Lei 8.213/1991, art. 61](https://www.planalto.gov.br/ccivil_03/leis/l8213cons.htm)) |
+| Aposentadoria por incapacidade permanente (doença comum) | **60% da média**, mais 2 pontos por ano de contribuição acima de 20 anos (homem) ou 15 anos (mulher) ([EC 103/2019, art. 26, § 2º, III](https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc103.htm)) |
+| Aposentadoria por incapacidade permanente (acidente do trabalho, doença profissional ou do trabalho) | 100% da média ([EC 103/2019, art. 26, § 3º, II](https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc103.htm)) |
+| Aposentadoria da pessoa com deficiência, por tempo de contribuição | **100%** do salário de benefício ([LC 142/2013, art. 8º, I](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp142.htm)) |
+| Aposentadoria da pessoa com deficiência, por idade | 70%, mais 1% a cada 12 contribuições, até 100% ([LC 142/2013, art. 8º, II](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp142.htm)) |
+| BPC | 1 salário mínimo, sem 13º |
+
+O STF confirmou em dezembro de 2025 que a regra dos 60% vale
+([Agência Gov](https://agenciagov.ebc.com.br/noticias/202512/stf-declara-constitucional-regra-do-calculo-da-aposentadoria-por-incapacidade-permanente)). **Exemplo:** um homem com 25 anos de contribuição recebe 70% da média na
+aposentadoria por incapacidade permanente. Se for reconhecido como pessoa com deficiência grave
+(25 anos), recebe 100%. Por isso, quem tem tempo de contribuição perto do exigido pela LC 142 deve
+calcular os dois caminhos antes de pedir. Um advogado previdenciário ou a Defensoria Pública da
+União faz essa conta.
 
 ## BPC: um salário mínimo para quem não tem renda
 
