@@ -1,0 +1,182 @@
+<?php
+
+namespace Modules\Nutricao\Http\Controllers;
+
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\LinhaCuidado\Entities\Plano;
+use Modules\LinhaCuidado\Services\PacientesDaLinha;
+use Modules\Nutricao\Entities\Antropometria;
+use Modules\Nutricao\Entities\Registro;
+use Modules\Nutricao\Services\NutricaoAcesso;
+
+/**
+ * Prontuário nutricional (US-NUT-001/002/005 · ADR 0461 D4 · Res. CFN 594/2017).
+ *
+ *  - index:     pacientes cujo plano de cuidado tem o usuário como nutricionista (PT-01);
+ *  - show:      prontuário (anamnese, diagnóstico nutricional, conduta, evolução) e antropometria (PT-03);
+ *  - registrar: novo registro no prontuário (ou retificação de um anterior);
+ *  - medir:     nova medida antropométrica.
+ *
+ * Plano, equipe e paciente vêm do LinhaCuidado, lidos só pelos Models e serviços dele. Quem não é
+ * nutricionista ativo do plano → 404; nutricionista sem perfil CRN completo lê, mas não escreve (403).
+ */
+class ProntuarioController extends Controller
+{
+    public function __construct(
+        private readonly NutricaoAcesso $acesso,
+        private readonly PacientesDaLinha $pacientes,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $planos = $this->acesso->planos($request->user())->with('linha')->orderByDesc('id')->get();
+        $ids = $planos->pluck('id')->all();
+        $nomes = $this->pacientes->nomes($planos->pluck('paciente_id')->map('intval')->all());
+        // business_id explícito além do HasBusinessScope (Tier 0 · ADR 0093).
+        $biz = $this->empresa($request);
+        $registros = Registro::query()->where('business_id', $biz)->whereIn('plano_id', $ids)
+            ->selectRaw('plano_id, count(*) as total, max(created_at) as ultimo')->groupBy('plano_id')->get()->keyBy('plano_id');
+        $medidas = Antropometria::query()->where('business_id', $biz)->whereIn('plano_id', $ids)
+            ->orderBy('medido_em')->orderBy('id')->get()->groupBy('plano_id');
+
+        return Inertia::render('Nutricao/Index', [
+            'pacientes' => $planos->map(function (Plano $p) use ($nomes, $registros, $medidas) {
+                $ultima = $medidas->get($p->id)?->last();
+
+                return [
+                    'plano_id' => $p->id,
+                    'paciente' => $nomes[$p->paciente_id] ?? 'Paciente #'.$p->paciente_id,
+                    'linha' => $p->linha->nome ?? '',
+                    'situacao' => $p->situacao,
+                    'registros' => (int) ($registros->get($p->id)->total ?? 0),
+                    'ultimo_registro' => $registros->get($p->id)?->ultimo ? substr((string) $registros->get($p->id)->ultimo, 0, 10) : null,
+                    'peso' => $ultima ? (float) $ultima->peso_kg : null,
+                    'imc' => $ultima?->imc(),
+                ];
+            })->values()->all(),
+        ]);
+    }
+
+    public function show(Request $request, int $id): Response
+    {
+        $user = $request->user();
+        $plano = $this->acesso->planoOuFalha($id, $user);
+        $plano->load('linha');
+        $eu = $this->acesso->membro($plano, $user);
+
+        $registros = Registro::query()->with('autor:id,first_name,last_name')
+            ->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
+            ->orderByDesc('created_at')->orderByDesc('id')->get();
+        $medidas = Antropometria::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
+            ->orderBy('medido_em')->orderBy('id')->get();
+
+        return Inertia::render('Nutricao/Prontuario', [
+            'plano' => [
+                'id' => $plano->id,
+                'titulo' => $plano->titulo,
+                'linha' => $plano->linha->nome ?? '',
+                'paciente' => $this->pacientes->nome($plano->paciente_id) ?? 'Paciente #'.$plano->paciente_id,
+                'situacao' => $plano->situacao,
+                'inicio' => $plano->inicio->toDateString(),
+            ],
+            'perfil' => [
+                'conselho' => $eu?->conselho,
+                'registro' => $eu?->registro,
+                'uf' => $eu?->uf,
+                'pode_escrever' => $this->acesso->temCrn($eu),
+            ],
+            'tipos' => collect((array) config('nutricao.tipos_registro'))->map(fn ($r, $k) => ['tipo' => $k, 'rotulo' => $r])->values()->all(),
+            'registros' => $registros->map(fn (Registro $r) => [
+                'id' => $r->id,
+                'tipo' => $r->tipo,
+                'texto' => $r->texto,
+                'retifica_id' => $r->retifica_id,
+                'autor' => $r->autor !== null ? trim($r->autor->first_name.' '.$r->autor->last_name) : 'Usuário #'.$r->autor_id,
+                'crn' => "CRN {$r->crn_registro}/{$r->crn_uf}",
+                'em' => $r->created_at->toIso8601String(),
+            ])->values()->all(),
+            'medidas' => $medidas->map(fn (Antropometria $m) => [
+                'id' => $m->id,
+                'medido_em' => $m->medido_em->toDateString(),
+                'peso_kg' => (float) $m->peso_kg,
+                'altura_cm' => (float) $m->altura_cm,
+                'cintura_cm' => $m->cintura_cm !== null ? (float) $m->cintura_cm : null,
+                'imc' => $m->imc(),
+                'faixa_imc' => Antropometria::faixaImc($m->imc()),
+                'observacao' => $m->observacao,
+            ])->values()->all(),
+        ]);
+    }
+
+    public function registrar(Request $request, int $id): RedirectResponse
+    {
+        $user = $request->user();
+        $plano = $this->acesso->planoOuFalha($id, $user);
+        abort_unless($this->acesso->podeEscrever($plano, $user), 403, 'Só nutricionista com CRN cadastrado na equipe escreve no prontuário.');
+        $dados = $request->validate([
+            'tipo' => ['required', Rule::in(Registro::tipos())],
+            'texto' => ['required', 'string', 'min:3', 'max:10000'],
+            'retifica_id' => ['nullable', 'integer'],
+        ]);
+        if (! empty($dados['retifica_id'])) {
+            $original = Registro::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
+                ->whereKey((int) $dados['retifica_id'])->first();
+            if ($original === null) {
+                throw ValidationException::withMessages(['retifica_id' => 'O registro a retificar não é deste prontuário.']);
+            }
+            $dados['tipo'] = $original->tipo;
+        }
+        $eu = $this->acesso->membro($plano, $user);
+
+        Registro::query()->create([
+            'business_id' => $plano->business_id,
+            'plano_id' => $plano->id,
+            'paciente_id' => $plano->paciente_id,
+            'tipo' => $dados['tipo'],
+            'texto' => $dados['texto'],
+            'retifica_id' => $dados['retifica_id'] ?? null,
+            'autor_id' => (int) $user->getAuthIdentifier(),
+            'crn_registro' => (string) $eu->registro,
+            'crn_uf' => strtoupper((string) $eu->uf),
+        ]);
+
+        return back()->with('success', empty($dados['retifica_id']) ? 'Registro incluído no prontuário.' : 'Retificação incluída; o registro original continua no prontuário.');
+    }
+
+    public function medir(Request $request, int $id): RedirectResponse
+    {
+        $user = $request->user();
+        $plano = $this->acesso->planoOuFalha($id, $user);
+        abort_unless($this->acesso->podeEscrever($plano, $user), 403, 'Só nutricionista com CRN cadastrado na equipe registra antropometria.');
+        $f = (array) config('nutricao.faixas');
+        $dados = $request->validate([
+            'medido_em' => ['required', 'date', 'before_or_equal:today'],
+            'peso_kg' => ['required', 'numeric', "between:{$f['peso_kg'][0]},{$f['peso_kg'][1]}"],
+            'altura_cm' => ['required', 'numeric', "between:{$f['altura_cm'][0]},{$f['altura_cm'][1]}"],
+            'cintura_cm' => ['nullable', 'numeric', "between:{$f['cintura_cm'][0]},{$f['cintura_cm'][1]}"],
+            'observacao' => ['nullable', 'string', 'max:500'],
+        ], [
+            'medido_em.before_or_equal' => 'A data da medida não pode ser no futuro.',
+        ]);
+
+        Antropometria::query()->create($dados + [
+            'business_id' => $plano->business_id,
+            'plano_id' => $plano->id,
+            'paciente_id' => $plano->paciente_id,
+            'autor_id' => (int) $user->getAuthIdentifier(),
+        ]);
+
+        return back()->with('success', 'Medida registrada.');
+    }
+
+    private function empresa(Request $request): int
+    {
+        return (int) $request->session()->get('user.business_id');
+    }
+}

@@ -1,0 +1,81 @@
+---
+name: "SUPERFÍCIE — Nutricao"
+description: "Índice GERADO dos artefatos do módulo Nutricao reconhecidos pelo classificador, agrupados por papel. NÃO editar à mão."
+type: reference
+authority: generated
+lifecycle: ativo
+module: Nutricao
+---
+
+# 🗺️ Superfície de código — Nutricao
+
+> ⚙️ **Gerado por máquina** (`scripts/governance/module-surface.mjs`). NÃO edite à mão — a próxima geração sobrescreve.
+> Regenerar: `node scripts/governance/module-surface.mjs Nutricao --write`. Validar frescor: `--check` (exit 1 se a árvore mudou e isto não foi regenerado).
+>
+> **O que isto é:** o inventário completo das raízes `Modules/Nutricao/**` + `resources/js/Pages/Nutricao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
+
+**Total mapeado:** 25 arquivos em 13 papéis.
+
+## Controllers — 3
+
+- [DataController.php](../../../Modules/Nutricao/Http/Controllers/DataController.php)
+- [InstallController.php](../../../Modules/Nutricao/Http/Controllers/InstallController.php)
+- [ProntuarioController.php](../../../Modules/Nutricao/Http/Controllers/ProntuarioController.php)
+
+## Middleware — 1
+
+- [NutricaoLiberado.php](../../../Modules/Nutricao/Http/Middleware/NutricaoLiberado.php)
+
+## Services — 1
+
+- [NutricaoAcesso.php](../../../Modules/Nutricao/Services/NutricaoAcesso.php)
+
+## Models / Entities — 2
+
+- [Antropometria.php](../../../Modules/Nutricao/Entities/Antropometria.php)
+- [Registro.php](../../../Modules/Nutricao/Entities/Registro.php)
+
+## Providers — 2
+
+- [NutricaoServiceProvider.php](../../../Modules/Nutricao/Providers/NutricaoServiceProvider.php)
+- [RouteServiceProvider.php](../../../Modules/Nutricao/Providers/RouteServiceProvider.php)
+
+## Rotas — 1
+
+- [web.php](../../../Modules/Nutricao/Routes/web.php)
+
+## Migrations (schema) — 1
+
+- [2026_12_01_000001_create_nutricao_tables.php](../../../Modules/Nutricao/Database/Migrations/2026_12_01_000001_create_nutricao_tables.php)
+
+## Config — 1
+
+- [config.php](../../../Modules/Nutricao/Config/config.php)
+
+## Telas (Inertia/React) — 2
+
+- [Index.tsx](../../../resources/js/Pages/Nutricao/Index.tsx)
+- [Prontuario.tsx](../../../resources/js/Pages/Nutricao/Prontuario.tsx)
+
+## Charters (lei da tela) — 2
+
+- [Index.charter.md](../../../resources/js/Pages/Nutricao/Index.charter.md)
+- [Prontuario.charter.md](../../../resources/js/Pages/Nutricao/Prontuario.charter.md)
+
+## Casos (contrato UC) — 2
+
+- [Index.casos.md](../../../resources/js/Pages/Nutricao/Index.casos.md)
+- [Prontuario.casos.md](../../../resources/js/Pages/Nutricao/Prontuario.casos.md)
+
+## Testes (Pest) — 2
+
+- 2 em [Modules/Nutricao/Tests/Feature/](../../../Modules/Nutricao/Tests/Feature)
+- _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
+
+## Demais arquivos (manifestos, docs, assets e misc) — 5
+
+- [nutricao.php](../../../Modules/Nutricao/Resources/lang/pt-BR/nutricao.php)
+- [composer.json](../../../Modules/Nutricao/composer.json)
+- [module.json](../../../Modules/Nutricao/module.json)
+- [SCOPE.md](../../../memory/requisitos/Nutricao/SCOPE.md)
+- [tipos.ts](../../../resources/js/Pages/Nutricao/_components/tipos.ts)
