@@ -50,6 +50,7 @@ tier: B
    áreas de mesma largura. Colunas da tabela são pareadas pelo **cabeçalho** do `thead`; sem
    cabeçalho num lado, voltam ao índice. Linha `SAÚDE`/`SONDA` com `NÃO MEDI` = render ou seletor
    quebrado — conserte e meça de novo, nunca leia como divergência.
+   **Injete a sonda duas vezes em cada lado, com 1s de intervalo, e salve a 2ª**: ela compara a contagem de elementos com a leitura anterior e sai `NÃO MEDI` se a tela ainda estava montando (largura, zoom ou tema diferentes entre os lados também saem `NÃO MEDI`).
 4. **Dimensões não-mecanizadas** (D1 rede/partial-reload · D3 ícones · D5 footer/somatórios):
    seguir o [PROTOCOLO-COMPARACAO-RUNTIME](../../../memory/requisitos/_DesignSystem/PROTOCOLO-COMPARACAO-RUNTIME.md)
    passo a passo — D1 SEMPRE (clicar 1 filtro + `read_network_requests`).
