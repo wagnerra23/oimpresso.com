@@ -23,18 +23,18 @@
       "detail": {
         "coverage_pct": 93.1,
         "specs_total": 61,
-        "us_total": 1298,
+        "us_total": 1299,
         "anchor_coverage_pct": 93.1,
         "by_state": {
           "sem_campo": 79,
           "placeholder": 6,
           "pendente": 532,
           "parcial": 161,
-          "anchored_ok": 516,
+          "anchored_ok": 517,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1226,
+        "fields_total": 1227,
         "fields_placeholder": 6,
         "fields_grammar_ok": 975,
         "orphan_fields": 7,
