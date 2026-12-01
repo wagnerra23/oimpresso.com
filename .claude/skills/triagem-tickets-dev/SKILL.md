@@ -70,10 +70,12 @@ COPY/DECISÃO vai junto, como pergunta, sem bloquear o resto.
 
 Todo item VISUAL roda com este pedido como padrão, sem o usuário precisar colar:
 
-> Cheque todas as telas, gavetas e drawers e iguale todos os componentes ao protótipo em
-> tudo. Meça os dois lados com a mesma sonda e me mostre a tabela de todas as propriedades
-> que diferem, com antes e depois. O que não puder ficar igual, me diga qual e por quê antes
-> de abrir o PR.
+> Cheque todas as telas do caminho (abas, gavetas, drawers e modais que os botões abrem) e
+> iguale todos os componentes ao protótipo em tudo, **nos temas claro e escuro**. Antes de
+> igualar, confira o Design System: onde o protótipo e o DS divergem, me pergunte qual seguir
+> antes de codar. Meça os dois lados com a mesma sonda e me mostre a tabela de todas as
+> propriedades que diferem, com antes e depois. O que não puder ficar igual, me diga qual e
+> por quê antes de abrir o PR.
 
 **Inventário antes de igualar.** Pedido de "igualar o módulo X" costuma deixar de fora uma aba,
 uma tela de Novo/Editar, uma gaveta ou uma tela ligada — o que não está numa lista some em
@@ -95,6 +97,25 @@ Execução pela skill `comparar-design-prod` (âncora via `node scripts/design/a
 ⚠️ Medir produção exige navegador com acesso e login (sessão local com browser, ou staging).
 Uma sessão na nuvem sem acesso à produção pode medir o protótipo e ler o código, mas não pode
 afirmar como a tela está em produção — diga isso em vez de supor.
+
+### Medir uma vez só
+
+Medido em 2026-12-01 na devolução de venda: a medição foi refeita três vezes e a correção
+virou dois PRs (#11702 e #11716). Para sair certo de primeira:
+
+- **Os dois temas na mesma rodada.** Com app vivo ou staging:
+  `node scripts/design/design-diff-lote.mjs --tela <Mod/Tela> --tema ambos`. À mão: troque o
+  tema pelas três marcas (classe `dark` e `data-theme` no `html`, `data-theme` no `.cockpit`) e
+  só aceite o retrato quando a sonda não acusar transição em andamento.
+- **Declare os papéis antes de medir.** `cartao` é o cartão de seção: a margem do título não
+  mostra se os cartões encostam na borda. `componentes` leva o MESMO nome nos dois lados
+  (`campoForm`, `qtdTabela`, `botaoPrincipal`). Nunca compare o "primeiro input" de cada lado.
+- **Sonda colada à mão:** `node scripts/design/design-diff.mjs --probe --min` (13 KB em vez de
+  41 KB). Prefira o navegador do app: o Chrome devolve cerca de 1.000 caracteres por leitura e o
+  resultado chega em pedaços.
+- **Protótipo × DS.** Confira botão, campo e cabeçalho em `prototipo-ui/design-system/components/`
+  antes de codar. Onde o protótipo sai do DS, a escolha é do dono, não do agente.
+- **Um checkout, uma sessão.** Se outra sessão estiver usando o checkout, não troque de branch.
 
 ## Revisão protótipo × DS — modo barato
 

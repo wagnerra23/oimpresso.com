@@ -85,6 +85,9 @@
  *
  * Uso:
  *   node scripts/design/design-diff.mjs --probe                       # imprime a sonda pra injetar
+ *   node scripts/design/design-diff.mjs --probe --min                 # a mesma sonda reduzida (~13 KB), pra colar à mão; exit 2 sem esbuild
+ *   Papéis opcionais em __DD_ROLES: `cartao` (seletor do cartão de seção: margem e espaço dos
+ *   cartões, além da do título) e `componentes` ({ nome: seletor } — pareia pelo NOME, não pela ordem).
  *   node scripts/design/design-diff.mjs --probe --salvar prod         # sonda que GRAVA prod.json (download) e devolve recibo
  *   node scripts/design/design-diff.mjs --recibo prod.json --esperado <fnv>      # confere o arquivo contra o recibo (0/1/2)
  *   node scripts/design/design-diff.mjs --probe --partes prod [--tam 6000]  # sonda que guarda o snapshot NA ABA e devolve recibo + nº de partes
@@ -507,6 +510,12 @@ export const PROBE_SOURCE = /* js */ `(() => {
       : null;
     return { papeis, atalhos };
   })() : null;
+  // COMPONENTES POR PAPEL (2026-12-01). '__DD_ROLES.componentes' = { <nome>: '<seletor DESTE
+  // lado>' } pareia elemento com elemento pelo NOME que quem mede escolheu ('campoForm',
+  // 'qtdTabela', 'botaoPrincipal'), não pela ordem no DOM. Medido na devolução: o 1º input de
+  // cada lado era outra coisa (a quantidade da tabela no protótipo, o número da devolução na
+  // prod), e a comparação por ordem pareou um com o outro. Mesma medida do shell (papelInfo).
+  const componentes = R.componentes ? Object.fromEntries(Object.keys(R.componentes).map((k) => [k, papelInfo(R.componentes[k])])) : null;
   // ── GAVETA (drawer/Sheet) — 2026-10-19 ────────────────────────────────────────
   // Config em '__DD_ROLES.drawer' = { raiz: '<seletor da gaveta>', <papel>: '<seletor>' }, no
   // molde do SHELL: o seletor difere por lado, o papel é o mesmo, e cada papel é medido pela
@@ -702,7 +711,25 @@ export const PROBE_SOURCE = /* js */ `(() => {
       if (e === area) break;
     }
     const ra = area.getBoundingClientRect(), rt = t.getBoundingClientRect();
+    // CARTÕES (2026-12-01). A margem acima é medida a partir do TÍTULO, e o título pode ter
+    // recuo próprio enquanto os cartões encostam na borda: na Nova devolução › Usar esta venda a
+    // prod tinha 24px no título e 0px nos cartões (o menu e a barra de rolagem colavam neles), e
+    // a sonda dizia margem 24. Com '__DD_ROLES.cartao' (seletor do cartão de seção DESTE lado)
+    // sai a margem dos cartões e o espaço entre eles; sem o papel, 'cartoes' fica null.
+    const cartoes = (() => {
+      if (!R.cartao) return null;
+      const els = qa(R.cartao).filter(visivelEl);
+      if (!els.length) return { n: 0, esq: null, dir: null, espaco: null };
+      const rs = els.map((e) => e.getBoundingClientRect());
+      const esq = Math.min(...rs.map((r) => r.left)), dir = Math.max(...rs.map((r) => r.right));
+      // Espaço vertical entre cartões da MESMA coluna (mesma borda esquerda), em ordem de altura.
+      const col = rs.filter((r) => Math.abs(r.left - rs[0].left) <= 2).sort((x, y) => x.top - y.top);
+      let espaco = null;
+      for (let i = 1; i < col.length; i++) { const g = col[i].top - col[i - 1].bottom; if (g >= 0) { espaco = meio(g); break; } }
+      return { n: els.length, esq: meio(esq - ra.left), dir: meio(ra.right - dir), espaco };
+    })();
     return {
+      cartoes,
       area: area.tagName.toLowerCase() + (area.className && typeof area.className === 'string' ? '.' + area.className.trim().split(/\\s+/)[0] : ''),
       areaLargura: meio(ra.width), janela: window.innerWidth,
       paddingEsq: meio(padE), paddingDir: meio(padD), maxWidth: maxW,
@@ -737,7 +764,7 @@ export const PROBE_SOURCE = /* js */ `(() => {
     // view mede a TELA ERRADA e devolve veredito plausível — o pior tipo de erro.
     assinatura: textoVisivel(document.body).slice(0, 20000),
     pagina,
-    roles: { kpi, title, primary, filterRows: filterEls.length ? visualRows(filterEls) : null, contratos, celulas, tabela, shell, chart, drawer, ocultos },
+    roles: { kpi, title, primary, filterRows: filterEls.length ? visualRows(filterEls) : null, contratos, celulas, tabela, shell, componentes, chart, drawer, ocultos },
   };
 })()`;
 
@@ -1627,11 +1654,37 @@ function dimPagina(prod, design) {
   if ((a.maxWidth || 'none') !== (b.maxWidth || 'none')) rows.push({ dim: 'D7', campo: 'pagina.maxWidth', prod: a.maxWidth || 'none', design: b.maxWidth || 'none', veredito: 'DIVERGE (a classificar)' });
   if (Math.abs(a.areaLargura - b.areaLargura) <= LIMIAR_MARGEM_PX) { num('respiroEsq'); num('respiroTopo'); }
   else rows.push({ dim: 'D7', campo: 'pagina.respiro', prod: a.areaLargura + 'px de área', design: b.areaLargura + 'px de área', veredito: 'SEM-DADO', detalhe: 'áreas de largura diferente: o respiro geométrico não se compara. Meça os dois lados na mesma largura de janela' });
+  // Cartões: só quando alguém declarou o papel. Um lado só, ou papel sem elemento visível, é
+  // SEM-DADO — nunca IGUAL por omissão.
+  const ca = a.cartoes, cb = b.cartoes;
+  if (ca || cb) {
+    if (!ca || !cb || !ca.n || !cb.n) {
+      rows.push({ dim: 'D7', campo: 'pagina.cartoes', prod: ca ? `${ca.n} cartão(ões)` : 'não medido', design: cb ? `${cb.n} cartão(ões)` : 'não medido', veredito: 'SEM-DADO', detalhe: 'declare `cartao` em __DD_ROLES nos DOIS lados, com seletor que case cartão visível' });
+    } else {
+      for (const k of ['esq', 'dir', 'espaco']) {
+        if (ca[k] === null || cb[k] === null) {
+          if (ca[k] !== cb[k]) rows.push({ dim: 'D7', campo: 'pagina.cartoes.' + k, prod: ca[k] === null ? 'não medido' : ca[k] + 'px', design: cb[k] === null ? 'não medido' : cb[k] + 'px', veredito: 'SEM-DADO', detalhe: k === 'espaco' ? 'um dos lados tem um cartão só na coluna' : '' });
+          continue;
+        }
+        if ((k === 'esq' || k === 'dir') && Math.abs(a.areaLargura - b.areaLargura) > LIMIAR_MARGEM_PX) continue;
+        if (Math.abs(ca[k] - cb[k]) > LIMIAR_MARGEM_PX) rows.push({ dim: 'D7', campo: 'pagina.cartoes.' + k, prod: ca[k] + 'px', design: cb[k] + 'px', veredito: 'DIVERGE (a classificar)', detalhe: `Δ ${Math.abs(ca[k] - cb[k])}px` });
+      }
+    }
+  }
   if (!rows.length) rows.push({ dim: 'D7', campo: 'pagina', prod: 'ok', design: 'ok', veredito: 'IGUAL' });
   return rows;
 }
 
-const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, dimCelulas, dimShell, dimGaveta, dimGrafico, dimPagina];
+// COMPONENTES POR PAPEL — a mesma régua do shell (dimShell), aplicada a '__DD_ROLES.componentes'.
+// Opt-in: sem o papel nos dois lados, nenhuma linha. Num lado só, SEM-DADO.
+function dimComponentes(prod, design) {
+  const P = prod.componentes, D = design.componentes;
+  if (!P && !D) return [];
+  if (!P || !D) return [{ dim: 'COMPONENTE', campo: 'componentes', prod: P ? 'ok' : 'não medido', design: D ? 'ok' : 'não medido', veredito: 'SEM-DADO', detalhe: 'declare `componentes` em __DD_ROLES nos DOIS lados, com os MESMOS nomes' }];
+  return dimShell({ shell: { papeis: P, atalhos: [] } }, { shell: { papeis: D, atalhos: [] } })
+    .map((r) => ({ ...r, dim: 'COMPONENTE', campo: r.campo === 'shell' ? 'componentes' : r.campo.replace(/^shell\./, 'comp.') }));
+}
+const DIMENSIONS = [dimLayout, dimTipografia, dimCor, dimAlinhamento, dimTexto, dimCelulas, dimShell, dimComponentes, dimGaveta, dimGrafico, dimPagina];
 
 /**
  * @param {any} prodSnap @param {any} designSnap
@@ -2974,6 +3027,75 @@ function selftest() {
       !sAninhMut.erro && !aninhadaOk(sAninhMut) && JSON.stringify(((sAninhMut.roles && sAninhMut.roles.celulas) || []).map((x) => x.cabecalho)) === '["CST","Base","Valor"]'],
   );
 
+  // CARTÕES NA MOLDURA (2026-12-01). Na devolução a prod tinha 24px no título e 0px nos cartões,
+  // e a margem medida pelo título escondia isso. O papel 'cartao' mede a margem e o espaço dos
+  // cartões; sem o papel nos dois lados, nada muda (opt-in).
+  const pgC = (cartoes) => ({ area: 'main', areaLargura: 1180, janela: 1440, paddingEsq: 24, paddingDir: 24, maxWidth: 'none', respiroEsq: 24, respiroTopo: 16, cartoes });
+  const linhasC = (a, b) => compare({ theme: 'light', pagina: a, roles: {} }, { theme: 'light', pagina: b, roles: {} }).rows.filter((r) => /^pagina/.test(r.campo));
+  const CART_PROD = { n: 4, esq: 0, dir: 15, espaco: 16 }, CART_PROTO = { n: 5, esq: 28, dir: 28, espaco: 12 };
+  const rCMorde = linhasC(pgC(CART_PROD), pgC(CART_PROTO));
+  const rCIgual = linhasC(pgC(CART_PROTO), pgC(CART_PROTO));
+  const rCUm = linhasC(pgC(CART_PROD), pgC(undefined));
+  const rCVazio = linhasC(pgC({ n: 0, esq: null, dir: null, espaco: null }), pgC(CART_PROTO));
+  // Sonda no jsdom: dois cartões visíveis um sobre o outro (0-20 e 40-60) e um escondido.
+  const prepCart = (w) => {
+    const sec = w.document.querySelectorAll('section')[1];
+    sec.insertAdjacentHTML('beforeend', '<div class="card" data-r="0,0,100,20">a</div><div class="card" data-r="0,40,100,60">b</div>');
+    w.document.querySelector('section').insertAdjacentHTML('beforeend', '<div class="card">oculto</div>');
+    const orig = w.Element.prototype.getBoundingClientRect;
+    w.Element.prototype.getBoundingClientRect = function () {
+      const d = this.getAttribute && this.getAttribute('data-r');
+      if (!d) return orig.call(this);
+      const [l, t, r, b] = d.split(',').map(Number);
+      return { x: l, y: t, left: l, top: t, right: r, bottom: b, width: r - l, height: b - t };
+    };
+  };
+  const cartOk = (snap) => { const c = snap && snap.pagina && snap.pagina.cartoes; return !!(c && c.n === 2 && c.esq === 0 && c.dir === 0 && c.espaco === 20); };
+  const sCart = sondaNoDom(PROBE_SOURCE, { ...ROLES_DV, cartao: '.card' }, prepCart);
+  const sCartSem = sondaNoDom(PROBE_SOURCE, ROLES_DV, prepCart);
+  const FILTRO_CART = 'qa(R.cartao).filter(visivelEl)';
+  const fonteCartTodos = PROBE_SOURCE.split(FILTRO_CART).length === 2 ? PROBE_SOURCE.replace(FILTRO_CART, 'qa(R.cartao)') : null;
+  const sCartMut = fonteCartTodos ? sondaNoDom(fonteCartTodos, { ...ROLES_DV, cartao: '.card' }, prepCart) : { erro: 'filtro de visibilidade dos cartões não encontrado na sonda' };
+  checks.push(
+    ['CARTÕES morde: margem 0×28, direita 15×28 e espaço 16×12 viram aviso', ['pagina.cartoes.esq', 'pagina.cartoes.dir', 'pagina.cartoes.espaco'].every((c) => rCMorde.some((r) => r.campo === c && r.veredito === 'DIVERGE (a classificar)'))],
+    ['CARTÕES: aviso, nunca bug', compare({ theme: 'light', pagina: pgC(CART_PROD), roles: {} }, { theme: 'light', pagina: pgC(CART_PROTO), roles: {} }).bugs === 0],
+    ['CARTÕES: CONTROLE -- iguais geram só a linha IGUAL da página', rCIgual.length === 1 && rCIgual[0].veredito === 'IGUAL'],
+    ['CARTÕES: papel só num lado sai SEM-DADO, nunca IGUAL', rCUm.some((r) => r.campo === 'pagina.cartoes' && r.veredito === 'SEM-DADO')],
+    ['CARTÕES: seletor que não casa cartão visível sai SEM-DADO', rCVazio.some((r) => r.campo === 'pagina.cartoes' && r.veredito === 'SEM-DADO')],
+    ['CARTÕES na sonda: margem e espaço dos visíveis' + (sCart.erro ? ' — ' + sCart.erro : ''), cartOk(sCart)],
+    ['CARTÕES na sonda: CONTROLE -- sem o papel, cartoes fica null', !!sCartSem.pagina && sCartSem.pagina.cartoes === null],
+    ['CARTÕES controle de mutação: sem o filtro de visibilidade, o escondido entra e a medida muda' + (sCartMut.erro ? ' — ' + sCartMut.erro : ''), !sCartMut.erro && !cartOk(sCartMut)],
+  );
+
+  // COMPONENTES POR PAPEL (2026-12-01). Na devolução o 1º input de cada lado era outra coisa, e o
+  // pareamento por ordem comparou a quantidade da tabela com o número da devolução. O papel nomeia.
+  const compo = (h, fs) => ({ seletor: '#x', n: 1, ocultos: 0, css: { height: h + 'px', fontSize: fs + 'px', borderRadius: '6px' }, caixa: { w: 200, h }, icone: null });
+  const linhasK = (a, b) => compare({ theme: 'light', roles: { componentes: a } }, { theme: 'light', roles: { componentes: b } }).rows.filter((r) => r.dim === 'COMPONENTE');
+  const rKMorde = linhasK({ campoForm: compo(30, 12.5) }, { campoForm: compo(35, 13) });
+  const rKIgual = linhasK({ campoForm: compo(35, 13) }, { campoForm: compo(35, 13) });
+  const rKUm = linhasK({ campoForm: compo(35, 13) }, undefined);
+  const rKNenhum = compare({ theme: 'light', roles: {} }, { theme: 'light', roles: {} }).rows.filter((r) => r.dim === 'COMPONENTE');
+  const sComp = sondaNoDom(PROBE_SOURCE, { ...ROLES_DV, componentes: { botaoPrincipal: '.bp' } });
+  checks.push(
+    ['COMPONENTES morde: o MESMO nome com altura e fonte diferentes vira aviso', rKMorde.some((r) => r.campo === 'comp.campoForm.height') && rKMorde.some((r) => r.campo === 'comp.campoForm.fontSize') && rKMorde.every((r) => r.veredito !== 'IGUAL')],
+    ['COMPONENTES: CONTROLE -- iguais geram uma linha IGUAL', rKIgual.length === 1 && rKIgual[0].campo === 'componentes' && rKIgual[0].veredito === 'IGUAL'],
+    ['COMPONENTES: papel só num lado sai SEM-DADO', rKUm.length === 1 && rKUm[0].veredito === 'SEM-DADO'],
+    ['COMPONENTES: CONTROLE -- sem o papel nos dois lados, nenhuma linha', rKNenhum.length === 0],
+    ['COMPONENTES na sonda: mede pelo nome, só o elemento visível' + (sComp.erro ? ' — ' + sComp.erro : ''), !!(sComp.roles && sComp.roles.componentes && sComp.roles.componentes.botaoPrincipal && sComp.roles.componentes.botaoPrincipal.n === 1)],
+  );
+
+  // --min (2026-12-01): sonda reduzida para colar à mão. Com esbuild, compila e fica menor;
+  // sem esbuild, sai 2 em vez de entregar a sonda inteira calada.
+  const rMin = cli(['--probe', '--min']);
+  let temEsbuild = true;
+  try { createRequire(import.meta.url)('esbuild'); } catch { temEsbuild = false; }
+  const minCompila = (() => { try { new Function(rMin.stdout); return true; } catch { return false; } })();
+  checks.push(
+    temEsbuild
+      ? ['--min: compila e é menor que a sonda inteira (' + String(rMin.stdout).length + ' de ' + PROBE_SOURCE.length + ' caracteres)', rMin.status === 0 && minCompila && String(rMin.stdout).length < PROBE_SOURCE.length * 0.6]
+      : ['--min sem esbuild: sai 2 e não entrega a sonda inteira', rMin.status === 2 && !String(rMin.stdout).trim()],
+  );
+
   // TROCA DE TEMA EM VOO (2026-12-01). Medido logo depois de trocar para o escuro, o snapshot
   // trouxe cor no meio da transição (oklab, texto escuro sobre fundo escuro, body ainda branco)
   // e nada dizia que o estado era instável. A sonda lê document.getAnimations(): transição CSS
@@ -3436,7 +3558,26 @@ function runRecibo(argv) {
   process.exit(0);
 }
 
+/**
+ * --min (2026-12-01): a sonda tem ~37 KB e era colada inteira em cada lado, duas vezes por
+ * medição. Minificada pelo esbuild do projeto fica com ~12 KB e o MESMO comportamento. Sem
+ * esbuild instalado, sai 2 ("não minifiquei") em vez de entregar a sonda inteira calada.
+ */
+export function minificarSonda(js) {
+  let esbuild;
+  try { esbuild = createRequire(import.meta.url)('esbuild'); } catch { return null; }
+  return esbuild.transformSync(js, { minify: true }).code;
+}
+
 const argv = process.argv.slice(2);
+if (argv.includes('--probe') && argv.includes('--min')) {
+  const original = console.log;
+  console.log = (txt) => {
+    const m = minificarSonda(String(txt));
+    if (m === null) { console.error('NÃO MINIFIQUEI: esbuild ausente — rode npm ci, ou use --probe sem --min'); process.exit(2); }
+    original(m);
+  };
+}
 if (argv.includes('--selftest')) selftest();
 else if (argv.includes('--probe') && argv.includes('--salvar')) {
   const nome = argv[argv.indexOf('--salvar') + 1];
