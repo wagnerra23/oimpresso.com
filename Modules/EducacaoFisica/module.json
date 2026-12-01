@@ -1,0 +1,11 @@
+{
+    "name": "EducacaoFisica",
+    "alias": "educacaofisica",
+    "description": "Educação física — passagem da fisio, plano individual assinado (CREF ou CREFITO no pilates) com termo da Res. CONFEF 542/2024 e ajuste de dose por regra explícita, sobre o plano da linha de cuidado da fibromialgia (ADR 0461).",
+    "keywords": ["educacaofisica", "fibromialgia", "cref", "exercicio", "dose"],
+    "priority": 0,
+    "providers": [
+        "Modules\\EducacaoFisica\\Providers\\EducacaoFisicaServiceProvider"
+    ],
+    "files": []
+}

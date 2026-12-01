@@ -1,0 +1,84 @@
+---
+name: "SUPERFÍCIE — EducacaoFisica"
+description: "Índice GERADO dos artefatos do módulo EducacaoFisica reconhecidos pelo classificador, agrupados por papel. NÃO editar à mão."
+type: reference
+authority: generated
+lifecycle: ativo
+module: EducacaoFisica
+---
+
+# 🗺️ Superfície de código — EducacaoFisica
+
+> ⚙️ **Gerado por máquina** (`scripts/governance/module-surface.mjs`). NÃO edite à mão — a próxima geração sobrescreve.
+> Regenerar: `node scripts/governance/module-surface.mjs EducacaoFisica --write`. Validar frescor: `--check` (exit 1 se a árvore mudou e isto não foi regenerado).
+>
+> **O que isto é:** o inventário completo das raízes `Modules/EducacaoFisica/**` + `resources/js/Pages/EducacaoFisica/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
+
+**Total mapeado:** 28 arquivos em 13 papéis.
+
+## Controllers — 3
+
+- [AcompanhamentoController.php](../../../Modules/EducacaoFisica/Http/Controllers/AcompanhamentoController.php)
+- [DataController.php](../../../Modules/EducacaoFisica/Http/Controllers/DataController.php)
+- [InstallController.php](../../../Modules/EducacaoFisica/Http/Controllers/InstallController.php)
+
+## Middleware — 1
+
+- [EducacaoFisicaLiberado.php](../../../Modules/EducacaoFisica/Http/Middleware/EducacaoFisicaLiberado.php)
+
+## Services — 3
+
+- [DadosDaFisio.php](../../../Modules/EducacaoFisica/Services/DadosDaFisio.php)
+- [EducacaoFisicaAcesso.php](../../../Modules/EducacaoFisica/Services/EducacaoFisicaAcesso.php)
+- [MotorDose.php](../../../Modules/EducacaoFisica/Services/MotorDose.php)
+
+## Models / Entities — 3
+
+- [AjusteDose.php](../../../Modules/EducacaoFisica/Entities/AjusteDose.php)
+- [Passagem.php](../../../Modules/EducacaoFisica/Entities/Passagem.php)
+- [PlanoIndividual.php](../../../Modules/EducacaoFisica/Entities/PlanoIndividual.php)
+
+## Providers — 2
+
+- [EducacaoFisicaServiceProvider.php](../../../Modules/EducacaoFisica/Providers/EducacaoFisicaServiceProvider.php)
+- [RouteServiceProvider.php](../../../Modules/EducacaoFisica/Providers/RouteServiceProvider.php)
+
+## Rotas — 1
+
+- [web.php](../../../Modules/EducacaoFisica/Routes/web.php)
+
+## Migrations (schema) — 1
+
+- [2026_12_01_000001_create_educacaofisica_tables.php](../../../Modules/EducacaoFisica/Database/Migrations/2026_12_01_000001_create_educacaofisica_tables.php)
+
+## Config — 1
+
+- [config.php](../../../Modules/EducacaoFisica/Config/config.php)
+
+## Telas (Inertia/React) — 2
+
+- [Acompanhamento.tsx](../../../resources/js/Pages/EducacaoFisica/Acompanhamento.tsx)
+- [Index.tsx](../../../resources/js/Pages/EducacaoFisica/Index.tsx)
+
+## Charters (lei da tela) — 2
+
+- [Acompanhamento.charter.md](../../../resources/js/Pages/EducacaoFisica/Acompanhamento.charter.md)
+- [Index.charter.md](../../../resources/js/Pages/EducacaoFisica/Index.charter.md)
+
+## Casos (contrato UC) — 2
+
+- [Acompanhamento.casos.md](../../../resources/js/Pages/EducacaoFisica/Acompanhamento.casos.md)
+- [Index.casos.md](../../../resources/js/Pages/EducacaoFisica/Index.casos.md)
+
+## Testes (Pest) — 2
+
+- 2 em [Modules/EducacaoFisica/Tests/Feature/](../../../Modules/EducacaoFisica/Tests/Feature)
+- _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
+
+## Demais arquivos (manifestos, docs, assets e misc) — 5
+
+- [educacaofisica.php](../../../Modules/EducacaoFisica/Resources/lang/pt-BR/educacaofisica.php)
+- [composer.json](../../../Modules/EducacaoFisica/composer.json)
+- [module.json](../../../Modules/EducacaoFisica/module.json)
+- [SCOPE.md](../../../memory/requisitos/EducacaoFisica/SCOPE.md)
+- [tipos.ts](../../../resources/js/Pages/EducacaoFisica/_components/tipos.ts)

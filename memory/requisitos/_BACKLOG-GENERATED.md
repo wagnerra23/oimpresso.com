@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1204 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1201 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -45,7 +45,6 @@
 | [`Associacoes`](#associacoes) | 11 | 0 | 0 | 0 | 2 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
-| [`EducacaoFisica`](#educacaofisica) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
@@ -54,6 +53,7 @@
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
+| [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
@@ -1392,22 +1392,6 @@
 - **US-CMS-009** — Importer WordPress (XML/REST API)
 - **US-CMS-010** — Editor visual drag-drop (page builder)
 
-## EducacaoFisica
-
-
-### todo
-
-- **US-EF-001** — Perfil CREF, plano assinado e termo da Res. CONFEF 542/2024 — **P0**
-- **US-EF-002** — Passagem da fisio para o educador físico — **P0**
-- **US-EF-003** — Motor de dose por regra explícita — **P0**
-- **US-EF-004** — Bateria de testes com reavaliação — **P1**
-- **US-EF-005** — Turmas com check-in por QR Code e lista de espera — **P1**
-- **US-EF-006** — Wearables — **P2**
-- **US-EF-007** — Painel de adesão por turma e alerta de abandono — **P2**
-- **US-EF-008** — Aula ao vivo — **P2**
-- **US-EF-009** — Câmera com IA só para contar repetições — **P2**
-- **US-EF-010** — Modo rede de estúdios com Wellhub e TotalPass — **P2**
-
 ## NucleoPaciente
 
 
@@ -1537,6 +1521,19 @@
 - **US-WOO-004** — Visualizar sync log + diagnóstico
 - **US-WOO-005** — Webhook: pedido criado na Woo → venda no oimpresso
 - **US-WOO-006** — Webhook: pedido atualizado na Woo → atualizar no oimpresso
+
+## EducacaoFisica
+
+
+### todo
+
+- **US-EF-004** — Bateria de testes com reavaliação — **P1**
+- **US-EF-005** — Turmas com check-in por QR Code e lista de espera — **P1**
+- **US-EF-006** — Wearables — **P2**
+- **US-EF-007** — Painel de adesão por turma e alerta de abandono — **P2**
+- **US-EF-008** — Aula ao vivo — **P2**
+- **US-EF-009** — Câmera com IA só para contar repetições — **P2**
+- **US-EF-010** — Modo rede de estúdios com Wellhub e TotalPass — **P2**
 
 ## EvolutionAgent
 

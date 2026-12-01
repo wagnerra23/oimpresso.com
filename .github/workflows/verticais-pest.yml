@@ -230,6 +230,9 @@ on:
       # US-NUT-001/002/005 — Nutricao (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
       - 'Modules/Nutricao/**'
       - 'resources/js/Pages/Nutricao/**'
+      # US-EF-001/002/003 — EducacaoFisica (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
+      - 'Modules/EducacaoFisica/**'
+      - 'resources/js/Pages/EducacaoFisica/**'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
       - 'public/sw-fisio-portal.js'
       # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -435,6 +438,9 @@ jobs:
               # US-NUT-001/002/005 — Nutricao.
               - 'Modules/Nutricao/**'
               - 'resources/js/Pages/Nutricao/**'
+              # US-EF-001/002/003 — EducacaoFisica.
+              - 'Modules/EducacaoFisica/**'
+              - 'resources/js/Pages/EducacaoFisica/**'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
               - 'public/sw-fisio-portal.js'
               # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -996,6 +1002,8 @@ jobs:
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoContratoTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoPurezaTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \

@@ -1,11 +1,11 @@
 ---
 id: requisitos-educacaofisica-spec
 module: EducacaoFisica
-version: "0.1.0"
+version: "0.2.0"
 last_updated: "2026-12-01"
 owners: [W]
-status: rascunho
-status_nota: "Planejado pela ADR 0461; todas as US planejadas (MVP todo, Premium backlog); nenhuma construída"
+status: ativo
+status_nota: "Lote 7 em construção: US-EF-001, 002 e 003 entregues; 004 e 005 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Educação física (exercício para a vida toda e turmas)"
 pii: false
@@ -41,9 +41,11 @@ related_adrs:
 
 ### US-EF-001 · Perfil CREF, plano assinado e termo da Res. CONFEF 542/2024 — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 7 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 7 · ADR 0461
+**Implementado em:** `Modules/EducacaoFisica/Database/Migrations/2026_12_01_000001_create_educacaofisica_tables.php` · `Modules/EducacaoFisica/Entities/PlanoIndividual.php` · `Modules/EducacaoFisica/Services/EducacaoFisicaAcesso.php` · `Modules/EducacaoFisica/Http/Controllers/AcompanhamentoController.php` · `Modules/EducacaoFisica/Http/Controllers/DataController.php` · `Modules/EducacaoFisica/Config/config.php` (modalidades, termo, 30 dias) · `resources/js/Pages/EducacaoFisica/Index.tsx` · `resources/js/Pages/EducacaoFisica/Acompanhamento.tsx`
+
+**Testado em:** `Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php` · `Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php`
 
 **Objetivo:** o educador físico tem perfil com CREF, plano individual assinado e termo de consentimento eletrônico.
 
@@ -51,11 +53,15 @@ related_adrs:
 - prescrição a distância vale até 30 dias;
 - o sistema aceita CREF e CREFITO para pilates.
 
+**Casos:** `resources/js/Pages/EducacaoFisica/Index.casos.md` (UC-EF-00..01) · `resources/js/Pages/EducacaoFisica/Acompanhamento.casos.md` (UC-EFA-01, UC-EFA-03, UC-EFA-04). O plano grava o conselho do autor (CREF; CREFITO só no pilates), a versão do termo aceito e o hash do conteúdo assinado; mudar é assinar um plano novo.
+
 ### US-EF-002 · Passagem da fisio para o educador físico — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 7 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 7 · ADR 0461
+**Implementado em:** `Modules/EducacaoFisica/Entities/Passagem.php` · `Modules/EducacaoFisica/Services/DadosDaFisio.php` (lê `Record::secaoDoLaudo` do Fisio) · `Modules/EducacaoFisica/Http/Controllers/AcompanhamentoController.php` · `resources/js/Pages/EducacaoFisica/Acompanhamento.tsx`
+
+**Testado em:** `Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php` · `Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php`
 
 **Objetivo:** receber da fisio o resumo de alta, as restrições e o encaminhamento anexado.
 
@@ -63,17 +69,23 @@ related_adrs:
 - sem encaminhamento guardado, não há prescrição;
 - resumo lido do Fisio pelo Model do dono.
 
+**Casos:** `resources/js/Pages/EducacaoFisica/Acompanhamento.casos.md` (UC-EFA-02, UC-EFA-03).
+
 ### US-EF-003 · Motor de dose por regra explícita — **P0**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 7 · ADR 0461
 
-> owner: — · priority: p0 · status: todo · type: story · fase: MVP · lote: 7 · ADR 0461
+**Implementado em:** `Modules/EducacaoFisica/Services/MotorDose.php` (regra `dose-ef-v1`) · `Modules/EducacaoFisica/Entities/AjusteDose.php` · `Modules/EducacaoFisica/Services/DadosDaFisio.php` (dor do check-in do app) · `Modules/EducacaoFisica/Http/Controllers/AcompanhamentoController.php` · `resources/js/Pages/EducacaoFisica/Acompanhamento.tsx`
+
+**Testado em:** `Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php` · `Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php`
 
 **Objetivo:** ajustar o volume pela dor de 24 h e pelo Borg, sem IA.
 
 **DoD:**
 - dor de 24 h até 2 pontos acima da base e Borg no alvo: volume sobe 10%; piorou: volta um nível;
 - é sugestão que o educador físico aprova, com registro.
+
+**Casos:** `resources/js/Pages/EducacaoFisica/Acompanhamento.casos.md` (UC-EFA-05, UC-EFA-06). "Piorou" = dor de 24 h acima de base + 2; voltar um nível tira os 10% (volume ÷ 1,10). Borg fora do alvo com dor aceitável: manter.
 
 ### US-EF-004 · Bateria de testes com reavaliação — **P1**
 
@@ -87,6 +99,8 @@ related_adrs:
 - aviso de reavaliação a cada 6 a 12 semanas;
 - FIQR vem do LinhaCuidado.
 
+**Próximo PR (lote 7, parte 2):** tabela `ef_testes` com TC6, sentar-levantar 30 s, TUG, Borg e dor antes/depois/24 h; gráfico na tela de acompanhamento; aviso quando a última bateria passar de 6 semanas (alerta) e 12 (vencida); FIQR lido do LinhaCuidado pelo Model do dono.
+
 ### US-EF-005 · Turmas com check-in por QR Code e lista de espera — **P1**
 
 **Implementado em:** _pendente_
@@ -97,6 +111,8 @@ related_adrs:
 
 **DoD:**
 - treino e check-in de sintomas no app do Fisio.
+
+**Próximo PR (lote 7, parte 3):** `ef_turmas` (grade, vagas, modalidade), `ef_matriculas` com lista de espera em ordem de chegada, check-in por QR Code assinado por aula (token curto, só na janela da aula), faltas seguidas disparando a retomada pelo WhatsApp do módulo Whatsapp; treino do plano e check-in de sintomas no portal do Fisio.
 
 ## 2. User stories — Premium
 
