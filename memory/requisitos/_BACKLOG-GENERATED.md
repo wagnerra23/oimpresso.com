@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1216 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1212 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -14,8 +14,8 @@
 | [`Financeiro`](#financeiro) | 57 | 6 | 1 | 0 | 50 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
-| [`Fisio`](#fisio) | 39 | 0 | 0 | 0 | 39 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
+| [`Fisio`](#fisio) | 35 | 0 | 0 | 0 | 35 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
 | [`Arquivos`](#arquivos) | 33 | 0 | 0 | 0 | 33 |
@@ -524,51 +524,6 @@
 
 - **US-GOV-013** — Tornar o gate visual ADR 0108 (visual-regression) REAL — sair do stub _(`p2`)_
 
-## Fisio
-
-
-### todo
-
-- **US-FISIO-001** — Trio SDD da F1 e US no SPEC — **P0**
-- **US-FISIO-002** — Esqueleto `Modules/Fisio` (ativação por empresa, permissões, menu condicionado) — **P0**
-- **US-FISIO-003** — Schema, models e append-only de prontuário e ledger do jogo — **P0**
-- **US-FISIO-004** — Biblioteca semeada e revisada pela responsável técnica — **P0**
-- **US-FISIO-005** — Pacientes e prontuário conforme Res. COFFITO 414/2012 — **P0**
-- **US-FISIO-006** — Editor de programa, protocolos-modelo e aviso de contraindicação — **P0**
-- **US-FISIO-007** — Portal do paciente (link + PIN, consentimentos, check-in, telemonitoramento) — **P0**
-- **US-FISIO-008** — Jogo de constância (XP, nível, sequência, missões, pausa por dor) — **P1**
-- **US-FISIO-009** — Lembrete diário e envio do programa por WhatsApp (canal escolhido pela clínica) — **P0**
-- **US-FISIO-010** — Painel, evolução e fila de atenção — **P0**
-- **US-FISIO-011** — Questionários de uso livre (EVA, RMDQ, PSFS, LEFS, SPADI) — **P1**
-- **US-FISIO-012** — Fecha o loop da F1 — **P1**
-- **US-FISIO-013** — Schema da agenda: tipos, atendimentos, bloqueios, lista de espera e regras da clínica — **P0**
-- **US-FISIO-014** — Regras da agenda: conflito, status, falta, cancelamento e lista de espera — **P0**
-- **US-FISIO-015** — Tela Agenda da clínica e configuração do agendamento pelo app — **P0**
-- **US-FISIO-016** — Agenda no portal do paciente: marcar, minhas consultas, confirmar, cheguei — **P0**
-- **US-FISIO-017** — Confirmação da consulta pelo WhatsApp, com resposta de um toque — **P0**
-- **US-FISIO-020** — Pacote de sessões com saldo derivado de ledger append-only — **P0**
-- **US-FISIO-021** — Tela "Pacote e cobrança" da ficha do paciente — **P0**
-- **US-FISIO-022** — Vender e renovar pacote pela venda do núcleo — **P0**
-- **US-FISIO-023** — Fila fiscal do dia: NFS-e (CNPJ) e Receita Saúde (CPF) — **P0**
-- **US-FISIO-024** — Lote do Receita Saúde no layout oficial — **P1**
-- **US-FISIO-025** — Planos do produto Fisio no Superadmin — **P1**
-- **US-FISIO-050** — Primeira configuração da clínica (Onboarding, 5 passos) — **P1**
-- **US-FISIO-051** — Pré-anamnese no portal antes da primeira consulta — **P1**
-- **US-FISIO-060** — Laudo de avaliação biopsicossocial no modelo SES-SC — **P1**
-- **US-FISIO-061** — Dados sociais do paciente, todos opcionais — **P1**
-- **US-FISIO-062** — Relatório agregado para a associação — **P1**
-- **US-FISIO-063** — Exames e receitas por foto, com transcrição sugerida e conferida — **P1**
-- **US-FISIO-070** — Navegação do módulo e da ficha no padrão do oimpresso — **P0**
-- **US-FISIO-071** — Painel no padrão do protótipo, com "Prescrever" direto — **P1**
-- **US-FISIO-072** — Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
-- **US-FISIO-073** — Ficha do paciente: abas Evolução e Programa no padrão premium do protótipo — **P1**
-- **US-FISIO-074** — Portal do paciente no padrão premium do protótipo (Hoje, Check-in, Progresso, Jornada, Consultas, Crise) — **P1**
-- **US-FISIO-080** — Kit de avaliação de fibromialgia com gráfico T0, T4 e T12 — **P0**
-- **US-FISIO-081** — Prontuário da Res. COFFITO 414/2012 com diagnóstico cinesiológico e CIF — **P0**
-- **US-FISIO-082** — Progressão por regra de dor, aprovada pelo fisio — **P0**
-- **US-FISIO-083** — Trocar as referências à Res. COFFITO 516/2020 pela 619/2025 — **P1**
-- **US-FISIO-084** — Laudo biopsicossocial migra para o ServicoSocial — **P1**
-
 ## OficinaAuto
 
 
@@ -614,6 +569,47 @@
 ### done (backend done)
 
 - **US-OFICINA-035** — DVI (Vistoria Digital · Digital Vehicle Inspection) schema + API — **P1** _(`p1`)_
+
+## Fisio
+
+
+### todo
+
+- **US-FISIO-001** — Trio SDD da F1 e US no SPEC — **P0**
+- **US-FISIO-002** — Esqueleto `Modules/Fisio` (ativação por empresa, permissões, menu condicionado) — **P0**
+- **US-FISIO-003** — Schema, models e append-only de prontuário e ledger do jogo — **P0**
+- **US-FISIO-004** — Biblioteca semeada e revisada pela responsável técnica — **P0**
+- **US-FISIO-005** — Pacientes e prontuário conforme Res. COFFITO 414/2012 — **P0**
+- **US-FISIO-006** — Editor de programa, protocolos-modelo e aviso de contraindicação — **P0**
+- **US-FISIO-007** — Portal do paciente (link + PIN, consentimentos, check-in, telemonitoramento) — **P0**
+- **US-FISIO-008** — Jogo de constância (XP, nível, sequência, missões, pausa por dor) — **P1**
+- **US-FISIO-009** — Lembrete diário e envio do programa por WhatsApp (canal escolhido pela clínica) — **P0**
+- **US-FISIO-010** — Painel, evolução e fila de atenção — **P0**
+- **US-FISIO-011** — Questionários de uso livre (EVA, RMDQ, PSFS, LEFS, SPADI) — **P1**
+- **US-FISIO-012** — Fecha o loop da F1 — **P1**
+- **US-FISIO-013** — Schema da agenda: tipos, atendimentos, bloqueios, lista de espera e regras da clínica — **P0**
+- **US-FISIO-014** — Regras da agenda: conflito, status, falta, cancelamento e lista de espera — **P0**
+- **US-FISIO-015** — Tela Agenda da clínica e configuração do agendamento pelo app — **P0**
+- **US-FISIO-016** — Agenda no portal do paciente: marcar, minhas consultas, confirmar, cheguei — **P0**
+- **US-FISIO-017** — Confirmação da consulta pelo WhatsApp, com resposta de um toque — **P0**
+- **US-FISIO-020** — Pacote de sessões com saldo derivado de ledger append-only — **P0**
+- **US-FISIO-021** — Tela "Pacote e cobrança" da ficha do paciente — **P0**
+- **US-FISIO-022** — Vender e renovar pacote pela venda do núcleo — **P0**
+- **US-FISIO-023** — Fila fiscal do dia: NFS-e (CNPJ) e Receita Saúde (CPF) — **P0**
+- **US-FISIO-024** — Lote do Receita Saúde no layout oficial — **P1**
+- **US-FISIO-025** — Planos do produto Fisio no Superadmin — **P1**
+- **US-FISIO-050** — Primeira configuração da clínica (Onboarding, 5 passos) — **P1**
+- **US-FISIO-051** — Pré-anamnese no portal antes da primeira consulta — **P1**
+- **US-FISIO-060** — Laudo de avaliação biopsicossocial no modelo SES-SC — **P1**
+- **US-FISIO-061** — Dados sociais do paciente, todos opcionais — **P1**
+- **US-FISIO-062** — Relatório agregado para a associação — **P1**
+- **US-FISIO-063** — Exames e receitas por foto, com transcrição sugerida e conferida — **P1**
+- **US-FISIO-070** — Navegação do módulo e da ficha no padrão do oimpresso — **P0**
+- **US-FISIO-071** — Painel no padrão do protótipo, com "Prescrever" direto — **P1**
+- **US-FISIO-072** — Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
+- **US-FISIO-073** — Ficha do paciente: abas Evolução e Programa no padrão premium do protótipo — **P1**
+- **US-FISIO-074** — Portal do paciente no padrão premium do protótipo (Hoje, Check-in, Progresso, Jornada, Consultas, Crise) — **P1**
+- **US-FISIO-084** — Laudo biopsicossocial migra para o ServicoSocial — **P1**
 
 ## NfeBrasil
 

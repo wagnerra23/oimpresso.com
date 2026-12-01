@@ -7,6 +7,7 @@ namespace Modules\Fisio\Services;
 use Illuminate\Support\Facades\DB;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Record;
+use Modules\Fisio\Services\Prontuario\CifDorGeneralizada;
 
 /**
  * Monta o conteúdo do prontuário exportado em PDF (UC-FPS-19; Res. COFFITO 414/2012).
@@ -30,6 +31,9 @@ class ProntuarioExportacao
         'historia_doenca' => 'História da doença',
         'exame_fisico' => 'Exame físico',
         'diagnostico_cinesiologico' => 'Diagnóstico cinesiológico-funcional',
+        'prognostico_cinesiologico' => 'Prognóstico cinesiológico-funcional',
+        'cif' => 'Qualificadores CIF (Brief ICF Core Set de dor generalizada)',
+        'cif_versao' => 'Versão da lista CIF',
         'objetivos' => 'Objetivos',
         'plano_tratamento' => 'Plano de tratamento',
         'conduta' => 'Conduta',
@@ -109,7 +113,12 @@ class ProntuarioExportacao
         foreach ($body as $chave => $valor) {
             $saida[] = [
                 'rotulo' => self::ROTULO_CAMPO[$chave] ?? (string) $chave,
-                'valor' => is_array($valor) ? implode('; ', array_map('strval', $valor)) : (string) ($valor ?? ''),
+                'valor' => match (true) {
+                    // Qualificadores CIF (US-FISIO-081): lista de {codigo, qualificador}.
+                    $chave === 'cif' && is_array($valor) => CifDorGeneralizada::legivel($valor),
+                    is_array($valor) => implode('; ', array_map(fn ($v) => is_array($v) ? (string) json_encode($v, JSON_UNESCAPED_UNICODE) : (string) $v, $valor)),
+                    default => (string) ($valor ?? ''),
+                },
             ];
         }
 

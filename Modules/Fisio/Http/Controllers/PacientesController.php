@@ -27,6 +27,9 @@ use Modules\Fisio\Services\MedicamentosDoPaciente;
 use Modules\Fisio\Services\Laudo\LaudoBiopsicossocialDocumento;
 use Modules\Fisio\Services\Laudo\MatrizIfbrm;
 use Modules\Fisio\Services\PainelFisio;
+use Modules\Fisio\Services\Fibromialgia\KitAvaliacao;
+use Modules\Fisio\Services\Fibromialgia\ProgressaoDoPaciente;
+use Modules\Fisio\Services\Prontuario\CifDorGeneralizada;
 use Modules\Fisio\Services\Questionarios\CatalogoQuestionarios;
 use Modules\Fisio\Services\Questionarios\PedidosDeQuestionario;
 use Modules\Fisio\Services\Questionarios\QuestionariosDaClinica;
@@ -158,8 +161,12 @@ class PacientesController extends Controller
                 'protocolos' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->protocolos(), 'programa'),
                 // Coluna do paciente (US-FISIO-073): avaliação, pacote e histórico — query → defer.
                 'coluna' => Inertia::defer(fn () => app(ColunaDoPaciente::class)->montar($paciente), 'coluna'),
+                // Progressão pela regra de dor (US-FISIO-082): sugestão e decisões — query → defer.
+                'progressao' => Inertia::defer(fn () => app(ProgressaoDoPaciente::class)->daFicha($paciente), 'progressao'),
             ],
             'avaliacao' => [
+                // Kit de fibromialgia nos marcos T0, T4 e T12 (US-FISIO-080) — query → defer.
+                'kit_fibromialgia' => Inertia::defer(fn () => app(KitAvaliacao::class)->doPaciente($paciente), 'kit_fibromialgia'),
                 // Catálogo com a escolha e o texto da clínica (uma leitura de fisio_settings): vai junto.
                 // O histórico é query → defer (US-FISIO-011).
                 'instrumentos' => array_values(CatalogoQuestionarios::disponiveis(app(QuestionariosDaClinica::class)->doBusiness($this->businessId($request)))),
@@ -183,6 +190,8 @@ class PacientesController extends Controller
             ],
             default => [
                 'prontuario' => Inertia::defer(fn () => $this->linhaDoTempo($paciente)),
+                // Qualificadores CIF da avaliação (US-FISIO-081): lista fechada e estática, vai junto.
+                'cif_catalogo' => CifDorGeneralizada::catalogo(),
                 // Aba Evolução (US-FISIO-010): série de dor e adesão, só na visão do profissional
                 // (ADR 0437 §5; o portal não recebe `serie_dor` — UC-FPP-20). Um cálculo só para as duas.
                 'evolucao' => Inertia::defer(function () use (&$evolucao, $paciente) {

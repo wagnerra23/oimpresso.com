@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Record;
 use Modules\Fisio\Services\ConfiguracaoClinica;
+use Modules\Fisio\Services\Prontuario\CifDorGeneralizada;
 
 /**
  * Prontuário do paciente (US-FISIO-005; Res. COFFITO 414/2012).
@@ -48,6 +49,20 @@ class RegistrosController extends Controller
         $dados = $request->validate($this->regras((string) $request->input('kind'), $paciente, $biz), [
             'amends_id.exists' => 'O adendo precisa apontar um registro deste paciente.',
         ]);
+
+        // Avaliação (US-FISIO-081): prognóstico em campo próprio e qualificadores CIF do Brief ICF
+        // Core Set de dor generalizada, normalizados aqui (código fora da lista = 422).
+        if ($dados['kind'] === Record::KIND_AVALIACAO) {
+            [$cif, $errosCif] = CifDorGeneralizada::normalizar($dados['body']['cif'] ?? null);
+            if ($errosCif !== []) {
+                throw ValidationException::withMessages($errosCif);
+            }
+            unset($dados['body']['cif']);
+            if ($cif !== []) {
+                $dados['body']['cif'] = $cif;
+                $dados['body']['cif_versao'] = CifDorGeneralizada::VERSAO;
+            }
+        }
 
         $crefito = $this->crefitoDoPerfil($biz, (int) $request->user()->id);
         if ($crefito === null) {
@@ -103,7 +118,11 @@ class RegistrosController extends Controller
             Record::KIND_AVALIACAO => array_fill_keys(
                 array_map(fn (string $c) => "body.{$c}", self::CAMPOS_AVALIACAO),
                 ['required'],
-            ),
+            ) + [
+                // Res. 414/2012: diagnóstico E prognóstico fisioterapêuticos (US-FISIO-081).
+                'body.prognostico_cinesiologico' => ['nullable', 'string', 'max:5000'],
+                'body.cif' => ['nullable', 'array'],
+            ],
             Record::KIND_EVOLUCAO => [
                 'body.conduta' => ['required', 'string', 'max:5000'],
                 'body.resposta_paciente' => ['required', 'string', 'max:5000'],
