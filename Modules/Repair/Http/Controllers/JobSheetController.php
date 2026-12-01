@@ -331,7 +331,11 @@ class JobSheetController extends Controller
                 'filters' => [
                     'business_locations' => $business_locations,
                     'customers' => $customers,
-                    'status_dropdown' => $status_dropdown,
+                    // Só o mapa id => nome. `forDropdown()` devolve {statuses, template} — o Blade
+                    // usa `['statuses']`; a Page faz Object.entries e, recebendo o envelope inteiro,
+                    // tentava renderizar o objeto `statuses` como texto (React #31): a lista ficava
+                    // em branco em toda empresa com ao menos 1 status (medido em prod, 2026-12-01).
+                    'status_dropdown' => $status_dropdown['statuses'],
                     'service_staffs' => $service_staffs,
                 ],
                 'flags' => [
@@ -1091,7 +1095,8 @@ class JobSheetController extends Controller
                 ],
                 'parts' => $this->buildJobSheetPartsPayload($parts),
                 'status_update_data' => $status_update_data,
-                'status_dropdown' => (array) $status_dropdown,
+                // Mesmo envelope {statuses, template} da lista: a Page só lê id => nome.
+                'status_dropdown' => $status_dropdown['statuses'],
                 'status_template_tags' => is_array($status_template_tags) ? $status_template_tags : [],
             ]);
         }
