@@ -3,10 +3,12 @@ module: Psicologia
 purpose: "Prontuário psicológico com sigilo em dois níveis: um registro privado que só o psicólogo autor (e quem ele autorizar) lê, mais uma evolução para a equipe que ele mesmo publica. Planejado pela ADR 0461; lote 3 em construção em Modules/Psicologia."
 migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
-  - "Perfil CRP do psicólogo na empresa"
-  - "Registro privado (Res. CFP 001/2009), cifrado com chave da empresa, sem exclusão, guarda de 5 anos e exportação ao paciente"
-  - "Autorização do autor para outro psicólogo ler os registros dele de um paciente"
-  - "Evolução para a equipe, escrita e publicada pelo psicólogo"
+  - "Perfil CRP do psicólogo e painel dos casos dele (PainelController)"
+  - "Prontuário do paciente com os dois níveis de sigilo (PacienteController)"
+  - "Registro privado (Res. CFP 001/2009), cifrado com chave da empresa, sem exclusão e com guarda de 5 anos (RegistrosController)"
+  - "Exportação do prontuário ao paciente (ExportacaoController)"
+  - "Autorização do autor para outro psicólogo ler os registros dele de um paciente (AutorizacoesController)"
+  - "Evolução para a equipe, escrita e publicada pelo psicólogo (EvolucoesController)"
   - "Log de todo acesso ao prontuário psicológico, inclusive tentativa negada"
   - "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS (licença a confirmar), escala de sono"
   - "Documentos da Res. CFP 06/2019"
@@ -34,10 +36,12 @@ sua documentação.
 
 ## Contém
 
-- Perfil CRP do psicólogo na empresa
-- Registro privado (Res. CFP 001/2009), cifrado com chave da empresa, sem exclusão, guarda de 5 anos e exportação ao paciente
-- Autorização do autor para outro psicólogo ler os registros dele de um paciente
-- Evolução para a equipe, escrita e publicada pelo psicólogo
+- Perfil CRP do psicólogo e painel dos casos dele (`PainelController`)
+- Prontuário do paciente com os dois níveis de sigilo (`PacienteController`)
+- Registro privado (Res. CFP 001/2009), cifrado com chave da empresa, sem exclusão e com guarda de 5 anos (`RegistrosController`)
+- Exportação do prontuário ao paciente (`ExportacaoController`)
+- Autorização do autor para outro psicólogo ler os registros dele de um paciente (`AutorizacoesController`)
+- Evolução para a equipe, escrita e publicada pelo psicólogo (`EvolucoesController`)
 - Log de todo acesso ao prontuário psicológico, inclusive tentativa negada
 - Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS (licença a confirmar), escala de sono
 - Documentos da Res. CFP 06/2019

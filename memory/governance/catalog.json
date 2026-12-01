@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 45,
-    "nodes": 1153,
-    "edges": 1556,
+    "nodes": 1155,
+    "edges": 1558,
     "by_node_type": {
       "module": 51,
       "table": 154,
       "adr": 160,
-      "component": 681,
+      "component": 683,
       "api": 107
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 111,
       "charteredByAdr": 30,
       "governedByAdr": 93,
-      "hasComponent": 681,
+      "hasComponent": 683,
       "dependsOn": 179,
       "delegatesTo": 154,
       "migratesTo": 1,
@@ -6137,6 +6137,13 @@
       "desc": ""
     },
     {
+      "id": "component:Psicologia/Exportação do prontuário ao paciente",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Exportação do prontuário ao paciente",
+      "desc": ""
+    },
+    {
       "id": "component:Psicologia/Grupos terapêuticos com registro individual",
       "type": "component",
       "module": "Psicologia",
@@ -6151,10 +6158,17 @@
       "desc": ""
     },
     {
-      "id": "component:Psicologia/Perfil CRP do psicólogo na empresa",
+      "id": "component:Psicologia/Perfil CRP do psicólogo e painel dos casos dele",
       "type": "component",
       "module": "Psicologia",
-      "name": "Perfil CRP do psicólogo na empresa",
+      "name": "Perfil CRP do psicólogo e painel dos casos dele",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Prontuário do paciente com os dois níveis de sigilo",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Prontuário do paciente com os dois níveis de sigilo",
       "desc": ""
     },
     {
@@ -17534,6 +17548,12 @@
     },
     {
       "from": "module:Psicologia",
+      "to": "component:Psicologia/Exportação do prontuário ao paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
       "to": "component:Psicologia/Grupos terapêuticos com registro individual",
       "type": "hasComponent",
       "source": "contains"
@@ -17546,7 +17566,13 @@
     },
     {
       "from": "module:Psicologia",
-      "to": "component:Psicologia/Perfil CRP do psicólogo na empresa",
+      "to": "component:Psicologia/Perfil CRP do psicólogo e painel dos casos dele",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Prontuário do paciente com os dois níveis de sigilo",
       "type": "hasComponent",
       "source": "contains"
     },

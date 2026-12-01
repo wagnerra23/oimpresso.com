@@ -12,6 +12,7 @@ alcance:
   menu_hook: Modules/Psicologia/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: psicologia_module              # superadmin_package
 tier: B
+related_us: [US-PSI-001]
 charter_version: 1
 ---
 
