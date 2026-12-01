@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
-use Yajra\DataTables\Facades\DataTables;
 use App\Events\UserCreatedOrModified;
 
 class ManageUserController extends Controller
@@ -29,9 +28,10 @@ class ManageUserController extends Controller
     }
 
     /**
-     * Display a listing of the resource.
+     * Tela React `Usuarios/Index` (thread sistema/playbook/11). A Blade e a DataTable saíram:
+     * lista, ficha, cadastro e edição vivem no drawer da tela.
      *
-     * @return \Illuminate\Http\Response
+     * @return \Inertia\Response
      */
     public function index()
     {
@@ -39,63 +39,13 @@ class ManageUserController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // Tela React (thread sistema/playbook/01, MWART). Vem ANTES do ajax(): o Inertia manda
-        // X-Inertia E X-Requested-With, e o ramo ajax devolveria o JSON da DataTable. Sem
-        // X-Inertia segue a Blade — o cutover F5 é humano, por empresa, pela chave
-        // `mwart.sistema_usuarios_index` (ligada por padrão desde a thread 09, D-USU-LIGAR). AJAX sem X-Inertia segue na DataTable.
-        if (\App\Support\Mwart::telaReact('sistema_usuarios_index')) {
-            return $this->telaInertia();
-        }
-
-        if (request()->ajax()) {
-            $business_id = request()->session()->get('user.business_id');
-            $user_id = request()->session()->get('user.id');
-
-            $users = User::where('business_id', $business_id)
-                        ->user()
-                        ->where('is_cmmsn_agnt', 0)
-                        ->select(['id', 'username',
-                            DB::raw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) as full_name"), 'email', 'allow_login', ]);
-
-            return Datatables::of($users)
-                ->editColumn('username', '{{$username}} @if(empty($allow_login)) <span class="label bg-gray">@lang("lang_v1.login_not_allowed")</span>@endif')
-                ->addColumn(
-                    'role',
-                    function ($row) {
-                        $role_name = $this->moduleUtil->getUserRoleName($row->id);
-
-                        return $role_name;
-                    }
-                )
-                ->addColumn(
-                    'action',
-                    '@can("user.update")
-                        <a href="{{action(\'\App\Http\Controllers\ManageUserController@edit\', [$id])}}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary"><i class="glyphicon glyphicon-edit"></i> @lang("messages.edit")</a>
-                        &nbsp;
-                    @endcan
-                    @can("user.view")
-                    <a href="{{action(\'\App\Http\Controllers\ManageUserController@show\', [$id])}}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info"><i class="fa fa-eye"></i> @lang("messages.view")</a>
-                    &nbsp;
-                    @endcan
-                    @can("user.delete")
-                        <button data-href="{{action(\'\App\Http\Controllers\ManageUserController@destroy\', [$id])}}" class="tw-dw-btn tw-dw-btn-outline tw-dw-btn-xs tw-dw-btn-error delete_user_button"><i class="glyphicon glyphicon-trash"></i> @lang("messages.delete")</button>
-                    @endcan'
-                )
-                ->filterColumn('full_name', function ($query, $keyword) {
-                    $query->whereRaw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) like ?", ["%{$keyword}%"]);
-                })
-                ->removeColumn('id')
-                ->rawColumns(['action', 'username'])
-                ->make(true);
-        }
-
-        return view('manage_user.index');
+        return $this->telaInertia();
     }
 
     /**
      * Props da tela `Usuarios/Index`. A lista vai em `Inertia::defer` (usuários + funções).
-     * Mesmo recorte da DataTable da Blade: negócio da sessão, `user_type = user`, sem os
-     * comissionados (eles têm tela própria). ADR 0093.
+     * Recorte: negócio da sessão, `user_type = user`, sem os comissionados (eles têm tela própria).
+     * `abrir` repassa o `?novo=1`, `?editar=ID` e `?usuario=ID` das URLs antigas (create/edit/show).
      */
     private function telaInertia()
     {
@@ -110,6 +60,11 @@ class ManageUserController extends Controller
                 'ver' => $user->can('user.view'),
                 'editar' => $user->can('user.update'),
                 'excluir' => $user->can('user.delete'),
+            ],
+            'abrir' => [
+                'novo' => request()->boolean('novo'),
+                'editar' => request()->integer('editar') ?: null,
+                'usuario' => request()->integer('usuario') ?: null,
             ],
         ]);
     }
@@ -141,9 +96,8 @@ class ManageUserController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
+     * JSON: opções do formulário do drawer (funções, lojas, rótulos, RH). Sem JSON: a URL antiga
+     * abre a tela com o drawer de cadastro.
      */
     public function create()
     {
@@ -151,33 +105,18 @@ class ManageUserController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $business_id = request()->session()->get('user.business_id');
-
-        //Check if subscribed or not, then check for users quota
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse();
-        } elseif (! $this->moduleUtil->isQuotaAvailable('users', $business_id)) {
-            return $this->moduleUtil->quotaExpiredResponse('users', $business_id, action([\App\Http\Controllers\ManageUserController::class, 'index']));
+        if (! request()->wantsJson()) {
+            return redirect('/users?novo=1');
         }
 
-        $roles = $this->getRolesArray($business_id);
-        $username_ext = $this->moduleUtil->getUsernameExtension();
-        $locations = BusinessLocation::where('business_id', $business_id)
-                                    ->Active()
-                                    ->get();
+        $business_id = (int) request()->session()->get('user.business_id');
 
-        //Get user form part from modules
-        $form_partials = $this->moduleUtil->getModuleData('moduleViewPartials', ['view' => 'manage_user.create']);
-
-        return view('manage_user.create')
-                ->with(compact('roles', 'username_ext', 'locations', 'form_partials'));
+        return response()->json(['opcoes' => $this->opcoesDoFormulario($business_id)]);
     }
 
     /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * Grava um usuário novo. Com JSON (drawer) valida antes e responde {success, msg, id};
+     * sem JSON segue o contrato antigo (redirect para /users com `status`).
      */
     public function store(Request $request)
     {
@@ -186,19 +125,35 @@ class ManageUserController extends Controller
         }
 
         $business_id = (int) request()->session()->get('user.business_id');
+        $json = $request->wantsJson();
+        if ($json && ($erro = $this->erroDeValidacao($request, null))) {
+            return response()->json(['success' => false, 'msg' => $erro], 422);
+        }
         $this->recusarFuncaoDeFora($business_id, $request->input('role'));
         $this->filtrarContatosDoNegocio($business_id, $request);
 
+        if ($json) {
+            if (! $this->moduleUtil->isSubscribed($business_id) || ! $this->moduleUtil->isQuotaAvailable('users', $business_id)) {
+                return response()->json(['success' => false, 'msg' => 'O plano da empresa não permite mais usuários.'], 422);
+            }
+        }
+
+        $user = null;
         try {
             if (! empty($request->input('dob'))) {
-                $request['dob'] = $this->moduleUtil->uf_date($request->input('dob'));
+                $request['dob'] = $this->paraData($request->input('dob'));
             }
 
-            $request['cmmsn_percent'] = ! empty($request->input('cmmsn_percent')) ? $this->moduleUtil->num_uf($request->input('cmmsn_percent')) : 0;
-
-            $request['max_sales_discount_percent'] = ! is_null($request->input('max_sales_discount_percent')) ? $this->moduleUtil->num_uf($request->input('max_sales_discount_percent')) : null;
+            $request['cmmsn_percent'] = $this->paraNumero($request->input('cmmsn_percent')) ?? 0;
+            $request['max_sales_discount_percent'] = $this->paraNumero($request->input('max_sales_discount_percent'));
+            if ($request->exists('is_active')) {
+                $request['is_active'] = $this->ligado($request->input('is_active')) ? 'active' : 'inactive';
+            }
 
             $user = $this->moduleUtil->createUser($request);
+            if (! $user instanceof User) {
+                throw new \Exception('Assinatura ou cota de usuários esgotada.');
+            }
 
             event(new UserCreatedOrModified($user, 'added'));
 
@@ -207,20 +162,27 @@ class ManageUserController extends Controller
             ];
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+            $user = null;
 
             $output = ['success' => 0,
                 'msg' => __('messages.something_went_wrong'),
             ];
         }
 
+        if ($json) {
+            return response()->json([
+                'success' => (bool) $output['success'],
+                'msg' => $output['success'] ? 'Usuário cadastrado.' : 'Não foi possível cadastrar o usuário.',
+                'id' => $user ? (int) $user->id : null,
+            ], $output['success'] ? 200 : 500);
+        }
+
         return redirect('users')->with('status', $output);
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * JSON: a ficha do usuário (o que o drawer de detalhe mostra além da linha da lista).
+     * Sem JSON: a URL antiga abre a tela com o drawer do usuário.
      */
     public function show($id)
     {
@@ -228,30 +190,51 @@ class ManageUserController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $business_id = request()->session()->get('user.business_id');
+        $business_id = (int) request()->session()->get('user.business_id');
 
-        $user = User::where('business_id', $business_id)
-                    ->with(['contactAccess'])
-                    ->findOrFail($id);
+        $user = User::where('business_id', $business_id)->findOrFail($id);
 
-        //Get user view part from modules
-        $view_partials = $this->moduleUtil->getModuleData('moduleViewPartials', ['view' => 'manage_user.show', 'user' => $user]);
+        if (! request()->wantsJson()) {
+            return redirect('/users?usuario='.(int) $user->id);
+        }
 
-        $users = User::forDropdown($business_id, false);
+        [$vendas, $os] = $this->contagemNoNome($business_id, (int) $user->id);
+        $locais = $user->permitted_locations($business_id);
+        $nomesLojas = is_array($locais)
+            ? BusinessLocation::where('business_id', $business_id)->whereIn('id', $locais)->pluck('name')->all()
+            : [];
 
-        $activities = Activity::forSubject($user)
-           ->with(['causer', 'subject'])
-           ->latest()
-           ->get();
+        $atividade = Activity::forSubject($user)
+            ->with('causer')
+            ->latest()
+            ->limit(15)
+            ->get()
+            ->map(fn (Activity $a) => [
+                'quando' => optional($a->created_at)->format('d/m/Y H:i'),
+                'acao' => self::ACOES[$a->description] ?? $a->description,
+                'por' => optional($a->causer)->user_full_name,
+            ])
+            ->values()
+            ->all();
 
-        return view('manage_user.show')->with(compact('user', 'view_partials', 'users', 'activities'));
+        return response()->json([
+            'desde' => optional($user->created_at)->format('d/m/Y'),
+            'lojas' => $locais === 'all' ? 'Todas as lojas' : (empty($nomesLojas) ? 'Nenhuma loja' : implode(', ', $nomesLojas)),
+            'contato' => $user->contact_number,
+            'comissao' => $user->cmmsn_percent !== null ? (float) $user->cmmsn_percent : null,
+            'vendas' => $vendas,
+            'os' => $os,
+            'atividade' => $atividade,
+        ]);
     }
 
+    private const ACOES = [
+        'added' => 'Cadastrado', 'edited' => 'Editado', 'deleted' => 'Excluído',
+        'login' => 'Entrou no sistema', 'logout' => 'Saiu do sistema',
+    ];
+
     /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * JSON: dados + opções do formulário de edição. Sem JSON: a URL antiga abre o drawer de edição.
      */
     public function edit($id)
     {
@@ -259,40 +242,25 @@ class ManageUserController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $business_id = request()->session()->get('user.business_id');
+        $business_id = (int) request()->session()->get('user.business_id');
         $user = User::where('business_id', $business_id)
-                    ->with(['contactAccess'])
+                    ->with(['contactAccess', 'roles'])
                     ->findOrFail($id);
 
-        $roles = $this->getRolesArray($business_id);
-
-        $contact_access = $user->contactAccess->pluck('name', 'id')->toArray();
-
-        if ($user->status == 'active') {
-            $is_checked_checkbox = true;
-        } else {
-            $is_checked_checkbox = false;
+        if (! request()->wantsJson()) {
+            return redirect('/users?editar='.(int) $user->id);
         }
 
-        $locations = BusinessLocation::where('business_id', $business_id)
-                                    ->get();
-
-        $permitted_locations = $user->permitted_locations();
-        $username_ext = $this->moduleUtil->getUsernameExtension();
-
-        //Get user form part from modules
-        $form_partials = $this->moduleUtil->getModuleData('moduleViewPartials', ['view' => 'manage_user.edit', 'user' => $user]);
-
-        return view('manage_user.edit')
-                ->with(compact('roles', 'user', 'contact_access', 'is_checked_checkbox', 'locations', 'permitted_locations', 'form_partials', 'username_ext'));
+        return response()->json([
+            'usuario' => $this->dadosDoFormulario($business_id, $user),
+            'opcoes' => $this->opcoesDoFormulario($business_id, $user),
+        ]);
     }
 
     /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * Atualiza SÓ o que veio no corpo (thread sistema/playbook/11). O update antigo zerava todo
+     * campo que não chegasse — login, contatos, PIN, comissão — e o afterModelSaved do Essentials
+     * zerava o RH. Campo ausente agora fica como está; para tirar o login, mande allow_login=0.
      */
     public function update(Request $request, $id)
     {
@@ -301,119 +269,131 @@ class ManageUserController extends Controller
         if (! empty($notAllowed)) {
             return $notAllowed;
         }
-        
+
         if (! auth()->user()->can('user.update')) {
             abort(403, 'Unauthorized action.');
         }
 
         $negocio = (int) request()->session()->get('user.business_id');
         $editado = User::where('business_id', $negocio)->findOrFail($id);
-        $this->recusarFuncaoDeFora($negocio, $request->input('role'), $editado);
+        $json = $request->wantsJson();
+        if ($json && ($erro = $this->erroDeValidacao($request, $editado))) {
+            return response()->json(['success' => false, 'msg' => $erro], 422);
+        }
+        if ($request->exists('role')) {
+            $this->recusarFuncaoDeFora($negocio, $request->input('role'), $editado);
+        }
         $this->filtrarContatosDoNegocio($negocio, $request);
 
         try {
-            $user_data = $request->only(['surname', 'first_name', 'last_name', 'email', 'selected_contacts', 'marital_status',
-                'blood_group', 'contact_number', 'fb_link', 'twitter_link', 'social_media_1',
-                'social_media_2', 'permanent_address', 'current_address',
-                'guardian_name', 'custom_field_1', 'custom_field_2',
-                'custom_field_3', 'custom_field_4', 'id_proof_name', 'id_proof_number', 'cmmsn_percent', 'gender', 'max_sales_discount_percent', 'family_number', 'alt_number', 'is_enable_service_staff_pin']);
-
-            $user_data['status'] = ! empty($request->input('is_active')) ? 'active' : 'inactive';
-
-            $user_data['is_enable_service_staff_pin'] = ! empty($request->input('is_enable_service_staff_pin')) ? true : false;
-
-            $business_id = request()->session()->get('user.business_id');
-
-            if (! isset($user_data['selected_contacts'])) {
-                $user_data['selected_contacts'] = 0;
+            $user_data = [];
+            foreach (self::CAMPOS_TEXTO as $campo) {
+                if ($request->exists($campo)) {
+                    $user_data[$campo] = $request->input($campo);
+                }
             }
 
-            if (empty($request->input('allow_login'))) {
-                $user_data['username'] = null;
-                $user_data['password'] = null;
-                $user_data['allow_login'] = 0;
-            } else {
-                $user_data['allow_login'] = 1;
+            if ($request->exists('is_active')) {
+                $user_data['status'] = $this->ligado($request->input('is_active')) ? 'active' : 'inactive';
+            }
+            if ($request->exists('is_enable_service_staff_pin')) {
+                $user_data['is_enable_service_staff_pin'] = $this->ligado($request->input('is_enable_service_staff_pin'));
+            }
+            if ($request->exists('selected_contacts')) {
+                $user_data['selected_contacts'] = $this->ligado($request->input('selected_contacts')) ? 1 : 0;
             }
 
-            if (! empty($request->input('password'))) {
-                $user_data['password'] = $user_data['allow_login'] == 1 ? Hash::make($request->input('password')) : null;
+            $login = (int) $editado->allow_login;
+            if ($request->exists('allow_login')) {
+                $login = $this->ligado($request->input('allow_login')) ? 1 : 0;
+                $user_data['allow_login'] = $login;
+                if (! $login) {
+                    $user_data['username'] = null;
+                    $user_data['password'] = null;
+                }
             }
 
+            if (! empty($request->input('password')) && $login) {
+                $user_data['password'] = Hash::make($request->input('password'));
+            }
 
             if (! empty($request->input('service_staff_pin'))) {
                 $user_data['service_staff_pin'] = $request->input('service_staff_pin');
             }
-            
 
-            //Sales commission percentage
-            $user_data['cmmsn_percent'] = ! empty($user_data['cmmsn_percent']) ? $this->moduleUtil->num_uf($user_data['cmmsn_percent']) : 0;
-
-            $user_data['max_sales_discount_percent'] = ! is_null($user_data['max_sales_discount_percent']) ? $this->moduleUtil->num_uf($user_data['max_sales_discount_percent']) : null;
-
-            if (! empty($request->input('dob'))) {
-                $user_data['dob'] = $this->moduleUtil->uf_date($request->input('dob'));
+            if ($request->exists('cmmsn_percent')) {
+                $user_data['cmmsn_percent'] = $this->paraNumero($request->input('cmmsn_percent')) ?? 0;
             }
-
-            if (! empty($request->input('bank_details'))) {
-                $user_data['bank_details'] = json_encode($request->input('bank_details'));
+            if ($request->exists('max_sales_discount_percent')) {
+                $user_data['max_sales_discount_percent'] = $this->paraNumero($request->input('max_sales_discount_percent'));
+            }
+            if ($request->exists('dob')) {
+                $user_data['dob'] = ! empty($request->input('dob')) ? $this->paraData($request->input('dob')) : null;
+            }
+            if ($request->exists('bank_details')) {
+                $user_data['bank_details'] = ! empty($request->input('bank_details')) ? json_encode($request->input('bank_details')) : null;
             }
 
             DB::beginTransaction();
 
-            if ($user_data['allow_login'] && $request->has('username')) {
+            if ($login && $request->exists('username')) {
                 $user_data['username'] = $request->input('username');
-                $ref_count = $this->moduleUtil->setAndGetReferenceCount('username');
                 if (blank($user_data['username'])) {
+                    $ref_count = $this->moduleUtil->setAndGetReferenceCount('username');
                     $user_data['username'] = $this->moduleUtil->generateReferenceNumber('username', $ref_count);
                 }
 
                 $username_ext = $this->moduleUtil->getUsernameExtension();
-                if (! empty($username_ext)) {
+                if (! empty($username_ext) && ! str_ends_with($user_data['username'], $username_ext)) {
                     $user_data['username'] .= $username_ext;
                 }
             }
 
-            $user = User::where('business_id', $business_id)
-                          ->findOrFail($id);
-
+            $user = User::where('business_id', $negocio)->findOrFail($id);
             $user->update($user_data);
-            $role_id = $request->input('role');
-            $user_role = $user->roles->first();
-            $previous_role = ! empty($user_role->id) ? $user_role->id : 0;
-            if ($previous_role != $role_id) {
-                $is_admin = $this->moduleUtil->is_admin($user);
-                $all_admins = $this->getAdmins();
-                //If only one admin then can not change role
-                if ($is_admin && count($all_admins) <= 1) {
-                    throw new \Exception(__('lang_v1.cannot_change_role'));
-                }
-                if (! empty($previous_role)) {
-                    $user->removeRole($user_role->name);
-                }
 
-                $role = Role::findOrFail($role_id);
-                $user->assignRole($role->name);
+            if ($request->exists('role')) {
+                $role_id = $request->input('role');
+                $user_role = $user->roles->first();
+                $previous_role = ! empty($user_role->id) ? $user_role->id : 0;
+                if ($previous_role != $role_id) {
+                    $is_admin = $this->moduleUtil->is_admin($user);
+                    $all_admins = $this->getAdmins();
+                    //If only one admin then can not change role
+                    if ($is_admin && count($all_admins) <= 1) {
+                        throw new \Exception(__('lang_v1.cannot_change_role'));
+                    }
+                    if (! empty($previous_role)) {
+                        $user->removeRole($user_role->name);
+                    }
+
+                    $role = Role::findOrFail($role_id);
+                    $user->assignRole($role->name);
+                }
             }
 
-            //Grant Location permissions
-            $this->moduleUtil->giveLocationPermissions($user, $request);
-
-            //Assign selected contacts
-            if ($user_data['selected_contacts'] == 1) {
-                $contact_ids = $request->get('selected_contact_ids');
-            } else {
-                $contact_ids = [];
+            if ($request->exists('access_all_locations') || $request->exists('location_permissions')) {
+                $antes = $user->permitted_locations($negocio);
+                $this->moduleUtil->giveLocationPermissions($user, $request);
+                // O giveLocationPermissions não revoga nada quando a lista nova vem vazia.
+                if (is_array($antes) && empty($request->input('location_permissions'))
+                    && $request->input('access_all_locations') !== 'access_all_locations') {
+                    $user->revokePermissionTo(array_map(fn ($l) => 'location.'.$l, $antes));
+                }
             }
-            $user->contactAccess()->sync($contact_ids);
 
-            //Update module fields for user
+            if ($request->exists('selected_contacts')) {
+                $contact_ids = $user_data['selected_contacts'] == 1 ? (array) $request->get('selected_contact_ids', []) : [];
+                $user->contactAccess()->sync($contact_ids);
+            }
+
+            $this->preservarCamposDeModulo($user, $request);
             $this->moduleUtil->getModuleData('afterModelSaved', ['event' => 'user_saved', 'model_instance' => $user]);
 
             $this->moduleUtil->activityLog($user, 'edited', null, ['name' => $user->user_full_name]);
-           
+
             event(new UserCreatedOrModified($user, 'updated'));
-            
+
             $output = ['success' => 1,
                 'msg' => __('user.user_update_success'),
             ];
@@ -429,9 +409,239 @@ class ManageUserController extends Controller
             ];
         }
 
+        if ($json) {
+            return response()->json([
+                'success' => (bool) $output['success'],
+                'msg' => $output['success'] ? 'Usuário salvo.' : $output['msg'],
+                'id' => (int) $id,
+            ], $output['success'] ? 200 : 422);
+        }
+
         return redirect('users')->with('status', $output);
     }
 
+    /** Campos de texto que o update grava como vierem. */
+    private const CAMPOS_TEXTO = ['surname', 'first_name', 'last_name', 'email', 'marital_status',
+        'blood_group', 'contact_number', 'fb_link', 'twitter_link', 'social_media_1',
+        'social_media_2', 'permanent_address', 'current_address',
+        'guardian_name', 'custom_field_1', 'custom_field_2',
+        'custom_field_3', 'custom_field_4', 'id_proof_name', 'id_proof_number', 'gender', 'family_number', 'alt_number'];
+
+    /** Campos que o afterModelSaved do Essentials sobrescreve com o que vier (ou null). */
+    private const CAMPOS_RH = ['essentials_department_id', 'essentials_designation_id', 'essentials_salary',
+        'essentials_pay_period', 'essentials_pay_cycle', 'location_id'];
+
+    /**
+     * O afterModelSaved do Essentials grava request()->input() direto: campo de RH que não veio
+     * no corpo vira null e os componentes de pagamento somem. Completa o corpo com o valor atual.
+     */
+    private function preservarCamposDeModulo(User $user, Request $request): void
+    {
+        if (! Schema::hasColumn('users', 'essentials_department_id')) {
+            return;
+        }
+
+        $faltando = [];
+        foreach (self::CAMPOS_RH as $campo) {
+            if (! $request->exists($campo)) {
+                $faltando[$campo] = $user->getOriginal($campo) ?? $user->{$campo};
+            }
+        }
+        if (! $request->exists('pay_components') && class_exists(\Modules\Essentials\Entities\EssentialsUserAllowancesAndDeduction::class)) {
+            $faltando['pay_components'] = \Modules\Essentials\Entities\EssentialsUserAllowancesAndDeduction::where('user_id', $user->id)
+                ->pluck('allowance_deduction_id')->all();
+        }
+        if ($faltando) {
+            $request->merge($faltando);
+            request()->merge($faltando);
+        }
+    }
+
+    /** "active", "1", 1, true, "on", "true" → ligado. */
+    private function ligado($valor): bool
+    {
+        return in_array($valor, ['active', '1', 1, true, 'on', 'true'], true);
+    }
+
+    /** "2,50" (pt-BR, num_uf) ou "2.5"/2.5 (JSON do drawer) → 2.5. Vazio → null. */
+    private function paraNumero($valor): ?float
+    {
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+        if (is_int($valor) || is_float($valor) || preg_match('/^-?\d+(\.\d+)?$/', (string) $valor)) {
+            return (float) $valor;
+        }
+
+        return (float) $this->moduleUtil->num_uf($valor);
+    }
+
+    /** "2026-12-01" (input date do drawer) passa direto; o formato da empresa vai pelo uf_date. */
+    private function paraData(string $valor): string
+    {
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $valor) ? $valor : $this->moduleUtil->uf_date($valor);
+    }
+
+    /**
+     * Validação do drawer (só nos pedidos JSON). Devolve a primeira mensagem ou null.
+     * No update cada regra só vale para o campo que veio.
+     */
+    private function erroDeValidacao(Request $request, ?User $editado): ?string
+    {
+        $novo = $editado === null;
+        $req = $novo ? 'required' : 'sometimes|required';
+        $loginLigado = $request->exists('allow_login') ? $this->ligado($request->input('allow_login')) : (bool) optional($editado)->allow_login;
+        $ganhaLogin = $loginLigado && ($novo || ! $editado->allow_login);
+
+        $v = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'first_name' => $req.'|string|max:255',
+            'email' => $req.'|email|max:255',
+            'role' => $req,
+            'password' => ($ganhaLogin ? 'required' : 'nullable').'|string|min:5|confirmed',
+            'username' => 'nullable|string|min:5|max:100',
+            'cmmsn_percent' => 'nullable',
+        ], [
+            'first_name.required' => 'Informe o nome.',
+            'email.required' => 'Informe o e-mail.',
+            'email.email' => 'O e-mail não é válido.',
+            'role.required' => 'Escolha a função.',
+            'password.required' => 'Defina a senha de quem vai entrar no sistema.',
+            'password.min' => 'A senha precisa de pelo menos 5 caracteres.',
+            'password.confirmed' => 'A confirmação não bate com a senha.',
+            'username.min' => 'O usuário precisa de pelo menos 5 caracteres.',
+        ]);
+        if ($v->fails()) {
+            return $v->errors()->first();
+        }
+
+        if ($request->filled('email')) {
+            $existe = User::where('email', $request->input('email'))
+                ->when($editado, fn ($q) => $q->where('id', '!=', $editado->id))
+                ->exists();
+            if ($existe) {
+                return 'Já existe um usuário com este e-mail.';
+            }
+        }
+
+        if ($loginLigado && $request->filled('username')) {
+            $usuario = $request->input('username');
+            $ext = (string) $this->moduleUtil->getUsernameExtension();
+            if ($ext !== '' && ! str_ends_with($usuario, $ext)) {
+                $usuario .= $ext;
+            }
+            $existe = User::where('username', $usuario)
+                ->when($editado, fn ($q) => $q->where('id', '!=', $editado->id))
+                ->exists();
+            if ($existe) {
+                return 'Este usuário de acesso já está em uso. Escolha outro.';
+            }
+        }
+
+        if ($editado && (int) $editado->id === (int) auth()->id() && $request->exists('is_active') && ! $this->ligado($request->input('is_active'))) {
+            return 'Você não pode desativar a sua própria conta.';
+        }
+
+        return null;
+    }
+
+    /**
+     * O que o formulário do drawer precisa para montar os campos.
+     *
+     * @return array<string, mixed>
+     */
+    private function opcoesDoFormulario(int $business_id, ?User $user = null): array
+    {
+        $rotulos = json_decode((string) session('business.custom_labels'), true)['user'] ?? [];
+        $paraLista = fn ($itens) => collect($itens)->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values()->all();
+
+        $rh = null;
+        if ($this->rhAtivo($business_id)) {
+            $rh = [
+                'departamentos' => $paraLista(\App\Category::forDropdown($business_id, 'hrm_department')),
+                'cargos' => $paraLista(\App\Category::forDropdown($business_id, 'hrm_designation')),
+                'locais' => $paraLista(BusinessLocation::forDropdown($business_id, false, false, true, false)),
+                'componentes' => $paraLista(\Modules\Essentials\Entities\EssentialsAllowanceAndDeduction::forDropdown($business_id)),
+            ];
+        }
+
+        return [
+            'funcoes' => $paraLista($this->getRolesArray($business_id)),
+            'lojas' => BusinessLocation::where('business_id', $business_id)
+                ->orderBy('name')
+                ->get(['id', 'name', 'location_id'])
+                ->map(fn ($l) => ['id' => (int) $l->id, 'nome' => $l->name.($l->location_id ? " ({$l->location_id})" : '')])
+                ->values()
+                ->all(),
+            'sufixo_usuario' => (string) $this->moduleUtil->getUsernameExtension(),
+            'rotulos' => [
+                'custom_field_1' => $rotulos['custom_field_1'] ?? 'Campo personalizado 1',
+                'custom_field_2' => $rotulos['custom_field_2'] ?? 'Campo personalizado 2',
+                'custom_field_3' => $rotulos['custom_field_3'] ?? 'Campo personalizado 3',
+                'custom_field_4' => $rotulos['custom_field_4'] ?? 'Campo personalizado 4',
+            ],
+            'rh' => $rh,
+        ];
+    }
+
+    private function rhAtivo(int $business_id): bool
+    {
+        return $this->moduleUtil->isModuleInstalled('Essentials')
+            && class_exists(\Modules\Essentials\Entities\EssentialsAllowanceAndDeduction::class)
+            && (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'essentials_module'));
+    }
+
+    /**
+     * O usuário no formato do formulário do drawer. Os textos levam o nome do campo do corpo
+     * (`campos`), para o drawer devolver igual.
+     *
+     * @return array<string, mixed>
+     */
+    private function dadosDoFormulario(int $business_id, User $u): array
+    {
+        $campos = [];
+        foreach (self::CAMPOS_TEXTO as $c) {
+            $campos[$c] = (string) ($u->{$c} ?? '');
+        }
+        $campos['dob'] = $u->dob ? \Carbon\Carbon::parse($u->dob)->format('Y-m-d') : '';
+        $campos['cmmsn_percent'] = $u->cmmsn_percent !== null ? rtrim(rtrim(number_format((float) $u->cmmsn_percent, 2, '.', ''), '0'), '.') : '';
+        $campos['max_sales_discount_percent'] = $u->max_sales_discount_percent !== null ? rtrim(rtrim(number_format((float) $u->max_sales_discount_percent, 2, '.', ''), '0'), '.') : '';
+
+        $banco = json_decode((string) $u->bank_details, true) ?: [];
+        foreach (['account_holder_name', 'account_number', 'bank_name', 'bank_code', 'branch', 'tax_payer_id'] as $c) {
+            $campos['bank_details.'.$c] = (string) ($banco[$c] ?? '');
+        }
+
+        $rh = null;
+        if ($this->rhAtivo($business_id)) {
+            $rh = [
+                'essentials_department_id' => $u->essentials_department_id ? (string) $u->essentials_department_id : '',
+                'essentials_designation_id' => $u->essentials_designation_id ? (string) $u->essentials_designation_id : '',
+                'location_id' => $u->location_id ? (string) $u->location_id : '',
+                'essentials_salary' => $u->essentials_salary !== null ? (string) (float) $u->essentials_salary : '',
+                'essentials_pay_period' => (string) ($u->essentials_pay_period ?? ''),
+                'pay_components' => \Modules\Essentials\Entities\EssentialsUserAllowancesAndDeduction::where('user_id', $u->id)
+                    ->pluck('allowance_deduction_id')->map(fn ($i) => (int) $i)->all(),
+            ];
+        }
+
+        $locais = $u->permitted_locations($business_id);
+
+        return [
+            'id' => (int) $u->id,
+            'campos' => $campos,
+            'ativo' => $u->status === 'active',
+            'login' => (bool) $u->allow_login,
+            'usuario' => $u->username,
+            'funcao_id' => optional($u->roles->first())->id ? (int) $u->roles->first()->id : null,
+            'todas_lojas' => $locais === 'all',
+            'lojas' => is_array($locais) ? array_map('intval', $locais) : [],
+            'pin_ativo' => (bool) $u->is_enable_service_staff_pin,
+            'contatos_selecionados' => (bool) $u->selected_contacts,
+            'contatos' => $u->contactAccess->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) ($c->name ?: $c->supplier_business_name)])->values()->all(),
+            'rh' => $rh,
+            'voce' => (int) $u->id === (int) auth()->id(),
+        ];
+    }
     private function getAdmins()
     {
         $business_id = request()->session()->get('user.business_id');
@@ -491,14 +701,11 @@ class ManageUserController extends Controller
     }
 
     /**
-     * Thread sistema/playbook/10 — decisão [W] 2026-10-07 (D-USU-NOME): conta como venda/OS
-     * "no nome" do usuário quem CRIOU a venda ou a OS (`transactions.created_by`,
-     * `repair_job_sheets.created_by`), o VENDEDOR da venda (`transactions.res_waiter_id`) e o
-     * COMISSIONADO (`transactions.commission_agent`). Havendo qualquer um, a exclusão é recusada
-     * com o motivo em PT-BR. Tier 0: só conta registros do negócio da sessão.
-     * Devolve null quando não há vínculo.
+     * Vendas e OS "no nome" do usuário (criador, vendedor ou comissionado), só do negócio da sessão.
+     *
+     * @return array{0: int, 1: int}
      */
-    private function motivoVinculoQueImpedeExclusao(int $business_id, int $user_id): ?string
+    private function contagemNoNome(int $business_id, int $user_id): array
     {
         $vendas = DB::table('transactions')
             ->where('business_id', $business_id)
@@ -517,6 +724,21 @@ class ManageUserController extends Controller
                 ->where('created_by', $user_id)
                 ->count()
             : 0;
+
+        return [$vendas, $os];
+    }
+
+    /**
+     * Thread sistema/playbook/10 — decisão [W] 2026-10-07 (D-USU-NOME): conta como venda/OS
+     * "no nome" do usuário quem CRIOU a venda ou a OS (`transactions.created_by`,
+     * `repair_job_sheets.created_by`), o VENDEDOR da venda (`transactions.res_waiter_id`) e o
+     * COMISSIONADO (`transactions.commission_agent`). Havendo qualquer um, a exclusão é recusada
+     * com o motivo em PT-BR. Tier 0: só conta registros do negócio da sessão.
+     * Devolve null quando não há vínculo.
+     */
+    private function motivoVinculoQueImpedeExclusao(int $business_id, int $user_id): ?string
+    {
+        [$vendas, $os] = $this->contagemNoNome($business_id, $user_id);
 
         if ($vendas === 0 && $os === 0) {
             return null;

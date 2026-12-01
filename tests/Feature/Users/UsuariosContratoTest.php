@@ -153,7 +153,7 @@ test('baseline store — sem user.create responde 403 e não grava', function ()
     expect(usrGravado($dados['first_name']))->toBeNull();
 });
 
-test('baseline update — troca nome e função; sem allow_login o usuário perde login e contatos', function () {
+test('update — troca nome e função; allow_login=0 tira o login (campo ausente não mexe mais — thread 11)', function () {
     $antes = usrPapel($this->business->id, 'Antes');
     $depois = usrPapel($this->business->id, 'Depois');
     $dados = usrPayload($antes, ['allow_login' => 1, 'username' => 'usr'.substr(uniqid(), -8), 'password' => 'SenhaBase#123']);
@@ -162,7 +162,7 @@ test('baseline update — troca nome e função; sem allow_login o usuário perd
 
     $this->post("/users/{$u->id}", [
         '_method' => 'PUT', 'first_name' => 'Editado'.uniqid(), 'email' => $u->email, 'role' => $depois->id,
-        'is_active' => 'active', 'max_sales_discount_percent' => '5,00',
+        'is_active' => 'active', 'max_sales_discount_percent' => '5,00', 'allow_login' => 0,
     ])->assertRedirect('/users')->assertSessionHas('status.success', 1);
 
     $u = \App\User::findOrFail($u->id);
@@ -195,20 +195,4 @@ test('baseline edit — o formulário não abre usuário de outra empresa', func
     $alheio = \App\User::factory()->create(['business_id' => $outro->id]);
 
     $this->get("/users/{$alheio->id}/edit")->assertNotFound();
-});
-
-test('baseline index — a DataTable (AJAX sem X-Inertia) lista só usuários do negócio, sem comissionados', function () {
-    $outro = $this->seededSupportClientTenant();
-    $meu = \App\User::factory()->create(['business_id' => $this->business->id, 'user_type' => 'user', 'is_cmmsn_agnt' => 0]);
-    $agente = \App\User::factory()->create(['business_id' => $this->business->id, 'user_type' => 'user', 'is_cmmsn_agnt' => 1]);
-    $alheio = \App\User::factory()->create(['business_id' => $outro->id, 'user_type' => 'user', 'is_cmmsn_agnt' => 0]);
-
-    $r = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
-        ->get('/users?length=-1');
-
-    $r->assertOk();
-    $emails = collect($r->json('data'))->pluck('email');
-    expect($emails)->toContain($meu->email);
-    expect($emails->contains($agente->email))->toBeFalse();
-    expect($emails->contains($alheio->email))->toBeFalse();
 });

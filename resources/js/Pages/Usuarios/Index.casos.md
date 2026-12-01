@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a porta de entrada de quem acessa o ERP; usuário de outro negócio na lista ou excluído por engano é incidente.
 owner: wagner
-last_run: "2026-10-07"
+last_run: "2026-12-01"
 ---
 
 # Casos de Uso & Aceite — Usuários
@@ -14,19 +14,18 @@ last_run: "2026-10-07"
 > `manage_user/*`, medido em 2026-10-07 pela baseline `UsuariosContratoTest`), do protótipo
 > `usuarios-page.jsx` e das decisões de [W] de 2026-08-19 no `ACESSOS-F1` (D5) — não do `Index.tsx`.
 > Testes: [`UsuariosIndexInertiaTest.php`](../../../../tests/Feature/Users/UsuariosIndexInertiaTest.php) ·
-> [`UsuariosExcluirTest.php`](../../../../tests/Feature/Users/UsuariosExcluirTest.php), lane `acessos-pest.yml` (MySQL).
+> [`UsuariosExcluirTest.php`](../../../../tests/Feature/Users/UsuariosExcluirTest.php) ·
+> [`UsuariosDrawerTest.php`](../../../../tests/Feature/Users/UsuariosDrawerTest.php), lane `acessos-pest.yml` (MySQL).
 >
 > **Status:** ✅ passa (prova no manifesto G-7) · 🧪 teste cita o UC (veredito do CI) · ⬜ não verificado · ❌ quebrou.
 
 ---
 
-## UC-USUA-01 · A tela React só entra pela chave da empresa
+## UC-USUA-01 · /users é só React; as URLs antigas abrem o drawer
 - **Persona:** quem administra os acessos do negócio.
-- **Aceite:** Dado a chave `mwart.sistema_usuarios_index` desligada · Quando abro `/users` pela URL · Então
-  vejo a Blade · E com `X-Inertia` vejo `Usuarios/Index` · E com a chave ligada só para a minha empresa a URL
-  já abre a tela React, enquanto outra empresa continua na Blade · E o AJAX sem `X-Inertia` segue
-  devolvendo o JSON da DataTable · E, sem a env no servidor, a chave vem ligada para todas as empresas
-  (F5, D-USU-LIGAR — thread `sistema/playbook/09`).
+- **Aceite:** Dado qualquer empresa · Quando abro `/users` pela URL · Então vejo `Usuarios/Index` (não há mais
+  chave nem Blade — thread `sistema/playbook/11`) · E `/users/create`, `/users/{id}/edit` e `/users/{id}`
+  levam para `/users?novo=1`, `?editar=ID` e `?usuario=ID`, que abrem o drawer certo.
 - **Status: 🧪**
 
 ## UC-USUA-02 · A lista é do meu negócio · `[T0]`
@@ -58,12 +57,22 @@ last_run: "2026-10-07"
 - **Teste:** [`UsuariosExclusaoVinculoTest.php`](../../../../tests/Feature/Users/UsuariosExclusaoVinculoTest.php), lane `acessos-pest.yml`.
 - **Status: 🧪**
 
+## UC-USR-11 · Cadastrar, editar e ver a ficha no drawer · `[T0]`
+- **Fonte:** [W] 2026-12-01 — "confira o editar e o botão novo usuário… no drawer… pode remover o blade e fazer tudo novo".
+- **Aceite:** Dado o drawer de cadastro · Quando preencho nome, e-mail, função, login e senha · Então o usuário
+  é gravado no meu negócio, com a extensão no usuário, senha com hash, comissão em ponto ou vírgula e todas as
+  lojas · E sem nome, com e-mail já usado ou com login sem senha a resposta é 422 com o motivo e nada é gravado ·
+  E ao editar, o drawer traz os dados no formato do formulário · E mandar só a situação desativa sem zerar
+  login, senha, comissão, contatos nem função · E ninguém desativa a própria conta · E a ficha traz desde, lojas,
+  vendas/OS no nome e a atividade · E usuário de outro negócio responde 404 em edit, ficha e update.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Na tela, trocar o botão de excluir pelo motivo e oferecer desativar quando houver venda/OS no
   nome (D5, [W] 2026-08-19) — hoje a tela mostra o `msg` da recusa no aviso, depois do clique.
 - [BACKLOG] Convite por e-mail e link de redefinição de senha — sem fluxo no legado.
-- [BACKLOG] Cadastro e edição em drawer — hoje levam às telas Blade.
 
 ## Trilha do tempo
 - 2026-10-07 · [CL] criado com a thread `sistema/playbook/01`.
 - 2026-10-09 · [CL] UC-USUA-05 com a thread `sistema/playbook/10` (guarda de exclusão no `destroy()`).
+- 2026-12-01 · [CL] UC-USUA-01 reescrito e UC-USR-11 com a thread `sistema/playbook/11` (Blades removidas, drawer de cadastro/edição/ficha).
