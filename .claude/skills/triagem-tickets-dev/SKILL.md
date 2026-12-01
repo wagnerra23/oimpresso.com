@@ -80,7 +80,8 @@ Todo item VISUAL roda com este pedido como padrão, sem o usuário precisar cola
 **Inventário antes de igualar.** Pedido de "igualar o módulo X" costuma deixar de fora uma aba,
 uma tela de Novo/Editar, uma gaveta ou uma tela ligada — o que não está numa lista some em
 silêncio. Antes de medir:
-1. Liste TODA vista do protótipo do módulo — aba, Novo, Editar, gaveta, tela ligada — e, ao
+1. Liste TODA vista do protótipo do módulo — aba da lista, Novo, Editar, gaveta, **as abas dentro de cada gaveta e
+   modal**, tela ligada — e, ao
    lado, a tela viva correspondente ou "não existe na produção". Fontes:
    `node scripts/design/detectar-telas.mjs --staging prototipo-ui/cowork` (telas do protótipo e
    o alvo de cada uma; acusa as sem par) + a tabela de rotas do próprio `-page.jsx` do módulo
