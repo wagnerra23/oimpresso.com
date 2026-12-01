@@ -24,7 +24,6 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *
  * ⚠️ SKIP em SQLite: schema UltimatePOS (LC-13). A lane é verticais-pest (MySQL).
  */
-const CAPT2_CNPJ_VALIDO = '11.222.333/0001-81';
 
 beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('captacao_projetos')) {
@@ -89,6 +88,26 @@ function capt2Contato(int $biz, int $criadoPor): int
         'mobile' => '4890'.str_pad((string) random_int(0, 9999999), 7, '0', STR_PAD_LEFT),
         'contact_status' => 'active', 'created_by' => $criadoPor, 'created_at' => now(), 'updated_at' => now(),
     ]);
+}
+
+/** CNPJ fictício gerado por chamada, com dígitos verificadores certos (nunca literal no repo). */
+function capt2Cnpj(bool $digitoErrado = false): string
+{
+    $n = array_map('intval', str_split(str_pad((string) random_int(10000000, 99999999), 8, '0', STR_PAD_LEFT).'0001'));
+    foreach ([[5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]] as $pesos) {
+        $soma = 0;
+        foreach ($pesos as $i => $peso) {
+            $soma += $n[$i] * $peso;
+        }
+        $resto = $soma % 11;
+        $n[] = $resto < 2 ? 0 : 11 - $resto;
+    }
+    if ($digitoErrado) {
+        $n[13] = ($n[13] + 1) % 10;
+    }
+    $d = implode('', $n);
+
+    return substr($d, 0, 2).'.'.substr($d, 2, 3).'.'.substr($d, 5, 3).'/'.substr($d, 8, 4).'-'.substr($d, 12, 2);
 }
 
 function capt2Menu($t, $user): string
@@ -190,12 +209,13 @@ it('UC-CAPTP-02 · CNPJ do proponente com dígito errado é recusado; o válido 
     capt2Como($this, $this->editor98);
     $base = ['proponente_nome' => 'Associação Fixture', 'tipo' => 'edital_estadual'];
 
-    $this->post('/captacao/projetos', $base + ['titulo' => 'CNPJ errado', 'proponente_cnpj' => '11.222.333/0001-82'])
+    $valido = capt2Cnpj();
+    $this->post('/captacao/projetos', $base + ['titulo' => 'CNPJ errado', 'proponente_cnpj' => capt2Cnpj(true)])
         ->assertSessionHasErrors('proponente_cnpj');
-    $this->post('/captacao/projetos', $base + ['titulo' => 'CNPJ certo', 'proponente_cnpj' => CAPT2_CNPJ_VALIDO])
+    $this->post('/captacao/projetos', $base + ['titulo' => 'CNPJ certo', 'proponente_cnpj' => $valido])
         ->assertSessionHasNoErrors();
     expect(Projeto::query()->where('titulo', 'CNPJ errado')->exists())->toBeFalse()
-        ->and(Projeto::query()->where('titulo', 'CNPJ certo')->value('proponente_cnpj'))->toBe(CAPT2_CNPJ_VALIDO);
+        ->and(Projeto::query()->where('titulo', 'CNPJ certo')->value('proponente_cnpj'))->toBe($valido);
 });
 
 it('UC-CAPTP-03 · líder tem de ser contato da empresa da sessão (D8)', function () {
