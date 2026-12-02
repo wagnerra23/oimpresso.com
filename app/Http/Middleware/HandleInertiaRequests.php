@@ -338,18 +338,33 @@ class HandleInertiaRequests extends Middleware
         $isSuper = $user && ($user->user_type === 'superadmin' || $user->user_type === 'user_oimpresso');
 
         // Businesses disponíveis pro CompanyPicker:
-        // - Superadmin/admin oimpresso: TODAS (limit 50)
-        // - Outros: apenas a current
-        $businessesQuery = $isSuper
-            ? \App\Business::orderBy('name')->limit(50)
-            : \App\Business::where('id', $businessId);
-
-        $businesses = $businessesQuery->get(['id', 'name'])->map(fn ($b) => [
-            'id'       => $b->id,
-            'nome'     => $b->name,
-            'iniciais' => $this->iniciais($b->name),
-            'ativa'    => $b->id === (int) $businessId,
-        ])->values()->all();
+        // - Superadmin/admin oimpresso: TODAS (limit 50) — troca ainda pela Fase 4 do cockpit
+        // - Outros: a current + as associações em que o profissional atende por vínculo
+        //   (ADR 0472 · US-LC-016); `trocaUrl` entra com o usuário dele naquela empresa.
+        if ($isSuper) {
+            $businesses = \App\Business::orderBy('name')->limit(50)->get(['id', 'name'])->map(fn ($b) => [
+                'id'       => $b->id,
+                'nome'     => $b->name,
+                'iniciais' => $this->iniciais($b->name),
+                'ativa'    => $b->id === (int) $businessId,
+                'trocaUrl' => null,
+            ])->values()->all();
+        } else {
+            $empresas = class_exists(\Modules\LinhaCuidado\Services\Profissional\EmpresasDoProfissional::class)
+                ? app(\Modules\LinhaCuidado\Services\Profissional\EmpresasDoProfissional::class)->disponiveis($request)
+                : [];
+            if ($empresas === []) {
+                $empresas = \App\Business::where('id', $businessId)->get(['id', 'name'])
+                    ->map(fn ($b) => ['business_id' => (int) $b->id, 'nome' => (string) $b->name, 'ativa' => true])->all();
+            }
+            $businesses = array_map(fn (array $e) => [
+                'id'       => $e['business_id'],
+                'nome'     => $e['nome'],
+                'iniciais' => $this->iniciais($e['nome']),
+                'ativa'    => $e['ativa'],
+                'trocaUrl' => $e['ativa'] ? null : '/profissional/empresas/'.$e['business_id'].'/entrar',
+            ], $empresas);
+        }
 
         $userNome = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->username ?? 'Usuário');
 

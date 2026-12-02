@@ -22,6 +22,7 @@ Prontuário do médico (reumatologista, médico da dor, clínico/MFC, psiquiatra
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
 - **Código:** `Modules/Medicina` (pacote `medicina_module`, desligado por padrão; exige o `linhacuidado_module`) com perfil do médico (CRM), prontuário SOAP com CID-10, adendo, alergias, medicamentos em uso, PHQ-9/GAD-7/ISI calculados, WPI/SSS da avaliação assinada e log de acesso (US-MED-001, 003, 005). Telas `/medicina` e `/medicina/planos/{id}`, no grupo SAÚDE do menu. Próximo: receita pela Memed (US-MED-002, ponto de integração em `Contracts/PrescricaoEletronica.php`), laudo, exames e atestado (US-MED-004/006/007, dependem dos documentos do Fisio, lote G) e publicação no plano (US-MED-014, depende da US-LC-006).
 - **Roadmap:** lote 2, fase 1. Depende de: LinhaCuidado, Fisio (Documentos e assinatura, lote G).
+- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** na associação com linha de cuidado, só escreve o médico com CRM conferido na consulta pública (`ConferenciaDoConselho`, porta em `MedicinaAcesso::medicoQueEscreve`); a consulta (inclusive a nota de psiquiatria) se assina com ICP-Brasil pelo serviço único da linha (`medicina-registro`, `Modules/Medicina/Services/RegistroAssinavel.php`).
 
 ## Critério de pronto do MVP
 

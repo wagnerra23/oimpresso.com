@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
+use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 
 /**
  * Regra única de acesso do Nutricao (ADR 0461 D4 · US-NUT-001/005). Usada pelo middleware, pelo
@@ -93,7 +94,9 @@ class NutricaoAcesso
     /** Só nutricionista da equipe com CRN escreve no prontuário e prescreve (US-NUT-005). */
     public function podeEscrever(Plano $plano, Authenticatable $user): bool
     {
-        return $this->temCrn($this->membro($plano, $user));
+        // CRN conferido na consulta pública (ADR 0472 · US-LC-017): sem isso, lê e não escreve.
+        return $this->temCrn($this->membro($plano, $user))
+            && app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'nutricao', (int) $plano->business_id);
     }
 
     public function podePrescrever(Plano $plano, Authenticatable $user): bool

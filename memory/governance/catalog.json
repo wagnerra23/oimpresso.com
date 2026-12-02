@@ -26,28 +26,28 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1239,
-    "edges": 1675,
+    "nodes": 1233,
+    "edges": 1667,
     "by_node_type": {
       "module": 61,
       "table": 156,
       "adr": 163,
-      "component": 745,
-      "api": 114
+      "component": 740,
+      "api": 113
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 118,
+      "providesApi": 117,
       "charteredByAdr": 30,
-      "governedByAdr": 101,
-      "hasComponent": 745,
-      "dependsOn": 206,
+      "governedByAdr": 102,
+      "hasComponent": 740,
+      "dependsOn": 204,
       "delegatesTo": 163,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 83,
+      "supersedesPartially": 82,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1189,10 +1189,10 @@
       "exists": true
     },
     {
-      "id": "adr:0469",
+      "id": "adr:0472",
       "type": "adr",
-      "num": "0469",
-      "slug": "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464",
+      "num": "0472",
+      "slug": "0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp",
       "exists": true
     },
     {
@@ -1385,14 +1385,6 @@
       "id": "api:/associacoes/m/{token}",
       "type": "api",
       "prefix": "/associacoes/m/{token}",
-      "providers": [
-        "Associacoes"
-      ]
-    },
-    {
-      "id": "api:/associacoes/plataforma",
-      "type": "api",
-      "prefix": "/associacoes/plataforma",
       "providers": [
         "Associacoes"
       ]
@@ -2245,18 +2237,11 @@
       "desc": ""
     },
     {
-      "id": "component:Associacoes/AgregadoDaPlataforma",
+      "id": "component:Associacoes/AgregadoDaRede",
       "type": "component",
       "module": "Associacoes",
-      "name": "AgregadoDaPlataforma",
-      "desc": "ÚNICO leitor entre empresas, só para o superadmin: associadas ativas, contagem de planos ativos, plano e módulos ligados por associação; nenhum nome de pessoa, nada clínico — ADR 0464 D4 · ADR 0469"
-    },
-    {
-      "id": "component:Associacoes/AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia",
-      "type": "component",
-      "module": "Associacoes",
-      "name": "AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia",
-      "desc": "assembleias da empresa em /associacoes/assembleias (assoc_assembleias, assoc_assembleia_presencas): convocar, presença das associadas ativas, quórum, realizada e ata em PDF guardada como documento ata_assembleia — ADR 0470, US-ASSOC-025"
+      "name": "AgregadoDaRede",
+      "desc": "ÚNICO leitor entre empresas: associadas ativas e planos ativos por associação-membro e nome só com visivel_rede, celular mascarado; nada clínico — ADR 0464 D4"
     },
     {
       "id": "component:Associacoes/Associações-membro",
@@ -2270,7 +2255,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "AssociacoesAcesso + AssociacoesLiberado",
-      "desc": "regra única de acesso: pacote, associacoes.access e alcance por associação (empresa da associação: ela inteira; empresa da plataforma: superadmin vê todas, os demais só onde são representantes em assoc_representantes) — ADR 0451 D4 · ADR 0469"
+      "desc": "regra única de acesso: pacote, associacoes.access e alcance por associação (rede inteira com associacoes.rede; senão só onde é representante em assoc_representantes) — ADR 0451 D4"
     },
     {
       "id": "component:Associacoes/AssociacoesController",
@@ -2312,7 +2297,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "DemoRedeCommand",
-      "desc": "plataforma + 2 associações fictícias, cada uma uma empresa; recusa em produção — lotes T1/T2"
+      "desc": "federação + 2 associações fictícias, cada uma uma empresa; recusa em produção — lote T1"
     },
     {
       "id": "component:Associacoes/DocumentosAssociacaoController + DocumentosDaAssociacao",
@@ -2336,25 +2321,11 @@
       "desc": ""
     },
     {
-      "id": "component:Associacoes/MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia",
+      "id": "component:Associacoes/PainelDaRedeController + PendenciasDaRede",
       "type": "component",
       "module": "Associacoes",
-      "name": "MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia",
-      "desc": "telas da gestão da associação: /associacoes/mensalidades (KPIs, lote, CSV), lembretes (assoc_lembretes, só config), documentos e diretoria, regra da mensalidade, confirmação de presença no portal (assoc_assembleia_confirmacoes) — ADR 0470, US-ASSOC-024/025"
-    },
-    {
-      "id": "component:Associacoes/MensalidadesDaAssociada",
-      "type": "component",
-      "module": "Associacoes",
-      "name": "MensalidadesDaAssociada",
-      "desc": "mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
-    },
-    {
-      "id": "component:Associacoes/PainelController + PendenciasDaRede",
-      "type": "component",
-      "module": "Associacoes",
-      "name": "PainelController + PendenciasDaRede",
-      "desc": "painel da associação em /associacoes e painel da plataforma em /associacoes/plataforma (só superadmin): números por situação, cidades, associadas ativas, planos, plano associacao/premium, módulos ligados e pendências de documentação — US-ASSOC-004 · US-ASSOC-026"
+      "name": "PainelDaRedeController + PendenciasDaRede",
+      "desc": "painel da rede em /associacoes: números por situação, cidades, associadas ativas e pendências de documentação, no alcance D4 — US-ASSOC-004"
     },
     {
       "id": "component:Associacoes/PendenciaDiretoria",
@@ -2382,7 +2353,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "VinculoDaAssociacao + EmpresasDaRedeController",
-      "desc": "ficha da plataforma aponta a empresa da associação (empresa_id, único; só este serviço grava); só o superadmin vincula (a adesão por código saiu na ADR 0469); tela /associacoes/empresas — ADR 0464, US-ASSOC-006 · US-ASSOC-026"
+      "desc": "ficha da federação aponta a empresa da associação (empresa_id, único; só este serviço grava), adesão por código, superadmin vincula direto; tela /associacoes/empresas — ADR 0464, US-ASSOC-006"
     },
     {
       "id": "component:Auditoria/AuditEntryService",
@@ -2511,13 +2482,6 @@
       "desc": ""
     },
     {
-      "id": "component:Captacao/DeclaracaoArt39",
-      "type": "component",
-      "module": "Captacao",
-      "name": "DeclaracaoArt39",
-      "desc": "modelo da declaração do art. 39 da Lei 13.019 em PDF (DomPDF) que atende a exigência do edital — ADR 0470, US-CAPT-009"
-    },
-    {
       "id": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
       "type": "component",
       "module": "Captacao",
@@ -2537,13 +2501,6 @@
       "module": "Captacao",
       "name": "FontesController",
       "desc": "lista PT-01 e cadastro das fontes de recurso, inclusive emenda parlamentar; desativa, não apaga (onda 2) — US-CAPT-002"
-    },
-    {
-      "id": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
-      "type": "component",
-      "module": "Captacao",
-      "name": "GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
-      "desc": "gestão do projeto: página /captacao/projetos/{id}, cronograma (captacao_projeto_etapas), checklist das exigências do edital com documento no Arquivos (captacao_projeto_exigencias), progresso e próximo prazo; chamamento público MROSC com instrumento e número do termo — ADR 0470, US-CAPT-009"
     },
     {
       "id": "component:Captacao/InstallController",
@@ -4170,13 +4127,6 @@
       "desc": ""
     },
     {
-      "id": "component:Fisio/Cartões de outros módulos da linha de cuidado no portal",
-      "type": "component",
-      "module": "Fisio",
-      "name": "Cartões de outros módulos da linha de cuidado no portal",
-      "desc": "Contracts/CartaoDoPortal + Services/ExtensoesDoPortal (o Fisio mostra o link; o dado é do outro módulo · US-TO-004)"
-    },
-    {
       "id": "component:Fisio/ConferenciaDocumentoController",
       "type": "component",
       "module": "Fisio",
@@ -5024,13 +4974,6 @@
       "desc": "CnisController, LeitorCnis, ExportacaoParaCalculo"
     },
     {
-      "id": "component:Juridico/Modo escritório",
-      "type": "component",
-      "module": "Juridico",
-      "name": "Modo escritório",
-      "desc": "EscritorioController, ADR 0468"
-    },
-    {
       "id": "component:Juridico/Prazos processuais e administrativos",
       "type": "component",
       "module": "Juridico",
@@ -5136,6 +5079,13 @@
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
     },
     {
+      "id": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Assinatura ICP-Brasil de documento clínico",
+      "desc": "serviço único AssinaturaDeDocumento, contrato AssinadorIcpBrasil por fornecedor, só hash e versão (ADR 0472)"
+    },
+    {
       "id": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
       "type": "component",
       "module": "LinhaCuidado",
@@ -5197,6 +5147,20 @@
       "module": "LinhaCuidado",
       "name": "Plano",
       "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
+    },
+    {
+      "id": "component:LinhaCuidado/Profissional em várias associações",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Profissional em várias associações",
+      "desc": "convite (VinculoProfissional), seletor de empresa (EmpresasDoProfissional) e corte imediato do vínculo removido (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/Registro do conselho conferido",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Registro do conselho conferido",
+      "desc": "serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -6925,7 +6889,7 @@
       "type": "component",
       "module": "TerapiaOcupacional",
       "name": "Diário de pacing",
-      "desc": "PortalPacienteController, TelessaudePacingController"
+      "desc": ""
     },
     {
       "id": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
@@ -6954,13 +6918,6 @@
       "module": "TerapiaOcupacional",
       "name": "Prontuário de TO",
       "desc": "ProntuarioController"
-    },
-    {
-      "id": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
-      "type": "component",
-      "module": "TerapiaOcupacional",
-      "name": "Termo de telessaúde da Res. COFFITO 619/2025",
-      "desc": ""
     },
     {
       "id": "component:Vestuario/CurvaCompraController",
@@ -7395,7 +7352,7 @@
       "id": "module:Associacoes",
       "type": "module",
       "module": "Associacoes",
-      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e o painel da plataforma. Desde a ADR 0464 (2026-12-02) cada associação é uma empresa própria; desde a ADR 0469 (mesmo dia) não existe papel de rede: só a plataforma (superadmin) vê o agregado, sem nome de pessoa nem dado clínico, e o detalhe só entrando na empresa da associação, com registro de acesso.",
+      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e visão consolidada da rede. Desde a ADR 0464 (2026-12-02) cada associação é uma empresa própria e a federação é outra empresa, que vê só o agregado (números e nome de quem aceitou visivel_rede).",
       "trust": "",
       "owner": "wagner",
       "permission_prefix": "",
@@ -10704,12 +10661,6 @@
       "source": "supersedes_partially"
     },
     {
-      "from": "adr:0469",
-      "to": "adr:0464",
-      "type": "supersedesPartially",
-      "source": "supersedes_partially"
-    },
-    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -10974,12 +10925,6 @@
     },
     {
       "from": "module:Associacoes",
-      "to": "module:Financeiro",
-      "type": "dependsOn",
-      "source": "depends_on"
-    },
-    {
-      "from": "module:Associacoes",
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -10987,19 +10932,7 @@
     },
     {
       "from": "module:Associacoes",
-      "to": "module:RecurringBilling",
-      "type": "dependsOn",
-      "source": "depends_on"
-    },
-    {
-      "from": "module:Associacoes",
-      "to": "component:Associacoes/AgregadoDaPlataforma",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Associacoes",
-      "to": "component:Associacoes/AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia",
+      "to": "component:Associacoes/AgregadoDaRede",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11071,19 +11004,7 @@
     },
     {
       "from": "module:Associacoes",
-      "to": "component:Associacoes/MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Associacoes",
-      "to": "component:Associacoes/MensalidadesDaAssociada",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Associacoes",
-      "to": "component:Associacoes/PainelController + PendenciasDaRede",
+      "to": "component:Associacoes/PainelDaRedeController + PendenciasDaRede",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11138,12 +11059,6 @@
     {
       "from": "module:Associacoes",
       "to": "api:/associacoes/m/{token}",
-      "type": "providesApi",
-      "source": "url_prefixes"
-    },
-    {
-      "from": "module:Associacoes",
-      "to": "api:/associacoes/plataforma",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -11429,12 +11344,6 @@
     },
     {
       "from": "module:Captacao",
-      "to": "component:Captacao/DeclaracaoArt39",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Captacao",
       "to": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
       "type": "hasComponent",
       "source": "contains"
@@ -11448,12 +11357,6 @@
     {
       "from": "module:Captacao",
       "to": "component:Captacao/FontesController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Captacao",
-      "to": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13951,12 +13854,6 @@
     },
     {
       "from": "module:Fisio",
-      "to": "component:Fisio/Cartões de outros módulos da linha de cuidado no portal",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Fisio",
       "to": "component:Fisio/ConferenciaDocumentoController",
       "type": "hasComponent",
       "source": "contains"
@@ -15880,12 +15777,6 @@
     },
     {
       "from": "module:Juridico",
-      "to": "component:Juridico/Modo escritório",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Juridico",
       "to": "component:Juridico/Prazos processuais e administrativos",
       "type": "hasComponent",
       "source": "contains"
@@ -16246,6 +16137,18 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "adr:0472",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
       "type": "hasComponent",
       "source": "contains"
@@ -16295,6 +16198,18 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Plano",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Profissional em várias associações",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Registro do conselho conferido",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19572,7 +19487,7 @@
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
+      "note": "App do paciente"
     },
     {
       "from": "module:TerapiaOcupacional",
@@ -19585,7 +19500,7 @@
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
+      "note": "App do paciente"
     },
     {
       "from": "module:TerapiaOcupacional",
@@ -19632,12 +19547,6 @@
     {
       "from": "module:TerapiaOcupacional",
       "to": "component:TerapiaOcupacional/Prontuário de TO",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:TerapiaOcupacional",
-      "to": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
       "type": "hasComponent",
       "source": "contains"
     },

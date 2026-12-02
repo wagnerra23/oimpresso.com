@@ -1,0 +1,32 @@
+{
+  "_nota": "Contrato de tela GERADO por criar-tela.mjs junto com o PT-01 Lista de LinhaCuidado/Profissionais (2026-12-02) e preenchido com a copy da US-LC-016/017 (ADR 0472). Roda em `node scripts/contrato-de-tela.mjs --contract <este-arquivo>`, no mesmo job que já varre todos os *.contract.json.",
+  "tela": "LinhaCuidado/Profissionais",
+  "fonte": "resources/js/Pages/LinhaCuidado/Profissionais.tsx",
+  "_nota_fonte": "`fonte` aponta pra própria tela porque esta não tem protótipo: a estrutura vem do arquétipo PT-01 materializado no .tsx (charter: related_prototype n/a com a razão). Quando a tela ganhar protótipo versionado, aponte aqui.",
+  "alvo": [
+    "resources/js/Pages/LinhaCuidado/Profissionais.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": ["Profissionais", "Convidar profissional", "Registro no conselho"]
+    },
+    {
+      "id": "filtros",
+      "copy": ["Nome do profissional", "Buscar"]
+    },
+    {
+      "id": "lista",
+      "copy": ["Profissionais de outras associações", "Escreve no prontuário", "Remover acesso"]
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "filtros",
+    "lista"
+  ],
+  "_pendente_w": [
+    "COPY proposta pelo agente a partir da US-LC-016/017; a copy literal final é decisão [W] (how-trabalhar.md §Pedido de tela).",
+    "ESTADOS — `estados` omitido: as duas listas têm mensagem de vazio própria no .tsx; declare quando [W] aprovar a copy."
+  ]
+}

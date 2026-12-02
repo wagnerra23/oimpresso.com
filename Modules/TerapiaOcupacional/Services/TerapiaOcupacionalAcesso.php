@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
+use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 
 /**
  * Regra única de acesso do TerapiaOcupacional (ADR 0461 D4 · US-TO-001). Usada pelo middleware, pelo menu
@@ -94,6 +95,8 @@ class TerapiaOcupacionalAcesso
     /** Só terapeuta ocupacional da equipe com CREFITO escreve no prontuário e aplica instrumento. */
     public function podeEscrever(Plano $plano, Authenticatable $user): bool
     {
-        return $this->temCrefito($this->membro($plano, $user));
+        // CREFITO conferido na consulta pública (ADR 0472 · US-LC-017): sem isso, lê e não escreve.
+        return $this->temCrefito($this->membro($plano, $user))
+            && app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'terapiaocupacional', (int) $plano->business_id);
     }
 }

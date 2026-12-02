@@ -6,6 +6,7 @@ use App\Utils\ModuleUtil;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
+use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 use Modules\Medicina\Entities\Medico;
 
 /**
@@ -19,7 +20,8 @@ use Modules\Medicina\Entities\Medico;
  *     ({@see LinhaCuidadoAcesso::planoOuFalha()} e {@see LinhaCuidadoAcesso::membroDoUsuario()});
  *  4. LER o prontuário: médico com perfil ativo, ou quem tem `medicina.ler` (ex.: direção técnica);
  *  5. LER nota de psiquiatria: SÓ médico com perfil ativo — `medicina.ler` não basta;
- *  6. ESCREVER: só médico com perfil ativo E que está na equipe do plano no papel `medico` (CRM).
+ *  6. ESCREVER: só médico com perfil ativo E que está na equipe do plano no papel `medico` (CRM),
+ *     com o CRM conferido na consulta pública ({@see ConferenciaDoConselho}, ADR 0472).
  *
  * O ModuleUtil vem do container: os testes trocam o pacote por empresa.
  */
@@ -99,8 +101,12 @@ class MedicinaAcesso
             return null;
         }
         $membro = $this->linha->membroDoUsuario($plano, $user);
+        if ($membro === null || $membro->papel !== 'medico') {
+            return null;
+        }
 
-        return $membro !== null && $membro->papel === 'medico' ? $medico : null;
+        // CRM conferido na consulta pública (ADR 0472 · US-LC-017): sem isso, lê e não escreve.
+        return app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'medicina', (int) $plano->business_id) ? $medico : null;
     }
 
     public function medicoQueEscreveOuFalha(Plano $plano, Authenticatable $user): Medico

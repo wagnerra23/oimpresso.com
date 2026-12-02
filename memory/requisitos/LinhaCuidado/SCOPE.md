@@ -12,6 +12,9 @@ contains:
   - "Mural de discussão de caso"
   - "Consentimento LGPD da linha de cuidado e log de todo acesso"
   - "Painel de evolução, linha do tempo e painel da carteira"
+  - "Profissional em várias associações — convite (VinculoProfissional), seletor de empresa (EmpresasDoProfissional) e corte imediato do vínculo removido (ADR 0472)"
+  - "Registro do conselho conferido — serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
+  - "Assinatura ICP-Brasil de documento clínico — serviço único AssinaturaDeDocumento, contrato AssinadorIcpBrasil por fornecedor, só hash e versão (ADR 0472)"
 not_contains:
   - "Prontuário de qualquer profissão → Medicina, Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial"
   - "Receita → Medicina (só via Memed)"
@@ -27,6 +30,7 @@ status: ativo
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
   - 0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado
+  - 0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp
 ---
 
 # LinhaCuidado
@@ -48,6 +52,9 @@ sua documentação.
 - Mural de discussão de caso
 - Consentimento LGPD da linha de cuidado e log de todo acesso
 - Painel de evolução, linha do tempo e painel da carteira
+- Profissional em várias associações: convite, seletor de empresa e corte imediato do vínculo removido (ADR 0472)
+- Registro do conselho conferido: serviço único `ConferenciaDoConselho` para os 7 módulos de profissão (ADR 0472)
+- Assinatura ICP-Brasil de documento clínico: serviço único `AssinaturaDeDocumento` + contrato `AssinadorIcpBrasil` (ADR 0472)
 
 ## Não contém
 
@@ -73,9 +80,11 @@ Nenhuma leitura de tabela de outro módulo. O que o LinhaCuidado usa de fora, e 
 | Paciente comum (`paciente_id`, o mesmo id dos `np_*` do NucleoPaciente) | Modules/Fisio (o portal do Fisio é o app do paciente, ADR 0461 D5) | Model `Modules\Fisio\Entities\Patient` e a relação `contact` dele, com o escopo de empresa do próprio Model | `Modules/LinhaCuidado/Services/PacientesDaLinha.php` (porta única) |
 | Usuário do profissional e nome no histórico | núcleo (`App\User`) | Model do núcleo, filtrado pela empresa da sessão | `Modules/LinhaCuidado/Http/Controllers/PlanosController.php` · `EquipeController.php` |
 | Pacote e permissão | núcleo (`App\Utils\ModuleUtil`) | serviço do núcleo | `Modules/LinhaCuidado/Services/LinhaCuidadoAcesso.php` |
+| Usuário do profissional em outra empresa (vínculo) | núcleo (`App\User`) | Model do núcleo, só os usuários dos vínculos do próprio login de origem; nunca dado clínico | `Modules/LinhaCuidado/Services/Profissional/EmpresasDoProfissional.php` |
+| Documento clínico a assinar | Nutricao, Medicina, ServicoSocial | contrato `DocumentoAssinavel` implementado e registrado pelo módulo dono (`AlvosAssinaveis`); o LinhaCuidado nunca lê a tabela deles | `Modules/LinhaCuidado/Services/Assinatura/AssinaturaDeDocumento.php` |
 
 `lc_planos.paciente_id` não tem FK para tabela de outro módulo. Sem o Fisio instalado, a tela avisa e não cria plano.
-Para os módulos de profissão, o LinhaCuidado oferece o papel do usuário no plano por `LinhaCuidadoAcesso::membroDoUsuario()`.
+Para os módulos de profissão, o LinhaCuidado oferece o papel do usuário no plano por `LinhaCuidadoAcesso::membroDoUsuario()`, o direito de escrever pelo conselho conferido por `ConferenciaDoConselho::podeEscreverNaProfissao()` e a assinatura pelo `AssinaturaDeDocumento` (ADR 0472).
 
 ## Referências
 
