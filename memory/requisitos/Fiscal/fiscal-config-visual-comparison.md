@@ -130,3 +130,15 @@ Wagner aprovou Wave 3 final 2026-05-20.
 ⚠️ **Ao reabrir:** o D0 desta tela tem contrato (`governance/design/contracts/`), então a medição
 volta a valer assim que o lado prod renderizar. Alinhar o tema com `--tema` — nesta rodada o
 espelho veio `dark` e o alvo `light`, e comparar temas diferentes fabrica divergência falsa.
+
+## Medição 2026-12-02 — tamanho dos botões
+
+Produção `/fiscal/config` (biz=1), botões visíveis da página:
+
+| Botão | Antes | Referência na mesma tela | Depois |
+|---|---|---|---|
+| Cadastrar contador | 14px · 500 · 32px (`size="sm"`) | "Substituir certificado": 12,5px · 400 · 30px (`cowork-primary`, = `fx-btn primary` do protótipo) | `cowork-primary` |
+| Salvar envio | 14px · 500 · 32px (`size="sm"`) | idem | `cowork-primary` |
+
+Os dois botões não existem no protótipo (contador e envio de documentos são telas só da produção); a régua é o
+botão primário do protótipo, que o resto da tela já segue.
