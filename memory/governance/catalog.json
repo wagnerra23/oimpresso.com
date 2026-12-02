@@ -4868,7 +4868,7 @@
       "type": "component",
       "module": "LinhaCuidado",
       "name": "EquipeCuidado",
-      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam)"
+      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController"
     },
     {
       "id": "component:LinhaCuidado/Evolução publicada",
@@ -4896,7 +4896,7 @@
       "type": "component",
       "module": "LinhaCuidado",
       "name": "Meta",
-      "desc": "meta com dono e prazo (FHIR Goal)"
+      "desc": "meta com dono e prazo (FHIR Goal) — MetasController"
     },
     {
       "id": "component:LinhaCuidado/Mural de discussão de caso",
@@ -4917,7 +4917,7 @@
       "type": "component",
       "module": "LinhaCuidado",
       "name": "PlanoCuidado",
-      "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan)"
+      "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
     },
     {
       "id": "component:Manufacturing/DataController",

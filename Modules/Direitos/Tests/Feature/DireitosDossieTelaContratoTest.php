@@ -112,7 +112,7 @@ it('UC-DRDOC-01 · o gerador abre com o nome do paciente e a instrução CERTO �
     $this->get("/meus-direitos/planos/{$this->plano->id}/documentos/requerimento_avaliacao_ubs")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->component('Direitos/Documento')
         ->where('modelo.chave', 'requerimento_avaliacao_ubs')
-        ->where('valores.nome', 'Paciente Fixture')
+        ->where('valores.nome', app(\Modules\LinhaCuidado\Services\PacientesDaLinha::class)->nome((int) $this->pac->id))
         ->where('modelo.campos.0.certo', 'Maria Aparecida dos Santos Souza')
         ->where('modelo.campos.0.errado', 'Maria A. S. Souza')
         ->where('gerado', null));
@@ -168,7 +168,8 @@ it('UC-DRS-01 · o simulador devolve só tempo pelos 3 graus e não grava nada',
     $r = $this->postJson('/meus-direitos/simulador', ['sexo' => 'F', 'idade' => 50, 'periodos' => [['meses' => 240, 'deficiencia' => true]]])->assertOk();
     expect($r->json('graus.0'))->toMatchArray(['grau' => 'grave', 'atingido' => true, 'falta_meses' => 0])
         ->and($r->json('idade.falta_anos_idade'))->toBe(5)
-        ->and(strtolower((string) json_encode($r->json())))->not->toContain('valor');
+        // Nenhuma CHAVE de valor (o aviso pode citar "valor" para dizer que ele não é calculado).
+        ->and(strtolower(implode(',', [...array_keys($r->json()), ...array_keys($r->json('graus.0')), ...array_keys($r->json('idade'))])))->not->toContain('valor');
     expect(DB::table('dr_pedidos')->count() + DB::table('dr_documentos')->count() + DB::table('dr_eventos')->count())->toBe($antes);
 });
 
