@@ -5,8 +5,8 @@ irmaos: Nfse.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v1.
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-24"
-last_run_ci: "revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
+last_run: "2026-12-02"
+last_run_ci: "revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
 related_us: [US-FISCAL-005, US-NFE-069]
 ---
 
@@ -265,6 +265,24 @@ processando, e "canceladas" a cancelada; sem chip vêm as cinco, da mais nova pa
 **Então** só aparecem as notas criadas naquele mês.
 
 - **Teste:** `it('UC-FNFSE-15 · a competência escolhida restringe as linhas ao mês')`. O mês inválido segue no `UC-FNFSE-03`.
+- **Status:** 🧪 veredito pendente da lane.
+
+## UC-FNFSE-16 — A linha oferece XML e PDF só quando a nota os tem `[must]`
+
+**Dado** uma nota com o XML da nota e PDF, outra cujo retorno guardado é o corpo JSON da resposta (não o XML da nota) e sem PDF, e uma da vizinha
+**Quando** a lista é montada para quem tem `nfse.view`
+**Então** a primeira traz os links de XML e PDF, a segunda não traz nenhum, a da vizinha não aparece; e sem `nfse.view` nenhuma linha traz os links.
+
+- **Teste:** `it('UC-FNFSE-16 · a linha oferece XML e PDF só quando a nota os tem e a pessoa pode abrir')` e `it('UC-FNFSE-16 · sem nfse.view a linha não oferece XML nem PDF')`.
+- **Status:** 🧪 veredito pendente da lane.
+
+## UC-FNFSE-17 — O XML baixa só a nota da empresa, e só quando é o XML da nota `[must]` `[T0]`
+
+**Dado** as mesmas notas
+**Quando** se pede `/nfse/{id}/xml`
+**Então** a nota da empresa com XML baixa como anexo `nfse-<número>.xml`; a de retorno JSON responde 404; a da vizinha responde 404.
+
+- **Teste:** `it('UC-FNFSE-17 · o XML baixa só a nota da empresa, e só quando é o XML da nota')`.
 - **Status:** 🧪 veredito pendente da lane.
 
 ---
