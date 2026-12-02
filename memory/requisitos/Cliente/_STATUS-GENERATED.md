@@ -107,7 +107,7 @@ authority: generated
 | UC-CIDX-27 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-28 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-29 | Index | 🧪 aguarda veredito da lane |
-| UC-CIDX-35 | Index | 🧪 aguarda veredito da lane |
+| UC-CIDX-30 | Index | 🧪 aguarda veredito da lane |
 | UC-CIMP-01 | Import | 🧪 aguarda veredito da lane |
 | UC-CLED-01 | Ledger | 🧪 aguarda veredito da lane |
 | UC-CLED-02 | Ledger | 🧪 aguarda veredito da lane |
