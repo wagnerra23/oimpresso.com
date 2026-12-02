@@ -6,6 +6,7 @@ owner: wagner
 status: draft
 last_validated: "2026-12-02"
 parent_module: Captacao
+related_us: [US-CAPT-009]
 related_prototype: "n/a (herda PT-01 Lista; não há canvas Cowork da captação — gerada ancorada no Design System)"
 related_adrs: [93, 358, 452]
 alcance:
