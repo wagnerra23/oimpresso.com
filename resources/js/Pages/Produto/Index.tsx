@@ -580,8 +580,14 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
 
             {permissions.stock_report === true && (
               <div data-contract="produto-abas" className="px-3">
+                {/* `TabBar` do protótipo (medido renderizado em 2026-12-02, mesma sonda nos dois lados):
+                    linha de 1px `--border` na largura toda embaixo das abas, e texto `--text` na ativa,
+                    `--text-dim` nas inativas (`tone="prototype"`). Sem isso a produção não tinha a linha e
+                    o texto saía num cinza azulado. */}
                 <PageHeaderTabs
                   density="compact"
+                  tone="prototype"
+                  className="border-b border-[var(--border)]"
                   activeGhostKey={filtros.aba}
                   onGhostChange={(k) => ir({ aba: k === 'estoque' ? 'estoque' : 'lista' })}
                   ghosts={[
