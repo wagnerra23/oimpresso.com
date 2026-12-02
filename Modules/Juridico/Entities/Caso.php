@@ -17,7 +17,7 @@ use InvalidArgumentException;
  * @property int                             $autorizacao_id
  * @property int                             $advogado_id
  * @property int                             $plano_id
- * @property int|null                        $paciente_id
+ * @property int                             $paciente_id
  * @property string                          $origem
  * @property int|null                        $contact_id
  * @property string|null                     $beneficio_alvo
@@ -67,10 +67,10 @@ class Caso extends Model
                 throw new InvalidArgumentException("Origem de caso desconhecida: {$c->origem}.");
             }
             // Associação: nasce da autorização do associado. Escritório: do cliente do escritório. Nunca misturar.
-            if ($c->origem === self::ORIGEM_ASSOCIACAO && ($c->autorizacao_id === null || $c->plano_id === null || $c->paciente_id === null)) {
+            if ($c->origem === self::ORIGEM_ASSOCIACAO && (empty($c->getAttribute('autorizacao_id')) || empty($c->getAttribute('plano_id')) || empty($c->getAttribute('paciente_id')))) {
                 throw new InvalidArgumentException('Caso da associação precisa da autorização, do plano e do paciente.');
             }
-            if ($c->origem === self::ORIGEM_ESCRITORIO && ($c->contact_id === null || $c->autorizacao_id !== null)) {
+            if ($c->origem === self::ORIGEM_ESCRITORIO && (empty($c->getAttribute('contact_id')) || ! empty($c->getAttribute('autorizacao_id')))) {
                 throw new InvalidArgumentException('Caso do escritório precisa do cliente e não usa autorização da associação.');
             }
             if ($c->beneficio_alvo !== null && ! array_key_exists($c->beneficio_alvo, (array) config('juridico.beneficios_alvo'))) {

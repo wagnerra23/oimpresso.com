@@ -224,7 +224,7 @@ assinatura só inclusão; corrigir é gerar de novo.
 
 ### US-JURIDICO-013 · Escritório como empresa própria: pacote AdvPerícia, grupo JURÍDICO e tabelas do J2 — **P0**
 
-> owner: — · sprint: J2 · priority: p0 · estimate: 6h · status: todo · type: story · fase: J2 · lote: J2-F · ADR 0468
+> owner: — · sprint: J2 · priority: p0 · estimate: 6h · status: done · type: story · fase: J2 · lote: J2-F · ADR 0468
 > blocked_by: —
 
 **Implementado em:** `Modules/Juridico/Database/Migrations/2026_12_03_000100_create_juridico_escritorio_tables.php`,
@@ -234,6 +234,7 @@ assinatura só inclusão; corrigir é gerar de novo.
 `resources/js/Pages/Juridico/Escritorio.tsx` e `resources/js/Pages/Juridico/EscritorioCaso.tsx` (o gerador de tela só aceita
 `<Mod>/<Tela>`, por isso não ficou em `Escritorio/Caso.tsx`) · teste `Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php`.
 Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Components/cockpit/Sidebar.tsx` e `shared.ts` (hue 115).
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php`
 
 **Objetivo:** preparar a base que as ondas do J2 usam, num PR único e sequencial (zona de serialização).
 
