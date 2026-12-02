@@ -4,7 +4,7 @@ component: resources/js/Pages/LinhaCuidado/Plano.tsx
 owner: wagner
 status: draft
 parent_module: LinhaCuidado
-related_prototype: n/a (herda PT-03 Detalhe; segue o Padrão de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
   rota: /linha-cuidado/planos
   rota_nome: linha-cuidado.plano        # name() da rota — é o que o guard procura
@@ -34,6 +34,7 @@ do caso e as metas com dono e prazo, vistos pela equipe inteira (ADR 0461 D3 · 
 - Sair da equipe não apaga; quem tem meta aberta não sai antes de passá-la adiante
 - Histórico de acesso ao caso (quem, o quê, quando) — sem conteúdo clínico
 - Cartões no padrão premium do Fisio (rótulo caixa-alta 12px/600, borda e raio do DS, números mono tabulares)
+- Peças do dossiê (US-ASSOC-023, perfil `paciente` do protótipo): faixa "O que é este dossiê", etapas do plano derivadas só de equipe, metas e situação, e o cartão "Cada profissão" com quem cuida e as metas abertas de cada uma
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
