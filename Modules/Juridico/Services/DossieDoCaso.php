@@ -49,9 +49,7 @@ class DossieDoCaso
         if (! $caso->autorizacao->libera('documentos') || ! class_exists(self::DOCUMENTO)) {
             return null;
         }
-        /** @var class-string<Model> $cls */
-        $cls = self::DOCUMENTO;
-        $doc = $cls::query()->where('plano_id', $caso->plano_id)->whereKey($documentoId)->first();
+        $doc = $this->consulta(self::DOCUMENTO)->where('plano_id', $caso->plano_id)->whereKey($documentoId)->first();
 
         return $doc !== null ? (string) $doc->getAttribute('texto') : null;
     }
@@ -62,12 +60,10 @@ class DossieDoCaso
         if (! class_exists(self::PEDIDO)) {
             return ['disponivel' => false, 'itens' => []];
         }
-        /** @var class-string<Model> $cls */
-        $cls = self::PEDIDO;
         $tipos = (array) config('direitos.tipos_pedido', []);
         $situacoes = (array) config('direitos.situacoes', []);
 
-        return ['disponivel' => true, 'itens' => $cls::query()->where('plano_id', $caso->plano_id)->orderByDesc('id')->get()
+        return ['disponivel' => true, 'itens' => $this->consulta(self::PEDIDO)->where('plano_id', $caso->plano_id)->orderByDesc('id')->get()
             ->map(fn (Model $p) => [
                 'id' => (int) $p->getKey(),
                 'tipo' => (string) ($tipos[$p->getAttribute('tipo')]['rotulo'] ?? $p->getAttribute('tipo')),
@@ -86,10 +82,8 @@ class DossieDoCaso
         if (! class_exists(self::DOCUMENTO)) {
             return ['disponivel' => false, 'itens' => []];
         }
-        /** @var class-string<Model> $cls */
-        $cls = self::DOCUMENTO;
 
-        return ['disponivel' => true, 'itens' => $cls::query()->where('plano_id', $caso->plano_id)->orderByDesc('id')->get()
+        return ['disponivel' => true, 'itens' => $this->consulta(self::DOCUMENTO)->where('plano_id', $caso->plano_id)->orderByDesc('id')->get()
             ->map(fn (Model $d) => [
                 'id' => (int) $d->getKey(),
                 'modelo' => (string) $d->getAttribute('modelo'),
@@ -130,6 +124,15 @@ class DossieDoCaso
             'vinculos' => $ultima->vinculos,
             'tem_pdf' => $ultima->arquivo !== null,
         ]] : []];
+    }
+
+    /** Consulta pelo Model do módulo dono, sem acoplar a instalação a ele. @return \Illuminate\Database\Eloquent\Builder<Model> */
+    private function consulta(string $classe): \Illuminate\Database\Eloquent\Builder
+    {
+        /** @var Model $modelo */
+        $modelo = new $classe();
+
+        return $modelo->newQuery();
     }
 
     private function data(mixed $valor): ?string

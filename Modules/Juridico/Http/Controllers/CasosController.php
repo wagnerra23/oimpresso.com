@@ -46,7 +46,7 @@ class CasosController extends Controller
         $nomes = $this->pacientes->nomes($casos->pluck('paciente_id')->map('intval')->all());
         $hoje = now()->startOfDay();
         $alerta = (int) config('juridico.dias_alerta', 5);
-        $prazos = Prazo::query()->whereIn('caso_id', $casos->pluck('id'))->whereNull('cumprido_em')
+        $prazos = Prazo::query()->where('business_id', (int) $request->session()->get('user.business_id'))->whereIn('caso_id', $casos->pluck('id'))->whereNull('cumprido_em')
             ->orderBy('vence_em')->get()->groupBy('caso_id');
 
         return Inertia::render('Juridico/Index', [
@@ -62,7 +62,7 @@ class CasosController extends Controller
                     'tipo' => (string) config("juridico.tipos_caso.{$c->tipo}", $c->tipo),
                     'situacao' => $c->situacao,
                     'autorizado_em' => $c->autorizacao->concedida_em->toDateString(),
-                    'escopo' => array_values((array) $c->autorizacao->escopo),
+                    'escopo' => (array) $c->autorizacao->escopo,
                     'proximo_prazo' => $proximo?->vence_em->toDateString(),
                     'proximo_prazo_descricao' => $proximo?->descricao,
                     'prazo_alerta' => $proximo !== null && $proximo->vence_em->lessThanOrEqualTo($hoje->copy()->addDays($alerta)),
@@ -92,10 +92,10 @@ class CasosController extends Controller
         $caso = $this->acesso->casoOuFalha($id, $user);
         $caso->load('autorizacao');
         $this->registro->doCaso($caso, $user, 'caso_visto');
-        $this->registro->doCaso($caso, $user, 'dossie_visto', ['partes' => array_values((array) $caso->autorizacao->escopo)]);
+        $this->registro->doCaso($caso, $user, 'dossie_visto', ['partes' => (array) $caso->autorizacao->escopo]);
 
-        $documentos = Documento::query()->with('assinaturas')->where('caso_id', $caso->id)->orderByDesc('id')->get();
-        $prazos = Prazo::query()->where('caso_id', $caso->id)->orderByRaw('cumprido_em is not null')->orderBy('vence_em')->get();
+        $documentos = Documento::query()->with('assinaturas')->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByDesc('id')->get();
+        $prazos = Prazo::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByRaw('cumprido_em is not null')->orderBy('vence_em')->get();
 
         return Inertia::render('Juridico/Caso', [
             'caso' => [
@@ -106,7 +106,7 @@ class CasosController extends Controller
                 'autorizado_em' => $caso->autorizacao->concedida_em->toDateString(),
                 'meio' => (string) config("juridico.meios.{$caso->autorizacao->meio}", $caso->autorizacao->meio),
                 'finalidade' => $caso->autorizacao->finalidade,
-                'escopo' => array_values((array) $caso->autorizacao->escopo),
+                'escopo' => (array) $caso->autorizacao->escopo,
             ],
             'aviso' => (string) config('juridico.aviso_oab'),
             'tipos' => $this->opcoes('juridico.tipos_caso'),

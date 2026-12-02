@@ -78,17 +78,17 @@ final class LeitorCnis
     {
         $re = '/^(?<seq>\d{1,3}) (?<nit>'.self::NIT.') (?<meio>.+?) (?<inicio>'.self::DATA.')'
             .'(?: (?<fim>'.self::DATA.'))?(?: (?<remun>\d{2}\/\d{4}))?(?<ind>(?: [A-Z][A-Z0-9\-]+)*)$/u';
-        if (! preg_match($re, $linha, $m)) {
+        if (! preg_match($re, $linha, $m, PREG_UNMATCHED_AS_NULL)) {
             return null;
         }
-        $inicio = $this->data($m['inicio']);
-        $fim = ($m['fim'] ?? '') !== '' ? $this->data($m['fim']) : null;
+        $inicio = $this->data((string) $m['inicio']);
+        $fim = $m['fim'] !== null ? $this->data($m['fim']) : null;
         if ($inicio === null || ($fim !== null && $fim->lessThan($inicio))) {
             return null;
         }
 
-        [$codigo, $origem, $tipo] = $this->partesDoMeio(trim($m['meio']));
-        $indicadores = array_values(array_filter(explode(' ', trim($m['ind'] ?? ''))));
+        [$codigo, $origem, $tipo] = $this->partesDoMeio(trim((string) $m['meio']));
+        $indicadores = array_values(array_filter(explode(' ', trim((string) $m['ind']))));
         $beneficio = $tipo === 'Benefício';
         $ate = $fim ?? $referencia;
 
@@ -100,7 +100,7 @@ final class LeitorCnis
             'tipo' => $tipo,
             'inicio' => $inicio->toDateString(),
             'fim' => $fim?->toDateString(),
-            'ultima_remuneracao' => ($m['remun'] ?? '') !== '' ? $m['remun'] : null,
+            'ultima_remuneracao' => $m['remun'],
             'indicadores' => $indicadores,
             // Indicador que começa com P é pendência no CNIS (ex.: PEXT, PREC-MENOR-MIN): precisa de acerto.
             'pendente' => array_filter($indicadores, static fn (string $i) => str_starts_with($i, 'P')) !== [],

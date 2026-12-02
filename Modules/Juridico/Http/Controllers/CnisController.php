@@ -72,7 +72,7 @@ class CnisController extends Controller
         $user = $request->user();
         $caso = $this->acesso->casoOuFalha($id, $user);
         abort_unless($caso->autorizacao->libera('cnis'), 403, 'O associado não liberou o CNIS para este caso.');
-        $leitura = Cnis::query()->where('caso_id', $caso->id)->orderByDesc('id')->first();
+        $leitura = Cnis::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByDesc('id')->first();
         abort_if($leitura === null, 404, 'Leia o CNIS antes de exportar.');
 
         $zip = $this->exportacao->pacote($caso, $destino, $leitura);

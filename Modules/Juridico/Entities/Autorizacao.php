@@ -62,7 +62,7 @@ class Autorizacao extends Model
     {
         static::creating(static function (self $a) {
             $validos = array_keys((array) config('juridico.escopos'));
-            $escopo = array_values((array) $a->escopo);
+            $escopo = (array) $a->escopo;
             if ($escopo === [] || array_diff($escopo, $validos) !== []) {
                 throw new InvalidArgumentException('Escopo da autorização inválido.');
             }

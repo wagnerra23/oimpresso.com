@@ -32,11 +32,13 @@ class AutorizacoesController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $planos = $this->acesso->planos($user)->whereIn('situacao', Plano::ABERTAS)->orderByDesc('id')->get();
+        // Tier 0 (ADR 0093): business_id explícito além do HasBusinessScope dos Models.
+        $biz = (int) $request->session()->get('user.business_id');
+        $planos = $this->acesso->planos($user)->where('business_id', $biz)->whereIn('situacao', Plano::ABERTAS)->orderByDesc('id')->get();
         $nomes = $this->pacientes->nomes($planos->pluck('paciente_id')->map('intval')->all());
-        $autorizacoes = Autorizacao::query()->with('advogado.usuario')->whereIn('plano_id', $planos->pluck('id'))
+        $autorizacoes = Autorizacao::query()->with('advogado.usuario')->where('business_id', $biz)->whereIn('plano_id', $planos->pluck('id'))
             ->orderByDesc('id')->get()->groupBy('plano_id');
-        $advogados = Advogado::query()->ativos()->with('usuario')->get()
+        $advogados = Advogado::query()->ativos()->where('business_id', $biz)->with('usuario')->get()
             ->map(fn (Advogado $a) => ['id' => $a->id, 'nome' => $a->nome(), 'oab' => $a->oab()])
             ->sortBy('nome', SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
 
@@ -55,7 +57,7 @@ class AutorizacoesController extends Controller
                     'id' => $a->id,
                     'advogado' => $a->advogado->nome(),
                     'oab' => $a->advogado->oab(),
-                    'escopo' => array_values((array) $a->escopo),
+                    'escopo' => (array) $a->escopo,
                     'concedida_em' => $a->concedida_em->toDateString(),
                     'revogada_em' => $a->revogada_em?->toDateString(),
                 ])->values()->all(),
@@ -76,7 +78,7 @@ class AutorizacoesController extends Controller
         ], ['confirmo.accepted' => 'Confirme que a escolha e a autorização são do próprio associado.']);
 
         $plano = $this->acesso->planoOuFalha((int) $dados['plano_id'], $request->user());
-        $advogado = Advogado::query()->ativos()->findOrFail((int) $dados['advogado_id']);
+        $advogado = Advogado::query()->ativos()->where('business_id', $plano->business_id)->findOrFail((int) $dados['advogado_id']);
         $this->autorizacoes->conceder($plano, $advogado, array_values($dados['escopo']), $dados['meio'], $dados['tipo'], $request->user());
 
         return back()->with('status', ['success' => true, 'msg' => 'Autorização registrada. O advogado escolhido já vê o caso.']);
@@ -85,7 +87,7 @@ class AutorizacoesController extends Controller
     public function revogar(Request $request, int $id): RedirectResponse
     {
         $dados = $request->validate(['motivo' => ['nullable', 'string', 'max:255']]);
-        $autorizacao = Autorizacao::query()->findOrFail($id);
+        $autorizacao = Autorizacao::query()->where('business_id', (int) $request->session()->get('user.business_id'))->findOrFail($id);
         // O plano tem de estar no alcance de quem revoga (outra empresa ou fora da equipe → 404).
         $this->acesso->planoOuFalha($autorizacao->plano_id, $request->user());
         $this->autorizacoes->revogar($autorizacao, $request->user(), $dados['motivo'] ?? null);

@@ -57,7 +57,7 @@ class DocumentosController extends Controller
     public function texto(Request $request, int $id, int $doc): HttpResponse
     {
         $caso = $this->acesso->casoOuFalha($id, $request->user());
-        $documento = Documento::query()->where('caso_id', $caso->id)->findOrFail($doc);
+        $documento = Documento::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($doc);
         $this->registro->doCaso($caso, $request->user(), 'documento_baixado', ['documento_id' => $documento->id]);
 
         return response($documento->texto, 200, [
@@ -70,7 +70,7 @@ class DocumentosController extends Controller
     {
         $user = $request->user();
         $caso = $this->acesso->casoOuFalha($id, $user);
-        $documento = Documento::query()->where('caso_id', $caso->id)->findOrFail($doc);
+        $documento = Documento::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($doc);
         $dados = $request->validate([
             'papel' => ['required', Rule::in(['outorgante', 'advogado'])],
             'arquivo' => ['required_without:assinatura', 'nullable', 'file', 'max:64'],

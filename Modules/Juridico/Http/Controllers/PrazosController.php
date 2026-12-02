@@ -57,7 +57,7 @@ class PrazosController extends Controller
     {
         $user = $request->user();
         $caso = $this->acesso->casoOuFalha($id, $user);
-        $p = Prazo::query()->where('caso_id', $caso->id)->findOrFail($prazo);
+        $p = Prazo::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($prazo);
         if ($p->cumprido_em === null) {
             $p->forceFill(['cumprido_em' => now(), 'cumprido_por' => (int) $user->getAuthIdentifier()])->save();
             $this->registro->doCaso($caso, $user, 'prazo_cumprido', ['prazo_id' => $p->id]);
