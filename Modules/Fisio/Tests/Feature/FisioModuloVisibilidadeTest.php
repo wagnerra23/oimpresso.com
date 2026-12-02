@@ -72,6 +72,9 @@ it('UC-FPN-01 · o menu Fisio declara as abas do módulo na ordem do protótipo,
         ['Biblioteca', '/fisio/biblioteca'],
         ['Protocolos', '/fisio/protocolos'],
         ['Fila fiscal', '/fisio/fiscal'],
+        // Recepção (declaração de comparecimento): quem tem fisio.access também abre
+        // (US-FISIO-085, decisão [W] 2026-12-02).
+        ['Recepção', '/fisio/recepcao'],
         // Configurações reúne WhatsApp, Agendamento pelo app e Primeira configuração.
         ['Configurações', '/fisio/configuracoes/whatsapp'],
     ]);

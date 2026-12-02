@@ -350,6 +350,13 @@
       "h": 1500,
       "title": "Fisio · Exames e receitas (ficha: anexos, conferência da transcrição, medicamentos)"
     },
+    "DocumentosClinica.dc.html": {
+      "x": 18874,
+      "y": 0,
+      "w": 860,
+      "h": 1500,
+      "title": "Fisio · Documentos da clínica (ficha: emitir, reimprimir, enviar, modelos; recepção)"
+    },
     "PacienteEnviarExame.dc.html": {
       "x": 17874,
       "y": 0,

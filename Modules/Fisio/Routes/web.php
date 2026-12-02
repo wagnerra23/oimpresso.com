@@ -6,6 +6,7 @@ use Modules\Fisio\Http\Controllers\ConfigAgendamentoController;
 use Modules\Fisio\Http\Controllers\BibliotecaMidiaController;
 use Modules\Fisio\Http\Controllers\BibliotecaFavoritosController;
 use Modules\Fisio\Http\Controllers\ConfiguracoesController;
+use Modules\Fisio\Http\Controllers\DocumentosClinicaController;
 use Modules\Fisio\Http\Controllers\DocumentosPacienteController;
 use Modules\Fisio\Http\Controllers\DadosSociaisController;
 use Modules\Fisio\Http\Controllers\EnvioWhatsappController;
@@ -21,6 +22,7 @@ use Modules\Fisio\Http\Controllers\PacoteComprovanteController;
 use Modules\Fisio\Http\Controllers\PacotesController;
 use Modules\Fisio\Http\Controllers\PortalAgendaController;
 use Modules\Fisio\Http\Controllers\PortalController;
+use Modules\Fisio\Http\Controllers\PortalDocumentoEmitidoController;
 use Modules\Fisio\Http\Controllers\PortalDocumentosController;
 use Modules\Fisio\Http\Controllers\PortalEnvioController;
 use Modules\Fisio\Http\Controllers\PortalHistoricoController;
@@ -33,11 +35,13 @@ use Modules\Fisio\Http\Controllers\ProntuarioPdfController;
 use Modules\Fisio\Http\Controllers\ProtocolosController;
 use Modules\Fisio\Http\Controllers\ProgressaoController;
 use Modules\Fisio\Http\Controllers\QuestionariosController;
+use Modules\Fisio\Http\Controllers\RecepcaoController;
 use Modules\Fisio\Http\Controllers\RegistrosController;
 use Modules\Fisio\Http\Controllers\RelatorioAssociacaoController;
 use Modules\Fisio\Http\Controllers\ResponsavelController;
 use Modules\Fisio\Http\Controllers\TranscricaoDocumentoController;
 use Modules\Fisio\Http\Middleware\FisioLiberado;
+use Modules\Fisio\Http\Middleware\FisioRecepcaoLiberada;
 
 /*
  * Esqueleto (ADR 0437, US-FISIO-002).
@@ -166,6 +170,21 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         // Exames e receitas do paciente (US-FISIO-063). Anexar e tirar da lista exigem fisio.editar (no controller);
         // o arquivo sai só pela rota que confere a empresa. Documento do prontuário não se apaga.
         Route::post('pacientes/{id}/documentos', [DocumentosPacienteController::class, 'store'])->whereNumber('id')->name('pacientes.documentos.store');
+        // Documentos que a clínica emite (US-FISIO-085..090): emitir (fisio.editar), PDF/reimpressão, WhatsApp e modelos.
+        Route::post('pacientes/{id}/documentos-clinica', [DocumentosClinicaController::class, 'store'])->whereNumber('id')->name('pacientes.documentos-clinica.store');
+        Route::get('documentos-clinica/{documento}/pdf', [DocumentosClinicaController::class, 'pdf'])->whereNumber('documento')->name('documentos-clinica.pdf');
+        Route::post('documentos-clinica/{documento}/enviar', [DocumentosClinicaController::class, 'enviar'])->whereNumber('documento')->name('documentos-clinica.enviar');
+        Route::put('documentos-clinica/modelos/{tipo}', [DocumentosClinicaController::class, 'salvarModelo'])
+            ->whereIn('tipo', ['comparecimento', 'receituario', 'atestado', 'solicitacao_exames', 'encaminhamento'])->name('documentos-clinica.modelos.update');
+        // Modelos com nome, da clínica ou só do profissional (US-FISIO-088).
+        Route::post('documentos-clinica/modelos/{tipo}/nomeados', [DocumentosClinicaController::class, 'salvarModeloNomeado'])
+            ->whereIn('tipo', ['comparecimento', 'receituario', 'atestado', 'solicitacao_exames', 'encaminhamento'])->name('documentos-clinica.modelos-nomeados.store');
+        Route::put('documentos-clinica/modelos/{tipo}/nomeados/{modelo}', [DocumentosClinicaController::class, 'salvarModeloNomeado'])
+            ->whereIn('tipo', ['comparecimento', 'receituario', 'atestado', 'solicitacao_exames', 'encaminhamento'])->whereNumber('modelo')->name('documentos-clinica.modelos-nomeados.update');
+        Route::delete('documentos-clinica/modelos-nomeados/{modelo}', [DocumentosClinicaController::class, 'removerModeloNomeado'])->whereNumber('modelo')->name('documentos-clinica.modelos-nomeados.destroy');
+        // A1 pessoal (e-CPF) de quem emite (US-FISIO-090): só o próprio, na empresa da sessão; fisio.editar.
+        Route::post('meu-certificado', [\Modules\Fisio\Http\Controllers\MeuCertificadoController::class, 'store'])->name('meu-certificado.store');
+        Route::delete('meu-certificado', [\Modules\Fisio\Http\Controllers\MeuCertificadoController::class, 'destroy'])->name('meu-certificado.destroy');
         Route::post('documentos/{documento}/tirar', [DocumentosPacienteController::class, 'tirar'])->whereNumber('documento')->name('documentos.tirar');
         Route::get('documentos/{documento}/arquivo', [DocumentosPacienteController::class, 'arquivo'])->whereNumber('documento')->name('documentos.arquivo');
         // Envio do portal pendente de conferência (parte 4): aceitar no prontuário ou recusar com motivo.
@@ -242,6 +261,21 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
     });
 
 /*
+ * 2b) Recepção (US-FISIO-085): declaração de comparecimento sem abrir a ficha. Fora do grupo do
+ *     FisioLiberado de propósito: a recepção não tem `fisio.access` (sem acesso clínico). Portão
+ *     próprio — pacote `fisio_module` + `fisio.recepcao` (ou `fisio.access`), 403 sem eles.
+ */
+Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', FisioRecepcaoLiberada::class])
+    ->prefix('fisio/recepcao')
+    ->name('fisio.recepcao.')
+    ->group(function () {
+        Route::get('/', [RecepcaoController::class, 'index'])->name('index');
+        Route::post('comparecimento', [RecepcaoController::class, 'store'])->name('comparecimento.store');
+        Route::get('documentos/{documento}/pdf', [RecepcaoController::class, 'pdf'])->whereNumber('documento')->name('pdf');
+        Route::post('documentos/{documento}/enviar', [RecepcaoController::class, 'enviar'])->whereNumber('documento')->name('enviar');
+    });
+
+/*
  * 3) Portal PÚBLICO do paciente (US-FISIO-007a): sem auth, sem SetSessionData, sem FisioLiberado.
  *    O paciente não é usuário do sistema; o business viaja ASSINADO no token e cada leitura
  *    filtra por ele (PortalTokenService). Throttle por IP contra força bruta, além do lockout
@@ -269,6 +303,8 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::post('documentos', [PortalDocumentosController::class, 'store'])->name('documentos.store');
         // Laudo biopsicossocial (US-FISIO-060, UC-FBP-16): o paciente baixa só o próprio laudo FINALIZADO e vigente.
         Route::get('laudos-bps/{laudo}/pdf', [PortalLaudoController::class, 'pdf'])->whereNumber('laudo')->name('laudos-bps.pdf');
+        // Documento que a clínica emitiu para o paciente (US-FISIO-090): mesmos portões do laudo (PIN + teleatendimento).
+        Route::get('documentos-clinica/{documento}/pdf', [PortalDocumentoEmitidoController::class, 'pdf'])->whereNumber('documento')->name('documentos-clinica.pdf');
         // Baixar meu histórico (ADR 0459 D7 · US-NP-002): Bundle FHIR só do paciente do link; auditado em np_auditoria.
         Route::get('historico.json', [PortalHistoricoController::class, 'json'])->name('historico.json');
         // Cópia legível em PDF (ADR 0459 D7 · US-NP-010): mesmos portões e o mesmo Bundle do JSON; auditado em np_auditoria.
@@ -302,6 +338,16 @@ Route::middleware(['web', 'throttle:60,1', 'signed'])
         Route::post('{resposta}', [\Modules\Fisio\Http\Controllers\ConfirmacaoConsultaController::class, 'responder'])
             ->whereIn('resposta', ['confirmar', 'nao_vou'])->name('responder');
     });
+
+/*
+ * 3c) Conferência pública de documento da clínica (US-FISIO-090): o QR do PDF abre aqui. O código é
+ *     o SHA-256 do conteúdo gravado; a página mostra clínica, tipo, número, data e quem emitiu —
+ *     nunca o paciente nem o texto. Sem login; throttle por IP.
+ */
+Route::middleware(['web', 'throttle:30,1'])
+    ->get('fisio/conferir/{codigo}', [\Modules\Fisio\Http\Controllers\ConferenciaDocumentoController::class, 'show'])
+    ->where('codigo', '[a-f0-9]{64}')
+    ->name('fisio.documentos-clinica.conferir');
 
 /*
  * 4) Entrada do app do paciente na Google Play (etapa 02 §3.6 · ADR 0437 §13.7). O app instalado

@@ -26,25 +26,25 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1219,
-    "edges": 1651,
+    "nodes": 1229,
+    "edges": 1663,
     "by_node_type": {
       "module": 61,
       "table": 156,
       "adr": 162,
-      "component": 731,
-      "api": 109
+      "component": 737,
+      "api": 113
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 113,
+      "providesApi": 117,
       "charteredByAdr": 30,
       "governedByAdr": 101,
-      "hasComponent": 731,
-      "dependsOn": 203,
-      "delegatesTo": 162,
+      "hasComponent": 737,
+      "dependsOn": 204,
+      "delegatesTo": 163,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 82,
@@ -1599,9 +1599,33 @@
       ]
     },
     {
+      "id": "api:/fisio/conferir/*",
+      "type": "api",
+      "prefix": "/fisio/conferir/*",
+      "providers": [
+        "Fisio"
+      ]
+    },
+    {
       "id": "api:/fisio/consulta/{consulta}/*",
       "type": "api",
       "prefix": "/fisio/consulta/{consulta}/*",
+      "providers": [
+        "Fisio"
+      ]
+    },
+    {
+      "id": "api:/fisio/documentos-clinica/*",
+      "type": "api",
+      "prefix": "/fisio/documentos-clinica/*",
+      "providers": [
+        "Fisio"
+      ]
+    },
+    {
+      "id": "api:/fisio/meu-certificado",
+      "type": "api",
+      "prefix": "/fisio/meu-certificado",
       "providers": [
         "Fisio"
       ]
@@ -1634,6 +1658,14 @@
       "id": "api:/fisio/protocolos/*",
       "type": "api",
       "prefix": "/fisio/protocolos/*",
+      "providers": [
+        "Fisio"
+      ]
+    },
+    {
+      "id": "api:/fisio/recepcao/*",
+      "type": "api",
+      "prefix": "/fisio/recepcao/*",
       "providers": [
         "Fisio"
       ]
@@ -4088,6 +4120,13 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/ConferenciaDocumentoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "ConferenciaDocumentoController",
+      "desc": "página pública do QR: confere tipo, número, data e quem emitiu, sem o paciente (US-FISIO-090)"
+    },
+    {
       "id": "component:Fisio/ConfigAgendamentoController",
       "type": "component",
       "module": "Fisio",
@@ -4121,6 +4160,20 @@
       "module": "Fisio",
       "name": "DataController",
       "desc": ""
+    },
+    {
+      "id": "component:Fisio/Documentos que a clínica emite",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Documentos que a clínica emite",
+      "desc": ""
+    },
+    {
+      "id": "component:Fisio/DocumentosClinicaController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "DocumentosClinicaController",
+      "desc": "emitir, reimprimir, avisar pelo WhatsApp (EnviarDocumentoWhatsappJob) e editar os modelos de documento (principal e com nome) na aba Documentos (US-FISIO-085..090)"
     },
     {
       "id": "component:Fisio/DocumentosPacienteController",
@@ -4235,6 +4288,13 @@
       "desc": "medicamentos em uso estruturados (fisio_patient_medications): incluir, alterar com antes/depois no activity_log e tirar da lista com motivo (US-FISIO-063)"
     },
     {
+      "id": "component:Fisio/MeuCertificadoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "MeuCertificadoController",
+      "desc": "o fisioterapeuta guarda ou remove o próprio e-CPF A1 para assinar o que emite (US-FISIO-090)"
+    },
+    {
       "id": "component:Fisio/OnboardingController",
       "type": "component",
       "module": "Fisio",
@@ -4310,6 +4370,13 @@
       "module": "Fisio",
       "name": "PortalController",
       "desc": "portal público do paciente: PIN com trava, consentimentos separados, lista do dia (US-FISIO-007a)"
+    },
+    {
+      "id": "component:Fisio/PortalDocumentoEmitidoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PortalDocumentoEmitidoController",
+      "desc": "paciente baixa pelo portal o documento que a clínica emitiu para ele, com PIN e teleatendimento (US-FISIO-090)"
     },
     {
       "id": "component:Fisio/PortalDocumentosController",
@@ -4394,6 +4461,13 @@
       "module": "Fisio",
       "name": "QuestionariosController",
       "desc": ""
+    },
+    {
+      "id": "component:Fisio/RecepcaoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "RecepcaoController",
+      "desc": "tela /fisio/recepcao: a recepção (permissão fisio.recepcao, sem fisio.access) emite e reimprime só a declaração de comparecimento, vendo só nome, data e horário (US-FISIO-085)"
     },
     {
       "id": "component:Fisio/RegistrosController",
@@ -13580,6 +13654,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:NfeBrasil",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Certificado digital A1 da empresa"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:NFSe",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -13646,6 +13727,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Título a receber da venda do pacote"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "module:NfeBrasil",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Certificado digital A1 da empresa"
     },
     {
       "from": "module:Fisio",
@@ -13738,6 +13826,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/ConferenciaDocumentoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/ConfigAgendamentoController",
       "type": "hasComponent",
       "source": "contains"
@@ -13763,6 +13857,18 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/Documentos que a clínica emite",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/DocumentosClinicaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13864,6 +13970,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/MeuCertificadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/OnboardingController",
       "type": "hasComponent",
       "source": "contains"
@@ -13925,6 +14037,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/PortalController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/PortalDocumentoEmitidoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14002,6 +14120,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/RecepcaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/RegistrosController",
       "type": "hasComponent",
       "source": "contains"
@@ -14038,7 +14162,25 @@
     },
     {
       "from": "module:Fisio",
+      "to": "api:/fisio/conferir/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Fisio",
       "to": "api:/fisio/consulta/{consulta}/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "api:/fisio/documentos-clinica/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "api:/fisio/meu-certificado",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -14063,6 +14205,12 @@
     {
       "from": "module:Fisio",
       "to": "api:/fisio/protocolos/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "api:/fisio/recepcao/*",
       "type": "providesApi",
       "source": "url_prefixes"
     },

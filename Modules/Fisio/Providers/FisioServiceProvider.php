@@ -6,9 +6,12 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Fisio\Console\LembretesCommand;
+use Modules\Fisio\Contracts\CertificadoDaEmpresa;
+use Modules\Fisio\Contracts\CertificadoDoProfissional;
 use Modules\Fisio\Contracts\LinkDoPortal;
 use Modules\Fisio\Events\CheckinRegistrado;
 use Modules\Fisio\Listeners\LancarXpDoCheckin;
+use Modules\Fisio\Services\Documentos\CertificadoDoNfeBrasil;
 use Modules\Fisio\Services\Whatsapp\LinkDoPortalPorToken;
 
 class FisioServiceProvider extends ServiceProvider
@@ -47,6 +50,10 @@ class FisioServiceProvider extends ServiceProvider
         $this->app->register(RouteServiceProvider::class);
         // Ponto de integração com o portal do paciente (US-FISIO-007a): emite token + PIN e devolve a URL.
         $this->app->bind(LinkDoPortal::class, LinkDoPortalPorToken::class);
+        // US-FISIO-090: o A1 da empresa vem do dono (Modules/NfeBrasil); os testes trocam por um falso.
+        $this->app->bind(CertificadoDaEmpresa::class, CertificadoDoNfeBrasil::class);
+        // US-FISIO-090: o e-CPF que o próprio fisioterapeuta guardou assina o que ele emite.
+        $this->app->bind(CertificadoDoProfissional::class, \Modules\Fisio\Services\Documentos\CertificadosDosProfissionais::class);
     }
 
     protected function registerConfig(): void
