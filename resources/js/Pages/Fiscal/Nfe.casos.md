@@ -5,8 +5,12 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-02"
 ---
+
+> **Revalidação `last_run` 2026-12-02 — caixa "Todos os tipos" com a largura do conteúdo (#11768):** só
+> a classe `fx-select` entrou no `SelectTrigger`; nenhum UC cita largura ou classe da caixa de tipo, e o
+> UC-FNFE-66 (filtro por tipo) segue o mesmo, porque o valor e as opções não mudaram.
 
 # Casos de Uso & Aceite — Notas NF-e / NFC-e
 
