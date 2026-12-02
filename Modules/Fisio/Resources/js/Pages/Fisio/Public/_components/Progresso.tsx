@@ -8,12 +8,16 @@ import type { Constancia, Jogo, Ritmo } from './portal';
 
 export interface LaudoDoPortal { id: number; finalizado_em: string }
 
+/** Documento que a clínica emitiu para o paciente (US-FISIO-090): só título e data; o PDF passa pelo PIN. */
+export interface DocumentoDaClinicaNoPortal { id: number; titulo: string; emitido_em: string | null }
+
 interface ProgressoProps {
   token: string;
   jogo: Jogo;
   constancia?: Constancia | null;
   ritmo?: Ritmo | null;
   laudos: LaudoDoPortal[];
+  documentosClinica?: DocumentoDaClinicaNoPortal[];
   baixarHistorico: boolean;
   podeEnviarDocumento: boolean;
   onEnviarDocumento: () => void;
@@ -64,7 +68,7 @@ function BarrasSemanais({ ritmo }: { ritmo: Ritmo }) {
   );
 }
 
-export function TelaProgresso({ token, jogo, constancia, ritmo, laudos, baixarHistorico, podeEnviarDocumento, onEnviarDocumento }: ProgressoProps) {
+export function TelaProgresso({ token, jogo, constancia, ritmo, laudos, documentosClinica = [], baixarHistorico, podeEnviarDocumento, onEnviarDocumento }: ProgressoProps) {
   const dias = jogo.dias_cumpridos;
   const medalhas = constancia?.medalhas ?? [];
   return (
@@ -114,6 +118,25 @@ export function TelaProgresso({ token, jogo, constancia, ritmo, laudos, baixarHi
           </Button>
         </section>
       ))}
+
+      {documentosClinica.length > 0 && (
+        <section data-contract="fisio-portal-documentos-clinica" aria-label="Documentos da clínica"
+          className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+          <span className="font-semibold">Documentos da clínica</span>
+          <ul className="flex flex-col gap-2">
+            {documentosClinica.map((d) => (
+              <li key={d.id}>
+                <Button asChild variant="outline" className="h-12 w-full justify-start rounded-lg">
+                  <a href={`/fisio/p/${token}/documentos-clinica/${d.id}/pdf`}>
+                    <FileText className="size-4" aria-hidden="true" /> {d.titulo}
+                    {d.emitido_em && <span className="ml-auto font-mono text-sm tabular-nums text-muted-foreground">{new Date(d.emitido_em).toLocaleDateString('pt-BR')}</span>}
+                  </a>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {baixarHistorico && (
         <section data-contract="fisio-portal-baixar-historico" aria-label="Seu histórico"

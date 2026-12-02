@@ -58,11 +58,12 @@ a tela React, que é a que substitui a Blade.
 | 15b | Vendas por produto, aba Por lote | `Relatorios/VendasComCompra` | **diferente** (§A, §C) |
 | 15c | Vendas por produto, aba Por produto | `Relatorios/VendasAgrupado` | **diferente** (§A, §C) |
 | 16 | Fiscal | `Relatorios/Impostos` | **diferente** (§A, §F) |
+| 16b | Produtos em tendência | `Relatorios/Tendencia` | **diferente** (§A, §H) |
 | 17 | Agente comercial | `Report/SalesRepresentative` | fora: Blade por padrão desde 2026-10-09, âncora é `comissoes-page.jsx` |
 | 18–23 | Vendas · Compras · Detalhes de estoque · Ajustes de estoque · Itens · Registro de atividade | Blade (`view('report.*')`) | fora: ainda sem tela React (migração MWART, não ajuste) |
 | 24–27 | Gráfica: m² · sobra de bobina · lucro por OS · retrabalho | — | fora: telas novas, decisão [W] (charter) |
 
-Nenhuma das 17 telas React medidas está igual ao protótipo. As diferenças de §A se repetem em
+Nenhuma das 18 telas React medidas está igual ao protótipo. As diferenças de §A se repetem em
 todas: são do componente de tabela e da barra de filtros, não de cada tela.
 
 ## §A — Diferenças comuns a todas as telas medidas
@@ -70,17 +71,17 @@ todas: são do componente de tabela e da barra de filtros, não de cada tela.
 O protótipo monta a tabela com o `DataTablePro` do Design System. Nesses pontos **protótipo e DS
 concordam**, e a diferença é só da produção.
 
-**Tema claro**, idêntico nas 17 telas de cada lado:
+**Tema claro**, idêntico nas 18 telas de cada lado:
 
 | Elemento | Propriedade | Produção | Protótipo (= DS) |
 |---|---|---|---|
 | Título | tamanho · peso · cor | 22 px · 600 · `oklch(0.22 0.01 80)` | igual |
 | Cabeçalho da tabela | tamanho · peso · espaçamento | 12 px · 600 · 0,6 px | 10 px · 600 · 0,5 px |
-| | fundo | transparente | `oklch(0.965 0.004 90)` |
+| | fundo (no `thead`) · cor do texto | `oklch(0.97 0.004 90)` · `oklch(0.55 0.012 90)` | `oklch(0.965 0.004 90)` · `oklch(0.555 0.01 80)` — praticamente igual |
 | | padding | 8 px 12 px (algumas telas 8 px 16 px) | 7 px 10 px |
 | | ordenação por coluna | não tem | todas as colunas (↕) |
 | Célula | tamanho | 14 px (código, SKU e ref. 12 px) | 12,5 px |
-| | fonte dos números | IBM Plex **Mono** | IBM Plex Sans, `tabular-nums` |
+| | fonte dos números | IBM Plex **Mono** | IBM Plex Sans, `tabular-nums` — **aqui protótipo e DS divergem** (ver nota abaixo) |
 | | padding | 8 px 12 px (algumas 8 px 16 px) | 5 px 10 px |
 | Campo de filtro | altura · tamanho · raio | 30 px · 12,5 px · 5 px | 34 px · 13 px · 8 px |
 | | rótulo | só o texto dentro ("Todos os locais") | rótulo em caixa alta acima (10,5 px · 600) |
@@ -88,6 +89,12 @@ concordam**, e a diferença é só da produção.
 | Paginação | altura · tamanho · raio | 32 px · 14 px · 6 px | 28 px · 12,5 px · 8 px |
 | | forma | Anterior / Próxima + "Página 1 de 5 · 106 registros" | números de página + "1 – 10 de 24" |
 | Totais | tamanho | 13,5 px Mono | 13,5 px Mono — igual |
+
+> **Fonte dos números: protótipo × DS divergem.** O Manual de Identidade
+> (`memory/requisitos/_DesignSystem/MANUAL-IDENTIDADE.md:53`) manda IBM Plex **Mono** em números,
+> SKU e códigos. O `DataGrid` do DS (o `DataTablePro` é apelido dele) oferece isso por coluna
+> (`mono`, 12 px). O protótipo de Relatórios não marca nenhuma coluna como `mono`, e a produção
+> segue o Manual. Qual seguir é decisão do dono, antes de qualquer correção.
 
 **Peças que o protótipo tem em todas as telas com tabela e a produção não tem em nenhuma:**
 
@@ -98,15 +105,20 @@ concordam**, e a diferença é só da produção.
   clientes, que no protótipo também não têm Ação
 - Voltar para "Relatórios" e a nota com o blade de origem
 
-**Tema escuro**, idêntico nas 17 telas de cada lado:
+**Tema escuro**, idêntico nas 18 telas de cada lado:
 
 | Elemento | Produção | Protótipo |
 |---|---|---|
 | Título, célula | `oklch(0.94 0.005 90)` | igual |
 | Cartão: fundo · borda | `oklch(0.3 0.008 240)` · `oklch(0.34 0.008 240)` | igual |
 | Campo de filtro: fundo · texto · borda | `0.3` · `0.94` · `0.34` | igual |
-| Cabeçalho da tabela: cor · fundo | `oklch(0.74 0.008 240)` · transparente | `oklch(0.67 0.005 90)` · `oklch(0.23 0.006 240)` |
+| Cabeçalho da tabela: cor · fundo (no `thead`) | `oklch(0.74 0.008 240)` · `oklch(0.235 0.01 240)` | `oklch(0.67 0.005 90)` · `oklch(0.23 0.006 240)` |
 | Borda entre linhas | `oklch(0.34 0.008 240)` | `oklch(0.31 0.008 240)` |
+
+> Correção de 2026-12-02 (segunda): a versão anterior dizia que o cabeçalho da tabela da produção
+> não tinha fundo. A sonda tinha medido o `th` e o `tr`, que são transparentes. O fundo fica no
+> `thead` (`bg-muted`, presente nas 18 tabelas), e é praticamente igual ao do protótipo nos dois
+> temas. No escuro, a diferença que sobra no cabeçalho é a cor do texto.
 
 > Correção da primeira versão deste arquivo: ela dizia que, no escuro, a borda do campo de filtro
 > do protótipo ficava clara. Era a transição de tema ainda em curso no momento da leitura. Medida
@@ -181,3 +193,14 @@ A tela é de resumo, sem tabela, nos dois lados.
 
 A gaveta da produção e a do protótipo **não são a mesma coisa**. A da produção rastreia o lote em
 OS (recurso de gráfica que o protótipo não desenha). A do protótipo é um detalhe genérico da linha.
+
+## §H — Produtos em tendência
+
+Medida em 2026-12-02, depois das outras: ela tinha ficado fora da primeira versão do inventário.
+
+| Item | Produção | Protótipo |
+|---|---|---|
+| Gráfico | não tem | painel "Top 5 produtos do período — unidades vendidas" acima da tabela |
+| Filtros | local, categoria, marca, unidade, tipo + datas + campo numérico | + **subcategoria**; "Nº de produtos" e "Tipo de produto" com rótulo |
+| Colunas | Produto, SKU, Total vendido | + **Categoria** e **Total vendido (R$)** |
+| Tabela, campos e cores | iguais às de §A nos dois temas | iguais às de §A |

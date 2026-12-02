@@ -7,7 +7,7 @@ por_que: o portal é público na internet e mostra dado de saúde. Sem PIN/locko
 owner: wagner
 last_run: "2026-12-01"
 last_run_ci: "_pendente_ — a US-FISIO-007b põe FisioCheckinTest, FisioJogoTest, FisioPortalSegurancaClinicaTest e FisioPortalAparelhoTest na lane Verticais (MySQL); o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074]
+related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090]
 ---
 
 # Casos de Uso & Aceite — Fisio · Portal do paciente (`/fisio/p/{token}`)
@@ -403,6 +403,7 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074]
 - **Status: 🧪**
 
 ## Trilha do tempo
+- 2026-12-01 · US-FISIO-090 (lote G) — aba Progresso (`_components/Progresso.tsx`) ganha "Documentos da clínica" (só título e data) e o PDF por `/fisio/p/{token}/documentos-clinica/{id}/pdf`, com os mesmos portões do laudo (PIN + teleatendimento). Contrato em `memory/requisitos/Fisio/_telas/documentos-da-clinica.casos.md` (UC-FDC-10). UCs do portal revalidados: nenhum muda.
 - 2026-12-01 · Onda 2, lote F (US-FISIO-074) — portal no padrão premium do protótipo: Hoje (selo do nível, semana, próximo exercício em destaque), Progresso (dias cumpridos por semana), Jornada (cabeçalho do nível, missões, trilha, medalhas), Consultas, Check-in e Crise; prop `ritmo` (`JogoService::ritmo`), UC-FPP-68..69. Barra inferior, `?tela=` e os `data-contract` preservados; o questionário (lote B) não mudou. Demais casos revalidados sem mudança de comportamento.
 - 2026-12-01 · Onda 1, lote B (US-FISIO-011) — questionário pedido pela clínica: convite no Hoje e tela de uma frase por vez (`_components/Questionario.tsx`, rota `fisio.portal.questionarios.store`), UC-FPP-65..67. Demais casos revalidados sem mudança.- 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-29 · US-NP-010 — "Baixar em PDF" ao lado do JSON no cartão "Seu histórico" (UC-FPP-64); `Condition` e `DocumentReference` no pacote.

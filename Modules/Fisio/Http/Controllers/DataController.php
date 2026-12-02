@@ -93,6 +93,13 @@ class DataController extends Controller
                 'label'   => 'Fisio: relatorio agregado da associacao',
                 'default' => false,
             ],
+            [
+                // US-FISIO-085: recepção emite e reimprime a declaração de comparecimento (data e
+                // horário das sessões). Não abre ficha, prontuário nem programa — não precisa de fisio.access.
+                'value'   => FisioAcesso::PERMISSAO_RECEPCAO,
+                'label'   => 'Fisio: recepcao (declaracao de comparecimento)',
+                'default' => false,
+            ],
         ];
     }
 
@@ -104,9 +111,24 @@ class DataController extends Controller
      */
     public function modifyAdminMenu(): void
     {
-        $liberado = app(FisioAcesso::class)->liberado(auth()->user(), session()->get('user.business_id'));
+        $acesso = app(FisioAcesso::class);
+        $liberado = $acesso->liberado(auth()->user(), session()->get('user.business_id'));
 
         if (! $liberado) {
+            // US-FISIO-085: quem é só da recepção vê o Fisio com uma aba só — Recepção.
+            if ($acesso->recepcaoLiberada(auth()->user(), session()->get('user.business_id'))) {
+                $ativo = request()->segment(1) === 'fisio';
+                Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo) {
+                    $menu->url(url('/fisio/recepcao'), 'Fisio', [
+                        'icon' => 'fa fa-heartbeat',
+                        'active' => $ativo,
+                        // Mesmo grupo do Fisio da clínica (lote S1 · ADR 0462): SAÚDE, não COMERCIAL.
+                        'group' => 'saude',
+                        'ghosts' => [['key' => 'recepcao', 'label' => 'Recepção', 'href' => '/fisio/recepcao', 'icon' => 'clipboard-check']],
+                    ]);
+                });
+            }
+
             return;
         }
 
@@ -138,6 +160,8 @@ class DataController extends Controller
                 ['key' => 'fiscal',        'label' => 'Fila fiscal',   'href' => '/fisio/fiscal',                  'icon' => 'receipt'],
                 ['key' => 'pesquisa',      'label' => 'Pesquisa',      'href' => '/fisio/pesquisa',                'icon' => 'flask-conical', 'perm' => 'fisio.pesquisa'],
                 ['key' => 'relatorio',     'label' => 'Relatório da associação', 'href' => '/fisio/relatorio-associacao', 'icon' => 'chart-column', 'perm' => 'fisio.relatorio'],
+                // Recepção: quem tem fisio.access também abre (US-FISIO-085, decisão [W] 2026-12-02 "tudo ligado").
+                ['key' => 'recepcao',      'label' => 'Recepção',      'href' => '/fisio/recepcao',                'icon' => 'clipboard-check'],
                 ['key' => 'configuracoes', 'label' => 'Configurações', 'href' => '/fisio/configuracoes/whatsapp',  'icon' => 'settings'],
             ];
             $ghosts = array_values(array_map(
