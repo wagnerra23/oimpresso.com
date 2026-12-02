@@ -41,23 +41,23 @@ function fisioMenuLabels(): array
 
 it('UC-FPN-01 · menu Fisio aparece para quem tem pacote e permissão, e some sem pacote', function () {
     F::como($this, $this->u98);
-    expect(fisioMenuLabels())->toContain('Fisio')->toContain('Pacientes');
+    expect(fisioMenuLabels())->toContain('Fisioterapia')->toContain('Pacientes');
 
     // Controle negativo 1: mesmo usuário com permissão, business SEM pacote → sem menu.
     F::como($this, $this->u99);
-    expect(fisioMenuLabels())->not->toContain('Fisio')->not->toContain('Pacientes');
+    expect(fisioMenuLabels())->not->toContain('Fisioterapia')->not->toContain('Pacientes');
 
     // Controle negativo 2: business COM pacote, usuário sem fisio.access → sem menu.
     $semPermissao = $this->usuarioComPermissoes([], $this->b98);
     F::como($this, $semPermissao);
-    expect(fisioMenuLabels())->not->toContain('Fisio');
+    expect(fisioMenuLabels())->not->toContain('Fisioterapia');
 });
 
 it('UC-FPN-01 · o menu Fisio declara as abas do módulo na ordem do protótipo, cada uma apontando para a rota real', function () {
     F::como($this, $this->u98);
     \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
     (new DataController())->modifyAdminMenu();
-    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisio');
+    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisioterapia');
 
     $this->assertNotNull($fisio, 'o grupo Fisio deveria estar na sidebar');
     // Desde a US-FISIO-070 o Fisio é um link + `ghosts` (ADR 0182), como o Ponto: as abas de
@@ -128,5 +128,5 @@ it('UC-FPI-04 · sem fisio.access, 403 mesmo com o pacote ativo', function () {
     F::como($this, $semAcesso);
     $this->get('/fisio/pacientes')->assertForbidden();
     expect($semAcesso->can(F::PERM_ACESSO))->toBeFalse()
-        ->and(fisioMenuLabels())->not->toContain('Fisio');
+        ->and(fisioMenuLabels())->not->toContain('Fisioterapia');
 });
