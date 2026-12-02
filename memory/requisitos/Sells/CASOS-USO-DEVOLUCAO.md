@@ -63,7 +63,7 @@ Só o **delta** — 5 CU. O que já tem dono está no quadro acima e **não** ga
 
 | CU | Caso de uso | Prio | Eixo Tier 0 | Status |
 |---|---|---|---|---|
-| CU-DEV-03 | Segunda devolução **substitui** a primeira (upsert) | must | estoque | 🧪 **provado no CT 100** |
+| CU-DEV-03 | Segunda devolução **soma** numa ocorrência nova; diminuir é recusado (ADR 0465) | must | estoque | 🧪 **provado no CI** |
 | CU-DEV-04 | Valor da devolução não infla (desconto %) | must | valor | 🧪 **provado no CT 100** |
 | CU-DEV-05 | Excluir devolução devolve o estoque ao estado anterior | must | estoque | 🧪 **provado no CT 100** |
 | CU-DEV-07 | `access_own_sell_return` limita a devolução própria | must | permissão | ⬜ **sem veredito** |
@@ -171,17 +171,19 @@ verde. Sem ele, este documento teria registrado "guarda existe" — o oposto da 
 
 
 
-## CU-DEV-03 · Segunda devolução **substitui** a primeira — comportamento a caracterizar
-- **Por que este CU existe:** `addSellReturn` procura um `sell_return` com o mesmo `return_parent_id`
-  e, se acha, **atualiza** em vez de criar. E a quantidade é **atribuída**, não somada:
-  `$sell_line->quantity_returned = $quantity` (6181). Logo **uma venda tem no máximo UMA devolução**.
-- **Aceite (caracterização do comportamento ATUAL):** Dado devolução de `3` já lançada · Quando lança
-  outra de `2` na mesma venda · Então **não** existem dois `sell_return` (o registro é o mesmo,
-  `updated`), `quantity_returned = 2` (**não** `5`) e o estoque líquido reflete `2`.
-- ⚠️ **Decisão [W] pendente:** isto é intencional (a devolução é sempre *o total devolvido daquela venda*,
-  e a tela reabre o valor anterior) ou é perda silenciosa quando o cliente devolve em dois momentos?
-  O teste **trava o comportamento atual**; mudá-lo é mexer em estoque → **REGRA MESTRE**
-  (dois caminhos + tabela antes→depois + OK [W]), nunca de carona.
+## CU-DEV-03 · Segunda devolução **soma**; diminuir é recusado (ADR 0465)
+- **Decidido** pelo [F] e aprovado pelo [W] em 2026-12-02 (ADR 0465). Até a onda 1, passo 2, o
+  `addSellReturn` **atribuía** a quantidade e a segunda devolução substituía a primeira (perda
+  silenciosa: 3 devolvidas, depois "2" → acumulado 2 e estoque −1).
+- **Agora:** cada devolução é uma ocorrência (`devolucao_ocorrencias`, DV-0001…). O acumulado
+  (`quantity_returned` e o `sell_return` da venda) é a soma das ocorrências efetivadas. O caminho
+  antigo "total por linha" (tela atual, Blade, API do Connector) virou adaptador:
+  `App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda::registrarTotalPorLinha`.
+- **Aceite:** Dado devolução de `3` lançada · Quando pede total `2` · Então é **recusado** e nada muda.
+  Quando pede total `5` · Então nasce uma ocorrência de `2`, `quantity_returned = 5`, o estoque sobe
+  `2` e continua existindo **um** `sell_return`.
+- **Testes:** `tests/Feature/Estoque/DevolucaoContratoTest.php` (CU-DEV-03) e
+  `tests/Feature/Domain/Devolucao/OcorrenciaDevolucaoVendaTest.php` (as linhas da tabela da ADR).
 
 ## CU-DEV-04 · Valor da devolução não infla (desconto percentual)
 - **Por que:** `addSellReturn` chama `ProductUtil::calculateInvoiceTotal(...)` e passa `discount_amount`
@@ -239,7 +241,7 @@ verde. Sem ele, este documento teria registrado "guarda existe" — o oposto da 
 3. **Legado Delphi:** **não localizado** — não há `ANTI-REGRESSAO-*` de devolução. Se existir contrato
    de paridade do WR Comercial, ele **precede** o que está escrito aqui e estes CU se corrigem.
 4. **Mercado:** não consultado (1-3 bastaram).
-5. **Perguntar ao [W]:** CU-DEV-03 (upsert é intencional?) está aberto.
+5. ~~**Perguntar ao [W]:** CU-DEV-03 (upsert é intencional?)~~ — decidido na ADR 0465 (soma por ocorrência).
 
 ## Trilha do tempo
 
