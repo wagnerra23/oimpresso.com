@@ -2,8 +2,8 @@
 id: requisitos-captacao-spec
 module: Captacao
 status: ativo
-version: "1.3"
-last_updated: "2026-12-01"
+version: "1.4"
+last_updated: "2026-12-02"
 lifecycle: em-construcao
 related_adrs:
   - "0452-captacao-projetos-de-captacao-de-recursos"
@@ -72,11 +72,11 @@ Prestação de contas pelas regras do MROSC (Lei 13.019/2014): plano de trabalho
 
 > owner: claude · priority: p2 · status: done · type: story
 
-**Implementado em:** `Modules/Captacao/Events/AporteLancado.php` · `Modules/Captacao/Listeners/AporteViraTitulo.php` · `Modules/Captacao/Providers/CaptacaoServiceProvider.php` (escuta o evento) · `Modules/Captacao/Http/Controllers/AportesController.php` (dispara o evento) · `Modules/Captacao/Config/config.php` (`titulo_no_financeiro`, literal desligado)
+**Implementado em:** `Modules/Captacao/Events/AporteLancado.php` · `Modules/Captacao/Listeners/AporteViraTitulo.php` · `Modules/Captacao/Providers/CaptacaoServiceProvider.php` (escuta o evento) · `Modules/Captacao/Http/Controllers/AportesController.php` (dispara o evento) · `Modules/Captacao/Config/config.php` (`titulo_no_financeiro`, literal ligado)
 
 **Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php` (UC-CAPTA-07..08, lane verticais-pest)
 
-Onda 5 da ADR 0452 (D7), opcional e atrás de flag (desligada por padrão; ligar é decisão [W]). Lançar aporte dispara `AporteLancado`; o listener, se a flag estiver ligada e a natureza for `financeiro`, pede um título a receber pela porta pública do dono, `Modules\Financeiro\Contracts\CriaTituloAReceber` (US-FIN-085), com origem `captacao_aporte:{id}`. O Captação **não lê nem escreve tabela do Financeiro**.
+Onda 5 da ADR 0452 (D7), opcional e atrás de flag (`captacao.titulo_no_financeiro`, **ligada por [W] em 2026-12-02**). Lançar aporte dispara `AporteLancado`; o listener, se a flag estiver ligada e a natureza for `financeiro`, pede um título a receber pela porta pública do dono, `Modules\Financeiro\Contracts\CriaTituloAReceber` (US-FIN-085), com origem `captacao_aporte:{id}`. O Captação **não lê nem escreve tabela do Financeiro**.
 
 **DoD:** ligado, aporte em dinheiro vira um título a receber na empresa do aporte, com o valor do aporte (conferido pelos dois lados) e vencimento na data em que entrou; o mesmo aporte nunca vira dois títulos; bens, serviços e horas não viram título; desligado, nada vira; falha no Financeiro não desfaz o aporte e o aviso no log não leva dado pessoal nem valor.
 
@@ -123,6 +123,7 @@ As associações de fibromialgia (primeira: Uniafibro-SC / AGFESC) recebem recur
 - 2026-12-01 · v1.1 — US-CAPT-002 entregue (telas de fontes e projetos, onda 2); emenda parlamentar registrada como tipo de fonte (já existia na lista, sem migration); US-CAPT-006 (emendas até o pagamento) planejada.
 - 2026-12-01 · v1.2 — lote C2: US-CAPT-003 entregue (aportes e total captado contra o aprovado, onda 3); US-CAPT-006 entregue no menor recorte útil (cadastro, situação até o pagamento, SIGEF e pendências com prazo; decisão [W] registrada na própria US); US-CAPT-007 planejada com o restante das emendas.
 - 2026-12-01 · v1.3 — lote C3: US-CAPT-004 entregue (prestação de contas pelo MROSC: plano de trabalho, despesa com nota, comprovante e item do plano, prazo com alerta e relatórios em PDF, onda 4); US-CAPT-005 entregue (aporte em dinheiro vira título a receber pela porta `CriaTituloAReceber`, por evento e atrás de flag, onda 5); relação com a US-ASSOC-011 registrada.
+- 2026-12-02 · v1.4 — [W] aprovou a tela `/captacao/prestacao` (charter live com render de produção) e ligou `captacao.titulo_no_financeiro` (US-CAPT-005).
 
 ## Referências
 

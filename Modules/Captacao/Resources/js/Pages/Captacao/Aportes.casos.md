@@ -90,7 +90,7 @@ related_us: [US-CAPT-003, US-CAPT-005]
 
 ## UC-CAPTA-08 · Só dinheiro, e só ligado · `must`
 - **Persona:** coordenadora registrando doação de bens.
-- **Aceite:** Dado a integração ligada · Quando lança aporte de bens · Então nenhum título nasce. Dado a integração desligada (padrão) · Quando lança aporte em dinheiro · Então nenhum título nasce.
+- **Aceite:** Dado a integração ligada · Quando lança aporte de bens · Então nenhum título nasce. Dado a integração desligada · Quando lança aporte em dinheiro · Então nenhum título nasce.
 - **Regressão que defende:** doação de bens virando conta a receber; integração ligada sem decisão [W].
 - **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php`
 - **Status: 🧪**

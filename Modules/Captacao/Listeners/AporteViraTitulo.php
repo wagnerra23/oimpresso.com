@@ -19,7 +19,7 @@ use Throwable;
  * Só pela porta pública do dono (`CriaTituloAReceber`, US-FIN-085): o Captação não lê nem escreve
  * tabela do Financeiro. A origem `captacao_aporte:{id}` é a chave de idempotência — o mesmo aporte
  * nunca vira dois títulos. Fica de fora (não faz nada):
- *  - `captacao.titulo_no_financeiro` desligado (default OFF — ligar é decisão [W]);
+ *  - `captacao.titulo_no_financeiro` desligado (ligado por [W] em 2026-12-02);
  *  - natureza diferente de `financeiro` (bens, serviços e horas não entram no caixa);
  *  - aporte retirado da lista, ou Financeiro ausente (porta não registrada).
  *

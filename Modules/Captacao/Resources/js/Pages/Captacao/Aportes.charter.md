@@ -35,7 +35,7 @@ Saber, projeto a projeto, o que já entrou — dinheiro, bens, serviços e horas
 - Retirar com motivo em vez de apagar — UC-CAPTA-05.
 - Projeto, fonte e doador só da empresa da sessão — UC-CAPTA-03.
 - Ver exige `captacao.access`; lançar e retirar exigem `captacao.editar` — UC-CAPTA-04.
-- Ligado `captacao.titulo_no_financeiro` (padrão desligado), aporte em dinheiro vira título a receber pela porta do Financeiro — UC-CAPTA-07, UC-CAPTA-08 (US-CAPT-005).
+- Com `captacao.titulo_no_financeiro` ligado (ligado por [W] em 2026-12-02), aporte em dinheiro vira título a receber pela porta do Financeiro — UC-CAPTA-07, UC-CAPTA-08 (US-CAPT-005).
 
 ## Non-Goals — Features (NÃO faz)
 

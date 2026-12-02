@@ -9,15 +9,22 @@
   "secoes": [
     {
       "id": "cabecalho",
-      "copy": []
+      "copy": [
+        "Prestação de contas",
+        "Plano de trabalho, despesas com nota e comprovante, resultado das metas e os relatórios do MROSC"
+      ]
     },
     {
       "id": "filtros",
-      "copy": []
+      "copy": [
+        "Projeto"
+      ]
     },
     {
       "id": "lista",
-      "copy": []
+      "copy": [
+        "Despesas"
+      ]
     }
   ],
   "ordem": [
@@ -25,11 +32,5 @@
     "filtros",
     "lista"
   ],
-  "_pendente_w": [
-    "COPY DE CADA SEÇÃO — as `copy` estão vazias; a copy literal que o design exige é decisão [W].",
-    "ESTADOS — `estados` omitido de propósito (empty/loading/erro dependem do domínio).",
-    "seção `cabecalho` — PageHeader — identidade da tela. Copy pendente.",
-    "seção `filtros` — escolha do projeto. Copy pendente.",
-    "seção `lista` — a DataTable das despesas. Copy pendente."
-  ]
+  "_aprovado": "Copy aprovada por [W] em 2026-12-02 junto com a tela (render prod 2026-12-02). Estados (vazio/carregando/erro) seguem fora do contrato."
 }

@@ -15,7 +15,7 @@ class CaptacaoServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'captacao');
         // ADR 0452 onda 1: tabelas captacao_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
-        // US-CAPT-005: aporte em dinheiro vira título no Financeiro, atrás de flag (default OFF).
+        // US-CAPT-005: aporte em dinheiro vira título no Financeiro, atrás de flag (captacao.titulo_no_financeiro).
         Event::listen(AporteLancado::class, AporteViraTitulo::class);
     }
 
