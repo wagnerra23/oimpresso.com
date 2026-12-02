@@ -67,6 +67,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/Components/ui/sheet';
+import { Inline } from '@/Components/layout';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -2267,15 +2268,15 @@ function ClienteSheet({
           className="cw-sheet-header px-[18px] pt-[14px] pb-[10px] gap-0"
           style={{ background: 'transparent' }}
         >
-          <div className="flex flex-wrap items-start gap-[14px] gap-y-2">
-            <div className="flex items-center gap-[11px] flex-[1_1_260px] min-w-0">
+          <Inline wrap align="start" className="gap-[14px] gap-y-2">
+            <Inline className="gap-[11px] flex-[1_1_260px] min-w-0">
               <ClienteAvatar
                 name={contact?.name ?? '?'}
                 seed={contact?.avatar_hash_seed ?? String(contact?.id ?? 0)}
                 size={40}
               />
               <div className="min-w-0">
-                <div className="flex items-center gap-2 min-w-0">
+                <Inline className="min-w-0">
                   <SheetTitle className="text-[15px] font-semibold leading-tight truncate">
                     {contact?.name ?? 'Cliente'}
                   </SheetTitle>
@@ -2302,7 +2303,7 @@ function ClienteSheet({
                       VIP
                     </span>
                   )}
-                </div>
+                </Inline>
                 <SheetDescription className="mt-0.5 flex flex-wrap items-center gap-[7px] text-[11.5px] text-[color:var(--text-dim)]">
                   <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-[7px] font-mono text-[10.5px] text-primary">
                     {tipo}
@@ -2321,10 +2322,10 @@ function ClienteSheet({
                   </span>
                 </SheetDescription>
               </div>
-            </div>
+            </Inline>
 
             {/* Botoes acao -- Imprimir + Jana + fechar, à direita como no protótipo. ADR UI-0015. */}
-            <div className="flex flex-none items-center gap-[7px]">
+            <Inline className="flex-none gap-[7px]">
               <Button
                 variant="cowork-ghost"
                 onClick={() => {
@@ -2347,15 +2348,16 @@ function ClienteSheet({
               >
                 <X size={16} aria-hidden />
               </SheetClose>
-            </div>
-          </div>
+            </Inline>
+          </Inline>
         </SheetHeader>
 
         {/* Atalhos da gaveta (Placas · IA · anexos) numa faixa própria, como `.cd-chipsrow` do protótipo.
             Wagner 2026-05-27 (Proposta F): entidades secundárias a 1 clique sem poluir as abas.
             Auditoria saiu daqui 2026-06-13 → virou sub-aba de Operações (rail). */}
-        <div
-          className="flex flex-wrap items-center gap-[7px] border-b border-border bg-[var(--bg-2)] px-[18px] py-[9px]"
+        <Inline
+          wrap
+          className="gap-[7px] border-b border-border bg-[var(--bg-2)] px-[18px] py-[9px]"
           role="toolbar"
           aria-label="Atalhos do drawer"
         >
@@ -2413,7 +2415,7 @@ function ClienteSheet({
             <kbd className="rounded-[5px] border border-border px-[5px] font-mono text-[10.5px]">1</kbd>–
             <kbd className="rounded-[5px] border border-border px-[5px] font-mono text-[10.5px]">6</kbd> troca de aba
           </span>
-        </div>
+        </Inline>
 
         {/* ─── 8 Tabs (pattern Show.tsx canon -- border-b-2 + overflow-x-auto) */}
         <nav
