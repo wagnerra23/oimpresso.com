@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /**
- * /direitos da Uniafibro (https://vivafibro.com.br/direitos): páginas geradas de Markdown.
+ * /direitos da Uniafibro (https://uniafibro.com.br/direitos): páginas geradas de Markdown.
  * Ver memory/requisitos/Site/RUNBOOK-uniafibro.md §6.
  *
  * Sem tenant e sem banco (sqlite-safe). Os testes apontam uma pasta de exemplo, para não
@@ -34,7 +34,7 @@ function uniafibroDireitosRota(string $url): ?string
 it('o índice /direitos abre sem login, com as duas seções, a busca e o aviso', function () {
     $this->assertGuest();
 
-    $html = $this->get('http://vivafibro.com.br/direitos')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos')->assertOk()->getContent();
 
     expect($html)->toStartWith('<!DOCTYPE html>');
     expect($html)->toContain('id="direitos"');
@@ -46,7 +46,7 @@ it('o índice /direitos abre sem login, com as duas seções, a busca e o aviso'
 });
 
 it('a página traz título, data de revisão, PDF, índice lateral, aviso e fontes', function () {
-    $html = $this->get('http://vivafibro.com.br/direitos/exemplo-direito')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos/exemplo-direito')->assertOk()->getContent();
 
     expect($html)->toContain('<h1>Exemplo de direito</h1>');
     expect($html)->toContain('Revisado em 15/11/2026');
@@ -60,7 +60,7 @@ it('a página traz título, data de revisão, PDF, índice lateral, aviso e font
 
 it('não carrega script nem rastreador, nem o que vier escrito como HTML no .md', function () {
     foreach (['/direitos', '/direitos/exemplo-direito', '/direitos?q=sus'] as $caminho) {
-        $html = $this->get('http://vivafibro.com.br'.$caminho)->getContent();
+        $html = $this->get('http://uniafibro.com.br'.$caminho)->getContent();
 
         expect($html)->not->toContain('<script');
         expect($html)->not->toMatch('/googletagmanager|google-analytics|gtag\(|fbq\(/i');
@@ -68,14 +68,14 @@ it('não carrega script nem rastreador, nem o que vier escrito como HTML no .md'
 });
 
 it('slug sem arquivo, ou com caractere fora do padrão, volta para /direitos', function () {
-    $this->get('http://vivafibro.com.br/direitos/nao-existe')->assertRedirect('https://vivafibro.com.br/direitos');
-    $this->get('http://vivafibro.com.br/direitos/nao-existe.pdf')->assertRedirect('https://vivafibro.com.br/direitos');
+    $this->get('http://uniafibro.com.br/direitos/nao-existe')->assertRedirect('https://uniafibro.com.br/direitos');
+    $this->get('http://uniafibro.com.br/direitos/nao-existe.pdf')->assertRedirect('https://uniafibro.com.br/direitos');
     // "_LEIA-ME" não casa o slug: cai no redirect geral do domínio.
-    $this->get('http://vivafibro.com.br/direitos/_LEIA-ME')->assertRedirect('https://vivafibro.com.br');
+    $this->get('http://uniafibro.com.br/direitos/_LEIA-ME')->assertRedirect('https://uniafibro.com.br');
 });
 
 it('o PDF da página é gerado no servidor', function () {
-    $r = $this->get('http://vivafibro.com.br/direitos/exemplo-direito.pdf');
+    $r = $this->get('http://uniafibro.com.br/direitos/exemplo-direito.pdf');
 
     $r->assertOk();
     expect((string) $r->headers->get('Content-Type'))->toContain('application/pdf');
@@ -83,7 +83,7 @@ it('o PDF da página é gerado no servidor', function () {
 });
 
 it('a busca acha palavra sem acento nem maiúscula e mostra o trecho', function () {
-    $html = $this->get('http://vivafibro.com.br/direitos?q=CARTEIRINHA%20catarinense')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos?q=CARTEIRINHA%20catarinense')->assertOk()->getContent();
 
     expect($html)->toContain('Resultado para');
     expect($html)->toContain('href="/direitos/exemplo-direito"');
@@ -92,7 +92,7 @@ it('a busca acha palavra sem acento nem maiúscula e mostra o trecho', function 
 });
 
 it('contatos vazios: nem botão do WhatsApp nem bloco de contato no rodapé', function () {
-    $html = $this->get('http://vivafibro.com.br/direitos')->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos')->getContent();
 
     expect($html)->not->toContain('wa.me');
     expect($html)->not->toContain('mailto:');
@@ -105,7 +105,7 @@ it('contatos preenchidos aparecem sem o nome da pessoa e e-mail inválido é ign
         'giselli' => ['whatsapp' => '+55 (48) 99999-0000', 'email' => 'isto nao e email'],
     ]]);
 
-    $html = $this->get('http://vivafibro.com.br/direitos')->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos')->getContent();
 
     expect(Layout::whatsapp())->toContain('href="https://wa.me/5548999990000"');
     expect($html)->toContain('id="t-contato"');
@@ -116,9 +116,9 @@ it('contatos preenchidos aparecem sem o nome da pessoa e e-mail inválido é ign
 });
 
 it('as rotas /direitos não capturam oimpresso.com', function () {
-    expect(uniafibroDireitosRota('http://vivafibro.com.br/direitos'))->toBe('uniafibro.direitos');
-    expect(uniafibroDireitosRota('http://vivafibro.com.br/direitos/exemplo-direito'))->toBe('uniafibro.direitos.pagina');
-    expect(uniafibroDireitosRota('http://vivafibro.com.br/direitos/exemplo-direito.pdf'))->toBe('uniafibro.direitos.pdf');
+    expect(uniafibroDireitosRota('http://uniafibro.com.br/direitos'))->toBe('uniafibro.direitos');
+    expect(uniafibroDireitosRota('http://uniafibro.com.br/direitos/exemplo-direito'))->toBe('uniafibro.direitos.pagina');
+    expect(uniafibroDireitosRota('http://uniafibro.com.br/direitos/exemplo-direito.pdf'))->toBe('uniafibro.direitos.pdf');
     expect((string) uniafibroDireitosRota('https://oimpresso.com/direitos'))->not->toStartWith('uniafibro.');
     expect(uniafibroDireitosRota('https://oimpresso.com/privacidade'))->toBe('publico.privacidade');
 });
@@ -165,13 +165,13 @@ it('a pasta real de conteúdo só tem arquivos com frontmatter completo', functi
 it('as páginas de lei abrem e citam a fonte oficial de cada lei', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
-    $federal = $this->get('http://vivafibro.com.br/direitos/lei-federal')->assertOk()->getContent();
+    $federal = $this->get('http://uniafibro.com.br/direitos/lei-federal')->assertOk()->getContent();
     expect($federal)->toContain('planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14705.htm');
     expect($federal)->toContain('planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15176.htm');
     // No .md a frase quebra de linha ("não é\nautomático"); o HTML mantém a quebra.
     expect($federal)->toMatch('/não é\s+automático/u');
 
-    $sc = $this->get('http://vivafibro.com.br/direitos/lei-estadual-sc')->assertOk()->getContent();
+    $sc = $this->get('http://uniafibro.com.br/direitos/lei-estadual-sc')->assertOk()->getContent();
     expect($sc)->toContain('ADI 5033647-81.2025.8.24.0000');
     expect($sc)->toContain('fcee.sc.gov.br');
 });
@@ -185,7 +185,7 @@ it('nenhum texto afirma validade da carteira que a lei e a FCEE não informam', 
 it('INSS: diz que não há isenção de IR para fibromialgia e aponta a lista oficial', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
-    $html = $this->get('http://vivafibro.com.br/direitos/inss')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos/inss')->assertOk()->getContent();
 
     expect($html)->toContain('Imposto de renda: não há isenção para fibromialgia');
     expect($html)->toContain('planalto.gov.br/ccivil_03/leis/l7713.htm');
@@ -198,7 +198,7 @@ it('INSS: diz que não há isenção de IR para fibromialgia e aponta a lista of
 it('trabalho: estabilidade só no caso acidentário, sem prometê-la pela fibromialgia', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
-    $html = $this->get('http://vivafibro.com.br/direitos/trabalho')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos/trabalho')->assertOk()->getContent();
 
     expect($html)->toContain('acidente do trabalho');
     expect($html)->toContain('A fibromialgia, por si só, <strong>não</strong> dá estabilidade');
@@ -208,7 +208,7 @@ it('trabalho: estabilidade só no caso acidentário, sem prometê-la pela fibrom
 it('como pedir: Meu INSS, CadÚnico antes do BPC, FCEE Digital e ajuda gratuita', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
-    $html = $this->get('http://vivafibro.com.br/direitos/como-pedir')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos/como-pedir')->assertOk()->getContent();
 
     expect($html)->toContain('Pedir Benefício por Incapacidade');
     expect($html)->toContain('Primeiro o CadÚnico');
@@ -228,16 +228,16 @@ it('guias práticos: os 11 guias abrem na seção Guias, sem prometer carteira n
     ]);
 
     foreach ($slugs as $slug) {
-        $this->get('http://vivafibro.com.br/direitos/'.$slug)->assertOk();
+        $this->get('http://uniafibro.com.br/direitos/'.$slug)->assertOk();
     }
-    $cipf = $this->get('http://vivafibro.com.br/direitos/carteira-cipf')->getContent();
+    $cipf = $this->get('http://uniafibro.com.br/direitos/carteira-cipf')->getContent();
     expect($cipf)->toContain('Não existe carteira <strong>nacional</strong>');
 });
 
 it('roteiro de atendimento: não promete resultado, encaminha risco ao CVV e publica as duas apostilas', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
-    $html = $this->get('http://vivafibro.com.br/direitos/roteiro-atendimento')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos/roteiro-atendimento')->assertOk()->getContent();
 
     expect($html)->toContain('Nunca prometa resultado');
     expect($html)->toContain('CVV, 188');
@@ -249,7 +249,7 @@ it('roteiro de atendimento: não promete resultado, encaminha risco ao CVV e pub
 it('carteira CIPF: explica a matriz do modelo estadual e o limite de 500 pontos', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
-    $html = $this->get('http://vivafibro.com.br/direitos/carteira-cipf')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos/carteira-cipf')->assertOk()->getContent();
 
     expect($html)->toContain('ACR 2016');
     expect($html)->toContain('equipe pode concluir pela equiparação para a carteira.');
@@ -259,7 +259,7 @@ it('carteira CIPF: explica a matriz do modelo estadual e o limite de 500 pontos'
 it('modelos: avisam que não são formulário oficial e apontam o modelo da FCEE', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
-    $html = $this->get('http://vivafibro.com.br/direitos/modelos-requerimento')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos/modelos-requerimento')->assertOk()->getContent();
 
     expect($html)->toContain('<strong>não</strong> são formulários oficiais');
     // Central de documentos: uma linha por pedido, com o formulário do órgão e o guia.
@@ -278,30 +278,30 @@ it('modelos: avisam que não são formulário oficial e apontam o modelo da FCEE
 it('guias de documentos: identidade, CNH, IPVA/ICMS, carro novo e vaga abrem com o ponto principal', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
-    $id = $this->get('http://vivafibro.com.br/direitos/identidade-simbolo-pcd')->assertOk()->getContent();
+    $id = $this->get('http://uniafibro.com.br/direitos/identidade-simbolo-pcd')->assertOk()->getContent();
     expect($id)->toContain('pessoa com deficiência física');
     expect($id)->toContain('só na versão digital');
 
-    $cnh = $this->get('http://vivafibro.com.br/direitos/cnh-carro-automatico')->assertOk()->getContent();
+    $cnh = $this->get('http://uniafibro.com.br/direitos/cnh-carro-automatico')->assertOk()->getContent();
     expect($cnh)->toContain('Junta Médica Especial');
     expect($cnh)->toContain('não serve');
 
-    $ipva = $this->get('http://vivafibro.com.br/direitos/isencao-ipva-icms')->assertOk()->getContent();
+    $ipva = $this->get('http://uniafibro.com.br/direitos/isencao-ipva-icms')->assertOk()->getContent();
     expect($ipva)->toContain('dois profissionais');
     expect($ipva)->toContain('596');
 
-    $carro = $this->get('http://vivafibro.com.br/direitos/carro-novo-isencao')->assertOk()->getContent();
+    $carro = $this->get('http://uniafibro.com.br/direitos/carro-novo-isencao')->assertOk()->getContent();
     expect($carro)->toContain('Até 31/12/2026: IPI');
     expect($carro)->toContain('antes</strong> da nota fiscal');
 
-    $vaga = $this->get('http://vivafibro.com.br/direitos/vaga-estacionamento')->assertOk()->getContent();
+    $vaga = $this->get('http://uniafibro.com.br/direitos/vaga-estacionamento')->assertOk()->getContent();
     expect($vaga)->toContain('Credencial em papel');
 });
 
 it('guia da perícia do INSS: abre com os erros comuns, as tabelas e os modelos para o perito', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
 
-    $html = $this->get('http://vivafibro.com.br/direitos/pericia-inss')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos/pericia-inss')->assertOk()->getContent();
     expect($html)->toContain('os 9 erros mais comuns');
     expect($html)->toContain('<table');
     expect($html)->toContain('Folha D: requerimento de registro no laudo pericial');
@@ -310,7 +310,7 @@ it('guia da perícia do INSS: abre com os erros comuns, as tabelas e os modelos 
     // As listas de conferir vieram de caixinhas do documento-base: no site são lista comum.
     expect($html)->not->toContain('[ ]');
 
-    $this->get('http://vivafibro.com.br/direitos/pericia-inss.pdf')->assertOk();
+    $this->get('http://uniafibro.com.br/direitos/pericia-inss.pdf')->assertOk();
 });
 
 it('leis da sua cidade: Criciúma com as leis conferidas, logo depois da lei estadual', function () {
@@ -319,7 +319,7 @@ it('leis da sua cidade: Criciúma com as leis conferidas, logo depois da lei est
     $slugs = array_map(fn ($p) => $p['slug'], Conteudo::todas()['direitos']);
     expect(array_slice($slugs, 0, 3))->toBe(['lei-federal', 'lei-estadual-sc', 'leis-municipais']);
 
-    $html = $this->get('http://vivafibro.com.br/direitos/leis-municipais')->assertOk()->getContent();
+    $html = $this->get('http://uniafibro.com.br/direitos/leis-municipais')->assertOk()->getContent();
     expect($html)->toContain('Lei 7.764, de 12 de agosto de 2020');
     expect($html)->toContain('Lei 8.394, de 13 de julho de 2023');
     expect($html)->toContain('em verificação');
@@ -392,7 +392,7 @@ it('tabelas de até 3 colunas seguem tabela no computador; as de 4 ou mais viram
 it('home e páginas de direitos: fundo claro por padrão, botão Escuro, menu do celular e as mesmas fontes', function () {
     config(['uniafibro.pasta_conteudo' => resource_path('uniafibro/direitos')]);
     $home = (string) file_get_contents(resource_path('uniafibro/home.html'));
-    $pagina = $this->get('http://vivafibro.com.br/direitos/inss')->assertOk()->getContent();
+    $pagina = $this->get('http://uniafibro.com.br/direitos/inss')->assertOk()->getContent();
     $css = (string) file_get_contents(public_path('uniafibro/direitos.css'));
 
     foreach ([$home, $pagina] as $html) {

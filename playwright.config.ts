@@ -18,7 +18,7 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8000';
 // https://vivafibro.com.br/ cai em 127.0.0.1:443 e falha, em vez de chegar ao site real.
 // O job noturno aponta UNIAFIBRO_BASE_URL para https://vivafibro.com.br e aí NÃO há mapa
 // (só specs de leitura rodam lá — ver e2e/publico/README.md).
-const publicoBaseURL = process.env.UNIAFIBRO_BASE_URL ?? 'http://vivafibro.com.br:8000';
+const publicoBaseURL = process.env.UNIAFIBRO_BASE_URL ?? 'http://uniafibro.com.br:8000';
 const publicoLocal = !process.env.UNIAFIBRO_BASE_URL;
 const publicoLaunch = publicoLocal
   ? { args: ['--host-resolver-rules=MAP vivafibro.com.br 127.0.0.1, MAP www.vivafibro.com.br 127.0.0.1, MAP uniafibro.com.br 127.0.0.1, MAP www.uniafibro.com.br 127.0.0.1'] }

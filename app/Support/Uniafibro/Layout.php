@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Uniafibro;
 
 /**
- * Moldura HTML das páginas de direitos da Uniafibro: HTML + CSS, sem JavaScript, sem rastreador.
+ * Moldura HTML das páginas de direitos da Uniafibro (e da VivaFibro, via Marca): HTML + CSS, sem JavaScript, sem rastreador.
  * Não é Blade de propósito (catraca da migração Blade→React, ADR 0277). Todo texto vindo do
  * frontmatter passa por e(); o corpo vem do CommonMark com html_input=strip.
  *
@@ -19,13 +19,19 @@ final class Layout
         .'Antes de pedir um benefício ou entrar na Justiça, fale com um advogado ou com a Defensoria Pública (do Estado; para o INSS, a da União). '
         .'Sobre a sua saúde, fale com o seu médico.';
 
-    /** Endereço do site sem barra final, ex.: https://vivafibro.com.br (config uniafibro.dominio). */
+    /** Endereço do site desta requisição, sem barra final (uniafibro.com.br ou vivafibro.com.br). */
     public static function base(): string
     {
-        return 'https://'.config('uniafibro.dominio', 'vivafibro.com.br');
+        return Marca::base();
     }
 
+    /** Página completa, já com a marca do domínio (Marca::aplicar). */
     public static function documento(string $titulo, string $descricao, string $caminho, string $miolo): string
+    {
+        return Marca::aplicar(self::moldura($titulo, $descricao, $caminho, $miolo));
+    }
+
+    private static function moldura(string $titulo, string $descricao, string $caminho, string $miolo): string
     {
         $t = e($titulo);
         $d = e($descricao);
