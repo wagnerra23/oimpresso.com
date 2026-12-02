@@ -7,6 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-11-13"
 parent_module: Associacoes
+related_us: [US-ASSOC-002]
 related_adrs: [93, 358, 451]
 alcance:
   rota: /associacoes/lista

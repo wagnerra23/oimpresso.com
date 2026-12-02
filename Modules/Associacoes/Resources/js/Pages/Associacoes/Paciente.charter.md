@@ -7,6 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-12-02"
 parent_module: Associacoes
+related_us: [US-ASSOC-020, US-ASSOC-024]
 related_adrs: [93, 451, 459, 461, 463]
 alcance:
   rota: /associacoes/associadas/{id}/dossie

@@ -6,6 +6,7 @@ owner: wagner
 status: draft
 last_validated: "2026-12-02"
 parent_module: Associacoes
+related_us: [US-ASSOC-026]
 related_prototype: "n/a (herda PT-02 Form/Drawer; não há canvas Cowork — gerada ancorada no Design System)"
 related_adrs: [93, 451, 463, 464, 469]
 alcance:
