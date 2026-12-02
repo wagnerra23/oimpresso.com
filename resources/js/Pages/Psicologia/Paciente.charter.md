@@ -4,7 +4,7 @@ component: resources/js/Pages/Psicologia/Paciente.tsx
 owner: wagner
 status: draft
 parent_module: Psicologia
-related_prototype: n/a (herda PT-03 Detalhe; segue o Padrão de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
   rota: /psicologia/planos
   rota_nome: psicologia.paciente        # name() da rota — é o que o guard procura

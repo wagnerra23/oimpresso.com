@@ -4,7 +4,7 @@ component: resources/js/Pages/Medicina/Prontuario.tsx
 owner: wagner
 status: draft
 parent_module: Medicina
-related_prototype: n/a (herda PT-03 Detalhe; canvas premium do Fisio — EvolucaoPaciente)
+related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
   rota: /medicina/planos/{id}
   rota_nome: medicina.prontuario        # name() da rota — é o que o guard procura

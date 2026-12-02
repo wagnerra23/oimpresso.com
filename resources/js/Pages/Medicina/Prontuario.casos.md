@@ -5,7 +5,7 @@ irmaos: Prontuario.charter.md (lei) · Prontuario.tsx (tela)
 tecnica: Caso de uso = narrativa da clínica + critério de aceite verificável (Dado/Quando/Então)
 por_que: prontuário médico lido por quem não pode é quebra do sigilo do CFM; registro apagado ou alterado fere a CFM 1.821/2007; escore apresentado como diagnóstico fere a RDC 657/2022; somar o ACR 2016 fora do módulo regulado fere a ADR 0458 D7.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar MedicinaProntuarioContratoTest, MedicinaEsquemaContratoTest e MedicinaQuestionariosTest."
 related_us: [US-MED-001, US-MED-003, US-MED-005]
 ---
