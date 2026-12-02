@@ -1,0 +1,11 @@
+{
+    "name": "Juridico",
+    "alias": "juridico",
+    "description": "Ferramenta do advogado da associação na linha de cuidado da fibromialgia (ADR 0461): caixa de casos que o próprio associado autorizou (consentimento LGPD revogável, com registro de acesso), procuração e contrato de honorários com assinatura ICP-Brasil, leitura do CNIS, exportação para a ferramenta de cálculo do advogado e prazos. Não aproxima advogado e cliente nem promete resultado (Lei 8.906/94, Provimento 205/2021).",
+    "keywords": ["juridico", "advogado", "fibromialgia", "cnis", "procuracao", "prazos", "oab"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Juridico\\Providers\\JuridicoServiceProvider"
+    ],
+    "files": []
+}

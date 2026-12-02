@@ -1,0 +1,97 @@
+<?php
+
+/*
+ * Parâmetros do Modules/Juridico (ADR 0461 · lote J1).
+ *
+ * Nada aqui liga o módulo para empresa alguma: habilitação é SÓ pelo pacote `juridico_module` do
+ * superadmin + permissões `juridico.access` (advogado) e `juridico.autorizar` (equipe que registra a
+ * escolha do associado). Pacote desligado por padrão.
+ *
+ * Regras da OAB que mandam no desenho (Lei 8.906/94 art. 1º II, Provimento 205/2021, TED OAB/SP 2025):
+ * o sistema não sugere advogado, não ranqueia, não vende indicação e não divide honorário. Quem escolhe é
+ * o associado. Nenhum texto promete resultado.
+ */
+return [
+    'name' => 'Juridico',
+
+    // Aviso que acompanha a caixa de casos, os documentos gerados e a exportação.
+    'aviso_oab' => 'A análise do caso e a orientação jurídica são do advogado. O sistema não indica advogado, não avalia profissionais, não promete resultado e não trata de honorários: isso é combinado entre o associado e o advogado escolhido por ele.',
+
+    // Finalidade gravada em toda autorização (LGPD art. 7º I e art. 11 II a: consentimento específico).
+    'finalidade' => 'Análise e condução, pelo advogado escolhido, do pedido de benefício ou da ação ligada à fibromialgia.',
+
+    /*
+     * O que o associado pode liberar ao advogado, parte por parte (US-JURIDICO-002). Nada além do que for
+     * marcado aparece no caso. O dossiê e os documentos são do Direitos; o laudo conjunto é do ServicoSocial;
+     * o CNIS é o extrato que o próprio associado entrega e o advogado importa aqui.
+     */
+    'escopos' => [
+        'dossie' => 'Pedidos acompanhados no dossiê (Direitos)',
+        'documentos' => 'Documentos gerados no dossiê (Direitos)',
+        'laudo_conjunto' => 'Laudo conjunto concluído (ServicoSocial)',
+        'cnis' => 'Extrato do CNIS (vínculos e tempo de contribuição)',
+    ],
+
+    // Como o associado manifestou a escolha. O termo fica com a associação; aqui fica o registro.
+    'meios' => [
+        'termo_assinado' => 'Termo de autorização assinado pelo associado',
+        'assinatura_digital' => 'Termo assinado digitalmente pelo associado',
+    ],
+
+    // Tipo de caso (o benefício ou a ação). A conta do VALOR do benefício é da ferramenta de cálculo do advogado.
+    'tipos_caso' => [
+        'aposentadoria_pcd' => 'Aposentadoria da pessoa com deficiência (LC 142)',
+        'beneficio_incapacidade' => 'Benefício por incapacidade',
+        'bpc' => 'BPC/LOAS',
+        'revisao' => 'Revisão de benefício',
+        'outro' => 'Outro',
+    ],
+
+    'situacoes_caso' => [
+        'novo' => 'Novo',
+        'em_andamento' => 'Em andamento',
+        'encerrado' => 'Encerrado',
+    ],
+
+    /*
+     * Documentos que o advogado gera (US-JURIDICO-003). O texto sai do modelo com os campos preenchidos e
+     * é assinado fora do sistema, no assinador ICP-Brasil de cada parte; aqui se confere o .p7s.
+     */
+    'modelos' => [
+        'procuracao' => ['rotulo' => 'Procuração', 'versao' => '1.0', 'assinantes' => ['outorgante']],
+        'contrato_honorarios' => ['rotulo' => 'Contrato de honorários', 'versao' => '1.0', 'assinantes' => ['outorgante', 'advogado']],
+    ],
+
+    /*
+     * Prazos (US-JURIDICO-005). Processual: dias úteis (CPC art. 219), exclui o dia do começo e inclui o do
+     * vencimento (art. 224). Administrativo: dias corridos (Lei 9.784/99 art. 66). Nos dois, vencimento em dia
+     * sem expediente passa para o próximo dia útil. Só os feriados nacionais fixos estão aqui: feriado local,
+     * ponto facultativo e suspensão de prazo o advogado confere no tribunal ou no órgão.
+     */
+    'contagens' => [
+        'uteis' => 'Dias úteis',
+        'corridos' => 'Dias corridos',
+    ],
+    'tipos_prazo' => [
+        'processual' => ['rotulo' => 'Processual', 'contagem' => 'uteis'],
+        'administrativo' => ['rotulo' => 'Administrativo', 'contagem' => 'corridos'],
+    ],
+    'feriados_nacionais' => ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'],
+    // Prazo que a caixa de casos destaca como próximo.
+    'dias_alerta' => 5,
+
+    /*
+     * Exportação para a ferramenta de cálculo do advogado (US-JURIDICO-004). As duas aceitam o PDF do CNIS
+     * como entrada; o pacote leva o PDF (quando o advogado o anexou), a planilha dos vínculos lidos aqui e o
+     * resumo do caso, sem nenhum valor de benefício. Layout da planilha [a conferir com cada parceiro].
+     */
+    'destinos_exportacao' => [
+        'calculo_juridico' => 'Cálculo Jurídico',
+        'previdenciarista' => 'Previdenciarista',
+    ],
+
+    // Onde fica o PDF do CNIS que o advogado anexa (disco privado).
+    'disco' => 'local',
+    'pasta_cnis' => 'juridico/cnis',
+    'cnis_max_kb' => 5120,
+];
