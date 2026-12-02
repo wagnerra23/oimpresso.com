@@ -13,6 +13,7 @@ use Inertia\Response;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\BibliotecaDeLeis;
+use Modules\Associacoes\Services\CobrancaVivaFibro;
 use Modules\Associacoes\Services\DocumentosDaAssociacao;
 use Modules\Associacoes\Services\EmpresaDaAssociacao;
 use Modules\Associacoes\Services\ProntidaoDaRede;
@@ -33,6 +34,7 @@ class DossieController extends Controller
         private readonly DocumentosDaAssociacao $documentos,
         private readonly ProntidaoDaRede $prontidao,
         private readonly EmpresaDaAssociacao $empresas,
+        private readonly CobrancaVivaFibro $cobranca,
     ) {}
 
     public const PLANOS = ['associacao', 'premium'];
@@ -43,6 +45,8 @@ class DossieController extends Controller
         $a = $this->alcancada($request, $id);
         $rede = $this->podeEditar($request);
         abort_unless($rede || $a->getAttribute('plano') === 'premium', 403);
+        // Assinatura VivaFibro vencida ou cancelada: a associação perde o Premium, sem apagar nada (US-ASSOC-018).
+        abort_if(! $rede && CobrancaVivaFibro::suspensa($biz), 403, 'O plano Premium está suspenso. Fale com a VivaFibro para regularizar.');
         $uf = (string) ($a->getAttribute('uf') ?: 'SC');
         $catalogo = ProntidaoDaRede::catalogo();
         $prontidao = $this->prontidao->calcular($biz, [(int) $a->id])[0] ?? null;
@@ -61,6 +65,7 @@ class DossieController extends Controller
                 'plano' => $a->getAttribute('plano'),
             ],
             'empresa' => $rede ? $this->empresaPropria($a) : null,
+            'cobranca' => $rede ? $this->cobranca->resumo($biz, (int) $a->id) : null,
             // Biblioteca central: uma só, mesmo quando a associação é uma empresa própria.
             'leis' => $this->leis->daAssociacao(BibliotecaDeLeis::empresaCentral() ?? $biz, (string) $a->cidade, $uf),
             'mrosc' => self::mrosc($a->fundada_em ? CarbonImmutable::parse($a->fundada_em) : null),
@@ -124,6 +129,25 @@ class DossieController extends Controller
         }
 
         return back()->with('success', "Empresa da associação criada (#{$novo}). Acesso: {$dados['usuario']}.");
+    }
+
+    /** Gera ou troca a assinatura VivaFibro da associação, com 30 dias grátis (US-ASSOC-018). */
+    public function assinar(Request $request, int $id): RedirectResponse
+    {
+        $this->exigirAdmin($request);
+        $a = $this->alcancada($request, $id);
+        $dados = $request->validate([
+            'plano' => ['required', 'in:'.implode(',', self::PLANOS)],
+            'ciclo' => ['required', 'in:'.implode(',', CobrancaVivaFibro::CICLOS)],
+        ]);
+        try {
+            $assinatura = $this->cobranca->assinar($this->empresa($request), (int) $a->id, $dados['plano'], $dados['ciclo'], (int) $request->user()->id);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['cobranca' => $e->getMessage()]);
+        }
+        $this->empresas->sincronizarPlano($this->empresa($request), (int) $a->id, $dados['plano']);
+
+        return back()->with('success', "Assinatura #{$assinatura} criada: 30 dias grátis, depois cobrança por Pix.");
     }
 
     /** @return array{id: int, nome: string}|null */

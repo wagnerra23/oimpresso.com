@@ -37,6 +37,12 @@ interface Props {
   emendas: ItemCaptacao[];
   interno: { notas: string; mapa: Record<string, string> | null } | null;
   empresa: { id: number; nome: string } | null;
+  cobranca: {
+    ativos: number;
+    faixa: number | null;
+    precos: Record<'associacao' | 'premium', { mensal: number | null; anual: number | null }>;
+    assinatura: { id: number; status: string; vence: string | null; plano: string } | null;
+  } | null;
   podeEditar: boolean;
 }
 
@@ -292,11 +298,59 @@ function ResumoInterno({ p }: { p: Props }) {
   );
 }
 
+const STATUS_ASSINATURA: Record<string, { rotulo: string; variante: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }> = {
+  trialing: { rotulo: '30 dias grátis', variante: 'info' },
+  active: { rotulo: 'Em dia', variante: 'success' },
+  past_due: { rotulo: 'Vencida', variante: 'danger' },
+  paused: { rotulo: 'Pausada', variante: 'neutral' },
+  canceled: { rotulo: 'Cancelada', variante: 'neutral' },
+};
+
+function PlanoECobranca({ p }: { p: Props }) {
+  const c = p.cobranca;
+  const [plano, setPlano] = useState<'associacao' | 'premium'>(p.associacao.plano === 'associacao' ? 'associacao' : 'premium');
+  const [ciclo, setCiclo] = useState<'mensal' | 'anual'>('mensal');
+  const [enviando, setEnviando] = useState(false);
+  const erros = usePage().props.errors as Record<string, string | undefined>;
+  if (!c) return null;
+  const valor = c.precos[plano][ciclo];
+  const s = c.assinatura ? STATUS_ASSINATURA[c.assinatura.status] ?? { rotulo: c.assinatura.status, variante: 'neutral' as const } : null;
+  return (
+    <Card>
+      <CardHeader><CardTitle>Plano e cobrança</CardTitle></CardHeader>
+      <CardContent className="flex flex-col gap-4 text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="text-muted-foreground">{c.ativos} associado(s) ativo(s) · {c.faixa ? `faixa até ${c.faixa}` : 'acima de 500: sob consulta'}</span>
+          {c.assinatura && s && <Badge variant={s.variante}>{s.rotulo}</Badge>}
+        </div>
+        {c.assinatura && (
+          <p className="text-muted-foreground">{c.assinatura.plano} · assinatura #{c.assinatura.id}{c.assinatura.vence ? ` · próximo vencimento ${dataBR(c.assinatura.vence)}` : ''}</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Segmented value={plano} onValueChange={(v) => setPlano(v as 'associacao' | 'premium')} options={[{ value: 'associacao', label: 'Associação' }, { value: 'premium', label: 'Premium' }]} />
+          <Segmented value={ciclo} onValueChange={(v) => setCiclo(v as 'mensal' | 'anual')} options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: 'Anual (10 meses)' }]} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
+          <div>
+            <p className="text-2xl font-semibold tabular-nums">{valor === null ? 'Sob consulta' : real(valor)}<span className="text-sm font-normal text-muted-foreground">{valor === null ? '' : ciclo === 'anual' ? '/ano' : '/mês'}</span></p>
+            <p className="text-xs text-muted-foreground">30 dias grátis · sem fidelidade · cobrança por Pix</p>
+          </div>
+          <Button disabled={valor === null || enviando} onClick={() => { setEnviando(true); router.post(`/associacoes/${p.associacao.id}/assinatura`, { plano, ciclo }, { preserveScroll: true, onFinish: () => setEnviando(false) }); }}>
+            {c.assinatura ? 'Trocar assinatura' : 'Gerar assinatura'}
+          </Button>
+        </div>
+        {erros.cobranca && <p className="text-sm text-destructive">{erros.cobranca}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
 function VisaoGeral({ p }: { p: Props }) {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <Leis p={p} />
       <div className="flex flex-col gap-6">
+        <PlanoECobranca p={p} />
         <Verbas p={p} />
         <Checklist p={p} />
         <ResumoInterno p={p} />
