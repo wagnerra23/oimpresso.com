@@ -28,6 +28,7 @@ related_us: [US-ASSOC-005]
 | UC-AMB-06 | gerar e revogar o link: só quem edita e alcança, nunca de outra empresa | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-07 | o link abre no site da Uniafibro e o PIN funciona lá; o site segue igual | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-08 | a associada vê as 6 etapas da carteirinha, a atual e o recado | must | `PedidoDeCarteirinhaTest` |
+| UC-AMB-09 | a associada autoriza pela área dela o que é opcional (ex.: mostrar a saúde à associação); a filiação não | must | `DossieDoPacienteTest` |
 
 ---
 
@@ -83,4 +84,9 @@ related_us: [US-ASSOC-005]
 ## UC-AMB-08 · Acompanho a minha carteirinha · `must`
 - **Aceite:** Dado o PIN certo e um pedido na etapa 4 · Quando abro a minha área · Então vejo "Etapa 4 de 6", as três primeiras feitas com a data, a 4 marcada "agora" com a dica e o recado da associação.
 - **Teste:** `PedidoDeCarteirinhaTest` — `UC-AMB-08`.
+- **Status: 🧪**
+
+## UC-AMB-09 · Autorizo pela minha área · `must`
+- **Aceite:** Dado o PIN certo e "Mostrar minha saúde à associação" não autorizado · Quando toco em Autorizar · Então aparece "Autorizado em" com a data de hoje e o botão "Retirar autorização"; "Fazer parte da associação" não tem botão de autorizar nem de retirar.
+- **Teste:** `DossieDoPacienteTest` — `UC-AMB-09`.
 - **Status: 🧪**

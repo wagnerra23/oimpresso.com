@@ -14,9 +14,9 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 89 arquivos em 15 papéis.
+**Total mapeado:** 94 arquivos em 15 papéis.
 
-## Controllers — 12
+## Controllers — 13
 
 - [AssociacoesController.php](../../../Modules/Associacoes/Http/Controllers/AssociacoesController.php)
 - [AssociadasController.php](../../../Modules/Associacoes/Http/Controllers/AssociadasController.php)
@@ -26,6 +26,7 @@ module: Associacoes
 - [DossieController.php](../../../Modules/Associacoes/Http/Controllers/DossieController.php)
 - [EmpresasDaRedeController.php](../../../Modules/Associacoes/Http/Controllers/EmpresasDaRedeController.php)
 - [InstallController.php](../../../Modules/Associacoes/Http/Controllers/InstallController.php)
+- [PacienteDossieController.php](../../../Modules/Associacoes/Http/Controllers/PacienteDossieController.php)
 - [PainelController.php](../../../Modules/Associacoes/Http/Controllers/PainelController.php)
 - [PortalAssociadaController.php](../../../Modules/Associacoes/Http/Controllers/PortalAssociadaController.php)
 - [PortalLinkController.php](../../../Modules/Associacoes/Http/Controllers/PortalLinkController.php)
@@ -35,7 +36,7 @@ module: Associacoes
 
 - [AssociacoesLiberado.php](../../../Modules/Associacoes/Http/Middleware/AssociacoesLiberado.php)
 
-## Services — 15
+## Services — 16
 
 - [AgregadoDaPlataforma.php](../../../Modules/Associacoes/Services/AgregadoDaPlataforma.php)
 - [AssociacoesAcesso.php](../../../Modules/Associacoes/Services/AssociacoesAcesso.php)
@@ -43,6 +44,7 @@ module: Associacoes
 - [CobrancaVivaFibro.php](../../../Modules/Associacoes/Services/CobrancaVivaFibro.php)
 - [Consentimentos.php](../../../Modules/Associacoes/Services/Consentimentos.php)
 - [DocumentosDaAssociacao.php](../../../Modules/Associacoes/Services/DocumentosDaAssociacao.php)
+- [DossieDoPaciente.php](../../../Modules/Associacoes/Services/DossieDoPaciente.php)
 - [EmpresaDaAssociacao.php](../../../Modules/Associacoes/Services/EmpresaDaAssociacao.php)
 - [ImportarGerente.php](../../../Modules/Associacoes/Services/ImportarGerente.php)
 - [MascaraCelular.php](../../../Modules/Associacoes/Services/MascaraCelular.php)
@@ -92,7 +94,7 @@ module: Associacoes
 
 - [config.php](../../../Modules/Associacoes/Config/config.php)
 
-## Telas (Inertia/React) — 8
+## Telas (Inertia/React) — 9
 
 - [Associadas.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx)
 - [Dossie.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Dossie.tsx)
@@ -100,6 +102,7 @@ module: Associacoes
 - [Index.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Index.tsx)
 - [Leis.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Leis.tsx)
 - [Mapa.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Mapa.tsx)
+- [Paciente.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx)
 - [Membro.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.tsx)
 - [Painel.tsx](../../../resources/js/Pages/Associacoes/Painel.tsx)
 
@@ -107,7 +110,7 @@ module: Associacoes
 
 - [FichaAssociacao.tsx](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/FichaAssociacao.tsx)
 
-## Charters (lei da tela) — 8
+## Charters (lei da tela) — 9
 
 - [Associadas.charter.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.charter.md)
 - [Dossie.charter.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Dossie.charter.md)
@@ -115,10 +118,11 @@ module: Associacoes
 - [Index.charter.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Index.charter.md)
 - [Leis.charter.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Leis.charter.md)
 - [Mapa.charter.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Mapa.charter.md)
+- [Paciente.charter.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.charter.md)
 - [Membro.charter.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.charter.md)
 - [Painel.charter.md](../../../resources/js/Pages/Associacoes/Painel.charter.md)
 
-## Casos (contrato UC) — 8
+## Casos (contrato UC) — 9
 
 - [Associadas.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md)
 - [Dossie.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Dossie.casos.md)
@@ -126,6 +130,7 @@ module: Associacoes
 - [Index.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Index.casos.md)
 - [Leis.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Leis.casos.md)
 - [Mapa.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Mapa.casos.md)
+- [Paciente.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.casos.md)
 - [Membro.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md)
 - [Painel.casos.md](../../../resources/js/Pages/Associacoes/Painel.casos.md)
 

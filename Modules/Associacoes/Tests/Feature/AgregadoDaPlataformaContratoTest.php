@@ -3,7 +3,7 @@
 declare(strict_types=1);
 // @covers-us US-ASSOC-004
 // @covers-us US-ASSOC-006
-// @covers-us US-ASSOC-020
+// @covers-us US-ASSOC-024
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

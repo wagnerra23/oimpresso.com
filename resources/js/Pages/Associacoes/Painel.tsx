@@ -1,5 +1,5 @@
 // Associacoes/Painel — painel da associação e da plataforma (ADR 0451 onda 5 · US-ASSOC-004 ·
-// ADR 0469 · US-ASSOC-020). Carimbado do PT-04 Dashboard por criar-tela.mjs (UI-0013): a estrutura
+// ADR 0469 · US-ASSOC-024). Carimbado do PT-04 Dashboard por criar-tela.mjs (UI-0013): a estrutura
 // vem do arquétipo, o módulo põe o conteúdo.
 // Só números e nomes de associação — nenhum dado pessoal de associada, nenhum dado clínico. Não
 // existe mais "rede" nem nome com aceite: o alcance `plataforma` (só superadmin) vê número, plano e

@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável 
 por_que: fibromialgia é dado de saúde (LGPD art. 11). Cada associação na sua empresa isola o prontuário; sem papel de rede (ADR 0469), só a plataforma vincula a empresa e só ela vê os números de todas.
 owner: wagner
 last_run: "2026-12-02"
-related_us: [US-ASSOC-006, US-ASSOC-020]
+related_us: [US-ASSOC-006, US-ASSOC-024]
 ---
 
 # Casos de Uso & Aceite — Associações · Empresas das associações (`/associacoes/empresas`)

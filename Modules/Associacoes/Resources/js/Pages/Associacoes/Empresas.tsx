@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/empresas
 //   module: Associacoes
-//   stories: US-ASSOC-006 (UC-ASSOCE-00..05) · US-ASSOC-020
+//   stories: US-ASSOC-006 (UC-ASSOCE-00..05) · US-ASSOC-024
 //   permissao: só superadmin fora da empresa de uma associação (a plataforma · ADR 0469)
 //
 // Empresa de cada associação (ADR 0464 · ADR 0469): cada associação é uma empresa; não existe mais

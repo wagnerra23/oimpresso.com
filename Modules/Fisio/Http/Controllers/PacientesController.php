@@ -20,6 +20,9 @@ use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Entities\Record;
 use Modules\Fisio\Entities\DocumentoPaciente;
 use Modules\Fisio\Services\DocumentosDoPaciente;
+use Modules\Fisio\Services\Documentos\DocumentosDaClinica;
+use Modules\Fisio\Services\Documentos\ModelosDeDocumento;
+use Modules\Fisio\Services\Documentos\SessoesRealizadas;
 use Modules\Fisio\Services\ColunaDoPaciente;
 use Modules\Fisio\Services\EditorProgramaPayload;
 use Modules\Fisio\Services\FisioAcesso;
@@ -187,6 +190,21 @@ class PacientesController extends Controller
                 'transcricao_ia' => app(TranscricaoDocumentos::class)->ligada($this->businessId($request)),
                 'documentos' => Inertia::defer(fn () => app(DocumentosDoPaciente::class)->daFicha($paciente), 'documentos'),
                 'medicamentos' => Inertia::defer(fn () => app(MedicamentosDoPaciente::class)->daFicha($paciente), 'documentos'),
+                // Documentos que a clínica emite (US-FISIO-085..090): tipos, categorias e variáveis são estáticos
+                // (vão junto); emitidos, modelos da clínica e sessões realizadas são query → defer.
+                'documento_clinica_opcoes' => [
+                    'tipos' => ModelosDeDocumento::TIPOS,
+                    'categorias' => ModelosDeDocumento::categoriasReceituario(),
+                    'variaveis' => ModelosDeDocumento::VARIAVEIS,
+                    'vias' => ModelosDeDocumento::VIAS,
+                    // A1 pessoal de quem está logado (US-FISIO-090): só titular e validade, nunca o arquivo.
+                    'meu_certificado' => app(\Modules\Fisio\Services\Documentos\CertificadosDosProfissionais::class)->situacao($this->businessId($request), (int) $request->user()->id),
+                ],
+                'documentos_clinica' => Inertia::defer(fn () => app(DocumentosDaClinica::class)->doPaciente($paciente), 'documentos_clinica'),
+                'modelos_documento' => Inertia::defer(fn () => array_values(app(ModelosDeDocumento::class)->daClinica($this->businessId($request), (int) $request->user()->id)), 'documentos_clinica'),
+                // Destinos, itens de receituário e exames que a clínica já usou (sugestão; sem paciente).
+                'sugestoes_documento' => Inertia::defer(fn () => app(DocumentosDaClinica::class)->sugestoes($this->businessId($request)), 'documentos_clinica'),
+                'sessoes_realizadas' => Inertia::defer(fn () => app(SessoesRealizadas::class)->doPaciente($paciente, now()->subDays(120)), 'documentos_clinica'),
             ],
             default => [
                 'prontuario' => Inertia::defer(fn () => $this->linhaDoTempo($paciente)),

@@ -26,6 +26,22 @@ final class MensagensFisio
         return "Seu código de acesso aos exercícios: {$pin}\n\nDigite no link que enviamos. Não compartilhe este código.";
     }
 
+    /**
+     * Documento da clínica no portal (US-FISIO-090). Não diz que documento é: atestado, receituário
+     * ou encaminhamento revelam tratamento a quem vê a notificação. O PIN vem na mensagem seguinte.
+     */
+    public static function documento(string $nome, string $clinica, string $url): string
+    {
+        $ola = $nome !== '' ? "Olá, {$nome}!" : 'Olá!';
+
+        return "{$ola} {$clinica} deixou um documento para você no seu link.\n\nAbra pelo link:\n{$url}\n\nO código de acesso chega na próxima mensagem.";
+    }
+
+    public static function pinDocumento(string $pin): string
+    {
+        return "Seu código de acesso ao link da clínica: {$pin}\n\nDigite no link que enviamos. Não compartilhe este código.";
+    }
+
     public static function lembrete(string $nome, string $clinica): string
     {
         $ola = $nome !== '' ? "Oi, {$nome}!" : 'Oi!';

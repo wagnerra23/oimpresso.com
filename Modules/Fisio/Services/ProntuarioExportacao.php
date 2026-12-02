@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Fisio\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Fisio\Entities\DocumentoEmitido;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Record;
+use Modules\Fisio\Services\Documentos\ModelosDeDocumento;
 use Modules\Fisio\Services\Prontuario\CifDorGeneralizada;
 
 /**
@@ -100,10 +102,31 @@ class ProntuarioExportacao
                 'bloqueado' => $paciente->estaBloqueado(),
             ],
             'registros' => $registros,
+            // Documentos que a clínica emitiu (US-FISIO-085..079): fazem parte do prontuário (Res.
+            // COFFITO 414/2012). Na exportação, a linha de cada um com o código de conferência.
+            'documentos_emitidos' => $this->documentosEmitidos($paciente),
             'empresa' => (string) DB::table('business')->where('id', $businessId)->value('name'),
             'clinica' => $this->identidade->montar($businessId),
             'emitido_em' => now()->format(self::FORMATO),
         ];
+    }
+
+    /** @return list<array{id: int, titulo: string, emitido_em: string, por: string, crefito: ?string, hash: string}> */
+    private function documentosEmitidos(Patient $paciente): array
+    {
+        return DocumentoEmitido::query()
+            ->where('patient_id', $paciente->id)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (DocumentoEmitido $d) => [
+                'id' => (int) $d->id,
+                'titulo' => ModelosDeDocumento::TIPOS[$d->kind] ?? $d->kind,
+                'emitido_em' => (string) $d->created_at?->format(self::FORMATO),
+                'por' => (string) ($d->conteudo['profissional'] ?? ''),
+                'crefito' => $d->issued_crefito,
+                'hash' => substr((string) $d->hash, 0, 16),
+            ])
+            ->all();
     }
 
     /** @return list<array{rotulo: string, valor: string}> */

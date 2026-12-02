@@ -1,0 +1,94 @@
+<?php
+
+namespace Modules\Associacoes\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Associacoes\Entities\Associada;
+use Modules\Associacoes\Entities\Representante;
+use Modules\Associacoes\Services\AssociacoesAcesso;
+use Modules\Associacoes\Services\BibliotecaDeLeis;
+use Modules\Associacoes\Services\Consentimentos;
+use Modules\Associacoes\Services\DossieDoPaciente;
+use Modules\Associacoes\Services\PedidoDeCarteirinha;
+
+/**
+ * Dossiê do paciente (US-ASSOC-020): uma associada vista pela associação dela.
+ *
+ * Quem abre: empresa da sessão (ADR 0093) e alcance por associação (D4), com a mesma regra da
+ * lista de associadas (ADR 0469, sem papel de rede): na empresa da associação, a equipe dela (e o
+ * superadmin em suporte, com registro); na empresa da plataforma, só quem representa a associação.
+ * O aceite `visivel_rede` não abre mais nada. Dado de saúde só com o aceite `dossie_saude` da própria associada.
+ */
+class PacienteDossieController extends Controller
+{
+    public function __construct(
+        private readonly AssociacoesAcesso $acesso,
+        private readonly Consentimentos $consentimentos,
+        private readonly PedidoDeCarteirinha $pedidos,
+        private readonly BibliotecaDeLeis $leis,
+    ) {}
+
+    public function show(Request $request, int $id): Response
+    {
+        $u = $request->user();
+        abort_if($u === null, 403);
+        $biz = (int) $request->session()->get('user.business_id');
+        $query = Associada::query()->where('assoc_associadas.business_id', $biz)
+            ->with(['contato:id,name,mobile,city,state', 'associacao:id,nome,sigla,cidade,uf']);
+        $this->acesso->restringir($query, $u);
+        /** @var Associada $a */
+        $a = $query->findOrFail($id);
+
+        $autorizacoes = $this->consentimentos->situacao($a);
+        $representa = Representante::query()
+            ->where('user_id', (int) $u->getAuthIdentifier())
+            ->where('associacao_id', (int) $a->associacao_id)
+            ->exists();
+        abort_unless($representa || ! $this->acesso->ehEmpresaDaPlataforma($biz), 403);
+
+        $contato = $a->contato;
+        $associacao = $a->associacao;
+        $cidade = (string) ($contato?->getAttribute('city') ?: $associacao?->getAttribute('cidade'));
+        $ufBruta = (string) ($contato?->getAttribute('state') ?: $associacao?->getAttribute('uf'));
+        $uf = $ufBruta !== '' ? $ufBruta : null;
+        $carteirinha = $this->pedidos->daAssociada($biz, (int) $a->id);
+        $liberado = (bool) ($autorizacoes[Consentimentos::DOSSIE_SAUDE] ?? false);
+
+        return Inertia::render('Associacoes/Paciente', [
+            'associada' => [
+                'id' => (int) $a->id,
+                'nome' => (string) $contato?->getAttribute('name'),
+                'celular' => AssociadasController::mascarar((string) $contato?->getAttribute('mobile')),
+                'cidade' => $cidade,
+                'uf' => $uf,
+                'situacao' => (string) $a->situacao,
+                'entrou_em' => $a->entrou_em?->format('Y-m-d'),
+                'associacao' => [
+                    'id' => (int) $a->associacao_id,
+                    'nome' => (string) $associacao?->getAttribute('nome'),
+                    'sigla' => $associacao?->getAttribute('sigla'),
+                ],
+            ],
+            'carteirinha' => $carteirinha,
+            'etapas' => array_map(
+                static fn (int $n, array $e) => ['n' => $n, 'titulo' => $e['titulo'], 'dica' => $e['dica']],
+                array_keys(PedidoDeCarteirinha::ETAPAS),
+                PedidoDeCarteirinha::ETAPAS,
+            ),
+            'documentos' => DossieDoPaciente::documentos($carteirinha['etapa'] ?? null),
+            'direitos' => DossieDoPaciente::direitos(
+                $this->leis->daAssociacao(BibliotecaDeLeis::empresaCentral() ?? $biz, $cidade, $uf)
+            ),
+            'autorizacoes' => $autorizacoes,
+            'termos' => $this->consentimentos->textos(),
+            // Sem aceite: null, e nenhuma chave clínica sai do servidor (UC-PAC-01).
+            'saude' => DossieDoPaciente::saude(
+                $liberado,
+                $liberado ? $this->consentimentos->concedidoEm($a, Consentimentos::DOSSIE_SAUDE) : null,
+            ),
+        ]);
+    }
+}

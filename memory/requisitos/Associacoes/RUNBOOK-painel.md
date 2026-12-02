@@ -1,5 +1,5 @@
 ---
-title: "RUNBOOK — Associacoes/Painel (painel da associação e da plataforma, US-ASSOC-004 · US-ASSOC-020)"
+title: "RUNBOOK — Associacoes/Painel (painel da associação e da plataforma, US-ASSOC-004 · US-ASSOC-024)"
 module: Associacoes
 tela: Associacoes/Painel
 owner: W

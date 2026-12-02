@@ -54,5 +54,5 @@ não existe rede nem adesão por código.
 ## Refs
 
 - Casos: [Empresas.casos.md](Empresas.casos.md) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php`
-- ADR 0464 (D1, D2, D6) · ADR 0469 · ADR 0463 D1/D2 · SPEC US-ASSOC-006 · US-ASSOC-020
+- ADR 0464 (D1, D2, D6) · ADR 0469 · ADR 0463 D1/D2 · SPEC US-ASSOC-006 · US-ASSOC-024
 - Padrão de Tela: PT-02 Form/Drawer · Constituição UI v2: UI-0013

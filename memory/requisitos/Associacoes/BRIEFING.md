@@ -37,7 +37,7 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
   `visivel_rede`, nada clínico); `associacoes.rede` só vale na federação, e lá a diretoria (e o Admin)
   não vê associada sem aceite. Teste de isolamento de todo Model dos 11 módulos da linha (98 × 99).
   Demonstração: `php artisan associacoes:demo-rede --aplicar` (recusa em produção).
-- **Lote T2 (ADR 0469, US-ASSOC-020):** sem papel de rede. Saíram `associacoes.rede`, a adesão por
+- **Lote T2 (ADR 0469, US-ASSOC-024):** sem papel de rede. Saíram `associacoes.rede`, a adesão por
   código e o aceite `visivel_rede` (os aceites gravados ficam na tabela). O "Painel da plataforma"
   (`/associacoes/plataforma`, só superadmin) mostra por associação associados, planos ativos, módulos
   ligados, pendências e plano associacao/premium, sem nome de pessoa e sem dado clínico, pelo

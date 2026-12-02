@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-ASSOC-005
-// @covers-us US-ASSOC-020
+// @covers-us US-ASSOC-024
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -148,7 +148,7 @@ it('UC-AMB-04 · PIN certo abre Meus dados e os consentimentos', function () {
         ->and(collect($props['consentimentos'])->firstWhere('finalidade', 'whatsapp')['vigente'])->toBeTrue()
         ->and(collect($props['consentimentos'])->firstWhere('finalidade', 'associada')['revogavel'])->toBeFalse()
         // ADR 0469: não existe mais rede; o aceite `visivel_rede` não é oferecido no portal.
-        ->and(collect($props['consentimentos'])->pluck('finalidade')->all())->toBe(['associada', 'whatsapp']);
+        ->and(collect($props['consentimentos'])->pluck('finalidade')->all())->toContain('associada')->toContain('whatsapp')->not->toContain('visivel_rede');
 });
 
 it('UC-AMB-05 · revogar grava revoked_at e não apaga; o consentimento associada não se revoga aqui', function () {

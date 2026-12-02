@@ -20,6 +20,7 @@ return [
         'whatsapp' => '1',
         // `visivel_rede` saiu na ADR 0469 (sem papel de rede). Os aceites gravados continuam na
         // tabela como prova; a finalidade só deixou de ser pedida e de ter efeito.
+        'dossie_saude' => '1',
     ],
 
     // Texto que a associada lê antes de aceitar (onda 4, US-ASSOC-003). Linguagem simples, uma
@@ -33,6 +34,12 @@ return [
         'whatsapp' => [
             'titulo' => 'Receber mensagens no WhatsApp',
             'texto' => 'A associação pode mandar avisos e convites pelo WhatsApp no seu celular. Você pode pedir para parar a qualquer momento.',
+            'obrigatorio' => false,
+        ],
+        // US-ASSOC-020: acesso em duas camadas do dossiê do paciente (decisão [W] 2026-12-02).
+        'dossie_saude' => [
+            'titulo' => 'Mostrar minha saúde à associação',
+            'texto' => 'A sua associação pode ver no seu dossiê o CID, a sua dor de 0 a 10 e o laudo, para ajudar com a carteirinha e os seus direitos. Sem esta autorização ela vê só presença, etapas, direitos e documentos. Você pode retirar quando quiser.',
             'obrigatorio' => false,
         ],
     ],

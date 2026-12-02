@@ -36,6 +36,7 @@ interface Carteirinha {
 const FINALIDADES: Record<string, { titulo: string; texto: string }> = {
   associada: { titulo: 'Fazer parte da associação', texto: 'É o que mantém você como associada. Para sair, fale com a sua associação.' },
   whatsapp: { titulo: 'Receber avisos pelo WhatsApp', texto: 'A associação manda avisos e convites para o seu celular.' },
+  dossie_saude: { titulo: 'Mostrar minha saúde à associação', texto: 'A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os seus direitos. Sem isso ela vê só presença, etapas e documentos.' },
 };
 
 const TRAVADO = 'Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua associação.';
@@ -168,6 +169,18 @@ function MeusDados({ token, dados, iniciais }: { token: string; dados: NonNullab
     setMsg('Não foi possível retirar agora. Tente de novo.');
   };
 
+  const autorizar = async (finalidade: string) => {
+    setRevogando(finalidade);
+    const r = await enviar('POST', `/associacoes/m/${token}/consentimentos/${finalidade}`);
+    setRevogando(null);
+    if (r.status === 200) {
+      setConsentimentos(r.json.consentimentos as Consentimento[]);
+      return setMsg('Autorização dada. Você pode retirar quando quiser.');
+    }
+    if (r.status === 403 || r.status === 404) return router.reload();
+    setMsg('Não foi possível autorizar agora. Tente de novo.');
+  };
+
   return (
     <div className="flex flex-1 flex-col gap-5" data-contract="assoc-membro-dados">
       <section className="flex flex-col gap-3">
@@ -198,6 +211,11 @@ function MeusDados({ token, dados, iniciais }: { token: string; dados: NonNullab
                 {c.vigente && c.revogavel && (
                   <Button type="button" variant="outline" className="h-11 self-start" disabled={revogando !== null} onClick={() => void revogar(c.finalidade)}>
                     Retirar autorização
+                  </Button>
+                )}
+                {!c.vigente && c.revogavel && (
+                  <Button type="button" className="h-11 self-start" disabled={revogando !== null} onClick={() => void autorizar(c.finalidade)}>
+                    Autorizar
                   </Button>
                 )}
               </li>

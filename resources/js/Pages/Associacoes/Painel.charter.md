@@ -25,7 +25,7 @@ charter_version: 2
 
 Dar à associação a foto dela em uma tela (associadas ativas, planos, o que falta de documentação) e à
 plataforma (superadmin, ADR 0469) a foto de todas as associações só em números — sem nome de pessoa e sem
-dado clínico (ADR 0451 onda 5 · US-ASSOC-004 · US-ASSOC-020).
+dado clínico (ADR 0451 onda 5 · US-ASSOC-004 · US-ASSOC-024).
 
 ## Goals — Features (faz)
 
@@ -60,6 +60,6 @@ dado clínico (ADR 0451 onda 5 · US-ASSOC-004 · US-ASSOC-020).
 ## Refs
 
 - Casos: [Painel.casos.md](Painel.casos.md) · RUNBOOK: [RUNBOOK-painel.md](../../../../memory/requisitos/Associacoes/RUNBOOK-painel.md)
-- ADR 0451 (D4, D5, D7) · ADR 0464 · ADR 0469 · SPEC US-ASSOC-004 · US-ASSOC-020
+- ADR 0451 (D4, D5, D7) · ADR 0464 · ADR 0469 · SPEC US-ASSOC-004 · US-ASSOC-024
 - Padrão de Tela: PT-04 Dashboard (KpiGrid + KpiCard)
 - Constituição UI v2: UI-0013

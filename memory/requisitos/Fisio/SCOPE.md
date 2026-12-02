@@ -62,7 +62,14 @@ contains:
   - "Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada (CifDorGeneralizada); seção do fisio no laudo conjunto exposta pelo Model do dono (Record::secaoDoLaudo) para o ServicoSocial — US-FISIO-081"
   - "ProgressaoController — progressão pela regra de dor (RegraProgressao): sugere reduzir carga ou +10% de duração e o fisio aprova ou recusa, com a decisão em fisio_progression_decisions, sem UPDATE nem DELETE (US-FISIO-082)"
   - "RelatorioAssociacaoController — relatório agregado da associação por período, tela e PDF, só contagem e média com grupo < 5 como \"<5\" (RelatorioAssociacao, permissão fisio.relatorio — US-FISIO-062)"
+  - "Documentos que a clínica emite (fisio_issued_documents, append-only; fisio_document_templates): declaração de comparecimento, receituário (com medicamento), atestado com afastamento, solicitação de exames e encaminhamento, com reimpressão, folha de acompanhamento do programa, campos do modelo, QR com conferência pública e assinatura PAdES AD-RB com o e-CPF do fisioterapeuta (fisio_professional_certificates, cifrado) ou o A1 da empresa (US-FISIO-085..090)"
+  - "DocumentosClinicaController — emitir, reimprimir, avisar pelo WhatsApp (EnviarDocumentoWhatsappJob) e editar os modelos de documento (principal e com nome) na aba Documentos (US-FISIO-085..090)"
+  - "MeuCertificadoController — o fisioterapeuta guarda ou remove o próprio e-CPF A1 para assinar o que emite (US-FISIO-090)"
+  - "ConferenciaDocumentoController — página pública do QR: confere tipo, número, data e quem emitiu, sem o paciente (US-FISIO-090)"
+  - "RecepcaoController — tela /fisio/recepcao: a recepção (permissão fisio.recepcao, sem fisio.access) emite e reimprime só a declaração de comparecimento, vendo só nome, data e horário (US-FISIO-085)"
+  - "PortalDocumentoEmitidoController — paciente baixa pelo portal o documento que a clínica emitiu para ele, com PIN e teleatendimento (US-FISIO-090)"
 not_contains:
+  - "Certificado digital A1 da empresa → Modules/NfeBrasil (CertificadoService::certificadoAtivo + carregarCertificado, pelo contrato Contracts\\CertificadoDaEmpresa); o Fisio só assina o PDF em memória e nunca lê nfe_certificados nem o disco do certificado (US-FISIO-090)"
   - "Envio de WhatsApp → Modules/Whatsapp (canal da clínica — meta_cloud ou whatsmeow — via ChannelDriverFactory)"
   - "Preço do pacote, cobrança e títulos → Modules/Financeiro (via venda do núcleo); o Fisio só lê fin_titulos pelo model Titulo (F3, US-FISIO-021/022)"
   - "Venda do pacote (cliente, serviço, preço, parcelas) → núcleo Sells; o Fisio só monta o link /sells/create da US-SELL-080, ouve App\\Events\\SellCreatedOrModified e lê transactions e transaction_sell_lines pelos models App\\Transaction e App\\Product (US-FISIO-022)"
@@ -84,6 +91,10 @@ url_prefixes:
   - /fisio/pacientes/* (área do profissional — pacientes, prontuário e questionários; demais telas a criar)
   - /fisio/programas/* (editor de programa — itens, dose, ordem, protocolo)
   - /fisio/protocolos/* (protocolos-modelo — copiar e editar a cópia da clínica)
+  - /fisio/recepcao/* (recepção — declaração de comparecimento sem acesso clínico; US-FISIO-085)
+  - /fisio/documentos-clinica/* (documentos que a clínica emite — PDF, envio e modelos; US-FISIO-085..090)
+  - /fisio/meu-certificado (e-CPF do fisioterapeuta; US-FISIO-090)
+  - /fisio/conferir/* (conferência pública do documento pelo QR; US-FISIO-090)
   - /fisio/p/{token}/* (portal público do paciente — link + PIN e consentimentos; US-FISIO-007a)
   - /fisio/consulta/{consulta}/* (confirmação da consulta pela mensagem do WhatsApp — link assinado, sem PIN; US-FISIO-017)
 ---

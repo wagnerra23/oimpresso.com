@@ -350,16 +350,21 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
     return isOther;
   };
 
+  // G-07 (2026-12-02) — rótulo de campo e de bloco como o protótipo (`.cd-f-l` / `.cd-block-t`): 10.5px
+  // em caixa alta, com a nota "clique pra alternar" em minúsculas e mais clara (`.cd-block-t em`).
+  const rotulo = 'mb-1 text-[10.5px] font-normal uppercase tracking-[.06em] leading-normal text-[var(--text-dim)]';
+  const dicaRotulo = 'normal-case tracking-normal text-[var(--text-mute)]';
+
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 md:grid-cols-2">
+    <div className="space-y-[14px]">
+      <div className="grid gap-3 md:grid-cols-2">
         {/* ADR 0188 Onda 4 — Papéis (4 chips toggleáveis · Wagner 2026-05-25
             UX feedback: chips estilo TagChip canon · padrão Stripe/Linear).
             Permite N papéis simultâneos no mesmo cadastro (insight Delphi).
             Backend invariante: ≥1 papel ativo (anti soft-delete acidental). */}
         <div className="md:col-span-2">
-          <Label className="text-xs font-medium">
-            Papéis <span className="text-muted-foreground font-normal">(clique pra alternar)</span>
+          <Label variant="shadcn" className={rotulo}>
+            Papéis <span className={dicaRotulo}>clique pra alternar</span>
           </Label>
           <div
             className="mt-1 flex flex-wrap gap-1.5"
@@ -395,41 +400,22 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
           />
         </div>
 
-        {/* Segmento — radio 6 valores */}
+        {/* G-15 (2026-12-02) — Segmento em lista, como o protótipo (`cliente-drawer760.jsx` · CdClassificacao:
+            `CdSelect` de largura toda). Até essa data eram 6 botões em duas colunas. Grava igual. */}
         <div className="md:col-span-2">
-          <Label className="text-xs font-medium">Segmento</Label>
-          <div
-            role="radiogroup"
-            aria-label="Segmento do cliente"
-            className="mt-1 grid gap-2 md:grid-cols-2"
-          >
-            {SEGMENTO_OPTIONS.map((opt) => {
-              const checked = segmento === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={checked}
-                  onClick={() => handleSegmentoChange(opt.value)}
-                  disabled={disabled}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs transition-colors ${
-                    checked
-                      ? 'border-primary bg-primary/10 text-foreground'
-                      : 'border-input bg-background text-muted-foreground hover:border-muted-foreground/40'
-                  } ${disabled ? 'pointer-events-none opacity-50' : ''}`}
-                >
-                  <span
-                    aria-hidden
-                    className={`h-2 w-2 shrink-0 rounded-full ${
-                      checked ? 'bg-primary' : 'bg-muted-foreground/30'
-                    }`}
-                  />
-                  <span className="leading-tight">{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <Label variant="shadcn" htmlFor="cl-segmento" className={rotulo}>Segmento</Label>
+          <Select value={segmento || undefined} onValueChange={handleSegmentoChange} disabled={disabled}>
+            <SelectTrigger id="cl-segmento" variant="cowork" className="w-full">
+              <SelectValue placeholder="Selecionar segmento" />
+            </SelectTrigger>
+            <SelectContent>
+              {SEGMENTO_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <FieldStatus
             saving={savingField === 'segmento'}
             saved={savedField === 'segmento'}
@@ -439,7 +425,7 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
 
         {/* Status — select */}
         <div>
-          <Label htmlFor="cl-status" className="text-xs font-medium">
+          <Label variant="shadcn" htmlFor="cl-status" className={rotulo}>
             Status
           </Label>
           <Select value={status} onValueChange={handleStatusChange} disabled={disabled}>
@@ -475,8 +461,8 @@ export default function ClassificacaoTab({ contact, onSaved, disabled = false }:
 
         {/* Tags — multi-select 9 valores */}
         <div className="md:col-span-2">
-          <Label className="text-xs font-medium">
-            Tags <span className="text-muted-foreground font-normal">(clique pra alternar)</span>
+          <Label variant="shadcn" className={rotulo}>
+            Tags <span className={dicaRotulo}>clique pra alternar</span>
           </Label>
           <div
             className="mt-1 flex flex-wrap gap-1.5"

@@ -138,6 +138,45 @@ cadastrado há; Imprimir e Jana à direita; faixa de atalhos com fundo `--bg-2` 
 põe `gap-4` (16px) entre cabeçalho, atalhos, abas e conteúdo (G-04) — no protótipo os blocos são colados, só com a
 linha. Corrigido no PR seguinte (`gap-0`) e as abas passam a margem de 18px do topo.
 
+## Medição 2026-12-02 — lista e gaveta no tema escuro (prod × protótipo)
+
+Mesma função de `getComputedStyle` por papel nos dois lados. Protótipo: `oimpresso.com.html`, rota `clientes`,
+tema escuro pelo `__setTweak('theme','dark')`. Produção: `https://oimpresso.com/cliente`, conta no tema claro e o
+escuro **forçado só na aba** (classe `dark` + `data-theme="dark"` no `<html>` e no `.cockpit`), sem salvar
+preferência — decisão de [M]. Gaveta aberta no 1º contato da lista. Canário: o roxo do botão principal
+(0,55 × 0,70, B-03) apareceu nos dois lados como diferença conhecida.
+
+Achado de raiz: os textos usavam `text-foreground`/`text-muted-foreground` (L 0,965 e 0,74, matiz 240), que no
+escuro **não são** os tokens do protótipo (`--text` 0,94 e `--text-mute` 0,67, matiz 90). No claro os dois
+coincidem, por isso as medições anteriores não pegaram.
+
+| Item | Produção (antes) | Protótipo | Veredito |
+|---|---|---|---|
+| Fundo da página, faixa de abas, busca, filtro inativo | `--bg` · `--bg-2` · `--border` | iguais | igual |
+| Título `h1` | 0,965 0,004 240 | `--text` 0,94 | corrigido (`--text`) |
+| Subtítulo | 0,74 0,008 240 | `--text-mute` 0,67 | corrigido |
+| Aba ativa da página | fundo roxo `--accent-soft` 50% | sem fundo, só sublinhado | corrigido (`activeFill={false}`) |
+| Aba inativa da página | peso 400, cor 0,74 | peso 500, `--text-dim` 0,72 | peso corrigido (`density="compact"`); cor fica 0,74 × 0,72 — `PageHeaderTabs` é compartilhado por 29 arquivos e o `tone="prototype"` trocaria o contador para `--border-2`, que o protótipo não usa |
+| Cartão de KPI (fundo, borda, cantos, sombra) | `--surface` · 10px | iguais | igual |
+| Quadrado do ícone do KPI | cores iguais, cantos 6px | cantos 9px | corrigido |
+| Rótulo / número / apoio do KPI | 0,74 / 0,965 / 0,74 | `--text-mute` / `--text` / `--text-mute` | corrigido |
+| Caixa da tabela | `--bg` 0,26 | `--surface` 0,30 | corrigido (vale também no claro: branco) |
+| Cabeçalho da tabela | fundo `muted/50`, texto 0,74 | fundo `--bg`, texto `--text-mute` | corrigido |
+| Linha da tabela | borda `--border` | borda `--border` a 70% | corrigido |
+| Botão "Novo cliente" | 0,55 0,15 295 | 0,70 0,15 295 | fora de escopo: B-03, decisão [W] |
+| Véu atrás da gaveta | preto a 18% | 18% no claro, **45% no escuro** | corrigido (`dark:bg-black/[0.45]`) |
+| Fundo da gaveta | `--cw-bg-2` 0,19 | `--bg` 0,26 | corrigido (em `style`, o `.cw-sheet` vence utilitário) |
+| Linha do topo da gaveta | 0,31 | `--border` 0,34 | corrigido |
+| Nome no topo e aba ativa da gaveta | 0,965 | `--text` 0,94 | corrigido |
+| Faixa de atalhos | `--bg-2` | `--bg-2` | igual |
+| Chips da faixa | fundo `--bg` 0,26, contador 0,235 | fundo `--surface`, contador `--border` 55% | corrigido |
+| Imprimir ficha / Cancelar | fundo `--surface`, texto `--text`, 12,5px/500 | transparente, `--text-dim`, 12px/400, cantos 8px | corrigido |
+| Falar com a Jana / Salvar | 12,5px, cantos 5px | 12px, cantos 8px | corrigido |
+| Rodapé da gaveta | sem fundo, folga 24px | `--bg-2`, folga 18px | corrigido |
+| Conteúdo das abas (rótulos, campos) | — | — | fora de escopo: outra sessão cuida de `_drawer/*Tab.tsx` |
+
+Chip **Risco** segue fora (B-06). Conferência em produção depois do deploy: registrar abaixo.
+
 ## Medição 2026-11-25 — todas as pendências de Contatos (prod × protótipo), lista de execução
 
 > Escrita para o Claude que vai resolver: cada item diz onde está, o que a produção faz hoje, o que deve

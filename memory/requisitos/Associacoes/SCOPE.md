@@ -13,9 +13,9 @@ contains:
   - "Associadas como contacts do núcleo, sem CPF (assoc_associadas) e consentimento LGPD por finalidade que o banco não deixa apagar (assoc_consentimentos) — US-ASSOC-001"
   - "AssociadasController — lista de associadas com celular mascarado, cadastro pelo contato do núcleo, desligamento e retirar autorização opcional (onda 4) — US-ASSOC-003"
   - "Consentimentos — conceder, revogar e vigente por finalidade e versão da config; usado pelo cadastro e pelo app da onda 6 — US-ASSOC-003"
-  - "PainelController + PendenciasDaRede — painel da associação em /associacoes e painel da plataforma em /associacoes/plataforma (só superadmin): números por situação, cidades, associadas ativas, planos, plano associacao/premium, módulos ligados e pendências de documentação — US-ASSOC-004 · US-ASSOC-020"
+  - "PainelController + PendenciasDaRede — painel da associação em /associacoes e painel da plataforma em /associacoes/plataforma (só superadmin): números por situação, cidades, associadas ativas, planos, plano associacao/premium, módulos ligados e pendências de documentação — US-ASSOC-004 · US-ASSOC-024"
   - "PortalLinkController + PortalAssociadaService — a diretoria gera e revoga o link + PIN da área da associada (só os hashes ficam no banco) — US-ASSOC-005"
-  - "VinculoDaAssociacao + EmpresasDaRedeController — ficha da plataforma aponta a empresa da associação (empresa_id, único; só este serviço grava); só o superadmin vincula (a adesão por código saiu na ADR 0469); tela /associacoes/empresas — ADR 0464, US-ASSOC-006 · US-ASSOC-020"
+  - "VinculoDaAssociacao + EmpresasDaRedeController — ficha da plataforma aponta a empresa da associação (empresa_id, único; só este serviço grava); só o superadmin vincula (a adesão por código saiu na ADR 0469); tela /associacoes/empresas — ADR 0464, US-ASSOC-006 · US-ASSOC-024"
   - "EmpresaDaAssociacao — único caminho para criar a empresa da associação (dossiê e demonstração), termina no VinculoDaAssociacao — #11766, ADR 0463 D1 / 0464 D3"
   - "AgregadoDaPlataforma — ÚNICO leitor entre empresas, só para o superadmin: associadas ativas, contagem de planos ativos, plano e módulos ligados por associação; nenhum nome de pessoa, nada clínico — ADR 0464 D4 · ADR 0469"
   - "DemoRedeCommand (associacoes:demo-rede) — plataforma + 2 associações fictícias, cada uma uma empresa; recusa em produção — lotes T1/T2"
@@ -35,8 +35,8 @@ url_prefixes:
   - /associacoes/lista (lista e ficha das associações, documentos — US-ASSOC-002)
   - /associacoes/associadas (associadas e consentimentos — US-ASSOC-003)
   - /associacoes (painel da associação — onda 5, US-ASSOC-004)
-  - /associacoes/plataforma (painel da plataforma, só superadmin — lote T2, US-ASSOC-020)
-  - /associacoes/empresas (empresa de cada associação, só superadmin — lote T1, US-ASSOC-006 · US-ASSOC-020)
+  - /associacoes/plataforma (painel da plataforma, só superadmin — lote T2, US-ASSOC-024)
+  - /associacoes/empresas (empresa de cada associação, só superadmin — lote T1, US-ASSOC-006 · US-ASSOC-024)
   - /associacoes/m/{token} (área da associada por link + PIN, no app e em uniafibro.com.br — onda 6, US-ASSOC-005)
 ---
 

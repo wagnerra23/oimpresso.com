@@ -4,6 +4,9 @@
     Letra grande (corpo 14pt): boa parte de quem pede papel é idoso. Sem dado clínico além do
     programa — ver Services/FolhaPrograma.php (UC-FPS-38). Sem QR: o link do portal não é
     guardado em claro.
+
+    Folha de acompanhamento (US-FISIO-089, padrão Physitrack): página(s) à parte com a grade dias ×
+    exercícios para marcar à mão e a linha da dor do dia; 14 dias por página. `?semanas=0` tira.
 --}}
 @extends('fisio::pdf._base', ['documento' => [
     'titulo' => 'Programa de exercícios',
@@ -30,6 +33,18 @@
     li { margin-bottom: 0.8mm; }
     .rotulo { font-weight: bold; margin-top: 2.5mm; }
     .portal { font-size: 12pt; border-top: 0.75pt dashed #c9c7c2; padding-top: 3mm; margin-top: 4mm; }
+    /* Folha de acompanhamento (US-FISIO-089): uma página à parte, em paisagem de leitura. */
+    .acomp { page-break-before: always; }
+    .acomp p { font-size: 11pt; margin: 0 0 3mm; }
+    table.marcar { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+    table.marcar th, table.marcar td { border: 0.75pt solid #c9c7c2; text-align: center; padding: 1.2mm 0.5mm; }
+    table.marcar th.ex, table.marcar td.ex { width: 44mm; text-align: left; padding-left: 2mm; font-size: 10pt; line-height: 1.2; }
+    table.marcar th.d, table.marcar td.caixa, table.marcar tr.dor td.c { width: 7.5mm; }
+    table.marcar th.d { font-size: 7pt; padding: 1mm 0.2mm; }
+    table.marcar thead th { background: #f4f3f0; font-weight: bold; }
+    table.marcar .sem { display: block; font-weight: normal; color: #58554f; font-size: 7pt; }
+    table.marcar td.caixa { height: 9mm; }
+    table.marcar tr.dor td { height: 9mm; }
 </style>
 @endsection
 
@@ -89,4 +104,27 @@
         Para acompanhar pelo celular, peça à clínica o link e o PIN do portal.
     @endif
 </div>
+
+@if(!empty($acompanhamento) && !empty($itens))
+    @foreach(array_chunk($acompanhamento, 14) as $bloco)
+        <div class="acomp">
+            <h1 class="titulo-doc">Meu acompanhamento</h1>
+            <p>{{ $paciente['nome'] ?? '' }} · marque um X em cada exercício que fez no dia. Na última linha, anote a dor do dia de 0 (nenhuma) a 10 (a pior). Leve esta folha na próxima sessão.</p>
+            <table class="marcar">
+                <thead>
+                    <tr>
+                        <th class="ex">Exercício</th>
+                        @foreach($bloco as $d)<th class="d">{{ $d['dia'] }}<span class="sem">{{ $d['semana'] }}</span></th>@endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($itens as $n => $item)
+                        <tr><td class="ex">{{ $n + 1 }}. {{ $item['nome'] }}</td>@foreach($bloco as $d)<td class="caixa"></td>@endforeach</tr>
+                    @endforeach
+                    <tr class="dor"><td class="ex"><b>Dor (0 a 10)</b></td>@foreach($bloco as $d)<td class="c"></td>@endforeach</tr>
+                </tbody>
+            </table>
+        </div>
+    @endforeach
+@endif
 @endsection

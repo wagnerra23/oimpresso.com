@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-ASSOC-001
-// @covers-us US-ASSOC-020
+// @covers-us US-ASSOC-024
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -61,7 +61,7 @@ it('US-ASSOC-001 · sem o pacote da empresa ninguém entra, nem com a permissão
         ->and($this->acesso->liberado(null, $this->b98))->toBeFalse();
 });
 
-it('US-ASSOC-001 · US-ASSOC-020 · representante vê só a associação dele; só o superadmin vê todas as fichas', function () {
+it('US-ASSOC-001 · US-ASSOC-024 · representante vê só a associação dele; só o superadmin vê todas as fichas', function () {
     $a = assocAcessoAssociacao($this->b98, 'Associação A');
     $b = assocAcessoAssociacao($this->b98, 'Associação B');
 
@@ -93,7 +93,7 @@ it('US-ASSOC-001 · US-ASSOC-020 · representante vê só a associação dele; s
         ->and($this->acesso->associacoesVisiveis($admin))->toBe([]);
 });
 
-it('US-ASSOC-020 · a permissão `associacoes.rede` não existe mais (nem no papel, nem na regra)', function () {
+it('US-ASSOC-024 · a permissão `associacoes.rede` não existe mais (nem no papel, nem na regra)', function () {
     $valores = array_column((new \Modules\Associacoes\Http\Controllers\DataController)->user_permissions(), 'value');
     expect($valores)->not->toContain('associacoes.rede')
         ->and(defined(AssociacoesAcesso::class.'::PERMISSAO_REDE'))->toBeFalse()

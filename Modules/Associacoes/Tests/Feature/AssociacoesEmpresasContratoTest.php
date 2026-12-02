@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-ASSOC-006
-// @covers-us US-ASSOC-020
+// @covers-us US-ASSOC-024
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -17,7 +17,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * Cada associação é uma empresa (ADR 0464 · US-ASSOC-006), sem papel de rede (ADR 0469 ·
- * US-ASSOC-020) — contrato em Modules/Associacoes/Resources/js/Pages/Associacoes/Empresas.casos.md
+ * US-ASSOC-024) — contrato em Modules/Associacoes/Resources/js/Pages/Associacoes/Empresas.casos.md
  * (UC-ASSOCE-00..07).
  *
  * Duas empresas: a 98 faz o papel da PLATAFORMA (guarda as fichas), a 99 o de uma ASSOCIAÇÃO.

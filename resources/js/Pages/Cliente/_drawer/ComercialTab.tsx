@@ -23,6 +23,7 @@ import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/Components/ui/input';
 import { Textarea } from '@/Components/ui/textarea';
 import { Label } from '@/Components/ui/label';
+import { Grid } from '@/Components/layout';
 import {
   Select,
   SelectContent,
@@ -292,12 +293,18 @@ export default function ComercialTab({
     [tabelaPropria, performSave]
   );
 
+  const rotulo = 'mb-1 text-[10.5px] font-normal uppercase tracking-[.06em] leading-normal text-[var(--text-dim)]';
+
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 md:grid-cols-2">
+    <div className="space-y-[14px]">
+      {/* G-07 (2026-12-02) — ordem e forma do protótipo `cliente-drawer760.jsx` (CdComercial): Limite · Prazo ·
+          Tabela de preço · Forma de pagamento em meia largura, depois Mensagem e Observações. Os campos que só a
+          produção tem (tabela própria, desconto no boleto, sinal mínimo — D-02) ficam entre os dois grupos.
+          Rótulo 10.5px em caixa alta e a dica embaixo do campo (`.cd-f-l`/`.cd-f-h`). Nada muda no que é gravado. */}
+      <Grid gap={3} className="md:grid-cols-2">
         <div>
-          <Label htmlFor="cm-limite" className="cw-label">
-            Limite de crédito <span className="text-muted-foreground font-normal">(R$, vazio = sem limite)</span>
+          <Label variant="shadcn" htmlFor="cm-limite" className={rotulo}>
+            Limite de crédito
           </Label>
           <Input
             variant="cowork"
@@ -315,6 +322,7 @@ export default function ComercialTab({
             onBlur={(e) => handleBlurNumber('limite_credito', e.target.value)}
           />
           <FieldStatus
+            hint="Em reais · vazio = sem limite"
             saving={savingField === 'limite_credito'}
             saved={savedField === 'limite_credito'}
             backendError={errorField?.field === 'limite_credito' ? errorField.message : null}
@@ -322,8 +330,8 @@ export default function ComercialTab({
         </div>
 
         <div>
-          <Label htmlFor="cm-prazo" className="cw-label">
-            Prazo padrão <span className="text-muted-foreground font-normal">(dias)</span>
+          <Label variant="shadcn" htmlFor="cm-prazo" className={rotulo}>
+            Prazo padrão (dias)
           </Label>
           <Input
             variant="cowork"
@@ -347,78 +355,8 @@ export default function ComercialTab({
           />
         </div>
 
-        <div className="md:col-span-2">
-          <Label htmlFor="cm-desconto-boleto" className="cw-label">
-            Desconto no boleto pago até o vencimento{' '}
-            <span className="text-muted-foreground font-normal">(%, vazio = sem desconto)</span>
-          </Label>
-          <Input
-            variant="cowork"
-            id="cm-desconto-boleto"
-            value={descontoBoleto}
-            placeholder="0"
-            disabled={disabled}
-            inputMode="decimal"
-            onChange={(e) => {
-              const prev = descontoBoleto;
-              const v = e.target.value.replace(/[^\d,.]/g, '');
-              setDescontoBoleto(v);
-              scheduleAutosave('boleto_desconto_pontualidade_pct', toPctOrNull(v), toPctOrNull(prev));
-            }}
-            onBlur={(e) => {
-              const field = 'boleto_desconto_pontualidade_pct';
-              if (debounceTimersRef.current[field]) {
-                clearTimeout(debounceTimersRef.current[field]);
-                delete debounceTimersRef.current[field];
-              }
-              performSave(field, toPctOrNull(e.target.value), previousValuesRef.current[field]);
-            }}
-          />
-          <FieldStatus
-            saving={savingField === 'boleto_desconto_pontualidade_pct'}
-            saved={savedField === 'boleto_desconto_pontualidade_pct'}
-            backendError={
-              errorField?.field === 'boleto_desconto_pontualidade_pct' ? errorField.message : null
-            }
-          />
-        </div>
-
-        <div className="md:col-span-2">
-          <Label htmlFor="cm-sinal" className="cw-label">
-            Sinal mínimo para liberar a produção{' '}
-            <span className="text-muted-foreground font-normal">(%, vazio = o da empresa, 0 = sem sinal)</span>
-          </Label>
-          <Input
-            variant="cowork"
-            id="cm-sinal"
-            value={sinal}
-            placeholder="o da empresa"
-            disabled={disabled}
-            inputMode="decimal"
-            onChange={(e) => {
-              const prev = sinal;
-              const v = e.target.value.replace(/[^\d,.]/g, '');
-              setSinal(v);
-              scheduleAutosave('sinal_minimo_pct', toPctOrNull(v), toPctOrNull(prev));
-            }}
-            onBlur={(e) => {
-              const field = 'sinal_minimo_pct';
-              if (debounceTimersRef.current[field]) {
-                clearTimeout(debounceTimersRef.current[field]);
-                delete debounceTimersRef.current[field];
-              }
-              performSave(field, toPctOrNull(e.target.value), previousValuesRef.current[field]);
-            }}
-          />
-          <FieldStatus
-            saving={savingField === 'sinal_minimo_pct'}
-            saved={savedField === 'sinal_minimo_pct'}
-            backendError={errorField?.field === 'sinal_minimo_pct' ? errorField.message : null}
-          />
-        </div>
-
-        <div className="md:col-span-2">
-          <Label htmlFor="cm-tabela" className="cw-label">
+        <div>
+          <Label variant="shadcn" htmlFor="cm-tabela" className={rotulo}>
             Tabela de preço
           </Label>
           <Select
@@ -438,49 +376,16 @@ export default function ComercialTab({
               ))}
             </SelectContent>
           </Select>
-          {priceGroups.length === 0 && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Nenhuma tabela de preço cadastrada neste negócio.
-            </p>
-          )}
           <FieldStatus
+            hint={priceGroups.length === 0 ? 'Nenhuma tabela de preço cadastrada neste negócio.' : 'Grupo de cliente do ERP'}
             saving={savingField === 'customer_group_id'}
             saved={savedField === 'customer_group_id'}
             backendError={errorField?.field === 'customer_group_id' ? errorField.message : null}
           />
         </div>
 
-        <div className="md:col-span-2">
-          <Label htmlFor="cm-tabela-propria" className="cw-label">
-            Tabela própria do cliente{' '}
-            <span className="text-muted-foreground font-normal">(vale no lugar da tabela do grupo)</span>
-          </Label>
-          <Select
-            value={tabelaPropria}
-            onValueChange={handleTabelaPropriaChange}
-            disabled={disabled || sellingPriceGroups.length === 0}
-          >
-            <SelectTrigger id="cm-tabela-propria" variant="cowork" className="w-full">
-              <SelectValue placeholder="Selecionar tabela" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_GROUP}>Usar a tabela do grupo</SelectItem>
-              {sellingPriceGroups.map((g) => (
-                <SelectItem key={g.id} value={String(g.id)}>
-                  {g.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldStatus
-            saving={savingField === 'selling_price_group_id'}
-            saved={savedField === 'selling_price_group_id'}
-            backendError={errorField?.field === 'selling_price_group_id' ? errorField.message : null}
-          />
-        </div>
-
-        <div className="md:col-span-2">
-          <Label htmlFor="cm-pgto" className="cw-label">
+        <div>
+          <Label variant="shadcn" htmlFor="cm-pgto" className={rotulo}>
             Forma de pagamento preferida
           </Label>
           <Select
@@ -507,9 +412,107 @@ export default function ComercialTab({
         </div>
 
         <div className="md:col-span-2">
-          <Label htmlFor="cm-mensagem-venda" className="cw-label">
-            Mensagem para a venda{' '}
-            <span className="text-muted-foreground font-normal">(alerta ao vendedor no PDV)</span>
+          <Label variant="shadcn" htmlFor="cm-tabela-propria" className={rotulo}>
+            Tabela própria do cliente
+          </Label>
+          <Select
+            value={tabelaPropria}
+            onValueChange={handleTabelaPropriaChange}
+            disabled={disabled || sellingPriceGroups.length === 0}
+          >
+            <SelectTrigger id="cm-tabela-propria" variant="cowork" className="w-full">
+              <SelectValue placeholder="Selecionar tabela" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_GROUP}>Usar a tabela do grupo</SelectItem>
+              {sellingPriceGroups.map((g) => (
+                <SelectItem key={g.id} value={String(g.id)}>
+                  {g.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldStatus
+            hint="Vale no lugar da tabela do grupo"
+            saving={savingField === 'selling_price_group_id'}
+            saved={savedField === 'selling_price_group_id'}
+            backendError={errorField?.field === 'selling_price_group_id' ? errorField.message : null}
+          />
+        </div>
+
+        <div className="md:col-span-2">
+          <Label variant="shadcn" htmlFor="cm-desconto-boleto" className={rotulo}>
+            Desconto no boleto pago até o vencimento
+          </Label>
+          <Input
+            variant="cowork"
+            id="cm-desconto-boleto"
+            value={descontoBoleto}
+            placeholder="0"
+            disabled={disabled}
+            inputMode="decimal"
+            onChange={(e) => {
+              const prev = descontoBoleto;
+              const v = e.target.value.replace(/[^\d,.]/g, '');
+              setDescontoBoleto(v);
+              scheduleAutosave('boleto_desconto_pontualidade_pct', toPctOrNull(v), toPctOrNull(prev));
+            }}
+            onBlur={(e) => {
+              const field = 'boleto_desconto_pontualidade_pct';
+              if (debounceTimersRef.current[field]) {
+                clearTimeout(debounceTimersRef.current[field]);
+                delete debounceTimersRef.current[field];
+              }
+              performSave(field, toPctOrNull(e.target.value), previousValuesRef.current[field]);
+            }}
+          />
+          <FieldStatus
+            hint="%, vazio = sem desconto"
+            saving={savingField === 'boleto_desconto_pontualidade_pct'}
+            saved={savedField === 'boleto_desconto_pontualidade_pct'}
+            backendError={
+              errorField?.field === 'boleto_desconto_pontualidade_pct' ? errorField.message : null
+            }
+          />
+        </div>
+
+        <div className="md:col-span-2">
+          <Label variant="shadcn" htmlFor="cm-sinal" className={rotulo}>
+            Sinal mínimo para liberar a produção
+          </Label>
+          <Input
+            variant="cowork"
+            id="cm-sinal"
+            value={sinal}
+            placeholder="o da empresa"
+            disabled={disabled}
+            inputMode="decimal"
+            onChange={(e) => {
+              const prev = sinal;
+              const v = e.target.value.replace(/[^\d,.]/g, '');
+              setSinal(v);
+              scheduleAutosave('sinal_minimo_pct', toPctOrNull(v), toPctOrNull(prev));
+            }}
+            onBlur={(e) => {
+              const field = 'sinal_minimo_pct';
+              if (debounceTimersRef.current[field]) {
+                clearTimeout(debounceTimersRef.current[field]);
+                delete debounceTimersRef.current[field];
+              }
+              performSave(field, toPctOrNull(e.target.value), previousValuesRef.current[field]);
+            }}
+          />
+          <FieldStatus
+            hint="%, vazio = o da empresa, 0 = sem sinal"
+            saving={savingField === 'sinal_minimo_pct'}
+            saved={savedField === 'sinal_minimo_pct'}
+            backendError={errorField?.field === 'sinal_minimo_pct' ? errorField.message : null}
+          />
+        </div>
+
+        <div className="md:col-span-2">
+          <Label variant="shadcn" htmlFor="cm-mensagem-venda" className={rotulo}>
+            Mensagem para a venda
           </Label>
           <Textarea
             id="cm-mensagem-venda"
@@ -526,6 +529,7 @@ export default function ComercialTab({
             onBlur={(e) => handleBlurText('mensagem_venda', e.target.value)}
           />
           <FieldStatus
+            hint="Aparece como alerta ao vendedor no PDV, antes de fechar a venda"
             saving={savingField === 'mensagem_venda'}
             saved={savedField === 'mensagem_venda'}
             backendError={errorField?.field === 'mensagem_venda' ? errorField.message : null}
@@ -533,8 +537,8 @@ export default function ComercialTab({
         </div>
 
         <div className="md:col-span-2">
-          <Label htmlFor="cm-obs" className="cw-label">
-            Observações comerciais <span className="text-muted-foreground font-normal">(opcional)</span>
+          <Label variant="shadcn" htmlFor="cm-obs" className={rotulo}>
+            Observações comerciais
           </Label>
           <Textarea
             id="cm-obs"
@@ -556,18 +560,20 @@ export default function ComercialTab({
             backendError={errorField?.field === 'obs_comercial' ? errorField.message : null}
           />
         </div>
-      </div>
+      </Grid>
     </div>
   );
 }
 
 interface FieldStatusProps {
+  /** Dica do campo (`.cd-f-h` do protótipo) — some quando há erro ou estado de salvamento. */
+  hint?: string | null;
   saving?: boolean;
   saved?: boolean;
   backendError?: string | null;
 }
 
-function FieldStatus({ saving, saved, backendError }: FieldStatusProps) {
+function FieldStatus({ hint, saving, saved, backendError }: FieldStatusProps) {
   if (backendError) {
     return (
       <p className="mt-1 inline-flex items-center gap-1 text-xs text-destructive" role="alert">
@@ -588,6 +594,9 @@ function FieldStatus({ saving, saved, backendError }: FieldStatusProps) {
         <CheckCircle2 size={11} aria-hidden /> Salvo
       </p>
     );
+  }
+  if (hint) {
+    return <p className="mt-1 text-[10.5px] leading-normal text-[var(--text-dim)]">{hint}</p>;
   }
   return null;
 }
