@@ -58,15 +58,16 @@ final class CarteirinhaConferivel
     }
 
     /**
-     * QR em PNG base64 (o mesmo gerador do QR dos documentos do Fisio). Null se o gerador falhar:
-     * a carteirinha continua mostrando o código para digitar.
+     * QR como imagem SVG pronta para `<img src>` (data URI), pelo mesmo gerador do QR dos documentos
+     * do Fisio. SVG não depende de GD nem de pasta de gravação. Null se o gerador falhar: a carteirinha
+     * continua mostrando o código para digitar.
      */
-    public function qrPng(string $url): ?string
+    public function qr(string $url): ?string
     {
         try {
-            $png = (new \Milon\Barcode\DNS2D())->getBarcodePNG($url, 'QRCODE', 4, 4);
+            $svg = (new \Milon\Barcode\DNS2D())->getBarcodeSVG($url, 'QRCODE', 4, 4);
 
-            return is_string($png) && $png !== '' ? $png : null;
+            return is_string($svg) && str_contains($svg, '<svg') ? 'data:image/svg+xml;base64,'.base64_encode($svg) : null;
         } catch (\Throwable) {
             return null;
         }

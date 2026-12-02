@@ -13,7 +13,8 @@ export interface CarteirinhaDigital {
   desde: string | null;
   codigo: string;
   conferir_url: string;
-  qr_png: string | null;
+  /** data URI (SVG) do QR que abre a conferência. */
+  qr: string | null;
 }
 
 export interface LaudoDaEquipe {
@@ -51,8 +52,8 @@ function CarteirinhaNoCelular({ c }: { c: CarteirinhaDigital }) {
           <dt className="text-muted-foreground">Situação</dt><dd className="font-medium">{c.situacao === 'ativa' ? 'Ativa' : 'Desligada'}</dd>
         </dl>
         <div className="flex flex-col items-center gap-2">
-          {c.qr_png
-            ? <img src={`data:image/png;base64,${c.qr_png}`} alt="QR para a associação conferir a carteirinha" className="size-44 rounded-md bg-white p-2" />
+          {c.qr
+            ? <img src={c.qr} alt="QR para a associação conferir a carteirinha" className="size-44 rounded-md bg-white p-2" />
             : <p className="text-sm text-muted-foreground">QR indisponível agora. Mostre o código abaixo.</p>}
           <p className="break-all text-center font-mono text-[0.7rem] text-muted-foreground" data-codigo={c.codigo}>{c.codigo}</p>
         </div>

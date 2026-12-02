@@ -34,7 +34,7 @@ final class PortalDoAssociado
     ) {}
 
     /**
-     * @return array{numero: string, nome: string, associacao: string, situacao: string, desde: string|null, codigo: string, conferir_url: string, qr_png: string|null}
+     * @return array{numero: string, nome: string, associacao: string, situacao: string, desde: string|null, codigo: string, conferir_url: string, qr: string|null}
      */
     public function carteirinhaDigital(Associada $associada, ?string $nome, ?string $associacao): array
     {
@@ -48,7 +48,7 @@ final class PortalDoAssociado
             'desde' => $associada->entrou_em?->toDateString(),
             'codigo' => $this->carteirinhas->codigo($associada),
             'conferir_url' => $url,
-            'qr_png' => $this->carteirinhas->qrPng($url),
+            'qr' => $this->carteirinhas->qr($url),
         ];
     }
 
@@ -119,7 +119,7 @@ final class PortalDoAssociado
                     'chave' => $s['chave'],
                     'titulo' => $s['titulo'],
                     'resumo' => $s['resumo'],
-                    'pontos' => array_values($s['pontos']),
+                    'pontos' => $s['pontos'],
                     'cuidado' => $s['cuidado'],
                 ];
             }

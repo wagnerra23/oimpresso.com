@@ -47,7 +47,8 @@ test('13 · PIN correto abre "Meus dados" e "Minhas autorizações"', async ({ p
 
   await expect(page.getByRole('heading', { name: 'Meus dados' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Minhas autorizações' })).toBeVisible();
-  await expect(page.getByText(nome)).toBeVisible();
+  // O nome aparece em "Meus dados" e também na carteirinha digital (C2): confere no bloco de dados.
+  await expect(page.locator('[data-contract="assoc-membro-dados"]').getByText(nome)).toBeVisible();
   await expect(page.getByText('Ativa', { exact: true })).toBeVisible();
 });
 

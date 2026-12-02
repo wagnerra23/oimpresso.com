@@ -153,7 +153,8 @@ it('C2-02 · UC-AMB-11 · carteirinha mostra só os dados dele e o QR confere na
     expect($c['nome'])->toBe(c2Nome($this->a98))
         ->and($c['situacao'])->toBe('ativa')
         ->and($c['numero'])->toBe(CarteirinhaConferivel::numero($this->a98))
-        ->and($c['conferir_url'])->toEndWith('/associacoes/carteirinha/'.$c['codigo']);
+        ->and($c['conferir_url'])->toEndWith('/associacoes/carteirinha/'.$c['codigo'])
+        ->and($c['qr'])->toStartWith('data:image/svg+xml;base64,');
     $this->assertStringNotContainsString(c2Nome($outro), $v['bruto'], 'a carteirinha trouxe dado de outro associado');
 
     // Quem lê o QR de fora: confere, com associação e iniciais, sem o nome completo.
