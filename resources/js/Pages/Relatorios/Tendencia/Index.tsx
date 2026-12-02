@@ -68,13 +68,13 @@ function TendenciaIndex({ linhas, filtros, locais, categorias, marcas, unidades 
         </Inline>
 
         <div data-contract="tabela" className="overflow-hidden rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Produtos mais vendidos no período</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className="px-4 py-2 text-left font-semibold">Produto</th>
-                <th scope="col" className="px-4 py-2 text-left font-semibold">SKU</th>
-                <th scope="col" className="px-4 py-2 text-right font-semibold">Total vendido</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Produto</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">SKU</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total vendido</th>
               </tr>
             </thead>
             <tbody>
@@ -82,9 +82,9 @@ function TendenciaIndex({ linhas, filtros, locais, categorias, marcas, unidades 
                 <tr><td colSpan={3} className="px-4 py-6 text-center text-muted-foreground">Nenhuma venda no período.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${i}`} className="border-t">
-                  <td className="px-4 py-2">{l.produto}</td>
-                  <td className="px-4 py-2 font-mono text-xs text-muted-foreground">{l.sku}</td>
-                  <td className="px-4 py-2 text-right font-mono tabular-nums">{formatDecimalPtBR(l.vendido, 2)} {l.unidade}</td>
+                  <td className="px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs text-muted-foreground">{l.sku}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums">{formatDecimalPtBR(l.vendido, 2)} {l.unidade}</td>
                 </tr>
               ))}
             </tbody>
