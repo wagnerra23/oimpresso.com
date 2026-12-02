@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Console;
 
-use App\Services\ContextoEmpresa;
+use App\Tenancy\ContextoEmpresa;
 use Illuminate\Console\Command;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -99,6 +99,7 @@ class ImportarDocumentosCommand extends Command
 
                 continue;
             }
+            // SUPERADMIN: CLI sem sessão; empresa e associação filtradas explicitamente abaixo.
             $jaTem = DocumentoAssociacao::withoutGlobalScopes()
                 ->where('business_id', $biz)->where('associacao_id', $assoc->id)
                 ->where('tipo', $tipo)->where('descricao', $descricao)->whereNull('removido_em')
