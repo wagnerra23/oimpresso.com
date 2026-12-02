@@ -23,6 +23,8 @@ contains:
   - "MensalidadesDaAssociada — mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
   - "AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia — assembleias da empresa em /associacoes/assembleias (assoc_assembleias, assoc_assembleia_presencas): convocar, presença das associadas ativas, quórum, realizada e ata em PDF guardada como documento ata_assembleia — ADR 0470, US-ASSOC-025"
   - "MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia — telas da gestão da associação: /associacoes/mensalidades (KPIs, lote, CSV), lembretes (assoc_lembretes, só config), documentos e diretoria, regra da mensalidade, confirmação de presença no portal (assoc_assembleia_confirmacoes) — ADR 0470, US-ASSOC-024/025"
+  - "PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController — na área do associado: carteirinha digital com QR conferível em /associacoes/carteirinha/{codigo}, laudo da equipe (só situação e profissões que assinaram), guia de direitos e documentos — C2, US-ASSOC-027"
+  - "AvisosDoAssociado + AvisosDoAssociadoCommand (associacoes:avisos-whatsapp) — avisos por WhatsApp (prazos do Direitos, consultas, etapa do laudo) só com o aceite whatsapp, pelo contrato AvisaClienteWhatsapp; desligado por padrão — C2, US-ASSOC-027"
 not_contains:
   - "Prontuário, laudo e programa de exercícios → Modules/Fisio e módulos da linha de cuidado (ADR 0461), sempre na empresa da associação; a plataforma nunca lê (só a contagem de planos pelo AgregadoDaPlataforma); o superadmin em suporte dentro da empresa da associação fica marcado no registro de acesso (App\\Support\\Plataforma\\AcessoDaPlataforma)"
   - "Empresa que não é de associação (plataforma, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"
@@ -43,6 +45,7 @@ url_prefixes:
   - /associacoes/plataforma (painel da plataforma, só superadmin — lote T2, US-ASSOC-026)
   - /associacoes/empresas (empresa de cada associação, só superadmin — lote T1, US-ASSOC-006 · US-ASSOC-026)
   - /associacoes/m/{token} (área da associada por link + PIN, no app e em uniafibro.com.br — onda 6, US-ASSOC-005)
+  - /associacoes/carteirinha/{codigo} (conferência pública da carteirinha digital pelo QR — C2, US-ASSOC-027)
 ---
 
 # Modules/Associacoes
