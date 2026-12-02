@@ -17,7 +17,7 @@ import {
   TrendingUp, UserCog, Users, Utensils, User, Vault, Wallet, Wrench,
   Apple, Brain, ChartColumn, CircleDollarSign, Coins, Dumbbell, FlaskConical, FolderOpen, Gavel, Hand,
   HandHeart, HeartHandshake, Landmark, LayoutDashboard, ListOrdered, PersonStanding, PiggyBank, Route,
-  Signature, Stethoscope, UsersRound,
+  Signature, Stethoscope, UsersRound, ContactRound,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -131,6 +131,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   'fluxos e regras': Settings,
   // [W] 2026-12-02: grupos SAÚDE e REDE (ADR 0462). Sem estas linhas os itens novos caíam
   // no Hash genérico. Um ícone por profissão, para o olho achar o item sem ler o rótulo.
+  pacientes: ContactRound,
   'linha de cuidado': Route,
   fisio: PersonStanding,
   'equipe clínica': UsersRound,
@@ -272,10 +273,12 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     label: 'SAÚDE',
     // "Equipe clínica" é a entrada da coordenação que agrupa os módulos de profissão;
     // cada profissional vê só o módulo do seu conselho (permissão do próprio módulo).
-    items: ['Linha de cuidado', 'Fisio', 'Equipe clínica',
+    items: ['Pacientes', 'Linha de cuidado', 'Fisio', 'Equipe clínica',
             'Medicina', 'Psicologia', 'Nutrição', 'Educação Física',
             'Terapia Ocupacional', 'Serviço Social'],
-    ordem: ['Linha de cuidado', 'Fisio', 'Equipe clínica'],
+    // Lote N1 ([W] 2026-12-02): Pacientes no topo; as profissões vão juntas em Equipe clínica
+    // (montada em SidebarMenu a partir de EQUIPE_CLINICA, só quando há duas ou mais).
+    ordem: ['Pacientes', 'Linha de cuidado', 'Fisio', 'Equipe clínica'],
   },
   {
     key: 'rede',
@@ -402,6 +405,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     ordem: ['Forja', 'Suporte', 'Super Admin'],
   },
 ];
+
+/** Profissões da linha de cuidado (ADR 0461) que a sidebar junta sob "Equipe clínica" quando o
+ *  usuário enxerga duas ou mais; a ordem aqui é a ordem dos sub-itens. Lote N1 · [W] 2026-12-02. */
+const EQUIPE_CLINICA = ['medicina', 'psicologia', 'nutrição', 'educação física', 'terapia ocupacional', 'serviço social'];
 
 /**
  * SENTINEL pra items com group ia/atendimento/equipe — esses são SHORTCUTS TOPO
@@ -1085,6 +1092,21 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
     if (key === HIDDEN_GROUP) continue; // skip — shortcut topo cobre
     if (!groupedItems[key]) groupedItems[key] = [];
     groupedItems[key].push(item);
+  }
+  // Lote N1 (ADR 0462 · [W] 2026-12-02): com duas ou mais profissões visíveis, elas entram juntas
+  // sob "Equipe clínica"; com uma só, ela fica solta no grupo. Cada profissão só chega aqui com o
+  // pacote ativo e a permissão do próprio módulo (modifyAdminMenu sai cedo sem isso).
+  const saude = groupedItems.saude;
+  if (saude) {
+    const ehProfissao = (it: ShellMenuItem) => EQUIPE_CLINICA.includes(it.label.trim().toLowerCase());
+    const profissoes = saude.filter(ehProfissao);
+    if (profissoes.length >= 2) {
+      const pos = (it: ShellMenuItem) => EQUIPE_CLINICA.indexOf(it.label.trim().toLowerCase());
+      groupedItems.saude = [
+        ...saude.filter((it) => !ehProfissao(it)),
+        { label: 'Equipe clínica', group: 'saude', children: [...profissoes].sort((a, b) => pos(a) - pos(b)) },
+      ];
+    }
   }
   // Ordem explícita por grupo (ver `ordem` em SIDEBAR_GROUPS). Estável: itens fora da lista
   // mantêm entre si a ordem em que chegaram, depois dos listados.

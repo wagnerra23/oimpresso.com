@@ -111,8 +111,9 @@ class DataController extends Controller
         }
 
         $segmento_ativo = request()->segment(1) === 'fisio';
+        $em_pacientes = $segmento_ativo && request()->segment(2) === 'pacientes';
 
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo) {
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo, $em_pacientes) {
             // Navegação padronizada (ADR 0182 · ADR 0418, mesmo molde do Ponto): o Fisio é UM
             // link para o Painel + `ghosts`. As abas de toda tela da clínica (`FisioSubNav`,
             // dentro do `FisioAreaHeader`) são montadas a partir desta lista — menu e abas
@@ -132,7 +133,6 @@ class DataController extends Controller
             $abas = [
                 ['key' => 'painel',        'label' => 'Painel',        'href' => '/fisio',                         'icon' => 'layout-dashboard'],
                 ['key' => 'agenda',        'label' => 'Agenda',        'href' => '/fisio/agenda',                  'icon' => 'calendar'],
-                ['key' => 'pacientes',     'label' => 'Pacientes',     'href' => '/fisio/pacientes',               'icon' => 'users'],
                 ['key' => 'biblioteca',    'label' => 'Biblioteca',    'href' => '/fisio/biblioteca',              'icon' => 'book-open'],
                 ['key' => 'protocolos',    'label' => 'Protocolos',    'href' => '/fisio/protocolos',              'icon' => 'list-ordered'],
                 ['key' => 'fiscal',        'label' => 'Fila fiscal',   'href' => '/fisio/fiscal',                  'icon' => 'receipt'],
@@ -145,9 +145,17 @@ class DataController extends Controller
                 array_filter($abas, fn (array $a) => ! isset($a['perm']) || (bool) $usuario?->can($a['perm']))
             ));
 
+            // Lote N1 (ADR 0462 · [W] 2026-12-02): Pacientes é o cadastro da SAÚDE, não uma aba do Fisio.
+            // Por enquanto abre a lista do Fisio; passa para o NucleoPaciente no lote N2 (cadastro único).
+            $menu->url(url('/fisio/pacientes'), 'Pacientes', [
+                'icon' => 'fa fa-id-card',
+                'active' => $em_pacientes,
+                'group' => 'saude',
+            ]);
+
             $menu->url(url('/fisio'), 'Fisio', [
                 'icon' => 'fa fa-heartbeat',
-                'active' => $segmento_ativo,
+                'active' => $segmento_ativo && ! $em_pacientes,
                 // [W] 2026-12-01 (lote S1 · ADR 0462): Fisio sai de COMERCIAL e vai para o grupo
                 // SAÚDE, ao lado da Linha de cuidado. Antes ([W] 2026-10-19) era 'comercial'.
                 'group' => 'saude',
