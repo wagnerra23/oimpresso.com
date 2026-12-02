@@ -70,6 +70,7 @@
             <directory>./Modules/Associacoes/Tests/Feature</directory>
             <directory>./Modules/DiagnosticoFibro/Tests/Feature</directory>
             <directory>./Modules/DiagnosticoFibro/Tests/Unit</directory>
+            <directory>./Modules/Direitos/Tests/Feature</directory>
             <directory>./Modules/NucleoPaciente/Tests/Feature</directory>
             <directory>./Modules/LinhaCuidado/Tests/Feature</directory>
             <directory>./Modules/Nutricao/Tests/Feature</directory>

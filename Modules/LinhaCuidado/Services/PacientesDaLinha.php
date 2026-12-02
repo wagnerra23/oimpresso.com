@@ -52,6 +52,20 @@ class PacientesDaLinha
     }
 
     /**
+     * Contato (contacts.id) do paciente, para o aviso pelo WhatsApp via contrato do núcleo
+     * (`AvisaClienteWhatsapp`). Null sem o módulo dono, paciente de outra empresa ou bloqueado.
+     */
+    public function contato(int $pacienteId): ?int
+    {
+        if (! $this->disponivel()) {
+            return null;
+        }
+        $id = Patient::query()->whereKey($pacienteId)->whereNull('blocked_at')->value('contact_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /**
      * Pacientes da empresa para escolher no plano novo (busca pelo nome).
      *
      * @return list<array{id: int, nome: string}>

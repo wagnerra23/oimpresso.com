@@ -26,7 +26,7 @@ lente: [construir]
 | AssetManagement | [BRIEFING](../requisitos/AssetManagement/BRIEFING.md) | 2026-10-26 |
 | Associacoes | [BRIEFING](../requisitos/Associacoes/BRIEFING.md) | 2026-12-01 |
 | Auditoria | [BRIEFING](../requisitos/Auditoria/BRIEFING.md) | 2026-11-16 |
-| Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-01 |
+| Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-02 |
 | Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-09-15 |
 | Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-11-09 |
 | ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-11-11 |
@@ -34,6 +34,7 @@ lente: [construir]
 | ConsultaOs | [BRIEFING](../requisitos/ConsultaOs/BRIEFING.md) | 2026-11-18 |
 | Crm | [BRIEFING](../requisitos/Crm/BRIEFING.md) | 2026-10-27 |
 | DiagnosticoFibro | [BRIEFING](../requisitos/DiagnosticoFibro/BRIEFING.md) | 2026-11-29 |
+| Direitos | [BRIEFING](../requisitos/Direitos/BRIEFING.md) | 2026-12-01 |
 | EducacaoFisica | [BRIEFING](../requisitos/EducacaoFisica/BRIEFING.md) | 2026-12-01 |
 | Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-09-29 |
 | Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-10-28 |

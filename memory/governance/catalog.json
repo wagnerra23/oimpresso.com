@@ -25,14 +25,14 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 49,
-    "nodes": 1197,
-    "edges": 1619,
+    "modules": 50,
+    "nodes": 1205,
+    "edges": 1632,
     "by_node_type": {
-      "module": 59,
+      "module": 60,
       "table": 156,
-      "adr": 160,
-      "component": 714,
+      "adr": 161,
+      "component": 720,
       "api": 108
     },
     "by_edge_type": {
@@ -41,10 +41,10 @@
       "consumesTable": 28,
       "providesApi": 112,
       "charteredByAdr": 30,
-      "governedByAdr": 97,
-      "hasComponent": 714,
-      "dependsOn": 195,
-      "delegatesTo": 161,
+      "governedByAdr": 99,
+      "hasComponent": 720,
+      "dependsOn": 199,
+      "delegatesTo": 162,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 81,
@@ -1165,6 +1165,13 @@
       "type": "adr",
       "num": "0461",
       "slug": "0461-linha-cuidado-fibromialgia-modulos-multiprofissionais",
+      "exists": true
+    },
+    {
+      "id": "adr:0462",
+      "type": "adr",
+      "num": "0462",
+      "slug": "0462-sidebar-grupos-saude-e-rede-emenda-0180",
       "exists": true
     },
     {
@@ -3373,6 +3380,48 @@
       "desc": "US-DFIB-004"
     },
     {
+      "id": "component:Direitos/Dossiê do paciente",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Dossiê do paciente",
+      "desc": "DossieController, LaudosDoDossie"
+    },
+    {
+      "id": "component:Direitos/Gerador de documentos com instrução campo a campo",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Gerador de documentos com instrução campo a campo",
+      "desc": "DocumentosController, ModelosDeDocumento"
+    },
+    {
+      "id": "component:Direitos/Guia e checklist gratuitos",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Guia e checklist gratuitos",
+      "desc": "GuiaController, GuiaDireitos, ChecklistDireitos"
+    },
+    {
+      "id": "component:Direitos/Instalação 1-clique, pacote e menu",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Instalação 1-clique, pacote e menu",
+      "desc": "InstallController, DataController"
+    },
+    {
+      "id": "component:Direitos/Pedidos e prazos com aviso pelo WhatsApp",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Pedidos e prazos com aviso pelo WhatsApp",
+      "desc": "PedidosController, AcompanhamentoDePedido"
+    },
+    {
+      "id": "component:Direitos/Simulador de tempo da LC 142",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Simulador de tempo da LC 142",
+      "desc": "SimuladorController, SimuladorLc142"
+    },
+    {
       "id": "component:EducacaoFisica/Bateria de testes",
       "type": "component",
       "module": "EducacaoFisica",
@@ -4868,7 +4917,7 @@
       "type": "component",
       "module": "LinhaCuidado",
       "name": "EquipeCuidado",
-      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam)"
+      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController"
     },
     {
       "id": "component:LinhaCuidado/Evolução publicada",
@@ -4896,7 +4945,7 @@
       "type": "component",
       "module": "LinhaCuidado",
       "name": "Meta",
-      "desc": "meta com dono e prazo (FHIR Goal)"
+      "desc": "meta com dono e prazo (FHIR Goal) — MetasController"
     },
     {
       "id": "component:LinhaCuidado/Mural de discussão de caso",
@@ -4917,7 +4966,7 @@
       "type": "component",
       "module": "LinhaCuidado",
       "name": "PlanoCuidado",
-      "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan)"
+      "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -7245,6 +7294,19 @@
       "permission_prefix": "",
       "charter_adr": "",
       "path": "memory/requisitos/DiagnosticoFibro/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Direitos",
+      "type": "module",
+      "module": "Direitos",
+      "purpose": "Ensina a pessoa com fibromialgia a buscar os próprios direitos e gera os documentos, com instrução de preenchimento campo a campo. O guia e o checklist são gratuitos e públicos; o premium (dossiê, gerador, simulador LC 142, prazos e avisos) é um pacote por empresa, desligado por padrão. Planejado pela ADR 0461; lote D1 em Modules/Direitos.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Direitos/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -12488,6 +12550,86 @@
       "to": "api:/diagnostico-fibro",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:Whatsapp",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Envio de WhatsApp"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:ServicoSocial",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:Whatsapp",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:Whatsapp",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Envio de WhatsApp"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "adr:0462",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Dossiê do paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Gerador de documentos com instrução campo a campo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Guia e checklist gratuitos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Instalação 1-clique, pacote e menu",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Pedidos e prazos com aviso pelo WhatsApp",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Simulador de tempo da LC 142",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:EducacaoFisica",

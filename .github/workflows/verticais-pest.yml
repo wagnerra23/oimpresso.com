@@ -206,6 +206,9 @@ on:
       # US-MED-001/003/005 — Medicina (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
       - 'Modules/Medicina/**'
       - 'resources/js/Pages/Medicina/**'
+      # US-DIREITOS-003..007 — Direitos (FK, escopo 98×99 e triggers só-inclusão exigem MySQL).
+      - 'Modules/Direitos/**'
+      - 'resources/js/Pages/Direitos/**'
       # US-DFIB-003/004 — fundo do DiagnosticoFibro (FK, escopo 98×99 e trigger só-inclusão exigem MySQL);
       # US-DFIB-006/007 — núcleo regulado e casos de referência (Tests/Unit, puro).
       # US-DFIB-010/013 — confirmação item a item e registro só-inclusão (trigger exige MySQL).
@@ -423,6 +426,9 @@ jobs:
               # US-MED-001/003/005 — Medicina.
               - 'Modules/Medicina/**'
               - 'resources/js/Pages/Medicina/**'
+              # US-DIREITOS-003..007 — Direitos.
+              - 'Modules/Direitos/**'
+              - 'resources/js/Pages/Direitos/**'
               # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
               - 'Modules/DiagnosticoFibro/**'
               # US-DFIB-012 — contrato do prontuário que recebe a avaliação assinada.
@@ -1010,6 +1016,12 @@ jobs:
             Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosDossieTelaContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosEsquemaContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosGuiaChecklistContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosPedidosContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \

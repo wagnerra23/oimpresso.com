@@ -4,9 +4,9 @@ purpose: "Núcleo que todos os módulos da linha de cuidado usam: paciente comum
 migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
   - "LinhaCuidado — a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
-  - "PlanoCuidado — plano compartilhado com metas e responsáveis (FHIR CarePlan)"
-  - "EquipeCuidado — equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam)"
-  - "Meta — meta com dono e prazo (FHIR Goal)"
+  - "PlanoCuidado — plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
+  - "EquipeCuidado — equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController"
+  - "Meta — meta com dono e prazo (FHIR Goal) — MetasController"
   - "Instrumento comum — triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC, EVA nos marcos basal, 4, 8 e 12 semanas"
   - "Evolução publicada — o resumo que cada profissional libera no seu módulo"
   - "Mural de discussão de caso"
@@ -38,9 +38,9 @@ sua documentação.
 ## Contém
 
 - LinhaCuidado — a linha (fibromialgia é a 1ª), modelo FHIR CarePlan
-- PlanoCuidado — plano compartilhado com metas e responsáveis (FHIR CarePlan)
-- EquipeCuidado — equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam)
-- Meta — meta com dono e prazo (FHIR Goal)
+- PlanoCuidado — plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController
+- EquipeCuidado — equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController
+- Meta — meta com dono e prazo (FHIR Goal) — MetasController
 - Instrumento comum — triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC, EVA nos marcos basal, 4, 8 e 12 semanas
 - Evolução publicada — o resumo que cada profissional libera no seu módulo
 - Mural de discussão de caso

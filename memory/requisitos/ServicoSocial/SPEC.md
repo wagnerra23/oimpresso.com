@@ -101,6 +101,8 @@ related_adrs:
 
 **Objetivo:** aplicar regras simples (BPC, aposentadoria PcD da LC 142, isenções, cotas, passe livre, carteira FCEE) que geram encaminhamentos à rede com status e retorno.
 
+**Regras:** vêm do `Modules/Direitos` (`ChecklistDireitos`, versionado · US-DIREITOS-002); o ServicoSocial faz só o encaminhamento, sem catálogo próprio.
+
 **DoD:**
 - regra explícita e versionada;
 - encaminhamento com status e retorno.

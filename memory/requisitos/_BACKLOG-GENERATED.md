@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1198 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1203 tarefas abertas** em **71 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -61,6 +61,7 @@
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
+| [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
@@ -1618,6 +1619,17 @@
 - **US-SRS-004** — Search hybrid (FULLTEXT + chat)
 - **US-SRS-005** — Audit log SRS (validation runs)
 - **US-SRS-006** — Memcofre legacy prefix (compat layer)
+
+## Direitos
+
+
+### todo
+
+- **US-DIREITOS-008** — Lembretes agendados de perícia e prazo — **P1**
+- **US-DIREITOS-009** — Exportar o dossiê com consentimento — **P1**
+- **US-DIREITOS-010** — Leis por cidade e onde ser atendido — **P2**
+- **US-DIREITOS-011** — Documentos da Medicina no gerador — **P2**
+- **US-DIREITOS-012** — Diário de dor para a perícia — **P2**
 
 ## LaravelAI
 
