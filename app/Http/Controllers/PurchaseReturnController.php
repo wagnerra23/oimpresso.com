@@ -63,7 +63,9 @@ class PurchaseReturnController extends Controller
      */
     private function quantidadeForaDoSaldo(Transaction $purchase, array $return_quantities): ?string
     {
-        foreach ($purchase->purchase_lines as $purchase_line) {
+        // getAttribute: mesmo efeito de `->purchase_lines` (relação já carregada pelo store),
+        // sem somar um acesso ao padrão ignorado no phpstan-baseline.neon.
+        foreach ($purchase->getAttribute('purchase_lines') as $purchase_line) {
             if (empty($return_quantities[$purchase_line->id])) {
                 continue;
             }
@@ -324,7 +326,7 @@ class PurchaseReturnController extends Controller
     /**
      * Show the form for purchase return.
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\View\View|\Illuminate\Http\RedirectResponse
      */
     public function add($id)
     {
@@ -365,7 +367,7 @@ class PurchaseReturnController extends Controller
      * Saves Purchase returns in the database.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {

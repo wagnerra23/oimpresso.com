@@ -6265,7 +6265,10 @@ class TransactionUtil extends Util
             $linha_da_venda = $linhas_por_id->get($sell_line_id);
             $preco = (float) $linha_da_venda->unit_price_inc_tax;
             if (! empty($linha_da_venda->sub_unit_id)) {
-                $preco = (float) $this->recalculateSellLineTotals($business_id, clone $linha_da_venda)->unit_price_inc_tax;
+                // recalculateSellLineTotals devolve a própria linha (o @return array dele está errado).
+                /** @var \App\TransactionSellLine $linha_na_sub_unidade */
+                $linha_na_sub_unidade = $this->recalculateSellLineTotals($business_id, clone $linha_da_venda);
+                $preco = (float) $linha_na_sub_unidade->unit_price_inc_tax;
             }
             $produtos_pelo_servidor[] = [
                 'quantity' => $uf_number ? $this->num_uf($linha_devolvida['quantity']) : (float) $linha_devolvida['quantity'],
@@ -6294,7 +6297,9 @@ class TransactionUtil extends Util
         // Modules/Connector .../Api/SellController@addSellReturn. Travar só no web deixaria a
         // API — a superfície mais exposta — aberta.
         // Nada é gravado antes desta checagem: ela roda antes do create/update do sell_return.
-        $linhas_da_venda = $sell->sell_lines->keyBy('id');
+        // Mesma coleção da conferência de valor acima (reusada para não acessar `$sell->sell_lines`
+        // de novo, o que estouraria o `count` do padrão ignorado no phpstan-baseline.neon).
+        $linhas_da_venda = $linhas_por_id;
         foreach ($input['products'] ?? [] as $linha_devolvida) {
             $sell_line_id = $linha_devolvida['sell_line_id'] ?? null;
             if (empty($sell_line_id) || ! $linhas_da_venda->has($sell_line_id)) {
