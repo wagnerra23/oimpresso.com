@@ -14,6 +14,7 @@ use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\BibliotecaDeLeis;
 use Modules\Associacoes\Services\DocumentosDaAssociacao;
+use Modules\Associacoes\Services\EmpresaDaAssociacao;
 use Modules\Associacoes\Services\ProntidaoDaRede;
 
 /**
@@ -31,6 +32,7 @@ class DossieController extends Controller
         private readonly BibliotecaDeLeis $leis,
         private readonly DocumentosDaAssociacao $documentos,
         private readonly ProntidaoDaRede $prontidao,
+        private readonly EmpresaDaAssociacao $empresas,
     ) {}
 
     public const PLANOS = ['associacao', 'premium'];
@@ -58,6 +60,7 @@ class DossieController extends Controller
                 'situacao' => (string) $a->situacao,
                 'plano' => $a->getAttribute('plano'),
             ],
+            'empresa' => $rede ? $this->empresaPropria($a) : null,
             // Biblioteca central: uma só, mesmo quando a associação é uma empresa própria.
             'leis' => $this->leis->daAssociacao(BibliotecaDeLeis::empresaCentral() ?? $biz, (string) $a->cidade, $uf),
             'mrosc' => self::mrosc($a->fundada_em ? CarbonImmutable::parse($a->fundada_em) : null),
@@ -93,8 +96,45 @@ class DossieController extends Controller
         $dados = $request->validate(['plano' => ['nullable', 'in:'.implode(',', self::PLANOS)]]);
         DB::table('assoc_associacoes')->where('business_id', $this->empresa($request))->where('id', $a->id)
             ->update(['plano' => $dados['plano'] ?? null, 'updated_at' => now()]);
+        $this->empresas->sincronizarPlano($this->empresa($request), (int) $a->id, $dados['plano'] ?? null);
 
         return back()->with('success', 'Plano atualizado.');
+    }
+
+    /** Cria a empresa própria da associação ([W] 2026-12-02 · ADR 0463 D1). Só o administrador. */
+    public function criarEmpresa(Request $request, int $id): RedirectResponse
+    {
+        $this->exigirAdmin($request);
+        $a = $this->alcancada($request, $id);
+        $dados = $request->validate([
+            'nome' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:191', 'unique:users,email'],
+            'usuario' => ['required', 'string', 'min:4', 'max:60', 'alpha_dash', 'unique:users,username'],
+            'senha' => ['required', 'string', 'min:8', 'max:120'],
+        ], [
+            'email.unique' => 'Este e-mail já tem usuário no sistema.',
+            'usuario.unique' => 'Este usuário já existe. Escolha outro.',
+            'usuario.alpha_dash' => 'Use só letras, números, - e _.',
+            'senha.min' => 'A senha precisa de pelo menos 8 caracteres.',
+        ]);
+        try {
+            $novo = $this->empresas->criar($this->empresa($request), (int) $a->id, $dados, (int) $request->user()->id);
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['empresa' => $e->getMessage()]);
+        }
+
+        return back()->with('success', "Empresa da associação criada (#{$novo}). Acesso: {$dados['usuario']}.");
+    }
+
+    /** @return array{id: int, nome: string}|null */
+    private function empresaPropria(Associacao $a): ?array
+    {
+        $id = (int) ($a->getAttribute('empresa_id') ?? 0);
+        if ($id <= 0) {
+            return null;
+        }
+
+        return ['id' => $id, 'nome' => (string) (DB::table('business')->where('id', $id)->value('name') ?? '')];
     }
 
     /**
