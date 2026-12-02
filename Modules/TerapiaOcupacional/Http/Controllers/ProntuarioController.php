@@ -16,7 +16,9 @@ use Modules\TerapiaOcupacional\Entities\Registro;
 use Modules\TerapiaOcupacional\Services\Instrumentos\CatalogoFuncional;
 use Modules\TerapiaOcupacional\Services\Instrumentos\PontuacaoFuncional;
 use Modules\TerapiaOcupacional\Services\Instrumentos\RespostaInvalidaException;
+use Modules\TerapiaOcupacional\Services\Pacing\PainelDePacing;
 use Modules\TerapiaOcupacional\Services\SecaoFuncionalDoLaudo;
+use Modules\TerapiaOcupacional\Services\Telessaude\TermosDeTelessaude;
 use Modules\TerapiaOcupacional\Services\TerapiaOcupacionalAcesso;
 
 /**
@@ -37,6 +39,8 @@ class ProntuarioController extends Controller
         private readonly PacientesDaLinha $pacientes,
         private readonly PontuacaoFuncional $pontuacao,
         private readonly SecaoFuncionalDoLaudo $secao,
+        private readonly TermosDeTelessaude $termos,
+        private readonly PainelDePacing $pacing,
     ) {}
 
     public function index(Request $request): Response
@@ -109,6 +113,7 @@ class ProntuarioController extends Controller
                 'id' => $r->id,
                 'tipo' => $r->tipo,
                 'texto' => $r->texto,
+                'modalidade' => $r->modalidade,
                 'retifica_id' => $r->retifica_id,
                 'autor' => $r->autor !== null ? trim($r->autor->first_name.' '.$r->autor->last_name) : 'Usuário #'.$r->autor_id,
                 'crefito' => "CREFITO {$r->crefito_registro}/{$r->crefito_uf}",
@@ -137,6 +142,11 @@ class ProntuarioController extends Controller
                 'autor' => $a->autor !== null ? trim($a->autor->first_name.' '.$a->autor->last_name) : 'Usuário #'.$a->autor_id,
             ])->values()->all(),
             'secao' => $this->secao->resumo((int) $plano->business_id, (int) $plano->paciente_id),
+            // US-TO-005: modalidades do registro e o termo de telessaúde do plano.
+            'modalidades' => collect((array) config('terapiaocupacional.modalidades'))->map(fn ($r, $k) => ['modalidade' => $k, 'rotulo' => $r])->values()->all(),
+            'termo' => $this->pacing->termo($plano),
+            // US-TO-004: cota, últimos 28 dias do diário e alertas de pico seguido de queda.
+            'pacing' => $this->pacing->painel($plano),
         ]);
     }
 
@@ -149,7 +159,16 @@ class ProntuarioController extends Controller
             'tipo' => ['required', Rule::in(Registro::tipos())],
             'texto' => ['required', 'string', 'min:3', 'max:10000'],
             'retifica_id' => ['nullable', 'integer'],
+            'modalidade' => ['nullable', Rule::in(array_keys((array) config('terapiaocupacional.modalidades')))],
         ]);
+        $modalidade = (string) ($dados['modalidade'] ?? 'presencial');
+        $termo = null;
+        if ($modalidade !== 'presencial') {
+            $termo = $this->termos->vigentePara((int) $plano->business_id, (int) $plano->id, $modalidade);
+            if ($termo === null) {
+                throw ValidationException::withMessages(['modalidade' => 'Sem termo de telessaúde aceito pelo paciente para esta modalidade ('.TermosDeTelessaude::REFERENCIA_NORMA.').']);
+            }
+        }
         if (! empty($dados['retifica_id'])) {
             $original = Registro::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
                 ->whereKey((int) $dados['retifica_id'])->first();
@@ -166,6 +185,8 @@ class ProntuarioController extends Controller
             'paciente_id' => $plano->paciente_id,
             'tipo' => $dados['tipo'],
             'texto' => $dados['texto'],
+            'modalidade' => $modalidade,
+            'termo_id' => $termo?->id,
             'retifica_id' => $dados['retifica_id'] ?? null,
             'autor_id' => (int) $user->getAuthIdentifier(),
             'crefito_registro' => (string) $eu?->registro,

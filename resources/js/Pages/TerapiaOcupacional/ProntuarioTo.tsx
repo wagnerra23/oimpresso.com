@@ -42,6 +42,8 @@ import {
   type SecaoFuncional,
   type TipoRegistro,
 } from './_components/tipos';
+import { ROTULO_MODALIDADE, type PainelPacing, type TermoTelessaude } from './_components/pacing';
+import { CartaoPacing, CartaoTermo } from './_components/TelessaudePacing';
 
 interface Props {
   plano: PlanoTo;
@@ -51,6 +53,9 @@ interface Props {
   instrumentos: Instrumento[];
   aplicacoes: AplicacaoTo[];
   secao: SecaoFuncional | null;
+  modalidades: { modalidade: string; rotulo: string }[];
+  termo: TermoTelessaude | null;
+  pacing: PainelPacing;
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -95,8 +100,8 @@ function Cabecalho({ titulo, id, children }: { titulo: string; id: string; child
   );
 }
 
-function NovoRegistro({ plano, tipos, retifica, onClose }: { plano: PlanoTo; tipos: TipoRegistro[]; retifica: RegistroTo | null; onClose: () => void }) {
-  const form = useForm({ tipo: retifica?.tipo ?? '', texto: '', retifica_id: retifica ? String(retifica.id) : '' });
+function NovoRegistro({ plano, tipos, modalidades, retifica, onClose }: { plano: PlanoTo; tipos: TipoRegistro[]; modalidades: Props['modalidades']; retifica: RegistroTo | null; onClose: () => void }) {
+  const form = useForm({ tipo: retifica?.tipo ?? '', texto: '', modalidade: 'presencial', retifica_id: retifica ? String(retifica.id) : '' });
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     form.post(`/terapia-ocupacional/planos/${plano.id}/registros`, { ...OPCOES, onSuccess: onClose });
@@ -119,6 +124,14 @@ function NovoRegistro({ plano, tipos, retifica, onClose }: { plano: PlanoTo; tip
               <SelectTrigger id="to-tipo"><SelectValue placeholder="Escolha a parte" /></SelectTrigger>
               <SelectContent>
                 {tipos.map((t) => <SelectItem key={t.tipo} value={t.tipo}>{t.rotulo}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Campo>
+          <Campo id="to-modalidade" rotulo="Modalidade do atendimento" erro={form.errors.modalidade}>
+            <Select value={form.data.modalidade} onValueChange={(v) => form.setData('modalidade', v)}>
+              <SelectTrigger id="to-modalidade"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {modalidades.map((m) => <SelectItem key={m.modalidade} value={m.modalidade}>{m.rotulo}</SelectItem>)}
               </SelectContent>
             </Select>
           </Campo>
@@ -344,6 +357,7 @@ function ListaRegistros({ registros, rotulo, podeEscrever, onRetificar }: { regi
                 <Inline gap={2} align="center" wrap>
                   <Badge variant={VARIANTE_REGISTRO_TO[r.tipo] ?? 'neutral'}>{rotulo(r.tipo)}</Badge>
                   {r.retifica_id !== null && <Badge variant="warning">retificação</Badge>}
+                  {r.modalidade && r.modalidade !== 'presencial' && <Badge variant="info">{ROTULO_MODALIDADE[r.modalidade] ?? r.modalidade}</Badge>}
                   <span className="text-xs text-muted-foreground">
                     {r.autor} · <span className="font-mono tabular-nums">{r.crefito}</span> · {quandoBR(r.em)}
                   </span>
@@ -370,7 +384,7 @@ function ListaRegistros({ registros, rotulo, podeEscrever, onRetificar }: { regi
   );
 }
 
-export default function ProntuarioTo({ plano, perfil, tipos, registros, instrumentos, aplicacoes, secao }: Props) {
+export default function ProntuarioTo({ plano, perfil, tipos, registros, instrumentos, aplicacoes, secao, modalidades, termo, pacing }: Props) {
   const [aberto, setAberto] = useState<'registro' | 'instrumento' | null>(null);
   const [retifica, setRetifica] = useState<RegistroTo | null>(null);
   const [filtro, setFiltro] = useState<string>('todos');
@@ -431,6 +445,10 @@ export default function ProntuarioTo({ plano, perfil, tipos, registros, instrume
 
           <SecaoLaudo secao={secao} />
 
+          <CartaoTermo planoId={plano.id} termo={termo} podeEscrever={perfil.pode_escrever} />
+
+          <CartaoPacing planoId={plano.id} pacing={pacing} podeEscrever={perfil.pode_escrever} />
+
           <Stack gap={3} className={CARTAO} data-contract="to-prontuario" aria-labelledby="to-pront-titulo" asChild>
             <section>
               <Cabecalho titulo="Prontuário" id="to-pront-titulo">
@@ -476,7 +494,7 @@ export default function ProntuarioTo({ plano, perfil, tipos, registros, instrume
           </Stack>
         </Stack>
       </Grid>
-      {aberto === 'registro' && <NovoRegistro plano={plano} tipos={tipos} retifica={retifica} onClose={fechar} />}
+      {aberto === 'registro' && <NovoRegistro plano={plano} tipos={tipos} modalidades={modalidades} retifica={retifica} onClose={fechar} />}
       {aberto === 'instrumento' && <AplicarInstrumento plano={plano} instrumentos={instrumentos} onClose={fechar} />}
     </div>
   );

@@ -273,4 +273,11 @@ return [
     'receituario' => [
         'medicamentos' => true,
     ],
+
+    /*
+     * Cartões de outros módulos da linha de cuidado no portal do paciente (ADR 0461 D5 · US-TO-004):
+     * classes que implementam Modules\Fisio\Contracts\CartaoDoPortal. Cada módulo se registra pelo
+     * próprio ServiceProvider; aqui fica vazio.
+     */
+    'portal_extensoes' => [],
 ];

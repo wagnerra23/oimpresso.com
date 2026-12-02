@@ -32,6 +32,7 @@ import { TelaAgendar } from './_components/Agendar';
 import { TelaConsultas } from './_components/Consultas';
 import { TelaEnviarDocumento, type EnvioDocumentos } from './_components/EnviarDocumento';
 import { TelaQuestionario, type QuestionarioDoPortal } from './_components/Questionario';
+import { OutrosCuidados, type CartaoExtensao } from './_components/OutrosCuidados';
 import type { ConsultaPortal } from './_components/agendaPortal';
 import { enviarFila, limparFila, registrarAppDoPortal, type Constancia, type ItemHoje, type Jogo, type Relato, type Ritmo, type Termo } from './_components/portal';
 
@@ -68,6 +69,8 @@ interface Props {
   baixar_historico?: boolean;
   /** Questionários pedidos pela clínica (US-FISIO-011): só com o texto da versão BR conferido; sem pontuação. */
   questionarios?: QuestionarioDoPortal[];
+  /** Cartões de outros módulos da linha de cuidado (US-TO-004): o servidor decide quais aparecem. */
+  extensoes?: CartaoExtensao[];
 }
 
 /** Avaliação do estudo em aberto (etapa 07 P-05). A clínica aplica na sessão; o portal só avisa. */
@@ -264,6 +267,7 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
             avisos={avisos}
             ritmo={props.ritmo ?? null}
           />
+          <OutrosCuidados cartoes={props.extensoes ?? []} />
           <ConviteInstalar diasCumpridos={jogo.dias_cumpridos} />
         </>
       )}
@@ -360,6 +364,7 @@ export default function Portal(props: Props) {
           <h1 className="text-2xl font-semibold leading-tight">Hoje é dia de cuidar</h1>
           <p className="flex items-center gap-2 text-muted-foreground"><ShieldCheck className="size-5 text-primary" aria-hidden="true" />Seu registro foi enviado. Sua sequência está protegida.</p>
           <InstrucaoDaFisio instrucao={props.instrucao ?? null} />
+          <OutrosCuidados cartoes={props.extensoes ?? []} />
         </div>
       </Moldura>
     );

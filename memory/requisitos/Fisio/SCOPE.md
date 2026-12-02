@@ -7,6 +7,7 @@ contains:
   - "Busca de contato para o cadastro e criação do contato na hora pelo ContactUtil do core (UC-FPI-06/07)"
   - "Biblioteca de exercícios, protocolos-modelo e programa por paciente"
   - "Portal público do paciente (token HMAC + PIN, consentimentos, check-in, telemonitoramento Res. 619/2025)"
+  - "Cartões de outros módulos da linha de cuidado no portal — Contracts/CartaoDoPortal + Services/ExtensoesDoPortal (o Fisio mostra o link; o dado é do outro módulo · US-TO-004)"
   - "Jogo de constância (ledger de XP append-only, nível e sequência derivados)"
   - "Painel e fila de atenção do profissional"
   - "BibliotecaController"

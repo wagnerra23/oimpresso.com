@@ -24,6 +24,7 @@ use Modules\Fisio\Services\CheckinDoPortal;
 use Modules\Fisio\Services\Consentimentos;
 use Modules\Fisio\Services\DiaLocal;
 use Modules\Fisio\Services\DocumentosDoPaciente;
+use Modules\Fisio\Services\ExtensoesDoPortal;
 use Modules\Fisio\Services\JogoService;
 use Modules\Fisio\Services\Laudo\LaudoBiopsicossocialDocumento;
 use Modules\Fisio\Services\Pesquisa\EstudoService;
@@ -138,6 +139,8 @@ class PortalController extends Controller
             'baixar_historico' => (bool) app(ModuleUtil::class)->hasThePermissionInSubscription((int) $paciente->business_id, Nucleo::PACOTE, 'superadmin_package'),
             // O portal só guarda check-in na fila offline quando o aparelho é lembrado (UC-FPP-31).
             'guardar_offline' => $this->lembrado($request, $linha),
+            // Cartões de outros módulos da linha de cuidado (US-TO-004): também no dia de pausa.
+            'extensoes' => app(ExtensoesDoPortal::class)->cartoes($paciente, $token),
         ];
 
         if ($modo === CheckinDoPortal::MODO_PAUSA) {
