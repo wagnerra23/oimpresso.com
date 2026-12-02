@@ -92,7 +92,8 @@ export function CartaoPacing({ planoId, pacing, podeEscrever }: { planoId: numbe
         {pacing.alertas.length > 0 && (
           <Stack gap={1} data-contract="to-pacing-alertas">
             {pacing.alertas.map((a) => (
-              <p key={a.id} className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
+              <Inline key={a.id} gap={2} align="start" className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm" asChild>
+              <p>
                 <BellRing className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                 <span>
                   Pico em {dataBR(a.dia_pico)} (<span className="font-mono tabular-nums">{a.blocos_pico}</span> blocos, cota {a.cota}) e queda em {dataBR(a.dia_queda)}: energia{' '}
@@ -100,6 +101,7 @@ export function CartaoPacing({ planoId, pacing, podeEscrever }: { planoId: numbe
                   {ROTULO_WHATSAPP[a.whatsapp] ?? a.whatsapp}
                 </span>
               </p>
+              </Inline>
             ))}
           </Stack>
         )}

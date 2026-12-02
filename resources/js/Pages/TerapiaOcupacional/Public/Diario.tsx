@@ -41,17 +41,19 @@ const CARTAO = 'rounded-lg border border-border bg-card p-4';
 
 function Moldura({ titulo, portal, children }: { titulo: string; portal: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh justify-center bg-background text-foreground" data-screen-label="Terapia ocupacional · App do paciente">
+    <Inline gap={0} justify="center" align="start" className="min-h-dvh bg-background text-foreground" data-screen-label="Terapia ocupacional · App do paciente">
       <Head title={titulo} />
       <Stack gap={5} className="min-h-dvh w-full max-w-md px-4 pt-6 pb-8" asChild>
         <main>
-          <a href={portal} className="flex min-h-11 items-center gap-2 text-sm font-medium text-primary">
-            <ArrowLeft className="size-4" aria-hidden="true" /> Voltar ao meu programa
-          </a>
+          <Inline gap={2} align="center" className="min-h-11 text-sm font-medium text-primary" asChild>
+            <a href={portal}>
+              <ArrowLeft className="size-4" aria-hidden="true" /> Voltar ao meu programa
+            </a>
+          </Inline>
           {children}
         </main>
       </Stack>
-    </div>
+    </Inline>
   );
 }
 
@@ -79,9 +81,11 @@ function Termo({ token, termo }: { token: string; termo: TermoTelessaude }) {
       <section>
         <h2 id="to-app-termo-titulo" className="text-lg font-semibold">Termo de telessaúde</h2>
         {termo.situacao === 'aceito' && ultimo ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle2 className="size-4 text-success" aria-hidden="true" /> Aceito por {ultimo.nome} em {quandoBR(ultimo.em)}.
-          </p>
+          <Inline gap={2} align="center" className="text-sm text-muted-foreground" asChild>
+            <p>
+              <CheckCircle2 className="size-4 text-success" aria-hidden="true" /> Aceito por {ultimo.nome} em {quandoBR(ultimo.em)}.
+            </p>
+          </Inline>
         ) : (
           <>
             <p className="text-sm text-muted-foreground">
@@ -209,7 +213,8 @@ function Semana({ pacing }: { pacing: PainelPacing }) {
         <Stack gap={0} divider asChild>
           <ul>
             {[...pacing.dias].reverse().map((d) => (
-              <li key={d.dia} className="flex items-center justify-between gap-2 py-2 text-sm">
+              <Inline key={d.dia} gap={2} align="center" justify="between" className="py-2 text-sm" asChild>
+              <li>
                 <span className="font-mono tabular-nums">{dataBR(d.dia)}</span>
                 <span className="text-muted-foreground">
                   <span className="font-mono tabular-nums text-foreground">{d.blocos}</span>
@@ -217,6 +222,7 @@ function Semana({ pacing }: { pacing: PainelPacing }) {
                   <span className="font-mono tabular-nums text-foreground">{d.dor}</span>
                 </span>
               </li>
+              </Inline>
             ))}
           </ul>
         </Stack>
@@ -251,7 +257,9 @@ export default function DiarioDoPaciente(props: Props) {
   return (
     <Moldura titulo="Diário de energia e dor" portal={portal}>
       <Stack gap={1}>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold"><BatteryMedium className="size-6 text-primary" aria-hidden="true" /> Diário de energia e dor</h1>
+        <Inline gap={2} align="center" className="text-2xl font-semibold" asChild>
+          <h1><BatteryMedium className="size-6 text-primary" aria-hidden="true" /> Diário de energia e dor</h1>
+        </Inline>
         <p className="text-sm text-muted-foreground">O ritmo combinado com a sua terapeuta ocupacional ajuda a evitar o dia bom que vira dia ruim.</p>
       </Stack>
       {termo === null ? (
@@ -266,9 +274,11 @@ export default function DiarioDoPaciente(props: Props) {
         </>
       ) : (
         termo !== null && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Inline gap={2} align="center" className="text-sm text-muted-foreground" asChild>
+          <p>
             <ShieldCheck className="size-4" aria-hidden="true" /> O diário abre depois do seu aceite do termo de telessaúde.
           </p>
+          </Inline>
         )
       )}
     </Moldura>
