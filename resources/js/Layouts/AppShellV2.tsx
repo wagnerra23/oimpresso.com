@@ -89,6 +89,7 @@ import { useAutoModuleNav } from '@/Hooks/usePageProps';
 import CommandPalette from '@/Components/CommandPalette';
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
+import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
 
 import '../../css/foundations.css';
 import '../../css/cockpit.css';
@@ -710,8 +711,12 @@ export default function AppShellV2({
                então o botão chevron ficava órfão e confundia o usuário com o
                chevron de páginas que têm sidebar própria (ex: Whatsapp UX
                polish round 2 — Wagner 2026-05-11). */}
-            {conversaFoco && (
-              <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+            {/* Lado direito: "Reclamar ou sugerir" (ADR 0105 — some sozinho sem o VozDoCliente
+               na empresa; UC-SHELL-05) + toggle LinkedApps. Um só `marginLeft: auto`: dois
+               dividiriam o espaço livre e jogariam o botão pro meio da barra. */}
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ReclamarOuSugerir />
+              {conversaFoco && (
                 <button
                   className="icon-btn"
                   type="button"
@@ -728,10 +733,12 @@ export default function AppShellV2({
                     style={{ transform: linkedCollapsed ? 'rotate(90deg)' : 'rotate(-90deg)' }}
                   />
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </header>
           )}
+          {/* Tela sem topbar (hideTopbar) continua com o botão — flutuante, ao lado do Tweaks. */}
+          {hideTopbar && <ReclamarOuSugerir variante="flutuante" />}
 
           <main className="main-body">
             {children}

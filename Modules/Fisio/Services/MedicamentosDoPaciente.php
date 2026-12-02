@@ -143,6 +143,9 @@ final class MedicamentosDoPaciente
             'origem' => $m->source,
             'documento_id' => $m->document_id,
             'conferido_por' => $m->confirmed_by ? ($conferidores[$m->confirmed_by] ?? null) : null,
+            // A tela mostra "Conferido" ou "Lançado pela clínica/paciente (não conferido)" (UC-FER-25);
+            // o booleano vale mesmo quando o usuário que conferiu não tem mais nome na tabela.
+            'conferido' => $m->confirmed_by !== null,
         ])->sortByDesc('em_uso')->values()->all();
     }
 

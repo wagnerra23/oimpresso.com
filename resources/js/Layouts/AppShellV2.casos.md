@@ -56,6 +56,43 @@ last_run: "2026-09-02"
 
 ---
 
+## Botão "Reclamar ou sugerir" (ADR 0105 · Voz do Cliente)
+
+> Origem: [W] avaliou a usabilidade com nota 5,5 e disse "não sei nem como reclamar" (2026-12-02).
+> O VozDoCliente já gravava sinais (`POST /voz-do-cliente/sinal`) e tinha a caixa de triagem, mas
+> nenhuma tela oferecia o botão. Componente: `resources/js/Components/shared/ReclamarOuSugerir.tsx`.
+> Testes: `tests/Feature/VozDoCliente/ReclamarContratoTest.php` (lane `acessos-pest.yml`, MySQL) e
+> `tests/js/shell-reclamar-ou-sugerir.test.tsx` (Vitest).
+
+## UC-SHELL-05 · O botão só aparece onde funciona 🧪
+- **Persona:** Larissa no balcão, numa empresa com o Voz do Cliente no pacote.
+- **Aceite:** Dada a prop compartilhada `shell.voz_do_cliente` · Então ela é verdadeira só quando a rota
+  `voz-do-cliente.sinal.store` existe, a empresa tem `vozdocliente_module` no pacote e o usuário pode relatar
+  (`vozdocliente.reportar` ou superadmin) · Quando é falsa (ou a leitura do pacote falha) · Então nenhuma tela
+  mostra o botão. Com topbar, ele fica à direita da barra; em tela com `hideTopbar`, flutua ao lado do Tweaks.
+- **Teste:** `ReclamarContratoTest` — `UC-SHELL-05`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-05`.
+- **Regressão que defende:** botão que leva a 403, ou botão em empresa que não contratou o módulo.
+
+## UC-SHELL-06 · O relato leva a tela junto, sem a pessoa digitar 🧪
+- **Aceite:** Quando abro "Reclamar ou sugerir", escolho Problema / Sugestão / Elogio, escrevo o que
+  aconteceu (obrigatório, 5+ caracteres) e, se for problema, quanto atrapalha (opcional, 1–4) · Então o envio
+  manda `tipo`, `texto`, `severidade`, `url_vista` (a URL atual) e `tela` (o `data-screen-label` da tela) · E
+  o servidor grava no negócio da SESSÃO, com o autor, ignorando qualquer `business_id` do corpo · E aparece o
+  toast "Recebido. Obrigado — isso vai para a fila de melhorias." · Clicar duas vezes não vira duas linhas.
+- **Teste:** `ReclamarContratoTest` — `UC-SHELL-06`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-06`.
+
+## UC-SHELL-07 · O relato de uma empresa não aparece para outra · `[T0]` 🧪
+- **Aceite:** Dado um relato enviado pela empresa A · Quando alguém da empresa B consulta os sinais ou abre a
+  caixa · Então o relato não aparece.
+- **Teste:** `ReclamarContratoTest` — `UC-SHELL-07`.
+
+## UC-SHELL-08 · Portões do envio 🧪
+- **Aceite:** Sem login: não grava (302 para o login) · Sem `vozdocliente.reportar`: 403 · Tipo fora de
+  problema/sugestão/elogio, texto curto ou tela com mais de 120 caracteres: 422 e nada gravado.
+- **Teste:** `ReclamarContratoTest` — `UC-SHELL-08`.
+
+---
+
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)
 
 - O 3º modo `hidden` (`⌘⇧\`) foi portado em 2026-09-11 (#7209; até então este item dizia que

@@ -1,9 +1,9 @@
 // Exames e receitas que o paciente traz (US-FISIO-063). Protótipo: ExamesReceitas.dc.html.
-// Casos: memory/requisitos/Fisio/_telas/exames-e-receitas.casos.md (UC-FER-*).
+// Casos: memory/requisitos/Fisio/_telas/exames-e-receitas.casos.md (UC-FER-*; conferência recolhida: UC-FER-24).
 // Documento do prontuário não se apaga: "Tirar da lista" pede o motivo e o servidor grava quem
 // tirou. O arquivo é servido por rota que confere a empresa; a tela nunca recebe caminho de disco.
 import { useState } from 'react';
-import { FileText, ImageIcon, Paperclip, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronRight, ExternalLink, FileText, ImageIcon, Paperclip, Sparkles } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -90,7 +90,28 @@ function Anexar({ pacienteId, tipos }: { pacienteId: number; tipos: Record<strin
   );
 }
 
-function Linha({ doc, tipos, podeEditar, transcricaoIa }: { doc: DocumentoFicha; tipos: Record<string, string>; podeEditar: boolean; transcricaoIa: boolean }) {
+/** Miniatura do documento ao lado da conferência: compara o campo com o papel sem trocar de aba. */
+function Miniatura({ doc }: { doc: DocumentoFicha }) {
+  return (
+    <a href={doc.url} target="_blank" rel="noopener noreferrer" data-contract="fisio-transcricao-miniatura"
+      className="flex flex-col items-center gap-1 self-start rounded-md border border-border p-2 text-xs text-muted-foreground hover:bg-muted">
+      {doc.formato === 'pdf' ? (
+        <FileText className="size-16" aria-hidden="true" />
+      ) : (
+        <img src={doc.url} alt={`Documento: ${doc.data_documento ? data(doc.data_documento) : 'sem data'}`} loading="lazy"
+          className="max-h-64 w-full rounded object-contain" />
+      )}
+      <span className="inline-flex items-center gap-1"><ExternalLink className="size-3" aria-hidden="true" /> Abrir em outra aba</span>
+    </a>
+  );
+}
+
+function Linha({ doc, tipos, podeEditar, transcricaoIa, conferindo = false, onConferir }: {
+  doc: DocumentoFicha; tipos: Record<string, string>; podeEditar: boolean; transcricaoIa: boolean;
+  /** Esta é a conferência aberta? Só uma por vez (UC-FER-24). */
+  conferindo?: boolean;
+  onConferir?: (abrir: boolean) => void;
+}) {
   const [tirando, setTirando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -146,9 +167,21 @@ function Linha({ doc, tipos, podeEditar, transcricaoIa }: { doc: DocumentoFicha;
         </span>
       </div>
       {doc.observacao && <p className="text-sm">{doc.observacao}</p>}
-      {t?.status === 'pendente' && (podeEditar
-        ? <ConferirTranscricao t={t} receita={receita} />
-        : <p className="text-xs text-muted-foreground">Transcrição sugerida aguardando conferência.</p>)}
+      {t?.status === 'pendente' && (podeEditar ? (
+        <div className="flex flex-col gap-2" data-contract="fisio-transcricao-recolhida">
+          <Button size="sm" variant="outline" className="self-start" aria-expanded={conferindo}
+            aria-controls={`conferir-${doc.id}`} onClick={() => onConferir?.(!conferindo)}>
+            {conferindo ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />}
+            {conferindo ? 'Fechar conferência' : `Conferir transcrição da ${receita ? 'receita' : 'IA'}`}
+          </Button>
+          {conferindo && (
+            <div id={`conferir-${doc.id}`} className="grid gap-3 md:grid-cols-[12rem_minmax(0,1fr)]">
+              <Miniatura doc={doc} />
+              <ConferirTranscricao t={t} receita={receita} />
+            </div>
+          )}
+        </div>
+      ) : <p className="text-xs text-muted-foreground">Transcrição sugerida aguardando conferência.</p>)}
       {t?.status === 'conferida' && <TranscricaoConferida t={t} receita={receita} />}
       {!tirando && erro && <p className="text-xs text-destructive">{erro}</p>}
       {tirando && (
@@ -202,10 +235,31 @@ export default function ExamesReceitas({ pacienteId, tipos, documentos, medicame
   const noProntuario = documentos.filter((d) => d.status !== 'pendente');
   // Origem do medicamento transcrito: "Receita de dd/mm/aaaa" (data do documento).
   const receitas = Object.fromEntries(noProntuario.map((d) => [d.id, d.data_documento]));
+  // Conferências pendentes ficam recolhidas e abrem uma por vez (UC-FER-24): várias abertas
+  // empurravam a lista para baixo. O aviso no topo diz quantas faltam.
+  const aConferir = podeEditar ? documentos.filter((d) => d.transcricao?.status === 'pendente') : [];
+  const [conferindo, setConferindo] = useState<number | null>(null);
+  const soReceitas = aConferir.every((d) => d.tipo === 'receita');
+  const linha = (d: DocumentoFicha) => (
+    <Linha key={d.id} doc={d} tipos={tipos} podeEditar={podeEditar} transcricaoIa={transcricaoIa}
+      conferindo={conferindo === d.id} onConferir={(abrir) => setConferindo(abrir ? d.id : null)} />
+  );
 
   return (
     <div className="flex flex-col gap-4" data-contract="fisio-exames-receitas">
       <p className="text-sm text-muted-foreground">Documentos que o paciente trouxe. Fazem parte do prontuário: tirar da lista não apaga o arquivo.</p>
+      {aConferir.length > 0 && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm" data-contract="fisio-transcricao-aviso">
+          <Sparkles className="size-4" aria-hidden="true" />
+          <strong>
+            {aConferir.length} {soReceitas ? (aConferir.length === 1 ? 'receita' : 'receitas') : (aConferir.length === 1 ? 'documento' : 'documentos')} para conferir
+          </strong>
+          <span className="text-muted-foreground">A IA sugeriu os campos; nada vai ao prontuário antes de alguém conferir.</span>
+          {conferindo === null && (
+            <Button size="sm" variant="outline" className="ml-auto" onClick={() => setConferindo(aConferir[0]?.id ?? null)}>Conferir a primeira</Button>
+          )}
+        </div>
+      )}
       {podeEditar && <ChaveTranscricao ligada={transcricaoIa} />}
       {podeEditar && <Anexar pacienteId={pacienteId} tipos={tipos} />}
       {pendentes.length > 0 && (
@@ -213,7 +267,7 @@ export default function ExamesReceitas({ pacienteId, tipos, documentos, medicame
           <h3 id={`doc-pendentes-${pacienteId}`} className="text-sm font-semibold">Enviados pelo paciente · aguardando conferência ({pendentes.length})</h3>
           <p className="text-xs text-muted-foreground">Só entram no prontuário quando alguém da clínica aceita.</p>
           <ul className="flex flex-col gap-2">
-            {pendentes.map((d) => <Linha key={d.id} doc={d} tipos={tipos} podeEditar={podeEditar} transcricaoIa={transcricaoIa} />)}
+            {pendentes.map(linha)}
           </ul>
         </section>
       )}
@@ -223,7 +277,7 @@ export default function ExamesReceitas({ pacienteId, tipos, documentos, medicame
           <p className="text-sm text-muted-foreground">Nenhum exame ou receita no prontuário.</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {noProntuario.map((d) => <Linha key={d.id} doc={d} tipos={tipos} podeEditar={podeEditar} transcricaoIa={transcricaoIa} />)}
+            {noProntuario.map(linha)}
           </ul>
         )}
       </section>
