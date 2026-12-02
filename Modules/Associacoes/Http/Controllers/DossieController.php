@@ -58,7 +58,8 @@ class DossieController extends Controller
                 'situacao' => (string) $a->situacao,
                 'plano' => $a->getAttribute('plano'),
             ],
-            'leis' => $this->leis->daAssociacao($biz, (string) $a->cidade, $uf),
+            // Biblioteca central: uma só, mesmo quando a associação é uma empresa própria.
+            'leis' => $this->leis->daAssociacao(BibliotecaDeLeis::empresaCentral() ?? $biz, (string) $a->cidade, $uf),
             'mrosc' => self::mrosc($a->fundada_em ? CarbonImmutable::parse($a->fundada_em) : null),
             'oportunidades' => collect($prontidao['oportunidades'] ?? [])->map(fn ($o) => $o + [
                 'com_quem' => (string) ($catalogo['oportunidades'][$o['chave']]['com_quem'] ?? ''),

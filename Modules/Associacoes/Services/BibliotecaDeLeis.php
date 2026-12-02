@@ -67,6 +67,28 @@ class BibliotecaDeLeis
         return $saida;
     }
 
+    /**
+     * Empresa dona da biblioteca central ([W] 2026-12-02: cada associação é uma empresa). A biblioteca
+     * é uma só, mantida pelo administrador; a associação pagante lê dela no próprio dossiê.
+     */
+    public static function empresaCentral(): ?int
+    {
+        $biz = (int) config('associacoes.business_site', 0);
+        if ($biz > 0) {
+            return $biz;
+        }
+        try {
+            if (! Schema::hasTable('assoc_leis')) {
+                return null;
+            }
+            $empresas = DB::table('assoc_leis')->distinct()->pluck('business_id');
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $empresas->count() === 1 ? (int) $empresas->first() : null;
+    }
+
     /** @param array<string, mixed> $dados */
     public function salvar(int $businessId, array $dados, ?int $id, ?int $userId): void
     {
