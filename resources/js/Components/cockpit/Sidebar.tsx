@@ -15,6 +15,9 @@ import {
   Globe, HeartPulse, LayoutGrid, List, Network, MessageCircle, Moon, Pencil, Phone, Plus, Printer, Scale, Send, Truck, Upload, Package, PackageCheck, Palette, Plug, Receipt,
   RefreshCw, Rocket, Search, Settings, Sheet, ShieldAlert, ShieldCheck, ShoppingCart, Sun,
   TrendingUp, UserCog, Users, Utensils, User, Vault, Wallet, Wrench,
+  Apple, Brain, ChartColumn, CircleDollarSign, Coins, Dumbbell, FlaskConical, FolderOpen, Gavel, Hand,
+  HandHeart, HeartHandshake, Landmark, LayoutDashboard, ListOrdered, PersonStanding, PiggyBank, Route,
+  Signature, Stethoscope, UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -126,6 +129,29 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   suporte: LifeBuoy,
   // Sistema › Fluxos e regras (ADR 0435): protótipo data.jsx `icon: "cog"`.
   'fluxos e regras': Settings,
+  // [W] 2026-12-02: grupos SAÚDE e REDE (ADR 0462). Sem estas linhas os itens novos caíam
+  // no Hash genérico. Um ícone por profissão, para o olho achar o item sem ler o rótulo.
+  'linha de cuidado': Route,
+  fisio: PersonStanding,
+  'equipe clínica': UsersRound,
+  medicina: Stethoscope,
+  psicologia: Brain,
+  'nutrição': Apple, nutricao: Apple,
+  'educação física': Dumbbell, 'educacao fisica': Dumbbell,
+  'terapia ocupacional': Hand,
+  'serviço social': HandHeart, 'servico social': HandHeart,
+  'ficha técnica (apoio acr 2016)': FileText,
+  'associações': HeartHandshake, associacoes: HeartHandshake,
+  associadas: Users,
+  painel: LayoutDashboard,
+  'captação': PiggyBank, captacao: PiggyBank,
+  projetos: FolderOpen,
+  'fontes de recurso': Landmark,
+  aportes: Coins,
+  'emendas parlamentares': Signature,
+  'prestação de contas': CircleDollarSign,
+  direitos: Scale,
+  'jurídico': Gavel, juridico: Gavel,
 };
 
 /** Ícone de SUB-TELA (thread 14): o nome vem do dado (`ghost.icon`), no vocabulário do
@@ -139,6 +165,9 @@ const GHOST_ICON_MAP: Record<string, LucideIcon> = {
   plus: Plus, print: Printer, product: Package, quote: FileSpreadsheet, receipt: Receipt,
   refresh: RefreshCw, scale: Scale, search: Search, send: Send, shield: ShieldCheck, truck: Truck,
   upload: Upload, user: User, users: Users, wrench: Wrench,
+  // Nomes Lucide (kebab) que os módulos novos mandam em ghosts[].icon, ex.: abas do Fisio.
+  'layout-dashboard': LayoutDashboard, calendar: Calendar, 'book-open': BookOpen, 'list-ordered': ListOrdered,
+  'flask-conical': FlaskConical, 'chart-column': ChartColumn, settings: Settings,
 };
 
 function findGhostIcon(nome?: string): LucideIcon | null {
