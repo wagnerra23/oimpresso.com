@@ -134,10 +134,12 @@ export default function VozDoClienteCaixa({ filtro, limiar_alta, contagem, sinai
       meta: { width: 180 },
       cell: ({ row }) =>
         row.original.onde || row.original.tela ? (
-          <span className="flex flex-col gap-0.5">
-            {row.original.tela && <span className="text-xs font-medium">{row.original.tela}</span>}
-            {row.original.onde && <code className="break-all text-xs text-muted-foreground">{row.original.onde}</code>}
-          </span>
+          <Stack gap={0} asChild>
+            <span>
+              {row.original.tela && <span className="text-xs font-medium">{row.original.tela}</span>}
+              {row.original.onde && <code className="break-all text-xs text-muted-foreground">{row.original.onde}</code>}
+            </span>
+          </Stack>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),

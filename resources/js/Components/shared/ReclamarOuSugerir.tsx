@@ -11,6 +11,7 @@ import { usePage } from '@inertiajs/react';
 import { MessageSquareWarning } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import {
   Dialog,
@@ -176,8 +177,8 @@ export default function ReclamarOuSugerir({ variante = 'topbar' }: { variante?: 
               Vai junto, sem você digitar, a tela em que você está. Quem cuida do sistema lê cada relato.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
+          <Stack gap={4}>
+            <Stack gap={2}>
               <span id="reclamar-tipo" className="text-sm font-medium">Tipo</span>
               <Segmented
                 aria-labelledby="reclamar-tipo"
@@ -185,8 +186,8 @@ export default function ReclamarOuSugerir({ variante = 'topbar' }: { variante?: 
                 onValueChange={(v) => setTipo(v as TipoSinal)}
                 options={TIPOS}
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
+            </Stack>
+            <Stack gap={2}>
               <Label htmlFor="reclamar-texto">{PERGUNTA[tipo]}</Label>
               <Textarea
                 id="reclamar-texto"
@@ -198,9 +199,9 @@ export default function ReclamarOuSugerir({ variante = 'topbar' }: { variante?: 
                 aria-invalid={erro ? true : undefined}
                 placeholder={tipo === 'problema' ? 'Ex.: cliquei em Salvar e a tela não respondeu.' : undefined}
               />
-            </div>
+            </Stack>
             {tipo === 'problema' && (
-              <div className="flex flex-col gap-1.5">
+              <Stack gap={2}>
                 <span id="reclamar-severidade" className="text-sm font-medium">Quanto atrapalha? (opcional)</span>
                 <Segmented
                   aria-labelledby="reclamar-severidade"
@@ -208,14 +209,14 @@ export default function ReclamarOuSugerir({ variante = 'topbar' }: { variante?: 
                   onValueChange={setSeveridade}
                   options={SEVERIDADES}
                 />
-              </div>
+              </Stack>
             )}
             {erro && (
               <p role="alert" className="text-sm text-destructive">
                 {erro}
               </p>
             )}
-          </div>
+          </Stack>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setAberto(false)}>
               Cancelar
