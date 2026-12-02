@@ -21,7 +21,7 @@ import { Deferred, Head, router } from '@inertiajs/react';
 import { modoDeNavegar } from './_components/lista/navegacao';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Download, FileSpreadsheet, Package, Plus, RefreshCw, Search, Tag } from 'lucide-react';
+import { Download, FileSpreadsheet, Package, Plus, Search, Tag } from 'lucide-react';
 import { toast } from 'sonner';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -517,11 +517,13 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
               <button
                 type="button"
                 onClick={recarregar}
-                className="inline-flex items-center gap-1.5 text-[11.5px] text-[var(--text-dim)] hover:text-[var(--text)]"
+                // Pílula do "frescor" do protótipo (`cowork/Wagner/cli-pagehead.jsx`, pedido do dono em
+                // 2026-12-02): letra 11px, 2px × 8px, cantos 99px, borda `--border`, fundo `--bg-2` e a
+                // bolinha de 5px. O protótipo não tem o ícone de recarregar; o clique continua recarregando.
+                className="inline-flex items-center gap-[5px] rounded-full border border-[var(--border)] bg-[var(--bg-2)] px-2 py-0.5 text-[11px] text-[var(--text-dim)] hover:text-[var(--text)]"
                 title="Atualizar a lista"
               >
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--pos)]" /> Atualizado {hora}
-                <RefreshCw size={11} aria-hidden />
+                <span aria-hidden className="size-[5px] rounded-full bg-[var(--pos)]" /> Atualizado {hora}
               </button>
               <Button variant="outline" size="sm" onClick={() => irPara('/products/download-excel')}>
                 <FileSpreadsheet size={13} aria-hidden /> Baixar Excel
