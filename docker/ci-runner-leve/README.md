@@ -9,7 +9,11 @@ Medido em 2026-10-27 19:20Z: **1.471 runs na fila** contra **26 rodando**. O gar
 
 ## Como funciona
 
-- **8 vagas** (`ci-leve-1..8`), cada uma um container gerenciado por `ci-runner-leve@N.service`.
+- **12 vagas** (`ci-leve-1..12`, eram 8 até 2026-12-02), cada uma um container gerenciado por `ci-runner-leve@N.service`.
+  Por que 12: no #11790 os 31 jobs desta fila esperaram 56 min (mediana) para rodar ~35 s cada, com o
+  servidor ocioso (CPU 84% livre, `/proc/pressure/io` avg60=0,01, 75 GB de RAM livres). Desde 2026-11-19 o
+  `_work` fica em tmpfs, então o iowait de outubro (abaixo) não se repete do mesmo jeito. Teto atual: espaço
+  em disco (82% com 12 vagas). A medição com a fila cheia está no PR que subiu as vagas.
   ⚠️ **O teto é o DISCO, não a CPU.** Medido 2026-10-27 21:11Z com 16 vagas, logo depois de o
   roteamento entrar no `main`: carga 27 em 24 núcleos, mas CPU 43% ociosa e **43% em iowait**
   (`/proc/pressure/io` some avg60=58). O health do MCP (`/api/mcp/health`), que responde em 0,03 s,
@@ -70,8 +74,11 @@ com as vagas ligadas.
 Do computador de quem tem admin no repo (o `gh` gera o token de registro, que vale 1 hora):
 
 ```bash
-gh api -X POST repos/wagnerra23/oimpresso.com/actions/runners/registration-token --jq .token   | ssh root@192.168.0.50 'cd /opt/oimpresso-ci-src && git pull -q && VAGAS=8 docker/ci-runner-leve/install.sh'
+gh api -X POST repos/wagnerra23/oimpresso.com/actions/runners/registration-token --jq .token   | ssh root@192.168.0.50 'cd /opt/oimpresso-ci-src && git pull -q && VAGAS=12 docker/ci-runner-leve/install.sh'
 ```
+
+No PowerShell o pipe entrega o token com BOM e `\r`, e o runner recusa ("Request headers must contain only
+ASCII characters"). Limpe do lado do host: `... | ssh root@CT100 "cd /opt/oimpresso-ci-src && { tr -cd 'A-Za-z0-9'; echo; } | VAGAS=12 bash docker/ci-runner-leve/install.sh"`.
 
 `/opt/oimpresso-ci-src` é um clone *sparse* do repo, só `docker/ci-runner-leve/`, que acompanha
 o `main`. O `install.sh` é idempotente: vaga que já existe fica como está. Ele só é necessário para
