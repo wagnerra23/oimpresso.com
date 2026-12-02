@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1209 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1214 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -33,6 +33,7 @@
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
+| [`Associacoes`](#associacoes) | 16 | 0 | 1 | 0 | 6 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
@@ -42,7 +43,6 @@
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
-| [`Associacoes`](#associacoes) | 11 | 0 | 0 | 0 | 2 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
@@ -1156,6 +1156,34 @@
 
 - **US-ACCO-013** — DEPRECATION Onda 3: Migration accounts_legacy_map → fin_planos_conta (idempotente) _(`p1` · @claude)_
 
+## Associacoes
+
+
+### review
+
+- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
+
+### todo
+
+- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-001** — Camada de dados da rede — **P0**
+- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
+
+### planned
+
+- **US-ASSOC-006** — Cada associação uma empresa, com migração da empresa Uniafibro — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
+
 ## Comissao
 
 
@@ -1340,26 +1368,6 @@
 - **US-SUPER-009** — Pricing público (`/pricing`)
 - **US-SUPER-010** — Usuario 360 (visão consolidada do cliente)
 - **US-SUPER-011** — Visão geral da plataforma (`/superadmin`)
-
-## Associacoes
-
-
-### todo
-
-- **US-ASSOC-001** — Camada de dados da rede — **P0**
-- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
-
-### planned
-
-- **US-ASSOC-006** — Cada associação uma empresa, com migração da empresa Uniafibro — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
-- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
 
 ## Medicina
 

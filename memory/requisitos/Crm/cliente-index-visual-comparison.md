@@ -127,6 +127,12 @@ Corrige o registro de 2026-12-01: o "fundo atrás da gaveta" **não** era só te
 
 Fica para depois (conteúdo, não forma): linha do documento/cidade e selos no topo (G-01) e os botões de topo (G-02).
 
+**Re-medição pós-deploy do #11769 (2026-12-02, produção):** véu 18%, sombra do `.cd-drawer`, nome 15px/600, abas 12px com
+30px (ativa 600 escura, inativa `--text-dim`) — iguais ao protótipo.
+
+**G-01/G-02 (2026-12-02, PR seguinte):** topo refeito no desenho do `.cd-head`/`.cd-chipsrow`. O chip **Risco** do protótipo
+ficou de fora: em produção o risco mora dentro da aba IA, e um botão próprio depende da decisão B-06 ([W]).
+
 ## Medição 2026-11-25 — todas as pendências de Contatos (prod × protótipo), lista de execução
 
 > Escrita para o Claude que vai resolver: cada item diz onde está, o que a produção faz hoje, o que deve

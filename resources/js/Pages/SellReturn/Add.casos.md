@@ -236,3 +236,21 @@ last_run_ci: "UC-SRADD-01..13 e UC-SRADDV-01..02 verdes na lane PHP / Pest (Sell
 - **Teste:** `SellReturnAddContratoTest` — `UC-SRADD-13 [T0] a tela sabe se a venda tem nota: só a NF-e autorizada da MESMA empresa conta`.
 - **Regressão que defende:** a tela dizer "sem nota" para venda com NF-e (ou mostrar a nota de outra empresa).
 - **Status: 🧪**
+
+## UC-SRADD-14 · O preço e o imposto da devolução vêm da venda `[V0]` `[must]`
+- **Aceite:** Dado uma venda de 1.234,50 sem imposto · Quando o POST manda outro preço ou outro imposto · Então a devolução grava o preço da linha da venda (na sub-unidade, arredondado na precisão da moeda, igual ao que a tela mostra) e o imposto da venda. O desconto segue digitável.
+- **Teste:** `SellReturnAddContratoTest` — `UC-SRADD-14 [V0] o preço e o imposto da devolução vêm da venda, não do request`.
+- **Regressão que defende:** um POST montado inflar a devolução, e com ela o abate do título e o vale-troca (onda 0 do roteiro Devolução V3.2).
+- **Status: 🧪**
+
+## UC-SRADD-15 · Linha de outra venda e desconto inválido são recusados `[V0]` `[E0]` `[must]`
+- **Aceite:** Dado o POST da devolução da venda A · Quando traz uma linha da venda B · Então é recusado com "não pertence a esta venda" e nada é gravado · E desconto negativo, ou percentual acima de 100, é recusado.
+- **Teste:** `SellReturnAddContratoTest` — os dois testes `UC-SRADD-15`.
+- **Regressão que defende:** a linha alheia pulava a trava de lastro e entrava no total.
+- **Status: 🧪**
+
+## UC-SRADD-16 · Com NF-e de devolução valendo, a devolução não diminui nem é excluída `[E0]` `[must]`
+- **Aceite:** Dado uma devolução cuja venda tem NF-e de devolução autorizada (ou em envio) · Quando o POST reduz uma linha, ou alguém exclui a devolução · Então é recusado e o estoque não muda · E aumentar continua permitido. Para reduzir, cancela-se antes a NF-e de devolução no Fiscal.
+- **Teste:** `SellReturnAddContratoTest` — `UC-SRADD-16 [E0] com NF-e de devolução valendo, a devolução não diminui nem é excluída`.
+- **Regressão que defende:** o estoque voltar com a nota de devolução ainda autorizada.
+- **Status: 🧪**

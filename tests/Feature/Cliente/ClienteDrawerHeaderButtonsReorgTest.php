@@ -187,9 +187,9 @@ test('GUARD 10 — drawer header tem chip Anexos abrindo Operações → Documen
         ->toContain("aria-pressed={activeTab === 'operacoes' && opsSubTab === 'documents'}")
         // Contador usa documents_count.
         ->toContain('contact?.documents_count ?? 0')
-        // Icone clipe (lucide Paperclip) importado e usado.
-        ->toContain('Paperclip,')
-        ->toContain('<Paperclip size={11}')
+        // 2026-12-02: o atalho segue o `.cd-hchip` do protótipo (contador em pílula + "anexos",
+        // sem ícone de clipe). O contador e o rótulo é que identificam o atalho.
+        ->toContain('<span>anexos</span>')
         // Clique leva pra Operacoes na sub-aba Documentos.
         ->toContain("setOpsSubTab('documents')")
         // OssTab controlado pelo header (single source of truth da sub-aba).

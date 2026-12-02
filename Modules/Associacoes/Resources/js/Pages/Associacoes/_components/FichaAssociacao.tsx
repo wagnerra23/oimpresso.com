@@ -18,6 +18,7 @@ interface Props {
   ficha: Ficha | null; // null = associação nova
   podeEditar: boolean;
   podeRede: boolean;
+  podeDossie?: boolean;
   onClose: () => void;
   onCriada?: () => void;
 }
@@ -213,7 +214,7 @@ function Documentos({ ficha, podeEditar }: { ficha: Ficha; podeEditar: boolean }
 }
 
 export default function FichaAssociacao(props: Props) {
-  const { ficha, podeEditar, onClose } = props;
+  const { ficha, podeEditar, podeDossie, onClose } = props;
   return (
     <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-xl" data-contract="assoc-ficha">
@@ -222,6 +223,11 @@ export default function FichaAssociacao(props: Props) {
           <SheetDescription>
             {ficha ? `${ficha.cidade}${ficha.regiao ? ` · ${ficha.regiao}` : ''}` : 'A associação entra na rede como linha desta empresa.'}
           </SheetDescription>
+          {ficha && (podeDossie || ficha.dossie) && (
+            <a href={`/associacoes/${ficha.id}/dossie`} className="text-sm font-medium text-primary hover:underline">
+              Abrir dossiê: leis, verbas, documentos e projetos →
+            </a>
+          )}
         </SheetHeader>
         <div className="flex flex-col gap-4 pb-6">
           <Dados key={ficha?.id ?? 'nova'} {...props} />

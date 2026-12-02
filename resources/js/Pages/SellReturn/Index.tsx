@@ -48,6 +48,9 @@ interface Kpis {
 interface SellReturnIndexProps {
   kpis?: Kpis; // deferida (grupo "lista")
   devolucoes?: PaginatorShape<LinhaDevolucao>; // deferida (grupo "lista")
+  // Busca e ordenação feitas no servidor (Onda 0 do roteiro Devolução V3.2): voltam para a tela
+  // para o DataTable manter o termo e a coluna ordenada depois de recarregar.
+  filtros?: { q?: string; sort?: string; dir?: 'asc' | 'desc' };
   permissions: { ver_todas: boolean; ver_proprias: boolean };
 }
 
@@ -119,7 +122,8 @@ const colunas: ColumnDef<LinhaDevolucao>[] = [
 // ──────────────────────────────────────────────────────────────
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
-export default function SellReturnIndex({ kpis, devolucoes, permissions }: SellReturnIndexProps) {
+export default function SellReturnIndex({ kpis, devolucoes, filtros, permissions }: SellReturnIndexProps) {
+  const buscando = Boolean(filtros?.q);
   const soProprias = !permissions.ver_todas && permissions.ver_proprias;
   const comSaldo = kpis?.com_saldo ?? 0;
 
@@ -162,7 +166,7 @@ export default function SellReturnIndex({ kpis, devolucoes, permissions }: SellR
           </Grid>
 
           <div data-contract="lista" className="mt-6">
-            {!devolucoes || devolucoes.data.length === 0 ? (
+            {!devolucoes || (devolucoes.data.length === 0 && !buscando) ? (
               <EmptyState
                 icon="rotate-ccw"
                 title="Nenhuma devolução registrada"
@@ -174,6 +178,10 @@ export default function SellReturnIndex({ kpis, devolucoes, permissions }: SellR
                 data={devolucoes.data}
                 pagination={devolucoes}
                 endpoint="/sell-return"
+                filters={{ sort: filtros?.sort || undefined, dir: filtros?.sort ? filtros?.dir : undefined }}
+                initialSearch={filtros?.q ?? ''}
+                searchPlaceholder="Buscar por devolução, venda ou cliente"
+                emptyMessage="Nenhuma devolução com essa busca."
                 caption="Devoluções de venda"
                 rowKey={(d) => d.id}
               />
