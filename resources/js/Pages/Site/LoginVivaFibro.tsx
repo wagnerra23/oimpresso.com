@@ -3,6 +3,7 @@
 // Estilo em public/uniafibro/login-vivafibro.css, idêntico à prévia aprovada (nota acima de 9,75).
 import { useState, type FormEvent } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
+import { Checkbox } from '@/Components/ui/checkbox';
 
 const WHATSAPP = 'https://wa.me/5548999872822?text=Ol%C3%A1%21%20Quero%20conhecer%20a%20VivaFibro%20para%20a%20minha%20associa%C3%A7%C3%A3o.';
 
@@ -73,7 +74,7 @@ export default function LoginVivaFibro() {
               </div>
               <div className="vfl-linha">
                 <label className="vfl-lembrar" htmlFor="vfl-lembrar">
-                  <input id="vfl-lembrar" type="checkbox" checked={form.data.remember} onChange={(e) => form.setData('remember', e.target.checked)} />
+                  <Checkbox id="vfl-lembrar" className="vfl-check" checked={form.data.remember} onCheckedChange={(v) => form.setData('remember', v === true)} />
                   Manter conectado
                 </label>
                 <a className="vfl-link" href="/password/reset">Esqueci a senha</a>

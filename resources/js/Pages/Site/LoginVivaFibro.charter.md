@@ -2,7 +2,7 @@
 id: resources-js-pages-site-loginvivafibro-charter
 page: /entrar/vivafibro
 component: resources/js/Pages/Site/LoginVivaFibro.tsx
-related_prototype: "prévia aprovada em 2026-12-02 (login-vivafibro, computador e celular, nota acima de 9,75)"
+related_prototype: "n/a — prévia aprovada em 2026-12-02 (login-vivafibro, computador e celular, nota acima de 9,75)"
 owner: wagner
 status: draft
 last_validated: "2026-12-02"
