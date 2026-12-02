@@ -121,9 +121,13 @@ As associações de fibromialgia (primeira: Uniafibro-SC / AGFESC) recebem recur
 
 > owner: claude · priority: p1 · status: done · type: story
 
-**Implementado em:** `Modules/Captacao/Database/Migrations/2026_12_02_000001_add_fonte_id_to_captacao_projetos.php` · `Modules/Captacao/Entities/` (relações `Projeto::fonte/emendas`, `Fonte::projetos/aportes/emendas`, `Aporte::doador/comprovantes`, `Comprovante::aporte`) · `Modules/Captacao/Http/Controllers/ProjetosController.php` · `Modules/Captacao/Http/Controllers/FontesController.php` · `Modules/Captacao/Http/Controllers/EmendasController.php` · `Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx` · `Fontes.tsx` · `Emendas.tsx` · `Aportes.tsx`
+**Implementado em:** `Modules/Captacao/Database/Migrations/2026_12_02_000001_add_fonte_id_to_captacao_projetos.php` · `Modules/Captacao/Entities/Projeto.php` · `Modules/Captacao/Entities/Fonte.php` · `Modules/Captacao/Entities/Aporte.php` · `Modules/Captacao/Entities/Comprovante.php` · `Modules/Captacao/Http/Controllers/ProjetosController.php` · `Modules/Captacao/Http/Controllers/FontesController.php` · `Modules/Captacao/Http/Controllers/EmendasController.php` · `Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx` · `Modules/Captacao/Resources/js/Pages/Captacao/Fontes.tsx` · `Modules/Captacao/Resources/js/Pages/Captacao/Emendas.tsx` · `Modules/Captacao/Resources/js/Pages/Captacao/Aportes.tsx`
+
+Relações novas nos models: projeto → fonte e emendas; fonte → projetos, aportes e emendas; aporte → doador e comprovantes; comprovante → aporte.
 
 **Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php` (UC-CAPTP-08, UC-CAPTP-09, UC-CAPTF-05, UC-CAPTE-07, lane verticais-pest)
+
+**DoD:** projeto grava a fonte da mesma empresa e recusa a de outra; a lista de projetos filtra por fonte e mostra aportes na lista (retirado não conta) e emendas ligadas, com link para aportes, emendas e prestação de contas filtrados pelo projeto; a fonte mostra projetos, aportes e emendas ligados; emendas filtram por projeto e fonte e ignoram id de outra empresa.
 
 Pedido de [W] em 2026-12-02 ("tudo tem que estar ligado, eu quero ver"). Até aqui as telas eram ilhas e o projeto não sabia a que fonte concorria.
 
