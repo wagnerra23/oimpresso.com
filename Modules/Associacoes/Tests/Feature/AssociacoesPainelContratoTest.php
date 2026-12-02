@@ -116,8 +116,8 @@ it('UC-PAINEL-01 · a diretoria vê a rede da empresa dela e nada da outra empre
     expect($linhas->has($x->id))->toBeFalse();
     expect(collect($props['pendencias'] ?? [])->pluck('associacao_id')->all())->not->toContain($x->id);
     expect((int) data_get($props, 'kpis.associadasAtivas'))->toBeGreaterThanOrEqual(2);
-    // Nenhum dado pessoal: as linhas só carregam id, nome, cidade e total.
-    expect(array_keys($linhas[$a->id]))->toBe(['id', 'nome', 'cidade', 'ativas']);
+    // Nenhum dado pessoal: as linhas só carregam id, nome, cidade, vínculo e totais (ADR 0464 D4).
+    expect(array_keys($linhas[$a->id]))->toBe(['id', 'nome', 'cidade', 'vinculada', 'ativas', 'planosAtivos']);
 });
 
 it('UC-PAINEL-02 · o representante vê só os números da associação dele', function () {

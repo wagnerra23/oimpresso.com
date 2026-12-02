@@ -168,7 +168,8 @@ it('UC-ASSOCI-02 · empresa 99 não vê nem cadastra associada da 98', function 
     ])->assertSessionHasErrors(['associacao_id', 'contact_id']);
     $this->post('/associacoes/associadas/'.$associada98->id.'/desligar', ['desligada_em' => now()->toDateString()])->assertNotFound();
 
-    // Controle positivo: a diretoria da 98 vê a mesma associada.
+    // Controle positivo: a diretoria da 98 vê a mesma associada (com o aceite visivel_rede, ADR 0464 D5).
+    app(Consentimentos::class)->conceder($associada98, Consentimentos::VISIVEL_REDE, 'cadastro');
     assocdComo($this, $this->diretoria);
     expect(array_column(assocdLista($this)['associadas'], 'id'))->toContain((int) $associada98->id);
 });
@@ -198,20 +199,22 @@ it('UC-ASSOCI-03 · representante vê e cadastra só na associação dele', func
     expect(Associada::query()->where('contact_id', $contato)->exists())->toBeTrue();
 });
 
-it('UC-ASSOCI-04 · celular sai mascarado; diretoria só vê o nome com o aceite visivel_rede', function () {
+it('UC-ASSOCI-04 · celular sai mascarado; diretoria só vê a associada com o aceite visivel_rede', function () {
     $celular = '48912345678';
     $contato = assocdContato($this->b98, $this->diretoria->id, $celular);
     $associada = assocdAssociada($this->b98, (int) $this->a->id, $contato);
 
+    // ADR 0464 D5: sem o aceite, a diretoria (e o Admin, pelo Gate::before) não vê nem a linha.
     assocdComo($this, $this->diretoria);
-    $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
-    expect($linha['celular'])->toBe('(48) 9****-**78')
-        ->and(json_encode(assocdLista($this)))->not->toContain($celular)
-        ->and($linha['nome'])->toBeNull();
+    expect(collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id))->toBeNull()
+        ->and(json_encode(assocdLista($this)))->not->toContain($celular);
 
     app(Consentimentos::class)->conceder($associada, Consentimentos::VISIVEL_REDE, 'cadastro');
     $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
-    expect($linha['nome'])->not->toBeNull();
+    expect($linha)->not->toBeNull()
+        ->and($linha['nome'])->not->toBe('')
+        ->and($linha['celular'])->toBe('(48) 9****-**78')
+        ->and(json_encode(assocdLista($this)))->not->toContain($celular);
 
     // O representante da associação vê o nome mesmo sem o aceite da rede.
     app(Consentimentos::class)->revogar($associada, Consentimentos::VISIVEL_REDE);
@@ -262,6 +265,8 @@ it('UC-ASSOCI-06 · desligar guarda situação e data; consentimento não se apa
 it('UC-ASSOCI-07 · sem associacoes.editar não cadastra nem desliga, mas vê a lista', function () {
     $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE], $this->t98);
     $associada = assocdAssociada($this->b98, (int) $this->a->id, assocdContato($this->b98, $this->diretoria->id));
+    // Na federação, quem não representa a associação só vê a associada com aceite (ADR 0464 D5).
+    app(Consentimentos::class)->conceder($associada, Consentimentos::VISIVEL_REDE, 'cadastro');
 
     assocdComo($this, $leitor);
     expect(array_column(assocdLista($this)['associadas'], 'id'))->toContain((int) $associada->id);

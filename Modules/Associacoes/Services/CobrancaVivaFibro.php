@@ -30,7 +30,10 @@ class CobrancaVivaFibro
 
     public const TRIAL_DIAS = 30;
 
-    public function __construct(private readonly AssinaturaService $assinaturas) {}
+    public function __construct(
+        private readonly AssinaturaService $assinaturas,
+        private readonly AgregadoDaRede $agregado,
+    ) {}
 
     /** Índice da faixa (0, 1, 2) ou null acima de 500 (sob consulta). */
     public static function faixa(int $ativos): ?int
@@ -56,14 +59,13 @@ class CobrancaVivaFibro
         return $ciclo === 'anual' ? $mensal * 10 : $mensal;
     }
 
-    /** Associados ativos que contam para a faixa (só o número sai da empresa da associação). */
+    /**
+     * Associados ativos que contam para a faixa. Só o número sai da empresa da associação, e pelo
+     * único leitor de outra empresa, o {@see AgregadoDaRede} (ADR 0464 D4).
+     */
     public function ativos(int $empresaDaRede, object $a): int
     {
-        if (! empty($a->empresa_id)) {
-            return (int) DB::table('assoc_associadas')->where('business_id', (int) $a->empresa_id)->where('situacao', 'ativa')->count();
-        }
-
-        return (int) DB::table('assoc_associadas')->where('business_id', $empresaDaRede)->where('associacao_id', (int) $a->id)->where('situacao', 'ativa')->count();
+        return (int) ($this->agregado->porAssociacao($empresaDaRede, [(int) $a->id])[0]['ativas'] ?? 0);
     }
 
     /** @return array<string, mixed> Resumo para o dossiê. */

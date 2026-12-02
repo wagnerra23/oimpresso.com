@@ -374,4 +374,35 @@ class NfseController extends Controller
 
         return redirect($nfse->pdf_url);
     }
+
+    /**
+     * Baixa o XML da NFS-e autorizada.
+     *
+     * `xml_retorno` guarda o XML da nota quando o provedor o devolve (Sistema Nacional:
+     * `nfseXmlGZipB64` já descompactado no SnNfseAdapter). Sem a nota, ele guarda o corpo
+     * bruto da resposta (JSON) — isso NÃO é o XML da nota, então responde 404 em vez de
+     * entregar outra coisa com nome de .xml. O tenant vem do global scope do model
+     * (route model binding): nota de outra empresa também é 404.
+     */
+    public function xml(NfseEmissao $nfse)
+    {
+        $this->authorize('nfse.view');
+
+        if (! self::temXmlDaNota($nfse->xml_retorno)) {
+            abort(404, 'XML não disponível para esta nota.');
+        }
+
+        $numero = preg_replace('/[^0-9]/', '', (string) ($nfse->numero ?: $nfse->id));
+
+        return response($nfse->xml_retorno, 200, [
+            'Content-Type'        => 'application/xml; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="nfse-' . $numero . '.xml"',
+        ]);
+    }
+
+    /** O retorno guardado é o XML da nota (e não o corpo JSON da resposta)? */
+    public static function temXmlDaNota(?string $xml): bool
+    {
+        return $xml !== null && str_starts_with(ltrim($xml), '<');
+    }
 }

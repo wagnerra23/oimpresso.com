@@ -5,6 +5,7 @@ namespace Modules\Associacoes\Services;
 use App\Utils\ModuleUtil;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Modules\Associacoes\Entities\Representante;
 
 /**
@@ -15,6 +16,10 @@ use Modules\Associacoes\Entities\Representante;
  *  2. permissão `associacoes.access`;
  *  3. alcance: com `associacoes.rede` (ou superadmin) vê a rede inteira; sem ela, só as
  *     associações em que é representante (`assoc_representantes`).
+ *  4. ADR 0464 D5: numa EMPRESA DE ASSOCIAÇÃO (a que é `empresa_id` de alguma ficha de
+ *     federação) não existe "rede": `associacoes.rede` não vale ali, e quem tem
+ *     `associacoes.access` vê a empresa inteira — que é só a própria associação. Outras
+ *     associações nunca abrem, porque moram em outras empresas (escopo de empresa, ADR 0093).
  *
  * O ModuleUtil vem do container (app()), nunca `new`: os testes trocam o pacote por empresa.
  */
@@ -46,9 +51,41 @@ class AssociacoesAcesso
             ->hasThePermissionInSubscription($businessId, self::PACOTE, 'superadmin_package');
     }
 
+    /** @var array<int, bool> */
+    private array $membroCache = [];
+
     public function veARede(Authenticatable $user): bool
     {
+        if ($this->ehEmpresaDeAssociacao($this->empresaDe($user))) {
+            return false;
+        }
+
         return $user->can(self::PERMISSAO_REDE) || $user->can('superadmin');
+    }
+
+    /**
+     * A empresa é a de uma associação que aderiu a uma federação (ADR 0464)? Lê a ficha da
+     * federação pela coluna `empresa_id`, fora do escopo de empresa: só devolve sim/não,
+     * nenhum dado da outra empresa.
+     */
+    public function ehEmpresaDeAssociacao(int $businessId): bool
+    {
+        if ($businessId <= 0) {
+            return false;
+        }
+
+        return $this->membroCache[$businessId] ??= DB::table('assoc_associacoes')
+            ->where('empresa_id', $businessId)
+            ->where('business_id', '!=', $businessId)
+            ->exists();
+    }
+
+    /** Empresa do contexto: a da sessão (troca de empresa do superadmin) ou a do usuário. */
+    public function empresaDe(Authenticatable $user): int
+    {
+        $sessao = session('user.business_id');
+
+        return (int) ($sessao ?: ($user->business_id ?? 0));
     }
 
     /**
@@ -59,6 +96,10 @@ class AssociacoesAcesso
      */
     public function associacoesVisiveis(Authenticatable $user): ?array
     {
+        // Empresa de associação: tudo da empresa é da própria associação (ADR 0464 D5).
+        if ($this->ehEmpresaDeAssociacao($this->empresaDe($user))) {
+            return null;
+        }
         if ($this->veARede($user)) {
             return null;
         }
