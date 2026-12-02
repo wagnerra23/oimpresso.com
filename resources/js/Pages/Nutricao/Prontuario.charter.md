@@ -4,7 +4,7 @@ component: resources/js/Pages/Nutricao/Prontuario.tsx
 owner: wagner
 status: draft
 parent_module: Nutricao
-related_prototype: n/a (herda PT-03 Detalhe; segue o Padrão de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
   rota: /nutricao/planos
   rota_nome: nutricao.prontuario        # name() da rota — é o que o guard procura

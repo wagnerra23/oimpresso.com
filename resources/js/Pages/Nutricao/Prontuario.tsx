@@ -16,6 +16,7 @@ import Chart from '@/Components/shared/Chart';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
+import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -182,6 +183,19 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
     setRetifica(null);
   };
 
+  // Etapas do acompanhamento nutricional (perfil `nutricao` do protótipo saude/Dossie.dc.html), derivadas só
+  // das partes do prontuário e das medidas que a tela já recebe; o diário do app ainda não chega aqui.
+  const tem = (tipo: string) => registros.some((r) => r.tipo === tipo);
+  const passos = [
+    { titulo: 'Anamnese', feito: tem('anamnese') },
+    { titulo: 'Antropometria', feito: medidas.length > 0 },
+    { titulo: 'Diagnóstico nutricional', feito: tem('diagnostico') },
+    { titulo: 'Conduta', feito: tem('conduta') },
+    { titulo: 'Evolução', feito: tem('evolucao') },
+  ];
+  const proxima = passos.findIndex((p) => !p.feito);
+  const etapas = passos.map((p, i): EtapaDossie => ({ titulo: p.titulo, estado: p.feito ? 'feito' : i === proxima ? 'agora' : 'depois' }));
+
   return (
     <div data-screen-label="Prontuário nutricional">
       <PageHeader
@@ -207,6 +221,16 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
             <KpiCard label="Cintura (cm)" value={decimal1(ultima?.cintura_cm)} icon="ruler" />
             <KpiCard label="Registros" value={registros.length} icon="file-text" />
           </KpiGrid>
+
+          <DossieFaixa titulo="Lado a lado:">
+            antropometria, diagnóstico, conduta e evolução do paciente, sem apagar nada: corrigir é retificar. Só os nutricionistas da equipe leem.
+          </DossieFaixa>
+
+          <DossieTrilha
+            titulo="Acompanhamento nutricional"
+            meta={proxima === -1 ? 'todas as etapas feitas' : `etapa ${proxima + 1} de ${etapas.length} · próximo passo: ${etapas[proxima]?.titulo.toLowerCase() ?? ''}`}
+            etapas={etapas}
+          />
 
           <Stack gap={3} className={CARTAO} data-contract="nut-antropometria" aria-labelledby="nut-antro-titulo" asChild>
             <section>
@@ -323,6 +347,16 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
               </p>
             </section>
           </Stack>
+          <DossieCartao
+            id="nut-regras"
+            titulo="O que este dossiê guarda"
+            meta="regras"
+            linhas={[
+              { titulo: 'Prontuário', sub: 'Anamnese, diagnóstico, conduta e evolução; corrigir cria uma retificação', selo: 'CFN 594/2017', variante: 'neutral' },
+              { titulo: 'Antropometria', sub: 'Peso, altura e cintura por data; o IMC é calculado', selo: `${medidas.length} ${medidas.length === 1 ? 'medida' : 'medidas'}`, variante: 'neutral' },
+              { titulo: 'Assinatura', sub: 'Cada registro leva o CRN de quem escreveu', selo: 'CRN', variante: 'success' },
+            ]}
+          />
         </Stack>
       </Grid>
       {aberto === 'registro' && <NovoRegistro plano={plano} tipos={tipos} retifica={retifica} onClose={fechar} />}
