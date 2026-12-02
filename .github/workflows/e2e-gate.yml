@@ -168,6 +168,7 @@ jobs:
           BCRYPT_ROUNDS=4
           TELESCOPE_ENABLED=false
           VIEW_COMPILED_PATH=storage/framework/views
+          VIVAFIBRO_EMPRESA_VENDEDORA=1
           EOF
           php artisan key:generate --force
           php artisan package:discover --ansi
@@ -182,6 +183,9 @@ jobs:
           # seeder do Ponto: acrescenta associacoes_module à MESMA assinatura ativa. Sem a área no
           # código (antes do #10880) não grava nada e o spec se pula.
           php artisan db:seed --class=Database\\Seeders\\VisregAssociacoesPortalSeeder --force
+          # C1-12 (PR C1 · vivafibro): cadastro VivaFibro precisa do pacote Associações e das permissões
+          # do papel Caixa; a empresa vendedora do E2E é o biz=1 (VIVAFIBRO_EMPRESA_VENDEDORA no .env).
+          php artisan db:seed --class=Database\\Seeders\\VisregVivaFibroCadastroSeeder --force
           # FSM da Oficina (oficina_mecanica_os) é per-business e o biz=1 nasce SÓ no
           # VisregTenantSeeder (acima) — sem este re-run, /fsm/start-pipeline responde 422
           # "Processo não cadastrado" e o UC-11 trava no gate (run 27275766546). Seeder

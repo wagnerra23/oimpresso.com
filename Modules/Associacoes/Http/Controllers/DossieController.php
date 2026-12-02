@@ -138,7 +138,7 @@ class DossieController extends Controller
         $a = $this->alcancada($request, $id);
         $dados = $request->validate([
             'plano' => ['required', 'in:'.implode(',', self::PLANOS)],
-            'ciclo' => ['required', 'in:'.implode(',', CobrancaVivaFibro::CICLOS)],
+            'ciclo' => ['required', 'in:'.implode(',', CobrancaVivaFibro::ciclos())],
         ]);
         try {
             $assinatura = $this->cobranca->assinar($this->empresa($request), (int) $a->id, $dados['plano'], $dados['ciclo'], (int) $request->user()->id);

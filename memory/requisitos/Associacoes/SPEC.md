@@ -243,6 +243,22 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - Teste: psicóloga não abre o registro da nutrição; profissional fora da equipe do paciente recebe 403; nenhuma resposta traz registro sigiloso de outra profissão.
 - Nota visual acima de 9,75 no computador e no celular.
 
+### US-ASSOC-028 · Vender sozinho: cadastro, cobrança, contratos e segurança (PR C1) — **P1**
+
+> owner: wagner · priority: p1 · status: review · type: story · blocked_by: #11824 · ADR 0471 · ADR 0473
+
+- Cadastro no vivafibro.com.br (`/cadastro/vivafibro`) cria a empresa da associação pelo `EmpresaDaAssociacao`, com o pacote do plano e 30 dias grátis sem cartão.
+- Planos da tabela aprovada (só em `config/vivafibro.php`), faixa por associados ativos que muda no ciclo seguinte, anual = 10 meses, sem fidelidade; Pix/boleto pelo PaymentGateway e RecurringBilling, NFS-e a cada pagamento.
+- Fim do teste ou inadimplência: lê e exporta tudo; escrita volta 403 com aviso.
+- Aceite versionado de termos, privacidade e contrato de operador; RIPD publicado.
+- Texto clínico cifrado em repouso; backup com teste de restauração no RUNBOOK; acesso do superadmin a outra empresa registrado no painel de acessos.
+
+**DoD:** C1-01..C1-12 verdes (lista fechada da aba "Comercialização"); nenhum valor fora da tabela; cobrança e NFS-e só em sandbox nos testes.
+
+**Implementado em:** `Modules/Associacoes/Services/CadastroVivaFibro.php` · `Modules/Associacoes/Services/CobrancaVivaFibro.php` · `Modules/Associacoes/Listeners/EmitirNfseDaMensalidadeVivaFibro.php` · `app/Http/Middleware/SomenteLeituraSemAssinatura.php` · `resources/js/Pages/Site/CadastroVivaFibro.tsx` · teste `Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php` · `tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php` · `tests/Feature/VivaFibro/AcessoDaPlataformaContratoTest.php` · `e2e/vivafibro-cadastro.spec.ts`
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -255,6 +271,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - 2026-12-02 · v1.7 — US-ASSOC-020 a 022 planejadas: dossiê do paciente com acesso em duas camadas (decisão [W] 2026-12-02: sem aceite do associado a associação vê presença, etapas, direitos e documentos; CID, dor e laudo só com aceite registrado e revogável), atendimentos com dor de 0 a 10 e aposentadoria pela LC 142/2013.
 - 2026-12-02 · v1.8 — US-ASSOC-023 planejada: dossiê de cada profissão a partir do protótipo dos 7 dossiês (canvas Navegação SAÚDE, nota 9,8), num componente `Dossie` único com o da associação (decisão [W] 2026-12-02: "o dossiê de cada profissão é fundamental para se achar").
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
+- 2026-12-02 · v2.0 — US-ASSOC-028 (PR C1 "Vender sozinho"): cadastro público, cobrança por faixa com virada de ciclo, NFS-e no pagamento, só leitura sem pagamento, aceites versionados, cifra do texto clínico (ADR 0471 e 0473).
 
 ## Referências
 

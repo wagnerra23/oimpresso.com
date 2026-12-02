@@ -558,6 +558,15 @@ Route::middleware(['setData'])->group(function () {
         ->middleware('guest')
         ->name('login.vivafibro');
 
+    // PR C1 (ADR 0471 · C1-01/02/08): a associação se cadastra sozinha, com 30 dias grátis e sem
+    // cartão. Mesmo caminho de criação de empresa do superadmin (EmpresaDaAssociacao).
+    Route::get('/cadastro/vivafibro', [\Modules\Associacoes\Http\Controllers\CadastroVivaFibroController::class, 'create'])
+        ->middleware('guest')
+        ->name('vivafibro.cadastro');
+    Route::post('/cadastro/vivafibro', [\Modules\Associacoes\Http\Controllers\CadastroVivaFibroController::class, 'store'])
+        ->middleware(['guest', 'throttle:5,10'])
+        ->name('vivafibro.cadastro.store');
+
     // PR3: login social via Socialite (Google + Microsoft).
     // throttle:10,1 — anti-bruteforce no callback OAuth (state token guessing).
     Route::get('/auth/{provider}/redirect', [\App\Http\Controllers\Auth\SocialAuthController::class, 'redirect'])

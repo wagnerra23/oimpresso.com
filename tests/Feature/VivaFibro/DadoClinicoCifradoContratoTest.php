@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-ASSOC-028
 
 use App\Casts\CifradoEmRepouso;
 use App\Support\Clinico\CamposCifrados;

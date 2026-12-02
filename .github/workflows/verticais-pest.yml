@@ -930,7 +930,8 @@ jobs:
         #
         # ENTRA 2026-12-03 — PR C1 (vivafibro): VivaFibro/DadoClinicoCifradoContratoTest (C1-09: texto
         # clínico cifrado no banco, legado legível) e VivaFibro/AcessoDaPlataformaContratoTest (C1-10: entrar
-        # como usuário de outra empresa fica no painel de acessos).
+        # como usuário de outra empresa fica no painel de acessos) e Associacoes/VivaFibroVendaContratoTest
+        # (C1-01..08, C1-11: cadastro, faixa, webhook Pix/boleto, NFS-e, só leitura, aceites, isolamento).
         #
         # ENTRA 2026-11-16 — Superadmin/SubscriptionConfirmContratoTest (UC-SACF-01..07): o confirm
         # só cria assinatura com gateway configurado; GET → 405; offline nasce `waiting`; pacote
@@ -1297,6 +1298,7 @@ jobs:
             tests/Feature/Site/SiteAuthContratoTest.php \
             tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php \
             tests/Feature/VivaFibro/AcessoDaPlataformaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php \
             --colors=always || rc_principal=$?
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-verticais-junit-fisio-painel.xml \

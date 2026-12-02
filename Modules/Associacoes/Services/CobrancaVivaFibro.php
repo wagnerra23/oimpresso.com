@@ -4,59 +4,63 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Services;
 
+use App\Services\VivaFibro\Planos;
 use App\Utils\ContactUtil;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\RecurringBilling\Models\Plan;
+use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\AssinaturaService;
 use RuntimeException;
 
 /**
- * Cobrança dos planos VivaFibro (US-ASSOC-018 · preços aprovados por [W] em 2026-12-02).
+ * Cobrança dos planos VivaFibro (US-ASSOC-018 · ADR 0471).
  *
- * Preço pela faixa de associados ativos: Associação R$ 79/139/219 e Premium R$ 199/279/399 (até
- * 50/200/500). 30 dias grátis; anual = 10 meses; sem fidelidade; acima de 500, sob consulta.
+ * Preço pela faixa de associados ativos, 30 dias grátis, anual = 10 meses, sem fidelidade, acima
+ * da última faixa sob consulta. A tabela mora SÓ em config('vivafibro') e é lida por
+ * {@see Planos} (C1-04: nenhum valor fora da tabela aprovada; nada fixo neste arquivo).
  * Reusa a cobrança recorrente do oimpresso (RecurringBilling): um plano por plano × faixa × ciclo
  * na empresa que vende, a associação como cliente pelo CNPJ e uma assinatura em trial.
  * Inadimplente (past_due/canceled) perde o Premium sem apagar nada ({@see self::suspensa()}).
  */
 class CobrancaVivaFibro
 {
-    public const PRECOS = ['associacao' => [79, 139, 219], 'premium' => [199, 279, 399]];
-
-    public const LIMITES = [50, 200, 500];
-
-    public const CICLOS = ['mensal', 'anual'];
-
-    public const TRIAL_DIAS = 30;
-
     public function __construct(
         private readonly AssinaturaService $assinaturas,
         private readonly AgregadoDaRede $agregado,
     ) {}
 
-    /** Índice da faixa (0, 1, 2) ou null acima de 500 (sob consulta). */
+    /** Índice da faixa (0, 1, 2) ou null acima da última (sob consulta). */
     public static function faixa(int $ativos): ?int
     {
-        foreach (self::LIMITES as $i => $limite) {
-            if ($ativos <= $limite) {
-                return $i;
-            }
-        }
-
-        return null;
+        return Planos::faixa($ativos);
     }
 
-    /** Valor da cobrança no ciclo; null quando é sob consulta. */
+    /** Valor da cobrança no ciclo; null quando é sob consulta ou o plano não existe. */
     public static function valor(string $plano, int $ativos, string $ciclo): ?float
     {
-        $f = self::faixa($ativos);
-        if ($f === null || ! isset(self::PRECOS[$plano])) {
+        if (! self::planoExiste($plano) || ! in_array($ciclo, self::ciclos(), true)) {
             return null;
         }
-        $mensal = (float) self::PRECOS[$plano][$f];
 
-        return $ciclo === 'anual' ? $mensal * 10 : $mensal;
+        return Planos::valor($plano, $ativos, $ciclo);
+    }
+
+    /** @return list<string> */
+    public static function ciclos(): array
+    {
+        return array_keys((array) config('vivafibro.ciclos'));
+    }
+
+    public static function planoExiste(string $plano): bool
+    {
+        return is_array(config("vivafibro.planos.{$plano}"));
+    }
+
+    public static function trialDias(): int
+    {
+        return (int) config('vivafibro.trial_dias');
     }
 
     /**
@@ -89,7 +93,7 @@ class CobrancaVivaFibro
 
         return [
             'ativos' => $ativos,
-            'faixa' => $faixa === null ? null : self::LIMITES[$faixa],
+            'faixa' => $faixa === null ? null : Planos::faixas()[$faixa],
             'precos' => [
                 'associacao' => ['mensal' => self::valor('associacao', $ativos, 'mensal'), 'anual' => self::valor('associacao', $ativos, 'anual')],
                 'premium' => ['mensal' => self::valor('premium', $ativos, 'mensal'), 'anual' => self::valor('premium', $ativos, 'anual')],
@@ -101,7 +105,7 @@ class CobrancaVivaFibro
     /** Gera (ou troca) a assinatura da associação, com 30 dias grátis. Devolve o id da assinatura. */
     public function assinar(int $empresaDaRede, int $associacaoId, string $plano, string $ciclo, int $usuario): int
     {
-        if (! isset(self::PRECOS[$plano]) || ! in_array($ciclo, self::CICLOS, true)) {
+        if (! self::planoExiste($plano) || ! in_array($ciclo, self::ciclos(), true)) {
             throw new RuntimeException('Plano ou ciclo inválido.');
         }
         $a = DB::table('assoc_associacoes')->where('business_id', $empresaDaRede)->where('id', $associacaoId)->first();
@@ -111,22 +115,11 @@ class CobrancaVivaFibro
         $ativos = $this->ativos($empresaDaRede, $a);
         $valor = self::valor($plano, $ativos, $ciclo);
         if ($valor === null) {
-            throw new RuntimeException('Acima de 500 associados ativos o preço é sob consulta.');
+            throw new RuntimeException('Acima da última faixa de associados ativos o preço é sob consulta.');
         }
         $faixa = (int) self::faixa($ativos);
 
-        $planoRb = Plan::firstOrCreate(
-            ['business_id' => $empresaDaRede, 'slug' => "vivafibro-{$plano}-f{$faixa}-{$ciclo}"],
-            [
-                'name' => sprintf('VivaFibro %s · até %d ativos (%s)', $plano === 'premium' ? 'Associação Premium' : 'Associação', self::LIMITES[$faixa], $ciclo),
-                'description' => 'Plano VivaFibro (WR Sistemas). 30 dias grátis; sem fidelidade.',
-                'valor' => $valor,
-                'ciclo' => $ciclo,
-                'trial_days' => self::TRIAL_DIAS,
-                'ativo' => true,
-                'metadata' => ['origem' => 'vivafibro', 'plano' => $plano, 'faixa' => $faixa],
-            ]
-        );
+        $planoRb = $this->planoDaFaixa($empresaDaRede, $plano, $faixa, $ciclo);
 
         $contato = $this->contato($empresaDaRede, $a, $usuario);
 
@@ -137,7 +130,7 @@ class CobrancaVivaFibro
             'plan_id' => $planoRb->id,
             'contact_id' => $contato,
             'status' => 'trialing',
-            'start_date' => now()->addDays(self::TRIAL_DIAS)->toDateString(),
+            'start_date' => now()->addDays(self::trialDias())->toDateString(),
             'payment_method' => 'pix',
             'metadata' => ['origem' => 'vivafibro', 'associacao_id' => (int) $a->id, 'ciclo' => $ciclo, 'valor' => $valor],
         ]);
@@ -148,6 +141,85 @@ class CobrancaVivaFibro
         DB::table('assoc_associacoes')->where('id', $a->id)->update(['assinatura_id' => $id, 'plano' => $plano, 'updated_at' => now()]);
 
         return $id;
+    }
+
+    /**
+     * Plano do RecurringBilling para plano × faixa × ciclo, com o valor da tabela aprovada.
+     * Se a tabela (config) mudou por decisão de [W], o plano passa a cobrar o valor novo.
+     */
+    public function planoDaFaixa(int $empresaDaRede, string $plano, int $faixa, string $ciclo): Plan
+    {
+        $valor = (float) (Planos::mensal($plano, $faixa) * Planos::meses($ciclo));
+        $planoRb = Plan::firstOrCreate(
+            ['business_id' => $empresaDaRede, 'slug' => "vivafibro-{$plano}-f{$faixa}-{$ciclo}"],
+            [
+                'name' => sprintf('VivaFibro %s · até %d ativos (%s)', (string) config("vivafibro.planos.{$plano}.nome"), Planos::faixas()[$faixa], $ciclo),
+                'description' => 'Plano VivaFibro (WR Sistemas). Teste grátis; sem fidelidade.',
+                'valor' => $valor,
+                'ciclo' => $ciclo,
+                'trial_days' => self::trialDias(),
+                'ativo' => true,
+                'metadata' => ['origem' => 'vivafibro', 'plano' => $plano, 'faixa' => $faixa],
+            ]
+        );
+        if (abs((float) $planoRb->valor - $valor) > 0.001) {
+            $planoRb->update(['valor' => $valor]);
+        }
+
+        return $planoRb;
+    }
+
+    /**
+     * Virada de ciclo (C1-03 · ADR 0471 D2), diária antes do rb:generate-invoices:
+     *  - teste que acabou vira assinatura ativa com a 1ª mensalidade vencendo no último dia do
+     *    teste (pré-pago); sem pagamento, a empresa fica só leitura até pagar;
+     *  - perto do vencimento, a faixa é recalculada pelos associados ativos de hoje e o próximo
+     *    ciclo já sai na faixa nova. A faixa nunca muda no meio de um ciclo já cobrado.
+     *
+     * @return array{ativadas: int, reajustadas: int}
+     */
+    public function virarCiclo(int $empresaDaRede, ?Carbon $hoje = null, int $antecedenciaDias = 3): array
+    {
+        $hoje ??= Carbon::today();
+        $ativadas = 0;
+        $reajustadas = 0;
+        $subs = Subscription::query()->withoutGlobalScopes() // SUPERADMIN: cron da empresa vendedora, filtrada abaixo.
+            ->where('business_id', $empresaDaRede)->whereIn('status', ['trialing', 'active'])->get();
+        foreach ($subs as $sub) {
+            $meta = (array) ($sub->metadata ?? []);
+            if (($meta['origem'] ?? null) !== 'vivafibro') {
+                continue;
+            }
+            if ($sub->status === 'trialing') {
+                if (Carbon::parse((string) $sub->start_date)->lte($hoje)) {
+                    $sub->forceFill(['status' => 'active', 'next_due_date' => Carbon::parse((string) $sub->start_date)->toDateString()])->save();
+                    $ativadas++;
+                }
+
+                continue;
+            }
+            $vence = Carbon::parse((string) $sub->next_due_date);
+            if ($vence->gt($hoje->copy()->addDays($antecedenciaDias)) || ($meta['faixa_conferida_para'] ?? null) === $vence->toDateString()) {
+                continue;
+            }
+            $a = DB::table('assoc_associacoes')->where('business_id', $empresaDaRede)->where('id', (int) ($meta['associacao_id'] ?? 0))->first();
+            $plano = (string) ($a->plano ?? '');
+            $ciclo = (string) ($meta['ciclo'] ?? 'mensal');
+            $faixa = $a !== null ? self::faixa($this->ativos($empresaDaRede, $a)) : null;
+            if ($faixa !== null && self::planoExiste($plano)) {
+                $novo = $this->planoDaFaixa($empresaDaRede, $plano, $faixa, $ciclo);
+                if ((int) $sub->plan_id !== (int) $novo->id) {
+                    $sub->plan_id = $novo->id;
+                    $reajustadas++;
+                }
+                $meta['valor'] = (float) $novo->valor;
+            }
+            $meta['faixa_conferida_para'] = $vence->toDateString();
+            $sub->metadata = $meta;
+            $sub->save();
+        }
+
+        return ['ativadas' => $ativadas, 'reajustadas' => $reajustadas];
     }
 
     /**

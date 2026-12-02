@@ -7,7 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-12-02"
 parent_module: Auth
-related_adrs: [463]
+related_adrs: [463, 471]
 tier: B
 charter_version: 1
 ---
@@ -25,10 +25,11 @@ Deixar a associação entrar no sistema vendo só a marca VivaFibro.
 - Usuário, senha (mostrar/ocultar), manter conectado, esqueci a senha
 - Posta no mesmo `POST /login`; guarda `marca=vivafibro` na sessão para o título das telas
 - Painel da marca no computador; no celular, só logo e "Voltar ao site"
+- Mostra o aviso de sucesso quando a conta acabou de ser criada
 
 ## Non-Goals — Features (NÃO faz)
 
-- Não tem login social nem cadastro (a empresa da associação é criada pelo administrador)
+- Não tem login social. O cadastro não é aqui: o link "Comece o teste grátis" leva a `/cadastro/vivafibro` (PR C1, ADR 0471)
 
 ## UX Targets
 

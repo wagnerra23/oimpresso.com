@@ -20,6 +20,9 @@ contains:
   - "AgregadoDaRede — ÚNICO leitor entre empresas: associadas ativas e planos ativos por associação-membro e nome só com visivel_rede, celular mascarado; nada clínico — ADR 0464 D4"
   - "DemoRedeCommand (associacoes:demo-rede) — federação + 2 associações fictícias, cada uma uma empresa; recusa em produção — lote T1"
   - "PortalAssociadaController — área da associada por link + PIN, no site uniafibro.com.br e no endereço do app: ver os dados e revogar consentimento — ADR 0451 D6, US-ASSOC-005"
+  - "CadastroVivaFibro + CadastroVivaFibroController — a associação cria a conta sozinha em /cadastro/vivafibro: ficha na empresa vendedora, empresa pelo EmpresaDaAssociacao, aceites versionados (vivafibro_aceites) e assinatura em teste — ADR 0471, US-ASSOC-028"
+  - "CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand (vivafibro:ciclo, 02:30) — fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\Services\\VivaFibro\\Planos — ADR 0471"
+  - "EmitirNfseDaMensalidadeVivaFibro — InvoicePaid de assinatura VivaFibro despacha a NFS-e (uma por fatura) — ADR 0471"
 not_contains:
   - "Prontuário, laudo e programa de exercícios → Modules/Fisio e módulos da linha de cuidado (ADR 0461), sempre na empresa da associação; a rede nunca lê (só a contagem de planos pelo AgregadoDaRede)"
   - "Empresa que não é de associação (federação, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"
@@ -32,6 +35,7 @@ owner: wagner
 status: em construção
 url_prefixes:
   - /associacoes/install (instalação 1-clique)
+  - /cadastro/vivafibro (cadastro público da associação, visitante — US-ASSOC-028)
   - /associacoes/lista (lista e ficha das associações, documentos — US-ASSOC-002)
   - /associacoes/associadas (associadas e consentimentos — US-ASSOC-003)
   - /associacoes (painel da rede — onda 5, US-ASSOC-004)

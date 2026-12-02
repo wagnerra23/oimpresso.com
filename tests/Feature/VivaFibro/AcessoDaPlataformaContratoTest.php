@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-ASSOC-028
 
 use App\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

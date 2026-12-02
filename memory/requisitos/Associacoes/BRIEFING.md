@@ -39,6 +39,13 @@ que vê só o agregado.
 - **Pendente do T1:** contrato de operador LGPD na adesão; seletor de empresa para quem atende duas
   associações (roadmap do plano VivaFibro).
 
+- **PR C1 — vender sozinho (US-ASSOC-028, ADR 0471/0473):** `/cadastro/vivafibro` cria a empresa
+  pelo `EmpresaDaAssociacao` com teste de 30 dias; preços só em `config/vivafibro.php`;
+  `vivafibro:ciclo` (02:30) vira o teste em cobrança e confere a faixa; pagamento (Pix/boleto) emite
+  NFS-e; sem pagamento a empresa fica só leitura (`SomenteLeituraSemAssinatura`); aceites em
+  `vivafibro_aceites`. Depende de [W]: `VIVAFIBRO_EMPRESA_VENDEDORA` no .env de produção, credencial
+  de gateway e configuração de NFS-e da WR Sistemas, revisão jurídica dos textos por [E].
+
 ## O que depende de [W]
 
 - Criar a empresa da Uniafibro-SC no superadmin (pode ser sem CNPJ enquanto o registro não sai) e
