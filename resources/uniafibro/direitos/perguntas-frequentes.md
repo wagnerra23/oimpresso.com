@@ -3,7 +3,7 @@ title: "Perguntas frequentes"
 resumo: "Respostas curtas para as dúvidas mais comuns sobre direitos de quem tem fibromialgia, cada uma com a fonte oficial."
 secao: guias
 ordem: 4
-updated_at: "2026-11-30"
+updated_at: "2026-12-01"
 disclaimer_version: 2
 fontes:
   - titulo: "Lei 15.176/2025 (Planalto)"
@@ -38,7 +38,8 @@ disse o mesmo sobre a lei catarinense em 2026: o diagnóstico sozinho não basta
 
 **Sim.** A [Lei 14.705/2023](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14705.htm)
 garante atendimento integral: equipe com médico, psicólogo, nutricionista e fisioterapeuta,
-exames, remédios e terapias. Comece pelo posto de saúde do seu bairro.
+exames, remédios e terapias. Comece pelo posto de saúde do seu bairro. O passo a passo está no
+[Manual nº 2 – Tratamento pelo SUS e remédio](/uniafibro/manuais/manual-2-tratamento-sus-e-remedio.pdf) (PDF).
 
 ## Posso me aposentar por causa da fibromialgia?
 

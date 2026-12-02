@@ -3,7 +3,7 @@ title: "Lei federal"
 resumo: "O que as leis nacionais garantem: tratamento integral pelo SUS e a possibilidade de ser reconhecida como pessoa com deficiência, depois de avaliação."
 secao: direitos
 ordem: 1
-updated_at: "2026-11-30"
+updated_at: "2026-12-01"
 disclaimer_version: 2
 fontes:
   - titulo: "Lei 14.705/2023 — atendimento pelo SUS (Planalto)"
@@ -40,6 +40,8 @@ complexa de dor regional e doenças parecidas. Pelo art. 1º, isso inclui, no m�
 A lista exata de exames, remédios e terapias depende de regulamento (art. 1º, § 1º, da
 [mesma lei](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14705.htm)). Na
 prática, comece pela Unidade Básica de Saúde (posto de saúde) do seu bairro.
+
+**Manual para baixar:** o [Manual nº 2 – Tratamento pelo SUS e remédio gratuito ou de alto custo](/uniafibro/manuais/manual-2-tratamento-sus-e-remedio.pdf) (PDF, 10 páginas) mostra o caminho da UBS até a equipe de dor crônica, onde tratar em SC, quais remédios saem de graça e onde, como pedir o de alto custo na farmácia do Estado e o que fazer quando o SUS nega.
 
 ## Pessoa com deficiência: depende de avaliação (Lei 15.176/2025)
 
