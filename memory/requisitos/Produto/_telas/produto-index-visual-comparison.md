@@ -387,10 +387,13 @@ blueprint_cowork: prototipo-ui/prototipos/produto-cockpit/ _(removido em 2026-05
 > | Colunas / Cadastro rápido | `os-btn sm`: 26px, 10px de lado, letra 11,5px, ícone 12px, fundo `--surface` | 32px, letra 14px, ícone forçado a 16px | `BOTAO_TOOLBAR` (`tipos.ts`); o ícone de Colunas passou a ser o `grid` do protótipo |
 > | Menu de Ações | abre para baixo; para cima só se sobram menos de 200px embaixo; altura até 340px com rolagem; ícone de 13px em cada item | o Radix virava para cima sempre que a lista inteira não cabia embaixo; sem ícones | a regra do `Kebab` no `side`, `avoidCollisions` desligado, altura até 340px, ícones |
 > | Ícone do cabeçalho | placa `.mp-glyph`: 40px, cantos 8px, fundo roxo a 12%, ícone roxo de 20px | ícone branco de 18px solto no título | a placa do protótipo |
+> | "Atualizado" | pílula de `cowork/Wagner/cli-pagehead.jsx`: 11px, 2px × 8px, cantos 99px, borda `--border`, fundo `--bg-2`, bolinha de 5px, sem ícone de recarregar | texto 11,5px sem borda, bolinha de 6px e ícone de recarregar | a pílula, por decisão do dono |
 >
-> **Não é diferença, conferido no fonte:** o "Atualizado" do protótipo (`.jc-updated`) não tem borda;
-> o artefato do claude.ai que a triagem usou era uma cópia antiga (a de `cowork/Wagner/`, que ainda
-> tinha "Usar em uma OS" e "Comprar este produto"). "Comprar este produto" saiu da lista por decisão
+> **"Atualizado" — as duas cópias do protótipo divergem, e o dono escolheu a com borda.** A âncora
+> (`cowork/Felipe/`, `.jc-updated` em `chat-jana.css`) não tem borda; a do `cowork/Wagner/`
+> (`cli-pagehead.jsx:118-123`), que é a que o artefato do claude.ai mostra, tem. Pedido do dono em
+> 2026-12-02: "tem borda sim". O artefato da triagem é a cópia `cowork/Wagner/`, que ainda tinha
+> "Usar em uma OS" e "Comprar este produto". "Comprar este produto" saiu da lista por decisão
 > [F] em 2026-10-26 (UC-PIDX-11). Os filtros já abrem abertos ao entrar (`FiltrosLista` nasce com
 > `aberto = true`); fechados só depois de clicar em "Recolher".
 >
