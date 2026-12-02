@@ -4955,13 +4955,6 @@
       "desc": ""
     },
     {
-      "id": "component:LinhaCuidado/EquipeCuidado",
-      "type": "component",
-      "module": "LinhaCuidado",
-      "name": "EquipeCuidado",
-      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController"
-    },
-    {
       "id": "component:LinhaCuidado/Evolução publicada",
       "type": "component",
       "module": "LinhaCuidado",
@@ -4976,11 +4969,18 @@
       "desc": "triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC, EVA nos marcos basal, 4, 8 e 12 semanas"
     },
     {
-      "id": "component:LinhaCuidado/LinhaCuidado",
+      "id": "component:LinhaCuidado/Linha",
       "type": "component",
       "module": "LinhaCuidado",
-      "name": "LinhaCuidado",
+      "name": "Linha",
       "desc": "a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
+    },
+    {
+      "id": "component:LinhaCuidado/Membro",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Membro",
+      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController"
     },
     {
       "id": "component:LinhaCuidado/Meta",
@@ -5004,10 +5004,10 @@
       "desc": ""
     },
     {
-      "id": "component:LinhaCuidado/PlanoCuidado",
+      "id": "component:LinhaCuidado/Plano",
       "type": "component",
       "module": "LinhaCuidado",
-      "name": "PlanoCuidado",
+      "name": "Plano",
       "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
     },
     {
@@ -15869,12 +15869,6 @@
     },
     {
       "from": "module:LinhaCuidado",
-      "to": "component:LinhaCuidado/EquipeCuidado",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Evolução publicada",
       "type": "hasComponent",
       "source": "contains"
@@ -15887,7 +15881,13 @@
     },
     {
       "from": "module:LinhaCuidado",
-      "to": "component:LinhaCuidado/LinhaCuidado",
+      "to": "component:LinhaCuidado/Linha",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Membro",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15911,7 +15911,7 @@
     },
     {
       "from": "module:LinhaCuidado",
-      "to": "component:LinhaCuidado/PlanoCuidado",
+      "to": "component:LinhaCuidado/Plano",
       "type": "hasComponent",
       "source": "contains"
     },
