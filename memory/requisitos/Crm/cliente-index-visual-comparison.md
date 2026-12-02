@@ -107,6 +107,11 @@ deploy a 1280px**. Não medido nesta rodada: a gaveta (fundo, topo, abas — ver
 iguais ao protótipo. Dois desvios corrigidos no PR seguinte: cantos da tabela saíram 12px (`rounded-lg` vale 12px
 nesta base → `rounded-[8px]`) e a largura mínima ficou 1.178px (coluna Cliente 320px) → bloco do nome até 260px.
 
+**Re-medição pós-deploy do #11748 (2026-12-02, produção):** cantos da tabela 8px. Com a caixa da tabela em 1.161px
+(o que sobra a 1280px com o sidebar em 56px), a tabela ocupa 1.159px, sem rolagem lateral, e o botão de ações fica
+dentro da caixa (borda direita do botão em 1.436px, da caixa em 1.445px). Simulado pela largura da caixa: a janela
+do Chrome não aceitou ser reduzida.
+
 ## Medição 2026-12-02 — gaveta de 760px no tema claro (prod × protótipo)
 
 Mesma função de medição nos dois lados, 1440px (protótipo) × 2560px (produção), gaveta aberta no 1º contato da lista.
