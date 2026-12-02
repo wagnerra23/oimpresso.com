@@ -128,8 +128,7 @@ jobs:
           # --no-coverage MANTIDO de propósito (SDD P07): mesmo com pcov disponível no
           # setup-php acima, este lane é um subconjunto curado — coverage aqui = número
           # falso-baixo. O coverage_pct honesto vem da suíte inteira na nightly CT100.
-          # --parallel: banco sqlite :memory: por processo; o runner hospedado tem 4 vCPU (27 min em série).
-          vendor/bin/pest "${PEST_TARGETS[@]}" --parallel --processes=4 --no-coverage --log-junit test-results/junit.xml
+          vendor/bin/pest "${PEST_TARGETS[@]}" --no-coverage --log-junit test-results/junit.xml
 
       # FV-F1 (plano SDD 2026-06-12): coleta JUnit que SOBREVIVE a falha de teste.
       # A tentativa anterior rendeu artefato 0 bytes porque nada validava o XML
