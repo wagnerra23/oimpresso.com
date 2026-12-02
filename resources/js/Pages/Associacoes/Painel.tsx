@@ -1,6 +1,8 @@
 // Associacoes/Painel — painel da rede (ADR 0451 onda 5 · US-ASSOC-004). Carimbado do PT-04
 // Dashboard por criar-tela.mjs (UI-0013): a estrutura vem do arquétipo, o módulo põe o conteúdo.
-// Só números e nomes de associação — nenhum dado pessoal de associada (ADR 0451 D5).
+// Só números e nomes de associação — nenhum dado pessoal de associada (ADR 0451 D5). Exceção da
+// ADR 0464 D4: a diretoria da rede vê o nome de quem ACEITOU `visivel_rede`, com celular mascarado.
+// Cada associação é uma empresa: os números de associadas e planos vêm do AgregadoDaRede.
 import { Deferred } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -16,11 +18,15 @@ interface Kpis {
   porSituacao: { em_adesao: number; ativa: number; desligada: number };
   cidades: number;
   associadasAtivas: number;
+  planosAtivos: number;
+  vinculadas: number;
   pendencias: number;
   atrasadas: number;
 }
 
-interface LinhaAssociacao { id: number; nome: string; cidade: string; ativas: number }
+interface LinhaAssociacao { id: number; nome: string; cidade: string; vinculada: boolean; ativas: number; planosAtivos: number | null }
+
+interface AssociadaVisivel { associacao_id: number; associacao: string; nome: string; celular: string; cidade: string }
 
 interface Pendencia {
   associacao_id: number;
@@ -42,6 +48,7 @@ interface Props {
   kpis?: Kpis;
   associadasPorAssociacao?: LinhaAssociacao[];
   pendencias?: Pendencia[];
+  associadasVisiveis?: AssociadaVisivel[];
 }
 
 const ROTULO_PENDENCIA: Record<Pendencia['tipo'], string> = {
@@ -102,7 +109,7 @@ function CartaoProntidao({ p, docs }: { p: Prontidao; docs: Record<string, strin
   );
 }
 
-export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias, prontidao, documentosProntidao }: Props) {
+export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias, prontidao, documentosProntidao, associadasVisiveis }: Props) {
   const subtitulo = alcance === 'rede'
     ? 'Números da rede inteira e pendências de documentação'
     : 'Números da sua associação e pendências de documentação';
@@ -124,7 +131,13 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
               description={`${kpis?.porSituacao.ativa ?? 0} ativas · ${kpis?.porSituacao.em_adesao ?? 0} em adesão · ${kpis?.porSituacao.desligada ?? 0} desligadas`}
             />
             <KpiCard label="Cidades" value={kpis?.cidades ?? 0} icon="map-pin" />
-            <KpiCard label="Associadas ativas" value={kpis?.associadasAtivas ?? 0} icon="users" tone="success" />
+            <KpiCard
+              label="Associadas ativas"
+              value={kpis?.associadasAtivas ?? 0}
+              icon="users"
+              tone="success"
+              description={`${kpis?.planosAtivos ?? 0} plano(s) de cuidado ativo(s) · ${kpis?.vinculadas ?? 0} com empresa própria`}
+            />
             <KpiCard
               label="Pendências de documentação"
               value={kpis?.pendencias ?? 0}
@@ -150,14 +163,21 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
                       <th className="py-2 font-medium">Associação</th>
                       <th className="py-2 font-medium">Cidade</th>
                       <th className="py-2 text-right font-medium">Ativas</th>
+                      <th className="py-2 text-right font-medium">Planos ativos</th>
                     </tr>
                   </thead>
                   <tbody>
                     {(associadasPorAssociacao ?? []).map((a) => (
                       <tr key={a.id} className="border-t border-border">
-                        <td className="py-2">{a.nome}</td>
+                        <td className="py-2">
+                          <Inline gap={2}>
+                            <span>{a.nome}</span>
+                            {!a.vinculada && <Badge variant="neutral">Sem empresa própria</Badge>}
+                          </Inline>
+                        </td>
                         <td className="py-2 text-muted-foreground">{a.cidade}</td>
                         <td className="py-2 text-right tabular-nums">{a.ativas}</td>
+                        <td className="py-2 text-right tabular-nums">{a.planosAtivos ?? '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -192,6 +212,43 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
           </CardContent>
         </Card>
       </Grid>
+
+      {alcance === 'rede' && (
+        <Card className="mt-6">
+          <CardHeader><CardTitle>Associadas que aceitaram aparecer para a rede</CardTitle></CardHeader>
+          <CardContent>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Só quem deu o aceite &quot;Aparecer para a diretoria da rede&quot;. As outras ficam só com a associação delas.
+            </p>
+            <Deferred data="associadasVisiveis" fallback={<Skeleton className="h-24 w-full" />}>
+              {(associadasVisiveis ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhuma associada deu esse aceite ainda.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-muted-foreground">
+                      <th className="py-2 font-medium">Nome</th>
+                      <th className="py-2 font-medium">Associação</th>
+                      <th className="py-2 font-medium">Cidade</th>
+                      <th className="py-2 font-medium">Celular</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(associadasVisiveis ?? []).map((a, i) => (
+                      <tr key={`${a.associacao_id}-${i}`} className="border-t border-border">
+                        <td className="py-2">{a.nome}</td>
+                        <td className="py-2 text-muted-foreground">{a.associacao}</td>
+                        <td className="py-2 text-muted-foreground">{a.cidade}</td>
+                        <td className="py-2 tabular-nums text-muted-foreground">{a.celular}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Deferred>
+          </CardContent>
+        </Card>
+      )}
 
       <section data-contract="prontidao" className="mt-8">
         <h2 className="text-lg font-semibold">Prontidão para as oportunidades</h2>

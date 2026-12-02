@@ -470,6 +470,7 @@
     "0461-linha-cuidado-fibromialgia-modulos-multiprofissionais": "memory/decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md",
     "0462-sidebar-grupos-saude-e-rede-emenda-0180": "memory/decisions/0462-sidebar-grupos-saude-e-rede-emenda-0180.md",
     "0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos": "memory/decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md",
+    "0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado": "memory/decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md",
     "0465-devolucao-varias-ocorrencias-por-venda-acumulado-unico": "memory/decisions/0465-devolucao-varias-ocorrencias-por-venda-acumulado-unico.md",
     "0466-paciente-comum-no-nucleopaciente-emenda-0461": "memory/decisions/0466-paciente-comum-no-nucleopaciente-emenda-0461.md",
     "0467-sugestao-ia-ao-medico-impressa-e-origem-dos-dados-emenda-0458": "memory/decisions/0467-sugestao-ia-ao-medico-impressa-e-origem-dos-dados-emenda-0458.md",
@@ -4757,14 +4758,14 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4751,
-    "resolved": 3172,
+    "total": 4752,
+    "resolved": 3173,
     "unstamped": 1579,
     "collisions": 0,
     "by_source": {
       "unstamped": 1579,
       "stamped": 1267,
-      "derived-adr": 472,
+      "derived-adr": 473,
       "derived-handoffs": 634,
       "derived-sessions": 799
     }

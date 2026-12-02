@@ -79,6 +79,11 @@ class DataController extends Controller
                         'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'mapa',
                     ]);
                 }
+                // T1 · ADR 0464 · US-ASSOC-006: empresa de cada associação (adesão à rede).
+                $sub->url(url('/associacoes/empresas'), 'Empresas das associações', [
+                    'icon' => 'fa fa-building',
+                    'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'empresas',
+                ]);
             }, [
                 'icon' => 'fa fa-hands-helping',
                 'active' => $ativo,

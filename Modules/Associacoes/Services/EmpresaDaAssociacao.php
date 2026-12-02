@@ -9,6 +9,7 @@ use App\User;
 use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
 use Illuminate\Support\Facades\DB;
+use Modules\Associacoes\Entities\Associacao;
 use Modules\Superadmin\Entities\Package;
 use Modules\Superadmin\Http\Controllers\BaseController;
 use RuntimeException;
@@ -21,12 +22,17 @@ use Spatie\Permission\Models\Permission;
  * oimpresso: dono, local, assinatura do pacote Associações (sem cobrança do ERP) e a ficha da
  * própria associação dentro da empresa nova. A rede guarda só o vínculo (`empresa_id`); os dados
  * das associadas nascem e ficam na empresa da associação (D5).
+ *
+ * Único caminho para CRIAR a empresa de uma associação (ADR 0464). O vínculo — `empresa_id`,
+ * `vinculada_em` e a ficha própria na empresa nova — é gravado por {@see VinculoDaAssociacao},
+ * o mesmo serviço da adesão por código e do vínculo direto do superadmin.
  */
 class EmpresaDaAssociacao
 {
     public function __construct(
         private readonly BusinessUtil $businessUtil,
         private readonly ModuleUtil $moduleUtil,
+        private readonly VinculoDaAssociacao $vinculo,
     ) {}
 
     /**
@@ -90,21 +96,15 @@ class EmpresaDaAssociacao
 
             app(BaseController::class)->_add_subscription($business->id, $pacote, 'offline', null, $criadoPor, true);
 
-            DB::table('assoc_associacoes')->insert([
-                'business_id' => $business->id,
-                'nome' => $a->nome,
-                'sigla' => $a->sigla,
-                'cidade' => $a->cidade,
-                'uf' => $a->uf,
-                'regiao' => $a->regiao,
-                'cnpj' => $a->cnpj,
-                'fundada_em' => $a->fundada_em,
-                'situacao' => 'ativa',
-                'plano' => $a->plano,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            DB::table('assoc_associacoes')->where('id', $a->id)->update(['empresa_id' => $business->id, 'updated_at' => now()]);
+            // Vínculo + ficha própria na empresa nova: o mesmo caminho da adesão (ADR 0464).
+            /** @var Associacao $ficha */
+            $ficha = Associacao::withoutGlobalScopes() // SUPERADMIN: ficha da rede, empresa conferida acima.
+                ->where('business_id', (int) $a->business_id)->findOrFail((int) $a->id);
+            try {
+                $this->vinculo->vincular($ficha, (int) $business->id);
+            } catch (\DomainException $e) {
+                throw new RuntimeException($e->getMessage(), 0, $e);
+            }
 
             return $business;
         });
