@@ -253,7 +253,7 @@ final class BackfillOcorrenciasLegado
         }
         // Item que aponta para linha que não é venda desta empresa: divergência Tier 0.
         foreach ($faltam as $id) {
-            if (! isset($linhas[$id])) {
+            if (! array_key_exists($id, $linhas)) {
                 $divergencias[] = [
                     'regra' => self::REGRA_R2,
                     'venda_id' => null,
@@ -322,7 +322,7 @@ final class BackfillOcorrenciasLegado
             });
         // Ocorrência cujo acumulador não é um sell_return desta empresa.
         foreach ($somaPorAcumulador as $id => $soma) {
-            if (! isset($vistos[$id])) {
+            if (! array_key_exists($id, $vistos)) {
                 $divergencias[] = [
                     'regra' => self::REGRA_R3,
                     'venda_id' => null,
