@@ -640,7 +640,7 @@ export default function Cockpit({
                       <tr
                         key={n.id}
                         onClick={() => setOpenedId(n.id)}
-                        className={openedId === n.id ? 'fx-row-focus' : ''}
+                        className={openedId === n.id ? 'fx-row-focus sel' : ''}
                         style={{ cursor: 'pointer' }}
                         title="Click pra abrir detalhes (drawer)"
                         tabIndex={0}

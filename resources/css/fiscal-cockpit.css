@@ -306,8 +306,10 @@
 }
 .fx-table tbody tr:last-child td { border-bottom: none; }
 .fx-table tbody tr:hover td { background: var(--fx-bg-2); }
-.fx-table tbody tr.fx-row-focus td {
-  background: var(--fis-soft);
+.fx-table tbody tr.fx-row-focus {
+  /* Contorno ÚNICO na linha, como o `tr.cursor` do protótipo (fiscal-page.css). Antes o contorno
+   * ia em cada <td> e desenhava uma grade roxa célula a célula (medido 2026-12-02). O fundo da nota
+   * aberta é papel do `.sel` (abaixo, `.fx-cockpit-notas tbody tr.sel td`), não deste. */
   outline: 2px solid var(--fis);
   outline-offset: -2px;
 }
@@ -1504,3 +1506,8 @@
 .fx-page [data-slot="alert"], .fx-page [data-slot="alert-description"] { font-size: var(--fs-3); }
 .fx-page [data-slot="alert-title"] { font-size: var(--fs-4); font-weight: 600; }
 .fx-page [data-slot="alert"] small { font-size: var(--fs-2); }
+
+/* Régua da competência no SPED (página e drawer), como a .fx-validacao do protótipo: fundo
+ * --fx-bg-2, texto neutro; bloqueada = só a borda tinge de laranja (2026-12-02). */
+.fx-page [data-regua], .fx-drawer [data-regua] { background: var(--fx-bg-2); }
+.fx-page [data-regua][data-ok="false"], .fx-drawer [data-regua][data-ok="false"] { border-color: color-mix(in oklch, var(--warn) 28%, var(--fx-border)); }
