@@ -349,7 +349,10 @@ export default function Sped({
             className="mb-3"
             data-contract="validacao-competencia"
             data-ok={motivoBloqueio(selecionada) === null ? 'true' : 'false'}
-            variant={motivoBloqueio(selecionada) === null ? 'default' : 'destructive'}
+            data-regua=""
+            /* Sem variant="destructive": ela pintava título, itens e ícones de vermelho. No protótipo
+               (fiscal-subpages.jsx · .fx-validacao) o bloqueio só tinge a BORDA de laranja e o texto
+               segue neutro com ✓/✕ por item — ver fiscal-cockpit.css [data-regua]. */
             role="region"
             aria-label={`Régua de geração da competência ${selecionada.mes}`}
           >
@@ -678,7 +681,7 @@ export default function Sped({
                     fonte: um componente, um payload. */}
                 <div className="fx-drawer-sec">
                   <h4>Régua de geração</h4>
-                  <Alert variant={motivoBloqueio(preview) === null ? 'default' : 'destructive'}>
+                  <Alert data-regua="" data-ok={motivoBloqueio(preview) === null ? 'true' : 'false'}>
                     {motivoBloqueio(preview) === null ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
                     <AlertTitle>
                       {motivoBloqueio(preview) === null

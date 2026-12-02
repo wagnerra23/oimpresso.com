@@ -148,8 +148,8 @@ it('o redirecionamento vai para /modulos e leva junto o status que o instalador 
     expect(session('status.msg'))->toBe('Módulo X instalado com sucesso.');
 });
 
-it('a view da tela antiga foi apagada; a de confirmação, que a trait usa, fica', function () {
+it('as views da tela antiga foram apagadas — inclusive a de confirmação (2026-12-02: GET redireciona pro /modulos)', function () {
     expect(file_exists(resource_path('views/install/modules/index.blade.php')))->toBeFalse();
     expect(file_exists(resource_path('views/install/modules/partials/acao.blade.php')))->toBeFalse();
-    expect(file_exists(resource_path('views/install/modules/confirmar.blade.php')))->toBeTrue();
+    expect(file_exists(resource_path('views/install/modules/confirmar.blade.php')))->toBeFalse();
 });

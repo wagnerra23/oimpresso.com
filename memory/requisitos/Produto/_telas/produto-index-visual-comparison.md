@@ -372,6 +372,13 @@ blueprint_cowork: prototipo-ui/prototipos/produto-cockpit/ _(removido em 2026-05
 > Composição, Lotes, Receita e Roteiro (a empresa 1 não tem produto assim); "Últimas compras" (o papel
 > Operacional não tem `purchase.view`, e o painel esconde por isso, como manda o UC-PIDX-41); se o
 > pedido de abrir a gaveta traz só os dados dela (medido só que não recarrega a página).
+>
+> **2026-12-02 — "Usar em uma OS" não existe em nenhum protótipo.** Pedido do dono: *"Usar em uma OS não deve
+> existir, nem no protótipo"*. A âncora (`cowork/Felipe/produto-blade.jsx`) já não tinha desde 2026-11-23;
+> saiu também das duas cópias que ainda a mostravam: o menu Ações de `cowork/Wagner/produto-blade.jsx`
+> (com o tratamento `onAcao("os")`) e o botão "Usar em OS" do rodapé do painel em
+> `cowork/Felipe/erp-shell-v2/produto-app.jsx`. Na produção, `Pages/Produto/**` não tem a ação nem
+> atrás de permissão (`git grep` por "Usar em" e pela ação `os`: zero).
 
 > **Tipo de tela:** list cockpit list+detail (drawer pattern)
 > **Persona:** Larissa (ROTA LIVRE biz=4), 1280px

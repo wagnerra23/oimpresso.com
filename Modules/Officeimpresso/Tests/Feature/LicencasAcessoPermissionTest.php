@@ -338,7 +338,7 @@ it('não lista os links de licença pra quem não tem access', function () {
 // ── Thread Officeimpresso/04 (2026-10-01): ações de estado fora de GET ──────────
 // Bloquear máquina/empresa trava o WR Comercial do cliente. Um GET é disparado
 // por prefetch, crawler ou <img src> de outra página — então essas rotas só
-// aceitam POST + CSRF, e o GET de install/* só mostra confirmação.
+// aceitam POST + CSRF, e o GET de install/* não executa (redireciona pro /modulos).
 
 it('thread 04 · GET em toggle-block e businessbloqueado não executa (405) — mesmo com permissão', function () {
     $business = $this->seededTenant();
@@ -364,7 +364,7 @@ it('thread 04 · GET em toggle-block e businessbloqueado não executa (405) — 
     $gestor->forceDelete();
 });
 
-it('thread 04 · GET de install/uninstall/update só confirma — não desativa o módulo', function () {
+it('thread 04 · GET de install/uninstall/update não executa — redireciona pro /modulos e não desativa o módulo', function () {
     $business = $this->seededTenant();
 
     Permission::firstOrCreate(['name' => 'superadmin', 'guard_name' => 'web']);
@@ -375,11 +375,15 @@ it('thread 04 · GET de install/uninstall/update só confirma — não desativa 
 
     $antes = \App\System::getProperty('officeimpresso_version');
 
-    foreach (['install', 'install/uninstall', 'install/update'] as $acao) {
-        $this->get('/officeimpresso/' . $acao)
-            ->assertOk()
-            ->assertSee('method="POST"', false)
-            ->assertSee('/officeimpresso/' . $acao, false);
+    // 2026-12-02: a confirmação Blade saiu — o GET leva ao /modulos (React), onde a instalação
+    // acontece com diálogo de confirmação (trait InstalacaoSoPorPost, UC-MOD-21).
+    $destinos = [
+        'install' => route('modules.index', ['instalar' => 'Officeimpresso']),
+        'install/update' => route('modules.index', ['instalar' => 'Officeimpresso']),
+        'install/uninstall' => route('modules.index', ['modulo' => 'Officeimpresso']),
+    ];
+    foreach ($destinos as $acao => $destino) {
+        $this->get('/officeimpresso/' . $acao)->assertRedirect($destino);
     }
 
     // Se o GET de uninstall ainda agisse, a propriedade teria sumido.

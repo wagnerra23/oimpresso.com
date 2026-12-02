@@ -234,3 +234,12 @@ Mesma sonda (computed style) nos dois lados: protótipo `prototipo-ui/cowork/Wag
 | Altura da linha do grid | padding `10px 14px`, line-height 18,125 | idêntico | **igual** no estilo; a altura varia só pelo conteúdo (motivo de rejeição em 2 linhas) |
 | Fonte das células e do cabeçalho | IBM Plex Sans 12,5 / th 10,5/600 caixa-alta | idêntico | **igual** |
 | Botões da aba Certificado | `fx-btn` 12,5px | `Button` 14px | **diferente** — não corrigido nesta rodada |
+
+## Medição 2026-12-02 — grupo B (linha clicada e lupa da busca) · tema claro
+
+| Item | Protótipo | Produção antes | Veredito |
+|---|---|---|---|
+| Linha sob o cursor (J/K) | `tr.cursor`: um contorno de 2px na linha inteira, sem fundo | `.fx-row-focus td`: fundo roxo-claro **e** contorno de 2px em cada célula (grade roxa) | **corrigido** — contorno único no `<tr>`; conferido injetando a regra na produção |
+| Nota aberta (clicada) | `tr.sel`: só fundo `--accent-soft` | mesma classe do cursor (fundo + grade) | **corrigido** — NF-e e Cockpit ganham `.sel` na nota aberta (fundo `--fis-soft`) |
+| Ícone do campo de busca | lupa (`search`) | `FileSearch` (documento com lupa) | **corrigido** — `Search` do lucide |
+| Altura da linha | — | — | **igual** (medido no grupo A) |

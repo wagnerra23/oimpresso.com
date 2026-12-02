@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 /**
  * Para InstallController que estende BaseModuleInstallController: index/uninstall/update só
- * executam no POST; no GET devolvem a confirmação de ConfirmaInstalacaoPorPost.
+ * executam no POST; no GET redirecionam para /modulos (ConfirmaInstalacaoPorPost).
  *
  * O `install()` do base chama `$this->index()` e o `update()` do base também — ambos passam
  * por aqui, então no POST a cadeia segue igual a antes; no GET nada roda.
