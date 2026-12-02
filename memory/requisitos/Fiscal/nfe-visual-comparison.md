@@ -244,6 +244,11 @@ Mesma sonda (computed style) nos dois lados: protótipo `prototipo-ui/cowork/Wag
 | Ícone do campo de busca | lupa (`search`) | `FileSearch` (documento com lupa) | **corrigido** — `Search` do lucide |
 | Altura da linha | — | — | **igual** (medido no grupo A) |
 
+**Conferido em produção em 2026-12-02** (`/fiscal/nfe`, biz=1, depois do deploy do #11770): nota aberta = `.sel`
+com fundo `oklch(0.945 0.045 295)` e sem contorno; cursor = `.fx-row-focus` com contorno sólido de 2px no `<tr>`
+e células sem fundo; ícone da busca = `lucide-search`. A caixa "Todos os tipos" ainda mede 2233px: a correção
+dela (#11768) não estava mergeada no momento da conferência.
+
 ## Medição 2026-12-02 — tema escuro (as 7 abas)
 
 Produção em dark (`.dark` + `data-theme` no `html` e no `.cockpit`), cada aba aberta de verdade e lida duas vezes

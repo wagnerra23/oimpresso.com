@@ -142,3 +142,6 @@ Produção `/fiscal/config` (biz=1), botões visíveis da página:
 
 Os dois botões não existem no protótipo (contador e envio de documentos são telas só da produção); a régua é o
 botão primário do protótipo, que o resto da tela já segue.
+
+**Conferido em produção em 2026-12-02** (`/fiscal/config`, biz=1, depois do deploy do #11775): "Cadastrar contador"
+e "Salvar envio" medem 12,5px · 400 · 30px, iguais a "Substituir certificado".

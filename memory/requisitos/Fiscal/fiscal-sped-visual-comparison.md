@@ -148,3 +148,8 @@ Protótipo `fiscal-subpages.jsx` (`.fx-validacao`) × `/fiscal/sped` (biz=1). Em
 | Borda quando bloqueada | laranja a 28% sobre a borda | borda neutra | laranja a 28% (`--warn`) |
 
 Vale para a barra da página e para a régua repetida na gaveta da competência.
+
+**Conferido em produção em 2026-12-02** (`/fiscal/sped`, biz=1, depois do deploy do #11771), agora com bloqueio
+REAL: 12/2026 ("geração bloqueada", mês em aberto) mede título `oklch(0.22 0.01 80)`, itens `oklch(0.55 0.012 90)`,
+fundo `oklch(0.965 0.004 90)` e borda laranja `oklch(0.8244 0.04768 83.84)`; 11/2026 (liberada) mantém a borda
+neutra. Nenhum texto em vermelho.

@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-02"
 ---
 
+> **Revalidação `last_run` 2026-12-02 — caixa "Todos os tipos" com a largura do conteúdo (#11768):** só
+> a classe `fx-select` entrou no `SelectTrigger`; nenhum UC cita largura ou classe da caixa de tipo, e o
+> UC-FNFE-66 (filtro por tipo) segue o mesmo, porque o valor e as opções não mudaram.
+
 > **Revalidação `last_run` 2026-12-02 — o que foi conferido (linha clicada e lupa da busca, #11770):**
 > o cursor J/K segue marcado por `.fx-row-focus` (agora contorno único no `<tr>`, sem fundo), a nota
 > aberta ganha `.sel` (fundo `--fis-soft`) e o ícone da busca virou a lupa `Search`. O UC-FNFE-10 lê a
