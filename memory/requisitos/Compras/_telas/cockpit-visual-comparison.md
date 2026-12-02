@@ -203,3 +203,38 @@ linhas `D9` (âncoras `data-contract`) e `SHELL` são instrumentação que só u
 
 **Declaração:** PARCIALMENTE PUBLICADA. Pendências: itens 4 a 6 (dívida, ficam para pedido próprio) e
 8 a 10 (sem medida).
+
+## Medição de 2026-12-02 — lista e gaveta, temas claro e escuro
+
+Medido em produção (empresa de teste do time, só leitura) e no protótipo `compras-page.jsx` com a
+sonda `design-diff --probe`, nos temas claro e escuro, janela de 2560 px nos dois lados (a janela do
+navegador não encolheu; **1280 px não foi medido**). As propriedades foram comparadas uma a uma, com a
+mesma função de leitura nos dois lados; a sonda acusou o título 16 × 22 px, diferença já conhecida,
+como controle.
+
+| Vista do protótipo | Produção | Veredito |
+|---|---|---|
+| Aba Painel | não existe | diferente — falta em produção |
+| Aba Pedidos (lista) | `/compras` | diferente — título 16 px (protótipo 22); botão "Ações" roxo cheio (protótipo neutro com borda, 11 px); cabeçalho sem a linha de contexto, "Suprimentos" e "Atualizado"; sem a aba "Cancelados"; filtros "Em breve"; cabeçalho "Itens" sem seta de ordenação. Cores da lista iguais nos dois temas |
+| Aba Fornecedores | não existe | diferente — falta (no protótipo é só um aviso) |
+| Gaveta: moldura | gaveta do `/compras` | diferente — largura 540 (560), título 14 px (18), cabeçalho 14/18 (18/20), fundo da gaveta superfície (página), rodapé 11/18 e fundo cinza (14/20 e superfície), botão com cantos de 4 px (6) |
+| Gaveta: conteúdo do cabeçalho | idem | diferente — faltam número e NF-e, linha "data · itens · local · prazo", total e pílula do estágio |
+| Gaveta: bloco de etapa | idem | diferente — só a trilha; faltam "Ações desta etapa" e "Regras das etapas" |
+| Gaveta: abas Resumo, Documentos, Pagamentos, Histórico | idem | igual na tipografia medida |
+| Gaveta: aba Itens | idem | diferente — falta a coluna "Venda" |
+| Gaveta: aba Qualidade | não existe | diferente — falta em produção |
+| Gaveta: modos "Regras das etapas" e "Recebimento" | — | não medida — não abri esses modos no protótipo |
+
+**Corrigido no PR desta data** (só aparência, `cowork-compras-bundle.css`): título 22 px; gaveta 560 px
+a partir de 1500 px de janela; fundo da gaveta na cor da página; cabeçalho 18/20 com fundo da superfície;
+título da gaveta 18 px; rodapé 14/20 com fundo da superfície; botões com cantos de 6 px.
+
+**Não fica igual neste PR, e por quê:**
+- Largura da gaveta abaixo de 1500 px: produção divide a tela entre lista e gaveta, e a lista tem
+  mínimo de 580 px; no protótipo a gaveta abre por cima da lista. Igualar exige trocar o comportamento.
+- Cor do título da gaveta: no protótipo vem da regra padrão de `h2` do Design System (`--fg-1`,
+  azul-escuro), enquanto o título da página usa o tom quente do texto. Mantido o tom quente.
+- Botão "Ações": está em `Compras/components/AcoesDropdown.tsx`, e editar ali exige antes o RUNBOOK
+  dos componentes (ADR 0104).
+- O que depende de dado ou comportamento (cabeçalho completo, conteúdo da gaveta, etapa, aba
+  Qualidade, coluna Venda, aba Cancelados, filtros) fica para PR próprio.
