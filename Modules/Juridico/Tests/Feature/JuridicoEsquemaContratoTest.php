@@ -116,6 +116,8 @@ it('US-JURIDICO-002 · a autorização só muda para ser revogada, uma vez, e nu
     expect(fn () => DB::table('jr_autorizacoes')->where('id', $a->id)->update(['advogado_id' => $a->advogado_id + 1]))->toThrow(QueryException::class);
     expect(fn () => DB::table('jr_autorizacoes')->where('id', $a->id)->delete())->toThrow(QueryException::class);
 
+    // O update recusado acima deixou o escopo sujo na instância: revoga-se a partir do registro do banco.
+    $a = $a->fresh();
     $a->forceFill(['revogada_em' => now(), 'revogada_por' => $this->u98->id])->save();
     expect($a->fresh()->ativa())->toBeFalse();
     // Revogada, não muda mais nada (nem "desrevogar").
@@ -152,6 +154,7 @@ it('US-JURIDICO-005 · o prazo só muda para ser cumprido e não se apaga', func
     $p = Prazo::query()->findOrFail($s['prazo']->id);
     expect(fn () => $p->update(['vence_em' => '2027-02-01']))->toThrow(LogicException::class);
     expect(fn () => $p->delete())->toThrow(LogicException::class);
+    $p = $p->fresh();
     $p->forceFill(['cumprido_em' => now(), 'cumprido_por' => $this->u98->id])->save();
     expect($p->fresh()->cumprido_em)->not->toBeNull();
 });

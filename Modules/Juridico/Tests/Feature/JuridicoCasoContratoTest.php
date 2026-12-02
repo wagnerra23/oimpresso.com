@@ -107,7 +107,7 @@ it('UC-JURC-03 · ler o CNIS fictício grava os vínculos, o tempo e o PDF; sem 
     expect($leitura->resumo['dias'])->toBe(11748)
         ->and($leitura->resumo['concomitancia_dias'])->toBe(214)
         ->and($leitura->vinculos)->toHaveCount(5)
-        ->and($leitura->texto_hash)->toBe(hash('sha256', CnisFixture::texto()))
+        ->and($leitura->texto_hash)->toBe(hash('sha256', trim(CnisFixture::texto()))) // o TrimStrings do Laravel apara o texto recebido
         ->and($leitura->arquivo)->not->toBeNull()
         ->and(Acesso::query()->where('caso_id', $caso->id)->where('acao', 'cnis_importado')->count())->toBe(1);
     Storage::disk((string) config('juridico.disco'))->assertExists((string) $leitura->arquivo);
