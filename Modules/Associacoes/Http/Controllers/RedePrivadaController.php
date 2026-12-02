@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\BibliotecaDeLeis;
 use Modules\Associacoes\Services\ImportarGerente;
 
@@ -22,7 +21,6 @@ use Modules\Associacoes\Services\ImportarGerente;
 class RedePrivadaController extends Controller
 {
     public function __construct(
-        private readonly AssociacoesAcesso $acesso,
         private readonly BibliotecaDeLeis $biblioteca,
         private readonly ImportarGerente $importador,
     ) {}

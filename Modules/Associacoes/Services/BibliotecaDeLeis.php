@@ -73,7 +73,7 @@ class BibliotecaDeLeis
      */
     public static function empresaCentral(): ?int
     {
-        $biz = (int) config('associacoes.business_site', 0);
+        $biz = (int) config('uniafibro.business_leis', 0);
         if ($biz > 0) {
             return $biz;
         }
@@ -279,7 +279,7 @@ class BibliotecaDeLeis
             if (! Schema::hasTable('assoc_leis')) {
                 return null;
             }
-            $biz = (int) config('associacoes.business_site', 0);
+            $biz = (int) config('uniafibro.business_leis', 0);
             if ($biz <= 0) {
                 $empresas = DB::table('assoc_leis')->where('publicar_site', true)->distinct()->pluck('business_id');
                 if ($empresas->count() !== 1) {
