@@ -1,0 +1,192 @@
+<?php
+
+namespace Modules\Associacoes\Http\Controllers;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Associacoes\Entities\Associacao;
+use Modules\Associacoes\Services\AssociacoesAcesso;
+use Modules\Associacoes\Services\BibliotecaDeLeis;
+use Modules\Associacoes\Services\DocumentosDaAssociacao;
+use Modules\Associacoes\Services\ProntidaoDaRede;
+
+/**
+ * Dossiê da associação ([W] 2026-12-02): tudo que a rede sabe de uma associação numa tela só —
+ * leis que valem para ela, verbas que já pode pedir (MROSC), documentos e certidões, projetos e
+ * emendas da Captação e a parte interna, que só a diretoria da rede vê.
+ *
+ * Alcance D4 ({@see AssociacoesAcesso}): o representante abre só a dele e nunca vê "Interno".
+ */
+class DossieController extends Controller
+{
+    public function __construct(
+        private readonly AssociacoesAcesso $acesso,
+        private readonly BibliotecaDeLeis $leis,
+        private readonly DocumentosDaAssociacao $documentos,
+        private readonly ProntidaoDaRede $prontidao,
+    ) {}
+
+    public function show(Request $request, int $id): Response
+    {
+        $biz = $this->empresa($request);
+        $a = $this->alcancada($request, $id);
+        $rede = $this->acesso->veARede($request->user());
+        $uf = (string) ($a->getAttribute('uf') ?: 'SC');
+        $catalogo = ProntidaoDaRede::catalogo();
+        $prontidao = $this->prontidao->calcular($biz, [(int) $a->id])[0] ?? null;
+
+        return Inertia::render('Associacoes/Dossie', [
+            'associacao' => [
+                'id' => (int) $a->id,
+                'nome' => (string) $a->nome,
+                'sigla' => $a->sigla,
+                'cidade' => (string) $a->cidade,
+                'uf' => $uf,
+                'regiao' => $a->regiao,
+                'cnpj' => $a->cnpj,
+                'fundada_em' => $a->fundada_em?->toDateString(),
+                'situacao' => (string) $a->situacao,
+            ],
+            'leis' => $this->leis->daAssociacao($biz, (string) $a->cidade, $uf),
+            'mrosc' => self::mrosc($a->fundada_em ? CarbonImmutable::parse($a->fundada_em) : null),
+            'oportunidades' => collect($prontidao['oportunidades'] ?? [])->map(fn ($o) => $o + [
+                'com_quem' => (string) ($catalogo['oportunidades'][$o['chave']]['com_quem'] ?? ''),
+                'base' => (string) ($catalogo['oportunidades'][$o['chave']]['base'] ?? ''),
+            ])->values()->all(),
+            'tem' => $prontidao['tem'] ?? [],
+            'catalogoDocumentos' => $catalogo['documentos'] + ['fundada_em' => 'Data de fundação na ficha'],
+            'documentos' => $this->documentos->daFicha($a),
+            'projetos' => $this->projetos($biz, $a),
+            'emendas' => $this->emendas($biz, $a),
+            'interno' => $rede ? $this->interno($biz, $a) : null,
+            'podeEditar' => $rede && $this->podeEditar($request),
+        ]);
+    }
+
+    public function notas(Request $request, int $id): RedirectResponse
+    {
+        abort_unless($this->acesso->veARede($request->user()) && $this->podeEditar($request), 403);
+        $a = $this->alcancada($request, $id);
+        $dados = $request->validate(['notas' => ['nullable', 'string', 'max:10000']]);
+        DB::table('assoc_associacoes')->where('business_id', $this->empresa($request))->where('id', $a->id)
+            ->update(['notas_internas' => $dados['notas'] ?? null, 'updated_at' => now()]);
+
+        return back()->with('success', 'Notas internas salvas.');
+    }
+
+    /**
+     * Prazos do MROSC (Lei 13.019/2014, art. 33, V, a): 1, 2 e 3 anos de CNPJ.
+     *
+     * @return list<array{ente: string, anos: int, a_partir_de: string|null, pode: bool}>
+     */
+    public static function mrosc(?CarbonImmutable $fundada, ?CarbonImmutable $hoje = null): array
+    {
+        $hoje = ($hoje ?? CarbonImmutable::today())->startOfDay();
+        $saida = [];
+        foreach (['Município' => 1, 'Estado' => 2, 'União' => 3] as $ente => $anos) {
+            $data = $fundada?->startOfDay()->addYears($anos);
+            $saida[] = [
+                'ente' => $ente,
+                'anos' => $anos,
+                'a_partir_de' => $data?->toDateString(),
+                'pode' => $data !== null && $data->lte($hoje),
+            ];
+        }
+
+        return $saida;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function projetos(int $biz, Associacao $a): array
+    {
+        if (! Schema::hasTable('captacao_projetos')) {
+            return [];
+        }
+        $cnpj = preg_replace('/\D/', '', (string) $a->cnpj);
+
+        return DB::table('captacao_projetos')->where('business_id', $biz)
+            ->get(['id', 'titulo', 'proponente_nome', 'proponente_cnpj', 'situacao', 'valor_solicitado', 'valor_aprovado'])
+            ->filter(fn ($p) => ($cnpj !== '' && preg_replace('/\D/', '', (string) $p->proponente_cnpj) === $cnpj)
+                || mb_strtolower(trim((string) $p->proponente_nome)) === mb_strtolower(trim((string) $a->nome))
+                || ($a->sigla && mb_strtolower(trim((string) $p->proponente_nome)) === mb_strtolower(trim((string) $a->sigla))))
+            ->map(fn ($p) => [
+                'id' => (int) $p->id,
+                'titulo' => (string) $p->titulo,
+                'situacao' => (string) $p->situacao,
+                'valor' => $p->valor_aprovado !== null ? (float) $p->valor_aprovado : ($p->valor_solicitado !== null ? (float) $p->valor_solicitado : null),
+            ])->values()->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function emendas(int $biz, Associacao $a): array
+    {
+        if (! Schema::hasTable('captacao_emendas')) {
+            return [];
+        }
+        $cnpj = preg_replace('/\D/', '', (string) $a->cnpj);
+
+        return DB::table('captacao_emendas')->where('business_id', $biz)
+            ->get(['id', 'numero', 'ano', 'deputado_nome', 'beneficiaria_nome', 'beneficiaria_cnpj', 'situacao', 'valor_indicado'])
+            ->filter(fn ($e) => ($cnpj !== '' && preg_replace('/\D/', '', (string) $e->beneficiaria_cnpj) === $cnpj)
+                || mb_strtolower(trim((string) $e->beneficiaria_nome)) === mb_strtolower(trim((string) $a->nome)))
+            ->map(fn ($e) => [
+                'id' => (int) $e->id,
+                'titulo' => trim($e->numero.'/'.$e->ano.' · '.$e->deputado_nome),
+                'situacao' => (string) $e->situacao,
+                'valor' => (float) $e->valor_indicado,
+            ])->values()->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function interno(int $biz, Associacao $a): array
+    {
+        $mapa = null;
+        $cnpj = preg_replace('/\D/', '', (string) $a->cnpj);
+        if ($cnpj !== '' && Schema::hasTable('assoc_mapa')) {
+            $linha = DB::table('assoc_mapa')->where('business_id', $biz)->whereNotNull('cnpj')->get(['cnpj', 'interno', 'publico'])
+                ->first(fn ($m) => preg_replace('/\D/', '', (string) $m->cnpj) === $cnpj);
+            if ($linha !== null) {
+                $mapa = (array) json_decode((string) ($linha->interno ?? '{}'), true);
+                $pub = (array) json_decode((string) ($linha->publico ?? '{}'), true);
+                foreach (['insta', 'fb', 'fonte'] as $k) {
+                    if (! empty($pub[$k]) && ! isset($mapa[$k])) {
+                        $mapa[$k] = $pub[$k];
+                    }
+                }
+            }
+        }
+
+        return [
+            'notas' => (string) (DB::table('assoc_associacoes')->where('id', $a->id)->value('notas_internas') ?? ''),
+            'mapa' => $mapa,
+        ];
+    }
+
+    private function alcancada(Request $request, int $id): Associacao
+    {
+        /** @var Associacao $a */
+        $a = $this->acesso->restringir(Associacao::query(), $request->user(), 'id')
+            ->where('business_id', $this->empresa($request))
+            ->findOrFail($id);
+
+        return $a;
+    }
+
+    private function empresa(Request $request): int
+    {
+        return (int) $request->session()->get('user.business_id');
+    }
+
+    private function podeEditar(Request $request): bool
+    {
+        $u = $request->user();
+
+        return (bool) ($u?->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $u?->can('superadmin'));
+    }
+}

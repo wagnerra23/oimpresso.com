@@ -68,6 +68,17 @@ class DataController extends Controller
                     'icon' => 'fa fa-tachometer-alt',
                     'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === null,
                 ]);
+                // dossiê privado da rede ([W] 2026-12-02): só quem vê a rede inteira
+                if (app(AssociacoesAcesso::class)->veARede(auth()->user())) {
+                    $sub->url(url('/associacoes/leis'), 'Biblioteca de leis', [
+                        'icon' => 'fa fa-balance-scale',
+                        'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'leis',
+                    ]);
+                    $sub->url(url('/associacoes/mapa'), 'Mapeamento e tarefas', [
+                        'icon' => 'fa fa-map-marked-alt',
+                        'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'mapa',
+                    ]);
+                }
             }, [
                 'icon' => 'fa fa-hands-helping',
                 'active' => $ativo,

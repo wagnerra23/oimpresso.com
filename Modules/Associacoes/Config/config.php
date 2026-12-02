@@ -53,4 +53,8 @@ return [
         // (noEnvCallsOutsideOfConfig), e o endereço é decisão fixa da D6, não de ambiente.
         'url_base' => 'https://vivafibro.com.br',
     ],
+
+    // Empresa cuja biblioteca de leis alimenta o site (/direitos/leis). 0 = a única empresa com lei
+    // marcada "publicar no site" (BibliotecaDeLeis::doSite).
+    'business_site' => (int) env('ASSOC_BUSINESS_SITE', 0),
 ];
