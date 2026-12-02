@@ -5,8 +5,14 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 ---
+
+> ℹ️ **`last_run` 2026-12-01 → 2026-12-02 (G-6): gaveta de 760px com a forma do protótipo, medida nos dois lados (tema claro).**
+> O que mudou em `Index.tsx`: véu atrás da gaveta preto a 18% (antes 50%), sombra do `.cd-drawer` (antes nenhuma), nome
+> no topo em 15px (antes 18px), abas em 12px com 30px de altura, ativa em texto escuro peso 600 com sublinhado roxo (antes
+> 14px, 42px, texto roxo). `Components/ui/sheet.tsx` ganhou `overlayClassName` opcional (sem ele, nenhum painel muda).
+> Nenhum handler, rota, prop de dado nem gravação mudou. **Nenhum UC foi reexecutado**.
 
 > ℹ️ **`last_run` 2026-11-26 → 2026-12-01 (G-6): forma da lista igual ao protótipo, medida nos dois lados (tema claro).**
 > O que mudou em `Index.tsx` e em `KpiStripClickable.tsx`: tabela com cantos de 8px; filtro inativo com borda cinza
