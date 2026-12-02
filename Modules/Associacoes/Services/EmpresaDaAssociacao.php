@@ -77,6 +77,7 @@ class EmpresaDaAssociacao
             $user->save();
 
             $this->businessUtil->newBusinessDefaultResources($business->id, $user->id);
+            /** @var \App\BusinessLocation $local */
             $local = $this->businessUtil->addLocation($business->id, [
                 'name' => $a->nome,
                 'country' => 'Brasil',
