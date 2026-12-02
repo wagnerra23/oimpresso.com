@@ -6,7 +6,7 @@ declare(strict_types=1);
 // @covers-us US-JURIDICO-004
 // @covers-us US-JURIDICO-005
 // @covers-us US-JURIDICO-006
-// Cobre UC-JURC-01..09 (resources/js/Pages/Juridico/Caso.casos.md).
+// Cobre UC-JURC-01..09 (resources/js/Pages/Juridico/CasoDoAssociado.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -68,7 +68,7 @@ function jrCasoAbrir($t, array $escopo, ?Plano $outro = null): Caso
 it('UC-JURC-01 · o caso traz só as partes do dossiê que o associado liberou', function () {
     $caso = jrCasoAbrir($this, ['cnis']);
     $this->get("/juridico/casos/{$caso->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->component('Juridico/Caso')
+        ->component('Juridico/CasoDoAssociado')
         ->where('pode_importar_cnis', true)
         ->has('dossie', 1)
         ->has('dossie.cnis'));

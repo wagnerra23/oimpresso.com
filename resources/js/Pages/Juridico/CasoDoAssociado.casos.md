@@ -1,7 +1,7 @@
 ---
-id: pages-juridico-caso-casos
+id: pages-juridico-casodoassociado-casos
 casos: Jurídico · caso · /juridico/casos/{id}
-irmaos: Caso.charter.md (lei) · Caso.tsx (tela)
+irmaos: CasoDoAssociado.charter.md (lei) · CasoDoAssociado.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado da associação + critério de aceite verificável (Dado/Quando/Então)
 por_que: parte do dossiê que o associado não liberou aparecendo é quebra de consentimento; valor de benefício calculado aqui é risco de erro caro e fora do escopo; assinatura que não confere com o texto invalida a procuração; prazo errado perde o direito do associado.
 owner: wagner

@@ -49,7 +49,7 @@ protocola com procuração assinada no sistema.
 
 > owner: — · priority: p0 · status: done · done_at: 2026-12-02 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** `Modules/Juridico/Database/Migrations/2026_12_02_000100_create_juridico_tables.php` · `Modules/Juridico/Entities/Advogado.php` · `Modules/Juridico/Entities/Caso.php` · `Modules/Juridico/Services/JuridicoAcesso.php` · `Modules/Juridico/Services/DossieDoCaso.php` · `Modules/Juridico/Http/Controllers/CasosController.php` · `Modules/Juridico/Http/Controllers/DataController.php` · `Modules/Juridico/Http/Middleware/JuridicoLiberado.php` · `resources/js/Pages/Juridico/Index.tsx` · `resources/js/Pages/Juridico/Caso.tsx`
+**Implementado em:** `Modules/Juridico/Database/Migrations/2026_12_02_000100_create_juridico_tables.php` · `Modules/Juridico/Entities/Advogado.php` · `Modules/Juridico/Entities/Caso.php` · `Modules/Juridico/Services/JuridicoAcesso.php` · `Modules/Juridico/Services/DossieDoCaso.php` · `Modules/Juridico/Http/Controllers/CasosController.php` · `Modules/Juridico/Http/Controllers/DataController.php` · `Modules/Juridico/Http/Middleware/JuridicoLiberado.php` · `resources/js/Pages/Juridico/Index.tsx` · `resources/js/Pages/Juridico/CasoDoAssociado.tsx`
 
 **Testado em:** `Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php`
 
@@ -64,7 +64,7 @@ protocola com procuração assinada no sistema.
 **Entregue:** caixa `/juridico` com o próximo prazo de cada caso e o perfil OAB; caso `/juridico/casos/{id}` com só as partes
 liberadas. As partes do Direitos são lidas pelos Models dele e aparecem como indisponíveis se o módulo não estiver instalado.
 
-**Casos:** `resources/js/Pages/Juridico/Index.casos.md` (UC-JUR-00..03) · `resources/js/Pages/Juridico/Caso.casos.md` (UC-JURC-01..02, 08).
+**Casos:** `resources/js/Pages/Juridico/Index.casos.md` (UC-JUR-00..03) · `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-01..02, 08).
 
 ### US-JURIDICO-002 · Autorização do associado, revogável, com registro de acesso — **P0**
 
@@ -93,7 +93,7 @@ nasce o caso; ao revogar o caso sai da caixa e dá 404. Mesmo advogado duas veze
 
 > owner: — · priority: p0 · status: done · done_at: 2026-12-02 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** `Modules/Juridico/Services/ModelosJuridicos.php` · `Modules/Juridico/Services/AssinaturasDoCaso.php` · `Modules/Juridico/Entities/Documento.php` · `Modules/Juridico/Entities/Assinatura.php` · `Modules/Juridico/Http/Controllers/DocumentosController.php` · `resources/js/Pages/Juridico/Caso.tsx`
+**Implementado em:** `Modules/Juridico/Services/ModelosJuridicos.php` · `Modules/Juridico/Services/AssinaturasDoCaso.php` · `Modules/Juridico/Entities/Documento.php` · `Modules/Juridico/Entities/Assinatura.php` · `Modules/Juridico/Http/Controllers/DocumentosController.php` · `resources/js/Pages/Juridico/CasoDoAssociado.tsx`
 
 **Testado em:** `Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php`
 
@@ -108,13 +108,13 @@ nasce o caso; ao revogar o caso sai da caixa e dá 404. Mesmo advogado duas veze
 **Entregue:** modelos versionados de procuração (assina o outorgante) e de contrato (outorgante e advogado). Documento e
 assinatura só inclusão; corrigir é gerar de novo.
 
-**Casos:** `resources/js/Pages/Juridico/Caso.casos.md` (UC-JURC-05..06).
+**Casos:** `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-05..06).
 
 ### US-JURIDICO-004 · Leitura do CNIS e exportação para a ferramenta de cálculo — **P0**
 
 > owner: — · priority: p0 · status: done · done_at: 2026-12-02 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** `Modules/Juridico/Services/Cnis/LeitorCnis.php` · `Modules/Juridico/Services/ExportacaoParaCalculo.php` · `Modules/Juridico/Entities/Cnis.php` · `Modules/Juridico/Http/Controllers/CnisController.php` · `resources/js/Pages/Juridico/Caso.tsx`
+**Implementado em:** `Modules/Juridico/Services/Cnis/LeitorCnis.php` · `Modules/Juridico/Services/ExportacaoParaCalculo.php` · `Modules/Juridico/Entities/Cnis.php` · `Modules/Juridico/Http/Controllers/CnisController.php` · `resources/js/Pages/Juridico/CasoDoAssociado.tsx`
 
 **Testado em:** `Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php`
 
@@ -129,13 +129,13 @@ assinatura só inclusão; corrigir é gerar de novo.
 **Entregue:** o advogado cola o texto do extrato e anexa o PDF; cada leitura fica gravada (só inclusão). Exportação em .zip com
 `cnis.pdf`, `vinculos.csv`, `resumo.json` e `LEIA-ME.txt` para cada destino. Layout da planilha [a conferir com cada parceiro].
 
-**Casos:** `resources/js/Pages/Juridico/Caso.casos.md` (UC-JURC-03..04).
+**Casos:** `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-03..04).
 
 ### US-JURIDICO-005 · Prazos processuais e administrativos — **P0**
 
 > owner: — · priority: p0 · status: done · done_at: 2026-12-02 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** `Modules/Juridico/Services/CalculadoraDePrazo.php` · `Modules/Juridico/Entities/Prazo.php` · `Modules/Juridico/Http/Controllers/PrazosController.php` · `resources/js/Pages/Juridico/Caso.tsx` · `resources/js/Pages/Juridico/Index.tsx`
+**Implementado em:** `Modules/Juridico/Services/CalculadoraDePrazo.php` · `Modules/Juridico/Entities/Prazo.php` · `Modules/Juridico/Http/Controllers/PrazosController.php` · `resources/js/Pages/Juridico/CasoDoAssociado.tsx` · `resources/js/Pages/Juridico/Index.tsx`
 
 **Testado em:** `Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php`
 
@@ -149,13 +149,13 @@ assinatura só inclusão; corrigir é gerar de novo.
 
 **Entregue:** como no DoD. Aviso ao associado pelo WhatsApp fica para a US-JURIDICO-007.
 
-**Casos:** `resources/js/Pages/Juridico/Caso.casos.md` (UC-JURC-07).
+**Casos:** `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-07).
 
 ### US-JURIDICO-006 · Simulador LC 142 do Direitos dentro do caso — **P1**
 
 > owner: — · priority: p1 · status: done · done_at: 2026-12-02 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** `Modules/Juridico/Services/SimulacaoDoCaso.php` · `Modules/Juridico/Http/Controllers/CasosController.php` · `resources/js/Pages/Juridico/Caso.tsx`
+**Implementado em:** `Modules/Juridico/Services/SimulacaoDoCaso.php` · `Modules/Juridico/Http/Controllers/CasosController.php` · `resources/js/Pages/Juridico/CasoDoAssociado.tsx`
 
 **Testado em:** `Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php`
 
@@ -166,7 +166,7 @@ assinatura só inclusão; corrigir é gerar de novo.
 
 **Entregue:** o #11750 entrou no main durante o lote. O advogado marca os vínculos do CNIS com deficiência, o sexo e a idade; `SimulacaoDoCaso` transforma a união dos vínculos em meses com e sem deficiência (sem contar concomitância duas vezes) e chama `Modules\Direitos\Services\SimuladorLc142::simular`. Mostra os três graus; nada é gravado; nenhum valor de benefício.
 
-**Casos:** `resources/js/Pages/Juridico/Caso.casos.md` (UC-JURC-09).
+**Casos:** `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-09).
 
 ### US-JURIDICO-007 · Aviso de prazo ao associado — **P1**
 

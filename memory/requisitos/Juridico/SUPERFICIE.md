@@ -75,19 +75,19 @@ module: Juridico
 ## Telas (Inertia/React) — 3
 
 - [Autorizacoes.tsx](../../../resources/js/Pages/Juridico/Autorizacoes.tsx)
-- [Caso.tsx](../../../resources/js/Pages/Juridico/Caso.tsx)
+- [CasoDoAssociado.tsx](../../../resources/js/Pages/Juridico/CasoDoAssociado.tsx)
 - [Index.tsx](../../../resources/js/Pages/Juridico/Index.tsx)
 
 ## Charters (lei da tela) — 3
 
 - [Autorizacoes.charter.md](../../../resources/js/Pages/Juridico/Autorizacoes.charter.md)
-- [Caso.charter.md](../../../resources/js/Pages/Juridico/Caso.charter.md)
+- [CasoDoAssociado.charter.md](../../../resources/js/Pages/Juridico/CasoDoAssociado.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Juridico/Index.charter.md)
 
 ## Casos (contrato UC) — 3
 
 - [Autorizacoes.casos.md](../../../resources/js/Pages/Juridico/Autorizacoes.casos.md)
-- [Caso.casos.md](../../../resources/js/Pages/Juridico/Caso.casos.md)
+- [CasoDoAssociado.casos.md](../../../resources/js/Pages/Juridico/CasoDoAssociado.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Juridico/Index.casos.md)
 
 ## Testes (Pest) — 6

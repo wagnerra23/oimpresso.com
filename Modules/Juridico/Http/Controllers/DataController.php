@@ -26,8 +26,8 @@ class DataController extends Controller
     public function user_permissions(): array
     {
         return [
-            ['value' => JuridicoAcesso::PERMISSAO, 'label' => 'Juridico: advogado da associacao (ve so os casos que o associado autorizou para ele)', 'default' => false],
-            ['value' => JuridicoAcesso::PERMISSAO_AUTORIZAR, 'label' => 'Juridico: registrar e revogar a autorizacao que o associado deu ao advogado escolhido', 'default' => false],
+            ['value' => 'juridico.access', 'label' => 'Juridico: advogado da associacao (ve so os casos que o associado autorizou para ele)', 'default' => false],
+            ['value' => 'juridico.autorizar', 'label' => 'Juridico: registrar e revogar a autorizacao que o associado deu ao advogado escolhido', 'default' => false],
         ];
     }
 

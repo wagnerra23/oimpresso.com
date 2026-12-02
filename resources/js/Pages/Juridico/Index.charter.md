@@ -48,5 +48,5 @@ e o próximo prazo (ADR 0461 · US-JURIDICO-001).
 
 ## Refs
 
-- Casos: [Index.casos.md](Index.casos.md) · Caso: [Caso.charter.md](Caso.charter.md) · Autorizações: [Autorizacoes.charter.md](Autorizacoes.charter.md)
+- Casos: [Index.casos.md](Index.casos.md) · Caso: [CasoDoAssociado.charter.md](CasoDoAssociado.charter.md) · Autorizações: [Autorizacoes.charter.md](Autorizacoes.charter.md)
 - ADR 0461 · ADR 0462 (grupo REDE) · SPEC US-JURIDICO-001

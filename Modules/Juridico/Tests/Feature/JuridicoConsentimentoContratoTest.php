@@ -161,7 +161,7 @@ it('UC-JUR-02 · só o advogado escolhido vê o caso; o outro advogado e a equip
     J::como($this, $this->advA);
     expect(jrConCaixa($this))->toBe([(int) $caso->id]);
     $this->get("/juridico/casos/{$caso->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->component('Juridico/Caso')
+        ->component('Juridico/CasoDoAssociado')
         ->where('caso.id', (int) $caso->id)
         ->where('caso.escopo', ['dossie', 'cnis']));
 

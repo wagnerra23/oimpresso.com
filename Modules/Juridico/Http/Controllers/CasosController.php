@@ -100,7 +100,7 @@ class CasosController extends Controller
         $documentos = Documento::query()->with('assinaturas')->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByDesc('id')->get();
         $prazos = Prazo::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByRaw('cumprido_em is not null')->orderBy('vence_em')->get();
 
-        return Inertia::render('Juridico/Caso', [
+        return Inertia::render('Juridico/CasoDoAssociado', [
             'caso' => [
                 'id' => $caso->id,
                 'associado' => $this->pacientes->nome($caso->paciente_id) ?? 'Associado #'.$caso->paciente_id,

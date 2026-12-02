@@ -1,6 +1,6 @@
 ---
 page: /juridico/casos
-component: resources/js/Pages/Juridico/Caso.tsx
+component: resources/js/Pages/Juridico/CasoDoAssociado.tsx
 owner: wagner
 status: draft
 parent_module: Juridico
@@ -16,7 +16,7 @@ related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005]
 charter_version: 1
 ---
 
-# Page Charter — Juridico/Caso (DRAFT · herda PT-03)
+# Page Charter — Juridico/CasoDoAssociado (DRAFT · herda PT-03)
 
 > Herda o Padrão de Tela **PT-03 Detalhe** (UI-0013), no mesmo molde do `TerapiaOcupacional/ProntuarioTo`.
 > Golden do arquétipo: [PT-03](../../../../memory/requisitos/_DesignSystem/padroes-tela/PT-03-Detalhe.md).
@@ -48,5 +48,5 @@ contrato assinados no ICP-Brasil e os prazos (ADR 0461 · US-JURIDICO-001/003/00
 
 ## Refs
 
-- Casos: [Caso.casos.md](Caso.casos.md) · Caixa: [Index.charter.md](Index.charter.md)
+- Casos: [CasoDoAssociado.casos.md](CasoDoAssociado.casos.md) · Caixa: [Index.charter.md](Index.charter.md)
 - ADR 0461 · SPEC US-JURIDICO-001/003/004/005
