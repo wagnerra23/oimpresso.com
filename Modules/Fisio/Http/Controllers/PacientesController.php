@@ -36,6 +36,7 @@ use Modules\Fisio\Services\Questionarios\QuestionariosDaClinica;
 use Modules\Fisio\Services\ResponsavelPaciente;
 use Modules\Fisio\Services\TranscricaoDocumentos;
 use Modules\Fisio\Services\Social\DadosSociais;
+use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
 
 /**
  * Pacientes do Fisio (US-FISIO-005). O paciente É um contact (ADR 0437 §4): aqui mora só o
@@ -67,6 +68,8 @@ class PacientesController extends Controller
             'pode_editar' => $this->podeEditar($request),
             // US-FISIO-025: uso do plano grátis (null fora dele).
             'plano_gratis' => $this->usoDoPlano($biz),
+            // Link para o Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3), só com o módulo liberado.
+            'dossie' => $this->dossieLiberado($request),
             'pacientes' => Inertia::defer(fn () => $this->listarPacientes($q, $respId)),
             'profissionais' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->profissionais($biz)->all()),
         ]);
@@ -151,6 +154,8 @@ class PacientesController extends Controller
             'transferencias' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->historico($paciente), 'responsavel'),
             'condicoes' => Patient::CONDITION_FLAGS,
             'pode_editar' => $this->podeEditar($request),
+            // Link para o Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3), só com o módulo liberado.
+            'dossie' => $this->dossieLiberado($request),
         ];
 
         // Cada aba manda só o que mostra (US-FISIO-070): abrir o Programa não calcula o laudo.
@@ -209,7 +214,17 @@ class PacientesController extends Controller
         return Inertia::render('Fisio/Pacientes/Show', $props + $daAba);
     }
 
-public function update(Request $request, int $id): RedirectResponse
+    /**
+     * O Dossiê do paciente mora no LinhaCuidado (ADR 0466 lote N3). Sem dependência dura: sem o
+     * módulo instalado, ou sem o pacote e a permissão dele, a ficha não mostra o link.
+     */
+    private function dossieLiberado(Request $request): bool
+    {
+        return class_exists(LinhaCuidadoAcesso::class)
+            && app(LinhaCuidadoAcesso::class)->liberado($request->user(), $this->businessId($request));
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
     {
         $this->exigirEdicao($request);
         $paciente = $this->paciente($id);

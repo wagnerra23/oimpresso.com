@@ -68,6 +68,8 @@ interface Props {
   paciente: Paciente;
   condicoes: string[];
   pode_editar: boolean;
+  /** Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3) liberado para este usuário. */
+  dossie?: boolean;
   prontuario?: Registro[];
   instrumentos?: Instrumento[];
   questionarios?: RespostaQuestionario[];
@@ -318,7 +320,7 @@ function LinhaDoTempo({ registros, podeEditar, onCorrigir }: { registros: Regist
 const iniciais = (nome: string | null) =>
   (nome ?? 'P').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
 
-export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna, kit_fibromialgia, progressao, cif_catalogo }: Props) {
+export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna, kit_fibromialgia, progressao, cif_catalogo, dossie }: Props) {
   const [corrigindo, setCorrigindo] = useState<Registro | null>(null);
   // O formulário do prontuário abre no botão (como "Ditar evolução" no protótipo) ou ao corrigir.
   const [registrando, setRegistrando] = useState(false);
@@ -337,6 +339,7 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
         actions={
           <div className="flex max-w-full flex-wrap justify-end gap-1.5">
             {editavel && <Button variant="outline" asChild><Link href={`/fisio/agenda?paciente=${paciente.id}`}>Agendar</Link></Button>}
+            {dossie && <Button variant="outline" asChild data-contract="fisio-ficha-dossie"><Link href={`/linha-cuidado/pacientes/${paciente.id}`}>Dossiê</Link></Button>}
             <ExportarProntuarioPdf pacienteId={paciente.id} />
             {/* Ação primária de cada aba, como no protótipo: Evolução → ajustar o programa; Programa → enviar ao paciente. */}
             {ativa === 'evolucao' && editavel && (

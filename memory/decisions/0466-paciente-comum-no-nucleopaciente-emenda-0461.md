@@ -71,3 +71,16 @@ consentimento, convites, envios e recursos FHIR — reaproveita o id do Fisio.
   nenhum módulo que o lê; migração com contagem igual antes/depois por empresa.
 - Ordem: N1 (menu) → N2 (cadastro e migração) → N3 (componente Dossiê, servindo também o dossiê da
   associação da US-ASSOC-015, com o acesso em duas camadas).
+
+## Emenda — onde mora o Dossiê (lote N3, 2026-12-02)
+
+O Dossiê do paciente mora no **LinhaCuidado**, rota `/linha-cuidado/pacientes/{id}`
+(`linha-cuidado.paciente.dossie`, tela `LinhaCuidado/Dossie`), porque o LinhaCuidado é o núcleo
+multiprofissional (ADR 0461) e já tem a regra de acesso do caso: quem vê o plano vê o dossiê
+(`LinhaCuidadoAcesso` — com a carteira, todo paciente da empresa; sem ela, só os de planos em que está
+na equipe; outra empresa → 404). O paciente continua sendo lido só pela porta `PacientesDaLinha`
+(Models do Fisio até o N2); quando o N2 trocar o dono para o NucleoPaciente, muda só essa classe e a
+rota fica. O item "Pacientes" do grupo SAÚDE segue abrindo `/fisio/pacientes` até o N2, e a lista e a
+ficha do Fisio ganham o link "Dossiê". O Direitos entra sem dependência dura (só se a classe existir e
+o módulo estiver liberado), e registro de psicologia não entra (ADR 0461 D4). A origem de cada dado
+segue a ADR 0467 D1; documento anexado ou enviado pelo app é `manual · não conferido`.
