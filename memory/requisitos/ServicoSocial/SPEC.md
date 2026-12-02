@@ -149,6 +149,8 @@ related_adrs:
 
 > owner: — · priority: p2 · status: backlog · type: story · fase: Premium · ADR 0461
 
+> Nota 2026-12-02: usar o dossiê da Direitos (US-DIREITOS-003) e o laudo das US-ASSOC-010/013 como fonte; não criar terceira versão do dossiê.
+
 **Objetivo:** gerar o dossiê pronto para FCEE, INSS e Defensoria.
 
 **DoD:**

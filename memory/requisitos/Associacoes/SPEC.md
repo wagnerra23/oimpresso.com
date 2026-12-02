@@ -2,7 +2,7 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "1.8"
+version: "1.9"
 last_updated: "2026-12-02"
 lifecycle: em-construcao
 related_adrs:
@@ -201,41 +201,36 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 **DoD:** laudo no modelo da Del. 500/CIB/2026 e NT 001/2026 SES/FCEE; nota visual acima de 9,75.
 
-### US-ASSOC-020 · Dossiê do paciente: esqueleto, visão geral e acesso em duas camadas — **P1**
+### US-ASSOC-020 · Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1**
 
-> owner: wagner · priority: p1 · estimate: 12h · status: planned · type: story
-> blocked_by: US-ASSOC-006
+> owner: wagner · priority: p1 · estimate: 16h · status: planned · type: story
+> blocked_by: US-ASSOC-006, US-ASSOC-023
 
-**DoD:** tela "Dossiê do paciente" no mesmo visual do dossiê da associação (cabeçalho com etiquetas de situação, abas, visão geral, Exportar PDF, Gerar plano individual); só a associação do associado acessa (escopo por empresa, ADR 0463 D1).
-- **Duas camadas:** por padrão a associação vê presença, etapas do caminho PcD, direitos e documentos. CID, dor 0–10 e laudo só aparecem depois do aceite do associado, com registro de quem aceitou, quando e o que liberou; revogável (ADR 0463 D6, ADR 0461, ADR 0459).
-- Sem o aceite, os blocos clínicos aparecem fechados com "Pedir autorização ao associado".
+**DoD:** tela "Dossiê do paciente" da associação, feita com o componente `Dossie` da US-ASSOC-023 no perfil "associação" (cabeçalho com etiquetas de situação, abas, visão geral, Exportar PDF, Gerar plano individual); só a associação do associado acessa (escopo por empresa, ADR 0463 D1).
+- **Duas camadas:** por padrão a associação vê presença, etapa da carteirinha, direitos e documentos. CID, dor 0–10 e laudo só aparecem depois do aceite do associado, com registro de quem aceitou, quando e o que liberou; revogável (ADR 0463 D6, ADR 0461, ADR 0459). Sem o aceite, os blocos clínicos aparecem fechados com "Pedir autorização ao associado".
+- **Atendimentos** (juntado da antiga US-ASSOC-021): próximos 3 agendamentos, presença do trimestre, registro rápido (atendimento, dor 0–10, presença, observação) e gráfico da dor. Presença vem do motor da US-ASSOC-012; dor e observação ficam no LinhaCuidado (ADR 0461) e seguem as duas camadas.
+- **Direitos e documentos:** lidos do dossiê da Direitos (US-DIREITOS-003, pronta) e do gerador de documentos (US-DIREITOS-004). Nenhuma tabela nova de direito ou documento na Associações.
+- **Carteirinha:** mostra só a etapa em que o associado está, lida da US-ASSOC-010 (lado da associação) e da US-ASSOC-019 (portal do associado). Não duplica as 6 etapas.
+- **Aposentadoria** (juntado da antiga US-ASSOC-022): mostra o resultado do simulador da LC 142 da Direitos (US-DIREITOS-005, pronto) e os 4 caminhos com status. Não cria outro simulador.
 - Teste: associação B não abre dossiê da associação A; sem aceite, nenhuma resposta da API traz CID, dor ou laudo.
 - Protótipo: `prototipo-ui/cowork/Wagner/prototipos/associacoes/DossiePaciente.dc.html` (ADR 0438). No protótipo os blocos clínicos aparecem abertos — é o estado **com** aceite; sem aceite eles nascem fechados.
 
-### US-ASSOC-021 · Atendimentos no dossiê: agenda, presença, registro rápido e dor de 0 a 10 — **P1**
+### US-ASSOC-021 · Atendimentos no dossiê — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: planned · type: story
-> blocked_by: US-ASSOC-020
+> owner: wagner · priority: p1 · status: cancelled · type: story
 
-**DoD:** bloco Atendimentos em primeiro lugar no dossiê: próximos 3 agendamentos com confirmação, presença do trimestre (%), faltas justificadas, "+ Agendar"; registro rápido (atendimento, dor hoje 0–10, presença, observação) salvo em menos de 10 s; gráfico da dor dos últimos 8 atendimentos com crise relatada marcada.
-- Presença reaproveita o motor de presença da US-ASSOC-012.
-- Dor e observação são dado de saúde: gravados no LinhaCuidado (ADR 0461) e exibidos à associação só com o aceite da US-ASSOC-020 (duas camadas).
+- Juntada na US-ASSOC-020 em 2026-12-02 (bloco Atendimentos) e no componente `Dossie` da US-ASSOC-023. Mesma agenda, registro rápido e gráfico; duas US iam gerar duas telas para o mesmo paciente.
 
-### US-ASSOC-022 · Aposentadoria no dossiê: simulação pela LC 142/2013 e os 4 caminhos — **P2**
+### US-ASSOC-022 · Aposentadoria no dossiê pela LC 142/2013 — **P2**
 
-> owner: wagner · priority: p2 · estimate: 10h · status: planned · type: story
-> blocked_by: US-ASSOC-012
+> owner: wagner · priority: p2 · status: cancelled · type: story
 
-**DoD:** bloco Aposentadoria com simulação por grau (grave 25H/20M, moderada 29H/24M, leve 33H/28M anos de contribuição; por idade 60H/55M com 15 anos de contribuição como PcD), mostrando "já cumpre" ou "faltam N"; aviso de que o grau é definido pela perícia do INSS e que tempo anterior à deficiência é convertido (LC 142 art. 7º).
-- Os 4 caminhos com status: aposentadoria PcD, incapacidade permanente, auxílio por incapacidade, BPC (¼ do salário mínimo por pessoa).
-- Checklist "para dar certo": CNIS, data de início da limitação, laudo com limitações funcionais, pedido no Meu INSS; cada item ligado ao motor de documentos (US-ASSOC-007).
-- Tempo de contribuição vem do CNIS enviado pelo associado; sem CNIS, a simulação mostra "estimativa".
-- Texto revisado por advogado antes de produção.
+- Juntada na US-ASSOC-020 em 2026-12-02. O simulador da LC 142 já existe na Direitos (US-DIREITOS-005, pronto) e o Jurídico já o usa (US-JURIDICO-006); o dossiê só mostra o resultado.
 
 ### US-ASSOC-023 · Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1**
 
 > owner: wagner · priority: p1 · estimate: 24h · status: planned · type: story
-> blocked_by: US-ASSOC-020
+> blocked_by: US-ASSOC-006
 
 **Meta:** cada profissional abre o paciente e se acha num lugar só — o que é dele, o que a equipe liberou e o que falta — sem caçar em 7 módulos.
 
@@ -259,6 +254,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - 2026-12-02 · v1.6 — lote T1 (ADR 0464), rebaseado sobre o #11766: US-ASSOC-006 done — vínculo associação↔empresa, adesão por código, agregado da rede, `associacoes.rede` só na federação, isolamento provado nos 11 módulos da linha. Vínculo unificado na `empresa_id` do #11766 (sem coluna paralela) e criação da empresa só pelo `EmpresaDaAssociacao`.
 - 2026-12-02 · v1.7 — US-ASSOC-020 a 022 planejadas: dossiê do paciente com acesso em duas camadas (decisão [W] 2026-12-02: sem aceite do associado a associação vê presença, etapas, direitos e documentos; CID, dor e laudo só com aceite registrado e revogável), atendimentos com dor de 0 a 10 e aposentadoria pela LC 142/2013.
 - 2026-12-02 · v1.8 — US-ASSOC-023 planejada: dossiê de cada profissão a partir do protótipo dos 7 dossiês (canvas Navegação SAÚDE, nota 9,8), num componente `Dossie` único com o da associação (decisão [W] 2026-12-02: "o dossiê de cada profissão é fundamental para se achar").
+- 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
 
 ## Referências
 
