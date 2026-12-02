@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\LinhaCuidado\Http\Controllers\DossieController;
 use Modules\LinhaCuidado\Http\Controllers\EquipeController;
 use Modules\LinhaCuidado\Http\Controllers\InstallController;
 use Modules\LinhaCuidado\Http\Controllers\MetasController;
@@ -43,6 +44,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // ── US-LC-004 · metas ──
         Route::post('planos/{id}/metas', [MetasController::class, 'store'])->whereNumber('id')->name('metas.store');
         Route::put('planos/{id}/metas/{meta}', [MetasController::class, 'update'])->whereNumber(['id', 'meta'])->name('metas.update');
+
+        // ── Lote N3 (ADR 0466) · Dossiê do paciente ──
+        Route::get('pacientes/{id}', [DossieController::class, 'show'])->whereNumber('id')->name('paciente.dossie');
 
         // ── US-LC-003 · instrumentos comuns (próximo PR) ──
 
