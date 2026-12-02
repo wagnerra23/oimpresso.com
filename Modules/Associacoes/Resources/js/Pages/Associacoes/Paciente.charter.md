@@ -1,0 +1,50 @@
+---
+id: modules-associacoes-pages-associacoes-paciente-charter
+page: /associacoes/associadas/{id}/dossie
+component: Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx
+related_prototype: "n/a — protótipo DossiePaciente.dc.html aprovado pelo [W] em 2026-12-02, versionado no PR #11779"
+owner: wagner
+status: draft
+last_validated: "2026-12-02"
+parent_module: Associacoes
+related_adrs: [93, 451, 459, 461, 463]
+alcance:
+  rota: /associacoes/associadas/{id}/dossie
+  rota_nome: associacoes.associadas.dossie
+  permission: associacoes.access + quem representa a associação dela (ou aceite visivel_rede, ou superadmin)
+  menu_hook: Modules/Associacoes/Http/Controllers/DataController.php::modifyAdminMenu
+  pacote: associacoes_module
+tier: B
+charter_version: 1
+---
+
+# Page Charter — /associacoes/associadas/{id}/dossie (DRAFT · dossiê do paciente)
+
+> US-ASSOC-020 · decisão do [W] em 2026-12-02. Casos: [`Paciente.casos.md`](Paciente.casos.md).
+
+## Mission
+
+Mostrar numa tela a associada vista pela associação dela: atendimentos, o caminho até o reconhecimento como pessoa com deficiência, os direitos que valem na cidade dela e os documentos que faltam.
+
+## Goals — Features (faz)
+
+- Visão geral na ordem decidida: atendimentos → caminho PcD (6 etapas da carteirinha) → direitos → documentos
+- Acesso em duas camadas: sem o aceite `dossie_saude` da associada, CID, dor e laudo não saem do servidor; o bloco Saúde aparece fechado com "Pedir autorização ao associado"
+- A associada autoriza e retira pela área dela (link + PIN)
+- Abre pela lista de associadas (botão Dossiê), só para quem vê o nome dela
+
+## Non-Goals — Features (NÃO faz)
+
+- Não registra atendimento nem dor (US-ASSOC-021)
+- Não simula aposentadoria (US-ASSOC-022)
+- Não guarda dado clínico no módulo Associações: o dado de saúde é do LinhaCuidado e dos módulos de profissão (ADR 0461)
+
+## UX Targets
+
+- PT-BR em todo label; celular mascarado; nenhum dado clínico sem aceite.
+- Mesmo visual do dossiê da associação; leitura em uma tela.
+
+## Refs
+
+- `Modules/Associacoes/Http/Controllers/PacienteDossieController.php`
+- `Modules/Associacoes/Services/DossieDoPaciente.php`, `Consentimentos.php`, `PedidoDeCarteirinha.php`
