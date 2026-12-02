@@ -5,7 +5,7 @@ irmaos: Membro.charter.md (lei) · Membro.tsx (tela) · precedente Modules/Fisio
 tecnica: Caso de uso = narrativa da associada + critério de aceite verificável (Dado/Quando/Então)
 por_que: a rota é pública na internet e a associada é pessoa com fibromialgia (dado sensível, LGPD art. 11). Sem PIN e trava é força bruta; sem token assinado é vazamento entre empresas.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
 related_us: [US-ASSOC-005]
 ---
@@ -27,6 +27,7 @@ related_us: [US-ASSOC-005]
 | UC-AMB-05 | retirar autorização grava a data e não apaga; `associada` só pela associação | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-06 | gerar e revogar o link: só quem edita e alcança, nunca de outra empresa | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-07 | o link abre no site da Uniafibro e o PIN funciona lá; o site segue igual | must | `AssociacoesPortalMembroContratoTest` |
+| UC-AMB-08 | a associada vê as 6 etapas da carteirinha, a atual e o recado | must | `PedidoDeCarteirinhaTest` |
 
 ---
 
@@ -78,3 +79,8 @@ related_us: [US-ASSOC-005]
 - 2026-11-13 · [CC] criado com a onda 6 da ADR 0451 (US-ASSOC-005).
 - 2026-11-15 · [W+C] UC-AMB-07: a área abre também em `uniafibro.com.br` (emenda D6 da ADR 0451).
 - 2026-12-01 · [CC] lote A2: o botão "Área" da tela de associadas gera e revoga o link (UC-ASSOCI-09 em `Associadas.casos.md`); US-ASSOC-005 fechada.
+
+## UC-AMB-08 · Acompanho a minha carteirinha · `must`
+- **Aceite:** Dado o PIN certo e um pedido na etapa 4 · Quando abro a minha área · Então vejo "Etapa 4 de 6", as três primeiras feitas com a data, a 4 marcada "agora" com a dica e o recado da associação.
+- **Teste:** `PedidoDeCarteirinhaTest` — `UC-AMB-08`.
+- **Status: 🧪**

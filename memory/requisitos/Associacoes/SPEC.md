@@ -190,7 +190,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 ### US-ASSOC-019 · Portal do associado: carteirinha e laudo em 6 etapas — **P2**
 
-> owner: wagner · priority: p2 · estimate: 16h · status: todo · type: story · blocked_by: US-ASSOC-013
+> owner: wagner · priority: p2 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-013
 
 - O associado acompanha pedido → documentos → UBS → avaliação → laudo → carteirinha. Piloto AGFESC.
 

@@ -23,6 +23,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { PhoneInput } from '@/Components/ui/phone-input';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
@@ -40,6 +41,8 @@ interface Associada {
   autorizacoes: Record<string, boolean>;
   /** Até quando vale o link da área da associada; null = sem link vivo. Token e PIN nunca vêm na lista. */
   area_ate: string | null;
+  /** Etapa do pedido da carteirinha (1 a 6); null = sem pedido (US-ASSOC-019). */
+  carteirinha: number | null;
 }
 interface AssociacaoOpcao { id: number; nome: string; cidade: string }
 interface Termo { finalidade: string; versao: string; titulo: string; texto: string; obrigatorio: boolean }
@@ -61,7 +64,7 @@ const hoje = () => new Date().toLocaleDateString('en-CA');
 const dataBr = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—');
 const Erro = ({ msg }: { msg?: string }) => (msg ? <p className="text-xs text-destructive">{msg}</p> : null);
 
-function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada) => void, onAutorizacoes: (a: Associada) => void, onArea: (a: Associada) => void): ColumnDef<Associada, unknown>[] {
+function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada) => void, onAutorizacoes: (a: Associada) => void, onArea: (a: Associada) => void, onCarteirinha: (a: Associada) => void): ColumnDef<Associada, unknown>[] {
   const cols: ColumnDef<Associada, unknown>[] = [
     {
       id: 'nome',
@@ -112,6 +115,11 @@ function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada
         <div className="flex justify-end gap-1">
           <Button variant="ghost" size="sm" onClick={() => onAutorizacoes(a)}>Autorizações</Button>
           {a.situacao === 'ativa' && <Button variant="ghost" size="sm" onClick={() => onArea(a)}>Área</Button>}
+          {a.situacao === 'ativa' && (
+            <Button variant="ghost" size="sm" onClick={() => onCarteirinha(a)}>
+              Carteirinha{a.carteirinha ? <span className="ml-1 tabular-nums text-muted-foreground">{a.carteirinha}/6</span> : null}
+            </Button>
+          )}
           {a.situacao === 'ativa' && <Button variant="ghost" size="sm" onClick={() => onDesligar(a)}>Desligar</Button>}
         </div>
       ),
@@ -427,11 +435,67 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
+const ETAPAS_CARTEIRINHA = [
+  'Pedido feito',
+  'Documentos entregues',
+  'Encaminhada pela UBS',
+  'Avaliação biopsicossocial',
+  'Laudo pronto',
+  'Carteirinha emitida',
+] as const;
+
+/** Etapa do pedido da carteirinha e recado para a associada (US-ASSOC-019). Sem dado clínico. */
+function Carteirinha({ associada, onClose }: { associada: Associada; onClose: () => void }) {
+  const form = useForm({ etapa: associada.carteirinha ?? 1, recado: '' });
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    form.post(`/associacoes/associadas/${associada.id}/carteirinha`, { preserveScroll: true, onSuccess: onClose });
+  };
+  return (
+    <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>Carteirinha {associada.nome ? `· ${associada.nome}` : ''}</SheetTitle>
+          <SheetDescription>A associada acompanha a etapa e o recado pelo link da área dela. Não escreva dado de saúde aqui.</SheetDescription>
+        </SheetHeader>
+        <form onSubmit={enviar} className="flex flex-col gap-4 px-4 pb-6">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium">Etapa atual</legend>
+            <RadioGroup value={String(form.data.etapa)} onValueChange={(v) => form.setData('etapa', Number(v))} className="gap-2">
+            {ETAPAS_CARTEIRINHA.map((titulo, i) => {
+              const n = i + 1;
+              const marcada = form.data.etapa === n;
+              return (
+                <label key={titulo} htmlFor={`cart-etapa-${n}`} className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors ${marcada ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
+                  <RadioGroupItem value={String(n)} id={`cart-etapa-${n}`} />
+                  <span className="tabular-nums text-muted-foreground">{n}</span>
+                  <span className={marcada ? 'font-medium' : ''}>{titulo}</span>
+                </label>
+              );
+            })}
+            </RadioGroup>
+          </fieldset>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="cart-recado">Recado para a associada (opcional)</Label>
+            <Input id="cart-recado" maxLength={280} placeholder="Ex.: avaliação marcada para 05/12, às 14h, na policlínica." value={form.data.recado} onChange={(e) => form.setData('recado', e.target.value)} />
+            <Erro msg={form.errors.recado} />
+          </div>
+          <SheetFooter className="flex-row gap-2 px-0">
+            <Button type="submit" disabled={form.processing}>Salvar etapa</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+          </SheetFooter>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 export default function Associadas({ filtros, pode_editar, situacoes, termos, associacoes, associadas }: Props) {
   const [criando, setCriando] = useState(false);
   const [desligando, setDesligando] = useState<Associada | null>(null);
   const [autorizando, setAutorizando] = useState<Associada | null>(null);
   const [area, setArea] = useState<Associada | null>(null);
+  const [carteirinha, setCarteirinha] = useState<Associada | null>(null);
   const filtrar = (campo: 'associacao' | 'situacao', valor: string) => {
     const f = { ...filtros, [campo]: valor };
     router.get('/associacoes/associadas', Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });
@@ -474,7 +538,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
         <div data-contract="lista">
           <Deferred data="associadas" fallback={<Skeleton className="h-40 w-full" />}>
             <DataTable<Associada>
-              columns={colunas(pode_editar, termos, setDesligando, setAutorizando, setArea)}
+              columns={colunas(pode_editar, termos, setDesligando, setAutorizando, setArea, setCarteirinha)}
               data={associadas ?? []}
               caption="Associadas"
               rowKey={(a) => a.id}
@@ -487,6 +551,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
       {desligando && <Desligar associada={desligando} onClose={() => setDesligando(null)} />}
       {autorizando && <Autorizacoes associada={autorizando} termos={termos} onClose={() => setAutorizando(null)} />}
       {area && <AreaDaAssociada associada={area} onClose={() => setArea(null)} />}
+      {carteirinha && <Carteirinha associada={carteirinha} onClose={() => setCarteirinha(null)} />}
     </div>
   );
 }

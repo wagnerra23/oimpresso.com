@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Devolucao\Models;
+
+use App\Concerns\HasBusinessScope;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Uma ocorrência de devolução (ADR 0465): cada vez que o cliente devolve algo de uma venda.
+ *
+ * Uma venda pode ter várias ocorrências parciais. O acumulado continua em
+ * `transaction_sell_lines.quantity_returned` e no `sell_return` da venda (R2 e R3 da ADR), que
+ * passam a ser a soma das ocorrências EFETIVADAS e não canceladas. Só o serviço de ocorrências
+ * (onda 1, passo 2) escreve no acumulado. Neste passo o model só existe; nada o usa em produção
+ * além do backfill `devolucao:backfill-ocorrencias`.
+ *
+ * Multi-tenant Tier 0 (ADR 0093) via HasBusinessScope.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property string $area
+ * @property int $sequencial
+ * @property string $numero
+ * @property int $origem_transaction_id
+ * @property int|null $acumulador_transaction_id
+ * @property string|null $modo
+ * @property string $estado
+ * @property string $canal
+ * @property string $total_antes_imposto
+ * @property string $imposto
+ * @property string $desconto_valor
+ * @property string $total
+ * @property \Illuminate\Support\Carbon|null $efetivada_em
+ * @property \Illuminate\Support\Carbon|null $cancelada_em
+ */
+class DevolucaoOcorrencia extends Model
+{
+    use HasBusinessScope;
+
+    public const AREA_VENDA = 'venda';
+
+    public const AREA_COMPRA = 'compra';
+
+    public const MODO_COM_NFE = 'com_nfe';
+
+    public const MODO_SEM_NOTA = 'sem_nota';
+
+    public const MODO_CONSIGNACAO = 'consignacao';
+
+    public const ESTADO_RASCUNHO = 'rascunho';
+
+    public const ESTADO_AGUARDANDO_RECEBIMENTO = 'aguardando_recebimento';
+
+    public const ESTADO_NOTA_AUTORIZADA = 'nota_autorizada';
+
+    public const ESTADO_FINANCEIRO_PENDENTE = 'financeiro_pendente';
+
+    public const ESTADO_EM_PRODUCAO = 'em_producao';
+
+    public const ESTADO_CONCLUIDA = 'concluida';
+
+    public const ESTADO_CANCELADA = 'cancelada';
+
+    /** Só na compra (onda 7). */
+    public const ESTADO_EXPEDIDA = 'expedida';
+
+    public const CANAL_TELA = 'tela';
+
+    public const CANAL_API = 'api';
+
+    public const CANAL_LEGADO = 'legado';
+
+    /** Prefixo do número por área: DV-0001 (venda), DC-0001 (compra). */
+    public const PREFIXO = [
+        self::AREA_VENDA => 'DV',
+        self::AREA_COMPRA => 'DC',
+    ];
+
+    protected $table = 'devolucao_ocorrencias';
+
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'sequencial' => 'integer',
+        'total_antes_imposto' => 'decimal:4',
+        'imposto' => 'decimal:4',
+        'desconto_valor' => 'decimal:4',
+        'total' => 'decimal:4',
+        'efetivada_em' => 'datetime',
+        'cancelada_em' => 'datetime',
+    ];
+
+    /**
+     * @return HasMany<DevolucaoOcorrenciaItem, $this>
+     */
+    public function itens(): HasMany
+    {
+        return $this->hasMany(DevolucaoOcorrenciaItem::class, 'ocorrencia_id');
+    }
+
+    /** Número de exibição: DV-0001 para o sequencial 1 da venda. */
+    public static function formatarNumero(string $area, int $sequencial): string
+    {
+        return sprintf('%s-%04d', self::PREFIXO[$area] ?? 'DV', $sequencial);
+    }
+
+    /** Conta no acumulado (R2 e R3): efetivada e não cancelada. */
+    public function contaNoAcumulado(): bool
+    {
+        return $this->efetivada_em !== null
+            && $this->cancelada_em === null
+            && $this->estado !== self::ESTADO_CANCELADA;
+    }
+}
