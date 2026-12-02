@@ -173,7 +173,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 ### US-ASSOC-017 · Entrada com a marca VivaFibro — **P1**
 
-> owner: wagner · priority: p1 · estimate: 8h · status: todo · type: story · blocked_by: US-ASSOC-016
+> owner: wagner · priority: p1 · estimate: 8h · status: review · type: story · blocked_by: US-ASSOC-016
 
 - O "Entrar" do vivafibro.com.br abre o login VivaFibro; a associação nunca vê a marca oimpresso. Mesma autenticação; só pele e domínio mudam (`Marca::aplicar`).
 
