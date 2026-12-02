@@ -2,7 +2,7 @@
 id: modules-associacoes-pages-associacoes-paciente-charter
 page: /associacoes/associadas/{id}/dossie
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx
-related_prototype: "n/a — protótipo DossiePaciente.dc.html aprovado pelo [W] em 2026-12-02, versionado no PR #11779"
+related_prototype: "n/a — protótipo do dossiê do paciente aprovado pelo [W] em 2026-12-02 (PR #11779)"
 owner: wagner
 status: draft
 last_validated: "2026-12-02"
