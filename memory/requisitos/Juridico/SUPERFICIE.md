@@ -14,7 +14,7 @@ module: Juridico
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Juridico/**` + `resources/js/Pages/Juridico/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 71 arquivos em 13 papéis.
+**Total mapeado:** 72 arquivos em 13 papéis.
 
 ## Controllers — 8
 
@@ -31,7 +31,7 @@ module: Juridico
 
 - [JuridicoLiberado.php](../../../Modules/Juridico/Http/Middleware/JuridicoLiberado.php)
 
-## Services — 10
+## Services — 11
 
 - [AssinaturasDoCaso.php](../../../Modules/Juridico/Services/AssinaturasDoCaso.php)
 - [Autorizacoes.php](../../../Modules/Juridico/Services/Autorizacoes.php)
@@ -41,6 +41,7 @@ module: Juridico
 - [ExportacaoParaCalculo.php](../../../Modules/Juridico/Services/ExportacaoParaCalculo.php)
 - [JuridicoAcesso.php](../../../Modules/Juridico/Services/JuridicoAcesso.php)
 - [ModelosJuridicos.php](../../../Modules/Juridico/Services/ModelosJuridicos.php)
+- [PainelDoCaso.php](../../../Modules/Juridico/Services/PainelDoCaso.php)
 - [RegistroDeAcesso.php](../../../Modules/Juridico/Services/RegistroDeAcesso.php)
 - [SimulacaoDoCaso.php](../../../Modules/Juridico/Services/SimulacaoDoCaso.php)
 

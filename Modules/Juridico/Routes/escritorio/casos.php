@@ -9,3 +9,4 @@ use Modules\Juridico\Http\Controllers\EscritorioController;
  */
 Route::get('/', [EscritorioController::class, 'index'])->name('casos.index');
 Route::get('casos/{id}', [EscritorioController::class, 'show'])->whereNumber('id')->name('casos.show');
+Route::post('casos', [EscritorioController::class, 'store'])->name('casos.store');

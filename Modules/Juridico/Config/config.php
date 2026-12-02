@@ -58,6 +58,23 @@ return [
         'bpc' => 'BPC/LOAS da pessoa com deficiência',
     ],
 
+    // Modelos de quesito que valem para cada benefício pretendido (US-JURIDICO-017). A completude do dossiê conta só
+    // os quesitos destes modelos. Sem modelo cadastrado, o painel mostra o vazio em vez de uma porcentagem.
+    'quesitos_por_beneficio' => [
+        'auxilio_incapacidade' => ['incapacidade'],
+        'aposentadoria_incapacidade' => ['incapacidade'],
+        'aposentadoria_pcd' => ['pcd'],
+        'bpc' => ['pcd', 'bpc'],
+    ],
+
+    // Benefício pretendido → tipo do caso (o tipo é o mesmo catálogo do J1).
+    'tipo_por_beneficio' => [
+        'auxilio_incapacidade' => 'beneficio_incapacidade',
+        'aposentadoria_incapacidade' => 'beneficio_incapacidade',
+        'aposentadoria_pcd' => 'aposentadoria_pcd',
+        'bpc' => 'bpc',
+    ],
+
     // Tipo de prova do caso do escritório (US-JURIDICO-016).
     'tipos_prova' => [
         'diario' => 'Diário de dor e função',

@@ -3,8 +3,8 @@
 declare(strict_types=1);
 // @covers-us US-JURIDICO-013
 // @covers-us US-JURIDICO-014
-// Cobre UC-ESCRIT-00..02 (resources/js/Pages/Juridico/Escritorio.casos.md)
-// e UC-ESCAS-00..02 (resources/js/Pages/Juridico/EscritorioCaso.casos.md).
+// Cobre UC-ESCRIT-00..04 (resources/js/Pages/Juridico/Escritorio.casos.md)
+// e UC-ESCAS-00..03 (resources/js/Pages/Juridico/EscritorioCaso.casos.md).
 
 use App\Contact;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Entities\Dossie;
+use Modules\Juridico\Entities\Prazo;
 use Modules\Juridico\Entities\ProvaQuesito;
 use Modules\Juridico\Entities\Prova;
 use Modules\Juridico\Entities\Quesito;
@@ -62,6 +63,20 @@ function jrEscCaso(int $biz, int $advogadoId, int $userId, string $nome): Caso
         'business_id' => $biz, 'origem' => Caso::ORIGEM_ESCRITORIO, 'advogado_id' => $advogadoId, 'contact_id' => (int) $cliente->id,
         'tipo' => 'aposentadoria_pcd', 'beneficio_alvo' => 'aposentadoria_pcd', 'situacao' => 'novo',
     ]);
+}
+
+/** Cliente inventado (contacts) na empresa dada. */
+function jrEscCliente(int $biz, int $userId, string $nome): Contact
+{
+    $c = new Contact();
+    $c->business_id = $biz;
+    $c->type = 'customer';
+    $c->name = $nome;
+    $c->contact_status = 'active';
+    $c->created_by = $userId;
+    $c->save();
+
+    return $c;
 }
 
 /** Caso da associação (J1) na empresa dada, sem passar pela tela de autorização. */
@@ -136,6 +151,51 @@ it('UC-ESCRIT-02 · sem o pacote do escritório, 403; a caixa da associação se
     $this->get('/juridico')->assertOk();
 });
 
+it('UC-ESCRIT-03 · abrir caso: cliente da própria empresa, advogado da sessão como responsável; cliente de outra empresa é recusado', function () {
+    $cliente = jrEscCliente($this->b98, (int) $this->adv->id, 'Cliente Novo 98');
+    $deOutra = jrEscCliente($this->b99, (int) $this->adv99->id, 'Cliente Novo 99');
+    J::como($this, $this->adv);
+
+    $antes = Caso::query()->count();
+    $this->post('/juridico/escritorio/casos', ['contact_id' => $deOutra->id, 'beneficio_alvo' => 'bpc'])->assertSessionHasErrors('contact_id');
+    $this->post('/juridico/escritorio/casos', ['contact_id' => $cliente->id, 'beneficio_alvo' => 'inventado'])->assertSessionHasErrors('beneficio_alvo');
+    expect(Caso::query()->count())->toBe($antes);
+
+    $resp = $this->post('/juridico/escritorio/casos', ['contact_id' => $cliente->id, 'beneficio_alvo' => 'auxilio_incapacidade']);
+    $novo = Caso::query()->where('contact_id', $cliente->id)->firstOrFail();
+    $resp->assertRedirect('/juridico/escritorio/casos/'.$novo->id);
+    expect($novo->origem)->toBe(Caso::ORIGEM_ESCRITORIO)
+        ->and((int) $novo->business_id)->toBe($this->b98)
+        ->and($novo->advogado_id)->toBe($this->perfil->id)
+        ->and($novo->tipo)->toBe('beneficio_incapacidade')
+        ->and($novo->situacao)->toBe('novo')
+        ->and($novo->autorizacao_id)->toBeNull();
+
+    // Sem perfil OAB ativo, não abre caso.
+    $semOab = $this->usuarioComPermissoes([JUR::PERMISSAO], $this->seededTenant());
+    J::como($this, $semOab);
+    $this->post('/juridico/escritorio/casos', ['contact_id' => $cliente->id, 'beneficio_alvo' => 'bpc'])->assertSessionHasErrors('contact_id');
+    expect(Caso::query()->where('contact_id', $cliente->id)->count())->toBe(1);
+});
+
+it('UC-ESCRIT-04 · a caixa mostra o próximo prazo aberto do caso e marca o que vence nos próximos dias', function () {
+    J::como($this, $this->adv);
+    Prazo::query()->create([
+        'business_id' => $this->b98, 'caso_id' => $this->caso->id, 'tipo' => 'administrativo', 'descricao' => 'Prazo longe',
+        'inicio' => now()->toDateString(), 'dias' => 60, 'contagem' => 'corridos', 'vence_em' => now()->addDays(60)->toDateString(), 'created_by' => (int) $this->adv->id,
+    ]);
+    Prazo::query()->create([
+        'business_id' => $this->b98, 'caso_id' => $this->caso->id, 'tipo' => 'administrativo', 'descricao' => 'Prazo perto',
+        'inicio' => now()->toDateString(), 'dias' => 2, 'contagem' => 'corridos', 'vence_em' => now()->addDays(2)->toDateString(), 'created_by' => (int) $this->adv->id,
+    ]);
+
+    $this->get('/juridico/escritorio')->assertOk()->assertInertia(function (AssertableInertia $p) {
+        $caso = $p->toArray()['props']['casos'][0];
+        expect($caso['proximo_prazo'])->toBe(now()->addDays(2)->toDateString())
+            ->and($caso['prazo_alerta'])->toBeTrue();
+    });
+});
+
 it('UC-ESCAS-00 · o caso abre com as seis abas; aba pedida abre, aba desconhecida cai na visão geral', function () {
     J::como($this, $this->adv);
     $url = '/juridico/escritorio/casos/'.$this->caso->id;
@@ -174,6 +234,31 @@ it('UC-ESCAS-02 · caso do escritório pede o cliente e não usa autorização; 
         'business_id' => $this->b98, 'origem' => Caso::ORIGEM_ESCRITORIO, 'advogado_id' => $this->perfil->id,
         'contact_id' => (int) $this->caso->contact_id, 'tipo' => 'bpc', 'beneficio_alvo' => 'inventado', 'situacao' => 'novo',
     ]))->toThrow(InvalidArgumentException::class);
+});
+
+it('UC-ESCAS-03 · o painel conta provas e calcula a completude só com a última ligação forte de cada quesito do benefício', function () {
+    config(['juridico.quesitos_por_beneficio.aposentadoria_pcd' => ['fixture_painel']]);
+    J::como($this, $this->adv);
+    $url = '/juridico/escritorio/casos/'.$this->caso->id;
+
+    // Sem prova e sem quesito: vazio (nada inventado).
+    $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->loadDeferredProps(fn (AssertableInertia $r) => $r
+        ->where('painel.provas', 0)->where('painel.completude', null)->where('painel.lacunas', null)));
+
+    $q1 = Quesito::query()->create(['modelo' => 'fixture_painel', 'codigo' => 'P1', 'texto' => 'Quesito 1', 'origem' => 'cnj', 'ordem' => 1]);
+    $q2 = Quesito::query()->create(['modelo' => 'fixture_painel', 'codigo' => 'P2', 'texto' => 'Quesito 2', 'origem' => 'cnj', 'ordem' => 2]);
+    $prova = Prova::query()->create(['business_id' => $this->b98, 'caso_id' => $this->caso->id, 'tipo' => 'laudo', 'titulo' => 'Laudo fixture', 'origem' => 'escritorio']);
+    $ligar = fn (Quesito $q, string $forca) => ProvaQuesito::query()->create([
+        'business_id' => $this->b98, 'prova_id' => $prova->id, 'quesito_id' => $q->id, 'forca' => $forca, 'registrado_por' => (int) $this->adv->id,
+    ]);
+    $ligar($q1, 'forte');
+    $ligar($q2, 'forte');
+    $ligar($q2, 'parcial'); // a última ligação do par vale: Q2 deixa de ser forte
+
+    $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->loadDeferredProps(fn (AssertableInertia $r) => $r
+        ->where('painel.provas', 1)->where('painel.provas_pendentes', 1)
+        ->where('painel.quesitos', 2)->where('painel.quesitos_fortes', 1)
+        ->where('painel.completude', 50)->where('painel.lacunas', 1)));
 });
 
 it('US-JURIDICO-013 · matriz e dossiê são só inclusão; o texto de saúde fica cifrado no banco', function () {

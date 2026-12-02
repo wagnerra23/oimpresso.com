@@ -31,6 +31,11 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-02`.
 - **Status: 🧪**
 
+## UC-ESCAS-03 · Visão geral conta só o que existe · `must`
+- **Aceite:** Dado o caso sem prova e sem quesito do benefício · Quando a aba Visão geral abre · Então não mostra porcentagem nem lacuna inventada. Dado dois quesitos do benefício, um com prova forte e outro cuja última ligação é parcial · Então completude 50% e 1 lacuna.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-03`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -39,3 +44,4 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-02 · [CC] UC-ESCAS-03 (painel da Visão geral), US-JURIDICO-014.

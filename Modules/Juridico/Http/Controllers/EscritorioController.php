@@ -3,17 +3,22 @@
 namespace Modules\Juridico\Http\Controllers;
 
 use App\Contact;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Juridico\Entities\Caso;
+use Modules\Juridico\Entities\Prazo;
 use Modules\Juridico\Services\JuridicoAcesso;
+use Modules\Juridico\Services\PainelDoCaso;
 
 /**
  * Modo escritório do Juridico (AdvPerícia · US-JURIDICO-013/014 · ADR 0468).
  *
- *  - index: caixa de casos do escritório (PT-01), só `origem = escritorio` da empresa da sessão;
+ *  - index: caixa de casos do escritório (PT-01), só `origem = escritorio` da empresa da sessão, com o próximo prazo;
+ *  - store: abre o caso para um cliente (contact) da própria empresa; o responsável é o advogado da sessão;
  *  - show:  o caso (PT-03) com as abas do lote J2. Cada onda preenche a sua aba; sem dado, a aba diz o que falta.
  *
  * O caso da associação (J1) nunca aparece aqui, e o do escritório nunca aparece na caixa do J1.
@@ -30,23 +35,63 @@ class EscritorioController extends Controller
         'dossie' => 'Dossiê',
     ];
 
-    public function __construct(private readonly JuridicoAcesso $acesso) {}
+    public function __construct(private readonly JuridicoAcesso $acesso, private readonly PainelDoCaso $painel) {}
 
     public function index(Request $request): Response
     {
+        $biz = (int) $request->session()->get('user.business_id');
         $casos = $this->acesso->casosDoEscritorio()->orderByDesc('id')->get();
-        $nomes = $this->nomesDosClientes((int) $request->session()->get('user.business_id'), $casos->pluck('contact_id')->filter()->all());
+        $nomes = $this->nomesDosClientes($biz, $casos->pluck('contact_id')->filter()->all());
+        $prazos = Prazo::query()->whereIn('caso_id', $casos->pluck('id'))->whereNull('cumprido_em')->orderBy('vence_em')->get()->groupBy('caso_id');
+        $alerta = now()->startOfDay()->addDays((int) config('juridico.dias_alerta', 5));
 
         return Inertia::render('Juridico/Escritorio', [
             'aviso' => (string) config('juridico.aviso_oab'),
-            'casos' => $casos->map(fn (Caso $c) => [
-                'id' => $c->id,
-                'cliente' => $nomes[$c->contact_id] ?? '—',
-                'beneficio' => (string) (config('juridico.beneficios_alvo')[$c->beneficio_alvo] ?? '—'),
-                'situacao' => (string) (config('juridico.situacoes_caso')[$c->situacao] ?? $c->situacao),
-                'aberto_em' => $c->created_at?->toDateString(),
-            ])->values(),
+            'beneficios' => collect((array) config('juridico.beneficios_alvo'))->map(fn ($rotulo, $chave) => ['valor' => $chave, 'rotulo' => $rotulo])->values(),
+            'tem_perfil_oab' => $this->acesso->advogadoDo($request->user()) !== null,
+            'casos' => $casos->map(function (Caso $c) use ($nomes, $prazos, $alerta) {
+                $proximo = $prazos->get($c->id)?->first();
+
+                return [
+                    'id' => $c->id,
+                    'cliente' => $nomes[$c->contact_id] ?? '—',
+                    'beneficio' => (string) (config('juridico.beneficios_alvo')[$c->beneficio_alvo] ?? '—'),
+                    'situacao' => (string) (config('juridico.situacoes_caso')[$c->situacao] ?? $c->situacao),
+                    'aberto_em' => $c->created_at?->toDateString(),
+                    'proximo_prazo' => $proximo?->vence_em->toDateString(),
+                    'prazo_alerta' => $proximo !== null && $proximo->vence_em->lessThanOrEqualTo($alerta),
+                ];
+            })->values(),
+            // Lista de clientes só quando o formulário de novo caso abre (partial reload `only: ['clientes']`).
+            'clientes' => Inertia::optional(fn () => Contact::query()->where('business_id', $biz)->whereIn('type', ['customer', 'both'])
+                ->orderBy('name')->limit(500)->get(['id', 'name'])->map(fn (Contact $c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values()),
         ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $biz = (int) $request->session()->get('user.business_id');
+        $dados = $request->validate([
+            'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('business_id', $biz)->whereIn('type', ['customer', 'both'])],
+            'beneficio_alvo' => ['required', Rule::in(array_keys((array) config('juridico.beneficios_alvo')))],
+        ], [], ['contact_id' => 'cliente', 'beneficio_alvo' => 'benefício pretendido']);
+
+        $advogado = $this->acesso->advogadoDo($request->user());
+        if ($advogado === null) {
+            return back()->withErrors(['contact_id' => 'Cadastre o seu registro na OAB antes de abrir um caso.']);
+        }
+
+        $caso = Caso::create([
+            'business_id' => $biz,
+            'origem' => Caso::ORIGEM_ESCRITORIO,
+            'advogado_id' => $advogado->id,
+            'contact_id' => (int) $dados['contact_id'],
+            'beneficio_alvo' => $dados['beneficio_alvo'],
+            'tipo' => (string) config('juridico.tipo_por_beneficio')[$dados['beneficio_alvo']],
+            'situacao' => 'novo',
+        ]);
+
+        return redirect()->route('juridico.escritorio.casos.show', $caso->id);
     }
 
     public function show(Request $request, int $id): Response
@@ -62,6 +107,8 @@ class EscritorioController extends Controller
                 'beneficio' => (string) (config('juridico.beneficios_alvo')[$caso->beneficio_alvo] ?? '—'),
                 'situacao' => (string) (config('juridico.situacoes_caso')[$caso->situacao] ?? $caso->situacao),
             ],
+            // Painel da aba Visão geral: só conta o que existe (sem dado → null e a tela mostra a ação).
+            'painel' => Inertia::defer(fn () => $this->painel->montar($caso)),
             'abas' => collect(self::ABAS)->map(fn ($rotulo, $chave) => ['chave' => $chave, 'rotulo' => $rotulo])->values(),
             'aba' => array_key_exists((string) $request->query('aba'), self::ABAS) ? (string) $request->query('aba') : 'visao',
         ]);

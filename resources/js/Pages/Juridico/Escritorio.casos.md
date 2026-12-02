@@ -31,6 +31,16 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCRIT-02`.
 - **Status: 🧪**
 
+## UC-ESCRIT-03 · Abrir caso para um cliente da empresa · `must`
+- **Aceite:** Dado o advogado da 98 com registro na OAB · Quando abre um caso escolhendo um cliente da 98 e o benefício pretendido · Então o caso nasce do escritório, com ele como responsável, situação “Novo” e o tipo do benefício; cliente de outra empresa, benefício inexistente ou advogado sem OAB não abrem caso.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCRIT-03`.
+- **Status: 🧪**
+
+## UC-ESCRIT-04 · A caixa mostra o próximo prazo · `must`
+- **Aceite:** Dado um caso com dois prazos abertos · Quando a caixa abre · Então mostra o que vence primeiro e o marca quando vence nos próximos dias.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCRIT-04`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -39,3 +49,4 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-02 · [CC] UC-ESCRIT-03 (abrir caso) e UC-ESCRIT-04 (próximo prazo), US-JURIDICO-014.
