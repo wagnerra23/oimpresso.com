@@ -32,7 +32,7 @@ class PainelDePacing
         return [
             'id' => $t->id,
             'versao' => $t->versao,
-            'modalidades' => array_values((array) $t->modalidades),
+            'modalidades' => $t->modalidades,
             'texto' => $t->texto,
             'hash' => substr($t->texto_hash, 0, 12),
             'situacao' => $t->situacao(),
