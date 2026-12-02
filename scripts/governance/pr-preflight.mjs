@@ -36,13 +36,28 @@ export const GERADOS = [
 ];
 export const ehGerado = (f) => GERADOS.some((r) => r.test(f));
 
+/**
+ * O casos-coverage do CI só cobra o que o PR tocou. Rodado na árvore inteira ele lista também
+ * violação de tela de outro PR que já está na main — ruído. Fica só a linha 🆕 cujo arquivo (ou o
+ * .tsx irmão do .casos.md) está no diff.
+ */
+export function violacoesDoPr(saida, alterados) {
+  const tocados = new Set(alterados.flatMap((f) => [f, f.replace(/\.tsx$/, '.casos.md'), f.replace(/\.(casos|charter)\.md$/, '.tsx')]));
+  return saida.split('\n').filter((l) => /🆕/.test(l)).filter((l) => {
+    const m = l.match(/(?:[a-z-]+:)*((?:resources|Modules|memory)\/\S+)/);
+    return m ? tocados.has(m[1]) : false;
+  });
+}
+
 /** Módulos tocados pelo diff (Modules/<X>/… e memory/requisitos/<X>/…). */
 export function modulosTocados(arquivos) {
   const s = new Set();
   for (const f of arquivos) {
-    const m = f.match(/^Modules\/([^/]+)\//) || f.match(/^memory\/requisitos\/([^/_][^/]*)\//);
+    const m = f.match(/^Modules\/([^/]+)\//)
+      || f.match(/^memory\/requisitos\/([^/_][^/]*)\//)
+      || f.match(/^resources\/js\/Pages\/([^/]+)\//);
     if (m) s.add(m[1]);
-    if (/^resources\/js\/(Components|Pages)\//.test(f)) s.add('_Geral');
+    if (/^resources\/js\/Components\//.test(f)) s.add('_Geral');
   }
   return [...s];
 }
@@ -112,6 +127,12 @@ function main() {
   const falhas = [];
   for (const [nome, cmd] of checagens) {
     const r = run(cmd);
+    if (cmd.includes('casos-coverage-guard') && r.status !== 0) {
+      const minhas = violacoesDoPr(r.stdout + r.stderr, alterados);
+      console.log(`${minhas.length ? '✗' : '✓'} ${nome}${minhas.length ? '' : ' (só violações de outros PRs na main — não são deste)'}`);
+      if (minhas.length) falhas.push([nome, minhas.join('\n    ')]);
+      continue;
+    }
     console.log(`${r.status === 0 ? '✓' : '✗'} ${nome}`);
     if (r.status !== 0) falhas.push([nome, (r.stdout + r.stderr).trim().split('\n').slice(-6).join('\n    ')]);
   }
@@ -140,10 +161,12 @@ if (args.has('--selftest')) {
     ehGerado('memory/requisitos/_BACKLOG-GENERATED.md') === true,
     ehGerado('memory/requisitos/Fisio/SPEC.md') === false,
     ehGerado('Modules/Fisio/Config/config.php') === false,
-    JSON.stringify(modulosTocados(['Modules/Fisio/a.php', 'memory/requisitos/Associacoes/SPEC.md', 'resources/js/Components/shared/X.tsx'])) === JSON.stringify(['Fisio', 'Associacoes', '_Geral']),
+    JSON.stringify(modulosTocados(['Modules/Fisio/a.php', 'memory/requisitos/Associacoes/SPEC.md', 'resources/js/Components/shared/X.tsx', 'resources/js/Pages/Medicina/P.tsx'])) === JSON.stringify(['Fisio', 'Associacoes', '_Geral', 'Medicina']),
+    violacoesDoPr('  🆕 stale:resources/js/Pages/Outro/Index.casos.md\n  🆕 stale:resources/js/Pages/Medicina/P.casos.md', ['resources/js/Pages/Medicina/P.tsx']).length === 1,
+    violacoesDoPr('  🆕 stale:resources/js/Pages/Outro/Index.casos.md', ['resources/js/Pages/Medicina/P.tsx']).length === 0,
   ];
   const bad = ok.filter((x) => !x).length;
-  console.log(bad ? `✗ selftest: ${bad} falha(s)` : '✓ selftest 5/5');
+  console.log(bad ? `✗ selftest: ${bad} falha(s)` : '✓ selftest 7/7');
   process.exit(bad ? 1 : 0);
 } else {
   main();
