@@ -306,8 +306,10 @@
 }
 .fx-table tbody tr:last-child td { border-bottom: none; }
 .fx-table tbody tr:hover td { background: var(--fx-bg-2); }
-.fx-table tbody tr.fx-row-focus td {
-  background: var(--fis-soft);
+.fx-table tbody tr.fx-row-focus {
+  /* Contorno ÚNICO na linha, como o `tr.cursor` do protótipo (fiscal-page.css). Antes o contorno
+   * ia em cada <td> e desenhava uma grade roxa célula a célula (medido 2026-12-02). O fundo da nota
+   * aberta é papel do `.sel` (abaixo, `.fx-cockpit-notas tbody tr.sel td`), não deste. */
   outline: 2px solid var(--fis);
   outline-offset: -2px;
 }

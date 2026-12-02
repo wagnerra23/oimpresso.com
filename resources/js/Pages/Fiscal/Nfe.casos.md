@@ -5,8 +5,15 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-02"
 ---
+
+> **Revalidação `last_run` 2026-12-02 — o que foi conferido (linha clicada e lupa da busca, #11770):**
+> o cursor J/K segue marcado por `.fx-row-focus` (agora contorno único no `<tr>`, sem fundo), a nota
+> aberta ganha `.sel` (fundo `--fis-soft`) e o ícone da busca virou a lupa `Search`. O UC-FNFE-10 lê a
+> classe `.fx-row-focus`, não a cor, e continua verde na lane "Fiscal · teclado na lista de notas";
+> nenhum outro UC cita contorno, fundo de linha ou ícone da busca. As 4 lanes vitest do Fiscal ficaram
+> verdes neste PR.
 
 # Casos de Uso & Aceite — Notas NF-e / NFC-e
 

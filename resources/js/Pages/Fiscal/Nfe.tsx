@@ -21,7 +21,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Eraser, FileSearch, Plus, RefreshCw } from 'lucide-react';
+import { Eraser, Plus, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -208,7 +208,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
                   Jana/Memoria.tsx e Cliente/Index.tsx. `InputGroup` não serve — ele é
                   addon em caixa AO LADO, não ícone DENTRO do campo. */}
               <div className="relative min-w-[240px] flex-1">
-                <FileSearch
+                <Search
                   size={13}
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
@@ -333,7 +333,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
                         return (
                           <tr
                             key={n.id}
-                            className={isFocus ? 'fx-row-focus' : ''}
+                            className={[isFocus ? 'fx-row-focus' : '', opened?.id === n.id ? 'sel' : ''].filter(Boolean).join(' ')}
                             tabIndex={0}
                             aria-label={`Abrir ${n.modelo === 65 ? 'NFC-e' : 'NF-e'} ${n.num} · ${n.dest || '—'}`}
                             onClick={() => setOpened(n)}
