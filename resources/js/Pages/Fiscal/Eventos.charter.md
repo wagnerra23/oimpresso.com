@@ -26,7 +26,7 @@ prototypes: [prototipo-ui/cowork/Wagner/fiscal-subpages.jsx]
 
 1. **Lista timeline** NfeEvento via HasBusinessScope (ADR 0093)
 2. **Filtros por tipo**: Todos, CC-e (110110), Cancelamento (110111), EPEC (110140), Manifesto (210200/210/220/240)
-3. **Seletor período**: 7d / 30d / 90d (default 30d)
+3. **Seletor período**: 7 dias / 30 dias / 90 dias (default 30 dias; rótulos do protótipo desde 2026-12-02 — o valor enviado segue 7/30/90)
 4. **Eager join** com NfeEmissao (numero, modelo, chave) — link clickável pra Fiscal/Nfe?focus=N
 5. **Inertia::defer** em rows
 6. **Permissão** `fiscal.nfe.view` (era `fiscal.access` até 2026-11-05 — auditoria Fiscal, lote 1.3; ver UC-FEVT-04)

@@ -2,11 +2,12 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "1.4"
-last_updated: "2026-12-01"
+version: "1.6"
+last_updated: "2026-12-02"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
+  - "0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
 owner: [W]
@@ -85,11 +86,15 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 - Abre dentro do app só depois de o TWA da Play aceitar `/associacoes/m/` no intent-filter (hoje só `/fisio/p/`); até lá abre no navegador.
 - Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-01..07) e `Associadas.casos.md` (UC-ASSOCI-09) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`.
 
-### US-ASSOC-006 · Cada associação uma empresa, com migração da empresa Uniafibro — **P0**
+### US-ASSOC-006 · Cada associação uma empresa, e a rede vê só o agregado — **P0**
 
-> owner: wagner · priority: p0 · status: planned · type: story
+> owner: wagner · priority: p0 · status: done · type: story
 
-**DoD:** associação nova entra como empresa própria, com contrato de operador LGPD aceito; a empresa Uniafibro de teste é desmembrada uma empresa por associação levando documentos e consentimentos, sem apagar nada; nenhuma tela lê dado de outra empresa (98 × 99). ADR 0463 D1 e Migração.
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_02_000005_add_adesao_to_assoc_associacoes.php` · `Modules/Associacoes/Services/VinculoDaAssociacao.php` · `Modules/Associacoes/Services/EmpresaDaAssociacao.php` · `Modules/Associacoes/Services/AgregadoDaRede.php` · `Modules/Associacoes/Services/AssociacoesAcesso.php` · `Modules/Associacoes/Http/Controllers/EmpresasDaRedeController.php` · `Modules/Associacoes/Console/DemoRedeCommand.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-00..07) · `Modules/Associacoes/Tests/Feature/AgregadoDaRedeContratoTest.php` (UC-PAINEL-06..08)
+
+**DoD:** a ficha da associação na federação aponta a empresa da associação (`empresa_id`, a coluna do #11766, agora única; gravada só pelo `VinculoDaAssociacao`); a associação adere com o código que a rede gera (vale 7 dias, só o hash no banco) e ganha a ficha dela na própria empresa; o superadmin vincula direto, e a empresa nasce por um caminho só, `EmpresaDaAssociacao::criar` (botão no dossiê, #11766), que termina no mesmo vínculo; o dossiê da rede não leva dado de associada nem dado clínico; o painel da rede lê associadas e planos ativos pelo `AgregadoDaRede` (só contagem, nome só com `visivel_rede` vigente, celular mascarado, nenhuma tabela clínica); `associacoes.rede` não vale na empresa de uma associação, e na federação a diretoria (e o Admin) não vê associada sem aceite; nenhum Model dos 11 módulos da linha deixa a empresa A ver a B (98 × 99); `associacoes:demo-rede` cria federação + 2 associações fictícias e recusa produção. **Fica para depois:** contrato de operador LGPD aceito na adesão; seletor de empresa para quem atende duas associações. Produção conferida em 2026-12-02: nada a migrar. ADR 0463 D1/D2 e ADR 0464.
 
 ### US-ASSOC-007 · Motor de documentos — **P0**
 
@@ -204,11 +209,13 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - 2026-12-01 · v1.3 — lote A2: US-ASSOC-004 fechada (painel da rede, UC-PAINEL-00..05) e US-ASSOC-005 fechada com o botão "Área" na tela de associadas (UC-ASSOCI-09); status done nas duas. Pendente fora do código: o TWA da Play aceitar `/associacoes/m/` no intent-filter.
 - 2026-12-01 · v1.4 — US-ASSOC-013 e 014 planejadas a partir do Manual nº 1: folha-resumo e diário online, conferência dos 7 itens do laudo e registro de onde o pedido travou.
 - 2026-12-02 · v1.5 — VivaFibro comercial em 5 PRs: US-ASSOC-015 (dossiê, biblioteca, mapeamento e preços, PR #11766) e 016 a 019 planejadas, cada uma com meta de aceite.
+- 2026-12-02 · v1.6 — lote T1 (ADR 0464), rebaseado sobre o #11766: US-ASSOC-006 done — vínculo associação↔empresa, adesão por código, agregado da rede, `associacoes.rede` só na federação, isolamento provado nos 11 módulos da linha. Vínculo unificado na `empresa_id` do #11766 (sem coluna paralela) e criação da empresa só pelo `EmpresaDaAssociacao`.
 
 ## Referências
 
 - [ADR 0451 — área de membros da rede Uniafibro](../../decisions/0451-associacoes-rede-uniafibro-area-de-membros.md)
 - [ADR 0463 — cada associação uma empresa; documentos e processos](../../decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md)
+- [ADR 0464 — cada associação uma empresa; a rede vê agregado](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md)
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)

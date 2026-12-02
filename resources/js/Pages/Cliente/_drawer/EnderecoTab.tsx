@@ -30,7 +30,7 @@ import { Input } from '@/Components/ui/input';
 import EnderecosEntregaList from './EnderecosEntregaList';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
-import { Inline } from '@/Components/layout';
+import { Grid, Inline } from '@/Components/layout';
 import {
   Select,
   SelectContent,
@@ -333,6 +333,9 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
     .filter(Boolean);
   const temEndereco = Boolean(addressLine1 || city || zipCode);
 
+  // Rótulo do formulário de endereço do protótipo (`.cli-addr-f span`, medido: 9.5px/600, caixa alta, .04em).
+  const rotulo = 'mb-[3px] text-[9.5px] font-semibold uppercase tracking-[.04em] leading-normal text-[var(--text-mute)]';
+
   const principal = (
     <li className="rounded-lg border p-[10px_12px]" style={{ borderColor: 'var(--border)', background: 'var(--surface)' }} data-testid="endereco-principal">
       <Inline gap={2} align="start" justify="between">
@@ -352,12 +355,15 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
       </Inline>
       {editandoPrincipal ? (
         <div className="mt-3 space-y-3">
-          <div className="grid gap-4 md:grid-cols-2">
-        <div>
-          <Label htmlFor="ed-cep" className="cw-label">
+          {/* G-07/G-12 (2026-12-02) — formulário no desenho do protótipo (`clientes-page.jsx` · `.cli-addr-form`):
+              rótulo 9.5px/600 em caixa alta, campos aos pares CEP · Logradouro + Número · Complemento + Bairro ·
+              Cidade + UF. Mesmos campos e mesmo autosave (PATCH /cliente/{id}/endereco). */}
+          <Grid gap={3} className="md:grid-cols-2">
+        <div className="md:col-span-2 md:w-1/2 md:pr-1.5">
+          <Label variant="shadcn" htmlFor="ed-cep" className={rotulo}>
             CEP
           </Label>
-          <div className="flex gap-2">
+          <Inline gap={2}>
             <Input
               variant="cowork"
               id="ed-cep"
@@ -404,7 +410,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
                 </>
               )}
             </Button>
-          </div>
+          </Inline>
           {cepLookupMsg && (
             <p
               className={`mt-1 text-xs ${cepLookup === 'error' ? 'text-destructive' : 'text-success-fg'}`}
@@ -424,7 +430,32 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
         </div>
 
         <div>
-          <Label htmlFor="ed-numero" className="cw-label">
+          <Label variant="shadcn" htmlFor="ed-endereco" className={rotulo}>
+            Logradouro
+          </Label>
+          <Input
+            variant="cowork"
+            id="ed-endereco"
+            value={addressLine1}
+            placeholder="Rua, avenida, alameda…"
+            disabled={disabled}
+            onChange={(e) => {
+              const prev = addressLine1;
+              const v = e.target.value;
+              setAddressLine1(v);
+              scheduleAutosave('address_line_1', v, prev);
+            }}
+            onBlur={(e) => handleBlur('address_line_1', e.target.value)}
+          />
+          <FieldStatus
+            saving={savingField === 'address_line_1'}
+            saved={savedField === 'address_line_1'}
+            backendError={errorField?.field === 'address_line_1' ? errorField.message : null}
+          />
+        </div>
+
+        <div>
+          <Label variant="shadcn" htmlFor="ed-numero" className={rotulo}>
             Número
           </Label>
           <Input
@@ -448,34 +479,9 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
           />
         </div>
 
-        <div className="md:col-span-2">
-          <Label htmlFor="ed-endereco" className="cw-label">
-            Endereço
-          </Label>
-          <Input
-            variant="cowork"
-            id="ed-endereco"
-            value={addressLine1}
-            placeholder="Rua, avenida, alameda…"
-            disabled={disabled}
-            onChange={(e) => {
-              const prev = addressLine1;
-              const v = e.target.value;
-              setAddressLine1(v);
-              scheduleAutosave('address_line_1', v, prev);
-            }}
-            onBlur={(e) => handleBlur('address_line_1', e.target.value)}
-          />
-          <FieldStatus
-            saving={savingField === 'address_line_1'}
-            saved={savedField === 'address_line_1'}
-            backendError={errorField?.field === 'address_line_1' ? errorField.message : null}
-          />
-        </div>
-
-        <div className="md:col-span-2">
-          <Label htmlFor="ed-complemento" className="cw-label">
-            Complemento <span className="text-muted-foreground font-normal">(opcional)</span>
+        <div>
+          <Label variant="shadcn" htmlFor="ed-complemento" className={rotulo}>
+            Complemento
           </Label>
           <Input
             variant="cowork"
@@ -499,7 +505,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
         </div>
 
         <div>
-          <Label htmlFor="ed-bairro" className="cw-label">
+          <Label variant="shadcn" htmlFor="ed-bairro" className={rotulo}>
             Bairro
           </Label>
           <Input
@@ -524,7 +530,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
         </div>
 
         <div>
-          <Label htmlFor="ed-cidade" className="cw-label">
+          <Label variant="shadcn" htmlFor="ed-cidade" className={rotulo}>
             Cidade
           </Label>
           <Input
@@ -549,7 +555,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
         </div>
 
         <div>
-          <Label htmlFor="ed-uf" className="cw-label">
+          <Label variant="shadcn" htmlFor="ed-uf" className={rotulo}>
             UF
           </Label>
           <Select value={stateUf} onValueChange={handleUfChange} disabled={disabled}>
@@ -570,8 +576,7 @@ export default function EnderecoTab({ contact, onSaved, onContactUpdated, disabl
             backendError={errorField?.field === 'state' ? errorField.message : null}
           />
         </div>
-
-          </div>
+          </Grid>
           {temEndereco && (
             <Inline gap={0} align="stretch" justify="end">
               <Button type="button" variant="outline" size="sm" onClick={() => setEditandoPrincipal(false)}>Concluir</Button>
