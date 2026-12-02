@@ -3,8 +3,9 @@ id: modules-captacao-pages-captacao-prestacao-charter
 page: /captacao/prestacao
 component: Modules/Captacao/Resources/js/Pages/Captacao/Prestacao.tsx
 owner: wagner
-status: draft
-last_validated: "2026-12-01"
+status: live
+last_validated: "2026-12-02"
+smoke: "2026-12-02 — render prod OK (Chrome MCP, sessão WR2 Sistemas, https://oimpresso.com/captacao/prestacao): cabeçalho 'Prestação de contas', filtro de projeto, alertas deferidos carregados ('Nenhuma prestação de contas com prazo perto ou vencido') e estado vazio 'Cadastre um projeto antes de prestar contas.'; 0 erro no console. Deploy 46763474755: migration 2026_12_01_000002 DONE. Sem sessão = 302 -> login. Tela aprovada por [W] em 2026-12-02."
 parent_module: Captacao
 related_prototype: "n/a (herda PT-01 Lista; não há canvas Cowork da captação — gerada ancorada no Design System)"
 related_adrs: [93, 358, 452]
@@ -18,7 +19,7 @@ tier: B
 charter_version: 1
 ---
 
-# Page Charter — /captacao/prestacao (DRAFT · prestação de contas dos projetos)
+# Page Charter — /captacao/prestacao (LIVE · prestação de contas dos projetos)
 
 > Nasce na US-CAPT-004 (ADR 0452, onda 4), no molde do PT-01 Lista de `criar-tela.mjs`.
 > Casos: [`Prestacao.casos.md`](Prestacao.casos.md). Non-Goals e Anti-hooks além dos abaixo são de [W].
