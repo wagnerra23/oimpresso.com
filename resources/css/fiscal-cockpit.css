@@ -16,6 +16,7 @@
 .fx-drawer {
   --fis:       oklch(0.55 0.15 295); /* 2026-09-01: era hue 30; roxo canon DS = --cw-accent (ADR 0235) */
   --fis-soft:  oklch(0.945 0.045 295); /* 2026-11-26: = --accent-soft do protótipo (medido) */
+  --fis-fg:    white; /* tinta sobre fundo --fis; no escuro vira tinta escura (bloco dark) */
   --ok:        oklch(0.55 0.17 150); /* 2026-11-26: = --pos do protótipo (medido) */
   --ok-soft:   oklch(0.94 0.06 145);
   --warn:      oklch(0.63 0.16 68); /* 2026-11-26: = --warn do protótipo (medido) */
@@ -102,7 +103,7 @@
 .fx-page .cw-btn-ghost, .fx-page .cw-btn-primary { display: inline-flex; align-items: center; justify-content: normal; gap: 6px; height: auto; padding: 5px 10px; border-radius: 6px; font-size: var(--fs-3); font-weight: 400; line-height: inherit; white-space: normal; box-shadow: none; }
 .fx-page .cw-btn-ghost { border: 1px solid var(--fx-border); background: var(--fx-surface); color: var(--fx-text-dim); }
 .fx-page .cw-btn-ghost:hover { color: var(--fx-text); border-color: color-mix(in oklch, var(--fis) 30%, var(--fx-border)); }
-.fx-page .cw-btn-primary { border: 1px solid var(--fis); background: var(--fis); color: white; }
+.fx-page .cw-btn-primary { border: 1px solid var(--fis); background: var(--fis); color: var(--fis-fg); }
 
 /* ─── BUTTONS ──────────────────────────────────────────────────── */
 .fx-btn {
@@ -122,7 +123,7 @@
 .fx-btn:hover:not(:disabled) { opacity: .85; }
 .fx-btn:disabled { opacity: .4; cursor: not-allowed; }
 .fx-btn.ghost   { background: transparent; color: var(--fx-text); border-color: var(--fx-border); }
-.fx-btn.primary { background: var(--fis); color: white; border-color: var(--fis); }
+.fx-btn.primary { background: var(--fis); color: var(--fis-fg); border-color: var(--fis); }
 .fx-btn.danger  { background: var(--bad); color: white; border-color: var(--bad); }
 .fx-btn.warn    { background: var(--warn); color: white; border-color: var(--warn); }
 
@@ -262,7 +263,7 @@
   cursor: pointer;
 }
 .fx-chip:hover { border-color: var(--fx-text-dim); color: var(--fx-text); }
-.fx-chip.active { background: var(--fis); color: white; border-color: var(--fis); }
+.fx-chip.active { background: var(--fis); color: var(--fis-fg); border-color: var(--fis); }
 .fx-chip.danger:not(.active) { color: var(--bad); border-color: var(--bad-soft); }
 .fx-chip.danger.active { background: var(--bad); border-color: var(--bad); color: white; }
 .fx-chip.warn:not(.active)   { color: var(--warn); border-color: var(--warn-soft); }
@@ -510,7 +511,7 @@
 .fx-drawer .fx-sefaz.bad { color: var(--bad); border-color: color-mix(in oklch, var(--bad) 30%, transparent); background: color-mix(in oklch, var(--bad) 8%, transparent); }
 .fx-drawer .cw-btn-ghost, .fx-drawer .cw-btn-primary { display: inline-flex; align-items: center; justify-content: normal; gap: 6px; height: auto; padding: 5px 10px; border-radius: 6px; font-size: var(--fs-3); font-weight: 400; line-height: inherit; white-space: normal; box-shadow: none; }
 .fx-drawer .cw-btn-ghost { border: 1px solid var(--fx-border); background: var(--fx-surface); color: var(--fx-text-dim); }
-.fx-drawer .cw-btn-primary { border: 1px solid var(--fis); background: var(--fis); color: white; }
+.fx-drawer .cw-btn-primary { border: 1px solid var(--fis); background: var(--fis); color: var(--fis-fg); }
 
 /* ─── ACTION CARD (Jana sugere) ──────────────────────────────── */
 .fx-action-card {
@@ -527,7 +528,7 @@
   width: 28px;
   height: 28px;
   background: var(--fis);
-  color: white;
+  color: var(--fis-fg);
   border-radius: 7px;
 }
 .fx-action-h b { display: block; font-size: var(--fs-4); color: var(--fis); }
@@ -548,7 +549,7 @@
   width: 18px;
   height: 18px;
   background: var(--fis);
-  color: white;
+  color: var(--fis-fg);
   border-radius: 99px;
   font-size: var(--fs-1);
   font-weight: 700;
@@ -578,7 +579,7 @@
   gap: 4px;
   min-width: 0;
 }
-.fx-kpi.hero { background: var(--fis); color: white; border-color: var(--fis); }
+.fx-kpi.hero { background: var(--fis); color: var(--fis-fg); border-color: var(--fis); }
 .fx-kpi.hero small { color: rgba(255,255,255,.85); }
 .fx-kpi.hero .delta { color: rgba(255,255,255,.75); }
 .fx-kpi.ok { border-color: var(--ok-soft); }
@@ -953,22 +954,23 @@
   padding: 0 4px;
 }
 
-/* Bulk actions bar (≥1 nota selecionada) */
+/* Barra de ações em lote (≥1 nota selecionada) — forma do protótipo (`.fx-bulk`, fiscal-page.css L124):
+ * fundo --fis-soft, borda roxa a 35%, texto normal. Era barra --fx-text com texto branco, que no escuro
+ * virava fundo quase branco com texto branco (medido 2026-12-02). */
 .fx-bulk-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 10px 14px;
   margin-bottom: 8px;
-  background: var(--fx-text);
-  color: white;
-  border-radius: 8px;
+  border: 1px solid color-mix(in oklch, var(--fis) 35%, var(--fx-border));
+  background: var(--fis-soft);
+  color: var(--fx-text);
+  border-radius: 10px;
   font-size: var(--fs-3);
   flex-wrap: wrap;
 }
-.fx-bulk-bar b { color: white; font-weight: 700; }
-.fx-bulk-bar .fx-btn { background: transparent; color: white; border-color: rgba(255,255,255,.3); padding: 4px 8px; font-size: 11.5px; }
-.fx-bulk-bar .fx-btn:hover { background: rgba(255,255,255,.1); }
+.fx-bulk-bar b { font-weight: 700; }
 
 /* Help callout (DF-e, Eventos info) */
 .fx-callout {
@@ -1017,7 +1019,7 @@
   width: 42px;
   height: 42px;
   background: var(--fis);
-  color: white;
+  color: var(--fis-fg);
   border-radius: 8px;
 }
 .fx-cert-head b { display: block; font-size: 13.5px; font-weight: 600; }
@@ -1193,7 +1195,7 @@
   display: inline-flex;
   padding: 2px 8px;
   background: var(--fis);
-  color: white;
+  color: var(--fis-fg);
   border-radius: 4px;
   font-size: var(--fs-1);
   font-weight: 700;
@@ -1428,9 +1430,9 @@
  * `@media (prefers-color-scheme)` tem cicatriz: bug pós-PR #1699, [W] em Windows
  * dark mode via drawer com campos escuros sobre fundo light.
  *
- * `color: white` (22×) NÃO entra aqui de propósito: é foreground sobre accent
- * (`.fx-btn.primary`, `.fx-chip.active`, `.fx-kpi.hero`), que é branco nos dois
- * temas — o `--accent-fg` do DS é `#ffffff` em light e em dark.
+ * A tinta sobre o roxo (`.fx-btn.primary`, `.fx-chip.active`, `.fx-kpi.hero`…) é `--fis-fg`:
+ * branca no claro e escura no escuro, como o `--cw-accent-fg` (2026-12-02; antes era `white` fixo
+ * e o roxo do Fiscal não clareava no escuro).
  * ───────────────────────────────────────────────────────────────────────────── */
 .cockpit[data-theme="dark"] .fx-page,
 .cockpit[data-theme="dark"] .fx-drawer,
@@ -1443,6 +1445,8 @@
   --fx-text:      oklch(0.94 0.005 90);
   --fx-text-dim:  oklch(0.72 0.005 90);
   --fx-text-mute: oklch(0.58 0.005 90);
+  --fis:         oklch(0.70 0.15 295); /* = --cw-accent dark ([W] 2026-11-23); protótipo medido 0.70 em 2026-12-02 */
+  --fis-fg:      oklch(0.14 0.02 295); /* = --cw-accent-fg: tinta escura sobre o roxo claro */
   --fis-soft:     oklch(0.32 0.06 295);
   --ok:           oklch(0.74 0.14 150);
   --ok-soft:      oklch(0.27 0.06 145);
