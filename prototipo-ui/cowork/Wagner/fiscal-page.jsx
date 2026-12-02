@@ -15,7 +15,7 @@ const fxRejected = (n) => !n.cancelada && (n.statusKind === "sefaz" ? fxD().REJ_
 const fxProcessing = (n) => !n.cancelada && (n.statusKind === "sefaz" ? n.status === 999 : n.status === "processando");
 const fxAuthorized = (n) => !n.cancelada && (n.statusKind === "sefaz" ? n.status === 100 : n.status === "autorizada");
 const fxTone = (n) => (n.cancelada ? "bad" : fxAuthorized(n) ? "ok" : fxRejected(n) ? "bad" : "warn");
-const fxStatusLabel = (n) => (n.cancelada ? "Cancelada" : n.statusKind === "sefaz" ? (fxD().STATUS_LABEL[n.status] || ("Status " + n.status)) : String(n.status).charAt(0).toUpperCase() + String(n.status).slice(1));
+const fxStatusLabel = (n) => (n.cancelada ? "Cancelada" : n.statusKind === "nfse" && n.status === "processando" ? "Aguardando autorização" : n.statusKind === "sefaz" ? (fxD().STATUS_LABEL[n.status] || ("Status " + n.status)) : String(n.status).charAt(0).toUpperCase() + String(n.status).slice(1));
 
 // 6.2 · O prazo de manifestação de cada DF-e é o que a SEFAZ calculou (d.prazo); não há "90 dias" fixo.
 const fxDfeMenorPrazo = (pend) => { const ds = pend.filter(d => d.prazo).map(d => parseInt(d.prazo.label, 10)).filter(n => !isNaN(n)); return ds.length ? Math.min.apply(null, ds) + " dias" : null; };
@@ -45,7 +45,7 @@ function FxSubnav({ current }) {
   );
 }
 
-function FxHeader({ title, crumb, children }) {
+function FxHeader({ title, crumb, children, semSefaz }) {
   const s = fxD().SEFAZ;
   const st = window.useFiscalStore();
   const cen = st.cenario || {};
@@ -59,7 +59,7 @@ function FxHeader({ title, crumb, children }) {
       </div>
       <div className="fx-h-r">
         <span className="fx-env" data-contract="ambiente-emissao" data-amb={homolog ? "homologacao" : "producao"}><i></i>{homolog ? "Homologação · sem valor fiscal" : "Produção"}</span>
-        <span className="fx-env" data-ok={s.operacional && !contingencia ? "true" : "false"}><i></i>{contingencia ? "SEFAZ-" + s.uf + " indisponível · contingência" : s.label}<window.FxProc k="sefaz" /></span>
+        {!semSefaz && <span className="fx-env" data-ok={s.operacional && !contingencia ? "true" : "false"}><i></i>{contingencia ? "SEFAZ-" + s.uf + " indisponível · contingência" : s.label}<window.FxProc k="sefaz" /></span>}
         <label className="fx-cenario" data-contract="cenario-demo">
           <span>Cenário (demo)</span>
           <select className="fx-select" value={(cen.cert || "vigente") + "|" + (cen.sefaz || "operacional")} onChange={e => { const v = e.target.value.split("|"); window.FxActions.setCenario("cert", v[0]); window.FxActions.setCenario("sefaz", v[1]); }}>
@@ -67,7 +67,7 @@ function FxHeader({ title, crumb, children }) {
             <option value="vencendo|operacional">Certificado vence em 24 dias</option>
             <option value="vencido|operacional">Certificado vencido</option>
             <option value="ausente|operacional">Sem certificado</option>
-            <option value="vigente|contingencia">SEFAZ em contingência</option>
+            {!semSefaz && <option value="vigente|contingencia">SEFAZ em contingência</option>}
           </select>
         </label>
         <button className="fx-btn" data-contract="procedencia" aria-pressed={st.proc} onClick={window.fxToggleProc} title="Mostra, por superfície, o que é leitura real e o que é demonstração"><FxI name="audit" /> Procedência</button>
@@ -79,9 +79,11 @@ function FxHeader({ title, crumb, children }) {
 }
 
 // 6.1 · estados de emissão — bloqueio (cert) e aviso (contingência, homologação), sempre com saída
-function FxEstadoEmissao() {
+function FxEstadoEmissao({ semSefaz }) {
   const st = window.useFiscalStore();
-  const itens = window.fxEstadoEmissao ? window.fxEstadoEmissao(st) : [];
+  const todos = window.fxEstadoEmissao ? window.fxEstadoEmissao(st) : [];
+  // 2026-12-02 · a NFS-e vai para a prefeitura ou o Sistema Nacional: contingência da SEFAZ não se aplica
+  const itens = semSefaz ? todos.filter(a => a.titulo.indexOf("SEFAZ") < 0).map(a => Object.assign({}, a, { sub: a.sub.replace("A SEFAZ recusa", "A prefeitura e o Sistema Nacional recusam") })) : todos;
   if (!itens.length) return null;
   return (
     <div className="fx-alerts" data-contract="estado-emissao" role="status">
@@ -130,7 +132,7 @@ function FxEmitir({ onInutilizar, bloqueio }) {
       {open && (
         <div className="fx-pop-menu" role="menu">
           <button role="menuitem" onClick={() => { setOpen(false); fxGo("vendas"); }}><FxI name="receipt" /> NF-e ou NFC-e <small>a partir da venda</small></button>
-          <button role="menuitem" onClick={() => { setOpen(false); fxGo("os"); }}><FxI name="doc" /> NFS-e <small>a partir da OS</small></button>
+          <button role="menuitem" onClick={() => { setOpen(false); fxGo("vendas"); }}><FxI name="doc" /> NFS-e <small>a partir da venda</small></button>
           <button role="menuitem" onClick={() => { setOpen(false); onInutilizar(); }}><FxI name="audit" /> Inutilizar faixa</button>
         </div>
       )}
@@ -198,8 +200,8 @@ function FxNotasTable({ rows, selected, onToggle, onToggleAll, onOpen, openedId,
           {rows.map((n, i) => {
             const rej = fxRejected(n);
             return (
-              <tr key={n.id} className={(openedId === n.id ? "sel " : "") + (cursor === i ? "cursor" : "")} tabIndex={0} aria-label={"Abrir " + n.tipo + " " + n.num + " · " + n.cliente} onClick={() => onOpen(n.id)}
-                onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(n.id); } }}>
+              <tr key={n.id} className={(openedId === n.id ? "sel " : "") + (cursor === i ? "cursor" : "")} tabIndex={onOpen ? 0 : undefined} aria-label={onOpen ? "Abrir " + n.tipo + " " + n.num + " · " + n.cliente : undefined} onClick={onOpen ? () => onOpen(n.id) : undefined}
+                onKeyDown={onOpen ? e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(n.id); } } : undefined}>
                 <td onClick={e => e.stopPropagation()}><input type="checkbox" checked={selected.has(n.id)} onChange={() => onToggle(n.id)} aria-label={"Selecionar nota " + n.num} /></td>
                 <td><span className={"fx-tipo " + (n.tipo === "NFC-e" ? "t-nfce" : n.tipo === "NFS-e" ? "t-nfse" : "t-nfe")}>{n.tipo}</span></td>
                 <td className="num"><b>{n.num}</b><small>{n.serie ? "série " + n.serie : n.when}</small></td>
@@ -380,8 +382,13 @@ function FxContabilDrawer({ open, onClose }) {
 }
 
 // ─────────── Sub-páginas 1/2/3 · Notas (cockpit · NF-e/NFC-e · NFS-e) ───────────
+// 2026-12-02 · na NFS-e os filtros são os chips de status da tela em produção (Pages/Fiscal/Nfse.tsx),
+// não as visões salvas; a emissão é só pela venda (sem Emitir) e a linha não abre gaveta.
+const FX_NFSE_CHIPS = [["todos", "Todas"], ["autorizadas", "Autorizadas"], ["rejeitadas", "Rejeitadas", "bad"], ["processando", "Processando", "warn"], ["canceladas", "Canceladas"]];
+const fxFiltraStatus = (r, status) => status === "autorizadas" ? r.filter(fxAuthorized) : status === "rejeitadas" ? r.filter(fxRejected) : status === "processando" ? r.filter(fxProcessing) : status === "canceladas" ? r.filter(n => n.cancelada) : r;
 function FxNotasPage({ preset, title, crumbExtra, route }) {
   const st = window.useFiscalStore();
+  const ehNfse = route === "fiscal-nfse";
   const base = useMemoFx(() => (preset ? st.notas.filter(n => preset.includes(n.tipo)) : st.notas), [st.notas, st.seq, preset]);
   const [view, setView] = useStateFx("todas");
   const [tipo, setTipo] = useStateFx("todos");
@@ -405,6 +412,7 @@ function FxNotasPage({ preset, title, crumbExtra, route }) {
     if (status === "autorizadas") r = r.filter(fxAuthorized);
     if (status === "rejeitadas") r = r.filter(fxRejected);
     if (status === "processando") r = r.filter(fxProcessing);
+    if (status === "canceladas") r = r.filter(n => n.cancelada);
     if (status === "cancelaveis") r = r.filter(n => n.kind === "nfe" && n.prazoCancel);
     if (cliente) r = r.filter(n => n.cliente === cliente);
     if (busca.trim()) {
@@ -427,8 +435,8 @@ function FxNotasPage({ preset, title, crumbExtra, route }) {
       const k = e.key.toLowerCase();
       if (k === "j") { e.preventDefault(); setCursor(c => Math.min((c < 0 ? -1 : c) + 1, rows.length - 1)); }
       if (k === "k") { e.preventDefault(); setCursor(c => Math.max(c - 1, 0)); }
-      if (e.key === "Enter" && cursor >= 0 && rows[cursor]) { e.preventDefault(); setOpenedId(rows[cursor].id); }
-      if (k === "n") { e.preventDefault(); fxGo("fiscal-nfe"); }
+      if (!ehNfse && e.key === "Enter" && cursor >= 0 && rows[cursor]) { e.preventDefault(); setOpenedId(rows[cursor].id); }
+      if (!ehNfse && k === "n") { e.preventDefault(); fxGo("fiscal-nfe"); }
     };
     document.addEventListener("keydown", h);
     return () => document.removeEventListener("keydown", h);
@@ -487,7 +495,7 @@ function FxNotasPage({ preset, title, crumbExtra, route }) {
     const q = selected.size, txt = q + " nota" + (q > 1 ? "s" : "");
     const spec = {
       zip:   { title: "Baixar XMLs de " + txt, confirmLabel: "Baixar ZIP", toast: q + " XMLs empacotados em ZIP" },
-      pdf:   { title: "Baixar DANFEs de " + txt, confirmLabel: "Baixar PDF", toast: q + " DANFEs geradas em PDF" },
+      pdf:   { title: (ehNfse ? "Baixar PDFs de " : "Baixar DANFEs de ") + txt, confirmLabel: "Baixar PDF", toast: q + (ehNfse ? " PDFs gerados" : " DANFEs geradas em PDF") },
       email: { title: "Reenviar " + txt + " por e-mail", confirmLabel: "Reenviar", toast: "Reenvio disparado pra " + q + " notas" },
     }[tipoSaida];
     setModal({
@@ -500,13 +508,13 @@ function FxNotasPage({ preset, title, crumbExtra, route }) {
 
   return (
     <div className="fx-page">
-      <FxHeader title={title} crumb={`Maio 2026 · ${base.length} notas${crumbExtra ? " · " + crumbExtra : ""}${rejTotal ? " · " + rejTotal + " requerem ação" : ""}`}>
+      <FxHeader semSefaz={ehNfse} title={title} crumb={`Maio 2026 · ${base.length} notas${crumbExtra ? " · " + crumbExtra : ""}${rejTotal ? " · " + rejTotal + " requerem ação" : ""}`}>
         <button className="fx-btn" onClick={() => fxGo("fiscal-eventos")}><FxI name="refresh" /> Eventos <b style={{ fontFamily: "var(--font-mono)", fontSize: "var(--fs-1)" }}>{st.eventos.length}</b></button>
         <button className="fx-btn" onClick={() => setContabil(true)}><FxI name="archive" /> Enviar p/ contabilidade</button>
-        <FxEmitir onInutilizar={() => acao("inutilizar", {})} bloqueio={(window.fxEstadoEmissao ? window.fxEstadoEmissao(st) : []).some(e => e.bloqueia) ? "Bloqueado: certificado" : null} />
+        {!ehNfse && <FxEmitir onInutilizar={() => acao("inutilizar", {})} bloqueio={(window.fxEstadoEmissao ? window.fxEstadoEmissao(st) : []).some(e => e.bloqueia) ? "Bloqueado: certificado" : null} />}
       </FxHeader>
       <FxSubnav current={route} />
-      <FxEstadoEmissao />
+      <FxEstadoEmissao semSefaz={ehNfse} />
       {route === "fiscal" && <FxRibbon />}
       {route === "fiscal" && <FxAlerts />}
       <div className="fx-toolbar" data-contract="toolbar-notas">
@@ -518,13 +526,13 @@ function FxNotasPage({ preset, title, crumbExtra, route }) {
           <option value="todos">Todos os tipos · {base.length}</option>
           {["NF-e", "NFC-e", "NFS-e"].filter(t => base.some(n => n.tipo === t)).map(t => <option key={t} value={t}>{t} · {base.filter(n => n.tipo === t).length}</option>)}
         </select>
-        <select className="fx-select" value={status} onChange={e => { setStatus(e.target.value); setView("custom"); }} aria-label="Filtrar por status">
+        {!ehNfse && <select className="fx-select" value={status} onChange={e => { setStatus(e.target.value); setView("custom"); }} aria-label="Filtrar por status">
           <option value="todos">Todos status · {base.length}</option>
           <option value="autorizadas">Autorizadas · {base.filter(fxAuthorized).length}</option>
           <option value="rejeitadas">Rejeitadas · {base.filter(fxRejected).length}</option>
           <option value="cancelaveis">Janela 24h · {base.filter(n => n.kind === "nfe" && n.prazoCancel).length}</option>
           <option value="processando">Processando · {base.filter(fxProcessing).length}</option>
-        </select>
+        </select>}
         <div className="fx-density" role="radiogroup" aria-label="Densidade da tabela">
           {[["compact", "Compacto"], ["comfort", "Confortável"], ["relax", "Relaxado"]].map(d => (
             <button key={d[0]} className={density === d[0] ? "active" : ""} title={d[1]} aria-label={"Densidade " + d[1].toLowerCase()} aria-pressed={density === d[0]} onClick={() => setDensity(d[0])}><span aria-hidden="true">{d[1][0]}</span></button>
@@ -532,6 +540,13 @@ function FxNotasPage({ preset, title, crumbExtra, route }) {
         </div>
         <window.FxProc k="notas" />
       </div>
+      {ehNfse ? (
+      <div className="fx-chips" data-contract="filtros-status" role="group" aria-label="Filtrar por status">
+        {FX_NFSE_CHIPS.map(c => (
+          <button key={c[0]} className="fx-chip" data-tone={c[2] || null} aria-pressed={status === c[0]} onClick={() => { setStatus(c[0]); setCliente(null); }}>{c[1]} <b>{fxFiltraStatus(base, c[0]).length}</b></button>
+        ))}
+      </div>
+      ) : (
       <div className="fx-chips" data-contract="visoes-salvas" role="group" aria-label="Visões salvas">
         {fxD().SAVED_VIEWS.filter(v => !preset || v.tipo === "todos" || preset.includes(v.tipo)).map(v => (
           <button key={v.id} className="fx-chip" data-tone={v.tone || null} aria-pressed={view === v.id} onClick={() => aplicaView(v)}>{v.label} <b>{contaView(v)}</b></button>
@@ -539,17 +554,18 @@ function FxNotasPage({ preset, title, crumbExtra, route }) {
         {view === "custom" && <button className="fx-chip" aria-pressed="true">Filtro manual <b>{filtrados.length}</b></button>}
         <window.FxProc k="viewCounts" />
       </div>
+      )}
       {cliente && <div className="fx-active-filter"><span>Filtrando por cliente:</span><b>{cliente}</b><button onClick={() => setCliente(null)} aria-label="Limpar filtro">×</button></div>}
       {selected.size > 0 && (
         <div className="fx-bulk" role="region" aria-label="Ações em lote">
           <span><b>{selected.size}</b> nota{selected.size > 1 ? "s" : ""} selecionada{selected.size > 1 ? "s" : ""}</span>
           <button className="fx-btn" onClick={() => confirmaSaida("zip")}>Baixar XMLs (ZIP)</button>
-          <button className="fx-btn" onClick={() => confirmaSaida("pdf")}>Baixar DANFEs (PDF)</button>
+          <button className="fx-btn" onClick={() => confirmaSaida("pdf")}>{ehNfse ? "Baixar PDFs" : "Baixar DANFEs (PDF)"}</button>
           <button className="fx-btn" onClick={() => confirmaSaida("email")}>Reenviar por e-mail</button>
           <button className="fx-btn" onClick={() => setSelected(new Set())}>Limpar seleção</button>
         </div>
       )}
-      <FxNotasTable rows={rows} selected={selected} onToggle={toggle} onToggleAll={toggleAll} onOpen={setOpenedId} openedId={openedId} cursor={cursor} density={density} onCliente={setCliente} onAcao={acao} />
+      <FxNotasTable rows={rows} selected={selected} onToggle={toggle} onToggleAll={toggleAll} onOpen={ehNfse ? null : setOpenedId} openedId={openedId} cursor={cursor} density={density} onCliente={setCliente} onAcao={acao} />
       {filtrados.length > 0 && (
         <div className="fx-pager">
           <span>{(pagina - 1) * porPagina + 1}–{Math.min(pagina * porPagina, filtrados.length)} de {filtrados.length}</span>
@@ -559,7 +575,7 @@ function FxNotasPage({ preset, title, crumbExtra, route }) {
           <button className="fx-btn" disabled={pagina <= 1} onClick={() => setPagina(p => p - 1)}>Anterior</button>
           <span className="fx-pager-n">{pagina} / {paginas}</span>
           <button className="fx-btn" disabled={pagina >= paginas} onClick={() => setPagina(p => p + 1)}>Próxima</button>
-          <span className="fx-pager-hint">J/K navega · ↵ abre · N emite</span>
+          <span className="fx-pager-hint">{ehNfse ? "J/K navega" : "J/K navega · ↵ abre · N emite"}</span>
         </div>
       )}
       {route === "fiscal-nfe" && (
@@ -575,7 +591,7 @@ function FxNotasPage({ preset, title, crumbExtra, route }) {
         </div>
       )}
       <FxDebitosPage tela={route} />
-      <FxNotaDrawer nota={opened} onClose={() => setOpenedId(null)} onAcao={acao} />
+      {!ehNfse && <FxNotaDrawer nota={opened} onClose={() => setOpenedId(null)} onAcao={acao} />}
       <FxContabilDrawer open={contabil} onClose={() => setContabil(false)} />
       <window.FxActionModal spec={modal} onClose={() => setModal(null)} />
       <window.FxPalette />
