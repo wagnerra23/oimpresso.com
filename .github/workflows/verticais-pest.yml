@@ -1020,14 +1020,14 @@ jobs:
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoContratoTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoPurezaTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php \
-            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
-            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosDossieTelaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosEsquemaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosGuiaChecklistContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosPedidosContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
