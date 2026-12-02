@@ -58,17 +58,26 @@ final class CarteirinhaConferivel
     }
 
     /**
-     * QR como imagem SVG pronta para `<img src>` (data URI), pelo mesmo gerador do QR dos documentos
-     * do Fisio. SVG não depende de GD nem de pasta de gravação. Null se o gerador falhar: a carteirinha
-     * continua mostrando o código para digitar.
+     * QR como imagem SVG pronta para `<img src>` (data URI). Gera com o chillerlan/php-qrcode (PHP puro,
+     * já no composer.lock) e, se faltar, com o milon/barcode dos documentos do Fisio. SVG não depende de GD
+     * nem de pasta de gravação. Null se os dois falharem: a carteirinha mostra o código para digitar.
      */
     public function qr(string $url): ?string
     {
         try {
+            if (class_exists(\chillerlan\QRCode\QRCode::class)) {
+                $uri = (new \chillerlan\QRCode\QRCode())->render($url);
+                if (str_starts_with($uri, 'data:image/svg+xml;base64,')) {
+                    return $uri;
+                }
+            }
             $svg = (new \Milon\Barcode\DNS2D())->getBarcodeSVG($url, 'QRCODE', 4, 4);
 
-            return is_string($svg) && str_contains($svg, '<svg') ? 'data:image/svg+xml;base64,'.base64_encode($svg) : null;
-        } catch (\Throwable) {
+            return str_contains($svg, '<svg') ? 'data:image/svg+xml;base64,'.base64_encode($svg) : null;
+        } catch (\Throwable $e) {
+            // Sem dado pessoal no log: só a classe e a mensagem do gerador.
+            \Illuminate\Support\Facades\Log::warning('[associacoes.carteirinha] QR não gerado: '.$e::class.' '.$e->getMessage());
+
             return null;
         }
     }
