@@ -154,6 +154,14 @@ class AssociacoesController extends Controller
             'documentos' => $this->documentos->daFicha($a),
             // Dossiê: administrador do sistema ou associação Premium ([W] 2026-12-02).
             'dossie' => (bool) $request->user()?->can('superadmin') || $a->getAttribute('plano') === 'premium',
+            // ADR 0470: mensalidade combinada e os caminhos da ficha (assembleias, documentos, mensalidades).
+            'mensalidade_valor' => $a->mensalidade_valor !== null ? (float) $a->mensalidade_valor : null,
+            'mensalidade_dia' => $a->mensalidade_dia !== null ? (int) $a->mensalidade_dia : null,
+            'links' => [
+                'assembleias' => '/associacoes/assembleias',
+                'documentos' => "/associacoes/lista?ver={$a->id}#documentos",
+                'mensalidades' => '/associacoes/associadas?mensalidade=inadimplentes',
+            ],
         ];
     }
 
@@ -184,6 +192,9 @@ class AssociacoesController extends Controller
             'situacao' => ['required', Rule::in(Associacao::SITUACOES)],
             'representante_contact_id' => ['nullable', 'integer',
                 Rule::exists('contacts', 'id')->where('business_id', $biz)->whereNull('deleted_at')],
+            // ADR 0470: mensalidade das associadas. Dia até 28 para existir em todo mês.
+            'mensalidade_valor' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999'],
+            'mensalidade_dia' => ['sometimes', 'nullable', 'integer', 'between:1,28', 'required_with:mensalidade_valor'],
             'representantes' => ['sometimes', 'array', 'max:20'],
             'representantes.*' => ['integer', 'distinct',
                 Rule::exists('users', 'id')->where('business_id', $biz)->where('user_type', 'user')],
@@ -201,13 +212,19 @@ class AssociacoesController extends Controller
             'fundada_em.before_or_equal' => 'A data de fundação não pode ser no futuro.',
             'situacao.in' => 'Escolha a situação.',
             'representantes.*.exists' => 'Representante precisa ser usuário desta empresa.',
+            'mensalidade_valor.min' => 'A mensalidade não pode ser negativa.',
+            'mensalidade_dia.between' => 'O dia do vencimento vai de 1 a 28.',
+            'mensalidade_dia.required_with' => 'Informe o dia do vencimento da mensalidade.',
         ];
     }
 
     /** @param array<string, mixed> $dados @return array<string, mixed> */
     private function campos(array $dados): array
     {
-        return array_intersect_key($dados, array_flip(['nome', 'sigla', 'cidade', 'regiao', 'cnpj', 'fundada_em', 'situacao', 'representante_contact_id']));
+        return array_intersect_key($dados, array_flip([
+            'nome', 'sigla', 'cidade', 'regiao', 'cnpj', 'fundada_em', 'situacao', 'representante_contact_id',
+            'mensalidade_valor', 'mensalidade_dia',
+        ]));
     }
 
     /** @param list<int> $userIds */

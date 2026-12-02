@@ -16,6 +16,7 @@ alcance:
   pacote: associacoes_module
 tier: B
 charter_version: 1
+related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
 ---
 
 # Page Charter — /associacoes/associadas (DRAFT · associadas e consentimentos)

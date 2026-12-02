@@ -13,6 +13,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline } from '@/Components/layout';
+import PainelDaAssociacao, { type FichaPainel } from '../../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PainelDaAssociacao';
 
 interface Kpis {
   associacoes: number;
@@ -54,6 +55,8 @@ interface Prontidao { associacao_id: number; associacao: string; tem: string[]; 
 
 interface Props {
   alcance: 'plataforma' | 'associacao';
+  ficha?: FichaPainel | null;
+  pode_editar?: boolean;
   prontidao?: Prontidao[];
   documentosProntidao: Record<string, string>;
   prazoAtaDias: number;
@@ -120,8 +123,16 @@ function CartaoProntidao({ p, docs }: { p: Prontidao; docs: Record<string, strin
   );
 }
 
-export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias, prontidao, documentosProntidao }: Props) {
+export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias, prontidao, documentosProntidao, ficha, pode_editar }: Props) {
   const plataforma = alcance === 'plataforma';
+  // ADR 0470: cada associação é uma empresa — o painel dela é o do canvas AssocFicha.
+  if (!plataforma) {
+    return (
+      <AppShellV2 breadcrumbItems={[{ label: 'Associação', href: '/associacoes' }, { label: 'Painel' }]}>
+        <PainelDaAssociacao ficha={ficha} podeEditar={Boolean(pode_editar)} prontidao={prontidao} documentosProntidao={documentosProntidao} />
+      </AppShellV2>
+    );
+  }
   const titulo = plataforma ? 'Painel da plataforma' : 'Painel da associação';
   const subtitulo = plataforma
     ? 'Números de cada associação, sem nome de pessoa nem dado de saúde. O detalhe se vê entrando na empresa dela.'

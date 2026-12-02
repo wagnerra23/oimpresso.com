@@ -22,6 +22,7 @@ use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\MascaraCelular;
+use Modules\Associacoes\Services\MensalidadesDaAssociada;
 
 /**
  * Associadas da rede (US-ASSOC-003; ADR 0451 D3, D4 e D5).
@@ -39,23 +40,98 @@ use Modules\Associacoes\Services\MascaraCelular;
  */
 class AssociadasController extends Controller
 {
+    /** Filtro da lista pela mensalidade (ADR 0470). */
+    public const FILTROS_MENSALIDADE = ['inadimplentes', 'em_dia', 'sem_mensalidade'];
+
     public function __construct(private readonly AssociacoesAcesso $acesso, private readonly Consentimentos $consentimentos) {}
 
     public function index(Request $request): Response
     {
         $associacaoId = ctype_digit((string) $request->query('associacao', '')) ? (int) $request->query('associacao') : null;
         $situacao = in_array($request->query('situacao'), Associada::SITUACOES, true) ? (string) $request->query('situacao') : '';
+        // ADR 0470: filtro pela mensalidade ("inadimplentes" = atrasada).
+        $mensalidade = in_array($request->query('mensalidade'), self::FILTROS_MENSALIDADE, true) ? (string) $request->query('mensalidade') : '';
 
         return Inertia::render('Associacoes/Associadas', [
-            'filtros' => ['associacao' => $associacaoId !== null ? (string) $associacaoId : '', 'situacao' => $situacao],
+            'filtros' => ['associacao' => $associacaoId !== null ? (string) $associacaoId : '', 'situacao' => $situacao, 'mensalidade' => $mensalidade],
+            'filtros_mensalidade' => self::FILTROS_MENSALIDADE,
             'pode_editar' => $this->podeEditar($request),
             'situacoes' => Associada::SITUACOES,
             'termos' => $this->consentimentos->textos(),
             'associacoes' => Inertia::defer(fn () => $this->associacoesVisiveis($request)),
-            'associadas' => Inertia::defer(fn () => $this->listar($request, $associacaoId, $situacao)),
+            'associadas' => Inertia::defer(fn () => $this->listar($request, $associacaoId, $situacao, $mensalidade)),
+            // ADR 0470: os 4 KPIs da tela contam a lista sem o filtro de mensalidade.
+            'contagem_mensalidade' => Inertia::defer(function () use ($request, $associacaoId, $situacao) {
+                $todas = collect($this->listar($request, $associacaoId, $situacao));
+
+                return [
+                    'todas' => $todas->count(),
+                    'em_dia' => $todas->where('mensalidade.situacao', 'em_dia')->count(),
+                    'atrasada' => $todas->where('mensalidade.situacao', 'atrasada')->count(),
+                    'sem_mensalidade' => $todas->where('mensalidade.situacao', 'sem_mensalidade')->count(),
+                ];
+            }),
         ]);
     }
 
+    /**
+     * Gera a mensalidade da associada (ADR 0470): plano + assinatura na Cobrança Recorrente e o
+     * título no Financeiro, rateado no centro de custo da associação. Regra recusada → 422.
+     */
+    public function gerarMensalidade(Request $request, int $id, MensalidadesDaAssociada $mensalidades): RedirectResponse
+    {
+        $associada = $this->associadaAlcancada($request, $id);
+        $this->exigirEdicao($request);
+        try {
+            $r = $mensalidades->gerar($associada);
+        } catch (\DomainException $e) {
+            throw ValidationException::withMessages(['mensalidade' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Mensalidade gerada. Próximo vencimento: '.\Illuminate\Support\Carbon::parse($r['vencimento'])->format('d/m/Y').'.');
+    }
+
+    /**
+     * Situação e histórico da mensalidade da associada (ADR 0470), para a ficha dela. O link
+     * "ver no Financeiro" usa a busca que a lista do Financeiro já tem (o título leva o nome dela).
+     */
+    public function mensalidade(Request $request, int $id, MensalidadesDaAssociada $mensalidades): JsonResponse
+    {
+        $associada = $this->associadaAlcancada($request, $id);
+        $nome = (string) DB::table('contacts')->where('business_id', (int) $associada->business_id)->where('id', (int) $associada->contact_id)->value('name');
+
+        return response()->json([
+            ...$mensalidades->situacao($associada),
+            'historico' => $mensalidades->historico($associada),
+            'financeiro_url' => '/financeiro/unificado?'.http_build_query(['lente' => 'receber', 'busca' => $nome]),
+        ]);
+    }
+
+    /** Associada no alcance (empresa + associação D4 + nome visível D5); fora → 404. */
+    private function associadaAlcancada(Request $request, int $id): Associada
+    {
+        $query = Associada::query()->where('assoc_associadas.business_id', $this->businessId($request));
+        $this->acesso->restringir($query, $request->user());
+        /** @var Associada $associada */
+        $associada = $query->findOrFail($id);
+        abort_unless($this->nomeVisivel($request, $associada), 404);
+
+        return $associada;
+    }
+
+    /**
+     * Mesma regra da lista (ADR 0464 D4/D5 · ADR 0469 · ADR 0470 D0): fora da empresa da plataforma,
+     * a equipe da associação vê as suas. Na empresa da plataforma (legado com várias fichas), só
+     * quem representa a associação da associada; o resto não vê a linha (→ 404).
+     */
+    private function nomeVisivel(Request $request, Associada $a): bool
+    {
+        if (! $this->acesso->ehEmpresaDaPlataforma($this->businessId($request))) {
+            return true;
+        }
+
+        return Representante::query()->where('user_id', (int) $request->user()->id)->where('associacao_id', (int) $a->associacao_id)->exists();
+    }
     /** Busca de contato para o cadastro: nome ou celular, até 20, da empresa, sem ser associada. */
     public function contatos(Request $request): JsonResponse
     {
@@ -206,7 +282,7 @@ class AssociadasController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    private function listar(Request $request, ?int $associacaoId, string $situacao): array
+    private function listar(Request $request, ?int $associacaoId, string $situacao, string $mensalidade = ''): array
     {
         $user = $request->user();
         // business_id explícito além do HasBusinessScope (ADR 0093), e o alcance por associação (D4).
@@ -251,7 +327,17 @@ class AssociadasController extends Controller
         $linhas = $linhas->filter(fn ($a) => $daPropriaAssociacao
             || in_array((int) $a->associacao_id, $representadas, true))->values();
 
-        return $linhas->map(function ($a) use ($vigentes, $areaAte, $carteirinhas) {
+        // ADR 0470: situação da mensalidade, poucas consultas para a página inteira.
+        $mensal = app(MensalidadesDaAssociada::class)->situacoes(
+            $this->businessId($request),
+            $linhas->pluck('contact_id')->map(static fn ($v) => (int) $v)->values()->all()
+        );
+        if ($mensalidade !== '') {
+            $quer = $mensalidade === 'inadimplentes' ? 'atrasada' : $mensalidade;
+            $linhas = $linhas->filter(fn ($a) => ($mensal[(int) $a->contact_id]['situacao'] ?? 'sem_mensalidade') === $quer)->values();
+        }
+
+        return $linhas->map(function ($a) use ($vigentes, $areaAte, $carteirinhas, $mensal) {
             /** @var Associada $a */
             $contato = $a->contato;
 
@@ -268,6 +354,7 @@ class AssociadasController extends Controller
                 'autorizacoes' => array_map(static fn (array $comAceite) => in_array((int) $a->id, $comAceite, true), $vigentes),
                 'area_ate' => isset($areaAte[$a->id]) ? substr((string) $areaAte[$a->id], 0, 10) : null,
                 'carteirinha' => $carteirinhas[(int) $a->id] ?? null,
+                'mensalidade' => $mensal[(int) $a->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0],
             ];
         })->all();
     }

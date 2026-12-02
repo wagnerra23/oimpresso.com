@@ -256,11 +256,36 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - Teste: psicóloga não abre o registro da nutrição; profissional fora da equipe do paciente recebe 403; nenhuma resposta traz registro sigiloso de outra profissão.
 - Nota visual acima de 9,75 no computador e no celular.
 
+### US-ASSOC-024 · Mensalidade das associadas no financeiro único — **P1**
+
+> owner: claude · priority: p1 · status: in_progress · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_02_000006_add_mensalidade_to_assoc_associacoes.php` · `Modules/Associacoes/Services/MensalidadesDaAssociada.php` · `Modules/Associacoes/Http/Controllers/AssociadasController.php` · `Modules/Associacoes/Http/Controllers/AssociacoesController.php` · `Modules/Associacoes/Entities/Associacao.php` · `Modules/Associacoes/Http/Controllers/MensalidadesController.php` · `Modules/Associacoes/Http/Controllers/GestaoDaAssociacaoController.php` · `Modules/Associacoes/Entities/Lembrete.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Mensalidades.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Lembretes.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Documentos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PainelDaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMensalidadeContratoTest.php` (UC-ASSOCI-11..18) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php` (UC-ASSOCM-00..06, UC-ASSOCL-00..02, UC-ASSOCD-00..04)
+
+**DoD:** valor e dia da mensalidade na ficha da associação; "Gerar mensalidade" cria ou reaproveita o plano "Mensalidade <associação>" e a assinatura da associada na Cobrança Recorrente e lança o título no Financeiro pela porta CriaTituloAReceber (origem `recurring:<fatura>`, a mesma da Cobrança Recorrente). Cada associação é uma empresa ([W] 2026-12-02, ADR 0470 D0): o título cai no Financeiro da própria empresa, sem centro de custo por associação. Só a mensalidade lança título com `recurringbilling.titulo_no_financeiro` desligada (opção (a)). Situação em dia / atrasada (meses) / sem mensalidade e filtro de inadimplentes; nenhuma tabela financeira nova.
+
+Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, AssocMensalidades, AssocLembretes, AssocDocumentos, AssocAssociada, CelularMensalidades) feitas: Painel em `/associacoes`, Mensalidades com KPIs e lote (marcar como pago = baixa no Financeiro; suspender = pausa na Cobrança Recorrente), Lembretes (config gravada), página da associada com abas. Falta: envio da 2ª via e dos lembretes (sem canal — o envio fica desligado e a tela avisa) e o link PIX do portal (o Financeiro não expõe link de pagamento).
+
+### US-ASSOC-025 · Assembleias da associação — **P1**
+
+> owner: claude · priority: p1 · status: in_progress · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_02_000007_create_assoc_assembleias_tables.php` · `Modules/Associacoes/Entities/Assembleia.php` · `Modules/Associacoes/Entities/PresencaAssembleia.php` · `Modules/Associacoes/Services/AssembleiasDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/AssembleiasController.php` · `Modules/Associacoes/Resources/views/pdf/ata-assembleia.blade.php` · `Modules/Associacoes/Entities/ConfirmacaoAssembleia.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Assembleias.tsx` · `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php` (UC-ASSOCG-00..08) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php` (UC-ASSOCG-09..10)
+
+**DoD:** lista da empresa em `/associacoes/assembleias`, sem escolher associação (ADR 0470 D0); convocar (ordinária/extraordinária, data, local, pauta, edital); presença entre as associadas ativas da associação; quórum presentes/ativas; registrar realizada ou cancelada; ata em PDF (DomPDF) guardada como documento `ata_assembleia` da associação; só a empresa da sessão; nome visível D5 mantido só na empresa legada com várias fichas.
+
+Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
 - 2026-12-01 · v1.1 — US-ASSOC-003 fechada (lote A1): autorizações por finalidade na lista e retirar autorização opcional pela tela (UC-ASSOCI-08); status done.
 - 2026-12-01 · v1.2 — ADR 0463: cada associação uma empresa, motor de documentos e motor de processos; US-ASSOC-006 a 012 planejadas.
+- 2026-12-02 · v1.3 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
 - 2026-12-01 · v1.3 — lote A2: US-ASSOC-004 fechada (painel da rede, UC-PAINEL-00..05) e US-ASSOC-005 fechada com o botão "Área" na tela de associadas (UC-ASSOCI-09); status done nas duas. Pendente fora do código: o TWA da Play aceitar `/associacoes/m/` no intent-filter.
 - 2026-12-01 · v1.4 — US-ASSOC-013 e 014 planejadas a partir do Manual nº 1: folha-resumo e diário online, conferência dos 7 itens do laudo e registro de onde o pedido travou.
 - 2026-12-02 · v1.5 — VivaFibro comercial em 5 PRs: US-ASSOC-015 (dossiê, biblioteca, mapeamento e preços, PR #11766) e 016 a 019 planejadas, cada uma com meta de aceite.

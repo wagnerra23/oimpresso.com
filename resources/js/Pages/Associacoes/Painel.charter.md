@@ -13,6 +13,7 @@ alcance:
   pacote: associacoes_module              # superadmin_package
 tier: B
 charter_version: 2
+related_us: [US-ASSOC-024]
 ---
 
 # Page Charter — Associacoes/Painel (DRAFT · carimbado do PT-04)

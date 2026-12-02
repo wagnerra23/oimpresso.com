@@ -913,6 +913,11 @@ jobs:
         # 2026-12-02 — lote T2 (ADR 0469, sem papel de rede): o AgregadoDaRedeContratoTest virou
         # Associacoes/AgregadoDaPlataformaContratoTest (UC-PAINEL-06..09: só o superadmin vê o agregado,
         # sem nome nem tabela clínica; Admin de associação 403; registro de acesso marca a plataforma).
+        # ENTRA 2026-12-02 — ADR 0470 (gestão da rede): Associacoes/AssociacoesMensalidadeContratoTest (US-ASSOC-024 ·
+        # UC-ASSOCI-11..18: mensalidade pela Cobrança Recorrente, título no Financeiro da própria empresa, 99 → 404),
+        # Associacoes/AssociacoesGestaoTelasContratoTest (UC-ASSOCM-00..06, UC-ASSOCL-00..02, UC-ASSOCD-00..04, UC-ASSOCG-09..10),
+        # Associacoes/AssociacoesAssembleiasContratoTest (US-ASSOC-025 · UC-ASSOCG-00..07: presença, quórum, ata em PDF)
+        # e Captacao/CaptacaoGestaoProjetoContratoTest (US-CAPT-009 · MROSC, etapas, exigências; 99 → 404).
         #
         # ENTRA 2026-11-16 — Superadmin/SubscriptionConfirmContratoTest (UC-SACF-01..07): o confirm
         # só cria assinatura com gateway configurado; GET → 405; offline nasce `waiting`; pacote
@@ -935,8 +940,11 @@ jobs:
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesEsquemaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesMensalidadeContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
@@ -947,6 +955,7 @@ jobs:
             Modules/Captacao/Tests/Feature/CaptacaoEmendasContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEsquemaContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoPrestacaoContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \

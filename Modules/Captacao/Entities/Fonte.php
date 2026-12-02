@@ -29,7 +29,7 @@ class Fonte extends Model
 {
     use HasBusinessScope;
 
-    public const TIPOS = ['edital', 'lei_incentivo', 'emenda_parlamentar', 'convenio_sus', 'fundo', 'doacao_pj', 'doacao_pf', 'parceria', 'voluntariado', 'outro'];
+    public const TIPOS = ['edital', 'lei_incentivo', 'emenda_parlamentar', 'convenio_sus', 'fundo', 'doacao_pj', 'doacao_pf', 'parceria', 'voluntariado', 'chamamento_mrosc', 'outro'];
 
     protected $table = 'captacao_fontes';
 

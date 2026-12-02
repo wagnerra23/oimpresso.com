@@ -253,9 +253,10 @@ it('UC-PAINEL-00 · a tela tem entrada no menu "Associações", com a mesma regr
     $metodo = substr($codigo, (int) strpos($codigo, 'function modifyAdminMenu'));
 
     expect($metodo)->toContain('Menu::modify')
-        ->and($metodo)->toContain("dropdown('Associações'")
-        ->and($metodo)->toContain("url('/associacoes')")
-        ->and($metodo)->toContain("url('/associacoes/plataforma')")
+        // ADR 0470 D6: um link "Associação" com as abas em `ghosts`; o Painel é a aba /associacoes.
+        ->and($metodo)->toContain("'Associação'")
+        ->and($metodo)->toContain("'href' => '/associacoes',")
+        ->and($metodo)->toContain("'href' => '/associacoes/plataforma',")
         ->and($metodo)->toContain('AssociacoesAcesso::class)->liberado(');
     expect(route('associacoes.painel', [], false))->toBe('/associacoes')
         ->and(route('associacoes.plataforma', [], false))->toBe('/associacoes/plataforma');

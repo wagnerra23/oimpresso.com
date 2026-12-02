@@ -70,7 +70,70 @@ class PainelController extends Controller
             // Prontidão para as oportunidades (catálogo único com a página pública /oportunidades).
             'prontidao' => Inertia::defer(fn () => $this->prontidao->calcular($biz, $ids)),
             'documentosProntidao' => ProntidaoDaRede::catalogo()['documentos'] + ['fundada_em' => 'Data de fundação na ficha'],
+            // ADR 0470 (canvas AssocFicha): o Painel da associação também mostra dados, diretoria,
+            // regra da mensalidade, KPIs do dinheiro, documentos e atalhos. Só no alcance da associação.
+            'ficha' => $alcance === 'associacao' ? Inertia::defer(fn () => $this->fichaDoPainel($request)) : null,
+            'pode_editar' => (bool) ($user?->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $user?->can('superadmin')),
         ]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function fichaDoPainel(Request $request): ?array
+    {
+        $biz = (int) $request->session()->get('user.business_id');
+        /** @var Associacao|null $a */
+        $a = $this->acesso->restringir(Associacao::query()->where('business_id', $biz), $request->user(), 'id')->orderBy('id')->first();
+        if ($a === null) {
+            return null;
+        }
+        $mensal = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class);
+        $ativas = \Modules\Associacoes\Entities\Associada::query()->where('business_id', $biz)
+            ->where('associacao_id', (int) $a->id)->where('situacao', 'ativa')->pluck('contact_id')->map('intval')->values()->all();
+        $titulos = $mensal->titulosDeMensalidade($biz, $ativas);
+        $mes = now()->format('Y-m');
+        $hoje = now()->toDateString();
+        $doMes = $titulos->filter(fn ($t) => substr((string) $t->vencimento, 0, 7) === $mes);
+        $vencidos = $titulos->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && (string) $t->vencimento < $hoje);
+        $proxima = \Illuminate\Support\Facades\Schema::hasTable('assoc_assembleias')
+            ? \Modules\Associacoes\Entities\Assembleia::query()->where('business_id', $biz)->where('associacao_id', (int) $a->id)
+                ->where('situacao', 'convocada')->where('data', '>=', now()->startOfDay())->orderBy('data')->first()
+            : null;
+        $assembleias = \Illuminate\Support\Facades\Schema::hasTable('assoc_assembleias')
+            ? \Modules\Associacoes\Entities\Assembleia::query()->where('business_id', $biz)->where('associacao_id', (int) $a->id)
+                ->orderByDesc('data')->limit(3)->get()
+                ->map(fn ($x) => ['nome' => ($x->tipo === 'extraordinaria' ? 'AGE' : 'AGO').' · '.$x->data->format('d/m/Y'), 'situacao' => $x->situacao === 'realizada' && $x->ata_documento_id === null ? 'sem_ata' : $x->situacao, 'href' => '/associacoes/assembleias?ver='.$x->id])->all()
+            : [];
+        $projetos = \Illuminate\Support\Facades\Schema::hasTable('captacao_projetos')
+            ? DB::table('captacao_projetos')->where('business_id', $biz)->whereNotIn('situacao', ['encerrado', 'reprovado'])
+                ->orderByDesc('updated_at')->limit(3)->get(['id', 'titulo', 'situacao'])
+                ->map(fn ($p) => ['nome' => (string) $p->titulo, 'situacao' => (string) $p->situacao, 'href' => '/captacao/projetos/'.$p->id])->all()
+            : [];
+
+        return [
+            'id' => (int) $a->id,
+            'nome' => $a->nome,
+            'sigla' => $a->sigla,
+            'cnpj' => $a->cnpj,
+            'cidade' => $a->cidade,
+            'uf' => $a->getAttribute('uf'),
+            'fundada_em' => $a->fundada_em?->toDateString(),
+            'situacao' => $a->situacao,
+            'diretoria' => is_array($a->diretoria) ? $a->diretoria : [],
+            'regra' => [
+                'valor' => $a->mensalidade_valor !== null ? (float) $a->mensalidade_valor : null,
+                'dia' => $a->mensalidade_dia !== null ? (int) $a->mensalidade_dia : null,
+            ],
+            'kpis' => [
+                'ativas' => count($ativas),
+                'recebido_mes' => round((float) $doMes->where('status', 'quitado')->sum('valor_total'), 2),
+                'previsto_mes' => round((float) $doMes->sum('valor_total'), 2),
+                'em_aberto' => round((float) $vencidos->sum('valor_aberto'), 2),
+                'inadimplentes' => $vencidos->pluck('cliente_id')->unique()->count(),
+                'proxima_assembleia' => $proxima === null ? null : ['data' => $proxima->data->format('Y-m-d\TH:i'), 'tipo' => $proxima->tipo],
+            ],
+            'documentos' => app(\Modules\Associacoes\Services\DocumentosDaAssociacao::class)->daFicha($a),
+            'atalhos' => ['assembleias' => $assembleias, 'projetos' => $projetos],
+        ];
     }
 
     /**

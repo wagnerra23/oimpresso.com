@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Captacao\Http\Controllers\AportesController;
 use Modules\Captacao\Http\Controllers\EmendasController;
 use Modules\Captacao\Http\Controllers\FontesController;
+use Modules\Captacao\Http\Controllers\GestaoDoProjetoController;
 use Modules\Captacao\Http\Controllers\InstallController;
 use Modules\Captacao\Http\Controllers\PrestacaoController;
 use Modules\Captacao\Http\Controllers\ProjetosController;
@@ -39,6 +40,20 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('projetos/contatos', [ProjetosController::class, 'contatos'])->name('projetos.contatos');
         Route::put('projetos/{id}', [ProjetosController::class, 'update'])->whereNumber('id')->name('projetos.update');
         Route::post('projetos/{id}/situacao', [ProjetosController::class, 'situacao'])->whereNumber('id')->name('projetos.situacao');
+
+        // ── gestão do projeto: página, cronograma e exigências do edital (ADR 0470) ──
+        Route::get('projetos/{id}', [GestaoDoProjetoController::class, 'show'])->whereNumber('id')->name('projetos.show');
+        Route::post('projetos/{id}/etapas', [GestaoDoProjetoController::class, 'etapaStore'])->whereNumber('id')->name('projetos.etapas.store');
+        Route::post('projetos/{id}/etapas/ordem', [GestaoDoProjetoController::class, 'etapaOrdem'])->whereNumber('id')->name('projetos.etapas.ordem');
+        Route::put('projetos/{id}/etapas/{etapa}', [GestaoDoProjetoController::class, 'etapaUpdate'])->whereNumber(['id', 'etapa'])->name('projetos.etapas.update');
+        Route::post('projetos/{id}/etapas/{etapa}/concluir', [GestaoDoProjetoController::class, 'etapaConcluir'])->whereNumber(['id', 'etapa'])->name('projetos.etapas.concluir');
+        Route::post('projetos/{id}/exigencias', [GestaoDoProjetoController::class, 'exigenciaStore'])->whereNumber('id')->name('projetos.exigencias.store');
+        Route::put('projetos/{id}/exigencias/{exigencia}', [GestaoDoProjetoController::class, 'exigenciaUpdate'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.update');
+        Route::post('projetos/{id}/exigencias/{exigencia}/atender', [GestaoDoProjetoController::class, 'exigenciaAtender'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.atender');
+        Route::post('projetos/{id}/exigencias/{exigencia}/documento', [GestaoDoProjetoController::class, 'exigenciaDocumento'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.documento.store');
+        Route::get('projetos/{id}/exigencias/{exigencia}/documento', [GestaoDoProjetoController::class, 'exigenciaArquivo'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.documento');
+        Route::post('projetos/{id}/exigencias/{exigencia}/art39', [GestaoDoProjetoController::class, 'exigenciaArt39'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.art39');
+        Route::get('projetos/{id}/declaracao-art39.pdf', [GestaoDoProjetoController::class, 'declaracaoArt39'])->whereNumber('id')->name('projetos.art39');
 
         // ── onda 3 · aportes (US-CAPT-003) ──
         Route::get('aportes', [AportesController::class, 'index'])->name('aportes');
