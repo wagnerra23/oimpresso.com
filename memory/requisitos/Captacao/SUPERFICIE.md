@@ -14,7 +14,7 @@ module: Captacao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Captacao/**` + `resources/js/Pages/Captacao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 53 arquivos em 14 papéis.
+**Total mapeado:** 54 arquivos em 14 papéis.
 
 ## Controllers — 7
 
@@ -61,11 +61,12 @@ module: Captacao
 
 - [web.php](../../../Modules/Captacao/Routes/web.php)
 
-## Migrations (schema) — 3
+## Migrations (schema) — 4
 
 - [2026_11_14_000001_create_captacao_tables.php](../../../Modules/Captacao/Database/Migrations/2026_11_14_000001_create_captacao_tables.php)
 - [2026_12_01_000001_create_captacao_emendas_tables.php](../../../Modules/Captacao/Database/Migrations/2026_12_01_000001_create_captacao_emendas_tables.php)
 - [2026_12_01_000002_create_captacao_prestacao_tables.php](../../../Modules/Captacao/Database/Migrations/2026_12_01_000002_create_captacao_prestacao_tables.php)
+- [2026_12_02_000001_add_fonte_id_to_captacao_projetos.php](../../../Modules/Captacao/Database/Migrations/2026_12_02_000001_add_fonte_id_to_captacao_projetos.php)
 
 ## Config — 1
 

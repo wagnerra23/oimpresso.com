@@ -3,8 +3,10 @@
 namespace Modules\Captacao\Entities;
 
 use App\Concerns\HasBusinessScope;
+use App\Contact;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 /**
@@ -28,6 +30,8 @@ use LogicException;
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Projeto $projeto
  * @property-read Fonte|null $fonte
+ * @property-read \App\Contact|null $doador
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Comprovante> $comprovantes
  */
 class Aporte extends Model
 {
@@ -62,5 +66,17 @@ class Aporte extends Model
     public function fonte(): BelongsTo
     {
         return $this->belongsTo(Fonte::class, 'fonte_id');
+    }
+
+    /** Doador, quando houver: contato do núcleo da mesma empresa (D8). */
+    public function doador(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class, 'contact_id');
+    }
+
+    /** Despesas pagas com este recurso (US-CAPT-004). */
+    public function comprovantes(): HasMany
+    {
+        return $this->hasMany(Comprovante::class, 'aporte_id');
     }
 }

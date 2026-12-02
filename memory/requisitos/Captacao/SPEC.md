@@ -2,7 +2,7 @@
 id: requisitos-captacao-spec
 module: Captacao
 status: ativo
-version: "1.4"
+version: "1.5"
 last_updated: "2026-12-02"
 lifecycle: em-construcao
 related_adrs:
@@ -117,6 +117,25 @@ As associações de fibromialgia (primeira: Uniafibro-SC / AGFESC) recebem recur
 - **Emenda paga vira aporte** `financeiro` do projeto ligado, com a fonte `emenda_parlamentar`, sem digitar duas vezes — segue a regra mestre de valor.
 - **Alerta de prazo** (pendência e prestação de contas da emenda) fora da tela de emendas, junto do alerta do D6 (que a US-CAPT-004 entregou para os projetos em `/captacao/prestacao`).
 
+### US-CAPT-008 · Captação ligada de ponta a ponta — **P1**
+
+> owner: claude · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Captacao/Database/Migrations/2026_12_02_000001_add_fonte_id_to_captacao_projetos.php` · `Modules/Captacao/Entities/` (relações `Projeto::fonte/emendas`, `Fonte::projetos/aportes/emendas`, `Aporte::doador/comprovantes`, `Comprovante::aporte`) · `Modules/Captacao/Http/Controllers/ProjetosController.php` · `Modules/Captacao/Http/Controllers/FontesController.php` · `Modules/Captacao/Http/Controllers/EmendasController.php` · `Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx` · `Fontes.tsx` · `Emendas.tsx` · `Aportes.tsx`
+
+**Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php` (UC-CAPTP-08, UC-CAPTP-09, UC-CAPTF-05, UC-CAPTE-07, lane verticais-pest)
+
+Pedido de [W] em 2026-12-02 ("tudo tem que estar ligado, eu quero ver"). Até aqui as telas eram ilhas e o projeto não sabia a que fonte concorria.
+
+- **Projeto → fonte:** coluna nova `captacao_projetos.fonte_id` (nullable, FK, migration aditiva). A fonte é da empresa da sessão — a FK não garante, a validação confere (ADR 0093). Projeto antigo fica sem fonte até alguém escolher.
+- **Projetos:** mostra a fonte e o que está ligado a ele — aportes na lista, emendas e prestação de contas — com link para cada tela já filtrada pelo projeto. Filtro por fonte.
+- **Fontes:** mostra quantos projetos, aportes e emendas estão ligados, com link para os projetos e as emendas daquela fonte.
+- **Emendas:** filtro por projeto e por fonte (id de outra empresa é ignorado); o projeto da emenda é link.
+- **Aportes:** o projeto é link.
+- Contagens no banco (`withCount`), sem soma de valor nova — o total captado continua só na tela de aportes (regra mestre de valor).
+
+**Fora:** emenda paga virando aporte (US-CAPT-007, planejada).
+
 ## Histórico
 
 - 2026-11-14 · v1.0 — criado com a onda 1 da ADR 0452; US-CAPT-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -124,6 +143,7 @@ As associações de fibromialgia (primeira: Uniafibro-SC / AGFESC) recebem recur
 - 2026-12-01 · v1.2 — lote C2: US-CAPT-003 entregue (aportes e total captado contra o aprovado, onda 3); US-CAPT-006 entregue no menor recorte útil (cadastro, situação até o pagamento, SIGEF e pendências com prazo; decisão [W] registrada na própria US); US-CAPT-007 planejada com o restante das emendas.
 - 2026-12-01 · v1.3 — lote C3: US-CAPT-004 entregue (prestação de contas pelo MROSC: plano de trabalho, despesa com nota, comprovante e item do plano, prazo com alerta e relatórios em PDF, onda 4); US-CAPT-005 entregue (aporte em dinheiro vira título a receber pela porta `CriaTituloAReceber`, por evento e atrás de flag, onda 5); relação com a US-ASSOC-011 registrada.
 - 2026-12-02 · v1.4 — [W] aprovou a tela `/captacao/prestacao` (charter live com render de produção) e ligou `captacao.titulo_no_financeiro` (US-CAPT-005).
+- 2026-12-02 · v1.5 — US-CAPT-008 entregue: projeto ligado à fonte (migration aditiva `fonte_id`) e as telas de projetos, fontes, aportes, emendas e prestação de contas navegando umas para as outras.
 
 ## Referências
 

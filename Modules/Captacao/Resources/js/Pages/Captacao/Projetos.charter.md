@@ -35,6 +35,8 @@ Saber, para cada projeto de captação, quem propõe, quanto pede, quanto foi ap
 - Mudança de situação pela lista do ADR 0452 D5, com a data registrada — UC-CAPTP-04.
 - Valores formatados em runtime a partir de número — UC-CAPTP-07.
 - Lista só da empresa da sessão — UC-CAPTP-05. Gravar exige `captacao.editar` — UC-CAPTP-06.
+- Projeto ligado à fonte (edital, lei, emenda), com filtro por fonte — UC-CAPTP-08.
+- Cada projeto leva às telas dele: aportes, emendas e prestação de contas, já filtradas — UC-CAPTP-09.
 
 ## Non-Goals — Features (NÃO faz)
 

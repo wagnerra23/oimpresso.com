@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-CAPT-002
+// @covers-us US-CAPT-008
 // Cobre UC-CAPTF-00..04 (Fontes.casos.md) e UC-CAPTP-00..07 (Projetos.casos.md),
 // em Modules/Captacao/Resources/js/Pages/Captacao/.
 
@@ -11,6 +12,8 @@ use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Captacao\Entities\Aporte;
+use Modules\Captacao\Entities\Emenda;
 use Modules\Captacao\Entities\Fonte;
 use Modules\Captacao\Entities\Projeto;
 use Modules\Captacao\Http\Controllers\DataController;
@@ -298,4 +301,85 @@ it('UC-CAPTP-07 · valores voltam como número, sem texto de moeda, e negativo �
     expect($linha['valor_solicitado'])->toEqual(12345.67)
         ->and($linha['valor_aprovado'])->toEqual(10000.0)
         ->and(is_string($linha['valor_solicitado']))->toBeFalse();
+});
+// ── Tudo ligado (US-CAPT-008) ──────────────────────────────────────────────
+
+/** Aporte e emenda de fixture, ligados ao projeto e à fonte. Valores fictícios. */
+function capt2Ligar(int $biz, Projeto $p, Fonte $f, bool $aporteRemovido = false): void
+{
+    // SUPERADMIN: fixture grava na empresa do teste; o escopo é provado nos asserts.
+    Aporte::withoutGlobalScopes()->create([
+        'business_id' => $biz, 'projeto_id' => $p->id, 'fonte_id' => $f->id, 'natureza' => 'financeiro',
+        'valor' => 10, 'recebido_em' => now()->toDateString(),
+        'removido_em' => $aporteRemovido ? now() : null, 'removido_motivo' => $aporteRemovido ? 'lançado em duplicidade' : null,
+    ]);
+    // SUPERADMIN: idem.
+    Emenda::withoutGlobalScopes()->create([
+        'business_id' => $biz, 'numero' => (string) random_int(1000, 999999), 'ano' => 2026, 'deputado_nome' => 'Deputado Fixture',
+        'beneficiaria_tipo' => 'entidade', 'beneficiaria_nome' => 'Entidade Fixture', 'valor_indicado' => 10,
+        'situacao' => 'indicada', 'projeto_id' => $p->id, 'fonte_id' => $f->id,
+    ]);
+}
+
+it('UC-CAPTP-08 · projeto se liga a uma fonte da mesma empresa; a de outra empresa é recusada; a lista filtra pela fonte', function () {
+    $f98 = capt2Fonte($this->b98, 'Edital Ligado');
+    $f99 = capt2Fonte($this->b99, 'Edital Alheio');
+    capt2Como($this, $this->editor98);
+    $base = ['proponente_nome' => 'Associação Fixture', 'tipo' => 'edital_estadual'];
+
+    $this->post('/captacao/projetos', $base + ['titulo' => 'Fonte de fora', 'fonte_id' => $f99->id])->assertSessionHasErrors('fonte_id');
+    $titulo = 'Projeto Ligado '.uniqid();
+    $this->post('/captacao/projetos', $base + ['titulo' => $titulo, 'fonte_id' => $f98->id])->assertSessionHasNoErrors();
+    $p = Projeto::query()->where('titulo', $titulo)->firstOrFail();
+    expect((int) $p->fonte_id)->toBe((int) $f98->id)->and($p->fonte->nome)->toBe($f98->nome);
+
+    $outro = capt2Projeto($this->b98);
+    $lista = collect(capt2Props($this, '/captacao/projetos?fonte='.$f98->id, 'Captacao/Projetos', 'projetos'));
+    expect($lista->pluck('id')->all())->toContain((int) $p->id)->not->toContain((int) $outro->id)
+        ->and($lista->firstWhere('id', (int) $p->id)['fonte'])->toBe($f98->nome);
+
+    // Fonte de outra empresa no filtro é ignorada: a lista não esvazia nem vaza.
+    $todas = collect(capt2Props($this, '/captacao/projetos?fonte='.$f99->id, 'Captacao/Projetos', 'projetos'));
+    expect($todas->pluck('id')->all())->toContain((int) $outro->id);
+});
+
+it('UC-CAPTP-09 · a lista de projetos conta os aportes na lista e as emendas ligadas', function () {
+    $f = capt2Fonte($this->b98);
+    $p = capt2Projeto($this->b98);
+    capt2Ligar($this->b98, $p, $f);
+    capt2Ligar($this->b98, $p, $f, aporteRemovido: true);
+    capt2Como($this, $this->leitor98);
+
+    $linha = collect(capt2Props($this, '/captacao/projetos', 'Captacao/Projetos', 'projetos'))->firstWhere('id', (int) $p->id);
+    expect($linha['aportes'])->toBe(1)->and($linha['emendas'])->toBe(2);
+});
+
+it('UC-CAPTF-05 · a fonte mostra quantos projetos, aportes na lista e emendas estão ligados a ela', function () {
+    $f = capt2Fonte($this->b98);
+    $p = capt2Projeto($this->b98);
+    DB::table('captacao_projetos')->where('id', $p->id)->update(['fonte_id' => $f->id]);
+    capt2Ligar($this->b98, $p, $f);
+    capt2Ligar($this->b98, $p, $f, aporteRemovido: true);
+    capt2Como($this, $this->leitor98);
+
+    $linha = collect(capt2Props($this, '/captacao/fontes', 'Captacao/Fontes', 'fontes'))->firstWhere('id', (int) $f->id);
+    expect($linha['projetos'])->toBe(1)->and($linha['aportes'])->toBe(1)->and($linha['emendas'])->toBe(2);
+});
+
+it('UC-CAPTE-07 · emendas filtram pelo projeto e pela fonte de origem; id de outra empresa não filtra', function () {
+    $f = capt2Fonte($this->b98);
+    $p = capt2Projeto($this->b98);
+    $solta = capt2Projeto($this->b98);
+    capt2Ligar($this->b98, $p, $f);
+    capt2Ligar($this->b98, $solta, capt2Fonte($this->b98));
+    $p99 = capt2Projeto($this->b99);
+    capt2Como($this, $this->leitor98);
+
+    $doProjeto = collect(capt2Props($this, '/captacao/emendas?projeto='.$p->id, 'Captacao/Emendas', 'emendas'));
+    expect($doProjeto->pluck('projeto_id')->unique()->values()->all())->toBe([(int) $p->id]);
+    $daFonte = collect(capt2Props($this, '/captacao/emendas?fonte='.$f->id, 'Captacao/Emendas', 'emendas'));
+    expect($daFonte->pluck('fonte_id')->unique()->values()->all())->toBe([(int) $f->id]);
+
+    $ignorado = collect(capt2Props($this, '/captacao/emendas?projeto='.$p99->id, 'Captacao/Emendas', 'emendas'));
+    expect($ignorado->pluck('projeto_id')->unique()->all())->toContain((int) $p->id, (int) $solta->id);
 });

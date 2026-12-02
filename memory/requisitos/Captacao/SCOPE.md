@@ -9,6 +9,7 @@ contains:
   - "Fontes de recurso (captacao_fontes) e projetos com proponente em texto (captacao_projetos) — US-CAPT-001"
   - "Aportes de dinheiro, bens, serviços ou horas de voluntário (captacao_aportes) e comprovantes de despesa (captacao_comprovantes), que não se apagam — US-CAPT-001"
   - "FontesController — lista PT-01 e cadastro das fontes de recurso, inclusive emenda parlamentar; desativa, não apaga (onda 2) — US-CAPT-002"
+  - "Ligações entre as telas (US-CAPT-008): projeto → fonte (captacao_projetos.fonte_id), contagens e links projeto ↔ aportes ↔ emendas ↔ prestação de contas"
   - "ProjetosController — lista PT-01 e cadastro dos projetos com proponente em texto, líder do núcleo da mesma empresa e mudança de situação do D5 (onda 2) — US-CAPT-002"
   - "AportesController — lista PT-01 dos aportes, lançamento com doador do núcleo da mesma empresa, retirada com motivo e total captado contra o aprovado (onda 3) — US-CAPT-003"
   - "EmendasController + Emenda/EmendaPendencia — emendas parlamentares até o pagamento: deputado, indicação, beneficiária em texto, valores, situação, cadastro e pendências no SIGEF/SC Transferências (captacao_emendas, captacao_emenda_pendencias) — US-CAPT-006"

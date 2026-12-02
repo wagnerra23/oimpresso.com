@@ -35,6 +35,7 @@ Ter num lugar só de onde o recurso pode vir — edital, lei de incentivo, emend
 - Desativar em vez de apagar — UC-CAPTF-04.
 - Lista só da empresa da sessão — UC-CAPTF-02.
 - Ver exige `captacao.access`; cadastrar e editar exigem `captacao.editar` — UC-CAPTF-03.
+- Cada fonte mostra os projetos, aportes e emendas ligados, com link para eles — UC-CAPTF-05.
 
 ## Non-Goals — Features (NÃO faz)
 

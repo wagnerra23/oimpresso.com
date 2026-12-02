@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /captacao/projetos
 //   module: Captacao
-//   stories: US-CAPT-002 (UC-CAPTP-00..07)
+//   stories: US-CAPT-002 (UC-CAPTP-00..07) · US-CAPT-008 (UC-CAPTP-08..09)
 //   permissao: captacao.access · cadastrar, editar e mudar situação exigem captacao.editar
 //
 // Projetos de captação (PT-01 Lista · ADR 0452 D3/D5/D8). O proponente é texto no projeto (nome e
@@ -9,9 +9,9 @@
 // situação anda pela lista fechada do D5 e guarda a data da mudança. Valores chegam como número e
 // são formatados aqui, em runtime, com Intl (nunca texto fixo de moeda).
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import { PageHeader } from '@/Components/PageHeader';
@@ -37,6 +37,10 @@ interface Projeto {
   proponente_cnpj: string | null;
   lider_contact_id: number | null;
   lider: string | null;
+  fonte_id: number | null;
+  fonte: string | null;
+  aportes: number;
+  emendas: number;
   tipo: string;
   area: string | null;
   situacao: string;
@@ -48,7 +52,8 @@ interface Projeto {
   prestacao_contas_ate: string | null;
 }
 interface Props {
-  filtros: { q: string; situacao: string };
+  filtros: { q: string; situacao: string; fonte: number | null };
+  fontes: FonteOpcao[];
   pode_editar: boolean;
   situacoes: string[];
   tipos: string[];
@@ -56,9 +61,11 @@ interface Props {
   projetos?: Projeto[];
 }
 interface ContatoOpcao { id: number; nome: string }
+interface FonteOpcao { id: number; nome: string; tipo: string; ativa: boolean }
 type Tom = 'neutral' | 'info' | 'warning' | 'success' | 'danger' | 'secondary' | 'outline';
 
 const TODAS = '__todas__';
+const SEM_FONTE = '__sem_fonte__';
 const ROTULO_SITUACAO: Record<string, string> = {
   ideia: 'Ideia',
   elaboracao: 'Em elaboração',
@@ -127,6 +134,9 @@ function colunas(podeEditar: boolean, onEditar: (p: Projeto) => void, onSituacao
           <span className="text-xs text-muted-foreground">
             {p.proponente_nome}{p.proponente_cnpj ? ` · ${p.proponente_cnpj}` : ' · sem CNPJ'}{p.lider ? ` · líder ${p.lider}` : ''}
           </span>
+          {p.fonte && p.fonte_id !== null && (
+            <Link href={`/captacao/fontes?q=${encodeURIComponent(p.fonte)}`} className="text-xs text-primary underline-offset-4 hover:underline">Fonte: {p.fonte}</Link>
+          )}
         </div>
       ),
     },
@@ -155,6 +165,18 @@ function colunas(podeEditar: boolean, onEditar: (p: Projeto) => void, onSituacao
     },
     { id: 'execucao', accessorFn: (p) => p.execucao_inicio ?? '', header: 'Execução', cell: ({ row: { original: p } }) => <span className="tabular-nums">{periodo(p.execucao_inicio, p.execucao_fim)}</span> },
     { id: 'prestacao', accessorFn: (p) => p.prestacao_contas_ate ?? '', header: 'Prestação de contas até', cell: ({ row: { original: p } }) => <span className="tabular-nums">{dataBr(p.prestacao_contas_ate)}</span> },
+    {
+      id: 'ligacoes',
+      header: 'Ligado a',
+      enableSorting: false,
+      cell: ({ row: { original: p } }) => (
+        <nav aria-label={`Ligações de ${p.titulo}`} className="flex flex-col gap-0.5 text-xs">
+          <Link href={`/captacao/aportes?projeto=${p.id}`} className="text-primary underline-offset-4 hover:underline">{p.aportes === 1 ? '1 aporte' : `${p.aportes} aportes`}</Link>
+          <Link href={`/captacao/emendas?projeto=${p.id}`} className="text-primary underline-offset-4 hover:underline">{p.emendas === 1 ? '1 emenda' : `${p.emendas} emendas`}</Link>
+          <Link href={`/captacao/prestacao?projeto=${p.id}`} className="text-primary underline-offset-4 hover:underline">Prestação de contas</Link>
+        </nav>
+      ),
+    },
   ];
   if (podeEditar) {
     cols.push({
@@ -250,7 +272,7 @@ function MudarSituacao({ projeto, situacoes, onClose }: { projeto: Projeto; situ
     </Sheet>
   );
 }
-function FormProjeto({ projeto, tipos, areas, onClose }: { projeto: Projeto | null; tipos: string[]; areas: string[]; onClose: () => void }) {
+function FormProjeto({ projeto, tipos, areas, fontes, onClose }: { projeto: Projeto | null; tipos: string[]; areas: string[]; fontes: FonteOpcao[]; onClose: () => void }) {
   const [liderNome, setLiderNome] = useState<string | null>(projeto?.lider ?? null);
   const form = useForm({
     titulo: projeto?.titulo ?? '',
@@ -258,6 +280,7 @@ function FormProjeto({ projeto, tipos, areas, onClose }: { projeto: Projeto | nu
     proponente_nome: projeto?.proponente_nome ?? '',
     proponente_cnpj: projeto?.proponente_cnpj ?? '',
     lider_contact_id: projeto?.lider_contact_id ?? (null as number | null),
+    fonte_id: projeto?.fonte_id ?? (null as number | null),
     tipo: projeto?.tipo ?? '',
     area: projeto?.area ?? '',
     valor_solicitado: projeto?.valor_solicitado ?? (null as number | null),
@@ -326,6 +349,18 @@ function FormProjeto({ projeto, tipos, areas, onClose }: { projeto: Projeto | nu
                   <Erro msg={form.errors.area} />
                 </div>
               </FormGrid>
+              <div className="flex flex-col gap-1.5">
+                <Label>Fonte do recurso</Label>
+                <Select value={form.data.fonte_id === null ? SEM_FONTE : String(form.data.fonte_id)} onValueChange={(v) => form.setData('fonte_id', v === SEM_FONTE ? null : Number(v))}>
+                  <SelectTrigger aria-label="Fonte do recurso"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SafeSelectItem value={SEM_FONTE}>Ainda sem fonte</SafeSelectItem>
+                    {fontes.filter((f) => f.ativa || f.id === form.data.fonte_id).map((f) => <SafeSelectItem key={f.id} value={String(f.id)}>{f.nome}</SafeSelectItem>)}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">O edital, a lei de incentivo ou a emenda a que o projeto concorre. Cadastre em Fontes de recurso.</p>
+                <Erro msg={form.errors.fonte_id} />
+              </div>
             </FormSection>
             <FormSection title="Proponente e líder">
               <FormGrid>
@@ -391,14 +426,15 @@ function FormProjeto({ projeto, tipos, areas, onClose }: { projeto: Projeto | nu
   );
 }
 
-export default function Projetos({ filtros, pode_editar, situacoes, tipos, areas, projetos }: Props) {
+export default function Projetos({ filtros, fontes, pode_editar, situacoes, tipos, areas, projetos }: Props) {
   const [editando, setEditando] = useState<Projeto | 'novo' | null>(null);
   const [mudando, setMudando] = useState<Projeto | null>(null);
   const [busca, setBusca] = useState(filtros.q);
   const primeira = useRef(true);
-  const filtrar = (f: { q: string; situacao: string }) => {
+  const filtrar = (f: Props['filtros']) => {
     router.get('/captacao/projetos', Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });
   };
+  const fonteFiltrada = filtros.fonte ? fontes.find((f) => f.id === filtros.fonte) : undefined;
   useEffect(() => {
     if (primeira.current) { primeira.current = false; return undefined; }
     const t = setTimeout(() => filtrar({ ...filtros, q: busca.trim() }), 300);
@@ -406,7 +442,7 @@ export default function Projetos({ filtros, pode_editar, situacoes, tipos, areas
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busca]);
 
-  const filtrado = Boolean(filtros.q || filtros.situacao);
+  const filtrado = Boolean(filtros.q || filtros.situacao || filtros.fonte);
 
   return (
     <div data-screen-label="Captação · Projetos">
@@ -436,6 +472,12 @@ export default function Projetos({ filtros, pode_editar, situacoes, tipos, areas
               </SelectContent>
             </Select>
           </div>
+          {fonteFiltrada && (
+            <Badge variant="info" className="mb-1.5 gap-1.5">
+              Fonte: {fonteFiltrada.nome}
+              <button type="button" aria-label="Tirar o filtro de fonte" onClick={() => filtrar({ ...filtros, fonte: null })}><X className="size-3" aria-hidden="true" /></button>
+            </Badge>
+          )}
         </div>
         <div data-contract="lista">
           <Deferred data="projetos" fallback={<Skeleton className="h-40 w-full" />}>
@@ -449,7 +491,7 @@ export default function Projetos({ filtros, pode_editar, situacoes, tipos, areas
           </Deferred>
         </div>
       </div>
-      {editando && <FormProjeto projeto={editando === 'novo' ? null : editando} tipos={tipos} areas={areas} onClose={() => setEditando(null)} />}
+      {editando && <FormProjeto projeto={editando === 'novo' ? null : editando} tipos={tipos} areas={areas} fontes={fontes} onClose={() => setEditando(null)} />}
       {mudando && <MudarSituacao projeto={mudando} situacoes={situacoes} onClose={() => setMudando(null)} />}
     </div>
   );

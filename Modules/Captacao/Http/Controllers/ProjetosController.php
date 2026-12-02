@@ -13,6 +13,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Captacao\Entities\Fonte;
 use Modules\Captacao\Entities\Projeto;
 use Modules\Captacao\Services\CaptacaoAcesso;
 
@@ -28,7 +29,7 @@ use Modules\Captacao\Services\CaptacaoAcesso;
 class ProjetosController extends Controller
 {
     private const CAMPOS = [
-        'titulo', 'objetivo', 'proponente_nome', 'proponente_cnpj', 'lider_contact_id', 'tipo', 'area',
+        'titulo', 'objetivo', 'proponente_nome', 'proponente_cnpj', 'lider_contact_id', 'fonte_id', 'tipo', 'area',
         'valor_solicitado', 'valor_aprovado', 'execucao_inicio', 'execucao_fim', 'prestacao_contas_ate',
     ];
 
@@ -37,14 +38,20 @@ class ProjetosController extends Controller
         $q = trim((string) $request->query('q', ''));
         $situacao = (string) $request->query('situacao', '');
         $situacao = in_array($situacao, Projeto::SITUACOES, true) ? $situacao : '';
+        $biz = $this->empresa($request);
+        $fontes = Fonte::query()->where('business_id', $biz)->orderByDesc('ativa')->orderBy('nome')->get(['id', 'nome', 'tipo', 'ativa'])
+            ->map(fn (Fonte $f) => ['id' => (int) $f->id, 'nome' => $f->nome, 'tipo' => $f->tipo, 'ativa' => (bool) $f->ativa])->values()->all();
+        $fonteId = (int) $request->query('fonte', 0);
+        $fonteId = in_array($fonteId, array_column($fontes, 'id'), true) ? $fonteId : 0;
 
         return Inertia::render('Captacao/Projetos', [
-            'filtros' => ['q' => $q, 'situacao' => $situacao],
+            'filtros' => ['q' => $q, 'situacao' => $situacao, 'fonte' => $fonteId ?: null],
+            'fontes' => $fontes,
             'pode_editar' => $this->podeEditar($request),
             'situacoes' => Projeto::SITUACOES,
             'tipos' => Projeto::TIPOS,
             'areas' => Projeto::AREAS,
-            'projetos' => Inertia::defer(fn () => $this->listar($q, $situacao)),
+            'projetos' => Inertia::defer(fn () => $this->listar($q, $situacao, $fonteId)),
         ]);
     }
 
@@ -109,11 +116,17 @@ class ProjetosController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    private function listar(string $q, string $situacao): array
+    private function listar(string $q, string $situacao, int $fonteId): array
     {
-        $query = Projeto::query()->orderByDesc('updated_at');
+        // Ligações do projeto (US-CAPT-008): fonte, aportes na lista e emendas — contagens no banco.
+        $query = Projeto::query()->with('fonte:id,nome,tipo')
+            ->withCount(['aportes as aportes_na_lista' => fn ($a) => $a->whereNull('removido_em'), 'emendas'])
+            ->orderByDesc('updated_at');
         if ($situacao !== '') {
             $query->where('situacao', $situacao);
+        }
+        if ($fonteId > 0) {
+            $query->where('fonte_id', $fonteId);
         }
         if ($q !== '') {
             $query->where(fn ($w) => $w->where('titulo', 'like', "%{$q}%")->orWhere('proponente_nome', 'like', "%{$q}%"));
@@ -129,6 +142,10 @@ class ProjetosController extends Controller
             'proponente_cnpj' => $p->proponente_cnpj,
             'lider_contact_id' => $p->lider_contact_id !== null ? (int) $p->lider_contact_id : null,
             'lider' => $p->lider_contact_id !== null ? ($lideres[(int) $p->lider_contact_id] ?? null) : null,
+            'fonte_id' => $p->fonte_id !== null ? (int) $p->fonte_id : null,
+            'fonte' => $p->fonte?->nome,
+            'aportes' => (int) $p->getAttribute('aportes_na_lista'),
+            'emendas' => (int) $p->getAttribute('emendas_count'),
             'tipo' => $p->tipo,
             'area' => $p->area,
             'situacao' => $p->situacao,
@@ -164,6 +181,8 @@ class ProjetosController extends Controller
             // D8: o líder é contato da empresa da sessão — a FK sozinha aceitaria o de outra empresa.
             'lider_contact_id' => ['nullable', 'integer',
                 Rule::exists('contacts', 'id')->where('business_id', $biz)->whereNull('deleted_at')],
+            // A fonte é da empresa da sessão: a FK sozinha aceitaria a de outra empresa (ADR 0093).
+            'fonte_id' => ['nullable', 'integer', Rule::exists('captacao_fontes', 'id')->where('business_id', $biz)],
             'tipo' => ['required', Rule::in(Projeto::TIPOS)],
             'area' => ['nullable', Rule::in(Projeto::AREAS)],
             'valor_solicitado' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
@@ -182,6 +201,7 @@ class ProjetosController extends Controller
             'proponente_nome.required' => 'Informe quem é o proponente.',
             'proponente_cnpj.regex' => 'CNPJ inválido. Deixe vazio se o grupo ainda não tem CNPJ.',
             'lider_contact_id.exists' => 'O líder precisa ser um contato desta empresa.',
+            'fonte_id.exists' => 'Escolha uma fonte cadastrada nesta empresa.',
             'tipo.required' => 'Escolha o tipo do projeto.',
             'tipo.in' => 'Escolha o tipo do projeto.',
             'area.in' => 'Escolha a área.',

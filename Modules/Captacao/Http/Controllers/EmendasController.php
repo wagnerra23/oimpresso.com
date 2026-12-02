@@ -45,9 +45,14 @@ class EmendasController extends Controller
         $q = trim((string) $request->query('q', ''));
         $situacao = (string) $request->query('situacao', '');
         $situacao = in_array($situacao, Emenda::SITUACOES, true) ? $situacao : '';
+        // Vindo do projeto ou da fonte (US-CAPT-008): só ids da empresa da sessão valem como filtro.
+        $projetoId = (int) $request->query('projeto', 0);
+        $projetoId = $projetoId > 0 && Projeto::query()->where('business_id', $biz)->whereKey($projetoId)->exists() ? $projetoId : 0;
+        $fonteId = (int) $request->query('fonte', 0);
+        $fonteId = $fonteId > 0 && Fonte::query()->where('business_id', $biz)->whereKey($fonteId)->exists() ? $fonteId : 0;
 
         return Inertia::render('Captacao/Emendas', [
-            'filtros' => ['q' => $q, 'situacao' => $situacao],
+            'filtros' => ['q' => $q, 'situacao' => $situacao, 'projeto' => $projetoId ?: null, 'fonte' => $fonteId ?: null],
             'pode_editar' => $this->podeEditar($request),
             'situacoes' => Emenda::SITUACOES,
             'beneficiarias' => Emenda::BENEFICIARIAS,
@@ -55,7 +60,7 @@ class EmendasController extends Controller
                 ->map(fn (Projeto $p) => ['id' => (int) $p->id, 'nome' => $p->titulo])->values()->all(),
             'fontes' => Fonte::query()->where('business_id', $biz)->where('tipo', 'emenda_parlamentar')->orderBy('nome')->get(['id', 'nome'])
                 ->map(fn (Fonte $f) => ['id' => (int) $f->id, 'nome' => $f->nome])->values()->all(),
-            'emendas' => Inertia::defer(fn () => $this->listar($biz, $q, $situacao)),
+            'emendas' => Inertia::defer(fn () => $this->listar($biz, $q, $situacao, $projetoId, $fonteId)),
         ]);
     }
 
@@ -169,10 +174,16 @@ class EmendasController extends Controller
     }
 
     /** @return list<array<string, mixed>> */
-    private function listar(int $biz, string $q, string $situacao): array
+    private function listar(int $biz, string $q, string $situacao, int $projetoId = 0, int $fonteId = 0): array
     {
         $query = Emenda::query()->where('business_id', $biz)->with(['pendencias' => fn ($p) => $p->orderBy('id')])
             ->orderByDesc('ano')->orderByDesc('updated_at');
+        if ($projetoId > 0) {
+            $query->where('projeto_id', $projetoId);
+        }
+        if ($fonteId > 0) {
+            $query->where('fonte_id', $fonteId);
+        }
         if ($situacao !== '') {
             $query->where('situacao', $situacao);
         }

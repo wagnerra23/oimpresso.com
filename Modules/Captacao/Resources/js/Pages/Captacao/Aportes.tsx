@@ -9,7 +9,7 @@
 // numa conta só, feita no servidor. Aporte não se apaga: sai da lista com motivo. Valores chegam
 // como número e são formatados aqui, em runtime, com Intl (nunca texto fixo de moeda).
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -118,7 +118,7 @@ function colunas(podeEditar: boolean, onRemover: (a: Aporte) => void): ColumnDef
       header: 'Projeto',
       cell: ({ row: { original: a } }) => (
         <div className="flex flex-col">
-          <span className="font-medium">{a.projeto}</span>
+          <Link href={`/captacao/projetos?q=${encodeURIComponent(a.projeto)}`} className="font-medium text-primary underline-offset-4 hover:underline">{a.projeto}</Link>
           {a.descricao && <span className="text-xs text-muted-foreground">{a.descricao}</span>}
         </div>
       ),
