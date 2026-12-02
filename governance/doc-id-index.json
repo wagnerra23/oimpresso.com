@@ -470,6 +470,10 @@
     "0461-linha-cuidado-fibromialgia-modulos-multiprofissionais": "memory/decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md",
     "0462-sidebar-grupos-saude-e-rede-emenda-0180": "memory/decisions/0462-sidebar-grupos-saude-e-rede-emenda-0180.md",
     "0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos": "memory/decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md",
+    "0465-devolucao-varias-ocorrencias-por-venda-acumulado-unico": "memory/decisions/0465-devolucao-varias-ocorrencias-por-venda-acumulado-unico.md",
+    "0466-paciente-comum-no-nucleopaciente-emenda-0461": "memory/decisions/0466-paciente-comum-no-nucleopaciente-emenda-0461.md",
+    "0467-sugestao-ia-ao-medico-impressa-e-origem-dos-dados-emenda-0458": "memory/decisions/0467-sugestao-ia-ao-medico-impressa-e-origem-dos-dados-emenda-0458.md",
+    "0468-advpericia-juridico-para-escritorios-emenda-0461": "memory/decisions/0468-advpericia-juridico-para-escritorios-emenda-0461.md",
     "2026-04-18-session-01": "memory/sessions/2026-04-18-session-01.md",
     "2026-04-18-session-02": "memory/sessions/2026-04-18-session-02.md",
     "2026-04-19-session-03": "memory/sessions/2026-04-19-session-03.md",
@@ -2649,6 +2653,7 @@
     "requisitos-jana-spec-retrieval-tools-mcp-unificado": "memory/requisitos/Jana/SPEC-retrieval-tools-mcp-unificado.md",
     "requisitos-jana-weekly-digest": "memory/requisitos/Jana/WEEKLY-DIGEST.md",
     "requisitos-juridico-briefing": "memory/requisitos/Juridico/BRIEFING.md",
+    "requisitos-juridico-lote-j2": "memory/requisitos/Juridico/LOTE-J2.md",
     "requisitos-juridico-spec": "memory/requisitos/Juridico/SPEC.md",
     "requisitos-kb-briefing": "memory/requisitos/KB/BRIEFING.md",
     "requisitos-kb-capterra-ficha": "memory/requisitos/KB/CAPTERRA-FICHA.md",
@@ -4752,14 +4757,14 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4746,
-    "resolved": 3167,
+    "total": 4751,
+    "resolved": 3172,
     "unstamped": 1579,
     "collisions": 0,
     "by_source": {
       "unstamped": 1579,
-      "stamped": 1266,
-      "derived-adr": 468,
+      "stamped": 1267,
+      "derived-adr": 472,
       "derived-handoffs": 634,
       "derived-sessions": 799
     }
