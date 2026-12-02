@@ -177,6 +177,25 @@ coincidem, por isso as medições anteriores não pegaram.
 
 Chip **Risco** segue fora (B-06). Conferência em produção depois do deploy: registrar abaixo.
 
+**Re-medição pós-deploy do #11802 (2026-12-02, produção, escuro forçado só na aba, mesma função):**
+
+- **Lista:**
+  - **Textos:** título e número do KPI em `--text` (0,94); subtítulo, rótulo do KPI e cabeçalho da tabela em `--text-mute` (0,67).
+  - **Aba ativa:** sem fundo.
+  - **Aba inativa:** peso 500.
+  - **Tabela:** caixa em `--surface` (0,30), cabeçalho em `--bg` (0,26), linha em `--border` a 70%.
+  - **Ícone do KPI:** cantos de 9px.
+- **Gaveta:**
+  - **Véu e painel:** véu 45%, painel em `--bg` (0,26).
+  - **Topo:** linha do topo em `--border` (0,34); nome e aba ativa em `--text`.
+  - **Faixa de atalhos:** chips em `--surface`, contador em `--border` a 55%.
+  - **Rodapé:** `--bg-2`, com folga de 18px.
+  - **Botões:** Imprimir e Cancelar transparentes, em `--text-dim`, 12px/400, cantos de 8px; Jana e Salvar em 12px, cantos de 8px.
+
+Resultado: **todos iguais ao protótipo**. Segue diferente só o que já estava declarado fora de escopo (cor da aba inativa 0,74 × 0,72, botão "Novo cliente" B-03, chip Risco B-06).
+
+No claro, sem regressão: véu a 18%, painel em `--bg` (0,985) depois da transição de 0,5s, caixa da tabela branca como no protótipo, título 0,22.
+
 ## Medição 2026-11-25 — todas as pendências de Contatos (prod × protótipo), lista de execução
 
 > Escrita para o Claude que vai resolver: cada item diz onde está, o que a produção faz hoje, o que deve
