@@ -13,6 +13,13 @@ import { Input } from '@/Components/ui/input';
 import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
+// Vazio, traço ou "(não informada)" vindos do Gerente viram o mesmo traço na tela.
+const VAZIO = /^(—|-|–|\(n[ãa]o informad[ao]\)|n\/?a)$/i;
+function texto(v: string | null | undefined): string | null {
+  const s = (v ?? '').trim();
+  return s === '' || VAZIO.test(s) ? null : s;
+}
+
 interface Entidade {
   id: number; nome: string; sigla: string | null; uf: string | null; cidade: string | null; cnpj: string | null;
   abertura: string | null; status: string | null; tipo: string | null; verificacao: string | null;
@@ -81,9 +88,9 @@ function Entidades({ entidades }: { entidades: Entidade[] }) {
                       {e.verificacao && /não/i.test(e.verificacao) && <Badge variant="warning">não verificada</Badge>}
                     </div>
                   </td>
-                  <td className="px-4 py-2 whitespace-nowrap">{[e.cidade, e.uf].filter(Boolean).join('/')}</td>
-                  <td className="px-4 py-2 whitespace-nowrap tabular-nums">{e.cnpj ?? '—'}<div className="text-xs text-muted-foreground">{e.abertura ?? ''}</div></td>
-                  <td className="px-4 py-2">{e.lider ?? '—'}</td>
+                  <td className="px-4 py-2 whitespace-nowrap">{[texto(e.cidade), texto(e.uf)].filter(Boolean).join('/') || <span className="text-muted-foreground">—</span>}</td>
+                  <td className="px-4 py-2 whitespace-nowrap tabular-nums">{texto(e.cnpj) ?? <span className="text-muted-foreground">—</span>}<div className="text-xs text-muted-foreground">{e.abertura ?? ''}</div></td>
+                  <td className="px-4 py-2">{texto(e.lider) ?? <span className="text-muted-foreground">—</span>}</td>
                   <td className="max-w-80 px-4 py-2">
                     {e.contato && <Badge variant="neutral">{e.contato}</Badge>}
                     {e.obs && <p className="mt-1 text-xs text-muted-foreground">{e.obs}</p>}
