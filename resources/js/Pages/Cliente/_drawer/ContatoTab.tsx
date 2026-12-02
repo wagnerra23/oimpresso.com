@@ -11,12 +11,20 @@
 //  - Autosave on blur (debounce 800ms) + optimistic UI + rollback 4xx/5xx
 //  - Telefone máscara (00) 0 0000-0000 (canon `maskTel` em br-mask.ts)
 //  - Email regex inline + erro UX-only — backend revalida
-//  - Canal preferido: radio com 4 valores (whatsapp/email/telefone/presencial)
+//  - Canal preferido: lista com 4 valores (whatsapp/email/telefone/presencial) — até 2026-12-02 era radio
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Grid } from '@/Components/layout';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/Components/ui/select';
 import { maskTel } from '@/Lib/br-mask';
 import { validateEmail } from '@/Lib/br-validate';
 
@@ -229,11 +237,17 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
   const emailBillingErrorVisivel = tocados.has('email_billing') ? emailBillingError : null;
   const emailNfeErrorVisivel = tocados.has('email_nfe') ? emailNfeError : null;
 
+  // G-07/G-11 (2026-12-02) — forma do protótipo `cliente-drawer760.jsx` (CdContato): grade de
+  // 2 colunas com 12px, telefones primeiro, "Canal preferido" como lista logo depois, e-mails e
+  // Site por último; rótulo em caixa alta 10.5px e a dica embaixo do campo (`.cd-f-l`/`.cd-f-h`).
+  // O WhatsApp do protótipo fica de fora: não há coluna própria (G-10, decisão do [W]).
+  const rotulo = 'mb-1 text-[10.5px] font-normal uppercase tracking-[.06em] leading-normal text-[var(--text-dim)]';
+
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 md:grid-cols-2">
+    <div className="space-y-[14px]">
+      <Grid gap={3} className="md:grid-cols-2">
         <div>
-          <Label htmlFor="ct-tel" className="cw-label">
+          <Label variant="shadcn" htmlFor="ct-tel" className={rotulo}>
             Telefone principal
           </Label>
           <Input
@@ -259,8 +273,8 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
         </div>
 
         <div>
-          <Label htmlFor="ct-tel2" className="cw-label">
-            Telefone alternativo <span className="text-muted-foreground font-normal">(opcional)</span>
+          <Label variant="shadcn" htmlFor="ct-tel2" className={rotulo}>
+            Telefone alternativo
           </Label>
           <Input
             variant="cowork"
@@ -278,6 +292,7 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
             onBlur={(e) => handleBlur('tel2', e.target.value)}
           />
           <FieldStatus
+            hint="opcional"
             saving={savingField === 'tel2'}
             saved={savedField === 'tel2'}
             backendError={errorField?.field === 'tel2' ? errorField.message : null}
@@ -285,9 +300,9 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
         </div>
 
         {/* Onda 1 PR B' (Daniela @ Martinho) — 3º telefone via coluna UPOS legacy `alternate_number`. */}
-        <div className="md:col-span-2">
-          <Label htmlFor="ct-tel3" className="cw-label">
-            Telefone 3 <span className="text-muted-foreground font-normal">(opcional · recados)</span>
+        <div>
+          <Label variant="shadcn" htmlFor="ct-tel3" className={rotulo}>
+            Telefone 3
           </Label>
           <Input
             variant="cowork"
@@ -305,14 +320,43 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
             onBlur={(e) => handleBlur('alternate_number', e.target.value)}
           />
           <FieldStatus
+            hint="opcional · recados"
             saving={savingField === 'alternate_number'}
             saved={savedField === 'alternate_number'}
             backendError={errorField?.field === 'alternate_number' ? errorField.message : null}
           />
         </div>
 
-        <div className="md:col-span-2">
-          <Label htmlFor="ct-email" className="cw-label">
+        {/* G-11 — Canal preferido em lista, logo depois dos telefones */}
+        <div>
+          <Label variant="shadcn" htmlFor="ct-canal" className={rotulo}>
+            Canal preferido
+          </Label>
+          <Select
+            value={canal || undefined}
+            onValueChange={(v) => handleCanalChange(v as CanalValue)}
+            disabled={disabled}
+          >
+            <SelectTrigger id="ct-canal" variant="cowork" className="w-full">
+              <SelectValue placeholder="Selecionar canal" />
+            </SelectTrigger>
+            <SelectContent>
+              {CANAIS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldStatus
+            saving={savingField === 'canal'}
+            saved={savedField === 'canal'}
+            backendError={errorField?.field === 'canal' ? errorField.message : null}
+          />
+        </div>
+
+        <div>
+          <Label variant="shadcn" htmlFor="ct-email" className={rotulo}>
             E-mail
           </Label>
           <Input
@@ -346,8 +390,8 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
         {/* Onda 1 PR B' (Daniela @ Martinho) — E-mails diferenciados.
             Migration 2026_05_26_140000_add_emails_extras_to_contacts. */}
         <div>
-          <Label htmlFor="ct-email-billing" className="cw-label">
-            E-mail comercial <span className="text-muted-foreground font-normal">(opcional · vendedor)</span>
+          <Label variant="shadcn" htmlFor="ct-email-billing" className={rotulo}>
+            E-mail comercial
           </Label>
           <Input
             variant="cowork"
@@ -369,6 +413,7 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
             className={emailBillingErrorVisivel ? INVALID_INPUT_CLASS : ''}
           />
           <FieldStatus
+            hint="opcional · vendedor"
             error={emailBillingErrorVisivel}
             errorId="ct-email-billing-error"
             saving={savingField === 'email_billing'}
@@ -378,8 +423,8 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
         </div>
 
         <div>
-          <Label htmlFor="ct-email-nfe" className="cw-label">
-            E-mail NF-e <span className="text-muted-foreground font-normal">(opcional · contador)</span>
+          <Label variant="shadcn" htmlFor="ct-email-nfe" className={rotulo}>
+            E-mail NF-e
           </Label>
           <Input
             variant="cowork"
@@ -401,6 +446,7 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
             className={emailNfeErrorVisivel ? INVALID_INPUT_CLASS : ''}
           />
           <FieldStatus
+            hint="opcional · contador"
             error={emailNfeErrorVisivel}
             errorId="ct-email-nfe-error"
             saving={savingField === 'email_nfe'}
@@ -409,9 +455,9 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
           />
         </div>
 
-        <div className="md:col-span-2">
-          <Label htmlFor="ct-site" className="cw-label">
-            Site <span className="text-muted-foreground font-normal">(opcional)</span>
+        <div>
+          <Label variant="shadcn" htmlFor="ct-site" className={rotulo}>
+            Site
           </Label>
           <Input
             variant="cowork"
@@ -434,55 +480,14 @@ export default function ContatoTab({ contact, onSaved, disabled = false }: Conta
             backendError={errorField?.field === 'site' ? errorField.message : null}
           />
         </div>
-
-        <div className="md:col-span-2">
-          <Label className="cw-label">
-            Canal preferido <span className="text-muted-foreground font-normal">(opcional)</span>
-          </Label>
-          <div
-            role="radiogroup"
-            aria-label="Canal preferido"
-            className="mt-1 flex flex-wrap gap-2"
-          >
-            {CANAIS.map((opt) => {
-              const checked = canal === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={checked}
-                  onClick={() => handleCanalChange(opt.value)}
-                  disabled={disabled}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-xs transition-colors ${
-                    checked
-                      ? 'border-primary bg-primary/10 text-foreground'
-                      : 'border-input bg-background text-muted-foreground hover:border-muted-foreground/40'
-                  } ${disabled ? 'pointer-events-none opacity-50' : ''}`}
-                >
-                  <span
-                    aria-hidden
-                    className={`h-2 w-2 rounded-full ${
-                      checked ? 'bg-primary' : 'bg-muted-foreground/30'
-                    }`}
-                  />
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-          <FieldStatus
-            saving={savingField === 'canal'}
-            saved={savedField === 'canal'}
-            backendError={errorField?.field === 'canal' ? errorField.message : null}
-          />
-        </div>
-      </div>
+      </Grid>
     </div>
   );
 }
 
 interface FieldStatusProps {
+  /** Dica do campo (`.cd-f-h` do protótipo) — some quando há erro ou estado de salvamento. */
+  hint?: string | null;
   error?: string | null;
   errorId?: string;
   saving?: boolean;
@@ -490,7 +495,7 @@ interface FieldStatusProps {
   backendError?: string | null;
 }
 
-function FieldStatus({ error, errorId, saving, saved, backendError }: FieldStatusProps) {
+function FieldStatus({ hint, error, errorId, saving, saved, backendError }: FieldStatusProps) {
   if (error) {
     return (
       <p id={errorId} className="mt-1 inline-flex items-center gap-1 text-xs text-destructive" role="alert">
@@ -518,6 +523,9 @@ function FieldStatus({ error, errorId, saving, saved, backendError }: FieldStatu
         <CheckCircle2 size={11} aria-hidden /> Salvo
       </p>
     );
+  }
+  if (hint) {
+    return <p className="mt-1 text-[10.5px] leading-normal text-[var(--text-dim)]">{hint}</p>;
   }
   return null;
 }

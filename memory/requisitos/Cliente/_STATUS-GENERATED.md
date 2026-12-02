@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 15 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 8 |
-| UC declarados | 60 |
-| UC com teste que os cita | 60 |
+| UC declarados | 61 |
+| UC com teste que os cita | 61 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -107,6 +107,7 @@ authority: generated
 | UC-CIDX-27 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-28 | Index | 🧪 aguarda veredito da lane |
 | UC-CIDX-29 | Index | 🧪 aguarda veredito da lane |
+| UC-CIDX-31 | Index | 🧪 aguarda veredito da lane |
 | UC-CIMP-01 | Import | 🧪 aguarda veredito da lane |
 | UC-CLED-01 | Ledger | 🧪 aguarda veredito da lane |
 | UC-CLED-02 | Ledger | 🧪 aguarda veredito da lane |
