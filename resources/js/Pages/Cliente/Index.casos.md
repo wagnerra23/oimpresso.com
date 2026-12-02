@@ -309,6 +309,14 @@ last_run: "2026-12-02"
 - **Teste:** `tests/js/cliente-endereco-principal-cartao.test.tsx` (Vitest, job Frontend) — `UC-CIDX-29 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-33 · Aba Comercial na ordem e na forma do protótipo `[should]`
+- **Persona:** quem define condições comerciais do cliente na gaveta (balcão, financeiro).
+- **Como usa:** aba Comercial da gaveta do cliente.
+- **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Limite de crédito, Prazo padrão (dias), Tabela de preço, Forma de pagamento preferida, depois Tabela própria do cliente, Desconto no boleto e Sinal mínimo, e no fim Mensagem para a venda e Observações comerciais · E os rótulos vêm em caixa alta, com a dica embaixo do campo ("Em reais · vazio = sem limite", "Grupo de cliente do ERP", "Aparece como alerta ao vendedor no PDV…") · E sem tabela cadastrada a dica avisa "Nenhuma tabela de preço cadastrada neste negócio." Nada muda no que é gravado nem em como.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdComercial`) · item G-07 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` (G-13, Tabela de preço em lista, já estava feito). Os três campos só da produção vêm de D-02 (produção à frente).
+- **Teste:** `tests/js/cliente-comercial-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-33 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
