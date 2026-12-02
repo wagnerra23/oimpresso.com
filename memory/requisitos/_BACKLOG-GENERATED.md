@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1206 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1201 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -37,15 +37,14 @@
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
-| [`Medicina`](#medicina) | 13 | 0 | 0 | 0 | 13 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Associacoes`](#associacoes) | 11 | 0 | 0 | 0 | 2 |
+| [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
-| [`EducacaoFisica`](#educacaofisica) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
@@ -54,6 +53,7 @@
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
+| [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
@@ -1242,25 +1242,6 @@
 - **US-PG-012** — Extrato/saldo bancário unificado + conciliação contábil
 - **US-PG-013** — Split de pagamento (múltiplos recebedores) — feature-wish até sinal de cliente
 
-## Medicina
-
-
-### todo
-
-- **US-MED-001** — Prontuário SOAP com CID-10, alergias e medicamentos em uso — **P0**
-- **US-MED-002** — Receita pela Memed embutida — **P0**
-- **US-MED-003** — Escores calculados com gráfico — **P0**
-- **US-MED-004** — Laudo médico da Lei 15.176 com ICP-Brasil — **P0**
-- **US-MED-005** — Permissões: só CRM escreve e nota de psiquiatria restrita — **P0**
-- **US-MED-006** — Kit de exames de diagnóstico diferencial e encaminhamento interno — **P1**
-- **US-MED-007** — Atestado e documentos com QR do ITI — **P1**
-- **US-MED-008** — Painel longitudinal da equipe — **P2**
-- **US-MED-009** — Telemedicina — **P2**
-- **US-MED-010** — Nota escrita por IA como rascunho — **P2**
-- **US-MED-011** — Alerta de baixa adesão ao exercício — **P2**
-- **US-MED-012** — Relatório de desfechos para operadoras — **P2**
-- **US-MED-013** — Integração RNDS/FHIR — **P2**
-
 ## NFSe
 
 
@@ -1378,6 +1359,23 @@
 - **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
 - **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
 
+## Medicina
+
+
+### todo
+
+- **US-MED-002** — Receita pela Memed embutida — **P0**
+- **US-MED-004** — Laudo médico da Lei 15.176 com ICP-Brasil — **P0**
+- **US-MED-006** — Kit de exames de diagnóstico diferencial e encaminhamento interno — **P1**
+- **US-MED-007** — Atestado e documentos com QR do ITI — **P1**
+- **US-MED-008** — Painel longitudinal da equipe — **P2**
+- **US-MED-009** — Telemedicina — **P2**
+- **US-MED-010** — Nota escrita por IA como rascunho — **P2**
+- **US-MED-011** — Alerta de baixa adesão ao exercício — **P2**
+- **US-MED-012** — Relatório de desfechos para operadoras — **P2**
+- **US-MED-013** — Integração RNDS/FHIR — **P2**
+- **US-MED-014** — Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
+
 ## Cms
 
 
@@ -1393,22 +1391,6 @@
 - **US-CMS-008** — Autenticação social no landing
 - **US-CMS-009** — Importer WordPress (XML/REST API)
 - **US-CMS-010** — Editor visual drag-drop (page builder)
-
-## EducacaoFisica
-
-
-### todo
-
-- **US-EF-001** — Perfil CREF, plano assinado e termo da Res. CONFEF 542/2024 — **P0**
-- **US-EF-002** — Passagem da fisio para o educador físico — **P0**
-- **US-EF-003** — Motor de dose por regra explícita — **P0**
-- **US-EF-004** — Bateria de testes com reavaliação — **P1**
-- **US-EF-005** — Turmas com check-in por QR Code e lista de espera — **P1**
-- **US-EF-006** — Wearables — **P2**
-- **US-EF-007** — Painel de adesão por turma e alerta de abandono — **P2**
-- **US-EF-008** — Aula ao vivo — **P2**
-- **US-EF-009** — Câmera com IA só para contar repetições — **P2**
-- **US-EF-010** — Modo rede de estúdios com Wellhub e TotalPass — **P2**
 
 ## NucleoPaciente
 
@@ -1539,6 +1521,19 @@
 - **US-WOO-004** — Visualizar sync log + diagnóstico
 - **US-WOO-005** — Webhook: pedido criado na Woo → venda no oimpresso
 - **US-WOO-006** — Webhook: pedido atualizado na Woo → atualizar no oimpresso
+
+## EducacaoFisica
+
+
+### todo
+
+- **US-EF-004** — Bateria de testes com reavaliação — **P1**
+- **US-EF-005** — Turmas com check-in por QR Code e lista de espera — **P1**
+- **US-EF-006** — Wearables — **P2**
+- **US-EF-007** — Painel de adesão por turma e alerta de abandono — **P2**
+- **US-EF-008** — Aula ao vivo — **P2**
+- **US-EF-009** — Câmera com IA só para contar repetições — **P2**
+- **US-EF-010** — Modo rede de estúdios com Wellhub e TotalPass — **P2**
 
 ## EvolutionAgent
 

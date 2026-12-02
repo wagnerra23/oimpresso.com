@@ -1,11 +1,11 @@
 ---
 module: EducacaoFisica
-purpose: "O exercício para a vida toda depois da alta da fisio: dose controlada pelo sintoma e turmas em grupo. Não concorre com EVO e Tecnofit em gestão de academia. Planejado pela ADR 0461; sem código."
-migracao_ui: "n/a — módulo planejado, nascerá Inertia (sem Blade)"
+purpose: "O exercício para a vida toda depois da alta da fisio: dose controlada pelo sintoma e turmas em grupo. Não concorre com EVO e Tecnofit em gestão de academia. Planejado pela ADR 0461; lote 7 em construção em Modules/EducacaoFisica."
+migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
-  - "Perfil CREF e plano individual assinado"
-  - "Passagem do paciente da fisio para o educador físico"
-  - "Motor de dose por regra explícita"
+  - "Perfil CREF e plano individual assinado — AcompanhamentoController"
+  - "Passagem do paciente da fisio para o educador físico — AcompanhamentoController"
+  - "Motor de dose por regra explícita — MotorDose"
   - "Bateria de testes (TC6, sentar-levantar 30 s, TUG) com Borg e dor"
   - "Turmas com check-in por QR Code e lista de espera"
 not_contains:
@@ -17,12 +17,12 @@ depends_on:
   - "LinhaCuidado"
   - "Fisio (biblioteca de exercícios e app)"
 owner: W
-status: planejado
+status: ativo
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 
-# EducacaoFisica (planejado)
+# EducacaoFisica
 
 ## Por que existe
 
@@ -32,9 +32,9 @@ sua documentação.
 
 ## Contém
 
-- Perfil CREF e plano individual assinado
-- Passagem do paciente da fisio para o educador físico
-- Motor de dose por regra explícita
+- Perfil CREF e plano individual assinado — AcompanhamentoController
+- Passagem do paciente da fisio para o educador físico — AcompanhamentoController
+- Motor de dose por regra explícita — MotorDose
 - Bateria de testes (TC6, sentar-levantar 30 s, TUG) com Borg e dor
 - Turmas com check-in por QR Code e lista de espera
 
@@ -50,6 +50,22 @@ sua documentação.
 - Acesso a dado de outro módulo **só pelo Model do módulo dono**; nunca leitura direta de tabela alheia (ADR 0093).
 - Sigilo do conselho fica dentro deste módulo; para a equipe sai só o que o profissional publicar no LinhaCuidado.
 - Paciente comum vem do NucleoPaciente, pelo LinhaCuidado.
+
+## Models e serviços de outro módulo que este módulo usa
+
+Só estes, e só para ler (nenhuma escrita em tabela alheia):
+
+| Dono | Model / serviço | Para quê |
+|---|---|---|
+| LinhaCuidado | `Modules\LinhaCuidado\Entities\Plano` | o plano de cuidado do paciente (alcance e paciente do acompanhamento) |
+| LinhaCuidado | `Modules\LinhaCuidado\Entities\Membro` | quem é educador físico (ou fisioterapeuta, no pilates) ativo na equipe e o conselho dele (CREF/CREFITO, registro e UF) |
+| LinhaCuidado | `Modules\LinhaCuidado\Services\LinhaCuidadoAcesso::pacoteAtivo` | o EducacaoFisica só abre com o pacote do LinhaCuidado ativo |
+| LinhaCuidado | `Modules\LinhaCuidado\Services\PacientesDaLinha` | nome do paciente (o LinhaCuidado lê pelo Model do Fisio, dono do cadastro) |
+| Fisio | `Modules\Fisio\Entities\Record::secaoDoLaudo` | diagnóstico, prognóstico e CIF da última avaliação assinada, rascunho do resumo de alta na passagem |
+| Fisio | `Modules\Fisio\Entities\Checkin` | dor do check-in do app de hoje ou de ontem, sugerida como dor de 24 h no ajuste de dose |
+
+As tabelas `ef_*` guardam `plano_id` e `paciente_id` sem FK para `lc_planos` nem para o paciente (ADR 0461 D5).
+A leitura do Fisio fica toda em `Modules\EducacaoFisica\Services\DadosDaFisio`.
 
 ## Referências
 

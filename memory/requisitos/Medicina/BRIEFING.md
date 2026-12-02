@@ -1,8 +1,8 @@
 ---
 id: requisitos-medicina-briefing
 module: Medicina
-status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo Medicina."
+status: ativo
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Lote 2 em construção: US-MED-001, 003 e 005 no código."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -18,9 +18,9 @@ Prontuário do médico (reumatologista, médico da dor, clínico/MFC, psiquiatra
 ## Estado
 
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
-- **Especificação:** [SPEC](SPEC.md), US-MED-001 a US-MED-013: 7 do MVP (`todo`) e 6 do Premium (`backlog`).
+- **Especificação:** [SPEC](SPEC.md), US-MED-001 a US-MED-014: 8 do MVP (3 `done`, 5 `todo`) e 6 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum; o módulo Medicina ainda não tem pasta de código.
+- **Código:** `Modules/Medicina` (pacote `medicina_module`, desligado por padrão; exige o `linhacuidado_module`) com perfil do médico (CRM), prontuário SOAP com CID-10, adendo, alergias, medicamentos em uso, PHQ-9/GAD-7/ISI calculados, WPI/SSS da avaliação assinada e log de acesso (US-MED-001, 003, 005). Telas `/medicina` e `/medicina/planos/{id}`, no grupo SAÚDE do menu. Próximo: receita pela Memed (US-MED-002, ponto de integração em `Contracts/PrescricaoEletronica.php`), laudo, exames e atestado (US-MED-004/006/007, dependem dos documentos do Fisio, lote G) e publicação no plano (US-MED-014, depende da US-LC-006).
 - **Roadmap:** lote 2, fase 1. Depende de: LinhaCuidado, Fisio (Documentos e assinatura, lote G).
 
 ## Critério de pronto do MVP
@@ -33,7 +33,7 @@ CFM 1.821/2007 (NGS2, guarda de 20 anos), CFM 2.299/2021 (ICP-Brasil com QR do I
 
 ## Riscos e pendências [a conferir]
 
-Sem NGS2, vender como apoio ao prontuário; prescritor próprio é inviável pelo SNCR; dizer "escore calculado", nunca "diagnóstico"; confirmar se a Memed cobre o SNCR.
+Sem NGS2, vender como apoio ao prontuário; prescritor próprio é inviável pelo SNCR; dizer "escore calculado", nunca "diagnóstico"; confirmar se a Memed cobre o SNCR. A soma do ACR 2016 (WPI, SSS) é do núcleo regulado do DiagnosticoFibro (ADR 0458 D7): o Medicina só mostra a avaliação assinada de lá. Licença comercial do ISI [a conferir]. Laudo, exames e atestado esperam os documentos e a assinatura do Fisio (lote G, PR #11696).
 
 ## Fonte
 

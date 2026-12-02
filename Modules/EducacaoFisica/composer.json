@@ -1,0 +1,15 @@
+{
+    "name": "oimpresso/educacaofisica",
+    "description": "Educação física — exercício para a vida toda da linha de cuidado da fibromialgia (ADR 0461)",
+    "authors": [{"name": "Wagner"}],
+    "extra": {
+        "laravel": {
+            "providers": ["Modules\\EducacaoFisica\\Providers\\EducacaoFisicaServiceProvider"]
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\EducacaoFisica\\": ""
+        }
+    }
+}

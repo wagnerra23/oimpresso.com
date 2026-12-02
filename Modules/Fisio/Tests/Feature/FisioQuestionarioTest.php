@@ -188,7 +188,7 @@ it('UC-FPS-39 UC-FPS-40 · ligado só o FIQR: ele aparece e grava com a versão;
     $this->postJson($url, ['instrumento' => 'pgic', 'respostas' => ['valor' => 3]])->assertStatus(422)->assertJsonValidationErrors('instrumento');
 
     $codigos = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'instrumentos'))->pluck('codigo')->all();
-    expect($codigos)->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi', 'fiqr']);
+    expect($codigos)->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi', 'tc6', 'tug', 'fiqr']);
 
     $hist = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/avaliacao", 'Fisio/Pacientes/Show', 'questionarios'));
     expect($hist->first()['versao'])->toBe('fiqr-br-lupi-2017');
