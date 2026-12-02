@@ -852,6 +852,7 @@ class ContactController extends Controller
         if ($hasCanonBrCols) {
             $selectCols[] = 'contacts.cpf_cnpj';
             $selectCols[] = 'contacts.inscricao_estadual';
+            $selectCols[] = 'contacts.inscricao_municipal';
             $selectCols[] = 'contacts.rg';
         }
         // Wave drawer 2026-05-22 — campos cadastrais drawer (nascimento + cargo +
@@ -1203,6 +1204,8 @@ class ContactController extends Controller
             $payload['ie'] = ($hasDrawerCols ? ($contact->ie ?? null) : null)
                 ?? ($hasCanonBrCols ? ($contact->inscricao_estadual ?? null) : null);
             $payload['rg'] = $hasCanonBrCols ? ($contact->rg ?? null) : null;
+            // G-09 (2026-12-02) — Inscrição municipal (PJ), editável na aba Identificação.
+            $payload['inscricao_municipal'] = $hasCanonBrCols ? ($contact->inscricao_municipal ?? null) : null;
 
             // Wave drawer 2026-05-22 — campos cadastrais drawer.
             $payload['nascimento'] = $hasDrawerCols ? ($contact->nascimento ?? null) : null;
