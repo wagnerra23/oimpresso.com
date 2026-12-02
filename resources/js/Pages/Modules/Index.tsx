@@ -9,6 +9,10 @@
 //     ADR 0093 §exceções — não há business_id scope aqui.
 //   - Props vêm de App\Http\Controllers\ModuleManagementController::index().
 //     Toggle/Install/Uninstall via POST /modulos/{name}/* (rotas mantidas).
+//   - A instalação de módulo acontece SÓ aqui (2026-12-02): GET /<modulo>/install não tem mais
+//     tela Blade — redireciona para /modulos?instalar=<Nome>, que abre o diálogo abaixo.
+//     O POST /modulos/{name}/install chama a rotina do InstallController do módulo
+//     (BaseModuleInstallController::executarInstalacao), que grava <key>_version.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
@@ -30,6 +34,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
+import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Switch } from '@/Components/ui/switch';
@@ -47,7 +62,20 @@ interface ModuleRow {
   has_migrations: boolean;
   migration_count: number;
   has_datacontroller: boolean;
+  /** Versão gravada em `system.<key>_version` pelo install. `null` = NÃO instalado. */
+  installed_version: string | null;
+  /** O módulo tem InstallController-base: "Instalar" roda a rotina completa dele. */
+  has_installer: boolean;
+  /** Aviso extra do módulo, mostrado no diálogo antes de instalar (ex.: Connector/OAuth). */
+  install_warning: string | null;
   error: string | null;
+}
+
+type Confirmacao = { acao: 'install' | 'uninstall'; mod: ModuleRow };
+
+/** Há o que instalar: migrations a rodar ou um instalador que grava a versão. */
+function instalavel(m: ModuleRow): boolean {
+  return m.has_migrations || m.has_installer;
 }
 
 interface Props {
@@ -140,14 +168,49 @@ export default function ModulesIndex({ modules }: Props) {
     );
   };
 
-  const handleInstall = (mod: ModuleRow) => {
-    if (!confirm(`Instalar ${mod.name}?\nIsso vai rodar ${mod.migration_count} migration(s) e ativar o módulo.`)) return;
-    router.post(`/modulos/${mod.name}/install`, {}, { preserveScroll: true, only: ['modules', 'flash'] });
-  };
+  // Confirmação no próprio React (sem window.confirm). O resultado chega como toast pelo
+  // flash global (app.tsx), via ->with('status', ...) do ModuleManagementController.
+  const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
-  const handleUninstall = (mod: ModuleRow) => {
-    if (!confirm(`Desativar ${mod.name}?\nAs tabelas do banco são PRESERVADAS (não são apagadas).`)) return;
-    router.post(`/modulos/${mod.name}/uninstall`, {}, { preserveScroll: true, only: ['modules', 'flash'] });
+  // GET /<modulo>/install (link antigo, menu, e-mail) chega aqui como ?instalar=<Nome>:
+  // a linha fica em destaque (busca) e o diálogo de instalar abre. ?modulo=<Nome> só destaca.
+  const [destaque, setDestaque] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const instalar = url.searchParams.get('instalar');
+    const modulo = url.searchParams.get('modulo');
+    const alvo = modules.find((m) => m.name === (instalar ?? modulo));
+    if (alvo) {
+      setDestaque(alvo.name);
+      setSearchInput(alvo.name);
+      if (instalar) setConfirmacao({ acao: 'install', mod: alvo });
+    }
+    if (instalar !== null || modulo !== null) {
+      // Recarregar a página não reabre o diálogo.
+      url.searchParams.delete('instalar');
+      url.searchParams.delete('modulo');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleInstall = (mod: ModuleRow) => setConfirmacao({ acao: 'install', mod });
+  const handleUninstall = (mod: ModuleRow) => setConfirmacao({ acao: 'uninstall', mod });
+
+  const confirmar = () => {
+    if (!confirmacao) return;
+    const { acao, mod } = confirmacao;
+    setEnviando(true);
+    router.post(`/modulos/${mod.name}/${acao}`, {}, {
+      preserveScroll: true,
+      only: ['modules', 'flash'],
+      onFinish: () => {
+        setEnviando(false);
+        setConfirmacao(null);
+      },
+    });
   };
 
   return (
@@ -286,7 +349,14 @@ export default function ModulesIndex({ modules }: Props) {
                   filtered.map((m) => {
                     const status = rowStatus(m);
                     return (
-                      <tr key={m.name} className="border-b border-border hover:bg-muted/40">
+                      <tr
+                        key={m.name}
+                        className={cn(
+                          'border-b border-border hover:bg-muted/40',
+                          destaque === m.name && 'bg-primary/5',
+                        )}
+                        data-modulo={m.name}
+                      >
                         <td className="px-4 py-2.5">
                           <div
                             className={cn(
@@ -306,7 +376,12 @@ export default function ModulesIndex({ modules }: Props) {
                             {/* Sem fallback '0.0': as 32 linhas diziam v0.0 porque nenhum
                                 module.json declara `version`, e número falso ensina a ignorar
                                 a coluna (D1 [W] 2026-08-20). Sem dado, a linha diz "—". */}
-                            {m.version ? ` · v${m.version}` : ' · versão —'}
+                            {/* Sem <key>_version em `system` o módulo NÃO está instalado
+                                (ModuleUtil::isModuleInstalled) — some do menu mesmo "Ativo".
+                                A linha diz isso em vez de "versão —". */}
+                            {m.installed_version
+                              ? ` · v${m.version ?? m.installed_version}`
+                              : ' · não instalado'}
                             {/* `has_datacontroller` chegava na prop e a tela ignorava. E o
                                 DataController e quem monta o item na sidebar: sem ele, o modulo
                                 fica ativo e INVISIVEL no menu -- o sintoma classico de "instalei
@@ -359,7 +434,18 @@ export default function ModulesIndex({ modules }: Props) {
                             aria-label={`Ativar/desativar ${m.name}`}
                           />
                         </td>
-                        <td className="px-2 py-2.5 text-right pr-4">
+                        <td className="px-2 py-2.5 text-right pr-4 whitespace-nowrap">
+                          {!m.installed_version && instalavel(m) && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="mr-1 h-7 px-2 text-xs"
+                              onClick={() => handleInstall(m)}
+                            >
+                              Instalar
+                            </Button>
+                          )}
                           <ActionsMenu
                             module={m}
                             onInstall={() => handleInstall(m)}
@@ -375,6 +461,58 @@ export default function ModulesIndex({ modules }: Props) {
           </div>
         </div>
       </div>
+
+      <AlertDialog
+        open={confirmacao !== null}
+        onOpenChange={(aberto) => {
+          if (!aberto && !enviando) setConfirmacao(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmacao?.acao === 'uninstall'
+                ? `Desativar ${confirmacao.mod.name}?`
+                : `${confirmacao?.mod.installed_version ? 'Reinstalar' : 'Instalar'} ${confirmacao?.mod.name ?? ''}?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                {confirmacao?.acao === 'uninstall' ? (
+                  <p>As tabelas do banco são PRESERVADAS (não são apagadas).</p>
+                ) : (
+                  <>
+                    <p>
+                      Roda {confirmacao?.mod.migration_count ?? 0} migration(s), ativa o módulo e registra a
+                      versão instalada — é ela que faz o módulo aparecer no menu.
+                    </p>
+                    {confirmacao?.mod.install_warning && (
+                      <p className="text-warning-fg">{confirmacao.mod.install_warning}</p>
+                    )}
+                  </>
+                )}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={enviando}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={enviando}
+              onClick={(e) => {
+                e.preventDefault();
+                confirmar();
+              }}
+            >
+              {enviando
+                ? 'Aguarde…'
+                : confirmacao?.acao === 'uninstall'
+                  ? 'Desativar'
+                  : confirmacao?.mod.installed_version
+                    ? 'Reinstalar'
+                    : 'Instalar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -468,10 +606,10 @@ function ActionsMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        {m.has_migrations && (
+        {instalavel(m) && (
           <DropdownMenuItem onClick={onInstall}>
             <Database size={14} className="mr-2" />
-            {m.active ? 'Reinstalar' : 'Instalar'}
+            {m.installed_version ? 'Reinstalar' : 'Instalar'}
           </DropdownMenuItem>
         )}
         {m.active && (
@@ -480,7 +618,7 @@ function ActionsMenu({
             Desativar
           </DropdownMenuItem>
         )}
-        {!m.has_migrations && !m.active && (
+        {!instalavel(m) && !m.active && (
           <DropdownMenuItem disabled>
             <Eye size={14} className="mr-2" />
             Sem ações disponíveis

@@ -4,11 +4,15 @@
  * Instalar / desinstalar / atualizar módulo só por POST + CSRF — trait InstalacaoSoPorPost.
  *
  * Generaliza o padrão do Connector (#8344), Arquivos (#8359) e Officeimpresso (#8367): o GET
- * só mostra uma confirmação sem efeito (form POST + CSRF pra MESMA URL); a ação roda no POST.
- * A tela /manage-modules (#8363) troca o link por form sozinha quando o router aceita POST.
+ * não executa nada; a ação roda no POST + CSRF.
+ *
+ * 2026-12-02: o GET deixou de renderizar a confirmação Blade AdminLTE — redireciona para o
+ * /modulos (React), que abre o diálogo de instalar (?instalar=<Nome>) ou só destaca a linha
+ * (?modulo=<Nome>, no uninstall). Connector/Arquivos/Officeimpresso, que tinham Blade próprio
+ * inline, passaram a usar o trait.
  *
  * DB-less: controller falso (prova o comportamento do trait), router (prova as rotas de cada
- * módulo migrado) e render da view com layout dublê. Roda na lane sqlite.
+ * módulo migrado) e o redirect real. Roda na lane sqlite.
  */
 
 use App\Http\Controllers\Concerns\InstalacaoSoPorPost;
@@ -19,6 +23,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /** Módulos já migrados pro trait. Cada lote acrescenta os seus. */
 const INSTALACAO_SO_POR_POST_MODULOS = [
+    'Arquivos', 'Connector', 'Officeimpresso',
     'AssetManagement', 'Cms', 'Crm', 'Manufacturing', 'ProductCatalogue',
     'Forja', 'Jana', 'KB', 'Ponto', 'Repair', 'Spreadsheet',
     'Auditoria', 'ComunicacaoVisual', 'ConsultaOs', 'Financeiro', 'Fiscal', 'Governance',
@@ -130,17 +135,8 @@ it('GET sem superadmin é 403 e não executa', function () {
     expect($c->executou)->toBe([]);
 });
 
-it('a confirmação real renderiza form POST + CSRF pra mesma URL', function () {
-    // Layout dublê: layouts.app real exige sessão de negócio; aqui só interessa o conteúdo.
-    $dir = sys_get_temp_dir().'/instalacao-so-por-post-'.getmypid();
-    @mkdir($dir.'/layouts', 0777, true);
-    file_put_contents($dir.'/layouts/app.blade.php', "@yield('content')");
-    app('view')->getFinder()->prependLocation($dir);
-    // O composer `layouts.*` (AppServiceProvider) lê a tabela `system`, ausente na lane sqlite.
-    app('events')->forget('composing: layouts.*');
-
+it('GET /<modulo>/install redireciona para /modulos?instalar=<Nome> — sem Blade, sem executar', function () {
     instalacaoSoPorPostSuperadmin();
-    instalacaoSoPorPostRequisicao('GET', url('cms/install/uninstall'));
 
     $controller = new class extends InstalacaoSoPorPostBaseFalsa
     {
@@ -152,13 +148,29 @@ it('a confirmação real renderiza form POST + CSRF pra mesma URL', function () 
         }
     };
 
-    $html = $controller->uninstall()->getContent();
+    instalacaoSoPorPostRequisicao('GET', url('cms/install'));
+    $install = $controller->index();
+    expect($install)->toBeInstanceOf(\Illuminate\Http\RedirectResponse::class);
+    expect($install->getTargetUrl())->toBe(route('modules.index', ['instalar' => 'Cms']));
 
-    expect($html)->toContain('Desinstalar o módulo Cms');
-    expect($html)->toContain('method="POST"');
-    expect($html)->toContain('action="'.url('cms/install/uninstall').'"');
-    expect($html)->toContain('name="_token"');
+    // update roda a mesma rotina do install: também abre o diálogo de instalar.
+    instalacaoSoPorPostRequisicao('GET', url('cms/install/update'));
+    expect($controller->update()->getTargetUrl())->toBe(route('modules.index', ['instalar' => 'Cms']));
+
+    // uninstall só destaca a linha — o diálogo de instalar não abre.
+    instalacaoSoPorPostRequisicao('GET', url('cms/install/uninstall'));
+    expect($controller->uninstall()->getTargetUrl())->toBe(route('modules.index', ['modulo' => 'Cms']));
+
     expect($controller->executou)->toBe([]);
+});
+
+it('a tela Blade de confirmação não existe mais', function () {
+    expect(file_exists(resource_path('views/install/modules/confirmar.blade.php')))->toBeFalse();
+
+    // Nenhum InstallController de módulo monta Blade próprio de confirmação.
+    foreach (glob(base_path('Modules/*/Http/Controllers/InstallController.php')) as $arquivo) {
+        expect(file_get_contents($arquivo))->not->toContain('Blade::render', $arquivo);
+    }
 });
 
 it('módulo migrado usa o trait e aceita POST nas 3 URLs', function (string $modulo) {

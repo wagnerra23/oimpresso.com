@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Controllers\BaseModuleInstallController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
@@ -92,6 +93,9 @@ class ModuleManagerService
      *   has_migrations: bool,
      *   migration_count: int,
      *   has_datacontroller: bool,
+     *   installed_version: string|null,
+     *   has_installer: bool,
+     *   install_warning: string|null,
      *   error: string|null
      * }>
      */
@@ -145,10 +149,14 @@ class ModuleManagerService
                     $modulePath . DIRECTORY_SEPARATOR . 'Http' . DIRECTORY_SEPARATOR . 'Controllers' . DIRECTORY_SEPARATOR . 'DataController.php'
                 );
 
+                $instalador = $this->instaladorDoModulo($name);
+                $versaoInstalada = $this->versaoInstalada($name, $moduleJson);
+
                 $modules[] = [
                     'name'               => $name,
                     'alias'              => $moduleJson['alias']       ?? strtolower($name),
-                    'version'            => $this->resolverVersao($name, $moduleJson),
+                    'version'            => $this->resolverVersao($moduleJson, $versaoInstalada),
+                    'installed_version'  => $versaoInstalada,
                     'description'        => $moduleJson['description'] ?? '',
                     'area'               => $this->guessArea($name),
                     'active'             => $statuses[$name] ?? false,
@@ -156,6 +164,8 @@ class ModuleManagerService
                     'has_migrations'     => $migrationCount > 0,
                     'migration_count'    => $migrationCount,
                     'has_datacontroller' => $hasDataController,
+                    'has_installer'      => $instalador !== null,
+                    'install_warning'    => $instalador?->avisoInstalacao(),
                     'error'              => $error,
                 ];
             } catch (Throwable $e) {
@@ -163,6 +173,7 @@ class ModuleManagerService
                     'name'               => $name,
                     'alias'              => strtolower($name),
                     'version'            => '?',
+                    'installed_version'  => null,
                     'description'        => '',
                     'area'               => 'Outros',
                     'active'             => $statuses[$name] ?? false,
@@ -170,6 +181,8 @@ class ModuleManagerService
                     'has_migrations'     => false,
                     'migration_count'    => 0,
                     'has_datacontroller' => false,
+                    'has_installer'      => false,
+                    'install_warning'    => null,
                     'error'              => $e->getMessage(),
                 ];
             }
@@ -205,7 +218,16 @@ class ModuleManagerService
     }
 
     /**
-     * Ativa + roda migrations + chama comando <modulo>:install se existir.
+     * Ativa + instala.
+     *
+     * Quando o módulo tem InstallController que estende BaseModuleInstallController, a instalação
+     * é DELEGADA à rotina dele (executarInstalacao(): migrate + publish + postMigrationSteps +
+     * System <key>_version + postInstallCommand) — a mesma do POST <prefix>/install. Antes de
+     * 2026-12-02 este método só rodava migrate + <alias>:install e NÃO gravava <key>_version:
+     * o módulo ficava "Ativo" com "versão —" e sumia do menu (ModuleUtil::isModuleInstalled
+     * lê essa chave). Sem InstallController-base, segue o caminho antigo abaixo.
+     *
+     * Caminho antigo: migrations + comando <modulo>:install se existir.
      *
      * Convenção: módulos podem ter `Modules/<Name>/Console/Commands/InstallCommand.php`
      * exposto como artisan command `<alias>:install` (ex: `financeiro:install`).
@@ -213,7 +235,7 @@ class ModuleManagerService
      * no package do business corrente, seedpa dados iniciais, etc.
      *
      * @param  int|null  $businessId  Business ID para passar pro install command (default: session)
-     * @return array{success: bool, output: string, install_output: string|null}
+     * @return array{success: bool, output: string, install_output: string|null, version_key: string|null}
      */
     public function install(string $name, ?int $businessId = null): array
     {
@@ -227,9 +249,32 @@ class ModuleManagerService
         // um migrate que falhou derrubaria um módulo que estava funcionando.
         $estadoAnterior = $this->readStatuses()[$name] ?? false;
 
+        $instalador = $this->instaladorDoModulo($name);
+
         $this->setActive($name, true);
 
         try {
+            if ($instalador !== null) {
+                $rotina = $instalador->executarInstalacao();
+
+                if (! $rotina['success']) {
+                    throw new \RuntimeException($rotina['msg']);
+                }
+
+                // A rotina já roda o postInstallCommand() do módulo (--all). Só quando o módulo
+                // não declara um é que vale a convenção <alias>:install (com --business).
+                $installOutput = $rotina['post_install_command'] === null
+                    ? $this->runModuleInstallCommand($name, $businessId)
+                    : $rotina['post_install_output'];
+
+                return [
+                    'success' => true,
+                    'output'  => $rotina['msg'],
+                    'install_output' => $installOutput,
+                    'version_key' => $rotina['version_key'],
+                ];
+            }
+
             Artisan::call('module:migrate', [
                 'module' => $name,
                 '--force' => true,
@@ -243,6 +288,7 @@ class ModuleManagerService
                 'success' => true,
                 'output'  => $migrateOutput,
                 'install_output' => $installOutput,
+                'version_key' => null,
             ];
         } catch (Throwable $e) {
             // Sem isto a tela afirma "Ativo" para um módulo com schema incompleto (UC-MOD-13).
@@ -254,6 +300,7 @@ class ModuleManagerService
                 'success' => false,
                 'output'  => $e->getMessage(),
                 'install_output' => null,
+                'version_key' => null,
             ];
         }
     }
@@ -302,6 +349,25 @@ class ModuleManagerService
             return Artisan::output();
         } catch (Throwable $e) {
             return "[erro] {$command}: {$e->getMessage()}";
+        }
+    }
+
+    /**
+     * O InstallController do módulo, quando ele estende BaseModuleInstallController — é a rotina
+     * única de instalação (ver install()). null = módulo sem instalador-base (caminho antigo).
+     */
+    protected function instaladorDoModulo(string $name): ?BaseModuleInstallController
+    {
+        $classe = 'Modules\\' . $name . '\\Http\\Controllers\\InstallController';
+
+        try {
+            if (! class_exists($classe) || ! is_subclass_of($classe, BaseModuleInstallController::class)) {
+                return null;
+            }
+
+            return app($classe);
+        } catch (Throwable $e) {
+            return null;
         }
     }
 
@@ -363,13 +429,23 @@ class ModuleManagerService
      * A tabela `system` pode nao existir (base de teste sem schema): nesse caso a versao
      * instalada e INDISPONIVEL, nao ausente — o metodo devolve o que tiver de declarado.
      */
-    protected function resolverVersao(string $name, array $moduleJson): ?string
+    protected function resolverVersao(array $moduleJson, ?string $versaoInstalada): ?string
     {
         $declarada = $moduleJson['version'] ?? null;
         if (is_string($declarada) && $declarada !== '') {
             return $declarada;
         }
 
+        return $versaoInstalada;
+    }
+
+    /**
+     * Versão gravada pelo INSTALL em `system` (`<nome>_version`, ou `<alias>_version` para
+     * módulo renomeado). null = o módulo NÃO está instalado — a tela mostra "não instalado" e a
+     * ação principal vira "Instalar". É a mesma chave que ModuleUtil::isModuleInstalled() lê.
+     */
+    protected function versaoInstalada(string $name, array $moduleJson): ?string
+    {
         if (! Schema::hasTable('system')) {
             return null;
         }

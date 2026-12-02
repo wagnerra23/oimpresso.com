@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento é durável — quem-pode, o que a linha afirma e o que a ação preserva não mudam quando a tela ganhar coluna nova.
 owner: wagner
-last_run: "2026-10-13"
+last_run: "2026-12-02"
 ---
 
 > ℹ️ **`last_run` 2026-09-11 → 2026-10-13 (G-6).** O [#9270](https://github.com/wagnerra23/oimpresso.com/pull/9270) mudou só o padding do campo de busca
@@ -17,6 +17,11 @@ last_run: "2026-10-13"
 > já revalidou estes casos no MESMO PR (last_run 08-19 → 08-20; o squash reescreveu a data do `.tsx`, caso catalogado no próprio `casos-coverage-guard.mjs`).
 > Isso ficava coberto pela isenção *mesmo-sha* do G-6; o #7224 tocou este `casos.md` (path do protótipo → `prototipo-ui/cowork/Wagner/…`, ADR 0397)
 > e a isenção caiu. **Nenhum UC desta tela foi reexecutado agora**; o bump é *trio reconciliado com a tela nesta data*, não afirmação de re-run.
+
+> ℹ️ **`last_run` 2026-10-13 → 2026-12-02 (G-6).** A tela mudou: a instalação de módulo passou a acontecer
+> **só aqui** (achado de produção [W] 2026-12-02 — "Reinstalar" não gravava `<key>_version` e o módulo sumia
+> do menu; o GET `/<modulo>/install` ainda era página Blade). Novo **UC-MOD-21**; UC-MOD-01 passou de 11 para
+> 14 chaves; UC-MOD-17 ganhou o "não instalado". Os UCs tocados foram reescritos junto com os testes que os citam.
 
 # Casos de Uso & Aceite — Gerenciador de Módulos (`/modulos`)
 
@@ -72,6 +77,7 @@ last_run: "2026-10-13"
 | UC-MOD-18 | Módulo sem DataController é identificável (não monta menu) | should | `ModuleManagerServiceTest` | 🧪 |
 | UC-MOD-19 | A contagem de migrations da linha é real | should | `ModuleManagerServiceTest` | 🧪 |
 | UC-MOD-20 | Módulo quebrado aparece "Com erro" em vez de silenciosamente OK | should | `ModuleManagerServiceTest` | 🧪 |
+| UC-MOD-21 | Instalar pelo /modulos grava a versão (módulo aparece no menu) — e só por aqui | must `[bug]` | `ModuleManagerServiceTest` · `ModuleManagementTest` · `InstalacaoSoPorPostTest` | 🧪 |
 
 > Os ids 10 e 16 seguem **reservados** para os `[BACKLOG]` do fim deste arquivo — não reutilizar.
 > (08 e 09 saíram do backlog em 2026-08-19, com a MOD-O5.)
@@ -82,8 +88,8 @@ last_run: "2026-10-13"
 
 - **Persona:** Wagner (superadmin, 1440px).
 - **Aceite:** Dado sessão com `is_admin` · Quando pede `GET /modulos` · Então 200 renderizando
-  `Modules/Index` com `modules[]`, cada item com as 11 chaves do contrato do Service
-  (`name·alias·version·description·area·active·registered·has_migrations·migration_count·has_datacontroller·error`).
+  `Modules/Index` com `modules[]`, cada item com as 14 chaves do contrato do Service
+  (`name·alias·version·description·area·active·registered·has_migrations·migration_count·has_datacontroller·installed_version·has_installer·install_warning·error`).
 - **Regressão que defende:** a prop é montada por varredura de filesystem; campo que some do contrato
   vira célula vazia sem ninguém perceber.
 - **Teste:** `tests/Feature/Modules/ModuleManagementTest.php`
@@ -252,11 +258,14 @@ last_run: "2026-10-13"
 
 ---
 
-## UC-MOD-17 · A versão exibida é real, ou é "—" · `should`
+## UC-MOD-17 · A versão exibida é real, ou é "não instalado" · `should`
 
 - **Aceite (cadeia de fonte, da mais específica pra mais geral):** `module.json` `version` →
   `system.<nome>_version` (o que o install gravou) → `system.<alias>_version` (o que salva módulo
-  **renomeado**) → `null`, e aí a tela mostra **"—"**.
+  **renomeado**) → `null`.
+- **Desde 2026-12-02 (UC-MOD-21):** a tela decide pelo `installed_version` (só `system.<nome|alias>_version`).
+  Sem ele a linha diz **"não instalado"** — não "—" — e a ação principal vira **Instalar**: é a mesma chave
+  que `ModuleUtil::isModuleInstalled()` lê, então "Ativo" sem ela é módulo fora do menu.
 - **Decisão D1 [W] 2026-08-20 — opção (a), ler a versão instalada.** Antes as 32 linhas diziam
   `v0.0`: nenhum `module.json` declara `version` e o Service caía num fallback fixo. Número falso
   ensina o operador a ignorar a coluna, então **o fallback `'0.0'` saiu**.
@@ -274,6 +283,33 @@ last_run: "2026-10-13"
   criaria exatamente esses 2.
 - **Teste:** `tests/Feature/Modules/ModuleManagerServiceTest.php` — 4 casos: declarada · ausente
   (devolve `null`, não `'0.0'`) · instalada · **renomeada via alias**.
+- **Status: 🧪**
+
+---
+
+## UC-MOD-21 · Instalar pelo /modulos grava a versão — e só por aqui · `must` `[bug]`
+
+- **Persona:** Wagner (superadmin) instalando os 12 módulos da linha de cuidado.
+- **Achado de produção [W] 2026-12-02:** "Reinstalar" rodava `module:migrate` + `<alias>:install` mas **não**
+  gravava `system.<key>_version`. O módulo ficava "Ativo" com "versão —" e sumia do menu. Para instalar os 12
+  foi preciso abrir `/<modulo>/install` (página Blade AdminLTE) um a um.
+- **Aceite:**
+  - Dado módulo cujo `InstallController` estende `BaseModuleInstallController` · Quando confirmo **Instalar** /
+    **Reinstalar** no diálogo do `/modulos` · Então o Service **delega** à rotina do módulo
+    (`executarInstalacao()`: migrate + publish + `postMigrationSteps` + `<key>_version` + `postInstallCommand`)
+    — a **mesma** do `POST /<modulo>/install`, sem lógica duplicada — e a linha passa a mostrar a versão.
+  - Se a rotina falha, nenhuma versão é gravada e o módulo volta ao estado anterior (herda UC-MOD-13).
+  - `GET /<modulo>/install` (e `/update`) **não** renderiza Blade: redireciona para `/modulos?instalar=<Nome>`,
+    que destaca a linha e abre o diálogo. `GET …/uninstall` redireciona para `/modulos?modulo=<Nome>`. Nada roda
+    no GET; o POST segue só com CSRF.
+  - A confirmação é o `AlertDialog` do DS (sem `window.confirm`) e mostra o aviso do módulo quando houver
+    (Connector: `passport:install --force` regera as chaves OAuth). O resultado vem em toast (flash global).
+  - `POST /modulos/{name}/install` continua exigindo `manage_modules` — sem ela, 403 e nada roda.
+- ⚠️ **Fora do alcance (conhecido):** os 4 InstallController **próprios** (Compras, Essentials, Superadmin,
+  Woocommerce) não estendem o base — no `/modulos` eles seguem o caminho antigo (migrate + `<alias>:install`).
+- **Teste:** `ModuleManagerServiceTest` (grava a versão · falha não grava · resolve o instalador real) ·
+  `ModuleManagementTest` (403 sem `manage_modules`) · `tests/Feature/Install/InstalacaoSoPorPostTest.php`
+  (GET redireciona, sem Blade).
 - **Status: 🧪**
 
 ---
