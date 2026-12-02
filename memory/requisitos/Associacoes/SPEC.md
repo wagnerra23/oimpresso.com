@@ -2,8 +2,8 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "1.4"
-last_updated: "2026-12-01"
+version: "1.5"
+last_updated: "2026-12-02"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
@@ -152,6 +152,37 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 **DoD:** nada de texto público; anexo pelo motor de documentos; agregado sem nome; consentimento por finalidade antes de usar o caso num ofício. ADR 0463 D2 e D6.
 
+### US-ASSOC-015 · Dossiê do paciente: esqueleto, visão geral e acesso em duas camadas — **P1**
+
+> owner: wagner · priority: p1 · estimate: 12h · status: planned · type: story
+> blocked_by: US-ASSOC-006
+
+**DoD:** tela "Dossiê do paciente" no mesmo visual do dossiê da associação (cabeçalho com etiquetas de situação, abas, visão geral, Exportar PDF, Gerar plano individual); só a associação do associado acessa (escopo por empresa, ADR 0463 D1).
+- **Duas camadas:** por padrão a associação vê presença, etapas do caminho PcD, direitos e documentos. CID, dor 0–10 e laudo só aparecem depois do aceite do associado, com registro de quem aceitou, quando e o que liberou; revogável (ADR 0463 D6, ADR 0461, ADR 0459).
+- Sem o aceite, os blocos clínicos aparecem fechados com "Pedir autorização ao associado".
+- Teste: associação B não abre dossiê da associação A; sem aceite, nenhuma resposta da API traz CID, dor ou laudo.
+- Protótipo: `prototipo-ui/cowork/Wagner/prototipos/associacoes/DossiePaciente.dc.html` (ADR 0438). No protótipo os blocos clínicos aparecem abertos — é o estado **com** aceite; sem aceite eles nascem fechados.
+
+### US-ASSOC-016 · Atendimentos no dossiê: agenda, presença, registro rápido e dor de 0 a 10 — **P1**
+
+> owner: wagner · priority: p1 · estimate: 16h · status: planned · type: story
+> blocked_by: US-ASSOC-015
+
+**DoD:** bloco Atendimentos em primeiro lugar no dossiê: próximos 3 agendamentos com confirmação, presença do trimestre (%), faltas justificadas, "+ Agendar"; registro rápido (atendimento, dor hoje 0–10, presença, observação) salvo em menos de 10 s; gráfico da dor dos últimos 8 atendimentos com crise relatada marcada.
+- Presença reaproveita o motor de presença da US-ASSOC-012.
+- Dor e observação são dado de saúde: gravados no LinhaCuidado (ADR 0461) e exibidos à associação só com o aceite da US-ASSOC-015 (duas camadas).
+
+### US-ASSOC-017 · Aposentadoria no dossiê: simulação pela LC 142/2013 e os 4 caminhos — **P2**
+
+> owner: wagner · priority: p2 · estimate: 10h · status: planned · type: story
+> blocked_by: US-ASSOC-012
+
+**DoD:** bloco Aposentadoria com simulação por grau (grave 25H/20M, moderada 29H/24M, leve 33H/28M anos de contribuição; por idade 60H/55M com 15 anos de contribuição como PcD), mostrando "já cumpre" ou "faltam N"; aviso de que o grau é definido pela perícia do INSS e que tempo anterior à deficiência é convertido (LC 142 art. 7º).
+- Os 4 caminhos com status: aposentadoria PcD, incapacidade permanente, auxílio por incapacidade, BPC (¼ do salário mínimo por pessoa).
+- Checklist "para dar certo": CNIS, data de início da limitação, laudo com limitações funcionais, pedido no Meu INSS; cada item ligado ao motor de documentos (US-ASSOC-007).
+- Tempo de contribuição vem do CNIS enviado pelo associado; sem CNIS, a simulação mostra "estimativa".
+- Texto revisado por advogado antes de produção.
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -159,6 +190,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - 2026-12-01 · v1.2 — ADR 0463: cada associação uma empresa, motor de documentos e motor de processos; US-ASSOC-006 a 012 planejadas.
 - 2026-12-01 · v1.3 — lote A2: US-ASSOC-004 fechada (painel da rede, UC-PAINEL-00..05) e US-ASSOC-005 fechada com o botão "Área" na tela de associadas (UC-ASSOCI-09); status done nas duas. Pendente fora do código: o TWA da Play aceitar `/associacoes/m/` no intent-filter.
 - 2026-12-01 · v1.4 — US-ASSOC-013 e 014 planejadas a partir do Manual nº 1: folha-resumo e diário online, conferência dos 7 itens do laudo e registro de onde o pedido travou.
+- 2026-12-02 · v1.5 — US-ASSOC-015 a 017 planejadas: dossiê do paciente com acesso em duas camadas (decisão [W] 2026-12-02: sem aceite do associado a associação vê presença, etapas, direitos e documentos; CID, dor e laudo só com aceite registrado e revogável), atendimentos com dor de 0 a 10 e aposentadoria pela LC 142/2013.
 
 ## Referências
 
