@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1230 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1229 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -37,7 +37,7 @@
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
-| [`Juridico`](#juridico) | 15 | 0 | 0 | 0 | 15 |
+| [`Juridico`](#juridico) | 14 | 0 | 0 | 0 | 14 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
@@ -1264,7 +1264,6 @@
 
 ### todo
 
-- **US-JURIDICO-013** — Escritório como empresa própria: pacote AdvPerícia, grupo JURÍDICO e tabelas do J2 — **P0** _(`p0` · sprint J2)_
 - **US-JURIDICO-014** — Casos do escritório: cadastro, caixa e painel do caso — **P0** _(`p0` · sprint J2)_
 - **US-JURIDICO-015** — Receber o histórico do cliente pelo NucleoPaciente — **P0** _(`p0` · sprint J2)_
 - **US-JURIDICO-016** — Provas do escritório: upload, leitura por OCR e linha do tempo — **P0** _(`p0` · sprint J2)_
