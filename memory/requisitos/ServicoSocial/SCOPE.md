@@ -20,6 +20,7 @@ not_contains:
   - "Integração automática com o CadÚnico (não há API)"
   - "Laudo médico → Medicina (entra como seção, lido pelo Model do dono)"
   - "Seção funcional → TerapiaOcupacional; seção psicológica → Psicologia; seção do fisio → Modules/Fisio"
+  - "Evidência funcional da seção da TO (série dos instrumentos e códigos CIF) → Modules/TerapiaOcupacional (lida pelo serviço SecaoFuncionalDoLaudo, US-TO-011)"
   - "Plano, equipe e instrumentos comuns → LinhaCuidado"
   - "Laudo SES-SC já emitido → continua no Modules/Fisio (US-FISIO-084 decide a migração)"
 depends_on:
@@ -75,7 +76,8 @@ Nenhuma leitura de tabela de outro módulo. O que o ServicoSocial usa de fora, e
 | Papel do profissional no plano (médico, assistente social, psicólogo, fisio, TO) e conselho/registro/UF | Modules/LinhaCuidado | Model `Modules\LinhaCuidado\Entities\Membro` (escopo `ativos`) | `Modules/ServicoSocial/Services/ServicoSocialAcesso.php::membroComPapel()` |
 | Nome do paciente comum | Modules/LinhaCuidado → Modules/Fisio | serviço do dono `Modules\LinhaCuidado\Services\PacientesDaLinha` | `Modules/ServicoSocial/Http/Controllers/LaudosController.php` · `CasoController.php` |
 | Seção do fisioterapeuta (laudo SES-SC finalizado mais recente) | Modules/Fisio | Model `Modules\Fisio\Entities\LaudoBiopsicossocial` | `Modules/ServicoSocial/Services/Fontes/FonteFisio.php` |
-| Seções de médico, psicólogo e TO | Medicina, Psicologia, TerapiaOcupacional (lotes 2 e 3, ainda sem código) | contrato `Modules\ServicoSocial\Contracts\FonteDaSecao`, registrado em `servicosocial.secoes.<profissão>.fonte` | hoje texto livre do profissional; `Modules/ServicoSocial/Services/FontesDaSecao.php` |
+| Seção da terapia ocupacional (evidência funcional com série e códigos CIF) | Modules/TerapiaOcupacional | serviço `Modules\TerapiaOcupacional\Services\SecaoFuncionalDoLaudo::resumo` e `TerapiaOcupacionalAcesso::pacoteAtivo` | `Modules/ServicoSocial/Services/Fontes/FonteTerapiaOcupacional.php` (US-TO-011) |
+| Seções de médico e psicólogo | Medicina, Psicologia | contrato `Modules\ServicoSocial\Contracts\FonteDaSecao`, registrado em `servicosocial.secoes.<profissão>.fonte` | hoje texto livre do profissional; `Modules/ServicoSocial/Services/FontesDaSecao.php` |
 | Usuário do profissional e nomes | núcleo (`App\User`) | Model do núcleo, filtrado pela empresa da sessão | `Modules/ServicoSocial/Http/Controllers/*` |
 | Pacote e permissão | núcleo (`App\Utils\ModuleUtil`) | serviço do núcleo | `Modules/ServicoSocial/Services/ServicoSocialAcesso.php` |
 

@@ -233,6 +233,9 @@ on:
       # US-EF-001/002/003 — EducacaoFisica (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/EducacaoFisica/**'
       - 'resources/js/Pages/EducacaoFisica/**'
+      # US-TO-001/002/003 — TerapiaOcupacional (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
+      - 'Modules/TerapiaOcupacional/**'
+      - 'resources/js/Pages/TerapiaOcupacional/**'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
       - 'public/sw-fisio-portal.js'
       # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -441,6 +444,9 @@ jobs:
               # US-EF-001/002/003 — EducacaoFisica.
               - 'Modules/EducacaoFisica/**'
               - 'resources/js/Pages/EducacaoFisica/**'
+              # US-TO-001/002/003 — TerapiaOcupacional.
+              - 'Modules/TerapiaOcupacional/**'
+              - 'resources/js/Pages/TerapiaOcupacional/**'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
               - 'public/sw-fisio-portal.js'
               # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -1212,6 +1218,11 @@ jobs:
             Modules/Superadmin/Tests/Feature/SuperadminRotasDestrutivasContratoTest.php \
             Modules/Superadmin/Tests/Feature/Usuario360ContratoTest.php \
             Modules/Superadmin/Tests/Feature/Wave26SaturationTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalEsquemaContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalInstrumentosContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalLaudoConjuntoContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalPontuacaoContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalProntuarioContratoTest.php \
             Modules/Vestuario/Tests/Feature/CurvaDeCompraContratoTest.php \
             Modules/Vestuario/Tests/Feature/RemarcacaoContratoTest.php \
             Modules/Vestuario/Tests/Feature/RemarcacaoTelaContratoTest.php \

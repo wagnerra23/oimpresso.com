@@ -8,7 +8,7 @@ use Throwable;
 
 /**
  * Resolve a fonte de cada seção pela config `servicosocial.secoes.<profissão>.fonte`. Módulos que
- * ainda não existem (Medicina, Psicologia, TerapiaOcupacional — lotes 2 e 3) ficam sem fonte: a
+ * ainda não registraram fonte (Medicina, Psicologia) ficam sem fonte: a
  * seção é texto livre e passa a receber os dados quando a classe do módulo for registrada.
  */
 class FontesDaSecao

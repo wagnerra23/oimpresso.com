@@ -25,14 +25,14 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 48,
-    "nodes": 1189,
-    "edges": 1606,
+    "modules": 49,
+    "nodes": 1197,
+    "edges": 1619,
     "by_node_type": {
-      "module": 56,
+      "module": 59,
       "table": 156,
       "adr": 160,
-      "component": 709,
+      "component": 714,
       "api": 108
     },
     "by_edge_type": {
@@ -41,10 +41,10 @@
       "consumesTable": 28,
       "providesApi": 112,
       "charteredByAdr": 30,
-      "governedByAdr": 96,
-      "hasComponent": 709,
-      "dependsOn": 190,
-      "delegatesTo": 159,
+      "governedByAdr": 97,
+      "hasComponent": 714,
+      "dependsOn": 195,
+      "delegatesTo": 161,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 81,
@@ -6642,6 +6642,41 @@
       "desc": ""
     },
     {
+      "id": "component:TerapiaOcupacional/Diário de pacing",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Diário de pacing",
+      "desc": ""
+    },
+    {
+      "id": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Instalação 1-clique, pacote e menu",
+      "desc": "InstallController, DataController"
+    },
+    {
+      "id": "component:TerapiaOcupacional/Instrumentos funcionais: WHODAS 2.0",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Instrumentos funcionais: WHODAS 2.0",
+      "desc": ""
+    },
+    {
+      "id": "component:TerapiaOcupacional/Mapeamento CIF para a seção funcional do laudo",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Mapeamento CIF para a seção funcional do laudo",
+      "desc": ""
+    },
+    {
+      "id": "component:TerapiaOcupacional/Prontuário de TO",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Prontuário de TO",
+      "desc": "ProntuarioController"
+    },
+    {
       "id": "component:Vestuario/CurvaCompraController",
       "type": "component",
       "module": "Vestuario",
@@ -7279,6 +7314,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:Fisio (app)",
+      "type": "module",
+      "module": "Fisio (app)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
+    },
+    {
       "id": "module:Fisio (biblioteca de exercícios e app)",
       "type": "module",
       "module": "Fisio (biblioteca de exercícios e app)",
@@ -7643,6 +7691,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:ServicoSocial (laudo conjunto)",
+      "type": "module",
+      "module": "ServicoSocial (laudo conjunto)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
+    },
+    {
       "id": "module:Spreadsheet",
       "type": "module",
       "module": "Spreadsheet",
@@ -7678,6 +7739,19 @@
       "permission_prefix": "superadmin.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/Superadmin/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:TerapiaOcupacional",
+      "type": "module",
+      "module": "TerapiaOcupacional",
+      "purpose": "Mede o que a Lei 15.176/2025 exige comprovar: trabalho, locomoção e autocuidado. Alimenta a parte funcional do laudo conjunto com série histórica, não com uma foto única. Planejado pela ADR 0461; lote 8 em construção em Modules/TerapiaOcupacional.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/TerapiaOcupacional/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -18393,6 +18467,13 @@
     },
     {
       "from": "module:ServicoSocial",
+      "to": "module:TerapiaOcupacional",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Evidência funcional da seção da TO (série dos instrumentos e códigos CIF)"
+    },
+    {
+      "from": "module:ServicoSocial",
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -18410,6 +18491,13 @@
       "to": "module:LinhaCuidado",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "module:TerapiaOcupacional",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Evidência funcional da seção da TO (série dos instrumentos e códigos CIF)"
     },
     {
       "from": "module:ServicoSocial",
@@ -18832,6 +18920,74 @@
       "to": "api:/superadmin/*",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "App do paciente"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:Fisio (app)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "App do paciente"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:ServicoSocial (laudo conjunto)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Diário de pacing",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Instrumentos funcionais: WHODAS 2.0",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Mapeamento CIF para a seção funcional do laudo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Prontuário de TO",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Vestuario",
@@ -19459,6 +19615,10 @@
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {
+        "module": "Fisio (app)",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
         "module": "Fisio (biblioteca de exercícios e app)",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
@@ -19472,6 +19632,10 @@
       },
       {
         "module": "Project",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
+        "module": "ServicoSocial (laudo conjunto)",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {
