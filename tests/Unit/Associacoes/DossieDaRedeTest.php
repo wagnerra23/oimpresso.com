@@ -38,7 +38,7 @@ it('calcula os prazos do MROSC (1, 2 e 3 anos de CNPJ)', function () {
 });
 
 it('entidade do Gerente: dado interno fica separado e a abertura sai da Receita', function () {
-    $e = ImportarGerente::entidade('ac-x', ['nome' => 'Assoc X', 'uf' => 'AC', 'cnpj' => '58.593.763/0001-73', 'receita' => 'ativa, aberto 2024-12'], ['lider' => 'Fulana']);
+    $e = ImportarGerente::entidade('ac-x', ['nome' => 'Assoc X', 'uf' => 'AC', 'receita' => 'ativa, aberto 2024-12'], ['lider' => 'Fulana']);
     expect($e['abertura'])->toBe('2024-12')->and($e['uf'])->toBe('AC')
         ->and(json_decode($e['interno'], true))->toBe(['lider' => 'Fulana'])
         ->and(json_decode($e['publico'], true))->not->toHaveKey('lider');
