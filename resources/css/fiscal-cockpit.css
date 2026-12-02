@@ -1506,3 +1506,8 @@
 .fx-page [data-slot="alert"], .fx-page [data-slot="alert-description"] { font-size: var(--fs-3); }
 .fx-page [data-slot="alert-title"] { font-size: var(--fs-4); font-weight: 600; }
 .fx-page [data-slot="alert"] small { font-size: var(--fs-2); }
+
+/* Régua da competência no SPED (página e drawer), como a .fx-validacao do protótipo: fundo
+ * --fx-bg-2, texto neutro; bloqueada = só a borda tinge de laranja (2026-12-02). */
+.fx-page [data-regua], .fx-drawer [data-regua] { background: var(--fx-bg-2); }
+.fx-page [data-regua][data-ok="false"], .fx-drawer [data-regua][data-ok="false"] { border-color: color-mix(in oklch, var(--warn) 28%, var(--fx-border)); }
