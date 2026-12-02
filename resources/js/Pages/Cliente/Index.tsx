@@ -15,7 +15,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   Briefcase,
-  Car,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -34,12 +33,10 @@ import {
   Loader2,
   MapPin,
   MoreVertical,
-  Paperclip,
   Phone,
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
   Star,
   Trash2,
   Truck,
@@ -64,11 +61,13 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
 } from '@/Components/ui/sheet';
+import { Inline } from '@/Components/layout';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -2243,6 +2242,7 @@ function ClienteSheet({
         data-contract="drawer-de-detalhe"
         side="right"
         container={cockpit}
+        showCloseButton={false}
         // 760px conforme ADR 0179 + Cowork blueprint. Larissa biz=4 1280x1024:
         // 760 + AppShellV2 sidebar 240 + main padding ~= 1024px (cabe sem
         // scroll horizontal). Pest Wave B asserta `w-[760px]` no HTML.
@@ -2260,130 +2260,162 @@ function ClienteSheet({
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         {/* ─── Header rico ─────────────────────────────────────────────── */}
-        <SheetHeader className="cw-sheet-header px-6 py-4 space-y-3">
-          <div className="flex items-start gap-4">
-            {/* Z-2.1: drawer header avatar 40px round gradient oklch (alinhado ao protótipo Cowork). */}
-            <ClienteAvatar
-              name={contact?.name ?? '?'}
-              seed={contact?.avatar_hash_seed ?? String(contact?.id ?? 0)}
-              size={40}
-            />
+        {/* Topo no desenho do protótipo (`cliente-drawer760.jsx` `.cd-head`, 2026-12-02):
+            linha 1 = nome + selo do CADASTRO (Ativo/Inativo/Bloqueado) + VIP; linha 2 = PF/PJ ·
+            documento · cidade/UF · cadastrado há; à direita Imprimir, Jana e o fechar. Antes o
+            selo era a situação de OS ("Sem OS"/"Ativo") e os botões ficavam numa 2ª linha. */}
+        <SheetHeader
+          className="cw-sheet-header px-[18px] pt-[14px] pb-[10px] gap-0"
+          style={{ background: 'transparent' }}
+        >
+          <Inline wrap align="start" className="gap-[14px] gap-y-2">
+            <Inline className="gap-[11px] flex-[1_1_260px] min-w-0">
+              <ClienteAvatar
+                name={contact?.name ?? '?'}
+                seed={contact?.avatar_hash_seed ?? String(contact?.id ?? 0)}
+                size={40}
+              />
+              <div className="min-w-0">
+                <Inline className="min-w-0">
+                  <SheetTitle className="text-[15px] font-semibold leading-tight truncate">
+                    {contact?.name ?? 'Cliente'}
+                  </SheetTitle>
+                  {/* Wagner 2026-06-12 — badge status movido pra ESTA linha de identidade (longe do
+                      fechar). 2026-12-02: o selo passa a ser o do cadastro, como no protótipo. */}
+                  <span
+                    className={
+                      'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-[10.5px] ' +
+                      (contact?.bloqueado
+                        ? 'bg-destructive-soft text-destructive-fg border-transparent'
+                        : (contact?.contact_status ?? 'active') === 'inactive'
+                          ? 'bg-muted text-muted-foreground border-border'
+                          : 'bg-success/10 text-success border-success/30')
+                    }
+                  >
+                    {contact?.bloqueado
+                      ? 'Bloqueado'
+                      : (contact?.contact_status ?? 'active') === 'inactive'
+                        ? 'Inativo'
+                        : 'Ativo'}
+                  </span>
+                  {contact?.vip && (
+                    <span className="inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-[10.5px] bg-warning/10 text-warning border-warning/30">
+                      VIP
+                    </span>
+                  )}
+                </Inline>
+                <SheetDescription className="mt-0.5 flex flex-wrap items-center gap-[7px] text-[11.5px] text-[color:var(--text-dim)]">
+                  <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-[7px] font-mono text-[10.5px] text-primary">
+                    {tipo}
+                  </span>
+                  {contact?.tax_number_masked && (
+                    <span className="font-mono tabular-nums">{contact.tax_number_masked}</span>
+                  )}
+                  {(contact?.city || contact?.cidade || contact?.uf || contact?.state) && (
+                    <span className="before:mr-[7px] before:opacity-60 before:content-['·']">
+                      {[contact?.city ?? contact?.cidade, contact?.uf ?? contact?.state].filter(Boolean).join('/')}
+                    </span>
+                  )}
+                  {/* Z-2.1: ContactController::index payload inclui created_at. */}
+                  <span className="before:mr-[7px] before:opacity-60 before:content-['·']">
+                    cadastrado {relativeDate(contact?.created_at ?? null)}
+                  </span>
+                </SheetDescription>
+              </div>
+            </Inline>
 
-            <div className="flex-1 min-w-0">
-              {/* Wagner UX: toggle PF/PJ duplicado removido (toggle REAL fica na
-                  IdentificacaoTab com autosave). Aqui só identidade informativa. */}
-              <SheetTitle className="text-[15px] font-semibold leading-tight truncate">
-                {contact?.name ?? 'Cliente'}
-              </SheetTitle>
-
-              {/* Wagner 2026-06-12 — badge status (Sem OS/Ativo) movido pra ESTA linha
-                  de identidade. Antes ficava no canto direito ENCAVALADO com o X de
-                  fechar do Sheet; agora o topo-direito tem só o X. Inline-flex (não
-                  cria flex container novo) + cor tokenizada (era stone/emerald cru). */}
-              <SheetDescription className="mt-0.5 text-xs">
-                {tipo === 'PJ' ? 'Pessoa jurídica' : 'Pessoa física'}
-                {' · cadastrado '}
-                {/* Z-2.1: ContactController::index payload inclui created_at. */}
-                {relativeDate(contact?.created_at ?? null)}
-                <span
-                  className={
-                    'ml-1.5 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium align-middle ' +
-                    (contact?.status === 'idle'
-                      ? 'bg-muted text-muted-foreground border-border'
-                      : 'bg-success/10 text-success border-success/30')
-                  }
+            {/* Botoes acao -- Imprimir + Jana + fechar, à direita como no protótipo. ADR UI-0015. */}
+            <Inline className="flex-none gap-[7px]">
+              <Button
+                variant="cowork-ghost"
+                onClick={() => {
+                  if (typeof window !== 'undefined') window.print();
+                }}
+              >
+                Imprimir ficha
+              </Button>
+              <Button asChild variant="cowork-primary">
+                <a
+                  href={contact ? `/ia/chat?context=cliente:${contact.id}` : '#'}
+                  title="Abre a Jana com o contexto deste cliente"
                 >
-                  {contact?.status === 'idle' ? 'Sem OS' : 'Ativo'}
-                </span>
-              </SheetDescription>
-            </div>
-          </div>
-
-          {/* Botoes acao -- Imprimir + Copiloto. ADR UI-0015 (cowork canon). */}
-          <div className="flex items-center gap-2 pt-1">
-            <Button
-              variant="cowork-ghost"
-              onClick={() => {
-                // Placeholder Wave B -- window.print() abre dialogo print do navegador.
-                // Wave G implementa CSS @media print + layout dedicado.
-                if (typeof window !== 'undefined') window.print();
-              }}
-            >
-              Imprimir ficha
-            </Button>
-            <Button asChild variant="cowork-primary">
-              <a
-                href={contact ? `/ia/chat?context=cliente:${contact.id}` : '#'}
-                title="Abre a Jana com o contexto deste cliente"
+                  Falar com a Jana →
+                </a>
+              </Button>
+              <SheetClose
+                className="inline-flex size-[30px] items-center justify-center rounded-[8px] border border-border text-[color:var(--text-dim)] transition-colors hover:text-foreground"
+                aria-label="Fechar"
               >
-                Falar com a Jana →
-              </a>
-            </Button>
-          </div>
-
-          {/* Wagner 2026-05-27 iteracao 2 (Proposta F) -- Botoes header pra
-              entidades secundarias: Placas (gate OficinaAuto, contador) + IA.
-              Acesso 1-clique sem poluir tab bar (6 tabs principais focadas em
-              cadastro/operacoes editaveis). Auditoria saiu daqui 2026-06-13 →
-              virou sub-aba de Operações (rail). */}
-          <div className="flex items-center gap-1 pt-1 flex-wrap" role="toolbar" aria-label="Atalhos do drawer">
-            {oficinaAutoEnabled && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('placas')}
-                className={
-                  'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ' +
-                  (activeTab === 'placas'
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-input bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40')
-                }
-                aria-pressed={activeTab === 'placas'}
-                title="Ver veiculos cadastrados pra este cliente"
-              >
-                <Car size={11} aria-hidden />
-                <span>{contact?.vehicles_count ?? 0}</span>
-                <span>placas</span>
-              </button>
-            )}
-            {/* Wagner 2026-06-01 — chip "anexos" ao lado de placas: acesso 1-clique
-                aos documentos (abre Operações → Documentos). Universal (sem gate):
-                anexos valem pra todo cliente, não só OficinaAuto. */}
-            <button
-              type="button"
-              onClick={() => {
-                setOpsSubTab('documents');
-                setActiveTab('operacoes');
-              }}
-              className={
-                'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ' +
-                (activeTab === 'operacoes' && opsSubTab === 'documents'
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-input bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40')
-              }
-              aria-pressed={activeTab === 'operacoes' && opsSubTab === 'documents'}
-              title="Ver anexos do cliente (comprovantes, contratos, fotos)"
-            >
-              <Paperclip size={11} aria-hidden />
-              <span>{liveAnexosCount ?? contact?.documents_count ?? 0}</span>
-              <span>anexos</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('ia')}
-              className={
-                'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ' +
-                (activeTab === 'ia'
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-input bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40')
-              }
-              aria-pressed={activeTab === 'ia'}
-              title="Cards de inteligencia (perfil/risco)"
-            >
-              <Sparkles size={11} aria-hidden />
-              <span>IA</span>
-            </button>
-          </div>
+                <X size={16} aria-hidden />
+              </SheetClose>
+            </Inline>
+          </Inline>
         </SheetHeader>
+
+        {/* Atalhos da gaveta (Placas · IA · anexos) numa faixa própria, como `.cd-chipsrow` do protótipo.
+            Wagner 2026-05-27 (Proposta F): entidades secundárias a 1 clique sem poluir as abas.
+            Auditoria saiu daqui 2026-06-13 → virou sub-aba de Operações (rail). */}
+        <Inline
+          wrap
+          className="gap-[7px] border-b border-border bg-[var(--bg-2)] px-[18px] py-[9px]"
+          role="toolbar"
+          aria-label="Atalhos do drawer"
+        >
+          {oficinaAutoEnabled && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('placas')}
+              className={
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
+                (activeTab === 'placas'
+                  ? 'border-primary/50 bg-primary/10 text-primary'
+                  : 'border-border bg-background text-[color:var(--text-dim)] hover:text-foreground')
+              }
+              aria-pressed={activeTab === 'placas'}
+              title="Ver veiculos cadastrados pra este cliente"
+            >
+              <span className="rounded-full bg-muted px-[5px] font-mono text-[10.5px]">{contact?.vehicles_count ?? 0}</span>
+              <span>placas</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setActiveTab('ia')}
+            className={
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
+              (activeTab === 'ia'
+                ? 'border-primary/50 bg-primary/10 text-primary'
+                : 'border-border bg-background text-[color:var(--text-dim)] hover:text-foreground')
+            }
+            aria-pressed={activeTab === 'ia'}
+            title="Cards de inteligencia (perfil/risco)"
+          >
+            <span>IA</span>
+          </button>
+          {/* Wagner 2026-06-01 — chip "anexos": abre Operações → Documentos. Universal (sem gate). */}
+          <button
+            type="button"
+            onClick={() => {
+              setOpsSubTab('documents');
+              setActiveTab('operacoes');
+            }}
+            className={
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
+              (activeTab === 'operacoes' && opsSubTab === 'documents'
+                ? 'border-primary/50 bg-primary/10 text-primary'
+                : 'border-border bg-background text-[color:var(--text-dim)] hover:text-foreground')
+            }
+            aria-pressed={activeTab === 'operacoes' && opsSubTab === 'documents'}
+            title="Ver anexos do cliente (comprovantes, contratos, fotos)"
+          >
+            <span className="rounded-full bg-muted px-[5px] font-mono text-[10.5px]">{liveAnexosCount ?? contact?.documents_count ?? 0}</span>
+            <span>anexos</span>
+          </button>
+          <span className="ml-auto text-[10.5px] text-[color:var(--text-dim)]">
+            <kbd className="rounded-[5px] border border-border px-[5px] font-mono text-[10.5px]">1</kbd>–
+            <kbd className="rounded-[5px] border border-border px-[5px] font-mono text-[10.5px]">6</kbd> troca de aba
+          </span>
+        </Inline>
 
         {/* ─── 8 Tabs (pattern Show.tsx canon -- border-b-2 + overflow-x-auto) */}
         <nav

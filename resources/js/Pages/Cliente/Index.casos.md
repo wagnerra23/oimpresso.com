@@ -8,6 +8,11 @@ owner: wagner
 last_run: "2026-12-02"
 ---
 
+> ℹ️ **2026-12-02 (mesmo `last_run`): topo da gaveta no desenho do protótipo (G-01/G-02).** Linha 1 com o nome, o selo do
+> cadastro (Ativo/Inativo/Bloqueado, de `bloqueado` e `contact_status`) e VIP; linha 2 com PF/PJ, documento mascarado, cidade/UF e
+> "cadastrado há"; Imprimir, Jana e o fechar à direita; atalhos placas · IA · anexos numa faixa própria com a dica "1–6 troca de
+> aba". O selo deixou de mostrar a situação de OS ("Sem OS"). Nenhuma rota, prop de dado nem gravação mudou. Nenhum UC reexecutado.
+
 > ℹ️ **`last_run` 2026-12-01 → 2026-12-02 (G-6): gaveta de 760px com a forma do protótipo, medida nos dois lados (tema claro).**
 > O que mudou em `Index.tsx`: véu atrás da gaveta preto a 18% (antes 50%), sombra do `.cd-drawer` (antes nenhuma), nome
 > no topo em 15px (antes 18px), abas em 12px com 30px de altura, ativa em texto escuro peso 600 com sublinhado roxo (antes
