@@ -333,6 +333,14 @@ last_run: "2026-12-02"
 - **Teste:** `tests/js/cliente-endereco-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-34 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-32 · Aba Classificação: Segmento em lista e rótulos como o protótipo `[should]`
+- **Persona:** quem classifica o cliente na gaveta (balcão, gestor).
+- **Como usa:** aba Classificação da gaveta do cliente.
+- **Aceite:** Dado a aba aberta · Então a ordem é Papéis, Segmento, Status, Tags, VIP e Bloqueio comercial · E "Segmento" é uma lista de largura toda (não mais 6 botões), que mostra o segmento gravado e grava igual · E os rótulos vêm em caixa alta, com "clique pra alternar" sem parênteses.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdClassificacao`) · itens G-07, G-14 e G-15 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` (a ordem, G-14, e o Status em lista já vieram no #11644).
+- **Teste:** `tests/js/cliente-classificacao-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-32 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
