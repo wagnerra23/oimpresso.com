@@ -1312,14 +1312,14 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         </div>
 
         <Deferred data="customers" fallback={<TableSkeleton />}>
-          {/* 2026-12-01: cantos de 8px de volta (protótipo `.cli-table-v2`, UI-0029). Histórico: canon v3.6 (Wagner 2026-05-25): tabela FLAT — `rounded-lg` removido pra
+          {/* 2026-12-01: cantos de 8px de volta (`rounded-[8px]`: aqui `rounded-lg` vale 12px) (protótipo `.cli-table-v2`, UI-0029). Histórico: canon v3.6 (Wagner 2026-05-25): tabela FLAT — `rounded-lg` removido pra
               parar com aparencia de card. Lista usa borders retas igual /sells.
               canon v3.7 (Wagner 2026-05-25): `mt-1` (4px) gap entre toolbar e tabela
               pra evitar borders coladas.
               canon v3.9 (Wagner 2026-05-25 polish #5): `mt-0` — lista COLADA na
               linha separadora da toolbar (Wagner: "remova o espaço entre lista
               e a linha, cole nela"). 0px gap · borders compartilham · cleaner. */}
-          <div className="rounded-lg border border-border bg-background overflow-hidden" data-contract="tabela-linhas">
+          <div className="rounded-[8px] border border-border bg-background overflow-hidden" data-contract="tabela-linhas">
             <div className="overflow-x-auto">
               {/* Wave G — Tabela turbinada (paridade Cowork blueprint score 9,4/10).
                   Colunas: Avatar HSL · Cliente+sub · Tipo · Documento · Cidade/UF ·
@@ -1378,7 +1378,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                           <td className="px-3 py-2.5">
                             {/* Thread cliente/02 — foto dentro da célula Cliente, como no protótipo
                                 (clientes-page.jsx `.cli-name`: avatar 32px + bloco, gap 10px). */}
-                            <div className="flex items-center gap-2.5 min-w-0 max-w-[296px]">
+                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px]">
                             {/* Wave G — Avatar HSL hash determinístico (Pages/Cliente/_components/Avatar.tsx). */}
                             <ClienteAvatar
                               name={nomeDeExibicao(row)}
