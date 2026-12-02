@@ -10,7 +10,9 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Associacoes\Entities\Assembleia;
 use Modules\Associacoes\Entities\Associacao;
+use Modules\Associacoes\Entities\ConfirmacaoAssembleia;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
 use Modules\Associacoes\Entities\PortalAssociada;
@@ -83,7 +85,77 @@ class PortalAssociadaController extends Controller
             'consentimentos' => $this->consentimentos($associada),
             // Pedido da carteirinha (US-ASSOC-019): só etapa, datas e recado.
             'carteirinha' => app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->daAssociada($biz, (int) $associada->id),
+            // ADR 0470 (canvas PortalAssociada): mensalidade e próxima assembleia.
+            'mensalidade' => $this->mensalidade($biz, $associada),
+            'assembleia' => $this->proximaAssembleia($biz, $associada),
         ]);
+    }
+
+    /**
+     * "Vou participar" (canvas PortalAssociada). É intenção, não presença. Só para assembleia
+     * convocada e futura da associação da associada, na empresa do token. 200 · 404.
+     */
+    public function confirmarAssembleia(Request $request, string $token, int $assembleia): JsonResponse
+    {
+        $linha = $this->tokens->resolver($token);
+        if ($linha === null) {
+            return $this->linkInvalido();
+        }
+        if (! $this->pinAceito($request, $linha)) {
+            return response()->json(['erro' => 'pin'], 403);
+        }
+        /** @var Associada $associada */
+        $associada = $linha->getRelation('associada');
+        $biz = (int) $linha->business_id;
+        $a = Assembleia::withoutGlobalScopes() // SUPERADMIN: rota pública; filtra pelo business do token.
+            ->where('business_id', $biz)->where('associacao_id', (int) $associada->associacao_id)
+            ->where('situacao', 'convocada')->where('data', '>=', now()->startOfDay())->find($assembleia);
+        if ($a === null || $associada->situacao !== 'ativa') {
+            return response()->json(['erro' => 'nao_encontrada'], 404);
+        }
+        ConfirmacaoAssembleia::withoutGlobalScopes() // SUPERADMIN: rota pública; business do token explícito.
+            ->firstOrCreate(
+                ['business_id' => $biz, 'assembleia_id' => (int) $a->id, 'contact_id' => (int) $associada->contact_id],
+                ['confirmada_em' => now()]
+            );
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** @return array<string, mixed> Situação da mensalidade e a próxima em aberto (sem link de PIX: o Financeiro não expõe um). */
+    private function mensalidade(int $biz, Associada $associada): array
+    {
+        $servico = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class);
+        $situacao = $servico->situacoes($biz, [(int) $associada->contact_id])[(int) $associada->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0];
+        $aberto = $servico->titulosDeMensalidade($biz, [(int) $associada->contact_id])
+            ->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true))->sortBy('vencimento')->first();
+
+        return $situacao + [
+            'proxima' => $aberto === null ? null : ['valor' => (float) $aberto->valor_aberto, 'vencimento' => substr((string) $aberto->vencimento, 0, 10)],
+            // TODO(2ª via/PIX): o Financeiro não expõe link de pagamento do título; quando expuser, entra aqui.
+            'pagar_url' => null,
+        ];
+    }
+
+    /** @return array<string, mixed>|null A próxima assembleia convocada da associação da associada. */
+    private function proximaAssembleia(int $biz, Associada $associada): ?array
+    {
+        $a = Assembleia::withoutGlobalScopes() // SUPERADMIN: rota pública; filtra pelo business do token.
+            ->where('business_id', $biz)->where('associacao_id', (int) $associada->associacao_id)
+            ->where('situacao', 'convocada')->where('data', '>=', now()->startOfDay())->orderBy('data')->first();
+        if ($a === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $a->id,
+            'tipo' => $a->tipo,
+            'data' => $a->data->format('Y-m-d\TH:i'),
+            'local' => $a->local,
+            'pauta' => $a->pauta,
+            'confirmada' => ConfirmacaoAssembleia::withoutGlobalScopes() // SUPERADMIN: rota pública; business explícito.
+                ->where('business_id', $biz)->where('assembleia_id', (int) $a->id)->where('contact_id', (int) $associada->contact_id)->exists(),
+        ];
     }
 
     public function pin(Request $request, string $token): JsonResponse

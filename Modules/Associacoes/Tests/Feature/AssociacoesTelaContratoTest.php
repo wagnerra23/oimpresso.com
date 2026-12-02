@@ -93,10 +93,11 @@ it('UC-ASSOC-00 · o menu Associações aparece com pacote e permissão e leva �
     assocTelaComo($this, $this->rep);
     \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
     (new DataController())->modifyAdminMenu();
-    $grupo = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Associações');
-    $this->assertNotNull($grupo, 'o grupo Associações deveria estar na sidebar');
-    $rotas = collect($grupo['children'] ?? [])->map(fn ($c) => parse_url($c['href'], PHP_URL_PATH))->all();
-    expect($rotas)->toContain('/associacoes/lista');
+    // ADR 0470 D6: "Associação" é um link + `ghosts` (as abas do módulo), não mais um dropdown.
+    $grupo = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Associação');
+    $this->assertNotNull($grupo, 'o item Associação deveria estar na sidebar');
+    $rotas = collect($grupo['ghosts'] ?? [])->map(fn ($c) => parse_url($c['href'], PHP_URL_PATH))->all();
+    expect($rotas)->toContain('/associacoes/associadas');
     $this->get('/associacoes/lista')->assertOk();
 
     // Controle negativo: mesma empresa, usuário sem associacoes.access → sem menu e 403.
@@ -104,7 +105,7 @@ it('UC-ASSOC-00 · o menu Associações aparece com pacote e permissão e leva �
     assocTelaComo($this, $sem);
     \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
     (new DataController())->modifyAdminMenu();
-    expect(array_column((new \App\Services\LegacyMenuAdapter())->build(), 'label'))->not->toContain('Associações');
+    expect(array_column((new \App\Services\LegacyMenuAdapter())->build(), 'label'))->not->toContain('Associação');
     $this->get('/associacoes/lista')->assertForbidden();
 });
 

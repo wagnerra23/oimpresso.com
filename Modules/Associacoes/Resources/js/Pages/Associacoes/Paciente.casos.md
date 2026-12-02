@@ -7,10 +7,12 @@ por_que: dado de saúde da associada aparecendo para a associação sem o aceite
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — veredito quando a lane Pest (Unit) publicar o manifesto."
-related_us: []
+related_us: [US-ASSOC-024]
 ---
 
 # Casos de Uso & Aceite — Dossiê do paciente (`/associacoes/associadas/{id}/dossie`)
+
+> **Página da associada (ADR 0470 D6):** a tela ganhou as abas Dados · Mensalidade · Autorizações · Portal · Documentos · Saúde (`?aba=`). A aba Saúde é o dossiê abaixo e segue o aceite `dossie_saude` (UC-PAC-01/02). A aba Mensalidade é defendida por UC-ASSOCI-18 (`Associadas.casos.md`); "Marcar como pago" passa pela baixa do Financeiro (UC-ASSOCM-02).
 
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou.
 

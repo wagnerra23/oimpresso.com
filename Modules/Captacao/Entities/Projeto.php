@@ -23,6 +23,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $lider_contact_id
  * @property int|null $fonte_id
  * @property string $tipo
+ * @property string|null $instrumento
+ * @property string|null $numero_termo
+ * @property \Illuminate\Support\Carbon|null $prazo_inscricao
  * @property string|null $area
  * @property string $situacao
  * @property \Illuminate\Support\Carbon|null $situacao_desde
@@ -46,19 +49,23 @@ class Projeto extends Model
 
     public const SITUACOES = ['ideia', 'elaboracao', 'inscrito', 'aprovado', 'reprovado', 'captando', 'execucao', 'prestacao_contas', 'encerrado'];
 
-    public const TIPOS = ['edital_municipal', 'edital_estadual', 'lei_incentivo', 'emenda_parlamentar', 'convenio_sus', 'captacao_privada', 'voluntariado', 'formalizacao_juridica', 'outro'];
+    public const TIPOS = ['edital_municipal', 'edital_estadual', 'lei_incentivo', 'emenda_parlamentar', 'convenio_sus', 'captacao_privada', 'voluntariado', 'formalizacao_juridica', 'chamamento_mrosc', 'outro'];
+
+    /** Instrumentos do MROSC (Lei 13.019/2014, arts. 16, 17 e 29) — só para o tipo chamamento_mrosc (ADR 0470). */
+    public const INSTRUMENTOS = ['termo_fomento', 'termo_colaboracao', 'acordo_cooperacao'];
 
     public const AREAS = ['saude', 'assistencia_social', 'direitos', 'cultura', 'educacao', 'esporte', 'outro'];
 
     protected $table = 'captacao_projetos';
 
     protected $fillable = [
-        'business_id', 'titulo', 'objetivo', 'proponente_nome', 'proponente_cnpj', 'lider_contact_id', 'fonte_id', 'tipo', 'area', 'situacao', 'situacao_desde',
+        'business_id', 'titulo', 'objetivo', 'proponente_nome', 'proponente_cnpj', 'lider_contact_id', 'fonte_id', 'tipo', 'instrumento', 'numero_termo', 'area', 'situacao', 'situacao_desde', 'prazo_inscricao',
         'valor_solicitado', 'valor_aprovado', 'execucao_inicio', 'execucao_fim', 'prestacao_contas_ate', 'prestacao_entregue_em', 'created_by',
     ];
 
     protected $casts = [
         'situacao_desde' => 'date',
+        'prazo_inscricao' => 'date',
         'execucao_inicio' => 'date',
         'execucao_fim' => 'date',
         'prestacao_contas_ate' => 'date',
@@ -93,6 +100,18 @@ class Projeto extends Model
     public function comprovantes(): HasMany
     {
         return $this->hasMany(Comprovante::class, 'projeto_id');
+    }
+
+    /** Cronograma do projeto (ADR 0470): etapas em ordem. */
+    public function etapas(): HasMany
+    {
+        return $this->hasMany(Etapa::class, 'projeto_id')->orderBy('ordem')->orderBy('id');
+    }
+
+    /** Documentos que o edital exige (ADR 0470). */
+    public function exigencias(): HasMany
+    {
+        return $this->hasMany(Exigencia::class, 'projeto_id');
     }
 
     /** Plano de trabalho do projeto (US-CAPT-004). */

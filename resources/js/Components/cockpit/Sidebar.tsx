@@ -143,7 +143,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   'terapia ocupacional': Hand,
   'serviço social': HandHeart, 'servico social': HandHeart,
   'ficha técnica (apoio acr 2016)': FileText,
-  'associações': HeartHandshake, associacoes: HeartHandshake,
+  'associações': HeartHandshake, associacoes: HeartHandshake, 'associação': HeartHandshake, associacao: HeartHandshake,
   associadas: Users,
   painel: LayoutDashboard,
   'captação': PiggyBank, captacao: PiggyBank,
@@ -287,8 +287,9 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     key: 'rede',
     label: 'ASSOCIAÇÃO',
     // Jurídico só chega aqui para quem tem a permissão de advogado do próprio módulo.
-    items: ['Associações', 'Captação', 'Direitos', 'Jurídico'],
-    ordem: ['Associações', 'Captação', 'Direitos', 'Jurídico'],
+    // ADR 0470 D6: o item é "Associação" (um link + abas); "Associações" fica como apelido do legado.
+    items: ['Associação', 'Associações', 'Captação', 'Direitos', 'Jurídico'],
+    ordem: ['Associação', 'Associações', 'Captação', 'Direitos', 'Jurídico'],
   },
   {
     key: 'financas',

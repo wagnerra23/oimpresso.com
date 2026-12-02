@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Plus, Search } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import { PageHeader } from '@/Components/PageHeader';
+import CaptacaoHeader, { trilhaCaptacao } from './_components/CaptacaoHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { FormGrid, FormSection } from '@/Components/ui/form-section';
@@ -57,6 +57,7 @@ const ROTULO_TIPO_FONTE: Record<string, string> = {
   doacao_pf: 'Doação de pessoa',
   parceria: 'Parceria',
   voluntariado: 'Voluntariado',
+  chamamento_mrosc: 'Chamamento público (MROSC)',
   outro: 'Outro',
 };
 const hoje = () => new Date().toLocaleDateString('en-CA');
@@ -231,7 +232,8 @@ export default function Fontes({ filtros, pode_editar, tipos, fontes }: Props) {
   return (
     <div data-screen-label="Captação · Fontes de recurso">
       <div data-contract="cabecalho">
-        <PageHeader
+        <CaptacaoHeader
+          active="fontes"
           title="Fontes de recurso"
           subtitle="Editais, leis de incentivo, emendas parlamentares, fundos, doações, parcerias e voluntariado"
           actions={pode_editar ? <Button onClick={() => setEditando('nova')}><Plus className="size-4" aria-hidden="true" /> Nova fonte</Button> : undefined}
@@ -274,4 +276,4 @@ export default function Fontes({ filtros, pode_editar, tipos, fontes }: Props) {
   );
 }
 
-Fontes.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+Fontes.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaCaptacao('Fontes')}>{page}</AppShellV2>;

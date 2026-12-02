@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { router, useForm, usePage } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -411,10 +412,12 @@ export default function Dossie(props: Props) {
   const sub = [a.sigla, `${a.cidade}/${a.uf}`, a.cnpj ? `CNPJ ${a.cnpj}` : 'sem CNPJ', a.fundada_em ? `desde ${dataBR(a.fundada_em)}` : null].filter(Boolean).join(' · ');
 
   return (
-    <AppShellV2>
+    <AppShellV2 breadcrumbItems={[{ label: 'Associação', href: '/associacoes' }, { label: 'Dossiê' }]}>
       <PageHeader
         title={`Dossiê · ${a.nome}`}
         subtitle={sub}
+        // ADR 0470 D6: a aba "Dossiê" da Associação — as mesmas abas do módulo, da lista do menu.
+        below={<div className="px-6 pt-3"><ModuleTabs modulo={['Associação', 'Associações']} active="dossie" /></div>}
         actions={
           <div className="flex items-center gap-2">
             {props.podeEditar ? (

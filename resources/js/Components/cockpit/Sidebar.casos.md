@@ -4,7 +4,7 @@ irmaos: Sidebar.charter.md (lei) · ../../Layouts/AppShellV2.casos.md (largura/a
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a sidebar aparece em TODA tela — regressão aqui atinge o ERP inteiro de uma vez.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 ---
 
 # Casos de Uso & Aceite — `Sidebar`
@@ -174,10 +174,10 @@ last_run: "2026-12-01"
   regras injetadas em 2026-11-19: ativo `oklch(0.34 0.05 295)` com barra `oklch(0.62 0.15 295)`,
   demais `oklch(0.28 0.035 295 / 0.35)`.
 
-### UC-SB-18 · SAÚDE e REDE só aparecem com o pacote do módulo ativo 🧪
-- **Aceite:** Dado uma empresa sem nenhum pacote de Saúde/Rede · Então os cabeçalhos SAÚDE e REDE
+### UC-SB-18 · SAÚDE e ASSOCIAÇÃO só aparecem com o pacote do módulo ativo 🧪
+- **Aceite:** Dado uma empresa sem nenhum pacote de Saúde/Rede · Então os cabeçalhos SAÚDE e ASSOCIAÇÃO (chave `rede`; rótulo ASSOCIAÇÃO desde a ADR 0469)
   não aparecem. Dado o pacote do Fisio (ou Associações/Captação) ativo e a permissão do usuário ·
-  Então o item é publicado e o grupo aparece **logo após COMERCIAL**, na ordem SAÚDE → REDE.
+  Então o item é publicado e o grupo aparece **logo após COMERCIAL**, na ordem SAÚDE → ASSOCIAÇÃO.
 - **Origem:** lote S1, [W] 2026-12-01 (prévia aprovada) · ADR 0462 (emenda à ADR 0180), ADR 0461.
 - **Teste:** `tests/Feature/Sidebar/GruposSaudeRedeSidebarTest.php` (Pest, lane sqlite: roda o
   `modifyAdminMenu` real com a regra de acesso real do módulo) e `tests/js/sidebar-saude-rede.test.tsx`

@@ -9,12 +9,15 @@
 // registra o consentimento por finalidade. O celular chega mascarado do servidor. Não existe mais
 // aceite "aparecer para a rede" (ADR 0469): a lista é da própria associação.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Check, Copy, Plus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import { PageHeader } from '@/Components/PageHeader';
+import { Grid } from '@/Components/layout';
+import KpiCard from '@/Components/shared/KpiCard';
+import AssociacaoHeader, { trilhaAssociacao } from './_components/AssociacaoHeader';
+import { MensalidadeBadge, type Mensalidade } from './_components/mensalidade';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -43,17 +46,21 @@ interface Associada {
   area_ate: string | null;
   /** Etapa do pedido da carteirinha (1 a 6); null = sem pedido (US-ASSOC-019). */
   carteirinha: number | null;
+  /** ADR 0470: situação da mensalidade, lida do Financeiro. */
+  mensalidade: Mensalidade;
 }
 interface AssociacaoOpcao { id: number; nome: string; cidade: string }
 interface Termo { finalidade: string; versao: string; titulo: string; texto: string; obrigatorio: boolean }
 interface ContatoOpcao { id: number; nome: string; telefone: string }
 interface Props {
-  filtros: { associacao: string; situacao: string };
+  filtros: { associacao: string; situacao: string; mensalidade?: string };
   pode_editar: boolean;
   situacoes: string[];
   termos: Termo[];
   associacoes?: AssociacaoOpcao[];
   associadas?: Associada[];
+  /** ADR 0470: contagem por situação da mensalidade, sem o filtro de mensalidade (para os KPIs). */
+  contagem_mensalidade?: { todas: number; em_dia: number; atrasada: number; sem_mensalidade: number };
 }
 
 const TODAS = '__todas__';
@@ -64,19 +71,27 @@ const hoje = () => new Date().toLocaleDateString('en-CA');
 const dataBr = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—');
 const Erro = ({ msg }: { msg?: string }) => (msg ? <p className="text-xs text-destructive">{msg}</p> : null);
 
-function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada) => void, onAutorizacoes: (a: Associada) => void, onArea: (a: Associada) => void, onCarteirinha: (a: Associada) => void): ColumnDef<Associada, unknown>[] {
+function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada) => void, onAutorizacoes: (a: Associada) => void, onArea: (a: Associada) => void, onCarteirinha: (a: Associada) => void, variasAssociacoes = true): ColumnDef<Associada, unknown>[] {
   const cols: ColumnDef<Associada, unknown>[] = [
     {
       id: 'nome',
       accessorFn: (a) => a.nome ?? '',
       header: 'Associada',
+      // ADR 0470 D6: o nome leva à página da associada (o dossiê do paciente, com as abas).
       cell: ({ row: { original: a } }) => (a.nome
-        ? <span className="font-medium">{a.nome}</span>
+        ? <Link href={`/associacoes/associadas/${a.id}/dossie`} className="font-medium underline-offset-4 hover:underline">{a.nome}</Link>
         : <span className="text-muted-foreground" title="Nome reservado à associação">Nome reservado à associação</span>),
     },
     { id: 'celular', accessorFn: (a) => a.celular, header: 'Celular', cell: ({ row: { original: a } }) => <span className="tabular-nums">{a.celular || '—'}</span> },
     { id: 'cidade', accessorFn: (a) => a.cidade, header: 'Cidade' },
-    { id: 'associacao', accessorFn: (a) => a.associacao, header: 'Associação' },
+    {
+      id: 'mensalidade',
+      accessorFn: (a) => (a.mensalidade?.situacao === 'atrasada' ? 100 + a.mensalidade.meses : a.mensalidade?.situacao === 'em_dia' ? 1 : 0),
+      header: 'Mensalidade',
+      cell: ({ row: { original: a } }) => (a.mensalidade ? <MensalidadeBadge m={a.mensalidade} /> : null),
+    },
+    // Cada associação é uma empresa (ADR 0470 D0): a coluna só aparece na empresa com várias fichas.
+    ...(variasAssociacoes ? [{ id: 'associacao', accessorFn: (a: Associada) => a.associacao, header: 'Associação' } as ColumnDef<Associada, unknown>] : []),
     {
       id: 'situacao',
       accessorFn: (a) => a.situacao,
@@ -491,30 +506,46 @@ function Carteirinha({ associada, onClose }: { associada: Associada; onClose: ()
   );
 }
 
-export default function Associadas({ filtros, pode_editar, situacoes, termos, associacoes, associadas }: Props) {
+export default function Associadas({ filtros, pode_editar, situacoes, termos, associacoes, associadas, contagem_mensalidade: c }: Props) {
   const [criando, setCriando] = useState(false);
   const [desligando, setDesligando] = useState<Associada | null>(null);
   const [autorizando, setAutorizando] = useState<Associada | null>(null);
   const [area, setArea] = useState<Associada | null>(null);
   const [carteirinha, setCarteirinha] = useState<Associada | null>(null);
-  const filtrar = (campo: 'associacao' | 'situacao', valor: string) => {
+  const filtrar = (campo: 'associacao' | 'situacao' | 'mensalidade', valor: string) => {
     const f = { ...filtros, [campo]: valor };
     router.get('/associacoes/associadas', Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });
   };
+  const variasAssociacoes = (associacoes?.length ?? 0) > 1;
+  // KPIs-filtro (canvas AssocAssociadas): a contagem vem do servidor, sem o filtro de mensalidade.
+  const lista = associadas ?? [];
+  const kpi = (chave: string, rotulo: string, valor: number, tom: 'default' | 'success' | 'danger' | 'warning') => (
+    <button type="button" className="text-left" aria-pressed={(filtros.mensalidade ?? '') === chave} onClick={() => filtrar('mensalidade', (filtros.mensalidade ?? '') === chave ? '' : chave)}>
+      <KpiCard label={rotulo} value={valor} tone={tom} selected={(filtros.mensalidade ?? '') === chave} />
+    </button>
+  );
 
   return (
-    <div data-screen-label="Associações · Associadas">
+    <div data-screen-label="Associação · Associadas">
       <div data-contract="cabecalho">
-        <PageHeader
+        <AssociacaoHeader
+          active="associadas"
           title="Associadas"
-          subtitle="Quem faz parte da associação"
+          subtitle="Quem faz parte da associação · mensalidade lida do Financeiro"
+          badges={{ associadas: lista.length || null }}
           actions={pode_editar ? <Button onClick={() => setCriando(true)} disabled={!associacoes}><Plus className="size-4" aria-hidden="true" /> Nova associada</Button> : undefined}
         />
       </div>
       <div className="flex flex-col gap-4 p-4">
+        <Grid fit="sm" gap={3} data-contract="kpis-mensalidade">
+          {kpi('', 'Todas', c?.todas ?? lista.length, 'default')}
+          {kpi('em_dia', 'Em dia', c?.em_dia ?? 0, 'success')}
+          {kpi('inadimplentes', 'Inadimplentes', c?.atrasada ?? 0, 'danger')}
+          {kpi('sem_mensalidade', 'Sem mensalidade', c?.sem_mensalidade ?? 0, 'warning')}
+        </Grid>
         <div data-contract="filtros" className="flex flex-wrap gap-3">
           <Deferred data="associacoes" fallback={<Skeleton className="h-9 w-56" />}>
-            <div className="flex w-64 flex-col gap-1.5">
+            <div className={variasAssociacoes ? 'flex w-64 flex-col gap-1.5' : 'hidden'}>
               <Label>Associação</Label>
               <Select value={filtros.associacao || TODAS} onValueChange={(v) => filtrar('associacao', v === TODAS ? '' : v)}>
                 <SelectTrigger aria-label="Filtrar por associação"><SelectValue /></SelectTrigger>
@@ -539,7 +570,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
         <div data-contract="lista">
           <Deferred data="associadas" fallback={<Skeleton className="h-40 w-full" />}>
             <DataTable<Associada>
-              columns={colunas(pode_editar, termos, setDesligando, setAutorizando, setArea, setCarteirinha)}
+              columns={colunas(pode_editar, termos, setDesligando, setAutorizando, setArea, setCarteirinha, variasAssociacoes)}
               data={associadas ?? []}
               caption="Associadas"
               rowKey={(a) => a.id}
@@ -557,4 +588,4 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
   );
 }
 
-Associadas.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+Associadas.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaAssociacao('Associadas')}>{page}</AppShellV2>;

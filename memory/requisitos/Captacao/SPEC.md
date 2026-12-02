@@ -140,6 +140,18 @@ Pedido de [W] em 2026-12-02 ("tudo tem que estar ligado, eu quero ver"). Até aq
 
 **Fora:** emenda paga virando aporte (US-CAPT-007, planejada).
 
+### US-CAPT-009 · Chamamento público (MROSC) e gestão dos projetos — **P1**
+
+> owner: claude · priority: p1 · status: in_progress · type: story
+
+**Implementado em:** `Modules/Captacao/Database/Migrations/2026_12_02_000002_add_mrosc_e_gestao_de_projetos_to_captacao.php` · `Modules/Captacao/Entities/Projeto.php` · `Modules/Captacao/Entities/Fonte.php` · `Modules/Captacao/Entities/Etapa.php` · `Modules/Captacao/Entities/Exigencia.php` · `Modules/Captacao/Services/GestaoDoProjeto.php` · `Modules/Captacao/Http/Controllers/ProjetosController.php` · `Modules/Captacao/Http/Controllers/GestaoDoProjetoController.php` · `Modules/Captacao/Services/DeclaracaoArt39.php` · `Modules/Captacao/Resources/js/Pages/Captacao/Projeto.tsx` · `Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx`
+
+**Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php` (UC-CAPTP-10..11, UC-CAPTF-06, UC-CAPTG-00..10)
+
+**DoD:** tipo "Chamamento público (MROSC)" em projeto e fonte; projeto MROSC exige instrumento (termo de fomento, termo de colaboração ou acordo de cooperação) e guarda o número do termo; página do projeto com cronograma de etapas (responsável contato da empresa, prazo, concluir, reordenar), checklist das exigências do edital com documento, progresso e próximo prazo (urgente até 7 dias); lista de projetos com progresso e próximo prazo; tudo isolado por empresa.
+
+Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). ADR 0470. A prestação de contas continua na tela dela. Telas do canvas aprovado (CaptProjetos, CaptProjeto, CaptExigencias, CaptNovoProjeto, CaptAnexar) feitas, com "Gerar pelo modelo" da declaração do art. 39 (PDF que atende a exigência) e o mesmo cabeçalho de abas em Fontes, Emendas, Aportes e Prestação de contas.
+
 ## Histórico
 
 - 2026-11-14 · v1.0 — criado com a onda 1 da ADR 0452; US-CAPT-001 entregue (camada de dados), 002 a 005 planejadas.

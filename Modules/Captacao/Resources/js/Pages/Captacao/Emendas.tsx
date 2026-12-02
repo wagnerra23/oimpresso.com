@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Plus, Search, X } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import { PageHeader } from '@/Components/PageHeader';
+import CaptacaoHeader, { trilhaCaptacao } from './_components/CaptacaoHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { DocumentInput } from '@/Components/ui/document-input';
@@ -527,7 +527,8 @@ export default function Emendas({ filtros, pode_editar, situacoes, beneficiarias
   return (
     <div data-screen-label="Captação · Emendas parlamentares">
       <div data-contract="cabecalho">
-        <PageHeader
+        <CaptacaoHeader
+          active="emendas"
           title="Emendas parlamentares"
           subtitle="Da indicação do deputado ao pagamento e à prestação de contas, com o cadastro e as pendências no SIGEF/SC Transferências"
           actions={pode_editar ? <Button onClick={() => setEditando('nova')}><Plus className="size-4" aria-hidden="true" /> Nova emenda</Button> : undefined}
@@ -584,4 +585,4 @@ export default function Emendas({ filtros, pode_editar, situacoes, beneficiarias
   );
 }
 
-Emendas.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+Emendas.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaCaptacao('Emendas')}>{page}</AppShellV2>;

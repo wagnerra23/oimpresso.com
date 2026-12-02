@@ -1,0 +1,234 @@
+// @memcofre
+//   tela: /associacoes/documentos
+//   module: Associacoes
+//   stories: US-ASSOC-002 · ADR 0470 (UC-ASSOCD-00..03)
+//   permissao: associacoes.access · enviar, tirar e trocar diretoria exigem associacoes.editar
+//
+// Documentos e diretoria (ADR 0470 · canvas AssocDocumentos). Grade dos documentos da associação com
+// a validade (vence em N dias, vencido), envio de documento e "Trocar diretoria pela ata": a pessoa
+// envia a ata e confirma os nomes e cargos (a leitura automática da ata fica fora deste lote).
+// Os mesmos documentos alimentam a Prontidão do Painel e as exigências dos projetos da Captação.
+import AppShellV2 from '@/Layouts/AppShellV2';
+import { router, useForm } from '@inertiajs/react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Plus, Trash2, Upload, UserCog } from 'lucide-react';
+import { Grid, Inline, Stack, Text } from '@/Components/layout';
+import EmptyState from '@/Components/shared/EmptyState';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Card } from '@/Components/ui/card';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import AssociacaoHeader, { trilhaAssociacao } from './_components/AssociacaoHeader';
+import { TIPOS_DOCUMENTO, dataBR, type DocumentoFicha, type Pendencia } from './_components/tipos';
+
+interface Membro { cargo: string; nome: string }
+interface Props {
+  pode_editar: boolean;
+  associacao: { id: number; nome: string; diretoria: Membro[]; diretoria_atualizada_em: string | null; pendencia: Pendencia } | null;
+  documentos: DocumentoFicha[];
+  tipos: string[];
+  cargos: string[];
+}
+
+/** Validade: vencido · vence em N dias (até 30) · válido até · sem validade. */
+function BadgeValidade({ d }: { d: DocumentoFicha }) {
+  if (!d.validade) return <Badge variant="neutral">Sem validade</Badge>;
+  if (d.vencido) return <Badge variant="danger">Vencido</Badge>;
+  const dias = Math.round((new Date(`${d.validade}T00:00:00`).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000);
+  if (dias <= 30) return <Badge variant="warning">Vence em {dias} {dias === 1 ? 'dia' : 'dias'}</Badge>;
+  return <Badge variant="success">Válido</Badge>;
+}
+
+function EnviarDocumento({ associacaoId, tipos, tipoInicial, onClose }: { associacaoId: number; tipos: string[]; tipoInicial?: string; onClose: () => void }) {
+  const form = useForm<{ arquivo: File | null; tipo: string; descricao: string; validade: string; voltar: string }>({ arquivo: null, tipo: tipoInicial ?? '', descricao: '', validade: '', voltar: 'documentos' });
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    form.post(`/associacoes/${associacaoId}/documentos`, { forceFormData: true, preserveScroll: true, onSuccess: onClose });
+  };
+  return (
+    <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
+      <SheetContent className="w-full sm:max-w-md">
+        <form onSubmit={enviar}>
+          <Stack gap={4}>
+            <SheetHeader>
+              <SheetTitle>Enviar documento</SheetTitle>
+              <SheetDescription>PDF ou foto, até 10 MB. A validade faz o aviso de "vence em N dias".</SheetDescription>
+            </SheetHeader>
+            <Stack gap={3} className="mx-4">
+              <Stack gap={1}>
+                <Label>Tipo</Label>
+                <Select value={form.data.tipo} onValueChange={(v) => form.setData('tipo', v)}>
+                  <SelectTrigger aria-label="Tipo do documento"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                  <SelectContent>{tipos.map((t) => <SafeSelectItem key={t} value={t}>{TIPOS_DOCUMENTO[t] ?? t}</SafeSelectItem>)}</SelectContent>
+                </Select>
+                {form.errors.tipo && <Text size="xs" tone="destructive">{form.errors.tipo}</Text>}
+              </Stack>
+              <Stack gap={1}>
+                <Label htmlFor="doc-desc">Descrição (opcional)</Label>
+                <Input id="doc-desc" value={form.data.descricao} onChange={(e) => form.setData('descricao', e.target.value)} />
+              </Stack>
+              <Stack gap={1}>
+                <Label htmlFor="doc-validade">Validade (opcional)</Label>
+                <Input id="doc-validade" type="date" value={form.data.validade} onChange={(e) => form.setData('validade', e.target.value)} />
+              </Stack>
+              <Stack gap={1}>
+                <Label htmlFor="doc-arquivo">Arquivo</Label>
+                <Input id="doc-arquivo" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)} />
+                {form.errors.arquivo && <Text size="xs" tone="destructive">{form.errors.arquivo}</Text>}
+              </Stack>
+            </Stack>
+            <SheetFooter>
+              <Button type="submit" disabled={form.processing || !form.data.arquivo || !form.data.tipo}><Upload className="size-4" aria-hidden="true" /> Enviar</Button>
+            </SheetFooter>
+          </Stack>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}
+/** "Trocar diretoria pela ata": a pessoa confere os nomes lidos da ata e grava. */
+function TrocarDiretoria({ associacaoId, atual, cargos, onClose, onEnviarAta }: { associacaoId: number; atual: Membro[]; cargos: string[]; onClose: () => void; onEnviarAta: () => void }) {
+  const form = useForm<{ membros: Membro[] }>({ membros: atual.length ? atual : [{ cargo: 'Presidente', nome: '' }, { cargo: 'Vice-presidente', nome: '' }, { cargo: 'Tesoureira', nome: '' }, { cargo: 'Secretária', nome: '' }] });
+  const muda = (i: number, campo: keyof Membro, v: string) => form.setData('membros', form.data.membros.map((m, j) => (j === i ? { ...m, [campo]: v } : m)));
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    form.transform((d) => ({ membros: d.membros.filter((m) => m.nome.trim()) }));
+    form.post(`/associacoes/${associacaoId}/diretoria/membros`, { preserveScroll: true, onSuccess: onClose });
+  };
+  return (
+    <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        <form onSubmit={enviar}>
+          <Stack gap={4}>
+            <SheetHeader>
+              <SheetTitle>Trocar diretoria pela ata</SheetTitle>
+              <SheetDescription>Envie a ata de eleição em Documentos e confira aqui os nomes e cargos. A ata enviada fecha a pendência de diretoria.</SheetDescription>
+            </SheetHeader>
+            <Stack gap={3} className="mx-4">
+              <Button type="button" variant="ghost" onClick={onEnviarAta}><Upload className="size-4" aria-hidden="true" /> Enviar a ata da eleição</Button>
+              {form.data.membros.map((m, i) => (
+                <Inline key={i} gap={2} align="end">
+                  <Stack gap={1} className="w-40">
+                    <Label className="text-xs">Cargo</Label>
+                    <Select value={m.cargo} onValueChange={(v) => muda(i, 'cargo', v)}>
+                      <SelectTrigger aria-label={`Cargo ${i + 1}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>{cargos.map((c) => <SafeSelectItem key={c} value={c}>{c}</SafeSelectItem>)}</SelectContent>
+                    </Select>
+                  </Stack>
+                  <Stack gap={1} className="min-w-0 flex-1">
+                    <Label htmlFor={`dir-${i}`} className="text-xs">Nome</Label>
+                    <Input id={`dir-${i}`} value={m.nome} onChange={(e) => muda(i, 'nome', e.target.value)} />
+                  </Stack>
+                  <Button type="button" variant="ghost" size="sm" aria-label={`Tirar ${m.cargo}`} onClick={() => form.setData('membros', form.data.membros.filter((_, j) => j !== i))}><Trash2 className="size-4" aria-hidden="true" /></Button>
+                </Inline>
+              ))}
+              <Button type="button" variant="ghost" size="sm" onClick={() => form.setData('membros', [...form.data.membros, { cargo: 'Outro', nome: '' }])}><Plus className="size-4" aria-hidden="true" /> Mais um cargo</Button>
+              {form.errors.membros && <Text size="xs" tone="destructive">{form.errors.membros}</Text>}
+            </Stack>
+            <SheetFooter>
+              <Button type="submit" disabled={form.processing || !form.data.membros.some((m) => m.nome.trim())}>Confirmar diretoria</Button>
+            </SheetFooter>
+          </Stack>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export default function Documentos({ pode_editar, associacao, documentos, tipos, cargos }: Props) {
+  const [enviando, setEnviando] = useState<string | null>(null);
+  const [trocando, setTrocando] = useState(false);
+  if (associacao === null) {
+    return (
+      <div data-screen-label="Associação · Documentos e diretoria">
+
+        <div data-contract="cabecalho">
+          <AssociacaoHeader active="documentos" title="Documentos e diretoria" />
+        </div>
+        <EmptyState icon="folder-open" title="A ficha da associação ainda não existe" description="Cadastre a associação em Associações para enviar estatuto, ata e certidões." />
+      </div>
+    );
+  }
+  const vencendo = documentos.filter((d) => d.vencido || (d.validade && (new Date(`${d.validade}T00:00:00`).getTime() - Date.now()) / 86400000 <= 30)).length;
+  const tirar = (d: DocumentoFicha) => {
+    const motivo = window.prompt('Por que o documento sai da lista? (ele continua guardado)');
+    if (motivo && motivo.trim().length >= 3) router.post(`/associacoes/documentos/${d.id}/tirar`, { motivo: motivo.trim() }, { preserveScroll: true });
+  };
+
+  return (
+    <div data-screen-label="Associação · Documentos e diretoria">
+      <AssociacaoHeader
+        active="documentos"
+        title="Documentos e diretoria"
+        subtitle={`${documentos.length} documento${documentos.length === 1 ? '' : 's'}${vencendo ? ` · ${vencendo} vencido${vencendo === 1 ? '' : 's'} ou vencendo` : ''}`}
+        badges={{ documentos: documentos.length }}
+        actions={pode_editar ? <Button onClick={() => setEnviando('')}><Upload className="size-4" aria-hidden="true" /> Enviar documento</Button> : undefined}
+      />
+      <Grid cols={3} gap={4} className="p-4">
+        <Card className="col-span-3 p-0 lg:col-span-2" data-contract="documentos">
+          {documentos.length === 0 ? (
+            <EmptyState icon="folder-open" title="Nenhum documento enviado" description="Comece pelo estatuto, a ata de eleição da diretoria, o cartão CNPJ e as certidões." />
+          ) : (
+            <table className="w-full text-sm">
+              <caption className="sr-only">Documentos da associação</caption>
+              <thead className="border-b border-border text-left text-xs text-muted-foreground">
+                <tr><th className="p-3">Documento</th><th className="p-3">Validade</th><th className="p-3">Situação</th><th className="p-3 text-right">Ações</th></tr>
+              </thead>
+              <tbody>
+                {documentos.map((d) => (
+                  <tr key={d.id} className="border-b border-border">
+                    <td className="p-3"><Stack gap={0}><Text size="sm" weight="medium">{TIPOS_DOCUMENTO[d.tipo] ?? d.tipo}</Text>{d.descricao && <Text size="xs" tone="muted">{d.descricao}</Text>}</Stack></td>
+                    <td className="p-3 tabular-nums">{d.validade ? dataBR(d.validade) : 'sem validade'}</td>
+                    <td className="p-3"><BadgeValidade d={d} /></td>
+                    <td className="p-3">
+                      <Inline gap={1} justify="end">
+                        <Button variant="ghost" size="sm" asChild><a href={d.url} target="_blank" rel="noreferrer">Abrir</a></Button>
+                        {pode_editar && <Button variant="ghost" size="sm" onClick={() => tirar(d)}>Tirar</Button>}
+                      </Inline>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Card>
+        <Card className="col-span-3 p-4 lg:col-span-1" data-contract="diretoria">
+          <Stack gap={3}>
+            <Inline justify="between" gap={2}>
+              <Stack gap={0}>
+                <Text weight="semibold">Diretoria</Text>
+                <Text size="xs" tone="muted">Mandato atual{associacao.diretoria_atualizada_em ? ` · ata de ${dataBR(associacao.diretoria_atualizada_em)}` : ''}</Text>
+              </Stack>
+              {pode_editar && <Button variant="ghost" size="sm" onClick={() => setTrocando(true)}><UserCog className="size-4" aria-hidden="true" /> Trocar pela ata</Button>}
+            </Inline>
+            {associacao.pendencia.estado !== 'em_dia' && (
+              <Badge variant={associacao.pendencia.estado === 'atrasada' ? 'danger' : 'warning'}>
+                {associacao.pendencia.estado === 'atrasada' ? `Ata atrasada há ${associacao.pendencia.dias_atraso} dias` : `Ata nova até ${dataBR(associacao.pendencia.vence_em)}`}
+              </Badge>
+            )}
+            {associacao.diretoria.length === 0 ? (
+              <Text size="sm" tone="muted">Os nomes da diretoria entram pela ata de eleição.</Text>
+            ) : (
+              <Stack gap={0} divider>
+                {associacao.diretoria.map((m) => (
+                  <Stack key={`${m.cargo}-${m.nome}`} gap={0} className="py-2">
+                    <Text size="sm" weight="medium">{m.nome}</Text>
+                    <Text size="xs" tone="muted">{m.cargo}</Text>
+                  </Stack>
+                ))}
+              </Stack>
+            )}
+          </Stack>
+        </Card>
+      </Grid>
+      {enviando !== null && <EnviarDocumento associacaoId={associacao.id} tipos={tipos} tipoInicial={enviando || undefined} onClose={() => setEnviando(null)} />}
+      {trocando && <TrocarDiretoria associacaoId={associacao.id} atual={associacao.diretoria} cargos={cargos} onClose={() => setTrocando(false)} onEnviarAta={() => { setTrocando(false); setEnviando('ata_diretoria'); }} />}
+    </div>
+  );
+}
+
+Documentos.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaAssociacao('Documentos e diretoria')}>{page}</AppShellV2>;
