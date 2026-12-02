@@ -16,10 +16,11 @@
 //  - A11y: label htmlFor + aria-invalid + aria-describedby
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Search, CheckCircle2, AlertCircle, User, Building2 } from 'lucide-react';
+import { Loader2, Search, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
+import { Grid, Inline } from '@/Components/layout';
 import { maskCPF, maskCNPJ, onlyDigits } from '@/Lib/br-mask';
 import { validateCPF, validateCNPJ } from '@/Lib/br-validate';
 
@@ -30,6 +31,8 @@ export interface ContactInfo {
   fantasia?: string | null;
   cpf_cnpj_masked?: string | null;
   ie?: string | null;
+  // G-09 (2026-12-02) — só PJ, como no protótipo `cliente-drawer760.jsx`.
+  inscricao_municipal?: string | null;
   rg?: string | null;
   nascimento?: string | null;
   contato?: string | null;
@@ -109,6 +112,7 @@ export default function IdentificacaoTab({
   const [fantasia, setFantasia] = useState<string>(contact.fantasia ?? '');
   const [doc, setDoc] = useState<string>(contact.cpf_cnpj_masked ?? '');
   const [ie, setIe] = useState<string>(contact.ie ?? '');
+  const [im, setIm] = useState<string>(contact.inscricao_municipal ?? '');
   const [rg, setRg] = useState<string>(contact.rg ?? '');
   const [nascimento, setNascimento] = useState<string>(contact.nascimento ?? '');
   const [contatoNome, setContatoNome] = useState<string>(contact.contato ?? '');
@@ -134,6 +138,7 @@ export default function IdentificacaoTab({
     setFantasia(contact.fantasia ?? '');
     setDoc(contact.cpf_cnpj_masked ?? '');
     setIe(contact.ie ?? '');
+    setIm(contact.inscricao_municipal ?? '');
     setRg(contact.rg ?? '');
     setNascimento(contact.nascimento ?? '');
     setContatoNome(contact.contato ?? '');
@@ -223,6 +228,7 @@ export default function IdentificacaoTab({
     else if (field === 'fantasia') setFantasia((previousValue as string) ?? '');
     else if (field === 'doc') setDoc((previousValue as string) ?? '');
     else if (field === 'ie') setIe((previousValue as string) ?? '');
+    else if (field === 'inscricao_municipal') setIm((previousValue as string) ?? '');
     else if (field === 'rg') setRg((previousValue as string) ?? '');
     else if (field === 'nascimento') setNascimento((previousValue as string) ?? '');
     else if (field === 'contato') setContatoNome((previousValue as string) ?? '');
@@ -599,39 +605,41 @@ export default function IdentificacaoTab({
   // ── Render ───────────────────────────────────────────────────────────
   const isPJ = tipo === 'PJ';
 
+  // G-06/G-07 (2026-12-02) — forma do protótipo `cliente-drawer760.jsx` (CdIdentificacao):
+  // seletor PJ | PF em duas metades, rótulo em caixa alta 10.5px e a dica EMBAIXO do campo
+  // (`.cd-f-l` / `.cd-f-h`), grade de 12px. `variant="shadcn"` tira o `.cw-label` (fora de
+  // @layer), senão o utilitário perde para ele.
+  const rotulo = 'mb-1 text-[10.5px] font-normal uppercase tracking-[.06em] leading-normal text-[var(--text-dim)]';
+  const opcaoTipo = (ativo: boolean) =>
+    `h-[30px] rounded-[6px] px-3 text-[12.5px] transition-colors ${
+      ativo ? 'bg-background font-semibold text-foreground shadow-sm' : 'font-medium text-muted-foreground hover:text-foreground'
+    }`;
+
   return (
-    <div className="space-y-5">
-      {/* Toggle PF/PJ no topo */}
-      <div role="radiogroup" aria-label="Tipo de pessoa" className="inline-flex items-center gap-1 rounded-md border border-input bg-muted/30 p-1">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={tipo === 'PF'}
-          disabled={disabled}
-          onClick={() => handleTipoChange('PF')}
-          className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-            tipo === 'PF'
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <User size={12} aria-hidden /> Pessoa física
-        </button>
+    <div className="space-y-[14px]">
+      {/* Tipo de pessoa — PJ primeiro, largura toda (G-06) */}
+      <Grid cols={2} gap={0} role="radiogroup" aria-label="Tipo de pessoa" className="rounded-[8px] border border-border bg-[var(--bg-2)] p-[2px]">
         <button
           type="button"
           role="radio"
           aria-checked={tipo === 'PJ'}
           disabled={disabled}
           onClick={() => handleTipoChange('PJ')}
-          className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-            tipo === 'PJ'
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
+          className={opcaoTipo(tipo === 'PJ')}
         >
-          <Building2 size={12} aria-hidden /> Pessoa jurídica
+          Pessoa jurídica
         </button>
-      </div>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={tipo === 'PF'}
+          disabled={disabled}
+          onClick={() => handleTipoChange('PF')}
+          className={opcaoTipo(tipo === 'PF')}
+        >
+          Pessoa física
+        </button>
+      </Grid>
 
       {/* Wagner 2026-05-25 UX feedback: secao "Papeis" movida pra
           ClassificacaoTab (semantica correta — papel e categorizacao, nao
@@ -639,11 +647,10 @@ export default function IdentificacaoTab({
           (quem o contato e), e Classificacao trata todos os papeis cadastrais
           (como o sistema categoriza esse contato). */}
 
-      {/* Linha 1: Nome/Razão social */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <Grid gap={3} className="md:grid-cols-2">
         <div className="md:col-span-2">
-          <Label htmlFor="id-nome" className="cw-label">
-            {isPJ ? 'Razão social' : 'Nome completo'} <span className="text-destructive">*</span>
+          <Label variant="shadcn" htmlFor="id-nome" className={rotulo}>
+            {isPJ ? 'Razão social' : 'Nome completo'}
           </Label>
           <Input
             variant="cowork"
@@ -651,6 +658,7 @@ export default function IdentificacaoTab({
             value={nome}
             placeholder={isPJ ? 'Ex.: Dragão Verde Comunicação Visual Ltda' : 'Ex.: Marina Costa'}
             disabled={disabled}
+            aria-required
             aria-invalid={!!nomeError}
             aria-describedby={nomeError ? 'id-nome-error' : undefined}
             onChange={(e) => {
@@ -671,40 +679,39 @@ export default function IdentificacaoTab({
           />
         </div>
 
-        {/* Fantasia só PJ */}
-        {isPJ && (
-          <div className="md:col-span-2">
-            <Label htmlFor="id-fantasia" className="cw-label">
-              Nome fantasia <span className="text-muted-foreground font-normal">(opcional)</span>
-            </Label>
-            <Input
-              variant="cowork"
-              id="id-fantasia"
-              value={fantasia}
-              placeholder="Como o cliente é conhecido"
-              disabled={disabled}
-              onChange={(e) => {
-                const prev = fantasia;
-                const v = e.target.value;
-                setFantasia(v);
-                scheduleAutosave('fantasia', v, prev);
-              }}
-              onBlur={(e) => handleBlur('fantasia', e.target.value)}
-            />
-            <FieldStatus
-              saving={savingField === 'fantasia'}
-              saved={savedField === 'fantasia'}
-              backendError={errorField?.field === 'fantasia' ? errorField.message : null}
-            />
-          </div>
-        )}
+        {/* G-08 — "Como é conhecido" também na PF (mesma coluna `fantasia`) */}
+        <div className="md:col-span-2">
+          <Label variant="shadcn" htmlFor="id-fantasia" className={rotulo}>
+            {isPJ ? 'Nome fantasia' : 'Como é conhecido'}
+          </Label>
+          <Input
+            variant="cowork"
+            id="id-fantasia"
+            value={fantasia}
+            placeholder="Como o cliente é conhecido"
+            disabled={disabled}
+            onChange={(e) => {
+              const prev = fantasia;
+              const v = e.target.value;
+              setFantasia(v);
+              scheduleAutosave('fantasia', v, prev);
+            }}
+            onBlur={(e) => handleBlur('fantasia', e.target.value)}
+          />
+          <FieldStatus
+            hint="Como o cliente é conhecido"
+            saving={savingField === 'fantasia'}
+            saved={savedField === 'fantasia'}
+            backendError={errorField?.field === 'fantasia' ? errorField.message : null}
+          />
+        </div>
 
         {/* Documento (CPF ou CNPJ) + botão Buscar CNPJ */}
-        <div className="md:col-span-2">
-          <Label htmlFor="id-doc" className="cw-label">
-            {isPJ ? 'CNPJ' : 'CPF'} {isPJ && <span className="ml-1 text-xs text-muted-foreground">(clique em Buscar pra preencher automático)</span>}
+        <div>
+          <Label variant="shadcn" htmlFor="id-doc" className={rotulo}>
+            {isPJ ? 'CNPJ' : 'CPF'}
           </Label>
-          <div className="flex gap-2">
+          <Inline gap={2}>
             <Input
               variant="cowork"
               id="id-doc"
@@ -743,12 +750,12 @@ export default function IdentificacaoTab({
                   </>
                 ) : (
                   <>
-                    <Search size={14} /> Buscar CNPJ
+                    <Search size={14} /> Buscar
                   </>
                 )}
               </Button>
             )}
-          </div>
+          </Inline>
           {cnpjLookupMsg && (
             <p
               className={`mt-1 text-xs ${
@@ -761,6 +768,7 @@ export default function IdentificacaoTab({
             </p>
           )}
           <FieldStatus
+            hint={isPJ && !cnpjLookupMsg ? 'Busca na Receita preenche razão social e endereço' : null}
             error={docError}
             errorId="id-doc-error"
             saving={savingField === 'doc'}
@@ -772,8 +780,8 @@ export default function IdentificacaoTab({
         {/* IE (PJ) ou RG (PF) */}
         {isPJ ? (
           <div>
-            <Label htmlFor="id-ie" className="cw-label">
-              Inscrição estadual <span className="text-muted-foreground font-normal">(opcional)</span>
+            <Label variant="shadcn" htmlFor="id-ie" className={rotulo}>
+              Inscrição estadual
             </Label>
             <Input
               variant="cowork"
@@ -797,8 +805,8 @@ export default function IdentificacaoTab({
           </div>
         ) : (
           <div>
-            <Label htmlFor="id-rg" className="cw-label">
-              RG <span className="text-muted-foreground font-normal">(opcional)</span>
+            <Label variant="shadcn" htmlFor="id-rg" className={rotulo}>
+              RG
             </Label>
             <Input
               variant="cowork"
@@ -822,11 +830,36 @@ export default function IdentificacaoTab({
           </div>
         )}
 
-        {/* Nascimento — só PF */}
-        {!isPJ && (
+        {/* G-09 — Inscrição municipal (PJ), coluna `contacts.inscricao_municipal` */}
+        {isPJ ? (
           <div>
-            <Label htmlFor="id-nascimento" className="cw-label">
-              Data de nascimento <span className="text-muted-foreground font-normal">(opcional)</span>
+            <Label variant="shadcn" htmlFor="id-im" className={rotulo}>
+              Inscrição municipal
+            </Label>
+            <Input
+              variant="cowork"
+              id="id-im"
+              value={im}
+              placeholder="000000"
+              disabled={disabled}
+              onChange={(e) => {
+                const prev = im;
+                const v = e.target.value;
+                setIm(v);
+                scheduleAutosave('inscricao_municipal', v, prev);
+              }}
+              onBlur={(e) => handleBlur('inscricao_municipal', e.target.value)}
+            />
+            <FieldStatus
+              saving={savingField === 'inscricao_municipal'}
+              saved={savedField === 'inscricao_municipal'}
+              backendError={errorField?.field === 'inscricao_municipal' ? errorField.message : null}
+            />
+          </div>
+        ) : (
+          <div>
+            <Label variant="shadcn" htmlFor="id-nascimento" className={rotulo}>
+              Data de nascimento
             </Label>
             <Input
               variant="cowork"
@@ -843,6 +876,7 @@ export default function IdentificacaoTab({
               onBlur={(e) => handleBlur('nascimento', e.target.value)}
             />
             <FieldStatus
+              hint="opcional"
               saving={savingField === 'nascimento'}
               saved={savedField === 'nascimento'}
               backendError={errorField?.field === 'nascimento' ? errorField.message : null}
@@ -850,68 +884,67 @@ export default function IdentificacaoTab({
           </div>
         )}
 
-        {/* Contato principal — só PJ */}
-        {isPJ && (
-          <div className="md:col-span-2">
-            <Label htmlFor="id-contato" className="cw-label">
-              Contato principal <span className="text-muted-foreground font-normal">(opcional)</span>
-            </Label>
-            <Input
-              variant="cowork"
-              id="id-contato"
-              value={contatoNome}
-              placeholder="Nome do responsável"
-              disabled={disabled}
-              onChange={(e) => {
-                const prev = contatoNome;
-                const v = e.target.value;
-                setContatoNome(v);
-                scheduleAutosave('contato', v, prev);
-              }}
-              onBlur={(e) => handleBlur('contato', e.target.value)}
-            />
-            <FieldStatus
-              saving={savingField === 'contato'}
-              saved={savedField === 'contato'}
-              backendError={errorField?.field === 'contato' ? errorField.message : null}
-            />
-          </div>
-        )}
+        {/* G-08 — Contato principal e Cargo valem para PF e PJ */}
+        <div>
+          <Label variant="shadcn" htmlFor="id-contato" className={rotulo}>
+            Contato principal
+          </Label>
+          <Input
+            variant="cowork"
+            id="id-contato"
+            value={contatoNome}
+            placeholder="Nome do responsável"
+            disabled={disabled}
+            onChange={(e) => {
+              const prev = contatoNome;
+              const v = e.target.value;
+              setContatoNome(v);
+              scheduleAutosave('contato', v, prev);
+            }}
+            onBlur={(e) => handleBlur('contato', e.target.value)}
+          />
+          <FieldStatus
+            hint="opcional"
+            saving={savingField === 'contato'}
+            saved={savedField === 'contato'}
+            backendError={errorField?.field === 'contato' ? errorField.message : null}
+          />
+        </div>
 
-        {/* Cargo — só PJ */}
-        {isPJ && (
-          <div className="md:col-span-2">
-            <Label htmlFor="id-cargo" className="cw-label">
-              Cargo do contato <span className="text-muted-foreground font-normal">(opcional)</span>
-            </Label>
-            <Input
-              variant="cowork"
-              id="id-cargo"
-              value={cargo}
-              placeholder="Ex.: Diretor de marketing"
-              disabled={disabled}
-              onChange={(e) => {
-                const prev = cargo;
-                const v = e.target.value;
-                setCargo(v);
-                scheduleAutosave('cargo', v, prev);
-              }}
-              onBlur={(e) => handleBlur('cargo', e.target.value)}
-            />
-            <FieldStatus
-              saving={savingField === 'cargo'}
-              saved={savedField === 'cargo'}
-              backendError={errorField?.field === 'cargo' ? errorField.message : null}
-            />
-          </div>
-        )}
-      </div>
+        <div>
+          <Label variant="shadcn" htmlFor="id-cargo" className={rotulo}>
+            Cargo do contato
+          </Label>
+          <Input
+            variant="cowork"
+            id="id-cargo"
+            value={cargo}
+            placeholder="Ex.: Diretor de marketing"
+            disabled={disabled}
+            onChange={(e) => {
+              const prev = cargo;
+              const v = e.target.value;
+              setCargo(v);
+              scheduleAutosave('cargo', v, prev);
+            }}
+            onBlur={(e) => handleBlur('cargo', e.target.value)}
+          />
+          <FieldStatus
+            hint="opcional"
+            saving={savingField === 'cargo'}
+            saved={savedField === 'cargo'}
+            backendError={errorField?.field === 'cargo' ? errorField.message : null}
+          />
+        </div>
+      </Grid>
     </div>
   );
 }
 
 // ── Subcomponente: feedback "Salvando…/Salvo/Erro" ─────────────────────
 interface FieldStatusProps {
+  /** Dica do campo (`.cd-f-h` do protótipo) — some quando há erro ou estado de salvamento. */
+  hint?: string | null;
   error?: string | null;
   errorId?: string;
   saving?: boolean;
@@ -919,7 +952,7 @@ interface FieldStatusProps {
   backendError?: string | null;
 }
 
-function FieldStatus({ error, errorId, saving, saved, backendError }: FieldStatusProps) {
+function FieldStatus({ hint, error, errorId, saving, saved, backendError }: FieldStatusProps) {
   if (error) {
     return (
       <p id={errorId} className="mt-1 inline-flex items-center gap-1 text-xs text-destructive" role="alert">
@@ -947,6 +980,9 @@ function FieldStatus({ error, errorId, saving, saved, backendError }: FieldStatu
         <CheckCircle2 size={11} aria-hidden /> Salvo
       </p>
     );
+  }
+  if (hint) {
+    return <p className="mt-1 text-[10.5px] leading-normal text-[var(--text-dim)]">{hint}</p>;
   }
   return null;
 }
