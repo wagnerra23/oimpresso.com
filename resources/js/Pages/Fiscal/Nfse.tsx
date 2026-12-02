@@ -14,7 +14,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { FileSearch, FileText, Plus } from 'lucide-react';
+import { FileText, Search } from 'lucide-react';
 import { useState } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -55,6 +55,10 @@ interface NfseRow {
   errorMsg: string | null;
   emittedAtIso: string | null;
   when: string | null;
+  /** Download do XML da nota; null quando não há XML da nota ou sem `nfse.view`. */
+  xmlUrl: string | null;
+  /** PDF da nota (link do provedor); null quando o provedor não devolveu PDF. */
+  pdfUrl: string | null;
 }
 
 interface RowsPayload {
@@ -115,13 +119,6 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
               onChange={(e) => apply({ mes: e.target.value })}
               aria-label="Filtrar competência"
             />
-            {/* Primário do protótipo (FxEmitir, fiscal-page.jsx:117, medido em 2026-11-23): na NFS-e
-                ele leva à emissão. Aqui vai à tela real de emissão do módulo NFSe. */}
-            <Button asChild variant="cowork-primary">
-              <a href="/nfse/emitir">
-                <Plus size={12} aria-hidden="true" /> Emitir
-              </a>
-            </Button>
           </Inline>
         }
       >
@@ -130,7 +127,7 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
         <div className="relative mb-2 max-w-[520px]">
           {/* Espaço da lupa pela utilitária canon `.cw-input-icon-left`, NÃO `pl-*`:
               a Tailwind é layered e perde pro `.cw-input` unlayered (cowork-fields.css). */}
-            <FileSearch
+            <Search
               size={13}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
@@ -247,6 +244,12 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
                           )}
                         </td>
                         <td className="fx-mono fx-strong" style={{ textAlign: 'right' }}>
+                          {(n.xmlUrl || n.pdfUrl) && (
+                            <span className="fx-row-actions" style={{ marginRight: 8 }}>
+                              {n.xmlUrl && <a className="fx-row-act" href={n.xmlUrl} title="Baixar XML">XML</a>}
+                              {n.pdfUrl && <a className="fx-row-act" href={n.pdfUrl} target="_blank" rel="noopener noreferrer" title="Abrir PDF">PDF</a>}
+                            </span>
+                          )}
                           {brl(n.valueServico)}
                           {n.valueIss > 0 && (
                             <small style={{ display: 'block', color: 'var(--fx-text-mute)' }}>

@@ -50,4 +50,6 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('/{nfse}', [NfseController::class, 'show'])->name('show');
         Route::post('/{nfse}/cancelar', [NfseController::class, 'cancelar'])->name('cancelar');
         Route::get('/{nfse}/pdf', [NfseController::class, 'pdf'])->name('pdf');
+        // XML da NFS-e autorizada, baixado da linha em /fiscal/nfse (decisão 2026-12-02).
+        Route::get('/{nfse}/xml', [NfseController::class, 'xml'])->name('xml');
     });
