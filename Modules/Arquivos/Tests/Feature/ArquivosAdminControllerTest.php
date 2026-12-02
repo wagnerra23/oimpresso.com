@@ -198,19 +198,110 @@ it('thread 06 · instalar/desinstalar/atualizar aceitam POST — a acao so roda 
     expect($rotas)->not->toContain("Route::get('install/update'");
 })->group('arquivos');
 
-it('thread 06 · o GET de install/uninstall/update so confirma — nao chama o parent', function () {
-    $caminho = base_path('Modules/Arquivos/Http/Controllers/InstallController.php');
+it('thread 06 · o GET de install/uninstall/update nao executa — guarda do trait InstalacaoSoPorPost', function () {
+    // 2026-12-02: a guarda inline (com tela Blade propria) virou o trait compartilhado — o GET
+    // redireciona pro /modulos e so o POST chega no parent (UC-MOD-21). O comportamento da
+    // guarda e provado em tests/Feature/Install/InstalacaoSoPorPostTest.php.
+    $classe = \Modules\Arquivos\Http\Controllers\InstallController::class;
+
+    expect(class_uses_recursive($classe))->toContain(\App\Http\Controllers\Concerns\InstalacaoSoPorPost::class);
 
     foreach (['index', 'uninstall', 'update'] as $metodo) {
-        $corpo = arquivosCorpoDoMetodo($caminho, $metodo);
-        $guarda = strpos($corpo, "isMethod('post')");
-        $acao = strpos($corpo, 'parent::' . $metodo . '(');
-
-        expect($guarda)->not->toBeFalse();
-        expect($acao)->not->toBeFalse();
-        expect($guarda)->toBeLessThan($acao);
+        // Nenhum override no proprio controller: o metodo que responde e o do trait.
+        $ref = new ReflectionMethod($classe, $metodo);
+        expect($ref->getFileName())->toEndWith('InstalacaoSoPorPost.php');
     }
 })->group('arquivos');
+
+it('UC-ARQIDX-01 · o ACERVO nao quebra o global scope multi-tenant', function () {
+    // Tier 0 (ADR 0093): o business_id vem da SESSÃO. Se alguém puser um
+    // `withoutGlobalScopes` aqui, este teste é quem avisa.
+    $arquivo = base_path('Modules/Arquivos/Http/Controllers/ArquivosAdminController.php');
+
+    expect(arquivosCodigoSemComentarios($arquivo))->not->toContain('withoutGlobalScopes');
+
+    // O `where` manual segue proibido — mas SÓ no caminho do acervo, que lê pelo model
+    // `Arquivo` (global scope). Ali repeti-lo esconderia uma quebra do scope.
+    //
+    // ⚠️ Este assert valia pro ARQUIVO INTEIRO até o PR-2 e teve de ser escopado, porque
+    // a trilha lê `arquivos_audit_log` — tabela SEM model, logo SEM global scope. Aplicado
+    // ao arquivo todo, ele passaria a proibir a única defesa Tier 0 que aquela vista tem,
+    // e obedecê-lo seria vazamento cross-tenant. É o caso da precedência de 2026-07-06:
+    // gate que, cumprido ao pé da letra, produz o dano que ele existe pra impedir.
+    // A contrapartida está no teste seguinte, que EXIGE o filtro na trilha.
+    $acervo = arquivosCorpoDoMetodo($arquivo, 'buildAcervoPayload');
+
+    expect($acervo)->not->toContain("where('business_id'");
+    expect($acervo)->not->toContain("where('arquivos.business_id'");
+})->group('arquivos', 'multi-tenant');
+
+it('UC-ARQIDX-02 · a TRILHA filtra por business_id — a tabela nao tem global scope', function () {
+    // O espelho do assert acima. `arquivos_audit_log` não tem model: nenhum scope roda
+    // sozinho. Se o filtro sumir daqui, a trilha passa a listar evento de outro tenant —
+    // e a prova comportamental está mais abaixo, com dois businesses de verdade.
+    $arquivo = base_path('Modules/Arquivos/Http/Controllers/ArquivosAdminController.php');
+    $trilha = arquivosCorpoDoMetodo($arquivo, 'buildTrilhaPayload');
+
+    expect($trilha)->toContain('business_id');
+    expect($trilha)->toContain('businessIdDaSessao');
+})->group('arquivos', 'multi-tenant');
+
+it('UC-ARQIDX-01 · o controller NAO carrega storage_path nem md5 (LGPD Art. 37)', function () {
+    // Non-Goal do charter: caminho de disco e hash não saem pra tela. Antes do PR-2 este
+    // assert cobria do método `linha()` até o fim do arquivo; agora cobre o arquivo
+    // INTEIRO — a superfície cresceu (trilha) e o corte por posição deixaria de fora
+    // qualquer método escrito acima. Apertar, não afrouxar.
+    $codigo = arquivosCodigoSemComentarios(base_path('Modules/Arquivos/Http/Controllers/ArquivosAdminController.php'));
+
+    expect($codigo)->not->toContain('storage_path');
+    expect($codigo)->not->toContain('md5');
+})->group('arquivos', 'lgpd');
+
+it('UC-ARQIDX-01 · nenhum caminho apaga, enfileira ou grava o model direto', function () {
+    // Anti-regressão do casos.md: "Nenhum caminho de upload nesta tela" +
+    // "Excluir nunca chama hard-delete direto". Na onda 1 nem existia mutação; desde a
+    // thread 02 a única escrita é `classificar()`, e ela passa pelo `ArquivosService` —
+    // por isso a lista abaixo segue valendo pro arquivo INTEIRO (UC-ARQIDX-07).
+    $codigo = arquivosCodigoSemComentarios(base_path('Modules/Arquivos/Http/Controllers/ArquivosAdminController.php'));
+
+    foreach (['->delete(', '->save(', '->update(', 'dispatch(', 'forceDelete('] as $proibido) {
+        expect($codigo)->not->toContain($proibido);
+    }
+})->group('arquivos');
+
+it('a rota do acervo exige a permission arquivos.access', function () {
+    // A permission existia declarada desde a Sprint 1 e NÃO tinha consumidor no repo.
+    // Esta rota é o primeiro — se alguém tirar o can(), o gate de acesso some calado.
+    $rotas = file_get_contents(base_path('Modules/Arquivos/Routes/web.php'));
+
+    expect($rotas)->toContain('can:arquivos.access');
+    expect($rotas)->toContain("->name('arquivos.index')");
+})->group('arquivos');
+
+it('a rota assinada de download e as 3 do Install seguem intactas', function () {
+    // Regra 4 do pedido zero-toque: não tocar nelas. Teste de não-regressão.
+    $rotas = file_get_contents(base_path('Modules/Arquivos/Routes/web.php'));
+
+    expect($rotas)->toContain("->name('arquivos.download')");
+    expect($rotas)->toContain("'signed'");
+    expect($rotas)->toContain('throttle:60,1');
+    // Thread 06: eram 3 rotas GET; agora 4 (GET install + POST install + match uninstall/update).
+    expect(substr_count($rotas, 'InstallController::class'))->toBe(4);
+})->group('arquivos');
+
+it('thread 06 · instalar/desinstalar/atualizar aceitam POST — a acao so roda no POST', function () {
+    foreach (['arquivos/install', 'arquivos/install/uninstall', 'arquivos/install/update'] as $uri) {
+        $post = collect(\Illuminate\Support\Facades\Route::getRoutes())->first(
+            fn ($r) => $r->uri() === $uri && in_array('POST', $r->methods(), true)
+        );
+        expect($post)->not->toBeNull();
+    }
+
+    $rotas = file_get_contents(base_path('Modules/Arquivos/Routes/web.php'));
+    expect($rotas)->not->toContain("Route::get('install/uninstall'");
+    expect($rotas)->not->toContain("Route::get('install/update'");
+})->group('arquivos');
+
 
 it('UC-ARQIDX-01 · politica() devolve PRAZO e BASE LEGAL — nunca lista vazia', function () {
     // Este e o unico teste COMPORTAMENTAL do arquivo: ele invoca o metodo. Os outros
