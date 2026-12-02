@@ -35,6 +35,8 @@ class Prova extends Model
 
     protected $table = 'jr_provas';
 
+    protected $attributes = ['leitura' => 'pendente', 'origem' => 'escritorio'];
+
     protected $fillable = ['business_id', 'caso_id', 'tipo', 'titulo', 'origem', 'data_documento', 'arquivo', 'texto_lido', 'leitura', 'conferida_por', 'conferida_em'];
 
     protected $casts = [
