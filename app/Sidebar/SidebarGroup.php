@@ -28,6 +28,8 @@ enum SidebarGroup: string
     case Sistema  = 'sistema';
 
     // ── Saúde e Rede (ADR 0462, emenda à ADR 0180 · [W] 2026-12-01) ──────────
+    // `Rede` mantém o valor 'rede' (os DataControllers declaram assim), mas o rótulo na tela é
+    // ASSOCIAÇÃO desde a ADR 0469 (sem papel de rede) — ver resources/js/Components/cockpit/Sidebar.tsx.
     // Grupos de vertical: só aparecem quando há item visível (pacote ativo +
     // permissão do usuário, decididos no modifyAdminMenu de cada módulo).
     case Saude = 'saude';

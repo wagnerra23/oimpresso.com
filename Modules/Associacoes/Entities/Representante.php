@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Vínculo usuário → associação que ele representa (assoc_representantes; ADR 0451 D4).
- * Quem não tem `associacoes.rede` só vê as associações em que aparece aqui.
+ * Na empresa da plataforma, quem não é superadmin só vê as associações em que aparece aqui (ADR 0469).
  *
  * @property int $id
  * @property int $business_id

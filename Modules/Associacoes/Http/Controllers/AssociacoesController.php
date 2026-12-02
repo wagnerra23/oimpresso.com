@@ -23,12 +23,14 @@ use Modules\Associacoes\Services\PendenciaDiretoria;
 /**
  * Associações da rede (US-ASSOC-002 · ADR 0451 D3/D4/D7).
  *
- * Alcance: toda consulta passa por {@see AssociacoesAcesso::restringir()} — a diretoria
- * (`associacoes.rede`) vê a rede; o representante vê só a dele. Associação fora do alcance,
- * de outra empresa ou de outra associação, responde 404 antes de validar qualquer coisa.
+ * Alcance: toda consulta passa por {@see AssociacoesAcesso::restringir()} — na empresa de uma
+ * associação, a própria associação; na empresa da plataforma, o superadmin vê as fichas e o
+ * representante só a dele. Associação fora do alcance, de outra empresa ou de outra associação,
+ * responde 404 antes de validar qualquer coisa.
  *
- * Gravar exige `associacoes.editar`. Criar associação e trocar os representantes exige também
- * `associacoes.rede`: senão o representante poderia dar acesso à associação dele a quem quisesse.
+ * Gravar exige `associacoes.editar`. Criar associação e trocar os representantes é só da
+ * plataforma (superadmin, ADR 0469 — não existe mais `associacoes.rede`): senão o representante
+ * poderia dar acesso à associação dele a quem quisesse.
  */
 class AssociacoesController extends Controller
 {
@@ -47,7 +49,7 @@ class AssociacoesController extends Controller
         return Inertia::render('Associacoes/Index', [
             'filtros' => ['q' => $q],
             'pode_editar' => $this->podeEditar($request),
-            'pode_rede' => $this->acesso->veARede($user),
+            'pode_gerir' => $this->acesso->vePlataforma($user),
             'pode_dossie' => (bool) $user?->can('superadmin'),
             'prazo_dias' => PendenciaDiretoria::prazoDias(),
             'associacoes' => Inertia::defer(fn () => $this->listar($request, $q)),
@@ -58,7 +60,7 @@ class AssociacoesController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $this->exigirEdicao($request);
-        abort_unless($this->acesso->veARede($request->user()), 403);
+        abort_unless($this->acesso->vePlataforma($request->user()), 403);
         $dados = $request->validate($this->regras($request, null), $this->mensagens());
 
         $associacao = DB::transaction(function () use ($request, $dados) {
@@ -75,12 +77,12 @@ class AssociacoesController extends Controller
     {
         $associacao = $this->alcancada($request, $id);
         $this->exigirEdicao($request);
-        $rede = $this->acesso->veARede($request->user());
+        $gerir = $this->acesso->vePlataforma($request->user());
         $dados = $request->validate($this->regras($request, $associacao), $this->mensagens());
 
-        DB::transaction(function () use ($associacao, $dados, $rede) {
+        DB::transaction(function () use ($associacao, $dados, $gerir) {
             $associacao->fill($this->campos($dados))->save();
-            if ($rede && array_key_exists('representantes', $dados)) {
+            if ($gerir && array_key_exists('representantes', $dados)) {
                 $this->sincronizarRepresentantes($associacao, $dados['representantes'] ?? []);
             }
         });
@@ -134,7 +136,7 @@ class AssociacoesController extends Controller
     private function ficha(Request $request, int $id): array
     {
         $a = $this->alcancada($request, $id);
-        $rede = $this->acesso->veARede($request->user());
+        $gerir = $this->acesso->vePlataforma($request->user());
 
         return [
             'id' => (int) $a->id,
@@ -148,7 +150,7 @@ class AssociacoesController extends Controller
             'diretoria_atualizada_em' => $a->diretoria_atualizada_em?->toDateString(),
             'pendencia' => $this->pendencia->situacao($a),
             'representantes' => Representante::query()->where('associacao_id', $a->id)->pluck('user_id')->map('intval')->values()->all(),
-            'usuarios' => $rede ? $this->usuariosDaEmpresa($this->empresa($request)) : [],
+            'usuarios' => $gerir ? $this->usuariosDaEmpresa($this->empresa($request)) : [],
             'documentos' => $this->documentos->daFicha($a),
             // Dossiê: administrador do sistema ou associação Premium ([W] 2026-12-02).
             'dossie' => (bool) $request->user()?->can('superadmin') || $a->getAttribute('plano') === 'premium',

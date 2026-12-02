@@ -13,8 +13,9 @@ updated_at: "2026-12-02"
 Cadastro de uma rede de associações: as associações-membro e os documentos delas, as associadas
 com consentimento LGPD por finalidade e a visão consolidada da rede. A primeira rede é a
 Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md)
-(lote T1, 2026-12-02) **cada associação é uma empresa** no oimpresso e a federação é outra empresa,
-que vê só o agregado.
+(lote T1, 2026-12-02) **cada associação é uma empresa** no oimpresso. Desde a
+[ADR 0469](../../decisions/0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464.md)
+(lote T2, mesmo dia) **não existe papel de rede**: só a plataforma (superadmin) vê o agregado.
 
 ## Estado
 
@@ -36,7 +37,14 @@ que vê só o agregado.
   `visivel_rede`, nada clínico); `associacoes.rede` só vale na federação, e lá a diretoria (e o Admin)
   não vê associada sem aceite. Teste de isolamento de todo Model dos 11 módulos da linha (98 × 99).
   Demonstração: `php artisan associacoes:demo-rede --aplicar` (recusa em produção).
-- **Pendente do T1:** contrato de operador LGPD na adesão; seletor de empresa para quem atende duas
+- **Lote T2 (ADR 0469, US-ASSOC-026):** sem papel de rede. Saíram `associacoes.rede`, a adesão por
+  código e o aceite `visivel_rede` (os aceites gravados ficam na tabela). O "Painel da plataforma"
+  (`/associacoes/plataforma`, só superadmin) mostra por associação associados, planos ativos, módulos
+  ligados, pendências e plano associacao/premium, sem nome de pessoa e sem dado clínico, pelo
+  `AgregadoDaPlataforma`. Detalhe só entrando na empresa da associação (Modo Suporte); o registro de
+  acesso do LinhaCuidado/Medicina/Psicologia marca `suporte_plataforma`. Sidebar: o grupo de key
+  `rede` aparece como ASSOCIAÇÃO. A demonstração cria plataforma + 2 associações.
+- **Pendente do T1:** contrato de operador LGPD (agora entre a plataforma e cada associação); seletor de empresa para quem atende duas
   associações (roadmap do plano VivaFibro).
 
 ## O que depende de [W]
@@ -46,11 +54,11 @@ que vê só o agregado.
 
 ## Regras que não mudam
 
-- Tudo com `business_id` e escopo global (ADR 0093). Entre empresas, só o `AgregadoDaRede` lê (ADR 0464 D4).
+- Tudo com `business_id` e escopo global (ADR 0093). Entre empresas, só o `AgregadoDaPlataforma` lê, só para o superadmin (ADR 0464 D4 · ADR 0469).
 - Associada sem CPF e sem dado clínico; dado pessoal nunca em log, commit ou PR.
 - Consentimento e documento não se apagam.
 - **Decisões de [W] em 2026-12-02 (valem para toda sessão):**
-  - Cada associação é uma empresa própria e vê só os seus associados; a rede vê só agregado, por adesão.
+  - Cada associação é uma empresa própria e vê só os seus associados. Não existe papel de rede (16h53): só a plataforma vê o agregado, sem nome nem dado clínico; detalhe só entrando na empresa, com registro.
   - Dossiê, Biblioteca de leis e Mapeamento são da administração do sistema (superadmin). A associação **Premium** abre só o próprio dossiê; a aba Interno é só do administrador.
   - A Biblioteca de leis é uma só (central) e alimenta o dossiê de toda associação e o /direitos/leis.
   - Preços: Associação R$ 79/139/219 e Premium R$ 199/279/399 por faixa de até 50/200/500 associados ativos; 30 dias grátis; anual = 10 meses; sem fidelidade; acima de 500 ou rede, sob consulta. Quem vende é a WR Sistemas.

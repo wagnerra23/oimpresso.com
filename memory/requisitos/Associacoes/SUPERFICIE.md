@@ -27,7 +27,7 @@ module: Associacoes
 - [EmpresasDaRedeController.php](../../../Modules/Associacoes/Http/Controllers/EmpresasDaRedeController.php)
 - [InstallController.php](../../../Modules/Associacoes/Http/Controllers/InstallController.php)
 - [PacienteDossieController.php](../../../Modules/Associacoes/Http/Controllers/PacienteDossieController.php)
-- [PainelDaRedeController.php](../../../Modules/Associacoes/Http/Controllers/PainelDaRedeController.php)
+- [PainelController.php](../../../Modules/Associacoes/Http/Controllers/PainelController.php)
 - [PortalAssociadaController.php](../../../Modules/Associacoes/Http/Controllers/PortalAssociadaController.php)
 - [PortalLinkController.php](../../../Modules/Associacoes/Http/Controllers/PortalLinkController.php)
 - [RedePrivadaController.php](../../../Modules/Associacoes/Http/Controllers/RedePrivadaController.php)
@@ -38,7 +38,7 @@ module: Associacoes
 
 ## Services — 16
 
-- [AgregadoDaRede.php](../../../Modules/Associacoes/Services/AgregadoDaRede.php)
+- [AgregadoDaPlataforma.php](../../../Modules/Associacoes/Services/AgregadoDaPlataforma.php)
 - [AssociacoesAcesso.php](../../../Modules/Associacoes/Services/AssociacoesAcesso.php)
 - [BibliotecaDeLeis.php](../../../Modules/Associacoes/Services/BibliotecaDeLeis.php)
 - [CobrancaVivaFibro.php](../../../Modules/Associacoes/Services/CobrancaVivaFibro.php)

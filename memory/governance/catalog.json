@@ -26,28 +26,28 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1219,
-    "edges": 1651,
+    "nodes": 1221,
+    "edges": 1652,
     "by_node_type": {
       "module": 61,
       "table": 156,
-      "adr": 162,
+      "adr": 163,
       "component": 731,
-      "api": 109
+      "api": 110
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 113,
+      "providesApi": 114,
       "charteredByAdr": 30,
-      "governedByAdr": 101,
+      "governedByAdr": 100,
       "hasComponent": 731,
       "dependsOn": 203,
       "delegatesTo": 162,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 82,
+      "supersedesPartially": 83,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1189,6 +1189,13 @@
       "exists": true
     },
     {
+      "id": "adr:0469",
+      "type": "adr",
+      "num": "0469",
+      "slug": "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464",
+      "exists": true
+    },
+    {
       "id": "api:/.well-known/assetlinks.json",
       "type": "api",
       "prefix": "/.well-known/assetlinks.json",
@@ -1378,6 +1385,14 @@
       "id": "api:/associacoes/m/{token}",
       "type": "api",
       "prefix": "/associacoes/m/{token}",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
+      "id": "api:/associacoes/plataforma",
+      "type": "api",
+      "prefix": "/associacoes/plataforma",
       "providers": [
         "Associacoes"
       ]
@@ -2198,11 +2213,11 @@
       "desc": ""
     },
     {
-      "id": "component:Associacoes/AgregadoDaRede",
+      "id": "component:Associacoes/AgregadoDaPlataforma",
       "type": "component",
       "module": "Associacoes",
-      "name": "AgregadoDaRede",
-      "desc": "ÚNICO leitor entre empresas: associadas ativas e planos ativos por associação-membro e nome só com visivel_rede, celular mascarado; nada clínico — ADR 0464 D4"
+      "name": "AgregadoDaPlataforma",
+      "desc": "ÚNICO leitor entre empresas, só para o superadmin: associadas ativas, contagem de planos ativos, plano e módulos ligados por associação; nenhum nome de pessoa, nada clínico — ADR 0464 D4 · ADR 0469"
     },
     {
       "id": "component:Associacoes/Associações-membro",
@@ -2216,7 +2231,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "AssociacoesAcesso + AssociacoesLiberado",
-      "desc": "regra única de acesso: pacote, associacoes.access e alcance por associação (rede inteira com associacoes.rede; senão só onde é representante em assoc_representantes) — ADR 0451 D4"
+      "desc": "regra única de acesso: pacote, associacoes.access e alcance por associação (empresa da associação: ela inteira; empresa da plataforma: superadmin vê todas, os demais só onde são representantes em assoc_representantes) — ADR 0451 D4 · ADR 0469"
     },
     {
       "id": "component:Associacoes/AssociacoesController",
@@ -2258,7 +2273,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "DemoRedeCommand",
-      "desc": "federação + 2 associações fictícias, cada uma uma empresa; recusa em produção — lote T1"
+      "desc": "plataforma + 2 associações fictícias, cada uma uma empresa; recusa em produção — lotes T1/T2"
     },
     {
       "id": "component:Associacoes/DocumentosAssociacaoController + DocumentosDaAssociacao",
@@ -2282,11 +2297,11 @@
       "desc": ""
     },
     {
-      "id": "component:Associacoes/PainelDaRedeController + PendenciasDaRede",
+      "id": "component:Associacoes/PainelController + PendenciasDaRede",
       "type": "component",
       "module": "Associacoes",
-      "name": "PainelDaRedeController + PendenciasDaRede",
-      "desc": "painel da rede em /associacoes: números por situação, cidades, associadas ativas e pendências de documentação, no alcance D4 — US-ASSOC-004"
+      "name": "PainelController + PendenciasDaRede",
+      "desc": "painel da associação em /associacoes e painel da plataforma em /associacoes/plataforma (só superadmin): números por situação, cidades, associadas ativas, planos, plano associacao/premium, módulos ligados e pendências de documentação — US-ASSOC-004 · US-ASSOC-026"
     },
     {
       "id": "component:Associacoes/PendenciaDiretoria",
@@ -2314,7 +2329,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "VinculoDaAssociacao + EmpresasDaRedeController",
-      "desc": "ficha da federação aponta a empresa da associação (empresa_id, único; só este serviço grava), adesão por código, superadmin vincula direto; tela /associacoes/empresas — ADR 0464, US-ASSOC-006"
+      "desc": "ficha da plataforma aponta a empresa da associação (empresa_id, único; só este serviço grava); só o superadmin vincula (a adesão por código saiu na ADR 0469); tela /associacoes/empresas — ADR 0464, US-ASSOC-006 · US-ASSOC-026"
     },
     {
       "id": "component:Auditoria/AuditEntryService",
@@ -7250,7 +7265,7 @@
       "id": "module:Associacoes",
       "type": "module",
       "module": "Associacoes",
-      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e visão consolidada da rede. Desde a ADR 0464 (2026-12-02) cada associação é uma empresa própria e a federação é outra empresa, que vê só o agregado (números e nome de quem aceitou visivel_rede).",
+      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e o painel da plataforma. Desde a ADR 0464 (2026-12-02) cada associação é uma empresa própria; desde a ADR 0469 (mesmo dia) não existe papel de rede: só a plataforma (superadmin) vê o agregado, sem nome de pessoa nem dado clínico, e o detalhe só entrando na empresa da associação, com registro de acesso.",
       "trust": "",
       "owner": "wagner",
       "permission_prefix": "",
@@ -10559,6 +10574,12 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0469",
+      "to": "adr:0464",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -10830,7 +10851,7 @@
     },
     {
       "from": "module:Associacoes",
-      "to": "component:Associacoes/AgregadoDaRede",
+      "to": "component:Associacoes/AgregadoDaPlataforma",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -10902,7 +10923,7 @@
     },
     {
       "from": "module:Associacoes",
-      "to": "component:Associacoes/PainelDaRedeController + PendenciasDaRede",
+      "to": "component:Associacoes/PainelController + PendenciasDaRede",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -10957,6 +10978,12 @@
     {
       "from": "module:Associacoes",
       "to": "api:/associacoes/m/{token}",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/plataforma",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -15950,12 +15977,6 @@
     {
       "from": "module:LinhaCuidado",
       "to": "adr:0461",
-      "type": "governedByAdr",
-      "source": "related_adrs"
-    },
-    {
-      "from": "module:LinhaCuidado",
-      "to": "adr:0464",
       "type": "governedByAdr",
       "source": "related_adrs"
     },

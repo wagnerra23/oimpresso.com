@@ -49,12 +49,12 @@ related_us: [US-ASSOC-005]
 - **Status: 🧪**
 
 ## UC-AMB-04 · Meus dados · `must`
-- **Aceite:** Dado o PIN certo · Então a tela mostra nome, associação, situação, data de entrada e cada autorização (autorizada ou não), e marca `associada` como não revogável.
+- **Aceite:** Dado o PIN certo · Então a tela mostra nome, associação, situação, data de entrada e cada autorização (autorizada ou não), e marca `associada` como não revogável. Desde a ADR 0469 as autorizações são só `associada` e `whatsapp`: "nome visível para a rede" não é mais oferecido.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
 ## UC-AMB-05 · Retirar autorização · `must`
-- **Aceite:** Sem PIN, retirar responde 403 · Com PIN, retirar `whatsapp` grava `revoked_at` e a linha continua no banco · Retirar `associada` responde 422 e nada muda · Finalidade desconhecida responde 404.
+- **Aceite:** Sem PIN, retirar responde 403 · Com PIN, retirar `whatsapp` grava `revoked_at` e a linha continua no banco · Retirar `associada` responde 422 e nada muda · Finalidade desconhecida responde 404. Um aceite `visivel_rede` gravado antes da ADR 0469 fica na tabela (é prova), não aparece e não se retira pelo portal (404).
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 

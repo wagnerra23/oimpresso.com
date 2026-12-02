@@ -190,6 +190,9 @@ last_run: "2026-12-01"
 - **Teste:** os mesmos dois arquivos do UC-SB-18 (casos `UC-SB-19`).
 
 ### UC-SB-20 · O grupo vem do DataController, não do React 🧪
+- **Rótulo (ADR 0469, [W] 2026-12-02):** o grupo de key `rede` aparece como **ASSOCIAÇÃO** — não
+  existe mais papel de "rede"; a key segue `rede` para não mexer nos DataControllers. Nos UC-SB-18 e
+  UC-SB-19 acima, onde se lê REDE, leia ASSOCIAÇÃO.
 - **Aceite:** Fisio declara `'group' => 'saude'` (saiu de COMERCIAL); Associações e Captação declaram
   `'group' => 'rede'` no dropdown. O `SIDEBAR_GROUPS` só tem cabeçalho, ordem e fallback por rótulo:
   "Linha de cuidado" (PR #11706, ainda sem `group`) já cai em SAÚDE, antes do Fisio.

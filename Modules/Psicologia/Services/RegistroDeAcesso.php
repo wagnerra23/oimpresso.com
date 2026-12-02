@@ -2,6 +2,7 @@
 
 namespace Modules\Psicologia\Services;
 
+use App\Support\Plataforma\AcessoDaPlataforma;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Psicologia\Entities\Acesso;
 
@@ -19,7 +20,7 @@ class RegistroDeAcesso
             'user_id' => $user !== null ? (int) $user->getAuthIdentifier() : null,
             'paciente_id' => $pacienteId,
             'acao' => $acao,
-            'detalhes' => $detalhes,
+            'detalhes' => AcessoDaPlataforma::marcar($user, $businessId, $detalhes),
         ]);
     }
 }

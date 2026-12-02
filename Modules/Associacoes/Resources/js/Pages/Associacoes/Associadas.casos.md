@@ -24,7 +24,7 @@ related_us: [US-ASSOC-003, US-ASSOC-005]
 | UC-ASSOCI-01 | cadastro com contato novo, aceites na versão da config, sem duplicar celular | must | `AssociadasContratoTest` |
 | UC-ASSOCI-02 | empresa 99 não vê nem cadastra associada da 98 | must | `AssociadasContratoTest` |
 | UC-ASSOCI-03 | representante só vê e cadastra na associação dele | must | `AssociadasContratoTest` |
-| UC-ASSOCI-04 | celular mascarado; a diretoria só vê a associada com aceite da rede | must | `AssociadasContratoTest` |
+| UC-ASSOCI-04 | celular mascarado; na empresa da plataforma só o representante vê a associada | must | `AssociadasContratoTest` |
 | UC-ASSOCI-05 | sem o aceite obrigatório não há cadastro | must | `AssociadasContratoTest` |
 | UC-ASSOCI-06 | desligar não apaga; consentimento só revoga | must | `AssociadasContratoTest` |
 | UC-ASSOCI-07 | gravar exige `associacoes.editar` | must | `AssociadasContratoTest` |
@@ -55,15 +55,15 @@ related_us: [US-ASSOC-003, US-ASSOC-005]
 - **Status: 🧪**
 
 ## UC-ASSOCI-03 · Representante vê só a associação dele `[T0]` · `must`
-- **Persona:** representante da associação A, sem `associacoes.rede`.
+- **Persona:** representante da associação A, na empresa da plataforma (sem ser superadmin).
 - **Aceite:** Dado associadas nas associações A e B · Quando o representante de A abre a lista · Então vê só as de A, o filtro de associação só oferece A, cadastrar em B responde 403 e desligar uma associada de B responde 404.
 - **Regressão que defende:** uma associação enxergando os membros da outra (ADR 0451 D4).
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 - **Status: 🧪**
 
 ## UC-ASSOCI-04 · Dado pessoal mascarado `[T0]` · `must`
-- **Persona:** diretoria da rede olhando a lista.
-- **Aceite:** Dado uma associada · Quando a lista é carregada · Então o celular vem do servidor mascarado (DDD, primeiro dígito e os 2 últimos) e o número inteiro não aparece em nenhuma prop. A diretoria (e o Admin da federação, pelo `Gate::before`) só vê a associada que tem o aceite `visivel_rede` vigente — sem ele, nem a linha (ADR 0464 D5); o representante da associação vê a dele sempre, com nome; na empresa da própria associação a equipe vê os seus com nome.
+- **Persona:** a plataforma e o representante olhando a lista.
+- **Aceite:** Dado uma associada · Quando a lista é carregada · Então o celular vem do servidor mascarado (DDD, primeiro dígito e os 2 últimos) e o número inteiro não aparece em nenhuma prop. Na empresa da plataforma, quem não representa a associação (o superadmin, o Admin pelo `Gate::before`) não vê a linha — nem com um aceite `visivel_rede` gravado antes, que não tem mais efeito (ADR 0469); o representante da associação vê a dele, com nome; na empresa da própria associação a equipe vê os seus com nome. A lista não traz mais a autorização `visivel_rede`.
 - **Regressão que defende:** lista exportável com celular de pessoas com doença crônica; nome exposto sem o aceite que o ADR 0451 D5 exige.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 - **Status: 🧪**
@@ -115,6 +115,7 @@ related_us: [US-ASSOC-003, US-ASSOC-005]
 - **Status: 🧪**
 
 ## Trilha do tempo
+- 2026-12-02 · [CC] lote T2 (ADR 0469): sem papel de rede — UC-ASSOCI-04 reescrito (a plataforma não vê a linha; `visivel_rede` sem efeito), UC-ASSOCI-07/08 ajustados (leitor representante; autorizações só `associada` e `whatsapp`).
 - 2026-12-01 · [CC] UC-ASSOCI-09 (botão "Área": gerar e revogar link + PIN da área da associada) — lote A2, US-ASSOC-005 fechada.
 - 2026-12-01 · [CC] UC-ASSOCI-08 (autorizações por finalidade e retirar pela tela) — lote A1, US-ASSOC-003 fechada.
 - 2026-11-13 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 4 da ADR 0451 (US-ASSOC-003).

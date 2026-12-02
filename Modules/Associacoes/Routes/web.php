@@ -10,7 +10,7 @@ use Modules\Associacoes\Http\Controllers\AssociadasController;
 use Modules\Associacoes\Http\Controllers\CarteirinhaController;
 use Modules\Associacoes\Http\Controllers\InstallController;
 use Modules\Associacoes\Http\Controllers\PacienteDossieController;
-use Modules\Associacoes\Http\Controllers\PainelDaRedeController;
+use Modules\Associacoes\Http\Controllers\PainelController;
 use Modules\Associacoes\Http\Controllers\PortalAssociadaController;
 use Modules\Associacoes\Http\Controllers\PortalLinkController;
 use Modules\Associacoes\Http\Middleware\AssociacoesLiberado;
@@ -54,8 +54,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('associadas/{id}/consentimentos/{finalidade}/revogar', [AssociadasController::class, 'revogarConsentimento'])
             ->whereNumber('id')->where('finalidade', '[a-z_]{1,40}')->name('associadas.consentimentos.revogar');
 
-        // ── onda 5 · painel da rede (US-ASSOC-004) ──
-        Route::get('/', [PainelDaRedeController::class, 'index'])->name('painel');
+        // ── onda 5 · painel da associação (US-ASSOC-004) e da plataforma (ADR 0469 · US-ASSOC-026) ──
+        Route::get('/', [PainelController::class, 'index'])->name('painel');
+        Route::get('plataforma', [PainelController::class, 'plataforma'])->name('plataforma');
     });
 
 /*
@@ -123,17 +124,15 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 /*
  * ── T1 · cada associação é uma empresa (ADR 0464 · US-ASSOC-006) ──
  *
- * Mesmo portão das telas (pacote + `associacoes.access`). O controller decide o papel da empresa
- * (rede · associação · avulsa) e exige `associacoes.editar` (+ `associacoes.rede` do lado da rede;
- * superadmin para vincular direto).
+ * Mesmo portão das telas (pacote + `associacoes.access`). Desde a ADR 0469 (sem papel de rede) a
+ * tela e o vínculo são só do superadmin na empresa da plataforma; a adesão por código saiu.
+ * Criar a empresa da associação continua no dossiê (DossieController::criarEmpresa).
  */
 Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
     ->prefix('associacoes/empresas')
     ->name('associacoes.empresas.')
     ->group(function () {
         Route::get('/', [EmpresasDaRedeController::class, 'index'])->name('index');
-        Route::post('aderir', [EmpresasDaRedeController::class, 'aderir'])->name('aderir');
-        Route::post('{id}/codigo', [EmpresasDaRedeController::class, 'codigo'])->whereNumber('id')->name('codigo');
         Route::post('{id}/vinculo', [EmpresasDaRedeController::class, 'vincular'])->whereNumber('id')->name('vincular');
         Route::delete('{id}/vinculo', [EmpresasDaRedeController::class, 'desvincular'])->whereNumber('id')->name('desvincular');
     });

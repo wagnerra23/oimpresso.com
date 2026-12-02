@@ -13,9 +13,10 @@ use Modules\Associacoes\Services\AssociacoesAcesso;
  * business no código ({@see memory/proibicoes.md}). O dropdown "Associações" nasce na onda 3
  * com a lista de associações; as ondas 4 e 5 acrescentam uma linha cada dentro dele.
  *
- * Papéis (D4 da ADR 0451): `associacoes.rede` é da diretoria da rede (vê todas as associações);
- * sem ela, quem tem `associacoes.access` vê só as associações em que é representante
- * (`assoc_representantes`). A regra mora em {@see AssociacoesAcesso}, usada por menu, rota e lista.
+ * Papéis (ADR 0469, sem papel de rede): cada associação é uma empresa e quem tem
+ * `associacoes.access` nela vê a própria associação. A permissão `associacoes.rede` saiu: só o
+ * superadmin (a plataforma) vê o agregado de todas, no "Painel da plataforma". A regra mora em
+ * {@see AssociacoesAcesso}, usada por menu, rota e lista.
  */
 class DataController extends Controller
 {
@@ -32,7 +33,6 @@ class DataController extends Controller
     {
         return [
             ['value' => 'associacoes.access', 'label' => 'Associacoes: acessar o modulo', 'default' => false],
-            ['value' => 'associacoes.rede', 'label' => 'Associacoes: ver e editar toda a rede', 'default' => false],
             ['value' => 'associacoes.editar', 'label' => 'Associacoes: cadastrar associacoes, documentos e associadas', 'default' => false],
         ];
     }
@@ -51,8 +51,11 @@ class DataController extends Controller
 
         $ativo = request()->segment(1) === 'associacoes';
 
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo) {
-            $menu->dropdown('Associações', function ($sub) {
+        // Superadmin fora da empresa de uma associação = a plataforma (ADR 0469).
+        $plataforma = app(AssociacoesAcesso::class)->vePlataforma(auth()->user());
+
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo, $plataforma) {
+            $menu->dropdown('Associações', function ($sub) use ($plataforma) {
                 // onda 3 · US-ASSOC-002
                 $sub->url(url('/associacoes/lista'), 'Associações', [
                     'icon' => 'fa fa-sitemap',
@@ -63,13 +66,20 @@ class DataController extends Controller
                     'icon' => 'fa fa-users',
                     'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'associadas',
                 ]);
-                // onda 5 · US-ASSOC-004
-                $sub->url(url('/associacoes'), 'Painel', [
-                    'icon' => 'fa fa-tachometer-alt',
-                    'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === null,
-                ]);
-                // dossiê privado ([W] 2026-12-02): só o administrador do sistema
-                if (auth()->user()?->can('superadmin')) {
+                // onda 5 · US-ASSOC-004: o painel da associação (a plataforma tem o dela, abaixo).
+                if (! $plataforma) {
+                    $sub->url(url('/associacoes'), 'Painel', [
+                        'icon' => 'fa fa-tachometer-alt',
+                        'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === null,
+                    ]);
+                }
+                // Plataforma ([W] 2026-12-02 · ADR 0469): só o superadmin fora da empresa de uma
+                // associação — painel agregado, dossiê, leis, mapeamento e empresas das associações.
+                if ($plataforma) {
+                    $sub->url(url('/associacoes/plataforma'), 'Painel da plataforma', [
+                        'icon' => 'fa fa-globe-americas',
+                        'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'plataforma',
+                    ]);
                     $sub->url(url('/associacoes/leis'), 'Biblioteca de leis', [
                         'icon' => 'fa fa-balance-scale',
                         'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'leis',
@@ -78,16 +88,16 @@ class DataController extends Controller
                         'icon' => 'fa fa-map-marked-alt',
                         'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'mapa',
                     ]);
+                    // T1 · ADR 0464 · US-ASSOC-006: empresa de cada associação (só a plataforma).
+                    $sub->url(url('/associacoes/empresas'), 'Empresas das associações', [
+                        'icon' => 'fa fa-building',
+                        'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'empresas',
+                    ]);
                 }
-                // T1 · ADR 0464 · US-ASSOC-006: empresa de cada associação (adesão à rede).
-                $sub->url(url('/associacoes/empresas'), 'Empresas das associações', [
-                    'icon' => 'fa fa-building',
-                    'active' => request()->segment(1) === 'associacoes' && request()->segment(2) === 'empresas',
-                ]);
             }, [
                 'icon' => 'fa fa-hands-helping',
                 'active' => $ativo,
-                // [W] 2026-12-01 (lote S1 · ADR 0462): grupo REDE do sidebar.
+                // [W] 2026-12-01 (lote S1 · ADR 0462): grupo de key `rede`, rótulo ASSOCIAÇÃO desde a ADR 0469.
                 'group' => 'rede',
             ]);
         });

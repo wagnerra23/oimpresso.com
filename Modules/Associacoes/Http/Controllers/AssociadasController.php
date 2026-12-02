@@ -29,10 +29,11 @@ use Modules\Associacoes\Services\MascaraCelular;
  *  - A associada É um contato do núcleo: nome e celular moram no `contacts`. Sem CPF e sem dado
  *    clínico. Origem no cadastro igual ao paciente do Fisio (UC-FPI-05..07): contato achado pela
  *    busca no servidor ou criado na hora pelo ContactUtil, sem duplicar celular na empresa.
- *  - Toda consulta passa por {@see AssociacoesAcesso::restringir()}: o representante só vê e só
- *    cadastra na associação dele; a diretoria (`associacoes.rede`) vê a rede.
- *  - O celular sai MASCARADO na lista. O nome só aparece para quem não representa a associação
- *    se a associada aceitou `visivel_rede` (D5: "ter o nome visível para a Uniafibro").
+ *  - Toda consulta passa por {@see AssociacoesAcesso::restringir()}: na empresa da associação, a
+ *    equipe dela vê os seus (é a controladora LGPD); na empresa da plataforma, só o representante
+ *    vê a associada da associação dele.
+ *  - O celular sai MASCARADO na lista. Não existe mais "nome visível para a rede" (aceite
+ *    `visivel_rede` retirado na ADR 0469): quem não é da associação não vê a linha.
  *  - Desligar é situação + data; associada não se apaga. Consentimento também não (revoga).
  *  - Gravar exige `associacoes.editar`. Nome e celular não vão para log.
  */
@@ -219,7 +220,7 @@ class AssociadasController extends Controller
             ->limit(500)
             ->get();
 
-        // Nome visível: quem representa a associação vê sempre; a diretoria só com `visivel_rede` (D5).
+        // Na empresa da plataforma, só quem representa a associação vê a associada (ADR 0469).
         $representadas = Representante::query()->where('user_id', (int) $user->id)->pluck('associacao_id')->map(static fn ($v) => (int) $v)->all();
         $ids = $linhas->pluck('id')->map(static fn ($v) => (int) $v)->all();
         // Uma consulta por finalidade (lista fechada da config), nunca uma por associada.
@@ -227,7 +228,6 @@ class AssociadasController extends Controller
         foreach ($this->consentimentos->finalidades() as $f) {
             $vigentes[$f] = $this->consentimentos->comVigente($this->businessId($request), $ids, $f);
         }
-        $comAceiteRede = $vigentes[Consentimentos::VISIVEL_REDE] ?? [];
         // Área da associada (US-ASSOC-005): só a data até quando o link vale. Token e PIN nunca
         // saem na lista; o banco só tem os hashes. Uma consulta para a página inteira.
         $areaAte = PortalAssociada::query()
@@ -243,13 +243,13 @@ class AssociadasController extends Controller
         $carteirinhas = app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->etapas($this->businessId($request), $ids);
 
 
-        // ADR 0464 D4/D5. Na empresa da associação, a equipe dela vê os seus com nome (é a
-        // controladora). Na federação, quem não representa a associação (a diretoria, o Admin pelo
-        // Gate::before) só vê a associada que aceitou `visivel_rede` — sem aceite, nem a linha.
-        $daPropriaAssociacao = $this->acesso->ehEmpresaDeAssociacao($this->businessId($request));
+        // ADR 0464 D4/D5 · ADR 0469. Fora da empresa da plataforma, a equipe vê os seus com nome
+        // (a associação é a controladora). Na empresa da plataforma, quem não representa a
+        // associação (o superadmin, o Admin pelo Gate::before) não vê a linha: a plataforma vê só
+        // o agregado, e o detalhe se vê entrando na empresa da associação (Modo Suporte).
+        $daPropriaAssociacao = ! $this->acesso->ehEmpresaDaPlataforma($this->businessId($request));
         $linhas = $linhas->filter(fn ($a) => $daPropriaAssociacao
-            || in_array((int) $a->associacao_id, $representadas, true)
-            || in_array((int) $a->id, $comAceiteRede, true))->values();
+            || in_array((int) $a->associacao_id, $representadas, true))->values();
 
         return $linhas->map(function ($a) use ($vigentes, $areaAte, $carteirinhas) {
             /** @var Associada $a */

@@ -2,6 +2,7 @@
 
 namespace Modules\LinhaCuidado\Services;
 
+use App\Support\Plataforma\AcessoDaPlataforma;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\LinhaCuidado\Entities\Acesso;
 use Modules\LinhaCuidado\Entities\Plano;
@@ -20,7 +21,7 @@ class RegistroDeAcesso
             'plano_id' => $plano->id,
             'user_id' => $user !== null ? (int) $user->getAuthIdentifier() : null,
             'acao' => $acao,
-            'detalhes' => $detalhes,
+            'detalhes' => AcessoDaPlataforma::marcar($user, (int) $plano->business_id, $detalhes),
         ]);
     }
 }

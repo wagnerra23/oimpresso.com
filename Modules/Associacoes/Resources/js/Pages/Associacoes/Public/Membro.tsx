@@ -36,7 +36,6 @@ interface Carteirinha {
 const FINALIDADES: Record<string, { titulo: string; texto: string }> = {
   associada: { titulo: 'Fazer parte da associação', texto: 'É o que mantém você como associada. Para sair, fale com a sua associação.' },
   whatsapp: { titulo: 'Receber avisos pelo WhatsApp', texto: 'A associação manda avisos e convites para o seu celular.' },
-  visivel_rede: { titulo: 'Nome visível para a Uniafibro-SC', texto: 'A rede das associações pode ver o seu nome na lista de associadas.' },
   dossie_saude: { titulo: 'Mostrar minha saúde à associação', texto: 'A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os seus direitos. Sem isso ela vê só presença, etapas e documentos.' },
 };
 

@@ -282,8 +282,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     ordem: ['Pacientes', 'Linha de cuidado', 'Equipe clínica', 'Fisioterapia'],
   },
   {
+    // Key `rede` mantida (DataControllers declaram `'group' => 'rede'`); o rótulo virou ASSOCIAÇÃO
+    // na ADR 0469 — não existe mais papel de "rede": é o trabalho da própria associação.
     key: 'rede',
-    label: 'REDE',
+    label: 'ASSOCIAÇÃO',
     // Jurídico só chega aqui para quem tem a permissão de advogado do próprio módulo.
     items: ['Associações', 'Captação', 'Direitos', 'Jurídico'],
     ordem: ['Associações', 'Captação', 'Direitos', 'Jurídico'],

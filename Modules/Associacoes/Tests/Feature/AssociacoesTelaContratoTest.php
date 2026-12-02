@@ -40,9 +40,13 @@ beforeEach(function () {
         ->andReturnUsing(fn ($biz, $perm) => $perm === A::PACOTE && in_array((int) $biz, [$this->b98, $this->b99], true));
     app()->instance(ModuleUtil::class, $fake);
 
-    $this->diretoria = $this->usuarioComPermissoes([A::PERMISSAO, A::PERMISSAO_REDE, A::PERMISSAO_EDITAR], $this->seededTenant());
+    $this->diretoria = $this->usuarioComPermissoes([A::PERMISSAO, A::PERMISSAO_EDITAR], $this->seededTenant());
+
+    // Sem papel de rede (ADR 0469): quem vê todas as fichas da empresa da plataforma é o superadmin.
+
+    config(['constants.administrator_usernames' => $this->diretoria->username]);
     $this->rep = $this->usuarioComPermissoes([A::PERMISSAO, A::PERMISSAO_EDITAR], $this->seededTenant());
-    $this->u99 = $this->usuarioComPermissoes([A::PERMISSAO, A::PERMISSAO_REDE, A::PERMISSAO_EDITAR], $this->seededSupportClientTenant());
+    $this->u99 = $this->usuarioComPermissoes([A::PERMISSAO, A::PERMISSAO_EDITAR], $this->seededSupportClientTenant());
 
     $this->a = assocTelaAssociacao($this->b98, 'Associação A');
     $this->b = assocTelaAssociacao($this->b98, 'Associação B');
@@ -104,7 +108,7 @@ it('UC-ASSOC-00 · o menu Associações aparece com pacote e permissão e leva �
     $this->get('/associacoes/lista')->assertForbidden();
 });
 
-it('UC-ASSOC-01 · a diretoria vê a rede da empresa dela; o representante vê só a dele; a 99 nunca aparece', function () {
+it('UC-ASSOC-01 · na empresa da plataforma o superadmin vê as fichas; o representante vê só a dele; a 99 nunca aparece', function () {
     assocTelaComo($this, $this->diretoria);
     $daDiretoria = assocTelaIdsDaLista($this);
     expect($daDiretoria)->toContain((int) $this->a->id)->toContain((int) $this->b->id)
@@ -114,7 +118,7 @@ it('UC-ASSOC-01 · a diretoria vê a rede da empresa dela; o representante vê s
     expect(assocTelaIdsDaLista($this))->toBe([(int) $this->a->id]);
 });
 
-it('UC-ASSOC-02 · a diretoria cadastra associação com representante; o representante não cria nem troca representantes', function () {
+it('UC-ASSOC-02 · só a plataforma (superadmin) cadastra associação com representante; o representante não cria nem troca representantes', function () {
     assocTelaComo($this, $this->diretoria);
     $this->from('/associacoes/lista')->post('/associacoes/lista', [
         'nome' => 'Nova Associação '.uniqid(), 'cidade' => 'Florianópolis', 'regiao' => 'Grande Florianópolis',
@@ -131,7 +135,7 @@ it('UC-ASSOC-02 · a diretoria cadastra associação com representante; o repres
 
     assocTelaComo($this, $this->rep);
     $this->post('/associacoes/lista', ['nome' => 'Tentativa '.uniqid(), 'cidade' => 'X', 'situacao' => 'ativa'])->assertForbidden();
-    // Editar a dele pode; a lista de representantes enviada é ignorada (sem associacoes.rede).
+    // Editar a dele pode; a lista de representantes enviada é ignorada (só a plataforma troca, ADR 0469).
     $this->from('/associacoes/lista')->put("/associacoes/{$this->a->id}", [
         'nome' => $this->a->nome, 'cidade' => 'Joinville', 'situacao' => 'ativa', 'representantes' => [$this->diretoria->id],
     ])->assertSessionHasNoErrors();
@@ -183,7 +187,7 @@ it('UC-ASSOC-05 · tirar da lista pede motivo e não apaga; quem só acessa não
         ->and((int) $doc->removido_por)->toBe((int) $this->rep->id)
         ->and(DocumentoAssociacao::query()->whereKey($doc->id)->exists())->toBeTrue();
 
-    $leitor = $this->usuarioComPermissoes([A::PERMISSAO, A::PERMISSAO_REDE], $this->seededTenant());
+    $leitor = $this->usuarioComPermissoes([A::PERMISSAO], $this->seededTenant());
     assocTelaComo($this, $leitor);
     $this->post("/associacoes/{$this->a->id}/documentos", ['tipo' => 'estatuto', 'arquivo' => assocTelaPdf()])->assertForbidden();
 });
