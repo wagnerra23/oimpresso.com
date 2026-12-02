@@ -17,7 +17,10 @@ use InvalidArgumentException;
  * @property int                             $autorizacao_id
  * @property int                             $advogado_id
  * @property int                             $plano_id
- * @property int                             $paciente_id
+ * @property int|null                        $paciente_id
+ * @property string                          $origem
+ * @property int|null                        $contact_id
+ * @property string|null                     $beneficio_alvo
  * @property string                          $tipo
  * @property string                          $situacao
  * @property \Illuminate\Support\Carbon|null $created_at
@@ -34,13 +37,21 @@ class Caso extends Model
 
     protected $table = 'jr_casos';
 
-    protected $fillable = ['business_id', 'autorizacao_id', 'advogado_id', 'plano_id', 'paciente_id', 'tipo', 'situacao'];
+    public const ORIGEM_ASSOCIACAO = 'associacao';
+
+    /** Caso aberto pelo escritório para o próprio cliente (modo AdvPerícia, US-JURIDICO-013 · ADR 0468 D1). */
+    public const ORIGEM_ESCRITORIO = 'escritorio';
+
+    protected $fillable = ['business_id', 'origem', 'autorizacao_id', 'advogado_id', 'plano_id', 'paciente_id', 'contact_id', 'tipo', 'beneficio_alvo', 'situacao'];
+
+    protected $attributes = ['origem' => self::ORIGEM_ASSOCIACAO];
 
     protected $casts = [
         'autorizacao_id' => 'integer',
         'advogado_id' => 'integer',
         'plano_id' => 'integer',
         'paciente_id' => 'integer',
+        'contact_id' => 'integer',
     ];
 
     protected static function booted(): void
@@ -51,6 +62,19 @@ class Caso extends Model
             }
             if (! array_key_exists($c->situacao, (array) config('juridico.situacoes_caso'))) {
                 throw new InvalidArgumentException("Situação de caso desconhecida: {$c->situacao}.");
+            }
+            if (! in_array($c->origem, [self::ORIGEM_ASSOCIACAO, self::ORIGEM_ESCRITORIO], true)) {
+                throw new InvalidArgumentException("Origem de caso desconhecida: {$c->origem}.");
+            }
+            // Associação: nasce da autorização do associado. Escritório: do cliente do escritório. Nunca misturar.
+            if ($c->origem === self::ORIGEM_ASSOCIACAO && ($c->autorizacao_id === null || $c->plano_id === null || $c->paciente_id === null)) {
+                throw new InvalidArgumentException('Caso da associação precisa da autorização, do plano e do paciente.');
+            }
+            if ($c->origem === self::ORIGEM_ESCRITORIO && ($c->contact_id === null || $c->autorizacao_id !== null)) {
+                throw new InvalidArgumentException('Caso do escritório precisa do cliente e não usa autorização da associação.');
+            }
+            if ($c->beneficio_alvo !== null && ! array_key_exists($c->beneficio_alvo, (array) config('juridico.beneficios_alvo'))) {
+                throw new InvalidArgumentException("Benefício pretendido desconhecido: {$c->beneficio_alvo}.");
             }
         });
     }
@@ -77,6 +101,24 @@ class Caso extends Model
     public function leiturasCnis(): HasMany
     {
         return $this->hasMany(Cnis::class, 'caso_id');
+    }
+
+    /** @return HasMany<Prova, $this> */
+    public function provas(): HasMany
+    {
+        return $this->hasMany(Prova::class, 'caso_id');
+    }
+
+    /** @return HasMany<EventoFuncional, $this> */
+    public function eventos(): HasMany
+    {
+        return $this->hasMany(EventoFuncional::class, 'caso_id');
+    }
+
+    /** @return HasMany<Dossie, $this> */
+    public function dossies(): HasMany
+    {
+        return $this->hasMany(Dossie::class, 'caso_id');
     }
 
     /** @return HasMany<Documento, $this> */

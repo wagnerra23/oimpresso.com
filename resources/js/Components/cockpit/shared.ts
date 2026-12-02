@@ -230,6 +230,8 @@ export const SIDEBAR_GROUP_HUE: Record<string, number> = {
   // ADR 0462 ([W] 2026-12-01): grupos de vertical, nos vãos livres do círculo.
   saude: 340,        // rosa — cuidado/clínica
   rede: 115,         // verde-oliva — rede de associações e captação
+  // ADR 0468 D3: JURÍDICO do escritório. Mesmo hue de REDE: os dois nunca aparecem na mesma empresa.
+  juridico: 115,
 
   // ── Legacy v2 aliases (preservadas durante migração — removíveis na F9) ──
   vender: 55,        // → comercial

@@ -227,7 +227,13 @@ assinatura só inclusão; corrigir é gerar de novo.
 > owner: — · sprint: J2 · priority: p0 · estimate: 6h · status: todo · type: story · fase: J2 · lote: J2-F · ADR 0468
 > blocked_by: —
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Database/Migrations/2026_12_03_000100_create_juridico_escritorio_tables.php`,
+`Modules/Juridico/Entities/{Quesito,Prova,EventoFuncional,ProvaQuesito,Dossie}.php`, `Modules/Juridico/Services/JuridicoAcesso.php`
+(`PACOTE_ESCRITORIO`, `escritorioAtivo`, `casosDoEscritorio`), `Modules/Juridico/Http/Controllers/DataController.php` (`menuDoEscritorio`),
+`Modules/Juridico/Http/Controllers/EscritorioController.php`, `Modules/Juridico/Routes/escritorio/*.php`,
+`resources/js/Pages/Juridico/Escritorio.tsx` e `resources/js/Pages/Juridico/EscritorioCaso.tsx` (o gerador de tela só aceita
+`<Mod>/<Tela>`, por isso não ficou em `Escritorio/Caso.tsx`) · teste `Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php`.
+Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Components/cockpit/Sidebar.tsx` e `shared.ts` (hue 115).
 
 **Objetivo:** preparar a base que as ondas do J2 usam, num PR único e sequencial (zona de serialização).
 
