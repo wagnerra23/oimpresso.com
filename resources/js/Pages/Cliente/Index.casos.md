@@ -309,6 +309,13 @@ last_run: "2026-12-02"
 - **Teste:** `tests/js/cliente-endereco-principal-cartao.test.tsx` (Vitest, job Frontend) — `UC-CIDX-29 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-30 · Aba Identificação no desenho do protótipo, com Inscrição municipal `[should]`
+- **Persona:** quem cadastra ou confere a identificação do cliente na gaveta (balcão, financeiro).
+- **Como usa:** aba Identificação da gaveta do cliente.
+- **Aceite:** Dado a aba aberta · Então o seletor mostra "Pessoa jurídica" e depois "Pessoa física", ocupando a largura toda · E na pessoa física aparecem "Como é conhecido", "Contato principal" e "Cargo do contato" (antes só na jurídica) · E na pessoa jurídica aparece "Inscrição municipal", com o valor do cadastro, que grava ao sair do campo · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdIdentificacao`) · itens G-06 a G-09 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` · coluna `contacts.inscricao_municipal` (migration 2026_05_21_140000) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `tests/js/cliente-identificacao-prototipo.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteDrawerCadastroAutosaveTest.php` — `UC-CIDX-30 …`.
+
 ## UC-CIDX-32 · Aba Classificação: Segmento em lista e rótulos como o protótipo `[should]`
 - **Persona:** quem classifica o cliente na gaveta (balcão, gestor).
 - **Como usa:** aba Classificação da gaveta do cliente.
