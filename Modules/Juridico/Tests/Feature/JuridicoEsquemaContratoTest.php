@@ -3,6 +3,7 @@
 declare(strict_types=1);
 // @covers-us US-JURIDICO-001
 // @covers-us US-JURIDICO-002
+// @covers-us US-JURIDICO-005
 
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
