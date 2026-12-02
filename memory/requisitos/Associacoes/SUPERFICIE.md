@@ -14,7 +14,7 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 76 arquivos em 15 papéis.
+**Total mapeado:** 78 arquivos em 15 papéis.
 
 ## Controllers — 11
 
@@ -58,8 +58,9 @@ module: Associacoes
 - [PortalAssociada.php](../../../Modules/Associacoes/Entities/PortalAssociada.php)
 - [Representante.php](../../../Modules/Associacoes/Entities/Representante.php)
 
-## Console / Commands — 1
+## Console / Commands — 2
 
+- [ImportarDocumentosCommand.php](../../../Modules/Associacoes/Console/ImportarDocumentosCommand.php)
 - [SemearRedeCommand.php](../../../Modules/Associacoes/Console/SemearRedeCommand.php)
 
 ## Providers — 2
@@ -119,9 +120,9 @@ module: Associacoes
 - [Membro.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md)
 - [Painel.casos.md](../../../resources/js/Pages/Associacoes/Painel.casos.md)
 
-## Testes (Pest) — 7
+## Testes (Pest) — 8
 
-- 7 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
+- 8 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 5
