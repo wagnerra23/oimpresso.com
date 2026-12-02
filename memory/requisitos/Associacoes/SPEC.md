@@ -152,6 +152,50 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 **DoD:** nada de texto público; anexo pelo motor de documentos; agregado sem nome; consentimento por finalidade antes de usar o caso num ofício. ADR 0463 D2 e D6.
 
+### US-ASSOC-015 · Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1**
+
+> owner: wagner · priority: p1 · status: review · type: story · PR #11766
+
+- Dossiê por associação (leis Brasil/UF/cidade, verbas pelo MROSC, documentos, projetos e emendas pelo CNPJ, Interno), Biblioteca de leis (publica no /direitos/leis) e Mapeamento + tarefas importados do Gerente.
+- Preços no vivafibro.com.br: Associação 79/139/219 e Premium 199/279/399 por faixa de até 50/200/500 associados ativos; 30 dias grátis; anual = 10 meses.
+
+**DoD:** dossiê da AGFESC com leis e prazos MROSC certos; 221 entidades, 18 leis e 58 tarefas no sistema; /direitos/leis igual ao de antes.
+
+### US-ASSOC-016 · Associação como empresa própria: dossiê só dela — **P1**
+
+> owner: wagner · priority: p1 · estimate: 16h · status: todo · type: story · blocked_by: US-ASSOC-015
+
+- A AGFESC entra na empresa dela e vê só o dossiê dela; não vê outras associações nem a aba Interno.
+- Leis vêm da biblioteca central (config `uniafibro.business_leis`).
+- O administrador cria a empresa da associação a partir da ficha e liga/desliga o Premium no painel dele; o plano vale na empresa da associação.
+
+**DoD:** visão de rede só por adesão (ADR 0463); nenhum dado de associada sai da empresa dela; telas com nota visual acima de 9,75.
+
+### US-ASSOC-017 · Entrada com a marca VivaFibro — **P1**
+
+> owner: wagner · priority: p1 · estimate: 8h · status: todo · type: story · blocked_by: US-ASSOC-016
+
+- O "Entrar" do vivafibro.com.br abre o login VivaFibro; a associação nunca vê a marca oimpresso. Mesma autenticação; só pele e domínio mudam (`Marca::aplicar`).
+
+**DoD:** nota visual acima de 9,75 no computador e no celular.
+
+### US-ASSOC-018 · Cobrança dos planos VivaFibro — **P1**
+
+> owner: wagner · priority: p1 · estimate: 16h · status: todo · type: story · blocked_by: US-ASSOC-016
+
+- Cobrança mensal por associação pela faixa de associados ativos (Pix/boleto), 30 dias grátis, anual = 10 meses, sem fidelidade. Quem vende é a WR Sistemas.
+- Inadimplente cai de Premium para sem plano (o dossiê fecha), sem apagar dados.
+
+**DoD:** reusa a cobrança recorrente que o oimpresso já tem; nada de dado de cartão no sistema.
+
+### US-ASSOC-019 · Portal do associado: carteirinha e laudo em 6 etapas — **P2**
+
+> owner: wagner · priority: p2 · estimate: 16h · status: todo · type: story · blocked_by: US-ASSOC-013
+
+- O associado acompanha pedido → documentos → UBS → avaliação → laudo → carteirinha. Piloto AGFESC.
+
+**DoD:** laudo no modelo da Del. 500/CIB/2026 e NT 001/2026 SES/FCEE; nota visual acima de 9,75.
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -159,6 +203,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - 2026-12-01 · v1.2 — ADR 0463: cada associação uma empresa, motor de documentos e motor de processos; US-ASSOC-006 a 012 planejadas.
 - 2026-12-01 · v1.3 — lote A2: US-ASSOC-004 fechada (painel da rede, UC-PAINEL-00..05) e US-ASSOC-005 fechada com o botão "Área" na tela de associadas (UC-ASSOCI-09); status done nas duas. Pendente fora do código: o TWA da Play aceitar `/associacoes/m/` no intent-filter.
 - 2026-12-01 · v1.4 — US-ASSOC-013 e 014 planejadas a partir do Manual nº 1: folha-resumo e diário online, conferência dos 7 itens do laudo e registro de onde o pedido travou.
+- 2026-12-02 · v1.5 — VivaFibro comercial em 5 PRs: US-ASSOC-015 (dossiê, biblioteca, mapeamento e preços, PR #11766) e 016 a 019 planejadas, cada uma com meta de aceite.
 
 ## Referências
 

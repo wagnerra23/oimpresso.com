@@ -37,3 +37,10 @@ Uniafibro-SC, em formação. A rede inteira é uma empresa no oimpresso.
 - Tudo com `business_id` e escopo global (ADR 0093); nada cruza com a empresa da clínica (Fisio).
 - Associada sem CPF e sem dado clínico; dado pessoal nunca em log, commit ou PR.
 - Consentimento e documento não se apagam.
+- **Decisões de [W] em 2026-12-02 (valem para toda sessão):**
+  - Cada associação é uma empresa própria e vê só os seus associados; a rede vê só agregado, por adesão.
+  - Dossiê, Biblioteca de leis e Mapeamento são da administração do sistema (superadmin). A associação **Premium** abre só o próprio dossiê; a aba Interno é só do administrador.
+  - A Biblioteca de leis é uma só (central) e alimenta o dossiê de toda associação e o /direitos/leis.
+  - Preços: Associação R$ 79/139/219 e Premium R$ 199/279/399 por faixa de até 50/200/500 associados ativos; 30 dias grátis; anual = 10 meses; sem fidelidade; acima de 500 ou rede, sob consulta. Quem vende é a WR Sistemas.
+  - Ordem de entrega: US-ASSOC-015 → 016 → 017 → 018 → 019 (metas no SPEC).
+  - Toda tela ou peça visual só é entregue com nota acima de 9,75, revisada em grade (computador e celular), com prévia antes de aplicar.
