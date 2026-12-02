@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 ---
 
 # Casos de Uso & Aceite — Associacoes/Painel
@@ -82,12 +82,46 @@ last_run: "2026-12-01"
 
 ---
 
+## UC-PAINEL-06 · A rede vê o número da associação que aderiu, nunca a linha
+- **Persona:** diretoria da rede, depois que cada associação passou a ser uma empresa (ADR 0464 D1/D4).
+- **Aceite:** Dado uma associação que aderiu, com associadas e planos de cuidado na empresa dela · Quando a
+  diretoria abre o painel · Então a linha da associação traz o total de associadas ativas e de planos ativos
+  (plano concluído não conta) e só as chaves `id, nome, cidade, vinculada, ativas, planosAtivos`; nenhum
+  nome nem celular. A empresa da associação não enxerga a ficha da federação.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaRedeContratoTest.php` — `UC-PAINEL-06`.
+- **Regressão que defende:** a rede lendo linha (pessoa ou plano) de outra empresa.
+- **Status: 🧪**
+
+---
+
+## UC-PAINEL-07 · Nome só de quem aceitou aparecer para a rede
+- **Persona:** diretoria da rede (ADR 0464 D4, ADR 0451 D5).
+- **Aceite:** Dado duas associadas na empresa da associação, uma com `visivel_rede` vigente · Então o painel da
+  diretoria mostra só ela, com celular mascarado; revogado o aceite, some. A equipe da associação não recebe
+  essa lista (é visão de rede).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaRedeContratoTest.php` — `UC-PAINEL-07`.
+- **Regressão que defende:** nome de associada sem aceite chegando à federação.
+- **Status: 🧪**
+
+---
+
+## UC-PAINEL-08 · O agregado nunca alcança dado clínico
+- **Aceite:** O `AgregadoDaRede` (único leitor entre empresas) só lê as tabelas da lista dele
+  (`assoc_associacoes`, `assoc_associadas`, `assoc_consentimentos`, `contacts`, `lc_planos`), não importa
+  Model de módulo clínico, de Direitos, do Juridico nem do NucleoPaciente, e do plano só conta.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaRedeContratoTest.php` — `UC-PAINEL-08` (lê o código do serviço).
+- **Regressão que defende:** alguém "só acrescentar um número" lendo prontuário de outra empresa.
+- **Status: 🧪**
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** E2E no browser do painel (Pest 4 Browser) com o representante.
 - **[BACKLOG]** Unificar a regra de pendência com o Service da onda 3 (tela de associações).
 
 ## Trilha do tempo
+- 2026-12-02 · [CC] lote T1 (ADR 0464): associadas e planos vêm do `AgregadoDaRede`; UC-PAINEL-06..08; UC-PAINEL-01 passa a conferir as chaves novas da linha.
 - 2026-12-01 · [CC] lote A2: US-ASSOC-004 fechada; UC-PAINEL-05 revalidado na lane `verticais-pest`.
 - 2026-11-13 · [CC] UCs 00–04 escritos da ADR 0451 (D4, D5, D7) e da US-ASSOC-004; teste de contrato 98×99.
 - 2026-11-13 · [CC] carimbado por criar-tela.mjs — trio nascido junto (charter + casos + teste). Refs: UI-0013 · ADR 0264 G-1/G-2.

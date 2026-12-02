@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\NFSe\Http\Controllers\NfseController;
 use Modules\NFSe\Models\NfseEmissao;
 
 /**
@@ -138,7 +139,14 @@ class NfseCockpitController extends Controller
 
     protected function mapRow(NfseEmissao $e): array
     {
+        // Ações da linha (decisão 2026-12-02): quem cuida do fiscal baixa o XML e o PDF na própria
+        // tela. Só aparecem quando existem de fato e quando a pessoa pode abrir (`nfse.view`,
+        // o mesmo gate das rotas do módulo NFSe) — link que dá 404 ou 403 seria promessa falsa.
+        $podeVer = (bool) auth()->user()?->can('nfse.view');
+
         return [
+            'xmlUrl'             => $podeVer && NfseController::temXmlDaNota($e->xml_retorno) ? route('nfse.xml', $e->id) : null,
+            'pdfUrl'             => $podeVer && filled($e->pdf_url) ? route('nfse.pdf', $e->id) : null,
             'id'                 => $e->id,
             'num'                => $e->numero ?? '—',
             'codigoVerificacao'  => $e->provider_codigo_verificacao ?? null,

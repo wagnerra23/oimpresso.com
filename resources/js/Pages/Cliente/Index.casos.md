@@ -309,6 +309,22 @@ last_run: "2026-12-02"
 - **Teste:** `tests/js/cliente-endereco-principal-cartao.test.tsx` (Vitest, job Frontend) — `UC-CIDX-29 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-30 · Aba Identificação no desenho do protótipo, com Inscrição municipal `[should]`
+- **Persona:** quem cadastra ou confere a identificação do cliente na gaveta (balcão, financeiro).
+- **Como usa:** aba Identificação da gaveta do cliente.
+- **Aceite:** Dado a aba aberta · Então o seletor mostra "Pessoa jurídica" e depois "Pessoa física", ocupando a largura toda · E na pessoa física aparecem "Como é conhecido", "Contato principal" e "Cargo do contato" (antes só na jurídica) · E na pessoa jurídica aparece "Inscrição municipal", com o valor do cadastro, que grava ao sair do campo · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdIdentificacao`) · itens G-06 a G-09 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` · coluna `contacts.inscricao_municipal` (migration 2026_05_21_140000) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `tests/js/cliente-identificacao-prototipo.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteDrawerCadastroAutosaveTest.php` — `UC-CIDX-30 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-31 · Aba Contato no desenho do protótipo `[should]`
+- **Persona:** quem cadastra ou confere telefones e e-mails do cliente na gaveta (balcão, financeiro).
+- **Como usa:** aba Contato da gaveta do cliente.
+- **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Telefone principal, Telefone alternativo, Telefone 3, Canal preferido, E-mail, E-mail comercial, E-mail NF-e, Site · E "Canal preferido" é uma lista (WhatsApp, E-mail, Telefone, Presencial), não mais botões, e mostra o canal gravado · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo. Nada muda no que é gravado nem em como.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdContato`) · itens G-07 e G-11 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md`. O campo WhatsApp do protótipo (G-10) fica de fora: não há coluna própria, decisão do [W].
+- **Teste:** `tests/js/cliente-contato-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-31 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.

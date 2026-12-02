@@ -3,7 +3,7 @@ id: requisitos-associacoes-briefing
 module: Associacoes
 status: em-construcao
 status_nota: "ADR 0451 proposta em 2026-11-13; onda 2 = esqueleto + camada de dados (US-ASSOC-001), sem rota de negócio nem tela."
-updated_at: "2026-12-01"
+updated_at: "2026-12-02"
 ---
 
 # BRIEFING — Associações
@@ -12,7 +12,9 @@ updated_at: "2026-12-01"
 
 Cadastro de uma rede de associações: as associações-membro e os documentos delas, as associadas
 com consentimento LGPD por finalidade e a visão consolidada da rede. A primeira rede é a
-Uniafibro-SC, em formação. A rede inteira é uma empresa no oimpresso.
+Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md)
+(lote T1, 2026-12-02) **cada associação é uma empresa** no oimpresso e a federação é outra empresa,
+que vê só o agregado.
 
 ## Estado
 
@@ -27,6 +29,16 @@ Uniafibro-SC, em formação. A rede inteira é uma empresa no oimpresso.
   partir de quando cumpre o tempo de CNPJ (art. 33, V, a). Catálogo único em
   `resources/uniafibro/oportunidades.php`, o mesmo da página pública uniafibro.com.br/oportunidades.
 
+- **Lote T1 (ADR 0464, US-ASSOC-006):** a ficha da federação aponta a empresa da associação
+  (`empresa_id`, a coluna do #11766, agora única); adesão por código em `/associacoes/empresas` (o
+  superadmin vincula direto); criar a empresa é um caminho só, `EmpresaDaAssociacao` (botão no dossiê);
+  o painel lê associadas e planos pelo `AgregadoDaRede` (único leitor entre empresas, nome só com
+  `visivel_rede`, nada clínico); `associacoes.rede` só vale na federação, e lá a diretoria (e o Admin)
+  não vê associada sem aceite. Teste de isolamento de todo Model dos 11 módulos da linha (98 × 99).
+  Demonstração: `php artisan associacoes:demo-rede --aplicar` (recusa em produção).
+- **Pendente do T1:** contrato de operador LGPD na adesão; seletor de empresa para quem atende duas
+  associações (roadmap do plano VivaFibro).
+
 ## O que depende de [W]
 
 - Criar a empresa da Uniafibro-SC no superadmin (pode ser sem CNPJ enquanto o registro não sai) e
@@ -34,7 +46,7 @@ Uniafibro-SC, em formação. A rede inteira é uma empresa no oimpresso.
 
 ## Regras que não mudam
 
-- Tudo com `business_id` e escopo global (ADR 0093); nada cruza com a empresa da clínica (Fisio).
+- Tudo com `business_id` e escopo global (ADR 0093). Entre empresas, só o `AgregadoDaRede` lê (ADR 0464 D4).
 - Associada sem CPF e sem dado clínico; dado pessoal nunca em log, commit ou PR.
 - Consentimento e documento não se apagam.
 - **Decisões de [W] em 2026-12-02 (valem para toda sessão):**

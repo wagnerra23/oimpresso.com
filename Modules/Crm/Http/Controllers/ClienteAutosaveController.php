@@ -192,6 +192,9 @@ class ClienteAutosaveController extends Controller
             'fantasia' => ['nullable', 'string', 'max:255'],
             'tax_number' => ['nullable', 'string', 'max:20'],
             'ie' => ['nullable', 'string', 'max:20'],
+            // G-09 (2026-12-02) — Inscrição municipal (PJ). Coluna `contacts.inscricao_municipal`
+            // (varchar 30, migration 2026_05_21_140000) já existia; faltava o drawer gravar.
+            'inscricao_municipal' => ['nullable', 'string', 'max:30'],
             'rg' => ['nullable', 'string', 'max:20'],
             'nascimento' => ['nullable', 'date', 'before:today'],
             'cargo' => ['nullable', 'string', 'max:80'],
@@ -658,6 +661,7 @@ class ClienteAutosaveController extends Controller
             'sefaz_cad_ind_cred_nfe' => $contact->sefaz_cad_ind_cred_nfe !== null
                 ? (int) $contact->sefaz_cad_ind_cred_nfe : null,
             'sefaz_cad_consultado_em' => $contact->sefaz_cad_consultado_em ?? null,
+            'inscricao_municipal' => $contact->inscricao_municipal ?? null,
             'rg' => $contact->rg ?? null,
             'nascimento' => $contact->nascimento ?? null,
             'cargo' => $contact->cargo ?? null,

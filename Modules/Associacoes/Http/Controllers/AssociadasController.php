@@ -21,6 +21,7 @@ use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
+use Modules\Associacoes\Services\MascaraCelular;
 
 /**
  * Associadas da rede (US-ASSOC-003; ADR 0451 D3, D4 e D5).
@@ -120,6 +121,12 @@ class AssociadasController extends Controller
 
         // Representante só cadastra na associação dele (D4). 403, não 422: é alcance, não dado.
         abort_if($visiveis !== null && ! in_array((int) $dados['associacao_id'], $visiveis, true), 403);
+        // ADR 0464: associação que aderiu cadastra os seus na empresa dela, não na federação.
+        if (Associacao::query()->whereKey((int) $dados['associacao_id'])->whereNotNull('empresa_id')->exists()) {
+            throw ValidationException::withMessages([
+                'associacao_id' => 'Esta associação já tem empresa própria: as associadas são cadastradas lá, pela equipe dela.',
+            ]);
+        }
 
         $novo = isset($dados['contact_id']) ? null : $this->novoContatoSemDuplicar($biz, (array) ($dados['novo_contato'] ?? []));
         // Só as finalidades da lista fechada da config; as marcadas com true.
@@ -235,14 +242,22 @@ class AssociadasController extends Controller
         // Etapa da carteirinha (US-ASSOC-019): uma consulta para a página.
         $carteirinhas = app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->etapas($this->businessId($request), $ids);
 
-        return $linhas->map(function ($a) use ($representadas, $comAceiteRede, $vigentes, $areaAte, $carteirinhas) {
+
+        // ADR 0464 D4/D5. Na empresa da associação, a equipe dela vê os seus com nome (é a
+        // controladora). Na federação, quem não representa a associação (a diretoria, o Admin pelo
+        // Gate::before) só vê a associada que aceitou `visivel_rede` — sem aceite, nem a linha.
+        $daPropriaAssociacao = $this->acesso->ehEmpresaDeAssociacao($this->businessId($request));
+        $linhas = $linhas->filter(fn ($a) => $daPropriaAssociacao
+            || in_array((int) $a->associacao_id, $representadas, true)
+            || in_array((int) $a->id, $comAceiteRede, true))->values();
+
+        return $linhas->map(function ($a) use ($vigentes, $areaAte, $carteirinhas) {
             /** @var Associada $a */
             $contato = $a->contato;
-            $nomeVisivel = in_array((int) $a->associacao_id, $representadas, true) || in_array((int) $a->id, $comAceiteRede, true);
 
             return [
                 'id' => (int) $a->id,
-                'nome' => $nomeVisivel ? (string) $contato?->getAttribute('name') : null,
+                'nome' => (string) $contato?->getAttribute('name'), // quem não podia ver o nome já saiu da lista acima
                 'celular' => self::mascarar((string) $contato?->getAttribute('mobile')),
                 'cidade' => (string) ($contato?->getAttribute('city') ?: $a->associacao?->getAttribute('cidade')),
                 'associacao' => (string) $a->associacao?->getAttribute('nome'),
@@ -257,18 +272,10 @@ class AssociadasController extends Controller
         })->all();
     }
 
-    /** "(48) 9****-**12": DDD e os 2 últimos dígitos, o resto oculto. Vazio fica vazio. */
+    /** Delegado a {@see MascaraCelular} (mesma máscara do painel da rede). */
     public static function mascarar(string $celular): string
     {
-        $d = preg_replace('/\D/', '', $celular) ?? '';
-        if (strlen($d) > 11 && str_starts_with($d, '55')) {
-            $d = substr($d, 2);
-        }
-        if (strlen($d) < 6) {
-            return $d === '' ? '' : '****';
-        }
-
-        return '('.substr($d, 0, 2).') '.$d[2].'****-**'.substr($d, -2);
+        return MascaraCelular::aplicar($celular);
     }
 
     /**

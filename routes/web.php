@@ -548,6 +548,12 @@ Route::middleware(['setData'])->group(function () {
 
     Auth::routes();
 
+    // Entrada com a marca VivaFibro (US-ASSOC-017 · [W] 2026-12-02): mesma autenticação, pele da
+    // associação. O "Entrar" do vivafibro.com.br aponta para cá.
+    Route::get('/entrar/vivafibro', [\App\Http\Controllers\Auth\LoginController::class, 'showLoginVivaFibro'])
+        ->middleware('guest')
+        ->name('login.vivafibro');
+
     // PR3: login social via Socialite (Google + Microsoft).
     // throttle:10,1 — anti-bruteforce no callback OAuth (state token guessing).
     Route::get('/auth/{provider}/redirect', [\App\Http\Controllers\Auth\SocialAuthController::class, 'redirect'])

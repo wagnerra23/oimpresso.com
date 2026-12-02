@@ -26,28 +26,28 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1213,
-    "edges": 1644,
+    "nodes": 1219,
+    "edges": 1650,
     "by_node_type": {
       "module": 61,
       "table": 156,
-      "adr": 161,
-      "component": 727,
-      "api": 108
+      "adr": 162,
+      "component": 731,
+      "api": 109
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 112,
+      "providesApi": 113,
       "charteredByAdr": 30,
       "governedByAdr": 100,
-      "hasComponent": 727,
+      "hasComponent": 731,
       "dependsOn": 203,
       "delegatesTo": 162,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 81,
+      "supersedesPartially": 82,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1182,6 +1182,13 @@
       "exists": true
     },
     {
+      "id": "adr:0464",
+      "type": "adr",
+      "num": "0464",
+      "slug": "0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado",
+      "exists": true
+    },
+    {
       "id": "api:/.well-known/assetlinks.json",
       "type": "api",
       "prefix": "/.well-known/assetlinks.json",
@@ -1339,6 +1346,14 @@
       "id": "api:/associacoes/associadas",
       "type": "api",
       "prefix": "/associacoes/associadas",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
+      "id": "api:/associacoes/empresas",
+      "type": "api",
+      "prefix": "/associacoes/empresas",
       "providers": [
         "Associacoes"
       ]
@@ -2183,6 +2198,13 @@
       "desc": ""
     },
     {
+      "id": "component:Associacoes/AgregadoDaRede",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AgregadoDaRede",
+      "desc": "ÚNICO leitor entre empresas: associadas ativas e planos ativos por associação-membro e nome só com visivel_rede, celular mascarado; nada clínico — ADR 0464 D4"
+    },
+    {
       "id": "component:Associacoes/Associações-membro",
       "type": "component",
       "module": "Associacoes",
@@ -2232,11 +2254,25 @@
       "desc": ""
     },
     {
+      "id": "component:Associacoes/DemoRedeCommand",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "DemoRedeCommand",
+      "desc": "federação + 2 associações fictícias, cada uma uma empresa; recusa em produção — lote T1"
+    },
+    {
       "id": "component:Associacoes/DocumentosAssociacaoController + DocumentosDaAssociacao",
       "type": "component",
       "module": "Associacoes",
       "name": "DocumentosAssociacaoController + DocumentosDaAssociacao",
       "desc": "documentos com arquivo no Arquivos, tirar da lista com motivo (US-ASSOC-002)"
+    },
+    {
+      "id": "component:Associacoes/EmpresaDaAssociacao",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "EmpresaDaAssociacao",
+      "desc": "único caminho para criar a empresa da associação (dossiê e demonstração), termina no VinculoDaAssociacao — #11766, ADR 0463 D1 / 0464 D3"
     },
     {
       "id": "component:Associacoes/InstallController",
@@ -2272,6 +2308,13 @@
       "module": "Associacoes",
       "name": "PortalLinkController + PortalAssociadaService",
       "desc": "a diretoria gera e revoga o link + PIN da área da associada (só os hashes ficam no banco) — US-ASSOC-005"
+    },
+    {
+      "id": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "VinculoDaAssociacao + EmpresasDaRedeController",
+      "desc": "ficha da federação aponta a empresa da associação (empresa_id, único; só este serviço grava), adesão por código, superadmin vincula direto; tela /associacoes/empresas — ADR 0464, US-ASSOC-006"
     },
     {
       "id": "component:Auditoria/AuditEntryService",
@@ -7207,7 +7250,7 @@
       "id": "module:Associacoes",
       "type": "module",
       "module": "Associacoes",
-      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e visão consolidada da rede. A rede inteira é uma empresa. Decidido pela ADR 0451 em 2026-11-13.",
+      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e visão consolidada da rede. Desde a ADR 0464 (2026-12-02) cada associação é uma empresa própria e a federação é outra empresa, que vê só o agregado (números e nome de quem aceitou visivel_rede).",
       "trust": "",
       "owner": "wagner",
       "permission_prefix": "",
@@ -10510,6 +10553,12 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0464",
+      "to": "adr:0451",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -10781,6 +10830,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/AgregadoDaRede",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/Associações-membro",
       "type": "hasComponent",
       "source": "contains"
@@ -10823,7 +10878,19 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/DemoRedeCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/DocumentosAssociacaoController + DocumentosDaAssociacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/EmpresaDaAssociacao",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -10859,7 +10926,19 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "api:/associacoes/associadas",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/empresas",
       "type": "providesApi",
       "source": "url_prefixes"
     },
