@@ -5,7 +5,7 @@ irmaos: Prontuario.charter.md (lei) · Prontuario.tsx (tela)
 tecnica: Caso de uso = narrativa do nutricionista da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: prontuário apagado ou alterado fere a Res. CFN 594/2017; prescrição por quem não tem CRN é exercício ilegal; outra profissão lendo o prontuário é quebra de sigilo; IMC digitado à mão diverge do peso.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar NutricaoProntuarioContratoTest."
 related_us: [US-NUT-001, US-NUT-002, US-NUT-005]
 ---
