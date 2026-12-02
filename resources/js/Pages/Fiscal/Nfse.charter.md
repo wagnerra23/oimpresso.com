@@ -31,13 +31,14 @@ Lista navegável de **NFS-e emitidas** (Sistema Nacional NT 2024-001 — substit
 5. **Inertia::defer** em rows (skill inertia-defer-default)
 6. **Permissão** `fiscal.nfse.view`
 7. **Pest biz=1**: isolation + permission gate
+8. **XML e PDF na linha** (decisão 2026-12-02): quem cuida do fiscal baixa o XML (`/nfse/{id}/xml`) e abre o PDF (`/nfse/{id}/pdf`) na própria tela. Cada ação só aparece quando a nota a tem de fato e a pessoa tem `nfse.view`
 
 ## Non-Goals (PR #2)
 
-- ❌ Drawer detalhe NFS-e (drawer dedicado vem em PR futuro — por enquanto title hover mostra error_msg)
-- ❌ Emissão nova (botão Emitir não existe nessa tela — flow via /sells)
+- ❌ Drawer detalhe NFS-e — não é necessário (decisão 2026-12-02): as ações XML e PDF na linha cobrem o que a gaveta daria; o hover segue mostrando `error_msg`
+- ❌ Emissão nova — a emissão é feita **só pelas vendas** (decisão 2026-12-02, reafirmada). O botão "Emitir" que a tela ganhou em 2026-11-24 saiu
 - ❌ Cancelamento UI (varia por município — backlog)
-- ❌ Download PDF NFS-e (rota em Modules/NfeBrasil)
+- ~~❌ Download PDF NFS-e~~ — revogado em 2026-12-02: XML e PDF viraram o Goal 8
 
 ## Anti-hooks
 
