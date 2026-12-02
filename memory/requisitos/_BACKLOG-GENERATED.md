@@ -33,7 +33,7 @@
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
-| [`Associacoes`](#associacoes) | 16 | 0 | 1 | 0 | 6 |
+| [`Associacoes`](#associacoes) | 16 | 0 | 2 | 0 | 5 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
@@ -1162,10 +1162,10 @@
 ### review
 
 - **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
 
 ### todo
 
-- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
