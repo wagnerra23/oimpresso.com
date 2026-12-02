@@ -1146,6 +1146,7 @@ jobs:
             Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php \

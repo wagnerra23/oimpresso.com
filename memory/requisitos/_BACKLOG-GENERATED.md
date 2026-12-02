@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1221 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1229 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -37,6 +37,7 @@
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
+| [`Juridico`](#juridico) | 14 | 0 | 0 | 0 | 14 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
@@ -57,7 +58,6 @@
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 7 | 0 | 0 | 0 | 7 |
-| [`Juridico`](#juridico) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
@@ -1259,6 +1259,29 @@
 - **US-AP-014** — Cupom fiscal SAT (SP) — **P2**
 - **US-AP-015** — E-commerce mini-loja (catálogo digital + pedido online) — **P2**
 
+## Juridico
+
+
+### todo
+
+- **US-JURIDICO-014** — Casos do escritório: cadastro, caixa e painel do caso — **P0** _(`p0` · sprint J2)_
+- **US-JURIDICO-015** — Receber o histórico do cliente pelo NucleoPaciente — **P0** _(`p0` · sprint J2)_
+- **US-JURIDICO-016** — Provas do escritório: upload, leitura por OCR e linha do tempo — **P0** _(`p0` · sprint J2)_
+- **US-JURIDICO-017** — Matriz prova × quesito da perícia — **P0** _(`p0` · sprint J2)_
+- **US-JURIDICO-019** — Dossiê da perícia em PDF — **P0** _(`p0` · sprint J2)_
+- **US-JURIDICO-021** — Isolamento, auditoria e encerramento do caso do escritório — **P0** _(`p0` · sprint J2)_
+- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
+- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
+- **US-JURIDICO-018** — Lacunas e próximas ações — **P1** _(`p1` · sprint J2)_
+- **US-JURIDICO-020** — Assinatura AdvPerícia: plano, 30 dias grátis e cobrança — **P1** _(`p1` · sprint J2)_
+- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
+
+### backlog
+
+- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
+- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
+- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
+
 ## PaymentGateway
 
 
@@ -1587,21 +1610,6 @@
 - **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
 - **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
 - **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
-
-## Juridico
-
-
-### todo
-
-- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
-- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
-- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
-
-### backlog
-
-- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
-- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
-- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
 
 ## NotificationTemplate
 

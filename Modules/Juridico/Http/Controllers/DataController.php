@@ -3,6 +3,7 @@
 namespace Modules\Juridico\Http\Controllers;
 
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Route;
 use Menu;
 use Modules\Juridico\Services\JuridicoAcesso;
 
@@ -20,6 +21,7 @@ class DataController extends Controller
     {
         return [
             ['name' => self::PACOTE, 'label' => 'Modulo Juridico (caixa de casos autorizados pelo associado, CNIS, procuracao e prazos do advogado da associacao)', 'default' => false],
+            ['name' => JuridicoAcesso::PACOTE_ESCRITORIO, 'label' => 'AdvPericia (Juridico para escritorios: casos dos proprios clientes, provas, matriz de quesitos e dossie)', 'default' => false],
         ];
     }
 
@@ -39,7 +41,13 @@ class DataController extends Controller
     {
         $acesso = app(JuridicoAcesso::class);
         $user = auth()->user();
-        if (! $acesso->liberado($user, session()->get('user.business_id'))) {
+        $biz = session()->get('user.business_id');
+        if (! $acesso->liberado($user, $biz)) {
+            return;
+        }
+        if ($acesso->escritorioAtivo((int) $biz)) {
+            $this->menuDoEscritorio();
+
             return;
         }
         $url = $acesso->ehAdvogado($user) ? '/juridico' : '/juridico/autorizacoes';
@@ -50,6 +58,34 @@ class DataController extends Controller
                 'active' => request()->segment(1) === 'juridico',
                 'group' => 'rede',
             ]);
+        });
+    }
+
+    /**
+     * Modo escritório (US-JURIDICO-013 · ADR 0468 D3): grupo JURÍDICO próprio, logo após COMERCIAL. Cada onda do
+     * lote J2 registra a sua rota; o item só aparece quando a rota existe (Route::has), para o menu nunca levar
+     * a 404 enquanto o lote é construído.
+     */
+    private function menuDoEscritorio(): void
+    {
+        $itens = [
+            'juridico.escritorio.casos.index' => ['Casos', 'fa fa-briefcase'],
+            'juridico.escritorio.recebimento.index' => ['Receber histórico', 'fa fa-inbox'],
+            'juridico.escritorio.quesitos.index' => ['Quesitos', 'fa fa-list-ol'],
+            'juridico.escritorio.prazos.index' => ['Prazos', 'fa fa-clock-o'],
+        ];
+
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($itens) {
+            foreach ($itens as $rota => [$titulo, $icone]) {
+                if (! Route::has($rota)) {
+                    continue;
+                }
+                $menu->url(route($rota), $titulo, [
+                    'icon' => $icone,
+                    'active' => request()->routeIs($rota.'*'),
+                    'group' => 'juridico',
+                ]);
+            }
         });
     }
 }

@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1229,
-    "edges": 1663,
+    "nodes": 1230,
+    "edges": 1664,
     "by_node_type": {
       "module": 61,
       "table": 156,
       "adr": 162,
-      "component": 737,
+      "component": 738,
       "api": 113
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 117,
       "charteredByAdr": 30,
       "governedByAdr": 101,
-      "hasComponent": 737,
+      "hasComponent": 738,
       "dependsOn": 204,
       "delegatesTo": 163,
       "migratesTo": 1,
@@ -4965,6 +4965,13 @@
       "module": "Juridico",
       "name": "Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
       "desc": "CnisController, LeitorCnis, ExportacaoParaCalculo"
+    },
+    {
+      "id": "component:Juridico/Modo escritório",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Modo escritório",
+      "desc": "ADR 0468"
     },
     {
       "id": "component:Juridico/Prazos processuais e administrativos",
@@ -15744,6 +15751,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Modo escritório",
       "type": "hasComponent",
       "source": "contains"
     },

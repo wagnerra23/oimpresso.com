@@ -13,5 +13,15 @@ class RouteServiceProvider extends ServiceProvider
     public function map(): void
     {
         Route::middleware('web')->group(__DIR__ . '/../Routes/web.php');
+
+        // Modo escritório (AdvPerícia, lote J2 · US-JURIDICO-013): um arquivo por onda, mesmo grupo.
+        Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', \Modules\Juridico\Http\Middleware\JuridicoLiberado::class.':escritorio'])
+            ->prefix('juridico/escritorio')
+            ->name('juridico.escritorio.')
+            ->group(function () {
+                foreach (['casos', 'recebimento', 'provas', 'quesitos', 'dossie'] as $onda) {
+                    require __DIR__.'/../Routes/escritorio/'.$onda.'.php';
+                }
+            });
     }
 }

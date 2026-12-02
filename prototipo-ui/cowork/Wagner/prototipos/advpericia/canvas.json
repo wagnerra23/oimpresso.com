@@ -1,0 +1,188 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-02T17:10:00Z"
+  },
+  "title": "AdvPerícia — identidade visual, landing page e protótipo",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 1100,
+      "title": "Identidade visual"
+    },
+    "Paciente.dc.html": {
+      "x": 1280,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "VivaFibro · Dossiê da Perícia (paciente)",
+      "is_interactive": true
+    },
+    "Landing.dc.html": {
+      "x": 1750,
+      "y": 0,
+      "w": 1440,
+      "h": 4450,
+      "title": "Landing page",
+      "expand": "fill"
+    },
+    "Caso.dc.html": {
+      "x": 0,
+      "y": 1220,
+      "w": 1440,
+      "h": 1040,
+      "title": "AdvPerícia · Dossiê do caso",
+      "is_interactive": true
+    },
+    "Importar.dc.html": {
+      "x": 0,
+      "y": 2380,
+      "w": 1440,
+      "h": 1000,
+      "title": "AdvPerícia · Importar pacote",
+      "is_interactive": true
+    },
+    "Casos.dc.html": {
+      "x": 0,
+      "y": 4600,
+      "w": 1440,
+      "h": 1080,
+      "title": "Lote 1 · 1. Lista de casos",
+      "is_interactive": true
+    },
+    "NovoCaso.dc.html": {
+      "x": 1520,
+      "y": 4600,
+      "w": 1440,
+      "h": 1000,
+      "title": "Lote 1 · 2. Novo caso",
+      "is_interactive": true
+    },
+    "CasoProvas.dc.html": {
+      "x": 3040,
+      "y": 4600,
+      "w": 1440,
+      "h": 1040,
+      "title": "Lote 1 · 3. Provas do caso",
+      "is_interactive": true
+    },
+    "ProvaAberta.dc.html": {
+      "x": 4560,
+      "y": 4600,
+      "w": 1440,
+      "h": 1040,
+      "title": "Lote 1 · 4. Prova aberta",
+      "is_interactive": true
+    },
+    "Matriz.dc.html": {
+      "x": 0,
+      "y": 5800,
+      "w": 1440,
+      "h": 1100,
+      "title": "Lote 2 · 5. Matriz completa",
+      "is_interactive": true
+    },
+    "Lacunas.dc.html": {
+      "x": 1520,
+      "y": 5800,
+      "w": 1440,
+      "h": 1100,
+      "title": "Lote 2 · 6. Lacunas e pedido ao paciente",
+      "is_interactive": true
+    },
+    "Dossie.dc.html": {
+      "x": 3040,
+      "y": 5800,
+      "w": 1440,
+      "h": 1060,
+      "title": "Lote 2 · 7. Dossiê: prévia e geração",
+      "is_interactive": true
+    },
+    "LinhaTempo.dc.html": {
+      "x": 0,
+      "y": 7040,
+      "w": 1440,
+      "h": 1060,
+      "title": "Lote 3 · 8. Linha do tempo",
+      "is_interactive": true
+    },
+    "Quesitos.dc.html": {
+      "x": 1520,
+      "y": 7040,
+      "w": 1440,
+      "h": 1000,
+      "title": "Lote 3 · 9. Quesitos",
+      "is_interactive": true
+    },
+    "Plano.dc.html": {
+      "x": 3040,
+      "y": 7040,
+      "w": 1440,
+      "h": 1000,
+      "title": "Lote 3 · 10. Plano e cobrança",
+      "is_interactive": true
+    },
+    "Equipe.dc.html": {
+      "x": 4560,
+      "y": 7040,
+      "w": 1440,
+      "h": 1000,
+      "title": "Lote 3 · 11. Equipe e acessos",
+      "is_interactive": true
+    },
+    "Auditoria.dc.html": {
+      "x": 6080,
+      "y": 7040,
+      "w": 1440,
+      "h": 1000,
+      "title": "Lote 3 · 12. Auditoria",
+      "is_interactive": true
+    },
+    "PacientePedido.dc.html": {
+      "x": 4560,
+      "y": 5800,
+      "w": 390,
+      "h": 844,
+      "title": "Lote 3 · 13. App do paciente: pedido do advogado",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Paciente.dc.html",
+    "Landing.dc.html",
+    "Caso.dc.html",
+    "Importar.dc.html",
+    "Casos.dc.html",
+    "NovoCaso.dc.html",
+    "CasoProvas.dc.html",
+    "ProvaAberta.dc.html",
+    "Matriz.dc.html",
+    "Lacunas.dc.html",
+    "Dossie.dc.html",
+    "LinhaTempo.dc.html",
+    "Quesitos.dc.html",
+    "Plano.dc.html",
+    "Equipe.dc.html",
+    "Auditoria.dc.html",
+    "PacientePedido.dc.html"
+  ],
+  "notes": {},
+  "designSystems": [
+    {
+      "title": "Office Impresso — Design System",
+      "namespace": "oimpresso",
+      "artifact": "https://claude.ai/artifact/4XMZphMQSfrCwVwBGsFG8A",
+      "version": "1796237215-a644",
+      "copiedAt": "2026-12-02T18:47:02Z"
+    }
+  ],
+  "attachments": {}
+}

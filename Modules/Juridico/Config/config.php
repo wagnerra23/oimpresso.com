@@ -47,6 +47,31 @@ return [
         'outro' => 'Outro',
     ],
 
+    /*
+     * Modo escritório (AdvPerícia, lote J2 · ADR 0468). Pacote próprio `juridico_escritorio`, desligado por padrão.
+     * O benefício pretendido do caso do escritório; o tipo do caso (acima) segue valendo para os dois modos.
+     */
+    'beneficios_alvo' => [
+        'aposentadoria_pcd' => 'Aposentadoria da pessoa com deficiência (LC 142)',
+        'auxilio_incapacidade' => 'Auxílio por incapacidade temporária',
+        'aposentadoria_incapacidade' => 'Aposentadoria por incapacidade permanente',
+        'bpc' => 'BPC/LOAS da pessoa com deficiência',
+    ],
+
+    // Tipo de prova do caso do escritório (US-JURIDICO-016).
+    'tipos_prova' => [
+        'diario' => 'Diário de dor e função',
+        'escala' => 'Escala (FIQR e outras)',
+        'laudo' => 'Laudo médico',
+        'atestado' => 'Atestado',
+        'exame' => 'Exame',
+        'receita' => 'Receita',
+        'relatorio' => 'Relatório de outro profissional',
+        'cnis' => 'Extrato do CNIS',
+        'processo' => 'Documento do processo',
+        'outro' => 'Outro',
+    ],
+
     'situacoes_caso' => [
         'novo' => 'Novo',
         'em_andamento' => 'Em andamento',
