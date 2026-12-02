@@ -466,7 +466,7 @@ if (app()->environment(['local', 'testing', 'staging'])) {
 // vivafibro.com.br (comercial). A marca de cada um vem do domínio (App\Support\Uniafibro\Marca);
 // os nomes de rota levam o prefixo da marca (uniafibro.* e vivafibro.*). O www responde 301.
 foreach ((array) config('uniafibro.redirecionar', []) as $deDominio => $paraDominio) {
-    Route::domain((string) $deDominio)->group(function () use ($paraDominio) {
+    Route::domain((string) $deDominio)->group(function () use ($deDominio, $paraDominio) {
         Route::get('/{caminho?}', function (?string $caminho = null) use ($paraDominio) {
             $q = request()->getQueryString();
 
