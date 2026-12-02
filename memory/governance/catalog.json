@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1230,
-    "edges": 1664,
+    "nodes": 1232,
+    "edges": 1666,
     "by_node_type": {
       "module": 61,
       "table": 156,
       "adr": 162,
-      "component": 738,
+      "component": 740,
       "api": 113
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 117,
       "charteredByAdr": 30,
       "governedByAdr": 101,
-      "hasComponent": 738,
+      "hasComponent": 740,
       "dependsOn": 204,
       "delegatesTo": 163,
       "migratesTo": 1,
@@ -4120,6 +4120,13 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/Cartões de outros módulos da linha de cuidado no portal",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Cartões de outros módulos da linha de cuidado no portal",
+      "desc": "Contracts/CartaoDoPortal + Services/ExtensoesDoPortal (o Fisio mostra o link; o dado é do outro módulo · US-TO-004)"
+    },
+    {
       "id": "component:Fisio/ConferenciaDocumentoController",
       "type": "component",
       "module": "Fisio",
@@ -6868,7 +6875,7 @@
       "type": "component",
       "module": "TerapiaOcupacional",
       "name": "Diário de pacing",
-      "desc": ""
+      "desc": "PortalPacienteController, TelessaudePacingController"
     },
     {
       "id": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
@@ -6897,6 +6904,13 @@
       "module": "TerapiaOcupacional",
       "name": "Prontuário de TO",
       "desc": "ProntuarioController"
+    },
+    {
+      "id": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Termo de telessaúde da Res. COFFITO 619/2025",
+      "desc": ""
     },
     {
       "id": "component:Vestuario/CurvaCompraController",
@@ -13833,6 +13847,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Cartões de outros módulos da linha de cuidado no portal",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/ConferenciaDocumentoController",
       "type": "hasComponent",
       "source": "contains"
@@ -19448,7 +19468,7 @@
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "App do paciente"
+      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
     },
     {
       "from": "module:TerapiaOcupacional",
@@ -19461,7 +19481,7 @@
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "App do paciente"
+      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
     },
     {
       "from": "module:TerapiaOcupacional",
@@ -19508,6 +19528,12 @@
     {
       "from": "module:TerapiaOcupacional",
       "to": "component:TerapiaOcupacional/Prontuário de TO",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -42,6 +42,7 @@ export interface RegistroTo {
   id: number;
   tipo: string;
   texto: string;
+  modalidade?: string;
   retifica_id: number | null;
   autor: string;
   crefito: string;

@@ -21,6 +21,8 @@ use LogicException;
  * @property int                             $paciente_id
  * @property string                          $tipo
  * @property string                          $texto
+ * @property string                          $modalidade
+ * @property int|null                        $termo_id
  * @property int|null                        $retifica_id
  * @property int                             $autor_id
  * @property string                          $crefito_registro
@@ -39,12 +41,13 @@ class Registro extends Model
 
     protected $table = 'to_registros';
 
-    protected $fillable = ['business_id', 'plano_id', 'paciente_id', 'tipo', 'texto', 'retifica_id', 'autor_id', 'crefito_registro', 'crefito_uf'];
+    protected $fillable = ['business_id', 'plano_id', 'paciente_id', 'tipo', 'texto', 'modalidade', 'termo_id', 'retifica_id', 'autor_id', 'crefito_registro', 'crefito_uf'];
 
     protected $casts = [
         'plano_id' => 'integer',
         'paciente_id' => 'integer',
         'retifica_id' => 'integer',
+        'termo_id' => 'integer',
         'autor_id' => 'integer',
         'guardar_ate' => 'date',
     ];
@@ -67,10 +70,17 @@ class Registro extends Model
         return $this->belongsTo(self::class, 'retifica_id');
     }
 
-    /** Conteúdo que a assinatura cobre, em forma canônica. */
+    /**
+     * Conteúdo que a assinatura cobre, em forma canônica. Atendimento presencial mantém a forma original
+     * (US-TO-001); o remoto inclui a modalidade e o termo vigente (US-TO-005).
+     */
     public function conteudoAssinado(): string
     {
-        return (string) json_encode([
+        $tele = (string) ($this->modalidade ?? 'presencial') !== 'presencial'
+            ? ['modalidade' => (string) $this->modalidade, 'termo_id' => $this->termo_id !== null ? (int) $this->termo_id : null]
+            : [];
+
+        return (string) json_encode($tele + [
             'business_id' => (int) $this->business_id,
             'plano_id' => (int) $this->plano_id,
             'paciente_id' => (int) $this->paciente_id,
@@ -94,6 +104,13 @@ class Registro extends Model
         static::creating(static function (self $r) {
             if (! in_array($r->tipo, self::tipos(), true)) {
                 throw new InvalidArgumentException("Tipo de registro desconhecido: {$r->tipo}.");
+            }
+            $r->modalidade = (string) ($r->modalidade ?: 'presencial');
+            if (! array_key_exists($r->modalidade, (array) config('terapiaocupacional.modalidades', []))) {
+                throw new InvalidArgumentException("Modalidade desconhecida: {$r->modalidade}.");
+            }
+            if ($r->modalidade !== 'presencial' && $r->termo_id === null) {
+                throw new InvalidArgumentException('Atendimento por telessaúde exige o termo aceito (Res. COFFITO 619/2025).');
             }
             if (trim((string) $r->crefito_registro) === '' || strlen(trim((string) $r->crefito_uf)) !== 2) {
                 throw new InvalidArgumentException('Registro sem CREFITO do autor não se assina.');

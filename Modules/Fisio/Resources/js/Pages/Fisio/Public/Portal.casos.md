@@ -74,6 +74,7 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090]
 | UC-FPP-67 | portões do portal; pedido de outro paciente, cancelado ou já respondido não grava | must | `FisioQuestionarioPedidoTest` |
 | UC-FPP-68 | ritmo da semana e das últimas 7 semanas: só dias cumpridos do paciente do link, nunca dor | must | `FisioPortalRitmoTest`, `tests/js/fisio-portal-premium.test.tsx` |
 | UC-FPP-69 | no dia de pausa o ritmo não vem | must | `FisioPortalRitmoTest` |
+| UC-FPP-70 | cartão de outro módulo da linha de cuidado (diário da TO) só para o paciente com aquele cuidado e o pacote ligado | must | `TerapiaOcupacionalAppPacienteContratoTest` |
 
 > **Laudo biopsicossocial (US-FISIO-060, 2026-11-12):** o cartão "Seu laudo biopsicossocial" na tela Hoje e o download
 > do PDF têm o caso em `memory/requisitos/Fisio/_telas/laudo-biopsicossocial.casos.md` (UC-FBP-16, testado em
@@ -402,8 +403,14 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPortalRitmoTest.php`
 - **Status: 🧪**
 
+## UC-FPP-70 · Cartão de outro cuidado da equipe · `must`
+- **Aceite:** Dado o paciente com plano ativo e terapeuta ocupacional na equipe, e a empresa com o pacote da TO · Quando abre o portal · Então a prop `extensoes` traz o cartão `to-pacing` com o link da tela da TO (também no dia de pausa). Paciente sem TO na equipe, ou sem o pacote · Então `extensoes` vazia. O Fisio só mostra o link (contrato `CartaoDoPortal`, US-TO-004); o dado é do outro módulo.
+- **Teste:** `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalAppPacienteContratoTest.php` — `UC-TOD-01 · UC-FPP-70`.
+- **Status: 🧪**
+
 ## Trilha do tempo
 - 2026-12-01 · US-FISIO-090 (lote G) — aba Progresso (`_components/Progresso.tsx`) ganha "Documentos da clínica" (só título e data) e o PDF por `/fisio/p/{token}/documentos-clinica/{id}/pdf`, com os mesmos portões do laudo (PIN + teleatendimento). Contrato em `memory/requisitos/Fisio/_telas/documentos-da-clinica.casos.md` (UC-FDC-10). UCs do portal revalidados: nenhum muda.
+- 2026-12-02 · US-TO-004 — cartões de outros módulos da linha de cuidado no Hoje e na pausa (`_components/OutrosCuidados.tsx`, prop `extensoes`), UC-FPP-70. Demais casos sem mudança de comportamento.
 - 2026-12-01 · Onda 2, lote F (US-FISIO-074) — portal no padrão premium do protótipo: Hoje (selo do nível, semana, próximo exercício em destaque), Progresso (dias cumpridos por semana), Jornada (cabeçalho do nível, missões, trilha, medalhas), Consultas, Check-in e Crise; prop `ritmo` (`JogoService::ritmo`), UC-FPP-68..69. Barra inferior, `?tela=` e os `data-contract` preservados; o questionário (lote B) não mudou. Demais casos revalidados sem mudança de comportamento.
 - 2026-12-01 · Onda 1, lote B (US-FISIO-011) — questionário pedido pela clínica: convite no Hoje e tela de uma frase por vez (`_components/Questionario.tsx`, rota `fisio.portal.questionarios.store`), UC-FPP-65..67. Demais casos revalidados sem mudança.- 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-29 · US-NP-010 — "Baixar em PDF" ao lado do JSON no cartão "Seu histórico" (UC-FPP-64); `Condition` e `DocumentReference` no pacote.
