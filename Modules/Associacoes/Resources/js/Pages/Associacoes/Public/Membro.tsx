@@ -217,7 +217,7 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="assoc-carteirinha" data-contract="assoc-membro-carteirinha">
       <h2 id="assoc-carteirinha" className="flex items-center gap-2 text-lg font-semibold"><IdCard className="size-5" aria-hidden="true" />Minha carteirinha</h2>
-      <div className="rounded-2xl border bg-card p-4">
+      <div className="rounded-lg border bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
           <b className="text-[0.95rem]">Etapa {c.etapa} de 6</b>
           <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', c.etapa === 6 ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary')}>
@@ -254,7 +254,7 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
             );
           })}
         </ol>
-        {c.recado && <p className="mt-4 rounded-xl bg-muted/60 p-3 text-[0.8125rem] text-muted-foreground">Recado da associação: {c.recado}</p>}
+        {c.recado && <p className="mt-4 rounded-lg bg-muted/60 p-3 text-[0.8125rem] text-muted-foreground">Recado da associação: {c.recado}</p>}
       </div>
     </section>
   );

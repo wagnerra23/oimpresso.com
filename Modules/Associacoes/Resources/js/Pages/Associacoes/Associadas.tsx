@@ -23,6 +23,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { PhoneInput } from '@/Components/ui/phone-input';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
@@ -460,17 +461,19 @@ function Carteirinha({ associada, onClose }: { associada: Associada; onClose: ()
         <form onSubmit={enviar} className="flex flex-col gap-4 px-4 pb-6">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">Etapa atual</legend>
+            <RadioGroup value={String(form.data.etapa)} onValueChange={(v) => form.setData('etapa', Number(v))} className="gap-2">
             {ETAPAS_CARTEIRINHA.map((titulo, i) => {
               const n = i + 1;
               const marcada = form.data.etapa === n;
               return (
-                <label key={titulo} className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors ${marcada ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
-                  <input type="radio" name="etapa" className="size-4 accent-[var(--color-primary)]" checked={marcada} onChange={() => form.setData('etapa', n)} />
+                <label key={titulo} htmlFor={`cart-etapa-${n}`} className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors ${marcada ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}>
+                  <RadioGroupItem value={String(n)} id={`cart-etapa-${n}`} />
                   <span className="tabular-nums text-muted-foreground">{n}</span>
                   <span className={marcada ? 'font-medium' : ''}>{titulo}</span>
                 </label>
               );
             })}
+            </RadioGroup>
           </fieldset>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="cart-recado">Recado para a associada (opcional)</Label>
