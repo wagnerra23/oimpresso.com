@@ -229,7 +229,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
                   Substitui a fileira NF-e (55) · NFC-e (65) · Entrada (XML), que o protótipo não tem
                   — decisão do dono em 2026-12-01. "Todos" não filtra por modelo no Controller. */}
               <Select value={filters.tab} onValueChange={(v) => applyFilters({ tab: v as Filters['tab'] })}>
-                <SelectTrigger size="sm" className="w-auto" aria-label="Filtrar por tipo">
+                <SelectTrigger size="sm" className="fx-select w-auto" aria-label="Filtrar por tipo">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
