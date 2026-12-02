@@ -301,7 +301,6 @@ function ListaProdutos({ rows, sel, setSel, onAcao, densa, cols, selSeq }) {
     "-",
     { l: "Comprar este produto", ic: "archive", on: () => onAcao("comprar", p) },
     { l: "Transferir entre locais", ic: "layers", on: () => onAcao("transferir", p) },
-    { l: "Usar em uma OS", ic: "orders", on: () => onAcao("os", p) },
     { l: "Dados fiscais (NCM/CFOP)", ic: "quote", on: () => onAcao("fiscal", p) },
     "-",
     { l: p.active ? "Desativar" : "Ativar", ic: "cog", on: () => onAcao("toggle", p) },
@@ -841,7 +840,6 @@ function TelaLista({ aba, setAba, onIr, avisar }) {
     if (a === "barras") { window.__PBEtiquetas = [p]; return onIr("etiquetas", p); }
     if (a === "comprar") { irPara("compras", { produto: p.sku, nome: p.name, acao: "novo-item" }); return avisar("Abrindo Compras com “" + p.name + "” no item novo.", "ok"); }
     if (a === "transferir") { irPara("compras", { produto: p.sku, nome: p.name, acao: "transferencia" }); return avisar("Transferência entre locais: " + p.name + ".", "ok"); }
-    if (a === "os") { irPara("os", { produto: p.sku, nome: p.name, acao: "novo-item" }); return avisar("Abrindo Ordens de Serviço com o produto no orçamento.", "ok"); }
     if (a === "fiscal") return setVer(p);
     if (a === "toggle") return setConfirmar({
       titulo: p.active ? "Desativar produto" : "Ativar produto",
