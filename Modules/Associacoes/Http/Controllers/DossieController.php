@@ -21,8 +21,8 @@ use Modules\Associacoes\Services\ProntidaoDaRede;
  * leis que valem para ela, verbas que já pode pedir (MROSC), documentos e certidões, projetos e
  * emendas da Captação e a parte interna, que só a diretoria da rede vê.
  *
- * Só o administrador do sistema ([W] 2026-12-02: "seria só para administração do sistema, eu"):
- * nem a diretoria da rede nem o representante abrem.
+ * Acesso ([W] 2026-12-02): o administrador do sistema abre todos; a associação pagante (plano
+ * Premium) abre só o dela, pelo alcance D4. A aba Interno e as edições são só do administrador.
  */
 class DossieController extends Controller
 {
@@ -33,12 +33,14 @@ class DossieController extends Controller
         private readonly ProntidaoDaRede $prontidao,
     ) {}
 
+    public const PLANOS = ['associacao', 'premium'];
+
     public function show(Request $request, int $id): Response
     {
-        $this->exigirAdmin($request);
         $biz = $this->empresa($request);
         $a = $this->alcancada($request, $id);
-        $rede = true;
+        $rede = $this->podeEditar($request);
+        abort_unless($rede || $a->getAttribute('plano') === 'premium', 403);
         $uf = (string) ($a->getAttribute('uf') ?: 'SC');
         $catalogo = ProntidaoDaRede::catalogo();
         $prontidao = $this->prontidao->calcular($biz, [(int) $a->id])[0] ?? null;
@@ -54,6 +56,7 @@ class DossieController extends Controller
                 'cnpj' => $a->cnpj,
                 'fundada_em' => $a->fundada_em?->toDateString(),
                 'situacao' => (string) $a->situacao,
+                'plano' => $a->getAttribute('plano'),
             ],
             'leis' => $this->leis->daAssociacao($biz, (string) $a->cidade, $uf),
             'mrosc' => self::mrosc($a->fundada_em ? CarbonImmutable::parse($a->fundada_em) : null),
@@ -80,6 +83,17 @@ class DossieController extends Controller
             ->update(['notas_internas' => $dados['notas'] ?? null, 'updated_at' => now()]);
 
         return back()->with('success', 'Notas internas salvas.');
+    }
+
+    public function plano(Request $request, int $id): RedirectResponse
+    {
+        $this->exigirAdmin($request);
+        $a = $this->alcancada($request, $id);
+        $dados = $request->validate(['plano' => ['nullable', 'in:'.implode(',', self::PLANOS)]]);
+        DB::table('assoc_associacoes')->where('business_id', $this->empresa($request))->where('id', $a->id)
+            ->update(['plano' => $dados['plano'] ?? null, 'updated_at' => now()]);
+
+        return back()->with('success', 'Plano atualizado.');
     }
 
     /**

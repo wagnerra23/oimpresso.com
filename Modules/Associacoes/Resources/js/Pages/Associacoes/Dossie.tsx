@@ -23,7 +23,7 @@ interface Oportunidade { chave: string; titulo: string; pode: boolean; falta: st
 interface Documento { id: number; tipo: string; descricao: string | null; validade: string | null; vencido: boolean; enviado_em: string; url: string }
 interface ItemCaptacao { id: number; titulo: string; situacao: string; valor: number | null }
 interface Props {
-  associacao: { id: number; nome: string; sigla: string | null; cidade: string; uf: string; regiao: string | null; cnpj: string | null; fundada_em: string | null; situacao: string };
+  associacao: { id: number; nome: string; sigla: string | null; cidade: string; uf: string; regiao: string | null; cnpj: string | null; fundada_em: string | null; situacao: string; plano: string | null };
   leis: { federal: Lei[]; estadual: Lei[]; municipal: Lei[] };
   mrosc: Mrosc[];
   oportunidades: Oportunidade[];
@@ -92,7 +92,7 @@ function Leis({ p }: { p: Props }) {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">
-        Vêm da <a href="/associacoes/leis" className="text-primary hover:underline">Biblioteca de leis</a>: cadastrou lá, aparece aqui para toda associação de {a.cidade}/{a.uf}.
+        {p.podeEditar ? <>Vêm da <a href="/associacoes/leis" className="text-primary hover:underline">Biblioteca de leis</a>: cadastrou lá, aparece aqui para toda associação de {a.cidade}/{a.uf}.</> : <>Leis que valem em {a.cidade}/{a.uf}, mantidas pela equipe VivaFibro.</>}
       </p>
       <ListaLeis titulo="Federais" leis={leis.federal} vazio="Nenhuma lei federal na biblioteca." />
       <ListaLeis titulo={`Estaduais · ${a.uf}`} leis={leis.estadual} vazio={`Nenhuma lei de ${a.uf} na biblioteca.`} />
@@ -287,7 +287,20 @@ export default function Dossie(props: Props) {
       <PageHeader
         title={`Dossiê · ${a.nome}`}
         subtitle={sub}
-        actions={<Button variant="outline" onClick={() => router.visit(`/associacoes/lista?ver=${a.id}`)}>Ficha</Button>}
+        actions={
+          <div className="flex items-center gap-2">
+            {props.podeEditar ? (
+              <Segmented
+                value={a.plano ?? 'sem'}
+                onValueChange={(v) => router.post(`/associacoes/${a.id}/plano`, { plano: v === 'sem' ? null : v }, { preserveScroll: true })}
+                options={[{ value: 'sem', label: 'Sem plano' }, { value: 'associacao', label: 'Associação' }, { value: 'premium', label: 'Premium' }]}
+              />
+            ) : (
+              a.plano === 'premium' && <Badge variant="info">Plano Premium</Badge>
+            )}
+            <Button variant="outline" onClick={() => router.visit(`/associacoes/lista?ver=${a.id}`)}>Ficha</Button>
+          </div>
+        }
       />
       <div className="flex flex-col gap-6 p-6">
         <div className="overflow-x-auto"><Segmented value={aba} onValueChange={setAba} options={abas} /></div>

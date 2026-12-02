@@ -223,7 +223,7 @@ export default function FichaAssociacao(props: Props) {
           <SheetDescription>
             {ficha ? `${ficha.cidade}${ficha.regiao ? ` · ${ficha.regiao}` : ''}` : 'A associação entra na rede como linha desta empresa.'}
           </SheetDescription>
-          {ficha && podeDossie && (
+          {ficha && (podeDossie || ficha.dossie) && (
             <a href={`/associacoes/${ficha.id}/dossie`} className="text-sm font-medium text-primary hover:underline">
               Abrir dossiê: leis, verbas, documentos e projetos →
             </a>

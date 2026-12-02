@@ -89,8 +89,8 @@ Route::middleware(['web', 'throttle:60,1'])
 
 /*
  * ── dossiê privado da rede ([W] 2026-12-02) ──
- * Dossiê por associação (alcance D4; "Interno" só para quem vê a rede), biblioteca de leis,
- * mapeamento nacional e tarefas (só a diretoria da rede: RedePrivadaController::exigirRede).
+ * Dossiê por associação (administrador do sistema ou associação Premium, só a dela), biblioteca de
+ * leis, mapeamento nacional e tarefas (só o administrador: RedePrivadaController::exigirRede).
  */
 Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
     ->prefix('associacoes')
@@ -98,6 +98,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     ->group(function () {
         Route::get('{id}/dossie', [DossieController::class, 'show'])->whereNumber('id')->name('dossie');
         Route::post('{id}/dossie/notas', [DossieController::class, 'notas'])->whereNumber('id')->name('dossie.notas');
+        Route::post('{id}/plano', [DossieController::class, 'plano'])->whereNumber('id')->name('plano');
 
         Route::get('leis', [RedePrivadaController::class, 'leis'])->name('leis');
         Route::post('leis', [RedePrivadaController::class, 'salvarLei'])->name('leis.store');

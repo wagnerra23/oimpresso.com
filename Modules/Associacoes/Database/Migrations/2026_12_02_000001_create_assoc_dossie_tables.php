@@ -93,6 +93,9 @@ return new class extends Migration
             if (! Schema::hasColumn('assoc_associacoes', 'notas_internas')) {
                 $t->text('notas_internas')->nullable();
             }
+            if (! Schema::hasColumn('assoc_associacoes', 'plano')) {
+                $t->string('plano', 20)->nullable()->comment('null|associacao|premium — Premium abre o dossiê para a própria associação');
+            }
         });
     }
 
@@ -102,7 +105,7 @@ return new class extends Migration
         Schema::dropIfExists('assoc_mapa');
         Schema::dropIfExists('assoc_leis');
         Schema::table('assoc_associacoes', function (Blueprint $t) {
-            foreach (['uf', 'notas_internas'] as $c) {
+            foreach (['uf', 'notas_internas', 'plano'] as $c) {
                 if (Schema::hasColumn('assoc_associacoes', $c)) {
                     $t->dropColumn($c);
                 }
