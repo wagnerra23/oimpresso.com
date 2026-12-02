@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Associacoes\Http\Controllers\AssociacoesController;
 use Modules\Associacoes\Http\Controllers\DocumentosAssociacaoController;
+use Modules\Associacoes\Http\Controllers\DossieController;
+use Modules\Associacoes\Http\Controllers\RedePrivadaController;
 use Modules\Associacoes\Http\Controllers\AssociadasController;
 use Modules\Associacoes\Http\Controllers\InstallController;
 use Modules\Associacoes\Http\Controllers\PainelDaRedeController;
@@ -83,4 +85,28 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::post('pin', [PortalAssociadaController::class, 'pin'])->name('pin');
         Route::delete('consentimentos/{finalidade}', [PortalAssociadaController::class, 'revogarConsentimento'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.destroy');
+    });
+
+/*
+ * ── dossiê privado da rede ([W] 2026-12-02) ──
+ * Dossiê por associação (administrador do sistema ou associação Premium, só a dela), biblioteca de
+ * leis, mapeamento nacional e tarefas (só o administrador: RedePrivadaController::exigirRede).
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::get('{id}/dossie', [DossieController::class, 'show'])->whereNumber('id')->name('dossie');
+        Route::post('{id}/dossie/notas', [DossieController::class, 'notas'])->whereNumber('id')->name('dossie.notas');
+        Route::post('{id}/plano', [DossieController::class, 'plano'])->whereNumber('id')->name('plano');
+
+        Route::get('leis', [RedePrivadaController::class, 'leis'])->name('leis');
+        Route::post('leis', [RedePrivadaController::class, 'salvarLei'])->name('leis.store');
+        Route::post('leis/importar-site', [RedePrivadaController::class, 'importarLeisDoSite'])->name('leis.importar');
+        Route::put('leis/{id}', [RedePrivadaController::class, 'salvarLei'])->whereNumber('id')->name('leis.update');
+        Route::delete('leis/{id}', [RedePrivadaController::class, 'apagarLei'])->whereNumber('id')->name('leis.destroy');
+
+        Route::get('mapa', [RedePrivadaController::class, 'mapa'])->name('mapa');
+        Route::post('mapa/importar', [RedePrivadaController::class, 'importar'])->name('mapa.importar');
+        Route::post('tarefas/{id}', [RedePrivadaController::class, 'tarefa'])->whereNumber('id')->name('tarefas.feito');
     });
