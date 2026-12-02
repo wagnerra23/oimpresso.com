@@ -4,7 +4,7 @@ declare(strict_types=1);
 // @covers-us US-DIREITOS-003
 // @covers-us US-DIREITOS-004
 // @covers-us US-DIREITOS-005
-// Cobre UC-DR-01..02 (Index.casos.md), UC-DRD-01 (Dossie.casos.md), UC-DRDOC-01..03 (Documento.casos.md)
+// Cobre UC-DR-01..02 (Index.casos.md), UC-DRD-01 (Dossie.casos.md), UC-DRDOC-01..05 (Documento.casos.md)
 // e UC-DRS-01..02 (Simulador.casos.md) em resources/js/Pages/Direitos/.
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -158,6 +158,43 @@ it('UC-DRDOC-03 · documento de plano fora do alcance ou da 99 → 404', functio
     $this->get("/meus-direitos/documentos/{$doc99->id}")->assertNotFound();
     $this->get("/meus-direitos/documentos/{$docB->id}")->assertNotFound();
     $this->post("/meus-direitos/planos/{$this->planoB->id}/documentos/roteiro_pericia", ['campos' => []])->assertNotFound();
+});
+
+it('UC-DRDOC-04 · o formulário vem preenchido com o cadastro: CPF, nascimento, município, queixa e remédios em uso', function () {
+    DB::table('contacts')->where('id', $this->pac->contact_id)->update(['tax_number' => '11122233344', 'dob' => '1981-12-23', 'city' => 'Tubarão']);
+    DB::table('fisio_patients')->where('id', $this->pac->id)->update(['main_complaint' => 'Fibromialgia (M79.7) com lúpus (M32).']);
+    $base = ['business_id' => $this->b98, 'patient_id' => $this->pac->id, 'source' => 'manual', 'created_by' => $this->as->id];
+    // SUPERADMIN: fixture grava o remédio direto na tabela do Fisio (empresa 98).
+    \Modules\Fisio\Entities\MedicamentoPaciente::withoutGlobalScopes()->create($base + ['name' => 'Duloxetina', 'dose' => '60 mg', 'frequency' => '1 cp ao dia']);
+    // SUPERADMIN: remédio tirado da lista não entra no documento.
+    \Modules\Fisio\Entities\MedicamentoPaciente::withoutGlobalScopes()->create($base + ['name' => 'Amitriptilina', 'dose' => '25 mg', 'removed_at' => now(), 'removed_by' => $this->as->id, 'removed_reason' => 'trocado']);
+
+    D::como($this, $this->as);
+    $this->get("/meus-direitos/planos/{$this->plano->id}/documentos/requerimento_cipf")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('valores.cpf', '11122233344')
+        ->where('valores.nascimento', '23/12/1981')
+        ->where('valores.municipio', 'Tubarão')
+        ->where('valores.local_data', fn ($v) => str_starts_with((string) $v, 'Tubarão, ')));
+    $this->get("/meus-direitos/planos/{$this->plano->id}/documentos/relatorio_segurado_pericia")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('valores.quadro', 'Fibromialgia (M79.7) com lúpus (M32).')
+        ->where('valores.tratamentos', fn ($v) => str_contains((string) $v, 'Duloxetina 60 mg — 1 cp ao dia') && ! str_contains((string) $v, 'Amitriptilina')));
+});
+
+it('UC-DRDOC-05 · o documento gerado baixa em PDF; de outra empresa → 404', function () {
+    D::como($this, $this->as);
+    $url = "/meus-direitos/planos/{$this->plano->id}/documentos/roteiro_pericia";
+    $this->post($url, ['campos' => ['nome' => 'Paciente Fixture', 'limitacoes' => 'Não fico em pé mais de 15 minutos.', 'tratamentos' => 'Fisioterapia.', 'trabalho' => 'Costureira.']])->assertRedirect();
+    $doc = Documento::query()->latest('id')->firstOrFail();
+    $r = $this->get("/meus-direitos/documentos/{$doc->id}/pdf")->assertOk();
+    expect((string) $r->headers->get('content-type'))->toContain('application/pdf')
+        ->and(substr((string) $r->getContent(), 0, 4))->toBe('%PDF');
+
+    // SUPERADMIN: documento no plano da 99.
+    $doc99 = Documento::withoutGlobalScopes()->create([
+        'business_id' => $this->b99, 'plano_id' => $this->plano99->id, 'paciente_id' => $this->pac99->id, 'modelo' => 'roteiro_pericia', 'versao_modelo' => '1',
+        'campos' => [], 'texto' => 'x', 'autor_id' => $this->as99->id,
+    ]);
+    $this->get("/meus-direitos/documentos/{$doc99->id}/pdf")->assertNotFound();
 });
 
 it('UC-DRS-01 · o simulador devolve só tempo pelos 3 graus e não grava nada', function () {

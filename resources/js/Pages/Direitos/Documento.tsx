@@ -6,11 +6,13 @@
 //
 // Gerador de documentos (ADR 0461). Duas colunas por campo: à esquerda o campo, já com o que o sistema sabe;
 // à direita "como preencher", com o exemplo CERTO e o ERRADO lado a lado. No fim, o que anexar e onde
-// entregar. Gerado, mostra o texto final (com o aviso educativo) para imprimir; corrigir é gerar de novo.
+// entregar. O formulário já vem com o que o cadastro do paciente tem (nome, CPF, nascimento, município, queixa e
+// remédios em uso). Gerado, mostra o texto final (com o aviso educativo) para imprimir ou baixar em PDF;
+// corrigir é gerar de novo.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, Check, Printer, X } from 'lucide-react';
+import { ArrowLeft, Check, FileDown, Printer, X } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
@@ -126,6 +128,7 @@ export default function Documento({ plano, modelo, valores, pedidos, gerado, avi
               <span className="text-sm text-muted-foreground">Gerado em {gerado.em ? quandoBR(gerado.em) : '—'}. Confira, imprima e assine.</span>
               <Inline gap={2}>
                 <Button variant="outline" onClick={() => setRefazer(true)}>Gerar de novo</Button>
+                <Button asChild variant="outline"><a href={`/meus-direitos/documentos/${gerado.id}/pdf`} data-contract="baixar-pdf"><FileDown className="size-4" aria-hidden /> Baixar PDF</a></Button>
                 <Button onClick={() => window.print()}><Printer className="size-4" aria-hidden /> Imprimir</Button>
               </Inline>
             </Inline>

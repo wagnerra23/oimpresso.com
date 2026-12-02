@@ -51,6 +51,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('planos/{id}/documentos/{modelo}', [DocumentosController::class, 'create'])->whereNumber('id')->where('modelo', '[a-z_]{1,40}')->name('documentos.create');
         Route::post('planos/{id}/documentos/{modelo}', [DocumentosController::class, 'store'])->whereNumber('id')->where('modelo', '[a-z_]{1,40}')->name('documentos.store');
         Route::get('documentos/{id}', [DocumentosController::class, 'show'])->whereNumber('id')->name('documentos.show');
+        Route::get('documentos/{id}/pdf', [DocumentosController::class, 'pdf'])->whereNumber('id')->name('documentos.pdf');
 
         // ── US-DIREITOS-005 · simulador LC 142 (só tempo) ──
         Route::get('simulador', [SimuladorController::class, 'show'])->name('simulador');
