@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista garante QUAIS devoluções a pessoa vê e QUANTO elas somam — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane PHP / Pest (Sells · MySQL)"
 ---
 
@@ -24,6 +24,10 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 <!-- REVALIDAÇÃO 2026-12-01 (G-6): o Index.tsx mudou só num comentário, que passou a citar o
      protótipo pelo nome oficial (Devolução V3.2, que substituiu a V3). O código da tela é o mesmo.
      Nenhum UC muda de status. -->
+
+<!-- REVALIDAÇÃO 2026-12-02 (G-6): o Index.tsx passou a mandar a busca e a ordenação para o servidor
+     (`filtros`, `initialSearch`) e a mostrar a tabela vazia, não o estado de "nenhuma devolução", quando
+     a busca não acha nada. O caso novo é o UC-SRIDX-08; os UC-SRIDX-01..07 não mudam. -->
 
 # Casos de Uso & Aceite — Devolução de venda · lista
 
@@ -86,6 +90,13 @@ last_run_ci: "0 UC executado — trio nasce neste PR; veredito pendente da lane 
 - **Aceite:** Dado uma chamada ajax sem `X-Inertia` · Quando pede `/sell-return` · Então recebe o JSON do DataTable, como antes.
 - **Teste:** `SellReturnIndexContratoTest` — `UC-SRIDX-07 o DataTable legado continua respondendo à chamada ajax sem X-Inertia`.
 - **Regressão que defende:** o ramo novo quebrar a tela Blade que ainda está em produção.
+- **Status: 🧪**
+
+## UC-SRIDX-08 · Busca e ordenação feitas no servidor `[must]`
+- **Persona:** quem procura uma devolução pelo número, pela venda ou pelo cliente, ou ordena por uma coluna.
+- **Aceite:** Dado a lista com várias devoluções · Quando busca pelo número de uma delas (`?q=`) · Então só ela volta; e Quando ordena por Total crescente (`?sort=total&dir=asc`) · Então as linhas vêm do menor para o maior. A busca nunca alcança devolução de outra empresa.
+- **Teste:** `SellReturnIndexContratoTest` — `UC-SRIDX-08 a busca e a ordenação da lista são feitas no servidor`.
+- **Regressão que defende:** a busca e a ordenação do DataTable eram ignoradas no servidor: a lista não filtrava nem ordenava (Onda 0 do roteiro Devolução V3.2, 2026-12-02).
 - **Status: 🧪**
 
 ---

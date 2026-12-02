@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\BusinessLocation;
 use App\PurchaseLine;
+use App\Services\Purchase\DevolucaoCompraServidor;
 use App\TaxRate;
 use App\Transaction;
 use App\Utils\ModuleUtil;
@@ -23,17 +24,55 @@ class CombinedPurchaseReturnController extends Controller
 
     protected $transactionUtil;
 
+    protected DevolucaoCompraServidor $devolucaoServidor;
+
     /**
      * Constructor
      *
      * @param  ProductUtils  $product
      * @return void
      */
-    public function __construct(ProductUtil $productUtil, ModuleUtil $moduleUtil, TransactionUtil $transactionUtil)
+    public function __construct(ProductUtil $productUtil, ModuleUtil $moduleUtil, TransactionUtil $transactionUtil, DevolucaoCompraServidor $devolucaoServidor)
     {
         $this->productUtil = $productUtil;
         $this->moduleUtil = $moduleUtil;
         $this->transactionUtil = $transactionUtil;
+        $this->devolucaoServidor = $devolucaoServidor;
+    }
+
+    /**
+     * Soma das linhas (quantidade × preço) já sem a formatação da tela.
+     *
+     * @param  array<int,array<string,mixed>>  $products
+     */
+    private function somaDasLinhas(array $products): float
+    {
+        $soma = 0.0;
+        foreach ($products as $product) {
+            $soma += (float) $this->productUtil->num_uf($product['quantity'] ?? 0)
+                * (float) $this->productUtil->num_uf($product['unit_price'] ?? 0);
+        }
+
+        return $soma;
+    }
+
+    /**
+     * Quantidade e preço negativos inflariam o estoque ou baixariam o total: são recusados.
+     *
+     * @param  array<int,array<string,mixed>>  $products
+     */
+    private function linhaInvalida(array $products): ?string
+    {
+        foreach ($products as $product) {
+            if ((float) $this->productUtil->num_uf($product['quantity'] ?? 0) <= 0) {
+                return 'Toda linha da devolução precisa de quantidade maior que zero.';
+            }
+            if ((float) $this->productUtil->num_uf($product['unit_price'] ?? 0) < 0) {
+                return 'O preço de uma linha da devolução não pode ser negativo.';
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -76,12 +115,27 @@ class CombinedPurchaseReturnController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $business_id = $request->session()->get('user.business_id');
+        $products = (array) $request->input('products', []);
+
+        // Onda 0 (roteiro Devolução V3.2): tudo o que o formulário manda tem que ser da empresa,
+        // e quantidade e preço não podem ser negativos. Confere ANTES de abrir a transação.
+        $fora = $this->devolucaoServidor->foraDaEmpresa(
+            (int) $business_id,
+            $request->input('location_id'),
+            $request->input('contact_id'),
+            $request->input('tax_id'),
+            $products
+        ) ?? $this->linhaInvalida($products);
+        if ($fora !== null) {
+            return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $fora]);
+        }
+
         try {
             DB::beginTransaction();
 
-            $input_data = $request->only(['location_id', 'transaction_date', 'final_total', 'ref_no',
-                'tax_id', 'tax_amount', 'contact_id', ]);
-            $business_id = $request->session()->get('user.business_id');
+            $input_data = $request->only(['location_id', 'transaction_date', 'ref_no',
+                'tax_id', 'contact_id', ]);
 
             //Check if subscribed or not
             if (! $this->moduleUtil->isSubscribed($business_id)) {
@@ -94,7 +148,12 @@ class CombinedPurchaseReturnController extends Controller
             $input_data['business_id'] = $business_id;
             $input_data['created_by'] = $user_id;
             $input_data['transaction_date'] = $this->productUtil->uf_date($input_data['transaction_date'], true);
-            $input_data['total_before_tax'] = $input_data['final_total'] - $input_data['tax_amount'];
+            // Imposto e total pelo servidor, com a mesma conta do JS da tela (soma × alíquota).
+            $input_data = array_merge($input_data, $this->devolucaoServidor->totais(
+                (int) $business_id,
+                $this->somaDasLinhas($products),
+                $input_data['tax_id'] ?? null
+            ));
 
             //Update reference count
             $ref_count = $this->productUtil->setAndGetReferenceCount('purchase_return');
@@ -250,12 +309,26 @@ class CombinedPurchaseReturnController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $business_id = $request->session()->get('user.business_id');
+
+        // Onda 0 (roteiro Devolução V3.2): fornecedor, imposto e produtos das linhas novas também
+        // têm que ser da empresa (o local é o da própria devolução, lido do banco adiante).
+        $fora = $this->devolucaoServidor->foraDaEmpresa(
+            (int) $business_id,
+            null,
+            $request->input('contact_id'),
+            $request->input('tax_id'),
+            (array) $request->input('products', [])
+        ) ?? $this->linhaInvalida((array) $request->input('products', []));
+        if ($fora !== null) {
+            return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $fora]);
+        }
+
         try {
             DB::beginTransaction();
 
-            $input_data = $request->only(['transaction_date', 'final_total',
-                'tax_id', 'tax_amount', 'contact_id', ]);
-            $business_id = $request->session()->get('user.business_id');
+            $input_data = $request->only(['transaction_date',
+                'tax_id', 'contact_id', ]);
 
             if (! empty($request->input('ref_no'))) {
                 $input_data['ref_no'] = $request->input('ref_no');
@@ -267,7 +340,12 @@ class CombinedPurchaseReturnController extends Controller
             }
 
             $input_data['transaction_date'] = $this->productUtil->uf_date($input_data['transaction_date'], true);
-            $input_data['total_before_tax'] = $input_data['final_total'] - $input_data['tax_amount'];
+            // Imposto e total pelo servidor, com a mesma conta do JS da tela (soma × alíquota).
+            $input_data = array_merge($input_data, $this->devolucaoServidor->totais(
+                (int) $business_id,
+                $this->somaDasLinhas((array) $request->input('products', [])),
+                $input_data['tax_id'] ?? null
+            ));
 
             //upload document
             $doc_name = $this->productUtil->uploadFile($request, 'document', 'documents');
