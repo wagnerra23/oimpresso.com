@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-02"
-module: NucleoPaciente
+module: null
 quarter: 2026-Q4
 tags: [saude, paciente, nucleopaciente, linha-de-cuidado, fisio, fhir, tier-0]
 supersedes: []
