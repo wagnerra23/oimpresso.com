@@ -25,14 +25,14 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 47,
-    "nodes": 1182,
-    "edges": 1596,
+    "modules": 48,
+    "nodes": 1189,
+    "edges": 1606,
     "by_node_type": {
-      "module": 54,
+      "module": 56,
       "table": 156,
       "adr": 160,
-      "component": 704,
+      "component": 709,
       "api": 108
     },
     "by_edge_type": {
@@ -41,10 +41,10 @@
       "consumesTable": 28,
       "providesApi": 112,
       "charteredByAdr": 30,
-      "governedByAdr": 95,
-      "hasComponent": 704,
-      "dependsOn": 187,
-      "delegatesTo": 158,
+      "governedByAdr": 96,
+      "hasComponent": 709,
+      "dependsOn": 190,
+      "delegatesTo": 159,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 81,
@@ -3371,6 +3371,41 @@
       "module": "DiagnosticoFibro",
       "name": "Trocas de modo só de inclusão",
       "desc": "US-DFIB-004"
+    },
+    {
+      "id": "component:EducacaoFisica/Bateria de testes",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Bateria de testes",
+      "desc": ""
+    },
+    {
+      "id": "component:EducacaoFisica/Motor de dose por regra explícita",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Motor de dose por regra explícita",
+      "desc": "MotorDose"
+    },
+    {
+      "id": "component:EducacaoFisica/Passagem do paciente da fisio para o educador físico",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Passagem do paciente da fisio para o educador físico",
+      "desc": "AcompanhamentoController"
+    },
+    {
+      "id": "component:EducacaoFisica/Perfil CREF e plano individual assinado",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Perfil CREF e plano individual assinado",
+      "desc": "AcompanhamentoController"
+    },
+    {
+      "id": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Turmas com check-in por QR Code e lista de espera",
+      "desc": ""
     },
     {
       "id": "component:Essentials/AttendanceController",
@@ -7179,6 +7214,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:EducacaoFisica",
+      "type": "module",
+      "module": "EducacaoFisica",
+      "purpose": "O exercício para a vida toda depois da alta da fisio: dose controlada pelo sintoma e turmas em grupo. Não concorre com EVO e Tecnofit em gestão de academia. Planejado pela ADR 0461; lote 7 em construção em Modules/EducacaoFisica.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/EducacaoFisica/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
       "id": "module:Essentials",
       "type": "module",
       "module": "Essentials",
@@ -7229,6 +7277,19 @@
       "path": "memory/requisitos/Fisio/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Fisio (biblioteca de exercícios e app)",
+      "type": "module",
+      "module": "Fisio (biblioteca de exercícios e app)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
     },
     {
       "id": "module:Fisio (Documentos e assinatura, lote G)",
@@ -12353,6 +12414,68 @@
       "to": "api:/diagnostico-fibro",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Biblioteca de exercícios e app do paciente"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "module:Fisio (biblioteca de exercícios e app)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Biblioteca de exercícios e app do paciente"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Bateria de testes",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Motor de dose por regra explícita",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Passagem do paciente da fisio para o educador físico",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Perfil CREF e plano individual assinado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Essentials",
@@ -19333,6 +19456,10 @@
       },
       {
         "module": "Admin",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
+        "module": "Fisio (biblioteca de exercícios e app)",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {

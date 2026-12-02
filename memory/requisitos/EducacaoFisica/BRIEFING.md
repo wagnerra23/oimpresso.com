@@ -1,8 +1,8 @@
 ---
 id: requisitos-educacaofisica-briefing
 module: EducacaoFisica
-status: backlog
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Só documentação; nenhum código do módulo EducacaoFisica."
+status: ativo
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia, decidida por [W] em 2026-12-01). Lote 7 em construção: US-EF-001, 002 e 003 no código."
 updated_at: "2026-12-01"
 owner: W
 related_adrs:
@@ -20,7 +20,7 @@ O exercício para a vida toda depois da alta da fisio: dose controlada pelo sint
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-EF-001 a US-EF-010: 5 do MVP (`todo`) e 5 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
-- **Código:** nenhum; o módulo EducacaoFisica ainda não tem pasta de código.
+- **Código:** `Modules/EducacaoFisica` (pacote `educacaofisica_module`, desligado por padrão; depende do pacote do LinhaCuidado) com passagem da fisio e encaminhamento anexado, plano individual assinado com CREF (ou CREFITO no pilates) e termo da Res. CONFEF 542/2024, e motor de dose por regra explícita com a decisão registrada (US-EF-001, 002, 003). Telas `/educacao-fisica` e `/educacao-fisica/planos/{id}`, menu no grupo SAÚDE. Próximo: bateria de testes TC6, sentar-levantar e TUG com reavaliação (US-EF-004) e turmas com check-in por QR Code, lista de espera e retomada pelo WhatsApp (US-EF-005).
 - **Roadmap:** lote 7, fase 2. Depende de: LinhaCuidado, Fisio (biblioteca de exercícios e app).
 
 ## Critério de pronto do MVP
