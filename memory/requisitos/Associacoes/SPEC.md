@@ -2,7 +2,7 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "2.0"
+version: "2.1"
 last_updated: "2026-12-02"
 lifecycle: em-construcao
 related_adrs:
@@ -258,7 +258,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 ### US-ASSOC-024 · Mensalidade das associadas no financeiro único — **P1**
 
-> owner: claude · priority: p1 · status: done · type: story
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-02 · type: story
 
 **Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_02_000006_add_mensalidade_to_assoc_associacoes.php` · `Modules/Associacoes/Services/MensalidadesDaAssociada.php` · `Modules/Associacoes/Http/Controllers/AssociadasController.php` · `Modules/Associacoes/Http/Controllers/AssociacoesController.php` · `Modules/Associacoes/Entities/Associacao.php` · `Modules/Associacoes/Http/Controllers/MensalidadesController.php` · `Modules/Associacoes/Http/Controllers/GestaoDaAssociacaoController.php` · `Modules/Associacoes/Entities/Lembrete.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Mensalidades.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Lembretes.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Documentos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PainelDaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx`
 
@@ -270,7 +270,7 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, Ass
 
 ### US-ASSOC-025 · Assembleias da associação — **P1**
 
-> owner: claude · priority: p1 · status: done · type: story
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-02 · type: story
 
 **Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_02_000007_create_assoc_assembleias_tables.php` · `Modules/Associacoes/Entities/Assembleia.php` · `Modules/Associacoes/Entities/PresencaAssembleia.php` · `Modules/Associacoes/Services/AssembleiasDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/AssembleiasController.php` · `Modules/Associacoes/Resources/views/pdf/ata-assembleia.blade.php` · `Modules/Associacoes/Entities/ConfirmacaoAssembleia.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Assembleias.tsx` · `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php`
 
@@ -285,7 +285,6 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
 - 2026-12-01 · v1.1 — US-ASSOC-003 fechada (lote A1): autorizações por finalidade na lista e retirar autorização opcional pela tela (UC-ASSOCI-08); status done.
 - 2026-12-01 · v1.2 — ADR 0463: cada associação uma empresa, motor de documentos e motor de processos; US-ASSOC-006 a 012 planejadas.
-- 2026-12-02 · v1.3 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
 - 2026-12-01 · v1.3 — lote A2: US-ASSOC-004 fechada (painel da rede, UC-PAINEL-00..05) e US-ASSOC-005 fechada com o botão "Área" na tela de associadas (UC-ASSOCI-09); status done nas duas. Pendente fora do código: o TWA da Play aceitar `/associacoes/m/` no intent-filter.
 - 2026-12-01 · v1.4 — US-ASSOC-013 e 014 planejadas a partir do Manual nº 1: folha-resumo e diário online, conferência dos 7 itens do laudo e registro de onde o pedido travou.
 - 2026-12-02 · v1.5 — VivaFibro comercial em 5 PRs: US-ASSOC-015 (dossiê, biblioteca, mapeamento e preços, PR #11766) e 016 a 019 planejadas, cada uma com meta de aceite.
@@ -294,6 +293,7 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - 2026-12-02 · v1.8 — US-ASSOC-023 planejada: dossiê de cada profissão a partir do protótipo dos 7 dossiês (canvas Navegação SAÚDE, nota 9,8), num componente `Dossie` único com o da associação (decisão [W] 2026-12-02: "o dossiê de cada profissão é fundamental para se achar").
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
 - 2026-12-02 · v2.0 — lote T2 (ADR 0469): sem papel de rede. US-ASSOC-026 done — painel da plataforma só superadmin (agregado sem nome nem dado clínico), `associacoes.rede`, adesão por código e `visivel_rede` retirados, marca de acesso da plataforma nos registros clínicos, grupo do sidebar ASSOCIAÇÃO. US-ASSOC-004 vira "Painel da associação"; US-ASSOC-006 ajustada.
+- 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
 
 ## Referências
 

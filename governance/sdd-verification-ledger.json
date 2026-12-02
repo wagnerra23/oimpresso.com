@@ -2297,6 +2297,25 @@
       "veredito": "aprovado",
       "evidencia": "memory/sessions/2026-12-01-refutacao-gt-g5-lote-11692-r2.md (rodada aprovada); anterior: memory/sessions/2026-12-01-refutacao-gt-g5-lote-11692-r1.md",
       "trajetoria": "2 rodadas: 0,63% com PII 7 (r1) → 0,53% com PII 0 (r2)"
+    },
+    {
+      "pr": 11824,
+      "lote_id": "gt-g5-lote-11824",
+      "data": "2026-12-02",
+      "tipo": "prosa",
+      "pii_scan": true,
+      "marcador_absorcao": "n/a — lote não afrouxa baseline nenhum",
+      "gerador": "claude-opus-5-5 (Anthropic) — sessão session_01LzSPYmaa69KQBVj4o1bzct e subagente, que autoraram o lote",
+      "refutador": "claude-fable (Anthropic) — subagente refutador em sessão fresca; r1",
+      "sessao_fresca": true,
+      "amostra_pct": 100,
+      "itens_verificados": 173,
+      "erros_confirmados": 3,
+      "error_rate_pct": 1.73,
+      "pii_hits": 0,
+      "veredito": "aprovado",
+      "evidencia": "memory/sessions/2026-12-02-refutacao-gt-g5-lote-11824-r1.md (3 erros de forma a corrigir no PR: indentação YAML em Associacoes/SCOPE.md:25 e Captacao/SCOPE.md:19; versão repetida no Histórico da Associacoes/SPEC.md:288)",
+      "trajetoria": "1 rodada: 1,73% (r1, 3/173), PII 0"
     }
   ]
 }

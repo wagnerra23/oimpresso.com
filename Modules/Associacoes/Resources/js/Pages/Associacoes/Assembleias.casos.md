@@ -70,7 +70,7 @@ related_us: [US-ASSOC-025]
 - **Status: 🧪**
 
 ## UC-ASSOCG-07 · Nome visível (D5) · `must`
-- **Aceite:** Dado a empresa da associação (uma ficha) · Quando abre a presença · Então vê os nomes. Com uma segunda ficha na mesma empresa (legado, até a migração), quem não representa a associação vê a linha sem o nome da associada sem aceite `visivel_rede`; o representante vê.
+- **Aceite:** Dado a empresa da associação (uma ficha) · Quando abre a presença · Então vê os nomes. Na empresa da plataforma (legado com várias fichas, até a migração), quem não representa a associação vê a linha sem o nome ("nome reservado"); o representante vê. O aceite `visivel_rede` não abre mais nada (ADR 0469).
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php`
 - **Status: 🧪**
 

@@ -2,7 +2,7 @@
 id: requisitos-captacao-spec
 module: Captacao
 status: ativo
-version: "1.5"
+version: "1.6"
 last_updated: "2026-12-02"
 lifecycle: em-construcao
 related_adrs:
@@ -142,7 +142,7 @@ Pedido de [W] em 2026-12-02 ("tudo tem que estar ligado, eu quero ver"). Até aq
 
 ### US-CAPT-009 · Chamamento público (MROSC) e gestão dos projetos — **P1**
 
-> owner: claude · priority: p1 · status: done · type: story
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-02 · type: story
 
 **Implementado em:** `Modules/Captacao/Database/Migrations/2026_12_02_000002_add_mrosc_e_gestao_de_projetos_to_captacao.php` · `Modules/Captacao/Entities/Projeto.php` · `Modules/Captacao/Entities/Fonte.php` · `Modules/Captacao/Entities/Etapa.php` · `Modules/Captacao/Entities/Exigencia.php` · `Modules/Captacao/Services/GestaoDoProjeto.php` · `Modules/Captacao/Http/Controllers/ProjetosController.php` · `Modules/Captacao/Http/Controllers/GestaoDoProjetoController.php` · `Modules/Captacao/Services/DeclaracaoArt39.php` · `Modules/Captacao/Resources/js/Pages/Captacao/Projeto.tsx` · `Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx`
 
@@ -160,6 +160,7 @@ Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). 
 - 2026-12-01 · v1.3 — lote C3: US-CAPT-004 entregue (prestação de contas pelo MROSC: plano de trabalho, despesa com nota, comprovante e item do plano, prazo com alerta e relatórios em PDF, onda 4); US-CAPT-005 entregue (aporte em dinheiro vira título a receber pela porta `CriaTituloAReceber`, por evento e atrás de flag, onda 5); relação com a US-ASSOC-011 registrada.
 - 2026-12-02 · v1.4 — [W] aprovou a tela `/captacao/prestacao` (charter live com render de produção) e ligou `captacao.titulo_no_financeiro` (US-CAPT-005).
 - 2026-12-02 · v1.5 — US-CAPT-008 entregue: projeto ligado à fonte (migration aditiva `fonte_id`) e as telas de projetos, fontes, aportes, emendas e prestação de contas navegando umas para as outras.
+- 2026-12-02 · v1.6 — US-CAPT-009 entregue (ADR 0470): chamamento público MROSC no projeto, etapas e exigências do edital com documento, progresso e próximo prazo, e a declaração do art. 39 gerada em PDF.
 
 ## Referências
 
