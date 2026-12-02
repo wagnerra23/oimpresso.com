@@ -1,7 +1,8 @@
 // Wave D — Tab "OSs" wrapper (drawer 760px Cliente)
 // Refs: ADR 0179 (paradigma drawer substitui Show.tsx full-page) + Charter Index.charter.md v3.
 // Missao: empacotar as 8 sub-tabs operacionais Wave Final 2026-05-21 (PRs #1298-1307) dentro
-// do drawer 760px. Layout: vertical nav 120px + content 640px scrollable (decisao Wave D
+// do drawer 760px. Layout (desde 2026-12-02, G-16): sub-abas na horizontal + conteúdo na largura toda,
+// como o protótipo cliente-drawer760.jsx. Até essa data: nav vertical 120px + content 640px (decisao Wave D
 // final — alternativa A do RUNBOOK §4 Wave D, pattern Linear/Notion + protótipo Cowork
 // `prototipo-ui/cowork/Wagner/legado/clientes/clientes-tabs.jsx`).
 //
@@ -14,23 +15,13 @@
 // - Sub-tabs com payload defer (Activities/Pessoas/Subscriptions/Rewards) recebem `undefined`
 //   por ora; renderizam empty-state ou skeleton graceful. Wave futura pode injetar via
 //   ContactController::index expandido.
-// - 120 + 640 = 760: cabe no drawer. `overflow-y: auto` garante scroll vertical em tabelas
+// - (até 2026-12-02) 120 + 640 = 760: cabia no drawer. Hoje o scroll vertical é o do painel da gaveta; tabelas
 //   largas (Sales/Payments/Documents) — sem scroll horizontal global no drawer.
-// - Acessibilidade: nav vertical com role implícito via lista de buttons; aria-selected
+// - Acessibilidade: barra de sub-abas role=tablist com buttons role=tab; aria-selected
 //   marca tab ativa; aria-label="Sub-abas operacionais" pra screen readers.
 
 import { useState } from 'react';
-import {
-  Activity,
-  Banknote,
-  FileText,
-  Gift,
-  ListChecks,
-  ReceiptText,
-  Recycle,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { Inline, Stack } from '@/Components/layout';
 
 import LedgerTab from '../_show/LedgerTab';
 import SalesTab from '../_show/SalesTab';
@@ -83,15 +74,15 @@ export interface OssTabProps {
   locations?: Array<{ id: number; name: string }>;
 }
 
-const SUB_TABS: Array<{ key: OssSubTabKey; label: string; icon: LucideIcon }> = [
-  { key: 'ledger', label: 'Extrato', icon: ListChecks },
-  { key: 'sales', label: 'Vendas', icon: ReceiptText },
-  { key: 'payments', label: 'Pagamentos', icon: Banknote },
-  { key: 'documents', label: 'Documentos', icon: FileText },
-  { key: 'persons', label: 'Pessoas', icon: Users },
-  { key: 'subscriptions', label: 'Assinaturas', icon: Recycle },
-  { key: 'rewards', label: 'Pontos', icon: Gift },
-  { key: 'auditoria', label: 'Auditoria', icon: Activity },
+const SUB_TABS: Array<{ key: OssSubTabKey; label: string }> = [
+  { key: 'ledger', label: 'Extrato' },
+  { key: 'sales', label: 'Vendas' },
+  { key: 'payments', label: 'Pagamentos' },
+  { key: 'documents', label: 'Documentos' },
+  { key: 'persons', label: 'Pessoas' },
+  { key: 'subscriptions', label: 'Assinaturas' },
+  { key: 'rewards', label: 'Pontos' },
+  { key: 'auditoria', label: 'Auditoria' },
 ];
 
 export default function OssTab({
@@ -113,21 +104,25 @@ export default function OssTab({
   };
 
   return (
-    <div
-      className="flex h-full min-h-[480px]"
+    <Stack
+      gap={3}
+      className="min-h-[480px]"
       data-testid="oss-tab-root"
       role="tabpanel"
       aria-label="Operacoes do cliente"
     >
-      {/* Vertical nav 120px — sub-abas operacionais */}
-      <nav
-        className="w-[120px] flex-shrink-0 border-r border-border pr-2 space-y-0.5"
+      {/* G-16 (2026-12-02) — sub-abas na HORIZONTAL, abaixo das abas do cadastro, como o protótipo
+          (`cliente-drawer760.jsx` · CdOperacoes, `CliTabs size="sm" wrap`): 12px, 30px de altura, 14px de lado,
+          ativa em texto escuro 600 com sublinhado roxo, sem ícone. Até essa data era um trilho vertical de 120px
+          com ícones à esquerda. Mesmas 8 sub-abas, mesmo controle pelo topo da gaveta. */}
+      <Inline
+        gap={0}
+        wrap
+        className="border-b border-border"
         aria-label="Sub-abas operacionais"
         role="tablist"
-        aria-orientation="vertical"
       >
         {SUB_TABS.map((t) => {
-          const Icon = t.icon;
           const isActive = active === t.key;
           return (
             <button
@@ -139,22 +134,21 @@ export default function OssTab({
               aria-controls={`oss-subpanel-${t.key}`}
               data-testid={`oss-subtab-${t.key}`}
               className={
-                'w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium transition-colors text-left ' +
+                'h-[30px] -mb-px whitespace-nowrap border-b-2 px-[14px] text-[12px] transition-colors ' +
                 (isActive
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground')
+                  ? 'border-primary font-semibold text-foreground'
+                  : 'border-transparent font-medium text-[color:var(--text-dim)] hover:text-foreground')
               }
             >
-              <Icon size={14} aria-hidden="true" />
               {t.label}
             </button>
           );
         })}
-      </nav>
+      </Inline>
 
-      {/* Content 640px scrollable — sub-tab ativa */}
+      {/* Conteúdo da sub-aba ativa, na largura toda da gaveta */}
       <div
-        className="flex-1 min-w-0 pl-4 overflow-y-auto"
+        className="min-w-0"
         id={`oss-subpanel-${active}`}
         role="tabpanel"
         aria-labelledby={`oss-subtab-${active}`}
@@ -204,6 +198,6 @@ export default function OssTab({
         {/* Wagner 2026-06-13: Auditoria integrada ao rail de Operações (saiu do chip). */}
         {active === 'auditoria' && <AuditoriaTab contact={{ id: contact.id }} />}
       </div>
-    </div>
+    </Stack>
   );
 }

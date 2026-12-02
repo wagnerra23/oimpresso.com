@@ -349,6 +349,14 @@ last_run: "2026-12-02"
 - **Teste:** `tests/js/cliente-comercial-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-33 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-35 · Operações com sub-abas na horizontal, como o protótipo `[should]`
+- **Persona:** quem consulta extrato, vendas, pagamentos e documentos do cliente na gaveta.
+- **Como usa:** aba Operações da gaveta do cliente.
+- **Aceite:** Dado a aba Operações aberta · Então as 8 sub-abas (Extrato, Vendas, Pagamentos, Documentos, Pessoas, Assinaturas, Pontos, Auditoria) ficam numa barra horizontal abaixo das abas do cadastro, sem ícone, e o conteúdo usa a largura toda da gaveta · E clicar numa sub-aba a marca como ativa e avisa o topo da gaveta (o atalho "anexos" continua caindo em Documentos).
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdOperacoes`, `CliTabs size="sm" wrap`) · item G-16 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md`. O conteúdo de cada sub-aba (G-17 a G-20) fica para decisão do [W].
+- **Teste:** `tests/js/cliente-operacoes-subabas-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-35 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
