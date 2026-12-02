@@ -166,3 +166,70 @@ it('UC-FNFSE-15 · a competência escolhida restringe as linhas ao mês', functi
     expect(nfseNumeros(['mes' => '2026-09']))->toBe(['9771006']);
     expect(nfseNumeros(['mes' => '2026-10']))->not->toContain('9771006');
 });
+
+/**
+ * UC-FNFSE-16/17 — XML e PDF na linha (decisão 2026-12-02). Números 97719xx: a limpeza do
+ * `afterEach` acima (`9771%`) também os apaga. Duas notas da empresa 98 — uma com o XML da nota
+ * e PDF, outra com o corpo JSON da resposta (que NÃO é o XML da nota) e sem PDF — e uma da 99.
+ */
+function nfseAcoesSemear(bool $comPermissao): array
+{
+    DB::table('nfse_emissoes')->where('numero', 'like', '9771%')->delete();
+    nfseLinha(98, '9771901', 'emitida', '2026-10-05 10:00:00', [
+        'xml_retorno' => '<?xml version="1.0" encoding="UTF-8"?><NFSe><infNFSe><nNFSe>9771901</nNFSe></infNFSe></NFSe>',
+        'pdf_url'     => 'https://provedor.exemplo/nfse/9771901.pdf',
+    ]);
+    nfseLinha(98, '9771902', 'emitida', '2026-10-06 10:00:00', ['xml_retorno' => '{"erro":"sem nota no retorno"}']);
+    nfseLinha(99, '9771903', 'emitida', '2026-10-07 10:00:00', ['xml_retorno' => '<NFSe><vizinha/></NFSe>']);
+
+    $user = \App\User::factory()->create(['business_id' => 98]);
+    if ($comPermissao) {
+        $user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('nfse.view', 'web'));
+    }
+    test()->actingAs($user);
+    session(['business.id' => 98, 'user.business_id' => 98]);
+
+    return collect(['9771901', '9771902', '9771903'])
+        ->mapWithKeys(fn ($n) => [$n => (int) DB::table('nfse_emissoes')->where('numero', $n)->value('id')])
+        ->all();
+}
+
+function nfseLinhasPorNumero(): array
+{
+    $m = new ReflectionMethod(Modules\Fiscal\Http\Controllers\NfseCockpitController::class, 'buildRowsPayload');
+    $m->setAccessible(true);
+    $payload = $m->invoke(new Modules\Fiscal\Http\Controllers\NfseCockpitController(), ['search' => '', 'status' => 'todas', 'mes' => '2026-10']);
+
+    return collect($payload['data'])->keyBy(fn ($r) => (string) $r['num'])->all();
+}
+
+it('UC-FNFSE-16 · a linha oferece XML e PDF só quando a nota os tem e a pessoa pode abrir', function () {
+    $ids = nfseAcoesSemear(true);
+    $linhas = nfseLinhasPorNumero();
+
+    expect($linhas['9771901']['xmlUrl'])->toBe(route('nfse.xml', $ids['9771901']));
+    expect($linhas['9771901']['pdfUrl'])->toBe(route('nfse.pdf', $ids['9771901']));
+    expect($linhas['9771902']['xmlUrl'])->toBeNull();   // corpo JSON da resposta não é o XML da nota
+    expect($linhas['9771902']['pdfUrl'])->toBeNull();   // provedor não devolveu PDF
+    expect($linhas)->not->toHaveKey('9771903');         // a da vizinha nem aparece
+});
+
+it('UC-FNFSE-16 · sem nfse.view a linha não oferece XML nem PDF', function () {
+    nfseAcoesSemear(false);
+    $linhas = nfseLinhasPorNumero();
+
+    expect($linhas['9771901']['xmlUrl'])->toBeNull();
+    expect($linhas['9771901']['pdfUrl'])->toBeNull();
+});
+
+it('UC-FNFSE-17 · o XML baixa só a nota da empresa, e só quando é o XML da nota', function () {
+    $ids = nfseAcoesSemear(true);
+
+    $ok = $this->get('/nfse/' . $ids['9771901'] . '/xml');
+    $ok->assertStatus(200);
+    expect($ok->headers->get('Content-Disposition'))->toContain('attachment; filename="nfse-9771901.xml"');
+    expect($ok->getContent())->toContain('<nNFSe>9771901</nNFSe>');
+
+    $this->get('/nfse/' . $ids['9771902'] . '/xml')->assertStatus(404);   // retorno JSON
+    $this->get('/nfse/' . $ids['9771903'] . '/xml')->assertStatus(404);   // nota da vizinha
+});

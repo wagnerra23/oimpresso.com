@@ -94,7 +94,7 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
       <FxShell
         route="fiscal_eventos"
         title="Eventos fiscais"
-        crumb={`Últimos ${filters.dias}d · ${counts.total} eventos · ${counts.autorizados} autorizados SEFAZ`}
+        crumb={`Últimos ${filters.dias} dias · ${counts.total} eventos · ${counts.autorizados} autorizados SEFAZ`}
         env="append-only log"
         envTone="ok"
         cheats={[
@@ -111,9 +111,9 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="7">Últimos 7d</SelectItem>
-                <SelectItem value="30">Últimos 30d</SelectItem>
-                <SelectItem value="90">Últimos 90d</SelectItem>
+                <SelectItem value="7">7 dias</SelectItem>
+                <SelectItem value="30">30 dias</SelectItem>
+                <SelectItem value="90">90 dias</SelectItem>
               </SelectContent>
             </Select>
             <Button asChild {...btnProps('ghost')}>

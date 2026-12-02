@@ -901,6 +901,10 @@ jobs:
         # ENTRA 2026-11-21 — ComunicacaoVisual/TipoInstalacaoContratoTest (US-COMVIS-007 · UC-PCV-25,
         # UC-CVTIPO-01..05): cadastro dos tipos de instalação com os itens de verificação; 99 → 404; sem permissão 403.
         #
+        # ENTRA 2026-12-02 — lote T1 (ADR 0464, cada associação é uma empresa): Associacoes/AssociacoesEmpresasContratoTest
+        # (US-ASSOC-006 · UC-ASSOCE-00..05: adesão por código, `associacoes.rede` só na federação),
+        # e Associacoes/AgregadoDaRedeContratoTest (UC-PAINEL-06..08: a rede vê só número e nome com aceite; nada clínico).
+        #
         # ENTRA 2026-11-16 — Superadmin/SubscriptionConfirmContratoTest (UC-SACF-01..07): o confirm
         # só cria assinatura com gateway configurado; GET → 405; offline nasce `waiting`; pacote
         # privado ou inexistente não assina; sem permissão 403.
@@ -920,7 +924,9 @@ jobs:
           rc_painel=0
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-verticais-junit.xml \
+            Modules/Associacoes/Tests/Feature/AgregadoDaRedeContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesEsquemaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php \
