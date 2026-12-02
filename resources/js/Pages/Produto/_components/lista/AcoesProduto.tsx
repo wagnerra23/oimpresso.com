@@ -8,8 +8,24 @@
 // "Transferir entre locais" (UC-PIDX-52) abre a transferência de estoque com o produto indicado.
 // Fora: "Usar em uma OS" (saiu por decisão [F] 2026-10-11).
 
-import { Fragment } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Fragment, useRef, useState, type ComponentType } from 'react';
+import {
+  Archive,
+  Banknote,
+  ChevronDown,
+  Clock,
+  Copy,
+  Layers,
+  Paperclip,
+  Pencil,
+  Printer,
+  Quote,
+  RotateCcw,
+  Search,
+  Settings,
+  Warehouse,
+  X,
+} from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import {
   DropdownMenu,
@@ -53,7 +69,42 @@ interface Props {
 
 // Item do menu no `.pb-menu button` do protótipo (`produto-blade.css`): 12px, 6px × 8px, cantos
 // de 5px, texto `--text` e `--bg-2` ao passar o mouse ou focar.
-const ITEM = 'rounded-[5px] text-[12px] focus:bg-[var(--bg-2)] focus:text-[var(--text)]';
+const ITEM = 'gap-2 rounded-[5px] text-[12px] focus:bg-[var(--bg-2)] focus:text-[var(--text)]';
+
+// Ícone de cada ação: o `ic` do `acoesDe` do protótipo (search, pencil, archive, clock, copy, print,
+// cash, layers, quote, cog, x), 13px. As ações que só a produção tem (armazenagem, anexo, restaurar)
+// ganham o ícone Lucide mais próximo.
+const ICONE: Record<AcaoProduto, ComponentType<{ size?: number; 'aria-hidden'?: boolean }>> = {
+  ver: Search,
+  editar: Pencil,
+  armazenagem: Warehouse,
+  estoque_inicial: Archive,
+  historico: Clock,
+  duplicar: Copy,
+  rotulos: Printer,
+  precos: Banknote,
+  fiscal: Quote,
+  transferir: Layers,
+  anexo: Paperclip,
+  ativar: Settings,
+  desativar: Settings,
+  excluir: X,
+  restaurar: RotateCcw,
+};
+
+// Para que lado o menu abre — a regra do `Kebab` do protótipo: para baixo, e para cima só quando
+// sobram menos de 200px embaixo e há mais espaço em cima. A referência é o corpo rolável da tela
+// (`.pb-body`), não a janela. Sem isso o Radix virava o menu para cima sempre que a lista inteira
+// não cabia embaixo, mesmo com espaço de sobra para a altura máxima de 340px.
+function ladoDoMenu(gatilho: HTMLElement | null): 'top' | 'bottom' {
+  if (!gatilho) return 'bottom';
+  const r = gatilho.getBoundingClientRect();
+  const corpo = gatilho.closest('.pb-body');
+  const q = corpo ? corpo.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+  const abaixo = q.bottom - r.bottom - 10;
+  const acima = r.top - q.top - 10;
+  return abaixo < 200 && acima > abaixo ? 'top' : 'bottom';
+}
 
 export default function AcoesProduto({ linha, permissoes, gruposDePreco, emiteNota, aoEscolher, container = null }: Props) {
   const pode = (p: keyof PermissoesLista) => permissoes[p] === true;
@@ -63,6 +114,10 @@ export default function AcoesProduto({ linha, permissoes, gruposDePreco, emiteNo
       onSelect={() => aoEscolher(acao, linha)}
       className={perigo ? `${ITEM} text-destructive focus:text-destructive` : ITEM}
     >
+      {(() => {
+        const Icone = ICONE[acao];
+        return <Icone size={13} aria-hidden />;
+      })()}
       {rotulo}
     </DropdownMenuItem>
   );
@@ -109,10 +164,13 @@ export default function AcoesProduto({ linha, permissoes, gruposDePreco, emiteNo
   // A linha da tabela é clicável (abre o produto) e os eventos do React atravessam o portal do
   // menu: gatilho e conteúdo param a propagação, senão escolher um item também abriria a linha.
   const parar = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  const gatilho = useRef<HTMLButtonElement>(null);
+  const [lado, setLado] = useState<'top' | 'bottom'>('bottom');
   return (
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(aberto) => aberto && setLado(ladoDoMenu(gatilho.current))}>
         <DropdownMenuTrigger asChild>
           <Button
+            ref={gatilho}
             variant="outline"
             size="sm"
             // Do tamanho do `Kebab` do protótipo (`os-btn sm`, medido no render em 2026-11-12): 26px de
@@ -129,10 +187,12 @@ export default function AcoesProduto({ linha, permissoes, gruposDePreco, emiteNo
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
+          side={lado}
+          avoidCollisions={false}
           container={container}
           // Moldura do `.pb-menu` do protótipo: fundo `--surface`, borda `--border`, cantos 8px,
-          // sombra 0 12px 32px, 4px de respiro e linha 1,45.
-          className="min-w-[236px] rounded-[8px] border-[var(--border)] bg-[var(--surface)] p-1 leading-[1.45] text-[var(--text)] shadow-[0_12px_32px_oklch(0_0_0/.16)]"
+          // sombra 0 12px 32px, 4px de respiro e linha 1,45. Altura máxima de 340px com rolagem, como o `Kebab`.
+          className="max-h-[min(340px,var(--radix-dropdown-menu-content-available-height))] min-w-[236px] rounded-[8px] border-[var(--border)] bg-[var(--surface)] p-1 leading-[1.45] text-[var(--text)] shadow-[0_12px_32px_oklch(0_0_0/.16)]"
           onClick={parar}
           onKeyDown={parar}
         >

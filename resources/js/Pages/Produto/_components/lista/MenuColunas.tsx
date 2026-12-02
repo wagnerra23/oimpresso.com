@@ -5,7 +5,7 @@
 // "Voltar às larguras de saída" desfaz as larguras arrastadas, que também ficam lembradas no
 // navegador (UC-PIDX-16). Só aparece quando há largura ajustada.
 
-import { Columns3 } from 'lucide-react';
+import { LayoutGrid } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import {
   DropdownMenu,
@@ -15,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
-import { visibilidadePadrao, type ColunaOpcional } from './tipos';
+import { BOTAO_TOOLBAR, visibilidadePadrao, type ColunaOpcional } from './tipos';
 
 interface Props {
   colunas: ColunaOpcional[];
@@ -33,8 +33,9 @@ export default function MenuColunas({ colunas, visiveis, aoMudar, larguraAjustad
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Columns3 size={12} aria-hidden /> Colunas <span className="font-mono opacity-60">{n}</span>
+        {/* Ícone `grid` do `MenuColunas` do protótipo e o tamanho dos botões da toolbar. */}
+        <Button variant="outline" size="sm" className={BOTAO_TOOLBAR}>
+          <LayoutGrid size={12} aria-hidden /> Colunas <span className="font-mono opacity-60">{n}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[236px]" container={container}>

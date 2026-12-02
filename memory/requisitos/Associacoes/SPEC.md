@@ -163,7 +163,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 ### US-ASSOC-016 · Associação como empresa própria: dossiê só dela — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: todo · type: story · blocked_by: US-ASSOC-015
+> owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-015
 
 - A AGFESC entra na empresa dela e vê só o dossiê dela; não vê outras associações nem a aba Interno.
 - Leis vêm da biblioteca central (config `uniafibro.business_leis`).

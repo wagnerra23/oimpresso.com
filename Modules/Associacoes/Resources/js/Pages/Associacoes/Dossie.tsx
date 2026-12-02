@@ -2,7 +2,7 @@
 // Leis que valem para ela (Brasil, UF e cidade), verbas possíveis pelo tempo de CNPJ (MROSC),
 // documentos e certidões, projetos e emendas da Captação e a parte interna (só a diretoria vê).
 import { useState, type ReactNode } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import { Badge } from '@/Components/ui/badge';
@@ -11,6 +11,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Segmented } from '@/Components/ui/segmented';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid } from '@/Components/layout';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { dataBR } from './_components/tipos';
 
 interface Lei {
@@ -33,6 +36,7 @@ interface Props {
   projetos: ItemCaptacao[];
   emendas: ItemCaptacao[];
   interno: { notas: string; mapa: Record<string, string> | null } | null;
+  empresa: { id: number; nome: string } | null;
   podeEditar: boolean;
 }
 
@@ -301,9 +305,47 @@ function VisaoGeral({ p }: { p: Props }) {
   );
 }
 
+function CriarEmpresa({ p, onClose }: { p: Props; onClose: () => void }) {
+  const a = p.associacao;
+  const sugestao = (a.sigla ?? a.nome).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 20);
+  const form = useForm({ nome: '', email: '', usuario: sugestao, senha: '' });
+  const erros = usePage().props.errors as Record<string, string | undefined>;
+  const campo = (id: 'nome' | 'email' | 'usuario' | 'senha', rotulo: string, tipo = 'text', dica?: string) => (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={`emp-${id}`}>{rotulo}</Label>
+      <Input id={`emp-${id}`} type={tipo} autoComplete="off" value={form.data[id]} onChange={(e) => form.setData(id, e.target.value)} />
+      {form.errors[id] ? <p className="text-xs text-destructive">{form.errors[id]}</p> : dica ? <p className="text-xs text-muted-foreground">{dica}</p> : null}
+    </div>
+  );
+  return (
+    <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>Empresa própria da {a.sigla ?? a.nome}</SheetTitle>
+          <SheetDescription>
+            A associação passa a ter o sistema dela: associados, documentos e projetos ficam só com ela. Você continua vendo o dossiê daqui.
+          </SheetDescription>
+        </SheetHeader>
+        <form className="flex flex-col gap-4 px-4 pb-6" onSubmit={(e) => { e.preventDefault(); form.post(`/associacoes/${a.id}/empresa`, { preserveScroll: true, onSuccess: onClose }); }}>
+          {campo('nome', 'Responsável', 'text', 'Quem vai administrar o sistema da associação.')}
+          {campo('email', 'E-mail do responsável', 'email')}
+          {campo('usuario', 'Usuário de acesso', 'text', 'Letras e números, sem espaço.')}
+          {campo('senha', 'Senha inicial', 'password', 'Mínimo de 8 caracteres. Peça para trocar no primeiro acesso.')}
+          {erros.empresa && <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{erros.empresa}</p>}
+          <div className="flex gap-2 pt-2">
+            <Button type="submit" disabled={form.processing}>Criar empresa</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+          </div>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 export default function Dossie(props: Props) {
   const { associacao: a } = props;
   const [aba, setAba] = useState('geral');
+  const [criando, setCriando] = useState(false);
   const abas = [
     { value: 'geral', label: 'Visão geral' },
     { value: 'leis', label: `Leis (${props.leis.federal.length + props.leis.estadual.length + props.leis.municipal.length})` },
@@ -330,6 +372,9 @@ export default function Dossie(props: Props) {
             ) : (
               a.plano === 'premium' && <Badge variant="info">Plano Premium</Badge>
             )}
+            {props.podeEditar && (props.empresa
+              ? <Badge variant="success" title={props.empresa.nome}>Empresa própria #{props.empresa.id}</Badge>
+              : <Button variant="outline" onClick={() => setCriando(true)}>Criar empresa</Button>)}
             <Button variant="outline" onClick={() => router.visit(`/associacoes/lista?ver=${a.id}`)}>Ficha</Button>
           </div>
         }
@@ -348,6 +393,7 @@ export default function Dossie(props: Props) {
         )}
         {aba === 'interno' && props.interno && <Interno p={props} />}
       </div>
+      {criando && <CriarEmpresa p={props} onClose={() => setCriando(false)} />}
     </AppShellV2>
   );
 }
