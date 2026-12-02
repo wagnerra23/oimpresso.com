@@ -36,6 +36,11 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-03`.
 - **Status: 🧪**
 
+## UC-ESCAS-04 · CNIS, procuração e prazos do J1 no caso do escritório · `must`
+- **Aceite:** Dado o caso do escritório da 98 · Quando o advogado inclui um prazo e gera a procuração pelas ações do J1 · Então os dois ficam no caso e aparecem na Visão geral, com a seção do CNIS; o mesmo caminho para o caso da 99 dá 404 e não grava nada.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-04`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -45,3 +50,4 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-02 · [CC] UC-ESCAS-03 (painel da Visão geral), US-JURIDICO-014.
+- 2026-12-02 · [CC] UC-ESCAS-04 (ações do J1 no caso do escritório, sem cópia de código), US-JURIDICO-014.

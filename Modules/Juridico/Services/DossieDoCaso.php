@@ -102,8 +102,13 @@ class DossieDoCaso
             ])->values()->all()];
     }
 
-    /** @return array<string, mixed> */
-    private function cnis(Caso $caso): array
+    /**
+     * Última leitura do CNIS do caso. Pública porque o caso do escritório (US-JURIDICO-014) mostra o CNIS sem
+     * passar pelo escopo da autorização do associado.
+     *
+     * @return array<string, mixed>
+     */
+    public function cnis(Caso $caso): array
     {
         $ultima = Cnis::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByDesc('id')->first();
 

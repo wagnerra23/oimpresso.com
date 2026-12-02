@@ -18,6 +18,8 @@ import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import { Button } from '@/Components/ui/button';
 import { fmtDataBr } from '@/Lib/datetime-br';
+import { SecaoCnis, SecaoDocumentos, SecaoPrazos } from './_components/AcoesDoCaso';
+import type { DocumentoJuridico, ModeloJuridico, Opcao, ParteDoDossie, PrazoJuridico, SimulacaoLc142, TipoDePrazo } from './_components/tipos';
 
 interface Caso {
   id: number;
@@ -48,6 +50,15 @@ interface Props {
   abas: Aba[];
   aba: string;
   painel?: Painel;
+  // CNIS, procuração e contrato e prazos do J1 — só vêm na aba Visão geral.
+  cnis?: ParteDoDossie;
+  simulacao?: SimulacaoLc142 | null;
+  destinos?: Opcao[];
+  modelos?: ModeloJuridico[];
+  poderes_padrao?: string;
+  documentos?: DocumentoJuridico[];
+  tipos_prazo?: TipoDePrazo[];
+  prazos?: PrazoJuridico[];
 }
 
 /** O que cada aba mostra quando a onda dela ainda não trouxe dado. */
@@ -109,7 +120,8 @@ function VisaoGeral({ caso, painel }: { caso: Caso; painel: Painel }) {
   );
 }
 
-export default function JuridicoEscritorioCaso({ aviso, caso, abas, aba, painel }: Props) {
+export default function JuridicoEscritorioCaso(props: Props) {
+  const { aviso, caso, abas, aba, painel } = props;
   const atual = abas.find((a) => a.chave === aba) ?? abas[0];
 
   return (
@@ -128,9 +140,21 @@ export default function JuridicoEscritorioCaso({ aviso, caso, abas, aba, painel 
         </div>
         <div data-contract="detalhe">
           {atual?.chave === 'visao' ? (
-            <Deferred data="painel" fallback={<p className="text-sm text-muted-foreground">Carregando o resumo do caso…</p>}>
-              {painel ? <VisaoGeral caso={caso} painel={painel} /> : <></>}
-            </Deferred>
+            <Stack gap={4}>
+              <Deferred data="painel" fallback={<p className="text-sm text-muted-foreground">Carregando o resumo do caso…</p>}>
+                {painel ? <VisaoGeral caso={caso} painel={painel} /> : <></>}
+              </Deferred>
+              <SecaoPrazos casoId={caso.id} prazos={props.prazos ?? []} tipos={props.tipos_prazo ?? []} />
+              <SecaoCnis
+                casoId={caso.id}
+                paginaUrl={`/juridico/escritorio/casos/${caso.id}`}
+                parte={props.cnis}
+                pode
+                destinos={props.destinos ?? []}
+                simulacao={props.simulacao ?? null}
+              />
+              <SecaoDocumentos casoId={caso.id} documentos={props.documentos ?? []} modelos={props.modelos ?? []} poderesPadrao={props.poderes_padrao ?? ''} />
+            </Stack>
           ) : (
             atual && <EmptyState title={VAZIO[atual.chave]?.titulo ?? atual.rotulo} description={VAZIO[atual.chave]?.descricao} />
           )}

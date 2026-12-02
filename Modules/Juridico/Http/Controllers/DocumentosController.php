@@ -29,7 +29,7 @@ class DocumentosController extends Controller
     public function gerar(Request $request, int $id): RedirectResponse
     {
         $user = $request->user();
-        $caso = $this->acesso->casoOuFalha($id, $user);
+        $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $user);
         $dados = $request->validate([
             'modelo' => ['required', Rule::in(array_keys(ModelosJuridicos::CAMPOS))],
             'campos' => ['required', 'array'],
@@ -56,7 +56,7 @@ class DocumentosController extends Controller
     /** O texto exato que cada parte assina no assinador ICP-Brasil (CMS destacado). */
     public function texto(Request $request, int $id, int $doc): HttpResponse
     {
-        $caso = $this->acesso->casoOuFalha($id, $request->user());
+        $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $request->user());
         $documento = Documento::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($doc);
         $this->registro->doCaso($caso, $request->user(), 'documento_baixado', ['documento_id' => $documento->id]);
 
@@ -69,7 +69,7 @@ class DocumentosController extends Controller
     public function assinar(Request $request, int $id, int $doc): RedirectResponse
     {
         $user = $request->user();
-        $caso = $this->acesso->casoOuFalha($id, $user);
+        $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $user);
         $documento = Documento::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($doc);
         $dados = $request->validate([
             'papel' => ['required', Rule::in(['outorgante', 'advogado'])],

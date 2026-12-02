@@ -4,7 +4,7 @@ declare(strict_types=1);
 // @covers-us US-JURIDICO-013
 // @covers-us US-JURIDICO-014
 // Cobre UC-ESCRIT-00..04 (resources/js/Pages/Juridico/Escritorio.casos.md)
-// e UC-ESCAS-00..03 (resources/js/Pages/Juridico/EscritorioCaso.casos.md).
+// e UC-ESCAS-00..04 (resources/js/Pages/Juridico/EscritorioCaso.casos.md).
 
 use App\Contact;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -259,6 +259,34 @@ it('UC-ESCAS-03 · o painel conta provas e calcula a completude só com a últim
         ->where('painel.provas', 1)->where('painel.provas_pendentes', 1)
         ->where('painel.quesitos', 2)->where('painel.quesitos_fortes', 1)
         ->where('painel.completude', 50)->where('painel.lacunas', 1)));
+});
+
+it('UC-ESCAS-04 · prazos e procuração do J1 trabalham no caso do escritório; caso de outra empresa dá 404', function () {
+    J::como($this, $this->adv);
+    $base = '/juridico/casos/'.$this->caso->id;
+
+    $this->post($base.'/prazos', ['tipo' => 'administrativo', 'descricao' => 'Recurso ao CRPS', 'inicio' => now()->toDateString(), 'dias' => 30])
+        ->assertSessionHasNoErrors();
+    $this->post($base.'/documentos', ['modelo' => 'procuracao', 'campos' => [
+        'outorgante_nome' => 'Cliente Fixture 98', 'outorgante_qualificacao' => 'brasileiro, fixture', 'poderes' => '', 'cidade' => 'Tubarão',
+    ]])->assertSessionHasNoErrors();
+
+    expect(Prazo::query()->where('caso_id', $this->caso->id)->pluck('descricao')->all())->toBe(['Recurso ao CRPS'])
+        ->and(\Modules\Juridico\Entities\Documento::query()->where('caso_id', $this->caso->id)->count())->toBe(1);
+
+    $this->get('/juridico/escritorio/casos/'.$this->caso->id)->assertOk()->assertInertia(function (AssertableInertia $p) {
+        $props = $p->toArray()['props'];
+        expect(array_column($props['prazos'], 'descricao'))->toBe(['Recurso ao CRPS'])
+            ->and($props['documentos'])->toHaveCount(1)
+            ->and($props['cnis']['disponivel'])->toBeTrue()
+            ->and($props['cnis']['itens'])->toBe([]);
+    });
+
+    // O mesmo caminho do J1 não abre o caso do escritório da 99.
+    $this->post('/juridico/casos/'.$this->caso99->id.'/prazos', ['tipo' => 'administrativo', 'descricao' => 'Não pode', 'inicio' => now()->toDateString(), 'dias' => 5])
+        ->assertNotFound();
+    // SUPERADMIN: confere na 99 que nada foi gravado pela 98.
+    expect(Prazo::withoutGlobalScopes()->where('caso_id', $this->caso99->id)->count())->toBe(0);
 });
 
 it('US-JURIDICO-013 · matriz e dossiê são só inclusão; o texto de saúde fica cifrado no banco', function () {

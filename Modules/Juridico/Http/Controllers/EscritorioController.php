@@ -11,8 +11,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Entities\Prazo;
+use Modules\Juridico\Services\AcoesDoCaso;
+use Modules\Juridico\Services\DossieDoCaso;
 use Modules\Juridico\Services\JuridicoAcesso;
 use Modules\Juridico\Services\PainelDoCaso;
+use Modules\Juridico\Services\RegistroDeAcesso;
 
 /**
  * Modo escritório do Juridico (AdvPerícia · US-JURIDICO-013/014 · ADR 0468).
@@ -35,7 +38,13 @@ class EscritorioController extends Controller
         'dossie' => 'Dossiê',
     ];
 
-    public function __construct(private readonly JuridicoAcesso $acesso, private readonly PainelDoCaso $painel) {}
+    public function __construct(
+        private readonly JuridicoAcesso $acesso,
+        private readonly PainelDoCaso $painel,
+        private readonly AcoesDoCaso $acoes,
+        private readonly DossieDoCaso $dossie,
+        private readonly RegistroDeAcesso $registro,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -98,8 +107,16 @@ class EscritorioController extends Controller
     {
         $caso = $this->acesso->casoDoEscritorioOuFalha($id);
         $nomes = $this->nomesDosClientes((int) $request->session()->get('user.business_id'), [(int) $caso->contact_id]);
+        $aba = array_key_exists((string) $request->query('aba'), self::ABAS) ? (string) $request->query('aba') : 'visao';
+        $this->registro->doCaso($caso, $request->user(), 'caso_visto');
+
+        // CNIS, procuração e contrato e prazos do J1, na Visão geral (mesma montagem do caso da associação).
+        $acoes = $aba === 'visao'
+            ? ['cnis' => $this->dossie->cnis($caso), ...$this->acoes->props($request, $caso, true)]
+            : [];
 
         return Inertia::render('Juridico/EscritorioCaso', [
+            ...$acoes,
             'aviso' => (string) config('juridico.aviso_oab'),
             'caso' => [
                 'id' => $caso->id,
@@ -110,7 +127,7 @@ class EscritorioController extends Controller
             // Painel da aba Visão geral: só conta o que existe (sem dado → null e a tela mostra a ação).
             'painel' => Inertia::defer(fn () => $this->painel->montar($caso)),
             'abas' => collect(self::ABAS)->map(fn ($rotulo, $chave) => ['chave' => $chave, 'rotulo' => $rotulo])->values(),
-            'aba' => array_key_exists((string) $request->query('aba'), self::ABAS) ? (string) $request->query('aba') : 'visao',
+            'aba' => $aba,
         ]);
     }
 
