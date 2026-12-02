@@ -58,6 +58,23 @@ last_run: "2026-10-13"
 - **Contrato:** ADR 0093. Auditoria Compras 2026-11-05, achado A4.
 - **Status: 🧪**
 
+## UC-DEVC-07 · A devolução avulsa só aceita o que é da empresa, e o total é do servidor · `[T0]` `[valor]` `[estoque]`
+- **Aceite:** Dado uma devolução avulsa (`/purchase-return/save`) · Quando chega local, fornecedor, imposto ou produto
+  de outra empresa · Então nada é gravado e o estoque de ninguém muda · E quantidade zero ou negativa é recusada ·
+  E, quando grava, imposto e total saem da conta do servidor (soma das linhas × alíquota da empresa), não do
+  `final_total`/`tax_amount` do formulário. Vale também para `/purchase-return/update`.
+- **Teste:** `tests/Feature/Purchase/DevolucaoAvulsaServidorTest.php`
+- **Contrato:** ADR 0093 e regra mestre de valor. Onda 0 do roteiro "Devolução V3.2 em produção" (2026-12-02).
+- **Status: 🧪**
+
+## UC-DEVC-08 · A devolução de uma compra respeita o estoque e calcula o imposto no servidor · `[valor]` `[estoque]`
+- **Aceite:** Dado uma compra · Quando ainda não foi recebida · Então não pode ser devolvida (tela e gravação) · E cada
+  linha vai até comprado − vendido − ajustado, conferido no servidor · E o imposto é a alíquota do imposto da compra
+  sobre a soma devolvida, ignorando o `tax_amount` do formulário · E compra de outra empresa é 404.
+- **Teste:** `tests/Feature/Purchase/DevolucaoCompraStoreBaselineTest.php` (testes `UC-DEVC-08`).
+- **Contrato:** regra mestre de valor e estoque. Onda 0 do roteiro "Devolução V3.2 em produção" (2026-12-02).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Total devolvido e total devido (rodapé/KPIs) — decisão [W], com dupla prova.
 - [BACKLOG] Registrar pagamento, editar e excluir pela tela nova (PR próprio, regra mestre de valor).
@@ -65,3 +82,4 @@ last_run: "2026-10-13"
 ## Trilha do tempo
 - 2026-10-13 · [CL] criado com a F3 da thread `compras/playbook/08`.
 - 2026-11-05 · [CL] UC-DEVC-06 (lote 0 da auditoria de Compras, PR 0.5).
+- 2026-12-02 · [F+C] UC-DEVC-07 e UC-DEVC-08 (onda 0 do roteiro "Devolução V3.2 em produção").

@@ -224,6 +224,11 @@ class SellReturnController extends Controller
         return Inertia::render('SellReturn/Index', [
             'kpis' => Inertia::defer(fn () => $this->inertiaKpis($business_id), 'lista'),
             'devolucoes' => Inertia::defer(fn () => $this->inertiaLinhas($business_id), 'lista'),
+            'filtros' => [
+                'q' => trim((string) request()->query('q', '')),
+                'sort' => (string) request()->query('sort', ''),
+                'dir' => request()->query('dir') === 'asc' ? 'asc' : 'desc',
+            ],
             'permissions' => [
                 'ver_todas' => $user->can('access_sell_return'),
                 'ver_proprias' => $user->can('access_own_sell_return'),
@@ -274,9 +279,34 @@ class SellReturnController extends Controller
         ];
     }
 
+    /**
+     * Colunas que a lista sabe ordenar no servidor (`?sort=&dir=` do DataTable). Fora desta lista,
+     * fica a ordem padrão: mais recentes primeiro.
+     */
+    private function inertiaOrdem(): array
+    {
+        return [
+            'numero' => 'transactions.invoice_no',
+            'data' => 'transactions.transaction_date',
+            'venda_numero' => 'T1.invoice_no',
+            'cliente' => DB::raw("COALESCE(NULLIF(contacts.supplier_business_name, ''), contacts.name)"),
+            'local' => 'bl.name',
+            'total' => 'transactions.final_total',
+            'pago' => 'valor_pago',
+            'situacao_pagamento' => 'transactions.payment_status',
+        ];
+    }
+
     private function inertiaLinhas(int $business_id)
     {
-        return $this->inertiaBaseQuery($business_id)
+        // Onda 0 (roteiro Devolução V3.2): a busca (`?q=`) e a ordenação (`?sort=&dir=`) que o
+        // DataTable manda eram ignoradas — a lista não filtrava nem ordenava. Agora o servidor faz.
+        $q = trim((string) request()->query('q', ''));
+        $sort = (string) request()->query('sort', '');
+        $dir = request()->query('dir') === 'asc' ? 'asc' : 'desc';
+        $ordem = $this->inertiaOrdem();
+
+        $query = $this->inertiaBaseQuery($business_id)
             ->leftJoin('contacts', 'transactions.contact_id', '=', 'contacts.id')
             ->select(
                 'transactions.id',
@@ -290,7 +320,23 @@ class SellReturnController extends Controller
                 'T1.id as venda_id',
                 'T1.invoice_no as venda_invoice_no',
                 DB::raw('(SELECT COALESCE(SUM(TP.amount), 0) FROM transaction_payments TP WHERE TP.transaction_id = transactions.id) as valor_pago')
-            )
+            );
+
+        if ($q !== '') {
+            $like = '%'.addcslashes($q, '%_\\').'%';
+            $query->where(function ($w) use ($like) {
+                $w->where('transactions.invoice_no', 'like', $like)
+                    ->orWhere('T1.invoice_no', 'like', $like)
+                    ->orWhere('contacts.name', 'like', $like)
+                    ->orWhere('contacts.supplier_business_name', 'like', $like);
+            });
+        }
+
+        if (isset($ordem[$sort])) {
+            $query->orderBy($ordem[$sort], $dir);
+        }
+
+        return $query
             ->orderByDesc('transactions.transaction_date')
             ->orderByDesc('transactions.id')
             ->paginate(self::INERTIA_POR_PAGINA)
@@ -715,8 +761,9 @@ class SellReturnController extends Controller
                                     'location'
                                 );
 
+        // Onda 0: era `$sells`, variável que não existe aqui — quem só vê as próprias caía em erro.
         if (! auth()->user()->can('access_sell_return') && auth()->user()->can('access_own_sell_return')) {
-            $sells->where('created_by', request()->session()->get('user.id'));
+            $query->where('created_by', request()->session()->get('user.id'));
         }
         $sell = $query->first();
 
@@ -782,16 +829,25 @@ class SellReturnController extends Controller
                     ->where('type', 'sell_return')
                     ->with(['sell_lines', 'payment_lines']);
 
+                // Onda 0: era `$sells`, variável que não existe aqui — quem só vê as próprias caía em erro.
                 if (! auth()->user()->can('access_sell_return') && auth()->user()->can('access_own_sell_return')) {
-                    $sells->where('created_by', request()->session()->get('user.id'));
+                    $query->where('created_by', request()->session()->get('user.id'));
                 }
                 $sell_return = $query->first();
 
-                $sell_lines = TransactionSellLine::where('transaction_id',
-                                            $sell_return->return_parent_id)
-                                    ->get();
-
                 if (! empty($sell_return)) {
+                    // Onda 0: com NF-e de devolução valendo, excluir devolveria o estoque e a nota
+                    // continuaria autorizada. Cancele a NF-e de devolução no Fiscal antes.
+                    if ($this->transactionUtil->vendaTemNfeDeDevolucao((int) $business_id, (int) $sell_return->return_parent_id)) {
+                        throw new \App\Exceptions\SellReturnExceedsSold(
+                            'Esta devolução já tem NF-e de devolução e não pode ser excluída. Cancele a NF-e de devolução no Fiscal antes.'
+                        );
+                    }
+
+                    $sell_lines = TransactionSellLine::where('transaction_id',
+                                                $sell_return->return_parent_id)
+                                        ->get();
+
                     $transaction_payments = $sell_return->payment_lines;
 
                     foreach ($sell_lines as $sell_line) {
@@ -823,7 +879,8 @@ class SellReturnController extends Controller
             } catch (\Exception $e) {
                 DB::rollBack();
 
-                if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
+                if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class
+                    || $e instanceof \App\Exceptions\SellReturnExceedsSold) {
                     $msg = $e->getMessage();
                 } else {
                     \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

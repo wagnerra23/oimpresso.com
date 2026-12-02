@@ -7,6 +7,7 @@ use App\BusinessLocation;
 use App\PurchaseLine;
 use App\Transaction;
 use App\Services\FeatureFlagService;
+use App\Services\Purchase\DevolucaoCompraServidor;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Request;
@@ -35,16 +36,56 @@ class PurchaseReturnController extends Controller
 
     protected $productUtil;
 
+    protected DevolucaoCompraServidor $devolucaoServidor;
+
+    /** Mensagem ao operador quando a compra ainda não entrou no estoque. */
+    public const SO_COMPRA_RECEBIDA = 'Só uma compra recebida pode ser devolvida: esta ainda não entrou no estoque.';
+
     /**
      * Constructor
      *
      * @param  TransactionUtil  $transactionUtil
      * @return void
      */
-    public function __construct(TransactionUtil $transactionUtil, ProductUtil $productUtil)
+    public function __construct(TransactionUtil $transactionUtil, ProductUtil $productUtil, DevolucaoCompraServidor $devolucaoServidor)
     {
         $this->transactionUtil = $transactionUtil;
         $this->productUtil = $productUtil;
+        $this->devolucaoServidor = $devolucaoServidor;
+    }
+
+    /**
+     * Cada linha devolvida (na unidade base) vai até o que a compra ainda tem em estoque:
+     * comprado − vendido − ajustado, a mesma conta da tela `add`. A quantidade gravada é
+     * absoluta (a devolução da compra é uma só e é reescrita), então o limite também é.
+     *
+     * @param  array<int|string,mixed>  $return_quantities  purchase_line_id => quantidade digitada
+     */
+    private function quantidadeForaDoSaldo(Transaction $purchase, array $return_quantities): ?string
+    {
+        // getAttribute: mesmo efeito de `->purchase_lines` (relação já carregada pelo store),
+        // sem somar um acesso ao padrão ignorado no phpstan-baseline.neon.
+        foreach ($purchase->getAttribute('purchase_lines') as $purchase_line) {
+            if (empty($return_quantities[$purchase_line->id])) {
+                continue;
+            }
+            $quantidade = (float) $this->productUtil->num_uf($return_quantities[$purchase_line->id]);
+            if (! empty($purchase_line->sub_unit->base_unit_multiplier)) {
+                $quantidade *= (float) $purchase_line->sub_unit->base_unit_multiplier;
+            }
+            if ($quantidade < 0) {
+                return 'A quantidade devolvida não pode ser negativa.';
+            }
+            $limite = (float) $purchase_line->quantity - (float) $purchase_line->quantity_sold - (float) $purchase_line->quantity_adjusted;
+            if ($quantidade > $limite + 0.00001) {
+                $legivel = fn ($n) => rtrim(rtrim(number_format((float) $n, 4, ',', '.'), '0'), ',');
+
+                return 'A quantidade devolvida ('.$legivel($quantidade).') passa do que esta compra ainda tem em estoque ('
+                    .$legivel(max($limite, 0)).') numa das linhas.';
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -285,7 +326,7 @@ class PurchaseReturnController extends Controller
     /**
      * Show the form for purchase return.
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\View\View|\Illuminate\Http\RedirectResponse
      */
     public function add($id)
     {
@@ -294,10 +335,16 @@ class PurchaseReturnController extends Controller
         }
         $business_id = request()->session()->get('user.business_id');
 
+        // findOrFail: compra de outra empresa (ou inexistente) é 404, não erro 500 na view.
         $purchase = Transaction::where('business_id', $business_id)
                         ->where('type', 'purchase')
                         ->with(['purchase_lines', 'contact', 'tax', 'return_parent', 'purchase_lines.sub_unit', 'purchase_lines.product', 'purchase_lines.product.unit'])
-                        ->find($id);
+                        ->findOrFail($id);
+
+        // Onda 0 (roteiro Devolução V3.2): só volta ao fornecedor o que entrou no estoque.
+        if ($purchase->status !== 'received') {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
+        }
 
         foreach ($purchase->purchase_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
@@ -320,7 +367,7 @@ class PurchaseReturnController extends Controller
      * Saves Purchase returns in the database.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
@@ -333,11 +380,22 @@ class PurchaseReturnController extends Controller
 
             $purchase = Transaction::where('business_id', $business_id)
                         ->where('type', 'purchase')
-                        ->with(['purchase_lines', 'purchase_lines.sub_unit'])
+                        ->with(['purchase_lines', 'purchase_lines.sub_unit', 'tax'])
                         ->findOrFail($request->input('transaction_id'));
 
             $return_quantities = $request->input('returns');
             $return_total = 0;
+
+            // Onda 0 (roteiro Devolução V3.2): as regras abaixo eram só do navegador. Conferidas
+            // aqui, ANTES de gravar: compra recebida e cada linha até o que ainda está em estoque
+            // (comprado − vendido − ajustado, a mesma conta da tela `add`), nunca negativa.
+            if ($purchase->status !== 'received') {
+                return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => self::SO_COMPRA_RECEBIDA]);
+            }
+            $erro_quantidade = $this->quantidadeForaDoSaldo($purchase, (array) $return_quantities);
+            if ($erro_quantidade !== null) {
+                return redirect('purchase-return')->with('status', ['success' => 0, 'msg' => $erro_quantidade]);
+            }
 
             DB::beginTransaction();
 
@@ -367,12 +425,14 @@ class PurchaseReturnController extends Controller
                     );
                 }
             }
-            $return_total_inc_tax = $return_total + $request->input('tax_amount');
+            // Imposto pelo servidor: alíquota do imposto da COMPRA sobre a soma devolvida, a mesma
+            // conta do JS da tela (`update_purchase_return_total`). O `tax_amount` do request é ignorado.
+            $totais = $this->devolucaoServidor->totais((int) $business_id, (float) $return_total, $purchase->tax_id);
 
             $return_transaction_data = [
-                'total_before_tax' => $return_total,
-                'final_total' => $return_total_inc_tax,
-                'tax_amount' => $request->input('tax_amount'),
+                'total_before_tax' => $totais['total_before_tax'],
+                'final_total' => $totais['final_total'],
+                'tax_amount' => $totais['tax_amount'],
                 'tax_id' => $purchase->tax_id,
             ];
 

@@ -608,3 +608,96 @@ it('UC-SRADD-13 [T0] a tela sabe se a venda tem nota: só a NF-e autorizada da M
     $emissao($this->bizId, $b, 'autorizada', 9_131_004, '65');
     expect(sraddVenda($this, $b)['nota'])->toBe(['numero' => '9131004', 'tipo' => 'NFC-e']);
 });
+
+// ─── Onda 0 do roteiro "Devolução V3.2 em produção" (2026-12-02) ──────────────────────────────
+
+function sraddPostJson(object $t, array $payload)
+{
+    return $t->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+        ->post('/sell-return', $payload);
+}
+
+it('UC-SRADD-14 [V0] o preço e o imposto da devolução vêm da venda, não do request', function () {
+    // O request manda o preço 99.999,00 e um imposto qualquer; a venda vale 1.234,50 sem imposto.
+    $payload = sraddPayloadBlade($this->vendaA['transaction_id'], $this->vendaA['sell_line_id'], 99999.0, '2');
+    $payload['tax_id'] = '1';
+
+    sraddPostJson($this, $payload)->assertJson(['success' => 1]);
+
+    // Caminho 1: à mão. 2 × 1.234,50 = 2.469,00; −10% = 2.222,10; sem imposto.
+    expect(round(2 * 1234.50, 2))->toBe(2469.0)
+        ->and(round(2469.0 * 0.9, 2))->toBe(2222.1);
+
+    // Caminho 2: o banco.
+    $r = sraddRetrato($this->vendaA['transaction_id'], $this->vendaA['sell_line_id']);
+    expect($r['total_before_tax'])->toBe(2469.0);
+    expect($r['final_total'])->toBe(2222.1);
+    expect($r['tax_amount'])->toBe(0.0);
+});
+
+it('UC-SRADD-15 [V0][E0] linha de outra venda é recusada e nada é gravado', function () {
+    // A linha da venda B no POST da venda A: antes pulava a trava de lastro e entrava no total.
+    $payload = sraddPayloadBlade($this->vendaA['transaction_id'], $this->vendaB['sell_line_id'], 1234.50, '1');
+
+    $res = sraddPostJson($this, $payload);
+
+    $res->assertJson(['success' => 0]);
+    expect((string) $res->json('msg'))->toContain('não pertence a esta venda');
+    expect(sraddRetrato($this->vendaA['transaction_id'], $this->vendaA['sell_line_id'])['existe'])->toBeFalse();
+    expect(EstoqueFixture::currentStock($this->produto, 0, $this->loc))->toBe(10.0);
+});
+
+it('UC-SRADD-15 [V0] desconto negativo ou acima de 100% é recusado', function () {
+    $negativo = sraddPayloadBlade($this->vendaA['transaction_id'], $this->vendaA['sell_line_id'], 1234.50, '1');
+    $negativo['discount_type'] = 'fixed';
+    $negativo['discount_amount'] = '-500,00';
+    sraddPostJson($this, $negativo)->assertJson(['success' => 0]);
+
+    $acima = sraddPayloadBlade($this->vendaA['transaction_id'], $this->vendaA['sell_line_id'], 1234.50, '1');
+    $acima['discount_amount'] = '150,00';
+    sraddPostJson($this, $acima)->assertJson(['success' => 0]);
+
+    expect(sraddRetrato($this->vendaA['transaction_id'], $this->vendaA['sell_line_id'])['existe'])->toBeFalse();
+});
+
+it('UC-SRADD-16 [E0] com NF-e de devolução valendo, a devolução não diminui nem é excluída', function () {
+    if (! Schema::hasTable('nfe_emissoes')) {
+        $this->markTestSkipped('nfe_emissoes ausente — roda na lane MySQL / CT 100.');
+    }
+    $venda = $this->vendaA['transaction_id'];
+    $linha = $this->vendaA['sell_line_id'];
+
+    // Devolve 2 (estoque 10 → 12) e dá à venda uma NF-e autorizada com uma NF-e de devolução dela.
+    sraddPostJson($this, sraddPayloadBlade($venda, $linha, 1234.50, '2'))->assertJson(['success' => 1]);
+    expect(EstoqueFixture::currentStock($this->produto, 0, $this->loc))->toBe(12.0);
+    $origem = DB::table('nfe_emissoes')->insertGetId([
+        'business_id' => $this->bizId, 'transaction_id' => $venda, 'modelo' => '55', 'serie' => '914',
+        'numero' => 9_141_001, 'status' => 'autorizada', 'valor_total' => 1, 'emitido_em' => now(),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('nfe_emissoes')->insert([
+        'business_id' => $this->bizId, 'transaction_id' => null, 'modelo' => '55', 'serie' => '914',
+        'numero' => 9_141_002, 'status' => 'autorizada', 'valor_total' => 1, 'emitido_em' => now(),
+        'metadata' => json_encode(['devolucao' => ['origem_id' => $origem, 'itens' => [1 => 2]]]),
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    // Reduzir de 2 para 1: recusado, nada muda.
+    $res = sraddPostJson($this, sraddPayloadBlade($venda, $linha, 1234.50, '1'));
+    $res->assertJson(['success' => 0]);
+    expect((string) $res->json('msg'))->toContain('não pode diminuir');
+    expect(sraddRetrato($venda, $linha)['quantity_returned'])->toBe(2.0);
+    expect(EstoqueFixture::currentStock($this->produto, 0, $this->loc))->toBe(12.0);
+
+    // Excluir: recusado, a devolução e o estoque ficam.
+    $devolucao = (int) DB::table('transactions')->where('type', 'sell_return')->where('return_parent_id', $venda)->value('id');
+    $del = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+        ->delete("/sell-return/{$devolucao}");
+    $del->assertJson(['success' => 0]);
+    expect(DB::table('transactions')->where('id', $devolucao)->exists())->toBeTrue();
+    expect(EstoqueFixture::currentStock($this->produto, 0, $this->loc))->toBe(12.0);
+
+    // Controle: aumentar continua permitido (2 → 3).
+    sraddPostJson($this, sraddPayloadBlade($venda, $linha, 1234.50, '3'))->assertJson(['success' => 1]);
+    expect(EstoqueFixture::currentStock($this->produto, 0, $this->loc))->toBe(13.0);
+});
