@@ -80,7 +80,7 @@ concordam**, e a diferença é só da produção.
 | | padding | 8 px 12 px (algumas telas 8 px 16 px) | 7 px 10 px |
 | | ordenação por coluna | não tem | todas as colunas (↕) |
 | Célula | tamanho | 14 px (código, SKU e ref. 12 px) | 12,5 px |
-| | fonte dos números | IBM Plex **Mono** | IBM Plex Sans, `tabular-nums` |
+| | fonte dos números | IBM Plex **Mono** | IBM Plex Sans, `tabular-nums` — **aqui protótipo e DS divergem** (ver nota abaixo) |
 | | padding | 8 px 12 px (algumas 8 px 16 px) | 5 px 10 px |
 | Campo de filtro | altura · tamanho · raio | 30 px · 12,5 px · 5 px | 34 px · 13 px · 8 px |
 | | rótulo | só o texto dentro ("Todos os locais") | rótulo em caixa alta acima (10,5 px · 600) |
@@ -88,6 +88,12 @@ concordam**, e a diferença é só da produção.
 | Paginação | altura · tamanho · raio | 32 px · 14 px · 6 px | 28 px · 12,5 px · 8 px |
 | | forma | Anterior / Próxima + "Página 1 de 5 · 106 registros" | números de página + "1 – 10 de 24" |
 | Totais | tamanho | 13,5 px Mono | 13,5 px Mono — igual |
+
+> **Fonte dos números: protótipo × DS divergem.** O Manual de Identidade
+> (`memory/requisitos/_DesignSystem/MANUAL-IDENTIDADE.md:53`) manda IBM Plex **Mono** em números,
+> SKU e códigos. O `DataGrid` do DS (o `DataTablePro` é apelido dele) oferece isso por coluna
+> (`mono`, 12 px). O protótipo de Relatórios não marca nenhuma coluna como `mono`, e a produção
+> segue o Manual. Qual seguir é decisão do dono, antes de qualquer correção.
 
 **Peças que o protótipo tem em todas as telas com tabela e a produção não tem em nenhuma:**
 
