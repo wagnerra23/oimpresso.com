@@ -350,9 +350,15 @@ class HandleInertiaRequests extends Middleware
                 'trocaUrl' => null,
             ])->values()->all();
         } else {
-            $empresas = class_exists(\Modules\LinhaCuidado\Services\Profissional\EmpresasDoProfissional::class)
-                ? app(\Modules\LinhaCuidado\Services\Profissional\EmpresasDoProfissional::class)->disponiveis($request)
-                : [];
+            $empresas = [];
+            if (class_exists(\Modules\LinhaCuidado\Services\Profissional\EmpresasDoProfissional::class)) {
+                try {
+                    $empresas = app(\Modules\LinhaCuidado\Services\Profissional\EmpresasDoProfissional::class)->disponiveis($request);
+                } catch (\Illuminate\Database\QueryException $e) {
+                    // Base sem as tabelas do LinhaCuidado (lane sem a migration do módulo): só a empresa atual.
+                    $empresas = [];
+                }
+            }
             if ($empresas === []) {
                 $empresas = \App\Business::where('id', $businessId)->get(['id', 'name'])
                     ->map(fn ($b) => ['business_id' => (int) $b->id, 'nome' => (string) $b->name, 'ativa' => true])->all();
