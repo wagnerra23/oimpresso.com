@@ -15,9 +15,9 @@ use Modules\Associacoes\Services\BibliotecaDeLeis;
 use Modules\Associacoes\Services\ImportarGerente;
 
 /**
- * Área privada da diretoria da rede ([W] 2026-12-02): biblioteca de leis, mapeamento nacional de
- * associações e tarefas. Só quem vê a rede inteira (`associacoes.rede`) entra; editar exige
- * `associacoes.editar`. `business_id` sempre explícito (ADR 0093).
+ * Área privada do administrador do sistema ([W] 2026-12-02: "seria só para administração do
+ * sistema, eu"): biblioteca de leis, mapeamento nacional de associações e tarefas. Só superadmin
+ * entra e edita. `business_id` sempre explícito (ADR 0093).
  */
 class RedePrivadaController extends Controller
 {
@@ -156,7 +156,7 @@ class RedePrivadaController extends Controller
 
     private function exigirRede(Request $request): void
     {
-        abort_unless($this->acesso->veARede($request->user()), 403);
+        abort_unless((bool) $request->user()?->can('superadmin'), 403);
     }
 
     private function exigirEdicao(Request $request): void
@@ -172,8 +172,6 @@ class RedePrivadaController extends Controller
 
     private function podeEditar(Request $request): bool
     {
-        $u = $request->user();
-
-        return (bool) ($u?->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $u?->can('superadmin'));
+        return (bool) $request->user()?->can('superadmin');
     }
 }

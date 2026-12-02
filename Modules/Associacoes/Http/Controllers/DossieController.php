@@ -21,7 +21,8 @@ use Modules\Associacoes\Services\ProntidaoDaRede;
  * leis que valem para ela, verbas que já pode pedir (MROSC), documentos e certidões, projetos e
  * emendas da Captação e a parte interna, que só a diretoria da rede vê.
  *
- * Alcance D4 ({@see AssociacoesAcesso}): o representante abre só a dele e nunca vê "Interno".
+ * Só o administrador do sistema ([W] 2026-12-02: "seria só para administração do sistema, eu"):
+ * nem a diretoria da rede nem o representante abrem.
  */
 class DossieController extends Controller
 {
@@ -34,9 +35,10 @@ class DossieController extends Controller
 
     public function show(Request $request, int $id): Response
     {
+        $this->exigirAdmin($request);
         $biz = $this->empresa($request);
         $a = $this->alcancada($request, $id);
-        $rede = $this->acesso->veARede($request->user());
+        $rede = true;
         $uf = (string) ($a->getAttribute('uf') ?: 'SC');
         $catalogo = ProntidaoDaRede::catalogo();
         $prontidao = $this->prontidao->calcular($biz, [(int) $a->id])[0] ?? null;
@@ -71,7 +73,7 @@ class DossieController extends Controller
 
     public function notas(Request $request, int $id): RedirectResponse
     {
-        abort_unless($this->acesso->veARede($request->user()) && $this->podeEditar($request), 403);
+        $this->exigirAdmin($request);
         $a = $this->alcancada($request, $id);
         $dados = $request->validate(['notas' => ['nullable', 'string', 'max:10000']]);
         DB::table('assoc_associacoes')->where('business_id', $this->empresa($request))->where('id', $a->id)
@@ -185,8 +187,11 @@ class DossieController extends Controller
 
     private function podeEditar(Request $request): bool
     {
-        $u = $request->user();
+        return (bool) $request->user()?->can('superadmin');
+    }
 
-        return (bool) ($u?->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $u?->can('superadmin'));
+    private function exigirAdmin(Request $request): void
+    {
+        abort_unless($this->podeEditar($request), 403);
     }
 }

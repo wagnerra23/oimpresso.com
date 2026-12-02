@@ -25,6 +25,7 @@ interface Props {
   filtros: { q: string };
   pode_editar: boolean;
   pode_rede: boolean;
+  pode_dossie?: boolean;
   prazo_dias: number;
   associacoes?: LinhaAssociacao[];
   ficha?: Ficha | null;
@@ -62,7 +63,7 @@ const COLUNAS: ColumnDef<LinhaAssociacao, unknown>[] = [
   { id: 'documentos', accessorFn: (a) => a.documentos, header: 'Documentos', meta: { align: 'right' } },
 ];
 
-export default function AssociacoesIndex({ filtros, pode_editar, pode_rede, prazo_dias, associacoes, ficha }: Props) {
+export default function AssociacoesIndex({ filtros, pode_editar, pode_rede, pode_dossie = false, prazo_dias, associacoes, ficha }: Props) {
   const [q, setQ] = useState(filtros.q);
   const [aberta, setAberta] = useState<'nova' | 'ficha' | null>(ficha ? 'ficha' : null);
 
@@ -102,8 +103,8 @@ export default function AssociacoesIndex({ filtros, pode_editar, pode_rede, praz
           </Deferred>
         </div>
       </div>
-      {aberta === 'nova' && <FichaAssociacao ficha={null} podeEditar={pode_editar} podeRede={pode_rede} onClose={() => setAberta(null)} onCriada={() => setAberta('ficha')} />}
-      {aberta === 'ficha' && ficha && <FichaAssociacao ficha={ficha} podeEditar={pode_editar} podeRede={pode_rede} onClose={() => setAberta(null)} />}
+      {aberta === 'nova' && <FichaAssociacao ficha={null} podeEditar={pode_editar} podeRede={pode_rede} podeDossie={pode_dossie} onClose={() => setAberta(null)} onCriada={() => setAberta('ficha')} />}
+      {aberta === 'ficha' && ficha && <FichaAssociacao ficha={ficha} podeEditar={pode_editar} podeRede={pode_rede} podeDossie={pode_dossie} onClose={() => setAberta(null)} />}
     </div>
   );
 }

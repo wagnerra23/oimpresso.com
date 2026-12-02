@@ -62,7 +62,7 @@ function Entidades({ entidades }: { entidades: Entidade[] }) {
                 <th className="px-4 py-2 font-medium">Entidade</th>
                 <th className="px-4 py-2 font-medium">Onde</th>
                 <th className="px-4 py-2 font-medium">CNPJ · abertura</th>
-                <th className="px-4 py-2 font-medium">Liderança (interno)</th>
+                <th className="px-4 py-2 font-medium">Liderança</th>
                 <th className="px-4 py-2 font-medium">Contato</th>
               </tr>
             </thead>
@@ -134,7 +134,7 @@ export default function Mapa({ entidades, tarefas, podeEditar }: Props) {
     <AppShellV2>
       <PageHeader
         title="Mapeamento e tarefas"
-        subtitle={`${entidades.length} entidades em ${ufs} UFs · ${tarefas.filter((t) => !t.feito).length} tarefas abertas · privado da diretoria`}
+        subtitle={`${entidades.length} entidades em ${ufs} UFs · ${tarefas.filter((t) => !t.feito).length} tarefas abertas · só o administrador vê`}
         actions={podeEditar ? <Importar /> : undefined}
       />
       <div className="flex flex-col gap-4 p-6">

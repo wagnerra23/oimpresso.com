@@ -48,6 +48,7 @@ class AssociacoesController extends Controller
             'filtros' => ['q' => $q],
             'pode_editar' => $this->podeEditar($request),
             'pode_rede' => $this->acesso->veARede($user),
+            'pode_dossie' => (bool) $user?->can('superadmin'),
             'prazo_dias' => PendenciaDiretoria::prazoDias(),
             'associacoes' => Inertia::defer(fn () => $this->listar($request, $q)),
             'ficha' => Inertia::optional(fn () => $verId !== null ? $this->ficha($request, $verId) : null),
