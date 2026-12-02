@@ -45,9 +45,13 @@ export function chipProps(active: boolean, tone?: ChipTone) {
     'data-tone': tone,
     className: cn(
       'group h-7 rounded-full px-[11px] text-[12.5px] font-normal shadow-none',
+      // `dark:` repetido de propósito: a variante `outline` do Button escreve `dark:bg-input/30` e
+      // `dark:border-input`, que vencem o fundo e a borda acima no tema escuro. Medido 2026-12-02 em
+      // /fiscal/nfe: no escuro o chip ativo ficava com o MESMO fundo do inativo. O protótipo pinta o
+      // ativo com --accent-soft nos dois temas.
       active
-        ? 'border-[color-mix(in_oklch,var(--fis)_40%,var(--border))] bg-[var(--fis-soft)] text-[var(--fis)] hover:bg-[var(--fis-soft)] hover:text-[var(--fis)]'
-        : 'bg-background text-muted-foreground hover:bg-background hover:text-foreground',
+        ? 'border-[color-mix(in_oklch,var(--fis)_40%,var(--border))] bg-[var(--fis-soft)] text-[var(--fis)] hover:bg-[var(--fis-soft)] hover:text-[var(--fis)] dark:border-[color-mix(in_oklch,var(--fis)_40%,var(--border))] dark:bg-[var(--fis-soft)] dark:hover:bg-[var(--fis-soft)]'
+        : 'bg-[var(--fx-surface)] text-muted-foreground hover:bg-[var(--fx-surface)] hover:text-foreground dark:bg-[var(--fx-surface)] dark:hover:bg-[var(--fx-surface)]',
     ),
   };
 }

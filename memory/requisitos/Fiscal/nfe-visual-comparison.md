@@ -248,3 +248,17 @@ Mesma sonda (computed style) nos dois lados: protótipo `prototipo-ui/cowork/Wag
 com fundo `oklch(0.945 0.045 295)` e sem contorno; cursor = `.fx-row-focus` com contorno sólido de 2px no `<tr>`
 e células sem fundo; ícone da busca = `lucide-search`. A caixa "Todos os tipos" ainda mede 2233px: a correção
 dela (#11768) não estava mergeada no momento da conferência.
+
+## Medição 2026-12-02 — tema escuro (as 7 abas)
+
+Produção em dark (`.dark` + `data-theme` no `html` e no `.cockpit`), cada aba aberta de verdade e lida duas vezes
+(só vale leitura estável: em iframe invisível a transição de cor não termina e a leitura sai errada).
+
+- **Superfície clara no escuro:** zero nas 7 abas (Notas fiscais, NF-e · NFC-e, NFS-e, Eventos, Manifesto DF-e,
+  Certificado, SPED e livros). Controle positivo: um bloco branco injetado na tela foi acusado.
+- **Chip de filtro ativo:** no escuro ficava com o MESMO fundo do inativo (`oklab(0.34 … / 0.3)`), só o texto roxo
+  marcava a seleção — a variante `outline` do Button escreve `dark:bg-input/30` e `dark:border-input`. O protótipo
+  pinta o ativo com `--accent-soft` nos dois temas. **Corrigido** em `_lib/chip-filtro.ts` com variantes `dark:`;
+  conferido com `tailwind-merge` que as classes de escuro do `outline` saem do chip ativo.
+- **Protótipo no escuro: não medido.** O navegador do painel ficou oculto e o Chrome não alcança o servidor local;
+  a comparação desta rodada é contra a regra do protótipo (`fiscal-page.css`), não contra o render dele.
