@@ -363,10 +363,15 @@
   --text: oklch(0.94 0.005 90);
   --text-dim: oklch(0.72 0.005 90);
   --text-mute: oklch(0.67 0.005 90);
-  --accent-soft: oklch(0.33 0.09 295);
+  --accent: oklch(0.72 0.15 295);
+  --accent-2: oklch(0.78 0.15 295);
+  --accent-soft: oklch(0.32 0.07 295);
   --pos: oklch(0.76 0.18 150);
+  --pos-soft: oklch(0.34 0.11 150);
   --neg: oklch(0.74 0.19 25);
+  --neg-soft: oklch(0.36 0.12 25);
   --warn: oklch(0.82 0.16 75);
+  --warn-soft: oklch(0.37 0.11 70);
 }
 
 /* =============================================================================
@@ -610,14 +615,15 @@ hr { border: 0; border-top: 1px solid var(--color-border); margin: 1.5rem 0; }
 </style>
 <style id="devolucao">
 /* Layout: mesma grade de sells/create-v3 — trabalho à esquerda (nota → regime → itens → texto),
-   fechamento fiscal à direita com o finalizador sempre visível. Nenhuma cor nova:
-   tudo vem dos tokens .cockpit do DS v6. Cores de tributo usam os matizes de domínio. */
+   fechamento fiscal à direita com o finalizador sempre visível. Nenhuma cor nova: tudo vem dos
+   tokens .cockpit do DS v6, tamanhos de letra do Type RAMP (--fs-*). Os matizes de origem ficam
+   com o badge de origem (PT-01), então os tributos não têm cor própria. */
 :root {
-  --dv-icms: var(--origin-CRM-fg);
-  --dv-st: var(--origin-OS-fg);
-  --dv-ipi: var(--origin-MFG-fg);
-  --dv-pis: var(--origin-FIN-fg);
-  --dv-difal: var(--origin-PNT-fg);
+  --dv-icms: var(--text-mute);
+  --dv-st: var(--text-mute);
+  --dv-ipi: var(--text-mute);
+  --dv-pis: var(--text-mute);
+  --dv-difal: var(--text-mute);
 }
 html, body { height: auto; }
 body { background-color: var(--bg); color: var(--text); overflow-x: hidden; font-family: var(--font-sans); }
@@ -625,41 +631,27 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 button, input, select, textarea { font-family: inherit; }
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-/* Barra do protótipo (copiada da moldura do create-v3) */
-.dv-bar {
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 60;
-  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
-  min-height: 44px; padding-block: 6px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  font: 400 12.5px/1.3 var(--font-sans); color: var(--text-dim);
-}
-.dv-id { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 320px; }
-.dv-pill { flex: none; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--text); font: 600 11px/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; }
-.dv-rota { font: 500 12.5px/1 var(--font-mono); color: var(--text); white-space: nowrap; }
-.dv-nota { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); flex-wrap: wrap; }
-.seg button { appearance: none; border: 0; background: transparent; cursor: pointer; padding: 6px 10px; border-radius: 6px; font: 500 12px/1 var(--font-sans); color: var(--text-dim); }
+/* Segmented do DS (2–5 opções): trilho --bg-2, pílula ativa em --surface */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--border); }
+.seg button { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font: 500 12.5px/1 var(--font-sans); color: var(--text-dim); white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; }
 .seg button:hover { color: var(--text); }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.10), 0 0 0 1px color-mix(in oklch, var(--accent) 22%, transparent); }
+.seg button .num { font: 600 10px/1.4 var(--font-mono); padding: 0 5px; min-width: 16px; text-align: center; border-radius: 99px; background: var(--border-2); color: var(--text-dim); }
+.seg button[aria-pressed="true"] .num { background: var(--accent); color: var(--accent-fg); }
 
-.palco {
-  padding-block: 24px 32px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  max-width: 1480px; margin: 0 auto;
+.palco { padding-bottom: 32px; font-size: 13px; line-height: 1.4; }
+/* recuo da PT-01 compacta (--d-cpad-x 14px, --d-cpad-y 12px) */
+.corpo, .pg-h, .tabbar {
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
 }
-@container dv (min-width: 900px) {
-  .palco { padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); }
-}
+.corpo { padding-top: 12px; }
 
 /* Cabeçalho da página */
-.pg-h { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; margin-bottom: 16px; }
-.pg-h h1 { font: 600 22px/1.2 var(--font-sans); letter-spacing: -.02em; color: var(--text); margin: 0; text-wrap: balance; }
-.pg-h p { margin: 4px 0 0; font: 12.5px/1.45 var(--font-sans); color: var(--text-dim); max-width: 70ch; }
-.trilha { display: flex; gap: 6px; margin-bottom: 6px; font: 12px/1.3 var(--font-sans); color: var(--text-dim); }
-.trilha span + span::before { content: "/"; margin-right: 6px; color: var(--text-mute); }
+.pg-h { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 14px; padding-bottom: 14px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.pg-h .tit { flex: 1 1 320px; min-width: 0; }
+.pg-h h1 { font: 600 22px/1.3 var(--font-sans); letter-spacing: -.015em; color: var(--text); margin: 0; text-wrap: balance; }
+.pg-h p { margin: 4px 0 0; font: 13px/1.45 var(--font-sans); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .busca { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
 .busca .fld { flex: 1 1 320px; min-width: 0; }
 .busca .ou { font: 12px/32px var(--font-sans); color: var(--text-dim); }
@@ -671,15 +663,15 @@ aside.col { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); }
 
 /* Seção (mesmo desenho do Sec do create-v3) */
 .sec { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-soft); overflow: hidden; min-width: 0; }
-.sec > header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--hue, var(--accent)) 5%, var(--surface)); flex-wrap: wrap; }
-.sec > header .ico { width: 30px; height: 30px; flex: none; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in oklch, var(--hue, var(--accent)) 14%, transparent); color: color-mix(in oklch, var(--hue, var(--accent)) 62%, var(--text)); }
+.sec > header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.sec > header .ico { flex: none; display: inline-flex; color: var(--text-mute); }
 .sec > header h3 { margin: 0; font: 600 15px/1.3 var(--font-sans); color: var(--text); }
 .sec > header p { margin: 2px 0 0; font: 11.5px/1.35 var(--font-sans); color: var(--text-dim); }
 .sec > header .dir { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sec > .bd { padding: 16px; }
-.passo { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 999px; margin-right: 8px; background: var(--accent); color: var(--accent-fg); font: 600 11.5px/1 var(--font-mono); vertical-align: 1px; }
+.passo { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; margin-right: 8px; background: var(--bg-2); border: 1px solid var(--border); color: var(--text-dim); font: 600 10.5px/1 var(--font-mono); vertical-align: 2px; }
 
-.lbl { display: block; font: 600 10.5px/1.5 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
+.lbl { display: block; font: 600 10.5px/1.45 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text-mute); margin-bottom: 4px; }
 .fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
 .fld input[type="text"], .fld select, .fld textarea, .inp {
   font: 13px/1.4 var(--font-sans); color: var(--text); width: 100%; box-sizing: border-box;
@@ -688,24 +680,35 @@ aside.col { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); }
 }
 .fld select { padding-right: 28px; }
 .fld input:focus, .fld select:focus, .fld textarea:focus, .inp:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.fld input:disabled, .fld select:disabled, .fld textarea:disabled, .inp:disabled { background: var(--bg-2); color: var(--text-mute); cursor: not-allowed; }
+.fld [aria-invalid="true"], .inp[aria-invalid="true"] { border-color: var(--color-destructive); box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-destructive) 18%, transparent); }
 .fld .help { display: block; margin-top: 4px; font: 11.5px/1.35 var(--font-sans); color: var(--text-dim); }
 .chk { display: flex; align-items: flex-start; gap: 8px; font: 12.5px/1.4 var(--font-sans); color: var(--text); cursor: pointer; }
 .chk input { margin: 2px 0 0; width: 15px; height: 15px; accent-color: var(--accent); flex: none; }
 .chk small { display: block; color: var(--text-dim); font-size: 11.5px; }
 .chk[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 
-.btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 12.5px/1 var(--font-sans); cursor: pointer; white-space: nowrap; }
-.btn:hover { background: var(--bg-2); }
-.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.btn.pri:hover { background: var(--accent-2); }
-.btn.lg { height: 42px; font-size: 13.5px; width: 100%; }
-.btn[disabled] { opacity: .45; cursor: not-allowed; }
-.btn.ghost { border-color: transparent; background: transparent; color: var(--text-dim); }
-.btn.ghost:hover { color: var(--text); background: var(--bg-2); }
-.btn svg, .ico svg { width: 15px; height: 15px; }
+.btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); font: 500 12.5px/1 var(--font-sans); cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s; }
+.btn:hover { background: var(--bg-2); color: var(--text); border-color: var(--text-mute); }
+.btn.pri { background: var(--accent); border-color: transparent; color: var(--accent-fg); font-weight: 600; }
+.btn.pri:hover { background: var(--accent-2); color: var(--accent-fg); border-color: transparent; }
+.btn.dng { color: var(--color-destructive-fg); border-color: color-mix(in oklch, var(--color-destructive-fg) 30%, transparent); }
+.btn.dng:hover { background: var(--color-destructive-soft); color: var(--color-destructive-fg); border-color: color-mix(in oklch, var(--color-destructive-fg) 30%, transparent); }
+.btn.sm { height: 26px; padding: 0 10px; font-size: 12px; }
+.btn.lg { height: 36px; padding: 0 16px; font-size: 13px; width: 100%; }
+.btn.ic { width: 26px; padding: 0; }
+.btn[disabled], .btn[disabled]:hover { opacity: .5; cursor: not-allowed; background: var(--surface); color: var(--text-dim); border-color: var(--border); }
+.btn.pri[disabled], .btn.pri[disabled]:hover { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+.btn svg { width: 14px; height: 14px; }
+.ico svg { width: 16px; height: 16px; }
 
-.pill { display: inline-flex; align-items: center; gap: 6px; height: 20px; color: color-mix(in oklch, var(--c, var(--text-dim)) 62%, var(--text)); font: 600 10.5px/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-.pill::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--c, var(--text-mute)); flex: none; }
+/* StatusBadge do DS: tons success, warning, danger, info; sem tom = outline */
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; white-space: nowrap; font: 500 12px/16px var(--font-sans); background: transparent; color: var(--color-foreground); border: 1px solid var(--color-border); }
+.pill.success { background: var(--color-success-soft); color: var(--color-success-fg); border-color: color-mix(in oklch, var(--color-success) 20%, transparent); }
+.pill.warning { background: var(--color-warning-soft); color: var(--color-warning-fg); border-color: color-mix(in oklch, var(--color-warning) 20%, transparent); }
+.pill.danger { background: var(--color-destructive-soft); color: var(--color-destructive-fg); border-color: color-mix(in oklch, var(--color-destructive) 20%, transparent); }
+.pill.info { background: var(--color-info-soft); color: var(--color-info-fg); border-color: color-mix(in oklch, var(--color-info) 20%, transparent); }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 9999px; background: currentColor; flex: none; }
 .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px; font: 600 10.5px/1 var(--font-mono); white-space: nowrap; background: color-mix(in oklch, var(--c, var(--text-dim)) 12%, var(--surface)); color: color-mix(in oklch, var(--c, var(--text-dim)) 62%, var(--text)); border: 1px solid color-mix(in oklch, var(--c, var(--text-dim)) 26%, transparent); }
 a.tag { text-decoration: none; }
 a.tag:hover { text-decoration: none; background: color-mix(in oklch, var(--c, var(--text-dim)) 20%, var(--surface)); }
@@ -723,8 +726,6 @@ a.tag:hover { text-decoration: none; background: color-mix(in oklch, var(--c, va
 .fluxo .ator span { color: var(--text-dim); font-size: 11.5px; }
 .fluxo .seta { color: var(--text-mute); flex: none; }
 
-.import { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg-2); }
-.import p { margin: 0; font: 12px/1.4 var(--font-sans); color: var(--text-dim); flex: 1 1 220px; }
 .modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; }
 .modos .cen b { display: flex; align-items: center; gap: 8px; }
 .modos .cen b i { width: 8px; height: 8px; border-radius: 999px; background: var(--c); flex: none; }
@@ -733,41 +734,64 @@ a.tag:hover { text-decoration: none; background: color-mix(in oklch, var(--c, va
 .lista-h .fld { margin-left: auto; flex: 0 1 300px; min-width: 0; }
 .lista { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .lista table.tb tr:last-child td { border-bottom: 0; }
-.lista table.tb tbody tr:hover td { background: color-mix(in oklch, var(--accent) 4%, var(--surface)); }
-.vazio { padding: 18px; text-align: center; font: 12.5px/1.5 var(--font-sans); color: var(--text-dim); }
+.lista table.tb tbody tr:hover td { background: var(--bg-2); }
+/* EmptyState do DS: ícone em círculo, título, motivo e o que fazer */
+.vazio { text-align: center; padding: 32px 24px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.vazio.busca0 { border-style: dashed; }
+.vazio .vz-i { width: 40px; height: 40px; margin: 0 auto 12px; display: grid; place-items: center; border-radius: 50%; background: var(--bg-2); color: var(--text-mute); }
+.vazio .vz-i svg { width: 18px; height: 18px; }
+.vazio b { display: block; margin-bottom: 4px; font: 600 13px/1.3 var(--font-sans); color: var(--text); }
+.vazio small { display: block; max-width: 320px; margin: 0 auto; font: 12px/1.5 var(--font-sans); color: var(--text-dim); }
+.vazio .btn { margin-top: 12px; }
+.lista .vazio, td > .vazio { border: 0; }
 .trocar { display: flex; justify-content: flex-end; }
-.areas { flex: 1 1 100%; display: flex; gap: 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
-.areas button { appearance: none; border: 0; background: transparent; cursor: pointer; text-align: left; padding: 8px 16px 10px 0; margin-right: 16px; border-bottom: 2px solid transparent; display: flex; flex-direction: column; gap: 2px; flex: none; }
-.areas button b { font: 600 13px/1.3 var(--font-sans); color: var(--text-dim); }
-.areas button span { font: 11.5px/1.3 var(--font-sans); color: var(--text-mute); white-space: nowrap; }
-.areas button[aria-selected="true"] { border-bottom-color: var(--accent); }
-.areas button[aria-selected="true"] b { color: var(--text); }
-.areas button:hover b { color: var(--text); }
 .lista-v { display: flex; flex-direction: column; gap: 12px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
-.kpis > div { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow-soft); }
-.kpis b { display: block; font: 600 22px/1.2 var(--font-mono); color: var(--text); margin: 2px 0; }
-.kpis .sub { font: 11.5px/1.3 var(--font-sans); color: var(--text-dim); }
-.chips button .num { color: var(--text-mute); margin-left: 4px; }
+.kpis > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-soft); }
+.kpis .k-l { font: 600 11px/1 var(--font-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--text-mute); }
+.kpis b { display: block; font: 600 22px/1.25 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text); }
+.kpis .sub { font: 10.5px/1.3 var(--font-sans); color: var(--text-mute); }
+/* TabBar do DS (md): sublinhado de 2px no ativo, contagem em pílula mono */
+.tabbar { display: flex; align-items: center; border-bottom: 1px solid var(--border); overflow-x: auto; background: transparent; }
+.tabbar button { appearance: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: var(--text-dim); font: 500 13px/1 var(--font-sans); cursor: pointer; white-space: nowrap; flex: none; transition: color .15s, background .15s, border-color .15s; }
+.tabbar button:hover { color: var(--text); background: color-mix(in oklch, var(--border-2) 60%, transparent); }
+.tabbar button[aria-current="page"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); background: color-mix(in oklch, var(--accent-soft) 50%, transparent); }
+.tabbar .n { font: 600 10.5px/1.4 var(--font-mono); padding: 0 6px; min-width: 18px; text-align: center; border-radius: 99px; background: var(--bg-2); color: var(--text-dim); }
+.tabbar button[aria-current="page"] .n { background: var(--accent); color: var(--accent-fg); }
+/* ToolbarSearch do DS: 28px, lupa 13px, atalho "/" */
+.tsearch { box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; width: 240px; max-width: 100%; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); transition: border-color .15s, box-shadow .15s; }
+.tsearch:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tsearch svg { width: 13px; height: 13px; flex: none; color: var(--text-mute); }
+.tsearch input { flex: 1; min-width: 0; height: 16px; padding: 1px 2px; border: 0; outline: none; background: transparent; color: var(--text); font: 400 12.5px/1 var(--font-sans); }
+.tsearch kbd { font: 600 10px/1 var(--font-mono); color: var(--text-mute); background: var(--bg-2); border: 1px solid var(--border); border-radius: 4px; padding: 2px 4px; }
+/* DataGrid do DS, densidade compacta: linhas de 5px, zebra, hover --bg-2, rodapé "1–N de N" */
+.tb.compacto { line-height: 1.4; }
+.tb.compacto th { height: 32px; box-sizing: border-box; }
+.tb.compacto td { padding: 6px 10px; vertical-align: middle; line-height: 1.4; }
+.tb.compacto td.r.v { font-family: var(--font-sans); }
+.tb.compacto tbody tr:nth-child(even) td { background: color-mix(in oklch, var(--bg-2) 55%, transparent); }
 tr[data-reg] { cursor: pointer; }
-tr[data-reg]:hover td { background: color-mix(in oklch, var(--accent) 4%, var(--surface)); }
+tr[data-reg]:hover td, tr[data-reg]:nth-child(even):hover td { background: var(--bg-2); }
+.tb-pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--border); font: 400 11.5px/1 var(--font-sans); color: var(--text-mute); font-variant-numeric: tabular-nums; }
+.tb-pe b { color: var(--text-dim); font-weight: 600; }
+.tb-pe .pgn { display: inline-flex; align-items: center; gap: 4px; }
+.tb-pe .pgn .on { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 6px; background: var(--accent-soft); color: var(--text); font: 600 12px/1 var(--font-mono); }
 .tb td small { display: block; font: 11px/1.3 var(--font-sans); color: var(--text-dim); }
 .desvio { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; font: 12px/1.3 var(--font-sans); color: var(--text-dim); padding-top: 10px; border-top: 1px dashed var(--border); }
-.desvio .btn { height: 28px; padding: 0 8px; font-size: 12px; color: color-mix(in oklch, var(--accent) 62%, var(--text)); }
 .mot select { font: 12px/1.3 var(--font-sans); padding: 5px 24px 5px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 190px; }
 .mot span { display: block; margin-top: 3px; font: 11px/1.3 var(--font-sans); color: var(--text-dim); white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cen { appearance: none; text-align: left; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; flex: 1 1 200px; min-width: 0; }
-.cen:hover { border-color: color-mix(in oklch, var(--accent) 40%, var(--border)); }
-.cen[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cen:hover { border-color: var(--text-mute); }
+.cen[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in oklch, var(--accent) 40%, transparent); }
 .cen b { font: 600 12.5px/1.3 var(--font-sans); color: var(--text); }
 .cen span { font: 11.5px/1.35 var(--font-sans); color: var(--text-dim); }
-.cen code { font: 600 10.5px/1 var(--font-mono); color: color-mix(in oklch, var(--accent) 62%, var(--text)); }
+.cen code { font: 600 10.5px/1 var(--font-mono); color: var(--text-dim); }
 
 /* Tabela de itens */
 .tscroll { overflow-x: auto; }
 table.tb { width: 100%; border-collapse: collapse; font: 12.5px/1.35 var(--font-sans); }
-.tb th { text-align: left; padding: 8px 10px; background: var(--bg-2); border-bottom: 1px solid var(--border); font: 600 10.5px/1.3 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; }
+.tb th { text-align: left; padding: 6px 10px; background: var(--bg-2); border-bottom: 1px solid var(--border); font: 600 10px/1.2 var(--font-sans); letter-spacing: .05em; text-transform: uppercase; color: var(--text-mute); white-space: nowrap; }
 .tb th.r, .tb td.r { text-align: right; }
 .tb td { padding: 9px 10px; border-bottom: 1px solid var(--border-2); vertical-align: top; color: var(--text); }
 .tb tr.off > td:not(.acoes) { color: var(--text-mute); }
@@ -776,16 +800,13 @@ table.tb { width: 100%; border-collapse: collapse; font: 12.5px/1.35 var(--font-
 .tb .prod b { display: block; font-weight: 600; }
 .tb .prod span { display: block; font: 11.5px/1.35 var(--font-sans); color: var(--text-dim); }
 .tb .cf { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font: 600 11px/1 var(--font-mono); color: var(--text-dim); }
-.tb .cf b { display: inline; color: color-mix(in oklch, var(--accent) 62%, var(--text)); font-weight: 600; }
+.tb .cf b { display: inline; color: var(--text); font-weight: 600; }
 .tb .v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb .v small { display: block; font: 10.5px/1.3 var(--font-mono); color: var(--text-dim); }
 .tb .cst { display: block; font: 600 10.5px/1.3 var(--font-mono); color: var(--text-dim); white-space: nowrap; }
-.tb .t-icms .cst { color: color-mix(in oklch, var(--dv-icms) 80%, var(--text-dim)); }
-.tb .t-st .cst { color: color-mix(in oklch, var(--dv-st) 80%, var(--text-dim)); }
-.tb .t-ipi .cst { color: color-mix(in oklch, var(--dv-ipi) 80%, var(--text-dim)); }
 .tb .qtd { width: 84px; text-align: right; font-family: var(--font-mono); }
 .tb .saldo { font: 11.5px/1.35 var(--font-sans); color: var(--text-dim); white-space: nowrap; }
-.tb td.acoes, .tb th.acoes { position: sticky; right: 0; z-index: 2; background: var(--surface); box-shadow: -8px 0 12px -8px color-mix(in oklch, var(--text) 26%, transparent); }
+.tb td.acoes, .tb th.acoes { position: sticky; right: 0; z-index: 2; background: var(--surface); box-shadow: -1px 0 0 var(--border); }
 .tb th.acoes { background: var(--bg-2); }
 .tb tr.det > td { background: var(--bg-2); padding: 0; }
 .tb tfoot td { background: var(--bg-2); font-weight: 600; border-bottom: 0; }
@@ -793,7 +814,7 @@ table.tb { width: 100%; border-collapse: collapse; font: 12.5px/1.35 var(--font-
 .ib:hover { color: var(--text); }
 .ib[aria-expanded="true"] svg { transform: rotate(180deg); }
 .ib svg { width: 15px; height: 15px; transition: transform .15s; }
-.erro-q { display: block; margin-top: 4px; font: 600 11px/1.3 var(--font-sans); color: color-mix(in oklch, var(--neg) 62%, var(--text)); white-space: nowrap; }
+.erro-q { display: block; margin-top: 4px; font: 500 11px/1.3 var(--font-sans); color: var(--color-destructive-fg); white-space: nowrap; }
 
 /* Detalhe tributário do item */
 .detw { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -808,18 +829,16 @@ table.imp { width: 100%; border-collapse: collapse; background: var(--surface); 
 .imp td.v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .imp td.bl { border-left: 1px solid var(--border); }
 .imp td.trib { font-weight: 600; }
-.imp td.trib i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--c); vertical-align: 0; }
+.imp td.trib i { display: none; }
 .imp td.xml { font: 11px/1.3 var(--font-mono); color: var(--text-dim); }
-.imp td.dim { color: var(--text-mute); }
 .vnf-s { color: color-mix(in oklch, var(--pos) 62%, var(--text)); font-weight: 600; }
 .vnf-n { color: var(--text-dim); }
 
 /* Alertas */
 .alertas { display: flex; flex-direction: column; gap: 8px; }
-.al { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: color-mix(in oklch, var(--c) 9%, var(--surface)); border: 1px solid color-mix(in oklch, var(--c) 26%, transparent); font: 12.5px/1.45 var(--font-sans); color: var(--text); }
+.al { display: flex; gap: 11px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; background: color-mix(in oklch, var(--c) 6%, var(--surface)); border: 1px solid color-mix(in oklch, var(--c) 22%, transparent); font: 13.5px/1.45 var(--font-sans); color: var(--text); }
 .al svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: color-mix(in oklch, var(--c) 62%, var(--text)); }
-.al b { color: color-mix(in oklch, var(--c) 62%, var(--text)); }
-.al .uc { margin-left: auto; flex: none; }
+.al b { display: block; margin-bottom: 2px; font: 600 13px/1.3 var(--font-sans); color: var(--text); }
 .al > div { min-width: 0; }
 
 /* Texto complementar */
@@ -831,13 +850,11 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 .plate span { display: block; font: 600 10.5px/1 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; opacity: .72; margin-bottom: 8px; }
 .plate b { font: 600 28px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .plate small { display: block; margin-top: 8px; font: 11.5px/1.3 var(--font-sans); opacity: .72; }
-[data-theme="dark"] .plate { background: color-mix(in oklch, var(--accent) 14%, var(--surface)); color: var(--text); border: 1px solid color-mix(in oklch, var(--accent) 35%, var(--border)); }
 .res { display: flex; align-items: baseline; gap: 12px; padding: 5px 0; }
 .res > span:first-child { font: 12.5px/1.3 var(--font-sans); color: var(--text-dim); }
 .res > span:nth-child(2) { flex: 1; border-bottom: 1px dotted var(--border); transform: translateY(-3px); min-width: 12px; }
 .res b { font: 600 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
 .res.zero b { color: var(--text-mute); font-weight: 500; }
-.res.forte > span:first-child { font-weight: 600; color: var(--text); }
 .grp-t { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; }
 .grp-t .lbl { margin: 0; }
 .grp-t em { font: 11px/1 var(--font-sans); font-style: normal; color: var(--text-mute); margin-left: auto; }
@@ -847,7 +864,7 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 .kv dd.txt { font-family: var(--font-sans); font-size: 12px; }
 .ucs { display: flex; flex-wrap: wrap; gap: 4px; }
 
-.fin { position: sticky; bottom: 12px; z-index: 30; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid color-mix(in oklch, var(--accent) 22%, var(--border)); box-shadow: 0 -2px 10px color-mix(in oklch, var(--text) 7%, transparent), 0 10px 28px color-mix(in oklch, var(--text) 12%, transparent); }
+.fin { position: sticky; bottom: 12px; z-index: 30; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-pop); }
 .fin .lin { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .fin .lin b { font: 600 20px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .fin .lin em { margin-left: auto; font: 11.5px/1.3 var(--font-sans); font-style: normal; color: var(--text-dim); }
@@ -856,19 +873,33 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 .fin .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* Prévia do XML */
-.ovl { position: fixed; inset: 0; z-index: 80; background: color-mix(in oklch, var(--text) 40%, transparent); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.ovl { position: fixed; inset: 0; z-index: 80; background: oklch(0.15 0 0 / 0.45); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .dlg { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-pop); width: min(920px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 .dlg > header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .dlg > header h3 { margin: 0; font: 600 15px/1.3 var(--font-sans); }
 .dlg > header p { margin: 2px 0 0; font: 11.5px/1.35 var(--font-sans); color: var(--text-dim); }
-.dlg > header .dir { margin-left: auto; display: flex; gap: 8px; }
+.dlg > footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--border); }
 .dlg pre { margin: 0; padding: 14px 16px; overflow: auto; flex: 1; min-height: 0; font: 11.5px/1.55 var(--font-mono); color: var(--text); background: var(--bg-2); }
-.dlg pre .tg { color: color-mix(in oklch, var(--accent) 70%, var(--text)); }
+.dlg pre .tg { color: var(--text-dim); }
 .dlg pre .cm { color: var(--text-mute); }
 
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 90; padding: 10px 16px; border-radius: 10px; background: var(--text); color: var(--bg); font: 12.5px/1.3 var(--font-sans); box-shadow: var(--shadow-pop); max-width: calc(100% - 32px); }
+.toast { position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); z-index: 90; display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 6px; background: oklch(0.21 0 0); color: oklch(0.97 0 0); font: 500 12.5px/1.45 var(--font-sans); box-shadow: 0 8px 24px -6px rgba(0,0,0,.35); max-width: min(420px, calc(100% - 32px)); }
 
-:where(button, a[href], input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Drawer do DS: painel à direita sobre véu escuro, cabeçalho, seções e rodapé com ações */
+.gav { position: fixed; inset: 0; z-index: 60; }
+.gav > .veu { position: absolute; inset: 0; background: oklch(0.15 0 0 / 0.45); }
+.gav > aside { font-size: 13px; line-height: 1.4; position: absolute; top: 0; right: 0; bottom: 0; width: 100%; max-width: 440px; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); box-shadow: -16px 0 40px -12px rgba(0,0,0,.30); }
+.gav .g-top { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.gav .g-x { margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--text-mute); cursor: pointer; }
+.gav .g-x:hover { background: var(--bg-2); color: var(--text); }
+.gav .g-x svg { width: 16px; height: 16px; }
+.gav .g-tit { padding: 16px 18px; }
+.gav .g-tit h3 { margin: 0; font: 600 17px/1.3 var(--font-sans); letter-spacing: -.01em; color: var(--text); }
+.gav .g-tit p { margin: 4px 0 0; font: 12.5px/1.45 var(--font-sans); color: var(--text-dim); }
+.gav .g-corpo { flex: 1; overflow-y: auto; }
+.gav .g-sec { padding: 14px 18px; border-top: 1px solid var(--border-2); }
+.gav .g-sec h4 { margin: 0 0 8px; font: 600 10.5px/1.4 var(--font-sans); letter-spacing: .05em; text-transform: uppercase; color: var(--text-mute); }
+.gav .g-pe { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border); }
 
 @container dv (max-width: 1080px) {
   .grid { grid-template-columns: minmax(0, 1fr); padding-bottom: 150px; }
@@ -883,9 +914,11 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
   .fin .duas { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* No celular o botão do menu flutua no topo: o cabeçalho rola com a página em vez de grudar sob ele. */
+@media (max-width: 768px) { .pg-h { position: static; } }
 [hidden] { display: none !important; }
 .docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
-.doc { border: 1px solid var(--border-2); border-top: 3px solid var(--c); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; background: var(--surface); }
+.doc { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; background: var(--surface); }
 .doc-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .doc-h b { font: 600 13px/1.3 var(--font-sans); color: var(--text); }
 .doc-s { font: 11.5px/1.4 var(--font-sans); color: var(--text-dim); }
@@ -898,13 +931,13 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 .doc-v { margin: 4px 0 0; font: 12px/1.4 var(--font-sans); color: var(--text-mute); }
 .doc-seq { margin: 0; font: 12px/1.45 var(--font-sans); color: var(--text-dim); }
 .parc { border: 1px solid var(--border-2); border-radius: 8px; overflow: hidden; }
-.parc-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; background: var(--surface-2, var(--surface)); font: 12px/1.35 var(--font-sans); color: var(--text-dim); border-bottom: 1px solid var(--border-2); }
+.parc-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; background: var(--bg-2); font: 12px/1.35 var(--font-sans); color: var(--text-dim); border-bottom: 1px solid var(--border-2); }
 .parc-l { display: grid; grid-template-columns: 34px 1fr auto 62px; gap: 8px; align-items: baseline; padding: 6px 10px; font: 12px/1.3 var(--font-sans); color: var(--text); }
 .parc-l + .parc-l { border-top: 1px solid var(--border-2); }
 .parc-l b { font: 500 12px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
 .parc-l em { font-style: normal; font-size: 11px; color: var(--warn); text-align: right; }
 .parc-l.pg { color: var(--text-dim); } .parc-l.pg em { color: var(--pos); }
-.efeito { border-left: 3px solid var(--accent); padding: 6px 10px; background: color-mix(in oklch, var(--accent) 7%, transparent); border-radius: 0 6px 6px 0; }
+.efeito { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-2); }
 .efeito b { display: block; font: 600 12.5px/1.4 var(--font-sans); color: var(--text); overflow-wrap: anywhere; }
 .efeito span { display: block; font: 11.5px/1.4 var(--font-sans); color: var(--text-dim); margin-top: 2px; }
 </style>
@@ -2055,15 +2088,15 @@ html .dv-shell > aside.sb { font-family: var(--font-sans); font-size: 13.5px; li
 <main class="palco">
   <div class="pg-h" id="pgH"></div>
 
-  <div id="vLista" class="lista-v"></div>
-  <div id="vCreate">
+  <div id="vLista"></div>
+  <div id="vCreate" class="corpo">
   <div class="grid">
     <div class="col">
       <section class="sec" id="secNota"></section>
-      <section class="sec" id="secRegime" style="--hue: var(--stage-indigo)"></section>
-      <section class="sec" id="secItens" style="--hue: var(--stage-emerald)"></section>
-      <section class="sec" id="secValid" style="--hue: var(--warn)"></section>
-      <section class="sec" id="secInfo" style="--hue: var(--stage-slate)"></section>
+      <section class="sec" id="secRegime"></section>
+      <section class="sec" id="secItens"></section>
+      <section class="sec" id="secValid"></section>
+      <section class="sec" id="secInfo"></section>
     </div>
     <aside class="col" id="aside"></aside>
   </div>
@@ -2074,6 +2107,7 @@ html .dv-shell > aside.sb { font-family: var(--font-sans); font-size: 13.5px; li
 <div id="sbFora"></div>
 
 <div id="ovl" class="ovl" hidden></div>
+<div id="gav" class="gav" hidden></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script>
@@ -2091,19 +2125,26 @@ function parseBR(s) { s = String(s || '').trim().replace(/\./g, '').replace(',',
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function $(id) { return document.getElementById(id); }
 
-var ICO = {
-  file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>',
-  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
-  scale: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0zM8 21h8"/></svg>',
-  box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>',
-  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>',
-  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
-  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>',
-  text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
-  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
-  arrow: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>'
+var ICO = {  /* nós exatos do lucide-react 0.460 (file-text, upload, scale, package, triangle-alert, info, circle-check, text, chevrons, arrow-right, copy, code, plus, search, search-x, inbox, x) */
+  file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>',
+  scale: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>',
+  box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+  text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 6.1H3"/><path d="M21 12.1H3"/><path d="M15.1 18H3"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
+  chevR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
+  code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+  searchX: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+  inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
 };
 
 /* ---------- casos de uso (do documento) ---------- */
@@ -2126,7 +2167,7 @@ var UC = {
   'UC-18': 'Devolução de venda com ST (substituto)',
   'UC-19': 'Zona Franca / ALC com ICMS desonerado'
 };
-function ucTag(id) { return '<a class="tag" style="--c: var(--accent)" href="' + DOC_URL + '" target="_blank" rel="noopener" title="' + esc(UC[id] || '') + '">' + id + '</a>'; }
+function ucTag(id) { return '<a class="tag" style="--c: var(--text-dim)" href="' + DOC_URL + '" target="_blank" rel="noopener" title="' + esc(UC[id] || '') + '">' + id + '</a>'; }
 
 /* ---------- regimes ---------- */
 var REG = {
@@ -2297,6 +2338,7 @@ function consAberta(c) { return c.itens.some(function (x) { return emPoder(x) > 
 var S = { modo: 'compra', view: 'lista', area: 'vendas', filtroEst: 'todos', busca2: '', res: 'devolver', refTipo: 'garantia', refMot: 'Erro de arte', fin: null, desvio: null, cen: null, tipo: 'compra', nf: null, itens: [], ctx: { reg: EMPRESA_REG }, motivo: MOTIVOS[0], abertos: {}, origem: 'sistema', erros: {}, cons: null, cItens: [], dep: DEPOSITOS[0], motE: 'Não vendido na rota', filtro: '', venda: null };
 
 function carregarNota(id) {
+  S.erroBusca = '';
   var c = NOTAS.filter(function (x) { return x.id === id; })[0];
   var reg = S.ctx.reg || EMPRESA_REG;
   S.cen = id; S.origem = 'sistema'; S.tipo = c.tipo; S.modo = c.tipo; S.busca = c.nf.chave; S.venda = c.venda || null;
@@ -2521,37 +2563,35 @@ function calcular() {
 function alertas(C) {
   var A = [], reg = REG[S.ctx.reg], compra = S.tipo === 'compra', T = C.T;
   if (!T.n) A.push({ c: 'var(--neg)', i: 'alert', t: 'Nenhum item selecionado.', d: 'Marque ao menos um item e informe a quantidade devolvida.' });
-  Object.keys(S.erros).forEach(function (k) { if (S.erros[k] && /^\d+$/.test(k)) A.push({ c: 'var(--neg)', i: 'alert', t: 'Quantidade acima do saldo no item ' + (+k + 1) + '.', d: 'Ajustei para o saldo disponível de ' + qfmt(S.itens[k].q - S.itens[k].jaDev) + ' ' + S.itens[k].uCom + '.' }); });
-  if (compra && reg.sn && T.vICMS > 0) A.push({ c: 'var(--color-info)', i: 'info', t: 'Destaque de ICMS por optante do Simples.', d: 'O ICMS de ' + brl(T.vICMS) + ' em CSOSN 900 serve para o fornecedor estornar o débito. O texto complementar já traz a declaração.', uc: 'UC-01' });
+  Object.keys(S.erros).forEach(function (k) { if (S.erros[k] && /^\d+$/.test(k)) A.push({ c: 'var(--neg)', i: 'alert', t: 'Quantidade acima do saldo no item ' + (+k + 1) + '.', d: 'A quantidade voltou para o saldo disponível de ' + qfmt(S.itens[k].q - S.itens[k].jaDev) + ' ' + S.itens[k].uCom + '.' }); });
+  if (compra && reg.sn && T.vICMS > 0) A.push({ c: 'var(--accent)', i: 'info', t: 'Destaque de ICMS por optante do Simples.', d: 'O ICMS de ' + brl(T.vICMS) + ' em CSOSN 900 serve para o fornecedor estornar o débito. O texto complementar já traz a declaração.', uc: 'UC-01' });
   if (T.ucs['UC-10']) A.push({ c: 'var(--warn)', i: 'alert', t: 'ST retido anteriormente: tratamento depende da UF.', d: 'Escolha em "Regime e parâmetros" como o ST retido volta ao fornecedor. O padrão da empresa é outras despesas com texto complementar.', uc: 'UC-10' });
   if (T.ucs['UC-12']) A.push({ c: 'var(--warn)', i: 'alert', t: 'DIFAL pago na entrada não volta pela nota.', d: 'A recuperação de ' + brl(T.difal) + ' é feita na apuração ou por restituição, conforme o RICMS de ' + partes().emit.uf + '.', uc: 'UC-12' });
-  if (T.ucs['UC-16']) A.push({ c: 'var(--color-info)', i: 'info', t: 'DIFAL da venda: pedido de restituição na UF de destino.', d: 'Vincule a guia GNRE de ' + partes().dest.uf + ' à devolução. Valor proporcional: ' + brl(T.vICMSUFDest + T.vFCPUFDest) + '.', uc: 'UC-16' });
-  if (compra && reg.real && !S.ctx.estorno && S.itens.some(function (it) { return it.pis && it.pis.v; })) A.push({ c: 'var(--color-info)', i: 'info', t: 'Estorno de PIS/COFINS fora do documento.', d: 'Com a opção desligada, a nota sai com CST 49 sem valor e o ajuste do crédito fica na EFD-Contribuições.', uc: 'UC-04' });
+  if (T.ucs['UC-16']) A.push({ c: 'var(--accent)', i: 'info', t: 'DIFAL da venda: pedido de restituição na UF de destino.', d: 'Vincule a guia GNRE de ' + partes().dest.uf + ' à devolução. Valor proporcional: ' + brl(T.vICMSUFDest + T.vFCPUFDest) + '.', uc: 'UC-16' });
+  if (compra && reg.real && !S.ctx.estorno && S.itens.some(function (it) { return it.pis && it.pis.v; })) A.push({ c: 'var(--accent)', i: 'info', t: 'Estorno de PIS/COFINS fora do documento.', d: 'Com a opção desligada, a nota sai com CST 49 sem valor e o ajuste do crédito fica na EFD-Contribuições.', uc: 'UC-04' });
   var cri = S.itens.some(function (it) { return it.ibscbs; });
-  if (cri && !reg.sn) A.push({ c: 'var(--color-info)', i: 'info', t: 'IBS/CBS proporcionais à nota original.', d: 'Em homologação é exigido para o Regime Normal desde 01/07/2026; em produção a regra está como implementação futura (NT 2025.002 v1.51).' });
+  if (cri && !reg.sn) A.push({ c: 'var(--accent)', i: 'info', t: 'IBS/CBS proporcionais à nota original.', d: 'Em homologação é exigido para o Regime Normal desde 01/07/2026; em produção a regra está como implementação futura (NT 2025.002 v1.51).' });
   if (idDest() === 3) A.push({ c: 'var(--warn)', i: 'alert', t: 'Devolução ao exterior exige confirmação manual.', d: 'Depende de despacho (DU-E) fora do ERP.', uc: 'UC-14' });
-  if (S.origem === 'xml' && compra) A.push({ c: 'var(--color-info)', i: 'info', t: 'Confira a finalidade da compra.', d: 'O CFOP de devolução vem da entrada escriturada. A sugestão saiu do CFOP de venda do XML.' });
+  if (S.origem === 'xml' && compra) A.push({ c: 'var(--accent)', i: 'info', t: 'Confira a finalidade da compra.', d: 'O CFOP de devolução vem da entrada escriturada. A sugestão saiu do CFOP de venda do XML.' });
   if (podeCancelar()) A.unshift({ c: 'var(--warn)', i: 'alert', t: 'Cancele a NF-e em vez de devolver.', d: 'A nota ' + S.nf.nNF + ' foi emitida há ' + Math.max(1, Math.round(horasDesde(S.nf.dhEmi))) + ' h e a mercadoria não saiu. Dentro do prazo, o cancelamento desfaz a venda sem nota de devolução.' });
   if (S.tipo === 'venda') {
     var sel2 = S.itens.filter(function (it) { return it.sel && it.qDev > 0; });
-    if (sel2.some(function (it) { return it.motivo === 'personalizado'; })) A.push({ c: 'var(--color-info)', i: 'info', t: 'Item personalizado vai para Perdas.', d: 'A entrada existe para o estoque fechar com a nota; em seguida o item é baixado por perda.' });
-    if (sel2.some(function (it) { return it.motivo === 'fornecedor'; })) A.push({ c: 'var(--color-info)', i: 'info', t: 'Defeito do material do fornecedor.', d: 'Depois de concluir, abra a devolução de compra do insumo para recuperar o custo.' });
-    if (S.fin === 'credito') A.push({ c: 'var(--color-info)', i: 'info', t: 'O valor vira crédito do cliente.', d: 'Validade de 6 meses, fixa no sistema hoje. A reposição é uma venda nova que usa o crédito.' });
+    if (sel2.some(function (it) { return it.motivo === 'personalizado'; })) A.push({ c: 'var(--accent)', i: 'info', t: 'Item personalizado vai para Perdas.', d: 'A entrada existe para o estoque fechar com a nota; em seguida o item é baixado por perda.' });
+    if (sel2.some(function (it) { return it.motivo === 'fornecedor'; })) A.push({ c: 'var(--accent)', i: 'info', t: 'Defeito do material do fornecedor.', d: 'Depois de concluir, abra a devolução de compra do insumo para recuperar o custo.' });
+    if (S.fin === 'credito') A.push({ c: 'var(--accent)', i: 'info', t: 'O valor vira crédito do cliente.', d: 'Validade de 6 meses, fixa no sistema hoje. A reposição é uma venda nova que usa o crédito.' });
   }
   if (!A.some(function (x) { return x.c === 'var(--neg)'; }) && T.n && !podeCancelar()) A.unshift({ c: 'var(--pos)', i: 'ok', t: 'Pronta para emitir.', d: T.n + (T.n === 1 ? ' item' : ' itens') + ' com valores proporcionais à nota original. finNFe = 4 e chave referenciada.' });
   return A;
 }
 
 /* ---------- render ---------- */
+function vazio(cls, ico, tit, desc, acao, attrs) {
+  return '<div class="vazio' + (cls ? ' ' + cls : '') + '"' + (attrs || '') + '><span class="vz-i">' + ICO[ico] + '</span><b>' + tit + '</b><small>' + desc + '</small>' + (acao || '') + '</div>';
+}
 function secHead(n, ico, tit, sub, dir) {
   return '<header><span class="ico">' + ICO[ico] + '</span><div style="min-width:0"><h3>' + (n ? '<span class="passo">' + n + '</span>' : '') + tit + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (dir ? '<div class="dir">' + dir + '</div>' : '') + '</header>';
 }
 
-var MODOS = [
-  ['compra', 'Devolução de compra', 'Nota de saída para o fornecedor, a partir da NF-e de entrada.', 'var(--accent)'],
-  ['venda', 'Devolução de venda', 'Nota de entrada própria, a partir de uma venda com NF-e.', 'var(--stage-emerald)'],
-  ['estoque', 'Retorno ao estoque sem nota', 'Consignação da Rota Livre: o que não vendeu volta, sem tributos.', 'var(--warn)']
-];
 function totNota(c) { return c.itens.reduce(function (s, p) { return r2(s + p.q * p.vUn + (p.vFrete || 0)); }, 0); }
 function dataBR(d) { return new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR'); }
 
@@ -2565,20 +2605,17 @@ function blocoNota() {
       '<div style="grid-column:1/-1"><span class="lbl">Chave referenciada</span><span class="chave">' + esc(nf.chave.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</span></div>' +
     '</div>' +
     '<div class="fluxo"><div class="ator"><span>Emite a devolução</span><b>' + esc(p.emit.nome) + '</b><span>' + esc(p.emit.uf) + ' · ' + REG[S.ctx.reg].l + '</span></div><span class="seta">' + ICO.arrow + '</span><div class="ator"><span>Recebe a devolução</span><b>' + esc(p.dest.nome) + '</b><span>' + esc(p.dest.uf) + '</span></div>' +
-    '<span class="pill" style="margin-left:auto;--c: var(--accent)">' + (p.tpNF === 1 ? 'Nota de saída' : 'Nota de entrada própria') + '</span></div>';
+    '<span class="pill" style="margin-left:auto">' + (p.tpNF === 1 ? 'Nota de saída' : 'Nota de entrada própria') + '</span></div>';
 }
 
 function renderOrigem() {
   var m = S.modo, body = '';
-  var modos = '' && '<div class="modos" role="group" aria-label="Tipo de devolução">' + MODOS.map(function (x) {
-    return '<button type="button" class="cen" data-modo="' + x[0] + '" aria-pressed="' + (m === x[0]) + '" style="--c:' + x[3] + '"><b><i></i>' + x[1] + '</b><span>' + x[2] + '</span></button>';
-  }).join('') + '</div>';
 
   if (m === 'compra') {
-    body += '<form class="busca" id="fBusca" autocomplete="off"><div class="fld"><label class="lbl" for="fChave">Chave de acesso ou número da NF-e de entrada</label><input type="text" id="fChave" inputmode="numeric" value="' + esc(S.nf ? S.nf.chave : (S.busca || '')) + '" placeholder="44 dígitos da chave ou número da nota"></div>' +
-      '<button type="submit" class="btn pri" style="height:34px">Buscar nota</button><span class="ou">ou</span>' +
-      '<label class="btn" for="xmlIn" style="height:34px">' + ICO.up + ' Importar XML</label><input id="xmlIn" type="file" accept=".xml,text/xml" hidden></form>';
-    if (S.nf) body += blocoNota() + '<div class="trocar"><button type="button" class="btn ghost" id="bTroca">Trocar nota</button></div>';
+    body += '<form class="busca" id="fBusca" autocomplete="off"><div class="fld"><label class="lbl" for="fChave">Chave de acesso ou número da NF-e de entrada</label><input type="text" id="fChave" inputmode="numeric" value="' + esc(S.nf ? S.nf.chave : (S.busca || '')) + '" placeholder="44 dígitos da chave ou número da nota"' + (S.erroBusca ? ' aria-invalid="true" aria-describedby="fChaveErro"' : '') + '>' + (S.erroBusca ? '<span class="erro-q" id="fChaveErro" style="white-space:normal">' + esc(S.erroBusca) + '</span>' : '') + '</div>' +
+      '<button type="submit" class="btn pri">Buscar nota</button><span class="ou">ou</span>' +
+      '<label class="btn" for="xmlIn">' + ICO.up + ' Importar XML</label><input id="xmlIn" type="file" accept=".xml,text/xml" hidden></form>';
+    if (S.nf) body += blocoNota() + '<div class="trocar"><button type="button" class="btn" id="bTroca">Trocar nota</button></div>';
     else {
       var cs = NOTAS.filter(function (n) { return n.tipo === 'compra'; });
       body += '<div><div class="lista-h"><span class="lbl">Entradas recentes</span></div><div class="lista tscroll"><table class="tb"><thead><tr><th>Fornecedor</th><th>NF-e</th><th>Emissão</th><th class="r">Produtos + frete</th><th class="acoes"></th></tr></thead><tbody>' +
@@ -2590,7 +2627,7 @@ function renderOrigem() {
   if (m === 'venda') {
     if (S.cons) body += blocoAc();
     else if (S.sn) body += blocoSn();
-    else if (S.nf) body += blocoNota() + '<div class="trocar"><button type="button" class="btn ghost" id="bTroca">Trocar venda</button></div>';
+    else if (S.nf) body += blocoNota() + '<div class="trocar"><button type="button" class="btn" id="bTroca">Trocar venda</button></div>';
     else {
       var fn = S.fNota || 'todas';
       var vs = NOTAS.filter(function (n) { return n.tipo === 'venda'; });
@@ -2603,18 +2640,18 @@ function renderOrigem() {
           return { d: c.nf.dhEmi.slice(0, 10), h: '<tr data-txt="' + esc(txt) + '"><td class="v"><b>' + esc(c.venda) + '</b></td><td class="prod"><b>' + esc(c.nf.dest.nome) + '</b><span>' + esc(c.nf.dest.cnpj) + ' · ' + esc(c.nf.dest.uf) + (c.nf.dest.ie ? ' · contribuinte' : ' · não contribuinte') + '</span></td><td class="v">NF-e ' + esc(c.nf.nNF) + '</td><td class="v">' + dataBR(c.nf.dhEmi) + '</td><td class="r v">' + fmt(totNota(c)) + '</td><td class="acoes"><button type="button" class="btn" data-nota="' + c.id + '">Usar esta venda</button></td></tr>' };
         }).concat(sn.map(function (v) {
           var txt = (v.venda + ' ' + v.cliente + ' sem nota').toLowerCase();
-          return { d: v.data, h: '<tr data-txt="' + esc(txt) + '"><td class="v"><b>' + esc(v.venda) + '</b></td><td class="prod"><b>' + esc(v.cliente) + '</b><span>' + esc(v.papel) + '</span></td><td><span class="pill" style="--c: var(--warn)">Sem nota</span></td><td class="v">' + dataBR(v.data) + '</td><td class="r v">' + fmt(totSn(v)) + '</td><td class="acoes"><button type="button" class="btn" data-snota="' + v.id + '">Usar esta venda</button></td></tr>' };
+          return { d: v.data, h: '<tr data-txt="' + esc(txt) + '"><td class="v"><b>' + esc(v.venda) + '</b></td><td class="prod"><b>' + esc(v.cliente) + '</b><span>' + esc(v.papel) + '</span></td><td><span class="pill warning">Sem nota</span></td><td class="v">' + dataBR(v.data) + '</td><td class="r v">' + fmt(totSn(v)) + '</td><td class="acoes"><button type="button" class="btn" data-snota="' + v.id + '">Usar esta venda</button></td></tr>' };
         })).concat(cg.map(function (c) {
           var u = c.itens.reduce(function (s, x) { return s + emPoder(x); }, 0), v = c.itens.reduce(function (s, x) { return r2(s + emPoder(x) * x.vUn); }, 0);
           var txt = (c.id + ' ' + c.rev + ' consignação').toLowerCase();
-          return { d: c.saida, h: '<tr data-txt="' + esc(txt) + '"><td class="v"><b>' + esc(c.id) + '</b></td><td class="prod"><b>' + esc(c.rev) + '</b><span>' + esc(c.rota) + ' · ' + qfmt(u) + ' un em poder</span></td><td><span class="pill" style="--c: var(--stage-emerald)">Consignação</span></td><td class="v">' + dataBR(c.saida) + '</td><td class="r v">' + fmt(v) + '</td><td class="acoes"><button type="button" class="btn" data-acons="' + c.id + '">Fazer acerto</button></td></tr>' };
+          return { d: c.saida, h: '<tr data-txt="' + esc(txt) + '"><td class="v"><b>' + esc(c.id) + '</b></td><td class="prod"><b>' + esc(c.rev) + '</b><span>' + esc(c.rota) + ' · ' + qfmt(u) + ' un em poder</span></td><td><span class="pill info">Consignação</span></td><td class="v">' + dataBR(c.saida) + '</td><td class="r v">' + fmt(v) + '</td><td class="acoes"><button type="button" class="btn" data-acons="' + c.id + '">Fazer acerto</button></td></tr>' };
         })).sort(function (x, y) { return x.d < y.d ? 1 : -1; });
       body += '<div><div class="lista-h"><span class="lbl">Vendas finalizadas</span><div class="seg chips" role="group" aria-label="Filtrar por nota">' +
         [['todas', 'Todas'], ['nfe', 'Com NF-e'], ['sem', 'Sem nota'], ['consig', 'Consignação']].map(function (o) { return '<button type="button" data-fnota="' + o[0] + '" aria-pressed="' + (fn === o[0]) + '">' + o[1] + '</button>'; }).join('') +
         '</div><div class="fld"><label class="sr" for="fVenda">Filtrar vendas</label><input type="text" id="fVenda" value="' + esc(S.filtro) + '" placeholder="Cliente ou nº da venda ou da NF-e"></div></div>' +
         '<div class="lista tscroll"><table class="tb"><thead><tr><th>Venda</th><th>Cliente</th><th>Nota</th><th>Data</th><th class="r">Valor</th><th class="acoes"></th></tr></thead><tbody>' +
         linhas.map(function (l) { return l.h; }).join('') +
-        '</tbody></table><div class="vazio" id="vVazio" hidden>Nenhuma venda encontrada para esse filtro.</div></div>' +
+        '</tbody></table>' + vazio('busca0', 'searchX', 'Nenhuma venda com esse filtro', 'Confira o número, o cliente ou a nota digitados.', '', ' id="vVazio" hidden') + '</div>' +
         '<p class="fld" style="margin:8px 0 0"><span class="help">Com NF-e, sai a nota de devolução com os tributos da nota original. Sem nota, como nas vendas da Rota Livre, o retorno só ajusta a venda, o estoque e o financeiro. Consignação: no acerto, o que sobrou volta ao estoque e o que foi vendido é cobrado.</span></p></div>';
     }
   }
@@ -2629,28 +2666,29 @@ function renderOrigem() {
         '</div>' +
         '<div class="fgrid"><div class="fld"><label class="lbl" for="fDep">Depósito de entrada</label>' + sel('fDep', S.dep, DEPOSITOS.map(function (d) { return [d, d]; })) + '</div>' +
         '<div class="fld"><label class="lbl" for="fMotE">Motivo</label><input type="text" id="fMotE" list="motE" value="' + esc(S.motE) + '"><datalist id="motE"><option value="Não vendido na rota"><option value="Fim da rota"><option value="Produto avariado na rota"></datalist></div></div>' +
-        '<div class="trocar"><button type="button" class="btn ghost" id="bTroca">Trocar remessa</button></div>';
+        '<div class="trocar"><button type="button" class="btn" id="bTroca">Trocar remessa</button></div>';
     } else {
       var ab = CONSIG.filter(consAberta);
       body += '<div><div class="lista-h"><span class="lbl">Remessas em aberto</span></div><div class="lista tscroll">' + (ab.length ? '<table class="tb"><thead><tr><th>Remessa</th><th>Revendedor</th><th>Saída</th><th class="r">Em poder</th><th class="r">Valor em poder</th><th class="acoes"></th></tr></thead><tbody>' +
         ab.map(function (c) {
           var u = c.itens.reduce(function (s, x) { return s + emPoder(x); }, 0), v = c.itens.reduce(function (s, x) { return r2(s + emPoder(x) * x.vUn); }, 0);
           return '<tr><td class="v"><b>' + esc(c.id) + '</b></td><td class="prod"><b>' + esc(c.rev) + '</b><span>' + esc(c.rota) + '</span></td><td class="v">' + dataBR(c.saida) + '</td><td class="r v">' + qfmt(u) + ' un</td><td class="r v">' + fmt(v) + '</td><td class="acoes"><button type="button" class="btn" data-cons="' + c.id + '">Usar</button></td></tr>';
-        }).join('') + '</tbody></table>' : '<div class="vazio">Nenhuma remessa em consignação com saldo em poder de revendedor.</div>') + '</div>' +
+        }).join('') + '</tbody></table>' : vazio('', 'inbox', 'Nenhuma remessa em poder de revendedor', 'Quando uma remessa em consignação sair, ela aparece aqui até o acerto.', '')) + '</div>' +
         '<p class="fld" style="margin:8px 0 0"><span class="help">A remessa saiu sem NF-e. O revendedor emite nota do que vende; o que sobra volta por aqui e só movimenta o estoque.</span></p></div>';
     }
   }
 
   var sub = m === 'estoque' ? 'Escolha a remessa em consignação que está voltando.' : m === 'venda' ? (S.cons ? 'Acerto da venda em consignação: o que vendeu é cobrado, o que sobrou volta.' : S.sn ? 'Venda sem nota que está voltando.' : 'Escolha a venda finalizada que está voltando.') : 'Informe a chave de acesso da NF-e de entrada ou importe o XML.';
   if (S.desvio) { sub = 'Esta operação não é devolução: o bem volta sem desfazer a venda.'; body = painelDesvio(); }
-  $('secNota').innerHTML = secHead('1', 'file', 'Origem da devolução', sub) + '<div class="bd" style="display:flex;flex-direction:column;gap:14px">' + modos + body + (S.desvio ? '' : blocoDesvio()) + '</div>';
+  $('secNota').innerHTML = secHead('1', 'file', 'Origem da devolução', sub) + '<div class="bd" style="display:flex;flex-direction:column;gap:14px">' + body + (S.desvio ? '' : blocoDesvio()) + '</div>';
 }
 
+function erroBusca(m) { S.erroBusca = m; renderOrigem(); var c = $('fChave'); if (c) c.focus(); }
 function buscarNota(v) {
   var d = String(v || '').replace(/\D/g, '');
-  if (!d) return toast('Informe a chave de acesso ou o número da nota.');
+  if (!d) return erroBusca('Informe a chave de acesso ou o número da nota.');
   var c = NOTAS.filter(function (x) { return x.tipo === 'compra' && (x.nf.chave === d || (d.length <= 9 && String(+x.nf.nNF) === String(+d))); })[0];
-  if (!c) return toast('Nenhuma NF-e autorizada com essa chave ou número. Confira os dígitos ou importe o XML.');
+  if (!c) return erroBusca('Nenhuma NF-e autorizada com essa chave ou número. Confira os dígitos ou importe o XML.');
   carregarNota(c.id);
 }
 
@@ -2717,7 +2755,7 @@ function renderItens(C) {
       '<td><input type="checkbox" data-sel="' + i + '"' + (it.sel && it.qDev > 0 ? ' checked' : '') + (saldo <= 0 ? ' disabled' : '') + ' aria-label="Devolver ' + esc(it.xProd) + '" style="width:15px;height:15px;accent-color:var(--accent)"></td>' +
       '<td class="prod"><b>' + esc(it.xProd) + '</b><span>' + esc(it.cProd) + ' · NCM ' + esc(it.ncm) + (it.cest ? ' · CEST ' + esc(it.cest) : '') + '</span><span class="cf">' + esc(it.cfop) + ' → <b>' + cfD + '</b></span></td>' +
       '<td class="r"><span class="v">' + qfmt(saldo) + '</span><span class="saldo" style="display:block">de ' + qfmt(it.q) + (it.jaDev ? ' · ' + qfmt(it.jaDev) + ' já dev.' : '') + '</span></td>' +
-      '<td class="r"><input class="inp qtd" id="q' + i + '" data-q="' + i + '" inputmode="decimal" value="' + qfmt(it.qDev) + '" aria-label="Quantidade devolvida"' + (saldo <= 0 ? ' disabled' : '') + '>' + (S.erros[i] ? '<span class="erro-q">até ' + qfmt(saldo) + '</span>' : '') + '</td>' +
+      '<td class="r"><input class="inp qtd" id="q' + i + '" data-q="' + i + '" inputmode="decimal" value="' + qfmt(it.qDev) + '" aria-label="Quantidade devolvida"' + (S.erros[i] ? ' aria-invalid="true"' : '') + '' + (saldo <= 0 ? ' disabled' : '') + '>' + (S.erros[i] ? '<span class="erro-q">até ' + qfmt(saldo) + '</span>' : '') + '</td>' +
       (S.tipo === 'venda' ? '<td class="mot"><label class="sr" for="m' + i + '">Motivo do item</label><select id="m' + i + '" data-mot="' + i + '">' + MOTIVOS_ITEM.map(function (m) { return '<option value="' + m.v + '"' + (m.v === it.motivo ? ' selected' : '') + '>' + esc(m.l) + '</option>'; }).join('') + '</select><span>→ ' + esc(motivoItem(it.motivo).dep) + '</span></td>' : '') +
       cellV(R ? R.vProd : 0, fmt(it.vUn) + ' /' + esc(it.uCom)) +
       '<td class="r v t-icms"><span class="cst">' + icC + ' → ' + (dv ? (dv.cst || dv.csosn) : '—') + '</span>' + (R && R.vICMS ? fmt(R.vICMS) : '<span style="color:var(--text-mute)">—</span>') + '</td>' +
@@ -2729,7 +2767,7 @@ function renderItens(C) {
   }).join('');
   var T = C.T;
   var html = secHead('3', 'box', 'Itens a devolver', 'Quantidade limitada ao saldo da nota. Abra o item para ver cada tributo, original e devolução.',
-    '<button type="button" class="btn" id="bTudo">Devolver todo o saldo</button><button type="button" class="btn ghost" id="bLimpa">Limpar</button>') +
+    '<button type="button" class="btn" id="bTudo">Devolver todo o saldo</button><button type="button" class="btn" id="bLimpa">Limpar</button>') +
     '<div class="tscroll"><table class="tb"><thead><tr><th></th><th>Item · CFOP original → devolução</th><th class="r">Saldo</th><th class="r">Qtd. dev.</th>' + (S.tipo === 'venda' ? '<th>Motivo → destino</th>' : '') + '<th class="r">Produtos</th><th class="r">ICMS</th><th class="r">ST</th><th class="r">IPI</th><th class="r">Total item</th><th class="acoes"></th></tr></thead><tbody>' + rows + '</tbody>' +
     '<tfoot><tr><td></td><td>' + T.n + (T.n === 1 ? ' item selecionado' : ' itens selecionados') + '</td><td></td><td></td>' + (S.tipo === 'venda' ? '<td></td>' : '') + '<td class="r v">' + fmt(T.vProd) + '</td><td class="r v">' + fmt(T.vICMS) + '</td><td class="r v">' + fmt(T.vST + T.stRetOutro) + '</td><td class="r v">' + fmt(T.vIPI + T.vIPIDevol) + '</td><td class="r v">' + fmt(T.vNF) + '</td><td class="acoes"></td></tr></tfoot></table></div>';
   $('secItens').innerHTML = html;
@@ -2788,7 +2826,7 @@ function renderAside(C, A) {
   var nat = cfL.length ? natOp(cfL[0]) : '—';
   var ucs = Object.keys(T.ucs).sort();
   var html =
-    '<section class="sec" style="--hue: var(--pos)"><header><div style="min-width:0"><h3>Fechamento fiscal</h3><p>Leiaute do ICMSTot</p></div><div class="dir"><span class="pill" style="--c:' + (T.total ? 'var(--warn)' : 'var(--accent)') + '">' + (T.n ? (T.total ? 'Devolução total' : 'Devolução parcial') : 'Sem itens') + '</span></div></header><div class="bd">' +
+    '<section class="sec" style="--hue: var(--pos)"><header><div style="min-width:0"><h3>Fechamento fiscal</h3><p>Leiaute do ICMSTot</p></div><div class="dir"><span class="pill ' + (T.total ? 'warning' : 'info') + '">' + (T.n ? (T.total ? 'Devolução total' : 'Devolução parcial') : 'Sem itens') + '</span></div></header><div class="bd">' +
     '<div class="plate"><span>Total da NF-e de devolução (vNF)</span><b>' + brl(T.vNF) + '</b><small>' + T.n + (T.n === 1 ? ' item' : ' itens') + ' · ' + (p.tpNF === 1 ? 'saída' : 'entrada própria') + '</small></div>' +
     '<div class="grp-t"><span class="lbl">Somam no total</span></div>' +
     res('Produtos (vProd)', T.vProd) + res('Frete', T.vFrete) + res('Seguro', T.vSeg) + res('Outras despesas', T.vOutro) +
@@ -2814,7 +2852,7 @@ function renderAside(C, A) {
     '</div></section>' +
     (T.n ? blocoFinanceiro(T.vNF) : '') +
     '<div class="fin">' +
-      (podeCancelar() ? '<div class="acao"><button type="button" class="btn lg" id="bCancNf">Cancelar a NF-e ' + esc(S.nf.nNF) + '</button></div>' : '') +
+      (podeCancelar() ? '<div class="acao"><button type="button" class="btn lg dng" id="bCancNf">Cancelar a NF-e ' + esc(S.nf.nNF) + '</button></div>' : '') +
       '<div class="lin"><span class="lbl" style="margin:0">Total da devolução</span><b>' + brl(T.vNF) + '</b><em>' + (cfL.join(' · ') || 'sem CFOP') + '</em></div>' +
       '<div class="acao"><button type="button" class="btn pri lg" id="bEmite"' + (erros ? ' disabled' : '') + '>Emitir NF-e de devolução</button></div>' +
       '<div class="duas"><button type="button" class="btn" id="bXml">' + ICO.code + ' Prévia do XML</button><button type="button" class="btn" id="bRasc">Salvar rascunho</button></div>' +
@@ -2842,22 +2880,22 @@ function renderEstItens() {
     return '<tr class="' + (off ? 'off' : '') + '"><td class="prod"><b>' + esc(x.xProd) + '</b><span>' + esc(x.cProd) + '</span></td>' +
       '<td class="r v">' + qfmt(x.saiu) + '</td><td class="r v">' + qfmt(x.fat) + '</td><td class="r v">' + (x.dev ? qfmt(x.dev) : '—') + '</td>' +
       '<td class="r v"><b>' + qfmt(p) + '</b></td>' +
-      '<td class="r"><input class="inp qtd" id="e' + i + '" data-eq="' + i + '" inputmode="decimal" value="' + qfmt(c.qDev) + '" aria-label="Quantidade que volta"' + (p <= 0 ? ' disabled' : '') + '>' + (S.erros['e' + i] ? '<span class="erro-q">até ' + qfmt(p) + '</span>' : '') + '</td>' +
+      '<td class="r"><input class="inp qtd" id="e' + i + '" data-eq="' + i + '" inputmode="decimal" value="' + qfmt(c.qDev) + '" aria-label="Quantidade que volta"' + (S.erros['e' + i] ? ' aria-invalid="true"' : '') + '' + (p <= 0 ? ' disabled' : '') + '>' + (S.erros['e' + i] ? '<span class="erro-q">até ' + qfmt(p) + '</span>' : '') + '</td>' +
       '<td class="r v">' + (c.qDev ? fmt(c.qDev * x.vUn) : '—') + '<small>' + fmt(x.vUn) + ' /' + esc(x.un) + '</small></td>' +
       '<td class="r v">' + qfmt(r2(p - c.qDev)) + '</td></tr>';
   }).join('');
   var T = somaEst();
   $('secItens').innerHTML = secHead('2', 'box', 'Itens que voltam ao estoque', 'Volta só o que está em poder do revendedor. O que ele já faturou com NF-e não entra.',
-    '<button type="button" class="btn" id="bTudoE">Devolver todo o saldo</button><button type="button" class="btn ghost" id="bLimpaE">Limpar</button>') +
+    '<button type="button" class="btn" id="bTudoE">Devolver todo o saldo</button><button type="button" class="btn" id="bLimpaE">Limpar</button>') +
     '<div class="tscroll"><table class="tb"><thead><tr><th>Produto</th><th class="r">Saiu</th><th class="r">Vendido</th><th class="r">Devolvido</th><th class="r">Em poder</th><th class="r">Volta agora</th><th class="r">Valor (preço)</th><th class="r">Fica em poder</th></tr></thead><tbody>' + rows + '</tbody>' +
     '<tfoot><tr><td>' + T.itens + (T.itens === 1 ? ' item' : ' itens') + ' voltando</td><td></td><td></td><td></td><td></td><td class="r v">' + qfmt(T.un) + '</td><td class="r v">' + fmt(T.valor) + '</td><td class="r v">' + qfmt(T.fica) + '</td></tr></tfoot></table></div>';
 }
 function alertasEst() {
   var T = somaEst(), c = consAtual(), A = [];
-  Object.keys(S.erros).forEach(function (k) { if (S.erros[k]) { var i = +k.slice(1), r = S.cItens[i].ref; A.push({ c: 'var(--neg)', i: 'alert', t: 'Quantidade acima do que está em poder.', d: 'Ajustei ' + r.xProd + ' para ' + qfmt(emPoder(r)) + ' ' + r.un + '.' }); } });
+  Object.keys(S.erros).forEach(function (k) { if (S.erros[k]) { var i = +k.slice(1), r = S.cItens[i].ref; A.push({ c: 'var(--neg)', i: 'alert', t: 'Quantidade acima do que está em poder.', d: 'A quantidade de ' + r.xProd + ' voltou para ' + qfmt(emPoder(r)) + ' ' + r.un + '.' }); } });
   if (!T.un) A.push({ c: 'var(--neg)', i: 'alert', t: 'Nenhuma quantidade para voltar.', d: 'Informe quanto de cada item o revendedor está devolvendo.' });
   else A.push({ c: 'var(--pos)', i: 'ok', t: 'Pronto para estornar.', d: qfmt(T.un) + ' un voltam para ' + S.dep + '.' });
-  A.push({ c: 'var(--color-info)', i: 'info', t: 'Sem documento fiscal.', d: 'A remessa saiu sem NF-e, então o retorno só dá entrada no estoque e não calcula ICMS, IPI, PIS, COFINS nem DIFAL.' });
+  A.push({ c: 'var(--accent)', i: 'info', t: 'Sem documento fiscal.', d: 'A remessa saiu sem NF-e, então o retorno só dá entrada no estoque e não calcula ICMS, IPI, PIS, COFINS nem DIFAL.' });
   if (T.un && T.fica > 0) A.push({ c: 'var(--warn)', i: 'alert', t: 'Ficam ' + qfmt(T.fica) + ' un com ' + c.rev + '.', d: 'A remessa ' + c.id + ' continua aberta para o próximo acerto.' });
   if (T.un && T.fica <= 0) A.push({ c: 'var(--pos)', i: 'ok', t: 'A remessa ' + c.id + ' será encerrada.', d: 'Tudo o que saiu foi vendido com NF-e ou volta agora ao estoque.' });
   return A;
@@ -2873,7 +2911,7 @@ function resU(l, v, zero) { return '<div class="res' + (zero ? ' zero' : '') + '
 function renderEstAside(A) {
   var T = somaEst(), c = consAtual(), erros = A.some(function (a) { return a.c === 'var(--neg)' && a.t.indexOf('Nenhuma') === 0; });
   $('aside').innerHTML =
-    '<section class="sec" style="--hue: var(--warn)"><header><div style="min-width:0"><h3>Retorno ao estoque</h3><p>Movimento sem documento fiscal</p></div><div class="dir"><span class="pill" style="--c: var(--warn)">Sem tributos</span></div></header><div class="bd">' +
+    '<section class="sec" style="--hue: var(--warn)"><header><div style="min-width:0"><h3>Retorno ao estoque</h3><p>Movimento sem documento fiscal</p></div><div class="dir"><span class="pill warning">Sem tributos</span></div></header><div class="bd">' +
     '<div class="plate"><span>Unidades que voltam</span><b>' + qfmt(T.un) + ' un</b><small>' + T.itens + (T.itens === 1 ? ' item' : ' itens') + ' · ' + esc(S.dep) + '</small></div>' +
     '<div class="grp-t"><span class="lbl">Resumo</span></div>' +
     resU('Valor a preço de venda', brl(T.valor), !T.valor) + resU('Fica em poder', qfmt(T.fica) + ' un', !T.fica) +
@@ -3008,8 +3046,8 @@ function blocoFinanceiro(valor) {
   if (!S.finVenc) S.finVenc = addDias(HOJE, 7);
   if (!S.finForma) S.finForma = compra ? 'transf' : (S.sn ? 'acerto' : 'pix');
   var ef = efeitoFin(valor), sitTxt = t.sit === 'pago' ? 'Pago' : (P.some(function (p) { return p.pago; }) ? 'Parcial' : 'Em aberto');
-  return '<section class="sec" style="--hue: var(--stage-blue)"><header><div style="min-width:0"><h3>Financeiro</h3><p>' + (compra ? 'Conta a pagar da nota de entrada' : 'Conta a receber da venda') + '</p></div><div class="dir"><span class="pill" style="--c:' + (t.sit === 'pago' ? 'var(--pos)' : 'var(--warn)') + '">' + sitTxt + '</span></div></header><div class="bd" style="display:flex;flex-direction:column;gap:10px">' +
-    '<div class="parc"><div class="parc-h"><span>' + esc(t.det) + '</span><span class="pill" style="--c:' + (t.caixa === 'fechado' ? 'var(--neg)' : 'var(--pos)') + '">' + (t.caixa === 'fechado' ? 'Caixa fechado ' + dataBR(t.fech) : 'Caixa aberto') + '</span></div>' +
+  return '<section class="sec" style="--hue: var(--stage-blue)"><header><div style="min-width:0"><h3>Financeiro</h3><p>' + (compra ? 'Conta a pagar da nota de entrada' : 'Conta a receber da venda') + '</p></div><div class="dir"><span class="pill ' + (t.sit === 'pago' ? 'success' : 'warning') + '">' + sitTxt + '</span></div></header><div class="bd" style="display:flex;flex-direction:column;gap:10px">' +
+    '<div class="parc"><div class="parc-h"><span>' + esc(t.det) + '</span><span class="pill ' + (t.caixa === 'fechado' ? 'danger' : 'success') + '">' + (t.caixa === 'fechado' ? 'Caixa fechado ' + dataBR(t.fech) : 'Caixa aberto') + '</span></div>' +
       P.map(function (p) { return '<div class="parc-l' + (p.pago ? ' pg' : '') + '"><span>' + p.n + '</span><span>' + dataBR(p.venc) + '</span><b>' + fmt(p.v) + '</b><em>' + (p.pago ? 'paga' : 'em aberto') + '</em></div>'; }).join('') +
     '</div>' +
     '<span class="lbl" style="margin:4px 0 0">O que fazer com ' + brl(valor) + '</span>' +
@@ -3030,21 +3068,21 @@ function blocoResolucao() {
 
 function blocoDesvio() {
   return '<div class="desvio"><span>Não é devolução?</span>' +
-    '<button type="button" class="btn ghost" data-desvio="garantia">Garantia com troca de peça</button>' +
-    '<button type="button" class="btn ghost" data-desvio="retorno">Conserto, industrialização, demonstração, comodato</button></div>';
+    '<button type="button" class="btn sm" data-desvio="garantia">Garantia com troca de peça</button>' +
+    '<button type="button" class="btn sm" data-desvio="retorno">Conserto, industrialização, demonstração, comodato</button></div>';
 }
 
 function painelDesvio() {
   if (S.desvio === 'garantia') {
     return '<div class="al" style="--c: var(--color-info)">' + ICO.info + '<div><b>Garantia com troca de peça não desfaz a venda.</b> A empresa envia a peça nova e recebe a defeituosa, sem nota de devolução. Se o cliente quer o dinheiro de volta ou um crédito, isso é devolução: volte e use Devolução de venda.</div></div>' +
       '<dl class="kv" style="margin:0"><dt>Peça nova</dt><dd>remessa em garantia · CFOP 5.949</dd><dt>Peça defeituosa</dt><dd>entrada sem destaque · CFOP 1.949</dd><dt>Depois</dt><dd class="txt">a defeituosa volta ao fornecedor pela devolução de compra</dd><dt>Processo</dt><dd class="txt">Garantia em Fluxos e regras · SPEC Garantia (planejado)</dd></dl>' +
-      '<div class="trocar" style="gap:8px"><button type="button" class="btn ghost" id="bVoltaDev">Voltar à devolução</button><button type="button" class="btn pri" id="bAbreGar">Abrir garantia</button></div>';
+      '<div class="trocar" style="gap:8px"><button type="button" class="btn" id="bVoltaDev">Voltar à devolução</button><button type="button" class="btn pri" id="bAbreGar">Abrir garantia</button></div>';
   }
   return '<div class="al" style="--c: var(--color-info)">' + ICO.info + '<div><b>Retorno não é devolução.</b> O bem nunca mudou de dono e só está voltando: a nota é normal, em CFOP 5.9xx / 1.9xx, e mexe em bens de terceiros, não no estoque próprio.</div></div>' +
     '<div class="lista tscroll"><table class="tb"><thead><tr><th>Operação</th><th>Remessa → retorno</th><th>Onde fica</th><th class="acoes"></th></tr></thead><tbody>' +
     RETORNOS.map(function (r, i) { return '<tr><td class="prod"><b>' + esc(r[0]) + '</b></td><td class="v" style="white-space:normal">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td class="acoes"><button type="button" class="btn" data-ret="' + i + '">Abrir</button></td></tr>'; }).join('') +
     '</tbody></table></div><p class="fld" style="margin:0"><span class="help">CFOPs a validar com o contador e o RICMS da UF.</span></p>' +
-    '<div class="trocar"><button type="button" class="btn ghost" id="bVoltaDev">Voltar à devolução</button></div>';
+    '<div class="trocar"><button type="button" class="btn" id="bVoltaDev">Voltar à devolução</button></div>';
 }
 function asideDesvio() {
   return '<section class="sec"><header><div style="min-width:0"><h3>' + (S.desvio === 'garantia' ? 'Garantia' : 'Remessa e retorno') + '</h3><p>Fora da tela de devolução</p></div></header><div class="bd"><dl class="kv" style="margin:0">' +
@@ -3070,14 +3108,14 @@ function renderRefazer() {
   var A = [];
   if (!n) A.push({ c: 'var(--neg)', i: 'alert', t: 'Nenhum item para refazer.', d: 'Informe a quantidade de ao menos um item.' });
   else A.push({ c: 'var(--pos)', i: 'ok', t: 'Pronto para abrir a OS.', d: n + (n === 1 ? ' item' : ' itens') + ' entram na fila de produção com o motivo "' + S.refMot + '".' });
-  A.push({ c: 'var(--color-info)', i: 'info', t: 'Sem nota e sem estoque nesta etapa.', d: 'Os insumos baixam quando a OS de retrabalho produzir.' });
+  A.push({ c: 'var(--accent)', i: 'info', t: 'Sem nota e sem estoque nesta etapa.', d: 'Os insumos baixam quando a OS de retrabalho produzir.' });
   A.push(S.refTipo === 'garantia'
     ? { c: 'var(--warn)', i: 'alert', t: 'Garantia: sem cobrança.', d: 'O custo da refação vai para perda de qualidade e entra no relatório por motivo.' }
-    : { c: 'var(--color-info)', i: 'info', t: 'Cobrável: gera venda nova.', d: 'Os itens refeitos viram uma venda vinculada a ' + (S.venda || 'esta venda') + '.' });
+    : { c: 'var(--accent)', i: 'info', t: 'Cobrável: gera venda nova.', d: 'Os itens refeitos viram uma venda vinculada a ' + (S.venda || 'esta venda') + '.' });
   $('secValid').innerHTML = secHead('3', 'alert', 'Conferência', 'Antes de abrir a OS.') + '<div class="bd"><div class="alertas">' + A.map(function (a) {
     return '<div class="al" style="--c:' + a.c + '">' + ICO[a.i] + '<div><b>' + esc(a.t) + '</b> ' + esc(a.d) + '</div></div>';
   }).join('') + '</div></div>';
-  $('aside').innerHTML = '<section class="sec" style="--hue: var(--stage-emerald)"><header><div style="min-width:0"><h3>Refação</h3><p>OS de retrabalho</p></div><div class="dir"><span class="pill" style="--c:' + (S.refTipo === 'garantia' ? 'var(--warn)' : 'var(--accent)') + '">' + (S.refTipo === 'garantia' ? 'Garantia' : 'Cobrável') + '</span></div></header><div class="bd">' +
+  $('aside').innerHTML = '<section class="sec" style="--hue: var(--stage-emerald)"><header><div style="min-width:0"><h3>Refação</h3><p>OS de retrabalho</p></div><div class="dir"><span class="pill ' + (S.refTipo === 'garantia' ? 'warning' : 'info') + '">' + (S.refTipo === 'garantia' ? 'Garantia' : 'Cobrável') + '</span></div></header><div class="bd">' +
     '<div class="plate"><span>Itens a refazer</span><b>' + n + '</b><small>vinculados a ' + esc(S.venda || 'NF-e ' + S.nf.nNF) + '</small></div>' +
     '<dl class="kv" style="margin:12px 0 0"><dt>Documento</dt><dd class="txt">OS de retrabalho</dd><dt>Nota fiscal</dt><dd class="txt">Nenhuma nesta etapa</dd><dt>Estoque</dt><dd class="txt">Baixa na produção</dd><dt>Cobrança</dt><dd class="txt">' + (S.refTipo === 'garantia' ? 'Nenhuma' : 'Venda nova') + '</dd></dl></div></section>' +
     '<div class="fin"><div class="lin"><span class="lbl" style="margin:0">Refazer</span><b>' + n + (n === 1 ? ' item' : ' itens') + '</b></div><div class="acao"><button type="button" class="btn pri lg" id="bCriaOs"' + (n ? '' : ' disabled') + '>Criar OS de retrabalho</button></div><span class="msg">A ocorrência fica registrada na venda.</span></div>';
@@ -3098,7 +3136,7 @@ function renderAbater() {
   var A = [];
   if (!T.ab) A.push({ c: 'var(--neg)', i: 'alert', t: 'Nenhum abatimento informado.', d: 'Informe o percentual de ao menos um item.' });
   else A.push({ c: 'var(--pos)', i: 'ok', t: 'Pronto para emitir.', d: 'Nota de Crédito de ' + brl(T.ab) + ' referenciando a NF-e ' + S.nf.nNF + '.' });
-  A.push({ c: 'var(--color-info)', i: 'info', t: 'Sem devolução física.', d: 'O estoque não muda e a venda continua valendo pelo novo valor.' });
+  A.push({ c: 'var(--accent)', i: 'info', t: 'Sem devolução física.', d: 'O estoque não muda e a venda continua valendo pelo novo valor.' });
   A.push({ c: 'var(--warn)', i: 'alert', t: 'Efeito no ICMS a validar com o contador.', d: 'A Nota de Crédito (finNFe 5, tipo 04) vale desde 03/08/2026 e foi desenhada para IBS/CBS.' + (temIbs ? ' Esta venda tem IBS/CBS, que saem reduzidos na mesma proporção.' : '') });
   $('secValid').innerHTML = secHead('3', 'alert', 'Validação fiscal', 'Antes de emitir a Nota de Crédito.') + '<div class="bd"><div class="alertas">' + A.map(function (a) {
     return '<div class="al" style="--c:' + a.c + '">' + ICO[a.i] + '<div><b>' + esc(a.t) + '</b> ' + esc(a.d) + '</div></div>';
@@ -3110,7 +3148,6 @@ function renderAbater() {
     '<div class="fin"><div class="lin"><span class="lbl" style="margin:0">Abatimento</span><b>' + brl(T.ab) + '</b></div><div class="acao"><button type="button" class="btn pri lg" id="bEmiteCred"' + (T.ab ? '' : ' disabled') + '>Emitir Nota de Crédito</button></div><span class="msg">Você revisa antes de transmitir.</span></div>';
 }
 
-ICO.plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>';
 /* ---------- áreas de acesso e consulta por área (a devolução não fica na venda) ---------- */
 var AREAS = [
   { v: 'vendas', l: 'Vendas', menu: 'Vendas › Devoluções', modo: 'venda', novo: 'Nova devolução de venda',
@@ -3121,14 +3158,14 @@ var AREAS = [
 function areaAtual() { return AREAS.filter(function (a) { return a.v === S.area; })[0]; }
 
 var ESTADOS_DEV = {
-  rascunho: ['Rascunho', 'var(--text-mute)'],
-  recebimento: ['Aguardando recebimento', 'var(--warn)'],
-  autorizada: ['Nota autorizada', 'var(--accent)'],
-  financeiro: ['Financeiro pendente', 'var(--warn)'],
-  expedida: ['Expedida', 'var(--accent)'],
-  producao: ['Em produção', 'var(--accent)'],
-  concluida: ['Concluída', 'var(--pos)'],
-  cancelada: ['Cancelada', 'var(--neg)']
+  rascunho: ['Rascunho', 'outline'],
+  recebimento: ['Aguardando recebimento', 'warning'],
+  autorizada: ['Nota autorizada', 'success'],
+  financeiro: ['Financeiro pendente', 'warning'],
+  expedida: ['Expedida', 'info'],
+  producao: ['Em produção', 'warning'],
+  concluida: ['Concluída', 'success'],
+  cancelada: ['Cancelada', 'outline']
 };
 
 /* Registros de exemplo — nomes e números fictícios. */
@@ -3160,44 +3197,93 @@ var LISTA = {
 };
 
 function renderAreas() {
-  var a = areaAtual(), criar = S.view === 'create';
+  var a = areaAtual(), criar = S.view === 'create', est3 = a.v === 'estoque';
+  var nome = est3 ? 'Retornos de consignação' : 'Devoluções', regs = LISTA[a.v], sub;
+  if (criar) sub = esc(a.desc.split('. ')[0].replace(/\.$/, '')) + '.';
+  else {
+    var pend = regs.filter(function (r) { return r.est !== 'concluida' && r.est !== 'cancelada'; }).length;
+    sub = regs.length + (est3 ? ' retornos' : ' devoluções') + ' · ' + pend + ' em andamento · ' +
+      (est3 ? qfmt(regs.reduce(function (t, r) { return t + r.un; }, 0)) + ' un de volta' : brl(regs.reduce(function (t, r) { return r2(t + r.valor); }, 0)) + ' devolvidos');
+  }
   $('pgH').innerHTML =
-    '<div style="min-width:0;flex:1 1 420px"><nav class="trilha" aria-label="Você está em"><span>' + esc(a.l) + '</span><span>' + (a.v === 'estoque' ? 'Retornos de consignação' : 'Devoluções') + '</span>' + (criar ? '<span>Nova</span>' : '') + '</nav>' +
-    '<h1>' + (criar ? esc(a.novo) : (a.v === 'estoque' ? 'Retornos de consignação' : 'Devoluções de ' + (a.v === 'vendas' ? 'venda' : 'compra'))) + '</h1>' +
-    '<p>' + esc(a.desc) + '</p></div>' +
-    '<div class="dir">' + (criar ? '<button type="button" class="btn" id="bVoltaLista">Voltar à lista</button>' : '<button type="button" class="btn pri" id="bNovaDev">' + ICO.plus + ' ' + esc(a.novo) + '</button>') + '</div>';
+    '<div class="tit">' +
+    '<h1>' + (criar ? esc(a.novo) : (est3 ? nome : 'Devoluções de ' + (a.v === 'vendas' ? 'venda' : 'compra'))) + '</h1>' +
+    '<p>' + sub + '</p></div>' +
+    '<div class="dir">' + (criar ? '<button type="button" class="btn" id="bVoltaLista">Voltar à lista</button>' : '<button type="button" class="btn pri sm" id="bNovaDev">' + esc(a.novo) + '</button>') + '</div>';
 }
+
+function kpi(rot, valor, nota) { return '<div><span class="k-l">' + rot + '</span><b>' + valor + '</b><span class="sub">' + nota + '</span></div>'; }
 
 function renderLista() {
   var a = areaAtual(), regs = LISTA[a.v], f = (S.busca2 || '').toLowerCase().trim(), est = S.filtroEst || 'todos';
   var cont = { todos: regs.length }; regs.forEach(function (r) { cont[r.est] = (cont[r.est] || 0) + 1; });
   var vis = regs.filter(function (r) { return (est === 'todos' || r.est === est) && (!f || (r.id + ' ' + r.quem + ' ' + r.origem + ' ' + r.doc).toLowerCase().indexOf(f) >= 0); });
   var pend = regs.filter(function (r) { return r.est !== 'concluida' && r.est !== 'cancelada'; });
-  var chips = ['todos'].concat(Object.keys(ESTADOS_DEV).filter(function (k) { return cont[k]; })).map(function (k) {
-    return '<button type="button" data-fest="' + k + '" aria-pressed="' + (est === k) + '">' + (k === 'todos' ? 'Todas' : ESTADOS_DEV[k][0]) + ' <span class="num">' + cont[k] + '</span></button>';
+  var est3 = a.v === 'estoque', uni = est3 ? ['retorno', 'retornos'] : ['devolução', 'devoluções'];
+  var abas = ['todos'].concat(Object.keys(ESTADOS_DEV).filter(function (k) { return cont[k]; })).map(function (k) {
+    return '<button type="button" data-fest="' + k + '"' + (est === k ? ' aria-current="page"' : '') + '>' + (k === 'todos' ? 'Todas' : ESTADOS_DEV[k][0]) + '<span class="n">' + cont[k] + '</span></button>';
   }).join('');
-  var est3 = a.v === 'estoque';
   var rows = vis.map(function (r) {
     var e = ESTADOS_DEV[r.est];
-    return '<tr data-reg="' + r.id + '" tabindex="0"><td class="v"><b>' + r.id + '</b><small>' + dataBR(r.data) + '</small></td>' +
+    return '<tr data-reg="' + r.id + '" tabindex="0" role="button" aria-label="Abrir ' + r.id + ', ' + esc(r.quem) + '"><td class="v"><b>' + r.id + '</b><small>' + dataBR(r.data) + '</small></td>' +
       '<td class="prod"><b>' + esc(r.quem) + '</b><span>' + esc(r.origem) + '</span></td>' +
       '<td>' + esc(r.res) + '<span class="saldo" style="display:block">' + esc(r.motivo) + '</span></td>' +
       '<td>' + esc(r.doc) + '</td>' +
       '<td class="r v">' + (est3 ? qfmt(r.un) + ' un<small>' + fmt(r.valor) + '</small>' : (r.valor ? fmt(r.valor) : '—')) + '</td>' +
-      '<td><span class="pill" style="--c:' + e[1] + '">' + e[0] + '</span></td></tr>';
+      '<td><span class="pill ' + e[1] + '">' + e[0] + '</span></td></tr>';
   }).join('');
+  var nada = vazio('busca0', 'searchX',
+    f ? 'Nada para “' + esc(S.busca2.trim()) + '”' : 'Nenhum registro neste estado',
+    f ? 'Confira o número, o nome ou a nota, ou limpe os filtros.' : 'Escolha outra aba para ver os demais.',
+    '<button type="button" class="btn sm" id="bLimpaFiltro">Limpar filtros</button>');
   $('vLista').innerHTML =
-    '<div class="kpis">' +
-      '<div><span class="lbl">Neste mês</span><b class="num">' + regs.length + '</b><span class="sub">' + (est3 ? 'retornos' : 'devoluções') + '</span></div>' +
-      '<div><span class="lbl">Em andamento</span><b class="num">' + pend.length + '</b><span class="sub">esperando etapa</span></div>' +
-      '<div><span class="lbl">' + (est3 ? 'Unidades de volta' : 'Valor devolvido') + '</span><b class="num">' + (est3 ? qfmt(regs.reduce(function (s, r) { return s + r.un; }, 0)) + ' un' : brl(regs.reduce(function (s, r) { return r2(s + r.valor); }, 0))) + '</b><span class="sub">exemplo</span></div>' +
-    '</div>' +
-    '<section class="sec"><header><div style="min-width:0"><h3>' + (est3 ? 'Retornos' : 'Devoluções') + '</h3><p>Cada etapa (recebimento, fiscal, financeiro) pega daqui o que é seu.</p></div>' +
-      '<div class="dir fld" style="flex:0 1 300px"><label class="sr" for="fBusca2">Buscar</label><input type="text" id="fBusca2" value="' + esc(S.busca2 || '') + '" placeholder="Número, ' + (a.v === 'compras' ? 'fornecedor' : a.v === 'estoque' ? 'revendedor' : 'cliente') + ' ou nota"></div></header>' +
-      '<div class="bd" style="padding-bottom:0"><div class="seg chips" role="group" aria-label="Filtrar por estado">' + chips + '</div></div>' +
-      '<div class="tscroll" style="margin-top:12px"><table class="tb"><thead><tr><th>Número</th><th>' + (a.v === 'compras' ? 'Fornecedor · nota de entrada' : a.v === 'estoque' ? 'Revendedor · remessa' : 'Cliente · venda') + '</th><th>Resolução · motivo</th><th>Documento</th><th class="r">' + (est3 ? 'Quantidade' : 'Valor') + '</th><th>Estado</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="6"><div class="vazio">Nenhum registro com esse filtro.</div></td></tr>') + '</tbody></table></div></section>';
+    '<nav class="ds-tabbar tabbar" aria-label="Filtrar por estado">' + abas + '</nav>' +
+    '<div class="corpo lista-v">' +
+      '<div class="kpis">' +
+        kpi('Registradas', regs.length, uni[1] + ' no período') +
+        kpi('Em andamento', pend.length, 'esperando uma etapa') +
+        kpi(est3 ? 'Unidades de volta' : 'Valor devolvido', est3 ? qfmt(regs.reduce(function (t, r) { return t + r.un; }, 0)) + ' un' : brl(regs.reduce(function (t, r) { return r2(t + r.valor); }, 0)), 'soma do período') +
+      '</div>' +
+      '<section class="sec"><header><div style="min-width:0;flex:1 1 240px"><h3>' + (est3 ? 'Retornos' : 'Devoluções') + '</h3><p>Cada etapa (recebimento, fiscal, financeiro) pega daqui o que é seu.</p></div>' +
+        '<div class="tsearch">' + ICO.search + '<input type="text" id="fBusca2" aria-label="Buscar ' + uni[1] + '" value="' + esc(S.busca2 || '') + '" placeholder="Número, ' + (a.v === 'compras' ? 'fornecedor' : est3 ? 'revendedor' : 'cliente') + ' ou nota"><kbd>/</kbd></div></header>' +
+        (vis.length
+          ? '<div class="tscroll"><table class="tb compacto"><thead><tr><th>Número</th><th>' + (a.v === 'compras' ? 'Fornecedor · nota de entrada' : est3 ? 'Revendedor · remessa' : 'Cliente · venda') + '</th><th>Resolução · motivo</th><th>Documento</th><th class="r">' + (est3 ? 'Quantidade' : 'Valor') + '</th><th>Estado</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+            '<div class="tb-pe"><span><b>1–' + vis.length + '</b> de ' + vis.length + ' ' + uni[vis.length === 1 ? 0 : 1] + '</span>' +
+            '<span class="pgn"><button type="button" class="btn sm ic" disabled aria-label="Página anterior">' + ICO.chevL + '</button><span class="on" aria-current="page">1</span><button type="button" class="btn sm ic" disabled aria-label="Próxima página">' + ICO.chevR + '</button></span></div>'
+          : '<div style="padding:12px">' + nada + '</div>') +
+      '</section>' +
+    '</div>';
 }
+
+/* ---------- gaveta de detalhe (Drawer do DS) e modal: foco preso e devolvido ---------- */
+var volta = null;
+function devolveFoco() { var v = volta; volta = null; if (v && document.contains(v)) v.focus(); }
+function prende(raiz, e) {
+  if (e.key !== 'Tab') return;
+  var f = raiz.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+  if (!f.length) return;
+  var p = f[0], u = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === p) { e.preventDefault(); u.focus(); }
+  else if (!e.shiftKey && document.activeElement === u) { e.preventDefault(); p.focus(); }
+}
+function abreGav(id, de) {
+  var a = areaAtual(), r = LISTA[a.v].filter(function (x) { return x.id === id; })[0];
+  if (!r) return;
+  var e = ESTADOS_DEV[r.est], est3 = a.v === 'estoque', g = $('gav');
+  volta = de || document.activeElement;
+  g.innerHTML = '<div class="veu"></div><aside role="dialog" aria-modal="true" aria-labelledby="gT">' +
+    '<div class="g-top"><span class="pill ' + e[1] + '">' + e[0] + '</span><button type="button" class="g-x" id="gX" aria-label="Fechar">' + ICO.x + '</button></div>' +
+    '<div class="g-tit"><h3 id="gT">' + r.id + '</h3><p>' + esc(r.quem) + ' · ' + dataBR(r.data) + '</p></div>' +
+    '<div class="g-corpo">' +
+      '<section class="g-sec"><h4>Origem</h4><dl class="kv"><dt>' + (a.v === 'compras' ? 'Nota de entrada' : est3 ? 'Remessa' : 'Venda') + '</dt><dd>' + esc(r.origem) + '</dd></dl></section>' +
+      '<section class="g-sec"><h4>Resolução</h4><dl class="kv"><dt>Tipo</dt><dd class="txt">' + esc(r.res) + '</dd><dt>Motivo</dt><dd class="txt">' + esc(r.motivo) + '</dd></dl></section>' +
+      '<section class="g-sec"><h4>Documento e valor</h4><dl class="kv"><dt>Documento</dt><dd class="txt">' + esc(r.doc) + '</dd><dt>' + (est3 ? 'Quantidade' : 'Valor') + '</dt><dd>' + (est3 ? qfmt(r.un) + ' un · ' + brl(r.valor) : (r.valor ? brl(r.valor) : '—')) + '</dd></dl></section>' +
+    '</div>' +
+    '<div class="g-pe"><button type="button" class="btn sm" id="gFecha">Fechar</button></div></aside>';
+  g.hidden = false; $('gX').focus();
+}
+function fechaGav() { var g = $('gav'); if (g.hidden) return; g.hidden = true; g.innerHTML = ''; devolveFoco(); }
+function fechaOvl() { var o = $('ovl'); if (o.hidden) return; o.hidden = true; devolveFoco(); }
 
 function renderPagina() {
   renderAreas();
@@ -3253,31 +3339,31 @@ function blocoSn() {
     '<div><span class="lbl">Documento fiscal</span><b>Sem nota</b><span class="sub">O retorno só movimenta o estoque</span></div></div>' +
     '<div class="fgrid"><div class="fld"><label class="lbl" for="fDep">Depósito de entrada</label>' + sel('fDep', S.dep, DEPOSITOS.map(function (d) { return [d, d]; })) + '</div>' +
     '<div class="fld"><label class="lbl" for="fMotE">Motivo</label><input type="text" id="fMotE" list="motE" value="' + esc(S.motE) + '"><datalist id="motE"><option value="Não vendido na rota"><option value="Fim da rota"><option value="Produto avariado na rota"><option value="Desistência do cliente"></datalist></div></div>' +
-    '<div class="trocar"><button type="button" class="btn ghost" id="bTroca">Trocar venda</button></div>';
+    '<div class="trocar"><button type="button" class="btn" id="bTroca">Trocar venda</button></div>';
 }
 function renderSnItens() {
   var rows = S.snItens.map(function (c, i) {
     var x = c.ref, p = snSaldo(x);
     return '<tr class="' + (c.qDev > 0 ? '' : 'off') + '"><td class="prod"><b>' + esc(x.xProd) + '</b><span>' + esc(x.cProd) + '</span></td>' +
       '<td class="r v">' + qfmt(x.q) + '</td><td class="r v">' + (x.jaDev ? qfmt(x.jaDev) : '—') + '</td><td class="r v"><b>' + qfmt(p) + '</b></td>' +
-      '<td class="r"><input class="inp qtd" id="sn' + i + '" data-snq="' + i + '" inputmode="decimal" value="' + qfmt(c.qDev) + '" aria-label="Quantidade que volta"' + (p <= 0 ? ' disabled' : '') + '>' + (S.erros['sn' + i] ? '<span class="erro-q">até ' + qfmt(p) + '</span>' : '') + '</td>' +
+      '<td class="r"><input class="inp qtd" id="sn' + i + '" data-snq="' + i + '" inputmode="decimal" value="' + qfmt(c.qDev) + '" aria-label="Quantidade que volta"' + (S.erros['sn' + i] ? ' aria-invalid="true"' : '') + '' + (p <= 0 ? ' disabled' : '') + '>' + (S.erros['sn' + i] ? '<span class="erro-q">até ' + qfmt(p) + '</span>' : '') + '</td>' +
       '<td class="r v">' + (c.qDev ? fmt(c.qDev * x.vUn) : '—') + '<small>' + fmt(x.vUn) + ' /' + esc(x.un) + '</small></td></tr>';
   }).join('');
   var T = somaSn();
   $('secItens').innerHTML = secHead('2', 'box', 'Itens que voltam ao estoque', 'Limitado ao que foi vendido menos o que já voltou.',
-    '<button type="button" class="btn" id="bTudoSn">Devolver todo o saldo</button><button type="button" class="btn ghost" id="bLimpaSn">Limpar</button>') +
+    '<button type="button" class="btn" id="bTudoSn">Devolver todo o saldo</button><button type="button" class="btn" id="bLimpaSn">Limpar</button>') +
     '<div class="tscroll"><table class="tb"><thead><tr><th>Produto</th><th class="r">Vendido</th><th class="r">Já voltou</th><th class="r">Pode voltar</th><th class="r">Volta agora</th><th class="r">Valor</th></tr></thead><tbody>' + rows + '</tbody>' +
     '<tfoot><tr><td>' + T.itens + (T.itens === 1 ? ' item' : ' itens') + ' voltando</td><td></td><td></td><td></td><td class="r v">' + qfmt(T.un) + '</td><td class="r v">' + fmt(T.valor) + '</td></tr></tfoot></table></div>';
   var A = [];
-  Object.keys(S.erros).forEach(function (k) { if (S.erros[k] && k.indexOf('sn') === 0) A.push({ c: 'var(--warn)', i: 'alert', t: 'Quantidade acima do que pode voltar.', d: 'Ajustei para o saldo da venda.' }); });
+  Object.keys(S.erros).forEach(function (k) { if (S.erros[k] && k.indexOf('sn') === 0) A.push({ c: 'var(--warn)', i: 'alert', t: 'Quantidade acima do que pode voltar.', d: 'A quantidade voltou para o saldo da venda.' }); });
   if (!T.un) A.push({ c: 'var(--neg)', i: 'alert', t: 'Nenhuma quantidade para voltar.', d: 'Informe quanto de cada item está voltando.' });
   else A.push({ c: 'var(--pos)', i: 'ok', t: 'Pronto para estornar.', d: qfmt(T.un) + ' un voltam para ' + S.dep + ' e a venda ' + snAtual().venda + ' é reduzida em ' + brl(T.valor) + '.' });
-  A.push({ c: 'var(--color-info)', i: 'info', t: 'Venda sem documento fiscal.', d: 'Não há nota de devolução nem tributos: o retorno ajusta a venda, o estoque e o financeiro.' });
+  A.push({ c: 'var(--accent)', i: 'info', t: 'Venda sem documento fiscal.', d: 'Não há nota de devolução nem tributos: o retorno ajusta a venda, o estoque e o financeiro.' });
   $('secValid').innerHTML = secHead('3', 'alert', 'Conferência', 'Antes de estornar ao estoque.') + '<div class="bd"><div class="alertas">' + A.map(function (a) {
     return '<div class="al" style="--c:' + a.c + '">' + ICO[a.i] + '<div><b>' + esc(a.t) + '</b> ' + esc(a.d) + '</div></div>';
   }).join('') + '</div></div>';
   var erros = A.some(function (a) { return a.c === 'var(--neg)' && a.t.indexOf('Nenhuma') === 0; });
-  $('aside').innerHTML = '<section class="sec" style="--hue: var(--warn)"><header><div style="min-width:0"><h3>Retorno ao estoque</h3><p>Venda sem nota</p></div><div class="dir"><span class="pill" style="--c: var(--warn)">Sem tributos</span></div></header><div class="bd">' +
+  $('aside').innerHTML = '<section class="sec" style="--hue: var(--warn)"><header><div style="min-width:0"><h3>Retorno ao estoque</h3><p>Venda sem nota</p></div><div class="dir"><span class="pill warning">Sem tributos</span></div></header><div class="bd">' +
     '<div class="plate"><span>Unidades que voltam</span><b>' + qfmt(T.un) + ' un</b><small>' + brl(T.valor) + ' · ' + esc(S.dep) + '</small></div>' +
     '<dl class="kv" style="margin:12px 0 0"><dt>Venda</dt><dd>' + esc(snAtual().venda) + '</dd><dt>Documento fiscal</dt><dd class="txt">Nenhum</dd><dt>Comissão</dt><dd class="txt">Estorno proporcional</dd></dl></div></section>' +
     (T.valor ? blocoFinanceiro(T.valor) : '') +
@@ -3321,30 +3407,30 @@ function blocoAc() {
     '<div><span class="lbl">Em poder do revendedor</span><b class="num">' + qfmt(u) + ' un</b><span class="sub">' + (c.acertos.length ? 'Acertos anteriores: ' + c.acertos.map(esc).join(', ') : 'Primeiro acerto') + '</span></div></div>' +
     '<div class="fgrid"><div class="fld"><label class="lbl" for="fDep">Depósito de entrada do que sobrou</label>' + sel('fDep', S.dep, DEPOSITOS.map(function (d) { return [d, d]; })) + '</div>' +
     '<div class="fld"><label class="lbl" for="fMotE">Observação</label><input type="text" id="fMotE" list="motE" value="' + esc(S.motE) + '"><datalist id="motE"><option value="Não vendido na rota"><option value="Fim da rota"><option value="Produto avariado na rota"></datalist></div></div>' +
-    '<div class="trocar"><button type="button" class="btn ghost" id="bTroca">Trocar remessa</button></div>';
+    '<div class="trocar"><button type="button" class="btn" id="bTroca">Trocar remessa</button></div>';
 }
 function renderAcerto() {
   var rows = S.cItens.map(function (c, i) {
     var x = c.ref, p = emPoder(x), fica = r2(p - c.qVen - c.qVol);
     return '<tr class="' + (c.qVen || c.qVol ? '' : 'off') + '"><td class="prod"><b>' + esc(x.xProd) + '</b><span>' + esc(x.cProd) + ' · ' + fmt(x.vUn) + ' /' + esc(x.un) + '</span></td>' +
       '<td class="r v">' + qfmt(x.saiu) + '</td><td class="r v">' + (x.fat || x.dev ? qfmt(r2(x.fat + x.dev)) : '—') + '</td><td class="r v"><b>' + qfmt(p) + '</b></td>' +
-      '<td class="r"><input class="inp qtd" id="av' + i + '" data-acv="' + i + '" inputmode="decimal" value="' + qfmt(c.qVen) + '" aria-label="Quantidade vendida"' + (p <= 0 ? ' disabled' : '') + '>' + (S.erros['av' + i] ? '<span class="erro-q">até ' + qfmt(p) + '</span>' : '') + '</td>' +
-      '<td class="r"><input class="inp qtd" id="ar' + i + '" data-acr="' + i + '" inputmode="decimal" value="' + qfmt(c.qVol) + '" aria-label="Quantidade que volta"' + (p <= 0 ? ' disabled' : '') + '>' + (S.erros['ar' + i] ? '<span class="erro-q">até ' + qfmt(r2(p - c.qVen)) + '</span>' : '') + '</td>' +
+      '<td class="r"><input class="inp qtd" id="av' + i + '" data-acv="' + i + '" inputmode="decimal" value="' + qfmt(c.qVen) + '" aria-label="Quantidade vendida"' + (S.erros['av' + i] ? ' aria-invalid="true"' : '') + '' + (p <= 0 ? ' disabled' : '') + '>' + (S.erros['av' + i] ? '<span class="erro-q">até ' + qfmt(p) + '</span>' : '') + '</td>' +
+      '<td class="r"><input class="inp qtd" id="ar' + i + '" data-acr="' + i + '" inputmode="decimal" value="' + qfmt(c.qVol) + '" aria-label="Quantidade que volta"' + (S.erros['ar' + i] ? ' aria-invalid="true"' : '') + '' + (p <= 0 ? ' disabled' : '') + '>' + (S.erros['ar' + i] ? '<span class="erro-q">até ' + qfmt(r2(p - c.qVen)) + '</span>' : '') + '</td>' +
       '<td class="r v">' + (fica ? qfmt(fica) : '—') + '</td>' +
       '<td class="r v">' + (c.qVen ? fmt(c.qVen * x.vUn) : '—') + '</td></tr>';
   }).join('');
   var T = somaAc(), c = consAtual();
   $('secItens').innerHTML = secHead('2', 'box', 'Acerto da remessa', 'Para cada item: quanto o revendedor vendeu (é cobrado) e quanto sobrou e volta (entra no estoque).',
-    '<button type="button" class="btn" id="bAcTudoVolta">Tudo volta</button><button type="button" class="btn ghost" id="bAcTudoVen">Tudo vendido</button>') +
+    '<button type="button" class="btn" id="bAcTudoVolta">Tudo volta</button><button type="button" class="btn" id="bAcTudoVen">Tudo vendido</button>') +
     '<div class="tscroll"><table class="tb"><thead><tr><th>Produto</th><th class="r">Saiu</th><th class="r">Já acertado</th><th class="r">Em poder</th><th class="r">Vendeu</th><th class="r">Volta</th><th class="r">Fica com ele</th><th class="r">A cobrar</th></tr></thead><tbody>' + rows + '</tbody>' +
     '<tfoot><tr><td>Total do acerto</td><td></td><td></td><td></td><td class="r v">' + qfmt(T.ven) + '</td><td class="r v">' + qfmt(T.vol) + '</td><td class="r v">' + qfmt(T.fica) + '</td><td class="r v">' + fmt(T.vVen) + '</td></tr></tfoot></table></div>';
   var A = [];
-  Object.keys(S.erros).forEach(function (k) { if (S.erros[k] && /^a[vr]/.test(k)) A.push({ c: 'var(--warn)', i: 'alert', t: 'Quantidade acima do que está em poder.', d: 'Ajustei para o saldo do item.' }); });
+  Object.keys(S.erros).forEach(function (k) { if (S.erros[k] && /^a[vr]/.test(k)) A.push({ c: 'var(--warn)', i: 'alert', t: 'Quantidade acima do que está em poder.', d: 'A quantidade voltou para o saldo do item.' }); });
   if (!T.ven && !T.vol) A.push({ c: 'var(--neg)', i: 'alert', t: 'Nada informado.', d: 'Informe quanto foi vendido e quanto volta.' });
   else A.push({ c: 'var(--pos)', i: 'ok', t: 'Pronto para fechar o acerto.', d: (T.vol ? qfmt(T.vol) + ' un voltam para ' + S.dep + '. ' : '') + (T.ven ? qfmt(T.ven) + ' un vendidas geram cobrança de ' + brl(T.vVen) + '.' : 'Nada a cobrar.') });
   if ((T.ven || T.vol) && T.fica > 0) A.push({ c: 'var(--warn)', i: 'alert', t: 'Ficam ' + qfmt(T.fica) + ' un com ' + c.rev + '.', d: 'A remessa ' + c.id + ' continua aberta para o próximo acerto.' });
   if ((T.ven || T.vol) && T.fica <= 0) A.push({ c: 'var(--pos)', i: 'ok', t: 'A remessa ' + c.id + ' será encerrada.', d: 'Tudo o que saiu foi vendido ou volta agora.' });
-  A.push({ c: 'var(--color-info)', i: 'info', t: S.acNfe ? 'Sai NF-e de venda do que foi vendido.' : 'Remessa sem documento fiscal.', d: S.acNfe ? 'A NF-e de venda (5.102) sai para ' + c.rev + ' com o vendido; o que volta não tem nota.' : 'O que volta só dá entrada no estoque; o vendido vira venda sem nota em nome do revendedor.' });
+  A.push({ c: 'var(--accent)', i: 'info', t: S.acNfe ? 'Sai NF-e de venda do que foi vendido.' : 'Remessa sem documento fiscal.', d: S.acNfe ? 'A NF-e de venda (5.102) sai para ' + c.rev + ' com o vendido; o que volta não tem nota.' : 'O que volta só dá entrada no estoque; o vendido vira venda sem nota em nome do revendedor.' });
   $('secValid').innerHTML = secHead('3', 'alert', 'Conferência', 'Antes de fechar o acerto.') + '<div class="bd"><div class="alertas">' + A.map(function (a) {
     return '<div class="al" style="--c:' + a.c + '">' + ICO[a.i] + '<div><b>' + esc(a.t) + '</b> ' + esc(a.d) + '</div></div>';
   }).join('') + '</div></div>';
@@ -3386,7 +3472,6 @@ var RS = [
   ['refazer', 'Refazer', 'Fica com o cliente · OS de retrabalho'],
   ['abater', 'Abater', 'Fica com o cliente · Nota de Crédito']
 ];
-var RS_COR = { devolver: 'var(--accent)', refazer: 'var(--stage-emerald)', abater: 'var(--warn)' };
 function saldoIt(it) { return r2(it.q - it.jaDev); }
 function baseAb(it) { return r2(it.vProd * saldoIt(it) / it.q); }
 function vAb(it) { return it.rs === 'abater' ? r2(baseAb(it) * (it.pAb || 0) / 100) : 0; }
@@ -3415,11 +3500,11 @@ function renderItensVenda(C) {
     var R = C.res[i], s = saldoIt(it), aberto = !!S.abertos[i] && R, rs = it.rs || '';
     var inp, valor, destino;
     if (rs === 'devolver') {
-      inp = '<input class="inp qtd" id="q' + i + '" data-q="' + i + '" inputmode="decimal" value="' + qfmt(it.qDev) + '" aria-label="Quantidade que volta">' + (S.erros[i] ? '<span class="erro-q">até ' + qfmt(s) + '</span>' : '');
+      inp = '<input class="inp qtd" id="q' + i + '" data-q="' + i + '" inputmode="decimal" value="' + qfmt(it.qDev) + '" aria-label="Quantidade que volta"' + (S.erros[i] ? ' aria-invalid="true"' : '') + '>' + (S.erros[i] ? '<span class="erro-q">até ' + qfmt(s) + '</span>' : '');
       valor = R ? '<b>' + fmt(R.vItem) + '</b><small>com tributos</small>' : '—';
       destino = '→ ' + esc(motivoItem(it.motivo).dep);
     } else if (rs === 'refazer') {
-      inp = '<input class="inp qtd" id="rq' + i + '" data-rq="' + i + '" inputmode="decimal" value="' + qfmt(it.qRef) + '" aria-label="Quantidade a refazer">' + (S.erros['r' + i] ? '<span class="erro-q">até ' + qfmt(s) + '</span>' : '');
+      inp = '<input class="inp qtd" id="rq' + i + '" data-rq="' + i + '" inputmode="decimal" value="' + qfmt(it.qRef) + '" aria-label="Quantidade a refazer"' + (S.erros['r' + i] ? ' aria-invalid="true"' : '') + '>' + (S.erros['r' + i] ? '<span class="erro-q">até ' + qfmt(s) + '</span>' : '');
       valor = it.qRef ? fmt(it.qRef * it.vUn) + '<small>referência</small>' : '—';
       destino = '→ OS de retrabalho';
     } else if (rs === 'abater') {
@@ -3427,7 +3512,7 @@ function renderItensVenda(C) {
       valor = vAb(it) ? '<b>' + fmt(vAb(it)) + '</b><small>de ' + fmt(baseAb(it)) + '</small>' : '—';
       destino = '→ fica com o cliente';
     } else { inp = '<span style="color:var(--text-mute)">—</span>'; valor = '—'; destino = ''; }
-    return '<tr class="' + (rs ? '' : 'off') + '" style="' + (rs ? 'box-shadow: inset 3px 0 0 ' + RS_COR[rs] : '') + '">' +
+    return '<tr class="' + (rs ? '' : 'off') + '">' +
       '<td class="prod"><b>' + esc(it.xProd) + '</b><span>' + esc(it.cProd) + ' · ' + fmt(it.vUn) + ' /' + esc(it.uCom) + '</span>' + (rs === 'devolver' ? '<span class="cf">' + esc(it.cfop) + ' → <b>' + (R ? R.cfop : cfopDev(it)) + '</b></span>' : '') + '</td>' +
       '<td class="r"><span class="v">' + qfmt(s) + '</span><span class="saldo" style="display:block">de ' + qfmt(it.q) + (it.jaDev ? ' · ' + qfmt(it.jaDev) + ' já dev.' : '') + '</span></td>' +
       '<td class="mot"><label class="sr" for="rs' + i + '">Resolução do item</label><select id="rs' + i + '" data-rs="' + i + '"' + (s <= 0 ? ' disabled' : '') + '>' + RS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === rs ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><span>' + esc((RS.filter(function (o) { return o[0] === rs; })[0] || RS[0])[2]) + '</span></td>' +
@@ -3448,8 +3533,8 @@ function renderItensVenda(C) {
   $('secItens').innerHTML = html;
 }
 
-function docCard(cor, tit, sub, pill, itens, rodape, vazio) {
-  return '<div class="doc" style="--c:' + cor + '"><div class="doc-h"><b>' + tit + '</b><span class="pill" style="--c:' + (itens.length ? cor : 'var(--text-mute)') + '">' + (itens.length ? pill : 'não gera') + '</span></div>' +
+function docCard(tit, sub, pill, itens, rodape, vazio) {
+  return '<div class="doc"><div class="doc-h"><b>' + tit + '</b><span class="pill' + (itens.length ? ' info' : '') + '">' + (itens.length ? pill : 'não gera') + '</span></div>' +
     '<span class="doc-s">' + sub + '</span>' +
     (itens.length ? '<ul>' + itens.map(function (x) { return '<li><span>' + esc(x[0]) + '</span><b>' + x[1] + '</b></li>'; }).join('') + '</ul><div class="doc-f">' + rodape + '</div>' : '<p class="doc-v">' + vazio + '</p>') + '</div>';
 }
@@ -3463,13 +3548,13 @@ function composicao(C) {
   if (Ab.n) seq.push('Nota de Crédito');
   if (Rf.n) seq.push('OS de retrabalho');
   return '<div class="docs">' +
-    docCard('var(--accent)', 'NF-e de devolução', 'finNFe 4 · ' + (Object.keys(cf).join(', ') || 'CFOP espelho') + ' · referencia a NF-e ' + esc(S.nf.nNF), T.n + (T.n === 1 ? ' item' : ' itens'),
+    docCard('NF-e de devolução', 'finNFe 4 · ' + (Object.keys(cf).join(', ') || 'CFOP espelho') + ' · referencia a NF-e ' + esc(S.nf.nNF), T.n + (T.n === 1 ? ' item' : ' itens'),
       dev.map(function (it) { return [it.xProd, qfmt(it.qDev) + ' ' + esc(it.uCom)]; }),
       '<span>Total ' + brl(T.vNF) + '</span><span>Estoque: ' + Object.keys(deps).map(function (d) { return qfmt(deps[d]) + ' un → ' + esc(d); }).join(' · ') + '</span>', 'Nenhum item volta.') +
-    docCard('var(--stage-emerald)', 'OS de retrabalho', (S.refTipo === 'garantia' ? 'Garantia, sem cobrança' : 'Cobrável, gera venda nova') + ' · ' + esc(S.refMot), Rf.n + (Rf.n === 1 ? ' item' : ' itens'),
+    docCard('OS de retrabalho', (S.refTipo === 'garantia' ? 'Garantia, sem cobrança' : 'Cobrável, gera venda nova') + ' · ' + esc(S.refMot), Rf.n + (Rf.n === 1 ? ' item' : ' itens'),
       Rf.L.map(function (it) { return [it.xProd, qfmt(it.qRef) + ' ' + esc(it.uCom)]; }),
       '<span>Sem nota e sem estoque agora</span><span>' + (S.refTipo === 'garantia' ? 'Custo vai para perda de qualidade' : 'Venda nova de ' + brl(Rf.v)) + '</span>', 'Nenhum item é refeito.') +
-    docCard('var(--warn)', 'Nota de Crédito', 'finNFe 5 · tpNFCredito 04 · referencia a NF-e ' + esc(S.nf.nNF), Ab.n + (Ab.n === 1 ? ' item' : ' itens'),
+    docCard('Nota de Crédito', 'finNFe 5 · tpNFCredito 04 · referencia a NF-e ' + esc(S.nf.nNF), Ab.n + (Ab.n === 1 ? ' item' : ' itens'),
       Ab.L.map(function (it) { return [it.xProd, qfmt(it.pAb) + '% · ' + fmt(vAb(it))]; }),
       '<span>Total ' + brl(Ab.ab) + '</span><span>Estoque não muda</span>', 'Nenhum item tem abatimento.') +
     '</div>' +
@@ -3479,7 +3564,7 @@ function composicao(C) {
 function alertasMista(C) {
   var T = C.T, Rf = somaRef(), Ab = somaAbater(), A = [];
   var fiscais = T.n ? alertas(C).filter(function (a) { return a.t.indexOf('Nenhum item selecionado') !== 0 && a.t.indexOf('Pronta para emitir') !== 0; }) : [];
-  Object.keys(S.erros).forEach(function (k) { if (S.erros[k] && k.charAt(0) === 'r') A.push({ c: 'var(--warn)', i: 'alert', t: 'Quantidade a refazer acima do saldo.', d: 'Ajustei para o saldo do item.' }); });
+  Object.keys(S.erros).forEach(function (k) { if (S.erros[k] && k.charAt(0) === 'r') A.push({ c: 'var(--warn)', i: 'alert', t: 'Quantidade a refazer acima do saldo.', d: 'A quantidade voltou para o saldo do item.' }); });
   if (!T.n && !Rf.n && !Ab.n) A.push({ c: 'var(--neg)', i: 'alert', t: 'Nenhum item com resolução.', d: 'Escolha, em cada item, se ele volta, é refeito ou recebe abatimento.' });
   S.itens.forEach(function (it, i) {
     if (it.rs === 'devolver' && !(it.qDev > 0)) A.push({ c: 'var(--neg)', i: 'alert', t: 'Item ' + (i + 1) + ' marcado para devolver sem quantidade.', d: 'Informe quanto volta ou mude a resolução para "Não entra".' });
@@ -3487,8 +3572,8 @@ function alertasMista(C) {
   });
   if (Ab.n) A.push({ c: 'var(--warn)', i: 'alert', t: 'Nota de Crédito: efeito no ICMS a validar com o contador.', d: 'Vale desde 03/08/2026 e foi desenhada para IBS/CBS. O abatimento é calculado sobre o saldo do item que fica com o cliente.' });
   if (Rf.n) A.push(S.refTipo === 'garantia'
-    ? { c: 'var(--color-info)', i: 'info', t: 'Refação em garantia.', d: 'Os insumos baixam quando a OS produzir; o custo entra no relatório de perda por motivo.' }
-    : { c: 'var(--color-info)', i: 'info', t: 'Refação cobrável.', d: 'Os itens refeitos viram uma venda vinculada a ' + (S.venda || 'esta venda') + '.' });
+    ? { c: 'var(--accent)', i: 'info', t: 'Refação em garantia.', d: 'Os insumos baixam quando a OS produzir; o custo entra no relatório de perda por motivo.' }
+    : { c: 'var(--accent)', i: 'info', t: 'Refação cobrável.', d: 'Os itens refeitos viram uma venda vinculada a ' + (S.venda || 'esta venda') + '.' });
   var erro = A.concat(fiscais).some(function (a) { return a.c === 'var(--neg)'; });
   if (!erro && !podeCancelar()) A.unshift({ c: 'var(--pos)', i: 'ok', t: 'Pronta para concluir.', d: [T.n ? 'NF-e de devolução de ' + brl(T.vNF) : '', Ab.n ? 'Nota de Crédito de ' + brl(Ab.ab) : '', Rf.n ? 'OS com ' + qfmt(Rf.un) + ' un' : ''].filter(Boolean).join(', ') + '.' });
   return A.concat(fiscais);
@@ -3508,13 +3593,13 @@ function renderAsideVenda(C, A) {
   var fisc = T.n ? $('aside').innerHTML.split('<div class="fin">')[0].replace(/<section class="sec" style="--hue: var\(--stage-blue\)">[\s\S]*$/, '') : '';
   var docs = [T.n ? ['NF-e de devolução', brl(T.vNF)] : null, Ab.n ? ['Nota de Crédito', brl(Ab.ab)] : null, Rf.n ? ['OS de retrabalho', qfmt(Rf.un) + ' un'] : null].filter(Boolean);
   $('aside').innerHTML =
-    '<section class="sec" style="--hue: var(--accent)"><header><div style="min-width:0"><h3>Resultado da ocorrência</h3><p>' + esc(S.venda || 'NF-e ' + S.nf.nNF) + '</p></div><div class="dir"><span class="pill" style="--c: var(--accent)">' + docs.length + (docs.length === 1 ? ' documento' : ' documentos') + '</span></div></header><div class="bd">' +
+    '<section class="sec" style="--hue: var(--accent)"><header><div style="min-width:0"><h3>Resultado da ocorrência</h3><p>' + esc(S.venda || 'NF-e ' + S.nf.nNF) + '</p></div><div class="dir"><span class="pill">' + docs.length + (docs.length === 1 ? ' documento' : ' documentos') + '</span></div></header><div class="bd">' +
     '<div class="plate"><span>Valor que sai da venda</span><b>' + brl(valorFin) + '</b><small>devolução + abatimento' + (Rf.n && S.refTipo === 'cobravel' ? ' · refação cobrada à parte' : '') + '</small></div>' +
     '<div class="grp-t"><span class="lbl">Gera</span></div>' + (docs.length ? docs.map(function (d) { return resU(d[0], d[1]); }).join('') : resU('Nada ainda', '—', true)) +
     '</div></section>' + fisc +
     (valorFin ? blocoFinanceiro(valorFin) : '') +
     '<div class="fin">' +
-      (podeCancelar() ? '<div class="acao"><button type="button" class="btn lg" id="bCancNf">Cancelar a NF-e ' + esc(S.nf.nNF) + '</button></div>' : '') +
+      (podeCancelar() ? '<div class="acao"><button type="button" class="btn lg dng" id="bCancNf">Cancelar a NF-e ' + esc(S.nf.nNF) + '</button></div>' : '') +
       '<div class="lin"><span class="lbl" style="margin:0">Ocorrência</span><b>' + brl(valorFin) + '</b><em>' + docs.length + (docs.length === 1 ? ' documento' : ' documentos') + '</em></div>' +
       '<div class="acao"><button type="button" class="btn pri lg" id="bConclui"' + (erros || !docs.length ? ' disabled' : '') + '>Concluir ocorrência</button></div>' +
       '<div class="duas"><button type="button" class="btn" id="bXml"' + (T.n ? '' : ' disabled') + '>' + ICO.code + ' Prévia do XML</button><button type="button" class="btn" id="bRasc">Salvar rascunho</button></div>' +
@@ -3606,11 +3691,13 @@ function xmlPrevia() {
 function realca(x) { return esc(x).replace(/&lt;!--(.*?)--&gt;/g, '<span class="cm">&lt;!--$1--&gt;</span>').replace(/&lt;(\/?[A-Za-z][^&]*?)&gt;/g, '<span class="tg">&lt;$1&gt;</span>'); }
 function abrePrevia(emitir) {
   var x = xmlPrevia(), o = $('ovl');
-  o.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><header><div><h3 id="dlgT">' + (emitir ? 'Confirmar emissão da devolução' : 'Prévia do XML') + '</h3><p>' + (emitir ? 'Confira os grupos abaixo. Ao transmitir, a nota é assinada e enviada para autorização.' : 'Grupos que a devolução gera, com os valores proporcionais.') + '</p></div><div class="dir"><button type="button" class="btn" id="dlgCopia">' + ICO.copy + ' Copiar XML</button><button type="button" class="btn' + (emitir ? '' : ' pri') + '" id="dlgFecha">' + (emitir ? 'Voltar' : 'Fechar') + '</button>' + (emitir ? '<button type="button" class="btn pri" id="dlgEnvia">Transmitir</button>' : '') + '</div></header><pre>' + realca(x) + '</pre></div>';
+  volta = document.activeElement;
+  o.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><header><div><h3 id="dlgT">' + (emitir ? 'Confirmar emissão da devolução' : 'Prévia do XML') + '</h3><p>' + (emitir ? 'Confira os grupos abaixo. Ao transmitir, a nota é assinada e enviada para autorização.' : 'Grupos que a devolução gera, com os valores proporcionais.') + '</p></div></header><pre>' + realca(x) + '</pre>' +
+    '<footer><button type="button" class="btn" id="dlgCopia">' + ICO.copy + ' Copiar XML</button><button type="button" class="btn' + (emitir ? '' : ' pri') + '" id="dlgFecha">' + (emitir ? 'Voltar' : 'Fechar') + '</button>' + (emitir ? '<button type="button" class="btn pri" id="dlgEnvia">Transmitir</button>' : '') + '</footer></div>';
   o.hidden = false; $('dlgFecha').focus();
   $('dlgCopia').onclick = function () { copiar(x, 'XML copiado.'); };
-  $('dlgFecha').onclick = function () { o.hidden = true; };
-  if ($('dlgEnvia')) $('dlgEnvia').onclick = function () { o.hidden = true; toast('Devolução enviada para autorização da SEFAZ.'); };
+  $('dlgFecha').onclick = fechaOvl;
+  if ($('dlgEnvia')) $('dlgEnvia').onclick = function () { fechaOvl(); toast('Devolução enviada para autorização da SEFAZ.'); };
 }
 
 /* ---------- importação de XML ---------- */
@@ -3618,7 +3705,7 @@ function importarXml(txt) {
   var doc = new DOMParser().parseFromString(txt, 'text/xml');
   if (doc.getElementsByTagName('parsererror').length) throw new Error('O arquivo não é um XML válido.');
   var inf = doc.getElementsByTagName('infNFe')[0];
-  if (!inf) throw new Error('Não achei o grupo infNFe. Confira se é o XML de uma NF-e modelo 55.');
+  if (!inf) throw new Error('O XML não tem o grupo infNFe. Confira se é uma NF-e modelo 55.');
   function g(el, t) { return el ? el.getElementsByTagName(t)[0] : null; }
   function tx(el, t) { var e = g(el, t); return e ? e.textContent.trim() : ''; }
   function nm(el, t) { var v = tx(el, t); return v === '' ? undefined : parseFloat(v); }
@@ -3665,7 +3752,7 @@ function importarXml(txt) {
 var tT = null;
 function toast(m) { var t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(tT); tT = setTimeout(function () { t.hidden = true; }, 2600); }
 function copiar(txt, msg) {
-  function fallback() { var ta = $('infCpl'); if (ta) { ta.removeAttribute('readonly'); ta.select(); ta.setAttribute('readonly', ''); } toast('Selecionei o texto: use Ctrl+C para copiar.'); }
+  function fallback() { var ta = $('infCpl'); if (ta) { ta.removeAttribute('readonly'); ta.select(); ta.setAttribute('readonly', ''); } toast('Texto selecionado: use Ctrl+C para copiar.'); }
   try { navigator.clipboard.writeText(txt).then(function () { toast(msg); }, fallback); } catch (e) { fallback(); }
 }
 
@@ -3676,6 +3763,8 @@ document.addEventListener('click', function (e) {
   if (b.id === 'bNovaDev') return irParaCreate();
   if (b.id === 'bVoltaLista') { S.view = 'lista'; return renderPagina(); }
   if (b.dataset.fest) { S.filtroEst = b.dataset.fest; return renderLista(); }
+  if (b.id === 'bLimpaFiltro') { S.filtroEst = 'todos'; S.busca2 = ''; return renderLista(); }
+  if (b.id === 'gX' || b.id === 'gFecha') return fechaGav();
   if (b.dataset.nota) return carregarNota(b.dataset.nota);
   if (b.dataset.snota) return carregarSn(b.dataset.snota);
   if (b.dataset.acons) return carregarAc(b.dataset.acons);
@@ -3754,8 +3843,9 @@ document.addEventListener('change', function (e) {
   }
 });
 document.addEventListener('click', function (e) {
+  if (e.target.classList && e.target.classList.contains('veu')) return fechaGav();
   var tr = e.target.closest('tr[data-reg]'); if (!tr) return;
-  toast('O detalhe de ' + tr.dataset.reg + ' abre na gaveta lateral, com a trilha de etapas.');
+  abreGav(tr.dataset.reg, tr);
 });
 document.addEventListener('submit', function (e) {
   if (e.target.id === 'fBusca') { e.preventDefault(); S.busca = $('fChave').value; buscarNota(S.busca); }
@@ -3771,10 +3861,13 @@ document.addEventListener('input', function (e) {
   }
 });
 document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape' && !$('ovl').hidden) $('ovl').hidden = true;
+  if (!$('gav').hidden) { if (e.key === 'Escape') return fechaGav(); return prende($('gav'), e); }
+  if (!$('ovl').hidden) { if (e.key === 'Escape') return fechaOvl(); return prende($('ovl'), e); }
+  if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && $('fBusca2') && !$('vLista').hidden) { e.preventDefault(); return $('fBusca2').focus(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-reg]')) { e.preventDefault(); return abreGav(e.target.dataset.reg, e.target); }
   if (e.key === 'Enter' && e.target.dataset && (e.target.dataset.q != null || e.target.dataset.eq != null || e.target.dataset.snq != null || e.target.dataset.acv != null || e.target.dataset.acr != null || e.target.dataset.rq != null || e.target.dataset.ab != null)) e.target.blur();
 });
-$('ovl').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
+$('ovl').addEventListener('click', function (e) { if (e.target === this) fechaOvl(); });
 
 
 S.modo = 'venda'; S.tipo = 'venda';
