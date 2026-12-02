@@ -17,6 +17,7 @@ import Chart from '@/Components/shared/Chart';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
+import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -304,6 +305,17 @@ export default function Acompanhamento(props: Props) {
   const passagem = passagens[0] ?? null;
   const vigente = planos[0] ?? null;
   const aprovados = [...ajustes].filter((a) => a.decisao === 'aprovada').reverse();
+  // Etapas do plano individual (perfil `ef` do protótipo saude/Dossie.dc.html), derivadas só da passagem, do
+  // plano assinado e dos ajustes aprovados; a reavaliação com a fisio ainda não tem registro próprio.
+  const passos = [
+    { titulo: 'Passagem da fisio', feito: passagem !== null },
+    { titulo: 'Plano individual', feito: vigente !== null },
+    { titulo: 'Progressão de carga', feito: aprovados.length > 0 },
+    { titulo: 'Treino a distância', feito: Boolean(vigente?.a_distancia) },
+    { titulo: 'Reavaliação com a fisio', feito: false },
+  ];
+  const proxima = passos.findIndex((p) => !p.feito);
+  const etapas = passos.map((p, i): EtapaDossie => ({ titulo: p.titulo, estado: p.feito ? 'feito' : i === proxima ? 'agora' : 'depois' }));
   const serie = vigente ? [{ label: dataBR(vigente.assinado_em.slice(0, 10)), value: vigente.volume_min }, ...aprovados.map((a) => ({ label: dataBR(a.em.slice(0, 10)), value: a.volume_para }))] : [];
 
   return (
@@ -331,6 +343,16 @@ export default function Acompanhamento(props: Props) {
             <KpiCard label="Borg alvo" value={vigente ? `${vigente.borg_alvo_min} a ${vigente.borg_alvo_max}` : '—'} icon="gauge" description={vigente ? `dor de base ${vigente.dor_base}` : undefined} />
             <KpiCard label="Validade" value={vigente?.valido_ate ? dataBR(vigente.valido_ate) : vigente ? 'Presencial' : '—'} icon="calendar" description={vigente?.vencido ? 'vencido: assine um plano novo' : undefined} />
           </KpiGrid>
+
+          <DossieFaixa titulo="De onde vem o plano:">
+            da passagem da fisio, com as restrições dela. Aqui ficam a dose, cada ajuste com o motivo e quando o plano pode seguir a distância.
+          </DossieFaixa>
+
+          <DossieTrilha
+            titulo="Plano individual"
+            meta={proxima === -1 ? 'todas as etapas feitas' : `etapa ${proxima + 1} de ${etapas.length} · próximo passo: ${etapas[proxima]?.titulo.toLowerCase() ?? ''}`}
+            etapas={etapas}
+          />
 
           <Stack gap={3} className={CARTAO} data-contract="ef-passagem" aria-labelledby="ef-pass-titulo" asChild>
             <section>
@@ -469,6 +491,16 @@ export default function Acompanhamento(props: Props) {
               </p>
             </section>
           </Stack>
+          <DossieCartao
+            id="ef-regras"
+            titulo="O que este dossiê guarda"
+            meta="regras"
+            linhas={[
+              { titulo: 'Plano individual', sub: 'Modalidade, minutos, restrições e o termo assinado', selo: 'CONFEF', variante: 'neutral' },
+              { titulo: 'A distância', sub: `Até ${props.distancia_dias} dias seguidos sem treino presencial`, selo: 'Res. 542/2024', variante: 'neutral' },
+              { titulo: 'Assinatura', sub: 'Cada plano leva o registro no conselho de quem assinou', selo: perfil.conselho || 'CREF', variante: 'success' },
+            ]}
+          />
         </Stack>
       </Grid>
       {aberto === 'passagem' && <NovaPassagem plano={plano} resumo={props.resumo_fisio} onClose={() => setAberto(null)} />}

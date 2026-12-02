@@ -4,7 +4,7 @@ component: resources/js/Pages/EducacaoFisica/Acompanhamento.tsx
 owner: wagner
 status: draft
 parent_module: EducacaoFisica
-related_prototype: n/a (herda PT-03 Detalhe; segue o Padrão de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
   rota: /educacao-fisica/planos
   rota_nome: educacaofisica.acompanhamento        # name() da rota — é o que o guard procura
