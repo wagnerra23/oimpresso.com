@@ -282,3 +282,32 @@ texto normal — antes era barra escura com texto branco.
 
 Diferença que fica, declarada: o fundo suave usa `0.32 0.06 295` (o `--cw-accent-soft` do sistema) contra
 `0.33 0.09 295` do protótipo. Igualar esse token é mudança do sistema inteiro, não do Fiscal.
+
+## Medição 2026-12-02 — depois do deploy do #11801 · produção · claro × escuro
+
+`/fiscal/nfe`, biz=1. Tema trocado em `.cockpit[data-theme]` (é onde o app liga o escuro; trocar só o
+`<html>` deixa o tema pela metade e mede errado). Transições desligadas só durante a leitura, porque
+com a aba em segundo plano a cor fica parada no meio da animação. Duas leituras iguais por tema.
+
+| Item | claro | escuro |
+|---|---|---|
+| Botão "Emitir" (fundo · tinta · contraste) | `0.55` · branco · 5,17 | `0.70` · `0.14 0.02 295` · 7,08 |
+| Sublinhado da aba ativa | `0.55` | `0.70` |
+| Barra de lote: texto sobre o fundo | 14,48 | 10,89 |
+| Barra de lote: botões | 5,95 | 5,56 |
+
+### Texto claro sobre fundo colorido (pendência do tema escuro)
+
+Das seis regras de `fiscal-cockpit.css` com texto branco, **quatro não têm uso**: nenhum `.tsx` monta
+`.fx-btn.danger`, `.fx-btn.warn`, `.fx-chip.danger.active` nem `.fx-chip-action.primary` (os botões
+viraram `<Button>` via `btnProps`, e os chips usam `--fis-soft`). `.fx-dfe-act:hover` não pinta fundo.
+Medido o que aparece de fato:
+
+| Elemento vivo | claro antes → depois | escuro antes → depois |
+|---|---|---|
+| `btnProps('warn')` (branco → `text-warning-foreground`) | 2,72 → 6,62 | 2,32 → 7,75 |
+| `.fx-action-flash` (branco → `--fx-surface`) | 17,14 → 17,14 | 1,18 → 11,47 |
+| `btnProps('danger')` (`destructive` do DS, sem mudança) | 4,74 | 8,60 |
+
+Diferença de forma declarada, sem ação: no protótipo o botão de perigo é contornado (texto vermelho),
+na produção é o `destructive` sólido do DS.
