@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-02"
-module: LinhaCuidado
+module: null
 quarter: 2026-Q4
 tags: [linha-de-cuidado, profissionais, multi-tenant, conselho, icp-brasil, assinatura, lgpd, vivafibro]
 supersedes: []
