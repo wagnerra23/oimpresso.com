@@ -134,6 +134,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   pacientes: ContactRound,
   'linha de cuidado': Route,
   fisio: PersonStanding,
+  fisioterapia: PersonStanding,
   'equipe clínica': UsersRound,
   medicina: Stethoscope,
   psicologia: Brain,
@@ -273,12 +274,12 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     label: 'SAÚDE',
     // "Equipe clínica" é a entrada da coordenação que agrupa os módulos de profissão;
     // cada profissional vê só o módulo do seu conselho (permissão do próprio módulo).
-    items: ['Pacientes', 'Linha de cuidado', 'Fisio', 'Equipe clínica',
+    items: ['Pacientes', 'Linha de cuidado', 'Fisioterapia', 'Equipe clínica',
             'Medicina', 'Psicologia', 'Nutrição', 'Educação Física',
             'Terapia Ocupacional', 'Serviço Social'],
     // Lote N1 ([W] 2026-12-02): Pacientes no topo; as profissões vão juntas em Equipe clínica
     // (montada em SidebarMenu a partir de EQUIPE_CLINICA, só quando há duas ou mais).
-    ordem: ['Pacientes', 'Linha de cuidado', 'Fisio', 'Equipe clínica'],
+    ordem: ['Pacientes', 'Linha de cuidado', 'Equipe clínica', 'Fisioterapia'],
   },
   {
     key: 'rede',
@@ -408,7 +409,8 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
 
 /** Profissões da linha de cuidado (ADR 0461) que a sidebar junta sob "Equipe clínica" quando o
  *  usuário enxerga duas ou mais; a ordem aqui é a ordem dos sub-itens. Lote N1 · [W] 2026-12-02. */
-const EQUIPE_CLINICA = ['medicina', 'psicologia', 'nutrição', 'educação física', 'terapia ocupacional', 'serviço social'];
+// [W] 2026-12-02: Fisioterapia entra na Equipe clínica, na ordem da linha de cuidado (ADR 0461).
+const EQUIPE_CLINICA = ['medicina', 'fisioterapia', 'psicologia', 'nutrição', 'educação física', 'serviço social', 'terapia ocupacional'];
 
 /**
  * SENTINEL pra items com group ia/atendimento/equipe — esses são SHORTCUTS TOPO

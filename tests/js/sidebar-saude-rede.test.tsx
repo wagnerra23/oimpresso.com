@@ -32,7 +32,7 @@ const BASE: ShellMenuItem[] = [
 ];
 
 /** O que os DataControllers publicam com pacote ativo e permissão. */
-const FISIO: ShellMenuItem = { label: 'Fisio', href: '/fisio', group: 'saude' };
+const FISIO: ShellMenuItem = { label: 'Fisioterapia', href: '/fisio', group: 'saude' };
 const ASSOCIACOES: ShellMenuItem = {
   label: 'Associações', group: 'rede',
   children: [{ label: 'Associações', href: '/associacoes/lista' }, { label: 'Painel', href: '/associacoes' }],
@@ -99,6 +99,6 @@ describe('Sidebar · grupos SAÚDE e REDE (ADR 0462)', () => {
     const saude = blocoDoGrupo('SAÚDE')!;
     const rotulos = Array.from(saude.querySelectorAll('a')).map((a) => a.textContent?.trim());
     expect(rotulos.indexOf('Linha de cuidado')).toBeGreaterThanOrEqual(0);
-    expect(rotulos.indexOf('Linha de cuidado')).toBeLessThan(rotulos.indexOf('Fisio'));
+    expect(rotulos.indexOf('Linha de cuidado')).toBeLessThan(rotulos.indexOf('Fisioterapia'));
   });
 });

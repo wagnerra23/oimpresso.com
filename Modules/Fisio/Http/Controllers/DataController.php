@@ -153,7 +153,8 @@ class DataController extends Controller
                 'group' => 'saude',
             ]);
 
-            $menu->url(url('/fisio'), 'Fisio', [
+            // [W] 2026-12-02: rótulo 'Fisioterapia' na tela, na Equipe clínica, na ordem da linha de cuidado.
+            $menu->url(url('/fisio'), 'Fisioterapia', [
                 'icon' => 'fa fa-heartbeat',
                 'active' => $segmento_ativo && ! $em_pacientes,
                 // [W] 2026-12-01 (lote S1 · ADR 0462): Fisio sai de COMERCIAL e vai para o grupo
