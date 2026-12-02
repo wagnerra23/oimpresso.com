@@ -67,6 +67,7 @@ related_us: [US-FISCAL-002, US-FISCAL-019]
 | UC-FCKP-22 | o ZIP de XMLs leva só as notas autorizadas da empresa | `[must]` `[T0]` | CU-FISC-12 | `NfeLoteControllerTest` | 🧪 |
 | UC-FCKP-23 | as DANFEs do lote saem num PDF só, sem nota alheia | `[must]` `[T0]` | CU-FISC-12 | `NfeLoteControllerTest` | 🧪 |
 | UC-FCKP-24 | o reenvio por e-mail em lote não toca nota de outra empresa | `[must]` `[T0]` | CU-FISC-12 | `NfeLoteControllerTest` | 🧪 |
+| UC-FCKP-26 | XML, PDF e ↻ da linha só aparecem quando o arquivo existe e a pessoa pode | `[must]` `[T0]` | CU-FISC-12 | `CockpitAcoesDaLinhaTest` | 🧪 |
 
 ---
 
@@ -388,6 +389,18 @@ related_us: [US-FISCAL-002, US-FISCAL-019]
 
 - **Por que existe:** em 2026-11-24 o alerta do cockpit exibia o caminho da conta de hospedagem a quem abrisse a tela.
 - **Teste:** `Modules/NfeBrasil/Tests/Feature/DfeCnpjEAlarmeTest.php` — `UC-FCKP-25 · …`.
+- **Status:** 🧪 veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+---
+
+## UC-FCKP-26 — XML, PDF e ↻ da linha só aparecem quando o arquivo existe e a pessoa pode `[must]` `[T0]`
+
+**Dado** a lista de notas com NF-e autorizada com XML, NF-e autorizada sem XML, NF-e rejeitada (cStat 539), NF-e em duplicidade (cStat 204) e NFS-e com e sem XML/PDF
+**Quando** a tela "Notas fiscais" monta as linhas
+**Então** a NF-e com XML oferece "XML" (o lote de XML do NfeBrasil com essa nota) e "PDF" (`/nfe-brasil/emissoes/{id}/danfe-pdf`); a NF-e sem XML não oferece nenhum dos dois; "↻" aparece só na rejeitada, denegada ou com erro de envio, nunca no cStat 204, e chama `/fiscal/acoes/nfe/{id}/retransmitir` depois de confirmar; a NFS-e oferece `/nfse/{id}/xml` e `/nfse/{id}/pdf` só quando tem o XML da nota e o PDF do provedor. Sem a permissão da rota (consulta da NF-e, `fiscal.nfe.acoes`, `nfse.view`) a ação não aparece. Nota de outra empresa nem entra na lista.
+
+- **Por que existe:** até 2026-12-02 os três botões apareciam em toda linha com o clique vazio: não faziam nada.
+- **Teste:** `Modules/Fiscal/Tests/Feature/CockpitAcoesDaLinhaTest.php` — `UC-FCKP-26 · …` (6 casos).
 - **Status:** 🧪 veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
 ---
