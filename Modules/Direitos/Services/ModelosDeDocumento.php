@@ -12,7 +12,7 @@ namespace Modules\Direitos\Services;
  * requerimento da CIPF segue o formulário da FCEE vigente].
  *
  * Prefill (pelo LinhaCuidado, do cadastro do paciente): `paciente.nome`, `paciente.cpf`, `paciente.nascimento`,
- * `paciente.municipio`, `paciente.queixa` e `paciente.tratamentos` (remédios em uso). `hoje` é "Cidade, data" com a
+ * `paciente.municipio`, `paciente.queixa`, `paciente.tratamentos` (remédios em uso), `paciente.provas` (documentos do prontuário com data) e `plano.beneficio` (pedidos ao INSS do plano). `hoje` é "Cidade, data" com a
  * cidade do cadastro. Campo que o cadastro não tem vem vazio: a pessoa preenche.
  */
 class ModelosDeDocumento
@@ -146,7 +146,7 @@ class ModelosDeDocumento
                 'onde_entregar' => 'Na perícia do INSS, junto dos laudos e exames originais. Leve uma cópia e peça para juntar ao processo.',
                 'campos' => [
                     $nome, $cpf,
-                    self::campo('beneficio', 'Benefício que recebe ou pede', 'texto', true, null,
+                    self::campo('beneficio', 'Benefício que recebe ou pede', 'texto', true, 'plano.beneficio',
                         'Diga o benefício e desde quando. O número (NB) está na carta do INSS.',
                         'Auxílio por incapacidade temporária desde 13/11/2025, quarto afastamento desde dez/2023',
                         'auxílio'),
@@ -158,7 +158,7 @@ class ModelosDeDocumento
                         'Diagnósticos com CID, desde quando e o que mudou. Use as palavras dos laudos.',
                         'Lúpus (M32) com miocardite em dez/2023 e fibrose no coração confirmada por ressonância em jan/2024; fibromialgia (M79.7); hipertensão instável.',
                         'Tenho várias doenças.'),
-                    self::campo('provas', 'Provas, com data', 'textarea', true, null,
+                    self::campo('provas', 'Provas, com data', 'textarea', true, 'paciente.provas',
                         'Um documento por linha: data, qual é e o que ele mostra. Do mais forte para o mais fraco.',
                         "jan/2024 · RM do coração · fibrose miocárdica inflamatória\nset/2026 · teste ergométrico · aptidão baixa, 7,12 METs, parou por dor",
                         'Tenho vários exames.'),

@@ -25,6 +25,7 @@ related_us: [US-DIREITOS-004]
 | UC-DRDOC-03 | documento de plano fora do alcance ou da 99 → 404 | must | `DireitosDossieTelaContratoTest` |
 | UC-DRDOC-04 | o formulário vem preenchido com o cadastro (CPF, nascimento, município, queixa e remédios em uso; remédio tirado da lista fica de fora) | must | `DireitosDossieTelaContratoTest` |
 | UC-DRDOC-05 | o documento gerado baixa em PDF A4; documento de outra empresa → 404 | must | `DireitosDossieTelaContratoTest` |
+| UC-DRDOC-06 | o relatório à perícia traz o benefício pedido ao INSS no plano e as provas do prontuário com data (pendentes não entram) | must | `DireitosDossieTelaContratoTest` |
 
 ---
 
@@ -51,6 +52,12 @@ related_us: [US-DIREITOS-004]
 ## UC-DRDOC-05 · Baixar em PDF · `must`
 - **Aceite:** Dado um documento gerado · Quando clica em "Baixar PDF" · Então recebe um PDF A4 com o texto do documento. Documento de outra empresa · Então 404.
 - **Teste:** `DireitosDossieTelaContratoTest` — `UC-DRDOC-05`.
+
+## UC-DRDOC-06 · Relatório à perícia já preenchido · `must`
+
+O campo "Benefício que recebe ou pede" vem dos pedidos ao INSS do plano e "Provas, com data" vem dos documentos do prontuário (data · tipo · observação, do mais recente). Documento pendente do app não entra.
+
+- **Teste:** `DireitosDossieTelaContratoTest` — `UC-DRDOC-06`.
 - **Status: 🧪**
 
 ---

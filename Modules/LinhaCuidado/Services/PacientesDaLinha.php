@@ -84,7 +84,7 @@ class PacientesDaLinha
      *
      * @return array{nome: string, cpf: string, nascimento: string, municipio: string, uf: string, queixa: string, remedios: list<string>}|null
      */
-    public function ficha(int $pacienteId): ?array
+    public function dadosParaDocumentos(int $pacienteId): ?array
     {
         if (! $this->disponivel()) {
             return null;
@@ -124,6 +124,25 @@ class PacientesDaLinha
             'queixa' => trim((string) ($p->main_complaint ?? '')),
             'remedios' => $remedios,
         ];
+    }
+
+    /**
+     * Provas para documentos do Direitos (US-DIREITOS-004): um documento do prontuário por linha,
+     * "data · tipo · observação", do mais recente para o mais antigo. Só o que está no prontuário
+     * (pendentes e tirados da lista não entram). Quem preenche ainda revisa e ordena.
+     *
+     * @return list<string>
+     */
+    public function provasParaDocumentos(int $pacienteId, int $limite = 15): array
+    {
+        $rotulos = ['exame_imagem' => 'Exame de imagem', 'exame_laboratorial' => 'Exame de laboratório', 'laudo_medico' => 'Laudo médico', 'receita' => 'Receita', 'atestado' => 'Atestado', 'outro' => 'Documento'];
+
+        return array_values(array_map(static function (array $d) use ($rotulos): string {
+            $data = $d['data'] ? \Illuminate\Support\Carbon::parse($d['data'])->format('d/m/Y') : 'sem data';
+            $obs = trim((string) ($d['observacao'] ?? ''));
+
+            return $data.' · '.($rotulos[$d['tipo']] ?? 'Documento').($obs !== '' ? ' · '.mb_substr($obs, 0, 140) : '');
+        }, array_slice(array_values(array_filter($this->documentos($pacienteId), static fn (array $d) => ! $d['pendente'])), 0, $limite)));
     }
 
     /**
