@@ -57,6 +57,14 @@ last_run: "2026-10-13"
   contam e trazem o meu; o texto alheio não aparece na resposta.
 - **Status: 🧪**
 
+## UC-VOZ-14 · A caixa mostra a tela e o tipo do relato
+- **Aceite:** Dado um relato enviado pelo botão "Reclamar ou sugerir" do shell (UC-SHELL-06 em
+  `resources/js/Layouts/AppShellV2.casos.md`) · Quando a lista carrega · Então o item traz `tela` (o
+  `data-screen-label`) e `tipo` além de `onde` · A coluna "Onde" mostra a tela acima da URL, e sugestão/elogio
+  ganham selo na coluna "O que disse". Relatos antigos chegam com os dois nulos.
+- **Teste:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` — `UC-VOZ-14`.
+- **Status: 🧪**
+
 ## Sem teste ainda
 
 - [BACKLOG] Pendente com gravidade alta tem a trilha `urgent`; fechado aparece atenuado (comportamento só no navegador — E2E).
