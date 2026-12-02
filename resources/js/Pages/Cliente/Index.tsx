@@ -2247,7 +2247,7 @@ function ClienteSheet({
         // 760 + AppShellV2 sidebar 240 + main padding ~= 1024px (cabe sem
         // scroll horizontal). Pest Wave B asserta `w-[760px]` no HTML.
         // cw-sheet (ADR UI-0015): bg --cw-bg sutil — destaca seções brancas dentro
-        className="cw-sheet w-[760px] sm:max-w-[760px] p-0 flex flex-col"
+        className="cw-sheet w-[760px] sm:max-w-[760px] p-0 flex flex-col gap-0"
         // 2026-12-01: véu e sombra do protótipo (`.os-drawer-back` preto a 18% · `.cd-drawer`).
         // Medido em produção: véu a 50% e painel sem sombra.
         overlayClassName="bg-black/[0.18]"
@@ -2419,7 +2419,7 @@ function ClienteSheet({
 
         {/* ─── 8 Tabs (pattern Show.tsx canon -- border-b-2 + overflow-x-auto) */}
         <nav
-          className="border-b border-border px-6 flex gap-1 overflow-x-auto"
+          className="border-b border-border px-[18px] flex gap-1 overflow-x-auto"
           role="tablist"
           aria-label="Tabs do cliente"
         >
