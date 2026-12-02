@@ -17,9 +17,10 @@ use Modules\Associacoes\Services\PedidoDeCarteirinha;
 /**
  * Dossiê do paciente (US-ASSOC-020): uma associada vista pela associação dela.
  *
- * Quem abre: empresa da sessão (ADR 0093) e alcance por associação (D4), e o nome só para quem
- * representa a associação dela, para o superadmin ou com o aceite `visivel_rede` — a mesma regra
- * da lista de associadas. Dado de saúde só com o aceite `dossie_saude` da própria associada.
+ * Quem abre: empresa da sessão (ADR 0093) e alcance por associação (D4), com a mesma regra da
+ * lista de associadas (ADR 0469, sem papel de rede): na empresa da associação, a equipe dela (e o
+ * superadmin em suporte, com registro); na empresa da plataforma, só quem representa a associação.
+ * O aceite `visivel_rede` não abre mais nada. Dado de saúde só com o aceite `dossie_saude` da própria associada.
  */
 class PacienteDossieController extends Controller
 {
@@ -46,7 +47,7 @@ class PacienteDossieController extends Controller
             ->where('user_id', (int) $u->getAuthIdentifier())
             ->where('associacao_id', (int) $a->associacao_id)
             ->exists();
-        abort_unless($representa || ($autorizacoes[Consentimentos::VISIVEL_REDE] ?? false) || $u->can('superadmin'), 403);
+        abort_unless($representa || ! $this->acesso->ehEmpresaDaPlataforma($biz), 403);
 
         $contato = $a->contato;
         $associacao = $a->associacao;

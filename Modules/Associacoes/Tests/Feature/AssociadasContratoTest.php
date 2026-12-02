@@ -371,3 +371,20 @@ it('UC-ASSOCI-09 · a tela gera e revoga o link + PIN da área da associada; a l
     expect($linha['area_ate'])->toBeNull()
         ->and(PortalAssociada::withoutGlobalScopes()->where('associada_id', $associada->id)->count())->toBe(2);
 });
+
+it('ADR 0469 · dossiê do paciente na empresa da plataforma: só o representante abre; o aceite antigo de rede não abre nada', function () {
+    $associada = assocdAssociada($this->b98, (int) $this->a->id, assocdContato($this->b98, $this->diretoria->id));
+    // SUPERADMIN: fixture do aceite antigo `visivel_rede` (gravado antes da ADR 0469).
+    ConsentimentoAssociada::withoutGlobalScopes()->create([
+        'business_id' => $this->b98, 'associada_id' => $associada->id, 'finalidade' => 'visivel_rede',
+        'versao' => '1', 'concedido_em' => now()->subMonth(), 'canal' => 'cadastro',
+    ]);
+
+    // A plataforma (superadmin) não abre o nome: 403, nunca erro.
+    assocdComo($this, $this->diretoria);
+    $this->get('/associacoes/associadas/'.$associada->id.'/dossie')->assertForbidden();
+
+    // Quem representa a associação abre.
+    assocdComo($this, $this->repA);
+    $this->get('/associacoes/associadas/'.$associada->id.'/dossie')->assertOk();
+});
