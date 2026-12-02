@@ -227,21 +227,21 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - Tempo de contribuição vem do CNIS enviado pelo associado; sem CNIS, a simulação mostra "estimativa".
 - Texto revisado por advogado antes de produção.
 
-### US-ASSOC-023 · Aba da profissão no dossiê do paciente — **P1**
+### US-ASSOC-023 · Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: planned · type: story
+> owner: wagner · priority: p1 · estimate: 24h · status: planned · type: story
 > blocked_by: US-ASSOC-020
 
-**Meta:** cada profissional abre o paciente e acha, num lugar só, o que é dele e o que a equipe liberou — sem caçar em 7 módulos.
+**Meta:** cada profissional abre o paciente e se acha num lugar só — o que é dele, o que a equipe liberou e o que falta — sem caçar em 7 módulos.
 
-**DoD:** no dossiê do paciente, a aba da profissão de quem está logado (Fisioterapia, Psicologia, Nutrição, Educação física, Medicina, Serviço social, Terapia ocupacional), com:
-- **O meu:** atalho para o prontuário sigiloso no módulo da profissão (o registro continua lá, ADR 0461 D4); próxima sessão e as últimas 3 com resumo; escalas da profissão com a última nota e a tendência.
-- **Minhas metas** no plano da linha de cuidado (UC-LCP-05), com situação.
-- **Minha parte no laudo** conjunto (ServicoSocial): seção pendente, rascunho ou assinada.
-- **Da equipe:** só os resumos que os outros profissionais liberaram (LinhaCuidado), por data.
-- Quem não é da equipe do paciente não vê a aba; cada profissional vê só a aba da sua profissão (permissão do módulo, ADR 0462). A associação nunca vê esta aba.
-- Teste: psicóloga não abre a aba da fisioterapia; profissional fora da equipe recebe 403; nenhuma resposta traz registro sigiloso de outra profissão.
-- Protótipo antes do código, com nota acima de 9,75 no computador e no celular (ADR 0438).
+**Protótipo aprovado:** canvas "Navegação SAÚDE — proposta" (`https://claude.ai/artifact/EoRavxWfeUpTZFMqeAv9MB`), nota 9,8: o dossiê do paciente e os de Medicina, Psicologia, Nutrição, Educação física, Terapia ocupacional e Serviço social, todos no padrão da tela Dossiê do paciente (US-ASSOC-020). A Fisioterapia usa o mesmo molde. Copiar os `.dc.html` para `prototipo-ui/` antes do código (ADR 0438 D1).
+
+**DoD:**
+- Um componente `Dossie` só, para a tela da associação (US-ASSOC-020) e a da equipe clínica: cabeçalho do paciente, abas com contagem, bloco principal largo (agenda, gráfico com a piora em vermelho, registro rápido), trilha de etapas, duas colunas de linhas com selo. Duas telas separadas para o mesmo paciente acabam divergindo.
+- Cada profissão entra pelo seu módulo e vê o dossiê com os campos dela no registro rápido (ex.: WPI e SSS na Medicina; dor antes e depois do treino na Educação física; "sigiloso" no Serviço social) e o bloco "O que este dossiê guarda" com a regra do conselho (CFM, CFP, CFN, CONFEF, COFFITO, CRESS).
+- O registro sigiloso continua no módulo da profissão (ADR 0461 D4); a linha de cuidado mostra só o que cada um liberou. A associação nunca vê o dossiê clínico; vê o dela, com as duas camadas da US-ASSOC-020.
+- Teste: psicóloga não abre o registro da nutrição; profissional fora da equipe do paciente recebe 403; nenhuma resposta traz registro sigiloso de outra profissão.
+- Nota visual acima de 9,75 no computador e no celular.
 
 ## Histórico
 
@@ -252,7 +252,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - 2026-12-01 · v1.4 — US-ASSOC-013 e 014 planejadas a partir do Manual nº 1: folha-resumo e diário online, conferência dos 7 itens do laudo e registro de onde o pedido travou.
 - 2026-12-02 · v1.5 — VivaFibro comercial em 5 PRs: US-ASSOC-015 (dossiê, biblioteca, mapeamento e preços, PR #11766) e 016 a 019 planejadas, cada uma com meta de aceite.
 - 2026-12-02 · v1.6 — US-ASSOC-020 a 022 planejadas: dossiê do paciente com acesso em duas camadas (decisão [W] 2026-12-02: sem aceite do associado a associação vê presença, etapas, direitos e documentos; CID, dor e laudo só com aceite registrado e revogável), atendimentos com dor de 0 a 10 e aposentadoria pela LC 142/2013.
-- 2026-12-02 · v1.7 — US-ASSOC-023 planejada: aba da profissão no dossiê do paciente (decisão [W] 2026-12-02: "o dossiê de cada profissão é fundamental para se achar"; o paciente visto pela profissão, sem tirar o sigilo do módulo de cada conselho).
+- 2026-12-02 · v1.7 — US-ASSOC-023 planejada: dossiê de cada profissão a partir do protótipo dos 7 dossiês (canvas Navegação SAÚDE, nota 9,8), num componente `Dossie` único com o da associação (decisão [W] 2026-12-02: "o dossiê de cada profissão é fundamental para se achar").
 
 ## Referências
 

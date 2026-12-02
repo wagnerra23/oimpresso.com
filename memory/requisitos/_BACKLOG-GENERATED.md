@@ -1022,7 +1022,7 @@
 - **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-020** — Dossiê do paciente: esqueleto, visão geral e acesso em duas camadas — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-021** — Atendimentos no dossiê: agenda, presença, registro rápido e dor de 0 a 10 — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-023** — Aba da profissão no dossiê do paciente — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
 - **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
 - **US-ASSOC-022** — Aposentadoria no dossiê: simulação pela LC 142/2013 e os 4 caminhos — **P2** _(`p2` · @wagner)_
