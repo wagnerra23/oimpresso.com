@@ -43,7 +43,7 @@ lente: [construir]
 | Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-09-15 |
 | Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-09-15 |
 | Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-10-14 |
-| Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-01 |
+| Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-02 |
 | KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-07-29 |
 | LinhaCuidado | [BRIEFING](../requisitos/LinhaCuidado/BRIEFING.md) | 2026-12-01 |
 | Manufacturing | [BRIEFING](../requisitos/Manufacturing/BRIEFING.md) | 2026-10-26 |
