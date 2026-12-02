@@ -61,6 +61,8 @@ const nota = (over: Record<string, unknown>) => ({
   value: 1250.4,
   prazoCancel: null,
   prazoCce: null,
+  // UC-FCKP-26: as ações da linha só aparecem quando o servidor diz que o arquivo existe.
+  acoes: { xmlLoteId: null, pdfUrl: '/nfe-brasil/emissoes/1/danfe-pdf', retransmitirUrl: null },
   ...over,
 });
 
@@ -165,7 +167,7 @@ describe('UC-FCKP-11 · a lista unificada é operável só pelo teclado', () => 
     fireEvent.click(screen.getByLabelText('Selecionar nota 9001'));
     expect(screen.queryByRole('dialog'), 'o checkbox abriu o drawer').toBeNull();
 
-    fireEvent.click(within(linhas()[0]).getByTitle('Baixar XML'));
+    fireEvent.click(within(linhas()[0]).getByLabelText('Abrir DANFE da NF-e 9001'));
     expect(screen.queryByRole('dialog'), 'a ação da linha abriu o drawer').toBeNull();
   });
 });
