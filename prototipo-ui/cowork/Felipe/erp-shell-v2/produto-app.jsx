@@ -613,9 +613,6 @@ const Drawer = ({ row, onClose, showCost }) => {
           <button className="h-9 px-3 flex items-center gap-1.5 rounded-md border border-stone-200 text-[12.5px] text-stone-700 hover:bg-stone-50">
             <PI.Copy size={13} /> Duplicar
           </button>
-          <button className="h-9 px-3 flex items-center gap-1.5 rounded-md border border-stone-200 text-[12.5px] text-stone-700 hover:bg-stone-50">
-            <PI.ArrowRight size={13} /> Usar em OS
-          </button>
           <div className="flex-1" />
           <button className="h-9 px-3 flex items-center gap-1.5 rounded-md text-[12.5px] text-rose-700 hover:bg-rose-50">
             <PI.Trash size={13} /> {row.active ? "Desativar" : "Reativar"}
