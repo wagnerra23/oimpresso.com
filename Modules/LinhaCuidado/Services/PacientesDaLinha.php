@@ -137,12 +137,12 @@ class PacientesDaLinha
     {
         $rotulos = ['exame_imagem' => 'Exame de imagem', 'exame_laboratorial' => 'Exame de laboratório', 'laudo_medico' => 'Laudo médico', 'receita' => 'Receita', 'atestado' => 'Atestado', 'outro' => 'Documento'];
 
-        return array_values(array_map(static function (array $d) use ($rotulos): string {
+        return array_map(static function (array $d) use ($rotulos): string {
             $data = $d['data'] ? \Illuminate\Support\Carbon::parse($d['data'])->format('d/m/Y') : 'sem data';
             $obs = trim((string) ($d['observacao'] ?? ''));
 
             return $data.' · '.($rotulos[$d['tipo']] ?? 'Documento').($obs !== '' ? ' · '.mb_substr($obs, 0, 140) : '');
-        }, array_slice(array_values(array_filter($this->documentos($pacienteId), static fn (array $d) => ! $d['pendente'])), 0, $limite)));
+        }, array_slice(array_values(array_filter($this->documentos($pacienteId), static fn (array $d) => ! $d['pendente'])), 0, $limite));
     }
 
     /**

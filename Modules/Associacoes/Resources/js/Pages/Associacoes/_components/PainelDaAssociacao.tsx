@@ -16,7 +16,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import AssociacaoHeader from './AssociacaoHeader';
-import { moedaBR } from './mensalidade';
+import { moedaBR } from './mensalidade-formato';
 import { TIPOS_DOCUMENTO, dataBR } from './tipos';
 
 export interface FichaPainel {

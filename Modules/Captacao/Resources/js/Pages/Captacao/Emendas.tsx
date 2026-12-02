@@ -14,7 +14,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Plus, Search, X } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import CaptacaoHeader, { trilhaCaptacao } from './_components/CaptacaoHeader';
+import CaptacaoHeader from './_components/CaptacaoHeader';
+import { trilhaCaptacao } from './_components/trilhaCaptacao';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { DocumentInput } from '@/Components/ui/document-input';

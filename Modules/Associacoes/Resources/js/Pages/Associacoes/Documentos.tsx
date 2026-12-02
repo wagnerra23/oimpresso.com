@@ -22,7 +22,8 @@ import { Label } from '@/Components/ui/label';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import AssociacaoHeader, { trilhaAssociacao } from './_components/AssociacaoHeader';
+import AssociacaoHeader from './_components/AssociacaoHeader';
+import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { TIPOS_DOCUMENTO, dataBR, type DocumentoFicha, type Pendencia } from './_components/tipos';
 
 interface Membro { cargo: string; nome: string }

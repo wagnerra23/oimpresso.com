@@ -23,7 +23,8 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import CaptacaoHeader, { trilhaCaptacao } from './_components/CaptacaoHeader';
+import CaptacaoHeader from './_components/CaptacaoHeader';
+import { trilhaCaptacao } from './_components/trilhaCaptacao';
 import { ROTULO_INSTRUMENTO, ROTULO_SITUACAO, ROTULO_TIPO, dataBr, moedaBr, type ProximoPrazo } from './_components/rotulos';
 
 interface Projeto {
@@ -250,7 +251,7 @@ function AnexarExigencia({ projetoId, exigencia, onClose }: { projetoId: number;
     </Sheet>
   );
 }
-export default function Projeto({ aba, pode_editar, dias_urgente, projeto: p, etapas, exigencias, documentos_associacao }: Props) {
+export default function ProjetoPage({ aba, pode_editar, dias_urgente, projeto: p, etapas, exigencias, documentos_associacao }: Props) {
   const [ativa, setAtiva] = useState<Aba>(aba);
   const [editandoEtapa, setEditandoEtapa] = useState<Etapa | 'nova' | null>(null);
   const [novaExig, setNovaExig] = useState(false);

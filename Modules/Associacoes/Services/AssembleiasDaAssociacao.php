@@ -149,7 +149,7 @@ final class AssembleiasDaAssociacao
             'contra' => max(0, (int) ($i['contra'] ?? 0)),
             'abstencao' => max(0, (int) ($i['abstencao'] ?? 0)),
             'resultado' => in_array($i['resultado'] ?? 'pendente', Assembleia::RESULTADOS, true) ? (string) ($i['resultado'] ?? 'pendente') : 'pendente',
-        ], array_filter($itens, static fn ($i) => trim((string) ($i['item'] ?? '')) !== '')));
+        ], array_filter($itens, static fn ($i) => trim($i['item']) !== '')));
         $assembleia->forceFill(['deliberacoes' => $limpo])->save();
     }
 

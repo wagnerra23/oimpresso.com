@@ -22,8 +22,10 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import AssociacaoHeader, { trilhaAssociacao } from './_components/AssociacaoHeader';
-import { MensalidadeBadge, moedaBR, type SituacaoMensalidade } from './_components/mensalidade';
+import AssociacaoHeader from './_components/AssociacaoHeader';
+import { trilhaAssociacao } from './_components/trilhaAssociacao';
+import { MensalidadeBadge } from './_components/mensalidade';
+import { moedaBR, type SituacaoMensalidade } from './_components/mensalidade-formato';
 
 interface Linha { id: number; nome: string; situacao: SituacaoMensalidade; meses: number; valor_aberto: number; canal: string }
 interface Props {

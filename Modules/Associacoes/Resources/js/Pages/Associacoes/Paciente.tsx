@@ -14,7 +14,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Segmented } from '@/Components/ui/segmented';
 import { cn } from '@/Lib/utils';
 import { dataBR } from './_components/tipos';
-import { MensalidadeBadge, ROTULO_TITULO, moedaBR, type Mensalidade } from './_components/mensalidade';
+import { MensalidadeBadge } from './_components/mensalidade';
+import { ROTULO_TITULO, moedaBR, type Mensalidade } from './_components/mensalidade-formato';
 
 interface Etapa { n: number; titulo: string; dica: string }
 interface Carteirinha { etapa: number; etapas: (Etapa & { data: string | null })[]; recado: string | null }

@@ -142,7 +142,7 @@ Pedido de [W] em 2026-12-02 ("tudo tem que estar ligado, eu quero ver"). Até aq
 
 ### US-CAPT-009 · Chamamento público (MROSC) e gestão dos projetos — **P1**
 
-> owner: claude · priority: p1 · status: in_progress · type: story
+> owner: claude · priority: p1 · status: done · type: story
 
 **Implementado em:** `Modules/Captacao/Database/Migrations/2026_12_02_000002_add_mrosc_e_gestao_de_projetos_to_captacao.php` · `Modules/Captacao/Entities/Projeto.php` · `Modules/Captacao/Entities/Fonte.php` · `Modules/Captacao/Entities/Etapa.php` · `Modules/Captacao/Entities/Exigencia.php` · `Modules/Captacao/Services/GestaoDoProjeto.php` · `Modules/Captacao/Http/Controllers/ProjetosController.php` · `Modules/Captacao/Http/Controllers/GestaoDoProjetoController.php` · `Modules/Captacao/Services/DeclaracaoArt39.php` · `Modules/Captacao/Resources/js/Pages/Captacao/Projeto.tsx` · `Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx`
 

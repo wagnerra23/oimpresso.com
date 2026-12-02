@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $situacao
  * @property int|null $ata_documento_id
  * @property int|null $created_by
+ * @property array<int, array{item: string, favor?: int|null, contra?: int|null, abstencao?: int|null, resultado?: string|null}>|null $deliberacoes
  * @property-read Associacao $associacao
  * @property-read \Illuminate\Database\Eloquent\Collection<int, PresencaAssembleia> $presencas
  */

@@ -47,6 +47,7 @@ class AssembleiasController extends Controller
     public function storeDaEmpresa(Request $request): RedirectResponse
     {
         $this->exigirEdicao($request);
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Associacao> $fichas */
         $fichas = $this->acesso->restringir(Associacao::query(), $request->user(), 'id')
             ->where('business_id', $this->empresa($request))->orderBy('id')->get();
         if ($fichas->isEmpty()) {
@@ -84,6 +85,7 @@ class AssembleiasController extends Controller
     private function tela(Request $request, ?Associacao $filtro): Response
     {
         $verId = ctype_digit((string) $request->query('ver', '')) ? (int) $request->query('ver') : null;
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Assembleia> $lista */
         $lista = $this->acesso->restringir(Assembleia::query(), $request->user(), 'associacao_id')
             ->where('business_id', $this->empresa($request))
             ->when($filtro !== null, fn ($q) => $q->where('associacao_id', (int) $filtro->id))
@@ -91,6 +93,7 @@ class AssembleiasController extends Controller
             ->withCount('presencas')
             ->orderByDesc('data')->limit(200)->get();
         $aberta = $verId !== null ? $lista->firstWhere('id', $verId) : null;
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Associacao> $fichas */
         $fichas = $this->acesso->restringir(Associacao::query(), $request->user(), 'id')
             ->where('business_id', $this->empresa($request))->orderBy('nome')->get(['id', 'nome', 'sigla']);
         $associacao = $filtro ?? ($fichas->count() === 1 ? $fichas->first() : null);

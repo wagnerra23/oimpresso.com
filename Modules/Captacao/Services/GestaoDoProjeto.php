@@ -76,7 +76,7 @@ final class GestaoDoProjeto
      */
     public function reordenar(Projeto $projeto, array $ids): bool
     {
-        $ids = array_values(array_map('intval', $ids));
+        $ids = array_map('intval', $ids);
         $doProjeto = Etapa::query()->where('business_id', (int) $projeto->business_id)
             ->where('projeto_id', (int) $projeto->id)->pluck('id')->map('intval')->sort()->values()->all();
         $pedidos = $ids;

@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $vinculada_em
  * @property string|null $mensalidade_valor
  * @property int|null $mensalidade_dia
+ * @property array<int, array{cargo: string, nome: string}>|null $diretoria
  */
 class Associacao extends Model
 {

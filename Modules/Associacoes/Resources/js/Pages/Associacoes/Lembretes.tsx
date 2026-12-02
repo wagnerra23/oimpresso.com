@@ -18,7 +18,8 @@ import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
 import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
-import AssociacaoHeader, { trilhaAssociacao } from './_components/AssociacaoHeader';
+import AssociacaoHeader from './_components/AssociacaoHeader';
+import { trilhaAssociacao } from './_components/trilhaAssociacao';
 
 interface Lembrete { chave: string; rotulo: string; ativo: boolean; canal: string; modelo: string }
 interface Props { pode_editar: boolean; canais: string[]; lembretes: Lembrete[]; envio_ligado: boolean }

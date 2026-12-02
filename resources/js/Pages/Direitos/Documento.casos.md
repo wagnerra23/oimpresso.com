@@ -52,6 +52,7 @@ related_us: [US-DIREITOS-004]
 ## UC-DRDOC-05 · Baixar em PDF · `must`
 - **Aceite:** Dado um documento gerado · Quando clica em "Baixar PDF" · Então recebe um PDF A4 com o texto do documento. Documento de outra empresa · Então 404.
 - **Teste:** `DireitosDossieTelaContratoTest` — `UC-DRDOC-05`.
+- **Status: 🧪**
 
 ## UC-DRDOC-06 · Relatório à perícia já preenchido · `must`
 

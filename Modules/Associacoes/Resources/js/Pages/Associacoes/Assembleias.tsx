@@ -26,7 +26,8 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Textarea } from '@/Components/ui/textarea';
 import { cn } from '@/Lib/utils';
-import AssociacaoHeader, { trilhaAssociacao } from './_components/AssociacaoHeader';
+import AssociacaoHeader from './_components/AssociacaoHeader';
+import { trilhaAssociacao } from './_components/trilhaAssociacao';
 
 interface Linha {
   id: number; tipo: string; data: string; local: string; pauta: string; edital_publicado_em: string | null;
@@ -196,7 +197,7 @@ function Deliberacoes({ a, resultados, podeEditar }: { a: Aberta; resultados: st
     </Card>
   );
 }
-function Presenca({ a, podeEditar }: { a: Aberta; podeEditar: boolean }) {
+function ListaDePresenca({ a, podeEditar }: { a: Aberta; podeEditar: boolean }) {
   const [marcadas, setMarcadas] = useState<number[]>(() => a.associadas.filter((x) => x.presente).map((x) => x.contact_id));
   const [busca, setBusca] = useState('');
   const visiveis = useMemo(() => a.associadas.filter((x) => !busca.trim() || x.nome.toLowerCase().includes(busca.trim().toLowerCase())), [a.associadas, busca]);
@@ -306,7 +307,7 @@ export default function Assembleias({ associacao, associacoes, pode_editar, resu
               type="button"
               onClick={() => abrir(x.id)}
               aria-current={aberta?.id === x.id ? 'true' : undefined}
-              className={cn('rounded-xl border p-3 text-left', aberta?.id === x.id ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary/50')}
+              className={cn('rounded-lg border p-3 text-left', aberta?.id === x.id ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary/50')}
             >
               <Stack gap={1}>
                 <Inline justify="between" gap={2}>
@@ -342,7 +343,7 @@ export default function Assembleias({ associacao, associacoes, pode_editar, resu
                 </Stack>
               </Card>
               <Deliberacoes key={`d-${aberta.id}`} a={aberta} resultados={resultados} podeEditar={pode_editar} />
-              <Presenca key={`p-${aberta.id}`} a={aberta} podeEditar={pode_editar} />
+              <ListaDePresenca key={`p-${aberta.id}`} a={aberta} podeEditar={pode_editar} />
             </>
           )}
         </Stack>
