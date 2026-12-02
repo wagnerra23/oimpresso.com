@@ -243,28 +243,60 @@ function Interno({ p }: { p: Props }) {
   );
 }
 
-function VisaoGeral({ p, ir }: { p: Props; ir: (aba: string) => void }) {
-  const totalLeis = p.leis.federal.length + p.leis.estadual.length + p.leis.municipal.length;
-  const podem = p.oportunidades.filter((o) => o.pode).length;
-  const vencidas = p.documentos.filter((d) => d.vencido).length;
-  const blocos = [
-    { aba: 'leis', titulo: 'Leis que valem', valor: totalLeis, nota: `${p.leis.municipal.length} de ${p.associacao.cidade}` },
-    { aba: 'verbas', titulo: 'Verbas que já pode pedir', valor: podem, nota: `de ${p.oportunidades.length} oportunidades` },
-    { aba: 'documentos', titulo: 'Documentos', valor: p.tem.length, nota: vencidas > 0 ? `${vencidas} certidão(ões) vencida(s)` : 'nenhuma vencida' },
-    { aba: 'captacao', titulo: 'Projetos e emendas', valor: p.projetos.length + p.emendas.length, nota: 'ligados pelo CNPJ' },
-  ];
+function Checklist({ p }: { p: Props }) {
+  const chaves = Object.keys(p.catalogoDocumentos).filter((k) => k !== 'fundada_em');
   return (
-    <div className="flex flex-col gap-6">
-      <Grid fit="sm" gap={4}>
-        {blocos.map((b) => (
-          <button key={b.aba} type="button" onClick={() => ir(b.aba)} className="rounded-lg border border-border p-4 text-left transition-colors hover:bg-muted/50">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">{b.titulo}</p>
-            <p className="mt-1 text-3xl font-semibold tabular-nums">{b.valor}</p>
-            <p className="text-xs text-muted-foreground">{b.nota}</p>
-          </button>
+    <Card>
+      <CardHeader><CardTitle>Documentos e certidões</CardTitle></CardHeader>
+      <CardContent>
+        <ul className="divide-y divide-border">
+          {chaves.map((k) => (
+            <li key={k} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <span>{p.catalogoDocumentos[k]}</span>
+              <Badge variant={p.tem.includes(k) ? 'success' : 'warning'}>{p.tem.includes(k) ? 'ok' : 'falta'}</Badge>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ResumoInterno({ p }: { p: Props }) {
+  const i = p.interno;
+  if (!i) return null;
+  const mapa = i.mapa ?? {};
+  const linhas: [string, string][] = [
+    ['Liderança', mapa.lider ?? ''],
+    ['Próximo passo', mapa.proxPasso ?? ''],
+    ['Recursos', mapa.recursos ?? ''],
+    ['SIGEF', mapa.sigef ?? ''],
+  ].filter(([, v]) => v !== '') as [string, string][];
+  return (
+    <Card>
+      <CardHeader><CardTitle>Interno <span className="text-xs font-normal text-muted-foreground">· só você vê</span></CardTitle></CardHeader>
+      <CardContent className="flex flex-col gap-2 text-sm">
+        {linhas.length === 0 && !i.notas ? <Vazio>Sem anotações. Escreva na aba Interno.</Vazio> : null}
+        {linhas.map(([k, v]) => (
+          <div key={k} className="grid grid-cols-[8rem_1fr] gap-3">
+            <span className="text-muted-foreground">{k}</span><span>{v}</span>
+          </div>
         ))}
-      </Grid>
-      <Verbas p={p} />
+        {i.notas && <p className="mt-1 whitespace-pre-line border-t border-border pt-2">{i.notas.length > 280 ? `${i.notas.slice(0, 280)}…` : i.notas}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+function VisaoGeral({ p }: { p: Props }) {
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <Leis p={p} />
+      <div className="flex flex-col gap-6">
+        <Verbas p={p} />
+        <Checklist p={p} />
+        <ResumoInterno p={p} />
+      </div>
     </div>
   );
 }
@@ -274,8 +306,8 @@ export default function Dossie(props: Props) {
   const [aba, setAba] = useState('geral');
   const abas = [
     { value: 'geral', label: 'Visão geral' },
-    { value: 'leis', label: 'Leis' },
-    { value: 'verbas', label: 'Verbas possíveis' },
+    { value: 'leis', label: `Leis (${props.leis.federal.length + props.leis.estadual.length + props.leis.municipal.length})` },
+    { value: 'verbas', label: `Verbas possíveis (${props.oportunidades.filter((o) => o.pode).length})` },
     { value: 'documentos', label: 'Documentos e certidões' },
     { value: 'captacao', label: 'Projetos e emendas' },
     ...(props.interno ? [{ value: 'interno', label: 'Interno' }] : []),
@@ -304,7 +336,7 @@ export default function Dossie(props: Props) {
       />
       <div className="flex flex-col gap-6 p-6">
         <div className="overflow-x-auto"><Segmented value={aba} onValueChange={setAba} options={abas} /></div>
-        {aba === 'geral' && <VisaoGeral p={props} ir={setAba} />}
+        {aba === 'geral' && <VisaoGeral p={props} />}
         {aba === 'leis' && <Leis p={props} />}
         {aba === 'verbas' && <Verbas p={props} />}
         {aba === 'documentos' && <Documentos p={props} />}
