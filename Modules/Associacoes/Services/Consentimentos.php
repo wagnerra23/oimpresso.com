@@ -28,7 +28,11 @@ class Consentimentos
 
     public const WHATSAPP = 'whatsapp';
 
-    public const VISIVEL_REDE = 'visivel_rede';
+    /*
+     * `visivel_rede` ("aparecer para a diretoria da rede") saiu da lista na ADR 0469: não existe
+     * mais rede. Os aceites já gravados ficam na tabela (append-only, são prova), mas a finalidade
+     * não é mais pedida, não aparece no portal e não tem efeito em consulta nenhuma.
+     */
 
     /** @return list<string> */
     public function finalidades(): array

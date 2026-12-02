@@ -23,7 +23,7 @@ charter_version: 1
 > Nasce na US-ASSOC-002 (ADR 0451, onda 3). Casos: [`Index.casos.md`](Index.casos.md).
 > Non-Goals e Anti-hooks além dos abaixo são de [W] — não se inferem aqui.
 
-> `/associacoes` (raiz) é o painel da rede (onda 5); esta lista mora em `/associacoes/lista`.
+> `/associacoes` (raiz) é o painel da associação (onda 5; a plataforma tem `/associacoes/plataforma`); esta lista mora em `/associacoes/lista`.
 
 ## Mission
 
@@ -33,7 +33,7 @@ Manter o cadastro das associações-membro da rede e os documentos delas (estatu
 
 - Lista das associações no alcance do usuário (nome, sigla, cidade, região, situação, representante, pendência de diretoria, documentos) — PT-01
 - Ficha em drawer: cadastrar e editar nome, sigla, cidade, região, CNPJ e situação
-- Diretoria da rede (`associacoes.rede`) cria associação e escolhe os usuários representantes
+- Só a plataforma (superadmin fora da empresa de uma associação, ADR 0469) cria associação e escolhe os usuários representantes
 - Registrar mudança de diretoria; a ata nova enviada fecha a pendência (ADR 0451 D7)
 - Documentos com arquivo no `Modules/Arquivos`, validade e "tirar da lista" com motivo
 - PT-BR em todo label/placeholder/mensagem

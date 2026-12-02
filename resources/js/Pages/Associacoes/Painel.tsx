@@ -1,8 +1,9 @@
-// Associacoes/Painel — painel da rede (ADR 0451 onda 5 · US-ASSOC-004). Carimbado do PT-04
-// Dashboard por criar-tela.mjs (UI-0013): a estrutura vem do arquétipo, o módulo põe o conteúdo.
-// Só números e nomes de associação — nenhum dado pessoal de associada (ADR 0451 D5). Exceção da
-// ADR 0464 D4: a diretoria da rede vê o nome de quem ACEITOU `visivel_rede`, com celular mascarado.
-// Cada associação é uma empresa: os números de associadas e planos vêm do AgregadoDaRede.
+// Associacoes/Painel — painel da associação e da plataforma (ADR 0451 onda 5 · US-ASSOC-004 ·
+// ADR 0469 · US-ASSOC-020). Carimbado do PT-04 Dashboard por criar-tela.mjs (UI-0013): a estrutura
+// vem do arquétipo, o módulo põe o conteúdo.
+// Só números e nomes de associação — nenhum dado pessoal de associada, nenhum dado clínico. Não
+// existe mais "rede" nem nome com aceite: o alcance `plataforma` (só superadmin) vê número, plano e
+// módulos ligados por associação, pelo AgregadoDaPlataforma; o detalhe só entrando na empresa dela.
 import { Deferred } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -20,13 +21,24 @@ interface Kpis {
   associadasAtivas: number;
   planosAtivos: number;
   vinculadas: number;
+  premium: number;
   pendencias: number;
   atrasadas: number;
 }
 
-interface LinhaAssociacao { id: number; nome: string; cidade: string; vinculada: boolean; ativas: number; planosAtivos: number | null }
+interface LinhaAssociacao {
+  id: number;
+  nome: string;
+  cidade: string;
+  plano: string | null;
+  vinculada: boolean;
+  ativas: number;
+  planosAtivos: number | null;
+  modulos: string[];
+  pendencias: number;
+}
 
-interface AssociadaVisivel { associacao_id: number; associacao: string; nome: string; celular: string; cidade: string }
+const ROTULO_PLANO: Record<string, string> = { associacao: 'Associação', premium: 'Premium' };
 
 interface Pendencia {
   associacao_id: number;
@@ -41,14 +53,13 @@ interface OportunidadeProntidao { chave: string; titulo: string; pode: boolean; 
 interface Prontidao { associacao_id: number; associacao: string; tem: string[]; oportunidades: OportunidadeProntidao[] }
 
 interface Props {
-  alcance: 'rede' | 'associacao';
+  alcance: 'plataforma' | 'associacao';
   prontidao?: Prontidao[];
   documentosProntidao: Record<string, string>;
   prazoAtaDias: number;
   kpis?: Kpis;
   associadasPorAssociacao?: LinhaAssociacao[];
   pendencias?: Pendencia[];
-  associadasVisiveis?: AssociadaVisivel[];
 }
 
 const ROTULO_PENDENCIA: Record<Pendencia['tipo'], string> = {
@@ -109,9 +120,11 @@ function CartaoProntidao({ p, docs }: { p: Prontidao; docs: Record<string, strin
   );
 }
 
-export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias, prontidao, documentosProntidao, associadasVisiveis }: Props) {
-  const subtitulo = alcance === 'rede'
-    ? 'Números da rede inteira e pendências de documentação'
+export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias, prontidao, documentosProntidao }: Props) {
+  const plataforma = alcance === 'plataforma';
+  const titulo = plataforma ? 'Painel da plataforma' : 'Painel da associação';
+  const subtitulo = plataforma
+    ? 'Números de cada associação, sem nome de pessoa nem dado de saúde. O detalhe se vê entrando na empresa dela.'
     : 'Números da sua associação e pendências de documentação';
 
   return (
@@ -119,7 +132,7 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
       {/* `data-contract` = âncora do contrato de tela (governance/design/contracts/). NÃO remova o
           atributo sem tirar a seção do .contract.json — o gate contrato-de-tela cobra os dois. */}
       <div data-contract="cabecalho">
-        <PageHeader title="Painel da rede" subtitle={subtitulo} />
+        <PageHeader title={titulo} subtitle={subtitulo} />
       </div>
       <div data-contract="kpis">
         <Deferred data="kpis" fallback={<Skeleton className="h-28 w-full rounded-lg" />}>
@@ -136,7 +149,9 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
               value={kpis?.associadasAtivas ?? 0}
               icon="users"
               tone="success"
-              description={`${kpis?.planosAtivos ?? 0} plano(s) de cuidado ativo(s) · ${kpis?.vinculadas ?? 0} com empresa própria`}
+              description={plataforma
+                ? `${kpis?.planosAtivos ?? 0} plano(s) de cuidado ativo(s) · ${kpis?.vinculadas ?? 0} com empresa própria · ${kpis?.premium ?? 0} Premium`
+                : `${kpis?.planosAtivos ?? 0} plano(s) de cuidado ativo(s)`}
             />
             <KpiCard
               label="Pendências de documentação"
@@ -164,6 +179,9 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
                       <th className="py-2 font-medium">Cidade</th>
                       <th className="py-2 text-right font-medium">Ativas</th>
                       <th className="py-2 text-right font-medium">Planos ativos</th>
+                      {plataforma && <th className="py-2 font-medium">Plano</th>}
+                      {plataforma && <th className="py-2 font-medium">Módulos ligados</th>}
+                      {plataforma && <th className="py-2 text-right font-medium">Pendências</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -178,6 +196,9 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
                         <td className="py-2 text-muted-foreground">{a.cidade}</td>
                         <td className="py-2 text-right tabular-nums">{a.ativas}</td>
                         <td className="py-2 text-right tabular-nums">{a.planosAtivos ?? '—'}</td>
+                        {plataforma && <td className="py-2">{a.plano ? ROTULO_PLANO[a.plano] ?? a.plano : '—'}</td>}
+                        {plataforma && <td className="py-2 text-muted-foreground">{a.modulos.length > 0 ? a.modulos.join(' · ') : '—'}</td>}
+                        {plataforma && <td className="py-2 text-right tabular-nums">{a.pendencias}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -212,43 +233,6 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
           </CardContent>
         </Card>
       </Grid>
-
-      {alcance === 'rede' && (
-        <Card className="mt-6">
-          <CardHeader><CardTitle>Associadas que aceitaram aparecer para a rede</CardTitle></CardHeader>
-          <CardContent>
-            <p className="mb-3 text-sm text-muted-foreground">
-              Só quem deu o aceite &quot;Aparecer para a diretoria da rede&quot;. As outras ficam só com a associação delas.
-            </p>
-            <Deferred data="associadasVisiveis" fallback={<Skeleton className="h-24 w-full" />}>
-              {(associadasVisiveis ?? []).length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma associada deu esse aceite ainda.</p>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-muted-foreground">
-                      <th className="py-2 font-medium">Nome</th>
-                      <th className="py-2 font-medium">Associação</th>
-                      <th className="py-2 font-medium">Cidade</th>
-                      <th className="py-2 font-medium">Celular</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(associadasVisiveis ?? []).map((a, i) => (
-                      <tr key={`${a.associacao_id}-${i}`} className="border-t border-border">
-                        <td className="py-2">{a.nome}</td>
-                        <td className="py-2 text-muted-foreground">{a.associacao}</td>
-                        <td className="py-2 text-muted-foreground">{a.cidade}</td>
-                        <td className="py-2 tabular-nums text-muted-foreground">{a.celular}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </Deferred>
-          </CardContent>
-        </Card>
-      )}
 
       <section data-contract="prontidao" className="mt-8">
         <h2 className="text-lg font-semibold">Prontidão para as oportunidades</h2>

@@ -2,10 +2,10 @@
 //   tela: /associacoes/lista
 //   module: Associacoes
 //   stories: US-ASSOC-002 (UC-ASSOC-01..07)
-//   permissao: associacoes.access · gravar exige associacoes.editar · criar e trocar representantes exige associacoes.rede
+//   permissao: associacoes.access · gravar exige associacoes.editar · criar e trocar representantes é só do superadmin na plataforma (ADR 0469)
 //
 // Lista das associações da rede (PT-01) com a ficha em drawer (ADR 0451 D3/D4/D7). O servidor
-// já entrega só o alcance do usuário: a diretoria vê a rede, o representante vê a associação dele.
+// já entrega só o alcance do usuário: a própria associação; na plataforma, o superadmin vê as fichas.
 // A coluna Diretoria mostra a pendência de ata (D7): avisa, não bloqueia.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
@@ -24,7 +24,7 @@ import { SITUACOES, VARIANTE_PENDENCIA, VARIANTE_SITUACAO, rotuloPendencia, type
 interface Props {
   filtros: { q: string };
   pode_editar: boolean;
-  pode_rede: boolean;
+  pode_gerir: boolean;
   pode_dossie?: boolean;
   prazo_dias: number;
   associacoes?: LinhaAssociacao[];
@@ -63,7 +63,7 @@ const COLUNAS: ColumnDef<LinhaAssociacao, unknown>[] = [
   { id: 'documentos', accessorFn: (a) => a.documentos, header: 'Documentos', meta: { align: 'right' } },
 ];
 
-export default function AssociacoesIndex({ filtros, pode_editar, pode_rede, pode_dossie = false, prazo_dias, associacoes, ficha }: Props) {
+export default function AssociacoesIndex({ filtros, pode_editar, pode_gerir, pode_dossie = false, prazo_dias, associacoes, ficha }: Props) {
   const [q, setQ] = useState(filtros.q);
   const [aberta, setAberta] = useState<'nova' | 'ficha' | null>(ficha ? 'ficha' : null);
 
@@ -80,7 +80,7 @@ export default function AssociacoesIndex({ filtros, pode_editar, pode_rede, pode
         <PageHeader
           title="Associações"
           subtitle={`Associações da rede. Mudança de diretoria sem ata nova em ${prazo_dias} dias aparece como atrasada.`}
-          actions={pode_editar && pode_rede ? <Button onClick={() => setAberta('nova')}><Plus className="size-4" aria-hidden="true" /> Nova associação</Button> : undefined}
+          actions={pode_editar && pode_gerir ? <Button onClick={() => setAberta('nova')}><Plus className="size-4" aria-hidden="true" /> Nova associação</Button> : undefined}
         />
       </div>
       <div className="flex flex-col gap-4 p-4">
@@ -103,8 +103,8 @@ export default function AssociacoesIndex({ filtros, pode_editar, pode_rede, pode
           </Deferred>
         </div>
       </div>
-      {aberta === 'nova' && <FichaAssociacao ficha={null} podeEditar={pode_editar} podeRede={pode_rede} podeDossie={pode_dossie} onClose={() => setAberta(null)} onCriada={() => setAberta('ficha')} />}
-      {aberta === 'ficha' && ficha && <FichaAssociacao ficha={ficha} podeEditar={pode_editar} podeRede={pode_rede} podeDossie={pode_dossie} onClose={() => setAberta(null)} />}
+      {aberta === 'nova' && <FichaAssociacao ficha={null} podeEditar={pode_editar} podeGerir={pode_gerir} podeDossie={pode_dossie} onClose={() => setAberta(null)} onCriada={() => setAberta('ficha')} />}
+      {aberta === 'ficha' && ficha && <FichaAssociacao ficha={ficha} podeEditar={pode_editar} podeGerir={pode_gerir} podeDossie={pode_dossie} onClose={() => setAberta(null)} />}
     </div>
   );
 }

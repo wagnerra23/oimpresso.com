@@ -6,8 +6,8 @@
 //
 // Lista de associadas (PT-01). A associada é um contato do núcleo (ADR 0451 D3/D5): o cadastro
 // busca um contato existente no servidor ou cria um novo (nome, celular, cidade — sem CPF) e
-// registra o consentimento por finalidade. O celular chega mascarado do servidor; o nome só
-// vem quando quem olha representa a associação ou a associada aceitou aparecer para a rede.
+// registra o consentimento por finalidade. O celular chega mascarado do servidor. Não existe mais
+// aceite "aparecer para a rede" (ADR 0469): a lista é da própria associação.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -58,7 +58,7 @@ interface Props {
 
 const TODAS = '__todas__';
 const ROTULO_SITUACAO: Record<string, string> = { ativa: 'Ativa', desligada: 'Desligada' };
-const ROTULO_CURTO: Record<string, string> = { associada: 'Associação', whatsapp: 'WhatsApp', visivel_rede: 'Rede' };
+const ROTULO_CURTO: Record<string, string> = { associada: 'Associação', whatsapp: 'WhatsApp' };
 const rotuloCurto = (t: Termo) => ROTULO_CURTO[t.finalidade] ?? t.titulo;
 const hoje = () => new Date().toLocaleDateString('en-CA');
 const dataBr = (d: string | null) => (d ? d.split('-').reverse().join('/') : '—');
@@ -72,7 +72,7 @@ function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada
       header: 'Associada',
       cell: ({ row: { original: a } }) => (a.nome
         ? <span className="font-medium">{a.nome}</span>
-        : <span className="text-muted-foreground" title="Sem aceite para aparecer à diretoria da rede">Nome reservado à associação</span>),
+        : <span className="text-muted-foreground" title="Nome reservado à associação">Nome reservado à associação</span>),
     },
     { id: 'celular', accessorFn: (a) => a.celular, header: 'Celular', cell: ({ row: { original: a } }) => <span className="tabular-nums">{a.celular || '—'}</span> },
     { id: 'cidade', accessorFn: (a) => a.cidade, header: 'Cidade' },
@@ -506,7 +506,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
       <div data-contract="cabecalho">
         <PageHeader
           title="Associadas"
-          subtitle="Quem faz parte de cada associação da rede"
+          subtitle="Quem faz parte da associação"
           actions={pode_editar ? <Button onClick={() => setCriando(true)} disabled={!associacoes}><Plus className="size-4" aria-hidden="true" /> Nova associada</Button> : undefined}
         />
       </div>

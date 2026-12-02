@@ -36,7 +36,6 @@ interface Carteirinha {
 const FINALIDADES: Record<string, { titulo: string; texto: string }> = {
   associada: { titulo: 'Fazer parte da associação', texto: 'É o que mantém você como associada. Para sair, fale com a sua associação.' },
   whatsapp: { titulo: 'Receber avisos pelo WhatsApp', texto: 'A associação manda avisos e convites para o seu celular.' },
-  visivel_rede: { titulo: 'Nome visível para a Uniafibro-SC', texto: 'A rede das associações pode ver o seu nome na lista de associadas.' },
 };
 
 const TRAVADO = 'Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua associação.';
