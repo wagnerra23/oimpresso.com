@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1203 tarefas abertas** em **71 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1209 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -57,6 +57,7 @@
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 7 | 0 | 0 | 0 | 7 |
+| [`Juridico`](#juridico) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
@@ -1571,6 +1572,21 @@
 - **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
 - **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
 - **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
+
+## Juridico
+
+
+### todo
+
+- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
+- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
+- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
+
+### backlog
+
+- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
+- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
+- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
 
 ## NotificationTemplate
 

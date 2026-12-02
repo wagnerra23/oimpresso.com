@@ -21,6 +21,8 @@ dataset('departamentos', [
     'Captação → REDE' => ['Captacao', 'rede'],
     // ADR 0461 lote D1: Direitos no grupo REDE (ADR 0462).
     'Direitos → REDE' => ['Direitos', 'rede'],
+    // ADR 0461 lote J1: Jurídico (ferramenta do advogado da associação) no grupo REDE (ADR 0180 · 0462).
+    'Jurídico → REDE' => ['Juridico', 'rede'],
     'Arquivos → SISTEMA' => ['Arquivos', 'sistema'],
 ]);
 

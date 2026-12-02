@@ -239,6 +239,9 @@ on:
       # US-TO-001/002/003 — TerapiaOcupacional (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
       - 'Modules/TerapiaOcupacional/**'
       - 'resources/js/Pages/TerapiaOcupacional/**'
+      # US-JURIDICO-001..005 — Juridico (FK, escopo 98×99 e triggers só-inclusão do consentimento e do caso exigem MySQL).
+      - 'Modules/Juridico/**'
+      - 'resources/js/Pages/Juridico/**'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
       - 'public/sw-fisio-portal.js'
       # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -453,6 +456,9 @@ jobs:
               # US-TO-001/002/003 — TerapiaOcupacional.
               - 'Modules/TerapiaOcupacional/**'
               - 'resources/js/Pages/TerapiaOcupacional/**'
+              # US-JURIDICO-001..005 — Juridico.
+              - 'Modules/Juridico/**'
+              - 'resources/js/Pages/Juridico/**'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
               - 'public/sw-fisio-portal.js'
               # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -1014,14 +1020,14 @@ jobs:
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoContratoTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoPurezaTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php \
-            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
-            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosDossieTelaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosEsquemaContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosGuiaChecklistContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosPedidosContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
@@ -1116,6 +1122,10 @@ jobs:
             Modules/Fisio/Tests/Unit/Resolucao619Test.php \
             Modules/Fisio/Tests/Unit/SequenciaCalculatorTest.php \
             Modules/Fisio/Tests/Unit/XpDoDiaCalculatorTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPlanosTelaContratoTest.php \
