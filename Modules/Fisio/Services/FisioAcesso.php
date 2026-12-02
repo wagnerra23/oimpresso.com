@@ -23,6 +23,12 @@ class FisioAcesso
     public const PERMISSAO = 'fisio.access';
 
     /**
+     * US-FISIO-085: recepção. Emite e reimprime só a declaração de comparecimento, pela tela
+     * /fisio/recepcao — sem ficha, prontuário nem programa (sem acesso clínico).
+     */
+    public const PERMISSAO_RECEPCAO = 'fisio.recepcao';
+
+    /**
      * US-FISIO-025: pacote "plano grátis" do Superadmin. Limita os pacientes ativos e desliga o
      * lembrete automático (no grátis o link sai pelo WhatsApp do próprio profissional). Trocar de
      * plano é trocar o pacote na tela do Superadmin, sem deploy.
@@ -40,6 +46,19 @@ class FisioAcesso
         }
 
         return $user->can(self::PERMISSAO) || $user->can('superadmin');
+    }
+
+    /**
+     * Tela da recepção: pacote ativo + `fisio.recepcao` (ou quem já tem `fisio.access`, que também
+     * emite a declaração pela ficha). Pacote sempre; superadmin dispensa só a permissão.
+     */
+    public function recepcaoLiberada(?Authenticatable $user, $businessId): bool
+    {
+        if ($user === null || empty($businessId) || ! $this->pacoteAtivo((int) $businessId)) {
+            return false;
+        }
+
+        return $user->can(self::PERMISSAO_RECEPCAO) || $user->can(self::PERMISSAO) || $user->can('superadmin');
     }
 
     public function pacoteAtivo(int $businessId): bool

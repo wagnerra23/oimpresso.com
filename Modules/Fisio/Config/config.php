@@ -259,4 +259,18 @@ return [
      * US-FISIO-025: pacientes ativos no plano grátis (pacote com `fisio_plano_gratis`).
      */
     'limite_plano_gratis' => 5,
+
+    /*
+     * Receituário fisioterapêutico (US-FISIO-086). Categorias: órteses, próteses, tecnologia
+     * assistiva, recursos terapêuticos e orientações (Res. COFFITO 565/2022, art. 4º, parágrafo
+     * único, "d") e MEDICAMENTO — ligado por decisão do [W] em 2026-12-02 ("ligue o medicamento").
+     * Base do fisioterapeuta: Acórdão COFFITO nº 735/2024 (reconhece a competência para prescrever,
+     * administrar e adquirir medicamentos). Contestado pelo CFM (Lei 12.842/2013) e objeto do
+     * PL 3206/26: o risco jurídico é da clínica que prescreve; o software registra quem prescreveu.
+     * Medicamento exige posologia no item. Desligar = `false` aqui (sem `env()`: o Larastan acusa
+     * `env()` fora de `config/`, ver o bloco da IA acima).
+     */
+    'receituario' => [
+        'medicamentos' => true,
+    ],
 ];

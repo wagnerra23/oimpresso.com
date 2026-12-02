@@ -7,7 +7,7 @@ por_que: a ficha é o prontuário legal (Res. COFFITO 414/2012, guarda de 20 ano
 owner: wagner
 last_run: "2026-12-01"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioProntuarioTest, FisioProgramaEditorTest, FisioPacienteCrudTest, FisioMultiTenantTest e FisioWhatsappJobTest."
-related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-081, US-FISIO-082, US-FISIO-083]
+related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-081, US-FISIO-082, US-FISIO-083, US-FISIO-085, US-FISIO-086, US-FISIO-087, US-FISIO-088, US-FISIO-089, US-FISIO-090]
 ---
 
 # Casos de Uso & Aceite — Fisio · Ficha do paciente (`/fisio/pacientes/{id}`)
@@ -15,6 +15,8 @@ related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-08
 > **Âncora:** ADR 0437 §4 a §8 e handoff F1 (T-05, T-06, T-09). Padrão Cockpit + Apps Vinculados: abas Evolução, Programa, Avaliação, Pacote e cobrança e Documentos, cada uma com URL própria (US-FISIO-070; antes: Evolução, Programa, Prontuário, Questionários). Os UCs não derivam do `.tsx`.
 >
 > **Laudo biopsicossocial (US-FISIO-060, 2026-11-11):** o cartão "Laudo biopsicossocial" da ficha tem contrato próprio em [`laudo-biopsicossocial.casos.md`](../../../../../../../memory/requisitos/Fisio/_telas/laudo-biopsicossocial.casos.md) (UC-FBP-01..15; a ficha em si é o UC-FBP-15). Revalidado em 2026-11-11: o cartão só acrescenta uma prop deferida própria (`laudos_bps`) e o catálogo da matriz; os UCs desta ficha não mudam.
+>
+> **Documentos da clínica (US-FISIO-085..090, 2026-12-01):** o cartão "Documentos da clínica" da aba Documentos tem contrato próprio em [`documentos-da-clinica.casos.md`](../../../../../../../memory/requisitos/Fisio/_telas/documentos-da-clinica.casos.md) (UC-FDC-01..11). A ficha só acrescenta props (`documento_clinica_opcoes`, e as deferidas `documentos_clinica`, `modelos_documento`, `sessoes_realizadas`); os UCs desta ficha não mudam.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 
@@ -451,6 +453,7 @@ related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-08
 - `[BACKLOG]` Enunciados literais da versão brasileira validada de EVA, RMDQ, PSFS, LEFS e SPADI na tela do questionário (aguarda conferência da responsável técnica contra a publicação).
 
 ## Trilha do tempo
+- 2026-12-01 · Lote G (US-FISIO-085..090) — aba Documentos ganha o cartão "Documentos da clínica" (`_components/DocumentosDaClinica.tsx`): emitir declaração de comparecimento, receituário, atestado, solicitação de exames e encaminhamento, reimprimir, avisar pelo WhatsApp e editar os modelos; contrato em `_telas/documentos-da-clinica.casos.md` (UC-FDC-01..11). A folha do programa ganha a folha de acompanhamento (UC-FDC-08) e o prontuário exportado lista os documentos emitidos (UC-FDC-06), sem mudar UC-FPS-19/37/38. Contratos da ficha preservados (US-FISIO-070): `PacientesController::show` mexeu só no braço `documentos`. Demais UCs revalidados: nenhum muda.
 - 2026-12-01 · Lote D (US-FISIO-060/063) — aba Documentos ganha o cartão "Laudo de evolução" com destinatário (`_components/LaudoEvolucaoCard.tsx`) e o laudo ganha o acompanhamento em casa: UC-FLD-04..05, com teste escrito junto. Exames e receitas: o que o paciente mandou pelo portal fica num bloco próprio acima da lista e o botão passa a "Recusar", como no protótipo (UC-FER-19 sem mudança de comportamento). Demais UCs revalidados: nenhum muda.
 - 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-23 · auditoria d6 — a rota `fisio.programas.enviar` não tinha botão em tela nenhuma. Botão "Enviar ao paciente" (`_components/EnviarPrograma.tsx`, no `EditorPrograma.tsx`) vira UC-FPS-42, com teste escrito junto; o Non-Goal do charter que excluía o envio caiu (era anterior à US-FISIO-009).

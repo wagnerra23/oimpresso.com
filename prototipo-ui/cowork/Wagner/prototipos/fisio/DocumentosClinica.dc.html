@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fisio · Documentos da clínica</title>
+<script src="../../../../design-system/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:oklch(0.985 0.003 90)}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+.campo{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.campo input,.campo select,.campo textarea{min-height:34px;padding:0 8px;border:1px solid oklch(0.88 0.005 80);border-radius:6px;background:#FFFFFF}
+.campo textarea{padding:6px 8px}
+.btn{height:36px;padding:0 12px;border-radius:6px;border:1px solid oklch(0.88 0.005 80);background:#FFFFFF}
+.btn.sm{height:30px;font-size:13px}
+.btn.pri{border:0;background:oklch(0.55 0.15 295);color:#FFFFFF}
+.chip{height:30px;padding:0 10px;border-radius:6px;border:1px solid oklch(0.88 0.005 80);background:#FFFFFF;font-size:13px}
+.chip.on{border:0;background:oklch(0.55 0.15 295);color:#FFFFFF}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.mut{color:oklch(0.45 0.01 80)}
+</style>
+</helmet>
+<!--
+  US-FISIO-085..090 · lote G "Documentos da clínica" (2026-12-01).
+  Gerado pelo Code ancorado no ExamesReceitas.dc.html (ADR 0282 §0.1): mesmo cartão, fieldset com
+  legenda, botão primário violeta, lista com ação por linha. Dois quadros:
+   1. cartão "Documentos da clínica" na aba Documentos da ficha — tipo (5 chips), texto do modelo,
+      campos do tipo (aqui o receituário), CREFITO, emitir; lista com Reimprimir e Enviar pelo
+      WhatsApp; "Modelos da clínica" recolhido;
+   2. tela da Recepção — busca por nome à esquerda; à direita só data e horário das sessões, com
+      "Declaração" por linha, e as declarações emitidas para reimprimir. Nada clínico na recepção.
+  O texto não sugere conduta: o conteúdo clínico é o que o profissional digita (ADR 0437 §5).
+-->
+<div style="width: 860px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 24px; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; font-size: 14px; color: oklch(0.22 0.01 80)">
+
+<!-- 1. Cartão na ficha -->
+<section aria-labelledby="dc-titulo" style="background: #FFFFFF; border: 1px solid oklch(0.9 0.005 80); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+  <header style="display: flex; flex-direction: column; gap: 2px">
+    <h2 id="dc-titulo" style="margin: 0; font-size: 16px; font-weight: 600">Documentos da clínica</h2>
+    <span class="mut" style="font-size: 12px">Declaração de comparecimento, receituário (órteses, tecnologia assistiva, recursos e orientações), atestado, solicitação de exames e encaminhamento. Cada um fica no prontuário.</span>
+  </header>
+
+  <fieldset style="border: 1px solid oklch(0.92 0.005 80); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+    <legend style="font-weight: 600; font-size: 13px; padding: 0 4px">Emitir documento</legend>
+    <div role="radiogroup" aria-label="Tipo de documento" style="display: flex; flex-wrap: wrap; gap: 8px">
+      <button type="button" class="chip">Comparecimento</button>
+      <button type="button" class="chip on">Receituário</button>
+      <button type="button" class="chip">Atestado</button>
+      <button type="button" class="chip">Exames</button>
+      <button type="button" class="chip">Encaminhamento</button>
+    </div>
+    <p class="mut" style="margin: 0; padding: 8px 10px; border-radius: 6px; background: oklch(0.97 0.003 90); font-size: 13px">Prescrição fisioterapêutica para Ana Souza, conforme avaliação realizada nesta clínica.</p>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px">Prescrição</span>
+      <div style="display: grid; grid-template-columns: 11rem 1fr auto; gap: 8px; border: 1px solid oklch(0.92 0.005 80); border-radius: 6px; padding: 8px">
+        <label class="campo"><select><option>Órtese</option></select></label>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label class="campo"><input value="Órtese de punho em posição neutra"></label>
+          <label class="campo"><input value="Usar à noite, por 6 semanas"></label>
+        </div>
+        <button type="button" class="btn sm" aria-label="Tirar o item 1">✕</button>
+      </div>
+      <div style="display: grid; grid-template-columns: 11rem 1fr auto; gap: 8px; border: 1px solid oklch(0.92 0.005 80); border-radius: 6px; padding: 8px">
+        <label class="campo"><select><option>Tecnologia assistiva</option></select></label>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label class="campo"><input value="Bengala de um ponto"></label>
+          <label class="campo"><input placeholder="Como usar (opcional)"></label>
+        </div>
+        <button type="button" class="btn sm" aria-label="Tirar o item 2">✕</button>
+      </div>
+      <button type="button" class="btn sm" style="align-self: flex-start">+ Adicionar item</button>
+    </div>
+    <label class="campo">Observações (opcional)<textarea rows="2"></textarea></label>
+    <label class="campo" style="width: 18rem">Seu CREFITO<input class="mono" value="CREFITO-10/123456-F"></label>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <button type="button" class="btn pri">Emitir e abrir o PDF</button>
+    </div>
+    <span class="mut" style="font-size: 12px">O documento fica registrado no prontuário e não muda. Com o certificado A1 da empresa configurado no fiscal, o PDF sai assinado digitalmente (ICP-Brasil).</span>
+  </fieldset>
+
+  <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+    <li style="border: 1px solid oklch(0.92 0.005 80); border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <strong style="font-size: 14px; font-weight: 500">Receituário fisioterapêutico</strong>
+      <span class="mono mut" style="font-size: 12px">nº 214 · 01/12/2026 10:42</span>
+      <span class="mut">· Dra. Carla Lima</span>
+      <span style="margin-left: auto; display: flex; gap: 8px"><button type="button" class="btn sm">Reimprimir</button><button type="button" class="btn sm">Enviar pelo WhatsApp</button></span>
+    </li>
+    <li style="border: 1px solid oklch(0.92 0.005 80); border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <strong style="font-size: 14px; font-weight: 500">Declaração de comparecimento</strong>
+      <span style="font-size: 11px; border: 1px solid oklch(0.88 0.005 80); border-radius: 999px; padding: 1px 8px">recepção</span>
+      <span class="mono mut" style="font-size: 12px">nº 211 · 28/11/2026 17:05</span>
+      <span style="margin-left: auto; display: flex; gap: 8px"><button type="button" class="btn sm">Reimprimir</button><button type="button" class="btn sm">Enviar pelo WhatsApp</button></span>
+    </li>
+  </ul>
+
+  <details style="border: 1px solid oklch(0.92 0.005 80); border-radius: 6px; padding: 10px 12px">
+    <summary style="font-weight: 600; font-size: 13px; cursor: pointer">Modelos da clínica</summary>
+    <p class="mut" style="font-size: 12px">Variáveis: {paciente} · {data} · {clinica} · {profissional} · {crefito} · {sessoes}. Mudar o modelo não muda documento já emitido.</p>
+  </details>
+</section>
+
+<!-- 2. Recepção -->
+<section aria-labelledby="rc-titulo" style="display: flex; flex-direction: column; gap: 12px">
+  <header style="display: flex; flex-direction: column; gap: 2px">
+    <h2 id="rc-titulo" style="margin: 0; font-size: 20px; font-weight: 600">Recepção</h2>
+    <span class="mut" style="font-size: 13px">Declaração de comparecimento — só nome, data e horário</span>
+  </header>
+  <div style="display: grid; grid-template-columns: 18rem 1fr; gap: 16px">
+    <div style="background: #FFFFFF; border: 1px solid oklch(0.9 0.005 80); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+      <label class="campo">Paciente<input value="ana"></label>
+      <div style="padding: 8px; border-radius: 6px; background: oklch(0.95 0.03 295); font-weight: 500">Ana Souza</div>
+      <div style="padding: 8px">Ana Paula Ramos</div>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid oklch(0.9 0.005 80); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 12px">
+      <strong style="font-size: 16px">Ana Souza</strong>
+      <div style="display: inline-flex; border: 1px solid oklch(0.88 0.005 80); border-radius: 6px; overflow: hidden; align-self: flex-start">
+        <button type="button" class="chip on" style="border-radius: 0">Uma sessão</button><button type="button" class="chip" style="border: 0; border-radius: 0">Período</button>
+      </div>
+      <ul style="list-style: none; margin: 0; padding: 0; border: 1px solid oklch(0.92 0.005 80); border-radius: 6px">
+        <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px"><span class="mono">28/11/2026</span><span class="mono mut">13:55 às 14:50</span><button type="button" class="btn sm" style="margin-left: auto">Declaração</button></li>
+        <li style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid oklch(0.93 0.005 80)"><span class="mono">21/11/2026</span><span class="mono mut">14:00 às 14:50</span><button type="button" class="btn sm" style="margin-left: auto">Declaração</button></li>
+      </ul>
+      <h3 style="margin: 0; font-size: 13px; font-weight: 600">Declarações emitidas</h3>
+      <div style="display: flex; align-items: center; gap: 8px; border: 1px solid oklch(0.92 0.005 80); border-radius: 6px; padding: 8px 12px"><span class="mono mut" style="font-size: 12px">nº 211 · 28/11/2026 17:05</span><button type="button" class="btn sm" style="margin-left: auto">Reimprimir</button></div>
+    </div>
+  </div>
+</section>
+</div>
+</x-dc>
+</body>
+</html>

@@ -71,4 +71,15 @@
 @empty
     <p class="nota">Nenhum registro assinado no prontuário.</p>
 @endforelse
+
+@if(!empty($documentos_emitidos))
+    <div class="secao">Documentos emitidos ({{ count($documentos_emitidos) }})</div>
+    <table class="grade">
+        <tr><th>Nº</th><th>Documento</th><th>Emitido em</th><th>Por</th><th>Conferência</th></tr>
+        @foreach($documentos_emitidos as $d)
+            <tr><td class="num">{{ $d['id'] }}</td><td>{{ $d['titulo'] }}</td><td>{{ $d['emitido_em'] }}</td>
+                <td>{{ $d['por'] }}@if($d['crefito']) · {{ $d['crefito'] }}@endif</td><td>{{ $d['hash'] }}</td></tr>
+        @endforeach
+    </table>
+@endif
 @endsection
