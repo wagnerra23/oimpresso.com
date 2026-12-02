@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\BaseModuleInstallController;
 use App\Services\ModuleManagerService;
 use Illuminate\Support\Facades\File;
 
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\File;
  * nenhum usa `uses(TestCase::class)`. Como este arquivo usa `storage_path()` e a facade
  * `File`, em `tests/Unit/Services/` ele quebraria.
  *
- * UCs: 05, 07, 11, 12, 13, 14, 17, 18, 19, 20.
+ * UCs: 05, 07, 11, 12, 13, 14, 17, 18, 19, 20, 21.
  *
  * @see app/Services/ModuleManagerService.php
  * @see resources/js/Pages/Modules/Index.casos.md
@@ -278,4 +279,137 @@ it('UC-MOD-19 · conta as migrations do módulo e marca has_migrations', functio
         ->and($byName['ComMig']['has_migrations'])->toBeTrue()
         ->and($byName['SemMig']['migration_count'])->toBe(0)
         ->and($byName['SemMig']['has_migrations'])->toBeFalse();
+})->group('modules');
+
+// ─── UC-MOD-21 · Instalar pelo /modulos usa a rotina do InstallController ───────────────────
+//
+// Achado de produção [W] 2026-12-02: "Reinstalar" no /modulos rodava migrate + <alias>:install
+// mas NÃO gravava `system.<key>_version` — o módulo ficava "Ativo" com "versão —" e sumia do
+// menu (ModuleUtil::isModuleInstalled lê essa chave). Agora o service DELEGA à rotina única
+// BaseModuleInstallController::executarInstalacao(), a mesma do POST <prefix>/install.
+
+/** InstallController-base dublê: migrations viram um flag (sem nWidart), sem module:publish. */
+class InstallControllerRotinaFalsa extends BaseModuleInstallController
+{
+    public bool $migrou = false;
+
+    public bool $falhar = false;
+
+    protected function moduleName(): string
+    {
+        return 'ModuloRotina';
+    }
+
+    protected function moduleSystemKey(): string
+    {
+        return 'modulorotina';
+    }
+
+    protected function moduleVersion(): string
+    {
+        return '4.2';
+    }
+
+    protected function shouldPublishModule(): bool
+    {
+        return false;
+    }
+
+    protected function rodarMigrations(): void
+    {
+        if ($this->falhar) {
+            throw new \RuntimeException('migration quebrou');
+        }
+        $this->migrou = true;
+    }
+}
+
+/** Service do sandbox que resolve o dublê como instalador de `ModuloRotina`. */
+function serviceComInstalador(string $modulesDir, string $statuses, BaseModuleInstallController $instalador): ModuleManagerService
+{
+    return new class($modulesDir, $statuses, $instalador) extends ModuleManagerService
+    {
+        public function __construct(string $d, string $s, private BaseModuleInstallController $instalador)
+        {
+            parent::__construct($d, $s);
+        }
+
+        protected function instaladorDoModulo(string $name): ?BaseModuleInstallController
+        {
+            return $name === 'ModuloRotina' ? $this->instalador : null;
+        }
+    };
+}
+
+it('UC-MOD-21 · instalar pelo /modulos grava <key>_version — a linha deixa de dizer "não instalado"', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('system')) {
+        test()->markTestSkipped('tabela `system` ausente nesta base — nao da pra medir');
+    }
+
+    fakeModule($this->modulesDir, 'ModuloRotina', ['alias' => 'modulorotina', 'providers' => ['X']]);
+    File::put($this->statuses, json_encode(['ModuloRotina' => false]));
+    \App\System::where('key', 'modulorotina_version')->delete();
+
+    $instalador = new InstallControllerRotinaFalsa();
+    $svc = serviceComInstalador($this->modulesDir, $this->statuses, $instalador);
+
+    try {
+        $antes = collect($svc->list())->firstWhere('name', 'ModuloRotina');
+        expect($antes['installed_version'])->toBeNull('sem <key>_version o módulo NÃO está instalado')
+            ->and($antes['has_installer'])->toBeTrue();
+
+        $result = $svc->install('ModuloRotina', null);
+
+        expect($result['success'])->toBeTrue()
+            ->and($result['version_key'])->toBe('modulorotina_version')
+            ->and($instalador->migrou)->toBeTrue('a rotina do InstallController tem que ter rodado')
+            ->and(\App\System::getProperty('modulorotina_version'))->toBe('4.2')
+            ->and(json_decode(File::get($this->statuses), true)['ModuloRotina'])->toBeTrue();
+
+        $depois = collect($svc->list())->firstWhere('name', 'ModuloRotina');
+        expect($depois['installed_version'])->toBe('4.2');
+    } finally {
+        \App\System::where('key', 'modulorotina_version')->delete();
+    }
+})->group('modules');
+
+it('UC-MOD-21 · rotina que falha não grava versão e devolve o módulo ao estado anterior', function () {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('system')) {
+        test()->markTestSkipped('tabela `system` ausente nesta base — nao da pra medir');
+    }
+
+    fakeModule($this->modulesDir, 'ModuloRotina', ['alias' => 'modulorotina', 'providers' => ['X']]);
+    File::put($this->statuses, json_encode(['ModuloRotina' => false]));
+    \App\System::where('key', 'modulorotina_version')->delete();
+
+    $instalador = new InstallControllerRotinaFalsa();
+    $instalador->falhar = true;
+
+    try {
+        $result = serviceComInstalador($this->modulesDir, $this->statuses, $instalador)->install('ModuloRotina', null);
+
+        expect($result['success'])->toBeFalse()
+            ->and($result['output'])->toContain('migration quebrou')
+            ->and(\App\System::getProperty('modulorotina_version'))->toBeNull()
+            ->and(json_decode(File::get($this->statuses), true)['ModuloRotina'])->toBeFalse();
+    } finally {
+        \App\System::where('key', 'modulorotina_version')->delete();
+    }
+})->group('modules');
+
+it('UC-MOD-21 · o service acha o InstallController-base real do módulo (e só o base)', function () {
+    $svc = new ModuleManagerService();
+    $resolve = (new ReflectionMethod($svc, 'instaladorDoModulo'))->getClosure($svc);
+
+    // Estende o base → a rotina que grava <key>_version é dele.
+    expect($resolve('Crm'))->toBeInstanceOf(BaseModuleInstallController::class)
+        ->and($resolve('Crm')->chaveVersao())->toBe('crm_version');
+
+    // InstallController próprio (não estende o base) → caminho antigo do service.
+    expect($resolve('Compras'))->toBeNull();
+    // Sem InstallController → caminho antigo.
+    expect($resolve('NaoExiste'))->toBeNull();
+
+    // O aviso do Connector (regera chaves OAuth) chega ao diálogo do /modulos.
+    expect($resolve('Connector')->avisoInstalacao())->toContain('passport:install');
 })->group('modules');

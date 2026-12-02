@@ -70,9 +70,14 @@ class ModuleManagementController extends Controller
 
             if ($result['success']) {
                 $msg = "Módulo {$name} instalado (migrations OK).";
+                if (! empty($result['version_key'])) {
+                    // Rotina do InstallController (BaseModuleInstallController::executarInstalacao):
+                    // gravou <key>_version, que é o que ModuleUtil::isModuleInstalled() lê.
+                    $msg .= " Versão registrada ({$result['version_key']}).";
+                }
                 if (! empty($result['install_output'])) {
-                    // Comando <modulo>:install rodou: permissões + package + seed
-                    $msg .= ' Setup completo: permissões + plano de contas pré-populados.';
+                    // Comando de setup pós-instalação do módulo rodou (permissões, package, seed).
+                    $msg .= ' Setup pós-instalação executado.';
                 }
                 return back()->with('status', ['success' => $msg]);
             }
