@@ -14,7 +14,7 @@ module: Juridico
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Juridico/**` + `resources/js/Pages/Juridico/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 74 arquivos em 14 papéis.
+**Total mapeado:** 77 arquivos em 14 papéis.
 
 ## Controllers — 8
 
@@ -77,10 +77,11 @@ module: Juridico
 - [recebimento.php](../../../Modules/Juridico/Routes/escritorio/recebimento.php)
 - [web.php](../../../Modules/Juridico/Routes/web.php)
 
-## Migrations (schema) — 2
+## Migrations (schema) — 3
 
 - [2026_12_02_000100_create_juridico_tables.php](../../../Modules/Juridico/Database/Migrations/2026_12_02_000100_create_juridico_tables.php)
 - [2026_12_03_000100_create_juridico_escritorio_tables.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_000100_create_juridico_escritorio_tables.php)
+- [2026_12_03_000200_seed_juridico_quesitos_guia.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_000200_seed_juridico_quesitos_guia.php)
 
 ## Config — 1
 
@@ -94,9 +95,10 @@ module: Juridico
 - [EscritorioCaso.tsx](../../../resources/js/Pages/Juridico/EscritorioCaso.tsx)
 - [Index.tsx](../../../resources/js/Pages/Juridico/Index.tsx)
 
-## Componentes / apoio de tela — 1
+## Componentes / apoio de tela — 2
 
 - [AcoesDoCaso.tsx](../../../resources/js/Pages/Juridico/_components/AcoesDoCaso.tsx)
+- [MatrizDoCaso.tsx](../../../resources/js/Pages/Juridico/_components/MatrizDoCaso.tsx)
 
 ## Charters (lei da tela) — 5
 
@@ -120,8 +122,9 @@ module: Juridico
 - 2 em [Modules/Juridico/Tests/Support/](../../../Modules/Juridico/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 5
+## Demais arquivos (manifestos, docs, assets e misc) — 6
 
+- [quesitos-guia-v1.php](../../../Modules/Juridico/Database/Data/quesitos-guia-v1.php)
 - [juridico.php](../../../Modules/Juridico/Resources/lang/pt-BR/juridico.php)
 - [composer.json](../../../Modules/Juridico/composer.json)
 - [module.json](../../../Modules/Juridico/module.json)
