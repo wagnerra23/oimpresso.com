@@ -5,7 +5,7 @@ irmaos: Associadas.charter.md (lei) · Associadas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite, mostrar celular inteiro ou vazar associada de uma associação para outra é dano real a quem a rede existe para proteger.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
 related_us: [US-ASSOC-003, US-ASSOC-005]
 ---
@@ -29,6 +29,7 @@ related_us: [US-ASSOC-003, US-ASSOC-005]
 | UC-ASSOCI-06 | desligar não apaga; consentimento só revoga | must | `AssociadasContratoTest` |
 | UC-ASSOCI-07 | gravar exige `associacoes.editar` | must | `AssociadasContratoTest` |
 | UC-ASSOCI-08 | autorizações por finalidade na lista; retirar opcional sem apagar | must | `AssociadasContratoTest` |
+| UC-ASSOCI-10 | etapa da carteirinha: avançar grava a data, voltar limpa as seguintes | must | `PedidoDeCarteirinhaTest` |
 
 ---
 
@@ -107,6 +108,11 @@ related_us: [US-ASSOC-003, US-ASSOC-005]
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** A busca de contato mostra contatos da empresa que ainda não são associadas a qualquer representante; restringir a busca por associação depende de decisão [W].
+
+## UC-ASSOCI-10 · Marcar a etapa da carteirinha · `must`
+- **Aceite:** Dado uma associada ativa · Quando a associação marca a etapa 3 · Então a etapa 3 ganha a data de hoje e as anteriores ficam; voltar para a 2 limpa a data da 3. Só etapa, datas e recado; nada clínico.
+- **Teste:** `PedidoDeCarteirinhaTest` — `UC-ASSOCI-10`.
+- **Status: 🧪**
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] UC-ASSOCI-09 (botão "Área": gerar e revogar link + PIN da área da associada) — lote A2, US-ASSOC-005 fechada.
