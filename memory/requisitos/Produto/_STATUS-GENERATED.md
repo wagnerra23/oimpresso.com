@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 253 |
-| UC com teste que os cita | 237 |
+| UC declarados | 254 |
+| UC com teste que os cita | 238 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -301,6 +301,7 @@ authority: generated
 | UC-PTAB-02 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-03 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-04 | SellingPrices | 🧪 aguarda veredito da lane |
+| UC-PTAB-05 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PURCRE-09 | Index | 🧪 aguarda veredito da lane |
 | UC-RLT-06 | Index | 🧪 aguarda veredito da lane |
 | UC-RLT-07 | Index | 🧪 aguarda veredito da lane |
