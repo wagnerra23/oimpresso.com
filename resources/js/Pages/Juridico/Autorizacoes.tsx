@@ -13,7 +13,8 @@ import { router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
-import EmptyState from '@/Components/shared/EmptyState';
+import type { ColumnDef } from '@tanstack/react-table';
+import DataTable from '@/Components/shared/DataTable';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -34,8 +35,6 @@ interface Props {
   advogados: AdvogadoDoCadastro[];
   planos: PlanoParaAutorizar[];
 }
-
-const CARTAO = 'rounded-lg border border-border bg-card p-4';
 
 interface FormAutorizacao {
   plano_id: number;
@@ -147,6 +146,51 @@ export default function JuridicoAutorizacoes(props: Props) {
   const termo = q.trim().toLocaleLowerCase('pt-BR');
   const lista = termo === '' ? props.planos : props.planos.filter((p) => p.associado.toLocaleLowerCase('pt-BR').includes(termo));
 
+  const colunas: ColumnDef<PlanoParaAutorizar, unknown>[] = [
+    {
+      id: 'associado',
+      accessorFn: (p) => p.associado,
+      header: 'Associado',
+      cell: ({ row: { original: p } }) => (
+        <>
+          <span className="block font-medium">{p.associado}</span>
+          <span className="block text-xs text-muted-foreground">{p.titulo}</span>
+        </>
+      ),
+    },
+    {
+      id: 'autorizacoes',
+      accessorFn: (p) => p.autorizacoes.length,
+      header: 'Autorizações',
+      cell: ({ row: { original: p } }) =>
+        p.autorizacoes.length === 0 ? (
+          <span className="text-sm text-muted-foreground">Nenhuma autorização.</span>
+        ) : (
+          <ul className="text-sm">
+            {p.autorizacoes.map((a) => (
+              <li key={a.id}>
+                <Inline gap={2} align="center" justify="between" wrap>
+                  <span>
+                    {a.advogado} · {a.oab} · {a.escopo.map((e) => ROTULO_ESCOPO_CURTO[e] ?? e).join(', ')} · desde {fmtDataBr(a.concedida_em)}{' '}
+                    {a.revogada_em ? <Badge variant="neutral">revogada em {fmtDataBr(a.revogada_em)}</Badge> : <Badge variant="success">ativa</Badge>}
+                  </span>
+                  {!a.revogada_em && <Revogar id={a.id} />}
+                </Inline>
+              </li>
+            ))}
+          </ul>
+        ),
+    },
+    {
+      id: 'acao',
+      accessorFn: (p) => p.plano_id,
+      header: '',
+      cell: ({ row: { original: p } }) => (
+        <Button size="sm" onClick={() => setRegistrando(p)} disabled={props.advogados.length === 0}>Registrar autorização</Button>
+      ),
+    },
+  ];
+
   return (
     <div data-screen-label="Jurídico · autorizações">
       <div data-contract="cabecalho">
@@ -160,42 +204,13 @@ export default function JuridicoAutorizacoes(props: Props) {
           </Inline>
         </div>
         <div data-contract="lista">
-          {lista.length === 0 ? (
-            <EmptyState title="Nenhum plano de cuidado no seu alcance" description="A autorização é registrada no plano de cuidado do associado (LinhaCuidado)." />
-          ) : (
-            <Stack gap={3}>
-              {lista.map((p) => (
-                <section key={p.plano_id} className={CARTAO} aria-label={p.associado}>
-                  <Stack gap={2}>
-                    <Inline gap={2} align="center" justify="between" wrap>
-                      <span>
-                        <span className="block font-medium">{p.associado}</span>
-                        <span className="block text-xs text-muted-foreground">{p.titulo}</span>
-                      </span>
-                      <Button size="sm" onClick={() => setRegistrando(p)} disabled={props.advogados.length === 0}>Registrar autorização</Button>
-                    </Inline>
-                    {p.autorizacoes.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Nenhuma autorização.</p>
-                    ) : (
-                      <ul className="text-sm">
-                        {p.autorizacoes.map((a) => (
-                          <li key={a.id}>
-                            <Inline gap={2} align="center" justify="between" wrap>
-                              <span>
-                                {a.advogado} · {a.oab} · {a.escopo.map((e) => ROTULO_ESCOPO_CURTO[e] ?? e).join(', ')} · desde {fmtDataBr(a.concedida_em)}{' '}
-                                {a.revogada_em ? <Badge variant="neutral">revogada em {fmtDataBr(a.revogada_em)}</Badge> : <Badge variant="success">ativa</Badge>}
-                              </span>
-                              {!a.revogada_em && <Revogar id={a.id} />}
-                            </Inline>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </Stack>
-                </section>
-              ))}
-            </Stack>
-          )}
+          <DataTable<PlanoParaAutorizar>
+            columns={colunas}
+            data={lista}
+            caption="Planos de cuidado e autorizações ao advogado"
+            rowKey={(p) => p.plano_id}
+            emptyMessage={termo ? `Nenhum associado com "${q}".` : 'Nenhum plano de cuidado no seu alcance. A autorização é registrada no plano de cuidado do associado (LinhaCuidado).'}
+          />
         </div>
         {props.advogados.length === 0 && (
           <p className="text-sm text-muted-foreground">Nenhum advogado com perfil OAB nesta associação ainda. O advogado completa o perfil ao abrir o módulo Jurídico.</p>
