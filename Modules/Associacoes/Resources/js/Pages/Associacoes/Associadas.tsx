@@ -114,7 +114,8 @@ function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada
       cell: ({ row: { original: a } }) => (
         <div className="flex justify-end gap-1">
           <Button variant="ghost" size="sm" onClick={() => onAutorizacoes(a)}>Autorizações</Button>
-          {a.situacao === 'ativa' && <Button variant="ghost" size="sm" onClick={() => onArea(a)}>Área</Button>}
+          {a.nome !== null && <Button variant="ghost" size="sm" onClick={() => router.visit(`/associacoes/associadas/${a.id}/dossie`)}>Dossiê</Button>}
+              {a.situacao === 'ativa' && <Button variant="ghost" size="sm" onClick={() => onArea(a)}>Área</Button>}
           {a.situacao === 'ativa' && (
             <Button variant="ghost" size="sm" onClick={() => onCarteirinha(a)}>
               Carteirinha{a.carteirinha ? <span className="ml-1 tabular-nums text-muted-foreground">{a.carteirinha}/6</span> : null}

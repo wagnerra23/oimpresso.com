@@ -18,6 +18,7 @@ return [
         'avaliacao_biopsicossocial' => ['rotulo' => 'Avaliação biopsicossocial', 'orgao' => 'UBS / SUS'],
         'cipf' => ['rotulo' => 'Carteira da pessoa com fibromialgia (CIPF)', 'orgao' => 'FCEE'],
         'beneficio_incapacidade' => ['rotulo' => 'Benefício por incapacidade', 'orgao' => 'INSS'],
+        'aposentadoria_incapacidade' => ['rotulo' => 'Aposentadoria por incapacidade permanente', 'orgao' => 'INSS'],
         'aposentadoria_pcd' => ['rotulo' => 'Aposentadoria da pessoa com deficiência (LC 142)', 'orgao' => 'INSS'],
         'bpc' => ['rotulo' => 'BPC/LOAS', 'orgao' => 'INSS'],
         'passe_livre' => ['rotulo' => 'Passe livre', 'orgao' => 'Transporte'],

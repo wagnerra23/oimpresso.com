@@ -430,6 +430,87 @@ Como coordenação da associação, quero um relatório por período com quem fo
 
 ## User Stories — Navegação padronizada (2026-11-30)
 
+### US-FISIO-090 · Documento da clínica assinado com o A1 ICP-Brasil e enviado pelo WhatsApp — **P1**
+
+**Implementado em:** `Modules/Fisio/Services/Documentos/AssinaturaPdf.php` + `Modules/Fisio/Services/Documentos/CmsAdRb.php` (CMS na Política AD-RB) · `Modules/Fisio/Contracts/CertificadoDaEmpresa.php` + `Modules/Fisio/Services/Documentos/CertificadoDoNfeBrasil.php` (A1 pelo `CertificadoService` do NfeBrasil) · `Modules/Fisio/Services/Documentos/PdfDoDocumento.php` · `Modules/Fisio/Jobs/EnviarDocumentoWhatsappJob.php` · `Modules/Fisio/Http/Controllers/DocumentosClinicaController.php` (`enviar`) · `Modules/Fisio/Http/Controllers/PortalDocumentoEmitidoController.php` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx` + `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Progresso.tsx` (lista "Documentos da clínica") · `Modules/Fisio/Http/Controllers/ConferenciaDocumentoController.php` + `Modules/Fisio/Resources/views/conferir.blade.php` (QR e conferência pública) · `Modules/Fisio/Contracts/CertificadoDoProfissional.php` + `Modules/Fisio/Services/Documentos/CertificadosDosProfissionais.php` + `Modules/Fisio/Entities/CertificadoProfissional.php` + `Modules/Fisio/Http/Controllers/MeuCertificadoController.php` (e-CPF do fisioterapeuta)
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioDocumentosClinicaTest.php` · `Modules/Fisio/Tests/Unit/AssinaturaPdfTest.php` · `Modules/Fisio/Tests/Unit/ModelosDeDocumentoCamposTest.php`
+
+> owner: wagner · priority: p1 · estimate: 6h · status: done · type: story
+
+Como clínica, quero que o documento saia assinado com o certificado da empresa quando houver, e chegue ao paciente pelo WhatsApp sem expor o conteúdo.
+
+**DoD:**
+- Com o A1 ativo e válido no fiscal (o mesmo da NF-e/NFS-e, lido pelo dono, sem `DB::table`), o PDF recebe a assinatura PAdES (`/ETSI.CAdES.detached`, `/ByteRange` sobre o arquivo inteiro menos o `/Contents`) na Política AD-RB da ICP-Brasil (PA_PAdES_AD_RB v1.3, OID 2.16.76.1.7.1.11.1.3): contentType, messageDigest, signingCertificateV2 e sigPolicyId assinados, com o hash da política tirado do próprio arquivo da PA (DOC-ICP-15.03) e o texto diz "Assinado digitalmente com certificado ICP-Brasil de …" (MP 2.200-2/2001, art. 10, § 1º). Sem certificado, o PDF sai e diz "sem assinatura digital" (UC-FDC-11).
+- "Enviar pelo WhatsApp": a mensagem não diz qual documento é; leva o link do portal e o PIN em outra mensagem; o PDF fica atrás do PIN e do consentimento de teleatendimento; 1 por documento por dia na fila, `wa.me` sem canal ativo (UC-FDC-09, UC-FDC-10).
+- O PDF traz QR e endereço de conferência pública (`/fisio/conferir/{SHA-256}`): clínica, tipo, número, data e quem emitiu, sem o paciente nem o texto (UC-FDC-13).
+- O fisioterapeuta pode guardar o próprio e-CPF A1 (.pfx + senha, cifrados, por empresa e usuário); o que ele emite sai assinado por ele, o resto pelo A1 da empresa; o CPF do CN não vai para o papel (UC-FDC-14). Decisão [W] 2026-12-02 ("pode fazer", grade contra o mercado).
+- Fora: carimbo do tempo (AD-RT), A3 (token) e certificado em nuvem (BirdID, Vidaas) — exigem contrato e credencial com cada provedor.
+
+### US-FISIO-089 · Folha de acompanhamento anexada ao programa impresso — **P2**
+
+**Implementado em:** `Modules/Fisio/Services/FolhaPrograma.php` (`acompanhamento`) · `Modules/Fisio/Http/Controllers/FolhaProgramaController.php` (`?semanas=0..4`) · `Modules/Fisio/Resources/views/pdf/folha-programa.blade.php`
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioDocumentosClinicaTest.php`
+
+> owner: wagner · priority: p2 · estimate: 2h · status: done · type: story
+
+Como fisioterapeuta, quero que o programa impresso traga uma folha para o paciente marcar o que fez, dia a dia (padrão Physitrack), para conferir na sessão.
+
+**DoD:** página "Meu acompanhamento" com exercícios × dias a partir da impressão (14 por página, padrão 2 semanas, até 4) e a linha "Dor (0 a 10)" em branco; `?semanas=0` tira; o papel não leva dado clínico além do programa (UC-FPS-38 continua) — UC-FDC-08.
+
+### US-FISIO-088 · Modelos de documento editáveis pela clínica — **P2**
+
+**Implementado em:** `Modules/Fisio/Services/Documentos/ModelosDeDocumento.php` (`campos`, `preencherCampos`) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/CamposDoModelo.tsx` · `Modules/Fisio/Entities/ModeloDocumentoClinica.php` (`fisio_document_templates`) · `Modules/Fisio/Http/Controllers/DocumentosClinicaController.php` (`salvarModelo`) · `Modules/Fisio/Resources/js/Pages/Fisio/_components/DocumentosDaClinica.tsx` ("Modelos da clínica")
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioDocumentosClinicaTest.php`
+
+> owner: wagner · priority: p2 · estimate: 2h · status: done · type: story
+
+Como clínica, quero ajustar o texto de cada documento com variáveis ({paciente}, {data}, {clinica}, {profissional}, {crefito}, {sessoes}) e campos para preencher na emissão, partindo de modelos-padrão neutros.
+
+**DoD:** salvar vale para a próxima emissão e não muda documento já emitido; "Voltar ao padrão" apaga o ajuste; variável desconhecida fica no texto; modelo por empresa; exige `fisio.editar` — UC-FDC-05. Até 20 modelos com nome por tipo, da clínica ou "só meu", escolhidos na emissão (UC-FDC-16); sugestões de destinos, itens e exames tiradas do que a clínica já emitiu (UC-FDC-17). Campos `{{Rótulo}}`, `{{Rótulo|data}}` e `{{Rótulo|A;B}}` aparecem na ficha e na recepção e são conferidos na emissão (422 por campo) — UC-FDC-12 (benchmark Clínica nas Nuvens). Os modelos-padrão só afirmam fato administrativo e não sugerem conduta (ADR 0437 §5).
+
+### US-FISIO-087 · Atestado, solicitação de exames e encaminhamento — **P1**
+
+**Implementado em:** `Modules/Fisio/Services/Documentos/DocumentosDaClinica.php` · `Modules/Fisio/Http/Controllers/DocumentosClinicaController.php` · `Modules/Fisio/Resources/views/pdf/documento-clinica.blade.php` · `Modules/Fisio/Resources/js/Pages/Fisio/_components/DocumentosDaClinica.tsx`
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioDocumentosClinicaTest.php`
+
+> owner: wagner · priority: p1 · estimate: 3h · status: done · type: story
+
+Como fisioterapeuta, quero emitir atestado, solicitação de exames complementares e encaminhamento a outro profissional, assinados com o CREFITO e registrados no prontuário.
+
+**DoD:** atestado (texto do modelo + observações + afastamento do ambiente de trabalho opcional, 1 a 90 dias com início — Res. COFFITO 464/2016, art. 1º, "b"), solicitação (lista de exames + indicação) e encaminhamento (para quem + motivo, obrigatórios); atestado com sessão atendida e CID-10 só com a autorização do paciente (LGPD art. 11, I), exame com código TUSS (UC-FDC-15); CREFITO obrigatório; registro append-only no prontuário (Res. COFFITO 414/2012), reimpressão com o mesmo texto e código SHA-256; o prontuário exportado lista os documentos — UC-FDC-04, UC-FDC-06, UC-FDC-07.
+
+### US-FISIO-086 · Receituário fisioterapêutico (com medicamento) — **P1**
+
+**Implementado em:** `Modules/Fisio/Services/Documentos/ModelosDeDocumento.php` (`CATEGORIAS_RECEITUARIO`, `categoriasReceituario`, `VIAS`) · `Modules/Fisio/Http/Controllers/DocumentosClinicaController.php` (`regras`) · `Modules/Fisio/Config/config.php` (`receituario.medicamentos`, ligado; `false` desliga)
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioDocumentosClinicaTest.php`
+
+> owner: wagner · priority: p1 · estimate: 3h · status: done · type: story
+
+Como fisioterapeuta, quero prescrever órteses, próteses, tecnologia assistiva, recursos terapêuticos, orientações e medicamentos num receituário com a identidade da clínica (Res. COFFITO 565/2022, art. 4º, parágrafo único, "d").
+
+**DoD:** categorias da Res. COFFITO 565/2022 e `medicamento` (Acórdão COFFITO nº 735/2024), ligado por decisão [W] em 2026-12-02; medicamento estruturado — via (lista fechada), dose, frequência e duração obrigatórias, quantidade e orientação opcionais — que sai no PDF como "Via oral · 1 comprimido · de 8 em 8 horas · por 5 dias"; com a chave em `false` a categoria sai da tela e da validação. Risco jurídico registrado: o CFM contesta o acórdão (Lei 12.842/2013) e há o PL 3206/26 — UC-FDC-03.
+
+### US-FISIO-085 · Declaração de comparecimento, também pela recepção — **P1**
+
+**Implementado em:** `Modules/Fisio/Services/Documentos/SessoesRealizadas.php` · `Modules/Fisio/Services/Documentos/DocumentosDaClinica.php` · `Modules/Fisio/Entities/DocumentoEmitido.php` (`fisio_issued_documents`, migration `2026_12_01_300100_create_fisio_documentos_clinicos.php`) · `Modules/Fisio/Http/Controllers/DocumentosClinicaController.php` · `Modules/Fisio/Http/Controllers/RecepcaoController.php` + `Modules/Fisio/Http/Middleware/FisioRecepcaoLiberada.php` · permissão `fisio.recepcao` em `Modules/Fisio/Http/Controllers/DataController.php` · telas `Modules/Fisio/Resources/js/Pages/Fisio/Recepcao/Comparecimento.tsx` e `Modules/Fisio/Resources/js/Pages/Fisio/_components/DocumentosDaClinica.tsx` · `PacientesController::show` (braço `documentos`: `documento_clinica_opcoes`, `documentos_clinica`, `modelos_documento`, `sessoes_realizadas`)
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioDocumentosClinicaTest.php` · `Modules/Fisio/Tests/Feature/FisioRecepcaoComparecimentoTest.php`
+
+> owner: wagner · priority: p1 · estimate: 6h · status: done · type: story
+
+Como recepção (ou fisioterapeuta), quero emitir a declaração de comparecimento de uma sessão (data, entrada e saída) ou de um período (lista das sessões), sem acesso ao prontuário.
+
+**DoD:**
+- Só sessão que aconteceu (`chegou`, `em_atendimento`, `realizado`); entrada = chegada registrada ou horário marcado, saída = fim do horário; período até um ano e com ao menos uma sessão (UC-FDC-01, UC-FDC-02).
+- Documento administrativo, "fornecido pelo setor administrativo de estabelecimento de saúde", sem recomendação de afastamento (Res. CFM 2.381/2024, art. 4º, III) — o PDF diz isso.
+- Recepção: permissão `fisio.recepcao` (nasce desligada) ou `fisio.access` (aba Recepção para toda a clínica, decisão [W] 2026-12-02), tela `/fisio/recepcao` com só nome, data e horário; sem `fisio.access` a ficha, o painel e os documentos clínicos ficam fechados; reimprime só a declaração e avisa o paciente pelo WhatsApp com as guardas da ficha (UC-FRC-01..05); a declaração aceita o nome do acompanhante (UC-FDC-15).
+- Cada emissão fica no prontuário, append-only (trigger), com uma linha `documento_emitido` no `activity_log` só com ids, tipo e origem (LGPD art. 11).
+
 ### US-FISIO-074 · Portal do paciente no padrão premium do protótipo (Hoje, Check-in, Progresso, Jornada, Consultas, Crise) — **P1**
 
 **Implementado em:** telas `Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Hoje.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Checkin.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Progresso.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Jornada.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Constancia.tsx`, `Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Consultas.tsx` · `Modules/Fisio/Services/JogoService.php` (`ritmo`) + `Modules/Fisio/Http/Controllers/PortalController.php` (prop `ritmo`)

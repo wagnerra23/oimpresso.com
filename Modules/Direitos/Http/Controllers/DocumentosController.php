@@ -2,10 +2,13 @@
 
 namespace Modules\Direitos\Http\Controllers;
 
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -93,6 +96,24 @@ class DocumentosController extends Controller
         ]));
     }
 
+    /** O documento gerado em PDF A4, para imprimir, assinar ou anexar. Mesmo alcance da tela (404 fora dele). */
+    public function pdf(Request $request, int $id): HttpResponse
+    {
+        $doc = Documento::query()->where('business_id', (int) $request->session()->get('user.business_id'))->findOrFail($id);
+        $plano = $this->acesso->planoOuFalha((int) $doc->plano_id, $request->user());
+        $m = ModelosDeDocumento::modelo($doc->modelo);
+        abort_if($m === null, 404);
+
+        $nome = $this->pacientes->nome($plano->paciente_id) ?? 'paciente';
+        $arquivo = Str::slug($m['titulo'].' '.$nome).'.pdf';
+
+        return Pdf::loadView('direitos::pdf.documento', [
+            'titulo' => $m['titulo'],
+            'texto' => (string) $doc->texto,
+            'emitido' => $doc->created_at?->locale('pt_BR')->translatedFormat('d/m/Y H:i'),
+        ])->setPaper('a4', 'portrait')->download($arquivo);
+    }
+
     /**
      * @param  array<string, mixed>  $m
      * @param  array<string, string>  $valores
@@ -118,11 +139,20 @@ class DocumentosController extends Controller
      */
     private function prefill(Plano $plano, array $m): array
     {
+        $ficha = $this->pacientes->ficha($plano->paciente_id) ?? [];
+        $hoje = Carbon::now()->locale('pt_BR')->translatedFormat('j \d\e F \d\e Y');
+        $cidade = (string) ($ficha['municipio'] ?? '');
+        $remedios = (array) ($ficha['remedios'] ?? []);
         $v = [];
         foreach ($m['campos'] as $c) {
             $v[$c['chave']] = match ($c['prefill']) {
                 'paciente.nome' => (string) ($this->pacientes->nome($plano->paciente_id) ?? ''),
-                'hoje' => Carbon::now()->locale('pt_BR')->translatedFormat('j \d\e F \d\e Y'),
+                'paciente.cpf' => (string) ($ficha['cpf'] ?? ''),
+                'paciente.nascimento' => (string) ($ficha['nascimento'] ?? ''),
+                'paciente.municipio' => $cidade,
+                'paciente.queixa' => (string) ($ficha['queixa'] ?? ''),
+                'paciente.tratamentos' => $remedios === [] ? '' : "Remédios em uso:\n".implode("\n", array_map(static fn ($r) => '- '.$r, $remedios)),
+                'hoje' => $cidade !== '' ? $cidade.', '.$hoje : $hoje,
                 default => '',
             };
         }

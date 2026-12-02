@@ -17,7 +17,7 @@ import {
   TrendingUp, UserCog, Users, Utensils, User, Vault, Wallet, Wrench,
   Apple, Brain, ChartColumn, CircleDollarSign, Coins, Dumbbell, FlaskConical, FolderOpen, Gavel, Hand,
   HandHeart, HeartHandshake, Landmark, LayoutDashboard, ListOrdered, PersonStanding, PiggyBank, Route,
-  Signature, Stethoscope, UsersRound, ContactRound,
+  Signature, Stethoscope, UsersRound, ContactRound, ClipboardCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -168,7 +168,7 @@ const GHOST_ICON_MAP: Record<string, LucideIcon> = {
   upload: Upload, user: User, users: Users, wrench: Wrench,
   // Nomes Lucide (kebab) que os módulos novos mandam em ghosts[].icon, ex.: abas do Fisio.
   'layout-dashboard': LayoutDashboard, calendar: Calendar, 'book-open': BookOpen, 'list-ordered': ListOrdered,
-  'flask-conical': FlaskConical, 'chart-column': ChartColumn, settings: Settings,
+  'flask-conical': FlaskConical, 'chart-column': ChartColumn, settings: Settings, 'clipboard-check': ClipboardCheck,
 };
 
 function findGhostIcon(nome?: string): LucideIcon | null {

@@ -130,6 +130,9 @@ class PortalController extends Controller
             ],
             // Laudo biopsicossocial (US-FISIO-060, UC-FBP-16): só os finalizados e vigentes, para o paciente baixar.
             'laudos_bps' => app(LaudoBiopsicossocialDocumento::class)->finalizadosDoPortal($paciente),
+            // Documentos que a clínica emitiu para ele (US-FISIO-090): só tipo e data na lista; o PDF passa pelos mesmos portões.
+            'documentos_clinica' => array_map(fn (array $d) => ['id' => $d['id'], 'titulo' => $d['titulo'], 'emitido_em' => $d['emitido_em']],
+                app(\Modules\Fisio\Services\Documentos\DocumentosDaClinica::class)->doPaciente($paciente)),
             // "Baixar meu histórico" (ADR 0459 D7, US-NP-003, UC-FPP-63): só com o pacote do núcleo ligado,
             // o mesmo portão da rota fisio.portal.historico.json (que segue dando 404 sem ele).
             'baixar_historico' => (bool) app(ModuleUtil::class)->hasThePermissionInSubscription((int) $paciente->business_id, Nucleo::PACOTE, 'superadmin_package'),

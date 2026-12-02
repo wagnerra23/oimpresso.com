@@ -24,7 +24,7 @@ import { TelaCheckin, InstrucaoDaFisio } from './_components/Checkin';
 import { EtapaConsentimento, EtapaPin } from './_components/Entrada';
 import { TelaCrise, TelaHoje } from './_components/Hoje';
 import { TelaJornada } from './_components/Jornada';
-import { TelaProgresso, type LaudoDoPortal } from './_components/Progresso';
+import { TelaProgresso, type DocumentoDaClinicaNoPortal, type LaudoDoPortal } from './_components/Progresso';
 import { ConviteInstalar } from './_components/Instalar';
 import { TelaConfiguracoes, type EstudoAceito } from './_components/Configuracoes';
 import { TelaPreAnamnese, type OpcoesPreAnamnese } from './_components/PreAnamnese';
@@ -62,6 +62,8 @@ interface Props {
   envio_documentos?: EnvioDocumentos;
   estudos_pesquisa?: EstudoAceito[];
   laudos_bps?: LaudoDoPortal[];
+  /** Documentos que a clínica emitiu para o paciente (US-FISIO-090). */
+  documentos_clinica?: DocumentoDaClinicaNoPortal[];
   /** "Baixar meu histórico" (UC-FPP-63): o servidor só manda true com o pacote do núcleo do paciente ligado. */
   baixar_historico?: boolean;
   /** Questionários pedidos pela clínica (US-FISIO-011): só com o texto da versão BR conferido; sem pontuação. */
@@ -275,6 +277,7 @@ function AreaDoDia({ token, props }: { token: string; props: Props }) {
           constancia={props.constancia ?? null}
           ritmo={props.ritmo ?? null}
           laudos={props.laudos_bps ?? []}
+          documentosClinica={props.documentos_clinica ?? []}
           baixarHistorico={props.baixar_historico ?? false}
           podeEnviarDocumento={!!props.envio_documentos}
           onEnviarDocumento={() => setTela('documentos')}

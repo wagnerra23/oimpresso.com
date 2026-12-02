@@ -14,6 +14,7 @@ use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
 use Modules\Associacoes\Entities\PortalAssociada;
+use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\PortalAssociadaService;
 
 /**
@@ -143,6 +144,44 @@ class PortalAssociadaController extends Controller
             ->update(['revoked_at' => now()]);
 
         return response()->json(['consentimentos' => $this->consentimentos($associada)]);
+    }
+
+    /**
+     * A associada dá uma autorização opcional pela área dela (US-ASSOC-020: "Mostrar minha saúde à
+     * associação"). Grava pelo mesmo Service do cadastro, canal `app`. 200 · 404 finalidade
+     * desconhecida · 422 `associada` (a filiação é da associação).
+     */
+    public function aceitarConsentimento(Request $request, string $token, string $finalidade): JsonResponse
+    {
+        $linha = $this->tokens->resolver($token);
+        if ($linha === null) {
+            return $this->linkInvalido();
+        }
+        if (! $this->pinAceito($request, $linha)) {
+            return response()->json(['erro' => 'pin_pendente'], 403);
+        }
+        if (! array_key_exists($finalidade, $this->versoes())) {
+            return response()->json(['erro' => 'finalidade_desconhecida'], 404);
+        }
+        if (! self::podeAceitar($finalidade, $this->versoes())) {
+            return response()->json(['erro' => 'so_pela_associacao'], 422);
+        }
+
+        /** @var Associada $associada */
+        $associada = $linha->getRelation('associada');
+        app(Consentimentos::class)->conceder($associada, $finalidade, 'app');
+
+        return response()->json(['consentimentos' => $this->consentimentos($associada)]);
+    }
+
+    /**
+     * Só autorizações opcionais da lista fechada; a filiação (`associada`) não se dá pela área.
+     *
+     * @param  array<string, string>  $versoes
+     */
+    public static function podeAceitar(string $finalidade, array $versoes): bool
+    {
+        return array_key_exists($finalidade, $versoes) && $finalidade !== self::FINALIDADE_FILIACAO;
     }
 
     /** @return list<array{finalidade: string, vigente: bool, concedido_em: ?string, revogavel: bool}> */
