@@ -31,7 +31,6 @@ import BulkActionBar from '@/Components/shared/BulkActionBar';
 import { FilterChip } from '@/Components/shared/PageFilters';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
-import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import {
@@ -73,6 +72,7 @@ import MenuColunas from './_components/lista/MenuColunas';
 import {
   CHAVE_COLUNAS,
   CHAVE_DENSIDADE,
+  BOTAO_TOOLBAR,
   CHAVE_IMPOSTO_DESLIGADO,
   POR_PAGINA,
   chipsDosFiltros,
@@ -203,7 +203,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
     ...visibilidadePadrao(opcionais),
     ...colunasGuardadas(lerLocal<Record<string, boolean>>(CHAVE_COLUNAS, {}), lerLocal<boolean>(CHAVE_IMPOSTO_DESLIGADO, false)),
   }));
-  const [densa, setDensa] = useState<boolean>(() => lerLocal<boolean>(CHAVE_DENSIDADE, false));
+  const [densa, setDensa] = useState<boolean>(() => lerLocal<boolean>(CHAVE_DENSIDADE, true));
   // Com a chave `useV2ProdutoCadastro` ligada, as telas React prontas abrem por visita Inertia
   // (por GET de página inteira o servidor serve o Blade). Desligada, tudo segue em página inteira.
   const telasReact = contexto.telas_react === true;
@@ -499,7 +499,16 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
       <Head title="Produtos" />
       <div className="pb-root" data-screen-label="Produto · Catálogo">
         <PageHeader
-          leading={<Package size={18} aria-hidden />}
+          // Placa do `Header` do protótipo (`modulo-padrao.css` `.mp-glyph`): 40px, cantos 8px, fundo
+          // roxo a 12%, borda `--accent-line` e ícone roxo de 20px.
+          leading={
+            <span
+              aria-hidden
+              className="mr-2 inline-grid size-10 shrink-0 place-items-center rounded-[8px] border border-[var(--accent-line,var(--border))] bg-[color-mix(in_oklch,var(--accent)_12%,transparent)] align-middle text-[var(--accent)]"
+            >
+              <Package size={20} />
+            </span>
+          }
           title="Produtos"
           suffix=" · Catálogo"
           subtitle={<span className="font-mono text-[11px] tracking-[.02em]">{contextoLinha}</span>}
@@ -600,14 +609,17 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
                 <kbd>/</kbd>
               </div>
               <div className="sp" />
-              <Segmented
-                value={densa ? 'compacto' : 'confortavel'}
-                onValueChange={(v) => setDensa(v === 'compacto')}
-                options={[
-                  { value: 'confortavel', label: 'Confortável' },
-                  { value: 'compacto', label: 'Compacto' },
-                ]}
-              />
+              {/* `.pb-seg` do protótipo (já no `cowork-produto-bundle.css`): 26px, letra 11px, o marcado em
+                  roxo claro com texto roxo. O `Segmented` do DS dava 24px, letra 12px e o marcado cinza, e o
+                  CSS dele (`.cw-segmented`, fora de camada) não deixa o Tailwind mudar o tamanho. */}
+              <div className="pb-seg" role="group" aria-label="Densidade da tabela">
+                <button type="button" className={densa ? '' : 'on'} aria-pressed={!densa} onClick={() => setDensa(false)}>
+                  Confortável
+                </button>
+                <button type="button" className={densa ? 'on' : ''} aria-pressed={densa} onClick={() => setDensa(true)}>
+                  Compacto
+                </button>
+              </div>
               <MenuColunas
                 colunas={opcionais}
                 visiveis={visiveis}
@@ -617,7 +629,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
                 container={cockpit}
               />
               {permissions.create === true && (
-                <Button variant="outline" size="sm" onClick={() => setRapido(true)}>
+                <Button variant="outline" size="sm" className={BOTAO_TOOLBAR} onClick={() => setRapido(true)}>
                   <Plus size={12} aria-hidden /> Cadastro rápido
                 </Button>
               )}

@@ -372,6 +372,34 @@ blueprint_cowork: prototipo-ui/prototipos/produto-cockpit/ _(removido em 2026-05
 > Composição, Lotes, Receita e Roteiro (a empresa 1 não tem produto assim); "Últimas compras" (o papel
 > Operacional não tem `purchase.view`, e o painel esconde por isso, como manda o UC-PIDX-41); se o
 > pedido de abrir a gaveta traz só os dados dela (medido só que não recarrega a página).
+>
+> ## 2026-12-02 — toolbar, menu de Ações e cabeçalho (triagem do dono, [M+C])
+>
+> **Medido na produção** (`/products`, Chrome, estilo calculado, escuro, 2560px); **protótipo pelo
+> fonte** (`produto-blade.jsx` + `produto-blade.css` + `styles.css` + `modulo-padrao.css`): o
+> protótipo local não abriu nos navegadores desta sessão, então o lado dele é o valor escrito no CSS,
+> não o renderizado.
+>
+> | Elemento | Protótipo | Produção antes | Depois |
+> |---|---|---|---|
+> | Confortável / Compacto | `.pb-seg`: 26px, letra 11px, o marcado com fundo `--accent-soft` e texto `--accent` | `Segmented` do DS: 24px, letra 12px, o marcado cinza com texto branco | `.pb-seg` (a regra já estava no bundle) |
+> | Densidade ao abrir | Compacto (pedido do dono, 2026-12-02) | Confortável | Compacto. A chave do navegador virou `.v2`: a antiga já guardava `false` para todos |
+> | Colunas / Cadastro rápido | `os-btn sm`: 26px, 10px de lado, letra 11,5px, ícone 12px, fundo `--surface` | 32px, letra 14px, ícone forçado a 16px | `BOTAO_TOOLBAR` (`tipos.ts`); o ícone de Colunas passou a ser o `grid` do protótipo |
+> | Menu de Ações | abre para baixo; para cima só se sobram menos de 200px embaixo; altura até 340px com rolagem; ícone de 13px em cada item | o Radix virava para cima sempre que a lista inteira não cabia embaixo; sem ícones | a regra do `Kebab` no `side`, `avoidCollisions` desligado, altura até 340px, ícones |
+> | Ícone do cabeçalho | placa `.mp-glyph`: 40px, cantos 8px, fundo roxo a 12%, ícone roxo de 20px | ícone branco de 18px solto no título | a placa do protótipo |
+>
+> **Não é diferença, conferido no fonte:** o "Atualizado" do protótipo (`.jc-updated`) não tem borda;
+> o artefato do claude.ai que a triagem usou era uma cópia antiga (a de `cowork/Wagner/`, que ainda
+> tinha "Usar em uma OS" e "Comprar este produto"). "Comprar este produto" saiu da lista por decisão
+> [F] em 2026-10-26 (UC-PIDX-11). Os filtros já abrem abertos ao entrar (`FiltrosLista` nasce com
+> `aberto = true`); fechados só depois de clicar em "Recolher".
+>
+> **Fica, decisão do dono:** os cards de KPI. O `KpiCard` compartilhado usa 16px de respiro e cantos
+> de 12px; o do DS usa 14px. Ele serve várias telas, então mudar não é desta tela.
+>
+> **Não medido:** o protótipo renderizado (todos os valores acima vêm do fonte); a faixa das abas
+> (a aba marcada da produção tem fundo roxo a 50%, o `TabBar` do protótipo usa `--accent-soft` a 50%);
+> o tema claro; o menu de Ações nas últimas linhas da tela, onde ele deve virar para cima.
 
 > **Tipo de tela:** list cockpit list+detail (drawer pattern)
 > **Persona:** Larissa (ROTA LIVRE biz=4), 1280px
