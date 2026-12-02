@@ -270,14 +270,19 @@ it('dois sites: uniafibro.com.br é o institucional e vivafibro.com.br o comerci
     expect($viva->baseResponse->getFile()->getRealPath())->toBe(realpath(resource_path('vivafibro/home.html')));
 });
 
-it('a página do comercial traz a marca VivaFibro e os arquivos dela', function () {
+it('a página do comercial é a landing do manual, com a marca VivaFibro e sem terceiros', function () {
     $html = (string) file_get_contents(resource_path('vivafibro/home.html'));
-    expect($html)->toContain('<h1>VivaFibro</h1>')
-        ->toContain('Você no centro. A equipe ao redor.')
-        ->toContain('src="/uniafibro/vivafibro-logomarca.png"')
+    expect($html)->toContain('Você no centro.<br>A equipe ao redor.')
+        ->toContain('Seus direitos, explicados sem juridiquês.')
+        ->toContain('id="planos"')
+        ->toContain('VivaFibro é uma plataforma da WR Sistemas.')
         ->toContain('<link rel="canonical" href="https://vivafibro.com.br/">')
-        ->not->toContain('>Uniafibro<');
-    foreach (['vivafibro-logomarca.png', 'vivafibro-simbolo-180.png', 'vivafibro-favicon.png', 'vivafibro-app.png', 'vivafibro-simbolo.svg', 'direitos-vivafibro.css'] as $f) {
+        ->toContain('/uniafibro/fontes/plus-jakarta-sans-latin-wght-normal.woff2')
+        ->not->toContain('>Uniafibro<')
+        ->not->toContain('[PREÇO]')
+        ->not->toContain('href="#"')
+        ->not->toMatch('/<script|fonts\.googleapis|googletagmanager|gtag\(|fbq\(/i');
+    foreach (['vivafibro-logomarca.png', 'vivafibro-simbolo-180.png', 'vivafibro-favicon.png', 'vivafibro-app.png', 'vivafibro-simbolo.svg', 'direitos-vivafibro.css', 'fontes/plus-jakarta-sans-latin-wght-normal.woff2'] as $f) {
         expect(is_file(public_path('uniafibro/'.$f)))->toBeTrue();
     }
 });
