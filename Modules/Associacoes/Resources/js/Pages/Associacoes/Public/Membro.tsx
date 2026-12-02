@@ -9,7 +9,7 @@
 // vem do SERVIDOR (PortalAssociadaController): link inválido → PIN → Meus dados + consentimentos.
 // Nada aparece antes do PIN: isso é garantido no servidor, não aqui.
 import { Head, router } from '@inertiajs/react';
-import { Delete, ShieldCheck, Users } from 'lucide-react';
+import { Check, Delete, IdCard, ShieldCheck, Users } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
@@ -24,6 +24,13 @@ interface Props {
   tentativas_restantes?: number;
   dados?: { nome: string | null; associacao: string | null; situacao: string; entrou_em: string | null };
   consentimentos?: Consentimento[];
+  carteirinha?: Carteirinha | null;
+}
+
+interface Carteirinha {
+  etapa: number;
+  etapas: { n: number; titulo: string; dica: string; data: string | null }[];
+  recado: string | null;
 }
 
 const FINALIDADES: Record<string, { titulo: string; texto: string }> = {
@@ -204,6 +211,55 @@ function MeusDados({ token, dados, iniciais }: { token: string; dados: NonNullab
   );
 }
 
+/** Pedido da carteirinha em 6 etapas (US-ASSOC-019) — prévia aprovada com nota acima de 9,75. */
+function MinhaCarteirinha({ c }: { c: Carteirinha }) {
+  const feitas = c.etapa === 6 ? 6 : c.etapa - 1;
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="assoc-carteirinha" data-contract="assoc-membro-carteirinha">
+      <h2 id="assoc-carteirinha" className="flex items-center gap-2 text-lg font-semibold"><IdCard className="size-5" aria-hidden="true" />Minha carteirinha</h2>
+      <div className="rounded-lg border bg-card p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <b className="text-[0.95rem]">Etapa {c.etapa} de 6</b>
+          <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', c.etapa === 6 ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary')}>
+            {c.etapa === 6 ? 'Concluído' : 'Em andamento'}
+          </span>
+        </div>
+        <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-primary/10" role="progressbar" aria-valuemin={0} aria-valuemax={6} aria-valuenow={feitas} aria-label="Andamento do pedido">
+          <i className="block h-full rounded-full bg-gradient-to-r from-primary to-primary/70" style={{ width: `${(feitas / 6) * 100}%` }} />
+        </div>
+        <ol className="flex flex-col">
+          {c.etapas.map((e, i) => {
+            const feita = e.n < c.etapa || c.etapa === 6;
+            const agora = e.n === c.etapa && c.etapa < 6;
+            const ultima = i === c.etapas.length - 1;
+            return (
+              <li key={e.n} className={cn('relative grid grid-cols-[28px_1fr] gap-3', !ultima && 'pb-4')}>
+                {!ultima && <span aria-hidden="true" className={cn('absolute bottom-0 left-[13px] top-7 w-0.5', feita ? 'bg-success' : 'bg-border')} />}
+                <span className={cn('grid size-7 place-items-center rounded-full border-2 text-xs font-bold',
+                  feita && 'border-success bg-success text-white',
+                  agora && 'border-primary text-primary ring-4 ring-primary/15',
+                  !feita && !agora && 'border-border bg-card text-muted-foreground')}>
+                  {feita ? <Check className="size-3.5" aria-hidden="true" /> : e.n}
+                </span>
+                <div>
+                  <div className={cn('flex min-h-7 flex-wrap items-center gap-2 text-[0.95rem]', feita || agora ? 'font-semibold' : 'font-medium text-muted-foreground')}>
+                    {e.titulo}
+                    {agora && <span className="rounded-md bg-primary px-1.5 py-px text-[0.65rem] font-bold uppercase tracking-wide text-primary-foreground">agora</span>}
+                  </div>
+                  <p className={cn('mt-0.5 text-[0.8125rem] leading-snug', agora ? 'text-foreground' : 'text-muted-foreground')}>
+                    {feita && e.data ? dataBr(e.data) : e.dica}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        {c.recado && <p className="mt-4 rounded-lg bg-muted/60 p-3 text-[0.8125rem] text-muted-foreground">Recado da associação: {c.recado}</p>}
+      </div>
+    </section>
+  );
+}
+
 export default function Membro(props: Props) {
   if (props.erro === 'link_invalido' || props.etapa === null) {
     return <Moldura><LinkInvalido /></Moldura>;
@@ -213,6 +269,7 @@ export default function Membro(props: Props) {
   }
   return (
     <Moldura>
+      {props.carteirinha && <MinhaCarteirinha c={props.carteirinha} />}
       <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
     </Moldura>
   );

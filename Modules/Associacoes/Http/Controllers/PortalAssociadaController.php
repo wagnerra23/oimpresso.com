@@ -80,6 +80,8 @@ class PortalAssociadaController extends Controller
                 'entrou_em' => $associada->entrou_em?->toDateString(),
             ],
             'consentimentos' => $this->consentimentos($associada),
+            // Pedido da carteirinha (US-ASSOC-019): só etapa, datas e recado.
+            'carteirinha' => app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->daAssociada($biz, (int) $associada->id),
         ]);
     }
 

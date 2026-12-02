@@ -14,12 +14,13 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 73 arquivos em 15 papéis.
+**Total mapeado:** 76 arquivos em 15 papéis.
 
-## Controllers — 10
+## Controllers — 11
 
 - [AssociacoesController.php](../../../Modules/Associacoes/Http/Controllers/AssociacoesController.php)
 - [AssociadasController.php](../../../Modules/Associacoes/Http/Controllers/AssociadasController.php)
+- [CarteirinhaController.php](../../../Modules/Associacoes/Http/Controllers/CarteirinhaController.php)
 - [DataController.php](../../../Modules/Associacoes/Http/Controllers/DataController.php)
 - [DocumentosAssociacaoController.php](../../../Modules/Associacoes/Http/Controllers/DocumentosAssociacaoController.php)
 - [DossieController.php](../../../Modules/Associacoes/Http/Controllers/DossieController.php)
@@ -33,7 +34,7 @@ module: Associacoes
 
 - [AssociacoesLiberado.php](../../../Modules/Associacoes/Http/Middleware/AssociacoesLiberado.php)
 
-## Services — 11
+## Services — 12
 
 - [AssociacoesAcesso.php](../../../Modules/Associacoes/Services/AssociacoesAcesso.php)
 - [BibliotecaDeLeis.php](../../../Modules/Associacoes/Services/BibliotecaDeLeis.php)
@@ -42,6 +43,7 @@ module: Associacoes
 - [DocumentosDaAssociacao.php](../../../Modules/Associacoes/Services/DocumentosDaAssociacao.php)
 - [EmpresaDaAssociacao.php](../../../Modules/Associacoes/Services/EmpresaDaAssociacao.php)
 - [ImportarGerente.php](../../../Modules/Associacoes/Services/ImportarGerente.php)
+- [PedidoDeCarteirinha.php](../../../Modules/Associacoes/Services/PedidoDeCarteirinha.php)
 - [PendenciaDiretoria.php](../../../Modules/Associacoes/Services/PendenciaDiretoria.php)
 - [PendenciasDaRede.php](../../../Modules/Associacoes/Services/PendenciasDaRede.php)
 - [PortalAssociadaService.php](../../../Modules/Associacoes/Services/PortalAssociadaService.php)
@@ -69,7 +71,7 @@ module: Associacoes
 
 - [web.php](../../../Modules/Associacoes/Routes/web.php)
 
-## Migrations (schema) — 6
+## Migrations (schema) — 7
 
 - [2026_11_13_000001_create_assoc_tables.php](../../../Modules/Associacoes/Database/Migrations/2026_11_13_000001_create_assoc_tables.php)
 - [2026_11_13_000060_create_assoc_portal_tokens_table.php](../../../Modules/Associacoes/Database/Migrations/2026_11_13_000060_create_assoc_portal_tokens_table.php)
@@ -77,6 +79,7 @@ module: Associacoes
 - [2026_12_02_000001_create_assoc_dossie_tables.php](../../../Modules/Associacoes/Database/Migrations/2026_12_02_000001_create_assoc_dossie_tables.php)
 - [2026_12_02_000002_add_empresa_id_to_assoc_associacoes.php](../../../Modules/Associacoes/Database/Migrations/2026_12_02_000002_add_empresa_id_to_assoc_associacoes.php)
 - [2026_12_02_000003_add_assinatura_id_to_assoc_associacoes.php](../../../Modules/Associacoes/Database/Migrations/2026_12_02_000003_add_assinatura_id_to_assoc_associacoes.php)
+- [2026_12_02_000004_create_assoc_carteirinhas_table.php](../../../Modules/Associacoes/Database/Migrations/2026_12_02_000004_create_assoc_carteirinhas_table.php)
 
 ## Config — 1
 

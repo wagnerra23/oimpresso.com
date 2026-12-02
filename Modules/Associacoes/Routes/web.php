@@ -6,6 +6,7 @@ use Modules\Associacoes\Http\Controllers\DocumentosAssociacaoController;
 use Modules\Associacoes\Http\Controllers\DossieController;
 use Modules\Associacoes\Http\Controllers\RedePrivadaController;
 use Modules\Associacoes\Http\Controllers\AssociadasController;
+use Modules\Associacoes\Http\Controllers\CarteirinhaController;
 use Modules\Associacoes\Http\Controllers\InstallController;
 use Modules\Associacoes\Http\Controllers\PainelDaRedeController;
 use Modules\Associacoes\Http\Controllers\PortalAssociadaController;
@@ -97,6 +98,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     ->name('associacoes.')
     ->group(function () {
         Route::get('{id}/dossie', [DossieController::class, 'show'])->whereNumber('id')->name('dossie');
+        Route::post('associadas/{id}/carteirinha', [CarteirinhaController::class, 'salvar'])->whereNumber('id')->name('associadas.carteirinha');
         Route::post('{id}/dossie/notas', [DossieController::class, 'notas'])->whereNumber('id')->name('dossie.notas');
         Route::post('{id}/plano', [DossieController::class, 'plano'])->whereNumber('id')->name('plano');
         Route::post('{id}/empresa', [DossieController::class, 'criarEmpresa'])->whereNumber('id')->name('empresa');

@@ -232,7 +232,10 @@ class AssociadasController extends Controller
             ->groupBy('associada_id')
             ->pluck('ate', 'associada_id');
 
-        return $linhas->map(function ($a) use ($representadas, $comAceiteRede, $vigentes, $areaAte) {
+        // Etapa da carteirinha (US-ASSOC-019): uma consulta para a página.
+        $carteirinhas = app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->etapas($this->businessId($request), $ids);
+
+        return $linhas->map(function ($a) use ($representadas, $comAceiteRede, $vigentes, $areaAte, $carteirinhas) {
             /** @var Associada $a */
             $contato = $a->contato;
             $nomeVisivel = in_array((int) $a->associacao_id, $representadas, true) || in_array((int) $a->id, $comAceiteRede, true);
@@ -249,6 +252,7 @@ class AssociadasController extends Controller
                 // Só sim/não por finalidade, sem data nem canal: é o que a tela precisa (D5).
                 'autorizacoes' => array_map(static fn (array $comAceite) => in_array((int) $a->id, $comAceite, true), $vigentes),
                 'area_ate' => isset($areaAte[$a->id]) ? substr((string) $areaAte[$a->id], 0, 10) : null,
+                'carteirinha' => $carteirinhas[(int) $a->id] ?? null,
             ];
         })->all();
     }
