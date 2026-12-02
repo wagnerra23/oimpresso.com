@@ -9,6 +9,7 @@ use Modules\Associacoes\Http\Controllers\EmpresasDaRedeController;
 use Modules\Associacoes\Http\Controllers\AssociadasController;
 use Modules\Associacoes\Http\Controllers\CarteirinhaController;
 use Modules\Associacoes\Http\Controllers\InstallController;
+use Modules\Associacoes\Http\Controllers\PacienteDossieController;
 use Modules\Associacoes\Http\Controllers\PainelDaRedeController;
 use Modules\Associacoes\Http\Controllers\PortalAssociadaController;
 use Modules\Associacoes\Http\Controllers\PortalLinkController;
@@ -85,6 +86,8 @@ Route::middleware(['web', 'throttle:60,1'])
     ->group(function () {
         Route::get('/', [PortalAssociadaController::class, 'show'])->name('show');
         Route::post('pin', [PortalAssociadaController::class, 'pin'])->name('pin');
+        Route::post('consentimentos/{finalidade}', [PortalAssociadaController::class, 'aceitarConsentimento'])
+            ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.store');
         Route::delete('consentimentos/{finalidade}', [PortalAssociadaController::class, 'revogarConsentimento'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.destroy');
     });
@@ -100,6 +103,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     ->group(function () {
         Route::get('{id}/dossie', [DossieController::class, 'show'])->whereNumber('id')->name('dossie');
         Route::post('associadas/{id}/carteirinha', [CarteirinhaController::class, 'salvar'])->whereNumber('id')->name('associadas.carteirinha');
+        Route::get('associadas/{id}/dossie', [PacienteDossieController::class, 'show'])->whereNumber('id')->name('associadas.dossie');
         Route::post('{id}/dossie/notas', [DossieController::class, 'notas'])->whereNumber('id')->name('dossie.notas');
         Route::post('{id}/plano', [DossieController::class, 'plano'])->whereNumber('id')->name('plano');
         Route::post('{id}/empresa', [DossieController::class, 'criarEmpresa'])->whereNumber('id')->name('empresa');

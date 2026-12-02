@@ -66,6 +66,55 @@ class PacientesDaLinha
     }
 
     /**
+     * O que o cadastro já sabe do paciente, para preencher documentos sem redigitar (Direitos US-DIREITOS-004).
+     * Lê só pelos Models do dono (Fisio): contato, queixa principal e remédios em uso, ainda na lista e sem
+     * data de fim passada. Campo vazio no cadastro volta vazio: quem preenche é a pessoa.
+     *
+     * @return array{nome: string, cpf: string, nascimento: string, municipio: string, uf: string, queixa: string, remedios: list<string>}|null
+     */
+    public function ficha(int $pacienteId): ?array
+    {
+        if (! $this->disponivel()) {
+            return null;
+        }
+        $p = Patient::query()->with('contact')->whereKey($pacienteId)->whereNull('blocked_at')->first();
+        if ($p === null) {
+            return null;
+        }
+        $c = $p->contact;
+        $nasc = $c?->dob ?? null;
+        $nascimento = '';
+        if ($nasc !== null && (string) $nasc !== '') {
+            try {
+                $nascimento = \Illuminate\Support\Carbon::parse((string) $nasc)->format('d/m/Y');
+            } catch (\Throwable) {
+                $nascimento = '';
+            }
+        }
+
+        $remedios = [];
+        $modelo = \Modules\Fisio\Entities\MedicamentoPaciente::class;
+        if (class_exists($modelo)) {
+            $hoje = now()->toDateString();
+            $remedios = $modelo::query()->where('patient_id', $p->id)->whereNull('removed_at')
+                ->where(static fn ($q) => $q->whereNull('ended_on')->orWhere('ended_on', '>=', $hoje))
+                ->orderBy('id')->get()
+                ->map(static fn ($m) => trim(implode(' ', array_filter([(string) $m->name, (string) $m->dose]))).($m->frequency ? ' — '.$m->frequency : ''))
+                ->values()->all();
+        }
+
+        return [
+            'nome' => (string) ($c->name ?? ''),
+            'cpf' => trim((string) ($c->tax_number ?? '')),
+            'nascimento' => $nascimento,
+            'municipio' => trim((string) ($c->city ?? '')),
+            'uf' => trim((string) ($c->state ?? '')),
+            'queixa' => trim((string) ($p->main_complaint ?? '')),
+            'remedios' => $remedios,
+        ];
+    }
+
+    /**
      * Pacientes da empresa para escolher no plano novo (busca pelo nome).
      *
      * @return list<array{id: int, nome: string}>
