@@ -43,6 +43,44 @@ class PainelDoCaso
     }
 
     /**
+     * Matriz prova × quesito (US-JURIDICO-017): para cada quesito do benefício, as provas cuja última ligação não é
+     * `falta`, e a situação do quesito — `forte` (há prova forte), `parcial` (só parcial) ou `lacuna` (nenhuma).
+     *
+     * @return list<array{id: int, codigo: string, texto: string, origem: string, situacao: string,
+     *                    provas: list<array{prova_id: int, titulo: string, forca: string, em: string|null, por: int}>}>
+     */
+    public function matriz(Caso $caso): array
+    {
+        $quesitos = $this->quesitosDoBeneficio($caso->beneficio_alvo);
+        $provas = Prova::query()->where('caso_id', $caso->id)->get(['id', 'titulo'])->keyBy('id');
+        $vigentes = $provas->isEmpty() || $quesitos->isEmpty() ? collect() : ProvaQuesito::query()
+            ->whereIn('prova_id', $provas->keys())->whereIn('quesito_id', $quesitos->pluck('id'))->orderBy('id')->get()
+            ->groupBy(fn (ProvaQuesito $l) => $l->prova_id.'|'.$l->quesito_id)
+            ->map(fn (Collection $linhas) => $linhas->last())
+            ->reject(fn (ProvaQuesito $l) => $l->forca === 'falta')
+            ->groupBy('quesito_id');
+
+        return $quesitos->map(function (Quesito $q) use ($vigentes, $provas) {
+            $ligadas = ($vigentes->get($q->id) ?? collect())->map(fn (ProvaQuesito $l) => [
+                'prova_id' => (int) $l->prova_id,
+                'titulo' => (string) ($provas->get($l->prova_id)->titulo ?? ''),
+                'forca' => $l->forca,
+                'em' => $l->created_at?->toDateTimeString(),
+                'por' => (int) $l->registrado_por,
+            ])->values();
+
+            return [
+                'id' => (int) $q->id,
+                'codigo' => $q->codigo,
+                'texto' => $q->texto,
+                'origem' => $q->origem,
+                'situacao' => $ligadas->contains('forca', 'forte') ? 'forte' : ($ligadas->isNotEmpty() ? 'parcial' : 'lacuna'),
+                'provas' => $ligadas->all(),
+            ];
+        })->values()->all();
+    }
+
+    /**
      * Versão mais recente de cada quesito do modelo que vale para o benefício pretendido.
      *
      * @return Collection<int, Quesito>

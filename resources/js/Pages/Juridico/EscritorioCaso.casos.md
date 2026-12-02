@@ -41,6 +41,16 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-04`.
 - **Status: 🧪**
 
+## UC-ESCAS-05 · Catálogo de quesitos-guia por benefício, sem edição · `must`
+- **Aceite:** Dado o catálogo v1 carregado pela migration · Quando se pede os quesitos de cada benefício pretendido · Então PcD traz D01..D10, incapacidade 12 e BPC 12 (PcD + 2), todos marcados como guia; mudar ou apagar um quesito é recusado (vira versão nova).
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-05`.
+- **Status: 🧪**
+
+## UC-ESCAS-06 · Ligar prova ao quesito na matriz · `must`
+- **Aceite:** Dado o caso da 98 com uma prova · Quando o advogado liga a prova a um quesito do benefício com uma força · Então a ligação é gravada com quem registrou, a matriz mostra a situação pela última ligação de cada par, e “Sem prova” desfaz sem apagar a linha. Prova de outra empresa, quesito de outro benefício ou força inexistente são recusados.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-06`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -51,3 +61,4 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-02 · [CC] UC-ESCAS-03 (painel da Visão geral), US-JURIDICO-014.
 - 2026-12-02 · [CC] UC-ESCAS-04 (ações do J1 no caso do escritório, sem cópia de código), US-JURIDICO-014.
+- 2026-12-02 · [CC] UC-ESCAS-05/06 (catálogo de quesitos-guia e matriz), US-JURIDICO-017.

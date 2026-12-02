@@ -19,6 +19,7 @@ import KpiGrid from '@/Components/shared/KpiGrid';
 import { Button } from '@/Components/ui/button';
 import { fmtDataBr } from '@/Lib/datetime-br';
 import { SecaoCnis, SecaoDocumentos, SecaoPrazos } from './_components/AcoesDoCaso';
+import { Lacunas, Matriz, type LinhaDaMatriz, type OpcaoForca, type ProvaDoCaso } from './_components/MatrizDoCaso';
 import type { DocumentoJuridico, ModeloJuridico, Opcao, ParteDoDossie, PrazoJuridico, SimulacaoLc142, TipoDePrazo } from './_components/tipos';
 
 interface Caso {
@@ -59,6 +60,10 @@ interface Props {
   documentos?: DocumentoJuridico[];
   tipos_prazo?: TipoDePrazo[];
   prazos?: PrazoJuridico[];
+  // Matriz prova × quesito — só nas abas Matriz e Lacunas.
+  matriz?: LinhaDaMatriz[];
+  provas?: ProvaDoCaso[];
+  forcas?: OpcaoForca[];
 }
 
 /** O que cada aba mostra quando a onda dela ainda não trouxe dado. */
@@ -155,6 +160,10 @@ export default function JuridicoEscritorioCaso(props: Props) {
               />
               <SecaoDocumentos casoId={caso.id} documentos={props.documentos ?? []} modelos={props.modelos ?? []} poderesPadrao={props.poderes_padrao ?? ''} />
             </Stack>
+          ) : atual?.chave === 'matriz' && props.matriz ? (
+            <Matriz casoId={caso.id} matriz={props.matriz} provas={props.provas ?? []} forcas={props.forcas ?? []} />
+          ) : atual?.chave === 'lacunas' && props.matriz ? (
+            <Lacunas casoId={caso.id} matriz={props.matriz} />
           ) : (
             atual && <EmptyState title={VAZIO[atual.chave]?.titulo ?? atual.rotulo} description={VAZIO[atual.chave]?.descricao} />
           )}

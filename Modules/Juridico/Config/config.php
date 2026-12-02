@@ -67,6 +67,13 @@ return [
         'bpc' => ['pcd', 'bpc'],
     ],
 
+    // Forças da ligação prova → quesito na matriz (US-JURIDICO-017). `falta` desfaz a ligação sem apagar a linha.
+    'forcas_prova' => [
+        'forte' => 'Prova forte',
+        'parcial' => 'Prova parcial',
+        'falta' => 'Sem prova',
+    ],
+
     // Benefício pretendido → tipo do caso (o tipo é o mesmo catálogo do J1).
     'tipo_por_beneficio' => [
         'auxilio_incapacidade' => 'beneficio_incapacidade',

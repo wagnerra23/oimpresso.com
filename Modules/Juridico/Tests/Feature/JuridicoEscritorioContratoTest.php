@@ -3,8 +3,9 @@
 declare(strict_types=1);
 // @covers-us US-JURIDICO-013
 // @covers-us US-JURIDICO-014
+// @covers-us US-JURIDICO-017
 // Cobre UC-ESCRIT-00..04 (resources/js/Pages/Juridico/Escritorio.casos.md)
-// e UC-ESCAS-00..04 (resources/js/Pages/Juridico/EscritorioCaso.casos.md).
+// e UC-ESCAS-00..06 (resources/js/Pages/Juridico/EscritorioCaso.casos.md).
 
 use App\Contact;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -287,6 +288,62 @@ it('UC-ESCAS-04 · prazos e procuração do J1 trabalham no caso do escritório;
         ->assertNotFound();
     // SUPERADMIN: confere na 99 que nada foi gravado pela 98.
     expect(Prazo::withoutGlobalScopes()->where('caso_id', $this->caso99->id)->count())->toBe(0);
+});
+
+it('UC-ESCAS-05 · o catálogo de quesitos-guia vem da migration e não se edita; cada benefício tem os seus', function () {
+    $painel = app(\Modules\Juridico\Services\PainelDoCaso::class);
+    $pcd = $painel->quesitosDoBeneficio('aposentadoria_pcd');
+    $incap = $painel->quesitosDoBeneficio('auxilio_incapacidade');
+    $bpc = $painel->quesitosDoBeneficio('bpc');
+
+    expect($pcd->pluck('codigo')->all())->toBe(['D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10'])
+        ->and($pcd->pluck('origem')->unique()->all())->toBe(['guia'])
+        ->and($incap->count())->toBe(12)
+        ->and($bpc->count())->toBe(12)
+        ->and($painel->quesitosDoBeneficio('inventado')->count())->toBe(0);
+
+    $q = $pcd->first();
+    expect(fn () => $q->update(['texto' => 'mudado']))->toThrow(LogicException::class)
+        ->and(fn () => $q->delete())->toThrow(LogicException::class);
+});
+
+it('UC-ESCAS-06 · ligar prova ao quesito: só prova do caso e quesito do benefício; a última ligação vale', function () {
+    J::como($this, $this->adv);
+    $url = '/juridico/escritorio/casos/'.$this->caso->id;
+    $quesitos = app(\Modules\Juridico\Services\PainelDoCaso::class)->quesitosDoBeneficio('aposentadoria_pcd');
+    $q = $quesitos->firstWhere('codigo', 'D06');
+    $deOutroBeneficio = app(\Modules\Juridico\Services\PainelDoCaso::class)->quesitosDoBeneficio('auxilio_incapacidade')->first();
+    $prova = Prova::query()->create(['business_id' => $this->b98, 'caso_id' => $this->caso->id, 'tipo' => 'laudo', 'titulo' => 'Laudo mobilidade', 'origem' => 'escritorio']);
+    // SUPERADMIN: prova do caso da 99 para provar que a 98 não a liga.
+    $alheia = Prova::withoutGlobalScopes()->create(['business_id' => $this->b99, 'caso_id' => $this->caso99->id, 'tipo' => 'laudo', 'titulo' => 'Laudo 99', 'origem' => 'escritorio']);
+
+    $this->post($url.'/matriz', ['prova_id' => $alheia->id, 'quesito_id' => $q->id, 'forca' => 'forte'])->assertSessionHasErrors('prova_id');
+    $this->post($url.'/matriz', ['prova_id' => $prova->id, 'quesito_id' => $deOutroBeneficio->id, 'forca' => 'forte'])->assertSessionHasErrors('quesito_id');
+    $this->post($url.'/matriz', ['prova_id' => $prova->id, 'quesito_id' => $q->id, 'forca' => 'inventada'])->assertSessionHasErrors('forca');
+    expect(ProvaQuesito::query()->where('prova_id', $prova->id)->count())->toBe(0);
+
+    $this->post($url.'/matriz', ['prova_id' => $prova->id, 'quesito_id' => $q->id, 'forca' => 'parcial'])->assertSessionHasNoErrors();
+    $this->post($url.'/matriz', ['prova_id' => $prova->id, 'quesito_id' => $q->id, 'forca' => 'forte'])->assertSessionHasNoErrors();
+    $linhas = ProvaQuesito::query()->where('prova_id', $prova->id)->orderBy('id')->get();
+    expect($linhas->pluck('forca')->all())->toBe(['parcial', 'forte'])
+        ->and($linhas->last()->registrado_por)->toBe((int) $this->adv->id);
+
+    $this->get($url.'?aba=matriz')->assertOk()->assertInertia(function (AssertableInertia $p) use ($prova) {
+        $matriz = collect($p->toArray()['props']['matriz'])->keyBy('codigo');
+        expect($matriz)->toHaveCount(10)
+            ->and($matriz['D06']['situacao'])->toBe('forte')
+            ->and($matriz['D06']['provas'][0]['prova_id'])->toBe((int) $prova->id)
+            ->and($matriz['D01']['situacao'])->toBe('lacuna')
+            ->and(array_column($p->toArray()['props']['provas'], 'id'))->toBe([(int) $prova->id]);
+    });
+
+    // "Sem prova" desfaz a ligação sem apagar a linha.
+    $this->post($url.'/matriz', ['prova_id' => $prova->id, 'quesito_id' => $q->id, 'forca' => 'falta'])->assertSessionHasNoErrors();
+    $this->get($url.'?aba=lacunas')->assertOk()->assertInertia(function (AssertableInertia $p) {
+        $matriz = collect($p->toArray()['props']['matriz'])->keyBy('codigo');
+        expect($matriz['D06']['situacao'])->toBe('lacuna')->and($matriz['D06']['provas'])->toBe([]);
+    });
+    expect(ProvaQuesito::query()->where('prova_id', $prova->id)->count())->toBe(3);
 });
 
 it('US-JURIDICO-013 · matriz e dossiê são só inclusão; o texto de saúde fica cifrado no banco', function () {

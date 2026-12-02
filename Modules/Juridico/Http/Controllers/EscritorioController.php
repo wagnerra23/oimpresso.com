@@ -11,6 +11,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Entities\Prazo;
+use Modules\Juridico\Entities\Prova;
+use Modules\Juridico\Entities\ProvaQuesito;
 use Modules\Juridico\Services\AcoesDoCaso;
 use Modules\Juridico\Services\DossieDoCaso;
 use Modules\Juridico\Services\JuridicoAcesso;
@@ -22,7 +24,8 @@ use Modules\Juridico\Services\RegistroDeAcesso;
  *
  *  - index: caixa de casos do escritório (PT-01), só `origem = escritorio` da empresa da sessão, com o próximo prazo;
  *  - store: abre o caso para um cliente (contact) da própria empresa; o responsável é o advogado da sessão;
- *  - show:  o caso (PT-03) com as abas do lote J2. Cada onda preenche a sua aba; sem dado, a aba diz o que falta.
+ *  - show:  o caso (PT-03) com as abas do lote J2. Cada onda preenche a sua aba; sem dado, a aba diz o que falta;
+ *  - ligar: grava a ligação prova → quesito na matriz (só inclusão: mudar a força grava outra linha).
  *
  * O caso da associação (J1) nunca aparece aqui, e o do escritório nunca aparece na caixa do J1.
  */
@@ -114,6 +117,14 @@ class EscritorioController extends Controller
         $acoes = $aba === 'visao'
             ? ['cnis' => $this->dossie->cnis($caso), ...$this->acoes->props($request, $caso, true)]
             : [];
+        // Matriz e lacunas usam a mesma montagem; as provas do caso alimentam o formulário de ligação.
+        if (in_array($aba, ['matriz', 'lacunas'], true)) {
+            $acoes['matriz'] = $this->painel->matriz($caso);
+            $acoes['provas'] = Prova::query()->where('caso_id', $caso->id)->orderByDesc('data_documento')->orderByDesc('id')->get(['id', 'titulo', 'tipo', 'data_documento'])
+                ->map(fn (Prova $p) => ['id' => (int) $p->id, 'titulo' => $p->titulo, 'tipo' => (string) (config('juridico.tipos_prova')[$p->tipo] ?? $p->tipo), 'data' => $p->data_documento?->toDateString()])
+                ->values();
+            $acoes['forcas'] = collect((array) config('juridico.forcas_prova'))->map(fn ($r, $k) => ['valor' => $k, 'rotulo' => $r])->values();
+        }
 
         return Inertia::render('Juridico/EscritorioCaso', [
             ...$acoes,
@@ -129,6 +140,27 @@ class EscritorioController extends Controller
             'abas' => collect(self::ABAS)->map(fn ($rotulo, $chave) => ['chave' => $chave, 'rotulo' => $rotulo])->values(),
             'aba' => $aba,
         ]);
+    }
+
+    public function ligar(Request $request, int $id): RedirectResponse
+    {
+        $caso = $this->acesso->casoDoEscritorioOuFalha($id);
+        $dados = $request->validate([
+            'prova_id' => ['required', 'integer', Rule::in(Prova::query()->where('caso_id', $caso->id)->pluck('id')->all())],
+            'quesito_id' => ['required', 'integer', Rule::in($this->painel->quesitosDoBeneficio($caso->beneficio_alvo)->pluck('id')->all())],
+            'forca' => ['required', Rule::in(ProvaQuesito::FORCAS)],
+        ], [], ['prova_id' => 'prova', 'quesito_id' => 'quesito', 'forca' => 'força']);
+
+        ProvaQuesito::query()->create([
+            'business_id' => $caso->business_id,
+            'prova_id' => (int) $dados['prova_id'],
+            'quesito_id' => (int) $dados['quesito_id'],
+            'forca' => $dados['forca'],
+            'registrado_por' => (int) $request->user()->getAuthIdentifier(),
+        ]);
+        $this->registro->doCaso($caso, $request->user(), 'matriz_ligada', ['prova_id' => (int) $dados['prova_id'], 'quesito_id' => (int) $dados['quesito_id'], 'forca' => $dados['forca']]);
+
+        return back()->with('status', ['success' => true, 'msg' => 'Ligação registrada na matriz.']);
     }
 
     /**

@@ -24,4 +24,11 @@ class Quesito extends Model
     protected $fillable = ['modelo', 'codigo', 'texto', 'origem', 'versao', 'ordem'];
 
     protected $casts = ['versao' => 'integer', 'ordem' => 'integer'];
+
+    protected static function booted(): void
+    {
+        // Mudança de texto é versão nova (US-JURIDICO-017): a ligação da matriz aponta para o id da versão usada.
+        static::updating(static fn () => throw new \LogicException('Quesito não se edita: grave uma versão nova.'));
+        static::deleting(static fn () => throw new \LogicException('Quesito não se apaga: grave uma versão nova.'));
+    }
 }
