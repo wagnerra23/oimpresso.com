@@ -5,9 +5,9 @@ irmaos: Aportes.charter.md (lei) · Aportes.tsx (tela)
 tecnica: Caso de uso = narrativa de quem lança + critério de aceite verificável (Dado/Quando/Então)
 por_que: a associação precisa saber quanto já entrou em cada projeto contra o aprovado para prestar contas; aporte de uma empresa aparecendo em outra é vazamento Tier 0, e total errado é dinheiro de projeto contado errado.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "_pendente_ — UC-CAPTA-00..06 em CaptacaoAportesContratoTest e UC-CAPTA-07..08 (US-CAPT-005) em CaptacaoFinanceiroContratoTest, na lane verticais-pest (MySQL)."
-related_us: [US-CAPT-003, US-CAPT-005]
+related_us: [US-CAPT-003, US-CAPT-005, US-CAPT-008]
 ---
 
 # Casos de Uso & Aceite — Captação · Aportes (`/captacao/aportes`)
@@ -106,3 +106,4 @@ related_us: [US-CAPT-003, US-CAPT-005]
 ## Trilha do tempo
 - 2026-12-01 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 3 da ADR 0452 (US-CAPT-003).
 - 2026-12-01 · [CC] UC-CAPTA-07..08: aporte em dinheiro vira título a receber no Financeiro, atrás de flag (US-CAPT-005, onda 5).
+- 2026-12-02 · [CC] US-CAPT-008: tela ligada às outras da Captação (links e filtros por projeto/fonte).

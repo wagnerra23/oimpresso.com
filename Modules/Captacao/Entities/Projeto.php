@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $proponente_nome
  * @property string|null $proponente_cnpj
  * @property int|null $lider_contact_id
+ * @property int|null $fonte_id
  * @property string $tipo
  * @property string|null $area
  * @property string $situacao
@@ -35,6 +36,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \App\Contact|null $lider
+ * @property-read Fonte|null $fonte
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Aporte> $aportes
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Emenda> $emendas
  */
 class Projeto extends Model
 {
@@ -49,7 +53,7 @@ class Projeto extends Model
     protected $table = 'captacao_projetos';
 
     protected $fillable = [
-        'business_id', 'titulo', 'objetivo', 'proponente_nome', 'proponente_cnpj', 'lider_contact_id', 'tipo', 'area', 'situacao', 'situacao_desde',
+        'business_id', 'titulo', 'objetivo', 'proponente_nome', 'proponente_cnpj', 'lider_contact_id', 'fonte_id', 'tipo', 'area', 'situacao', 'situacao_desde',
         'valor_solicitado', 'valor_aprovado', 'execucao_inicio', 'execucao_fim', 'prestacao_contas_ate', 'prestacao_entregue_em', 'created_by',
     ];
 
@@ -67,6 +71,18 @@ class Projeto extends Model
     public function lider(): BelongsTo
     {
         return $this->belongsTo(Contact::class, 'lider_contact_id');
+    }
+
+    /** Fonte a que o projeto concorre (edital, lei de incentivo, emenda...) — US-CAPT-008. */
+    public function fonte(): BelongsTo
+    {
+        return $this->belongsTo(Fonte::class, 'fonte_id');
+    }
+
+    /** Emendas parlamentares que financiam o projeto (US-CAPT-006). */
+    public function emendas(): HasMany
+    {
+        return $this->hasMany(Emenda::class, 'projeto_id');
     }
 
     public function aportes(): HasMany

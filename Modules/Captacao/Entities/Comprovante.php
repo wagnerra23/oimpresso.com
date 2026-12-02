@@ -35,6 +35,7 @@ use LogicException;
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Projeto $projeto
  * @property-read PlanoItem|null $planoItem
+ * @property-read Aporte|null $aporte
  */
 class Comprovante extends Model
 {
@@ -66,5 +67,11 @@ class Comprovante extends Model
     public function planoItem(): BelongsTo
     {
         return $this->belongsTo(PlanoItem::class, 'plano_item_id');
+    }
+
+    /** Recurso que pagou a despesa, quando se sabe. */
+    public function aporte(): BelongsTo
+    {
+        return $this->belongsTo(Aporte::class, 'aporte_id');
     }
 }

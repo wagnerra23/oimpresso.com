@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1212,
-    "edges": 1643,
+    "nodes": 1213,
+    "edges": 1644,
     "by_node_type": {
       "module": 61,
       "table": 156,
       "adr": 161,
-      "component": 726,
+      "component": 727,
       "api": 108
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 112,
       "charteredByAdr": 30,
       "governedByAdr": 100,
-      "hasComponent": 726,
+      "hasComponent": 727,
       "dependsOn": 203,
       "delegatesTo": 162,
       "migratesTo": 1,
@@ -2425,6 +2425,13 @@
       "type": "component",
       "module": "Captacao",
       "name": "InstallController",
+      "desc": ""
+    },
+    {
+      "id": "component:Captacao/Ligações entre as telas",
+      "type": "component",
+      "module": "Captacao",
+      "name": "Ligações entre as telas",
       "desc": ""
     },
     {
@@ -11175,6 +11182,12 @@
     {
       "from": "module:Captacao",
       "to": "component:Captacao/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "component:Captacao/Ligações entre as telas",
       "type": "hasComponent",
       "source": "contains"
     },

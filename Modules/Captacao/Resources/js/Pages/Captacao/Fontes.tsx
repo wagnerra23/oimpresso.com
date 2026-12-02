@@ -1,14 +1,14 @@
 // @memcofre
 //   tela: /captacao/fontes
 //   module: Captacao
-//   stories: US-CAPT-002 (UC-CAPTF-00..05)
+//   stories: US-CAPT-002 (UC-CAPTF-00..04) · US-CAPT-008 (UC-CAPTF-05)
 //   permissao: captacao.access · cadastrar e editar exigem captacao.editar
 //
 // Fontes de recurso (PT-01 Lista · ADR 0452 D4). Catálogo da empresa: edital, lei de incentivo,
 // emenda parlamentar, convênio SUS, fundo, doação PJ/PF, parceria e voluntariado. Fonte não se
 // apaga: é desativada, porque os aportes (onda 3) apontam para ela.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Search } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -35,6 +35,9 @@ interface Fonte {
   inscricao_ate: string | null;
   observacao: string | null;
   ativa: boolean;
+  projetos: number;
+  aportes: number;
+  emendas: number;
 }
 interface Props {
   filtros: { q: string; tipo: string };
@@ -91,6 +94,20 @@ function colunas(podeEditar: boolean, onEditar: (f: Fonte) => void): ColumnDef<F
       accessorFn: (f) => (f.ativa ? 1 : 0),
       header: 'Situação',
       cell: ({ row: { original: f } }) => <Badge variant={f.ativa ? 'success' : 'neutral'}>{f.ativa ? 'Ativa' : 'Inativa'}</Badge>,
+    },
+    {
+      id: 'ligacoes',
+      header: 'Ligado a',
+      enableSorting: false,
+      cell: ({ row: { original: f } }) => (
+        <nav aria-label={`Ligações de ${f.nome}`} className="flex flex-col gap-0.5 text-xs">
+          <Link href={`/captacao/projetos?fonte=${f.id}`} className="text-primary underline-offset-4 hover:underline">{f.projetos === 1 ? '1 projeto' : `${f.projetos} projetos`}</Link>
+          {(f.tipo === 'emenda_parlamentar' || f.emendas > 0) && (
+            <Link href={`/captacao/emendas?fonte=${f.id}`} className="text-primary underline-offset-4 hover:underline">{f.emendas === 1 ? '1 emenda' : `${f.emendas} emendas`}</Link>
+          )}
+          <span className="text-muted-foreground">{f.aportes === 1 ? '1 aporte recebido' : `${f.aportes} aportes recebidos`}</span>
+        </nav>
+      ),
     },
   ];
   if (podeEditar) {

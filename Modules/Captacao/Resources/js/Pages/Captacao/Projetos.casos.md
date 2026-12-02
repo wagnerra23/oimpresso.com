@@ -5,9 +5,9 @@ irmaos: Projetos.charter.md (lei) · Projetos.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: o grupo de fibromialgia ainda sem CNPJ precisa começar o projeto mesmo assim; líder de outra empresa ou projeto vazando entre empresas é dano Tier 0; valor errado em projeto é prestação de contas errada.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 2. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoFontesProjetosContratoTest."
-related_us: [US-CAPT-002]
+related_us: [US-CAPT-002, US-CAPT-008]
 ---
 
 # Casos de Uso & Aceite — Captação · Projetos (`/captacao/projetos`)
@@ -28,6 +28,8 @@ related_us: [US-CAPT-002]
 | UC-CAPTP-05 | empresa 99 não vê nem altera projeto da 98 | must | `CaptacaoFontesProjetosContratoTest` |
 | UC-CAPTP-06 | gravar exige `captacao.editar` | must | `CaptacaoFontesProjetosContratoTest` |
 | UC-CAPTP-07 | valor volta como número e negativo é recusado | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-08 | projeto ligado a uma fonte da mesma empresa; filtro por fonte | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-09 | a lista mostra aportes e emendas ligados ao projeto | must | `CaptacaoFontesProjetosContratoTest` |
 
 ---
 
@@ -87,6 +89,20 @@ related_us: [US-CAPT-002]
 - **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
 - **Status: 🧪**
 
+## UC-CAPTP-08 · Projeto ligado à fonte `[T0]` · `must`
+- **Persona:** diretoria inscrevendo o projeto num edital ou numa emenda.
+- **Aceite:** Dado uma fonte da empresa 98 · Quando o projeto é cadastrado com ela · Então a fonte fica gravada no projeto, aparece na lista como link e o filtro `?fonte=` mostra só os projetos dela. Fonte de outra empresa é recusada no cadastro e ignorada no filtro (a lista não vaza nem esvazia).
+- **Regressão que defende:** projeto solto, sem saber a que edital ou emenda concorre; FK aceitando fonte de outra empresa (ADR 0093).
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTP-09 · O que está ligado ao projeto · `must`
+- **Persona:** tesoureira abrindo a lista de projetos.
+- **Aceite:** Dado um projeto com um aporte na lista, um aporte retirado e duas emendas · Quando a lista carrega · Então o projeto mostra 1 aporte e 2 emendas, cada um com link para a tela já filtrada pelo projeto, e o link da prestação de contas do projeto.
+- **Regressão que defende:** contar aporte retirado; telas que não levam uma à outra.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -96,3 +112,4 @@ related_us: [US-CAPT-002]
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 2 da ADR 0452 (US-CAPT-002).
+- 2026-12-02 · [CC] US-CAPT-008: tela ligada às outras da Captação (links e filtros por projeto/fonte).
