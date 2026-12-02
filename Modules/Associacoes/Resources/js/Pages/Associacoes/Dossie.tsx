@@ -308,7 +308,7 @@ const STATUS_ASSINATURA: Record<string, { rotulo: string; variante: 'success' | 
 
 function PlanoECobranca({ p }: { p: Props }) {
   const c = p.cobranca;
-  const [plano, setPlano] = useState<'associacao' | 'premium'>(p.associacao.plano === 'associacao' ? 'associacao' : 'premium');
+  const [plano, setPlano] = useState<'associacao' | 'premium'>(p.associacao.plano === 'premium' ? 'premium' : 'associacao');
   const [ciclo, setCiclo] = useState<'mensal' | 'anual'>('mensal');
   const [enviando, setEnviando] = useState(false);
   const erros = usePage().props.errors as Record<string, string | undefined>;
@@ -320,7 +320,7 @@ function PlanoECobranca({ p }: { p: Props }) {
       <CardHeader><CardTitle>Plano e cobrança</CardTitle></CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-muted-foreground">{c.ativos} associado(s) ativo(s) · {c.faixa ? `faixa até ${c.faixa}` : 'acima de 500: sob consulta'}</span>
+          <span className="text-muted-foreground">{c.ativos === 0 ? 'Nenhum associado ativo' : c.ativos === 1 ? '1 associado ativo' : `${c.ativos} associados ativos`} · {c.faixa ? `faixa até ${c.faixa}` : 'acima de 500: sob consulta'}</span>
           {c.assinatura && s && <Badge variant={s.variante}>{s.rotulo}</Badge>}
         </div>
         {c.assinatura && (
