@@ -1137,7 +1137,17 @@
       "arquivo": "Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx",
       "modulo": "Fisio",
       "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/fisio/PacienteHoje.dc.html (e PacienteAcesso, PacienteCheckin, PacienteCrise, PacienteNota na mesma pasta)",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/fisio/PacienteHoje.dc.html (e PacienteAcesso, PacienteCheckin, PacienteCrise, PacienteNota, PacienteProgresso, PacienteJornada, PacienteConsultas na mesma pasta)",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Fisio/Questionarios/Index",
+      "arquivo": "Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.tsx",
+      "modulo": "Fisio",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/fisio/Questionarios.dc.html",
       "falta": [
         "scorecard"
       ]
@@ -1303,5 +1313,5 @@
       ]
     }
   ],
-  "total": 220
+  "total": 221
 }

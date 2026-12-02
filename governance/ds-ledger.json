@@ -1,6 +1,17 @@
 {
   "ledger": [
     {
+      "screen": "Captacao",
+      "note": "5 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "yes"
+      }
+    },
+    {
       "screen": "Connector",
       "note": "4 arquivo(s)",
       "cells": {
@@ -144,6 +155,17 @@
       }
     },
     {
+      "screen": "Direitos",
+      "note": "7 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "Discount",
       "note": "1 arquivo(s)",
       "cells": {
@@ -157,6 +179,17 @@
     {
       "screen": "Documentacao",
       "note": "9 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "EducacaoFisica",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -200,7 +233,7 @@
     },
     {
       "screen": "Fisio",
-      "note": "62 arquivo(s)",
+      "note": "71 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -254,8 +287,30 @@
       }
     },
     {
+      "screen": "Juridico",
+      "note": "4 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "KB",
       "note": "1 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "LinhaCuidado",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -287,6 +342,17 @@
       }
     },
     {
+      "screen": "Medicina",
+      "note": "3 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "NotificationTemplate",
       "note": "4 arquivo(s)",
       "cells": {
@@ -300,6 +366,17 @@
     {
       "screen": "NucleoPaciente",
       "note": "1 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "Nutricao",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -344,6 +421,17 @@
     {
       "screen": "ProductCatalogue",
       "note": "1 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
+      "screen": "Psicologia",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -464,13 +552,24 @@
     },
     {
       "screen": "Sells",
-      "note": "94 arquivo(s)",
+      "note": "95 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
         "probe": "na",
         "dark": "na",
         "approved": "yes"
+      }
+    },
+    {
+      "screen": "ServicoSocial",
+      "note": "5 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
       }
     },
     {
@@ -507,6 +606,17 @@
       }
     },
     {
+      "screen": "TerapiaOcupacional",
+      "note": "3 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
+      }
+    },
+    {
       "screen": "User",
       "note": "1 arquivo(s)",
       "cells": {
@@ -519,7 +629,7 @@
     },
     {
       "screen": "Usuarios",
-      "note": "1 arquivo(s)",
+      "note": "3 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -749,18 +859,18 @@
       }
     }
   ],
-  "progressPct": 65,
+  "progressPct": 69,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "789a02ad0c",
-  "generatedAt": "2026-11-30T22:51:12.454Z",
+  "measuredAgainstSha": "ccf4882897",
+  "generatedAt": "2026-12-02T07:10:54.229Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
-    "screens": 68,
-    "done": 44,
+    "screens": 78,
+    "done": 54,
     "references": 0
   }
 }
