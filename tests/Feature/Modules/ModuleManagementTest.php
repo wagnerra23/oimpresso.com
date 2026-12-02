@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
  *
  * Tenant: NUNCA biz=4 (ROTA LIVRE, cliente Larissa) — ADR 0358.
  *
- * UCs: 01, 02, 03, 04, 06, 11 (só o 422), 15.
+ * UCs: 01, 02, 03, 04, 06, 11 (só o 422), 15, 21 (o install exige manage_modules).
  *
  * @see app/Http/Controllers/ModuleManagementController.php
  * @see resources/js/Pages/Modules/Index.casos.md
@@ -93,7 +93,7 @@ function modulosProps(\Illuminate\Testing\TestResponse $response): array
     return $response->viewData('page')['props'] ?? [];
 }
 
-it('UC-MOD-01 · admin abre a tela e recebe o inventário com o contrato de 11 chaves', function () {
+it('UC-MOD-01 · admin abre a tela e recebe o inventário com o contrato de 14 chaves', function () {
     session(['user.business_id' => BIZ_MOD_TESTE, 'business.id' => BIZ_MOD_TESTE]);
 
     $user = moduloUser();
@@ -109,7 +109,8 @@ it('UC-MOD-01 · admin abre a tela e recebe o inventário com o contrato de 11 c
         ->and($props['modules'][0])->toHaveKeys([
             'name', 'alias', 'version', 'description', 'area',
             'active', 'registered', 'has_migrations', 'migration_count',
-            'has_datacontroller', 'error',
+            'has_datacontroller', 'installed_version', 'has_installer',
+            'install_warning', 'error',
             ]);
     } finally {
         $limpa();
@@ -239,6 +240,23 @@ it('UC-MOD-11 · alternar sem informar o estado desejado é recusado com 422', f
     } finally {
         $limpa();
     }
+})->group('modules');
+
+it('UC-MOD-21 · instalar pelo /modulos continua exigindo manage_modules — sem ela, 403 e nada roda', function () {
+    session(['user.business_id' => BIZ_MOD_TESTE, 'business.id' => BIZ_MOD_TESTE]);
+    $user = moduloUser();
+
+    if ($user->can('manage_modules')) {
+        test()->markTestSkipped('user de teste já tem manage_modules (allowlist) — não dá pra medir o 403');
+    }
+
+    $antes = file_get_contents(base_path('modules_statuses.json'));
+
+    $this->actingAs($user)
+        ->post('/modulos/Crm/install')
+        ->assertStatus(403);
+
+    expect(file_get_contents(base_path('modules_statuses.json')))->toBe($antes);
 })->group('modules');
 
 it('UC-MOD-11 · alternar exige admin: usuário comum não consegue nem tentar', function () {

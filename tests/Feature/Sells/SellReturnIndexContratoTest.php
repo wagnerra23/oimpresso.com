@@ -15,7 +15,7 @@ use Tests\Support\EstoqueFixture;
  * Contrato da lista de devoluções (`GET /sell-return` → `SellReturnController@index`,
  * ramo Inertia → `SellReturn/Index`). Thread 03 de venda-menu, PR 1 de 2.
  *
- * UCs: resources/js/Pages/SellReturn/Index.casos.md (UC-SRIDX-01..07).
+ * UCs: resources/js/Pages/SellReturn/Index.casos.md (UC-SRIDX-01..08).
  *
  * Tenants: 98 (canônico de teste, ADR 0358) × 99 (adversário, `seededSupportClientTenant()`,
  * criado se faltar). Nunca biz=4.
@@ -286,4 +286,30 @@ it('UC-SRIDX-07 o DataTable legado continua respondendo à chamada ajax sem X-In
     expect(array_key_exists('component', $json))->toBeFalse();
     expect(array_key_exists('data', $json))->toBeTrue();
     expect(count($json['data']))->toBe(3);
+});
+
+/** Partial reload com busca ou ordenação na URL (Onda 0 do roteiro Devolução V3.2). */
+function sridxDeferidasCom(object $test, string $query): array
+{
+    $res = $test->withHeaders(sridxHeaders([
+        'X-Inertia-Partial-Data' => 'kpis,devolucoes',
+        'X-Inertia-Partial-Component' => 'SellReturn/Index',
+    ]))->get('/sell-return?' . $query);
+    $res->assertStatus(200);
+
+    return json_decode($res->getContent(), true)['props'];
+}
+
+it('UC-SRIDX-08 a busca e a ordenação da lista são feitas no servidor', function () {
+    $numeroD3 = DB::table('transactions')->where('id', $this->d3)->value('invoice_no');
+    $achadas = sridxDeferidasCom($this, 'q=' . urlencode((string) $numeroD3))['devolucoes']['data'];
+    expect(array_map(fn ($l) => (int) $l['id'], $achadas))->toBe([$this->d3]);
+
+    // Total crescente: D3 25,00 · D2 40,50 · D1 100,00 (o rascunho DR fica fora).
+    $ordenadas = sridxDeferidasCom($this, 'sort=total&dir=asc')['devolucoes']['data'];
+    expect(array_map(fn ($l) => round((float) $l['total'], 2), $ordenadas))->toBe([25.0, 40.5, 100.0]);
+
+    // [T0] a busca não alcança a devolução da outra empresa, nem pelo número dela.
+    $numeroAlheio = DB::table('transactions')->where('id', $this->dx)->value('invoice_no');
+    expect(sridxDeferidasCom($this, 'q=' . urlencode((string) $numeroAlheio))['devolucoes']['data'])->toBe([]);
 });

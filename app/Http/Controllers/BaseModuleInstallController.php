@@ -17,9 +17,12 @@ use Illuminate\Support\Facades\DB;
  *      supply-chain attack)
  *
  * ⚠️ O passo 1 acima é o fluxo original (2026-04). Em 2026-10-01 os InstallController de
- * módulo passaram a executar só no POST + CSRF (trait Concerns\InstalacaoSoPorPost, ou guarda
- * inline no Connector/Arquivos/Officeimpresso); o GET passou a só mostrar uma confirmação.
- * Quem prova isso é tests/Feature/Install/{InstalacaoSoPorPost,ManageModulesPost}Test.php.
+ * módulo passaram a executar só no POST + CSRF (trait Concerns\InstalacaoSoPorPost).
+ * Em 2026-12-02 a confirmação saiu do Blade: o GET redireciona para /modulos?instalar=<Nome>,
+ * que abre o diálogo React; e o "Instalar"/"Reinstalar" do /modulos chama a MESMA rotina
+ * (executarInstalacao(), abaixo) via ModuleManagerService — é ela que grava <key>_version.
+ * Quem prova isso é tests/Feature/Install/{InstalacaoSoPorPost,ManageModulesPost}Test.php
+ * e tests/Feature/Modules/ModuleManagerServiceTest.php (UC-MOD-21).
  *
  * Subclasses só configuram 3 métodos abstratos. Hooks opcionais permitem
  * casos especiais (Connector → passport:install, Financeiro → financeiro:install --all).
@@ -103,37 +106,62 @@ abstract class BaseModuleInstallController extends Controller
     }
 
     /**
-     * GET <prefix>/install — Install 1-click padronizado.
+     * Aviso extra que a confirmação do /modulos mostra antes de instalar/reinstalar.
+     * Default: nenhum. Ex.: Connector avisa que passport:install --force regera as chaves OAuth.
+     */
+    public function avisoInstalacao(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Chave System que marca o módulo como instalado (a que ModuleUtil::isModuleInstalled lê).
+     */
+    public function chaveVersao(): string
+    {
+        return $this->moduleSystemKey() . '_version';
+    }
+
+    /**
+     * Passo de migrations isolado para que teste possa substituí-lo sem rodar o nWidart.
+     */
+    protected function rodarMigrations(): void
+    {
+        DB::statement('SET default_storage_engine=INNODB;');
+        Artisan::call('module:migrate', [
+            'module' => $this->moduleName(),
+            '--force' => true,
+        ]);
+    }
+
+    /**
+     * A ROTINA de instalação — única, chamada pelos dois lados:
+     *   - POST <prefix>/install (index() abaixo), e
+     *   - /modulos "Instalar"/"Reinstalar" (App\Services\ModuleManagerService::install delega aqui).
+     *
+     * Não checa permissão nem redireciona: quem chama é que decide isso.
      *
      * Flow:
-     *   1. Verifica superadmin (403 se não for)
-     *   2. Bump limites PHP (memória/tempo)
-     *   3. Transação:
-     *      a. SET InnoDB
-     *      b. module:migrate --force (idempotente)
-     *      c. postMigrationSteps() hook
-     *      d. System property add/set ({key}_version = appVersion)
-     *   4. Commit
-     *   5. postInstallCommand() opcional (fora da transação)
-     *   6. Redirect /modulos com toast success/error
+     *   1. Bump limites PHP (memória/tempo)
+     *   2. Transação: migrate --force (idempotente) → module:publish (opt-out) →
+     *      postMigrationSteps() → System {key}_version = moduleVersion()
+     *   3. Commit
+     *   4. postInstallCommand() opcional (fora da transação, com --all)
+     *
+     * @return array{success: bool, msg: string, version_key: string, post_install_command: string|null, post_install_output: string|null}
      */
-    public function index()
+    public function executarInstalacao(): array
     {
-        if (! auth()->user()->can('superadmin')) {
-            abort(403, 'Apenas superadmin pode instalar módulos.');
-        }
-
-        ini_set('max_execution_time', 0);
+        ini_set('max_execution_time', '0');
         ini_set('memory_limit', '512M');
+
+        $key = $this->chaveVersao();
+        $cmd = $this->postInstallCommand();
 
         try {
             DB::beginTransaction();
 
-            DB::statement('SET default_storage_engine=INNODB;');
-            Artisan::call('module:migrate', [
-                'module' => $this->moduleName(),
-                '--force' => true,
-            ]);
+            $this->rodarMigrations();
 
             // module:publish é pattern upstream UltimatePOS (assets/configs/views).
             // Subclasse pode opt-out sobrescrevendo shouldPublishModule() = false.
@@ -147,19 +175,12 @@ abstract class BaseModuleInstallController extends Controller
 
             $this->postMigrationSteps();
 
-            $key = $this->moduleSystemKey() . '_version';
-            $current = System::getProperty($key);
-
-            if (empty($current)) {
-                System::addProperty($key, $this->moduleVersion());
-            } else {
-                System::setProperty($key, $this->moduleVersion());
-            }
+            // addProperty é updateOrCreate: cobre instalar (sem linha) e reinstalar (com linha).
+            System::addProperty($key, $this->moduleVersion());
 
             DB::commit();
 
             $extraOutput = null;
-            $cmd = $this->postInstallCommand();
             if ($cmd !== null) {
                 try {
                     Artisan::call($cmd, ['--all' => true]);
@@ -169,28 +190,49 @@ abstract class BaseModuleInstallController extends Controller
                 }
             }
 
-            $output = [
-                'success' => 1,
+            return [
+                'success' => true,
                 'msg' => $this->successMessage()
                     . ($extraOutput ? ' Setup pós-instalação executado.' : ''),
+                'version_key' => $key,
+                'post_install_command' => $cmd,
+                'post_install_output' => $extraOutput,
             ];
         } catch (\Throwable $e) {
             DB::rollBack();
-            $output = [
-                'success' => 0,
+
+            return [
+                'success' => false,
                 'msg' => 'Falha ao instalar ' . $this->moduleName() . ': ' . $e->getMessage(),
+                'version_key' => $key,
+                'post_install_command' => $cmd,
+                'post_install_output' => null,
             ];
         }
-
-        return redirect()
-            ->route('modules.index')
-            ->with('status', $output);
     }
 
     /**
-     * POST <prefix>/install — alias pro index() pra compat com pattern 2-step legacy.
-     * Tela install-module.blade.php (refatorada) ainda submita POST com hidden fields,
-     * então mantemos esse endpoint funcionando.
+     * POST <prefix>/install — superadmin + executarInstalacao() + redirect /modulos com toast.
+     * (O GET não chega aqui: a trait InstalacaoSoPorPost redireciona para /modulos?instalar=<Nome>.)
+     */
+    public function index()
+    {
+        if (! auth()->user()->can('superadmin')) {
+            abort(403, 'Apenas superadmin pode instalar módulos.');
+        }
+
+        $resultado = $this->executarInstalacao();
+
+        return redirect()
+            ->route('modules.index')
+            ->with('status', [
+                'success' => $resultado['success'] ? 1 : 0,
+                'msg' => $resultado['msg'],
+            ]);
+    }
+
+    /**
+     * POST <prefix>/install — alias pro index() (compat com o pattern 2-step legacy).
      */
     public function install()
     {

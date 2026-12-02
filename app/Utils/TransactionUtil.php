@@ -6239,14 +6239,56 @@ class TransactionUtil extends Util
 
         $productUtil = new \App\Utils\ProductUtil();
 
-        $input['tax_id'] = $input['tax_id'] ?? null;
-
-        $invoice_total = $productUtil->calculateInvoiceTotal($input['products'], $input['tax_id'], $discount, $uf_number);
-
         //Get parent sale
         $sell = Transaction::where('business_id', $business_id)
-                        ->with(['sell_lines', 'sell_lines.sub_unit'])
+                        ->with(['sell_lines', 'sell_lines.sub_unit', 'sell_lines.product.unit'])
                         ->findOrFail($input['transaction_id']);
+
+        // VALOR PELO SERVIDOR (Onda 0 do roteiro "Devolução V3.2 em produção", 2026-12-02).
+        // Antes, preço unitário e imposto vinham do request: um POST montado inflava a devolução,
+        // e com ela o abate do título e o vale-troca. Agora:
+        //   - toda linha devolvida tem que ser DESTA venda (antes a linha alheia pulava a trava de
+        //     lastro abaixo e mesmo assim entrava no total);
+        //   - o preço é o da linha da venda (na sub-unidade, como a tela mostra), arredondado na
+        //     precisão da moeda, igual ao `preco_unitario_txt` que a tela manda — a dupla prova
+        //     do total (Add.tsx) continua batendo centavo a centavo;
+        //   - o imposto é o da venda; o desconto da devolução segue digitável, mas nunca negativo
+        //     nem acima de 100%.
+        $linhas_por_id = $sell->sell_lines->keyBy('id');
+        $precisao = (int) ($business->currency_precision ?? 2);
+        $produtos_pelo_servidor = [];
+        foreach ($input['products'] ?? [] as $linha_devolvida) {
+            $sell_line_id = $linha_devolvida['sell_line_id'] ?? null;
+            if (empty($sell_line_id) || ! $linhas_por_id->has($sell_line_id)) {
+                throw new \App\Exceptions\SellReturnExceedsSold('Uma das linhas devolvidas não pertence a esta venda.');
+            }
+            $linha_da_venda = $linhas_por_id->get($sell_line_id);
+            $preco = (float) $linha_da_venda->unit_price_inc_tax;
+            if (! empty($linha_da_venda->sub_unit_id)) {
+                // recalculateSellLineTotals devolve a própria linha (o @return array dele está errado).
+                /** @var \App\TransactionSellLine $linha_na_sub_unidade */
+                $linha_na_sub_unidade = $this->recalculateSellLineTotals($business_id, clone $linha_da_venda);
+                $preco = (float) $linha_na_sub_unidade->unit_price_inc_tax;
+            }
+            $produtos_pelo_servidor[] = [
+                'quantity' => $uf_number ? $this->num_uf($linha_devolvida['quantity']) : (float) $linha_devolvida['quantity'],
+                'unit_price_inc_tax' => round($preco, $precisao),
+            ];
+        }
+
+        $valor_desconto = $uf_number ? $this->num_uf($discount['discount_amount']) : (float) $discount['discount_amount'];
+        if ($valor_desconto < 0 || ($discount['discount_type'] === 'percentage' && $valor_desconto > 100)) {
+            throw new \App\Exceptions\SellReturnExceedsSold('O desconto da devolução não pode ser negativo nem passar de 100%.');
+        }
+
+        $input['tax_id'] = $sell->tax_id;
+
+        $invoice_total = $productUtil->calculateInvoiceTotal(
+            $produtos_pelo_servidor,
+            $input['tax_id'],
+            ['discount_type' => $discount['discount_type'], 'discount_amount' => $valor_desconto],
+            false
+        );
 
         // LASTRO DA DEVOLUÇÃO (CU-DEV-08) — devolver mais do que foi vendido creditava estoque
         // sem lastro: medido em 2026-08-18, POST de 100 numa venda de 10 levava qty_available
@@ -6255,7 +6297,9 @@ class TransactionUtil extends Util
         // Modules/Connector .../Api/SellController@addSellReturn. Travar só no web deixaria a
         // API — a superfície mais exposta — aberta.
         // Nada é gravado antes desta checagem: ela roda antes do create/update do sell_return.
-        $linhas_da_venda = $sell->sell_lines->keyBy('id');
+        // Mesma coleção da conferência de valor acima (reusada para não acessar `$sell->sell_lines`
+        // de novo, o que estouraria o `count` do padrão ignorado no phpstan-baseline.neon).
+        $linhas_da_venda = $linhas_por_id;
         foreach ($input['products'] ?? [] as $linha_devolvida) {
             $sell_line_id = $linha_devolvida['sell_line_id'] ?? null;
             if (empty($sell_line_id) || ! $linhas_da_venda->has($sell_line_id)) {
@@ -6290,6 +6334,23 @@ class TransactionUtil extends Util
                 ->where('type', 'sell_return')
                 ->where('return_parent_id', $sell->id)
                 ->first();
+
+        // Onda 0: com NF-e de devolução autorizada (ou em envio) para esta venda, a devolução só
+        // pode crescer. Reduzir devolveria o estoque com a nota ainda valendo. Para diminuir,
+        // cancele antes a NF-e de devolução no Fiscal.
+        if (! empty($sell_return) && $this->vendaTemNfeDeDevolucao((int) $business_id, (int) $sell->id)) {
+            foreach ($input['products'] ?? [] as $linha_devolvida) {
+                $linha = $linhas_por_id->get($linha_devolvida['sell_line_id']);
+                $mult = ! empty($linha->sub_unit) ? (float) $linha->sub_unit->base_unit_multiplier : 1.0;
+                $nova = ($uf_number ? (float) $this->num_uf($linha_devolvida['quantity']) : (float) $linha_devolvida['quantity']) * $mult;
+                if ($nova + 0.00001 < (float) $linha->quantity_returned) {
+                    throw new \App\Exceptions\SellReturnExceedsSold(
+                        'Esta devolução já tem NF-e de devolução: a quantidade não pode diminuir. '
+                        .'Cancele a NF-e de devolução no Fiscal antes de reduzir.'
+                    );
+                }
+            }
+        }
 
         $sell_return_data = [
             'invoice_no' => $input['invoice_no'] ?? null,
@@ -6381,6 +6442,37 @@ class TransactionUtil extends Util
         }
 
         return $sell_return;
+    }
+
+    /**
+     * A venda tem NF-e de devolução que já consome saldo (autorizada, pendente, enviando ou em
+     * contingência)? A NF-e de devolução guarda a nota de origem em
+     * `metadata->devolucao->origem_id`, e a nota de origem é a NF-e da venda
+     * (`nfe_emissoes.transaction_id`). Sem o módulo fiscal instalado, a resposta é não.
+     *
+     * Onda 0 do roteiro "Devolução V3.2 em produção": usada para travar reduzir ou excluir a
+     * devolução depois da nota.
+     */
+    public function vendaTemNfeDeDevolucao(int $business_id, int $venda_id): bool
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('nfe_emissoes')) {
+            return false;
+        }
+
+        $notas_da_venda = DB::table('nfe_emissoes')
+            ->where('business_id', $business_id)
+            ->where('transaction_id', $venda_id)
+            ->pluck('id')
+            ->all();
+        if ($notas_da_venda === []) {
+            return false;
+        }
+
+        return DB::table('nfe_emissoes')
+            ->where('business_id', $business_id)
+            ->whereIn('metadata->devolucao->origem_id', $notas_da_venda)
+            ->whereIn('status', ['autorizada', 'pendente', 'enviando', 'contingencia'])
+            ->exists();
     }
 
     public function updatePurchaseOrderStatus($purchase_order_ids = [])

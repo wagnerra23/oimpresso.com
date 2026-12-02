@@ -6,7 +6,7 @@ related_prototype: prototipo-ui/cowork/Wagner/modulos-page.jsx
 related_prototype_nota: '(herda PT-01 Lista + PT-02 Drawer — baixado do Cowork 2026-08-19)'
 owner: wagner
 status: draft
-last_validated: "2026-08-19"
+last_validated: "2026-12-02"
 parent_module: Superadmin
 related_adrs: [93, 101, 114, 286]
 related_us: [US-SUPER-006]
@@ -47,6 +47,9 @@ desativar preservando dados — sem CLI e sem AdminLTE. Escopo global, para supe
 - Contagens no header (total · ativos · inativos · com erro) + 4 KPI cards
 - Filtro por área e por status (chips removíveis) + busca por nome/alias/descrição/área (debounce 300 ms)
 - Toggle inline por linha; kebab com Instalar/Reinstalar e Desativar; confirmação que diz a consequência
+- **Único lugar onde se instala módulo** (2026-12-02): botão "Instalar" na linha sem versão instalada, diálogo
+  `AlertDialog` do DS (sem `window.confirm`) e toast do resultado; `GET /<modulo>/install` redireciona para
+  `/modulos?instalar=<Nome>` e abre o diálogo — a página Blade de confirmação saiu (UC-MOD-21)
 - Vazio contextual (motivo + ação), 403 explicado
 
 ## Non-Goals (NÃO faz) — [W] ratifica
@@ -95,7 +98,10 @@ ignorar o gate; estas entram quando a tela alcançar o desenho.
 ## Automation hooks (faz)
 
 - Reflete `modules_statuses.json` + varredura de `Modules/`
-- `install` roda `module:migrate --force` e, se existir, `<alias>:install` (`--business` da sessão ou `--all`)
+- `install` **delega** à rotina do `InstallController` do módulo quando ele estende `BaseModuleInstallController`
+  (`executarInstalacao()`: migrate + publish + `postMigrationSteps` + `System <key>_version` + `postInstallCommand`)
+  — a mesma do `POST /<modulo>/install`. Sem instalador-base: `module:migrate --force` + `<alias>:install`
+  (`--business` da sessão ou `--all`)
 - `toggle`/`install` limpam `cache:clear` + `config:clear`
 
 ## Anti-hooks (NÃO faz automaticamente) — [W] ratifica
@@ -113,11 +119,17 @@ R1 fonte do estado é `modules_statuses.json` · R2 só pasta em `Modules/` vira
 distingue "não registrado" de "inativo" · R4 ordem ativos→área→nome · R5 área é heurística por
 `str_contains` no nome minúsculo (fallback Outros) · R6 versão vem de `module.json` — **medido
 2026-08-19: 0 dos 32 declaram `version`**, logo as 32 linhas mostram `v0.0` (ver D1) · R7 escopo
-app-wide · R8 install = ativar + migrate + `<alias>:install` · R9 desativar preserva tabelas ·
+app-wide · R8 install = ativar + rotina do InstallController-base (grava `<key>_version`; fallback migrate + `<alias>:install`) · R9 desativar preserva tabelas ·
 R10 toggle/install limpam cache · R11 toast via `->with('status')` → prop `flash`, reload parcial
 `['modules','flash']`.
 
 ---
+
+## Versão instalada × "não instalado" (2026-12-02)
+
+`installed_version` vem só de `system.<nome|alias>_version` — a chave de `ModuleUtil::isModuleInstalled()`.
+Sem ela a linha diz **"não instalado"** e a ação principal vira **Instalar**: "Ativo" sem versão é módulo
+fora do menu (achado de produção [W] 2026-12-02, UC-MOD-21).
 
 ## Pendências antes de `status: live`
 
@@ -149,7 +161,7 @@ R10 toggle/install limpam cache · R11 toast via `->with('status')` → prop `fl
 
 ## Irmãos
 
-`Index.casos.md` (15 UC + 4 `[BACKLOG]`) · `governance/design/contracts/modulos.contract.json` (ADR 0286, MOD-O5) ·
+`Index.casos.md` (UCs + `[BACKLOG]`; contagem: `npm run casos:report`) · `governance/design/contracts/modulos.contract.json` (ADR 0286, MOD-O5) ·
 `tests/Feature/Modules/ModuleManagementTest.php` · `tests/Feature/Modules/ModuleManagerServiceTest.php`
 
 > O rascunho [CC] destinava o teste de serviço a `tests/Unit/Services/`. Fica em `tests/Feature/`

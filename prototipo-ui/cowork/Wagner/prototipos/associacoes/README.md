@@ -9,7 +9,7 @@ Mudança de tela entra por PR aqui; o Artefato é republicado a partir destes ar
 
 ## O que a tela cobre
 
-US-ASSOC-015 (dossiê e acesso em duas camadas), US-ASSOC-016 (atendimentos) e US-ASSOC-017
+US-ASSOC-020 (dossiê e acesso em duas camadas), US-ASSOC-021 (atendimentos) e US-ASSOC-022
 (aposentadoria pela LC 142/2013), na ordem de prioridade decidida por [W] em 2026-12-02:
 atendimentos → caminho até o reconhecimento como PcD → carteirinha e direitos → aposentadoria →
 documentos faltando.

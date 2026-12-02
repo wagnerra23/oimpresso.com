@@ -48,6 +48,7 @@ class AssociacoesController extends Controller
             'filtros' => ['q' => $q],
             'pode_editar' => $this->podeEditar($request),
             'pode_rede' => $this->acesso->veARede($user),
+            'pode_dossie' => (bool) $user?->can('superadmin'),
             'prazo_dias' => PendenciaDiretoria::prazoDias(),
             'associacoes' => Inertia::defer(fn () => $this->listar($request, $q)),
             'ficha' => Inertia::optional(fn () => $verId !== null ? $this->ficha($request, $verId) : null),
@@ -149,6 +150,8 @@ class AssociacoesController extends Controller
             'representantes' => Representante::query()->where('associacao_id', $a->id)->pluck('user_id')->map('intval')->values()->all(),
             'usuarios' => $rede ? $this->usuariosDaEmpresa($this->empresa($request)) : [],
             'documentos' => $this->documentos->daFicha($a),
+            // Dossiê: administrador do sistema ou associação Premium ([W] 2026-12-02).
+            'dossie' => (bool) $request->user()?->can('superadmin') || $a->getAttribute('plano') === 'premium',
         ];
     }
 

@@ -26,6 +26,9 @@ return [
         'www.vivafibro.com.br' => 'vivafibro.com.br',
         'www.uniafibro.com.br' => 'uniafibro.com.br',
     ],
+    // Empresa dona da biblioteca de leis central, que alimenta /direitos/leis e o dossiê das
+    // associações. 0 = a única empresa com leis cadastradas (BibliotecaDeLeis::empresaCentral).
+    'business_leis' => (int) env('ASSOC_BUSINESS_SITE', 0),
     'contatos' => [
         'wagner' => [
             'whatsapp' => env('UNIAFIBRO_WAGNER_WHATSAPP', ''),

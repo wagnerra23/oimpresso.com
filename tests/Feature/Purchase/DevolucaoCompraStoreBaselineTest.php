@@ -17,19 +17,24 @@ use Tests\Support\EstoqueFixture;
  * ESTOQUE E VALOR (regra mestre, proibicoes.md). Cada número é provado por DOIS caminhos:
  * a conta à mão sobre o fixture e o que ficou gravado no banco.
  *   Fixture: compra de 10 un a 12,50 (com imposto) no local, saldo inicial 50.
- *   1ª gravação, devolve 3 com 1,25 de imposto:
+ *   1ª gravação, devolve 3 (o formulário manda 1,25 de imposto, mas a compra não tem imposto):
  *     linha quantity_returned 0 → 3 · saldo 50 → 47
- *     devolução total_before_tax 37,50 (3 × 12,50) · final_total 38,75 (37,50 + 1,25)
+ *     devolução total_before_tax 37,50 (3 × 12,50) · final_total 37,50 (o servidor ignora o 1,25)
  *   2ª gravação, devolve 5 sem imposto (a devolução da compra é UMA só; ela é reescrita):
  *     linha 3 → 5 · saldo 47 → 45 (baixa só a diferença) · final_total 62,50
  *
- * Achados que o baseline PRESERVA (não conserta — a F3 decide com o [W]):
- *   - o imposto vem do request (`tax_amount`), não é recalculado no servidor;
- *   - `add/{id}` de compra de outro negócio não devolve 404: o `find` volta nulo e a view
- *     quebra. Não vaza dado (o `where business_id` fica antes), mas a resposta é erro.
+ * Onda 0 do roteiro "Devolução V3.2 em produção" (2026-12-02) consertou os dois achados que
+ * este baseline preservava, e acrescentou duas travas que eram só do navegador:
+ *   - o imposto é recalculado no servidor (alíquota do imposto da compra × soma devolvida); o
+ *     `tax_amount` do request é ignorado;
+ *   - `add/{id}` de compra de outro negócio devolve 404 (`findOrFail`), não erro 500;
+ *   - cada linha vai até comprado − vendido − ajustado, conferido no servidor;
+ *   - só compra recebida (`status = received`) pode ser devolvida.
  *
  * Tenant do usuário = 98 (ADR 0358); outro negócio = 99. NUNCA biz=4.
  * Prefixo `dcStore` nas funções (o escopo global do Pest é compartilhado).
+ *
+ * @covers-uc UC-DEVC-08
  *
  * @see app/Http/Controllers/PurchaseReturnController.php::add
  * @see app/Http/Controllers/PurchaseReturnController.php::store
@@ -98,12 +103,12 @@ test('baseline: o formulário add abre com a compra e as linhas do negócio', fu
 });
 
 test('baseline estoque+valor: devolver 3 baixa o saldo e grava a devolução — por dois caminhos', function () {
+    // O formulário manda 1,25 de imposto, mas a compra não tem imposto: o servidor ignora o valor.
     $this->post('/purchase-return', ['transaction_id' => $this->compra, 'returns' => [$this->linha => '3'], 'tax_amount' => '1.25'])
         ->assertRedirect('purchase-return');
 
-    // Caminho 1: à mão. 3 × 12,50 = 37,50; + 1,25 de imposto = 38,75; saldo 50 − 3 = 47.
-    expect(round(3 * 12.50, 2))->toBe(37.5)
-        ->and(round(3 * 12.50 + 1.25, 2))->toBe(38.75);
+    // Caminho 1: à mão. 3 × 12,50 = 37,50; sem imposto na compra, total 37,50; saldo 50 − 3 = 47.
+    expect(round(3 * 12.50, 2))->toBe(37.5);
 
     // Caminho 2: o banco.
     expect((float) DB::table('purchase_lines')->where('id', $this->linha)->value('quantity_returned'))->toBe(3.0);
@@ -111,7 +116,8 @@ test('baseline estoque+valor: devolver 3 baixa o saldo e grava a devolução —
     $dev = dcStoreDevolucao($this->compra);
     expect($dev)->toHaveCount(1);
     expect(round((float) $dev[0]->total_before_tax, 2))->toBe(37.5);
-    expect(round((float) $dev[0]->final_total, 2))->toBe(38.75);
+    expect(round((float) $dev[0]->tax_amount, 2))->toBe(0.0);
+    expect(round((float) $dev[0]->final_total, 2))->toBe(37.5);
     expect((int) $dev[0]->business_id)->toBe($this->business->id);
     expect((int) $dev[0]->location_id)->toBe($this->local);
     expect((string) $dev[0]->ref_no)->toStartWith('DCB');
@@ -169,13 +175,59 @@ test('baseline Tier 0: o formulário add de compra de outro negócio não mostra
 
     $r = $this->get('/purchase-return/add/'.$compraAlheia);
 
-    // Hoje é erro, não 404: o `find` com `where business_id` volta NULO e o controller quebra ao
-    // ler as linhas. É isso que prova que a compra alheia não foi carregada. (O corpo da resposta
-    // não serve de prova: com APP_DEBUG a página de erro lista as queries do próprio fixture.)
-    expect($r->status())->toBe(500);
-    expect($r->exception)->not->toBeNull();
-    expect($r->exception->getMessage())->toContain('"purchase_lines" on null');
+    // Onda 0: `findOrFail` com `where business_id` → 404. A compra alheia nem é carregada.
+    expect($r->status())->toBe(404);
     expect($refAlheia)->not->toBeEmpty();
+});
+
+test('UC-DEVC-08 [V0] o imposto sai da alíquota da compra, não do request — por dois caminhos', function () {
+    $imposto = DB::table('tax_rates')->insertGetId([
+        'business_id' => $this->business->id, 'name' => 'IPI 10 DCST', 'amount' => 10,
+        'is_tax_group' => 0, 'created_by' => $this->user->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transactions')->where('id', $this->compra)->update(['tax_id' => $imposto]);
+
+    // O formulário manda 99,00 de imposto; o servidor usa 10% de 37,50.
+    $this->post('/purchase-return', ['transaction_id' => $this->compra, 'returns' => [$this->linha => '3'], 'tax_amount' => '99'])
+        ->assertRedirect('purchase-return');
+
+    // Caminho 1: à mão. 3 × 12,50 = 37,50; 10% = 3,75; total 41,25.
+    expect(round(37.5 * 10 / 100, 2))->toBe(3.75)
+        ->and(round(37.5 + 3.75, 2))->toBe(41.25);
+
+    // Caminho 2: o banco.
+    $dev = dcStoreDevolucao($this->compra);
+    expect(round((float) $dev[0]->tax_amount, 2))->toBe(3.75);
+    expect(round((float) $dev[0]->final_total, 2))->toBe(41.25);
+});
+
+test('UC-DEVC-08 [E0] devolver mais do que a compra ainda tem em estoque é recusado e nada é gravado', function () {
+    // A compra tem 10; 2 já foram vendidos → cabem 8.
+    DB::table('purchase_lines')->where('id', $this->linha)->update(['quantity_sold' => 2]);
+
+    $r = $this->post('/purchase-return', ['transaction_id' => $this->compra, 'returns' => [$this->linha => '9'], 'tax_amount' => '0']);
+
+    $r->assertRedirect('purchase-return');
+    expect(session('status.success'))->toBe(0);
+    expect((float) DB::table('purchase_lines')->where('id', $this->linha)->value('quantity_returned'))->toBe(0.0);
+    expect(EstoqueFixture::currentStock($this->produto, 0, $this->local))->toBe(50.0);
+    expect(dcStoreDevolucao($this->compra))->toHaveCount(0);
+
+    // Controle: 8 cabe.
+    $this->post('/purchase-return', ['transaction_id' => $this->compra, 'returns' => [$this->linha => '8'], 'tax_amount' => '0']);
+    expect(EstoqueFixture::currentStock($this->produto, 0, $this->local))->toBe(42.0);
+});
+
+test('UC-DEVC-08 [E0] compra ainda não recebida não pode ser devolvida', function () {
+    DB::table('transactions')->where('id', $this->compra)->update(['status' => 'ordered']);
+
+    $this->get('/purchase-return/add/'.$this->compra)->assertRedirect();
+    $r = $this->post('/purchase-return', ['transaction_id' => $this->compra, 'returns' => [$this->linha => '3'], 'tax_amount' => '0']);
+
+    $r->assertRedirect('purchase-return');
+    expect(session('status.success'))->toBe(0);
+    expect(EstoqueFixture::currentStock($this->produto, 0, $this->local))->toBe(50.0);
+    expect(dcStoreDevolucao($this->compra))->toHaveCount(0);
 });
 
 test('baseline: sem purchase.update, add e store devolvem 403', function () {

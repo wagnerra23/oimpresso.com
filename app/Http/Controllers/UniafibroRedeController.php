@@ -28,7 +28,15 @@ class UniafibroRedeController extends Controller
     /** @return array<string, mixed> */
     public static function dados(): array
     {
-        return require resource_path('uniafibro/rede.php');
+        $d = require resource_path('uniafibro/rede.php');
+        // Biblioteca de leis do painel ([W] 2026-12-02): com leis marcadas "publicar no site", o site
+        // passa a ler de lá; enquanto vazia, continua no arquivo.
+        $leis = \Modules\Associacoes\Services\BibliotecaDeLeis::doSite();
+        if ($leis !== null) {
+            $d['leis'] = $leis;
+        }
+
+        return $d;
     }
 
     public function leis(): Response

@@ -34,6 +34,7 @@ export interface DocumentoFicha {
 
 export interface Ficha {
   id: number;
+  dossie?: boolean;
   nome: string;
   sigla: string | null;
   cidade: string;
