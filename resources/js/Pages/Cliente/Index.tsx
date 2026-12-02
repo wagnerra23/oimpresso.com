@@ -2248,6 +2248,10 @@ function ClienteSheet({
         // scroll horizontal). Pest Wave B asserta `w-[760px]` no HTML.
         // cw-sheet (ADR UI-0015): bg --cw-bg sutil — destaca seções brancas dentro
         className="cw-sheet w-[760px] sm:max-w-[760px] p-0 flex flex-col"
+        // 2026-12-01: véu e sombra do protótipo (`.os-drawer-back` preto a 18% · `.cd-drawer`).
+        // Medido em produção: véu a 50% e painel sem sombra.
+        overlayClassName="bg-black/[0.18]"
+        style={{ boxShadow: '0 18px 50px -18px oklch(0.2 0.02 282 / 0.3), 0 4px 14px -6px oklch(0.2 0.02 282 / 0.16)' }}
         // Fix Wagner 2026-05-27 — ESC dentro do drawer (ex: dispensar erro
         // "CEP não encontrado" após Buscar CEP, ou limpar focus de um input)
         // fechava o Sheet inteiro perdendo todo o trabalho não-salvo. Drawer
@@ -2268,7 +2272,7 @@ function ClienteSheet({
             <div className="flex-1 min-w-0">
               {/* Wagner UX: toggle PF/PJ duplicado removido (toggle REAL fica na
                   IdentificacaoTab com autosave). Aqui só identidade informativa. */}
-              <SheetTitle className="text-lg font-semibold leading-tight truncate">
+              <SheetTitle className="text-[15px] font-semibold leading-tight truncate">
                 {contact?.name ?? 'Cliente'}
               </SheetTitle>
 
@@ -2402,10 +2406,12 @@ function ClienteSheet({
                   if (t.key === 'operacoes') setOpsSubTab('ledger');
                 }}
                 className={
-                  'inline-flex items-center gap-2 px-3 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px whitespace-nowrap ' +
+                  // 2026-12-01: abas no tamanho do protótipo (12px, 30px de altura; ativa em texto escuro
+                  // e peso 600 com sublinhado roxo). Antes 14px, 42px e texto roxo.
+                  'inline-flex items-center gap-2 h-[30px] px-[14px] text-[12px] font-medium border-b-2 transition-colors -mb-px whitespace-nowrap ' +
                   (isActive
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-muted-foreground hover:text-foreground')
+                    ? 'border-primary text-foreground font-semibold'
+                    : 'border-transparent text-[color:var(--text-dim)] hover:text-foreground')
                 }
               >
                 {t.label}
