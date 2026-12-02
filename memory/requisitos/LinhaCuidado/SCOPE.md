@@ -3,9 +3,9 @@ module: LinhaCuidado
 purpose: "Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o NucleoPaciente), plano de cuidado, equipe, metas, instrumentos comuns e painel de evolução. Não tem prontuário de nenhuma profissão. Planejado pela ADR 0461; lote 1 em construção em Modules/LinhaCuidado."
 migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
-  - "LinhaCuidado — a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
-  - "PlanoCuidado — plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
-  - "EquipeCuidado — equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController"
+  - "Linha — a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
+  - "Plano — plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
+  - "Membro — equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController"
   - "Meta — meta com dono e prazo (FHIR Goal) — MetasController"
   - "Instrumento comum — triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC, EVA nos marcos basal, 4, 8 e 12 semanas"
   - "Evolução publicada — o resumo que cada profissional libera no seu módulo"
@@ -37,9 +37,9 @@ sua documentação.
 
 ## Contém
 
-- LinhaCuidado — a linha (fibromialgia é a 1ª), modelo FHIR CarePlan
-- PlanoCuidado — plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController
-- EquipeCuidado — equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController
+- Linha — a linha (fibromialgia é a 1ª), modelo FHIR CarePlan
+- Plano — plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController
+- Membro — equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController
 - Meta — meta com dono e prazo (FHIR Goal) — MetasController
 - Instrumento comum — triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC, EVA nos marcos basal, 4, 8 e 12 semanas
 - Evolução publicada — o resumo que cada profissional libera no seu módulo

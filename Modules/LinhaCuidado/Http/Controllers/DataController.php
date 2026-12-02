@@ -43,6 +43,8 @@ class DataController extends Controller
             $menu->url(url('/linha-cuidado'), 'Linha de cuidado', [
                 'icon' => 'fa fa-heartbeat',
                 'active' => request()->segment(1) === 'linha-cuidado',
+                // Grupo SAÚDE (ADR 0462), primeiro item do grupo.
+                'group' => 'saude',
             ]);
         });
     }
