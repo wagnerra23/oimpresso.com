@@ -7,7 +7,7 @@ contains:
   - "Dossiê do paciente — DossieController, LaudosDoDossie"
   - "Gerador de documentos com instrução campo a campo — DocumentosController, ModelosDeDocumento"
   - "Simulador de tempo da LC 142 — SimuladorController, SimuladorLc142"
-  - "Pedidos, prazos e avisos pelo WhatsApp — PedidosController, AcompanhamentoDePedido"
+  - "Pedidos e prazos com aviso pelo WhatsApp — PedidosController, AcompanhamentoDePedido"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"
 not_contains:
   - "Parecer jurídico, petição, recurso pronto e valor de benefício → advogado (Juridico)"
@@ -44,7 +44,7 @@ personalizado com os dados da pessoa é premium.
 - Dossiê do paciente — DossieController, LaudosDoDossie
 - Gerador de documentos com instrução campo a campo — DocumentosController, ModelosDeDocumento
 - Simulador de tempo da LC 142 — SimuladorController, SimuladorLc142
-- Pedidos, prazos e avisos pelo WhatsApp — PedidosController, AcompanhamentoDePedido
+- Pedidos e prazos com aviso pelo WhatsApp — PedidosController, AcompanhamentoDePedido
 - Instalação 1-clique, pacote e menu — InstallController, DataController
 
 ## Não contém

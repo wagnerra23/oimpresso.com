@@ -3408,10 +3408,10 @@
       "desc": "InstallController, DataController"
     },
     {
-      "id": "component:Direitos/Pedidos, prazos e avisos pelo WhatsApp",
+      "id": "component:Direitos/Pedidos e prazos com aviso pelo WhatsApp",
       "type": "component",
       "module": "Direitos",
-      "name": "Pedidos, prazos e avisos pelo WhatsApp",
+      "name": "Pedidos e prazos com aviso pelo WhatsApp",
       "desc": "PedidosController, AcompanhamentoDePedido"
     },
     {
@@ -12621,7 +12621,7 @@
     },
     {
       "from": "module:Direitos",
-      "to": "component:Direitos/Pedidos, prazos e avisos pelo WhatsApp",
+      "to": "component:Direitos/Pedidos e prazos com aviso pelo WhatsApp",
       "type": "hasComponent",
       "source": "contains"
     },
