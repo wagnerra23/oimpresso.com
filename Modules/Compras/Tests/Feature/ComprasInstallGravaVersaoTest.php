@@ -64,8 +64,10 @@ it('atualizar mantém uma chave só, e desinstalar a remove', function () {
         ->and((new ModuleUtil)->isModuleInstalled('Compras'))->toBeFalse();
 });
 
-it('o GET só mostra a confirmação e não grava nada', function () {
-    $this->get('/compras/install')->assertOk();
+// Desde o #11767 (2026-12-02) a confirmação saiu do Blade: o GET leva ao diálogo de instalar
+// do /modulos (ConfirmaInstalacaoPorPost::telaConfirmacaoInstalacao) e continua sem gravar nada.
+it('o GET só leva à confirmação no /modulos e não grava nada', function () {
+    $this->get('/compras/install')->assertRedirect(route('modules.index', ['instalar' => 'Compras']));
 
     expect(DB::table('system')->where('key', 'compras_version')->exists())->toBeFalse();
 });
