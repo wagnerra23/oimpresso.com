@@ -24,7 +24,7 @@ related_us: [US-ASSOC-003, US-ASSOC-005]
 | UC-ASSOCI-01 | cadastro com contato novo, aceites na versão da config, sem duplicar celular | must | `AssociadasContratoTest` |
 | UC-ASSOCI-02 | empresa 99 não vê nem cadastra associada da 98 | must | `AssociadasContratoTest` |
 | UC-ASSOCI-03 | representante só vê e cadastra na associação dele | must | `AssociadasContratoTest` |
-| UC-ASSOCI-04 | celular mascarado; nome para a diretoria só com aceite da rede | must | `AssociadasContratoTest` |
+| UC-ASSOCI-04 | celular mascarado; a diretoria só vê a associada com aceite da rede | must | `AssociadasContratoTest` |
 | UC-ASSOCI-05 | sem o aceite obrigatório não há cadastro | must | `AssociadasContratoTest` |
 | UC-ASSOCI-06 | desligar não apaga; consentimento só revoga | must | `AssociadasContratoTest` |
 | UC-ASSOCI-07 | gravar exige `associacoes.editar` | must | `AssociadasContratoTest` |
@@ -63,7 +63,7 @@ related_us: [US-ASSOC-003, US-ASSOC-005]
 
 ## UC-ASSOCI-04 · Dado pessoal mascarado `[T0]` · `must`
 - **Persona:** diretoria da rede olhando a lista.
-- **Aceite:** Dado uma associada · Quando a lista é carregada · Então o celular vem do servidor mascarado (DDD, primeiro dígito e os 2 últimos) e o número inteiro não aparece em nenhuma prop. O nome só vem para a diretoria se a associada tem o aceite `visivel_rede` vigente; o representante da associação vê o nome sempre.
+- **Aceite:** Dado uma associada · Quando a lista é carregada · Então o celular vem do servidor mascarado (DDD, primeiro dígito e os 2 últimos) e o número inteiro não aparece em nenhuma prop. A diretoria (e o Admin da federação, pelo `Gate::before`) só vê a associada que tem o aceite `visivel_rede` vigente — sem ele, nem a linha (ADR 0464 D5); o representante da associação vê a dele sempre, com nome; na empresa da própria associação a equipe vê os seus com nome.
 - **Regressão que defende:** lista exportável com celular de pessoas com doença crônica; nome exposto sem o aceite que o ADR 0451 D5 exige.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 - **Status: 🧪**
