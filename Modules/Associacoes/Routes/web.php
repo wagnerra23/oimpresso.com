@@ -100,6 +100,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('{id}/dossie/notas', [DossieController::class, 'notas'])->whereNumber('id')->name('dossie.notas');
         Route::post('{id}/plano', [DossieController::class, 'plano'])->whereNumber('id')->name('plano');
         Route::post('{id}/empresa', [DossieController::class, 'criarEmpresa'])->whereNumber('id')->name('empresa');
+        Route::post('{id}/assinatura', [DossieController::class, 'assinar'])->whereNumber('id')->name('assinatura');
 
         Route::get('leis', [RedePrivadaController::class, 'leis'])->name('leis');
         Route::post('leis', [RedePrivadaController::class, 'salvarLei'])->name('leis.store');

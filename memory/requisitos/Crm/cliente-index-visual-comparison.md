@@ -133,6 +133,11 @@ Fica para depois (conteúdo, não forma): linha do documento/cidade e selos no t
 **G-01/G-02 (2026-12-02, PR seguinte):** topo refeito no desenho do `.cd-head`/`.cd-chipsrow`. O chip **Risco** do protótipo
 ficou de fora: em produção o risco mora dentro da aba IA, e um botão próprio depende da decisão B-06 ([W]).
 
+**Re-medição pós-deploy do #11778 (2026-12-02, produção):** linha 1 nome 15px + selo do cadastro; linha 2 PJ ·
+cadastrado há; Imprimir e Jana à direita; faixa de atalhos com fundo `--bg-2` e a dica 1–6. Achado: o `SheetContent`
+põe `gap-4` (16px) entre cabeçalho, atalhos, abas e conteúdo (G-04) — no protótipo os blocos são colados, só com a
+linha. Corrigido no PR seguinte (`gap-0`) e as abas passam a margem de 18px do topo.
+
 ## Medição 2026-11-25 — todas as pendências de Contatos (prod × protótipo), lista de execução
 
 > Escrita para o Claude que vai resolver: cada item diz onde está, o que a produção faz hoje, o que deve

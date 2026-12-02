@@ -181,7 +181,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 ### US-ASSOC-018 · Cobrança dos planos VivaFibro — **P1**
 
-> owner: wagner · priority: p1 · estimate: 16h · status: todo · type: story · blocked_by: US-ASSOC-016
+> owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-016
 
 - Cobrança mensal por associação pela faixa de associados ativos (Pix/boleto), 30 dias grátis, anual = 10 meses, sem fidelidade. Quem vende é a WR Sistemas.
 - Inadimplente cai de Premium para sem plano (o dossiê fecha), sem apagar dados.
