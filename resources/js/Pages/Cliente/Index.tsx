@@ -2240,8 +2240,8 @@ function ClienteSheet({
       <SheetContent
         data-contract="drawer-de-detalhe"
         side="right"
-        showCloseButton={false}
         container={cockpit}
+        showCloseButton={false}
         // 760px conforme ADR 0179 + Cowork blueprint. Larissa biz=4 1280x1024:
         // 760 + AppShellV2 sidebar 240 + main padding ~= 1024px (cabe sem
         // scroll horizontal). Pest Wave B asserta `w-[760px]` no HTML.
