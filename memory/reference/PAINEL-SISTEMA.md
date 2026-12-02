@@ -65,7 +65,7 @@ lente: [construir]
 | ServicoSocial | [BRIEFING](../requisitos/ServicoSocial/BRIEFING.md) | 2026-12-01 |
 | Spreadsheet | [BRIEFING](../requisitos/Spreadsheet/BRIEFING.md) | 2026-10-13 |
 | Superadmin | [BRIEFING](../requisitos/Superadmin/BRIEFING.md) | 2026-11-18 |
-| TerapiaOcupacional | [BRIEFING](../requisitos/TerapiaOcupacional/BRIEFING.md) | 2026-12-01 |
+| TerapiaOcupacional | [BRIEFING](../requisitos/TerapiaOcupacional/BRIEFING.md) | 2026-12-02 |
 | Vestuario | [BRIEFING](../requisitos/Vestuario/BRIEFING.md) | 2026-11-12 |
 | VozDoCliente | [BRIEFING](../requisitos/VozDoCliente/BRIEFING.md) | 2026-10-28 |
 | Whatsapp | [BRIEFING](../requisitos/Whatsapp/BRIEFING.md) | 2026-10-27 |

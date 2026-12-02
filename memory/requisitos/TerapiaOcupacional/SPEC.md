@@ -1,11 +1,11 @@
 ---
 id: requisitos-terapiaocupacional-spec
 module: TerapiaOcupacional
-version: "0.2.0"
+version: "0.3.0"
 last_updated: "2026-12-01"
 owners: [W]
 status: ativo
-status_nota: "Lote 8 em construção: US-TO-001, 002, 003 e 011 entregues; 004 e 005 planejadas (MVP todo); Premium backlog"
+status_nota: "MVP do lote 8 entregue: US-TO-001 a 005 e 011; instrumentos só em produção após licença (LICENCAS.md); revisão da RT em REVISAO-RT.md; Premium backlog"
 type: spec
 scope: "Terapia ocupacional (funcionalidade para o laudo)"
 pii: false
@@ -69,8 +69,8 @@ related_adrs:
 **Objetivo:** aplicar WHODAS 2.0 (12 e 36 itens), Barthel e Lawton no motor de questionários, com gráfico.
 
 **DoD:**
-- registro do WHODAS na OMS feito antes do PR [a conferir] — **pendente [W]:** sem o registro, o WHODAS fica desligado em produção (`terapiaocupacional.instrumentos_liberados` só o liga em local, staging e testes); liberar = PR nessa chave depois do registro;
-- domínio público do Barthel e do Lawton confirmado [a conferir] — **pendente:** revisão da responsável técnica; os dois ficam liberados.
+- registro do WHODAS na OMS feito antes do PR [a conferir] — **conferido em 2026-12-02:** a OMS pede licença para incluir o WHODAS em prontuário eletrônico; pedido pronto para o [W] enviar em `LICENCAS.md`;
+- domínio público do Barthel e do Lawton confirmado [a conferir] — **conferido em 2026-12-02: não são de domínio público** para software comercial (Barthel pela Mapi Research Trust; Lawton com copyright da Gerontological Society of America). Os três ficam **desligados em produção** até cada licença ser registrada em `LICENCAS.md`; mapa CIF e pontuação na revisão da RT (`REVISAO-RT.md`).
 
 **Entregue:** motor próprio do módulo (o do Fisio é interno dele), no mesmo padrão: estrutura publicada, respostas transcritas por código de item, **sem enunciado** (a TO aplica o formulário impresso da versão validada). WHODAS 2.0 com pontuação simples por domínio e total (o percentual é transformação linear da faixa, não o escore IRT da OMS); WHODAS 36 com D5.5 a D5.8 só para quem trabalha; Barthel de 0 a 100; Lawton (Lawton e Brody 1969) de 0 a 8. Todo item obrigatório, sem rateio. Gráfico por data por instrumento. Aplicação sem UPDATE/DELETE.
 
@@ -96,9 +96,11 @@ related_adrs:
 
 ### US-TO-004 · Diário de pacing no app — **P1**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p1 · status: done · done_at: 2026-12-02 · type: story · fase: MVP · lote: 8 · ADR 0461
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 8 · ADR 0461
+**Implementado em:** `Modules/TerapiaOcupacional/Services/Pacing/DiarioDePacing.php` · `Modules/TerapiaOcupacional/Services/Pacing/DetectorPicoQueda.php` · `Modules/TerapiaOcupacional/Services/Pacing/PainelDePacing.php` · `Modules/TerapiaOcupacional/Services/Portal/PortalDaTo.php` · `Modules/TerapiaOcupacional/Services/Portal/CartaoDiarioDePacing.php` · `Modules/TerapiaOcupacional/Http/Controllers/PortalPacienteController.php` · `Modules/TerapiaOcupacional/Http/Controllers/TelessaudePacingController.php` · `Modules/Fisio/Contracts/CartaoDoPortal.php` · `Modules/Fisio/Services/ExtensoesDoPortal.php` · `resources/js/Pages/TerapiaOcupacional/Public/Diario.tsx` · `resources/js/Pages/TerapiaOcupacional/_components/TelessaudePacing.tsx`
+
+**Testado em:** `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalAppPacienteContratoTest.php` · `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalPacingDetectorContratoTest.php`
 
 **Objetivo:** o paciente registra energia e dor de 0 a 10 por período do dia, com cotas.
 
@@ -106,16 +108,26 @@ related_adrs:
 - alerta pelo WhatsApp quando um pico de atividade vira queda;
 - usa o app do Fisio.
 
+**Entregue:** o portal do Fisio ganhou um contrato (`CartaoDoPortal`) para outro módulo pôr um cartão no app; a TO registra o cartão Diário de energia e dor, que abre `/terapia-ocupacional/p/{token}` com os mesmos portões do portal (token, PIN, consentimento) e só com plano ativo com TO. O paciente lança energia e dor (0 a 10) e blocos de 30 min por período (manhã, tarde, noite), hoje ou ontem; a TO combina a cota diária. Pico (blocos acima da cota × 1,5) seguido de queda (energia −3 ou dor +3 no dia seguinte) vira alerta no prontuário e aviso pelo WhatsApp pelas regras do Fisio (canal, autorização, silêncio); sem canal ou autorização, o alerta diz por quê. Sinal para conversar, não diagnóstico.
+
+**Casos:** `resources/js/Pages/TerapiaOcupacional/Public/Diario.casos.md` (UC-TOD-01, 02, 04, 05).
+
 ### US-TO-005 · Termo de telessaúde da Res. COFFITO 619/2025 — **P1**
 
-**Implementado em:** _pendente_
+> owner: — · priority: p1 · status: done · done_at: 2026-12-02 · type: story · fase: MVP · lote: 8 · ADR 0461
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: 8 · ADR 0461
+**Implementado em:** `Modules/TerapiaOcupacional/Database/Migrations/2026_12_02_000001_create_terapiaocupacional_telessaude_pacing.php` · `Modules/TerapiaOcupacional/Entities/Termo.php` · `Modules/TerapiaOcupacional/Entities/TermoEvento.php` · `Modules/TerapiaOcupacional/Services/Telessaude/TermosDeTelessaude.php` · `Modules/TerapiaOcupacional/Entities/Registro.php` (modalidade) · `Modules/TerapiaOcupacional/Http/Controllers/ProntuarioController.php` · `Modules/TerapiaOcupacional/Config/config.php` (texto-modelo)
+
+**Testado em:** `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalAppPacienteContratoTest.php`
 
 **Objetivo:** assinar digitalmente o termo de telessaúde.
 
 **DoD:**
 - referência à Res. 619/2025, nunca à 516/2020.
+
+**Entregue:** a TO emite o termo do plano (modalidades síncrona e/ou assíncrona; texto e hash da versão da config); o paciente ou o representante legal aceita ou revoga no app, com nome, papel, IP, navegador e hash (assinatura eletrônica simples). Evolução por telessaúde só grava com o termo aceito cobrindo a modalidade, e a assinatura do registro inclui a modalidade e o termo; o diário de pacing exige a modalidade assíncrona. O texto-modelo cita a Res. COFFITO nº 619/2025 e a LGPD e está na revisão da RT e do jurídico (`REVISAO-RT.md`). Assinatura ICP-Brasil do paciente não entra (o paciente não tem certificado).
+
+**Casos:** `resources/js/Pages/TerapiaOcupacional/Public/Diario.casos.md` (UC-TOD-03).
 
 ### US-TO-011 · Ligar a seção funcional ao laudo conjunto do ServicoSocial — **P0**
 
