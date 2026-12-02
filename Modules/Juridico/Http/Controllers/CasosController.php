@@ -11,12 +11,14 @@ use Inertia\Response;
 use Modules\Juridico\Entities\Advogado;
 use Modules\Juridico\Entities\Assinatura;
 use Modules\Juridico\Entities\Caso;
+use Modules\Juridico\Entities\Cnis;
 use Modules\Juridico\Entities\Documento;
 use Modules\Juridico\Entities\Prazo;
 use Modules\Juridico\Services\DossieDoCaso;
 use Modules\Juridico\Services\JuridicoAcesso;
 use Modules\Juridico\Services\ModelosJuridicos;
 use Modules\Juridico\Services\RegistroDeAcesso;
+use Modules\Juridico\Services\SimulacaoDoCaso;
 use Modules\LinhaCuidado\Services\PacientesDaLinha;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
@@ -36,6 +38,7 @@ class CasosController extends Controller
         private readonly PacientesDaLinha $pacientes,
         private readonly DossieDoCaso $dossie,
         private readonly RegistroDeAcesso $registro,
+        private readonly SimulacaoDoCaso $simulacao,
     ) {}
 
     public function index(Request $request): Response
@@ -113,6 +116,7 @@ class CasosController extends Controller
             'situacoes' => $this->opcoes('juridico.situacoes_caso'),
             'dossie' => $this->dossie->partes($caso),
             'pode_importar_cnis' => $caso->autorizacao->libera('cnis'),
+            'simulacao' => $this->simulacao($request, $caso),
             'destinos' => $this->opcoes('juridico.destinos_exportacao'),
             'modelos' => collect(ModelosJuridicos::CAMPOS)->map(fn ($campos, $k) => [
                 'valor' => $k,
@@ -178,6 +182,32 @@ class CasosController extends Controller
         $this->registro->doCaso($caso, $request->user(), 'documento_baixado', ['origem' => 'direitos', 'documento_id' => $doc]);
 
         return response($texto, 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Content-Disposition' => "inline; filename=\"dossie-{$doc}.txt\""]);
+    }
+
+    /**
+     * Simulador LC 142 do Direitos sobre a última leitura do CNIS (US-JURIDICO-006), quando o advogado pede
+     * (?sexo=&idade=&deficiencia[]=seq). Só tempo; nada é gravado.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function simulacao(Request $request, Caso $caso): ?array
+    {
+        if (! $request->filled('sexo') || ! $caso->autorizacao->libera('cnis')) {
+            return null;
+        }
+        $leitura = Cnis::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByDesc('id')->first();
+        if ($leitura === null) {
+            return ['erro' => 'Leia o CNIS antes de simular.'];
+        }
+        $sexo = (string) $request->query('sexo');
+        $idade = $request->filled('idade') && ctype_digit((string) $request->query('idade')) ? (int) $request->query('idade') : null;
+        $seqs = array_values(array_map('intval', array_filter((array) $request->query('deficiencia', []), 'is_numeric')));
+        try {
+            return $this->simulacao->simular((array) $leitura->vinculos, $seqs, $sexo, $idade, (string) ($leitura->resumo['referencia'] ?? now()->toDateString()))
+                + ['sexo' => strtoupper($sexo), 'deficiencia' => $seqs];
+        } catch (\InvalidArgumentException $e) {
+            return ['erro' => $e->getMessage()];
+        }
     }
 
     /** @return list<array{valor: string, rotulo: string}> */

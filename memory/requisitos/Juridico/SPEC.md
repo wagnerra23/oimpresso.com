@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-12-02"
 owners: [W]
 status: ativo
-status_nota: "Lote J1 em construção: US-JURIDICO-001 a 005 entregues; 006 a 008 e 011 planejadas (MVP todo); Premium backlog"
+status_nota: "Lote J1 em construção: US-JURIDICO-001 a 006 entregues; 007, 008 e 011 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Jurídico (ferramenta do advogado da associação)"
 pii: false
@@ -40,8 +40,8 @@ related_adrs:
 Provimento 205/2021, TED OAB/SP 2025); não tem vitrine, ranking, avaliação, preço nem "fale com um advogado"; quem escolhe é o
 associado. Nenhum texto promete resultado.
 
-**Critério de pronto do MVP:** o advogado recebe um dossiê autorizado, exporta o CNIS para a ferramenta de cálculo e protocola com
-procuração assinada no sistema.
+**Critério de pronto do MVP:** o advogado recebe um dossiê autorizado, vê o simulador LC 142, exporta para a ferramenta de cálculo e
+protocola com procuração assinada no sistema.
 
 ## 1. User stories — MVP (lote J1)
 
@@ -153,14 +153,20 @@ assinatura só inclusão; corrigir é gerar de novo.
 
 ### US-JURIDICO-006 · Simulador LC 142 do Direitos dentro do caso — **P1**
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: J1 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-02 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/SimulacaoDoCaso.php` · `Modules/Juridico/Http/Controllers/CasosController.php` · `resources/js/Pages/Juridico/Caso.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php`
 
 **Objetivo:** o advogado vê no caso o resultado do simulador LC 142 (tempo que falta por grau e por idade) do Direitos.
 
 **DoD:**
 - lido pelo serviço do Direitos, depois do #11750 no main; sem duplicar a regra.
+
+**Entregue:** o #11750 entrou no main durante o lote. O advogado marca os vínculos do CNIS com deficiência, o sexo e a idade; `SimulacaoDoCaso` transforma a união dos vínculos em meses com e sem deficiência (sem contar concomitância duas vezes) e chama `Modules\Direitos\Services\SimuladorLc142::simular`. Mostra os três graus; nada é gravado; nenhum valor de benefício.
+
+**Casos:** `resources/js/Pages/Juridico/Caso.casos.md` (UC-JURC-09).
 
 ### US-JURIDICO-007 · Aviso de prazo ao associado — **P1**
 

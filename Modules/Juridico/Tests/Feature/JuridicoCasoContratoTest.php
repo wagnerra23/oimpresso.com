@@ -5,7 +5,8 @@ declare(strict_types=1);
 // @covers-us US-JURIDICO-003
 // @covers-us US-JURIDICO-004
 // @covers-us US-JURIDICO-005
-// Cobre UC-JURC-01..08 (resources/js/Pages/Juridico/Caso.casos.md).
+// @covers-us US-JURIDICO-006
+// Cobre UC-JURC-01..09 (resources/js/Pages/Juridico/Caso.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -209,4 +210,20 @@ it('UC-JURC-08 · situação e tipo do caso mudam e ficam no registro de acesso'
     expect($caso->fresh()->situacao)->toBe('em_andamento')->and($caso->fresh()->tipo)->toBe('bpc')
         ->and(Acesso::query()->where('caso_id', $caso->id)->where('acao', 'caso_alterado')->value('detalhes'))->toBe(['campos' => ['tipo', 'situacao']]);
     $this->post("/juridico/casos/{$caso->id}/situacao", ['tipo' => 'bpc', 'situacao' => 'ganho'])->assertSessionHasErrors('situacao');
+});
+
+it('UC-JURC-09 · o simulador LC 142 do Direitos roda sobre o CNIS do caso, só com o CNIS liberado e lido', function () {
+    $caso = jrCasoAbrir($this, ['cnis']);
+    $this->get("/juridico/casos/{$caso->id}?sexo=F&deficiencia[]=4")->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('simulacao.erro', 'Leia o CNIS antes de simular.'));
+
+    $this->post("/juridico/casos/{$caso->id}/cnis", ['texto' => CnisFixture::texto()])->assertSessionHasNoErrors();
+    $this->get("/juridico/casos/{$caso->id}?sexo=F&idade=50&deficiencia[]=4")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('simulacao.meses_com_deficiencia', 264)
+        ->where('simulacao.meses_sem_deficiencia', 126)
+        ->where('simulacao.graus.0.grau', 'grave')
+        ->where('simulacao.graus.0.apurado_meses', 348)
+        ->where('simulacao.deficiencia', [4]));
+    $this->get("/juridico/casos/{$caso->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('simulacao', null));
+    $this->get("/juridico/casos/{$caso->id}?sexo=Z")->assertInertia(fn (AssertableInertia $p) => $p->has('simulacao.erro'));
 });

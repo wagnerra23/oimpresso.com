@@ -2,7 +2,9 @@
 
 namespace Modules\Juridico\Services;
 
-use Illuminate\Database\Eloquent\Model;
+use Modules\Direitos\Entities\Documento as DocumentoDireitos;
+use Modules\Direitos\Entities\Pedido;
+use Modules\Direitos\Services\ModelosDeDocumento;
 use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Entities\Cnis;
 use Modules\ServicoSocial\Entities\Laudo;
@@ -15,15 +17,10 @@ use Modules\ServicoSocial\Entities\Laudo;
  *  - laudo_conjunto      → ServicoSocial (laudos concluídos do plano, com a conclusão conjunta);
  *  - cnis                → este módulo (a última leitura do extrato).
  *
- * Módulo dono ausente na instalação → a parte vem `disponivel: false`, e a tela avisa em vez de quebrar.
+ * Os três donos são dependências declaradas do módulo (SCOPE). Parte desconhecida vem `disponivel: false`.
  */
 class DossieDoCaso
 {
-    /** Models do Direitos, lidos sem acoplar a instalação a ele (o módulo pode não estar presente). */
-    private const PEDIDO = 'Modules\\Direitos\\Entities\\Pedido';
-
-    private const DOCUMENTO = 'Modules\\Direitos\\Entities\\Documento';
-
     /** @return array<string, array<string, mixed>> parte => conteúdo, só as liberadas */
     public function partes(Caso $caso): array
     {
@@ -46,61 +43,54 @@ class DossieDoCaso
     /** Texto de um documento do Direitos do mesmo plano, se a parte `documentos` foi liberada. */
     public function textoDoDocumento(Caso $caso, int $documentoId): ?string
     {
-        if (! $caso->autorizacao->libera('documentos') || ! class_exists(self::DOCUMENTO)) {
+        if (! $caso->autorizacao->libera('documentos')) {
             return null;
         }
-        $doc = $this->consulta(self::DOCUMENTO)->where('plano_id', $caso->plano_id)->whereKey($documentoId)->first();
+        $doc = DocumentoDireitos::query()->where('business_id', $caso->business_id)->where('plano_id', $caso->plano_id)->whereKey($documentoId)->first();
 
-        return $doc !== null ? (string) $doc->getAttribute('texto') : null;
+        return $doc?->texto;
     }
 
     /** @return array<string, mixed> */
     private function pedidos(Caso $caso): array
     {
-        if (! class_exists(self::PEDIDO)) {
-            return ['disponivel' => false, 'itens' => []];
-        }
-        $tipos = (array) config('direitos.tipos_pedido', []);
-        $situacoes = (array) config('direitos.situacoes', []);
 
-        return ['disponivel' => true, 'itens' => $this->consulta(self::PEDIDO)->where('plano_id', $caso->plano_id)->orderByDesc('id')->get()
-            ->map(fn (Model $p) => [
-                'id' => (int) $p->getKey(),
-                'tipo' => (string) ($tipos[$p->getAttribute('tipo')]['rotulo'] ?? $p->getAttribute('tipo')),
-                'orgao' => $p->getAttribute('orgao'),
-                'situacao' => (string) ($situacoes[$p->getAttribute('situacao')]['rotulo'] ?? $p->getAttribute('situacao')),
-                'resultado' => $p->getAttribute('resultado'),
-                'protocolo' => $p->getAttribute('protocolo'),
-                'protocolado_em' => $this->data($p->getAttribute('protocolado_em')),
-                'decidido_em' => $this->data($p->getAttribute('decidido_em')),
+        return ['disponivel' => true, 'itens' => Pedido::query()->where('business_id', $caso->business_id)->where('plano_id', $caso->plano_id)
+            ->orderByDesc('id')->get()
+            ->map(fn (Pedido $p) => [
+                'id' => $p->id,
+                'tipo' => Pedido::rotuloDoTipo($p->tipo),
+                'orgao' => $p->orgao,
+                'situacao' => Pedido::rotuloDaSituacao($p->situacao),
+                'resultado' => $p->resultado,
+                'protocolo' => $p->protocolo,
+                'protocolado_em' => $p->protocolado_em?->toDateString(),
+                'pericia_em' => $p->pericia_em?->toDateString(),
+                'decidido_em' => $p->decidido_em?->toDateString(),
+                'prazo_recurso_ate' => $p->prazo_recurso_ate?->toDateString(),
             ])->values()->all()];
     }
 
     /** @return array<string, mixed> */
     private function documentos(Caso $caso): array
     {
-        if (! class_exists(self::DOCUMENTO)) {
-            return ['disponivel' => false, 'itens' => []];
-        }
 
-        return ['disponivel' => true, 'itens' => $this->consulta(self::DOCUMENTO)->where('plano_id', $caso->plano_id)->orderByDesc('id')->get()
-            ->map(fn (Model $d) => [
-                'id' => (int) $d->getKey(),
-                'modelo' => (string) $d->getAttribute('modelo'),
-                'criado_em' => $this->data($d->getAttribute('created_at')),
+        return ['disponivel' => true, 'itens' => DocumentoDireitos::query()->where('business_id', $caso->business_id)->where('plano_id', $caso->plano_id)
+            ->orderByDesc('id')->get()
+            ->map(fn (DocumentoDireitos $d) => [
+                'id' => $d->id,
+                'modelo' => (string) (ModelosDeDocumento::modelo($d->modelo)['titulo'] ?? $d->modelo),
+                'criado_em' => $d->created_at?->toDateString(),
             ])->values()->all()];
     }
 
     /** @return array<string, mixed> */
     private function laudos(Caso $caso): array
     {
-        if (! class_exists(Laudo::class)) {
-            return ['disponivel' => false, 'itens' => []];
-        }
         $perguntas = (array) config('servicosocial.conclusao_perguntas', []);
 
-        return ['disponivel' => true, 'itens' => Laudo::query()->where('plano_id', $caso->plano_id)->whereNotNull('concluido_em')
-            ->orderByDesc('concluido_em')->get()
+        return ['disponivel' => true, 'itens' => Laudo::query()->where('business_id', $caso->business_id)->where('plano_id', $caso->plano_id)
+            ->whereNotNull('concluido_em')->orderByDesc('concluido_em')->get()
             ->map(fn (Laudo $l) => [
                 'id' => $l->id,
                 'concluido_em' => $l->concluido_em?->toDateString(),
@@ -115,7 +105,7 @@ class DossieDoCaso
     /** @return array<string, mixed> */
     private function cnis(Caso $caso): array
     {
-        $ultima = Cnis::query()->where('caso_id', $caso->id)->orderByDesc('id')->first();
+        $ultima = Cnis::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByDesc('id')->first();
 
         return ['disponivel' => true, 'itens' => $ultima !== null ? [[
             'id' => $ultima->id,
@@ -124,23 +114,5 @@ class DossieDoCaso
             'vinculos' => $ultima->vinculos,
             'tem_pdf' => $ultima->arquivo !== null,
         ]] : []];
-    }
-
-    /** Consulta pelo Model do módulo dono, sem acoplar a instalação a ele. @return \Illuminate\Database\Eloquent\Builder<Model> */
-    private function consulta(string $classe): \Illuminate\Database\Eloquent\Builder
-    {
-        /** @var Model $modelo */
-        $modelo = new $classe();
-
-        return $modelo->newQuery();
-    }
-
-    private function data(mixed $valor): ?string
-    {
-        if ($valor instanceof \DateTimeInterface) {
-            return $valor->format('Y-m-d');
-        }
-
-        return is_string($valor) && $valor !== '' ? substr($valor, 0, 10) : null;
     }
 }

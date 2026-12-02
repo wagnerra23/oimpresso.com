@@ -21,6 +21,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
@@ -35,7 +36,9 @@ import {
   type Opcao,
   type ParteDoDossie,
   type PrazoJuridico,
+  mesesEmAnos,
   type ResumoCnis,
+  type SimulacaoLc142,
   type TipoDePrazo,
   type VinculoCnis,
 } from './_components/tipos';
@@ -47,6 +50,7 @@ interface Props {
   situacoes: Opcao[];
   dossie: Record<string, ParteDoDossie>;
   pode_importar_cnis: boolean;
+  simulacao: SimulacaoLc142 | null;
   destinos: Opcao[];
   modelos: ModeloJuridico[];
   poderes_padrao: string;
@@ -193,7 +197,7 @@ const COLUNAS_VINCULO: ColumnDef<VinculoCnis, unknown>[] = [
   },
 ];
 
-function SecaoCnis({ casoId, parte, pode, destinos }: { casoId: number; parte: ParteDoDossie | undefined; pode: boolean; destinos: Opcao[] }) {
+function SecaoCnis({ casoId, parte, pode, destinos, simulacao }: { casoId: number; parte: ParteDoDossie | undefined; pode: boolean; destinos: Opcao[]; simulacao: SimulacaoLc142 | null }) {
   const form = useForm<{ texto: string; pdf: File | null }>({ texto: '', pdf: null });
   const leitura = parte?.itens[0] as { resumo: ResumoCnis; vinculos: VinculoCnis[]; tem_pdf: boolean; lido_em: string } | undefined;
   const enviar = (e: FormEvent) => {
@@ -236,6 +240,7 @@ function SecaoCnis({ casoId, parte, pode, destinos }: { casoId: number; parte: P
             <KpiCard label="Concomitância" value={`${leitura.resumo.concomitancia_dias} dias`} description={leitura.resumo.nao_lidas > 0 ? `${leitura.resumo.nao_lidas} linha(s) não lida(s): confira no PDF` : 'contada uma vez só'} />
           </KpiGrid>
           <DataTable<VinculoCnis> columns={COLUNAS_VINCULO} data={leitura.vinculos} caption="Vínculos lidos do CNIS" rowKey={(v) => `${v.seq}-${v.inicio}`} />
+          <SimuladorDoCaso casoId={casoId} vinculos={leitura.vinculos} simulacao={simulacao} />
           <p className="text-xs text-muted-foreground">
             Valor do benefício, salários de contribuição e regras de transição são calculados na ferramenta de cálculo: exporte o pacote e importe lá.
           </p>
@@ -257,6 +262,80 @@ function SecaoCnis({ casoId, parte, pode, destinos }: { casoId: number; parte: P
         </form>
       </Stack>
     </SecaoJuridica>
+  );
+}
+
+function SimuladorDoCaso({ casoId, vinculos, simulacao }: { casoId: number; vinculos: VinculoCnis[]; simulacao: SimulacaoLc142 | null }) {
+  const [sexo, setSexo] = useState(simulacao?.sexo ?? '');
+  const [idade, setIdade] = useState('');
+  const [marcados, setMarcados] = useState<number[]>(simulacao?.deficiencia ?? []);
+  const contaveis = vinculos.filter((v) => !v.beneficio);
+  const alternar = (seq: number, sim: boolean) => setMarcados((m) => (sim ? [...m, seq] : m.filter((s) => s !== seq)));
+  const simular = (e: FormEvent) => {
+    e.preventDefault();
+    router.get(`/juridico/casos/${casoId}`, { sexo, idade, deficiencia: marcados }, { preserveState: true, preserveScroll: true, only: ['simulacao'] });
+  };
+  return (
+    <Stack gap={3} data-contract="simulador-lc142">
+      <h3 className="text-sm font-medium">Simulador LC 142 (do Direitos) sobre este CNIS</h3>
+      <p className="text-xs text-muted-foreground">Marque os vínculos em que o associado já tinha a deficiência. O grau é definido pela avaliação do INSS: o simulador mostra os três. Só tempo, sem valor de benefício.</p>
+      <Stack gap={3} asChild>
+        <form onSubmit={simular}>
+          <Stack gap={1} role="group" aria-label="Vínculos com deficiência">
+            {contaveis.map((v) => (
+              <Inline key={`${v.seq}-${v.inicio}`} gap={2} align="center">
+                <Checkbox id={`jr-def-${v.seq}`} checked={marcados.includes(v.seq)} onCheckedChange={(s) => alternar(v.seq, s === true)} />
+                <Label htmlFor={`jr-def-${v.seq}`} className="text-sm">{v.seq} · {v.origem} · {fmtDataBr(v.inicio)} a {v.fim ? fmtDataBr(v.fim) : 'hoje'}</Label>
+              </Inline>
+            ))}
+          </Stack>
+          <Grid gap={3} className="grid-cols-1 md:grid-cols-3 items-end">
+            <CampoJuridico id="jr-sim-sexo" rotulo="Sexo (a LC 142 tem tempos diferentes)">
+              <Select value={sexo} onValueChange={setSexo}>
+                <SelectTrigger id="jr-sim-sexo"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="F">Feminino</SelectItem>
+                  <SelectItem value="M">Masculino</SelectItem>
+                </SelectContent>
+              </Select>
+            </CampoJuridico>
+            <CampoJuridico id="jr-sim-idade" rotulo="Idade (opcional)">
+              <Input id="jr-sim-idade" type="number" min={0} max={120} value={idade} onChange={(e) => setIdade(e.target.value)} />
+            </CampoJuridico>
+            <Inline justify="end">
+              <Button type="submit" variant="outline" disabled={sexo === ''}>Simular</Button>
+            </Inline>
+          </Grid>
+        </form>
+      </Stack>
+      {simulacao?.erro && <p className="text-sm text-destructive">{simulacao.erro}</p>}
+      {simulacao?.graus && (
+        <Stack gap={2}>
+          <table className="w-full text-sm">
+            <caption className="sr-only">Tempo por grau de deficiência</caption>
+            <thead>
+              <tr className="text-left text-xs text-muted-foreground">
+                <th scope="col">Grau</th>
+                <th scope="col">Exigido</th>
+                <th scope="col">Apurado</th>
+                <th scope="col">Falta</th>
+              </tr>
+            </thead>
+            <tbody>
+              {simulacao.graus.map((g) => (
+                <tr key={g.grau}>
+                  <td className="capitalize">{g.grau}</td>
+                  <td className="font-mono tabular-nums">{mesesEmAnos(g.requisito_meses)}</td>
+                  <td className="font-mono tabular-nums">{mesesEmAnos(g.apurado_meses)}</td>
+                  <td>{g.atingido ? <Badge variant="success">requisito de tempo atingido</Badge> : <span className="font-mono tabular-nums">{mesesEmAnos(g.falta_meses)}</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {simulacao.aviso && <p className="text-xs text-muted-foreground">{simulacao.aviso}</p>}
+        </Stack>
+      )}
+    </Stack>
   );
 }
 
@@ -407,7 +486,7 @@ export default function JuridicoCaso(props: Props) {
           )}
         </SecaoJuridica>
 
-        <SecaoCnis casoId={caso.id} parte={dossie.cnis} pode={props.pode_importar_cnis} destinos={props.destinos} />
+        <SecaoCnis casoId={caso.id} parte={dossie.cnis} pode={props.pode_importar_cnis} destinos={props.destinos} simulacao={props.simulacao} />
 
         <SecaoJuridica
           titulo="Procuração e contrato"

@@ -7,7 +7,7 @@ por_que: parte do dossiê que o associado não liberou aparecendo é quebra de c
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "pendente — lane verticais-pest (MySQL) do PR do lote J1"
-related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005]
+related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005, US-JURIDICO-006]
 ---
 
 # Casos de Uso & Aceite — Jurídico · caso (`/juridico/casos/{id}`)
@@ -28,6 +28,7 @@ related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005]
 | UC-JURC-06 | .p7s conferido contra o texto; texto diferente, emissor fora da ICP ou papel errado, recusados | must | `JuridicoCasoContratoTest` |
 | UC-JURC-07 | prazo processual em dias úteis com recesso, administrativo em dias corridos; cumprido | must | `JuridicoCasoContratoTest` |
 | UC-JURC-08 | situação e tipo do caso mudam e ficam no registro | should | `JuridicoCasoContratoTest` |
+| UC-JURC-09 | simulador LC 142 do Direitos sobre o CNIS do caso, sem contar concomitância duas vezes | must | `JuridicoCasoContratoTest` |
 
 ---
 
@@ -71,11 +72,17 @@ related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005]
 - **Teste:** `JuridicoCasoContratoTest` — `UC-JURC-08`.
 - **Status: 🧪**
 
+## UC-JURC-09 · Simulador LC 142 · `must`
+- **Aceite:** Dado o caso com o CNIS liberado · Quando o advogado simula antes de ler o CNIS · Então aviso para ler antes. Lido o CNIS fictício, com o vínculo 4 marcado como com deficiência, sexo F e 50 anos · Então 264 meses com e 126 sem deficiência, grau grave com 348 meses apurados, pelo simulador do Direitos. Sem pedir · Então nada é simulado. Sexo inválido · Então erro na tela.
+- **Teste:** `JuridicoCasoContratoTest` — `UC-JURC-09`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Simulador LC 142 do Direitos no caso (US-JURIDICO-006); aviso de prazo ao associado (US-JURIDICO-007).
+- **[BACKLOG]** Aviso de prazo ao associado (US-JURIDICO-007).
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com as US-JURIDICO-001/003/004/005 (lote J1 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-02 · [CC] UC-JURC-09 (US-JURIDICO-006) depois do Direitos (#11750) no main.

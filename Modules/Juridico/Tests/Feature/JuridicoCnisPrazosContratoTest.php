@@ -4,6 +4,7 @@ declare(strict_types=1);
 // @covers-us US-JURIDICO-003
 // @covers-us US-JURIDICO-004
 // @covers-us US-JURIDICO-005
+// @covers-us US-JURIDICO-006
 
 use App\User;
 use Carbon\CarbonImmutable;
@@ -13,6 +14,7 @@ use Modules\Juridico\Services\CalculadoraDePrazo;
 use Modules\Juridico\Services\Cnis\LeitorCnis;
 use Modules\Juridico\Services\ExportacaoParaCalculo;
 use Modules\Juridico\Services\ModelosJuridicos;
+use Modules\Juridico\Services\SimulacaoDoCaso;
 use Modules\Juridico\Tests\Support\CnisFixture;
 
 uses(Tests\TestCase::class);
@@ -126,4 +128,23 @@ it('US-JURIDICO-003 · procuração e contrato saem do modelo com a OAB, sem pro
 
     // Campo obrigatório vazio → erro do campo.
     expect(fn () => $modelos->gerar('contrato_honorarios', ['outorgante_nome' => 'X'], $adv, 'hoje'))->toThrow(ValidationException::class);
+});
+
+it('US-JURIDICO-006 · simulador LC 142 do Direitos sobre o CNIS: meses com e sem deficiência sem contar a concomitância duas vezes', function () {
+    $lido = (new LeitorCnis())->ler(CnisFixture::texto(), CarbonImmutable::parse('2026-11-30'));
+    $r = app(SimulacaoDoCaso::class)->simular($lido['vinculos'], [4], 'F', 50, '2026-11-30');
+
+    // Vínculo 4 com deficiência: 7945 dias → 264 meses. O resto da união (11748 − 7945 = 3803 dias) → 126 meses.
+    expect($r['dias_com_deficiencia'])->toBe(7945)
+        ->and($r['dias_sem_deficiencia'])->toBe(3803)
+        ->and($r['meses_com_deficiencia'])->toBe(264)
+        ->and($r['meses_sem_deficiencia'])->toBe(126)
+        ->and(array_column($r['graus'], 'apurado_meses'))->toBe([348, 364, 381])
+        ->and(array_column($r['graus'], 'atingido'))->toBe([true, true, true])
+        ->and(array_keys($r))->not->toContain('valor')->not->toContain('rmi');
+
+    // Marcar também o vínculo 3, concomitante com o 2, não soma dias em dobro: a união não muda.
+    $r2 = app(SimulacaoDoCaso::class)->simular($lido['vinculos'], [3, 4], 'F', null, '2026-11-30');
+    expect($r2['dias_com_deficiencia'] + $r2['dias_sem_deficiencia'])->toBe(11748);
+    expect(fn () => app(SimulacaoDoCaso::class)->simular($lido['vinculos'], [4], 'X', null, '2026-11-30'))->toThrow(InvalidArgumentException::class);
 });

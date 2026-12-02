@@ -2,7 +2,7 @@
 id: requisitos-juridico-briefing
 module: Juridico
 status: ativo
-status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia). Lote J1 em construção: US-JURIDICO-001 a 005 no código."
+status_nota: "Planejado pela ADR 0461 (linha de cuidado multiprofissional da fibromialgia). Lote J1 em construção: US-JURIDICO-001 a 006 no código."
 updated_at: "2026-12-02"
 owner: W
 related_adrs:
@@ -29,8 +29,8 @@ A regra que manda no desenho é da OAB: a plataforma não aproxima advogado e cl
 
 ## Critério de pronto do MVP
 
-O advogado recebe um dossiê autorizado, exporta o CNIS para a ferramenta de cálculo e protocola com procuração assinada no sistema.
-(O simulador LC 142 do Direitos no caso fica para a US-JURIDICO-006.)
+O advogado recebe um dossiê autorizado, vê o simulador LC 142 (do Direitos, sobre o CNIS do caso), exporta para a ferramenta de
+cálculo e protocola com procuração assinada no sistema.
 
 ## Normas
 

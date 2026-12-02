@@ -70,7 +70,8 @@ Só estes, e só para ler (nenhuma escrita em tabela alheia):
 | LinhaCuidado | `Modules\LinhaCuidado\Entities\Plano` | o plano de cuidado do associado: o caso nasce dele |
 | LinhaCuidado | `Modules\LinhaCuidado\Services\LinhaCuidadoAcesso` | pacote do LinhaCuidado e alcance de quem registra a autorização |
 | LinhaCuidado | `Modules\LinhaCuidado\Services\PacientesDaLinha` | nome do associado (o LinhaCuidado lê pelo Model do Fisio) |
-| Direitos | `Modules\Direitos\Entities\Pedido` · `Modules\Direitos\Entities\Documento` | pedidos e documentos do dossiê, quando o associado libera `dossie` e `documentos`; módulo ausente → a parte aparece como indisponível |
+| Direitos | `Modules\Direitos\Entities\Pedido` · `Modules\Direitos\Entities\Documento` · `Modules\Direitos\Services\ModelosDeDocumento::modelo` | pedidos e documentos do dossiê (e o título do modelo), quando o associado libera `dossie` e `documentos` |
+| Direitos | `Modules\Direitos\Services\SimuladorLc142::simular` | o simulador LC 142 sobre o CNIS do caso (US-JURIDICO-006): a regra fica só no Direitos |
 | ServicoSocial | `Modules\ServicoSocial\Entities\Laudo` | laudos conjuntos concluídos do plano, quando o associado libera `laudo_conjunto` |
 | ServicoSocial | `Modules\ServicoSocial\Services\AssinaturaIcpBrasil::verificar` | a mesma conferência ICP-Brasil do sistema para o .p7s da procuração e do contrato |
 

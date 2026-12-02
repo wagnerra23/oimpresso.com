@@ -136,6 +136,33 @@ export interface AdvogadoDoCadastro {
   oab: string;
 }
 
+export interface GrauSimulado {
+  grau: string;
+  requisito_meses: number;
+  apurado_meses: number;
+  convertido_meses: number;
+  falta_meses: number;
+  atingido: boolean;
+}
+
+// Resultado do simulador LC 142 do Direitos sobre o CNIS do caso (US-JURIDICO-006). Só tempo, nunca valor.
+export interface SimulacaoLc142 {
+  erro?: string;
+  sexo?: string;
+  deficiencia?: number[];
+  meses_com_deficiencia?: number;
+  meses_sem_deficiencia?: number;
+  graus?: GrauSimulado[];
+  idade?: { idade_minima: number; idade_informada: number | null; requisito_meses: number; falta_meses: number; atingido: boolean | null };
+  aviso?: string;
+}
+
+export function mesesEmAnos(meses: number): string {
+  const a = Math.floor(meses / 12);
+  const m = meses % 12;
+  return `${a}a ${m}m`;
+}
+
 export const ROTULO_SITUACAO_CASO: Record<string, string> = {
   novo: 'Novo',
   em_andamento: 'Em andamento',

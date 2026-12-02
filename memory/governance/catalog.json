@@ -25,14 +25,14 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 50,
-    "nodes": 1205,
-    "edges": 1632,
+    "modules": 51,
+    "nodes": 1212,
+    "edges": 1643,
     "by_node_type": {
-      "module": 60,
+      "module": 61,
       "table": 156,
       "adr": 161,
-      "component": 720,
+      "component": 726,
       "api": 108
     },
     "by_edge_type": {
@@ -41,9 +41,9 @@
       "consumesTable": 28,
       "providesApi": 112,
       "charteredByAdr": 30,
-      "governedByAdr": 99,
-      "hasComponent": 720,
-      "dependsOn": 199,
+      "governedByAdr": 100,
+      "hasComponent": 726,
+      "dependsOn": 203,
       "delegatesTo": 162,
       "migratesTo": 1,
       "supersedes": 27,
@@ -4815,6 +4815,48 @@
       "desc": "superadmin package"
     },
     {
+      "id": "component:Juridico/Autorização do associado",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Autorização do associado",
+      "desc": "AutorizacoesController, Autorizacoes, RegistroDeAcesso"
+    },
+    {
+      "id": "component:Juridico/Caixa de casos do advogado e perfil OAB",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Caixa de casos do advogado e perfil OAB",
+      "desc": "CasosController"
+    },
+    {
+      "id": "component:Juridico/Instalação 1-clique, pacote e menu",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Instalação 1-clique, pacote e menu",
+      "desc": "InstallController, DataController"
+    },
+    {
+      "id": "component:Juridico/Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
+      "desc": "CnisController, LeitorCnis, ExportacaoParaCalculo"
+    },
+    {
+      "id": "component:Juridico/Prazos processuais e administrativos",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Prazos processuais e administrativos",
+      "desc": "PrazosController, CalculadoraDePrazo"
+    },
+    {
+      "id": "component:Juridico/Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "desc": "DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
+    },
+    {
       "id": "component:KB/Admin/GraphController",
       "type": "component",
       "module": "KB",
@@ -7463,6 +7505,19 @@
       "permission_prefix": "jana.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/Jana/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Juridico",
+      "type": "module",
+      "module": "Juridico",
+      "purpose": "Ferramenta do advogado da associação na linha de cuidado da fibromialgia: caixa de casos que o próprio associado autorizou (consentimento LGPD revogável, com registro de acesso), procuração e contrato de honorários com assinatura ICP-Brasil, leitura do CNIS, exportação para a ferramenta de cálculo do advogado e prazos. Não aproxima advogado e cliente e não promete resultado. Planejado pela ADR 0461; lote J1 em Modules/Juridico.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Juridico/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -15397,6 +15452,72 @@
       "to": "api:/jana/*",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Direitos",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:ServicoSocial",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Autorização do associado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Caixa de casos do advogado e perfil OAB",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Instalação 1-clique, pacote e menu",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Prazos processuais e administrativos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:KB",
