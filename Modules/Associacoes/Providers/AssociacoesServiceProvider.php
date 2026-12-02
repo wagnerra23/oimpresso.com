@@ -13,7 +13,7 @@ class AssociacoesServiceProvider extends ServiceProvider
         // ADR 0451 onda 2: tabelas assoc_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         // Seed da rede inicial (RUNBOOK-data-readiness-uniafibro): simulação por padrão.
-        $this->commands([\Modules\Associacoes\Console\SemearRedeCommand::class]);
+        $this->commands([\Modules\Associacoes\Console\SemearRedeCommand::class, \Modules\Associacoes\Console\ImportarDocumentosCommand::class]);
     }
 
     public function register(): void
