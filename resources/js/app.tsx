@@ -146,10 +146,17 @@ function montarPaginas(): Record<string, () => Promise<unknown>> {
 }
 const paginas = montarPaginas();
 
+// Marca da pele (US-ASSOC-017): vem do share do servidor; muda o nome no título da aba.
+let marcaApp = 'oimpresso';
+
 createInertiaApp({
-  title: (title) => (title ? `${title} · ${appName}` : appName),
+  title: (title) => {
+    const nome = marcaApp === 'vivafibro' ? 'VivaFibro' : appName;
+    return title ? `${title} · ${nome}` : nome;
+  },
   resolve: (name) => resolvePageComponent(`./Pages/${name}.tsx`, paginas),
   setup({ el, App, props }) {
+    marcaApp = (props.initialPage.props as { marca?: string }).marca ?? 'oimpresso';
     const queryClient = makeQueryClient();
     const tree = (
       <StrictMode>
