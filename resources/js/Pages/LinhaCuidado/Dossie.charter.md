@@ -4,7 +4,7 @@ component: resources/js/Pages/LinhaCuidado/Dossie.tsx
 owner: wagner
 status: draft
 parent_module: LinhaCuidado
-related_prototype: canvas Claude Design "Dossiê do paciente" (artefato 6fc22ac3 · project/Main.dc.html + project/Dossie.dc.html, perfil paciente) — aprovado por [W] em 2026-12-02
+related_prototype: n/a (desenho aprovado no canvas Claude Design "Dossiê do paciente", artefato 6fc22ac3, perfil paciente — fora do espelho prototipo-ui; segue o PT-03)
 alcance:
   rota: /linha-cuidado/pacientes
   rota_nome: linha-cuidado.paciente.dossie        # name() da rota — é o que o guard procura
@@ -56,5 +56,5 @@ cuidado e direitos — só leitura, cada item levando à tela do módulo dono pa
 ## Refs
 
 - Casos: [Dossie.casos.md](Dossie.casos.md) · Plano: [Plano.charter.md](Plano.charter.md)
-- ADR 0461 (D4), 0462, 0466 (D5 + emenda do lote N3), 0467 (D1, D2, D4)
+- ADR 0461 (D4), 0462, 0466 (D5), 0468 (onde mora o dossiê), 0467 (D1, D2, D4)
 - Padrão de Tela: PT-03 Detalhe

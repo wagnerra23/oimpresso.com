@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-LC-001
+// @covers-us US-LC-005
 // Cobre UC-DOS-01..05 (resources/js/Pages/LinhaCuidado/Dossie.casos.md) · lote N3 da ADR 0466.
 
 use App\Utils\ModuleUtil;
