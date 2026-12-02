@@ -255,10 +255,15 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-014 · Casos do escritório: cadastro, caixa e painel do caso — **P0**
 
-> owner: — · sprint: J2 · priority: p0 · estimate: 8h · status: todo · type: story · fase: J2 · lote: J2-A · onda: 1 · ADR 0468
+> owner: — · sprint: J2 · priority: p0 · estimate: 8h · status: done · type: story · fase: J2 · lote: J2-A · onda: 1 · ADR 0468
 > blocked_by: US-JURIDICO-013
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Http/Controllers/EscritorioController.php` (`store`, próximo prazo, painel),
+`Modules/Juridico/Services/PainelDoCaso.php`, `Modules/Juridico/Services/AcoesDoCaso.php`, `Modules/Juridico/Services/JuridicoAcesso.php`
+(`casoDeTrabalhoOuFalha`), `resources/js/Pages/Juridico/Escritorio.tsx`, `resources/js/Pages/Juridico/EscritorioCaso.tsx`,
+`resources/js/Pages/Juridico/_components/AcoesDoCaso.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php` (UC-ESCRIT-03/04, UC-ESCAS-03/04)
 
 **Objetivo:** o escritório abre o caso do cliente e acompanha tudo numa tela só.
 
