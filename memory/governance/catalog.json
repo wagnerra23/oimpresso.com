@@ -27,7 +27,7 @@
   "stats": {
     "modules": 51,
     "nodes": 1219,
-    "edges": 1650,
+    "edges": 1651,
     "by_node_type": {
       "module": 61,
       "table": 156,
@@ -41,7 +41,7 @@
       "consumesTable": 28,
       "providesApi": 113,
       "charteredByAdr": 30,
-      "governedByAdr": 100,
+      "governedByAdr": 101,
       "hasComponent": 731,
       "dependsOn": 203,
       "delegatesTo": 162,
@@ -15950,6 +15950,12 @@
     {
       "from": "module:LinhaCuidado",
       "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "adr:0464",
       "type": "governedByAdr",
       "source": "related_adrs"
     },

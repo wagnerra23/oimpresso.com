@@ -19,12 +19,14 @@ not_contains:
   - "Faturamento → ERP (Financeiro, NFSe)"
   - "Transferência do histórico entre empresas → Modules/NucleoPaciente (ADR 0459)"
   - "Apoio ao diagnóstico por IA → componente separado (ADR 0458)"
+  - "Separar uma associação da outra → não é coluna aqui: cada associação é uma empresa e o escopo de empresa isola (ADR 0464 D1); a federação só conta planos pelo Associacoes/AgregadoDaRede"
 depends_on:
   - "NucleoPaciente"
 owner: W
 status: ativo
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
+  - 0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado
 ---
 
 # LinhaCuidado
