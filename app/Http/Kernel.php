@@ -53,6 +53,10 @@ class Kernel extends HttpKernel
             // /contacts → /cliente. Só a lista: o ramo do Show foi retirado do middleware.
             \App\Http\Middleware\RedirectLegacyContacts::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
+            // PR C1 (ADR 0471 D3 · C1-07): empresa VivaFibro com teste encerrado ou mensalidade
+            // vencida grava nada (403 com aviso) e continua lendo/exportando. GET nunca é barrado;
+            // empresa sem assinatura VivaFibro não é afetada (1 consulta indexada só em escrita).
+            \App\Http\Middleware\SomenteLeituraSemAssinatura::class,
             // Gate L2 (estados isolados do VRT): le a flag `_visreg_state` (gravada pela
             // rota env-guarded /_visreg-state) e forca dark/loading EM MEMORIA. No-op em
             // producao (isProduction guard interno) e barato no caminho sem flag.

@@ -17,6 +17,8 @@ O exercício para a vida toda depois da alta da fisio: dose controlada pelo sint
 
 ## Estado
 
+- **Cifra em repouso (PR C1 · [ADR 0472](../../decisions/0472-campos-clinicos-cifrados-em-repouso.md)):** nota do ajuste de dose, resumo da alta e objetivo do plano grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
+
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-EF-001 a US-EF-010: 5 do MVP (`todo`) e 5 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.

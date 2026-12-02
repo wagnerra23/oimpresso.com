@@ -831,6 +831,18 @@ class ManageUserController extends Controller
 
         $user_id = auth()->user()->id;
         $username = auth()->user()->username;
+
+        // C1-10 (ADR 0472): superadmin entrando como usuário de OUTRA empresa deixa registro no
+        // painel de acessos (/suporte/log). A volta para a própria conta (previous_user_id) não conta.
+        $alvo = User::find($id);
+        if ($alvo !== null && auth()->user()->can('superadmin') && empty(session('previous_user_id'))
+            && (int) $alvo->business_id !== (int) auth()->user()->business_id) {
+            app(\App\Services\Support\SupportAuditService::class)->recordImpersonation(
+                auth()->user(), (int) $alvo->business_id, (int) $alvo->id,
+                request()->path(), request()->ip(), substr((string) request()->userAgent(), 0, 255),
+            );
+        }
+
         session()->flush();
 
         if (request()->has('save_current')) {

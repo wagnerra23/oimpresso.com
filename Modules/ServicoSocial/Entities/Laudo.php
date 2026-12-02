@@ -2,6 +2,7 @@
 
 namespace Modules\ServicoSocial\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -42,6 +43,8 @@ class Laudo extends Model
     protected $fillable = ['business_id', 'fhir_id', 'plano_id', 'paciente_id', 'conclusao_respostas', 'conclusao_texto', 'conclusao_travada_em', 'concluido_em', 'created_by'];
 
     protected $casts = [
+        // Campo clínico cifrado em repouso (ADR 0472 · C1-09).
+        'conclusao_texto' => CifradoEmRepouso::class,
         'plano_id' => 'integer',
         'paciente_id' => 'integer',
         'conclusao_respostas' => 'array',

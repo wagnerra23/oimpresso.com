@@ -2,6 +2,7 @@
 
 namespace Modules\Psicologia\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,8 @@ class Evolucao extends Model
     protected $fillable = ['business_id', 'plano_id', 'paciente_id', 'autor_id', 'texto', 'publicada_em'];
 
     protected $casts = [
+        // Campo clínico cifrado em repouso (ADR 0472 · C1-09).
+        'texto' => CifradoEmRepouso::class,
         'plano_id' => 'integer',
         'paciente_id' => 'integer',
         'autor_id' => 'integer',

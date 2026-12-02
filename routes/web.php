@@ -519,6 +519,10 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
     Route::get('/direitos/{slug}', [\App\Http\Controllers\UniafibroConteudoController::class, 'pagina'])
         ->where('slug', \App\Support\Uniafibro\Conteudo::SLUG)
         ->name('direitos.pagina');
+    // PR C1 (ADR 0471 D4 · C1-08): termos, privacidade, contrato de operador e RIPD publicados.
+    Route::get('/documentos/{documento}', [\App\Http\Controllers\VivaFibroDocumentosController::class, 'mostrar'])
+        ->where('documento', \App\Http\Controllers\VivaFibroDocumentosController::SLUG)
+        ->name('documentos');
     // Qualquer outro caminho no domínio da associação volta para a página inicial, em vez de
     // cair numa tela do ERP.
     Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')

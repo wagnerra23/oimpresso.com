@@ -2,6 +2,7 @@
 
 namespace Modules\EducacaoFisica\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
@@ -52,6 +53,8 @@ class AjusteDose extends Model
     ];
 
     protected $casts = [
+        // Campo clínico cifrado em repouso (ADR 0472 · C1-09).
+        'nota' => CifradoEmRepouso::class,
         'plano_id' => 'integer',
         'paciente_id' => 'integer',
         'plano_individual_id' => 'integer',

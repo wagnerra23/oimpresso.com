@@ -78,6 +78,34 @@ Esperado: `detect` (should_smoke+infra_ready true) → `smoke` (screenshots + re
 
 ---
 
+## 4b. Login do smoke falhando ("login FALHOU (ainda em /login)") — PR C1
+
+Medido em 2026-12-02: as 200 últimas execuções do *Screen Smoke After Merge* (desde 2026-11-29)
+falharam no login com `SMOKE_PROD_USER/PASS` configurados — 14 rotas dos clientes ficaram
+NÃO EXERCIDAS. O PR C1 fez duas coisas:
+
+1. `smoke.mjs` espera a URL sair de `/login` (o POST é Inertia: 409 + navegação) em vez de
+   `networkidle`, e registra o **motivo que a tela mostra** quando o login falha (sem usuário/senha).
+2. Comando `php artisan smoke:usuario-teste` — diagnostica (só leitura) e, com `--criar`, cria ou
+   redefine o usuário **na empresa de teste** (`TEST_BUSINESS_ID`; recusa empresa real).
+
+**Passo a passo para o [W]** (o agente não tem nem inventa credencial):
+
+```bash
+# 1) produção, depois do deploy do C1 — diagnóstico (só lê):
+php artisan smoke:usuario-teste --usuario=smoke.ci
+# 2) se algum item sair [FALHA] (ou o usuário não existir): cria/redefine e mostra a senha UMA vez
+php artisan smoke:usuario-teste --usuario=smoke.ci --criar
+# 3) grava no GitHub (cole a senha quando pedir; não passe a senha na linha de comando)
+gh secret set SMOKE_PROD_USER --body smoke.ci --repo wagnerra23/oimpresso.com
+gh secret set SMOKE_PROD_PASS --repo wagnerra23/oimpresso.com
+# 4) prova:
+gh workflow run screen-smoke-after-merge.yml -f rota=__CLIENTES__ --repo wagnerra23/oimpresso.com
+```
+
+Verde = log com `login OK` e as rotas dos clientes EXERCIDAS. Se ainda falhar, o log agora diz o
+motivo da tela (ex.: "empresa inativa", "login não permitido").
+
 ## 5. Pegadinhas
 
 - ⛔ **Credencial biz=1/biz=4** em SMOKE_PROD_USER/PASS → vazamento BRL/PII Tier 0 (artifact + OpenAI). Só **biz=99 fake**.

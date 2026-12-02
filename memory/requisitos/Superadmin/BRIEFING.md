@@ -89,3 +89,5 @@ Ondas da auditoria de 2026-11-05, mergeadas até 2026-11-17: L0 (#10974, #11034)
 
 ---
 **Atualizado:** 2026-11-16 pelo lote L6 PR 2 (auditoria Superadmin) · **Mantenedor:** Claude (skill `brief-update`) + [W]
+
+- **2026-12-02 · PR C1 (C1-10):** o "entrar como usuário" legado (`/sign-in-as-user/{id}`) do superadmin para usuário de OUTRA empresa grava `acessou_como` em `support_access_logs`, visível no painel `/suporte/log` (mesma trilha do Modo Suporte, ADR 0305/0308).

@@ -17,6 +17,8 @@ Serviço social mais o laudo biopsicossocial conjunto, em que cada profissional 
 
 ## Estado
 
+- **Cifra em repouso (PR C1 · [ADR 0472](../../decisions/0472-campos-clinicos-cifrados-em-repouso.md)):** conclusão do laudo e texto das seções grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
+
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-SS-001 a US-SS-009: 001, 002 e 003 `done`; 004 e 005 do MVP `todo`; 4 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.

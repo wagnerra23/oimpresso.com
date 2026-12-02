@@ -53,11 +53,21 @@ async function login(context) {
       .or(page.locator('input[type="password"]')).first();
     await userField.fill(USER);
     await passField.fill(PASS);
-    await page.getByRole('button', { name: /entrar|login|sign in/i }).click();
-    await page.waitForLoadState('networkidle', { timeout: 45000 });
-    // Sucesso se saiu de /login.
-    const ok = !page.url().includes('/login');
-    log(ok ? 'login OK' : 'login FALHOU (ainda em /login)');
+    await page.getByRole('button', { name: /^entrar$|^login$|^sign in$/i }).click();
+    // O POST do /login é Inertia: o sucesso volta 409 + X-Inertia-Location e só DEPOIS o browser
+    // navega. `networkidle` podia resolver antes da navegação e acusar falha com login certo
+    // (PR C1). Espera a URL sair de /login; sem isso em 20 s, lê o motivo que a TELA mostra.
+    const ok = await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 })
+      .then(() => true).catch(() => false);
+    if (ok) {
+      log('login OK');
+    } else {
+      // Motivo visível na tela (credencial inválida, empresa inativa, login não permitido…), sem
+      // ecoar usuário nem senha. Diagnóstico do lado do servidor: `php artisan smoke:usuario-teste`.
+      const motivo = (await page.locator('[role="alert"], .text-destructive').allInnerTexts().catch(() => []))
+        .map((t) => t.trim()).filter(Boolean).join(' | ').slice(0, 200);
+      log(`login FALHOU (ainda em /login)${motivo ? ` — a tela diz: ${motivo}` : ' — a tela não mostrou motivo'}`);
+    }
     return ok;
   } catch (e) {
     log('login erro:', e.message);
