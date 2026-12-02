@@ -92,11 +92,11 @@ final class OcorrenciaDevolucaoVenda
 
             $montados = [];
             foreach ($itens as $item) {
-                $linha = $linhas->get((int) ($item['sell_line_id'] ?? 0));
+                $linha = $linhas->get((int) $item['sell_line_id']);
                 if ($linha === null) {
                     throw new SellReturnExceedsSold('Uma das linhas devolvidas não pertence a esta venda.');
                 }
-                $multiplicador = $this->multiplicador($linha);
+                $multiplicador = $this->multiplicador($businessId, $linha);
                 $digitada = (float) $item['quantidade'];
                 if ($digitada <= 0) {
                     throw new SellReturnExceedsSold('A quantidade de cada item devolvido tem de ser maior que zero.');
@@ -387,7 +387,7 @@ final class OcorrenciaDevolucaoVenda
             ]);
             $precisao = $this->precisao($businessId);
             foreach ($diferencas as $d) {
-                $digitada = $d['quantidade'] / $this->multiplicador($d['linha']);
+                $digitada = $d['quantidade'] / $this->multiplicador($businessId, $d['linha']);
                 $total = $digitada * $this->precoNaUnidadeDaLinha($businessId, $d['linha'], $precisao);
                 $this->novoItem($businessId, $ocorrencia, $d['linha'], $d['quantidade'], $total, null, (int) $venda->location_id);
             }
@@ -509,6 +509,9 @@ final class OcorrenciaDevolucaoVenda
             $linha->quantity_returned = $depois;
             $linha->save();
 
+            // O docblock do TransactionUtil declara tipos que não existem (`obj`, `decimal`); a chamada
+            // é a mesma que o addSellReturn antigo fazia, com a linha e quantidades em float.
+            // @phpstan-ignore argument.type, argument.type, argument.type
             $this->transactionUtil->updateQuantitySoldFromSellLine($linha, $depois, $antes, false);
             $this->productUtil->updateProductQuantity($venda->location_id, $linha->product_id, $linha->variation_id, $depois, $antes, null, false);
         }
@@ -760,7 +763,7 @@ final class OcorrenciaDevolucaoVenda
      */
     private function linhasDaVenda(int $businessId, int $vendaId, bool $travar = true): Collection
     {
-        $q = TransactionSellLine::with('sub_unit')
+        $q = TransactionSellLine::query()
             ->join('transactions as t', 't.id', '=', 'transaction_sell_lines.transaction_id')
             ->where('t.business_id', $businessId)
             ->where('transaction_sell_lines.transaction_id', $vendaId)
@@ -828,9 +831,20 @@ final class OcorrenciaDevolucaoVenda
         return (string) $this->transactionUtil->generateReferenceNumber('sell_return', $contagem, $businessId);
     }
 
-    private function multiplicador(TransactionSellLine $linha): float
+    /** Sub-unidade → unidade base (1 quando a linha não usou sub-unidade). */
+    private function multiplicador(int $businessId, TransactionSellLine $linha): float
     {
-        return $linha->sub_unit !== null ? (float) $linha->sub_unit->base_unit_multiplier : 1.0;
+        if ($linha->sub_unit_id === null) {
+            return 1.0;
+        }
+        // Pelo id, como o addSellReturn (relação `sub_unit`): a linha já é de uma venda da empresa
+        // $businessId, conferida antes; sub-unidade inexistente é erro, não "vale 1".
+        $multiplicador = DB::table('units')->where('id', $linha->sub_unit_id)->value('base_unit_multiplier');
+        if ($multiplicador === null) {
+            throw new SellReturnExceedsSold('A unidade da linha da venda não foi encontrada. Fale com o suporte.');
+        }
+
+        return (float) $multiplicador;
     }
 
     /** Preço na unidade da linha, na precisão da moeda — a mesma conta do addSellReturn (onda 0). */
