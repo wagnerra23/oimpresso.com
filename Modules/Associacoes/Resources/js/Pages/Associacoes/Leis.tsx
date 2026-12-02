@@ -30,6 +30,8 @@ const SITUACAO: Record<string, { rotulo: string; variante: 'success' | 'warning'
   proposta: { rotulo: 'Projeto de lei', variante: 'info' },
 };
 
+const SEM_SITUACAO = { rotulo: 'Conferir', variante: 'warning' as const };
+
 function onde(l: Lei) {
   if (l.nivel === 'federal') return 'Brasil';
   if (l.nivel === 'estadual') return l.uf ?? '';
@@ -111,10 +113,10 @@ function Formulario({ lei, cidades, onClose }: { lei: Lei | null; cidades: strin
             <Input id="oficial" placeholder="https://" value={form.data.oficial} onChange={(e) => form.setData('oficial', e.target.value)} />{erro('oficial')}</div>
           <div className="flex flex-col gap-1.5"><Label htmlFor="nota">Nota</Label>
             <Input id="nota" value={form.data.nota} onChange={(e) => form.setData('nota', e.target.value)} /></div>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={form.data.publicar_site} onCheckedChange={(v) => form.setData('publicar_site', v === true)} />
-            Publicar no site (/direitos/leis) — só lei conferida no texto oficial
-          </label>
+          <div className="flex items-center gap-2 text-sm">
+            <Checkbox id="publicar_site" checked={form.data.publicar_site} onCheckedChange={(v) => form.setData('publicar_site', v === true)} />
+            <Label htmlFor="publicar_site">Publicar no site (/direitos/leis) — só lei conferida no texto oficial</Label>
+          </div>
           <div className="flex gap-2">
             <Button type="submit" disabled={form.processing}>{lei ? 'Salvar' : 'Cadastrar lei'}</Button>
             <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -172,7 +174,7 @@ export default function Leis({ leis, cidadesDaRede, podeEditar }: Props) {
             ) : (
               <ul className="divide-y divide-border">
                 {filtradas.map((l) => {
-                  const s = SITUACAO[l.situacao] ?? SITUACAO.verificacao;
+                  const s = SITUACAO[l.situacao] ?? SEM_SITUACAO;
                   return (
                     <li key={l.id} className="flex flex-col gap-1.5 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                       <div className="flex min-w-0 flex-col gap-1">

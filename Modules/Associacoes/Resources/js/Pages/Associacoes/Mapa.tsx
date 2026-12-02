@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Segmented } from '@/Components/ui/segmented';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
 interface Entidade {
   id: number; nome: string; sigla: string | null; uf: string | null; cidade: string | null; cnpj: string | null;
@@ -44,10 +45,13 @@ function Entidades({ entidades }: { entidades: Entidade[] }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <select className="h-9 rounded-md border border-border bg-background px-3 text-sm" value={uf} onChange={(e) => setUf(e.target.value)} aria-label="UF">
-          <option value="todas">Todas as UFs</option>
-          {ufs.map((u) => <option key={u} value={u}>{u} · {entidades.filter((e) => (e.uf ?? '—') === u).length}</option>)}
-        </select>
+        <Select value={uf} onValueChange={setUf}>
+          <SelectTrigger className="w-44" aria-label="UF"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todas">Todas as UFs</SelectItem>
+            {ufs.map((u) => <SelectItem key={u} value={u}>{u} · {entidades.filter((e) => (e.uf ?? '—') === u).length}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <div className="relative min-w-60 flex-1">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
           <Input className="pl-8" placeholder="Buscar nome, cidade, CNPJ ou liderança" value={busca} onChange={(e) => setBusca(e.target.value)} />

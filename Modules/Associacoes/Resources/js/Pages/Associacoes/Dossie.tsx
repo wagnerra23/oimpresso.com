@@ -42,6 +42,8 @@ const SITUACAO_LEI: Record<string, { rotulo: string; variante: 'success' | 'warn
   proposta: { rotulo: 'Projeto de lei', variante: 'info' },
 };
 
+const SEM_SITUACAO = { rotulo: 'Conferir', variante: 'warning' as const };
+
 const ROTULO_INTERNO: Record<string, string> = {
   lider: 'Liderança', abertura: 'Abertura do CNPJ', contato: 'Situação do contato', canal: 'Canal',
   dataContato: 'Último contato', obsContato: 'Histórico do contato', obs: 'Observações', proxPasso: 'Próximo passo',
@@ -62,7 +64,7 @@ function ListaLeis({ titulo, leis, vazio }: { titulo: string; leis: Lei[]; vazio
         {leis.length === 0 ? <Vazio>{vazio}</Vazio> : (
           <ul className="divide-y divide-border">
             {leis.map((l) => {
-              const s = SITUACAO_LEI[l.situacao] ?? SITUACAO_LEI.verificacao;
+              const s = SITUACAO_LEI[l.situacao] ?? SEM_SITUACAO;
               return (
                 <li key={l.id} className="flex flex-col gap-1.5 py-3">
                   <div className="flex flex-wrap items-center gap-2">
