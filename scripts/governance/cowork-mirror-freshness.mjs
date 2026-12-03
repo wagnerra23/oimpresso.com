@@ -513,6 +513,7 @@ export const MIRROR_REL = 'prototipo-ui/cowork/Wagner';
 // vira allowlist — §5 2026-08-02).
 export const ORFAO_POR_DESIGN = [
   { prefixo: 'venda-v3/', motivo: 'FORA_DESTA_CONTA: tela Venda vem de outra conta de design ([L]/[M]) — protocolo.config.mjs, [W] 2026-08-13' },
+  { prefixo: 'estoque-movimentacao/', motivo: 'FORA_DESTA_CONTA: tela Movimentação de estoque vem de outra conta de design ([L], artefato "Movimentação de produtos · V3") — US-ESTOQUE-005, [W] 2026-12-03; o shell abre por link na aba Movimentação' },
   { prefixo: 'produto-preco-especial/', motivo: 'FORA_DESTA_CONTA: tela Produto vem de outra conta de design ([L]/[M]) — protocolo.config.mjs, [W] 2026-08-13' },
   { prefixo: 'ds-v6/', motivo: 'ds-v6/ não é build do shell (o próprio cowork-paridade do Cowork o isenta — IGNORAR_ORFAO)' },
   { prefixo: 'prototipos/', motivo: 'prototipos/ não é build do shell (idem IGNORAR_ORFAO do Cowork)' },

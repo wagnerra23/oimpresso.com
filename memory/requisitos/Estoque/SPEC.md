@@ -118,7 +118,7 @@ Item 5 do documento "Movimentação de estoque: o que decidir" (18/11). Decisão
 > owner: wagner · priority: p1 · status: todo · type: story · origin: decisao-wagner-2026-12-03
 > blocked_by: —
 
-**Implementado em:** _pendente_ — não iniciada. Protótipo: [`prototipo-ui/cowork/Wagner/estoque-movimentacao.html`](../../../prototipo-ui/cowork/Wagner/estoque-movimentacao.html) (do [L], "Movimentação de produtos · V3", rota `/estoque/movimentacao`).
+**Implementado em:** _pendente_ — não iniciada. Protótipo: [`prototipo-ui/cowork/Wagner/estoque-movimentacao/estoque-movimentacao.html`](../../../prototipo-ui/cowork/Wagner/estoque-movimentacao/estoque-movimentacao.html) (do [L], "Movimentação de produtos · V3", rota `/estoque/movimentacao`).
 
 Decisão [W] 2026-12-03, textual: *"Segue as regras do Luiz. Conversão de unidade e ligação do item deve entrar nessa tela para que o responsável faça os processos e aí sim, depois da confirmação, a movimentação aconteça."*
 
@@ -148,5 +148,5 @@ Três abas:
 - [ ] Regra mestre de estoque: cada aprovação move o saldo uma vez só; antes→depois apresentado ao [W] e dupla prova antes do merge.
 
 **Consequências para o que já existe:**
-- Ajuste (`/stock-adjustments/create`) e estoque inicial passam a nascer pendentes, como a transferência já foi decidida na US-ESTOQUE-001. As áreas Ajustes e Transferências do protótipo do Estoque (`estoque-page.jsx`) viram consulta; o lançamento vai para "Nova movimentação". Ajustar o protótipo do Estoque é trabalho à parte.
+- Ajuste (`/stock-adjustments/create`) e estoque inicial passam a nascer pendentes, como a transferência já foi decidida na US-ESTOQUE-001. As áreas Ajustes e Transferências do protótipo do Estoque (`estoque-page.jsx`) viram consulta; o lançamento vai para "Nova movimentação". Protótipo do Estoque ajustado em 2026-12-03: aba Movimentação nova, Ajustes e Transferências só consulta, formulários mandam para aprovação.
 - US-COM-012: a resolução manual do item que não casar é a pendência de ligação desta tela.
