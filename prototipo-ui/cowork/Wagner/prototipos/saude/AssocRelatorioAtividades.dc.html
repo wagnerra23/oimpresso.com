@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Relatório de atividades 2026 · AGFESC</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div style="min-height: 2380px; background: oklch(0.90 0.004 270); font-family: var(--font-sans); color: #17162A; padding: 20px 0 48px; display: flex; flex-direction: column; align-items: center; gap: 14px">
+  <div style="width: 794px; max-width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+    <a href="AssocAtividades.dc.html" style="text-decoration: none">← Voltar para Atividades</a>
+    <span style="color: #5E5B72">Prévia para impressão · A4</span>
+  </div>
+  <div style="width: 794px; max-width: 100%; box-sizing: border-box; background: #fff; box-shadow: 0 1px 3px rgba(23,22,42,0.12), 0 8px 24px rgba(23,22,42,0.08); padding: 56px 64px 40px; display: flex; flex-direction: column; gap: 26px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 18px; border-bottom: 2px solid #17162A">
+      <div style="display: flex; gap: 14px; align-items: center">
+        <div style="width: 64px; height: 64px; border: 1px dashed #A9A5BC; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #5E5B72">[AGFESC]</div>
+        <div>
+          <div style="font-size: 17px; font-weight: 700">AGFESC Girassóis</div>
+          <div style="font-size: 12px; color: #5E5B72; line-height: 1.5">Associação de fibromialgia · Criciúma/SC<br>CNPJ [CNPJ] · ativa desde 2023</div>
+        </div>
+      </div>
+      <div style="text-align: right">
+        <div style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #5E5B72">RELATÓRIO DE ATIVIDADES</div>
+        <div style="font-size: 20px; font-weight: 700; margin-top: 2px">Janeiro a dezembro de 2026</div>
+        <div style="font-size: 12px; color: #5E5B72; margin-top: 2px">Posição em 03/12/2026</div>
+      </div>
+    </div>
+
+    <section>
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 10px">1. RESUMO EM NÚMEROS</div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #D9D6E6; border-radius: 6px">
+        <sc-for list="{{resumo}}" as="r" hint-placeholder-count="4">
+          <div style="padding: 12px 14px; border-left: 1px solid #D9D6E6">
+            <div style="font-size: 22px; font-weight: 700" class="num">{{r.v}}</div>
+            <div style="font-size: 11.5px; color: #5E5B72">{{r.l}}</div>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin: 10px 0 0; font-size: 12.5px; line-height: 1.55">Em 2026 a AGFESC realizou 14 atividades abertas às suas 92 associadas e à comunidade: 8 oficinas (6 de movimento e 2 de pilates em grupo), 2 encontros, 2 palestras, 1 feira e 1 ação de rua. Somaram 332 participações em 35 horas de atividade. Dezembro ainda não tem atividade lançada.</p>
+    </section>
+
+    <section>
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 10px">2. ATIVIDADES REALIZADAS</div>
+      <div style="border: 1px solid #D9D6E6; border-radius: 6px; overflow: hidden; font-size: 12px">
+        <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 170px 64px 150px; gap: 8px; padding: 7px 10px; background: #F3F2F7; font-weight: 600; color: #5E5B72">
+          <span>Data</span><span>Atividade</span><span>Local</span><span style="text-align: right">Presentes</span><span>Projeto</span>
+        </div>
+        <sc-for list="{{atividades}}" as="a" hint-placeholder-count="14">
+          <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 170px 64px 150px; gap: 8px; padding: 6px 10px; border-top: 1px solid #ECEAF2">
+            <span class="mono">{{a.d}}</span><span>{{a.t}}</span><span style="color: #5E5B72">{{a.l}}</span><span class="num" style="text-align: right">{{a.n}}</span><span style="color: #5E5B72">{{a.p}}</span>
+          </div>
+        </sc-for>
+        <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 170px 64px 150px; gap: 8px; padding: 7px 10px; border-top: 1px solid #D9D6E6; background: #F3F2F7; font-weight: 700">
+          <span></span><span>Total · 14 atividades</span><span></span><span class="num" style="text-align: right">332</span><span></span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 10px">3. ATIVIDADES POR PROJETO</div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px">
+        <div style="border: 1px solid #D9D6E6; border-radius: 6px; padding: 14px">
+          <div style="font-size: 13.5px; font-weight: 700">Feira de artesanato</div>
+          <div style="font-size: 11.5px; color: #5E5B72; margin-bottom: 8px">Lei Paulo Gustavo · prestação de contas até 08/12/2026</div>
+          <div style="font-size: 12.5px; line-height: 1.55">Realizada em 21/11/2026, na Praça Nereu Ramos, das 9h às 17h. 48 presentes, 31 delas associadas com banca ou na organização. Lista de presença assinada e 6 fotos anexadas.</div>
+          <div style="display: flex; gap: 18px; margin-top: 10px; font-size: 12px"><span><strong class="num">1</strong> atividade</span><span><strong class="num">48</strong> presentes</span><span><strong class="num">8h</strong></span></div>
+        </div>
+        <div style="border: 1px solid #D9D6E6; border-radius: 6px; padding: 14px">
+          <div style="font-size: 13.5px; font-weight: 700">Oficinas de movimento</div>
+          <div style="font-size: 11.5px; color: #5E5B72; margin-bottom: 8px">Piloto com recurso próprio · base do projeto MROSC (R$ 48 mil, em elaboração)</div>
+          <div style="font-size: 12.5px; line-height: 1.55">6 oficinas na sede, de fevereiro a novembro, com média de 15,5 presentes. A oficina de 22/10 está sem lista de presença e aparece aqui só como realizada.</div>
+          <div style="display: flex; gap: 18px; margin-top: 10px; font-size: 12px"><span><strong class="num">6</strong> atividades</span><span><strong class="num">93</strong> presentes</span><span><strong class="num">12h</strong></span></div>
+        </div>
+      </div>
+      <p style="margin: 10px 0 0; font-size: 12px; color: #5E5B72">As outras 7 atividades foram feitas com recurso próprio da associação: 191 participações.</p>
+    </section>
+
+    <section>
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 10px">4. REGISTRO FOTOGRÁFICO</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{fotos}}" as="f" hint-placeholder-count="6">
+          <div>
+            <div style="height: 120px; background: #E4E2EC; border: 1px solid #D9D6E6; border-radius: 4px"></div>
+            <div style="font-size: 11px; color: #5E5B72; margin-top: 4px">{{f}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="margin-top: 18px">
+      <div style="font-size: 12px; color: #5E5B72; margin-bottom: 40px">Criciúma/SC, ____ de dezembro de 2026.</div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px">
+        <div style="border-top: 1px solid #17162A; padding-top: 6px; text-align: center; font-size: 12px">[presidente]<br><span style="color: #5E5B72">Presidente</span></div>
+        <div style="border-top: 1px solid #17162A; padding-top: 6px; text-align: center; font-size: 12px">[secretária]<br><span style="color: #5E5B72">Secretária</span></div>
+      </div>
+    </section>
+
+    <div style="margin-top: 8px; padding-top: 10px; border-top: 1px solid #D9D6E6; display: flex; justify-content: space-between; font-size: 10.5px; color: #5E5B72">
+      <span>Gerado pelo oimpresso em 03/12/2026 · só números e nomes de atividades, sem dados de saúde</span>
+      <span>Página 1 de 1</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2380}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      resumo: [
+        { v: '14', l: 'atividades realizadas' },
+        { v: '332', l: 'participações' },
+        { v: '23,7', l: 'presentes por atividade' },
+        { v: '35h', l: 'horas de atividade' },
+      ],
+      atividades: [
+        { d: '21/01', t: 'Encontro de acolhimento', l: 'Sede da AGFESC', n: '18', p: 'Recurso próprio' },
+        { d: '05/02', t: 'Oficina de movimento 1', l: 'Sede da AGFESC', n: '14', p: 'Oficinas de movimento' },
+        { d: '19/03', t: 'Oficina de movimento 2', l: 'Sede da AGFESC', n: '16', p: 'Oficinas de movimento' },
+        { d: '09/04', t: 'Pilates em grupo · turma de abril', l: 'Sede da AGFESC', n: '12', p: 'Recurso próprio' },
+        { d: '12/05', t: 'Palestra · Dia de Conscientização da Fibromialgia', l: 'Câmara de Vereadores de Criciúma', n: '64', p: 'Recurso próprio' },
+        { d: '16/05', t: 'Ação de rua · panfletagem 12 de maio', l: 'Praça Nereu Ramos', n: '22', p: 'Recurso próprio' },
+        { d: '18/06', t: 'Oficina de movimento 3', l: 'Sede da AGFESC', n: '15', p: 'Oficinas de movimento' },
+        { d: '14/07', t: 'Encontro de famílias', l: 'Sede da AGFESC', n: '26', p: 'Recurso próprio' },
+        { d: '20/08', t: 'Oficina de movimento 4', l: 'Sede da AGFESC', n: '17', p: 'Oficinas de movimento' },
+        { d: '17/09', t: 'Palestra · Lei 15.176 e a avaliação biopsicossocial', l: 'Sede da AGFESC', n: '38', p: 'Recurso próprio' },
+        { d: '22/10', t: 'Oficina de movimento 5', l: 'Sede da AGFESC', n: '16', p: 'Oficinas de movimento' },
+        { d: '21/11', t: 'Feira de artesanato', l: 'Praça Nereu Ramos', n: '48', p: 'Lei Paulo Gustavo' },
+        { d: '26/11', t: 'Oficina de movimento 6', l: 'Sede da AGFESC', n: '15', p: 'Oficinas de movimento' },
+        { d: '27/11', t: 'Pilates em grupo', l: 'Sede da AGFESC', n: '11', p: 'Recurso próprio' },
+      ],
+      fotos: ['Feira de artesanato · abertura · 21/11', 'Feira · bancas das associadas · 21/11', 'Feira · público na praça · 21/11', 'Oficina de movimento 6 · 26/11', 'Palestra Dia de Conscientização · 12/05', 'Encontro de famílias · 14/07'],
+    };
+  }
+}
+</script>
+</body>
+</html>

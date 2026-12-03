@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>IA — Jana da AGFESC</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+.ia-sug{display:block;width:100%;text-align:left;padding:9px 12px;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);font:400 13px/1.4 var(--font-sans);cursor:pointer}
+.ia-sug:hover{background:color-mix(in oklch, var(--accent-soft) 40%, transparent)}
+.ia-conv{color:var(--text);text-decoration:none}
+.ia-conv:hover{background:color-mix(in oklch, var(--accent-soft) 40%, transparent)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1000px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1000px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="ia" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Jana" context="IA · ASSISTENTE DA AGFESC" subtitle="Pergunte sobre associadas, mensalidades, assembleias e projetos. A resposta sempre diz de onde veio."></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Conversas anteriores</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Nova conversa</x-import>
+        </div>
+      </div>
+    </div>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <div style="grid-column: span 2; min-width: 0">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Conversa de hoje" note="02/12/2026 · Secretaria AGFESC" badge="{{badgeEscopo}}" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <sc-for list="{{msgs}}" as="m" hint-placeholder-count="6">
+              <div style="{{m.linha}}">
+                <div style="{{m.bolha}}">
+                  <div style="font-size: 11.5px; font-weight: 600; color: var(--text-dim); margin-bottom: 4px">{{m.quem}}</div>
+                  <div style="font-size: 13.5px; line-height: 1.5">{{m.corpo}}</div>
+                </div>
+              </div>
+            </sc-for>
+            <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border)">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Textarea" rows="{{2}}" placeholder="Pergunte à Jana. Ex.: quantas associadas vieram à última assembleia?"></x-import>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+                <span style="font-size: 12px; color: var(--text-mute)">A Jana não envia mensagens nem altera dados: ela mostra e leva à tela certa.</span>
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary" size="sm">Perguntar</x-import>
+              </div>
+            </div>
+          </div>
+        </x-import>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Só os dados da AGFESC">A Jana lê apenas o que é desta associação. Dados clínicos (CID, dor, laudo) ficam de fora, a menos que a associada tenha autorizado e você tenha acesso a eles.</x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Perguntas prontas" note="Clique para perguntar" pad="{{4}}">
+          <sc-for list="{{sugestoes}}" as="s" hint-placeholder-count="6"><button type="button" class="ia-sug">{{s}}</button></sc-for>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Conversas recentes" pad="{{4}}">
+          <sc-for list="{{recentes}}" as="r" hint-placeholder-count="3">
+            <a href="EmpIA.dc.html" class="ia-conv" style="display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border); font-size: 13px">
+              <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.t}}</span><span class="mono" style="font-size: 12px; color: var(--text-mute)">{{r.d}}</span>
+            </a>
+          </sc-for>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="O que a Jana consulta" tone="muted" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12.5px">
+            <sc-for list="{{fontes}}" as="f" hint-placeholder-count="5"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span>{{f.l}}</span><span>{{f.b}}</span></div></sc-for>
+          </div>
+        </x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const a = (href, t) => h('a', { href, style: { fontWeight: 600 } }, t);
+    const p = (...k) => h('p', { style: { margin: '0 0 6px' } }, ...k);
+    const ul = (itens) => h('ul', { style: { margin: '0 0 6px', paddingLeft: 18 } }, ...itens.map((i, n) => h('li', { key: n, style: { marginBottom: 3 } }, ...i)));
+    const fonte = (t) => h('div', { style: { fontSize: 11.5, color: 'var(--text-mute)', marginTop: 4 } }, t);
+    const eu = (t) => ({ quem: 'Você', corpo: t, linha: 'display: flex; justify-content: flex-end', bolha: 'max-width: 72%; padding: 10px 14px; border-radius: 12px 12px 4px 12px; background: color-mix(in oklch, var(--accent-soft) 70%, var(--surface)); border: 1px solid color-mix(in oklch, var(--accent) 20%, var(--border))' });
+    const jana = (corpo) => ({ quem: 'Jana', corpo, linha: 'display: flex; justify-content: flex-start', bolha: 'max-width: 82%; padding: 10px 14px; border-radius: 12px 12px 12px 4px; background: var(--bg-2); border: 1px solid var(--border)' });
+    return {
+      crumbs: [{ label: 'AGFESC Girassóis', href: 'EmpInicio.dc.html' }, { label: 'IA' }],
+      badgeEscopo: b('aprovado', 'Só AGFESC'),
+      msgs: [
+        eu('Quem está com mensalidade atrasada há mais de 2 meses?'),
+        jana(h('div', null,
+          p('Só uma associada: ', a('DossieAssociacao.dc.html', 'Maria Aparecida Souza'), ' (nº 0412), com 3 mensalidades em aberto, R$ 90,00. Ela autorizou WhatsApp em 28/11/2026.'),
+          p(a('AssocAssociada.dc.html', 'Ver a mensalidade dela'), ' · ', a('AssocMensalidades.dc.html', 'Abrir as 9 inadimplentes')),
+          fonte('Fonte: Mensalidades de dezembro/2026'))),
+        eu('O que falta para o edital MROSC?'),
+        jana(h('div', null,
+          p('Para as ', a('CaptExigencias.dc.html', 'Oficinas de movimento'), ' (R$ 48 mil, inscrição até 05/12) faltam:'),
+          ul([
+            ['Certidão negativa municipal (está em Documentos)'],
+            ['Declaração de não impedimento (art. 39 da Lei 13.019)'],
+            ['Aprovar o projeto em reunião da diretoria, até 03/12'],
+          ]),
+          p('Cartas de apoio de parceiros são desejáveis, não obrigatórias.'),
+          fonte('Fonte: Captação › Oficinas de movimento › Exigências do edital'))),
+        eu('Quantas associadas estão em dia?'),
+        jana(h('div', null,
+          p('78 das 92 associadas ativas estão em dia. 9 estão inadimplentes e 5 ainda não têm mensalidade gerada.'),
+          p(a('AssocAssociadas.dc.html', 'Ver associadas por situação')),
+          fonte('Fonte: Associadas · 02/12/2026'))),
+      ],
+      sugestoes: [
+        'Quem ainda não confirmou presença na AGO de 12/12?',
+        'Quais certidões vencem este mês?',
+        'Quanto recebemos de mensalidades em novembro?',
+        'O que falta na prestação de contas da Feira?',
+        'Quais associadas não autorizaram WhatsApp?',
+        'Monte um resumo do ano para o relatório anual',
+      ],
+      recentes: [
+        { t: 'Pauta da AGO 2026', d: '30/11' },
+        { t: 'Associadas novas em novembro', d: '27/11' },
+        { t: 'Despesas da Feira de artesanato', d: '25/11' },
+      ],
+      fontes: [
+        { l: 'Associadas e autorizações', b: b('aprovado', 'Lê') },
+        { l: 'Mensalidades (Financeiro)', b: b('aprovado', 'Lê') },
+        { l: 'Assembleias e atas', b: b('aprovado', 'Lê') },
+        { l: 'Projetos de captação', b: b('aprovado', 'Lê') },
+        { l: 'Dados clínicos', b: b('pendente', 'Só com autorização', 'warning') },
+        { l: 'Outras associações', b: b('rejeitado', 'Nunca') },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

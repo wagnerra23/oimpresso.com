@@ -8,6 +8,17 @@ da versão `1796248149-7d05` do Artefato: os 18 `project/*.dc.html` e o `canvas.
 A partir daqui a fonte é esta pasta ([ADR 0438](../../../../../memory/decisions/0438-artefato-substitui-cowork-como-superficie-do-prototipo.md) D1).
 Mudança de tela entra por PR aqui; o Artefato é republicado a partir destes arquivos, nunca o contrário.
 
+## Sincronização de 2026-12-03 (revisão de navegação e usabilidade)
+
+O canvas AdvPerícia foi juntado ao canvas SAÚDE/Associação (`https://claude.ai/artifact/EoRavxWfeUpTZFMqeAv9MB`,
+página "Advocacia · AdvPerícia", arquivos com prefixo `Adv`). Esta pasta recebeu a versão revisada, com o prefixo tirado:
+
+- **`Sidebar.dc.html` novo** — menu próprio do escritório (JURÍDICO: Casos, Importar pacote, Quesitos, Prazos, Peças ·
+  ESCRITÓRIO: Plano e cobrança, Equipe e acessos, Auditoria). Substitui o `AppSidebar` do DS, que mostrava o ERP inteiro
+  (Oficina, Fiscal, Produção) a um escritório de advocacia. É outro componente que o `../saude/Sidebar.dc.html`, não cópia.
+- **Lote 4** entra no git: `Caminhos`, `PedidoMedico` e `LaudoPericial`.
+- As telas crescem até o conteúdo (antes, rolagem interna escondia o fim — ex. o botão "Importar para o caso").
+
 ## O que mudou na cópia
 
 Só os caminhos. No Artefato os arquivos carregam `./support.js` e `ds/oimpresso/*`; aqui apontam para

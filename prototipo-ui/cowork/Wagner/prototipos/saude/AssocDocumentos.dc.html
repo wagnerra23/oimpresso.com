@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Documentos e diretoria</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1100px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1100px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Documentos e diretoria" context="ASSOCIAÇÃO" stats="{{stats}}"></x-import></div>
+        
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="docs" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Documentos" note="A validade alimenta a Prontidão e as exigências dos projetos" actions="{{btnEnviar}}" flush="{{ true }}"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{8}}" total-label="documentos" max-height="{{420}}"></x-import></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Enviar documento" note="Certidão municipal: é o que falta para as emendas e a parceria com a prefeitura" tone="accent" pad="{{16}}"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" label="Tipo" options="{{tipos}}" default-value="cert_mun"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Válido até" default-value="31/05/2027"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Emitido em" default-value="02/12/2026"></x-import>
+          </div>
+          <div style="margin-top: 12px; padding: 22px; border: 1.5px dashed var(--border); border-radius: 10px; text-align: center; font-size: 13px; color: var(--text-dim)">Arraste o PDF ou a foto aqui · ou <a href="#">escolha o arquivo</a></div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 12px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Salvar documento</x-import></div></x-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Diretoria atual" note="Da ata de eleição de 14/12/2025" pad="{{4}}"><sc-for list="{{dir}}" as="d" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: 32px minmax(0,1fr); align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Avatar" name="{{d.cargo}}" initials="{{d.ini}}" size="md"></x-import><div><div style="font-size: 13.5px; font-weight: 500">{{d.nome}}</div><div style="font-size: 12px; color: var(--text-dim)">{{d.cargo}} · {{d.mandato}}</div></div></div></sc-for></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Atualizar pela ata nova" pad="{{16}}"><div style="display: flex; flex-direction: column; gap: 10px">
+            <p style="margin: 0; font-size: 13px; color: var(--text-dim)">Envie a ata de eleição. O sistema lê os nomes e cargos; você confere antes de trocar.</p>
+            <sc-for list="{{lidos}}" as="l" hint-placeholder-count="4"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Checkbox" label="{{l.t}}" checked="{{ true }}"></x-import></sc-for>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="warn" title="Confira o CPF de cada dirigente">A relação dos dirigentes (nome, RG, CPF e endereço) é exigida em toda parceria com dinheiro público.</x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Trocar a diretoria</x-import>
+          </div></x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Documentos e diretoria' }],
+      stats: [{ value: '6', label: 'em dia' }, { value: '2', label: 'a vencer', tone: 'warn' }, { value: '1', label: 'faltando', tone: 'danger' }],
+      tabs: [{ key: 'painel', label: 'Painel' , href: 'AssocFicha.dc.html' }, { key: 'associadas', label: 'Associadas', count: 92 , href: 'AssocAssociadas.dc.html' }, { key: 'mensalidades', label: 'Mensalidades', count: 9 , href: 'AssocMensalidades.dc.html' }, { key: 'atividades', label: 'Atividades', count: 14, href: 'AssocAtividades.dc.html' }, { key: 'assembleias', label: 'Assembleias', count: 4 , href: 'AssocAssembleias.dc.html' }, { key: 'docs', label: 'Documentos e diretoria', count: 6 , href: 'AssocDocumentos.dc.html' }, { key: 'dossie', label: 'Dossiê' , href: 'AssocDossie.dc.html' }, { key: 'relatorios', label: 'Relatórios' , href: 'AssocRelatorios.dc.html' }],
+      btnEnviar: btn('Enviar documento', 'primary'),
+      cols: [{ key: 'd', label: 'Documento' }, { key: 'e', label: 'Emitido', mono: true, width: '110px' }, { key: 'v', label: 'Validade', mono: true, width: '120px' }, { key: 's', label: 'Situação', width: '170px' }, { key: 'u', label: 'Usado em', width: '170px' }],
+      rows: [
+        ['Estatuto registrado em cartório', '12/03/2024', 'sem validade', b('aprovado', 'Ok'), '8 oportunidades'],
+        ['Ata de eleição da diretoria', '14/12/2025', 'mandato até 12/2027', b('aprovado', 'Ok'), '7 oportunidades'],
+        ['Cartão CNPJ', '02/11/2026', 'sem validade', b('aprovado', 'Ok'), '3 projetos'],
+        ['Certidão federal (Receita)', '28/06/2026', '28/12/2026', b('pendente', 'Vence em 26 dias', 'warning'), '5 oportunidades'],
+        ['Certidão FGTS', '15/11/2026', '14/12/2026', b('pendente', 'Vence em 12 dias', 'warning'), '5 oportunidades'],
+        ['Certidão municipal', '—', '—', b('rejeitado', 'Falta'), '4 oportunidades'],
+        ['Relatório de atividades 2025', '20/01/2026', 'sem validade', b('aprovado', 'Ok'), '6 oportunidades'],
+      ].map((r, i) => ({ id: i + 1, state: r[3] && r[1] === '—' ? 'urgent' : undefined, cells: { d: r[0], e: r[1], v: r[2], s: r[3], u: r[4] } })),
+      tipos: [{ value: 'cert_mun', label: 'Certidão municipal' }, { value: 'cert_fed', label: 'Certidão federal' }, { value: 'ata', label: 'Ata' }, { value: 'outro', label: 'Outro' }],
+      dir: [{ nome: '[nome da presidente]', cargo: 'Presidente', ini: 'PR', mandato: 'até 12/2027' }, { nome: '[nome da vice]', cargo: 'Vice-presidente', ini: 'VP', mandato: 'até 12/2027' }, { nome: '[nome da tesoureira]', cargo: 'Tesoureira', ini: 'TS', mandato: 'até 12/2027' }, { nome: '[nome da secretária]', cargo: 'Secretária', ini: 'SC', mandato: 'até 12/2027' }],
+      lidos: [{ t: 'Presidente: [nome lido na ata]' }, { t: 'Vice-presidente: [nome lido na ata]' }, { t: 'Tesoureira: [nome lido na ata]' }, { t: 'Secretária: [nome lido na ata]' }],
+    };
+  }
+}
+</script>
+</body>
+</html>

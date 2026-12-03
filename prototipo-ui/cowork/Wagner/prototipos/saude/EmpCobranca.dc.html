@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cobrança recorrente</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1120px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1120px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="cobr" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Cobrança recorrente" context="FINANCEIRO · MENSALIDADE AGFESC" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap; align-items: center">
+          <a href="AssocLembretes.dc.html" style="text-decoration: none"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Lembretes automáticos</x-import></a>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Gerar cobranças de janeiro</x-import>
+        </div>
+      </div>
+    </div>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Cada mensalidade vira um título no Financeiro">Ao gerar, cada cobrança entra em Receber na Conta da AGFESC, com origem "recurso próprio". O pagamento por PIX ou boleto dá baixa sozinho.</x-import>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiFilterCard" label="{{k.label}}" value="{{k.value}}" sub="{{k.sub}}" tone="{{k.tone}}" selected="{{k.sel}}"></x-import></sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+            <div style="flex: 1 1 280px; max-width: 380px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.SearchInput" placeholder="Buscar associada"></x-import></div>
+            <div style="flex: 0 1 220px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" options="{{meses}}" default-value="12"></x-import></div>
+          </div>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Cobranças de dezembro" note="Geradas em 01/12/2026 · vencem em 05/12/2026" pad="{{0}}" flush="{{ true }}">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{9}}" max-height="{{420}}" total-label="cobranças"></x-import>
+          </x-import>
+          <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">As 5 associadas sem mensalidade não recebem cobrança. Para incluir, abra a associada e ligue a mensalidade.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Plano" note="Mensalidade AGFESC" badge="{{ativo}}" actions="{{editar}}" pad="{{16}}">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{plano}}" as="p" hint-placeholder-count="6">
+                <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding-bottom: 8px; border-bottom: 1px solid var(--border)"><span style="color: var(--text-dim)">{{p.l}}</span><strong>{{p.v}}</strong></div>
+              </sc-for>
+            </div>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Régua de lembretes" note="Enviados às 9h, só para quem autorizou" pad="{{16}}">
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <sc-for list="{{regua}}" as="r" hint-placeholder-count="3">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px"><span>{{r.t}}</span>{{r.b}}</div>
+              </sc-for>
+              <a href="AssocLembretes.dc.html" style="font-size: 13px">Editar textos e horários</a>
+            </div>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    const ligado = b('aprovado', 'Ligado');
+    return {
+      crumbs: [{ label: 'Financeiro', href: 'EmpFinanceiro.dc.html' }, { label: 'Cobrança recorrente' }],
+      stats: [{ value: '87 de 92', label: 'associadas no plano' }, { value: '5', label: 'sem mensalidade', tone: 'warn' }, { value: '01/01/2027', label: 'próxima geração' }],
+      kpis: [
+        { label: 'No plano', value: '87', sub: 'de 92 associadas ativas', tone: 'primary', sel: false },
+        { label: 'Recebido em dezembro', value: 'R$ 2.490', sub: 'de R$ 2.760 previstos', tone: 'emerald', sel: false },
+        { label: 'Em aberto', value: 'R$ 270', sub: '9 inadimplentes', tone: 'rose', sel: false },
+        { label: 'Próxima geração', value: '01/01', sub: 'cobranças de janeiro/2027', tone: 'amber', sel: false },
+      ],
+      meses: [{ value: '12', label: 'Dezembro/2026' }, { value: '11', label: 'Novembro/2026' }],
+      ativo: ligado,
+      editar: btn('Editar plano'),
+      plano: [
+        { l: 'Valor', v: 'R$ 30,00' },
+        { l: 'Vencimento', v: 'todo dia 5' },
+        { l: 'Formas', v: 'PIX e boleto' },
+        { l: 'Conta', v: 'Conta da AGFESC' },
+        { l: 'Taxa por boleto', v: '[valor]' },
+        { l: 'Gera as cobranças', v: 'dia 1 de cada mês' },
+      ],
+      regua: [
+        { t: '3 dias antes', b: ligado },
+        { t: 'No dia do vencimento', b: ligado },
+        { t: '7 dias depois, se em aberto', b: ligado },
+      ],
+      cols: [{ key: 'n', label: 'Associada' }, { key: 'f', label: 'Forma', width: '90px' }, { key: 'v', label: 'Valor', align: 'right', mono: true, width: '96px' }, { key: 's', label: 'Situação', width: '110px' }, { key: 'a', label: 'Meses anteriores', width: '150px' }, { key: 't', label: 'Título', width: '110px' }],
+      rows: [
+        ['Maria Aparecida Souza', 'Boleto', 'pending', 'R$ 90,00 em aberto'],
+        ['Joana Pereira Lima', 'PIX', 'pending', 'R$ 30,00 em aberto'],
+        ['Teresa Macedo', 'Boleto', 'pending', 'R$ 30,00 em aberto'],
+        ['Sandra Medeiros', 'PIX', 'paid', 'Em dia'],
+        ['Ivone Bittencourt', 'Boleto', 'paid', 'Em dia'],
+        ['Luciana Prates', 'PIX', 'pending', 'R$ 30,00 em aberto'],
+        ['Vera Lúcia Rosa', 'Boleto', 'pending', 'R$ 30,00 em aberto'],
+        ['[associada]', 'PIX', 'paid', 'Em dia'],
+        ['[associada]', 'PIX', 'paid', 'Em dia'],
+      ].map((r, i) => ({ id: i + 1, cells: {
+        n: r[0] === 'Maria Aparecida Souza' ? h('a', { href: 'AssocAssociada.dc.html', style: { color: 'inherit', fontWeight: 600 } }, r[0]) : r[0],
+        f: r[1], v: 'R$ 30,00',
+        s: b(r[2], r[2] === 'paid' ? 'Pago' : 'Vence 05/12', undefined, 'payment'),
+        a: r[3] === 'Em dia' ? b('aprovado', 'Em dia') : b('due', r[3], undefined, 'payment'),
+        t: h('a', { href: 'EmpFinanceiro.dc.html' }, 'Ver título'),
+      } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

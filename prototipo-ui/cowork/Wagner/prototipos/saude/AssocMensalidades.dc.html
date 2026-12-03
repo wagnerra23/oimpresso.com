@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mensalidades</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1000px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1000px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Mensalidades" context="ASSOCIAÇÃO · DEZEMBRO/2026" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Lembretes automáticos</x-import><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Gerar mensalidades do mês</x-import></div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="mensalidades" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiFilterCard" label="{{k.label}}" value="{{k.value}}" sub="{{k.sub}}" tone="{{k.tone}}" selected="{{k.sel}}"></x-import></sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+        <div style="flex: 1 1 320px; max-width: 420px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.SearchInput" placeholder="Buscar associada"></x-import></div>
+        <div style="flex: 0 1 220px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" options="{{meses}}" default-value="12"></x-import></div>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.FilterChip" label="Situação" value="inadimplentes"></x-import>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" selectable="{{ true }}" page-size="{{9}}" total-label="associadas" max-height="{{420}}"></x-import>
+      <div style="display: flex; justify-content: center"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.BulkBar" count="{{9}}" label="associadas selecionadas" actions="{{lote}}"></x-import></div>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Cada linha é um título do Financeiro da associação. A 2ª via em lote só vai para quem autorizou WhatsApp; as demais recebem por e-mail ou ficam na lista para ligação.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Mensalidades' }],
+      stats: [{ value: 'R$ 2.490', label: 'recebidos' }, { value: '9', label: 'inadimplentes', tone: 'danger' }, { value: 'R$ 270,00', label: 'em aberto', tone: 'warn' }],
+      tabs: [{ key: 'painel', label: 'Painel' , href: 'AssocFicha.dc.html' }, { key: 'associadas', label: 'Associadas', count: 92 , href: 'AssocAssociadas.dc.html' }, { key: 'mensalidades', label: 'Mensalidades', count: 9 , href: 'AssocMensalidades.dc.html' }, { key: 'atividades', label: 'Atividades', count: 14, href: 'AssocAtividades.dc.html' }, { key: 'assembleias', label: 'Assembleias', count: 4 , href: 'AssocAssembleias.dc.html' }, { key: 'docs', label: 'Documentos e diretoria', count: 6 , href: 'AssocDocumentos.dc.html' }, { key: 'dossie', label: 'Dossiê' , href: 'AssocDossie.dc.html' }, { key: 'relatorios', label: 'Relatórios' , href: 'AssocRelatorios.dc.html' }],
+      kpis: [
+        { label: 'Previsto em dezembro', value: 'R$ 2.760', sub: '92 mensalidades', tone: 'primary', sel: false },
+        { label: 'Recebido', value: 'R$ 2.490', sub: '83 pagas', tone: 'emerald', sel: false },
+        { label: 'Em aberto', value: 'R$ 270', sub: '9 associadas', tone: 'rose', sel: true },
+        { label: 'Sem mensalidade', value: '5', sub: 'gerar cobrança', tone: 'amber', sel: false },
+      ],
+      meses: [{ value: '12', label: 'Dezembro/2026' }, { value: '11', label: 'Novembro/2026' }],
+      cols: [{ key: 'n', label: 'Associada' }, { key: 'm', label: 'Meses em aberto', width: '150px' }, { key: 'v', label: 'Valor', align: 'right', mono: true, width: '110px' }, { key: 'u', label: 'Último lembrete', width: '200px' }, { key: 'c', label: 'Canal', width: '120px' }],
+      rows: [
+        ['Maria Aparecida Souza', 3, 'R$ 90,00', 'WhatsApp · 7 dias depois', 'WhatsApp'],
+        ['Joana Pereira Lima', 1, 'R$ 30,00', 'WhatsApp · no dia', 'WhatsApp'],
+        ['Teresa Macedo', 1, 'R$ 30,00', 'E-mail · no dia', 'E-mail'],
+        ['Luciana Prates', 1, 'R$ 30,00', 'WhatsApp · no dia', 'WhatsApp'],
+        ['Vera Lúcia Rosa', 1, 'R$ 30,00', 'Sem autorização', 'Ligar'],
+        ['Ivone Bittencourt', 1, 'R$ 30,00', 'WhatsApp · no dia', 'WhatsApp'],
+        ['Sandra Medeiros', 1, 'R$ 30,00', 'WhatsApp · 3 dias antes', 'WhatsApp'],
+      ].map((r, i) => ({ id: i + 1, state: r[1] > 1 ? 'urgent' : undefined, cells: { n: r[0], m: b(r[1] > 1 ? 'overdue' : 'due', r[1] + (r[1] > 1 ? ' meses' : ' mês'), r[1] > 1 ? undefined : 'warning', 'payment'), v: r[2], u: r[3], c: r[4] } })),
+      lote: [{ label: 'Enviar 2ª via' }, { label: 'Marcar como pago' }, { label: 'Exportar' }, { label: 'Suspender', tone: 'danger' }],
+    };
+  }
+}
+</script>
+</body>
+</html>

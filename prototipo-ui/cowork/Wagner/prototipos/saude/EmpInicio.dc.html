@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Visão geral — AGFESC Girassóis</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+.vg-row{color:var(--text);text-decoration:none}
+.vg-row:hover{background:color-mix(in oklch, var(--accent-soft) 40%, transparent)}
+.vg-kpi{display:block;color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1060px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1060px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="inicio" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Bom dia, Secretaria" context="VISÃO GERAL · QUARTA, 02/12/2026" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap">
+          <a href="EmpIA.dc.html" style="text-decoration: none"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Perguntar à IA</x-import></a>
+          <a href="AssocMensalidades.dc.html" style="text-decoration: none"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Cobrar 9 inadimplentes</x-import></a>
+        </div>
+      </div>
+    </div>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><a href="{{k.href}}" class="vg-kpi"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiFilterCard" label="{{k.label}}" value="{{k.value}}" sub="{{k.sub}}" tone="{{k.tone}}" icon="{{k.icon}}"></x-import></a></sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Para fazer hoje" note="Em ordem de prazo · cada item abre a tela onde se resolve" badge="{{badgeHoje}}" pad="{{4}}">
+            <sc-for list="{{hoje}}" as="t" hint-placeholder-count="5">
+              <a href="{{t.href}}" class="vg-row" style="display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 12px; border-top: 1px solid var(--border)">
+                <span class="mono" style="font-size: 12px; color: var(--text-mute); text-align: center">{{t.n}}</span>
+                <span style="min-width: 0"><span style="display: block; font-size: 13.5px; font-weight: 600">{{t.titulo}}</span><span style="display: block; font-size: 12.5px; color: var(--text-dim); margin-top: 2px">{{t.sub}}</span></span>
+                <span>{{t.badge}}</span>
+                <span style="font-size: 12.5px; font-weight: 600; color: oklch(0.50 0.15 295); white-space: nowrap">{{t.acao}}</span>
+              </a>
+            </sc-for>
+          </x-import>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Mensalidades de dezembro" note="Vencem todo dia 5 · PIX e boleto" pad="{{16}}">
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; color: var(--text-dim)">Recebido</span><span class="num" style="font-size: 15px; font-weight: 600">R$ 2.490 <span style="font-size: 12px; font-weight: 400; color: var(--text-dim)">de R$ 2.760</span></span></div>
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Progress" value="{{2490}}" max="{{2760}}" tone="success" size="{{6}}"></x-import>
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 4px">
+                  <div><div class="eyebrow">Em dia</div><div class="num" style="font-size: 14px">78</div></div>
+                  <div><div class="eyebrow">Inadimplentes</div><div class="num" style="font-size: 14px; color: var(--color-danger)">9</div></div>
+                  <div><div class="eyebrow">Sem mensalidade</div><div class="num" style="font-size: 14px">5</div></div>
+                </div>
+                <a href="AssocMensalidades.dc.html" style="font-size: 12.5px; font-weight: 600">Abrir mensalidades</a>
+              </div>
+            </x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Projetos de captação" note="R$ 18 mil em aportes recebidos em 2026" pad="{{4}}">
+              <sc-for list="{{projetos}}" as="p" hint-placeholder-count="4">
+                <a href="{{p.href}}" class="vg-row" style="display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border)">
+                  <span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 13px; font-weight: 500">{{p.nome}}</span><span style="display: block; font-size: 12px; color: var(--text-dim)">{{p.fonte}}</span></span>
+                  <span>{{p.badge}}</span>
+                </a>
+              </sc-for>
+            </x-import>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Agenda" note="Próximos 15 dias" pad="{{4}}">
+            <sc-for list="{{agenda}}" as="a" hint-placeholder-count="7">
+              <a href="{{a.href}}" class="vg-row" style="display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-top: 1px solid var(--border)">
+                <span style="flex: 0 0 44px; text-align: center; background: var(--bg-2); border-radius: 8px; padding: 4px 0"><span class="num" style="display: block; font-size: 15px; font-weight: 700; line-height: 1.1">{{a.dia}}</span><span style="display: block; font-size: 10.5px; font-weight: 600; color: var(--text-dim)">{{a.sem}}</span></span>
+                <span style="flex: 1 1 auto; min-width: 0"><span style="display: block; font-size: 13px; font-weight: 500">{{a.titulo}}</span><span style="display: block; font-size: 12px; color: var(--text-dim)">{{a.sub}}</span></span>
+              </a>
+            </sc-for>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Atalhos" pad="{{4}}">
+            <sc-for list="{{atalhos}}" as="s" hint-placeholder-count="6">
+              <a href="{{s.href}}" class="vg-row" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border); font-size: 13px">
+                <span>{{s.label}}</span><span style="font-size: 12px; color: var(--text-mute)">{{s.onde}}</span>
+              </a>
+            </sc-for>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const ic = (d) => h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d }));
+    return {
+      crumbs: [{ label: 'AGFESC Girassóis' }, { label: 'Visão geral' }],
+      stats: [{ value: '5', label: 'tarefas hoje', tone: 'warn' }, { value: '9', label: 'inadimplentes', tone: 'danger' }, { value: 'AGO 12/12', label: 'convocada' }],
+      badgeHoje: b('pendente', '5 abertas', 'warning'),
+      kpis: [
+        { label: 'Associadas ativas', value: '92', sub: '78 em dia', tone: 'primary', href: 'AssocAssociadas.dc.html', icon: ic('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8') },
+        { label: 'Inadimplência', value: '9', sub: 'R$ 270,00 em aberto', tone: 'rose', href: 'AssocMensalidades.dc.html', icon: ic('M12 8v4M12 16h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20') },
+        { label: 'Recebido no mês', value: 'R$ 2.490', sub: 'de R$ 2.760 previstos', tone: 'emerald', href: 'AssocMensalidades.dc.html', icon: ic('M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6') },
+        { label: 'Projetos', value: '4', sub: '1 prestação de contas', tone: 'violet', href: 'CaptProjetos.dc.html', icon: ic('M3 7h18M3 12h18M3 17h12') },
+      ],
+      hoje: [
+        { n: '1', titulo: 'Cobrar 9 associadas inadimplentes', sub: 'R$ 270,00 em aberto · 2ª via por WhatsApp para quem autorizou', badge: b('rejeitado', 'Atrasadas'), acao: 'Cobrar', href: 'AssocMensalidades.dc.html' },
+        { n: '2', titulo: 'Prestação de contas da Feira de artesanato', sub: 'Lei Paulo Gustavo · entregar até 08/12', badge: b('pendente', 'Vence em 6 dias', 'warning'), acao: 'Abrir prestação', href: 'CaptPrestacao.dc.html' },
+        { n: '3', titulo: 'AGO 2026 convocada para 12/12, 14h', sub: 'Conferir pauta e lista de presença', badge: b('pendente', 'Convocada'), acao: 'Ver assembleia', href: 'AssocAssembleias.dc.html' },
+        { n: '4', titulo: '2 certidões a vencer', sub: 'FGTS em 14/12 · federal (Receita) em 28/12', badge: b('pendente', 'Renovar', 'warning'), acao: 'Ver documentos', href: 'AssocDocumentos.dc.html' },
+        { n: '5', titulo: 'Maria Aparecida Souza: 2 documentos faltando', sub: 'Nº 0412 · sem eles a carteirinha não sai', badge: b('pendente', 'Faltam 2', 'warning'), acao: 'Ver documentos', href: 'AssocAssociadaDocs.dc.html' },
+      ],
+      projetos: [
+        { nome: 'Feira de artesanato', fonte: 'Lei Paulo Gustavo · contas até 08/12', badge: b('pendente', 'Prestação de contas', 'warning'), href: 'CaptPrestacao.dc.html' },
+        { nome: 'Oficinas de movimento', fonte: 'MROSC · R$ 48 mil', badge: b('pendente', 'Em elaboração'), href: 'CaptExigencias.dc.html' },
+        { nome: 'Cartilha da fibromialgia', fonte: 'Lei de incentivo · resultado 15/12', badge: b('aprovado', 'Inscrito'), href: 'CaptProjetos.dc.html' },
+        { nome: 'Emenda estadual', fonte: 'Indicada · aguardando empenho', badge: b('pendente', 'Aguardando', 'neutral'), href: 'CaptEmendas.dc.html' },
+      ],
+      agenda: [
+        { dia: '03', sem: 'QUI', titulo: 'Diretoria aprova as Oficinas', sub: 'Etapa do projeto MROSC', href: 'CaptExigencias.dc.html' },
+        { dia: '05', sem: 'SÁB', titulo: 'Vencem as mensalidades', sub: '92 títulos de R$ 30,00', href: 'AssocMensalidades.dc.html' },
+        { dia: '05', sem: 'SÁB', titulo: 'Inscrição das Oficinas (MROSC)', sub: 'Portal da prefeitura', href: 'CaptExigencias.dc.html' },
+        { dia: '08', sem: 'TER', titulo: 'Prestação de contas da Feira', sub: 'Lei Paulo Gustavo', href: 'CaptPrestacao.dc.html' },
+        { dia: '12', sem: 'SÁB', titulo: 'AGO 2026 · 14h', sub: 'Assembleia geral ordinária', href: 'AssocAssembleias.dc.html' },
+        { dia: '14', sem: 'SEG', titulo: 'Vence a certidão FGTS', sub: 'Renovar antes do edital', href: 'AssocDocumentos.dc.html' },
+        { dia: '15', sem: 'TER', titulo: 'Resultado da Cartilha', sub: 'Lei de incentivo', href: 'CaptProjetos.dc.html' },
+      ],
+      atalhos: [
+        { label: 'Nova associada', onde: 'Associadas', href: 'AssocAssociadas.dc.html' },
+        { label: 'Mensagens do WhatsApp', onde: 'Atendimento', href: 'EmpAtendimento.dc.html' },
+        { label: 'Convocar assembleia', onde: 'Assembleias', href: 'AssocConvocar.dc.html' },
+        { label: 'Enviar documento', onde: 'Documentos', href: 'AssocDocumentos.dc.html' },
+        { label: 'Novo projeto', onde: 'Captação', href: 'CaptNovoProjeto.dc.html' },
+        { label: 'Relatórios', onde: 'Associação', href: 'AssocRelatorios.dc.html' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
