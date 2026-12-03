@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1283,
-    "edges": 1725,
+    "nodes": 1284,
+    "edges": 1726,
     "by_node_type": {
       "module": 62,
       "table": 156,
       "adr": 164,
-      "component": 779,
+      "component": 780,
       "api": 122
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 126,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 780,
+      "hasComponent": 781,
       "dependsOn": 209,
       "delegatesTo": 166,
       "migratesTo": 1,
@@ -5233,6 +5233,13 @@
       "module": "Juridico",
       "name": "Caixa de casos do advogado e perfil OAB",
       "desc": "CasosController"
+    },
+    {
+      "id": "component:Juridico/EscritorioProvasController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioProvasController",
+      "desc": "provas do caso do escritório: envio com sha256 e download com registro de acesso (US-JURIDICO-016)"
     },
     {
       "id": "component:Juridico/Instalação 1-clique, pacote e menu",
@@ -16407,6 +16414,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Caixa de casos do advogado e perfil OAB",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioProvasController",
       "type": "hasComponent",
       "source": "contains"
     },

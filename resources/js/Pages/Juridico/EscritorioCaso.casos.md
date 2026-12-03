@@ -31,6 +31,36 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-02`.
 - **Status: 🧪**
 
+## UC-ESCAS-03 · Visão geral conta só o que existe · `must`
+- **Aceite:** Dado o caso sem prova e sem quesito do benefício · Quando a aba Visão geral abre · Então não mostra porcentagem nem lacuna inventada. Dado dois quesitos do benefício, um com prova forte e outro cuja última ligação é parcial · Então completude 50% e 1 lacuna.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-03`.
+- **Status: 🧪**
+
+## UC-ESCAS-04 · CNIS, procuração e prazos do J1 no caso do escritório · `must`
+- **Aceite:** Dado o caso do escritório da 98 · Quando o advogado inclui um prazo e gera a procuração pelas ações do J1 · Então os dois ficam no caso e aparecem na Visão geral, com a seção do CNIS; o mesmo caminho para o caso da 99 dá 404 e não grava nada.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-04`.
+- **Status: 🧪**
+
+## UC-ESCAS-05 · Catálogo de quesitos-guia por benefício, sem edição · `must`
+- **Aceite:** Dado o catálogo v1 carregado pela migration · Quando se pede os quesitos de cada benefício pretendido · Então PcD traz D01..D10, incapacidade 12 e BPC 12 (PcD + 2), todos marcados como guia; mudar ou apagar um quesito é recusado (vira versão nova).
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-05`.
+- **Status: 🧪**
+
+## UC-ESCAS-06 · Ligar prova ao quesito na matriz · `must`
+- **Aceite:** Dado o caso da 98 com uma prova · Quando o advogado liga a prova a um quesito do benefício com uma força · Então a ligação é gravada com quem registrou, a matriz mostra a situação pela última ligação de cada par, e “Sem prova” desfaz sem apagar a linha. Prova de outra empresa, quesito de outro benefício ou força inexistente são recusados.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-06`.
+- **Status: 🧪**
+
+## UC-ESCAS-07 · Enviar e baixar prova do escritório · `must`
+- **Aceite:** Dado o caso da 98 · Quando o advogado envia um PDF ou imagem com tipo, título e data · Então o arquivo fica no disco privado na pasta da empresa e do caso, com sha256 e leitura pendente, e envio e download ficam no registro de acesso. Arquivo de outro formato ou tipo inexistente são recusados; a 99 não baixa a prova da 98 nem a 98 envia para o caso da 99.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-07`.
+- **Status: 🧪**
+
+## UC-ESCAS-08 · Linha do tempo única e lista de provas · `must`
+- **Aceite:** Dado um evento do cliente de 2024, um laudo de 2025 e uma receita sem data · Quando a aba Linha do tempo abre · Então aparecem nessa ordem, com o marco destacado; a aba Provas lista as provas e grava a leitura no registro de acesso.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-08`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -39,3 +69,7 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-02 · [CC] UC-ESCAS-03 (painel da Visão geral), US-JURIDICO-014.
+- 2026-12-02 · [CC] UC-ESCAS-04 (ações do J1 no caso do escritório, sem cópia de código), US-JURIDICO-014.
+- 2026-12-02 · [CC] UC-ESCAS-05/06 (catálogo de quesitos-guia e matriz), US-JURIDICO-017.
+- 2026-12-02 · [CC] UC-ESCAS-07/08 (provas e linha do tempo), US-JURIDICO-016.

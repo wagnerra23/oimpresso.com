@@ -10,6 +10,7 @@ contains:
   - "Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"
   - "Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — EscritorioController, ADR 0468"
+  - "EscritorioProvasController — provas do caso do escritório: envio com sha256 e download com registro de acesso (US-JURIDICO-016)"
 not_contains:
   - "Cálculo do valor do benefício, RMI, revisões e atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)"
   - "Dossiê, pedidos, documentos do associado e simulador LC 142 → Direitos (lidos pelo Model do dono)"

@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Entities\Cnis;
 use Modules\Juridico\Services\Cnis\LeitorCnis;
 use Modules\Juridico\Services\ExportacaoParaCalculo;
@@ -30,8 +31,8 @@ class CnisController extends Controller
     public function importar(Request $request, int $id): RedirectResponse
     {
         $user = $request->user();
-        $caso = $this->acesso->casoOuFalha($id, $user);
-        abort_unless($caso->autorizacao->libera('cnis'), 403, 'O associado não liberou o CNIS para este caso.');
+        $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $user);
+        abort_unless($caso->origem === Caso::ORIGEM_ESCRITORIO || $caso->autorizacao->libera('cnis'), 403, 'O associado não liberou o CNIS para este caso.');
         $dados = $request->validate([
             'texto' => ['required', 'string', 'max:200000'],
             'pdf' => ['nullable', 'file', 'mimes:pdf', 'max:'.(int) config('juridico.cnis_max_kb', 5120)],
@@ -70,8 +71,8 @@ class CnisController extends Controller
     public function exportar(Request $request, int $id, string $destino): BinaryFileResponse
     {
         $user = $request->user();
-        $caso = $this->acesso->casoOuFalha($id, $user);
-        abort_unless($caso->autorizacao->libera('cnis'), 403, 'O associado não liberou o CNIS para este caso.');
+        $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $user);
+        abort_unless($caso->origem === Caso::ORIGEM_ESCRITORIO || $caso->autorizacao->libera('cnis'), 403, 'O associado não liberou o CNIS para este caso.');
         $leitura = Cnis::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByDesc('id')->first();
         abort_if($leitura === null, 404, 'Leia o CNIS antes de exportar.');
 

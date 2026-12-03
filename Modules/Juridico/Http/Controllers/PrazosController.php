@@ -27,7 +27,7 @@ class PrazosController extends Controller
     public function store(Request $request, int $id): RedirectResponse
     {
         $user = $request->user();
-        $caso = $this->acesso->casoOuFalha($id, $user);
+        $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $user);
         $dados = $request->validate([
             'tipo' => ['required', Rule::in(array_keys((array) config('juridico.tipos_prazo')))],
             'descricao' => ['required', 'string', 'max:160'],
@@ -56,7 +56,7 @@ class PrazosController extends Controller
     public function cumprir(Request $request, int $id, int $prazo): RedirectResponse
     {
         $user = $request->user();
-        $caso = $this->acesso->casoOuFalha($id, $user);
+        $caso = $this->acesso->casoDeTrabalhoOuFalha($id, $user);
         $p = Prazo::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($prazo);
         if ($p->cumprido_em === null) {
             $p->forceFill(['cumprido_em' => now(), 'cumprido_por' => (int) $user->getAuthIdentifier()])->save();

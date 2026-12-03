@@ -127,6 +127,22 @@ class JuridicoAcesso
     }
 
     /**
+     * Caso em que as ações do J1 (CNIS, procuração e contrato, prazos) trabalham: o da associação, com a
+     * autorização ativa do advogado, ou o do escritório da empresa da sessão quando o modo escritório está
+     * ativo (US-JURIDICO-014). Fora disso, 404.
+     */
+    public function casoDeTrabalhoOuFalha(int $id, Authenticatable $user): Caso
+    {
+        $daAssociacao = $this->casos($user)->whereKey($id)->first();
+        if ($daAssociacao !== null) {
+            return $daAssociacao;
+        }
+        abort_unless($this->escritorioAtivo((int) session('user.business_id')), 404);
+
+        return $this->casoDoEscritorioOuFalha($id);
+    }
+
+    /**
      * Planos em que a equipe pode registrar a escolha do associado: o alcance do LinhaCuidado.
      *
      * @return Builder<Plano>
