@@ -26,20 +26,20 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1272,
-    "edges": 1713,
+    "nodes": 1273,
+    "edges": 1714,
     "by_node_type": {
       "module": 62,
       "table": 156,
       "adr": 164,
       "component": 772,
-      "api": 118
+      "api": 119
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 122,
+      "providesApi": 123,
       "charteredByAdr": 30,
       "governedByAdr": 102,
       "hasComponent": 772,
@@ -1578,6 +1578,14 @@
       "prefix": "/contact/*",
       "providers": [
         "Crm"
+      ]
+    },
+    {
+      "id": "api:/convite/profissional/{token}",
+      "type": "api",
+      "prefix": "/convite/profissional/{token}",
+      "providers": [
+        "Clinica"
       ]
     },
     {
@@ -11965,6 +11973,12 @@
     {
       "from": "module:Clinica",
       "to": "api:/clinica",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "api:/convite/profissional/{token}",
       "type": "providesApi",
       "source": "url_prefixes"
     },

@@ -2,7 +2,7 @@
 id: requisitos-clinica-briefing
 module: Clinica
 status: em-construcao
-status_nota: "PR C4 (ADR 0474): clínica do profissional indicada pelo paciente — cadastro no Grátis, convite do paciente, compartilhamento por profissional, níveis, planos em breve e painel de indicações. O C3 (#11838) já está no main; o C2 (#11836) segue em PR."
+status_nota: "PR C4 (ADR 0474): clínica do profissional indicada pelo paciente — cadastro no Grátis, convite do paciente, compartilhamento por profissional, níveis, planos em breve e painel de indicações. O C3 (#11838) e o C2 (#11836) já estão no main."
 updated_at: "2026-12-03"
 ---
 
@@ -26,4 +26,4 @@ com o paciente. O paciente escolhe o que cada profissional vê e pode tirar na h
 
 - Com o C3 no main, o teste `C4-02 · UC-CLINCAD-03` (conselho conferido pelo C3) roda; o E2E C4-08 roda no e2e-gate (fixture `c3=true`).
 - Preço do plano de gestão: sai do piloto (nunca inventado).
-- Profissional que já tem conta (C3) aceitando convite: hoje cria conta nova na clínica.
+- Profissional que já tem conta (C3) aceitando convite: o cadastro recusa o e-mail e o usuário repetidos e manda usar "Esqueci a senha"; falta o caminho de aceitar o convite com a conta que ele já tem.

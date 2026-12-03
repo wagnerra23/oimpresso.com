@@ -2,7 +2,7 @@
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
 version: "0.8.0"
-last_updated: "2026-11-30"
+last_updated: "2026-12-03"
 owners: [W]
 status: rascunho
 status_nota: "US-NP-001 a 005 e 007 a 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference, caixa de entrada com np_recursos_fhir e Provenance, quem recebeu + revogar no portal); 006 a fazer"
@@ -222,11 +222,11 @@ related_adrs:
 
 ### US-NP-011 · Compartilhamento autorizado pelo paciente, profissional por profissional — **P0**
 
-**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_12_03_500001_create_np_compartilhamentos.php` · `Modules/NucleoPaciente/Support/ConvitesProfissionais.php` · `Modules/NucleoPaciente/Support/Compartilhamentos.php` · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` · `Modules/NucleoPaciente/Contracts/FonteDoPaciente.php` · verificado@4db4c39 (2026-12-03)
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D2..D5 (emenda à 0459 D3) · PR C4
+
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_12_03_500001_create_np_compartilhamentos.php` · `Modules/NucleoPaciente/Support/ConvitesProfissionais.php` · `Modules/NucleoPaciente/Support/Compartilhamentos.php` · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` · `Modules/NucleoPaciente/Contracts/FonteDoPaciente.php` · verificado@99cf2da (2026-12-03)
 
 **Testado em:** `Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php`
-
-> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D2..D5 (emenda à 0459 D3) · PR C4
 
 **Objetivo:** o paciente convida o profissional dele e decide o que ele vê, sem copiar banco entre empresas.
 

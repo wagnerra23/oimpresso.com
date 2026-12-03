@@ -36,11 +36,11 @@ related_adrs:
 
 ### US-CLIN-001 · Clínica nasce no Grátis, pelo site ou pelo convite do paciente — **P0**
 
-**Implementado em:** `Modules/Clinica/Http/Controllers/CadastroProfissionalController.php` · `Modules/Clinica/Services/CriarClinica.php` · `app/Services/VivaFibro/NovaEmpresa.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Public/SouProfissional.tsx` · verificado@4db4c39 (2026-12-03)
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D1, D2, D7, D8 · C4-01, C4-02, C4-12
+
+**Implementado em:** `Modules/Clinica/Http/Controllers/CadastroProfissionalController.php` · `Modules/Clinica/Services/CriarClinica.php` · `app/Services/VivaFibro/NovaEmpresa.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Public/SouProfissional.tsx` · verificado@99cf2da (2026-12-03)
 
 **Testado em:** `Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php`
-
-> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D1, D2, D7, D8 · C4-01, C4-02, C4-12
 
 **DoD:** o link do convite abre enquanto vale e uma vez só; usado, vencido ou adulterado dá o mesmo aviso; a
 empresa nasce por `NovaEmpresa` com o pacote de preço zero; a ficha da clínica guarda origem, plano `gratis`
@@ -50,22 +50,22 @@ nenhum preço nem cobrança.
 
 ### US-CLIN-002 · Hoje da clínica — **P0**
 
-**Implementado em:** `Modules/Clinica/Http/Controllers/ClinicaController.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Hoje.tsx` · `Modules/Clinica/Http/Middleware/ClinicaLiberada.php` · verificado@4db4c39 (2026-12-03)
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D6 · C4-06, C4-09
+
+**Implementado em:** `Modules/Clinica/Http/Controllers/ClinicaController.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Hoje.tsx` · `Modules/Clinica/Http/Middleware/ClinicaLiberada.php` · verificado@99cf2da (2026-12-03)
 
 **Testado em:** `Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php`
-
-> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D6 · C4-06, C4-09
 
 **DoD:** pacientes da própria clínica (indicados e atendidos), registros pendentes para quem supervisiona e o
 plano; a Recepção vê só nomes; a clínica A nunca lista paciente da B.
 
 ### US-CLIN-003 · Ficha do paciente e prontuário da clínica — **P0**
 
-**Implementado em:** `Modules/Clinica/Services/Atendimentos.php` · `Modules/Clinica/Entities/Atendimento.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Paciente.tsx` · verificado@4db4c39 (2026-12-03)
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D4, D5, D7 · C4-03, C4-04, C4-05, C4-08, C4-10, C4-11
+
+**Implementado em:** `Modules/Clinica/Services/Atendimentos.php` · `Modules/Clinica/Entities/Atendimento.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Paciente.tsx` · verificado@99cf2da (2026-12-03)
 
 **Testado em:** `Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaFluxoIndicacaoContratoTest.php`
-
-> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D4, D5, D7 · C4-03, C4-04, C4-05, C4-08, C4-10, C4-11
 
 **DoD:** só o que o paciente liberou para ESTE profissional aparece, lido na hora; revogado some na hora e o
 que a clínica escreveu fica; escrever exige nível e conselho conferido; supervisionado fica pendente até o
@@ -74,33 +74,33 @@ plano só como fato.
 
 ### US-CLIN-004 · Equipe e níveis de acesso — **P0**
 
-**Implementado em:** `Modules/Clinica/Http/Controllers/EquipeController.php` · `Modules/Clinica/Services/NiveisDaClinica.php` · `Modules/Clinica/Config/config.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Equipe.tsx` · verificado@4db4c39 (2026-12-03)
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D6 · C4-09, C4-10
+
+**Implementado em:** `Modules/Clinica/Http/Controllers/EquipeController.php` · `Modules/Clinica/Services/NiveisDaClinica.php` · `Modules/Clinica/Config/config.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Equipe.tsx` · verificado@99cf2da (2026-12-03)
 
 **Testado em:** `Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php`
-
-> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D6 · C4-09, C4-10
 
 **DoD:** 5 níveis como papéis do Spatie por clínica; a matriz nível × ação é dado e é testada pela rota; só o
 Responsável técnico mexe na equipe; supervisor tem de ser da mesma clínica.
 
 ### US-CLIN-005 · Planos: Grátis e gestão "em breve" — **P1**
 
-**Implementado em:** `Modules/Clinica/Http/Controllers/PlanosController.php` · `Modules/Clinica/Entities/Interesse.php` · `Modules/Clinica/Resources/js/Pages/Clinica/EmBreve.tsx` · verificado@4db4c39 (2026-12-03)
+> owner: wagner · priority: p1 · status: done · type: story · ADR 0474 D8 · C4-07, C4-12
+
+**Implementado em:** `Modules/Clinica/Http/Controllers/PlanosController.php` · `Modules/Clinica/Entities/Interesse.php` · `Modules/Clinica/Resources/js/Pages/Clinica/EmBreve.tsx` · verificado@99cf2da (2026-12-03)
 
 **Testado em:** `Modules/Clinica/Tests/Feature/ClinicaComercialContratoTest.php`
-
-> owner: wagner · priority: p1 · status: done · type: story · ADR 0474 D8 · C4-07, C4-12
 
 **DoD:** agenda, lembretes, financeiro e NFS-e abrem a tela do que a clínica ganha, sem preço; "Quero saber
 quando sair" grava uma linha por clínica; o prontuário continua livre.
 
 ### US-CLIN-006 · Painel de indicações da plataforma — **P1**
 
-**Implementado em:** `Modules/Clinica/Http/Controllers/PlataformaController.php` · `Modules/Clinica/Services/IndicacoesDaPlataforma.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Plataforma/Indicacoes.tsx` · verificado@4db4c39 (2026-12-03)
+> owner: wagner · priority: p1 · status: done · type: story · ADR 0474 D9 · C4-13
+
+**Implementado em:** `Modules/Clinica/Http/Controllers/PlataformaController.php` · `Modules/Clinica/Services/IndicacoesDaPlataforma.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Plataforma/Indicacoes.tsx` · verificado@99cf2da (2026-12-03)
 
 **Testado em:** `Modules/Clinica/Tests/Feature/ClinicaComercialContratoTest.php`
-
-> owner: wagner · priority: p1 · status: done · type: story · ADR 0474 D9 · C4-13
 
 **DoD:** convites (enviados, aceitos, em aberto, vencidos), clínicas (total, ativas em 30 dias, por origem),
 autorizações e interesse, por semana; só o administrador do sistema; nenhum nome nem dado clínico.

@@ -20,7 +20,8 @@ owner: wagner
 status: em construção
 url_prefixes:
   - /clinica (Hoje; /clinica/pacientes/{id}; /clinica/equipe; /clinica/{agenda|lembretes|financeiro|nfse} em breve; /clinica/interesse)
-  - /cadastro/profissional e /convite/profissional/{token} (públicas)
+  - /cadastro/profissional (pública)
+  - /convite/profissional/{token} (pública)
   - /clinica-plataforma/indicacoes (administrador do sistema)
 ---
 
@@ -36,7 +37,11 @@ para o profissional usar na própria clínica, indicado pelo paciente, grátis a
 
 A clínica é dona do prontuário dela (atendimentos, nota privada), da equipe e dos níveis, e do interesse
 nos planos. O que é do paciente (convite, autorização, o que ele liberou) é do NucleoPaciente; a clínica
-lê só por `LeituraCompartilhada` e escreve no plano só por `Compartilhamentos::escreverNoPlano`.
+lê o convite por `ConvitesProfissionais`, as autorizações por `Compartilhamentos::daClinica` e o que o
+paciente liberou por `LeituraCompartilhada`, e escreve no plano só por `Compartilhamentos::escreverNoPlano`.
+Exceção conhecida: o painel de indicações da plataforma (`IndicacoesDaPlataforma`) ainda lê
+`np_convites_profissional` e `np_compartilhamentos` direto por `DB::table` — dívida a trocar por
+serviço do NucleoPaciente.
 
 ## Referências
 

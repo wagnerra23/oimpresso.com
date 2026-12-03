@@ -299,11 +299,11 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 
 ### US-ASSOC-029 · Meus profissionais: o associado convida e decide o que cada um vê — **P0**
 
-**Implementado em:** `Modules/Associacoes/Http/Controllers/PortalProfissionaisController.php` · `Modules/Associacoes/Http/Controllers/ProfissionaisDoAssociadoController.php` · `Modules/Associacoes/Services/FonteDoAssociado.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.tsx` · verificado@4db4c39 (2026-12-03)
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 · PR C4 (C4-01, C4-04, C4-05, C4-08, C4-11)
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/PortalProfissionaisController.php` · `Modules/Associacoes/Http/Controllers/ProfissionaisDoAssociadoController.php` · `Modules/Associacoes/Services/FonteDoAssociado.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.tsx` · verificado@99cf2da (2026-12-03)
 
 **Testado em:** `Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaFluxoIndicacaoContratoTest.php`
-
-> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 · PR C4 (C4-01, C4-04, C4-05, C4-08, C4-11)
 
 **Meta:** o associado indica o profissional que cuida dele, escolhe o que cada um vê e tira na hora.
 
@@ -329,7 +329,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
 - 2026-12-03 · v2.2 — US-ASSOC-027 (PR C2 · Comercialização): portal do associado com carteirinha digital conferível por QR, laudo da equipe sem nota privada, guia de direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite (desligados por padrão). Testes C2-01..C2-07.
 
-- 2026-12-03 · v1.10 — PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
+- 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 
 ## Referências
 
