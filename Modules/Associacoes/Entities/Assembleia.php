@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $situacao
  * @property int|null $ata_documento_id
  * @property int|null $created_by
+ * @property bool $avisar_whatsapp
+ * @property bool $mostrar_no_portal
  * @property array<int, array{item: string, favor?: int|null, contra?: int|null, abstencao?: int|null, resultado?: string|null}>|null $deliberacoes
  * @property-read Associacao $associacao
  * @property-read \Illuminate\Database\Eloquent\Collection<int, PresencaAssembleia> $presencas
@@ -41,6 +43,8 @@ class Assembleia extends Model
     protected $fillable = [
         'business_id', 'associacao_id', 'tipo', 'data', 'local', 'pauta', 'edital_publicado_em',
         'situacao', 'ata_documento_id', 'created_by', 'deliberacoes',
+        // US-ASSOC-029: chaves da convocação.
+        'avisar_whatsapp', 'mostrar_no_portal',
     ];
 
     /** Resultados possíveis de cada item da pauta (canvas AssocAssembleias). */
@@ -50,6 +54,8 @@ class Assembleia extends Model
         'data' => 'datetime',
         'edital_publicado_em' => 'date',
         'deliberacoes' => 'array',
+        'avisar_whatsapp' => 'boolean',
+        'mostrar_no_portal' => 'boolean',
     ];
 
     public function associacao(): BelongsTo

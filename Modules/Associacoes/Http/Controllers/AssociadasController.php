@@ -212,7 +212,7 @@ class AssociadasController extends Controller
             fn (string $f) => filter_var($dados['consentimentos'][$f] ?? false, FILTER_VALIDATE_BOOLEAN),
         ));
 
-        DB::transaction(function () use ($dados, $biz, $novo, $user, $contactUtil, $aceites) {
+        $associada = DB::transaction(function () use ($dados, $biz, $novo, $user, $contactUtil, $aceites) {
             $contactId = $novo === null ? (int) $dados['contact_id'] : $this->criarContato($contactUtil, $biz, (int) $user->id, $novo);
 
             $associada = Associada::query()->create([
@@ -225,9 +225,24 @@ class AssociadasController extends Controller
             foreach ($aceites as $f) {
                 $this->consentimentos->conceder($associada, $f, 'cadastro');
             }
+
+            return $associada;
         });
 
-        return redirect()->route('associacoes.associadas.index')->with('success', 'Associada cadastrada.');
+        // US-ASSOC-029 · "Gerar para novas associadas": com a chave ligada na regra da mensalidade, a
+        // associada já sai com a assinatura. Fora da transação do cadastro: se o Financeiro recusar,
+        // o cadastro fica e a tela avisa o motivo (dá para gerar depois, na ficha dela).
+        try {
+            $gerada = app(MensalidadesDaAssociada::class)->gerarSeAutomatica($associada);
+        } catch (\DomainException $e) {
+            return redirect()->route('associacoes.associadas.index')
+                ->with('success', 'Associada cadastrada.')
+                ->with('warning', 'A mensalidade não foi gerada: '.$e->getMessage());
+        }
+
+        return redirect()->route('associacoes.associadas.index')->with('success', $gerada === null
+            ? 'Associada cadastrada.'
+            : 'Associada cadastrada, já com a mensalidade. Primeiro vencimento: '.\Illuminate\Support\Carbon::parse($gerada['vencimento'])->format('d/m/Y').'.');
     }
 
     /** @return list<array{id: int, nome: string, cidade: string}> */

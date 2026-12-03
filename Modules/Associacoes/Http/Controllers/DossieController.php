@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Associacoes\Entities\Assembleia;
 use Modules\Associacoes\Entities\Associacao;
+use Modules\Associacoes\Entities\Associada;
+use Modules\Associacoes\Services\MensalidadesDaAssociada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\BibliotecaDeLeis;
 use Modules\Associacoes\Services\CobrancaVivaFibro;
@@ -80,7 +83,55 @@ class DossieController extends Controller
             'emendas' => $this->emendas($biz, $a),
             'interno' => $rede ? $this->interno($biz, $a) : null,
             'podeEditar' => $rede && $this->podeEditar($request),
+            // US-ASSOC-029 (canvas AssocDossie): o retrato da gestão — associadas, diretoria, dinheiro
+            // da mensalidade e assembleias. Tudo lido do sistema, na empresa da sessão.
+            'gestao' => $this->gestao($biz, $a),
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function gestao(int $biz, Associacao $a): array
+    {
+        $mensal = app(MensalidadesDaAssociada::class);
+        $ativas = Associada::query()->where('business_id', $biz)->where('associacao_id', (int) $a->id)
+            ->where('situacao', 'ativa')->pluck('contact_id')->map('intval')->values()->all();
+        $titulos = $mensal->titulosDeMensalidade($biz, $ativas);
+        $mes = now()->format('Y-m');
+        $hoje = now()->toDateString();
+        $doMes = $titulos->filter(fn ($t) => (string) $t->competencia_mes === $mes || substr((string) $t->vencimento, 0, 7) === $mes);
+        $vencidos = $titulos->filter(fn ($t) => in_array($t->status, ['aberto', 'parcial'], true) && (string) $t->vencimento < $hoje);
+        $contaId = $mensal->contaQueRecebe($biz, (int) $a->id);
+        $conta = $contaId === null ? null : collect($mensal->contasDoFinanceiro($biz))->firstWhere('id', $contaId);
+
+        $assembleias = Schema::hasTable('assoc_assembleias')
+            ? Assembleia::query()->where('business_id', $biz)->where('associacao_id', (int) $a->id)->orderByDesc('data')->limit(50)->get()
+            : collect();
+        $proxima = $assembleias->filter(fn (Assembleia $x) => $x->situacao === 'convocada' && $x->data->gte(now()->startOfDay()))->sortBy('data')->first();
+
+        return [
+            'ativas' => count($ativas),
+            'diretoria' => is_array($a->diretoria) ? $a->diretoria : [],
+            'diretoria_atualizada_em' => $a->diretoria_atualizada_em?->toDateString(),
+            'financas' => [
+                'mes' => $mes,
+                'previsto' => round((float) $doMes->sum('valor_total'), 2),
+                'recebido' => round((float) $doMes->where('status', 'quitado')->sum('valor_total'), 2),
+                'em_aberto' => round((float) $vencidos->sum('valor_aberto'), 2),
+                'inadimplentes' => $vencidos->pluck('cliente_id')->unique()->count(),
+                'regra_valor' => $a->mensalidade_valor !== null ? (float) $a->mensalidade_valor : null,
+                'conta' => $conta['nome'] ?? null,
+            ],
+            'assembleias' => $assembleias->take(4)->map(fn (Assembleia $x) => [
+                'id' => (int) $x->id,
+                'tipo' => $x->tipo,
+                'data' => $x->data->format('Y-m-d\TH:i'),
+                'situacao' => $x->situacao === 'realizada' && $x->ata_documento_id === null ? 'sem_ata' : $x->situacao,
+                'edital_publicado_em' => $x->edital_publicado_em?->toDateString(),
+            ])->values()->all(),
+            'assembleias_no_ano' => $assembleias->filter(fn (Assembleia $x) => $x->data->year === now()->year && $x->situacao !== 'cancelada')->count(),
+            'proxima_assembleia' => $proxima?->data->format('Y-m-d\TH:i'),
+            'atualizado_em' => $hoje,
+        ];
     }
 
     public function notas(Request $request, int $id): RedirectResponse
@@ -162,7 +213,9 @@ class DossieController extends Controller
     }
 
     /**
-     * Prazos do MROSC (Lei 13.019/2014, art. 33, V, a): 1, 2 e 3 anos de CNPJ.
+     * Prazos do MROSC (Lei 13.019/2014, art. 33, V, a): no mínimo 1 ano de CNPJ com os Municípios,
+     * 2 anos com o Distrito Federal e 3 anos com os Estados e a União (US-ASSOC-029 corrigiu o Estado,
+     * que estava com 2).
      *
      * @return list<array{ente: string, anos: int, a_partir_de: string|null, pode: bool}>
      */
@@ -170,7 +223,7 @@ class DossieController extends Controller
     {
         $hoje = ($hoje ?? CarbonImmutable::today())->startOfDay();
         $saida = [];
-        foreach (['Município' => 1, 'Estado' => 2, 'União' => 3] as $ente => $anos) {
+        foreach (['Município' => 1, 'Distrito Federal' => 2, 'Estado' => 3, 'União' => 3] as $ente => $anos) {
             $data = $fundada?->startOfDay()->addYears($anos);
             $saida[] = [
                 'ente' => $ente,

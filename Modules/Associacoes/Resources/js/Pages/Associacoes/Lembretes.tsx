@@ -20,6 +20,7 @@ import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
+import { VazioSemPermissao } from './_components/VaziosDaGestao';
 
 interface Lembrete { chave: string; rotulo: string; ativo: boolean; canal: string; modelo: string }
 interface Props { pode_editar: boolean; canais: string[]; lembretes: Lembrete[]; envio_ligado: boolean }
@@ -66,6 +67,8 @@ export default function Lembretes({ pode_editar, canais, lembretes, envio_ligado
       <div data-contract="cabecalho">
         <AssociacaoHeader active="mensalidades" title="Lembretes automáticos" subtitle="Quando e como a associada é lembrada da mensalidade e das assembleias" />
       </div>
+      {/* US-ASSOC-029 (canvas AssocVazios · sem permissão): os lembretes são configuração da diretoria. */}
+      {!pode_editar ? <VazioSemPermissao descricao="Os lembretes são configurados pela diretoria. Peça à presidente para liberar o acesso em Configurações › Usuários." /> : (
       <Stack gap={4} className="p-4">
         {!envio_ligado && (
           <Alert data-contract="aviso-envio">
@@ -75,6 +78,7 @@ export default function Lembretes({ pode_editar, canais, lembretes, envio_ligado
         )}
         {lembretes.map((l) => <CartaoLembrete key={l.chave} l={l} podeEditar={pode_editar} canais={canais} />)}
       </Stack>
+      )}
     </div>
   );
 }

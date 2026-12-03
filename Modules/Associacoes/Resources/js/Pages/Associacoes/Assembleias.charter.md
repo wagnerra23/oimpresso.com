@@ -3,9 +3,9 @@ id: modules-associacoes-pages-associacoes-assembleias-charter
 page: /associacoes/assembleias
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Assembleias.tsx
 owner: wagner
-related_us: [US-ASSOC-025]
+related_us: [US-ASSOC-025, US-ASSOC-029]
 status: draft
-last_validated: "2026-12-02"
+last_validated: "2026-12-03"
 parent_module: Associacoes
 related_prototype: "n/a (herda PT-01 Lista com painel de detalhe; o layout aprovado por [W] chega depois — backend e contrato primeiro)"
 related_adrs: [93, 358, 451, 464, 470]
@@ -31,6 +31,8 @@ Convocar a assembleia, saber quem veio, provar o quórum e sair com a ata pronta
 
 - Lista das assembleias da associação, com tipo, data, local, situação e presentes — UC-ASSOCG-00.
 - Convocar: ordinária ou extraordinária, data, local, pauta e data do edital — UC-ASSOCG-01.
+- "Edital e aviso": Avisar por WhatsApp (só monta a mensagem e o link wa.me; o envio automático não existe e a tela diz isso) e Mostrar no portal da associada — UC-ASSOCG-11, UC-ASSOCG-12.
+- Vazio com Convocar a primeira e aviso de quórum não atingido — UC-ASSOCG-13.
 - Presença marcada entre as associadas ATIVAS da associação; quórum presentes/ativas — UC-ASSOCG-02.
 - Registrar como realizada e gerar a ata em PDF, que vai para os documentos da associação — UC-ASSOCG-03.
 - Cancelar; regras de situação — UC-ASSOCG-04.

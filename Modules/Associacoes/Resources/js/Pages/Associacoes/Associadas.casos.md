@@ -5,9 +5,9 @@ irmaos: Associadas.charter.md (lei) · Associadas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite, mostrar celular inteiro ou vazar associada de uma associação para outra é dano real a quem a rede existe para proteger.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
-related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
+related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-029]
 ---
 
 # Casos de Uso & Aceite — Associações · Associadas (`/associacoes/associadas`)
@@ -38,6 +38,8 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
 | UC-ASSOCI-16 | situação, histórico e link do Financeiro na ficha da associada | must | `AssociacoesMensalidadeContratoTest` |
 | UC-ASSOCI-17 | a flag só abre para a mensalidade (opção a) | must | `AssociacoesMensalidadeContratoTest` |
 | UC-ASSOCI-18 | aba Mensalidade na página da associada e contagem dos KPIs | must | `AssociacoesMensalidadeContratoTest` |
+| UC-ASSOCI-19 | gerar para novas associadas | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-ASSOCI-20 | vazio: primeira vez × filtro | must | `AssociacoesGestaoCompletaContratoTest` |
 
 ---
 
@@ -180,4 +182,14 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
 ## UC-ASSOCI-18 · Página da associada e KPIs · `must`
 - **Aceite:** A página da associada (dossiê do paciente) traz a aba Mensalidade com situação e histórico; a lista traz a contagem em dia, atrasada e sem mensalidade.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMensalidadeContratoTest.php`
+- **Status: 🧪**
+
+## UC-ASSOCI-19 · gerar para novas associadas · `must`
+- **Aceite:** Dado a chave "Gerar para novas associadas" ligada · Quando cadastra uma associada · Então ela já sai com a assinatura da mensalidade; desligada, só o cadastro. Se o Financeiro recusar, o cadastro fica e a tela avisa o motivo.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCI-19` (US-ASSOC-029).
+- **Status: 🧪**
+
+## UC-ASSOCI-20 · vazio: primeira vez × filtro · `must`
+- **Aceite:** Sem associada · Então a tela mostra "Nenhuma associada ainda" com Nova associada; com filtro sem resultado, "Limpar filtros".
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCI-20` (US-ASSOC-029).
 - **Status: 🧪**
