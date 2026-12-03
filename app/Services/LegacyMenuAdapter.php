@@ -436,6 +436,8 @@ class LegacyMenuAdapter
             '/suporte',
             // Sistema › Fluxos e regras (ADR 0435).
             '/fluxos',
+            // Vendas › Devoluções: lista e registro das ocorrências (ADR 0465, onda 1 passo 4).
+            '/vendas/devolucoes',
             // Adicione aqui conforme migrar telas.
         ];
         // Dashboard do Ponto é `/ponto` exato (não prefixo) — o startsWith pegaria

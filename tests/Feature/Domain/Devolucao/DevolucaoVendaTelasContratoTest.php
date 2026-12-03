@@ -23,6 +23,13 @@ use Tests\Support\EstoqueFixture;
  *   POST   /vendas/devolucoes/{id}/confirmar|receber|cancelar · DELETE /vendas/devolucoes/{id}
  *   GET|PUT /vendas/devolucoes/configuracao           → SellReturn/Ocorrencias/Destinos (UC-DVDES-*)
  *
+ * Passo 4 (as funções que só as telas antigas tinham):
+ *   POST   /vendas/devolucoes/venda/{venda}/previa    → prévia financeira (UC-DVREG-09)
+ *   POST   /vendas/devolucoes/venda/{venda}/concluir com vale_troca (UC-DVREG-10)
+ *   POST   /vendas/devolucoes/{id}/vale-troca          → vale pela gaveta (UC-DVOC-14)
+ *   gaveta: devolução da venda com situação do pagamento e impressão (UC-DVOC-13, UC-DVOC-15);
+ *   menu sem recarregar (UC-DVOC-16). A NF-e da gaveta é o DevolucaoVendaGavetaNfeTest.
+ *
  * Tenants: 98 (dono) × 99 (vítima). Nunca biz=4.
  *
  * REGRA MESTRE — CONTA À MÃO (independente do código):
@@ -44,6 +51,13 @@ use Tests\Support\EstoqueFixture;
  *   pedir 6 un (saldo 5) → 422, nada muda (UC-DVREG-06)
  *
  *   tenant 99 · venda W de 3 un × 40,00, estoque 9 · nada do 98 toca o 99, e o 98 não vê o 99
+ *
+ *   PASSO 4 — pagamento ao cliente (a devolução da venda é o sell_return que soma as ocorrências):
+ *     concluir 2 un → sell_return 20,00 · pago 0 · a pagar 20,00 · situação "due" (UC-DVOC-13)
+ *     prévia de 2 un antes de gravar: ocorrência 20,00 · antes 0 · depois 20,00 · devido 20,00 (UC-DVREG-09)
+ *     prévia de mais 1 un depois disso: ocorrência 10,00 · antes 20,00 · depois 30,00
+ *     vale-troca (cliente cadastrado, saldo 0): pagamento 20,00 "advance" · saldo do cliente 0 → 20,00 ·
+ *       situação "paid" · a pagar 0 · segundo vale recusado (422) e o saldo fica 20,00 (UC-DVOC-14, UC-DVREG-10)
  *
  * Depois de cada gravação, R2 e R3 conferem sem divergência (BackfillOcorrenciasLegado::verificar).
  *
@@ -288,7 +302,9 @@ it('UC-DVOC-05 a gaveta traz itens com motivo e destino e as ações do estado',
         ->and((float) $detalhe['itens'][0]['quantidade'])->toBe(2.0)
         ->and($detalhe['itens'][0]['motivo'])->toBe('Defeito de fabricação')
         ->and($detalhe['itens'][0]['destino_tipo'])->toBe('estoque')
-        ->and($detalhe['acoes'])->toBe(['continuar' => false, 'excluir' => false, 'receber' => true, 'cancelar' => true]);
+        ->and($detalhe['acoes'])->toBe(['vale_troca' => false, 'imprimir' => false, 'continuar' => false, 'excluir' => false, 'receber' => true, 'cancelar' => true])
+        // Aguardando o recebimento ainda não entrou no acumulado: sem devolução da venda na gaveta.
+        ->and($detalhe['devolucao_venda'])->toBeNull();
 });
 
 it('UC-DVOC-06 [V0][E0] receber pela gaveta efetiva a ocorrência que aguardava: estoque 5 → 7, devolvido 2, sell_return 20,00', function () {
@@ -530,4 +546,197 @@ it('UC-DVDES-03 [T0] local de outra empresa na configuração é recusado e nada
     // A transação inteira volta: nem a regra válida fica.
     expect(DB::table('devolucao_motivo_destinos')->where('business_id', $this->bizId)->count())->toBe(0);
     expect(dvtRetratoVitima($this))->toBe($this->vitima);
+});
+
+// ── Passo 4: o que só as telas antigas tinham ───────────────────────────────────────────────
+
+/** Cliente cadastrado (não o "Cliente padrão") na venda do 98, com saldo 0. */
+function dvtClienteNaVenda(object $t, bool $padrao = false): int
+{
+    $id = (int) DB::table('contacts')->insertGetId([
+        'business_id' => $t->bizId, 'type' => 'customer', 'name' => 'DVT Cliente ' . uniqid(),
+        'contact_id' => 'DVT-' . uniqid(), 'balance' => '0.0000', 'is_default' => $padrao ? 1 : 0,
+        'created_by' => $t->usuario->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transactions')->where('id', $t->venda['transaction_id'])->update(['contact_id' => $id]);
+
+    return $id;
+}
+
+function dvtDetalhe(object $t, int $id): ?array
+{
+    return dvtPagina($t, "/vendas/devolucoes?ver={$id}", [
+        'X-Inertia-Partial-Data' => 'detalhe',
+        'X-Inertia-Partial-Component' => 'SellReturn/Ocorrencias/Index',
+    ])['props']['detalhe'];
+}
+
+function dvtSellReturnId(object $t): int
+{
+    return (int) DB::table('transactions')->where('business_id', $t->bizId)->where('type', 'sell_return')
+        ->where('return_parent_id', $t->venda['transaction_id'])->value('id');
+}
+
+it('UC-DVOC-13 a lista e a gaveta mostram a situação do pagamento da devolução da venda', function () {
+    $oc = $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 2))
+        ->assertOk()->json('ocorrencia');
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/rascunho", dvtPedido($this, 1))->assertOk();
+
+    $page = dvtPagina($this, '/vendas/devolucoes');
+    $linhas = collect($page['props']['ocorrencias']['data'])->keyBy('estado');
+    expect($linhas['concluida']['situacao_pagamento'])->toBe('due')
+        // Rascunho não entrou no acumulado: sem pagamento.
+        ->and($linhas['rascunho']['situacao_pagamento'])->toBeNull();
+    expect($page['props']['kpis']['a_pagar'])->toBe(1);
+
+    $dv = dvtDetalhe($this, (int) $oc['id'])['devolucao_venda'];
+    expect($dv['id'])->toBe(dvtSellReturnId($this))
+        ->and((float) $dv['total'])->toBe(20.0)
+        ->and((float) $dv['pago'])->toBe(0.0)
+        ->and((float) $dv['a_pagar'])->toBe(20.0)
+        ->and($dv['situacao'])->toBe('due')
+        // A venda da fixture não tem cliente: sem vale-troca.
+        ->and($dv['cliente_aceita_vale'])->toBeFalse();
+});
+
+it('UC-DVOC-14 [V0] vale-troca pela gaveta: o que falta pagar vira saldo do cliente, uma vez só', function () {
+    $cliente = dvtClienteNaVenda($this);
+    $oc = $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 2))
+        ->assertOk()->json('ocorrencia');
+    $acoes = dvtDetalhe($this, (int) $oc['id'])['acoes'];
+    expect($acoes['vale_troca'])->toBeTrue()->and($acoes['imprimir'])->toBeTrue();
+
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/{$oc['id']}/vale-troca")
+        ->assertOk()->assertJsonPath('ok', true)->assertJsonPath('valor', '20.0000');
+
+    expect((string) DB::table('contacts')->where('id', $cliente)->value('balance'))->toBe('20.0000');
+    $srId = dvtSellReturnId($this);
+    expect(DB::table('transactions')->where('id', $srId)->value('payment_status'))->toBe('paid');
+    $dv = dvtDetalhe($this, (int) $oc['id']);
+    expect((float) $dv['devolucao_venda']['a_pagar'])->toBe(0.0)->and($dv['acoes']['vale_troca'])->toBeFalse();
+
+    // De novo: nada a pagar, recusado; o saldo não muda.
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/{$oc['id']}/vale-troca")->assertStatus(422)->assertJsonPath('erro', 'sem_saldo');
+    expect((string) DB::table('contacts')->where('id', $cliente)->value('balance'))->toBe('20.0000');
+    // Estoque e devolvido seguem a conta do UC-DVREG-04.
+    expect(dvtRetrato($this))->toBe(['estoque' => 7.0, 'devolvido' => 2.0, 'sell_return_total' => 20.0]);
+});
+
+it('UC-DVOC-14 [T0] vale-troca de ocorrência de outra empresa é 404, e rascunho não tem vale', function () {
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/{$this->ocorrenciaOutro->id}/vale-troca")->assertStatus(404);
+    expect(dvtRetratoVitima($this))->toBe($this->vitima);
+    expect(DB::table('transaction_payments')->where('business_id', $this->outroBizId)->where('method', 'advance')
+        ->where('note', 'like', 'Vale-troca%')->where('created_by', $this->usuario->id)->exists())->toBeFalse();
+
+    dvtClienteNaVenda($this);
+    $rascunho = $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/rascunho", dvtPedido($this, 1))
+        ->assertOk()->json('ocorrencia');
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/{$rascunho['id']}/vale-troca")->assertStatus(422);
+    expect(dvtRetrato($this))->toBe($this->antes);
+});
+
+it('UC-DVOC-15 [T0] a impressão usa a devolução da venda da própria empresa', function () {
+    $oc = $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 2))
+        ->assertOk()->json('ocorrencia');
+    $detalhe = dvtDetalhe($this, (int) $oc['id']);
+    expect($detalhe['acoes']['imprimir'])->toBeTrue()
+        ->and($detalhe['devolucao_venda']['id'])->toBe(dvtSellReturnId($this));
+
+    // A rota de impressão (a mesma da lista antiga) não serve devolução de outra empresa.
+    $outra = app(OcorrenciaDevolucaoVenda::class)->registrar(
+        $this->outroBizId,
+        $this->vendaOutro['transaction_id'],
+        [['sell_line_id' => $this->vendaOutro['sell_line_id'], 'quantidade' => 1]],
+        ['created_by' => EstoqueFixture::userId($this->outroBizId)]
+    );
+    $srOutro = (int) DB::table('transactions')->where('business_id', $this->outroBizId)->where('type', 'sell_return')
+        ->where('return_parent_id', $this->vendaOutro['transaction_id'])->value('id');
+    expect($srOutro)->toBeGreaterThan(0);
+    $this->withHeaders(dvtJson())->get("/sell-return/print/{$srOutro}")->assertOk()->assertJson(['success' => 0]);
+    expect($outra->numero)->toStartWith('DV-');
+});
+
+it('UC-DVOC-16 o menu abre /vendas/devolucoes sem recarregar e o endereço antigo leva para lá', function () {
+    $adapter = app(\App\Services\LegacyMenuAdapter::class);
+    $m = new ReflectionMethod($adapter, 'isInertiaRoute');
+    $m->setAccessible(true);
+    expect($m->invoke($adapter, '/vendas/devolucoes'))->toBeTrue()
+        ->and($m->invoke($adapter, url('/vendas/devolucoes/venda/5')))->toBeTrue()
+        // Controle: um prefixo vizinho não vira Inertia por engano.
+        ->and($m->invoke($adapter, '/vendas/devolucoesx'))->toBeFalse();
+
+    $this->get('/sell-return')->assertRedirect(route('vendas.devolucoes.index'));
+    $this->get("/sell-return/add/{$this->venda['transaction_id']}")
+        ->assertRedirect(route('vendas.devolucoes.registrar', ['venda' => $this->venda['transaction_id']]));
+});
+
+it('UC-DVREG-09 [V0] a prévia financeira é a conta do servidor e não grava nada', function () {
+    $url = "/vendas/devolucoes/venda/{$this->venda['transaction_id']}/previa";
+    $ocorrenciasAntes = DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->count();
+
+    $p = $this->withHeaders(dvtJson())->post($url, dvtPedido($this, 2))->assertOk()->json();
+    expect((float) $p['ocorrencia_total'])->toBe(20.0)
+        ->and((float) $p['acumulado_antes'])->toBe(0.0)
+        ->and((float) $p['total'])->toBe(20.0)
+        ->and((float) $p['ja_pago_ao_cliente'])->toBe(0.0)
+        ->and((float) $p['devido_ao_cliente'])->toBe(20.0);
+    if ($p['financeiro'] !== null) {
+        // A venda da fixture não tem título: tudo vira crédito do cliente.
+        expect($p['financeiro']['tem_titulo'])->toBeFalse()->and((float) $p['financeiro']['credito'])->toBe(20.0);
+    }
+    expect(dvtRetrato($this))->toBe($this->antes);
+    expect(DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->count())->toBe($ocorrenciasAntes);
+
+    // Depois de 2 un recebidas, mais 1 un: a devolução da venda vai de 20,00 a 30,00.
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 2))->assertOk();
+    $p2 = $this->withHeaders(dvtJson())->post($url, dvtPedido($this, 1))->assertOk()->json();
+    expect((float) $p2['ocorrencia_total'])->toBe(10.0)
+        ->and((float) $p2['acumulado_antes'])->toBe(20.0)
+        ->and((float) $p2['total'])->toBe(30.0);
+
+    // Desconto inválido: a mesma recusa do rascunho.
+    $this->withHeaders(dvtJson())->post($url, dvtPedido($this, 1, ['desconto_tipo' => 'percentage', 'desconto_valor' => 150]))->assertStatus(422);
+});
+
+it('UC-DVREG-09 [T0] prévia de venda de outra empresa é 404', function () {
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->vendaOutro['transaction_id']}/previa", [
+        'itens' => [['sell_line_id' => $this->vendaOutro['sell_line_id'], 'quantidade' => 1]],
+    ])->assertStatus(404);
+    expect(dvtRetratoVitima($this))->toBe($this->vitima);
+});
+
+it('UC-DVREG-10 [V0][E0] concluir com vale-troca credita o cliente; sem a mercadoria ou com o Cliente padrão, não', function () {
+    $cliente = dvtClienteNaVenda($this);
+    $venda = dvtPagina($this, "/vendas/devolucoes/venda/{$this->venda['transaction_id']}")['props']['venda'];
+    expect($venda['cliente_aceita_vale'])->toBeTrue()->and($venda['devolucao'])->toBeNull();
+
+    // Sem a mercadoria: o vale é ignorado (nada entrou no acumulado).
+    $r1 = $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 1, [
+        'receber_agora' => false, 'vale_troca' => true,
+    ]))->assertOk()->json();
+    expect($r1)->not->toHaveKey('vale');
+    expect((string) DB::table('contacts')->where('id', $cliente)->value('balance'))->toBe('0.0000');
+
+    // Com a mercadoria e vale: 2 × 10,00 = 20,00 no saldo do cliente.
+    $r2 = $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 2, [
+        'vale_troca' => true,
+    ]))->assertOk()->json();
+    expect($r2['vale']['ok'])->toBeTrue()->and($r2['vale']['valor'])->toBe('20.0000');
+    expect((string) DB::table('contacts')->where('id', $cliente)->value('balance'))->toBe('20.0000');
+    expect(dvtRetrato($this))->toBe(['estoque' => 7.0, 'devolvido' => 2.0, 'sell_return_total' => 20.0]);
+    $devolucao = dvtPagina($this, "/vendas/devolucoes/venda/{$this->venda['transaction_id']}")['props']['venda']['devolucao'];
+    expect($devolucao['situacao'])->toBe('paid')->and((float) $devolucao['a_pagar'])->toBe(0.0);
+    dvtSemDivergencia($this);
+});
+
+it('UC-DVREG-10 o Cliente padrão não ganha vale, mas a devolução fica gravada', function () {
+    dvtClienteNaVenda($this, true);
+    expect(dvtPagina($this, "/vendas/devolucoes/venda/{$this->venda['transaction_id']}")['props']['venda']['cliente_aceita_vale'])->toBeFalse();
+
+    $r = $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 2, [
+        'vale_troca' => true,
+    ]))->assertOk()->json();
+    expect($r['vale']['ok'])->toBeFalse()->and($r['vale']['erro'])->toBe('cliente_padrao');
+    expect(dvtRetrato($this))->toBe(['estoque' => 7.0, 'devolvido' => 2.0, 'sell_return_total' => 20.0]);
+    expect(DB::table('transactions')->where('id', dvtSellReturnId($this))->value('payment_status'))->toBe('due');
 });

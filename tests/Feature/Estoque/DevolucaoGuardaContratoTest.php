@@ -96,12 +96,13 @@ it('CU-DEV-07 · quem só tem access_own_sell_return recebe NEGATIVA (não erro 
         'currency' => ['thousand_separator' => '.', 'decimal_separator' => ',', 'symbol' => 'R$', 'code' => 'BRL'],
     ];
 
-    // CONTROLE POSITIVO — index() usa a variável certa; tem de responder sem estourar.
+    // CONTROLE POSITIVO — com a permissão "own", index() passa da checagem e leva à lista das
+    // ocorrências (ADR 0465, onda 1 passo 4: /sell-return só redireciona), sem estourar.
     $this->actingAs($alheio)
         ->withSession($sessao)
         ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
         ->get('/sell-return')
-        ->assertSuccessful();
+        ->assertRedirect(route('vendas.devolucoes.index'));
 
     // CONTRATO — show() da devolução alheia: negativa explícita, nunca 500.
     $this->actingAs($alheio)

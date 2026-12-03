@@ -485,7 +485,7 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
 // AcoesDaVenda — dropdown "Ações" por linha (paridade Blade).
 // Restaurado do commit d6f4dddcdc (perdido no rewrite Cowork KB-9.75 #1032).
 // Ver/Editar/Adicionar pagamento/Imprimir/Devolução/Excluir. As ações são
-// enforcadas no backend (403/permissão); Devolução → /sell-return/add/{id}
+// enforcadas no backend (403/permissão); Devolução → /vendas/devolucoes/venda/{id}
 // por visita Inertia (SellReturn/Add — carga completa cairia no Blade legado). onView abre o drawer; onChange faz refetch.
 // ──────────────────────────────────────────────────────────────
 export function AcoesDaVenda({
@@ -575,7 +575,7 @@ export function AcoesDaVenda({
         </DropdownMenuItem>
         {!isDraft && (
         <DropdownMenuItem asChild>
-          <Link href={`/sell-return/add/${row.id}`}>
+          <Link href={`/vendas/devolucoes/venda/${row.id}`}>
             <Undo2 size={14} className="mr-2" />
             Devolução
           </Link>

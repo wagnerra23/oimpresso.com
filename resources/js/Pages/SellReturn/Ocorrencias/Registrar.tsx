@@ -14,16 +14,17 @@
 // Layout do protótipo Devolução V3.2 (seções numeradas + painel lateral, "Itens e resolução").
 // Refs: Registrar.charter.md · Registrar.casos.md (UC-DVREG-*) · ADR 0465 · ADR 0093
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
-import { CircleCheck, FileText, Info, Package, TriangleAlert } from 'lucide-react';
+import { CircleCheck, FileText, Info, Landmark, Package, TriangleAlert } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { AvisoConferencia, SecaoDevolucao } from '../_components/secao';
@@ -67,6 +68,24 @@ interface Venda {
   imposto: { nome: string; percentual: number } | null;
   desconto_sugerido: { tipo: 'fixed' | 'percentage'; valor: number };
   linhas: Linha[];
+  cliente_aceita_vale: boolean; // US-VEST-021 — falso no "Cliente padrão"
+  devolucao: { id: number; numero: string; total: number; pago: number; a_pagar: number; situacao: string } | null;
+}
+
+/** POST /vendas/devolucoes/venda/{venda}/previa — a conta do servidor (UC-DVREG-09). */
+interface PreviaFinanceira {
+  ocorrencia_total: number;
+  acumulado_antes: number;
+  total: number; // a devolução da venda depois desta ocorrência
+  ja_pago_ao_cliente: number;
+  devido_ao_cliente: number;
+  financeiro: {
+    tem_titulo: boolean;
+    em_aberto_na_venda: number;
+    ja_abatido: number;
+    abate: number;
+    credito: number;
+  } | null;
 }
 
 interface Motivo {
@@ -156,6 +175,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
   const [descontoValor, setDescontoValor] = useState<string>(txt(rascunho ? rascunho.desconto_valor : venda.desconto_sugerido.valor));
   const [motivoGeral, setMotivoGeral] = useState(rascunho?.motivo_geral ?? '');
   const [receberAgora, setReceberAgora] = useState(true);
+  // US-VEST-021 — pagar ao cliente depois (fica "A pagar" na lista) ou já como vale-troca.
+  const [pagamento, setPagamento] = useState<'depois' | 'vale'>('depois');
   const [salva, setSalva] = useState<OcorrenciaSalva | null>(
     rascunho
       ? { id: rascunho.id, numero: rascunho.numero, estado: 'rascunho', antes_imposto: rascunho.antes_imposto, imposto: 0, desconto: rascunho.desconto_valor, total: rascunho.total }
@@ -197,10 +218,6 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itens, descontoTipo, descontoValor]);
 
-  const totalSaldo = venda.linhas.reduce((s, l) => s + l.saldo, 0);
-  const devolverTudo = () =>
-    setItens((xs) => xs.map((x, i) => ({ ...x, quantidade: txt(venda.linhas[i]?.saldo ?? 0) })));
-
   const pedido = () => ({
     rascunho_id: salva?.estado === 'rascunho' ? salva.id : null,
     itens: escolhidos.map(({ l, f, q }) => ({
@@ -214,6 +231,40 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
     desconto_valor: numBR(descontoValor) || 0,
     motivo_geral: motivoGeral.trim() || null,
   });
+
+  // UC-DVREG-09 · prévia financeira pelo servidor: total da ocorrência e o que a devolução da venda
+  // faz no título dela (abate) ou vira crédito do cliente. Só leitura; a última resposta vale.
+  const [previaFin, setPreviaFin] = useState<PreviaFinanceira | null>(null);
+  const [previaErro, setPreviaErro] = useState<string | null>(null);
+  const pedidoDaPrevia = valido ? JSON.stringify(pedido()) : '';
+  const ultima = useRef(0);
+  useEffect(() => {
+    if (!pedidoDaPrevia) {
+      setPreviaFin(null);
+      setPreviaErro(null);
+      return;
+    }
+    const vez = ++ultima.current;
+    const espera = window.setTimeout(async () => {
+      const r = await enviar<PreviaFinanceira>(`/vendas/devolucoes/venda/${venda.id}/previa`, 'POST', JSON.parse(pedidoDaPrevia));
+      if (vez !== ultima.current) return;
+      if (!r.ok || !r.dados) {
+        setPreviaFin(null);
+        setPreviaErro(r.mensagem);
+        return;
+      }
+      setPreviaFin(r.dados);
+      setPreviaErro(null);
+    }, 400);
+    return () => window.clearTimeout(espera);
+  }, [pedidoDaPrevia, venda.id]);
+  // Dupla prova à vista: o total da tela e o do servidor têm de bater.
+  const totalDivergente = previaFin !== null && Math.abs(previaFin.ocorrencia_total - previa.total) > 0.005;
+  const abateAgora = previaFin?.financeiro ? Math.max(0, previaFin.financeiro.abate - previaFin.financeiro.ja_abatido) : 0;
+
+  const totalSaldo = venda.linhas.reduce((s, l) => s + l.saldo, 0);
+  const devolverTudo = () =>
+    setItens((xs) => xs.map((x, i) => ({ ...x, quantidade: txt(venda.linhas[i]?.saldo ?? 0) })));
 
   const salvarRascunho = async () => {
     if (!valido) return;
@@ -235,9 +286,10 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
   const concluir = async () => {
     if (!valido) return;
     setEnviando(true);
-    const r = await enviar<{ ocorrencia: OcorrenciaSalva; mensagem: string }>(`/vendas/devolucoes/venda/${venda.id}/concluir`, 'POST', {
+    const r = await enviar<{ ocorrencia: OcorrenciaSalva; mensagem: string; vale?: { ok: boolean; mensagem: string; valor: string | null } }>(`/vendas/devolucoes/venda/${venda.id}/concluir`, 'POST', {
       ...pedido(),
       receber_agora: receberAgora,
+      vale_troca: receberAgora && pagamento === 'vale',
     });
     setEnviando(false);
     if (!r.ok || !r.dados) {
@@ -246,10 +298,14 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
     }
     const oc = r.dados.ocorrencia;
     toast.success(`${oc.numero}: ${r.mensagem} Total ${fmtBRL(oc.total)}.`);
+    const vale = r.dados.vale;
+    if (vale?.ok) toast.success(`Vale-troca de ${fmtBRL(Number(vale.valor))} no saldo do cliente.`);
+    // A devolução já foi salva: o vale pode ser dado depois pela gaveta; o aviso diz o porquê.
+    if (vale && !vale.ok) toast.error(`A devolução foi salva, mas o vale-troca não: ${vale.mensagem}`);
     const fila = lerFila(window.location.search);
     if (fila.length) {
       toast.info(`Agora a venda seguinte — faltam ${fila.length}.`);
-      router.visit(urlDoRegistro(fila, '/vendas/devolucoes/venda'));
+      router.visit(urlDoRegistro(fila));
     } else {
       router.visit(`/vendas/devolucoes?ver=${oc.id}`);
     }
@@ -302,7 +358,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
             </Grid>
             <Inline justify="end" className="mt-2">
               <Button asChild variant="ghost" size="sm">
-                <Link href="/sell-return/create?para=ocorrencia">Trocar venda</Link>
+                <Link href="/sell-return/create">Trocar venda</Link>
               </Button>
             </Inline>
           </SecaoDevolucao>
@@ -484,6 +540,81 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
                 <p className="text-xs text-muted-foreground" data-contract="rascunho-salvo">
                   {ESTADOS[salva.estado]?.rotulo ?? salva.estado} {salva.numero} salvo no servidor · total {fmtBRL(salva.total)}
                 </p>
+              )}
+            </Stack>
+          </SecaoDevolucao>
+
+          <SecaoDevolucao data-contract="previa-financeira" icone={<Landmark />} tom="info" titulo="Financeiro" sub="Conta a receber da venda e pagamento ao cliente">
+            <Stack gap={2} className="text-sm">
+              {!valido && <span className="text-muted-foreground">Informe o que volta para ver o efeito no Financeiro.</span>}
+              {valido && previaErro && <span className="text-destructive">{previaErro}</span>}
+              {valido && !previaErro && !previaFin && <span className="text-muted-foreground">Calculando…</span>}
+              {valido && previaFin && (
+                <>
+                  {totalDivergente && (
+                    <p className="text-destructive" data-contract="previa-divergente">
+                      O servidor calculou {fmtBRL(previaFin.ocorrencia_total)} para esta ocorrência, diferente do total acima. Confira antes de concluir.
+                    </p>
+                  )}
+                  {!receberAgora && (
+                    <span className="text-muted-foreground">Sem a mercadoria, nada muda no Financeiro agora: o abatimento acontece quando ela for recebida.</span>
+                  )}
+                  {previaFin.acumulado_antes > 0 && (
+                    <span>
+                      A devolução da venda passa de {fmtBRL(previaFin.acumulado_antes)} para <strong>{fmtBRL(previaFin.total)}</strong>.
+                    </span>
+                  )}
+                  {previaFin.ja_pago_ao_cliente > 0 && <span>Já pago ao cliente: {fmtBRL(previaFin.ja_pago_ao_cliente)}</span>}
+                  {pagamento === 'depois' || !receberAgora ? (
+                    previaFin.financeiro?.tem_titulo ? (
+                      <>
+                        <span>
+                          Abate do título da venda: <strong>{fmtBRL(abateAgora)}</strong> (em aberto hoje:{' '}
+                          {fmtBRL(Math.max(0, previaFin.financeiro.em_aberto_na_venda - previaFin.financeiro.ja_abatido))})
+                        </span>
+                        <span>
+                          Crédito do cliente depois de concluir: <strong>{fmtBRL(previaFin.financeiro.credito)}</strong>
+                          {previaFin.financeiro.credito > 0 && ' — fica "A pagar" na lista de devoluções'}
+                        </span>
+                      </>
+                    ) : (
+                      <span>
+                        A venda não tem conta a receber em aberto no Financeiro: os <strong>{fmtBRL(previaFin.devido_ao_cliente)}</strong> ficam de crédito
+                        para o cliente.
+                      </span>
+                    )
+                  ) : (
+                    <>
+                      <span>
+                        Vale-troca no saldo do cliente: <strong>{fmtBRL(previaFin.devido_ao_cliente)}</strong>
+                      </span>
+                      {previaFin.financeiro?.tem_titulo && (
+                        <span className="text-xs text-muted-foreground">
+                          O vale não abate o que o cliente deve: a venda continua com {fmtBRL(previaFin.financeiro.em_aberto_na_venda)} em aberto no Financeiro.
+                        </span>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+              {receberAgora && (
+                <RadioGroup value={pagamento} onValueChange={(v) => setPagamento(v as 'depois' | 'vale')} className="gap-2" data-contract="pagamento">
+                  <Inline gap={2} className="items-start">
+                    <RadioGroupItem id="pagar-depois" value="depois" />
+                    <Label htmlFor="pagar-depois" className="font-normal">
+                      Pagar depois — a devolução fica &quot;A pagar&quot; na lista
+                    </Label>
+                  </Inline>
+                  <Inline gap={2} className="items-start">
+                    <RadioGroupItem id="pagar-vale" value="vale" disabled={!venda.cliente_aceita_vale} />
+                    <Label htmlFor="pagar-vale" className="font-normal">
+                      Vale-troca — o que falta pagar vira saldo do cliente, para usar no caixa como Adiantamento
+                      {!venda.cliente_aceita_vale && (
+                        <span className="block text-xs text-muted-foreground">Indisponível: a venda é do Cliente padrão.</span>
+                      )}
+                    </Label>
+                  </Inline>
+                </RadioGroup>
               )}
             </Stack>
           </SecaoDevolucao>

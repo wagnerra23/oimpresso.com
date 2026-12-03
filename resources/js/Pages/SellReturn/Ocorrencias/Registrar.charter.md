@@ -10,9 +10,9 @@ alcance:
   rota: /vendas/devolucoes/venda/{venda}
   rota_nome: vendas.devolucoes.registrar
   permission: access_sell_return · access_own_sell_return
-  menu_hook: n/a (o item de menu chega no passo 4 da onda 1; hoje abre pela lista de devoluções)
+  menu_hook: n/a (abre pela lista, pela escolha da venda, pelas ações da venda e por /sell-return/add/{venda}, que redireciona)
 tier: B
-charter_version: 1
+charter_version: 2
 related_us: [US-SELL-066]
 ---
 
@@ -38,12 +38,14 @@ Registrar o que volta de uma venda sem passar do saldo de cada item, com motivo 
 - G5 Concluir: com a mercadoria na mão confirma e recebe num passo; sem ela, fica aguardando o recebimento e reserva o saldo.
 - G6 Prévia do total (itens − desconto + imposto da venda); o total que vale é o do servidor.
 - G7 `?fila=` segue para a próxima venda escolhida na origem.
+- G8 Prévia financeira pelo servidor (passo 4; vinha do registro antigo): quanto abate do título da venda e quanto vira crédito do cliente, com aviso se o total do servidor divergir do da tela.
+- G9 Pagamento ao cliente ao concluir com a mercadoria: "Pagar depois" (fica A pagar) ou "Vale-troca" (US-VEST-021; não para o Cliente padrão).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não decide valor: a conta e a conferência do saldo são do servidor, com as linhas da venda travadas.
-- ❌ Resoluções refazer/abater/não entra (onda 4) e NF-e de devolução (onda 2) ficam fora.
+- ❌ Resoluções refazer/abater/não entra (onda 4) ficam fora; a NF-e de devolução sai pela gaveta da lista.
 
 ## UX Targets
 
