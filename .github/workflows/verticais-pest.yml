@@ -232,7 +232,7 @@ on:
       - 'resources/js/Lib/utils.ts'
       # US-NP-001 — fundo do NucleoPaciente (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/NucleoPaciente/**'
-      # PR C4 (ADR 0474) — Clinica: clínica nasce como empresa, compartilhamento entre empresas e triggers exigem MySQL.
+      # PR C4 — Clinica: clínica nasce como empresa, compartilhamento entre empresas e triggers exigem MySQL.
       - 'Modules/Clinica/**'
       # US-NUT-001/002/005 — Nutricao (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
       - 'Modules/Nutricao/**'
@@ -453,7 +453,7 @@ jobs:
               - 'resources/js/Lib/utils.ts'
               # US-NP-001 — fundo do NucleoPaciente.
               - 'Modules/NucleoPaciente/**'
-              # PR C4 (ADR 0474) — Clinica.
+              # PR C4 — Clinica.
               - 'Modules/Clinica/**'
               # US-NUT-001/002/005 — Nutricao.
               - 'Modules/Nutricao/**'
@@ -917,7 +917,7 @@ jobs:
         # ENTRA 2026-11-21 — ComunicacaoVisual/TipoInstalacaoContratoTest (US-COMVIS-007 · UC-PCV-25,
         # UC-CVTIPO-01..05): cadastro dos tipos de instalação com os itens de verificação; 99 → 404; sem permissão 403.
         #
-        # ENTRA 2026-12-03 — PR C4 (ADR 0474, clínica do profissional indicada pelo paciente): Clinica/Clinica*ContratoTest,
+        # ENTRA 2026-12-03 — PR C4 (clínica do profissional indicada pelo paciente): Clinica/Clinica*ContratoTest,
         # lista fechada C4-01..C4-13 (convite de uso único, clínica no Grátis, compartilhamento por profissional com as 4
         # permissões e revogação na hora, matriz nível × ação como dataset, supervisionado, planos em breve, painel só com números).
         #
