@@ -50,7 +50,7 @@ export default function FisioPacienteHeader({ paciente, ativa, subtitle, actions
     <div data-contract="fisio-paciente-header">
       {/* Contexto do protótipo (`.ph-ctx`): de onde se veio, clicável. */}
       <nav aria-label="Caminho" className="-mb-5 px-6 pt-4 text-xs text-muted-foreground">
-        <Link href="/fisio" className="hover:text-foreground hover:underline">Fisio</Link>
+        <Link href="/fisio" className="hover:text-foreground hover:underline">Fisioterapia</Link>
         <span aria-hidden> · </span>
         <Link href="/fisio/pacientes" className="hover:text-foreground hover:underline">Pacientes</Link>
         <span aria-hidden> · </span>
@@ -65,7 +65,7 @@ export default function FisioPacienteHeader({ paciente, ativa, subtitle, actions
             <PageHeaderTabs
               ghosts={ghosts}
               activeGhostKey={ativa}
-              group="comercial"
+              group="saude"
               maxVisible={ghosts.length}
               scrollable
               density="compact"

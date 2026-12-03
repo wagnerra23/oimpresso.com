@@ -198,7 +198,7 @@ export default function PacientesIndex({ filtros, condicoes, pode_editar, pacien
 
   return (
     <div data-screen-label="Fisio · Pacientes">
-      <FisioAreaHeader active="pacientes"
+      <FisioAreaHeader
         title="Pacientes"
         actions={pode_editar ? <Button disabled={noLimite} onClick={() => setCriando(true)}><Plus className="size-4" aria-hidden="true" /> Novo paciente</Button> : undefined}
       />
