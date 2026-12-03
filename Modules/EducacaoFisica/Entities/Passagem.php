@@ -43,7 +43,7 @@ class Passagem extends Model
     ];
 
     protected $casts = [
-        // Campo clínico cifrado em repouso (ADR 0472 · C1-09).
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
         'resumo_alta' => CifradoEmRepouso::class,
         'plano_id' => 'integer',
         'paciente_id' => 'integer',

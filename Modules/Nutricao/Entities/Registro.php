@@ -39,7 +39,7 @@ class Registro extends Model
     protected $fillable = ['business_id', 'plano_id', 'paciente_id', 'tipo', 'texto', 'retifica_id', 'autor_id', 'crn_registro', 'crn_uf'];
 
     protected $casts = [
-        // Campo clínico cifrado em repouso (ADR 0472 · C1-09).
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
         'texto' => CifradoEmRepouso::class,
         'plano_id' => 'integer',
         'paciente_id' => 'integer',

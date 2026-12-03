@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 
 /**
- * Campo clínico cifrado em repouso (PR C1 · ADR 0472 · C1-09).
+ * Campo clínico cifrado em repouso (PR C1 · ADR 0473 · C1-09).
  *
  * Grava sempre cifrado com a APP_KEY (AES-256-CBC + MAC do Laravel). Lê o cifrado e, durante a
  * migração, também o texto puro que já estava no banco: as tabelas clínicas têm trigger de
@@ -31,7 +31,7 @@ class CifradoEmRepouso implements CastsAttributes
         }
         $texto = (string) $value;
         if (! self::pareceCifrado($texto)) {
-            return $texto; // legado em texto puro, anterior à ADR 0472
+            return $texto; // legado em texto puro, anterior à ADR 0473
         }
 
         return Crypt::decryptString($texto);

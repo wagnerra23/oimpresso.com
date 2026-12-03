@@ -53,7 +53,7 @@ class AjusteDose extends Model
     ];
 
     protected $casts = [
-        // Campo clínico cifrado em repouso (ADR 0472 · C1-09).
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
         'nota' => CifradoEmRepouso::class,
         'plano_id' => 'integer',
         'paciente_id' => 'integer',

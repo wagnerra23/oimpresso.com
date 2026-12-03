@@ -17,7 +17,7 @@ Prontuário psicológico com sigilo em dois níveis: um registro privado que só
 
 ## Estado
 
-- **Cifra em repouso (PR C1 · [ADR 0472](../../decisions/0472-campos-clinicos-cifrados-em-repouso.md)):** texto da evolução para a equipe grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
+- **Cifra em repouso (PR C1 · [ADR 0473](../../decisions/0473-campos-clinicos-cifrados-em-repouso.md)):** texto da evolução para a equipe grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
 
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-PSI-001 a US-PSI-010: 3 entregues, 2 do MVP (`todo`) e 5 do Premium (`backlog`).

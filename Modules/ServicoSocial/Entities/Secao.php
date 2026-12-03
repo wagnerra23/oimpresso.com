@@ -36,7 +36,7 @@ class Secao extends Model
     protected $fillable = ['business_id', 'laudo_id', 'profissao', 'texto', 'dados_modulo', 'editado_por', 'editado_em', 'assinatura_id', 'documento_hash', 'assinada_em'];
 
     protected $casts = [
-        // Campo clínico cifrado em repouso (ADR 0472 · C1-09).
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
         'texto' => CifradoEmRepouso::class,
         'laudo_id' => 'integer',
         'dados_modulo' => 'array',

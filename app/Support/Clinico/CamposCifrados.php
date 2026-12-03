@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Clinico;
 
 /**
- * Catálogo ÚNICO dos campos clínicos cifrados em repouso (ADR 0472 · C1-09).
+ * Catálogo ÚNICO dos campos clínicos cifrados em repouso (ADR 0473 · C1-09).
  *
  * Fonte para o comando `clinico:cifrar-legado`, para o teste C1-09 e para o RIPD. O Model de cada
  * linha declara o cast {@see \App\Casts\CifradoEmRepouso}; o teste confere que os dois batem.

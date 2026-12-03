@@ -13,17 +13,17 @@ use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
- * Cifra o texto clínico gravado ANTES da ADR 0472 (C1-09). Sem `--aplicar` só conta.
+ * Cifra o texto clínico gravado ANTES da ADR 0473 (C1-09). Sem `--aplicar` só conta.
  *
  * Imprime só contagens, nunca conteúdo. Linha que o banco recusa alterar (trigger de imutabilidade
  * do prontuário assinado) fica como está e é contada como "travada": o cast lê o texto puro dela,
- * e a decisão sobre esse resto é do [W] (ADR 0472 §Legado). Nenhum trigger é removido.
+ * e a decisão sobre esse resto é do [W] (ADR 0473 §Legado). Nenhum trigger é removido.
  */
 class CifrarLegadoCommand extends Command
 {
     protected $signature = 'clinico:cifrar-legado {--aplicar : grava; sem isto só conta}';
 
-    protected $description = 'Cifra campos clínicos em texto puro anteriores à ADR 0472 (só conta sem --aplicar).';
+    protected $description = 'Cifra campos clínicos em texto puro anteriores à ADR 0473 (só conta sem --aplicar).';
 
     public function handle(): int
     {

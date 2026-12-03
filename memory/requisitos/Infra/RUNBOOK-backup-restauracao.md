@@ -3,7 +3,7 @@ title: "RUNBOOK — Backup diário e teste de restauração (banco + chave de ci
 owner: W
 status: rascunho
 last_validated: "2026-12-02"
-related_adrs: [0471-vivafibro-cobranca-teste-gratis-e-somente-leitura, 0472-campos-clinicos-cifrados-em-repouso]
+related_adrs: [0471-vivafibro-cobranca-teste-gratis-e-somente-leitura, 0473-campos-clinicos-cifrados-em-repouso]
 ---
 
 # RUNBOOK — Backup diário e teste de restauração
@@ -18,7 +18,7 @@ related_adrs: [0471-vivafibro-cobranca-teste-gratis-e-somente-leitura, 0472-camp
   zip com o dump do banco + arquivos do app no disk `BACKUP_DISK`.
 - `backup:monitor` avisa por e-mail (`BACKUP_NOTIFICATION_MAIL_TO`) quando o backup envelhece.
 
-## 2. O que mudou com a ADR 0472 (cifra do texto clínico)
+## 2. O que mudou com a ADR 0473 (cifra do texto clínico)
 
 O texto clínico agora está cifrado com a **APP_KEY**. Backup do banco **sem** a APP_KEY não
 devolve o prontuário. Regras:

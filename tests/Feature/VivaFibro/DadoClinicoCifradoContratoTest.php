@@ -14,7 +14,7 @@ use Modules\Fisio\Tests\Support\FisioFixtures as F;
 uses(DatabaseTransactions::class);
 
 /**
- * PR C1 · C1-09 — campo clínico gravado não aparece em texto puro no banco (ADR 0472).
+ * PR C1 · C1-09 — campo clínico gravado não aparece em texto puro no banco (ADR 0473).
  * Tenant fictício 98 (ADR 0358); texto clínico é frase de fixture, nenhum paciente real.
  */
 it('C1-09 todo campo do catálogo clínico é cifrado pelo Model dono da linha', function () {

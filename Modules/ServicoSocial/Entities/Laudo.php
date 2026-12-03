@@ -43,7 +43,7 @@ class Laudo extends Model
     protected $fillable = ['business_id', 'fhir_id', 'plano_id', 'paciente_id', 'conclusao_respostas', 'conclusao_texto', 'conclusao_travada_em', 'concluido_em', 'created_by'];
 
     protected $casts = [
-        // Campo clínico cifrado em repouso (ADR 0472 · C1-09).
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
         'conclusao_texto' => CifradoEmRepouso::class,
         'plano_id' => 'integer',
         'paciente_id' => 'integer',

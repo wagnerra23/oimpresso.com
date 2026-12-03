@@ -1,6 +1,6 @@
 ---
-slug: 0472-campos-clinicos-cifrados-em-repouso
-number: 472
+slug: 0473-campos-clinicos-cifrados-em-repouso
+number: 473
 title: "Texto clínico cifrado em repouso pela APP_KEY, sem reescrever o legado imutável"
 type: adr
 status: proposto
@@ -25,7 +25,7 @@ review_triggers:
   - "[W] decidir o destino das linhas legadas travadas por trigger"
 ---
 
-# ADR 0472 — Texto clínico cifrado em repouso
+# ADR 0473 — Texto clínico cifrado em repouso
 
 ## Contexto
 

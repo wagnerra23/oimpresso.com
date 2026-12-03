@@ -17,7 +17,7 @@ superseded_by: []
 related:
   - 0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado
   - 0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464
-  - 0472-campos-clinicos-cifrados-em-repouso
+  - 0473-campos-clinicos-cifrados-em-repouso
   - 0093-multi-tenant-isolation-tier-0
 pii: false
 review_triggers:

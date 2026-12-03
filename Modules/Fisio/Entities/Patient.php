@@ -60,7 +60,7 @@ class Patient extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        // Campo clínico cifrado em repouso (ADR 0472 · C1-09).
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
         'main_complaint' => CifradoEmRepouso::class,
         'goals' => 'array',
         'condition_flags' => 'array',

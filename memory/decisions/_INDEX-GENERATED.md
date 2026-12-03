@@ -5,7 +5,7 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **475** arquivos · **460** números únicos · máx **0472**
+- **475** arquivos · **460** números únicos · máx **0473**
 - **ADRs ATIVOS (lifecycle ativo): 427** ← resposta única a "quantos ADRs ativos"
 - Por status: aceito 401 · proposto 32 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 427 · substituido 28 · arquivado 20
@@ -513,4 +513,4 @@ _(nenhuma)_
 | 0467 | proposto | ativo | decision | Origem de cada dado (médico, equipe, paciente, manual) e relatório impresso para |
 | 0468 | proposto | ativo | decision | AdvPerícia: o módulo Jurídico atende escritórios como empresa própria, recebendo |
 | 0471 | proposto | ativo | decision | VivaFibro: a associação se cadastra sozinha, testa 30 dias sem cartão e, sem pag |
-| 0472 | proposto | ativo | decision | Texto clínico cifrado em repouso pela APP_KEY, sem reescrever o legado imutável |
+| 0473 | proposto | ativo | decision | Texto clínico cifrado em repouso pela APP_KEY, sem reescrever o legado imutável |
