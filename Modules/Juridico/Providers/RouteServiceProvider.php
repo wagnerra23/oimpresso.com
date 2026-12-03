@@ -19,7 +19,7 @@ class RouteServiceProvider extends ServiceProvider
             ->prefix('juridico/escritorio')
             ->name('juridico.escritorio.')
             ->group(function () {
-                foreach (['casos', 'recebimento', 'provas', 'quesitos', 'dossie'] as $onda) {
+                foreach (['casos', 'recebimento', 'provas', 'quesitos', 'dossie', 'gestao'] as $onda) {
                     require __DIR__.'/../Routes/escritorio/'.$onda.'.php';
                 }
             });
