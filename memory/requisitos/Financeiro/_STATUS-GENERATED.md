@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 74 |
+| US no SPEC | 75 |
 | CU no SDD | 16 |
 | Telas (.tsx) | 24 |
 | Telas com `casos.md` | 24 |
@@ -39,6 +39,7 @@ authority: generated
 | `US-FIN-029` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — OCR boleto upload — OpenAI Vision API extrai linha digitável |
 | `US-FIN-032` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Inter API webhook PIX recebido → titulo auto-pago (auto-conc |
 | `US-FIN-033` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — Notificações vencimento próximo (e-mail + WhatsApp X dias an |
+| `US-FIN-085` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Porta pública para outro módulo lançar conta a receber (e fo |
 | `US-FIN-037` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Customer service network — Portal Advisor Contadores parceir |
 | `US-FIN-046` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Sicoob mTLS reusa NfeCertificado (single source of truth) |
 | `US-FIN-053` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — WR2 backfill recorrência 2026 biz=1 — assinaturas+invoices+c |

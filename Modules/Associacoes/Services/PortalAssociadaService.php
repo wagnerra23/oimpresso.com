@@ -38,6 +38,15 @@ class PortalAssociadaService
     public function __construct(private readonly AssociacoesAcesso $acesso) {}
 
     /**
+     * Chave da sessão que diz que o PIN DESTE link foi aceito. Fonte única para o controller do portal
+     * e para as telas filhas da área ("Meus profissionais", ADR 0474), que exigem o mesmo PIN.
+     */
+    public static function chaveSessao(PortalAssociada $linha): string
+    {
+        return 'associacoes_portal.'.$linha->id;
+    }
+
+    /**
      * Emite um link novo e revoga os anteriores (um link vivo por associada). Token e PIN em claro
      * só existem no retorno: quem chama mostra uma vez e esquece.
      *

@@ -361,6 +361,10 @@ export default function Membro(props: Props) {
       {props.area && <AreaDoAssociado area={props.area} />}
       {props.carteirinha && <MinhaCarteirinha c={props.carteirinha} />}
       <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
+      {/* PR C4 · ADR 0474: convidar o profissional e escolher o que cada um vê. */}
+      <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg border bg-card p-4 font-medium" data-contract="assoc-membro-profissionais">
+        Meus profissionais <span aria-hidden="true">›</span>
+      </a>
     </Moldura>
   );
 }
