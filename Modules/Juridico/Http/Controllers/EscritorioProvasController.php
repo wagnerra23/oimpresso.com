@@ -56,7 +56,7 @@ class EscritorioProvasController extends Controller
     public function arquivo(Request $request, int $id, int $prova): StreamedResponse
     {
         $caso = $this->acesso->casoDoEscritorioOuFalha($id);
-        $registro = Prova::query()->where('caso_id', $caso->id)->whereKey($prova)->firstOrFail();
+        $registro = Prova::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->whereKey($prova)->firstOrFail();
         abort_if($registro->arquivo === null || ! Storage::disk((string) config('juridico.disco'))->exists($registro->arquivo), 404);
         $this->registro->doCaso($caso, $request->user(), 'prova_baixada', ['prova_id' => $registro->id]);
 

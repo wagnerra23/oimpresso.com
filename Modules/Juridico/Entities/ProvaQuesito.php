@@ -18,6 +18,7 @@ use Modules\Juridico\Entities\Concerns\SoInclusao;
  * @property string      $forca
  * @property string|null $trecho
  * @property int         $registrado_por
+ * @property \Illuminate\Support\Carbon|null $created_at
  */
 class ProvaQuesito extends Model
 {
