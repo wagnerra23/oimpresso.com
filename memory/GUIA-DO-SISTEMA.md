@@ -94,6 +94,8 @@ Produto à parte do ERP, vendido como **VivaFibro** (paciente, associação, pro
 | Rede (menu REDE) | Associacoes, Captacao, Direitos | associação e associados; recursos e prestação de contas; direitos e pedidos do paciente |
 | Jurídico | Juridico | o escritório do advogado e a peça "Dossiê da perícia" |
 
+Onde fica cada coisa do AdvPerícia: requisitos em `memory/requisitos/Juridico/` (SPEC, LOTE-J2 e o conhecimento de domínio em CONHECIMENTO-FIBROMIALGIA.md, base das análises de IA) e as telas em `prototipo-ui/cowork/Wagner/prototipos/advpericia/`. O Artefato de design e o documento de produto servem para ver e comentar; a fonte é o git (ADR 0438).
+
 Antes de criar tela, serviço ou tabela nesses módulos, ache o dono do conceito na tabela da ADR 0480. Conceito novo entra numa linha de lá; se não couber, é emenda à ADR, não um segundo dono.
 
 ### A6. Peças transversais que vale conhecer
