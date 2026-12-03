@@ -9,9 +9,11 @@
 // Celular primeiro: as 6 abas cabem em 3 × 2 em 390 px, cada uma com 44 px de altura.
 import { useState, type ReactNode } from 'react';
 import { Link, router } from '@inertiajs/react';
-import { Check, ExternalLink, Lock } from 'lucide-react';
+import { ExternalLink, Lock } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
+import { DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
+import { Stack } from '@/Components/layout';
 import SubNav from '@/Components/shared/SubNav';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -111,35 +113,23 @@ function LinkLinha({ href, children, externo }: { href: string; children: ReactN
 function Caminho({ p }: { p: Props }) {
   const atual = p.carteirinha?.etapa ?? 0;
   const data = (n: number) => p.carteirinha?.etapas.find((e) => e.n === n)?.data ?? null;
+  // Mesma trilha dos dossiês das profissões (Components/shared/Dossie · US-ASSOC-023).
+  const etapas = p.etapas.map((e): EtapaDossie => {
+    const feita = e.n < atual || atual === 6;
+    const agora = e.n === atual && atual !== 6;
+    const quando = data(e.n);
+    return {
+      titulo: e.titulo,
+      estado: feita ? 'feito' : agora ? 'agora' : 'depois',
+      sub: feita || agora ? (quando ? `${agora ? 'Desde' : 'Em'} ${dataBR(quando)}` : null) : e.dica,
+    };
+  });
+  const meta = atual === 0 ? 'sem pedido ainda · abra pela lista de associados, em Carteirinha' : atual === 6 ? 'carteirinha emitida' : `etapa ${atual} de ${p.etapas.length}`;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Laudo e carteirinha (PcD)</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          {atual === 0 ? 'Sem pedido de carteirinha ainda. Abra o pedido pela lista de associados, em Carteirinha.' : atual === 6 ? 'Carteirinha emitida.' : `Agora: ${p.etapas[atual - 1]?.titulo ?? ''}.`}
-        </p>
-      </CardHeader>
-      <CardContent>
-        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {p.etapas.map((e) => {
-            const feita = e.n < atual || atual === 6;
-            const agora = e.n === atual && atual !== 6;
-            return (
-              <li key={e.n} className={cn('flex flex-col gap-1 rounded-lg border p-3', agora && 'border-primary bg-primary/5')}>
-                <div className="flex items-center gap-2">
-                  <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums', feita ? 'bg-primary text-primary-foreground' : agora ? 'border-2 border-primary text-primary' : 'border text-muted-foreground')}>
-                    {feita ? <Check className="size-3.5" aria-hidden="true" /> : e.n}
-                  </span>
-                  <span className={cn('text-sm font-medium', !feita && !agora && 'text-muted-foreground')}>{e.titulo}</span>
-                </div>
-                <p className="text-xs text-muted-foreground">{feita || agora ? (data(e.n) ? `${agora ? 'Desde' : 'Em'} ${dataBR(data(e.n))}` : agora ? 'Agora' : 'Feito') : e.dica}</p>
-              </li>
-            );
-          })}
-        </ol>
-        {p.carteirinha?.recado && <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-sm"><span className="font-medium">Recado: </span>{p.carteirinha.recado}</p>}
-      </CardContent>
-    </Card>
+    <Stack gap={3}>
+      <DossieTrilha titulo="Laudo e carteirinha (PcD)" meta={meta} etapas={etapas} />
+      {p.carteirinha?.recado && <p className="rounded-lg bg-muted px-3 py-2 text-sm"><span className="font-medium">Recado: </span>{p.carteirinha.recado}</p>}
+    </Stack>
   );
 }
 
