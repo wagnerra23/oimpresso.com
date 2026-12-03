@@ -46,7 +46,7 @@ Origem: migração Blade → React do núcleo (ADR 0104), regra de cutover D1 [W
 
 ### US-REL-003 · Lucro por OS no grupo Gráfica
 
-> owner: wagner · priority: p1 · estimate: 8h · status: doing · type: story
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story
 > blocked_by: —
 
 **Implementado em:** `Modules/Producao/Services/LucroPorOs.php`, `Modules/Producao/Http/Controllers/RelatorioLucroPorOsController.php`, `Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.tsx` — decisões D4, D6 e D7 aprovadas em 2026-12-03; falta o smoke em produção
