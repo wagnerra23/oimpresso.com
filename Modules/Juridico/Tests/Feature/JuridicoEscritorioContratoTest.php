@@ -115,9 +115,9 @@ function jrEscMenu(): array
 it('UC-ESCRIT-00 · com o pacote do escritório e a permissão, "Casos" no grupo JURÍDICO; sem eles, nada', function () {
     J::como($this, $this->adv);
     $itens = jrEscMenu();
-    expect($itens)->toHaveCount(1)
-        ->and($itens[0]['label'])->toBe('Casos')
-        ->and($itens[0]['group'])->toBe('juridico')
+    // Cada onda do J2 acrescenta o seu item quando a rota existe: Casos e Quesitos (US-JURIDICO-017).
+    expect(array_column($itens, 'label'))->toBe(['Casos', 'Quesitos'])
+        ->and(array_unique(array_column($itens, 'group')))->toBe(['juridico'])
         ->and(parse_url((string) $itens[0]['href'], PHP_URL_PATH))->toBe('/juridico/escritorio');
 
     $sem = $this->usuarioComPermissoes([], $this->seededTenant());

@@ -2,15 +2,15 @@
 //
 // Molde do `FisioAreaHeader`/`CaptacaoHeader`: canon `PageHeader` + `below` com as abas do módulo.
 // As abas vêm do `ModuleTabs`, que lê os `ghosts` publicados pelo DataController do Associacoes —
-// uma definição só para menu e abas (Painel · Associadas · Mensalidades · Assembleias · Documentos e
-// diretoria · Dossiê). Cada associação é uma empresa (ADR 0470 D0): nenhuma aba pede id.
+// uma definição só para menu e abas (Painel · Associadas · Mensalidades · Atividades · Assembleias ·
+// Documentos e diretoria · Dossiê · Relatórios). Cada associação é uma empresa (ADR 0470 D0): nenhuma aba pede id.
 // O breadcrumb fica no `AppShellV2` (`breadcrumbItems`), passado pelo `layout` de cada tela.
 
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
 
-export type AssociacaoAba = 'painel' | 'associadas' | 'mensalidades' | 'assembleias' | 'documentos' | 'dossie';
+export type AssociacaoAba = 'painel' | 'associadas' | 'mensalidades' | 'atividades' | 'assembleias' | 'documentos' | 'dossie' | 'relatorios';
 
 export interface AssociacaoHeaderProps {
   active: AssociacaoAba;

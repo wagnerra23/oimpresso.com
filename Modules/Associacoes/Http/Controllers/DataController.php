@@ -67,9 +67,12 @@ class DataController extends Controller
                 ['key' => 'painel',       'label' => 'Painel',                 'href' => '/associacoes',              'icon' => 'layout-dashboard'],
                 ['key' => 'associadas',   'label' => 'Associados',             'href' => '/associacoes/associadas',   'icon' => 'users'],
                 ['key' => 'mensalidades', 'label' => 'Mensalidades',           'href' => '/associacoes/mensalidades', 'icon' => 'wallet'],
+                // US-ASSOC-035/036 (canvas AssocAtividades · AssocRelatorios): ordem das abas do canvas.
+                ['key' => 'atividades',   'label' => 'Atividades',             'href' => '/associacoes/atividades',   'icon' => 'calendar-days'],
                 ['key' => 'assembleias',  'label' => 'Assembleias',            'href' => '/associacoes/assembleias',  'icon' => 'calendar-check'],
                 ['key' => 'documentos',   'label' => 'Documentos e diretoria', 'href' => '/associacoes/documentos',   'icon' => 'folder-open'],
                 ['key' => 'dossie',       'label' => 'Dossiê',                 'href' => '/associacoes/dossie',       'icon' => 'book-open'],
+                ['key' => 'relatorios',   'label' => 'Relatórios',             'href' => '/associacoes/relatorios',   'icon' => 'file-text'],
             ];
             // Plataforma ([W] 2026-12-02 · ADR 0469): só o superadmin fora da empresa de uma
             // associação — painel agregado, lista das fichas, leis, mapeamento e empresas.

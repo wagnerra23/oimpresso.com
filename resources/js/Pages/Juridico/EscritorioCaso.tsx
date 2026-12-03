@@ -10,7 +10,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Stack } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -20,7 +20,8 @@ import { Button } from '@/Components/ui/button';
 import { fmtDataBr } from '@/Lib/datetime-br';
 import { SecaoCnis, SecaoDocumentos, SecaoPrazos } from './_components/AcoesDoCaso';
 import { LinhaDoTempo, Provas, type ItemDaLinha, type ProvaListada } from './_components/ProvasDoCaso';
-import { Lacunas, Matriz, type LinhaDaMatriz, type OpcaoForca, type ProvaDoCaso } from './_components/MatrizDoCaso';
+import { Lacunas, Matriz, type CompletudeDoBeneficio, type LinhaDaMatriz, type OpcaoForca, type ProvaDoCaso, type SugestaoPendente } from './_components/MatrizDoCaso';
+import type { CalculoDeLacunas } from './_components/LacunasDoCaso';
 import type { DocumentoJuridico, ModeloJuridico, Opcao, ParteDoDossie, PrazoJuridico, SimulacaoLc142, TipoDePrazo } from './_components/tipos';
 
 interface Caso {
@@ -65,10 +66,15 @@ interface Props {
   matriz?: LinhaDaMatriz[];
   provas?: ProvaDoCaso[];
   forcas?: OpcaoForca[];
+  sugestoes?: SugestaoPendente[];
+  ia_sugestao?: boolean;
+  completude_por_beneficio?: CompletudeDoBeneficio[];
+  lacunas_do_caso?: CalculoDeLacunas;
   // Provas (aba Provas) e linha do tempo (aba Linha do tempo).
   provas_do_caso?: ProvaListada[];
   tipos_prova?: Opcao[];
   linha_do_tempo?: ItemDaLinha[];
+  ocr_ligado?: boolean;
 }
 
 /** O que cada aba mostra quando a onda dela ainda não trouxe dado. */
@@ -91,9 +97,14 @@ function VisaoGeral({ caso, painel }: { caso: Caso; painel: Painel }) {
         title="Caso aberto, sem provas ainda"
         description="Receba o histórico do cliente pelo app ou envie os documentos do caso para montar a matriz."
         action={
-          <Button asChild>
-            <Link href={aba('provas')}>Ir para Provas</Link>
-          </Button>
+          <Inline wrap justify="center" gap={2}>
+            <Button asChild>
+              <Link href={aba('provas')}>Ir para Provas</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href={`/juridico/escritorio/casos/${caso.id}/importar`}>Importar pacote</Link>
+            </Button>
+          </Inline>
         }
       />
     );
@@ -166,13 +177,38 @@ export default function JuridicoEscritorioCaso(props: Props) {
               <SecaoDocumentos casoId={caso.id} documentos={props.documentos ?? []} modelos={props.modelos ?? []} poderesPadrao={props.poderes_padrao ?? ''} />
             </Stack>
           ) : atual?.chave === 'provas' && props.provas_do_caso ? (
-            <Provas casoId={caso.id} provas={props.provas_do_caso} tipos={props.tipos_prova ?? []} />
+            <Stack gap={3}>
+              <Inline justify="end">
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/juridico/escritorio/casos/${caso.id}/importar`}>Importar pacote</Link>
+                </Button>
+              </Inline>
+              <Provas casoId={caso.id} provas={props.provas_do_caso} tipos={props.tipos_prova ?? []} />
+            </Stack>
           ) : atual?.chave === 'tempo' && props.linha_do_tempo ? (
-            <LinhaDoTempo itens={props.linha_do_tempo} />
+            <LinhaDoTempo itens={props.linha_do_tempo} casoId={caso.id} />
           ) : atual?.chave === 'matriz' && props.matriz ? (
-            <Matriz casoId={caso.id} matriz={props.matriz} provas={props.provas ?? []} forcas={props.forcas ?? []} />
+            <Matriz
+              casoId={caso.id}
+              matriz={props.matriz}
+              provas={props.provas ?? []}
+              forcas={props.forcas ?? []}
+              sugestoes={props.sugestoes ?? []}
+              iaLigada={props.ia_sugestao ?? false}
+              completudePorBeneficio={props.completude_por_beneficio}
+            />
           ) : atual?.chave === 'lacunas' && props.matriz ? (
-            <Lacunas casoId={caso.id} matriz={props.matriz} />
+            <Lacunas casoId={caso.id} matriz={props.matriz} calculo={props.lacunas_do_caso} />
+          ) : atual?.chave === 'dossie' ? (
+            <EmptyState
+              title="Dossiê da perícia"
+              description="Prévia, revisão obrigatória e PDF com índice de provas. Só entram provas conferidas."
+              action={
+                <Button asChild>
+                  <Link href={`/juridico/escritorio/casos/${caso.id}/dossie`}>Gerar dossiê</Link>
+                </Button>
+              }
+            />
           ) : (
             atual && <EmptyState title={VAZIO[atual.chave]?.titulo ?? atual.rotulo} description={VAZIO[atual.chave]?.descricao} />
           )}
