@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **473** arquivos · **458** números únicos · máx **0468**
-- **ADRs ATIVOS (lifecycle ativo): 425** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 401 · proposto 30 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 425 · substituido 28 · arquivado 20
+- **475** arquivos · **460** números únicos · máx **0472**
+- **ADRs ATIVOS (lifecycle ativo): 427** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 401 · proposto 32 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 427 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (473)
+## Todas as ADRs (475)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -512,3 +512,5 @@ _(nenhuma)_
 | 0466 | aceito | ativo | decision | O paciente comum passa a ser do NucleoPaciente: cadastro único da saúde, ficha d |
 | 0467 | proposto | ativo | decision | Origem de cada dado (médico, equipe, paciente, manual) e relatório impresso para |
 | 0468 | proposto | ativo | decision | AdvPerícia: o módulo Jurídico atende escritórios como empresa própria, recebendo |
+| 0471 | proposto | ativo | decision | VivaFibro: a associação se cadastra sozinha, testa 30 dias sem cartão e, sem pag |
+| 0472 | proposto | ativo | decision | Texto clínico cifrado em repouso pela APP_KEY, sem reescrever o legado imutável |

@@ -3,7 +3,7 @@ title: "RUNBOOK — Backup diário e teste de restauração (banco + chave de ci
 owner: W
 status: rascunho
 last_validated: "2026-12-02"
-related_adrs: [0471, 0472]
+related_adrs: [0471-vivafibro-cobranca-teste-gratis-e-somente-leitura, 0472-campos-clinicos-cifrados-em-repouso]
 ---
 
 # RUNBOOK — Backup diário e teste de restauração
