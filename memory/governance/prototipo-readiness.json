@@ -263,6 +263,16 @@
       ]
     },
     {
+      "tela": "EducacaoFisica/Acompanhamento",
+      "arquivo": "resources/js/Pages/EducacaoFisica/Acompanhamento.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Essentials/Painel",
       "arquivo": "resources/js/Pages/Essentials/Painel.tsx",
       "modulo": "core",
@@ -353,6 +363,36 @@
       ]
     },
     {
+      "tela": "Juridico/Escritorio",
+      "arquivo": "resources/js/Pages/Juridico/Escritorio.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/Casos.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Juridico/EscritorioCaso",
+      "arquivo": "resources/js/Pages/Juridico/EscritorioCaso.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/Caso.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "LinhaCuidado/Plano",
+      "arquivo": "resources/js/Pages/LinhaCuidado/Plano.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Manufacturing/IngredientesEditor",
       "arquivo": "resources/js/Pages/Manufacturing/IngredientesEditor.tsx",
       "modulo": "core",
@@ -403,11 +443,31 @@
       ]
     },
     {
+      "tela": "Medicina/Prontuario",
+      "arquivo": "resources/js/Pages/Medicina/Prontuario.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "NotificationTemplate/Index",
       "arquivo": "resources/js/Pages/NotificationTemplate/Index.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/notificacoes-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Nutricao/Prontuario",
+      "arquivo": "resources/js/Pages/Nutricao/Prontuario.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
       "falta": [
         "scorecard"
       ]
@@ -478,6 +538,16 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/produto-acoes.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Psicologia/Paciente",
+      "arquivo": "resources/js/Pages/Psicologia/Paciente.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
       "falta": [
         "scorecard"
       ]
@@ -823,6 +893,16 @@
       ]
     },
     {
+      "tela": "ServicoSocial/Caso",
+      "arquivo": "resources/js/Pages/ServicoSocial/Caso.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Spreadsheet/Editor",
       "arquivo": "resources/js/Pages/Spreadsheet/Editor.tsx",
       "modulo": "core",
@@ -848,6 +928,16 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/suporte-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "TerapiaOcupacional/ProntuarioTo",
+      "arquivo": "resources/js/Pages/TerapiaOcupacional/ProntuarioTo.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html",
       "falta": [
         "scorecard"
       ]
@@ -1153,6 +1243,16 @@
       ]
     },
     {
+      "tela": "Fisio/Recepcao/Comparecimento",
+      "arquivo": "Modules/Fisio/Resources/js/Pages/Fisio/Recepcao/Comparecimento.tsx",
+      "modulo": "Fisio",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/fisio/DocumentosClinica.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Officeimpresso/Clientes/Index",
       "arquivo": "Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Clientes/Index.tsx",
       "modulo": "Officeimpresso",
@@ -1313,5 +1413,5 @@
       ]
     }
   ],
-  "total": 221
+  "total": 231
 }
