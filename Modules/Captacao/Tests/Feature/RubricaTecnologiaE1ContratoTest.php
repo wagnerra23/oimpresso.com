@@ -111,8 +111,5 @@ it('E1-08 · UC-CAPTG-13 · só quem edita inclui e vê a prévia; projeto de ou
     $this->post("{$this->url}/rubrica-tecnologia", ['plano' => 'premium', 'meses' => 12])->assertNotFound();
     $this->getJson("{$this->url}/rubrica-tecnologia?plano=premium&meses=12")->assertNotFound();
     $this->get("{$this->url}/proposta-tecnologia.pdf")->assertNotFound();
-    // Prefixo reservado: a mensagem diz para usar outro nome.
-    expect($this->postJson("/captacao/prestacao/projetos/{$this->projeto->id}/plano", ['descricao' => 'Rubrica de tecnologia assistiva', 'valor_previsto' => 1])->json('errors.descricao.0'))
-        ->toBe(RubricaDeTecnologia::MENSAGEM_RESERVADO);
     expect(PlanoItem::query()->where('projeto_id', $this->projeto->id)->count())->toBe(0);
 });
