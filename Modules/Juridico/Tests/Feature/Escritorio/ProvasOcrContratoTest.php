@@ -115,7 +115,7 @@ it('UC-ESPROV-01 · OCR desligado não enfileira; ligado, o job vai à fila com 
     Queue::assertPushed(LerProvaPorOcr::class, 1);
 });
 
-it('UC-ESPROV-02 · a leitura vira rascunho cifrado, sem citação inventada; fora da lista ou acima do limite, falha sem chamar a IA', function () use ($resposta) {
+it('UC-ESPROV-02 · a leitura vira rascunho cifrado, sem citação inventada', function () use ($resposta) {
     config(['juridico.ocr.ligado' => true]);
     LeitorDeProvaAgent::fake($resposta);
     $prova = jrOcrProva($this->caso, 2);
@@ -140,6 +140,15 @@ it('UC-ESPROV-02 · a leitura vira rascunho cifrado, sem citação inventada; fo
     // SUPERADMIN: sem sessão neste trecho; a empresa é filtrada à mão.
     expect(Acesso::withoutGlobalScopes()->where('business_id', $this->b98)->where('caso_id', $this->caso->id)->where('acao', 'prova_lida_ocr')->count())->toBe(1);
 
+    // A empresa vem do job: prova da 98 lida "pela 99" não é tocada.
+    $outra = jrOcrProva($this->caso);
+    app(LeituraDaProva::class)->ler($this->b99, (int) $outra->id);
+    expect(Prova::withoutGlobalScopes()->findOrFail($outra->id)->leitura)->toBe('pendente'); // SUPERADMIN: idem.
+});
+
+it('UC-ESPROV-02 · fora da lista de provedores ou acima do limite de páginas, a leitura falha sem chamar a IA', function () {
+    config(['juridico.ocr.ligado' => true]);
+    // Fake novo e limpo: este caso prova que NENHUM prompt sai (o teste acima já gravou um).
     // Provedor fora da lista: falha antes de mandar o documento.
     LeitorDeProvaAgent::fake([])->preventStrayPrompts();
     config(['juridico.ocr.provedores_sem_treino' => ['outro']]);
@@ -154,11 +163,6 @@ it('UC-ESPROV-02 · a leitura vira rascunho cifrado, sem citação inventada; fo
     // SUPERADMIN: leitura dos resultados.
     expect(Prova::withoutGlobalScopes()->findOrFail($fora->id)->leitura)->toBe('falhou')
         ->and(Prova::withoutGlobalScopes()->findOrFail($grande->id)->leitura)->toBe('falhou');
-
-    // A empresa vem do job: prova da 98 lida "pela 99" não é tocada.
-    $outra = jrOcrProva($this->caso);
-    app(LeituraDaProva::class)->ler($this->b99, (int) $outra->id);
-    expect(Prova::withoutGlobalScopes()->findOrFail($outra->id)->leitura)->toBe('pendente'); // SUPERADMIN: idem.
 });
 
 it('UC-ESPROV-03 · a prova aberta mostra o rascunho e grava o acesso; outra empresa → 404', function () use ($resposta) {

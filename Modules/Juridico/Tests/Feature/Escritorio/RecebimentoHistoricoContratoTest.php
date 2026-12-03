@@ -245,7 +245,8 @@ it('UC-ESIMP-07 · pacote cancelado pela revogação não entra; o que já entro
 
     // A revogação do cliente cancela, no destino, o que ainda estava pendente (RevogacaoConsentimento, US-NP-009).
     $pendente = jrRecRecebimento($this->b98, $conviteId, $this->b99);
-    $pendente->forceFill(['situacao' => 'cancelado'])->save();
+    // Igual ao RevogacaoConsentimento: decide o pendente como `cancelado` (recarrega para ter a situação de origem).
+    $pendente->refresh()->forceFill(['situacao' => 'cancelado', 'decidido_em' => now()])->save();
 
     $this->post("/juridico/escritorio/casos/{$this->caso->id}/importar", ['recebimento_id' => $pendente->id])->assertStatus(409);
     $this->post("/juridico/escritorio/casos/{$this->caso->id}/importar/recusar", ['recebimento_id' => $pendente->id])->assertStatus(409);
