@@ -22,7 +22,7 @@ O exercício para a vida toda depois da alta da fisio: dose controlada pelo sint
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
 - **Código:** `Modules/EducacaoFisica` (pacote `educacaofisica_module`, desligado por padrão; depende do pacote do LinhaCuidado) com passagem da fisio e encaminhamento anexado, plano individual assinado com CREF (ou CREFITO no pilates) e termo da Res. CONFEF 542/2024, e motor de dose por regra explícita com a decisão registrada (US-EF-001, 002, 003). Telas `/educacao-fisica` e `/educacao-fisica/planos/{id}`, menu no grupo SAÚDE. Próximo: bateria de testes TC6, sentar-levantar e TUG com reavaliação (US-EF-004) e turmas com check-in por QR Code, lista de espera e retomada pelo WhatsApp (US-EF-005).
 - **Roadmap:** lote 7, fase 2. Depende de: LinhaCuidado, Fisio (biblioteca de exercícios e app).
-- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** na associação com linha de cuidado, só prescreve o profissional com CREF conferido na consulta pública (`EducacaoFisicaAcesso::podePrescrever`).
+- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** na associação com linha de cuidado, receber a passagem, prescrever e ajustar a dose exigem o conselho do papel conferido na consulta pública — CREF, ou CREFITO do fisioterapeuta no pilates (`EducacaoFisicaAcesso::podePrescrever`, usado pelas três ações e pela tela).
 
 ## Critério de pronto do MVP
 

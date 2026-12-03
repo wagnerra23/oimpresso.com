@@ -104,7 +104,7 @@ function Convidar({ onClose }: { onClose: () => void }) {
     <Gaveta titulo="Convidar profissional de outra associação" descricao="Ele continua entrando com o login de sempre e escolhe esta associação no seletor de empresa. Aqui ele ganha um usuário novo, sem acesso a conta de ninguém." onClose={onClose}>
       <Stack gap={4} className="px-4" asChild>
         <form onSubmit={enviar}>
-          <Campo id="lcpr-login" rotulo="Usuário ou e-mail do profissional" erro={form.errors.login}>
+          <Campo id="lcpr-login" rotulo="Usuário do profissional (o login dele)" erro={form.errors.login}>
             <Input id="lcpr-login" autoComplete="off" value={form.data.login} onChange={(e) => form.setData('login', e.target.value)} />
           </Campo>
           <Inline justify="end">

@@ -155,6 +155,18 @@ it('C3-04 · UC-LCPR-05 · os 7 módulos de profissão perguntam ao serviço ún
         expect((string) file_get_contents(base_path($arquivo)))->toContain($chamada);
     }
 
+    // E nenhuma rota de escrita autoriza só pelo número digitado na equipe (temConselho/temCrn/temCrefito):
+    // a autorização passa pela porta que consulta a conferência.
+    $atalhos = [];
+    foreach (['EducacaoFisica', 'Nutricao', 'TerapiaOcupacional'] as $modulo) {
+        foreach (glob(base_path("Modules/{$modulo}/Http/Controllers/*.php")) ?: [] as $arquivo) {
+            if (preg_match('/abort_(unless|if)\(\s*!?\s*\$this->acesso->tem(Conselho|Crn|Crefito)\(/', (string) file_get_contents($arquivo))) {
+                $atalhos[] = $arquivo;
+            }
+        }
+    }
+    expect($atalhos)->toBe([]);
+
     // Sem regra duplicada: só o LinhaCuidado lê a tabela de registros de conselho.
     $duplicados = [];
     foreach (array_keys(C::PROFISSOES) as $profissao) {

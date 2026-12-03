@@ -40,7 +40,7 @@ it('C3-07 · UC-NUTP-06 · E2E: profissional entra, escolhe a associação, regi
     $prof = $this->usuarioComPermissoes([N::PERMISSAO], $this->seededTenant());
     $gestor = $this->usuarioComPermissoes([LC::PERMISSAO, LC::PERMISSAO_PROFISSIONAIS], $this->seededSupportClientTenant());
     P::como($this, $gestor);
-    $this->post('/linha-cuidado/profissionais/vinculos', ['login' => $prof->email])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post('/linha-cuidado/profissionais/vinculos', ['login' => $prof->username])->assertRedirect()->assertSessionHasNoErrors();
     // SUPERADMIN: leitura de conferência do teste.
     $vinculo = VinculoProfissional::withoutGlobalScopes()->where('origem_user_id', $prof->id)->firstOrFail();
     $prof99 = P::darPermissoes(User::query()->findOrFail($vinculo->user_id), [N::PERMISSAO]);

@@ -34,12 +34,12 @@ pii: false
 
 ## Assinatura ICP-Brasil
 
+> O serviço já assina o laudo conjunto já concluído (ADR 0472), mas o botão na tela desta profissão entra num próximo lote. Hoje a tela com botão de assinar é a do prontuário nutricional.
+
 | Situação | ✅ Certo | ❌ Errado |
 |---|---|---|
-| Dispensar o papel | Assino o que escrevi com o meu certificado ICP-Brasil (A1 ou token A3): baixo o documento, assino no meu assinador, envio o .p7s. | Imprimir e assinar à caneta e guardar só o papel; ou deixar sem assinatura. |
-| O documento mudou depois de assinado | O sistema mostra "assinatura invalidada"; assino a nova versão. A antiga fica na trilha. | Reenviar a assinatura antiga — ela não confere com o texto novo. |
-| Certificado | Só o meu, para o que eu escrevi. | O certificado da clínica ou de um colega. |
-
+| Documento assinado depois alterado | A assinatura deixa de valer e só uma nova versão assinada vale; a antiga fica na trilha. | Reenviar a assinatura antiga — ela não confere com o texto novo. |
+| Certificado | Só o meu certificado ICP-Brasil (A1 ou token A3), para o que eu escrevi. | O certificado da clínica ou de um colega. |
 ## Entre associações
 
 | Situação | ✅ Certo | ❌ Errado |

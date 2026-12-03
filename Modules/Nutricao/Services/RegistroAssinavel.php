@@ -37,6 +37,8 @@ class RegistroAssinavel implements DocumentoAssinavel
     /** @return array{0: Registro, 1: Plano} */
     private function carregar(int $id, Authenticatable $user): array
     {
+        // A rota de assinatura é da linha de cuidado: o pacote e a permissão do Nutricao valem aqui também.
+        abort_unless($this->acesso->liberado($user, session('user.business_id')), 403);
         // business_id explícito além do HasBusinessScope (Tier 0 · ADR 0093).
         $registro = Registro::query()->where('business_id', (int) session('user.business_id'))->whereKey($id)->firstOrFail();
 

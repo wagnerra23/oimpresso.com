@@ -64,12 +64,14 @@ no PDF do Fisio, cada uma com o seu código.
    guarda, por usuário e empresa, o registro (CRM, CRP, CRN, CREFITO, CREF, CRESS), a UF, a situação e a
    data, a fonte e quem conferiu (`lc_registros_conselho`). Os 7 módulos de profissão perguntam a ele
    antes de escrever (`podeEscreverNaProfissao`) — Medicina, Psicologia, Nutricao, ServicoSocial,
-   EducacaoFisica, TerapiaOcupacional e Fisio. Pendente, suspenso, cancelado, não encontrado ou
+   EducacaoFisica (no pilates, o CREFITO do fisioterapeuta), TerapiaOcupacional e Fisio (o prontuário; laudo BPS,
+   programas e medicamentos do Fisio no próximo lote). Pendente, suspenso, cancelado, não encontrado ou
    conferência vencida (365 dias): lê o que a permissão deixa e não escreve.
 5. **D5 — Consulta do conselho atrás de contrato.** `ConsultaDoConselho` com driver por config. O
    padrão é `manual`: nenhum conselho tem API pública estável e o sistema não raspa site; uma pessoa
    com `linhacuidado.profissionais` confere na consulta pública e grava a situação com a fonte (URL),
-   e ninguém confere o próprio registro. O driver `teste` existe só fora de produção.
+   e ninguém confere o próprio registro (nem pelo usuário que tem em outra associação). O convite é só pelo
+   usuário (login, único), e só para login ativo. O driver `teste` existe só fora de produção.
 6. **D6 — Vale onde há linha de cuidado.** A exigência vale na empresa com o pacote
    `linhacuidado_module` e com `LC_CONSELHO_EXIGE_CONFERENCIA` ligado (padrão). Clínica de fisioterapia
    sem a linha de cuidado segue com o CREFITO do perfil (US-FISIO-005).
@@ -79,7 +81,7 @@ no PDF do Fisio, cada uma com o seu código.
    `servicosocial-laudo`); o fornecedor credenciado vem do contrato `AssinadorIcpBrasil` (`a1a3`: o
    .p7s do assinador do profissional, conferido byte a byte — a conferência que nasceu no Serviço
    Social e agora é de todos; `nuvem`: recusa até haver contrato com um PSC; `teste`: fora de produção).
-   `lc_assinaturas` guarda só o hash e a versão. Documento alterado depois → a assinatura é marcada
+   `lc_assinaturas` guarda o hash, a versão, o CMS do fornecedor e os dados do certificado — nunca o texto clínico. O laudo conjunto só recebe a assinatura final depois de concluído. Cada `DocumentoAssinavel` confere o pacote e a permissão do módulo dono. Documento alterado depois → a assinatura é marcada
    invalidada e só uma nova versão assinada vale; a anterior fica na trilha e nada se apaga.
 8. **D8 — Sigilo intacto.** A nota privada de psicologia (Res. CFP 001/2009) e a de psiquiatria
    continuam ilegíveis para Admin e superadmin; o seletor, o convite e a assinatura não abrem porta

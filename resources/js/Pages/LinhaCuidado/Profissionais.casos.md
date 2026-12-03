@@ -36,7 +36,7 @@ related_us: [US-LC-016, US-LC-017]
 
 ## UC-LCPR-01 · Convidar profissional de outra associação · `must`
 - **Persona:** secretaria da associação recebendo uma nutricionista que já atende pela associação vizinha.
-- **Aceite:** Dado o usuário ou e-mail do login dela · Quando convida · Então nasce nesta associação um usuário NOVO para ela, ligado ao login dela. Login desta mesma associação é recusado; convidar de novo quem já está vinculado é recusado; sem a permissão, 403.
+- **Aceite:** Dado o usuário (login) dela, ativo · Quando convida · Então nasce nesta associação um usuário NOVO para ela, ligado ao login dela. Login desta mesma associação é recusado; convidar de novo quem já está vinculado é recusado; sem a permissão, 403.
 - **Teste:** `ProfissionalVariasAssociacoesContratoTest` — `C3-01 · UC-LCPR-01`.
 - **Status: 🧪**
 

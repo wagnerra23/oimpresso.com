@@ -22,7 +22,7 @@ pii: false
 |---|---|---|
 | Prescrição de exercício | Dose progressiva registrada no plano individual, com o ajuste justificado pela dor relatada. | Copiar um treino padrão sem ajuste pela dor. |
 | Piora da dor | Registro o ajuste de dose e aviso a equipe pela evolução publicada. | Seguir a progressão "porque está no plano". |
-| Quem prescreve | Só eu, com o CREF conferido. | Estagiário ou colega sem CREF conferido prescrevendo no meu nome. |
+| Quem prescreve | Só eu, com o CREF conferido (no pilates, o fisioterapeuta com o CREFITO conferido). | Estagiário ou colega sem CREF conferido prescrevendo no meu nome. |
 ## Antes do primeiro atendimento
 
 | Situação | ✅ Certo | ❌ Errado |
@@ -34,12 +34,12 @@ pii: false
 
 ## Assinatura ICP-Brasil
 
+> **Ainda não disponível nesta profissão.** O serviço de assinatura da linha de cuidado (ADR 0472) assina hoje o registro nutricional, a consulta médica e o laudo conjunto concluído. O documento desta profissão entra num próximo lote.
+
 | Situação | ✅ Certo | ❌ Errado |
 |---|---|---|
-| Dispensar o papel | Assino o que escrevi com o meu certificado ICP-Brasil (A1 ou token A3): baixo o documento, assino no meu assinador, envio o .p7s. | Imprimir e assinar à caneta e guardar só o papel; ou deixar sem assinatura. |
-| O documento mudou depois de assinado | O sistema mostra "assinatura invalidada"; assino a nova versão. A antiga fica na trilha. | Reenviar a assinatura antiga — ela não confere com o texto novo. |
-| Certificado | Só o meu, para o que eu escrevi. | O certificado da clínica ou de um colega. |
-
+| Enquanto não há assinatura no sistema | Registro no prontuário com o meu conselho conferido; o registro não se apaga nem se altera. | Imprimir, assinar à caneta e guardar só o papel como se fosse o prontuário. |
+| Certificado | Quando a assinatura chegar, só o meu certificado ICP-Brasil, para o que eu escrevi. | O certificado da clínica ou de um colega. |
 ## Entre associações
 
 | Situação | ✅ Certo | ❌ Errado |

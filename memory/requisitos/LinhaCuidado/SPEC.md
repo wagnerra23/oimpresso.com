@@ -286,7 +286,8 @@ related_adrs:
 - registro com UF, situação, data, fonte e quem conferiu; ninguém confere o próprio; fonte obrigatória;
 - sem conferência, suspenso, cancelado, não encontrado ou vencido (365 dias): lê o que a permissão deixa e não escreve;
 - um serviço só para as 7 profissões; consulta atrás de contrato com driver falso nos testes (sem raspar site);
-- vale onde a empresa tem a linha de cuidado; clínica de fisioterapia sem ela não muda.
+- vale onde a empresa tem a linha de cuidado; clínica de fisioterapia sem ela não muda;
+- no Fisio, a porta cobre o prontuário (registros); laudo BPS, programas e medicamentos seguem o CREFITO do perfil até o próximo lote; no EducacaoFisica, o fisioterapeuta do pilates precisa do CREFITO conferido.
 
 **Casos:** `resources/js/Pages/LinhaCuidado/Profissionais.casos.md` (UC-LCPR-04, 05) · `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-07).
 
@@ -301,8 +302,11 @@ related_adrs:
 **Objetivo:** assinar com certificado ICP-Brasil (A1/A3 ou nuvem, por fornecedor credenciado) o prontuário e o laudo conjunto, como a Res. CFM 1.821/2007 exige para dispensar o papel.
 
 **DoD:**
-- o módulo dono monta o documento exato e decide quem assina; o servidor guarda só o hash e a versão;
+- o módulo dono monta o documento exato, confere pacote e permissão dele e decide quem assina; o servidor guarda o hash, a versão, o CMS devolvido pelo fornecedor e os dados do certificado — nunca o texto clínico;
+- o laudo conjunto só recebe a assinatura final depois de concluído;
 - alterar depois invalida a assinatura e exige nova versão; a anterior fica na trilha; nada se apaga;
 - fornecedor por contrato e config (`a1a3`, `nuvem`, `teste` fora de produção); a conferência do .p7s do Serviço Social passou a ser a de todos.
 
 **Casos:** `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-06).
+
+**Nota de entrega:** a tela com botão de assinar é a do prontuário nutricional; Medicina e o laudo conjunto já assinam pelo serviço e ganham o botão no próximo lote. Psicologia, Educação Física, Terapia Ocupacional e o prontuário do Fisio ainda não têm documento assinável aqui (o Fisio segue assinando o PDF com o A1, US-FISIO-090).

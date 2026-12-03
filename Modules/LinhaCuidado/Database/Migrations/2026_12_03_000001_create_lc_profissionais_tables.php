@@ -82,7 +82,7 @@ return new class extends Migration
                 $t->string('certificado_emissor', 191);
                 $t->string('certificado_serial', 80);
                 $t->timestamp('certificado_validade')->nullable();
-                $t->text('assinatura')->comment('CMS/PAdES devolvido pelo fornecedor (base64)');
+                $t->mediumText('assinatura')->comment('CMS/PAdES devolvido pelo fornecedor (base64)');
                 $t->timestamp('invalidada_em')->nullable()->comment('documento mudou depois de assinado');
                 $t->timestamps();
                 $t->unique(['business_id', 'alvo', 'alvo_id', 'versao'], 'lc_assin_alvo_versao_uq');

@@ -26,10 +26,12 @@ class VinculosDoProfissional
 {
     public function convidar(int $businessId, string $login, Authenticatable $por): VinculoProfissional
     {
+        // Só pelo usuário (único na plataforma): e-mail pode repetir entre empresas e vincularia a
+        // conta errada. Login inativo ou desligado não recebe convite.
         $login = trim($login);
-        $origem = $login === '' ? null : User::query()->where('username', $login)->orWhere('email', $login)->orderBy('id')->first();
-        if ($origem === null) {
-            throw ValidationException::withMessages(['login' => 'Nenhum profissional com este usuário ou e-mail.']);
+        $origem = $login === '' ? null : User::query()->where('username', $login)->first();
+        if ($origem === null || (int) ($origem->allow_login ?? 1) !== 1 || ($origem->status ?? 'active') !== 'active') {
+            throw ValidationException::withMessages(['login' => 'Nenhum profissional ativo com este usuário.']);
         }
         if ((int) $origem->business_id === $businessId) {
             throw ValidationException::withMessages(['login' => 'Este login já é desta associação: não precisa de vínculo.']);

@@ -40,11 +40,12 @@ beforeEach(function () {
     P::membro($this->plano, $this->as, 'assistente_social', 'CRESS');
     $this->cress = P::registro($this->as, 'CRESS');
 
-    // Laudo com a seção do serviço social já assinada e a conclusão escrita (o fluxo do US-SS-003).
+    // Laudo concluído: seção do serviço social assinada e conclusão fechada (o fluxo do US-SS-003).
     // SUPERADMIN: fixture grava na empresa 98.
     $this->laudo = Laudo::withoutGlobalScopes()->create([
         'business_id' => $this->b98, 'fhir_id' => (string) Str::uuid(), 'plano_id' => $this->plano->id,
         'paciente_id' => $this->plano->paciente_id, 'conclusao_texto' => 'Conclusão conjunta fictícia.', 'conclusao_respostas' => [],
+        'conclusao_travada_em' => now(), 'concluido_em' => now(),
     ]);
     // SUPERADMIN: idem.
     Secao::withoutGlobalScopes()->create([
@@ -135,4 +136,21 @@ it('C3-05 · fornecedor em nuvem sem contrato recusa; o A1/A3 confere o .p7s byt
     config(['linhacuidado.assinatura.driver' => 'a1a3']);
     $this->postJson($this->url, ['assinatura' => $p7s])->assertCreated()->assertJson(['versao' => 1]);
     expect(AssinaturaDocumento::query()->where('alvo_id', $this->laudo->id)->firstOrFail()->fornecedor)->toBe('a1a3');
+});
+
+it('C3-05 · laudo ainda não concluído não recebe a assinatura final; sem a permissão do Serviço Social, 403', function () {
+    // SUPERADMIN: fixture na empresa 98 — um 2º laudo, aberto.
+    $aberto = Laudo::withoutGlobalScopes()->create([
+        'business_id' => $this->b98, 'fhir_id' => (string) Str::uuid(), 'plano_id' => $this->plano->id,
+        'paciente_id' => $this->plano->paciente_id, 'conclusao_respostas' => [],
+    ]);
+    // SUPERADMIN: idem.
+    Secao::withoutGlobalScopes()->create(['business_id' => $this->b98, 'laudo_id' => $aberto->id, 'profissao' => 'assistente_social']);
+    P::como($this, $this->as);
+    $this->get("/assinaturas/servicosocial-laudo/{$aberto->id}/documento")->assertStatus(422);
+
+    $semSs = $this->usuarioComPermissoes([LC::PERMISSAO], $this->seededTenant());
+    P::membro($this->plano, $semSs, 'assistente_social', 'CRESS');
+    P::como($this, $semSs);
+    $this->get("{$this->url}/documento")->assertForbidden();
 });

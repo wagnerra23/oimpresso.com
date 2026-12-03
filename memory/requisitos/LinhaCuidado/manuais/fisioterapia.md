@@ -22,7 +22,7 @@ pii: false
 |---|---|---|
 | Avaliação | Campos mínimos da avaliação e os qualificadores CIF; o CREFITO sai do meu perfil, não do formulário. | Digitar o CREFITO de outra pessoa no registro. |
 | Corrigir | Adendo apontando o registro original, que fica intacto. | Pedir para apagar ou editar o registro assinado. |
-| Na associação | Com a linha de cuidado, o CREFITO precisa estar conferido para eu escrever. Na clínica sem a linha de cuidado, vale o CREFITO do perfil. | Achar que o CREFITO do perfil basta dentro da associação. |
+| Na associação | Com a linha de cuidado, o CREFITO precisa estar conferido para eu gravar no prontuário. Na clínica sem a linha de cuidado, vale o CREFITO do perfil. Laudo BPS, programas e medicamentos ainda seguem o CREFITO do perfil (próximo lote). | Achar que o CREFITO do perfil basta dentro da associação. |
 ## Antes do primeiro atendimento
 
 | Situação | ✅ Certo | ❌ Errado |
@@ -32,14 +32,12 @@ pii: false
 | Registro suspenso ou conferência vencida (12 meses) | Leio o que a minha permissão deixa e peço nova conferência à associação. | Pedir a um colega que escreva por mim no prontuário dele. |
 | Saí de uma associação | A associação remove o meu acesso; ela some do meu seletor no clique seguinte. | Manter a aba aberta esperando que "ainda funcione". |
 
-## Assinatura ICP-Brasil
+## Assinatura
 
 | Situação | ✅ Certo | ❌ Errado |
 |---|---|---|
-| Dispensar o papel | Assino o que escrevi com o meu certificado ICP-Brasil (A1 ou token A3): baixo o documento, assino no meu assinador, envio o .p7s. | Imprimir e assinar à caneta e guardar só o papel; ou deixar sem assinatura. |
-| O documento mudou depois de assinado | O sistema mostra "assinatura invalidada"; assino a nova versão. A antiga fica na trilha. | Reenviar a assinatura antiga — ela não confere com o texto novo. |
-| Certificado | Só o meu, para o que eu escrevi. | O certificado da clínica ou de um colega. |
-
+| Documento da clínica (PDF) | O Fisio assina o PDF com o meu e-CPF A1 guardado no perfil (ou o A1 da empresa), e o texto impresso diz se a assinatura foi aplicada (US-FISIO-090). | Imprimir e assinar à caneta e guardar só o papel. |
+| Registro do prontuário | Assinado pelo carimbo do sistema (meu usuário, o CREFITO do meu perfil e a hora do servidor); correção é adendo. | Pedir para editar o registro já gravado. |
 ## Entre associações
 
 | Situação | ✅ Certo | ❌ Errado |

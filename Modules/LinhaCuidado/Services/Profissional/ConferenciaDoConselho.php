@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Modules\LinhaCuidado\Contracts\ConsultaDoConselho;
 use Modules\LinhaCuidado\Entities\RegistroConselho;
+use Modules\LinhaCuidado\Entities\VinculoProfissional;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
 
 /**
@@ -125,6 +126,19 @@ class ConferenciaDoConselho
         return "Seu registro no {$conselho} está ".mb_strtolower(RegistroConselho::SITUACOES[$registro->situacao] ?? $registro->situacao).': você lê, mas não escreve no prontuário.';
     }
 
+    /**
+     * A pessoa por trás do usuário: o login de origem quando o usuário nasceu de um vínculo
+     * (ADR 0472 D2), senão o próprio usuário. Assim o profissional não confere o próprio registro
+     * nem pelo usuário que tem em outra associação.
+     */
+    private function pessoa(int $userId): int
+    {
+        // SUPERADMIN: o vínculo mora na empresa do usuário; só se lê o login de origem dele.
+        $origem = VinculoProfissional::withoutGlobalScopes()->where('user_id', $userId)->value('origem_user_id');
+
+        return (int) ($origem ?: $userId);
+    }
+
     /** Cadastra (ou atualiza o número de) um registro e tenta conferir pelo driver. */
     public function cadastrar(int $businessId, int $userId, string $conselho, string $numero, string $uf, Authenticatable $por): RegistroConselho
     {
@@ -184,7 +198,7 @@ class ConferenciaDoConselho
         if (! preg_match('#^https?://#i', trim($fonte))) {
             throw ValidationException::withMessages(['fonte' => 'Informe o endereço da consulta pública usada na conferência.']);
         }
-        if ((int) $por->getAuthIdentifier() === (int) $registro->user_id) {
+        if ($this->pessoa((int) $por->getAuthIdentifier()) === $this->pessoa((int) $registro->user_id)) {
             throw ValidationException::withMessages(['situacao' => 'O próprio profissional não confere o registro dele.']);
         }
         $registro->fill([

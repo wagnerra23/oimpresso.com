@@ -32,7 +32,7 @@ com o login de sempre (ADR 0472 · US-LC-016/017).
 - Lista do registro de cada profissional (CRM, CRP, CRN, CREFITO, CREF, CRESS), com UF, situação, data da conferência e se ele escreve no prontuário
 - Cadastrar o registro de um usuário da associação; número ou UF novo zera a conferência anterior
 - Registrar a conferência feita na consulta pública: situação encontrada e endereço da consulta (obrigatório); o link da consulta pública do conselho vem pronto; ninguém confere o próprio registro
-- Convidar profissional de outra associação pelo usuário ou e-mail dele: nasce aqui um usuário novo para ele (nunca a conta de alguém)
+- Convidar profissional de outra associação pelo usuário (login) dele, ativo: nasce aqui um usuário novo para ele (nunca a conta de alguém)
 - Remover o acesso do profissional convidado: o acesso cai no próximo clique dele
 - Busca por nome do profissional nas duas listas
 - PT-BR em todo label/placeholder/mensagem
