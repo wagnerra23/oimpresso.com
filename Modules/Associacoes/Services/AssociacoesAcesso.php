@@ -50,12 +50,6 @@ class AssociacoesAcesso
             ->hasThePermissionInSubscription($businessId, self::PACOTE, 'superadmin_package');
     }
 
-    /** @var array<int, bool> */
-    private array $membroCache = [];
-
-    /** @var array<int, bool> */
-    private array $plataformaCache = [];
-
     /**
      * Superadmin fora da empresa de uma associação (ADR 0469): é quem vê o painel da plataforma,
      * cria fichas e gere vínculos. Dentro da empresa de uma associação o superadmin está em
@@ -79,11 +73,12 @@ class AssociacoesAcesso
             return false;
         }
 
-        return $this->plataformaCache[$businessId] ??= (function () use ($businessId) {
-            $fichas = DB::table('assoc_associacoes')->where('business_id', $businessId)->get(['empresa_id']);
+        // Sem cache na instância: o controller (e este serviço injetado nele) é reaproveitado entre
+        // requisições do mesmo processo, e uma resposta guardada ficava velha quando a empresa
+        // ganhava a segunda ficha — quem não representa continuava vendo tudo (UC-ASSOCG-07).
+        $fichas = DB::table('assoc_associacoes')->where('business_id', $businessId)->get(['empresa_id']);
 
-            return $fichas->count() > 1 || $fichas->contains(fn ($f) => $f->empresa_id !== null);
-        })();
+        return $fichas->count() > 1 || $fichas->contains(fn ($f) => $f->empresa_id !== null);
     }
 
     /**
@@ -97,7 +92,8 @@ class AssociacoesAcesso
             return false;
         }
 
-        return $this->membroCache[$businessId] ??= DB::table('assoc_associacoes')
+        // Sem cache na instância (mesma razão de ehEmpresaDaPlataforma).
+        return DB::table('assoc_associacoes')
             ->where('empresa_id', $businessId)
             ->where('business_id', '!=', $businessId)
             ->exists();

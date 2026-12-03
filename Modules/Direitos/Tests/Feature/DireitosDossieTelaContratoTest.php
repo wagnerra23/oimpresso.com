@@ -98,7 +98,7 @@ it('UC-DRD-01 · o dossiê mostra o laudo conjunto do ServicoSocial (lido do don
         ->where('laudos.0.id', (int) $laudo->id)
         ->where('laudos.0.situacao', 'em_secoes')
         ->where('laudos.0.href', "/servico-social/laudos/{$laudo->id}")
-        ->has('modelos', 6)
+        ->has('modelos', count(\Modules\Direitos\Services\ModelosDeDocumento::chaves())) // todo o catálogo (7º modelo: fd0bc2b906)
         ->where('aviso', config('direitos.aviso_educativo')));
 
     $this->get("/meus-direitos/planos/{$this->planoB->id}")->assertNotFound();

@@ -153,7 +153,7 @@ it('UC-ASSOCG-03 · realizada, a ata vira PDF nos documentos da associação; ge
     $this->post("/associacoes/assembleias/{$asmb->id}/realizada")->assertSessionHasNoErrors();
     expect($asmb->fresh()->situacao)->toBe('realizada');
 
-    $this->post("/associacoes/assembleias/{$asmb->id}/ata")->assertSessionHasNoErrors();
+    $this->post("/associacoes/assembleias/{$asmb->id}/ata")->assertSessionHasNoErrors()->assertRedirect(); // 500 sem erro de sessão passava calado
     $doc = DocumentoAssociacao::query()->findOrFail((int) $asmb->fresh()->ata_documento_id);
     expect($doc->tipo)->toBe('ata_assembleia')->and((int) $doc->associacao_id)->toBe((int) $this->a98->id)->and($doc->arquivo_id)->not->toBeNull();
     $this->get("/associacoes/documentos/{$doc->id}/arquivo")->assertOk()->assertHeader('Content-Type', 'application/pdf');
