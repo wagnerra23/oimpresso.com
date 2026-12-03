@@ -5,7 +5,8 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
-import { Paginacao, paginasVisiveis } from '@/Pages/Relatorios/_shared/Paginacao';
+import { Paginacao } from '@/Pages/Relatorios/_shared/Paginacao';
+import { paginasVisiveis } from '@/Pages/Relatorios/_shared/paginasVisiveis';
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 

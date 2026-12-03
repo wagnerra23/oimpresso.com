@@ -5,23 +5,9 @@
 // "Anterior"/"Próximo" com seta, números de página com reticências, a página atual em destaque,
 // e o resumo "N–M de T". Botões de 28 px, texto de 12,5 px (2026-12-03 · Wagner: vale o DS).
 import { Inline } from '@/Components/layout';
+import { paginasVisiveis } from './paginasVisiveis';
 
 export type PaginacaoInfo = { atual: number; ultima: number; total: number; por_pagina?: number };
-
-type Item = number | '…';
-
-/** Mesma regra do DS: até 7 páginas mostra todas; acima disso, 1 … vizinhas … última. */
-export function paginasVisiveis(atual: number, ultima: number): Item[] {
-  if (ultima <= 7) return Array.from({ length: ultima }, (_, i) => i + 1);
-  const itens: Item[] = [1];
-  const de = Math.max(2, atual - 1);
-  const ate = Math.min(ultima - 1, atual + 1);
-  if (de > 2) itens.push('…');
-  for (let p = de; p <= ate; p++) itens.push(p);
-  if (ate < ultima - 1) itens.push('…');
-  itens.push(ultima);
-  return itens;
-}
 
 function Seta({ lado }: { lado: 'esquerda' | 'direita' }) {
   return (
