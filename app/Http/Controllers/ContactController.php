@@ -2846,8 +2846,22 @@ class ContactController extends Controller
      * @param  string  $q
      * @return JSON
      */
+    /**
+     * Quem pode usar a busca de cliente (`/contacts/customers`): quem vê clientes ou quem precisa escolher um
+     * cliente para vender, consertar ou ligar a um usuário (venda/POS, pedido, OS de reparo, cadastro de
+     * usuário). Vazamento herdado apontado nas refutações do U2 e do E1: a rota devolvia celular inteiro
+     * e endereço de todo cliente a QUALQUER usuário logado (ex.: só `associacoes.access`).
+     */
+    private const PODE_BUSCAR_CLIENTE = [
+        'customer.view', 'customer.view_own', 'sell.create', 'sell.update', 'direct_sell.access',
+        'so.create', 'so.update', 'repair.create', 'job_sheet.create', 'job_sheet.edit', 'user.create', 'user.update',
+    ];
+
     public function getCustomers()
     {
+        $usuario = auth()->user();
+        abort_unless($usuario !== null && collect(self::PODE_BUSCAR_CLIENTE)->contains(fn (string $p) => $usuario->can($p)), 403);
+
         if ($this->isLegacyAjax()) {
             $term = request()->input('q', '');
 
@@ -2857,6 +2871,11 @@ class ContactController extends Controller
             $contacts = Contact::where('contacts.business_id', $business_id)
                             ->leftjoin('customer_groups as cg', 'cg.id', '=', 'contacts.customer_group_id')
                             ->active();
+
+            // Só "ver os próprios" (sem customer.view): só os clientes que ele cadastrou ou que lhe foram dados.
+            if (! $usuario->can('customer.view') && $usuario->can('customer.view_own')) {
+                $contacts->onlyOwnContact();
+            }
 
             // P-087 — a tabela própria do cliente vale no lugar da do grupo. O join exige a
             // mesma empresa (Tier 0): um id de outro tenant gravado por fora não vira preço.

@@ -344,6 +344,32 @@ it('U2-02 · UC-BUSCA-02 · as listas de contatos do ERP (/contacts, /cliente…
     expect($this->getJson('/contacts/customers?q=Maria', $xhr)->status())->not->toBe(404);
 });
 
+it('U2-02 · UC-BUSCA-02 · /contacts/customers (todo o ERP) só para quem vê ou vende para cliente: representante só com associacoes.access leva 403; customer.view_own vê só os dele; customer.view acha todos', function () {
+    $xhr = ['X-Requested-With' => 'XMLHttpRequest'];
+    $alheio = u2Contato($this->b99, 'Fixture Erp Busca Alheio', '48900006666');
+    $entrar = function ($u) {
+        $this->actingAs($u);
+        session(['user.business_id' => $this->b99, 'user.id' => $u->id]);
+    };
+
+    // Representante de associação (só associacoes.access) numa empresa fora de espaço: 403.
+    $entrar($this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->t99));
+    $this->getJson('/contacts/customers?q=Fixture+Erp+Busca', $xhr)->assertForbidden();
+
+    // customer.view_own: só os que ele cadastrou.
+    $dono = $this->usuarioComPermissoes(['customer.view_own'], $this->t99);
+    $meu = (int) DB::table('contacts')->insertGetId(['business_id' => $this->b99, 'type' => 'customer', 'name' => 'Fixture Erp Busca Meu',
+        'mobile' => '48900007777', 'contact_status' => 'active', 'created_by' => $dono->id, 'created_at' => now(), 'updated_at' => now()]);
+    $entrar($dono);
+    $ids = collect($this->getJson('/contacts/customers?q=Fixture+Erp+Busca', $xhr)->assertOk()->json())->pluck('id')->map(fn ($i) => (int) $i)->all();
+    expect($ids)->toContain($meu)->not->toContain($alheio);
+
+    // customer.view (o ERP de sempre): continua achando todos da empresa.
+    $entrar($this->usuarioComPermissoes(['customer.view'], $this->t99));
+    $ids = collect($this->getJson('/contacts/customers?q=Fixture+Erp+Busca', $xhr)->assertOk()->json())->pluck('id')->map(fn ($i) => (int) $i)->all();
+    expect($ids)->toContain($meu)->toContain($alheio);
+});
+
 it('U2-02 · UC-BUSCA-04 · na associação acha o associado e leva à ficha única; quem não tem acesso não acha ninguém', function () {
     u2Assinatura($this->b98, [AssociacoesAcesso::PACOTE => '1', 'espaco_associacao' => '1']);
     $diretoria = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->t98);
