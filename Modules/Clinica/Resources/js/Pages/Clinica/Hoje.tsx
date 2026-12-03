@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /clinica
 //   module: Clinica
-//   stories: US-CLIN-002 (UC-CLINHOJE-01..04) · PR C4 (C4-07, C4-09, C4-10)
+//   stories: US-CLIN-002 (UC-CLIHOJ-01..04) · PR C4 (C4-07, C4-09, C4-10)
 //   permissao: clinica.acesso + clinica.pacientes.ver; o resto muda pelo nível
 //
 // "Hoje" da clínica: pacientes (indicados pela associação e atendidos), registros do supervisionado

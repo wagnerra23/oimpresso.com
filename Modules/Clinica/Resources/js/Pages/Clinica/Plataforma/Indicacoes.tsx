@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /clinica-plataforma/indicacoes
 //   module: Clinica
-//   stories: US-CLIN-006 (UC-CLINPLAT-01..02) · PR C4 (C4-13)
+//   stories: US-CLIN-006 (UC-CLIIND-01..02) · PR C4 (C4-13)
 //   permissao: superadmin (administrador do sistema)
 //
 // Painel da plataforma: convites, aceites e clínicas ativas — só números. Nenhum nome de paciente,

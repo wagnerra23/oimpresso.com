@@ -15,8 +15,8 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * PR C4 · lista fechada C4-09 e C4-10 (ADR 0474 D6/D7). Contratos:
- * Modules/Clinica/Resources/js/Pages/Clinica/Hoje.casos.md (UC-CLINHOJE-01..04),
- * Paciente.casos.md (UC-CLINPAC-*) e Equipe.casos.md (UC-CLINEQ-01..03).
+ * Modules/Clinica/Resources/js/Pages/Clinica/Hoje.casos.md (UC-CLIHOJ-01..04),
+ * Paciente.casos.md (UC-CLIPAC-*) e Equipe.casos.md (UC-CLINEQ-01..03).
  *
  * A matriz nível × ação é DADO (dataset): cada linha é um nível, uma ação e a resposta esperada do
  * servidor — pela rota, como o navegador chamaria. Os níveis são papéis do Spatie (`clinica.<nivel>#<empresa>`).
@@ -83,7 +83,7 @@ it('C4-09 · UC-CLINEQ-01 · UC-CLINEQ-02 · cada nível da clínica faz só o q
     $r->assertStatus($status);
 })->with('c4_matriz');
 
-it('C4-09 · UC-CLINHOJE-02 · a recepção nunca abre dado clínico, nem pela tela nem por URL', function () {
+it('C4-09 · UC-CLIHOJ-02 · a recepção nunca abre dado clínico, nem pela tela nem por URL', function () {
     $biz = $this->c['biz'];
     F::como($this, $this->rt, $biz);
     $this->postJson("/clinica/pacientes/{$this->c['contato']}/atendimentos", ['evolucao' => 'EVOLUCAO CLINICA FIXTURE'])->assertCreated();
@@ -103,7 +103,7 @@ it('C4-09 · UC-CLINHOJE-02 · a recepção nunca abre dado clínico, nem pela t
     expect($recepcao->can('clinica.clinico.ver'))->toBeFalse()->and($recepcao->can('clinica.compartilhado.ver'))->toBeFalse();
 });
 
-it('C4-09 · UC-CLINPAC-04 · nota privada (psicologia) só o autor lê, nem o Responsável técnico; e fica cifrada no banco', function () {
+it('C4-09 · UC-CLIPAC-04 · nota privada (psicologia) só o autor lê, nem o Responsável técnico; e fica cifrada no banco', function () {
     $biz = $this->c['biz'];
     $psi = F::membro($biz, 'profissional', 'psicologia');
     F::como($this, $psi, $biz);
@@ -119,7 +119,7 @@ it('C4-09 · UC-CLINPAC-04 · nota privada (psicologia) só o autor lê, nem o R
     expect($cru['nota_privada'])->not->toContain('NOTA PRIVADA')->and($cru['evolucao'])->not->toContain('Sessão fixture');
 });
 
-it('C4-10 · UC-CLINPAC-05 · UC-CLINHOJE-03 · o registro do supervisionado fica pendente até o aceite do supervisor', function () {
+it('C4-10 · UC-CLIPAC-05 · UC-CLIHOJ-03 · o registro do supervisionado fica pendente até o aceite do supervisor', function () {
     $biz = $this->c['biz'];
     $sup = F::membro($biz, 'supervisionado', 'medicina', (int) $this->rt->id);
     $outro = F::membro($biz, 'profissional');

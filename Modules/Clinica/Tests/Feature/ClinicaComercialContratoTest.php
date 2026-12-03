@@ -14,8 +14,8 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * PR C4 · lista fechada C4-07 e C4-13 (ADR 0474 D8/D9). Contratos:
- * Modules/Clinica/Resources/js/Pages/Clinica/EmBreve.casos.md (UC-CLINPLANO-01..02) e
- * Plataforma/Indicacoes.casos.md (UC-CLINPLAT-01..02). Sem preço inventado e sem cobrança.
+ * Modules/Clinica/Resources/js/Pages/Clinica/EmBreve.casos.md (UC-CLIPLN-01..02) e
+ * Plataforma/Indicacoes.casos.md (UC-CLIIND-01..02). Sem preço inventado e sem cobrança.
  *
  * ⚠️ SKIP em SQLite: schema UltimatePOS + triggers. A lane é verticais-pest (MySQL).
  */
@@ -37,7 +37,7 @@ function c4mInertia($t, string $url)
         'X-Inertia-Version' => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request())]);
 }
 
-it('C4-07 · UC-CLINPLANO-01 · UC-CLINPLANO-02 · recurso pago bloqueado no Grátis mostra o que ganha ao assinar, sem travar o prontuário', function () {
+it('C4-07 · UC-CLIPLN-01 · UC-CLIPLN-02 · recurso pago bloqueado no Grátis mostra o que ganha ao assinar, sem travar o prontuário', function () {
     $c = F::clinicaIndicada($this, $this->portal['token']);
     F::como($this, $c['user'], $c['biz']);
 
@@ -75,7 +75,7 @@ it('C4-07 · UC-CLINPLANO-01 · UC-CLINPLANO-02 · recurso pago bloqueado no Gr�
     expect(json_encode(config('clinica.planos'), JSON_UNESCAPED_UNICODE))->not->toMatch('/R\$|\bpreco\b|\bprice\b/');
 });
 
-it('C4-13 · UC-CLINPLAT-01 · UC-CLINPLAT-02 · painel da plataforma mostra convites, aceites e clínicas ativas, sem nome de paciente nem dado clínico', function () {
+it('C4-13 · UC-CLIIND-01 · UC-CLIIND-02 · painel da plataforma mostra convites, aceites e clínicas ativas, sem nome de paciente nem dado clínico', function () {
     $antes = app(IndicacoesDaPlataforma::class)->resumo();
     $c = F::clinicaIndicada($this, $this->portal['token']);
     F::como($this, $c['user'], $c['biz']);
