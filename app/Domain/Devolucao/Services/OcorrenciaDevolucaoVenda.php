@@ -38,9 +38,9 @@ use Illuminate\Support\Facades\DB;
  * SellReturnController@destroy) entram pelos adaptadores `registrarTotalPorLinha` e
  * `excluirDevolucao`.
  *
- * Ainda NÃO entra (passo 2b): destino em outro local (transferência) e em perdas (ajuste de
- * perda), ADR 0465 decisão 6. Até lá, todo item volta ao local da venda, como hoje, e um destino
- * diferente é recusado com mensagem — nunca aceito em silêncio.
+ * Destino do item (passo 2b, ADR 0465 decisão 6): a mercadoria sempre entra no local da venda e,
+ * se o destino for outro local ou perdas, DestinoDaDevolucao a leva até lá (transferência ou ajuste
+ * de perda) na efetivação e desfaz isso no cancelamento.
  *
  * Tier 0 (ADR 0093): todo acesso filtra `business_id` explicitamente. Os models das ocorrências
  * são lidos sem o ScopeByBusiness (o serviço roda também na API e em jobs, sem sessão), sempre com
@@ -61,6 +61,7 @@ final class OcorrenciaDevolucaoVenda
         private readonly TransactionUtil $transactionUtil,
         private readonly ProductUtil $productUtil,
         private readonly BackfillOcorrenciasLegado $legado,
+        private readonly DestinoDaDevolucao $destinos,
     ) {
     }
 
@@ -101,20 +102,21 @@ final class OcorrenciaDevolucaoVenda
                 if ($digitada <= 0) {
                     throw new SellReturnExceedsSold('A quantidade de cada item devolvido tem de ser maior que zero.');
                 }
-                $destinoTipo = (string) ($item['destino_tipo'] ?? DevolucaoOcorrenciaItem::DESTINO_ESTOQUE);
-                $destinoLocal = (int) ($item['destino_location_id'] ?? $venda->location_id);
-                if ($destinoTipo !== DevolucaoOcorrenciaItem::DESTINO_ESTOQUE || $destinoLocal !== (int) $venda->location_id) {
-                    throw new SellReturnExceedsSold(
-                        'Por enquanto a mercadoria devolvida volta ao local da venda. '
-                        . 'Destino em outro local ou em perdas chega na próxima etapa.'
-                    );
-                }
+                $motivo = isset($item['motivo']) ? (string) $item['motivo'] : null;
+                $destino = $this->destinos->resolver(
+                    $businessId,
+                    $venda,
+                    $motivo,
+                    isset($item['destino_tipo']) ? (string) $item['destino_tipo'] : null,
+                    isset($item['destino_location_id']) ? (int) $item['destino_location_id'] : null,
+                );
                 $montados[] = [
                     'linha' => $linha,
                     'digitada' => $digitada,
                     'base' => round($digitada * $multiplicador, 4),
-                    'motivo' => isset($item['motivo']) ? (string) $item['motivo'] : null,
-                    'destino_location_id' => $destinoLocal,
+                    'motivo' => $motivo,
+                    'destino_tipo' => $destino['destino_tipo'],
+                    'destino_location_id' => $destino['destino_location_id'],
                 ];
             }
             if ($montados === []) {
@@ -148,7 +150,7 @@ final class OcorrenciaDevolucaoVenda
             ]);
 
             foreach ($montados as $i => $m) {
-                $this->novoItem($businessId, $ocorrencia, $m['linha'], $m['base'], (float) $produtos[$i]['unit_price_inc_tax'] * $m['digitada'], $m['motivo'], $m['destino_location_id']);
+                $this->novoItem($businessId, $ocorrencia, $m['linha'], $m['base'], (float) $produtos[$i]['unit_price_inc_tax'] * $m['digitada'], $m['motivo'], $m['destino_tipo'], $m['destino_location_id']);
             }
 
             return $this->comItens($businessId, $ocorrencia);
@@ -194,8 +196,13 @@ final class OcorrenciaDevolucaoVenda
 
             $this->moverAcumulado($businessId, $venda, $ocorrencia, $linhas, +1);
 
+            $efetivadaEm = $data === null ? now() : Carbon::parse($data);
+            // Destino em outro local ou em perdas: a mercadoria acabou de entrar no local da venda e
+            // segue para lá (ADR 0465 decisão 6).
+            $this->destinos->aplicar($businessId, $venda, $ocorrencia, $this->itensDa($businessId, $ocorrencia), $efetivadaEm, (int) ($ocorrencia->created_by ?? 0));
+
             $ocorrencia->estado = DevolucaoOcorrencia::ESTADO_CONCLUIDA;
-            $ocorrencia->efetivada_em = $data === null ? now() : Carbon::parse($data);
+            $ocorrencia->efetivada_em = $efetivadaEm;
             $ocorrencia->save();
 
             $acumulador = $this->sincronizarAcumulador($businessId, $venda, null, [], (int) ($ocorrencia->created_by ?? 0));
@@ -389,7 +396,7 @@ final class OcorrenciaDevolucaoVenda
             foreach ($diferencas as $d) {
                 $digitada = $d['quantidade'] / $this->multiplicador($businessId, $d['linha']);
                 $total = $digitada * $this->precoNaUnidadeDaLinha($businessId, $d['linha'], $precisao);
-                $this->novoItem($businessId, $ocorrencia, $d['linha'], $d['quantidade'], $total, null, (int) $venda->location_id);
+                $this->novoItem($businessId, $ocorrencia, $d['linha'], $d['quantidade'], $total, null, DevolucaoOcorrenciaItem::DESTINO_ESTOQUE, (int) $venda->location_id);
             }
             $this->comItens($businessId, $ocorrencia);
 
@@ -465,6 +472,9 @@ final class OcorrenciaDevolucaoVenda
                 );
             }
             $linhas = $this->linhasDaVenda($businessId, (int) $venda->id);
+            // Primeiro traz de volta o que foi para outro local ou para perdas; depois tira do
+            // local da venda, como a efetivação fez na ordem inversa.
+            $this->destinos->desfazer($businessId, $venda, $ocorrencia, $this->itensDa($businessId, $ocorrencia));
             $this->moverAcumulado($businessId, $venda, $ocorrencia, $linhas, -1);
         }
 
@@ -724,7 +734,7 @@ final class OcorrenciaDevolucaoVenda
         ]);
     }
 
-    private function novoItem(int $businessId, DevolucaoOcorrencia $ocorrencia, TransactionSellLine $linha, float $quantidadeBase, float $total, ?string $motivo, int $destinoLocalId): DevolucaoOcorrenciaItem
+    private function novoItem(int $businessId, DevolucaoOcorrencia $ocorrencia, TransactionSellLine $linha, float $quantidadeBase, float $total, ?string $motivo, string $destinoTipo, int $destinoLocalId): DevolucaoOcorrenciaItem
     {
         return DevolucaoOcorrenciaItem::create([
             'business_id' => $businessId,
@@ -736,7 +746,7 @@ final class OcorrenciaDevolucaoVenda
             'total' => round($total, 4),
             'motivo' => $motivo,
             'destino_location_id' => $destinoLocalId,
-            'destino_tipo' => DevolucaoOcorrenciaItem::DESTINO_ESTOQUE,
+            'destino_tipo' => $destinoTipo,
             'resolucao' => DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER,
         ]);
     }

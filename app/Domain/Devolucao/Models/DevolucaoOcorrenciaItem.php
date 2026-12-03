@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $motivo
  * @property int|null $destino_location_id
  * @property string $destino_tipo
+ * @property int|null $movimento_transaction_id
  * @property string $resolucao
  * @property string|null $percentual_abatimento
  */
@@ -39,6 +40,21 @@ class DevolucaoOcorrenciaItem extends Model
     public const DESTINO_ESTOQUE = 'estoque';
 
     public const DESTINO_PERDA = 'perda';
+
+    /**
+     * Motivos do item (protótipo Devolução V3.2) e o destino PADRÃO de cada um (ADR 0465 decisão 6).
+     * `perda` = entra no local da venda e sai num ajuste de perda; `estoque` = volta ao estoque.
+     * O local do destino `estoque` é o local da venda, a não ser que a empresa aponte outro em
+     * `devolucao_motivo_destinos` (por exemplo, "Avarias e retrabalho" para defeito).
+     */
+    public const MOTIVOS = [
+        'defeito' => ['rotulo' => 'Defeito de fabricação', 'destino_tipo' => self::DESTINO_ESTOQUE],
+        'fornecedor' => ['rotulo' => 'Defeito do material do fornecedor', 'destino_tipo' => self::DESTINO_ESTOQUE],
+        'divergencia' => ['rotulo' => 'Divergência com o pedido', 'destino_tipo' => self::DESTINO_ESTOQUE],
+        'personalizado' => ['rotulo' => 'Personalizado sem reaproveitamento', 'destino_tipo' => self::DESTINO_PERDA],
+        'desistencia' => ['rotulo' => 'Desistência do cliente', 'destino_tipo' => self::DESTINO_ESTOQUE],
+        'recusa' => ['rotulo' => 'Recusa no recebimento', 'destino_tipo' => self::DESTINO_ESTOQUE],
+    ];
 
     public const RESOLUCAO_DEVOLVER = 'devolver';
 

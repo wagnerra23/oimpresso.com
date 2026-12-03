@@ -41,8 +41,8 @@ use Tests\Support\EstoqueFixture;
  *                                   · quantity_returned 5 · estoque 10 · sell_return 50,00 (um só)
  *   linha 10 API pede total 2 depois de 3 → recusado · nada muda
  *
- *   As linhas 6 e 7 (destino em perdas e em outro local) chegam no passo 2b: por enquanto o
- *   serviço RECUSA esses destinos e nada é gravado (teste no fim).
+ *   As linhas 6 e 7 (destino em perdas e em outro local) são do passo 2b e estão em
+ *   DestinoDaDevolucaoTest.php, com o lote de compra que a transferência e o ajuste exigem.
  *
  *   tenant 99 · venda V: 3 un × 40,00 · estoque R 9 → nada do 98 toca o 99, e vice-versa.
  *
@@ -240,7 +240,7 @@ it('[V0][E0] linha 4 · rascunho não mexe em nada; confirmado reserva o saldo; 
     $rascunho = odvServico()->criarRascunho(
         $this->bizId,
         $this->venda['transaction_id'],
-        [['sell_line_id' => $this->venda['sell_line_id'], 'quantidade' => 2, 'motivo' => 'Defeito']],
+        [['sell_line_id' => $this->venda['sell_line_id'], 'quantidade' => 2, 'motivo' => 'defeito']],
         ['created_by' => $this->userId, 'motivo_geral' => 'Cliente voltou com 2']
     );
     expect($rascunho->estado)->toBe(DevolucaoOcorrencia::ESTADO_RASCUNHO)
@@ -406,18 +406,4 @@ it('[T0] a empresa 99 não enxerga nem altera a venda e as ocorrências da 98, e
         ->and(round((float) $oc99->total, 2))->toBe(40.0);
     expect(EstoqueFixture::currentStock($this->r, 0, $this->locOutro))->toBe(10.0);
     expect(odvRetrato($this))->toBe($antes98);
-});
-
-it('[E0] linhas 6 e 7 ainda não entram: destino em perdas ou em outro local é recusado e nada é gravado', function () {
-    $antes = odvRetrato($this);
-    $outroLocal = EstoqueFixture::locationId($this->bizId, 'avarias');
-
-    expect(fn () => odvServico()->registrar($this->bizId, $this->venda['transaction_id'], [
-        ['sell_line_id' => $this->venda['sell_line_id'], 'quantidade' => 1, 'destino_tipo' => 'perda'],
-    ]))->toThrow(SellReturnExceedsSold::class, 'próxima etapa');
-    expect(fn () => odvServico()->registrar($this->bizId, $this->venda['transaction_id'], [
-        ['sell_line_id' => $this->venda['sell_line_id'], 'quantidade' => 1, 'destino_location_id' => $outroLocal],
-    ]))->toThrow(SellReturnExceedsSold::class, 'próxima etapa');
-
-    expect(odvRetrato($this))->toBe($antes);
 });
