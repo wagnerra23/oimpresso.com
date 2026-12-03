@@ -28,7 +28,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { AvisoConferencia, SecaoDevolucao } from '../_components/secao';
 import { lerFila, urlDoRegistro } from '../_components/devolucaoFila';
-import { ESTADOS, enviar, fmtBRL, fmtData, fmtQtd, numBR } from './_components/ocorrencia';
+import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
+import { parseDecimalPtBR as numBR } from '@/Lib/numberPtBR';
+import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
+import { ESTADOS, enviar, fmtBRL } from './_components/ocorrencia';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@registrar
@@ -436,7 +439,8 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
         <Stack gap={3} data-contract="painel">
           <SecaoDevolucao titulo="Resultado da ocorrência" sub="Prévia; o servidor confere ao salvar.">
             <Stack gap={3} className="text-sm">
-              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1" data-contract="totais">
+              <Grid asChild gap={1} className="grid-cols-[1fr_auto] gap-x-4">
+              <dl data-contract="totais">
                 <dt>Itens</dt>
                 <dd className="text-right font-mono">{fmtBRL(previa.antes)}</dd>
                 <dt>Desconto</dt>
@@ -446,6 +450,7 @@ export default function OcorrenciaRegistrar({ venda, motivos, locais, rascunho }
                 <dt className="font-semibold">Valor que sai da venda</dt>
                 <dd className="text-right font-mono font-semibold">{fmtBRL(previa.total)}</dd>
               </dl>
+              </Grid>
 
               <Grid gap={2} className="grid-cols-[1fr_96px]">
                 <Stack gap={1}>

@@ -25,7 +25,9 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import { ESTADOS, enviar, fmtBRL, fmtData, fmtQtd } from './_components/ocorrencia';
+import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
+import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
+import { ESTADOS, enviar, fmtBRL } from './_components/ocorrencia';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@index
@@ -232,7 +234,8 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
 
               <section aria-labelledby="gav-valor">
                 <h3 id="gav-valor" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Valor</h3>
-                <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+                <Grid asChild gap={1} className="grid-cols-[1fr_auto] gap-x-4">
+                <dl>
                   <dt>Itens</dt>
                   <dd className="text-right font-mono">{fmtBRL(detalhe.totais.antes_imposto)}</dd>
                   <dt>Desconto</dt>
@@ -242,6 +245,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   <dt className="font-semibold">Total</dt>
                   <dd className="text-right font-mono font-semibold">{fmtBRL(detalhe.totais.total)}</dd>
                 </dl>
+                </Grid>
               </section>
 
               <section aria-labelledby="gav-linha">
@@ -378,7 +382,8 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
         <KpiCard label="Valor devolvido" value={fmtBRL(kpis.valor_mes)} description="recebidas no mês" />
       </Grid>
 
-      <nav aria-label="Filtrar por estado" data-contract="abas" className="mt-6 flex flex-wrap gap-1 border-b border-[var(--border)]">
+      <Inline asChild wrap gap={1} align="end" className="mt-6 border-b border-[var(--border)]">
+      <nav aria-label="Filtrar por estado" data-contract="abas">
         {[{ estado: '', rotulo: 'Todas', n: total }, ...visiveis].map((a) => {
           const ativa = a.estado === filtros.estado;
           return (
@@ -396,6 +401,7 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
           );
         })}
       </nav>
+      </Inline>
 
       <div data-contract="lista" className="mt-4">
         {ocorrencias.data.length === 0 && !filtros.q ? (

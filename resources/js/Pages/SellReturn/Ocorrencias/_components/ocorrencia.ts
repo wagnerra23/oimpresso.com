@@ -14,22 +14,6 @@ export const ESTADOS: Record<string, { rotulo: string; tom: 'outline' | 'warning
 export const fmtBRL = (n: number): string =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n || 0);
 
-export const fmtQtd = (n: number): string => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 }).format(n || 0);
-
-/** "2026-12-03 10:15:00" → "03/12/2026". */
-export const fmtData = (valor: string | null): string => {
-  const partes = (String(valor || '').split(/[ T]/)[0] ?? '').split('-');
-  return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : String(valor ?? '');
-};
-
-/** Texto pt-BR ("1.234,5") → número. Vazio = 0. */
-export const numBR = (texto: string): number => {
-  const t = String(texto ?? '').trim();
-  if (t === '') return 0;
-  const n = Number(t.replace(/\./g, '').replace(',', '.'));
-  return Number.isFinite(n) ? n : NaN;
-};
-
 function csrf(): string {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }
