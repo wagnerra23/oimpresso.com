@@ -539,10 +539,21 @@ it('C1-12c empresa com dado de saúde não manda conversa nem áudio do WhatsApp
         ->and($transcricao)->toContain('return ! \\App\\Support\\Saude\\AnaliseDeTerceiros::bloqueada($businessId);')
         ->and($transcricao)->toContain("if (! self::permitida(\$this->businessId)) {");
 
-    // resumir/perguntar/sugerir da caixa: 403 com mensagem humana
-    $this->actingAs($dono);
-    session(['user.business_id' => $c['empresa'], 'user' => ['business_id' => $c['empresa'], 'id' => $dono->id]]);
-    $r = $this->postJson('/whatsapp/inbox/999999999/ai/summarize');
+    // resumir/perguntar/sugerir da caixa: 403 com mensagem humana. A empresa da associação nem chega à
+    // caixa (o espaço da associação esconde o WhatsApp: 404); para medir o 403 da IA, uma empresa comum
+    // ganha o pacote Fisio (dado de saúde, fora do espaço) e tenta resumir.
+    $subLivre = DB::table('subscriptions')->where('business_id', (int) $livre->id)->where('status', 'approved')->orderByDesc('id')->first();
+    if ($subLivre === null) {
+        $this->markTestIncomplete("Empresa {$livre->id} sem assinatura ativa para receber o pacote Fisio.");
+    }
+    $det = json_decode((string) $subLivre->package_details, true) ?: [];
+    DB::table('subscriptions')->where('id', $subLivre->id)->update(['package_details' => json_encode($det + ['fisio_module' => '1'])]);
+    \App\Support\Saude\AnaliseDeTerceiros::esquecer();
+    expect(\App\Support\Saude\AnaliseDeTerceiros::motivo((int) $livre->id))->toBe('fisio');
+    $atendente = $this->usuarioComPermissoes(['whatsapp.access', 'whatsapp.send'], $livre);
+    $this->actingAs($atendente);
+    session(['user.business_id' => (int) $livre->id, 'user' => ['business_id' => (int) $livre->id, 'id' => $atendente->id]]);
+    $r = $this->postJson(route('atendimento.inbox.ai.summarize', 999999999));
     expect($r->status())->toBe(403)
         ->and((string) $r->json('message'))->toContain('dado de saúde');
 

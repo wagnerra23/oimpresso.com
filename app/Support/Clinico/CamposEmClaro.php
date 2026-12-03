@@ -157,6 +157,8 @@ final class CamposEmClaro
         'psi_registros.conteudo' => [\Modules\Psicologia\Entities\Registro::class, 'conteudo', 'Psicologia — o registro privado do psicólogo (chave por empresa)'],
         'clinica_atendimentos.evolucao' => [\Modules\Clinica\Entities\Atendimento::class, 'evolucao', 'Clínica — a evolução e a nota privada do atendimento'],
         'clinica_atendimentos.nota_privada' => [\Modules\Clinica\Entities\Atendimento::class, 'nota_privada', 'Clínica — a evolução e a nota privada do atendimento'],
+        'clinica_rascunhos.evolucao' => [\Modules\Clinica\Entities\Rascunho::class, 'evolucao', 'Clínica — a evolução e a nota privada do atendimento'],
+        'clinica_rascunhos.nota_privada' => [\Modules\Clinica\Entities\Rascunho::class, 'nota_privada', 'Clínica — a evolução e a nota privada do atendimento'],
         'ss_sigilosos.texto' => [\Modules\ServicoSocial\Entities\Sigiloso::class, 'texto', 'Serviço Social — o texto sigiloso'],
         'ss_documentos.campos' => [\Modules\ServicoSocial\Entities\Documento::class, 'campos', 'Serviço Social — os campos dos documentos'],
         'jr_provas.texto_lido' => [\Modules\Juridico\Entities\Prova::class, 'texto_lido', 'Jurídico — o texto lido das provas e o trecho ligado a cada quesito'],
