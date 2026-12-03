@@ -3,7 +3,6 @@ id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
 version: "2.4"
-last_updated: "2026-12-02"
 last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:

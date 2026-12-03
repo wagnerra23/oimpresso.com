@@ -23,6 +23,10 @@ contains:
   - "MensalidadesDaAssociada — mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
   - "AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia — assembleias da empresa em /associacoes/assembleias (assoc_assembleias, assoc_assembleia_presencas): convocar, presença das associadas ativas, quórum, realizada e ata em PDF guardada como documento ata_assembleia — ADR 0470, US-ASSOC-025"
   - "MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia — telas da gestão da associação: /associacoes/mensalidades (KPIs, lote, CSV), lembretes (assoc_lembretes, só config), documentos e diretoria, regra da mensalidade, confirmação de presença no portal (assoc_assembleia_confirmacoes) — ADR 0470, US-ASSOC-024/025"
+  - "CarteirinhaController — carteirinha digital da associada"
+  - "DossieController — dossiê privado da rede (ADR 0464 D4)"
+  - "PacienteDossieController — dossiê do paciente da associação"
+  - "RedePrivadaController — área privada da rede"
 not_contains:
   - "Prontuário, laudo e programa de exercícios → Modules/Fisio e módulos da linha de cuidado (ADR 0461), sempre na empresa da associação; a plataforma nunca lê (só a contagem de planos pelo AgregadoDaPlataforma); o superadmin em suporte dentro da empresa da associação fica marcado no registro de acesso (App\\Support\\Plataforma\\AcessoDaPlataforma)"
   - "Empresa que não é de associação (plataforma, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"

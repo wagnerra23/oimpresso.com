@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Plano;
+use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 use Modules\Psicologia\Entities\Autorizacao;
 use Modules\Psicologia\Entities\Psicologo;
 use Modules\Psicologia\Entities\Registro;
@@ -77,6 +78,16 @@ class PsicologiaAcesso
         return Membro::query()->ativos()->where('plano_id', $plano->id)
             ->where('tipo', 'profissional')->where('papel', self::PAPEL_LC)
             ->where('user_id', (int) $user->getAuthIdentifier())->exists();
+    }
+
+    /**
+     * Escreve registro e evolução: psicólogo ativo da equipe E com o CRP conferido na consulta
+     * pública (ADR 0472 · US-LC-017). Sem conferência, lê o que já podia e não escreve.
+     */
+    public function podeEscrever(Plano $plano, Authenticatable $user): bool
+    {
+        return $this->naEquipe($plano, $user)
+            && app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'psicologia', (int) $plano->business_id);
     }
 
     /** Algum autor liberou ao psicólogo os registros deste paciente? */

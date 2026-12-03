@@ -21,7 +21,7 @@ function entPrioHoje(): DateTimeImmutable
 function entPrioCanvas(array $muda = []): array
 {
     return $muda + [
-        'uf' => 'MG', 'cnpj' => '53.371.998/0001-05', 'abertura' => '2024-01-04',
+        'uf' => 'MG', 'cnpj' => '11.222.333/0002-62', 'abertura' => '2024-01-04', // pii-allowlist (CNPJ sintético)
         'lider' => 'Maria Aparecida de Lana (presidente)', 'contato' => 'respondeu', 'homens' => true,
         'verificacao' => 'Receita Federal · confirmada', 'tipo' => 'Associação formal', 'status' => 'ativa',
     ];
@@ -52,11 +52,11 @@ it('UC-MAPA-02 · pesos: SC +4, PR/RS +2, CNPJ +2, 1 ano +1, 3 anos +1, lideran�
         ->and($p(['uf' => 'PR']))->toBe(2)
         ->and($p(['uf' => 'RS']))->toBe(2)
         ->and($p(['uf' => 'SP']))->toBe(0)
-        ->and($p(['cnpj' => '12.345.678/0001-90']))->toBe(2)
+        ->and($p(['cnpj' => '11.222.333/0004-24']))->toBe(2) // pii-allowlist (CNPJ sintético)
         ->and($p(['cnpj' => '123']))->toBe(0) // CNPJ incompleto não conta
-        ->and($p(['cnpj' => '12345678000190', 'abertura' => '2025-12-03']))->toBe(3)
-        ->and($p(['cnpj' => '12345678000190', 'abertura' => '2023-12-03']))->toBe(4)
-        ->and($p(['cnpj' => '12345678000190', 'abertura' => '2025-12-04']))->toBe(2) // falta 1 dia para 1 ano
+        ->and($p(['cnpj' => '11222333000424', 'abertura' => '2025-12-03']))->toBe(3) // pii-allowlist (CNPJ sintético)
+        ->and($p(['cnpj' => '11222333000424', 'abertura' => '2023-12-03']))->toBe(4) // pii-allowlist (CNPJ sintético)
+        ->and($p(['cnpj' => '11222333000424', 'abertura' => '2025-12-04']))->toBe(2) // falta 1 dia para 1 ano // pii-allowlist (CNPJ sintético)
         ->and($p(['lider' => 'Ana (presidente)']))->toBe(1)
         ->and($p(['lider' => 'Liderança a descobrir']))->toBe(0)
         ->and($p(['lider' => '(não informada)']))->toBe(0)

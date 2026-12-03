@@ -1,15 +1,15 @@
 ---
 id: requisitos-linhacuidado-spec
 module: LinhaCuidado
-version: "0.2.0"
-last_updated: "2026-12-01"
+version: "0.3.0"
+last_updated: "2026-12-02"
 owners: [W]
 status: ativo
-status_nota: "Lote 1 em construção: US-LC-001, 002 e 004 entregues; 003, 005, 006, 007 e 009 planejadas (MVP todo); Premium backlog"
+status_nota: "Lote 1 em construção: US-LC-001, 002 e 004 entregues; 003, 005, 006, 007 e 009 planejadas (MVP todo); Premium backlog. Lote C3 do VivaFibro (US-LC-016, 017 e 018) entregue pela ADR 0472."
 type: spec
 scope: "Linha de cuidado (núcleo multiprofissional)"
 pii: false
-us_count: 15
+us_count: 18
 us_list:
   - US-LC-001
   - US-LC-002
@@ -26,10 +26,14 @@ us_list:
   - US-LC-013
   - US-LC-014
   - US-LC-015
+  - US-LC-016
+  - US-LC-017
+  - US-LC-018
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
   - 0093-multi-tenant-isolation-tier-0
+  - 0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp
 ---
 
 # Especificação funcional — Linha de cuidado (núcleo multiprofissional)
@@ -246,3 +250,65 @@ related_adrs:
 - só dado anonimizado;
 - consentimento específico para pesquisa.
 
+## 3. User stories — Lote C3 do VivaFibro (profissionais)
+
+> Fonte: plano VivaFibro, aba "Comercialização", PR C3 "Profissionais" — lista fechada C3-01..C3-07. Decisão: [ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md).
+
+### US-LC-016 · Um login em várias associações — **P0**
+
+> owner: — · priority: p0 · status: done · done_at: 2026-12-02 · type: story · fase: C3 · ADR 0472
+
+**Implementado em:** `Modules/LinhaCuidado/Database/Migrations/2026_12_03_000001_create_lc_profissionais_tables.php` · `Modules/LinhaCuidado/Entities/VinculoProfissional.php` · `Modules/LinhaCuidado/Services/Profissional/EmpresasDoProfissional.php` · `Modules/LinhaCuidado/Services/Profissional/VinculosDoProfissional.php` · `Modules/LinhaCuidado/Http/Middleware/VinculoDoProfissionalVigente.php` · `Modules/LinhaCuidado/Http/Controllers/EmpresasDoProfissionalController.php` · `Modules/LinhaCuidado/Http/Controllers/ProfissionaisController.php` · `app/Http/Middleware/HandleInertiaRequests.php` · `resources/js/Components/cockpit/Sidebar.tsx` · `resources/js/Pages/LinhaCuidado/Profissionais.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php` (C3-01, C3-02) · `Modules/LinhaCuidado/Tests/Feature/NotaPrivadaContinuaIlegivelContratoTest.php` (C3-06) · `tests/sidebarTrocaEmpresaProfissional.spec.tsx`
+
+**Objetivo:** o profissional que atende mais de uma associação entra com um login só e escolhe a associação no seletor de empresa; a empresa ativa decide tudo.
+
+**DoD:**
+- a associação convida pelo usuário (login) ativo; nasce nela um usuário novo para o profissional (nunca a conta de alguém);
+- trocar de associação regenera a sessão e só mostra os pacientes da empresa ativa (Tier 0 intacto);
+- vínculo removido ou usuário desligado corta o acesso no request seguinte;
+- nota privada de psicologia e de psiquiatria continua ilegível para Admin e superadmin.
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Profissionais.casos.md` (UC-LCPR-00..03) · `resources/js/Components/cockpit/Sidebar.casos.md` (UC-SB-21).
+
+### US-LC-017 · Registro do conselho conferido — **P0**
+
+> owner: — · priority: p0 · status: done · done_at: 2026-12-02 · type: story · fase: C3 · ADR 0472
+
+**Implementado em:** `Modules/LinhaCuidado/Entities/RegistroConselho.php` · `Modules/LinhaCuidado/Services/Profissional/ConferenciaDoConselho.php` · `Modules/LinhaCuidado/Contracts/ConsultaDoConselho.php` · `Modules/LinhaCuidado/Services/Profissional/Conselho/ConsultaManual.php` · `Modules/LinhaCuidado/Services/Profissional/Conselho/ConsultaDeTeste.php` · portas de escrita de Medicina, Psicologia, Nutricao, ServicoSocial, EducacaoFisica, TerapiaOcupacional e Fisio
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php` (C3-03, C3-04)
+
+**Objetivo:** só escreve no prontuário de uma profissão quem tem o registro DAQUELE conselho (CRM, CRP, CRN, CREFITO, CREF, CRESS) ativo e conferido na consulta pública.
+
+**DoD:**
+- registro com UF, situação, data, fonte e quem conferiu; ninguém confere o próprio; fonte obrigatória;
+- em Medicina, Nutricao, TerapiaOcupacional e EducacaoFisica o número e a UF carimbados no prontuário (perfil ou papel na equipe) têm de ser os do registro conferido; em Psicologia, ServicoSocial e Fisio ainda não se compara o número do perfil (próximo lote);
+- sem conferência, suspenso, cancelado, não encontrado ou vencido (365 dias): lê o que a permissão deixa e não escreve;
+- um serviço só para as 7 profissões; consulta atrás de contrato com driver falso nos testes (sem raspar site);
+- vale onde a empresa tem a linha de cuidado; clínica de fisioterapia sem ela não muda;
+- no Fisio, a porta cobre o prontuário (registros); laudo BPS, programas e medicamentos seguem o CREFITO do perfil até o próximo lote; no EducacaoFisica, o fisioterapeuta do pilates precisa do CREFITO conferido.
+
+**Casos:** `resources/js/Pages/LinhaCuidado/Profissionais.casos.md` (UC-LCPR-04, 05) · `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-07).
+
+### US-LC-018 · Assinatura ICP-Brasil do prontuário e do laudo conjunto — **P0**
+
+> owner: — · priority: p0 · status: done · done_at: 2026-12-02 · type: story · fase: C3 · ADR 0472
+
+**Implementado em:** `Modules/LinhaCuidado/Contracts/AssinadorIcpBrasil.php` · `Modules/LinhaCuidado/Contracts/DocumentoAssinavel.php` · `Modules/LinhaCuidado/Services/Assinatura/AssinaturaDeDocumento.php` · `Modules/LinhaCuidado/Services/Assinatura/AlvosAssinaveis.php` · `Modules/LinhaCuidado/Services/Assinatura/Drivers/CmsDestacadoIcpBrasil.php` · `Modules/LinhaCuidado/Services/Assinatura/Drivers/NuvemSemFornecedor.php` · `Modules/LinhaCuidado/Services/Assinatura/Drivers/AssinadorDeTeste.php` · `Modules/LinhaCuidado/Entities/AssinaturaDocumento.php` · `Modules/LinhaCuidado/Http/Controllers/AssinaturasController.php` · `Modules/Nutricao/Services/RegistroAssinavel.php` · `Modules/Medicina/Services/RegistroAssinavel.php` · `Modules/ServicoSocial/Services/LaudoAssinavel.php` · `resources/js/Pages/Nutricao/Prontuario.tsx`
+
+**Testado em:** `Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php` (C3-05) · `Modules/LinhaCuidado/Tests/Feature/ProfissionalFluxoCompletoContratoTest.php` (C3-07)
+
+**Objetivo:** assinar com certificado ICP-Brasil (A1/A3 ou nuvem, por fornecedor credenciado) o prontuário e o laudo conjunto, como a Res. CFM 1.821/2007 exige para dispensar o papel.
+
+**DoD:**
+- o módulo dono monta o documento exato, confere pacote e permissão dele e decide quem assina; o servidor guarda o hash, a versão, o CMS devolvido pelo fornecedor e os dados do certificado — nunca o texto clínico;
+- o laudo conjunto só recebe a assinatura final depois de concluído, por um membro da equipe (a assinatura de cada profissão continua nas seções e na conclusão, US-SS-003);
+- o fornecedor `a1a3` exige a cadeia da AC Raiz ICP-Brasil configurada (`LC_ICP_CADEIA`) e grava `cadeia_verificada`; sem a cadeia, recusa;
+- alterar depois invalida a assinatura e exige nova versão; a anterior fica na trilha; nada se apaga;
+- fornecedor por contrato e config (`a1a3`, `nuvem`, `teste` fora de produção); a conferência do .p7s que nasceu no Serviço Social passou para o LinhaCuidado (`CmsDestacadoIcpBrasil`). Pela linha de cuidado a cadeia é obrigatória; as assinaturas próprias do Serviço Social (seção, conclusão, documento social) seguem a regra delas: cadeia opcional, registrada em `cadeia_verificada`.
+
+**Casos:** `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-06).
+
+**Nota de entrega:** a tela com botão de assinar é a do prontuário nutricional; Medicina e o laudo conjunto já assinam pelo serviço e ganham o botão no próximo lote. Psicologia, Educação Física, Terapia Ocupacional e o prontuário do Fisio ainda não têm documento assinável aqui (o Fisio segue assinando o PDF com o A1, US-FISIO-090).

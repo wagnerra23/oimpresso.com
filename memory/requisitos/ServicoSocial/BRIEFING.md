@@ -23,6 +23,7 @@ Serviço social mais o laudo biopsicossocial conjunto, em que cada profissional 
 - **Código:** `Modules/ServicoSocial` (instalação 1-clique, pacote `servicosocial_module` desligado por padrão, menu no grupo Saúde) e telas `resources/js/Pages/ServicoSocial` (Index, Laudo, Caso). Inventário: [SUPERFICIE](SUPERFICIE.md).
 - **Assinatura:** ICP-Brasil por CMS destacado (.p7s) do assinador do profissional; cadeia até a AC Raiz só com `SERVICOSOCIAL_ICP_CADEIA` configurado.
 - **Roadmap:** lote 5, fase 1. Depende de: LinhaCuidado. Medicina, Psicologia e TO entram como fontes das seções quando existirem (lotes 2 e 3); até lá, texto livre do profissional.
+- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** a conferência do .p7s que nasceu aqui passou para o LinhaCuidado (`CmsDestacadoIcpBrasil`) e serve a todos; `AssinaturaIcpBrasil::verificar` delega a ela com a cadeia e o emissor do Serviço Social. Escrever no caso e nas seções do laudo exige o conselho da profissão conferido; o laudo conjunto concluído se assina por versão (`servicosocial-laudo`).
 
 ## Critério de pronto do MVP
 

@@ -1182,6 +1182,11 @@ jobs:
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPlanosTelaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/NotaPrivadaContinuaIlegivelContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/ProfissionalFluxoCompletoContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesDestinatarioContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesEsquemaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNfePedidoContratoTest.php \

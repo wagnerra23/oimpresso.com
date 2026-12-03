@@ -45,6 +45,7 @@ vem do protótipo `prototipo-ui/cowork/Wagner/sidebar.jsx`, soberano no eixo FOR
 - **Item é single-link** ([ADR 0180](../../../../memory/decisions/0180-sidebar-v3-5-grupos-ghosts-header.md)): sem `Menu::dropdown` com sub-itens. As sub-telas aparecem como ghosts **só sob o item ativo**, com teto `GHOST_TETO = 5`.
 - **Agrupamento é do frontend** (`SIDEBAR_GROUPS`). O backend publica `group` por item no contrato v2 (`app/Sidebar/*`); grupo cross-módulo no `AdminSidebarMenu.php` é proibido.
 - **Contadores e presença vêm do servidor** (`shell.sidebar_counts`, `auth.user.ui_presence`). Nada de mock no vivo.
+- **Seletor de empresa troca a associação do profissional** ([ADR 0472](../../../../memory/decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)): a lista e o `trocaUrl` de cada empresa vêm do servidor (`shell.cockpit.businesses`); o React só faz o POST. Item sem `trocaUrl` (superadmin) segue com o aviso da Fase 4 (UC-SB-21).
 - **Estado de UI persistido só por escolha do usuário:** modo manual (`oimpresso.sb.mode`), grupos abertos. O que a tela deriva (grupo aberto por conter a rota atual) **não** é gravado.
 
 ## Non-Goals

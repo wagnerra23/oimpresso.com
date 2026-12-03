@@ -63,7 +63,7 @@ class CompartimentoSigiloso
 
     public function registrar(Plano $plano, Authenticatable $user, string $tipo, string $texto): Sigiloso
     {
-        if (! $this->acesso->ehAssistenteSocialDoCaso($plano, $user)) {
+        if (! $this->acesso->podeEscreverNoCaso($plano, $user)) {
             $this->auditar->registrar((int) $plano->business_id, $user, 'sigiloso_negado', (int) $plano->id, null, null, ['tentativa' => 'registrar']);
             abort(403, 'Só o assistente social do caso escreve no compartimento sigiloso.');
         }

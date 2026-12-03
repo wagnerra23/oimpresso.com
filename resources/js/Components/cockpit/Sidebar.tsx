@@ -7,7 +7,7 @@
 //         SidebarTabs removidos — conv switcher migrou pra Pages/Copiloto/Chat.tsx.
 
 import { useEffect, useRef, useState } from 'react';
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
   ArrowRightLeft, Banknote, BarChart3, Bell, BookOpen, Bot, Box, Calculator, Calendar,
   Check, ChevronDown, ChevronRight, ChevronUp, ClipboardList, Clock, CreditCard,
@@ -629,9 +629,15 @@ export function CompanyPicker({
                   setOpen(false);
                   return;
                 }
-                // TODO Fase 4: POST /copiloto/cockpit/switch-business
-                alert(`Switch para "${b.nome}" — em breve (Fase 4 do cockpit).`);
                 setOpen(false);
+                // Profissional em várias associações (ADR 0472 · US-LC-016): entra com o usuário
+                // dele na empresa escolhida; a empresa ativa decide tudo o que ele vê.
+                if (b.trocaUrl) {
+                  router.post(b.trocaUrl);
+                  return;
+                }
+                // TODO Fase 4: POST /copiloto/cockpit/switch-business (superadmin)
+                alert(`Switch para "${b.nome}" — em breve (Fase 4 do cockpit).`);
               }}
             >
               <span

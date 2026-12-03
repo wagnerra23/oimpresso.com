@@ -5,13 +5,13 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **477** arquivos · **462** números únicos · máx **0472**
-- **ADRs ATIVOS (lifecycle ativo): 429** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 405 · proposto 30 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 429 · substituido 28 · arquivado 20
+- **478** arquivos · **462** números únicos · máx **0472**
+- **ADRs ATIVOS (lifecycle ativo): 430** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 406 · proposto 30 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 430 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
-## Colisões de número (13) — auto-detectadas
+## Colisões de número (14) — auto-detectadas
 - **0102** ×2: 0102-nfce-status-polling-vs-broadcast · 0102-s6-charter-capterra-postmortem-s7-backlog
 - **0119** ×2: 0119-migration-factory-capacidade-institucional · 0119-paralelismo-sessoes-whats-active-tier-1
 - **0126** ×2: 0126-mcp-jira-projects-modulos-verticais · 0126-vault-chunked-encryption-sprint-2
@@ -25,6 +25,7 @@
 - **0236** ×3: 0236-extrato-conciliacao-modelo-unificado · 0236-governanca-evolucao-doc-design · 0236-scorecard-universal-entidade-arbitraria
 - **0246** ×2: 0246-sessao-2026-05-30-ds-harmonizacao · 0246-tipo-outros-default-migracoes-legacy
 - **0294** ×2: 0294-mcp-audit-log-hash-chain-tamper-evident · 0294-metodo-dual-track-shapeup-catraca
+- **0472** ×2: 0472-entidades-da-plataforma-pesquisa-e-ativacao · 0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp
 
 ## Integridade de supersessão (0 alertas)
 _(íntegra)_
@@ -36,7 +37,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (477)
+## Todas as ADRs (478)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -516,3 +517,4 @@ _(nenhuma)_
 | 0470 | aceito | ativo | decision | Gestão da associação: cada associação é uma empresa (emenda à 0451 D1), financei |
 | 0471 | aceito | ativo | decision | Dossiê do paciente mora no LinhaCuidado, em /linha-cuidado/pacientes/{id}, com o |
 | 0472 | aceito | ativo | decision | Plataforma · Entidades: prioridade de contato das 221 entidades mapeadas, ficha, |
+| 0472 | aceito | ativo | decision | Profissionais da linha de cuidado: um login em várias associações, registro do c |

@@ -96,6 +96,8 @@ export interface BusinessOpt {
   nome: string;
   iniciais: string;
   ativa: boolean;
+  /** Profissional vinculado a outra associação: POST aqui troca a empresa ativa (ADR 0472). */
+  trocaUrl?: string | null;
 }
 
 // MenuItem do shell global (vem via Inertia shared props)

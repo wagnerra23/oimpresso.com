@@ -31,7 +31,7 @@ function entdosMontar(array $campos = [], ?array $leis = null): array
 {
     return DossieDaEntidade::montar($campos + [
         'id' => 1, 'nome' => 'Associação Fixture do Vale', 'sigla' => 'AFIXV', 'uf' => 'MG', 'cidade' => 'Cidade Fixture',
-        'cnpj' => '00.000.000/0001-00', 'abertura' => '2024-01-04', 'status' => 'Ativa', 'publico' => null, 'interno' => null,
+        'cnpj' => '11.222.333/0001-81', 'abertura' => '2024-01-04', 'status' => 'Ativa', 'publico' => null, 'interno' => null, // pii-allowlist (CNPJ sintético)
     ], $leis ?? ['federal' => [], 'estadual' => [], 'municipal' => []], null, entdosHoje());
 }
 
@@ -62,7 +62,7 @@ function entdosLinha(int $biz, array $campos = []): int
     // SUPERADMIN: fixture direto no mapeamento da empresa do teste.
     return (int) DB::table('assoc_mapa')->insertGetId($campos + [
         'business_id' => $biz, 'chave' => 'fixture-'.uniqid(), 'nome' => 'Entidade Fixture '.uniqid(), 'sigla' => 'EFX',
-        'uf' => 'MG', 'cidade' => 'Cidade Fixture', 'cnpj' => '00.000.000/0001-00', 'abertura' => '2024-01-04', 'status' => 'Ativa',
+        'uf' => 'MG', 'cidade' => 'Cidade Fixture', 'cnpj' => '11.222.333/0001-81', 'abertura' => '2024-01-04', 'status' => 'Ativa', // pii-allowlist (CNPJ sintético)
         'publico' => json_encode(['homens' => true]), 'interno' => json_encode(['lider' => 'Presidente Fixture', 'documentos' => ['estatuto', 'ata_diretoria']]),
         'created_at' => now(), 'updated_at' => now(),
     ]);

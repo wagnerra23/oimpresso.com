@@ -46,15 +46,15 @@ beforeEach(function () {
 
     $u = uniqid();
     $this->afibrovaco = entPlatMapa($this->plataforma, "AFIBROVACO {$u}", [
-        'sigla' => 'AFV'.substr($u, -4), 'uf' => 'MG', 'cidade' => 'Coronel Fabriciano', 'cnpj' => '53.371.998/0001-05',
+        'sigla' => 'AFV'.substr($u, -4), 'uf' => 'MG', 'cidade' => 'Coronel Fabriciano', 'cnpj' => '11.222.333/0002-62', // pii-allowlist (CNPJ sintético)
         'abertura' => '2024-01-04', 'tipo' => 'Associação formal', 'status' => 'ativa', 'verificacao' => 'Receita Federal · confirmada',
     ], ['homens' => true], ['lider' => 'Maria Aparecida de Lana (presidente)', 'contato' => 'respondeu']);
     $this->serrana = entPlatMapa($this->plataforma, "ASF Serrana {$u}", ['uf' => 'SC', 'tipo' => 'Associação formal', 'status' => 'ativa']);
     $this->nucleo = entPlatMapa($this->plataforma, "Núcleo Fibro {$u}", ['uf' => 'SC', 'tipo' => 'Núcleo', 'status' => 'ativa']);
     // Já na plataforma: a ficha da rede tem o mesmo CNPJ.
-    $this->naRede = entPlatMapa($this->plataforma, "Associação da Rede {$u}", ['uf' => 'SC', 'cnpj' => '11.222.333/0001-81', 'tipo' => 'Associação formal']);
+    $this->naRede = entPlatMapa($this->plataforma, "Associação da Rede {$u}", ['uf' => 'SC', 'cnpj' => '11.222.333/0003-43', 'tipo' => 'Associação formal']); // pii-allowlist (CNPJ sintético)
     // SUPERADMIN: fixture grava a ficha na empresa da plataforma do teste.
-    Associacao::withoutGlobalScopes()->create(['business_id' => $this->plataforma, 'nome' => "Ficha Rede {$u}", 'cidade' => 'Tubarão', 'cnpj' => '11222333000181']);
+    Associacao::withoutGlobalScopes()->create(['business_id' => $this->plataforma, 'nome' => "Ficha Rede {$u}", 'cidade' => 'Tubarão', 'cnpj' => '11222333000343']); // pii-allowlist (CNPJ sintético)
     // Outra empresa: nunca aparece.
     $this->deOutra = entPlatMapa($this->outra, "Entidade de Outra Empresa {$u}", ['uf' => 'SC', 'tipo' => 'Associação formal']);
 });
@@ -218,7 +218,7 @@ it('UC-ENT-06 · ativar como cliente: confirma, cria pela EmpresaDaAssociacao um
     expect($m->ativada_em)->not->toBeNull()->and($m->associacao_id)->not->toBeNull();
     $ficha = DB::table('assoc_associacoes')->where('id', $m->associacao_id)->first();
     expect((int) $ficha->business_id)->toBe($this->plataforma)
-        ->and($ficha->cnpj)->toBe('53.371.998/0001-05')
+        ->and($ficha->cnpj)->toBe('11.222.333/0002-62') // pii-allowlist (CNPJ sintético)
         ->and($ficha->plano)->toBe('premium')
         ->and((string) $ficha->notas_internas)->toContain('Vinda das Entidades da plataforma');
     expect(entPlatInterno($this->afibrovaco)['cliente']['empresa'])->toBe($this->outra);
@@ -259,7 +259,7 @@ it('UC-MAPA-06 · associacoes:importar-pesquisa-sc: dry-run por padrão; --aplic
     $csv = tempnam(sys_get_temp_dir(), 'pesq').'.csv';
     file_put_contents($csv, implode("\n", [
         'Nome;CNPJ;UF;Cidade;Presidente;Estatuto;Ata;CNPJ_ativo;Data pesquisa',
-        'qualquer;53371998000105;MG;;Maria Aparecida;sim;sim;sim;02/12/2026',
+        'qualquer;11222333000262;MG;;Maria Aparecida;sim;sim;sim;02/12/2026', // pii-allowlist (CNPJ sintético)
         $nomeSerrana.';;;Lages;Joana;não;;;',
         'Associação Nova Pesquisa '.uniqid().';;;Chapecó;;;;;',
     ]));
