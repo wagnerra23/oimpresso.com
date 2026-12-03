@@ -16,8 +16,9 @@ import { Icon } from '@/Components/Icon';
 import FisioSubNav, { type FisioAba } from './FisioSubNav';
 
 export interface FisioAreaHeaderProps {
-  /** Aba do módulo em que a tela mora. */
-  active: FisioAba;
+  /** Aba do módulo em que a tela mora. Sem aba (Pacientes e a ficha moram na SAÚDE, lote N1),
+   *  o header sai sem a faixa de abas do Fisio. */
+  active?: FisioAba;
   title: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -36,9 +37,11 @@ export default function FisioAreaHeader({ active, title, subtitle, actions }: Fi
         subtitle={subtitle}
         actions={actions}
         below={
-          <div className="px-6 pt-[15px]">
-            <FisioSubNav active={active} />
-          </div>
+          active ? (
+            <div className="px-6 pt-[15px]">
+              <FisioSubNav active={active} />
+            </div>
+          ) : undefined
         }
       />
     </div>
