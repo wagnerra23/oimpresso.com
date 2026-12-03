@@ -45,6 +45,9 @@ Dados fictícios em todas.
 | Entrada do caso (lote 1) | Casos, NovoCaso, Importar, CasoProvas, ProvaAberta | 014, 015, 016 |
 | O que o escritório compra (lote 2) | Caso (visão geral), Matriz, Lacunas, Dossie | 017, 018, 019 |
 | Conta e conformidade (lote 3) | LinhaTempo, Quesitos, Plano, Equipe, Auditoria | 016, 017, 020, 021 |
+| Fibromialgia (lote 4) | Caminhos (entrevista, doenças associadas e benefício sugerido), PedidoMedico (o que pedir ao médico por objetivo), LaudoPericial (pontos frágeis do laudo do perito) | 017, 019 |
+
+O conhecimento de domínio que as telas do lote 4 usam está em `memory/requisitos/Juridico/CONHECIMENTO-FIBROMIALGIA.md`.
 
 O plano das telas secundárias, com prioridade e ordem, está no documento do produto
 (aba 6, "Telas secundárias do protótipo"). As US estão em `memory/requisitos/Juridico/SPEC.md` §1A.

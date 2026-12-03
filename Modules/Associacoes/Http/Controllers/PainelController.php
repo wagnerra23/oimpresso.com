@@ -103,11 +103,9 @@ class PainelController extends Controller
                 ->orderByDesc('data')->limit(3)->get()
                 ->map(fn ($x) => ['nome' => ($x->tipo === 'extraordinaria' ? 'AGE' : 'AGO').' · '.$x->data->format('d/m/Y'), 'situacao' => $x->situacao === 'realizada' && $x->ata_documento_id === null ? 'sem_ata' : $x->situacao, 'href' => '/associacoes/assembleias?ver='.$x->id])->all()
             : [];
-        $projetos = \Illuminate\Support\Facades\Schema::hasTable('captacao_projetos')
-            ? DB::table('captacao_projetos')->where('business_id', $biz)->whereNotIn('situacao', ['encerrado', 'reprovado'])
-                ->orderByDesc('updated_at')->limit(3)->get(['id', 'titulo', 'situacao'])
-                ->map(fn ($p) => ['nome' => (string) $p->titulo, 'situacao' => (string) $p->situacao, 'href' => '/captacao/projetos/'.$p->id])->all()
-            : [];
+        // Dono é a Captação: lido pelo contrato do núcleo, sem tocar `captacao_projetos` (D5 · ADR 0485).
+        $projetos = app(\App\Contracts\Rede\ProjetosDaCaptacao::class)->emAndamento($biz, 3)
+            ->map(fn ($p) => ['nome' => (string) $p->titulo, 'situacao' => (string) $p->situacao, 'href' => '/captacao/projetos/'.$p->id])->all();
 
         return [
             'id' => (int) $a->id,

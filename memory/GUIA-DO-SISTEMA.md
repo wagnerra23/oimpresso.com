@@ -83,6 +83,21 @@ Acesso/deploy detalhado: [reference/INFRA-ACESSO-CANON.md](reference/INFRA-ACESS
 
 > ROTA LIVRE não é exceção — é o **caso piloto validado em prod há 2+ anos**. Teste automatizado usa o tenant **fictício biz=98**, nunca biz=4 do cliente e nem mais biz=1 (que é a WR2, empresa real) — [ADR 0358](decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md). Smoke fiscal manual contra SEFAZ homologação segue em biz=1 (certificado do próprio [W]).
 
+### A5b. Plataforma de saúde — fibromialgia e dor crônica (fonte: [ADR 0485](decisions/0485-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457.md))
+
+Produto à parte do ERP, vendido como **VivaFibro** (paciente, associação, profissional) e **AdvPerícia** (advogado). São 16 módulos em quatro camadas, cada conceito com um dono só:
+
+| Camada | Módulos | Dono de |
+|---|---|---|
+| Paciente | NucleoPaciente | cadastro único, consentimento, envio do histórico entre empresas, casca do app do paciente |
+| Cuidado (menu SAÚDE) | LinhaCuidado + Medicina, Fisio, Psicologia, Nutricao, TerapiaOcupacional, EducacaoFisica, ServicoSocial + DiagnosticoFibro + Clinica | plano, equipe, escalas comuns e dossiê do paciente (LinhaCuidado); ficha e sigilo de cada profissão no módulo dela |
+| Rede (menu REDE) | Associacoes, Captacao, Direitos | associação e associados; recursos e prestação de contas; direitos e pedidos do paciente |
+| Jurídico | Juridico | o escritório do advogado e a peça "Dossiê da perícia" |
+
+Onde fica cada coisa do AdvPerícia: requisitos em `memory/requisitos/Juridico/` (SPEC, LOTE-J2 e o conhecimento de domínio em CONHECIMENTO-FIBROMIALGIA.md, base das análises de IA) e as telas em `prototipo-ui/cowork/Wagner/prototipos/advpericia/`. O Artefato de design e o documento de produto servem para ver e comentar; a fonte é o git (ADR 0438).
+
+Antes de criar tela, serviço ou tabela nesses módulos, ache o dono do conceito na tabela da ADR 0485. Conceito novo entra numa linha de lá; se não couber, é emenda à ADR, não um segundo dono.
+
 ### A6. Peças transversais que vale conhecer
 
 - **Jana IA** — copiloto conversacional com memória persistente ([Modules/Jana](../Modules/Jana/), skill `jana-arch`)
