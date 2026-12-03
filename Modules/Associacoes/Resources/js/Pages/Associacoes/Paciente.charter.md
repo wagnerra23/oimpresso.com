@@ -7,11 +7,12 @@ owner: wagner
 status: draft
 last_validated: "2026-12-02"
 parent_module: Associacoes
+related_us: [US-ASSOC-020, US-ASSOC-024]
 related_adrs: [93, 451, 459, 461, 463]
 alcance:
   rota: /associacoes/associadas/{id}/dossie
   rota_nome: associacoes.associadas.dossie
-  permission: associacoes.access + quem representa a associação dela (ou aceite visivel_rede, ou superadmin)
+  permission: associacoes.access + na empresa da associação, a equipe dela; na empresa da plataforma, só quem representa a associação (ADR 0469)
   menu_hook: Modules/Associacoes/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: associacoes_module
 tier: B

@@ -139,7 +139,7 @@ class DocumentosController extends Controller
      */
     private function prefill(Plano $plano, array $m): array
     {
-        $ficha = $this->pacientes->ficha($plano->paciente_id) ?? [];
+        $ficha = $this->pacientes->dadosParaDocumentos($plano->paciente_id) ?? [];
         $hoje = Carbon::now()->locale('pt_BR')->translatedFormat('j \d\e F \d\e Y');
         $cidade = (string) ($ficha['municipio'] ?? '');
         $remedios = (array) ($ficha['remedios'] ?? []);
@@ -152,11 +152,21 @@ class DocumentosController extends Controller
                 'paciente.municipio' => $cidade,
                 'paciente.queixa' => (string) ($ficha['queixa'] ?? ''),
                 'paciente.tratamentos' => $remedios === [] ? '' : "Remédios em uso:\n".implode("\n", array_map(static fn ($r) => '- '.$r, $remedios)),
+                'paciente.provas' => implode("\n", $this->pacientes->provasParaDocumentos($plano->paciente_id)),
+                'plano.beneficio' => $this->beneficios($plano),
                 'hoje' => $cidade !== '' ? $cidade.', '.$hoje : $hoje,
                 default => '',
             };
         }
 
         return $v;
+    }
+
+    /** Benefícios pedidos no plano, para o campo "Benefício que recebe ou pede" (só os do INSS). */
+    private function beneficios(Plano $plano): string
+    {
+        return \Modules\Direitos\Entities\Pedido::query()->where('plano_id', $plano->id)->where('orgao', 'INSS')->orderBy('id')->get()
+            ->map(static fn ($p) => (string) config('direitos.tipos_pedido.'.$p->tipo.'.rotulo', $p->tipo).' (pedido: '.str_replace('_', ' ', (string) $p->situacao).')')
+            ->implode('; ');
     }
 }

@@ -25,6 +25,9 @@ interface Props {
   dados?: { nome: string | null; associacao: string | null; situacao: string; entrou_em: string | null };
   consentimentos?: Consentimento[];
   carteirinha?: Carteirinha | null;
+  /** ADR 0470 (canvas PortalAssociada): mensalidade lida do Financeiro e a próxima assembleia. */
+  mensalidade?: { situacao: 'em_dia' | 'atrasada' | 'sem_mensalidade'; meses: number; proxima: { valor: number; vencimento: string } | null; pagar_url: string | null };
+  assembleia?: { id: number; tipo: string; data: string; local: string; pauta: string; confirmada: boolean } | null;
 }
 
 interface Carteirinha {
@@ -36,7 +39,6 @@ interface Carteirinha {
 const FINALIDADES: Record<string, { titulo: string; texto: string }> = {
   associada: { titulo: 'Fazer parte da associação', texto: 'É o que mantém você como associada. Para sair, fale com a sua associação.' },
   whatsapp: { titulo: 'Receber avisos pelo WhatsApp', texto: 'A associação manda avisos e convites para o seu celular.' },
-  visivel_rede: { titulo: 'Nome visível para a Uniafibro-SC', texto: 'A rede das associações pode ver o seu nome na lista de associadas.' },
   dossie_saude: { titulo: 'Mostrar minha saúde à associação', texto: 'A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os seus direitos. Sem isso ela vê só presença, etapas e documentos.' },
 };
 
@@ -278,6 +280,54 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
   );
 }
 
+const moedaBr = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+
+/** Mensalidade (canvas PortalAssociada). A 2ª via/PIX só aparece quando o Financeiro der um link. */
+function MinhaMensalidade({ m }: { m: NonNullable<Props['mensalidade']> }) {
+  if (m.situacao === 'sem_mensalidade') return null;
+  const atrasada = m.situacao === 'atrasada';
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="assoc-mensalidade" data-contract="assoc-membro-mensalidade">
+      <h2 id="assoc-mensalidade" className="text-lg font-semibold">Minha mensalidade</h2>
+      <div className={cn('rounded-lg border bg-card p-4', atrasada && 'border-destructive/40')}>
+        <p className={cn('text-[0.95rem] font-semibold', atrasada ? 'text-destructive' : 'text-success')}>
+          {atrasada ? `Em atraso · ${m.meses} ${m.meses === 1 ? 'mês' : 'meses'}` : 'Em dia'}
+        </p>
+        {m.proxima && <p className="mt-1 text-[0.8125rem] text-muted-foreground">Próxima: {moedaBr(m.proxima.valor)} · vence em {dataBr(m.proxima.vencimento)}</p>}
+        {m.pagar_url
+          ? <Button asChild className="mt-3 w-full"><a href={m.pagar_url}>Pagar ou ver a 2ª via</a></Button>
+          : <p className="mt-3 text-[0.8125rem] text-muted-foreground">Para a 2ª via, fale com a associação.</p>}
+      </div>
+    </section>
+  );
+}
+
+/** Próxima assembleia com "Vou participar" (intenção; a presença é marcada no dia). */
+function ProximaAssembleia({ token, a }: { token: string; a: NonNullable<Props['assembleia']> }) {
+  const [confirmada, setConfirmada] = useState(a.confirmada);
+  const [enviando, setEnviando] = useState(false);
+  const d = new Date(a.data);
+  const confirmar = async () => {
+    setEnviando(true);
+    const r = await enviar('POST', `/associacoes/m/${token}/assembleias/${a.id}/confirmar`);
+    setEnviando(false);
+    if (r.status === 200) setConfirmada(true);
+  };
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="assoc-assembleia" data-contract="assoc-membro-assembleia">
+      <h2 id="assoc-assembleia" className="text-lg font-semibold">Próxima assembleia</h2>
+      <div className="rounded-lg border bg-card p-4">
+        <p className="text-[0.95rem] font-semibold">{a.tipo === 'extraordinaria' ? 'Assembleia extraordinária' : 'Assembleia ordinária'}</p>
+        <p className="mt-1 text-[0.8125rem] text-muted-foreground">{d.toLocaleDateString('pt-BR')} às {d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {a.local}</p>
+        <p className="mt-2 whitespace-pre-line text-[0.8125rem]">{a.pauta}</p>
+        {confirmada
+          ? <p className="mt-3 flex items-center gap-2 text-[0.8125rem] font-semibold text-success"><Check className="size-4" aria-hidden="true" /> Você confirmou presença</p>
+          : <Button className="mt-3 w-full" disabled={enviando} onClick={confirmar}>Vou participar</Button>}
+      </div>
+    </section>
+  );
+}
+
 export default function Membro(props: Props) {
   if (props.erro === 'link_invalido' || props.etapa === null) {
     return <Moldura><LinkInvalido /></Moldura>;
@@ -287,6 +337,8 @@ export default function Membro(props: Props) {
   }
   return (
     <Moldura>
+      {props.mensalidade && <MinhaMensalidade m={props.mensalidade} />}
+      {props.assembleia && <ProximaAssembleia token={props.token} a={props.assembleia} />}
       {props.carteirinha && <MinhaCarteirinha c={props.carteirinha} />}
       <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
     </Moldura>

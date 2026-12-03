@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-ASSOC-006
+// @covers-us US-ASSOC-026
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -15,11 +16,12 @@ use Modules\Associacoes\Services\VinculoDaAssociacao;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Cada associação é uma empresa (ADR 0464 · US-ASSOC-006) — contrato em
- * Modules/Associacoes/Resources/js/Pages/Associacoes/Empresas.casos.md (UC-ASSOCE-00..05).
+ * Cada associação é uma empresa (ADR 0464 · US-ASSOC-006), sem papel de rede (ADR 0469 ·
+ * US-ASSOC-026) — contrato em Modules/Associacoes/Resources/js/Pages/Associacoes/Empresas.casos.md
+ * (UC-ASSOCE-00..07).
  *
- * Três empresas: a 98 faz o papel da FEDERAÇÃO, a 99 o de uma ASSOCIAÇÃO que adere, e uma
- * terceira, criada aqui (fictícia, some com a transação), o de uma associação que nunca aderiu.
+ * Duas empresas: a 98 faz o papel da PLATAFORMA (guarda as fichas), a 99 o de uma ASSOCIAÇÃO.
+ * Só o superadmin abre a tela e vincula; a adesão por código saiu.
  *
  * ⚠️ SKIP em SQLite: schema UltimatePOS (LC-13). A lane é verticais-pest (MySQL).
  */
@@ -27,7 +29,7 @@ beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasColumn('assoc_associacoes', 'vinculada_em')) {
         $this->markTestSkipped('Exige MySQL com as migrations do Modules/Associacoes (ADR 0358).');
     }
-    $this->rede = (int) $this->seededTenant()->id;
+    $this->plataforma = (int) $this->seededTenant()->id;
     $this->assoc = (int) $this->seededSupportClientTenant()->id;
 
     $fake = Mockery::mock(ModuleUtil::class)->makePartial();
@@ -35,17 +37,18 @@ beforeEach(function () {
         ->andReturnUsing(fn ($biz, $perm) => $perm === AssociacoesAcesso::PACOTE);
     app()->instance(ModuleUtil::class, $fake);
 
-    $this->diretoria = $this->usuarioComPermissoes(
-        [AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE, AssociacoesAcesso::PERMISSAO_EDITAR],
-        $this->seededTenant(),
-    );
-    $this->adminAssoc = $this->usuarioComPermissoes(
-        [AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE, AssociacoesAcesso::PERMISSAO_EDITAR],
-        $this->seededSupportClientTenant(),
-    );
-    // Duas fichas na federação: ela é rede.
-    $this->ficha = assocEmpFicha($this->rede, 'Associação Empresa A');
-    $this->outra = assocEmpFicha($this->rede, 'Associação Empresa B');
+    // Superadmin = quem está em administrator_usernames (Gate::before), cadastrado na plataforma.
+    $this->superadmin = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededTenant());
+    config(['constants.administrator_usernames' => $this->superadmin->username]);
+    // Quem tinha o papel de "diretoria da rede": editar na empresa da plataforma, sem ser superadmin.
+    $this->editor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->seededTenant());
+    // Admin da empresa da associação (Admin#99: o Gate::before libera tudo, menos `superadmin`).
+    $this->adminAssoc = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->seededSupportClientTenant());
+    $this->adminAssoc->assignRole(\Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Admin#'.$this->assoc, 'business_id' => $this->assoc, 'guard_name' => 'web']));
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    // Duas fichas na plataforma.
+    $this->ficha = assocEmpFicha($this->plataforma, 'Associação Empresa A');
+    $this->outra = assocEmpFicha($this->plataforma, 'Associação Empresa B');
 });
 
 function assocEmpFicha(int $biz, string $nome): Associacao
@@ -66,90 +69,78 @@ function assocEmpTela($t): array
     $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
     $r = $t->withHeaders([
         'X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao, 'X-Requested-With' => 'XMLHttpRequest',
-        'X-Inertia-Partial-Component' => 'Associacoes/Empresas', 'X-Inertia-Partial-Data' => 'fichas,papel',
+        'X-Inertia-Partial-Component' => 'Associacoes/Empresas', 'X-Inertia-Partial-Data' => 'fichas',
     ])->get('/associacoes/empresas');
     $r->assertOk();
 
     return (array) $r->json('props');
 }
 
-it('UC-ASSOCE-00 · o item "Empresas das associações" está no menu, na mesma regra da rota', function () {
+it('UC-ASSOCE-00 · "Empresas das associações" e "Painel da plataforma" só no menu da plataforma; a rota segue a mesma regra', function () {
     $fonte = (string) file_get_contents(base_path('Modules/Associacoes/Http/Controllers/DataController.php'));
     expect($fonte)->toContain("url('/associacoes/empresas')")
-        ->and($fonte)->toContain('Empresas das associações');
+        ->and($fonte)->toContain("url('/associacoes/plataforma')")
+        ->and($fonte)->toContain('Painel da plataforma')
+        ->and($fonte)->toContain('if ($plataforma) {');
 
-    assocEmpComo($this, $this->diretoria);
+    assocEmpComo($this, $this->superadmin);
     $this->get('/associacoes/empresas')->assertOk();
+    $this->get('/associacoes/plataforma')->assertOk();
+
+    // Quem não é superadmin, mesmo podendo editar na empresa da plataforma: 403.
+    assocEmpComo($this, $this->editor);
+    $this->get('/associacoes/empresas')->assertForbidden();
+    $this->get('/associacoes/plataforma')->assertForbidden();
 });
 
-it('UC-ASSOCE-01 · a rede gera o código; o banco guarda só o hash', function () {
-    assocEmpComo($this, $this->diretoria);
-    $r = $this->postJson("/associacoes/empresas/{$this->ficha->id}/codigo")->assertCreated();
-    $codigo = (string) $r->json('codigo');
-
-    expect($codigo)->toMatch('/^[A-Z0-9]{5}-[A-Z0-9]{5}$/');
-    $linha = (array) DB::table('assoc_associacoes')->where('id', $this->ficha->id)->first();
-    expect($linha['adesao_codigo_hash'])->toBe(VinculoDaAssociacao::hash($codigo))
-        ->and(json_encode($linha))->not->toContain($codigo);
-
-    // Quem não tem `associacoes.rede` não gera código.
-    $semRede = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->seededTenant());
-    assocEmpComo($this, $semRede);
-    $this->postJson("/associacoes/empresas/{$this->ficha->id}/codigo")->assertForbidden();
-});
-
-it('UC-ASSOCE-02 · a associação entra na rede com o código, uma vez só', function () {
-    $codigo = app(VinculoDaAssociacao::class)->gerarCodigo($this->ficha);
-
+it('UC-ASSOCE-01 · a adesão por código saiu: não há rota nem serviço para entrar numa "rede"', function () {
     assocEmpComo($this, $this->adminAssoc);
-    $this->post('/associacoes/empresas/aderir', ['codigo' => strtolower($codigo)])->assertSessionHasNoErrors();
+    $this->post('/associacoes/empresas/aderir', ['codigo' => 'XXXXX-XXXXX'])->assertNotFound();
+    assocEmpComo($this, $this->superadmin);
+    $this->postJson("/associacoes/empresas/{$this->ficha->id}/codigo")->assertNotFound();
 
-    $ficha = Associacao::withoutGlobalScopes()->findOrFail($this->ficha->id); // SUPERADMIN: confere a ficha da federação.
-    expect((int) $ficha->empresa_id)->toBe($this->assoc)
-        ->and($ficha->adesao_codigo_hash)->toBeNull();
-    // A empresa da associação ganhou a ficha dela, com o mesmo nome.
-    expect(Associacao::withoutGlobalScopes()->where('business_id', $this->assoc)->where('nome', $this->ficha->nome)->exists())->toBeTrue(); // SUPERADMIN: confere a outra empresa.
-
-    // O mesmo código não serve de novo, nem código errado.
-    $this->post('/associacoes/empresas/aderir', ['codigo' => $codigo])->assertSessionHasErrors('codigo');
-    $this->post('/associacoes/empresas/aderir', ['codigo' => 'XXXXX-XXXXX'])->assertSessionHasErrors('codigo');
-
-    // Código vencido é recusado.
-    $vencido = app(VinculoDaAssociacao::class)->gerarCodigo($this->outra);
-    DB::table('assoc_associacoes')->where('id', $this->outra->id)->update(['adesao_expira_em' => now()->subMinute()]);
-    expect(fn () => app(VinculoDaAssociacao::class)->aderir(999999, $vencido))->toThrow(DomainException::class);
+    expect(method_exists(VinculoDaAssociacao::class, 'aderir'))->toBeFalse()
+        ->and(method_exists(VinculoDaAssociacao::class, 'gerarCodigo'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Route::has('associacoes.empresas.aderir'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Route::has('associacoes.empresas.codigo'))->toBeFalse();
 });
 
-it('UC-ASSOCE-03 · na empresa da associação, `associacoes.rede` não abre a federação', function () {
+it('UC-ASSOCE-02 · o Admin da associação não abre a tela nem mexe em vínculo', function () {
+    assocEmpComo($this, $this->adminAssoc);
+    $this->get('/associacoes/empresas')->assertForbidden();
+    $this->post("/associacoes/empresas/{$this->ficha->id}/vinculo", ['business_id' => $this->assoc])->assertForbidden();
+    $this->delete("/associacoes/empresas/{$this->ficha->id}/vinculo")->assertForbidden();
+    expect(DB::table('assoc_associacoes')->where('id', $this->ficha->id)->value('empresa_id'))->toBeNull();
+});
+
+it('UC-ASSOCE-03 · na empresa da associação, nada da plataforma nem de outra associação aparece', function () {
     app(VinculoDaAssociacao::class)->vincular($this->ficha, $this->assoc);
     $acesso = app(AssociacoesAcesso::class);
 
     assocEmpComo($this, $this->adminAssoc);
     expect($acesso->ehEmpresaDeAssociacao($this->assoc))->toBeTrue()
-        ->and($acesso->veARede($this->adminAssoc))->toBeFalse()
+        ->and($acesso->vePlataforma($this->adminAssoc))->toBeFalse()
         ->and($acesso->associacoesVisiveis($this->adminAssoc))->toBeNull();
-
-    $props = assocEmpTela($this);
-    expect($props['papel'] ?? null)->toBe('associacao')
-        ->and($props['fichas'] ?? [])->toBe([]);
-    // Nenhuma ficha da federação aparece na lista de associações da empresa da associação.
+    // Nenhuma ficha da plataforma aparece na lista de associações da empresa da associação.
     $ids = Associacao::query()->pluck('id')->map('intval')->all();
     expect($ids)->not->toContain((int) $this->ficha->id)->not->toContain((int) $this->outra->id);
 
-    // Controle: na federação a diretoria continua vendo a rede e as duas fichas.
-    assocEmpComo($this, $this->diretoria);
-    expect(app(AssociacoesAcesso::class)->veARede($this->diretoria))->toBeTrue();
+    // Controle: na plataforma o superadmin vê as duas fichas.
+    assocEmpComo($this, $this->superadmin);
+    expect(app(AssociacoesAcesso::class)->vePlataforma($this->superadmin))->toBeTrue();
     $fichas = collect(assocEmpTela($this)['fichas'] ?? [])->pluck('id')->all();
     expect($fichas)->toContain((int) $this->ficha->id)->toContain((int) $this->outra->id);
 });
 
-it('UC-ASSOCE-04 · só o superadmin vincula direto; a própria empresa da rede é recusada', function () {
-    assocEmpComo($this, $this->diretoria);
+it('UC-ASSOCE-04 · só o superadmin vincula direto; a própria empresa da plataforma é recusada', function () {
+    assocEmpComo($this, $this->editor);
     $this->post("/associacoes/empresas/{$this->ficha->id}/vinculo", ['business_id' => $this->assoc])->assertForbidden();
 
-    expect(fn () => app(VinculoDaAssociacao::class)->vincular($this->ficha, $this->rede))->toThrow(DomainException::class);
-    app(VinculoDaAssociacao::class)->vincular($this->ficha, $this->assoc);
-    // Uma empresa adere a uma rede só.
+    assocEmpComo($this, $this->superadmin);
+    $this->post("/associacoes/empresas/{$this->ficha->id}/vinculo", ['business_id' => $this->plataforma])->assertSessionHasErrors('business_id');
+    $this->post("/associacoes/empresas/{$this->ficha->id}/vinculo", ['business_id' => $this->assoc])->assertSessionHasNoErrors();
+    expect((int) DB::table('assoc_associacoes')->where('id', $this->ficha->id)->value('empresa_id'))->toBe($this->assoc);
+    // Uma empresa é de uma associação só.
     expect(fn () => app(VinculoDaAssociacao::class)->vincular($this->outra, $this->assoc))->toThrow(DomainException::class);
 });
 
@@ -167,7 +158,7 @@ it('UC-ASSOCE-05 · desfazer o vínculo não apaga associada', function () {
         'entrou_em' => now()->toDateString(), 'situacao' => 'ativa',
     ]);
 
-    assocEmpComo($this, $this->diretoria);
+    assocEmpComo($this, $this->superadmin);
     $this->delete("/associacoes/empresas/{$this->ficha->id}/vinculo")->assertRedirect();
 
     expect(DB::table('assoc_associacoes')->where('id', $this->ficha->id)->value('empresa_id'))->toBeNull()
@@ -179,7 +170,7 @@ it('UC-ASSOCE-06 · um vínculo só (empresa_id, único) e um caminho só para c
     expect(Schema::hasColumn('assoc_associacoes', 'business_id_membro'))->toBeFalse()
         ->and(Schema::hasIndex('assoc_associacoes', 'assoc_assoc_empresa_unique'))->toBeTrue();
 
-    // Criar a empresa (EmpresaDaAssociacao) termina no mesmo vínculo da adesão.
+    // Criar a empresa (EmpresaDaAssociacao) termina no mesmo vínculo do superadmin.
     $criar = (string) file_get_contents(base_path('Modules/Associacoes/Services/EmpresaDaAssociacao.php'));
     expect($criar)->toContain('$this->vinculo->vincular(')
         ->and($criar)->not->toContain("'empresa_id' =>");
@@ -204,7 +195,7 @@ it('UC-ASSOCE-06 · um vínculo só (empresa_id, único) e um caminho só para c
     expect(fn () => app(VinculoDaAssociacao::class)->vincular($this->ficha->refresh(), $this->assoc))->toThrow(DomainException::class);
 });
 
-it('UC-ASSOCE-07 · o dossiê da rede não leva dado de associada nem dado clínico (ADR 0464 D4)', function () {
+it('UC-ASSOCE-07 · o dossiê da plataforma não leva dado de associada nem dado clínico (ADR 0464 D4)', function () {
     foreach (['Http/Controllers/DossieController.php', 'Http/Controllers/RedePrivadaController.php', 'Services/ProntidaoDaRede.php', 'Services/BibliotecaDeLeis.php'] as $rel) {
         $fonte = (string) file_get_contents(base_path('Modules/Associacoes/'.$rel));
         expect($fonte)->not->toContain('assoc_associadas')

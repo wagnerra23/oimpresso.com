@@ -17,9 +17,10 @@ use Modules\Associacoes\Services\PedidoDeCarteirinha;
 /**
  * Dossiê do paciente (US-ASSOC-020): uma associada vista pela associação dela.
  *
- * Quem abre: empresa da sessão (ADR 0093) e alcance por associação (D4), e o nome só para quem
- * representa a associação dela, para o superadmin ou com o aceite `visivel_rede` — a mesma regra
- * da lista de associadas. Dado de saúde só com o aceite `dossie_saude` da própria associada.
+ * Quem abre: empresa da sessão (ADR 0093) e alcance por associação (D4), com a mesma regra da
+ * lista de associadas (ADR 0469, sem papel de rede): na empresa da associação, a equipe dela (e o
+ * superadmin em suporte, com registro); na empresa da plataforma, só quem representa a associação.
+ * O aceite `visivel_rede` não abre mais nada. Dado de saúde só com o aceite `dossie_saude` da própria associada.
  */
 class PacienteDossieController extends Controller
 {
@@ -46,7 +47,7 @@ class PacienteDossieController extends Controller
             ->where('user_id', (int) $u->getAuthIdentifier())
             ->where('associacao_id', (int) $a->associacao_id)
             ->exists();
-        abort_unless($representa || ($autorizacoes[Consentimentos::VISIVEL_REDE] ?? false) || $u->can('superadmin'), 403);
+        abort_unless($representa || ! $this->acesso->ehEmpresaDaPlataforma($biz), 403);
 
         $contato = $a->contato;
         $associacao = $a->associacao;
@@ -56,7 +57,20 @@ class PacienteDossieController extends Controller
         $carteirinha = $this->pedidos->daAssociada($biz, (int) $a->id);
         $liberado = (bool) ($autorizacoes[Consentimentos::DOSSIE_SAUDE] ?? false);
 
+        // ADR 0470 D6: esta é a página da associada — abas Dados · Mensalidade · Autorizações · Portal ·
+        // Documentos · Saúde. Mensalidade lida do Financeiro; o portal só diz até quando o link vale.
+        $mensalidades = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class);
+        $portalAte = \Modules\Associacoes\Entities\PortalAssociada::query()->where('business_id', $biz)
+            ->where('associada_id', (int) $a->id)->whereNull('revogado_em')->where('expires_at', '>', now())->max('expires_at');
+        $pode = (bool) ($u->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $u->can('superadmin'));
+
         return Inertia::render('Associacoes/Paciente', [
+            'pode_editar' => $pode,
+            'mensalidade' => $mensalidades->situacao($a) + [
+                'historico' => $mensalidades->historico($a),
+                'financeiro_url' => '/financeiro/unificado?'.http_build_query(['lente' => 'receber', 'busca' => (string) $a->contato?->getAttribute('name')]),
+            ],
+            'portal' => ['ate' => $portalAte !== null ? substr((string) $portalAte, 0, 10) : null],
             'associada' => [
                 'id' => (int) $a->id,
                 'nome' => (string) $contato?->getAttribute('name'),

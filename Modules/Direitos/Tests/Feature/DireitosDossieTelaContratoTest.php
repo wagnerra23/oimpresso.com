@@ -197,6 +197,20 @@ it('UC-DRDOC-05 · o documento gerado baixa em PDF; de outra empresa → 404', f
     $this->get("/meus-direitos/documentos/{$doc99->id}/pdf")->assertNotFound();
 });
 
+it('UC-DRDOC-06 · o relatório à perícia traz o benefício pedido no plano e as provas do prontuário, com data', function () {
+    // SUPERADMIN: fixture grava o pedido e os documentos direto nas tabelas (empresa 98).
+    Pedido::withoutGlobalScopes()->create(['business_id' => $this->b98, 'plano_id' => $this->plano->id, 'paciente_id' => $this->pac->id, 'tipo' => 'aposentadoria_incapacidade', 'orgao' => 'INSS', 'created_by' => $this->as->id]);
+    $doc = ['business_id' => $this->b98, 'patient_id' => $this->pac->id, 'origin' => 'clinica', 'created_by' => $this->as->id];
+    // SUPERADMIN: documento do prontuário (entra) e pendente do app (não entra).
+    \Modules\Fisio\Entities\DocumentoPaciente::withoutGlobalScopes()->create($doc + ['kind' => 'exame_imagem', 'document_date' => '2024-01-15', 'note' => 'RM do coração: fibrose miocárdica', 'status' => 'prontuario']);
+    \Modules\Fisio\Entities\DocumentoPaciente::withoutGlobalScopes()->create($doc + ['kind' => 'atestado', 'document_date' => '2026-11-01', 'note' => 'Atestado ainda não conferido', 'status' => 'pendente', 'origin' => 'portal', 'created_by' => null]);
+
+    D::como($this, $this->as);
+    $this->get("/meus-direitos/planos/{$this->plano->id}/documentos/relatorio_segurado_pericia")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+        ->where('valores.beneficio', fn ($v) => str_contains((string) $v, (string) config('direitos.tipos_pedido.aposentadoria_incapacidade.rotulo')))
+        ->where('valores.provas', fn ($v) => str_contains((string) $v, '15/01/2024 · Exame de imagem · RM do coração: fibrose miocárdica') && ! str_contains((string) $v, 'não conferido')));
+});
+
 it('UC-DRS-01 · o simulador devolve só tempo pelos 3 graus e não grava nada', function () {
     D::como($this, $this->as);
     $this->get('/meus-direitos/simulador')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Direitos/Simulador')->where('requisitos.F.grave', 20));

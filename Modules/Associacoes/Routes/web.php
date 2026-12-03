@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Associacoes\Http\Controllers\AssembleiasController;
+use Modules\Associacoes\Http\Controllers\GestaoDaAssociacaoController;
+use Modules\Associacoes\Http\Controllers\MensalidadesController;
 use Modules\Associacoes\Http\Controllers\AssociacoesController;
 use Modules\Associacoes\Http\Controllers\DocumentosAssociacaoController;
 use Modules\Associacoes\Http\Controllers\DossieController;
@@ -10,7 +13,7 @@ use Modules\Associacoes\Http\Controllers\AssociadasController;
 use Modules\Associacoes\Http\Controllers\CarteirinhaController;
 use Modules\Associacoes\Http\Controllers\InstallController;
 use Modules\Associacoes\Http\Controllers\PacienteDossieController;
-use Modules\Associacoes\Http\Controllers\PainelDaRedeController;
+use Modules\Associacoes\Http\Controllers\PainelController;
 use Modules\Associacoes\Http\Controllers\PortalAssociadaController;
 use Modules\Associacoes\Http\Controllers\PortalLinkController;
 use Modules\Associacoes\Http\Middleware\AssociacoesLiberado;
@@ -54,8 +57,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('associadas/{id}/consentimentos/{finalidade}/revogar', [AssociadasController::class, 'revogarConsentimento'])
             ->whereNumber('id')->where('finalidade', '[a-z_]{1,40}')->name('associadas.consentimentos.revogar');
 
-        // ── onda 5 · painel da rede (US-ASSOC-004) ──
-        Route::get('/', [PainelDaRedeController::class, 'index'])->name('painel');
+        // ── onda 5 · painel da associação (US-ASSOC-004) e da plataforma (ADR 0469 · US-ASSOC-026) ──
+        Route::get('/', [PainelController::class, 'index'])->name('painel');
+        Route::get('plataforma', [PainelController::class, 'plataforma'])->name('plataforma');
     });
 
 /*
@@ -86,6 +90,8 @@ Route::middleware(['web', 'throttle:60,1'])
     ->group(function () {
         Route::get('/', [PortalAssociadaController::class, 'show'])->name('show');
         Route::post('pin', [PortalAssociadaController::class, 'pin'])->name('pin');
+        // ADR 0470: "Vou participar" da próxima assembleia.
+        Route::post('assembleias/{assembleia}/confirmar', [PortalAssociadaController::class, 'confirmarAssembleia'])->whereNumber('assembleia')->name('assembleias.confirmar');
         Route::post('consentimentos/{finalidade}', [PortalAssociadaController::class, 'aceitarConsentimento'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.store');
         Route::delete('consentimentos/{finalidade}', [PortalAssociadaController::class, 'revogarConsentimento'])
@@ -121,19 +127,54 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     });
 
 /*
+ * ── gestão da rede: mensalidade das associadas e assembleias (ADR 0470) ──
+ * Mesmo portão das telas (pacote + `associacoes.access`); o alcance D4 é aplicado no controller,
+ * e gravar exige `associacoes.editar`.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        // Telas da associação (canvas aprovado, ADR 0470 D6): mensalidades, lembretes, documentos e dossiê.
+        Route::get('mensalidades', [MensalidadesController::class, 'index'])->name('mensalidades');
+        Route::post('mensalidades/gerar', [MensalidadesController::class, 'gerarMes'])->name('mensalidades.gerar');
+        Route::post('mensalidades/lote', [MensalidadesController::class, 'lote'])->name('mensalidades.lote');
+        Route::get('mensalidades/exportar', [MensalidadesController::class, 'exportar'])->name('mensalidades.exportar');
+        Route::get('mensalidades/lembretes', [GestaoDaAssociacaoController::class, 'lembretes'])->name('mensalidades.lembretes');
+        Route::post('mensalidades/lembretes/{chave}', [GestaoDaAssociacaoController::class, 'salvarLembrete'])->where('chave', '[a-z0-9_]{1,30}')->name('mensalidades.lembretes.salvar');
+        Route::get('documentos', [GestaoDaAssociacaoController::class, 'documentos'])->name('documentos');
+        Route::get('dossie', [GestaoDaAssociacaoController::class, 'dossie'])->name('dossie.da-empresa');
+        Route::post('{id}/diretoria/membros', [GestaoDaAssociacaoController::class, 'diretoria'])->whereNumber('id')->name('diretoria.membros');
+        Route::post('{id}/mensalidade-regra', [GestaoDaAssociacaoController::class, 'regraMensalidade'])->whereNumber('id')->name('mensalidade.regra');
+
+        Route::get('associadas/{id}/mensalidade', [AssociadasController::class, 'mensalidade'])->whereNumber('id')->name('associadas.mensalidade');
+        Route::post('associadas/{id}/mensalidade', [AssociadasController::class, 'gerarMensalidade'])->whereNumber('id')->name('associadas.mensalidade.gerar');
+
+        // Cada associação é uma empresa (ADR 0470 D0): a lista e o convocar são da empresa, sem id.
+        Route::get('assembleias', [AssembleiasController::class, 'indexDaEmpresa'])->name('assembleias');
+        Route::post('assembleias', [AssembleiasController::class, 'storeDaEmpresa'])->name('assembleias.store');
+        // Uso interno: a ficha da associação filtra pela dela (empresa legada com várias fichas).
+        Route::get('{id}/assembleias', [AssembleiasController::class, 'index'])->whereNumber('id')->name('assembleias.da-ficha');
+        Route::post('{id}/assembleias', [AssembleiasController::class, 'store'])->whereNumber('id')->name('assembleias.da-ficha.store');
+        Route::post('assembleias/{assembleia}/presencas', [AssembleiasController::class, 'presencas'])->whereNumber('assembleia')->name('assembleias.presencas');
+        Route::post('assembleias/{assembleia}/deliberacoes', [AssembleiasController::class, 'deliberacoes'])->whereNumber('assembleia')->name('assembleias.deliberacoes');
+        Route::post('assembleias/{assembleia}/realizada', [AssembleiasController::class, 'realizada'])->whereNumber('assembleia')->name('assembleias.realizada');
+        Route::post('assembleias/{assembleia}/cancelar', [AssembleiasController::class, 'cancelar'])->whereNumber('assembleia')->name('assembleias.cancelar');
+        Route::post('assembleias/{assembleia}/ata', [AssembleiasController::class, 'ata'])->whereNumber('assembleia')->name('assembleias.ata');
+    });
+
+/*
  * ── T1 · cada associação é uma empresa (ADR 0464 · US-ASSOC-006) ──
  *
- * Mesmo portão das telas (pacote + `associacoes.access`). O controller decide o papel da empresa
- * (rede · associação · avulsa) e exige `associacoes.editar` (+ `associacoes.rede` do lado da rede;
- * superadmin para vincular direto).
+ * Mesmo portão das telas (pacote + `associacoes.access`). Desde a ADR 0469 (sem papel de rede) a
+ * tela e o vínculo são só do superadmin na empresa da plataforma; a adesão por código saiu.
+ * Criar a empresa da associação continua no dossiê (DossieController::criarEmpresa).
  */
 Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
     ->prefix('associacoes/empresas')
     ->name('associacoes.empresas.')
     ->group(function () {
         Route::get('/', [EmpresasDaRedeController::class, 'index'])->name('index');
-        Route::post('aderir', [EmpresasDaRedeController::class, 'aderir'])->name('aderir');
-        Route::post('{id}/codigo', [EmpresasDaRedeController::class, 'codigo'])->whereNumber('id')->name('codigo');
         Route::post('{id}/vinculo', [EmpresasDaRedeController::class, 'vincular'])->whereNumber('id')->name('vincular');
         Route::delete('{id}/vinculo', [EmpresasDaRedeController::class, 'desvincular'])->whereNumber('id')->name('desvincular');
     });

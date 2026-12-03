@@ -2,12 +2,13 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "1.9"
+version: "2.1"
 last_updated: "2026-12-02"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
   - "0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado"
+  - "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
 owner: [W]
@@ -54,17 +55,17 @@ Cadastro da associada pelo contato do núcleo (nome, celular, cidade; sem CPF), 
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php`
 
-**DoD:** a lista e o cadastro passam por `AssociacoesAcesso::restringir()` (diretoria vê a rede, representante só a associação dele, 98 não vê 99); o celular sai mascarado do servidor e o nome só aparece para a diretoria com o aceite `visivel_rede`; sem o aceite `associada` o cadastro é recusado, e a versão gravada vem da config, nunca do request; gravar e desligar exigem `associacoes.editar`; desligar guarda situação e data, e consentimento não se apaga, só se revoga; a lista mostra as autorizações por finalidade e retirar uma opcional exige `associacoes.editar` e o alcance D4 (`associada` só sai por Desligar). Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md` (UC-ASSOCI-00..08).
+**DoD:** a lista e o cadastro passam por `AssociacoesAcesso::restringir()` (na empresa da associação, a própria associação; na da plataforma, o representante só a associação dele; 98 não vê 99); o celular sai mascarado do servidor; na empresa da plataforma só o representante vê a associada (o aceite `visivel_rede` saiu na ADR 0469); sem o aceite `associada` o cadastro é recusado, e a versão gravada vem da config, nunca do request; gravar e desligar exigem `associacoes.editar`; desligar guarda situação e data, e consentimento não se apaga, só se revoga; a lista mostra as autorizações por finalidade e retirar uma opcional exige `associacoes.editar` e o alcance D4 (`associada` só sai por Desligar). Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.casos.md` (UC-ASSOCI-00..08).
 
-### US-ASSOC-004 · Painel da rede — **P1**
+### US-ASSOC-004 · Painel da associação — **P1**
 
 > owner: wagner · priority: p1 · status: done · done_at: 2026-12-01 · type: story
 
-**Implementado em:** `Modules/Associacoes/Http/Controllers/PainelDaRedeController.php` · `Modules/Associacoes/Services/PendenciasDaRede.php` · `resources/js/Pages/Associacoes/Painel.tsx`
+**Implementado em:** `Modules/Associacoes/Http/Controllers/PainelController.php` · `Modules/Associacoes/Services/PendenciasDaRede.php` · `resources/js/Pages/Associacoes/Painel.tsx`
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php`
 
-**DoD:** `/associacoes` (menu Associações → Painel, PT-04) mostra associações por situação, cidades, associadas ativas (total e por associação) e as pendências de documentação: sem estatuto, sem ata da diretoria, certidão vencida, e diretoria que mudou sem ata nova (no prazo até `associacoes.prazo_ata_diretoria_dias`, depois atrasada). Só números e nomes de associação, nenhum dado pessoal de associada (D5). A diretoria vê a rede; o representante vê só os números da associação dele (D4); nada vaza entre empresas (98 × 99). Props com `Inertia::defer`.
+**DoD:** `/associacoes` (menu Associações → Painel, PT-04) mostra associações por situação, cidades, associadas ativas (total e por associação) e as pendências de documentação: sem estatuto, sem ata da diretoria, certidão vencida, e diretoria que mudou sem ata nova (no prazo até `associacoes.prazo_ata_diretoria_dias`, depois atrasada). Só números e nomes de associação, nenhum dado pessoal de associada (D5). A associação vê os números da própria empresa; na empresa da plataforma o representante vê só os da associação dele (D4); nada vaza entre empresas (98 × 99). Props com `Inertia::defer`. Desde a ADR 0469 não há "diretoria da rede": a visão de todas as associações é o Painel da plataforma (US-ASSOC-026).
 
 Quantas associações, cidades e associadas ativas, e as pendências de documentação.
 
@@ -86,15 +87,27 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 - Abre dentro do app só depois de o TWA da Play aceitar `/associacoes/m/` no intent-filter (hoje só `/fisio/p/`); até lá abre no navegador.
 - Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-01..07) e `Associadas.casos.md` (UC-ASSOCI-09) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`.
 
-### US-ASSOC-006 · Cada associação uma empresa, e a rede vê só o agregado — **P0**
+### US-ASSOC-006 · Cada associação uma empresa — **P0**
 
 > owner: wagner · priority: p0 · status: done · type: story
 
-**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_02_000005_add_adesao_to_assoc_associacoes.php` · `Modules/Associacoes/Services/VinculoDaAssociacao.php` · `Modules/Associacoes/Services/EmpresaDaAssociacao.php` · `Modules/Associacoes/Services/AgregadoDaRede.php` · `Modules/Associacoes/Services/AssociacoesAcesso.php` · `Modules/Associacoes/Http/Controllers/EmpresasDaRedeController.php` · `Modules/Associacoes/Console/DemoRedeCommand.php`
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_02_000005_add_adesao_to_assoc_associacoes.php` · `Modules/Associacoes/Services/VinculoDaAssociacao.php` · `Modules/Associacoes/Services/EmpresaDaAssociacao.php` · `Modules/Associacoes/Services/AgregadoDaPlataforma.php` · `Modules/Associacoes/Services/AssociacoesAcesso.php` · `Modules/Associacoes/Http/Controllers/EmpresasDaRedeController.php` · `Modules/Associacoes/Console/DemoRedeCommand.php`
 
-**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-00..07) · `Modules/Associacoes/Tests/Feature/AgregadoDaRedeContratoTest.php` (UC-PAINEL-06..08) · `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php`
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-00..07) · `Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php` (UC-PAINEL-06..09)
+
+**Ajustada pela ADR 0469 (US-ASSOC-026):** a adesão por código, o `associacoes.rede`, a visão da "rede" e o aceite `visivel_rede` saíram; o que segue valendo desta US é o vínculo, o caminho único de criação e o isolamento. Texto original abaixo, como foi entregue no T1.
 
 **DoD:** a ficha da associação na federação aponta a empresa da associação (`empresa_id`, a coluna do #11766, agora única; gravada só pelo `VinculoDaAssociacao`); a associação adere com o código que a rede gera (vale 7 dias, só o hash no banco) e ganha a ficha dela na própria empresa; o superadmin vincula direto, e a empresa nasce por um caminho só, `EmpresaDaAssociacao::criar` (botão no dossiê, #11766), que termina no mesmo vínculo; o dossiê da rede não leva dado de associada nem dado clínico; o painel da rede lê associadas e planos ativos pelo `AgregadoDaRede` (só contagem, nome só com `visivel_rede` vigente, celular mascarado, nenhuma tabela clínica); `associacoes.rede` não vale na empresa de uma associação, e na federação a diretoria (e o Admin) não vê associada sem aceite; nenhum Model dos 11 módulos da linha deixa a empresa A ver a B (98 × 99); `associacoes:demo-rede` cria federação + 2 associações fictícias e recusa produção. **Fica para depois:** contrato de operador LGPD aceito na adesão; seletor de empresa para quem atende duas associações. Produção conferida em 2026-12-02: nada a migrar. ADR 0463 D1/D2 e ADR 0464.
+
+### US-ASSOC-026 · Sem papel de rede: só a plataforma vê o agregado — **P0**
+
+> owner: wagner · priority: p0 · status: done · done_at: 2026-12-02 · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/AgregadoDaPlataforma.php` · `Modules/Associacoes/Http/Controllers/PainelController.php` · `Modules/Associacoes/Services/AssociacoesAcesso.php` · `Modules/Associacoes/Http/Controllers/EmpresasDaRedeController.php` · `Modules/Associacoes/Http/Controllers/DataController.php` · `app/Support/Plataforma/AcessoDaPlataforma.php` · `resources/js/Pages/Associacoes/Painel.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php` (UC-PAINEL-06..09) · `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-00..07) · `Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php` · `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php` (UC-AMB-04/05)
+
+**DoD:** não existe mais `associacoes.rede` (nem no papel, nem na regra) nem adesão por código; o "Painel da plataforma" (`/associacoes/plataforma`) é só do superadmin fora da empresa de uma associação e mostra, por associação, associados ativos, planos ativos, módulos ligados na assinatura, pendências de documentação e o plano associacao/premium — sem nome de pessoa e sem tabela clínica (o `AgregadoDaPlataforma` lê só `assoc_associacoes`, `assoc_associadas` e a contagem de `lc_planos`); usuário de associação, mesmo o Admin dela, recebe 403 no painel da plataforma e na tela de empresas e não vê outra associação; o superadmin que abre dado clínico dentro da empresa de uma associação fica marcado (`suporte_plataforma`) no registro de acesso do LinhaCuidado, da Medicina e da Psicologia; o aceite `visivel_rede` não é mais pedido nem tem efeito, e os aceites gravados ficam na tabela; o grupo do sidebar de key `rede` aparece como ASSOCIAÇÃO; `associacoes:demo-rede` cria plataforma + 2 associações. ADR 0469.
 
 ### US-ASSOC-007 · Motor de documentos — **P0**
 
@@ -243,6 +256,30 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - Teste: psicóloga não abre o registro da nutrição; profissional fora da equipe do paciente recebe 403; nenhuma resposta traz registro sigiloso de outra profissão.
 - Nota visual acima de 9,75 no computador e no celular.
 
+### US-ASSOC-024 · Mensalidade das associadas no financeiro único — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-02 · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_02_000006_add_mensalidade_to_assoc_associacoes.php` · `Modules/Associacoes/Services/MensalidadesDaAssociada.php` · `Modules/Associacoes/Http/Controllers/AssociadasController.php` · `Modules/Associacoes/Http/Controllers/AssociacoesController.php` · `Modules/Associacoes/Entities/Associacao.php` · `Modules/Associacoes/Http/Controllers/MensalidadesController.php` · `Modules/Associacoes/Http/Controllers/GestaoDaAssociacaoController.php` · `Modules/Associacoes/Entities/Lembrete.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Mensalidades.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Lembretes.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Documentos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PainelDaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMensalidadeContratoTest.php` (UC-ASSOCI-11..18) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php` (UC-ASSOCM-00..06, UC-ASSOCL-00..02, UC-ASSOCD-00..04)
+
+**DoD:** valor e dia da mensalidade na ficha da associação; "Gerar mensalidade" cria ou reaproveita o plano "Mensalidade <associação>" e a assinatura da associada na Cobrança Recorrente e lança o título no Financeiro pela porta CriaTituloAReceber (origem `recurring:<fatura>`, a mesma da Cobrança Recorrente). Cada associação é uma empresa ([W] 2026-12-02, ADR 0470 D0): o título cai no Financeiro da própria empresa, sem centro de custo por associação. Só a mensalidade lança título com `recurringbilling.titulo_no_financeiro` desligada (opção (a)). Situação em dia / atrasada (meses) / sem mensalidade e filtro de inadimplentes; nenhuma tabela financeira nova.
+
+Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, AssocMensalidades, AssocLembretes, AssocDocumentos, AssocAssociada, CelularMensalidades) feitas: Painel em `/associacoes`, Mensalidades com KPIs e lote (marcar como pago = baixa no Financeiro; suspender = pausa na Cobrança Recorrente), Lembretes (config gravada), página da associada com abas. Falta: envio da 2ª via e dos lembretes (sem canal — o envio fica desligado e a tela avisa) e o link PIX do portal (o Financeiro não expõe link de pagamento).
+
+### US-ASSOC-025 · Assembleias da associação — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-02 · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_02_000007_create_assoc_assembleias_tables.php` · `Modules/Associacoes/Entities/Assembleia.php` · `Modules/Associacoes/Entities/PresencaAssembleia.php` · `Modules/Associacoes/Services/AssembleiasDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/AssembleiasController.php` · `Modules/Associacoes/Resources/views/pdf/ata-assembleia.blade.php` · `Modules/Associacoes/Entities/ConfirmacaoAssembleia.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Assembleias.tsx` · `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php` (UC-ASSOCG-00..08) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php` (UC-ASSOCG-09..10)
+
+**DoD:** lista da empresa em `/associacoes/assembleias`, sem escolher associação (ADR 0470 D0); convocar (ordinária/extraordinária, data, local, pauta, edital); presença entre as associadas ativas da associação; quórum presentes/ativas; registrar realizada ou cancelada; ata em PDF (DomPDF) guardada como documento `ata_assembleia` da associação; só a empresa da sessão; nome visível D5 mantido só na empresa legada com várias fichas.
+
+Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -255,12 +292,15 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 - 2026-12-02 · v1.7 — US-ASSOC-020 a 022 planejadas: dossiê do paciente com acesso em duas camadas (decisão [W] 2026-12-02: sem aceite do associado a associação vê presença, etapas, direitos e documentos; CID, dor e laudo só com aceite registrado e revogável), atendimentos com dor de 0 a 10 e aposentadoria pela LC 142/2013.
 - 2026-12-02 · v1.8 — US-ASSOC-023 planejada: dossiê de cada profissão a partir do protótipo dos 7 dossiês (canvas Navegação SAÚDE, nota 9,8), num componente `Dossie` único com o da associação (decisão [W] 2026-12-02: "o dossiê de cada profissão é fundamental para se achar").
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
+- 2026-12-02 · v2.0 — lote T2 (ADR 0469): sem papel de rede. US-ASSOC-026 done — painel da plataforma só superadmin (agregado sem nome nem dado clínico), `associacoes.rede`, adesão por código e `visivel_rede` retirados, marca de acesso da plataforma nos registros clínicos, grupo do sidebar ASSOCIAÇÃO. US-ASSOC-004 vira "Painel da associação"; US-ASSOC-006 ajustada.
+- 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
 
 ## Referências
 
 - [ADR 0451 — área de membros da rede Uniafibro](../../decisions/0451-associacoes-rede-uniafibro-area-de-membros.md)
 - [ADR 0463 — cada associação uma empresa; documentos e processos](../../decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md)
 - [ADR 0464 — cada associação uma empresa; a rede vê agregado](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md)
+- [ADR 0469 — sem papel de rede; a plataforma vê só o agregado](../../decisions/0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464.md)
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)

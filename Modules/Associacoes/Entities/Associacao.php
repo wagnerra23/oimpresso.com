@@ -31,6 +31,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $adesao_codigo_hash
  * @property \Illuminate\Support\Carbon|null $adesao_expira_em
  * @property \Illuminate\Support\Carbon|null $vinculada_em
+ * @property string|null $mensalidade_valor
+ * @property int|null $mensalidade_dia
+ * @property array<int, array{cargo: string, nome: string}>|null $diretoria
  */
 class Associacao extends Model
 {
@@ -44,6 +47,8 @@ class Associacao extends Model
         'business_id', 'nome', 'sigla', 'cidade', 'regiao', 'cnpj', 'fundada_em', 'representante_contact_id',
         'situacao', 'diretoria_atualizada_em', 'diretoria_mudou_em',
         'empresa_id', 'adesao_codigo_hash', 'adesao_expira_em', 'vinculada_em',
+        // ADR 0470: mensalidade combinada para as associadas (a cobrança mora na Cobrança Recorrente).
+        'mensalidade_valor', 'mensalidade_dia',
     ];
 
     /** O hash do código de adesão nunca sai em JSON/Inertia. */
@@ -56,11 +61,21 @@ class Associacao extends Model
         'adesao_expira_em' => 'datetime',
         'vinculada_em' => 'datetime',
         'empresa_id' => 'integer',
+        'mensalidade_valor' => 'decimal:4',
+        'mensalidade_dia' => 'integer',
+        // ADR 0470: diretoria vigente [{cargo, nome}], confirmada pela ata (forceFill, não é fillable).
+        'diretoria' => 'array',
     ];
 
     public function documentos(): HasMany
     {
         return $this->hasMany(DocumentoAssociacao::class, 'associacao_id');
+    }
+
+    /** Assembleias da associação (ADR 0470). */
+    public function assembleias(): HasMany
+    {
+        return $this->hasMany(Assembleia::class, 'associacao_id');
     }
 
     public function associadas(): HasMany

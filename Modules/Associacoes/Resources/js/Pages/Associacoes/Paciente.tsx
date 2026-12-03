@@ -14,6 +14,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Segmented } from '@/Components/ui/segmented';
 import { cn } from '@/Lib/utils';
 import { dataBR } from './_components/tipos';
+import { MensalidadeBadge } from './_components/mensalidade';
+import { ROTULO_TITULO, moedaBR, type Mensalidade } from './_components/mensalidade-formato';
 
 interface Etapa { n: number; titulo: string; dica: string }
 interface Carteirinha { etapa: number; etapas: (Etapa & { data: string | null })[]; recado: string | null }
@@ -31,6 +33,10 @@ interface Props {
   autorizacoes: Record<string, boolean>;
   termos: Termo[];
   saude: { desde: string | null; cid: string | null; dor: { data: string; nota: number }[]; laudo: string | null } | null;
+  // ADR 0470: abas Mensalidade e Portal.
+  pode_editar?: boolean;
+  mensalidade?: Mensalidade & { historico: { numero: string; vencimento: string; valor: number; situacao: string }[]; financeiro_url: string };
+  portal?: { ate: string | null };
 }
 
 const NIVEL: Record<string, string> = { federal: 'Federal', estadual: 'Estadual', municipal: 'Municipal' };
@@ -205,47 +211,143 @@ function VisaoGeral({ p }: { p: Props }) {
   );
 }
 
+/** Aba Dados: o cadastro da associada (canvas AssocAssociadaDados). */
+function Dados({ p }: { p: Props }) {
+  const a = p.associada;
+  return (
+    <Card>
+      <CardHeader><CardTitle>Dados</CardTitle></CardHeader>
+      <CardContent>
+        <div className="divide-y divide-border">
+          <Linha titulo="Nome" valor={a.nome || '—'} />
+          <Linha titulo="Celular" valor={a.celular || '—'} />
+          <Linha titulo="Cidade" valor={[a.cidade, a.uf].filter(Boolean).join('/') || '—'} />
+          <Linha titulo="Associação" valor={a.associacao.nome} />
+          <Linha titulo="Associada desde" valor={a.entrou_em ? dataBR(a.entrou_em) : '—'} />
+          <Linha titulo="Situação" valor={a.situacao === 'ativa' ? 'Ativa' : 'Desligada'} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Aba Mensalidade (canvas AssocAssociada): situação, títulos do Financeiro e ações. */
+function MensalidadeDaAssociada({ p }: { p: Props }) {
+  const m = p.mensalidade;
+  if (!m) return null;
+  const vencidas = m.historico.filter((h) => h.situacao === 'atrasada');
+  const somaVencida = vencidas.reduce((t, h) => t + h.valor, 0);
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <Card>
+        <CardHeader><CardTitle>Mensalidade</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <MensalidadeBadge m={m} />
+          {vencidas.length > 0 && (
+            <p className="text-sm text-destructive">{vencidas.length} {vencidas.length === 1 ? 'mensalidade vencida' : 'mensalidades vencidas'} · {moedaBR(somaVencida)}. A baixa é feita no Financeiro quando o pagamento entra.</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {p.pode_editar && m.situacao === 'sem_mensalidade' && (
+              <Button onClick={() => router.post(`/associacoes/associadas/${p.associada.id}/mensalidade`, {}, { preserveScroll: true })}>Gerar mensalidade</Button>
+            )}
+            <Button variant="outline" asChild><a href={m.financeiro_url}>Ver no Financeiro</a></Button>
+          </div>
+          {p.pode_editar && m.situacao !== 'sem_mensalidade' && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => router.post('/associacoes/mensalidades/lote', { acao: 'pagar', associadas: [p.associada.id] }, { preserveScroll: true })}>Marcar como pago</Button>
+              <Button variant="destructive" size="sm" onClick={() => window.confirm('Suspender a mensalidade desta associada?') && router.post('/associacoes/mensalidades/lote', { acao: 'suspender', associadas: [p.associada.id] }, { preserveScroll: true })}>Suspender mensalidade</Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Títulos da mensalidade</CardTitle></CardHeader>
+        <CardContent>
+          {m.historico.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma mensalidade gerada ainda.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <caption className="sr-only">Títulos da mensalidade, os mesmos do Financeiro</caption>
+              <thead><tr className="text-left text-muted-foreground"><th className="py-2 font-medium">Fatura</th><th className="py-2 font-medium">Vencimento</th><th className="py-2 text-right font-medium">Valor</th><th className="py-2 font-medium">Situação</th></tr></thead>
+              <tbody>
+                {m.historico.map((h) => (
+                  <tr key={h.numero} className="border-t border-border">
+                    <td className="py-2 tabular-nums">{h.numero}</td>
+                    <td className="py-2 tabular-nums">{dataBR(h.vencimento)}</td>
+                    <td className="py-2 text-right tabular-nums">{moedaBR(h.valor)}</td>
+                    <td className="py-2"><Badge variant={ROTULO_TITULO[h.situacao]?.tom ?? 'neutral'}>{ROTULO_TITULO[h.situacao]?.texto ?? h.situacao}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/** Aba Portal: até quando vale o link da área da associada e a carteirinha que ela acompanha lá. */
+function Portal({ p }: { p: Props }) {
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <Card>
+        <CardHeader><CardTitle>Portal da associada</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-2 text-sm">
+          {p.portal?.ate ? <p>O link da área dela vale até <strong>{dataBR(p.portal.ate)}</strong>. Lá ela vê a mensalidade, a próxima assembleia e a carteirinha.</p>
+            : <p className="text-muted-foreground">Sem link ativo. Gere o link e o PIN em Associadas › Área.</p>}
+        </CardContent>
+      </Card>
+      <Caminho p={p} />
+    </div>
+  );
+}
+
 export default function Paciente(props: Props) {
   const { associada: a } = props;
-  const [aba, setAba] = useState('geral');
-  const etapa = props.carteirinha?.etapa ?? 0;
+  const inicial = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('aba') : null;
+  const [aba, setAba] = useState(inicial && ['dados', 'mensalidade', 'autorizacoes', 'portal', 'documentos', 'saude'].includes(inicial) ? inicial : 'dados');
   const sub = [
     a.associacao.sigla ?? a.associacao.nome,
     [a.cidade, a.uf].filter(Boolean).join('/'),
     a.celular || null,
     a.entrou_em ? `associada desde ${dataBR(a.entrou_em)}` : null,
   ].filter(Boolean).join(' · ');
+  // ADR 0470 D6: a página da associada — Dados · Mensalidade · Autorizações · Portal · Documentos · Saúde.
+  // Saúde é o dossiê de saúde (duas camadas: sem o aceite `dossie_saude`, o servidor não manda CID, dor nem laudo).
   const abas = [
-    { value: 'geral', label: 'Visão geral' },
-    { value: 'caminho', label: `Caminho PcD (${etapa}/6)` },
-    { value: 'direitos', label: `Direitos (${props.direitos.length})` },
+    { value: 'dados', label: 'Dados' },
+    { value: 'mensalidade', label: 'Mensalidade' },
+    { value: 'autorizacoes', label: 'Autorizações' },
+    { value: 'portal', label: 'Portal' },
     { value: 'documentos', label: 'Documentos' },
+    { value: 'saude', label: 'Saúde' },
   ];
 
   return (
-    <AppShellV2>
-      <PageHeader
-        title={a.nome || 'Associada'}
-        subtitle={sub}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={a.situacao === 'ativa' ? 'success' : 'neutral'}>{a.situacao === 'ativa' ? 'Ativa' : 'Desligada'}</Badge>
-            <Badge variant={props.saude ? 'info' : 'neutral'}>{props.saude ? 'Saúde liberada' : 'Saúde fechada'}</Badge>
-            <Button variant="outline" onClick={() => router.visit('/associacoes/associadas')}>Associadas</Button>
-          </div>
-        }
-      />
+    <AppShellV2 breadcrumbItems={[{ label: 'Associação', href: '/associacoes' }, { label: 'Associadas', href: '/associacoes/associadas' }, { label: a.nome || 'Associada' }]}>
+      <div data-contract="cabecalho">
+        <PageHeader
+          title={a.nome || 'Associada'}
+          subtitle={sub}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={a.situacao === 'ativa' ? 'success' : 'neutral'}>{a.situacao === 'ativa' ? 'Ativa' : 'Desligada'}</Badge>
+              {props.mensalidade && <MensalidadeBadge m={props.mensalidade} />}
+              <Badge variant={props.saude ? 'info' : 'neutral'}>{props.saude ? 'Saúde liberada' : 'Saúde fechada'}</Badge>
+              <Button variant="outline" onClick={() => router.visit('/associacoes/associadas')}>Associadas</Button>
+            </div>
+          }
+        />
+      </div>
       <div className="flex flex-col gap-6 p-6">
         <div className="overflow-x-auto"><Segmented value={aba} onValueChange={setAba} options={abas} /></div>
-        {aba === 'geral' && <VisaoGeral p={props} />}
-        {aba === 'caminho' && <Caminho p={props} />}
-        {aba === 'direitos' && <Direitos p={props} />}
-        {aba === 'documentos' && (
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <Documentos p={props} />
-            <Autorizacoes p={props} />
-          </div>
-        )}
+        {aba === 'dados' && <Dados p={props} />}
+        {aba === 'mensalidade' && <MensalidadeDaAssociada p={props} />}
+        {aba === 'autorizacoes' && <Autorizacoes p={props} />}
+        {aba === 'portal' && <Portal p={props} />}
+        {aba === 'documentos' && <Documentos p={props} />}
+        {aba === 'saude' && <VisaoGeral p={props} />}
       </div>
     </AppShellV2>
   );

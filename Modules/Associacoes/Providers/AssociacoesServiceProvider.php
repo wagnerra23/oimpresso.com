@@ -10,6 +10,8 @@ class AssociacoesServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/../Config/config.php', 'associacoes');
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'associacoes');
+        // ADR 0470: a ata da assembleia em PDF (DomPDF) usa a view associacoes::pdf.ata-assembleia.
+        $this->loadViewsFrom(__DIR__ . '/../Resources/views', 'associacoes');
         // ADR 0451 onda 2: tabelas assoc_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         // Seed da rede inicial (RUNBOOK-data-readiness-uniafibro): simulação por padrão.

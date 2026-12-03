@@ -44,6 +44,7 @@ export const ACOES_LOG: Record<string, string> = {
   coordenador_definido: 'definiu o coordenador do caso',
   meta_criada: 'incluiu uma meta',
   meta_alterada: 'alterou uma meta',
+  dossie_visto: 'abriu o dossiê do paciente',
 };
 
 export interface LinhaPlano {

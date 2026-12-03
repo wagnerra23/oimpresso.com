@@ -16,6 +16,7 @@ alcance:
   pacote: associacoes_module
 tier: B
 charter_version: 1
+related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
 ---
 
 # Page Charter — /associacoes/associadas (DRAFT · associadas e consentimentos)
@@ -32,9 +33,9 @@ Saber quem faz parte de cada associação da rede e cadastrar uma nova associada
 
 - Lista de associadas com associação, cidade, situação e data de entrada; filtro por associação e por situação — UC-ASSOCI-03.
 - Celular sempre mascarado na lista e na busca de contato — UC-ASSOCI-04.
-- Nome visível para quem representa a associação; para a diretoria da rede, só se a associada aceitou aparecer para a rede (ADR 0451 D5) — UC-ASSOCI-04.
+- Nome visível para a equipe da associação e para quem a representa; na empresa da plataforma, quem não representa a associação não vê a linha (ADR 0469, sem papel de rede) — UC-ASSOCI-04.
 - Cadastro a partir de um contato da empresa (busca no servidor) ou de um contato novo (nome, celular, cidade), sem duplicar celular na empresa — UC-ASSOCI-01.
-- Aceite por finalidade no cadastro: fazer parte da associação (obrigatório), WhatsApp e aparecer para a rede (opcionais). A versão vem da configuração do módulo — UC-ASSOCI-01, UC-ASSOCI-05.
+- Aceite por finalidade no cadastro: fazer parte da associação (obrigatório) e WhatsApp (opcional); "aparecer para a rede" saiu na ADR 0469 (os aceites antigos ficam guardados, sem efeito). A versão vem da configuração do módulo — UC-ASSOCI-01, UC-ASSOCI-05.
 - Desligar com data, sem apagar — UC-ASSOCI-06.
 - Autorizações por finalidade visíveis na lista (sim/não) e retirar uma opcional a pedido da associada, sem apagar — UC-ASSOCI-08.
 - Lista só da empresa da sessão; o representante só vê e só cadastra na associação dele — UC-ASSOCI-02, UC-ASSOCI-03.

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\ShellMenuBuilder;
+use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -157,6 +158,9 @@ class HandleInertiaRequests extends Middleware
                 // pede `shell.shortcuts`. Espelha padrão Cockpit do
                 // `prototipo-ui/_cowork-export-2026-05-15/data.jsx`.
                 'shortcuts' => fn () => $user && $businessId ? $this->sidebarShortcuts((int) $businessId) : null,
+                // Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Só aparece quando a
+                // empresa tem o VozDoCliente e o usuário pode relatar — ver vozDoClienteAtivo().
+                'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
             ],
             // Tier da Jana (`jana.pro`) — lazy, só computa quando a Page pede.
             //
@@ -539,6 +543,44 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $shortcuts;
+    }
+
+    /**
+     * O botão "Reclamar ou sugerir" aparece para este usuário nesta empresa?
+     *
+     * Três portões, todos no servidor (o cliente só recebe o booleano):
+     *  1. a rota de gravação existe — módulo VozDoCliente instalado e ativo;
+     *  2. a empresa tem `vozdocliente_module` no pacote (a MESMA chave do
+     *     `Modules\VozDoCliente\...\DataController`; superadmin passa, como lá);
+     *  3. o usuário pode relatar (`vozdocliente.reportar` ou superadmin) — o
+     *     mesmo critério do `StoreSinalRequest::authorize()`.
+     *
+     * Falha técnica esconde o botão (false): é funcionalidade nova, e botão que
+     * leva a 403 é pior do que botão ausente.
+     */
+    public function vozDoClienteAtivo(int $businessId, $user): bool
+    {
+        if (! $user instanceof \Illuminate\Contracts\Auth\Access\Authorizable) {
+            return false;
+        }
+
+        try {
+            if (! \Route::has('voz-do-cliente.sinal.store')) {
+                return false;
+            }
+
+            if (! ($user->can('superadmin') || $user->can('vozdocliente.reportar'))) {
+                return false;
+            }
+
+            return (bool) app(ModuleUtil::class)->hasThePermissionInSubscription(
+                $businessId,
+                'vozdocliente_module',
+                'superadmin_package'
+            );
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Modules\Medicina\Services;
 
+use App\Support\Plataforma\AcessoDaPlataforma;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Medicina\Entities\Acesso;
 
@@ -20,7 +21,7 @@ class RegistroDeAcessoMedico
             'paciente_id' => $pacienteId,
             'user_id' => $user !== null ? (int) $user->getAuthIdentifier() : null,
             'acao' => $acao,
-            'detalhes' => $detalhes,
+            'detalhes' => AcessoDaPlataforma::marcar($user, $businessId, $detalhes),
         ]);
     }
 }

@@ -37,7 +37,10 @@ class DocumentosAssociacaoController extends Controller
 
         $this->documentos->anexar($associacao, $dados, $request->file('arquivo'), (int) $request->user()->id);
 
-        return redirect()->to('/associacoes/lista?ver='.$associacao->id)->with('success', $dados['tipo'] === 'ata_diretoria'
+        // ADR 0470: enviado da tela "Documentos e diretoria", volta para ela.
+        $destino = $request->input('voltar') === 'documentos' ? '/associacoes/documentos' : '/associacoes/lista?ver='.$associacao->id;
+
+        return redirect()->to($destino)->with('success', $dados['tipo'] === 'ata_diretoria'
             ? 'Ata da diretoria recebida. A pendência de diretoria foi fechada.'
             : 'Documento anexado.');
     }

@@ -2,7 +2,7 @@
 id: modules-associacoes-pages-associacoes-index-casos
 casos: Associações · /associacoes/lista
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
-tecnica: Caso de uso = narrativa da diretoria da rede e do representante + critério de aceite verificável (Dado/Quando/Então)
+tecnica: Caso de uso = narrativa da plataforma (superadmin) e do representante + critério de aceite verificável (Dado/Quando/Então)
 por_que: o representante enxergar ou editar outra associação é vazamento dentro da rede (D4); empresa vizinha na lista é vazamento Tier 0; documento apagado perde a prova da regularidade da associação.
 owner: wagner
 last_run: "2026-12-02"
@@ -21,8 +21,8 @@ related_us: [US-ASSOC-002]
 | UC | O que defende | Peso | Teste |
 |---|---|---|---|
 | UC-ASSOC-00 | chegar pelo menu; sem permissão, sem menu e 403 | must | `AssociacoesTelaContratoTest` |
-| UC-ASSOC-01 | diretoria vê a rede; representante só a dele; a 99 nunca | must | `AssociacoesTelaContratoTest` |
-| UC-ASSOC-02 | só a diretoria cria e troca representantes; representante só de usuário da empresa | must | `AssociacoesTelaContratoTest` |
+| UC-ASSOC-01 | na empresa da plataforma o superadmin vê as fichas; representante só a dele; a 99 nunca | must | `AssociacoesTelaContratoTest` |
+| UC-ASSOC-02 | só a plataforma (superadmin) cria e troca representantes; representante só de usuário da empresa | must | `AssociacoesTelaContratoTest` |
 | UC-ASSOC-03 | outra associação ou outra empresa: 404 em editar, diretoria e documento | must | `AssociacoesTelaContratoTest` |
 | UC-ASSOC-04 | documento com arquivo no Arquivos; arquivo só abre no alcance | must | `AssociacoesTelaContratoTest` |
 | UC-ASSOC-05 | tirar da lista com motivo, sem apagar; sem `associacoes.editar` não grava | must | `AssociacoesTelaContratoTest` |
@@ -38,12 +38,12 @@ related_us: [US-ASSOC-002]
 - **Status: 🧪**
 
 ## UC-ASSOC-01 · Cada um vê o seu alcance · `must`
-- **Aceite:** Dado as associações A e B na empresa 98 e uma associação na 99 · Quando a diretoria abre a lista · Então vê A e B e não a da 99. Quando o representante de A abre · Então vê só A (ADR 0451 D4).
+- **Aceite:** Dado as associações A e B na empresa 98 e uma associação na 99 · Quando o superadmin (a plataforma, ADR 0469) abre a lista · Então vê A e B e não a da 99. Quando o representante de A abre · Então vê só A (ADR 0451 D4). Não existe mais `associacoes.rede`.
 - **Teste:** `AssociacoesTelaContratoTest` — `UC-ASSOC-01`.
 - **Status: 🧪**
 
 ## UC-ASSOC-02 · Cadastrar associação e representantes · `must`
-- **Aceite:** Dado a diretoria com `associacoes.editar` · Quando cadastra uma associação com um usuário representante · Então ela nasce na empresa da sessão com o vínculo. Usuário de outra empresa é recusado. O representante não cria associação (403) e, ao editar a dele, a lista de representantes enviada é ignorada.
+- **Aceite:** Dado o superadmin na empresa da plataforma (ADR 0469: criar associação e trocar representantes é só da plataforma) · Quando cadastra uma associação com um usuário representante · Então ela nasce na empresa da sessão com o vínculo. Usuário de outra empresa é recusado. O representante não cria associação (403) e, ao editar a dele, a lista de representantes enviada é ignorada.
 - **Teste:** `AssociacoesTelaContratoTest` — `UC-ASSOC-02`.
 - **Status: 🧪**
 
@@ -75,7 +75,7 @@ related_us: [US-ASSOC-002]
 ---
 
 ## UC-ASSOC-08 · Data de fundação e documentos da prontidão · `must`
-- **Persona:** diretoria da rede preparando a associação para as oportunidades ([W] 2026-11-30).
+- **Persona:** a plataforma (ou a associação) preparando a associação para as oportunidades ([W] 2026-11-30).
 - **Aceite:** Dado a ficha da associação · Quando grava "Fundada em" · Então a data fica salva; data no futuro é recusada. Os documentos da prontidão (relação dos dirigentes, comprovante de endereço, conta bancária, relatório de atividades, utilidade pública municipal e estadual — Lei 13.019/2014, art. 34) podem ser anexados; tipo fora da lista é recusado. O tipo do documento é escolhido numa lista suspensa (10 tipos não cabem no seletor de botões).
 - **Teste:** `AssociacoesTelaContratoTest` — `UC-ASSOC-08`.
 - **Status: ⬜**
