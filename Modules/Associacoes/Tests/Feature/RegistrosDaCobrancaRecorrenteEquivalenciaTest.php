@@ -86,7 +86,11 @@ afterEach(fn () => Carbon::setTestNow());
 /** SQL + bindings que a closure emitiria, sem executar (caminho b). */
 function rbeqSql(Closure $f): array
 {
-    return array_map(fn ($q) => [$q['query'], $q['bindings']], DB::pretend($f));
+    // Datas viram texto: dois `now()` congelados são o mesmo instante, mas objetos Carbon
+    // distintos, e o toBe compara identidade de objeto. O valor gravado é o texto.
+    $norm = fn ($b) => $b instanceof DateTimeInterface ? $b->format('Y-m-d H:i:s.u') : $b;
+
+    return array_map(fn ($q) => [$q['query'], array_map($norm, $q['bindings'])], DB::pretend($f));
 }
 
 /** Linha inteira, todas as colunas. */
