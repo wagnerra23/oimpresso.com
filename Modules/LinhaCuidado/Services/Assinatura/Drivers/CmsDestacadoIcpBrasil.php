@@ -14,8 +14,9 @@ use Modules\LinhaCuidado\Contracts\AssinadorIcpBrasil;
  *
  *  1. o CMS precisa conferir com o documento — qualquer byte diferente recusa;
  *  2. o emissor do certificado precisa ser da ICP-Brasil e o certificado estar na validade;
- *  3. com a cadeia da AC Raiz configurada, a cadeia também é conferida; sem ela a assinatura vale
- *     e fica `cadeia_verificada = false`.
+ *  3. com a cadeia da AC Raiz configurada, a cadeia também é conferida. Pela linha de cuidado
+ *     (`verificar`) a cadeia é obrigatória e, em produção, não se desliga. O Serviço Social chama
+ *     `verificarCom` com a cadeia dele e mantém a regra dele (sem cadeia, `cadeia_verificada = false`).
  *
  * É a conferência que nasceu no Serviço Social (US-SS-002/003), trazida para cá para servir a todos
  * os módulos; o {@see \Modules\ServicoSocial\Services\AssinaturaIcpBrasil} passou a usar esta.
@@ -35,7 +36,8 @@ final class CmsDestacadoIcpBrasil implements AssinadorIcpBrasil
         // Sem a cadeia da AC Raiz, um certificado autoassinado com O=ICP-Brasil passaria. Por isso a
         // linha de cuidado exige a cadeia (padrão); só fora de produção dá para desligar.
         $cadeia = (string) config('linhacuidado.assinatura.cadeia', '');
-        if ((bool) config('linhacuidado.assinatura.exigir_cadeia', true) && ($cadeia === '' || ! is_file($cadeia))) {
+        $exigir = app()->environment('production') || (bool) config('linhacuidado.assinatura.exigir_cadeia', true);
+        if ($exigir && ($cadeia === '' || ! is_file($cadeia))) {
             throw ValidationException::withMessages(['assinatura' => 'A cadeia de certificados da ICP-Brasil não está configurada no servidor: a assinatura não pode ser conferida. Avise o suporte.']);
         }
 

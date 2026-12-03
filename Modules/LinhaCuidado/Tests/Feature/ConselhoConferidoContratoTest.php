@@ -183,3 +183,16 @@ it('C3-04 · UC-LCPR-05 · os 7 módulos de profissão perguntam ao serviço ún
     }
     expect($duplicados)->toBe([]);
 });
+
+it('C3-04 · UC-LCPR-05 · o número carimbado no prontuário tem de ser o número conferido', function () {
+    // CRN conferido é o 999/SC, mas na equipe ela aparece com o 12345/SC (de outra pessoa): não escreve.
+    P::registro($this->nutri, 'CRN', 'ativo', 0, '999', 'SC');
+    P::como($this, $this->nutri);
+    c3Escreve($this, $this->plano)->assertForbidden();
+
+    // Mesmo número com outra pontuação vale; outra UF não.
+    DB::table('lc_registros_conselho')->where('user_id', $this->nutri->id)->update(['numero' => '12.345', 'uf' => 'PR']);
+    c3Escreve($this, $this->plano)->assertForbidden();
+    DB::table('lc_registros_conselho')->where('user_id', $this->nutri->id)->update(['uf' => 'SC']);
+    c3Escreve($this, $this->plano)->assertRedirect()->assertSessionHasNoErrors();
+});

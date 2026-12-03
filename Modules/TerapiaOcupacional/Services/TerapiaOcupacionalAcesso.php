@@ -96,7 +96,9 @@ class TerapiaOcupacionalAcesso
     public function podeEscrever(Plano $plano, Authenticatable $user): bool
     {
         // CREFITO conferido na consulta pública (ADR 0472 · US-LC-017): sem isso, lê e não escreve.
-        return $this->temCrefito($this->membro($plano, $user))
-            && app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'terapiaocupacional', (int) $plano->business_id);
+        $membro = $this->membro($plano, $user);
+
+        return $this->temCrefito($membro)
+            && app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'terapiaocupacional', (int) $plano->business_id, (string) $membro?->registro, (string) $membro?->uf);
     }
 }

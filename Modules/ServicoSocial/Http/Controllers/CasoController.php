@@ -42,7 +42,7 @@ class CasoController extends Controller
         return Inertia::render('ServicoSocial/Caso', [
             'plano' => ['id' => $p->id, 'titulo' => $p->titulo, 'paciente' => $this->pacientes->nome((int) $p->paciente_id) ?? 'Paciente #'.$p->paciente_id],
             'perfil' => $perfil === null ? null : ['cress' => "CRESS {$perfil->cress_numero} · {$perfil->cress_regiao}/{$perfil->uf}"],
-            'pode_escrever' => $ehAs,
+            'pode_escrever' => $this->acesso->podeEscreverNoCaso($p, $user),
             'tipos' => Sigiloso::TIPOS,
             'sigilosos' => $registros->map(fn (Sigiloso $s) => [
                 'id' => $s->id,

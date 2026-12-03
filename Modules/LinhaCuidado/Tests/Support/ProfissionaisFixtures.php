@@ -37,6 +37,8 @@ final class ProfissionaisFixtures
     public static function como($t, User $user): void
     {
         $t->actingAs($user);
+        // Cada "login" do teste começa sem a chave do seletor de empresa.
+        session()->forget(\Modules\LinhaCuidado\Services\Profissional\EmpresasDoProfissional::SESSAO_ORIGEM);
         session(['user.business_id' => (int) $user->business_id]);
     }
 
@@ -62,12 +64,12 @@ final class ProfissionaisFixtures
     }
 
     /** Registro do conselho já conferido (ou na situação dada), na empresa do usuário. */
-    public static function registro(User $user, string $conselho, string $situacao = 'ativo', ?int $diasAtras = 0): RegistroConselho
+    public static function registro(User $user, string $conselho, string $situacao = 'ativo', ?int $diasAtras = 0, string $numero = '12345', string $uf = 'SC'): RegistroConselho
     {
         // SUPERADMIN: fixture grava na empresa do usuário.
         return RegistroConselho::withoutGlobalScopes()->create([
             'business_id' => (int) $user->business_id, 'user_id' => $user->id, 'conselho' => $conselho,
-            'numero' => (string) random_int(1000, 99999), 'uf' => 'SC', 'situacao' => $situacao,
+            'numero' => $numero, 'uf' => $uf, 'situacao' => $situacao,
             'conferido_em' => $diasAtras === null ? null : now()->subDays($diasAtras),
             'fonte' => $diasAtras === null ? null : 'https://consulta.exemplo.invalid/conselho', 'conferido_via' => 'fixture',
         ]);

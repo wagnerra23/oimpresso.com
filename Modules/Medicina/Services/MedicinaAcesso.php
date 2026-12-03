@@ -106,7 +106,8 @@ class MedicinaAcesso
         }
 
         // CRM conferido na consulta pública (ADR 0472 · US-LC-017): sem isso, lê e não escreve.
-        return app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'medicina', (int) $plano->business_id) ? $medico : null;
+        // O CRM carimbado é o do perfil Medico: tem de ser o mesmo conferido.
+        return app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'medicina', (int) $plano->business_id, (string) $medico->crm_numero, (string) $medico->crm_uf) ? $medico : null;
     }
 
     public function medicoQueEscreveOuFalha(Plano $plano, Authenticatable $user): Medico

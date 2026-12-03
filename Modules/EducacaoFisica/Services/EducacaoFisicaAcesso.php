@@ -122,7 +122,7 @@ class EducacaoFisicaAcesso
         // educador físico; CREFITO para o fisioterapeuta no pilates. Sem isso, lê e não prescreve.
         $profissao = $membro->conselho === 'CREFITO' ? 'fisio' : 'educacaofisica';
 
-        return app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, $profissao, (int) $plano->business_id);
+        return app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, $profissao, (int) $plano->business_id, (string) $membro->registro, (string) $membro->uf);
     }
 
     /** Modalidades que o conselho do usuário prescreve (CREFITO: só pilates). @return list<string> */

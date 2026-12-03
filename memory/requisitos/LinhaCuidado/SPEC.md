@@ -284,6 +284,7 @@ related_adrs:
 
 **DoD:**
 - registro com UF, situação, data, fonte e quem conferiu; ninguém confere o próprio; fonte obrigatória;
+- em Medicina, Nutricao, TerapiaOcupacional e EducacaoFisica o número e a UF carimbados no prontuário (perfil ou papel na equipe) têm de ser os do registro conferido;
 - sem conferência, suspenso, cancelado, não encontrado ou vencido (365 dias): lê o que a permissão deixa e não escreve;
 - um serviço só para as 7 profissões; consulta atrás de contrato com driver falso nos testes (sem raspar site);
 - vale onde a empresa tem a linha de cuidado; clínica de fisioterapia sem ela não muda;
@@ -306,7 +307,7 @@ related_adrs:
 - o laudo conjunto só recebe a assinatura final depois de concluído, por um membro da equipe (a assinatura de cada profissão continua nas seções e na conclusão, US-SS-003);
 - o fornecedor `a1a3` exige a cadeia da AC Raiz ICP-Brasil configurada (`LC_ICP_CADEIA`) e grava `cadeia_verificada`; sem a cadeia, recusa;
 - alterar depois invalida a assinatura e exige nova versão; a anterior fica na trilha; nada se apaga;
-- fornecedor por contrato e config (`a1a3`, `nuvem`, `teste` fora de produção); a conferência do .p7s do Serviço Social passou a ser a de todos.
+- fornecedor por contrato e config (`a1a3`, `nuvem`, `teste` fora de produção); a conferência do .p7s que nasceu no Serviço Social passou para o LinhaCuidado (`CmsDestacadoIcpBrasil`). Pela linha de cuidado a cadeia é obrigatória; as assinaturas próprias do Serviço Social (seção, conclusão, documento social) seguem a regra delas: cadeia opcional, registrada em `cadeia_verificada`.
 
 **Casos:** `resources/js/Pages/Nutricao/Prontuario.casos.md` (UC-NUTP-06).
 

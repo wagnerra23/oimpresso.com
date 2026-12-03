@@ -95,8 +95,10 @@ class NutricaoAcesso
     public function podeEscrever(Plano $plano, Authenticatable $user): bool
     {
         // CRN conferido na consulta pública (ADR 0472 · US-LC-017): sem isso, lê e não escreve.
-        return $this->temCrn($this->membro($plano, $user))
-            && app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'nutricao', (int) $plano->business_id);
+        $membro = $this->membro($plano, $user);
+
+        return $this->temCrn($membro)
+            && app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'nutricao', (int) $plano->business_id, (string) $membro?->registro, (string) $membro?->uf);
     }
 
     public function podePrescrever(Plano $plano, Authenticatable $user): bool

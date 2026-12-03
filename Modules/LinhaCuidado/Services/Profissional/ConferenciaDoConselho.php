@@ -91,16 +91,34 @@ class ConferenciaDoConselho
         return $dias <= 0 || $registro->conferido_em->greaterThanOrEqualTo(now()->subDays($dias));
     }
 
-    /** Porta única: o usuário escreve no prontuário desta profissão, nesta empresa? */
-    public function podeEscreverNaProfissao(Authenticatable $user, string $profissao, ?int $businessId = null): bool
+    /**
+     * Porta única: o usuário escreve no prontuário desta profissão, nesta empresa?
+     *
+     * Com `$numero`/`$uf` (o registro que o módulo carimba no prontuário — o do papel na equipe ou
+     * o do perfil), exige que seja o MESMO registro conferido: ninguém escreve com o número de outra
+     * pessoa tendo conferido o seu. A comparação ignora pontuação ("12/34567" = "1234567").
+     */
+    public function podeEscreverNaProfissao(Authenticatable $user, string $profissao, ?int $businessId = null, ?string $numero = null, ?string $uf = null): bool
     {
         $conselho = self::conselhoDa($profissao);
         $biz = $businessId ?? (int) session('user.business_id');
         if (! $this->exigida($biz)) {
             return true;
         }
+        $registro = $this->registro($user, $conselho, $biz);
+        if (! $this->conferido($registro)) {
+            return false;
+        }
+        if ($numero !== null && self::digitos($numero) !== self::digitos($registro->numero)) {
+            return false;
+        }
 
-        return $this->conferido($this->registro($user, $conselho, $biz));
+        return $uf === null || strtoupper(trim($uf)) === strtoupper(trim($registro->uf));
+    }
+
+    private static function digitos(string $numero): string
+    {
+        return (string) preg_replace('/[^0-9A-Za-z]/', '', strtoupper($numero));
     }
 
     /** Mesma porta, pelo papel na equipe do plano (seções do laudo conjunto). Papel sem conselho → não escreve. */

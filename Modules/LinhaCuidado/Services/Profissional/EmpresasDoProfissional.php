@@ -93,7 +93,7 @@ class EmpresasDoProfissional
     public function voltarParaOrigem(Request $request): void
     {
         $origem = User::query()->find($this->origemId($request));
-        if ($origem === null) {
+        if ($origem === null || (int) ($origem->allow_login ?? 1) !== 1 || ($origem->status ?? 'active') !== 'active') {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
 
@@ -102,11 +102,28 @@ class EmpresasDoProfissional
         $this->trocarUsuario($request, $origem, (int) $origem->id);
     }
 
+    /** O usuário logado é a própria origem ou nasceu de um vínculo dela (ativo ou não)? */
+    public function ehDoVinculo(int $origemId, Authenticatable $atual): bool
+    {
+        if ((int) $atual->getAuthIdentifier() === $origemId) {
+            return true;
+        }
+
+        // SUPERADMIN: confere só a ligação do usuário logado com o login de origem da sessão.
+        return VinculoProfissional::withoutGlobalScopes()->where('origem_user_id', $origemId)
+            ->where('user_id', (int) $atual->getAuthIdentifier())->exists();
+    }
+
     /** O vínculo que deu ao login de origem o usuário logado ainda vale? */
     public function vinculoVigente(int $origemId, Authenticatable $atual): bool
     {
         if ((int) $atual->getAuthIdentifier() === $origemId) {
             return true;
+        }
+        // O login de origem desligado também corta o acesso às associações.
+        $origem = User::query()->find($origemId);
+        if ($origem === null || (int) ($origem->allow_login ?? 1) !== 1 || ($origem->status ?? 'active') !== 'active') {
+            return false;
         }
 
         // SUPERADMIN: confere o vínculo na empresa do usuário logado, pelo login de origem da sessão.

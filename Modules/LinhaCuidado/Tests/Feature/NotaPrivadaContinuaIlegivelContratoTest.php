@@ -44,7 +44,7 @@ beforeEach(function () {
     // SUPERADMIN: fixture grava na empresa 98.
     Medico::withoutGlobalScopes()->create(['business_id' => $this->b98, 'user_id' => $this->medico->id, 'crm_numero' => '54321', 'crm_uf' => 'SC', 'especialidade' => 'psiquiatria']);
     P::registro($this->psi, 'CRP');
-    P::registro($this->medico, 'CRM');
+    P::registro($this->medico, 'CRM', 'ativo', 0, '54321', 'SC');
 
     $this->plano = P::plano($this->b98, (int) F::paciente($this->b98, (int) $this->medico->id)->id);
     P::membro($this->plano, $this->psi, 'psicologo', 'CRP');

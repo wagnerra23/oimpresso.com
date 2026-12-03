@@ -30,6 +30,13 @@ class VinculoDoProfissionalVigente
         }
         $origem = (int) $request->session()->get(EmpresasDoProfissional::SESSAO_ORIGEM, 0);
         $atual = Auth::guard('web')->user();
+        if ($origem > 0 && $atual !== null && ! $this->empresas->ehDoVinculo($origem, $atual)) {
+            // Chave que sobrou de outra sessão: o usuário logado não nasceu de vínculo desta origem.
+            // Só esquece a chave — nunca entra como a origem por causa dela.
+            $request->session()->forget(EmpresasDoProfissional::SESSAO_ORIGEM);
+
+            return $next($request);
+        }
         if ($origem > 0 && $atual !== null && ! $this->empresas->vinculoVigente($origem, $atual)) {
             $this->empresas->voltarParaOrigem($request);
             $msg = 'O vínculo com esta associação foi removido. Você voltou para a sua empresa.';
