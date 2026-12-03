@@ -51,3 +51,7 @@ despesa para a prestação de contas. A primeira empresa a usar é a Uniafibro-S
 ## Atualização 2026-12-03 · PR E1 (ADR 0478)
 
 Entrou a parte "Encantar e vender": cadastro em 30 s pelo QR da associação, escalas no app antes da consulta, rascunho da Jana sempre marcado até revisão e assinatura, laudo conjunto com estado por seção e aviso "seu laudo ficou pronto", agenda em 3 toques com remarcar de um toque, rubrica de tecnologia do edital pela tabela aprovada e prontuário FHIR/PDF que vai e volta. Depende de C1–C4/U1 só por contratos (`EtapaDoLaudo`, `AvisaClienteWhatsapp`, `TabelaDePrecosAprovada`).
+
+## Atualização 2026-12-03 · anexar à exigência (US-CAPT-011)
+
+"Anexar" numa exigência do edital abre o painel do canvas CaptAnexar: troca de exigência sem fechar, gerar a declaração do art. 39 pelo modelo ou enviar o arquivo pronto, e marcar como atendida. Só front: as rotas já existiam.

@@ -91,3 +91,7 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
 ## Atualização 2026-12-03 · PR E1 (ADR 0478)
 
 Entrou a parte "Encantar e vender": cadastro em 30 s pelo QR da associação, escalas no app antes da consulta, rascunho da Jana sempre marcado até revisão e assinatura, laudo conjunto com estado por seção e aviso "seu laudo ficou pronto", agenda em 3 toques com remarcar de um toque, rubrica de tecnologia do edital pela tabela aprovada e prontuário FHIR/PDF que vai e volta. Depende de C1–C4/U1 só por contratos (`EtapaDoLaudo`, `AvisaClienteWhatsapp`, `TabelaDePrecosAprovada`).
+
+## Atualização 2026-12-03 · atividades, relatórios e ficha (US-ASSOC-035..037)
+
+Entraram as abas **Atividades** (registro de oficinas, encontros, palestras, feiras e ações de rua, lista de presença assinada como documento e relatório de atividades em PDF A4 no gerador da ata) e **Relatórios** (só contagens e os caminhos para os relatórios que cada tela já gera). Na ficha da associada, a aba Documentos traz os documentos da carteirinha com validade e o pedido pronto para o WhatsApp autorizado, e o cartão da mensalidade ganhou a forma do canvas, sem cálculo novo. Ficam para depois: fotos das atividades, relatório anual consolidado e a aba Mensalidade separada.

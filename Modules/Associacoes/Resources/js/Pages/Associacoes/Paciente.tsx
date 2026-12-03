@@ -46,7 +46,9 @@ interface Props {
   };
   carteirinha: Carteirinha | null;
   etapas: Etapa[];
-  documentos: { chave: string; titulo: string; entregue: boolean }[];
+  documentos: { chave: string; titulo: string; entregue: boolean; validade?: string }[];
+  /** US-ASSOC-037: mensagem + link wa.me para pedir os documentos que faltam (só com WhatsApp autorizado; o sistema não envia). */
+  pedido_documentos?: { mensagem: string; link: string } | null;
   direitos: Lei[];
   autorizacoes: Record<string, boolean>;
   termos: Termo[];
@@ -133,6 +135,62 @@ function Caminho({ p }: { p: Props }) {
   );
 }
 
+/**
+ * Mensalidade da associada (US-ASSOC-037 · canvas AssocAssociada): só FORMA — os títulos vêm do
+ * Financeiro como já vinham (historico), nada é somado nem recalculado aqui. A baixa é do Financeiro.
+ */
+function CartaoMensalidade({ p }: { p: Props }) {
+  const a = p.associada;
+  const m = p.mensalidade!;
+  return (
+    <Card data-contract="mensalidade" id="mensalidade">
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <CardTitle className="text-base">Mensalidade</CardTitle>
+        <MensalidadeBadge m={m} />
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {m.historico.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Títulos da mensalidade</caption>
+              <thead className="border-b border-border text-left text-xs text-muted-foreground">
+                <tr><th className="py-2 pr-3">Vencimento</th><th className="py-2 pr-3 text-right">Valor</th><th className="py-2">Situação</th></tr>
+              </thead>
+              <tbody>
+                {m.historico.slice(0, 6).map((h) => (
+                  <tr key={h.numero} className={cn('border-b border-border', h.situacao === 'atrasada' && 'bg-destructive/5')}>
+                    <td className="py-2 pr-3 font-mono tabular-nums">{dataBR(h.vencimento)}</td>
+                    <td className="py-2 pr-3 text-right font-mono tabular-nums">{moedaBR(h.valor)}</td>
+                    <td className="py-2"><Badge variant={ROTULO_TITULO[h.situacao]?.tom ?? 'neutral'}>{ROTULO_TITULO[h.situacao]?.texto ?? h.situacao}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Nenhum título de mensalidade ainda.</p>
+        )}
+        {m.situacao !== 'sem_mensalidade' && <p className="text-sm text-muted-foreground">No portal a pessoa vê os títulos. A baixa é feita no Financeiro quando o pagamento entra.</p>}
+        <div className="flex flex-wrap gap-2">
+          {p.pode_editar && m.situacao === 'sem_mensalidade' && a.situacao === 'ativa' && (
+            <Button className="min-h-11" onClick={() => router.post(`/associacoes/associadas/${a.id}/mensalidade`, {}, { preserveScroll: true })}>Gerar mensalidade</Button>
+          )}
+          {p.pode_editar && m.situacao === 'atrasada' && (
+            <Button variant="outline" className="min-h-11" onClick={() => router.post('/associacoes/mensalidades/lote', { acao: 'segunda_via', associadas: [a.id] }, { preserveScroll: true })}>Pedir 2ª via</Button>
+          )}
+          <Button variant="outline" asChild className="min-h-11"><a href={m.financeiro_url}>Ver no Financeiro</a></Button>
+          {p.pode_editar && m.situacao !== 'sem_mensalidade' && (
+            <Button variant="outline" className="min-h-11" onClick={() => router.post('/associacoes/mensalidades/lote', { acao: 'pagar', associadas: [a.id] }, { preserveScroll: true })}>Marcar como pago</Button>
+          )}
+          {p.pode_editar && m.situacao !== 'sem_mensalidade' && (
+            <Button variant="destructive" className="min-h-11" onClick={() => window.confirm('Suspender a mensalidade desta pessoa?') && router.post('/associacoes/mensalidades/lote', { acao: 'suspender', associadas: [a.id] }, { preserveScroll: true })}>Suspender mensalidade</Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 /** Aba Dados: cadastro, mensalidade e portal. */
 function Dados({ p }: { p: Props }) {
   const a = p.associada;
@@ -162,37 +220,7 @@ function Dados({ p }: { p: Props }) {
             )}
           </CardContent>
         </Card>
-        {m && (
-          <Card>
-            <CardHeader><CardTitle className="text-base">Mensalidade</CardTitle></CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <MensalidadeBadge m={m} />
-              {m.historico.length > 0 && (
-                <ul className="divide-y divide-border">
-                  {m.historico.slice(0, 6).map((h) => (
-                    <li key={h.numero} className="flex items-center justify-between gap-3 py-2 text-sm">
-                      <span className="tabular-nums">{dataBR(h.vencimento)}</span>
-                      <span className="tabular-nums">{moedaBR(h.valor)}</span>
-                      <Badge variant={ROTULO_TITULO[h.situacao]?.tom ?? 'neutral'}>{ROTULO_TITULO[h.situacao]?.texto ?? h.situacao}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {p.pode_editar && m.situacao === 'sem_mensalidade' && a.situacao === 'ativa' && (
-                  <Button className="min-h-11" onClick={() => router.post(`/associacoes/associadas/${a.id}/mensalidade`, {}, { preserveScroll: true })}>Gerar mensalidade</Button>
-                )}
-                <Button variant="outline" asChild className="min-h-11"><a href={m.financeiro_url}>Ver no financeiro</a></Button>
-              </div>
-              {p.pode_editar && m.situacao !== 'sem_mensalidade' && (
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" className="min-h-11" onClick={() => router.post('/associacoes/mensalidades/lote', { acao: 'pagar', associadas: [a.id] }, { preserveScroll: true })}>Marcar como pago</Button>
-                  <Button variant="destructive" className="min-h-11" onClick={() => window.confirm('Suspender a mensalidade desta pessoa?') && router.post('/associacoes/mensalidades/lote', { acao: 'suspender', associadas: [a.id] }, { preserveScroll: true })}>Suspender mensalidade</Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
+        {m && <CartaoMensalidade p={p} />}
       </div>
     </div>
   );
@@ -330,24 +358,60 @@ function Juridico({ p }: { p: Props }) {
   );
 }
 
-/** Aba Documentos: o que falta para a carteirinha e os documentos da pessoa (laudos, receitas, exames). */
+/**
+ * Aba Documentos (US-ASSOC-037 · canvas AssocAssociadaDocs): os documentos da carteirinha — os mesmos
+ * que a pessoa vê no portal — em tabela com situação e validade, quantos faltam e "Pedir documentos que
+ * faltam" (mensagem pronta para o WhatsApp autorizado; o sistema não envia). Ao lado, laudos, receitas e
+ * exames da Saúde, só com a autorização da pessoa.
+ */
 function Documentos({ p }: { p: Props }) {
-  const faltam = p.documentos.filter((d) => !d.entregue).length;
+  const enviados = p.documentos.filter((x) => x.entregue).length;
+  const faltam = p.documentos.length - enviados;
   const d = p.abas?.documentos;
+  const [copiado, setCopiado] = useState(false);
+  const pedido = p.pedido_documentos ?? null;
+  const copiar = () => {
+    if (!pedido) return;
+    void navigator.clipboard?.writeText(pedido.mensagem).then(() => setCopiado(true));
+  };
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
-      <Card>
+      <Card data-contract="documentos-carteirinha">
         <CardHeader>
           <CardTitle className="text-base">Para a carteirinha</CardTitle>
-          <p className="text-sm text-muted-foreground">{faltam === 0 ? 'Todos entregues.' : `${faltam === 1 ? 'Falta 1 documento' : `Faltam ${faltam} documentos`}.`}</p>
+          <p className="text-sm text-muted-foreground">{enviados} de {p.documentos.length} documentos enviados{faltam > 0 ? ` · ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`} para a carteirinha` : ''}.</p>
         </CardHeader>
-        <CardContent className="divide-y divide-border">
-          {p.documentos.map((x) => (
-            <div key={x.chave} className="flex items-center justify-between gap-4 py-2.5">
-              <span className="text-sm">{x.titulo}</span>
-              <Badge variant={x.entregue ? 'success' : 'warning'}>{x.entregue ? 'Entregue' : 'Falta'}</Badge>
+        <CardContent className="flex flex-col gap-3">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Documentos da carteirinha</caption>
+              <thead className="border-b border-border text-left text-xs text-muted-foreground">
+                <tr><th className="py-2 pr-3">Documento</th><th className="py-2 pr-3">Situação</th><th className="py-2">Validade</th></tr>
+              </thead>
+              <tbody>
+                {p.documentos.map((x) => (
+                  <tr key={x.chave} className={cn('border-b border-border', !x.entregue && 'bg-destructive/5')}>
+                    <td className="py-2.5 pr-3">{x.titulo}</td>
+                    <td className="py-2.5 pr-3"><Badge variant={x.entregue ? 'success' : 'danger'}>{x.entregue ? 'Enviado' : 'Faltando'}</Badge></td>
+                    <td className="py-2.5 text-muted-foreground">{x.validade ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted-foreground">A pessoa pode enviar pelo portal, mas o conteúdo só aparece para a associação depois que ela autorizar os dados clínicos na aba Autorizações.</p>
+          {faltam > 0 && pedido && (
+            <div className="flex flex-col gap-2 rounded-lg border border-border p-3" data-contract="pedir-documentos">
+              <p className="text-sm font-medium">Pedir documentos que faltam</p>
+              <p className="text-sm text-muted-foreground">{pedido.mensagem}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" className="min-h-11" onClick={copiar}>{copiado ? 'Copiado' : 'Copiar mensagem'}</Button>
+                <Button variant="outline" asChild className="min-h-11"><a href={pedido.link} target="_blank" rel="noreferrer">Abrir no WhatsApp</a></Button>
+              </div>
+              <p className="text-xs text-muted-foreground">O sistema não envia sozinho: a mensagem só fica pronta porque a pessoa autorizou o WhatsApp.</p>
             </div>
-          ))}
+          )}
+          {faltam > 0 && !pedido && <p className="text-xs text-muted-foreground">Sem WhatsApp autorizado: peça os documentos pelo portal ou pessoalmente.</p>}
         </CardContent>
       </Card>
       {d && !d.liberado ? (
@@ -422,6 +486,7 @@ function Autorizacoes({ p }: { p: Props }) {
 export default function Paciente(props: Props) {
   const { associada: a } = props;
   const inicial = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('aba') : null;
+  // `?aba=mensalidade` (link da tela de Mensalidades) abre Dados, onde mora o cartão da mensalidade.
   const [aba, setAba] = useState<Aba>(ABAS.some((x) => x.value === inicial) ? (inicial as Aba) : 'dados');
   const sub = [
     [a.cidade, a.uf].filter(Boolean).join('/'),

@@ -1,9 +1,9 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-CAPT-009
+// @covers-us US-CAPT-009 US-CAPT-011
 // Cobre UC-CAPTP-10..11 (Projetos.casos.md), UC-CAPTF-06 (Fontes.casos.md) e UC-CAPTG-00..10
-// (Projeto.casos.md), em Modules/Captacao/Resources/js/Pages/Captacao/. ADR 0470.
+// (Projeto.casos.md) e UC-CAPTG-14 (US-CAPT-011), em Modules/Captacao/Resources/js/Pages/Captacao/. ADR 0470.
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -310,4 +310,24 @@ it('UC-CAPTG-10 · a 99 não gera nem abre a declaração do projeto da 98; quem
     captgComo($this, $this->leitor98);
     $this->post("/captacao/projetos/{$p->id}/exigencias/{$x->id}/art39")->assertForbidden();
     expect(Exigencia::withoutGlobalScopes()->find($x->id)->arquivo_id)->toBeNull(); // SUPERADMIN: conferência
+});
+it('UC-CAPTG-14 · painel "Anexar documento à exigência": o anexo vai só para a exigência escolhida, e a 99 não anexa na exigência da 98', function () {
+    $p = captgProjeto($this->b98);
+    // SUPERADMIN: duas exigências do mesmo edital.
+    $plano = Exigencia::withoutGlobalScopes()->create(['business_id' => $this->b98, 'projeto_id' => $p->id, 'descricao' => 'Plano de trabalho', 'obrigatoria' => true]);
+    $cartas = Exigencia::withoutGlobalScopes()->create(['business_id' => $this->b98, 'projeto_id' => $p->id, 'descricao' => 'Cartas de apoio', 'obrigatoria' => false]);
+
+    captgComo($this, $this->editor99);
+    $this->post("/captacao/projetos/{$p->id}/exigencias/{$cartas->id}/documento", ['arquivo' => captgPdf()])->assertNotFound();
+    // SUPERADMIN: conferência no banco.
+    expect(Exigencia::withoutGlobalScopes()->find($cartas->id)->arquivo_id)->toBeNull();
+
+    captgComo($this, $this->editor98);
+    $this->post("/captacao/projetos/{$p->id}/exigencias/{$cartas->id}/documento", ['arquivo' => captgPdf()])->assertSessionHasNoErrors();
+    expect($cartas->fresh()->arquivo_id)->not->toBeNull()->and($cartas->fresh()->atendida_em)->not->toBeNull()
+        ->and($plano->fresh()->arquivo_id)->toBeNull()->and($plano->fresh()->atendida_em)->toBeNull();
+
+    // "Marcar como atendida" pelo mesmo painel, sem arquivo.
+    $this->post("/captacao/projetos/{$p->id}/exigencias/{$plano->id}/atender", ['atendida' => true])->assertSessionHasNoErrors();
+    expect($plano->fresh()->atendida_em)->not->toBeNull()->and($plano->fresh()->arquivo_id)->toBeNull();
 });
