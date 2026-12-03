@@ -281,7 +281,12 @@ it('U2-02 · UC-BUSCA-02 · sem o pacote da clínica a busca não acha paciente 
     F::como($this, $this->rt, $biz);
     expect(array_column((array) $this->getJson('/busca/pessoas?q=Maria+Fixture+U2')->json('resultados'), 'id'))->toContain($this->c['contato']);
 
-    DB::table('subscriptions')->where('business_id', $biz)->delete();
+    // Pacote da clínica desligado para esta empresa (idioma do AssociacoesAcessoContratoTest: Mockery
+    // partial no container — na lane o Superadmin pode não estar instalado, e aí todo pacote "vale").
+    $fake = Mockery::mock(\App\Utils\ModuleUtil::class)->makePartial();
+    $fake->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(fn ($b, $perm) => ! ($perm === \Modules\Clinica\Services\CriarClinica::PACOTE && (int) $b === $biz));
+    app()->instance(\App\Utils\ModuleUtil::class, $fake);
     $this->get('/clinica/pacientes')->assertForbidden();
     $r = $this->getJson('/busca/pessoas?q=Maria+Fixture+U2')->assertOk();
     expect($r->json('resultados'))->toBe([]);
