@@ -47,7 +47,7 @@ módulo. Medido no `main` em 2026-12-03:
 | Conceito | Onde existe hoje | Dono pelas ADRs |
 |---|---|---|
 | Dossiê do paciente | `Modules/LinhaCuidado/Services/DossieDoPaciente.php`, `Modules/Associacoes/Services/DossieDoPaciente.php`, `Modules/Direitos/Http/Controllers/DossieController.php` | LinhaCuidado (ADR 0471) |
-| Escalas ACR 2016 (WPI/SSS) e FIQR | Fisio (`Services/Questionarios/*`), Medicina (`Services/Questionarios.php`), DiagnosticoFibro | LinhaCuidado como instrumento comum (ADR 0461); DiagnosticoFibro como dispositivo à parte (ADR 0458) |
+| Conta do FIQR | Fisio (`Services/Questionarios/PontuacaoQuestionario.php`). Medicina recusa o FIQR e não soma o ACR; a soma WPI/SSS do ACR 2016 só existe no DiagnosticoFibro | LinhaCuidado como instrumento comum (ADR 0461); ACR 2016 com veredito só no DiagnosticoFibro (ADR 0458 D7, 0460) |
 | App do paciente | `Modules/Fisio/Http/Controllers/Portal*`, `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php`, `Modules/TerapiaOcupacional/Http/Controllers/PortalPacienteController.php` | não decidido |
 | Cadastro do paciente | Fisio (`PacientesDaLinha` lê Models do Fisio) | NucleoPaciente (ADR 0466, lote N2 pendente) |
 
@@ -75,9 +75,7 @@ ADR 0463 D6), e os pedidos e prazos do Direitos entram como uma seção dele. O 
 Associacoes e o `DossieController` do Direitos passam a montar a sua tela a partir do serviço do
 LinhaCuidado. O documento do Juridico continua no Juridico, com o nome "Dossiê da perícia".
 
-**D3 — Um cálculo por escala.** ACR 2016 e FIQR são calculados num serviço único do LinhaCuidado; Fisio
-e Medicina chamam esse serviço. O DiagnosticoFibro mantém o seu cálculo, que é o do dispositivo, e
-continua sem veredito fora dele (ADR 0460).
+**D3 — Um cálculo por escala.** A conta do FIQR fica num serviço único do LinhaCuidado (`Services/Escalas/Fiqr.php`) e o Fisio o chama. O ACR 2016 não ganha soma fora do DiagnosticoFibro: Fisio e Medicina só guardam as respostas, e a soma WPI/SSS com o critério continua sendo do dispositivo, sem veredito fora dele (ADR 0458 D7, ADR 0460). Correção de 2026-12-03, antes do merge: a primeira versão desta ADR dizia que Fisio e Medicina também calculavam o ACR; a medição do conserto mostrou que não.
 
 **D4 — Um app do paciente.** A casca do app (link, PIN, consentimentos, agenda) passa do Fisio para o
 NucleoPaciente, que é o dono do paciente. Cada módulo continua pondo o seu cartão pelo contrato
