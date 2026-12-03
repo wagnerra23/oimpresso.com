@@ -729,6 +729,14 @@
       "expand": "fill",
       "is_interactive": true,
       "page": "associacao"
+    },
+    "PortalAssociadaAposentadoria.dc.html": {
+      "x": 3290,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Minha aposentadoria (celular)",
+      "page": "associacao"
     }
   },
   "order": [
@@ -807,7 +815,8 @@
     "EmpConfig.dc.html",
     "PlatMapa.dc.html",
     "AssocAtividades.dc.html",
-    "AssocRelatorioAtividades.dc.html"
+    "AssocRelatorioAtividades.dc.html",
+    "PortalAssociadaAposentadoria.dc.html"
   ],
   "notes": {
     "tdossie": {
