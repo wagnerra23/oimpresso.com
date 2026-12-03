@@ -52,6 +52,7 @@ a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
       <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
         <div class="pl-planos">
           <!-- ── Plano Associação (base): o cuidado básico do associado. Nenhuma associação perde isto. ── -->
+          <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
           <section class="pl-card" aria-label="Plano Associação">
             <div class="pl-topo"><span class="pl-nome">Associação</span>{{badgeAtual}}</div>
             <div class="pl-preco">R$ 139<small> /mês · até 200 associados</small></div>
@@ -64,6 +65,8 @@ a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
               <sc-for list="{{baseAssoc}}" as="i" hint-placeholder-count="3"><li>{{ i.t }}</li></sc-for>
             </ul>
           </section>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Seus associados nunca veem &quot;assine&quot;">No plano Associação, as aulas e os programas em grupo simplesmente não aparecem no app. A oferta é só para a associação, nesta tela.</x-import>
+          </div>
           <!-- ── Premium: o que custa à plataforma (vídeo, organização, rede). Pago pela associação (Wagner 2026-12-03). ── -->
           <section class="pl-card prem" aria-label="Plano Associação Premium">
             <div class="pl-faixa">Recomendado para a sua associação</div>
@@ -82,7 +85,6 @@ a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
             <span class="pl-dim">Vale a partir do próximo ciclo. Sem fidelidade: volta ao plano Associação quando quiser. No anual, paga 10 meses e usa 12.</span>
           </section>
         </div>
-        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Seus associados nunca veem &quot;assine&quot;">No plano Associação, as aulas e os programas em grupo simplesmente não aparecem no app. A oferta é só para a associação, nesta tela.</x-import>
       </div>
       <div style="flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 16px">
         <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Como pagar o Premium" note="Ideias que outras associações usam" pad="{{16}}">
