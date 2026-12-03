@@ -337,8 +337,15 @@ function verificarAlcance(alcance, pageCharter, corpus) {
   else {
     const src = lerArquivo(hook);
     if (src === null) add('menu_publica', false, `menu_hook aponta pra arquivo inexistente: ${hook}`);
-    else add('menu_publica', src.includes('Menu::modify') && (src.includes(`url('${rota}')`) || src.includes(`url("${rota}")`)),
-      `Menu::modify + url('${rota}') em ${hook}`);
+    else {
+      // a tela entra pelo menu por `url('<rota>')` OU como aba/ghost do item (`'href' => '<rota>'`,
+      // canon ADR 0180/0182: um link por módulo + ghosts). Só vale DENTRO do método do hook.
+      const corpo = corpoDoMetodo(src, metodo) || '';
+      const esc = rota.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const viaGhost = new RegExp(`['"]href['"]\\s*=>\\s*['"]${esc}['"]`).test(corpo);
+      add('menu_publica', src.includes('Menu::modify') && (src.includes(`url('${rota}')`) || src.includes(`url("${rota}")`) || viaGhost),
+        `Menu::modify + url('${rota}') ou ghost 'href' => '${rota}' em ${hook}`);
+    }
   }
 
   // 6. menu NÃO é fachada — corpo do modifyAdminMenu não é vazio/só comentário.
@@ -659,6 +666,11 @@ if (process.argv.includes('--selftest')) {
       t(nomesDeRotas(arq).has('solta'), 'CN: `->group(__DIR__…)` sem closure não engole a rota seguinte');
       const inc = prefixosDeInclusao(`Route::middleware(['web'])->prefix('j/e')->name('j.e.')->group(function () {\n  foreach ($o as $x) { require __DIR__.'/../Routes/escritorio/'.$x.'.php'; }\n});`, '/r/Modules/J/Providers');
       t(inc.some((i) => i.pref === 'j.e.' && i.alvo === '/r/Modules/J/Routes/escritorio/'), 'BITE: prefixo herdado por arquivo incluído via require no RouteServiceProvider');
+      const dcGhost = `<?php class DC {\n  public function modifyAdminMenu(): void {\n    Menu::modify('admin-sidebar-menu', function ($m) {\n      $m->url(url('/mod'), 'Mod', ['ghosts' => [['key' => 'a', 'href' => '/mod/aba']]]);\n    });\n  }\n}`;
+      const dcFora = `<?php class DC {\n  const ABAS = [['href' => '/mod/aba']];\n  public function modifyAdminMenu(): void {\n    Menu::modify('admin-sidebar-menu', function ($m) { $m->url(url('/mod'), 'Mod'); });\n  }\n}`;
+      const elo = (dc) => verificarAlcance({ rota: '/mod/aba', menu_hook: 'DC.php::modifyAdminMenu' }, '', { rotasSrc: '', rotaNomes: new Set(), permsSrc: { declaradas: new Set(), gate: '' }, lerArquivo: () => dc }).find((e) => e.id === 'menu_publica');
+      t(elo(dcGhost).ok, 'BITE: tela que entra como ghost (`href` no item do menu, ADR 0180) conta como publicada');
+      t(!elo(dcFora).ok, 'CN: `href` FORA do método do hook não conta (constante solta não publica nada)');
     }
     t(soQuebra('rota_casa_page', charterAlc('live', '/mod').replace('page: /mod', 'page: /outra')),
       'sonda 2 discrimina: alcance.rota ≠ page: quebra SÓ o elo 2');
