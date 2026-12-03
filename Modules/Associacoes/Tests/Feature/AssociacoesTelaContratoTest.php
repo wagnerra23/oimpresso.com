@@ -188,8 +188,13 @@ it('UC-ASSOC-05 · tirar da lista pede motivo e não apaga; quem só acessa não
         ->and((int) $doc->removido_por)->toBe((int) $this->rep->id)
         ->and(DocumentoAssociacao::query()->whereKey($doc->id)->exists())->toBeTrue();
 
+    // A 98 guarda duas fichas (A e B) = empresa da plataforma (ADR 0469): só alcança a A quem a
+    // representa. Sem o vínculo, a A está fora do alcance e responde 404 antes de checar a edição
+    // (DocumentosAssociacaoController). Com o vínculo e sem `associacoes.editar`: 403.
     $leitor = $this->usuarioComPermissoes([A::PERMISSAO], $this->seededTenant());
     assocTelaComo($this, $leitor);
+    $this->post("/associacoes/{$this->a->id}/documentos", ['tipo' => 'estatuto', 'arquivo' => assocTelaPdf()])->assertNotFound();
+    Representante::withoutGlobalScopes()->create(['business_id' => $this->b98, 'associacao_id' => $this->a->id, 'user_id' => $leitor->id]); // SUPERADMIN: fixture.
     $this->post("/associacoes/{$this->a->id}/documentos", ['tipo' => 'estatuto', 'arquivo' => assocTelaPdf()])->assertForbidden();
 });
 

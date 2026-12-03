@@ -226,7 +226,8 @@ it('UC-ASSOCD-01 · trocar diretoria pela ata grava nomes e cargos; a 99 não tr
     assoctComo($this, $this->editor98);
     $this->post("/associacoes/{$this->a98->id}/diretoria/membros", ['membros' => [['cargo' => 'Presidente', 'nome' => 'Presidente Fixture'], ['cargo' => 'Secretária', 'nome' => 'Secretária Fixture']]])
         ->assertSessionHasNoErrors();
-    expect($this->a98->fresh()->diretoria)->toBe([['cargo' => 'Presidente', 'nome' => 'Presidente Fixture'], ['cargo' => 'Secretária', 'nome' => 'Secretária Fixture']]);
+    // toEqual: a coluna JSON do MySQL reordena as chaves de cada membro; o contrato é a lista e os valores.
+    expect($this->a98->fresh()->diretoria)->toEqual([['cargo' => 'Presidente', 'nome' => 'Presidente Fixture'], ['cargo' => 'Secretária', 'nome' => 'Secretária Fixture']]);
     $this->post("/associacoes/{$this->a98->id}/diretoria/membros", ['membros' => []])->assertSessionHasErrors('membros');
 
     assoctComo($this, $this->editor99);

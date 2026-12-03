@@ -164,25 +164,32 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
         {kpi('sem_pesquisa', <KpiCard label="Sem pesquisa" value={kpis.sem_pesquisa} description="nível a avaliar" icon="list-checks" tone="warning" selected={filtro === 'sem_pesquisa'} />)}
       </Grid>
       <Inline gap={3} wrap align="end" data-contract="filtros">
-        <div className="relative w-full sm:w-96">
+        {/* Protótipo PlatEntidades: busca flexível (300px, até 380px) e os dois selects com largura natural
+            na mesma linha. A largura mora no contêiner: o trigger cowork traz `.cw-input { width: 100% }`
+            fora de @layer, que vence `w-44` — era por isso que cada select ocupava a linha inteira. */}
+        <div className="relative min-w-0 flex-[1_1_300px] sm:max-w-[380px]">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden="true" />
           <Input className="pl-8" aria-label="Buscar" placeholder="Buscar entidade, cidade ou liderança" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(0); }} />
         </div>
+        <div className="w-[180px] shrink-0">
         <Select value={uf} onValueChange={(v) => { setUf(v); setPagina(0); }}>
-          <SelectTrigger className="w-44" aria-label="Estado"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Estado"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SafeSelectItem value="todas">Todos os estados</SafeSelectItem>
             {ufs.map((u) => <SafeSelectItem key={u} value={u}>{u} · {entidades.filter((e) => (e.uf ?? '—') === u).length}</SafeSelectItem>)}
           </SelectContent>
         </Select>
+        </div>
+        <div className="w-[200px] shrink-0">
         <Select value={nivel} onValueChange={(v) => { setNivel(v); setPagina(0); }}>
-          <SelectTrigger className="w-52" aria-label="Nível"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Nível"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SafeSelectItem value="todos">Todos os níveis</SafeSelectItem>
             <SafeSelectItem value="avaliar">A avaliar</SafeSelectItem>
             {[0, 1, 2, 3].map((n) => <SafeSelectItem key={n} value={String(n)}>{rotuloNivel(n)}</SafeSelectItem>)}
           </SelectContent>
         </Select>
+        </div>
         <Segmented value={ordem} onValueChange={setOrdem} options={[
           { value: 'prio', label: 'Prioridade' }, { value: 'uf', label: 'Estado' }, { value: 'contato', label: 'Último contato' },
         ]} />
@@ -229,7 +236,8 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
                     </td>
                     <td className="p-3 whitespace-nowrap">{ondeFica(e)}</td>
                     <td className="p-3"><Badge variant={e.nivel === null ? 'neutral' : 'info'}>{e.nivel === null ? 'A avaliar' : rotuloNivel(e.nivel)}</Badge></td>
-                    <td className="p-3">{e.alcance ?? <Text as="span" size="sm" tone="muted">ainda não</Text>}</td>
+                    {/* Sem data de abertura do CNPJ não se sabe o alcance: não é "ainda não" (AlcanceMrosc). */}
+                    <td className="p-3">{e.alcance ?? <Text as="span" size="sm" tone="muted">{e.sem_abertura ? 'sem data de abertura' : 'ainda não'}</Text>}</td>
                     <td className="p-3">
                       <Stack gap={0}>
                         <span><Badge variant={varianteContato(e.contato)}>{e.cliente ? 'cliente' : rotuloContato(e.contato)}</Badge></span>

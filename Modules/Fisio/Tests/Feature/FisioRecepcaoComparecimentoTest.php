@@ -124,7 +124,8 @@ it('UC-FRC-05 · a clínica (fisio.access) também vê a aba Recepção e abre a
     F::como($this, $this->fisio);
     \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
     (new DataController())->modifyAdminMenu();
-    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisio');
+    // [W] 2026-12-02: para a clínica o link chama "Fisioterapia" (quem é só da recepção segue vendo "Fisio").
+    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisioterapia');
 
     expect(collect($fisio['ghosts'] ?? [])->pluck('key')->all())->toContain('recepcao');
     $this->get('/fisio/recepcao')->assertOk();

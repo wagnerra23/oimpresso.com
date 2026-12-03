@@ -78,8 +78,9 @@ function assocEmpTela($t): array
 
 it('UC-ASSOCE-00 · "Empresas das associações" e "Painel da plataforma" só no menu da plataforma; a rota segue a mesma regra', function () {
     $fonte = (string) file_get_contents(base_path('Modules/Associacoes/Http/Controllers/DataController.php'));
-    expect($fonte)->toContain("url('/associacoes/empresas')")
-        ->and($fonte)->toContain("url('/associacoes/plataforma')")
+    // ADR 0470 D6: "Associação" é UM link + `ghosts`; as abas da plataforma moram na lista `$abas`.
+    expect($fonte)->toContain("'href' => '/associacoes/empresas'")
+        ->and($fonte)->toContain("url(\$plataforma ? '/associacoes/plataforma' : '/associacoes')")
         ->and($fonte)->toContain('Painel da plataforma')
         ->and($fonte)->toContain('if ($plataforma) {');
 

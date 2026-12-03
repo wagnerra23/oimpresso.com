@@ -7,6 +7,7 @@ namespace Modules\Associacoes\Services;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Modules\Associacoes\Entities\Associacao;
 
 /**
@@ -80,7 +81,7 @@ class GerenteNoDossie
 
         $cliente = is_array($interno['cliente'] ?? null) ? $interno['cliente'] : [];
         $compartilhaPesquisa = $superadmin || ($cliente['compartilhar_diagnostico'] ?? true) !== false;
-        $blocos = [self::lideranca($interno), $porChave['oportunidades']];
+        $blocos = [self::lideranca($interno), $superadmin ? $porChave['oportunidades'] : self::semReservadas($porChave['oportunidades'])];
         if ($compartilhaPesquisa) {
             $blocos[] = $porChave['pesquisa'];
         }
@@ -100,6 +101,40 @@ class GerenteNoDossie
                 'vazio' => $superadmin ? $b['vazio'] : 'Nada levantado no Gerente.',
             ] + $b, $blocos),
         ];
+    }
+
+    /**
+     * Texto marcado "não divulgar" no Gerente (ex.: `recursos` da AGFESC) é da plataforma. Fora do
+     * superadmin, a oportunidade sai inteira e fica só o aviso de que existe ([W] 2026-12-03: o dossiê
+     * vira PDF levado a financiadores). Sem acento e sem caixa: "NÃO DIVULGAR", "nao-divulgar"…
+     */
+    public static function reservado(?string $texto): bool
+    {
+        $t = (string) preg_replace('/[^a-z]+/', ' ', mb_strtolower(Str::ascii((string) $texto)));
+
+        return str_contains(' '.$t.' ', ' nao divulgar ');
+    }
+
+    /** @param array<string, mixed> $bloco @return array<string, mixed> */
+    private static function semReservadas(array $bloco): array
+    {
+        $linhas = [];
+        $reservadas = 0;
+        foreach ((array) ($bloco['linhas'] ?? []) as $l) {
+            $texto = implode(' ', array_map(fn ($v) => is_scalar($v) ? (string) $v : '', (array) $l));
+            if (self::reservado($texto)) {
+                $reservadas++;
+
+                continue;
+            }
+            $linhas[] = $l;
+        }
+        if ($reservadas > 0) {
+            $linhas[] = ['titulo' => $reservadas === 1 ? '1 oportunidade reservada, veja com a plataforma' : $reservadas.' oportunidades reservadas, veja com a plataforma',
+                'sub' => null, 'selo' => 'reservada', 'variante' => 'neutral'];
+        }
+
+        return ['linhas' => $linhas] + $bloco;
     }
 
     /** @param array<string, mixed> $interno @return array<string, mixed> */
