@@ -78,6 +78,17 @@ async function tema(page: Page, escuro: boolean): Promise<void> {
     // com o texto do tema claro sobre o card já escuro e o axe acusa contraste que o app não tem.
     document.querySelector('.cockpit')?.setAttribute('data-theme', e ? 'dark' : 'light');
   }, escuro);
+  // Os botões têm `transition-all`: ao trocar o tema eles cruzam as cores do tema antigo para o novo
+  // em ~150 ms. O axe tem de medir a tela que a pessoa lê (o fim da transição), não um quadro do meio
+  // dela — nas falhas, o fundo do botão primário ainda estava a caminho do roxo do tema escuro
+  // (#987be1 → #a689f1) e o texto a caminho do quase-preto. Espera as transições CSS em curso
+  // terminarem; nada é desligado e nenhuma regra do axe muda. `getAnimations()` aplica o estilo
+  // pendente antes de listar, então já enxerga as transições que a troca acabou de disparar.
+  await page.evaluate(() => Promise.all(
+    document.getAnimations()
+      .filter((a) => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)
+      .map((a) => a.finished.then(() => undefined, () => undefined)),
+  ).then(() => undefined));
 }
 
 /** O sidebar pode abrir recolhido (trilho de ícones): abre para ver os itens pelo nome. */
