@@ -180,7 +180,7 @@ it('U2-02 · UC-BUSCA-01 · na clínica acha o paciente por nome, CPF ou telefon
     foreach (['Maria Fixture U2', '00011122233', '111.222', '91234567', '(48) 99123'] as $q) {
         $r = $this->getJson('/busca/pessoas?q='.rawurlencode($q))->assertOk();
         expect($r->json('disponivel'))->toBeTrue()
-            ->and(array_column((array) $r->json('resultados'), 'id'))->toContain($this->c['contato'], "busca \"{$q}\"");
+            ->and(array_column((array) $r->json('resultados'), 'id'))->toContain($this->c['contato']); // busca "$q" (Pest: todo argumento de toContain é agulha — sem mensagem)
     }
     $um = $this->getJson('/busca/pessoas?q=Maria+Fixture+U2')->json('resultados.0');
     expect($um['href'])->toBe('/clinica/pacientes/'.$this->c['contato'])
@@ -350,7 +350,7 @@ it('U2-06 · UC-CLICON-04 · as mensagens de erro dos três públicos falam a l�
     $tecnicos = ['_', 'uf conselho', 'supervisor user id', 'paciente id', 'paciente nome', 'duracao min', 'atendido em', 'evolucao', 'profissional user id', 'validation.', 'the ', 'field'];
     foreach ($todas as $m) {
         foreach ($tecnicos as $t) {
-            expect(mb_strtolower($m))->not->toContain($t, "mensagem com nome técnico: \"{$m}\"");
+            expect(mb_strtolower($m))->not->toContain($t);
         }
         expect($m)->toMatch('/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ"]/u', "mensagem sem maiúscula: \"{$m}\"")->toMatch('/[.!]$/u', "mensagem sem ponto final: \"{$m}\"");
     }
@@ -367,7 +367,7 @@ it('U2-06 · UC-CLIHOJ-07 · UC-CLILIS-01 · toda tela nova da clínica e do app
     foreach ($telas as $arquivo => $marcas) {
         $fonte = (string) file_get_contents(base_path($arquivo));
         foreach ($marcas as $marca) {
-            expect($fonte)->toContain($marca, "{$arquivo} sem \"{$marca}\"");
+            expect($fonte)->toContain($marca);
         }
     }
     // E as listas vazias de verdade vêm do servidor vazias, não com erro.
