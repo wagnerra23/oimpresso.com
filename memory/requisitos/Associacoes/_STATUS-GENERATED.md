@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 31 |
+| US no SPEC | 32 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 16 |
-| Telas com `casos.md` | 16 |
-| UC declarados | 147 |
-| UC com teste que os cita | 147 |
+| Telas (.tsx) | 18 |
+| Telas com `casos.md` | 18 |
+| UC declarados | 161 |
+| UC com teste que os cita | 161 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -142,6 +142,7 @@ authority: generated
 | UC-ASSOCI-18 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-19 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-20 | Associadas | 🧪 aguarda veredito da lane |
+| UC-ASSOCI-21 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCL-00 | Lembretes | 🧪 aguarda veredito da lane |
 | UC-ASSOCL-01 | Lembretes | 🧪 aguarda veredito da lane |
 | UC-ASSOCL-02 | Lembretes | 🧪 aguarda veredito da lane |
@@ -185,6 +186,17 @@ authority: generated
 | UC-ENTDOS-07 | EntidadeDossie | 🧪 aguarda veredito da lane |
 | UC-FPP-01 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-FPP-22 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-IMPORT-01 | Importar | 🧪 aguarda veredito da lane |
+| UC-IMPORT-02 | Importar | 🧪 aguarda veredito da lane |
+| UC-INICIO-01 | Inicio | 🧪 aguarda veredito da lane |
+| UC-INICIO-02 | Inicio | 🧪 aguarda veredito da lane |
+| UC-INICIO-03 | Inicio | 🧪 aguarda veredito da lane |
+| UC-INICIO-04 | Inicio | 🧪 aguarda veredito da lane |
+| UC-INICIO-05 | Inicio | 🧪 aguarda veredito da lane |
+| UC-INICIO-06 | Inicio | 🧪 aguarda veredito da lane |
+| UC-INICIO-07 | Inicio | 🧪 aguarda veredito da lane |
+| UC-INICIO-08 | Inicio | 🧪 aguarda veredito da lane |
+| UC-INICIO-09 | Inicio | 🧪 aguarda veredito da lane |
 | UC-LEIS-01 | Leis | 🧪 aguarda veredito da lane |
 | UC-LEIS-02 | Leis | 🧪 aguarda veredito da lane |
 | UC-MAPA-01 | Mapa | 🧪 aguarda veredito da lane |
@@ -197,6 +209,8 @@ authority: generated
 | UC-PAC-02 | Paciente | 🧪 aguarda veredito da lane |
 | UC-PAC-03 | Paciente | 🧪 aguarda veredito da lane |
 | UC-PAC-04 | Paciente | 🧪 aguarda veredito da lane |
+| UC-PAC-05 | Paciente | 🧪 aguarda veredito da lane |
+| UC-PAC-06 | Paciente | 🧪 aguarda veredito da lane |
 | UC-PAINEL-00 | Painel | 🧪 aguarda veredito da lane |
 | UC-PAINEL-01 | Painel | 🧪 aguarda veredito da lane |
 | UC-PAINEL-02 | Painel | 🧪 aguarda veredito da lane |

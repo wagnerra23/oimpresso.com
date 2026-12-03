@@ -21,6 +21,8 @@ use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
+use Modules\Associacoes\Services\InicioDaAssociacao;
+use Modules\Associacoes\Services\PedidoDeCarteirinha;
 use Modules\Associacoes\Services\MascaraCelular;
 use Modules\Associacoes\Services\MensalidadesDaAssociada;
 
@@ -51,15 +53,19 @@ class AssociadasController extends Controller
         $situacao = in_array($request->query('situacao'), Associada::SITUACOES, true) ? (string) $request->query('situacao') : '';
         // ADR 0470: filtro pela mensalidade ("inadimplentes" = atrasada).
         $mensalidade = in_array($request->query('mensalidade'), self::FILTROS_MENSALIDADE, true) ? (string) $request->query('mensalidade') : '';
+        // PR U1 (U1-02): os números do Início levam a esta lista já filtrada.
+        $atalho = self::filtroDoInicio($request);
 
         return Inertia::render('Associacoes/Associadas', [
-            'filtros' => ['associacao' => $associacaoId !== null ? (string) $associacaoId : '', 'situacao' => $situacao, 'mensalidade' => $mensalidade],
+            'filtros' => ['associacao' => $associacaoId !== null ? (string) $associacaoId : '', 'situacao' => $situacao, 'mensalidade' => $mensalidade] + $atalho,
+            'atalho' => $atalho === [] ? null : self::rotuloDoAtalho($atalho),
+            'espaco' => app(\App\Services\Espaco\EspacoDaEmpresa::class)->chave($this->businessId($request)),
             'filtros_mensalidade' => self::FILTROS_MENSALIDADE,
             'pode_editar' => $this->podeEditar($request),
             'situacoes' => Associada::SITUACOES,
             'termos' => $this->consentimentos->textos(),
             'associacoes' => Inertia::defer(fn () => $this->associacoesVisiveis($request)),
-            'associadas' => Inertia::defer(fn () => $this->listar($request, $associacaoId, $situacao, $mensalidade)),
+            'associadas' => Inertia::defer(fn () => $this->filtrarPeloInicio($request, $this->listar($request, $associacaoId, $situacao, $mensalidade), $atalho)),
             // ADR 0470: os 4 KPIs da tela contam a lista sem o filtro de mensalidade.
             'contagem_mensalidade' => Inertia::defer(function () use ($request, $associacaoId, $situacao) {
                 $todas = collect($this->listar($request, $associacaoId, $situacao));
@@ -186,7 +192,7 @@ class AssociadasController extends Controller
             'consentimentos.*' => ['boolean'],
         ], [
             'associacao_id.exists' => 'Associação não encontrada.',
-            'contact_id.unique' => 'Este contato já é associada.',
+            'contact_id.unique' => 'Este contato já faz parte da associação.',
             'contact_id.exists' => 'Contato não encontrado nesta empresa.',
             'contact_id.required_without' => 'Escolha um contato ou cadastre um novo.',
             'novo_contato.required_without' => 'Escolha um contato ou cadastre um novo.',
@@ -236,13 +242,13 @@ class AssociadasController extends Controller
             $gerada = app(MensalidadesDaAssociada::class)->gerarSeAutomatica($associada);
         } catch (\DomainException $e) {
             return redirect()->route('associacoes.associadas.index')
-                ->with('success', 'Associada cadastrada.')
+                ->with('success', 'Associado cadastrado.')
                 ->with('warning', 'A mensalidade não foi gerada: '.$e->getMessage());
         }
 
         return redirect()->route('associacoes.associadas.index')->with('success', $gerada === null
-            ? 'Associada cadastrada.'
-            : 'Associada cadastrada, já com a mensalidade. Primeiro vencimento: '.\Illuminate\Support\Carbon::parse($gerada['vencimento'])->format('d/m/Y').'.');
+            ? 'Associado cadastrado.'
+            : 'Associado cadastrado, já com a mensalidade. Primeiro vencimento: '.\Illuminate\Support\Carbon::parse($gerada['vencimento'])->format('d/m/Y').'.');
     }
 
     /** @return list<array{id: int, nome: string, cidade: string}> */
@@ -271,7 +277,7 @@ class AssociadasController extends Controller
             $associada->fill(['situacao' => 'desligada', 'desligada_em' => $dados['desligada_em']])->save();
         }
 
-        return back()->with('success', 'Associada desligada. O cadastro continua guardado.');
+        return back()->with('success', 'Associado desligado. O cadastro continua guardado.');
     }
 
     /**
@@ -372,6 +378,82 @@ class AssociadasController extends Controller
                 'mensalidade' => $mensal[(int) $a->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0],
             ];
         })->all();
+    }
+
+    /**
+     * Filtros que vêm dos números do Início (PR U1): etapa da carteirinha, aceite pendente e prazo
+     * de direitos na semana. Valor fora da lista é ignorado.
+     *
+     * @return array<string, string>
+     */
+    private static function filtroDoInicio(Request $request): array
+    {
+        $f = [];
+        $c = (string) $request->query('carteirinha', '');
+        if ($c === 'andamento' || in_array($c, ['1', '2', '3', '4', '5', '6'], true)) {
+            $f['carteirinha'] = $c;
+        }
+        if ($request->query('aceite') === 'pendente') {
+            $f['aceite'] = 'pendente';
+        }
+        if ($request->query('prazo') === 'semana') {
+            $f['prazo'] = 'semana';
+        }
+
+        return $f;
+    }
+
+    /** @param  array<string, string>  $f */
+    private static function rotuloDoAtalho(array $f): string
+    {
+        $partes = [];
+        if (isset($f['carteirinha'])) {
+            $partes[] = $f['carteirinha'] === 'andamento'
+                ? 'com o laudo em andamento'
+                : 'na etapa "'.(PedidoDeCarteirinha::ETAPAS[(int) $f['carteirinha']]['titulo'] ?? '').'"';
+        }
+        if (isset($f['aceite'])) {
+            $partes[] = 'com o aceite pendente';
+        }
+        if (isset($f['prazo'])) {
+            $partes[] = 'com prazo de direitos nesta semana';
+        }
+
+        return 'Associados '.implode(' e ', $partes);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $linhas
+     * @param  array<string, string>  $f
+     * @return list<array<string, mixed>>
+     */
+    private function filtrarPeloInicio(Request $request, array $linhas, array $f): array
+    {
+        if ($f === []) {
+            return $linhas;
+        }
+        $comPrazo = null;
+        if (isset($f['prazo'])) {
+            $comPrazo = array_values(array_filter(array_column(
+                app(InicioDaAssociacao::class)->prazosDaSemana($request->user(), $this->businessId($request)),
+                'associado_id'
+            )));
+        }
+
+        return array_values(array_filter($linhas, function (array $a) use ($f, $comPrazo) {
+            if (isset($f['carteirinha'])) {
+                $etapa = $a['carteirinha'] ?? null;
+                $ok = $f['carteirinha'] === 'andamento' ? ($etapa !== null && $etapa < 6) : $etapa === (int) $f['carteirinha'];
+                if (! $ok) {
+                    return false;
+                }
+            }
+            if (isset($f['aceite']) && ($a['autorizacoes'][Consentimentos::ASSOCIADA] ?? false)) {
+                return false;
+            }
+
+            return $comPrazo === null || in_array((int) $a['id'], $comPrazo, true);
+        }));
     }
 
     /** Delegado a {@see MascaraCelular} (mesma máscara do painel da rede). */

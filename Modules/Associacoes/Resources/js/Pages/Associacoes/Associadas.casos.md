@@ -39,7 +39,8 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 | UC-ASSOCI-17 | a flag só abre para a mensalidade (opção a) | must | `AssociacoesMensalidadeContratoTest` |
 | UC-ASSOCI-18 | aba Mensalidade na página da associada e contagem dos KPIs | must | `AssociacoesMensalidadeContratoTest` |
 | UC-ASSOCI-19 | gerar para novas associadas | must | `AssociacoesGestaoCompletaContratoTest` |
-| UC-ASSOCI-20 | vazio: primeira vez × filtro | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-ASSOCI-20 | lista vazia diz o próximo passo: primeira vez × filtro sem resultado; no celular, cartões com toque de 44 px (U1-07) | must | `AssociacoesGestaoCompletaContratoTest` · `EspacoDaAssociacaoU1ContratoTest` · `espaco-associacao.spec.ts` |
+| UC-ASSOCI-21 | cadastrar um associado à mão em até 3 telas e 60 s, no celular (U1-05) | must | `espaco-associacao.spec.ts` |
 
 ---
 
@@ -189,7 +190,14 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCI-19` (US-ASSOC-032).
 - **Status: 🧪**
 
-## UC-ASSOCI-20 · vazio: primeira vez × filtro · `must`
-- **Aceite:** Sem associada · Então a tela mostra "Nenhuma associada ainda" com Nova associada; com filtro sem resultado, "Limpar filtros".
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCI-20` (US-ASSOC-032).
+## UC-ASSOCI-20 · Lista vazia com próximo passo · `must`
+- **Aceite:** Dado nenhum associado · Então a tela diz "Nenhum associado ainda" e traz Importar associados e Cadastrar um associado; com filtro e sem resultado, "Ver todos os associados". No celular, cada pessoa é um cartão com Abrir ficha, Portal, Carteirinha e Desligar (44 px). O nome abre a ficha única (UC-PAC-05). A tela usa os vazios da gestão (`VazioPrimeiraVez` e `VazioSemResultado`, US-ASSOC-032).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCI-20` (US-ASSOC-032) · `Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php` · `e2e/associacao/espaco-associacao.spec.ts`
+- **Status: 🧪**
+
+## UC-ASSOCI-21 · Cadastro à mão em até 3 telas e 60 segundos · `must`
+- **Aceite:** Dado a lista de associados no celular (390 px) · Quando a diretoria toca em Cadastrar, preenche nome, celular e cidade, marca o aceite e salva · Então a pessoa aparece na lista em menos de 60 s, passando por no máximo 3 telas (lista → formulário → lista). Com uma associação só, a escolha da associação nem aparece; o padrão é "Pessoa nova" (PR U1).
+- **Teste:** `e2e/associacao/espaco-associacao.spec.ts`
+- **Status: 🧪**
+
 - **Status: 🧪**

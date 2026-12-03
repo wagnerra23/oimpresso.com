@@ -54,7 +54,8 @@ function Importar() {
   const form = useForm<{ arquivo: File | null }>({ arquivo: null });
   return (
     <Inline asChild gap={2} wrap><form onSubmit={(e) => { e.preventDefault(); form.post('/associacoes/mapa/importar', { forceFormData: true, preserveScroll: true }); }}>
-      <Input type="file" accept="application/json,.json" className="max-w-64" onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)} />
+      <Input id="importar-gerente" type="file" accept="application/json,.json" className="sr-only" onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)} />
+      <Button asChild variant="ghost"><label htmlFor="importar-gerente" className="max-w-56 cursor-pointer truncate">{form.data.arquivo?.name ?? 'Escolher o .json do Gerente'}</label></Button>
       <Button type="submit" variant="outline" disabled={!form.data.arquivo || form.processing}>Importar do Gerente</Button>
       {form.errors.arquivo && <span className="text-xs text-destructive">{form.errors.arquivo}</span>}
     </form></Inline>
@@ -164,32 +165,25 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
         {kpi('sem_pesquisa', <KpiCard label="Sem pesquisa" value={kpis.sem_pesquisa} description="nível a avaliar" icon="list-checks" tone="warning" selected={filtro === 'sem_pesquisa'} />)}
       </Grid>
       <Inline gap={3} wrap align="end" data-contract="filtros">
-        {/* Protótipo PlatEntidades: busca flexível (300px, até 380px) e os dois selects com largura natural
-            na mesma linha. A largura mora no contêiner: o trigger cowork traz `.cw-input { width: 100% }`
-            fora de @layer, que vence `w-44` — era por isso que cada select ocupava a linha inteira. */}
-        <div className="relative min-w-0 flex-[1_1_300px] sm:max-w-[380px]">
-          <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden="true" />
-          <Input className="pl-8" aria-label="Buscar" placeholder="Buscar entidade, cidade ou liderança" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(0); }} />
+        <div className="relative w-full sm:w-96">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input className="cw-input-icon-left" aria-label="Buscar" placeholder="Buscar entidade, cidade ou liderança" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(0); }} />
         </div>
-        <div className="w-[180px] shrink-0">
-        <Select value={uf} onValueChange={(v) => { setUf(v); setPagina(0); }}>
+        <div className="w-44"><Select value={uf} onValueChange={(v) => { setUf(v); setPagina(0); }}>
           <SelectTrigger aria-label="Estado"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SafeSelectItem value="todas">Todos os estados</SafeSelectItem>
             {ufs.map((u) => <SafeSelectItem key={u} value={u}>{u} · {entidades.filter((e) => (e.uf ?? '—') === u).length}</SafeSelectItem>)}
           </SelectContent>
-        </Select>
-        </div>
-        <div className="w-[200px] shrink-0">
-        <Select value={nivel} onValueChange={(v) => { setNivel(v); setPagina(0); }}>
+        </Select></div>
+        <div className="w-52"><Select value={nivel} onValueChange={(v) => { setNivel(v); setPagina(0); }}>
           <SelectTrigger aria-label="Nível"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SafeSelectItem value="todos">Todos os níveis</SafeSelectItem>
             <SafeSelectItem value="avaliar">A avaliar</SafeSelectItem>
             {[0, 1, 2, 3].map((n) => <SafeSelectItem key={n} value={String(n)}>{rotuloNivel(n)}</SafeSelectItem>)}
           </SelectContent>
-        </Select>
-        </div>
+        </Select></div>
         <Segmented value={ordem} onValueChange={setOrdem} options={[
           { value: 'prio', label: 'Prioridade' }, { value: 'uf', label: 'Estado' }, { value: 'contato', label: 'Último contato' },
         ]} />

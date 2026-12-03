@@ -10,6 +10,7 @@ contains:
   - "Termo de telessaúde da Res. COFFITO 619/2025"
   - "Mapeamento CIF para a seção funcional do laudo"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"
+  - "TelessaudePacingController — termo de telessaúde (Res. COFFITO 619/2025) e diário de pacing no app (US-TO-004/005 · ADR 0461)"
 not_contains:
   - "IFBr-M oficial e cálculo da deficiência (só subsídio à equipe) → ServicoSocial"
   - "COPM e MIF copiadas sem licença"

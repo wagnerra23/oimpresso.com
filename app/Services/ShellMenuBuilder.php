@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Espaco\EspacoDaEmpresa;
 use Illuminate\Http\Request;
 
 /**
@@ -41,7 +42,74 @@ class ShellMenuBuilder
         }
 
         // Lê o menu que AdminSidebarMenu + módulos já populram via nwidart
-        return $this->legacy->build();
+        $menu = $this->legacy->build();
+
+        // ADR 0475 (U1-01): empresa num espaço (ex.: associação) vê só o menu do espaço.
+        $espaco = app(EspacoDaEmpresa::class)->doUsuario($request->user());
+
+        return $espaco === null ? $menu : $this->menuDoEspaco($espaco, $menu);
+    }
+
+    /**
+     * Menu do espaço, na ordem de `config/espacos.php`. Cada item só entra se o menu do módulo
+     * dono já tem um endereço com um dos `prefixos` — a mesma prova de pacote + permissão que o
+     * módulo faz no `modifyAdminMenu`. Sem `href` fixo, usa o endereço que o módulo publicou
+     * (ex.: Direitos e Jurídico mudam a tela de entrada conforme o papel).
+     *
+     * O item do módulo indicado em `abas_de` segue no shell no grupo `oculto` (o sidebar não
+     * desenha): é de onde o ModuleTabs lê as abas das telas da associação.
+     *
+     * @param  array<string, mixed>  $espaco
+     * @param  array<int, array<string, mixed>>  $menu
+     * @return array<int, array<string, mixed>>
+     */
+    protected function menuDoEspaco(array $espaco, array $menu): array
+    {
+        $enderecos = [];
+        $coletar = function (array $itens) use (&$coletar, &$enderecos): void {
+            foreach ($itens as $item) {
+                if (! empty($item['href'])) {
+                    $enderecos[] = (string) $item['href'];
+                }
+                $coletar((array) ($item['children'] ?? []));
+            }
+        };
+        $coletar($menu);
+
+        $grupo = (string) ($espaco['grupo'] ?? 'espaco');
+        $saida = [];
+        foreach ((array) ($espaco['menu'] ?? []) as $def) {
+            $achado = null;
+            foreach ((array) ($def['prefixos'] ?? []) as $prefixo) {
+                foreach ($enderecos as $href) {
+                    if ($href === $prefixo || str_starts_with($href, rtrim((string) $prefixo, '/').'/')) {
+                        $achado = $href;
+                        break 2;
+                    }
+                }
+            }
+            if ($achado === null) {
+                continue;
+            }
+            $href = (string) ($def['href'] ?? $achado);
+            $saida[] = [
+                'label' => (string) $def['rotulo'],
+                'icon' => (string) ($def['icone'] ?? 'Circle'),
+                'href' => $href,
+                'inertia' => true,
+                'group' => ! empty($def['landing']) ? 'landing' : $grupo,
+            ];
+        }
+
+        $abasDe = array_map('mb_strtolower', (array) ($espaco['abas_de'] ?? []));
+        foreach ($menu as $item) {
+            if (in_array(mb_strtolower((string) ($item['label'] ?? '')), $abasDe, true) && ! empty($item['ghosts'])) {
+                $saida[] = ['group' => 'oculto'] + $item;
+                break;
+            }
+        }
+
+        return $saida;
     }
 
     /**
