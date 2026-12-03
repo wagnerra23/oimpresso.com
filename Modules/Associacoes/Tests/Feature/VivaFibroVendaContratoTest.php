@@ -542,12 +542,15 @@ it('C1-12c empresa com dado de saúde não manda conversa nem áudio do WhatsApp
     // resumir/perguntar/sugerir da caixa: 403 com mensagem humana. A empresa da associação nem chega à
     // caixa (o espaço da associação esconde o WhatsApp: 404); para medir o 403 da IA, uma empresa comum
     // ganha o pacote Fisio (dado de saúde, fora do espaço) e tenta resumir.
-    $subLivre = DB::table('subscriptions')->where('business_id', (int) $livre->id)->where('status', 'approved')->orderByDesc('id')->first();
-    if ($subLivre === null) {
-        $this->markTestIncomplete("Empresa {$livre->id} sem assinatura ativa para receber o pacote Fisio.");
-    }
-    $det = json_decode((string) $subLivre->package_details, true) ?: [];
-    DB::table('subscriptions')->where('id', $subLivre->id)->update(['package_details' => json_encode($det + ['fisio_module' => '1'])]);
+    // assinatura ativa fictícia (some com a transação) com o pacote Fisio, mantendo o que a empresa já tinha
+    $atual = DB::table('subscriptions')->where('business_id', (int) $livre->id)->where('status', 'approved')
+        ->whereDate('start_date', '<=', now()->toDateString())->whereDate('end_date', '>=', now()->toDateString())->orderByDesc('id')->first();
+    $det = $atual ? (json_decode((string) $atual->package_details, true) ?: []) : [];
+    DB::table('subscriptions')->insert([
+        'business_id' => (int) $livre->id, 'package_id' => (int) ($atual->package_id ?? 1), 'start_date' => now()->toDateString(),
+        'end_date' => now()->addYear()->toDateString(), 'package_price' => 0, 'package_details' => json_encode($det + ['fisio_module' => '1']),
+        'created_id' => 1, 'paid_via' => 'fixture', 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+    ]);
     \App\Support\Saude\AnaliseDeTerceiros::esquecer();
     expect(\App\Support\Saude\AnaliseDeTerceiros::motivo((int) $livre->id))->toBe('fisio');
     $atendente = $this->usuarioComPermissoes(['whatsapp.access', 'whatsapp.send'], $livre);
