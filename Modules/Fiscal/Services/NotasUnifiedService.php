@@ -3,7 +3,10 @@
 namespace Modules\Fiscal\Services;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+use Modules\NfeBrasil\Http\Middleware\PermissaoNfe;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NFSe\Http\Controllers\NfseController;
 use Modules\NFSe\Models\NfseEmissao;
 
 /**
@@ -86,11 +89,24 @@ class NotasUnifiedService
     /** NF-e / NFC-e — espelha NfeCockpitController::mapRow(). */
     protected function nfe(): Collection
     {
-        return NfeEmissao::query()
+        $query = NfeEmissao::query()
             ->orderByDesc('emitido_em')
-            ->limit(self::LIMITE)
+            ->limit(self::LIMITE);
+
+        // UC-FCKP-26 · se a nota tem XML no backbone de arquivos (o mesmo que o
+        // DanfeService::obterXmlContents lê primeiro). Uma subconsulta só, sem N+1.
+        if (Schema::hasTable('arquivos')) {
+            $query->withExists(['arquivos as tem_xml_arquivo' => fn ($q) => $q
+                ->where('sub_destination', 'nfe-xml')
+                ->where('bucket', 'active')]);
+        }
+
+        $podeConsultar = $this->podeAlgum(PermissaoNfe::CONSULTA);
+        $podeRetransmitir = $this->podeAlgum('superadmin,fiscal.nfe.acoes');
+
+        return $query
             ->get()
-            ->map(function (NfeEmissao $e): array {
+            ->map(function (NfeEmissao $e) use ($podeConsultar, $podeRetransmitir): array {
                 // `(array)` e nao `?? []`: o cast 'array' do model faz o PHPStan ver
                 // metadata como nao-nullable, e o `??` vira erro no ratchet. O cast
                 // resolve os dois lados — null vira [] em runtime.
@@ -118,19 +134,70 @@ class NotasUnifiedService
                     'value'       => (float) $e->valor_total,
                     'prazoCancel' => $this->janelaCancelamento($e, $modelo),
                     'prazoCce'    => null,
+                    'acoes'       => $this->acoesNfe($e, $podeConsultar, $podeRetransmitir),
                     'sortKey'     => $e->emitido_em?->toIso8601String() ?? '',
                 ];
             });
     }
 
+    /**
+     * UC-FCKP-26 · o que a linha da NF-e/NFC-e oferece. Cada ação só existe quando o
+     * arquivo existe e a pessoa passa no mesmo gate da rota que a ação chama:
+     *   - XML: POST /nfe-brasil/emissoes/lote/xml com o id (mesma porta da tela de NF-e);
+     *   - PDF: GET /nfe-brasil/emissoes/{id}/danfe-pdf (a DANFE é gerada a partir do XML);
+     *   - ↻:  POST /fiscal/acoes/nfe/{id}/retransmitir, com a whitelist do AcoesController
+     *         e sem o cStat 204 (a chave já está na SEFAZ: retransmitir duplica).
+     *
+     * @return array{xmlLoteId: int|null, pdfUrl: string|null, retransmitirUrl: string|null}
+     */
+    protected function acoesNfe(NfeEmissao $e, bool $podeConsultar, bool $podeRetransmitir): array
+    {
+        $temXml = $e->status === 'autorizada'
+            && (filled($e->xml_path) || (bool) ($e->getAttribute('tem_xml_arquivo') ?? false));
+
+        $retransmite = $podeRetransmitir
+            && in_array($e->status, ['rejeitada', 'denegada', 'erro_envio'], true)
+            && (int) ($e->cstat ?? 0) !== 204;
+
+        return [
+            'xmlLoteId'       => $podeConsultar && $temXml ? (int) $e->id : null,
+            'pdfUrl'          => $podeConsultar && $temXml ? route('nfe-brasil.emissoes.danfe-pdf', $e->id) : null,
+            'retransmitirUrl' => $retransmite ? route('fiscal.acoes.nfe.retransmitir', $e->id) : null,
+        ];
+    }
+
+    /** Alguma das permissões da lista (vírgula), como o PermissaoNfe faz. */
+    protected function podeAlgum(string $lista): bool
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
+        foreach (explode(',', $lista) as $p) {
+            if ($user->can(trim($p))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** NFS-e — municipal: sem cstat nem modelo da SEFAZ estadual. */
     protected function nfse(): Collection
     {
+        // UC-FCKP-26 · mesmo critério da tela /fiscal/nfse (NfseCockpitController::mapRow).
+        $podeVer = $this->podeAlgum('nfse.view');
+
         return NfseEmissao::query()
             ->orderByDesc('created_at')
             ->limit(self::LIMITE)
             ->get()
             ->map(fn (NfseEmissao $n): array => [
+                'acoes'       => [
+                    'xmlUrl'          => $podeVer && NfseController::temXmlDaNota($n->xml_retorno) ? route('nfse.xml', $n->id) : null,
+                    'pdfUrl'          => $podeVer && filled($n->pdf_url) ? route('nfse.pdf', $n->id) : null,
+                    'retransmitirUrl' => null, // NFS-e não tem retransmissão por esta tela
+                ],
                 'id'          => 'nfse-' . $n->id,
                 'tipo'        => 'NFS-e',
                 'kind'        => 'nfse',
