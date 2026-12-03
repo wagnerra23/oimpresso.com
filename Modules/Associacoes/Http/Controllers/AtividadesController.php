@@ -143,8 +143,11 @@ class AtividadesController extends Controller
     /** @return \Illuminate\Database\Eloquent\Collection<int, Associacao> */
     private function fichas(Request $request): \Illuminate\Database\Eloquent\Collection
     {
-        return $this->acesso->restringir(Associacao::query(), $request->user(), 'id')
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Associacao> $fichas */
+        $fichas = $this->acesso->restringir(Associacao::query(), $request->user(), 'id')
             ->where('business_id', $this->empresa($request))->orderBy('nome')->get(['id', 'nome', 'sigla', 'business_id']);
+
+        return $fichas;
     }
 
     /** A associação da empresa; com mais de uma ficha (empresa legada) exige `associacao_id`. */
