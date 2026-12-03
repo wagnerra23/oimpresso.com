@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1227 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1228 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -62,12 +62,12 @@
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
+| [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
-| [`Estoque`](#estoque) | 4 | 1 | 0 | 0 | 3 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
 | [`VozDoCliente`](#vozdocliente) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
@@ -1657,6 +1657,20 @@
 - **US-DIREITOS-011** — Documentos da Medicina no gerador — **P2**
 - **US-DIREITOS-012** — Diário de dor para a perícia — **P2**
 
+## Estoque
+
+
+### doing
+
+- **US-ESTOQUE-002** — Contagem de inventário: abrir, contar com coletor, ver divergência e aprovar o ajuste _(`p0` · @wagner)_
+
+### todo
+
+- **US-ESTOQUE-004** — Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivada _(`p1` · @wagner)_
+- **US-ESTOQUE-005** — Tela de Movimentação de estoque: pendências, empenhos e reservas, movimentos — o saldo só muda depois da aprovação _(`p1` · @wagner)_
+- **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
+- **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
+
 ## LaravelAI
 
 
@@ -1709,19 +1723,6 @@
 - **US-CONSULTA-002** — Canary 7d em ROTA LIVRE `pendente`
 - **US-CONSULTA-003** — Criar BRIEFING.md após migração real `pendente`
 - **US-CONSULTA-004** — Cliente acompanha o status: aviso a cada mudança + portal atualizado `parcial`
-
-## Estoque
-
-
-### doing
-
-- **US-ESTOQUE-002** — Contagem de inventário: abrir, contar com coletor, ver divergência e aprovar o ajuste _(`p0` · @wagner)_
-
-### todo
-
-- **US-ESTOQUE-004** — Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivada _(`p1` · @wagner)_
-- **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
-- **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
 
 ## Dashboard
 
