@@ -71,6 +71,8 @@ it('UC-FPN-01 · o menu Fisio declara as abas do módulo na ordem do protótipo,
         ['Agenda', '/fisio/agenda'],
         ['Biblioteca', '/fisio/biblioteca'],
         ['Protocolos', '/fisio/protocolos'],
+        // [W] 2026-12-03 ("pode colocar no menu"): Questionários ganhou a aba que não tinha.
+        ['Questionários', '/fisio/questionarios'],
         ['Fila fiscal', '/fisio/fiscal'],
         // Recepção (declaração de comparecimento): quem tem fisio.access também abre
         // (US-FISIO-085, decisão [W] 2026-12-02).

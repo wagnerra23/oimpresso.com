@@ -9,7 +9,7 @@ related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 alcance:
   rota: /vendas/devolucoes/configuracao
   rota_nome: vendas.devolucoes.configuracao
-  permission: access_sell_return + business_settings.access
+  permission: access_sell_return
   menu_hook: n/a (o item de menu chega no passo 4 da onda 1; hoje abre pela lista de devoluções)
 tier: B
 charter_version: 1
@@ -49,3 +49,7 @@ Escolher, por empresa, para qual depósito vai o item devolvido conforme o motiv
 
 - Protótipo: `prototipo-ui/cowork/Wagner/devolucao-v3-2.html` (modo venda)
 - ADR 0465 (ocorrências) · ADR 0093 (multi-tenant)
+
+## Alcance — notas
+
+- Permissão: o DevolucaoDestinoController exige access_sell_return E business_settings.access.

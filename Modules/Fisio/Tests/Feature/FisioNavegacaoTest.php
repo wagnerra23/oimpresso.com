@@ -62,7 +62,7 @@ describe('com banco', function () {
 
         $this->assertNotNull($fisio);
         $abas = collect($fisio['ghosts'] ?? [])->pluck('href', 'key')->all();
-        expect(array_keys($abas))->toBe(['painel', 'agenda', 'biblioteca', 'protocolos', 'fiscal', 'recepcao', 'configuracoes']);
+        expect(array_keys($abas))->toBe(['painel', 'agenda', 'biblioteca', 'protocolos', 'questionarios', 'fiscal', 'recepcao', 'configuracoes']);
 
         foreach ($abas as $href) {
             $this->get($href)->assertOk();

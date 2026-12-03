@@ -12,7 +12,7 @@ alcance:
   rota: /fisio/pacientes/{id}/pacote
   rota_nome: fisio.pacientes.pacote
   permission: fisio.access
-  menu_hook: Modules/Fisio/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pela ficha do paciente — o id vai na URL)
   pacote: fisio_module
 tier: B
 charter_version: 1

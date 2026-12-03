@@ -11,7 +11,7 @@ alcance:
   rota: /fluxos
   rota_nome: fluxos.index        # routes/web.php (núcleo, grupo web do ERP)
   permission: fluxos.ver         # permissão do núcleo (PermissionCatalog + views de papel), não de DataController
-  menu_hook: app/Http/Middleware/AdminSidebarMenu.php   # item "Fluxos e regras" no grupo SISTEMA
+  menu_hook: app/Http/Middleware/AdminSidebarMenu.php::handle
   pacote: n/a — tela do núcleo, sem módulo nWidart nem pacote
 tier: B
 charter_version: 1

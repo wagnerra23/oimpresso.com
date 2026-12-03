@@ -12,8 +12,8 @@ related_adrs: [93, 451, 475]
 alcance:
   rota: /associacoes/associados/importar
   rota_nome: associacoes.associados.importar
-  permission: associacoes.access · conferir e importar exigem associacoes.editar
-  menu_hook: Associados › Importar (Associadas.tsx) e passo 2 do Início
+  permission: associacoes.access
+  menu_hook: Modules/Associacoes/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: associacoes_module
 tier: B
 charter_version: 1
@@ -46,3 +46,8 @@ Trazer a lista que a associação já tem — planilha ou grupo do WhatsApp — 
 ## Refs
 
 - `Modules/Associacoes/Services/ImportarAssociados.php` · `ImportarAssociadosController.php` · ADR 0451 D5 · ADR 0475
+
+## Alcance — notas
+
+- Menu: aba Importar associados (ghost do item Associação), além do botão em Associados e do passo 2 do Início.
+- Permissão: abrir exige associacoes.access (AssociacoesLiberado); conferir e importar exigem associacoes.editar (ou superadmin), checado no ImportarAssociadosController.

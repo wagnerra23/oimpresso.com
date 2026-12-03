@@ -1,15 +1,15 @@
 ---
-page: /servico-social/casos
+page: /servico-social/casos/{plano}
 component: resources/js/Pages/ServicoSocial/Caso.tsx
 owner: wagner
 status: draft
 parent_module: ServicoSocial
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
-  rota: /servico-social/casos
+  rota: /servico-social/casos/{plano}
   rota_nome: servico-social.caso        # name() da rota — é o que o guard procura
   permission: servicosocial.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/ServicoSocial/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: servicosocial_module              # superadmin_package
 tier: B
 related_us: [US-SS-001, US-SS-002]

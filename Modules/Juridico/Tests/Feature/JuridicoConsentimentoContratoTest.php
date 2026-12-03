@@ -83,11 +83,14 @@ function jrConMenu(): ?array
 it('UC-JUR-00 · menu Jurídico no grupo REDE: advogado cai na caixa, equipe nas autorizações; sem permissão ou pacote, 403', function () {
     J::como($this, $this->advA);
     expect(parse_url((string) jrConMenu()['href'], PHP_URL_PATH))->toBe('/juridico');
+    // [W] 2026-12-03: as abas seguem o portão de cada rota — o advogado não vê Autorizações (403).
+    expect(collect(jrConMenu()['ghosts'] ?? [])->pluck('href')->all())->toBe(['/juridico']);
     $this->get('/juridico')->assertOk();
     $this->get('/juridico/autorizacoes')->assertForbidden();
 
     J::como($this, $this->equipe);
     expect(parse_url((string) jrConMenu()['href'], PHP_URL_PATH))->toBe('/juridico/autorizacoes');
+    expect(collect(jrConMenu()['ghosts'] ?? [])->pluck('href')->all())->toBe(['/juridico/autorizacoes']);
     $this->get('/juridico/autorizacoes')->assertOk();
     $this->get('/juridico')->assertForbidden();
 

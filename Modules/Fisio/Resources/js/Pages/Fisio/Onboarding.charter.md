@@ -12,7 +12,7 @@ alcance:
   rota: /fisio/onboarding
   rota_nome: fisio.onboarding
   permission: fisio.access
-  menu_hook: "n/a — sem item de menu (Lote 5 não mexe no menu)"
+  menu_hook: n/a (seção Primeira configuração dentro da aba Configurações — FisioConfigAbas; a aba Configurações está no menu)
   pacote: fisio_module
 tier: B
 charter_version: 1

@@ -14,7 +14,7 @@ related_adrs:
   - 0093-multi-tenant-isolation-tier-0
 alcance:
   rota: /asset/dashboard
-  rota_nome: null                     # a rota é `Route::get('dashboard', …)` SEM `->name()` (Routes/web.php:21)
+  rota_nome: n/a (rota sem ->name() em Modules/AssetManagement/Routes/web.php)
   permission: asset.view              # DataController::user_permissions:31 — NÃO `patrimonio.access`
   menu_hook: Modules/AssetManagement/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: assetmanagement_module      # superadmin_package

@@ -12,8 +12,8 @@ related_us: [US-ASSOC-032]
 alcance:
   rota: /associacoes/{id}/dossie
   rota_nome: associacoes.dossie
-  permission: superadmin ou associação com plano premium
-  menu_hook: Modules/Associacoes/Http/Controllers/DataController.php::modifyAdminMenu
+  permission: associacoes.access
+  menu_hook: n/a (abre pela ficha da associação — o id vai na URL)
   pacote: associacoes_module
 tier: B
 charter_version: 1
@@ -53,3 +53,7 @@ Mostrar numa tela tudo o que a rede sabe de uma associação: leis que valem par
 
 - `Modules/Associacoes/Http/Controllers/DossieController.php`, `RedePrivadaController.php`
 - `Modules/Associacoes/Services/BibliotecaDeLeis.php`, `ImportarGerente.php`, `GerenteNoDossie.php`
+
+## Alcance — notas
+
+- Permissão: a rota passa pelo AssociacoesLiberado (associacoes.access); o DossieController ainda exige superadmin ou associação com plano premium (abort 403).

@@ -11,7 +11,7 @@ related_us: [US-ESS-005, US-ESS-006]
 related_adrs: [93, 104, 114, 264, 286, 358]
 alcance:
   rota: /hrm/leave
-  rota_nome: essentials.licencas        # name() da rota — é o que o guard procura
+  rota_nome: leave.index
   permission: essentials.crud_all_leave # o gate real do controller (ver R3)
   menu_hook: Modules/Essentials/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: essentials_module              # superadmin_package

@@ -13,7 +13,7 @@ alcance:
   rota: /associacoes/inicio
   rota_nome: associacoes.inicio
   permission: associacoes.access
-  menu_hook: config/espacos.php (menu do espaço da associação) · App\Services\ShellMenuBuilder
+  menu_hook: n/a (menu do espaço da associação em config/espacos.php, montado pelo ShellMenuBuilder — fora do admin-sidebar)
   pacote: associacoes_module (+ flag espaco_associacao para o espaço)
 tier: B
 charter_version: 1

@@ -12,7 +12,7 @@ alcance:
   rota: /fisio/configuracoes/whatsapp
   rota_nome: fisio.configuracoes.whatsapp
   permission: fisio.access
-  menu_hook: "n/a — sem item de menu (Lote 5 não mexe no menu); acesso pela URL e, depois, pelo Onboarding"
+  menu_hook: Modules/Fisio/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: fisio_module
 tier: B
 charter_version: 1
@@ -45,3 +45,7 @@ A clínica escolhe por onde o Fisio manda o link do portal, o programa e o lembr
 ## Refs
 
 - ADR 0437 §13.1 · SPEC US-FISIO-009 · `Modules/Fisio/Services/Whatsapp/CanalDaClinica.php` · PT-02 Form · UI-0013
+
+## Alcance — notas
+
+- Menu: aba Configurações do Fisio (ghost), que abre nesta seção.
