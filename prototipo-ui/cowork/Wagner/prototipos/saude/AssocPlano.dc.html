@@ -17,12 +17,12 @@ body{margin:0}
 a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
 .pl-planos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .pl-card{border:1px solid var(--border-2);border-radius:16px;background:var(--surface);padding:24px;box-shadow:0 1px 2px color-mix(in oklch,var(--text) 5%,transparent);display:flex;flex-direction:column;gap:14px}
-.pl-card.prem{border:2px solid var(--accent);background:linear-gradient(180deg,color-mix(in oklch,var(--accent) 7%,var(--surface)),var(--surface) 45%);box-shadow:var(--shadow-pop),0 24px 48px -12px color-mix(in oklch,var(--accent) 30%,transparent);transform:translateY(-8px)}
+.pl-card.prem{border:2px solid var(--accent);background:linear-gradient(180deg,color-mix(in oklch,var(--accent) 7%,var(--surface)),var(--surface) 45%);box-shadow:var(--shadow-pop),0 16px 40px -12px color-mix(in oklch,var(--accent) 25%,transparent),0 28px 56px -20px color-mix(in oklch,var(--accent) 30%,transparent);transform:translateY(-12px)}
 .pl-topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .pl-nome{font-size:20px;font-weight:600;letter-spacing:-.01em}
 .pl-preco{font-size:34px;letter-spacing:-.02em;font-weight:600;font-variant-numeric:tabular-nums}
 .pl-preco small{font-size:14px;font-weight:400;color:var(--text-dim)}
-.pl-sub{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);margin:4px 0 0}
+.pl-sub{font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);margin:4px 0 0}
 .pl-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.4}
 .pl-lista li{display:flex;gap:8px;align-items:flex-start}
 .pl-lista li::before{content:"✓";width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px}

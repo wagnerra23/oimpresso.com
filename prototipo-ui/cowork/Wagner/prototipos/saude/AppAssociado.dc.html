@@ -28,7 +28,7 @@ body{margin:0}
 .aa-topo small{display:block;font-size:15px;opacity:.85}
 .aa-topo h1{margin:4px 0 0;font-size:24px;line-height:1.2;font-weight:600;color:var(--accent-fg);letter-spacing:-.01em}
 .aa-av{width:44px;height:44px;border-radius:50%;background:color-mix(in oklch,var(--accent-fg) 18%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in oklch,var(--accent-fg) 60%,transparent);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;color:var(--accent-fg);text-decoration:none;flex:0 0 auto}
-.aa-corpo{flex:1 1 auto;overflow:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.aa-corpo{flex:1 1 auto;overflow:auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:16px}
 .aa-corpo>*{flex-shrink:0}
 .aa-card{padding:20px;background:var(--surface);border-radius:16px;box-shadow:var(--aa-sombra);display:flex;flex-direction:column;gap:12px}
 .aa-card h2,.aa-feito h2{text-wrap:pretty}
@@ -44,13 +44,16 @@ body{margin:0}
 .aa-bt.p{background:var(--aa-acc);color:var(--accent-fg);box-shadow:0 4px 14px color-mix(in oklch,var(--aa-acc) 30%,transparent)}
 .aa-bt.t{text-align:center;background:none;color:var(--aa-ink);box-shadow:none}
 .aa-bt.w{width:100%}
-.aa-bt[disabled],.aa-bt[aria-disabled="true"]{background:var(--surface);color:var(--text-mute);box-shadow:inset 0 0 0 1.5px var(--border);cursor:not-allowed;font-weight:500}
+.aa-bt[disabled],.aa-bt[aria-disabled="true"]{background:none;color:var(--text-mute);box-shadow:none;border:1.5px dashed var(--border);cursor:not-allowed;font-weight:500}
 .aa-chip{min-height:44px;padding:0 16px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--text)}
 .aa-crise{min-height:64px;border-radius:16px;border:0;background:var(--neg-soft);color:var(--text);font:inherit;font-weight:600;font-size:17px;display:flex;align-items:center;gap:14px;padding:12px 18px;text-align:left;cursor:pointer;box-shadow:var(--aa-sombra)}
 .aa-crise .ic{width:44px;height:44px;border-radius:50%;background:var(--surface);color:var(--neg);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .aa-crise span.t{font-weight:400;font-size:15px;color:var(--text-dim);display:block}
 .aa-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
 .aa-lin+.aa-lin{border-top:1px solid var(--border-2)}
+.aa-aut{display:grid;grid-template-columns:1fr auto 20px;column-gap:12px;align-items:center;min-height:60px;color:inherit;text-decoration:none}
+.aa-aut .aa-tag{min-width:112px;justify-content:center}
+.aa-tag.mute{background:none;color:var(--text-dim);font-weight:500}
 .aa-ok{color:var(--pos);font-weight:600}
 .aa-alerta{color:var(--neg);font-weight:600}
 .aa-link{min-height:72px;padding:12px 16px 12px 20px;background:var(--surface);border-radius:16px;box-shadow:var(--aa-sombra);display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);text-decoration:none;font-weight:500}
@@ -67,19 +70,19 @@ body{margin:0}
 .aa-barra a[aria-current]{color:var(--aa-ink);font-weight:600}
 .aa-barra a[aria-current] svg{background:var(--aa-soft);color:var(--aa-acc)}
 /* Escala de dor: 0–5 e 6–10 em duas linhas centradas, alvo 48. */
-.aa-escala{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:312px;margin:0 auto}
+.aa-escala{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:316px;margin:0 auto}
 .aa-escala button{flex:0 0 46px}
 .aa-escala button{width:100%;height:52px;border-radius:12px;border:0;background:var(--bg-2);color:var(--text);font:inherit;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;transition:transform .12s,background .12s}
 .aa-escala button[aria-pressed="true"]{background:var(--aa-acc);color:var(--accent-fg);box-shadow:0 4px 12px color-mix(in oklch,var(--aa-acc) 35%,transparent)}
 .aa-pontas{display:flex;justify-content:space-between;color:var(--text-dim);font-size:15px}
 .aa-opc{display:flex;flex-direction:column;gap:8px}
-.aa-opc button{min-height:56px;border-radius:12px;border:0;background:var(--bg-2);color:var(--text);font:inherit;text-align:left;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.aa-opc button{min-height:60px;border-radius:12px;border:0;background:var(--bg-2);color:var(--text);font:inherit;text-align:left;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
 .aa-opc button[aria-pressed="true"]{background:var(--aa-soft);box-shadow:inset 0 0 0 2px var(--aa-acc);font-weight:600;color:var(--aa-ink)}
 .aa-opc button[aria-pressed="true"]::after{content:"";width:22px;height:22px;border-radius:50%;background:var(--aa-acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/14px no-repeat;flex:0 0 auto}
 .aa-passo{display:flex;gap:6px}
 .aa-passo i{flex:1;height:6px;border-radius:99px;background:var(--aa-soft)}
 .aa-passo i.f{background:var(--aa-acc)}
-.aa-nota{min-height:96px;border-radius:12px;padding:14px 16px;color:var(--text-dim);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--border);display:flex;gap:10px;align-items:flex-start;cursor:text}
+.aa-nota{margin-top:8px;min-height:96px;border-radius:12px;padding:14px 16px;color:var(--text-dim);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--border);display:flex;gap:10px;align-items:flex-start;cursor:text}
 .aa-nota svg{color:var(--text-mute);margin-top:1px}
 .aa-semana{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .aa-semana div{border-radius:12px;background:var(--aa-soft);color:var(--aa-ink);padding:12px 6px;font-size:15px;line-height:1.25}
@@ -111,7 +114,7 @@ body{margin:0}
 .aa-cartao .nome{font-size:22px;font-weight:600;line-height:1.2;position:relative}
 .aa-cartao .meio{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;position:relative}
 .aa-cartao .dados{display:flex;flex-direction:column;gap:2px;font-size:15px}
-.aa-cartao .dados b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.aa-cartao .dados>span{opacity:.78}.aa-cartao .dados b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
 .aa-cartao .situ{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:color-mix(in oklch,var(--accent-fg) 18%,transparent);font-weight:600;font-size:14px;align-self:flex-start}
 .aa-cartao .situ::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pos-soft)}
 .aa-qr{width:120px;height:120px;background:#fff;border-radius:16px;padding:10px;flex:0 0 auto}
@@ -120,11 +123,11 @@ body{margin:0}
 .aa-pin-bolas span{width:20px;height:20px;border-radius:50%;background:var(--bg-2);box-shadow:inset 0 0 0 2px var(--aa-acc)}
 .aa-pin-bolas span.c{background:var(--aa-acc)}
 .aa-teclas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.aa-teclas button{height:60px;border-radius:14px;border:0;background:var(--bg-2);color:var(--text);font:inherit;font-size:24px;font-weight:500;cursor:pointer}
+.aa-teclas button{height:64px;border-radius:14px;border:0;background:var(--bg-2);color:var(--text);font:inherit;font-size:24px;font-weight:500;cursor:pointer}
 .aa-check{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:500}
 .aa-check span.cx{width:26px;height:26px;border-radius:8px;background:var(--aa-acc);color:var(--accent-fg);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .aa-feito{align-items:center;text-align:center;gap:16px;padding:32px 22px}
-.aa-feito .aa-bt.t{margin-top:4px}
+.aa-feito .aa-bt.t{margin-top:-4px;color:var(--text-dim);font-weight:500}
 .aa-feito .sel{width:88px;height:88px;border-radius:50%;background:var(--neg-soft);color:var(--neg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px color-mix(in oklch,var(--neg-soft) 50%,transparent)}
 .aa-thumb{width:56px;height:56px;border-radius:12px;flex:0 0 auto;position:relative;background:linear-gradient(140deg,var(--aa-soft),color-mix(in oklch,var(--aa-acc) 30%,var(--aa-soft)));display:flex;align-items:center;justify-content:center;color:var(--aa-ink)}
 .aa-thumb .play{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:var(--aa-acc);color:var(--accent-fg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--surface)}
@@ -141,7 +144,7 @@ body{margin:0}
 .aa-duo>*{white-space:nowrap}
 .aa-row strong{text-wrap:pretty}
 .aa-corpo>.aa-seg{background:color-mix(in oklch,var(--text) 7%,var(--bg-2))}
-.aa-fixa{position:sticky;bottom:-24px;margin:8px -16px -24px;padding:14px 16px 18px;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:0 -8px 24px color-mix(in oklch,var(--text) 8%,transparent);z-index:1}
+.aa-fixa{position:sticky;bottom:-32px;margin:8px -16px -32px;padding:14px 16px 18px;background:var(--surface);border-radius:0;box-shadow:0 -1px 0 var(--border-2);z-index:1}
 .aa-pedido{box-shadow:var(--aa-sombra),inset 4px 0 0 var(--warn)}
 .aa-sep{border-top:1px solid var(--border-2);padding-top:12px;margin-top:4px}
 </style>
@@ -261,10 +264,7 @@ body{margin:0}
           <div class="aa-lin"><span class="aa-row"><span class="aa-ico">{{ d.ic }}</span><span><span style="display:block;font-weight:600">{{ d.titulo }}</span><span class="aa-dim">{{ d.det }}</span></span></span><span class="aa-chev" aria-hidden="true"></span></div>
         </sc-for>
       </div>
-      <div class="aa-card">
-        <strong>A associação pediu</strong>
-        <div class="aa-lin"><span>Comprovante de residência</span><span class="aa-tag neg">Falta</span></div>
-      </div>
+      <a class="aa-link" href="#"><span class="aa-row"><span class="aa-ico" style="background:var(--warn-soft);color:var(--warn)">{{ ic.file }}</span><span><strong style="display:block">A associação pediu</strong><span class="aa-dim" style="font-weight:400">Comprovante de residência</span></span></span><span class="aa-tag neg">Enviar</span></a>
       <p class="aa-nota-rod">Só você vê os seus documentos. Para tirar um da lista, o app pede o motivo; nada é apagado.</p>
     </sc-if>
 
@@ -284,7 +284,7 @@ body{margin:0}
       <div class="aa-card">
         <h2>Meu histórico completo</h2>
         <div class="aa-duo"><a class="aa-bt" href="#">{{ ic.download }}Baixar</a><a class="aa-bt" href="#">{{ ic.send }}Enviar</a></div>
-        <span class="aa-dim">Para enviar, a clínica te passa um código. Você escolhe o que vai e pode parar de enviar quando quiser. Em "Quem recebeu" você vê cada envio.</span>
+        <span class="aa-dim">A clínica te passa um código. Você escolhe o que vai e para quando quiser.</span>
       </div>
       <a class="aa-link" href="#linha"><span class="aa-row"><span class="aa-ico">{{ ic.clock }}</span><span><strong style="display:block">Linha do tempo</strong><span class="aa-dim" style="font-weight:400">A semana em números, consultas e documentos</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
     </sc-if>
@@ -305,7 +305,7 @@ body{margin:0}
       </div>
       <div class="aa-card">
         <h2>Esta semana</h2>
-        <div class="aa-semana"><div><b>2</b>de 3 sessões</div><div><b>1</b>versão leve</div><div><b>35</b>minutos</div></div>
+        <div class="aa-semana"><div><b>2/3</b>sessões</div><div><b>1</b>versão leve</div><div><b>35</b>minutos</div></div>
         <span class="aa-dim">Sem pressa: o que conta é a semana, não um dia.</span>
       </div>
       <div class="aa-card">
@@ -407,7 +407,7 @@ body{margin:0}
       <p class="aa-sec">Minhas autorizações</p>
       <div class="aa-card" style="padding:8px 20px">
         <sc-for list="{{ autorizacoes }}" as="a" hint-placeholder-count="4">
-          <a class="aa-lin" href="#" style="color:inherit;text-decoration:none;min-height:60px"><span>{{ a.titulo }}</span><span class="aa-row" style="gap:6px"><span class="aa-tag {{ a.tom }}">{{ a.rot }}</span><span class="aa-chev" aria-hidden="true"></span></span></a>
+          <a class="aa-lin aa-aut" href="#"><span>{{ a.titulo }}</span><span class="aa-tag {{ a.tom }}">{{ a.rot }}</span><span class="aa-chev" aria-hidden="true"></span></a>
         </sc-for>
       </div>
       <p class="aa-nota-rod">Toque numa autorização para ver o que ela permite e para retirar. Retirar vale na hora.</p>
@@ -438,7 +438,7 @@ body{margin:0}
         <h2>Trazer mais alguém</h2>
         <a class="aa-bt p w" href="#">{{ ic.userPlus }}Convidar profissional</a>
         <span class="aa-dim">Vai um link pelo WhatsApp ou e-mail. Ele vale por 7 dias e só uma vez.</span>
-        <a class="aa-bt w" href="#">{{ ic.send }}Enviar meu histórico</a>
+        <a class="aa-link plano" href="#"><span class="aa-row" style="gap:8px">{{ ic.send }}Enviar meu histórico</span><span class="aa-chev" aria-hidden="true"></span></a>
         <a class="aa-link plano" href="#">Quem recebeu meus dados<span class="aa-chev" aria-hidden="true"></span></a>
       </div>
     </sc-if>
@@ -464,7 +464,7 @@ body{margin:0}
         </div>
       </div>
       <p class="aa-nota-rod">Fica marcado como "digitado por você", ao lado da foto. O app não diz se o valor está bom ou ruim: quem avalia é o profissional.</p>
-      <div class="aa-acoes aa-fixa"><a class="aa-bt" href="#">Só a foto</a><a class="aa-bt p" href="#">Salvar</a></div>
+      <div class="aa-acoes aa-fixa"><a class="aa-bt" href="#">Só a foto</a><a class="aa-bt p" href="#" style="flex:2">Salvar</a></div>
     </sc-if>
 
     <!-- ── PESQUISA da associação: uma pergunta por vez; resultado só somado ── -->
@@ -581,10 +581,10 @@ class Component extends DCLogic {
       tipos: ['Exame', 'Receita', 'Laudo', 'Atestado', 'Outro'],
       // As 4 permissões da ADR 0474 D3 + "diário e remédios" (nova: o diário e a lista de remédios são do app do associado).
       permissoes: [['Ver meus documentos', true], ['Ver as etapas do laudo', true], ['Ver a evolução da equipe', true], ['Escrever no meu plano de cuidado', true], ['Ver meu diário e meus remédios', false]].map((p) => ({ r: p[0], on: p[1] ? 'true' : 'false' })),
-      equipe: [['[FISIOTERAPEUTA]', 'Fisioterapia · vê documentos e diário'], ['[PSICÓLOGA]', 'Psicologia · vê as etapas do laudo']].map((e, i) => ({ n: e[0], d: e[1], ic: [IC.act, IC.brain][i] })),
+      equipe: [['[FISIOTERAPEUTA]', 'vê documentos e diário'], ['[PSICÓLOGA]', 'vê as etapas do laudo']].map((e, i) => ({ n: e[0], d: e[1], ic: [IC.act, IC.brain][i] })),
       exercicios: [['Respiração com os braços', '2 min · sentada'], ['Ponte no solo', '2 séries de 8 · devagar'], ['Alongamento do pescoço', '30 segundos de cada lado'], ['Caminhada leve', '8 min · no seu ritmo']].map((x, i) => ({ n: x[0], d: x[1], ic: [IC.windL, IC.act, IC.user, IC.foot][i] })),
-      aulas: [['Pilates adaptado', 'Terça, 19h · online', 'Inscrita'], ['Alongamento e respiração', 'Quinta, 10h · online', '4 vagas'], ['Caminhada em grupo', 'Sábado, 8h · praça central', '9 vagas']].map((a) => ({ n: a[0], d: a[1], s: a[2], tom: a[2] === 'Inscrita' ? 'pos' : 'acc' })),
-      parceiros: [['[Laboratório parceiro 1]', 'até 30%', 'Hemograma, vitamina D, tireoide e outros · Centro · seg a sáb'], ['[Laboratório parceiro 2]', '20%', 'Todos os exames de sangue · Bairro [X] · coleta em casa por taxa']].map((p) => ({ n: p[0], desc: p[1], d: p[2] })),
+      aulas: [['Pilates adaptado', 'Terça, 19h · online', 'Inscrita'], ['Alongamento', 'Quinta, 10h · online', '4 vagas'], ['Caminhada', 'Sábado, 8h · na praça', '9 vagas']].map((a) => ({ n: a[0], d: a[1], s: a[2], tom: a[2] === 'Inscrita' ? 'pos' : 'acc' })),
+      parceiros: [['[Laboratório 1]', 'até 30%', 'Hemograma, vitamina D, tireoide e outros · Centro · seg a sáb'], ['[Laboratório 2]', '20%', 'Todos os exames de sangue · Bairro [X] · coleta em casa por taxa']].map((p) => ({ n: p[0], desc: p[1], d: p[2] })),
       itensExame:[['Hemoglobina', '13,2 g/dL'], ['Ferritina', '45 ng/mL']].map((i) => ({ n: i[0], v: i[1] })),
       remedios: [['[REMÉDIO 1]', 'Desde 28/11 · da receita enviada'], ['[REMÉDIO 2]', 'Desde 10/08 · digitado por você']].map((r) => ({ n: r[0], d: r[1] })),
       resumo: [['Dias registrados', '22 de 30'], ['Dias com dor 7 ou mais', '9'], ['Dias de crise', '3'], ['Consultas lançadas', '2'], ['Documentos enviados', '3']].map((r) => ({ l: r[0], v: r[1] })),
@@ -594,7 +594,7 @@ class Component extends DCLogic {
         { titulo: 'Guardar meu diário', texto: 'O app guarda a dor e o que você anotar. Só você vê. A associação vê apenas quantas pessoas usam.', sit: 'Autorizado em 03/12/2026', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
         { titulo: 'Guardar meus documentos', texto: 'Exames, receitas e laudos que você enviar. Só você vê.', sit: 'Autorizado em 03/12/2026', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
         { titulo: 'Avisos e lembrete no WhatsApp', texto: 'A associação manda avisos, e o app lembra do diário no horário que você escolher.', sit: 'Autorizado em 14/03/2025', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
-        { titulo: 'Mostrar minha saúde à associação', texto: 'A associação veria o seu CID, a dor de 0 a 10 e o laudo, para ajudar com a carteirinha e os direitos.', sit: 'Você decide se quer.', tom: 'acc', rot: 'Não autorizado', classe: 'aa-dim', retirar: false, autorizar: true },
+        { titulo: 'Mostrar minha saúde à associação', texto: 'A associação veria o seu CID, a dor de 0 a 10 e o laudo, para ajudar com a carteirinha e os direitos.', sit: 'Você decide se quer.', tom: 'mute', rot: 'Não autorizado', classe: 'aa-dim', retirar: false, autorizar: true },
       ],
       respostas: marcada(['Sim', 'Não', 'Estou esperando na fila', 'Prefiro não responder'], ''),
       barra: destinos.map((d) => ({ href: '#' + d[0], rotulo: d[1], icone: ICONES[d[0]], atual: d[0] === ABA[tela] ? 'location' : undefined })),
