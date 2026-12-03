@@ -26,5 +26,9 @@ class AssociacoesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        // ADR 0474 D4: o associado libera ao profissional dele etapas e documentos, pelo NucleoPaciente.
+        if (interface_exists(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class)) {
+            $this->app->bind(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class, \Modules\Associacoes\Services\FonteDoAssociado::class);
+        }
     }
 }

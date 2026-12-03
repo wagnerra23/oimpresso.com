@@ -27,4 +27,7 @@ return [
     // `DocumentReference` vai sem o binário, só com o tamanho, e diz para pedir a cópia à clínica.
     // DECISÃO ABERTA para [W] (a SPEC marca "[a conferir]"): 2048 é o default conservador desta entrega.
     'documento_max_kb' => 2048,
+
+    // Convite do PACIENTE ao profissional dele (ADR 0474 D2 · C4-01): link de uso único que vence em N dias.
+    'convite_profissional_dias' => 7,
 ];

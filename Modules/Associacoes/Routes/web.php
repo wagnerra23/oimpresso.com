@@ -96,6 +96,24 @@ Route::middleware(['web', 'throttle:60,1'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.store');
         Route::delete('consentimentos/{finalidade}', [PortalAssociadaController::class, 'revogarConsentimento'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.destroy');
+        // PR C4 · ADR 0474: "Meus profissionais" — convidar, permissões por profissional, revogar.
+        Route::get('profissionais', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'show'])->name('profissionais.show');
+        Route::post('profissionais/convites', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'convidar'])
+            ->middleware('throttle:10,60')->name('profissionais.convidar');
+        Route::delete('profissionais/convites/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'cancelarConvite'])->whereNumber('id')->name('profissionais.convites.destroy');
+        Route::patch('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'alterar'])->whereNumber('id')->name('profissionais.alterar');
+        Route::delete('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'revogar'])->whereNumber('id')->name('profissionais.revogar');
+    });
+
+/*
+ * PR C4 · ADR 0474 D5: a associação vê, na ficha, os profissionais indicados e o que escreveram no plano.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::get('associadas/{id}/profissionais', \Modules\Associacoes\Http\Controllers\ProfissionaisDoAssociadoController::class)
+            ->whereNumber('id')->name('associadas.profissionais');
     });
 
 /*
