@@ -20,7 +20,8 @@ related_us: [US-SELL-066]
 # Charter — Nova devolução · origem (`/sell-return/create`)
 
 > Etapa 1 do protótipo Devolução V3.2 ("Origem da devolução", modo venda). O registro da
-> devolução segue em `SellReturn/Add` ([Add.charter.md](Add.charter.md)).
+> devolução segue no registro das ocorrências, `SellReturn/Ocorrencias/Registrar`
+> ([Registrar.charter.md](Ocorrencias/Registrar.charter.md)), desde o passo 4 da ADR 0465.
 
 **Permissão:** `access_sell_return · access_own_sell_return` · **Casos:** [Create.casos.md](Create.casos.md)
 

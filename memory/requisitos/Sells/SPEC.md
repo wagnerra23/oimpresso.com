@@ -1495,9 +1495,9 @@ Perceived performance no `Sells/Create`: skeleton inicial enquanto carrega + alv
 
 ### US-SELL-066 · Devolução de venda em React — lista e registro (`/sell-return`)
 
-**Implementado em:** `resources/js/Pages/SellReturn/Index.tsx` · `resources/js/Pages/SellReturn/Add.tsx` · `app/Http/Controllers/SellReturnController.php` (`index()`, `add()`)
+**Implementado em:** `resources/js/Pages/SellReturn/Ocorrencias/Index.tsx` · `resources/js/Pages/SellReturn/Ocorrencias/Registrar.tsx` · `app/Http/Controllers/DevolucaoVendaController.php` (desde 2026-12-03, ADR 0465 onda 1 passo 4: as telas `SellReturn/Index` e `SellReturn/Add` saíram e `SellReturnController@index`/`add` só redirecionam)
 
-**Testado em:** `tests/Feature/Sells/SellReturnIndexContratoTest.php` · `tests/Feature/Sells/SellReturnAddContratoTest.php` (UC-SRADD-01..06, lane `sells-pest.yml`).
+**Testado em:** `tests/Feature/Domain/Devolucao/DevolucaoVendaTelasContratoTest.php` (lane `domain-pest.yml`) · `tests/Feature/Sells/SellReturnAddContratoTest.php` (store, lane `sells-pest.yml`).
 
 > owner: wagner · priority: p2 · estimate: 0h · type: story
 > blocked_by: —
@@ -1513,7 +1513,7 @@ Perceived performance no `Sells/Create`: skeleton inicial enquanto carrega + alv
 - [x] Venda de outra empresa = 404; sem permissão = 403 (Tier 0, ADR 0093).
 - [ ] Motivo da devolução (R3) e aviso de item sob medida (R4) — exigem mudar o `store()` ou dado que o produto não guarda.
 
-- Charters: [`SellReturn/Index.charter.md`](../../../resources/js/Pages/SellReturn/Index.charter.md) · [`SellReturn/Add.charter.md`](../../../resources/js/Pages/SellReturn/Add.charter.md) · runbook: [RUNBOOK-sell-return-add.md](RUNBOOK-sell-return-add.md)
+- Charters: [`SellReturn/Ocorrencias/Index.charter.md`](../../../resources/js/Pages/SellReturn/Ocorrencias/Index.charter.md) · [`SellReturn/Ocorrencias/Registrar.charter.md`](../../../resources/js/Pages/SellReturn/Ocorrencias/Registrar.charter.md) · runbook: [RUNBOOK-sell-return-add.md](RUNBOOK-sell-return-add.md)
 
 ### US-SELL-067 · Orçamento guarda o custo do dia em cada linha (UC-FLX-33)
 

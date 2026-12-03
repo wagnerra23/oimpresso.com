@@ -118,6 +118,7 @@ function dvtSessao(User $user): array
             'time_format' => 24,
             'currency_precision' => 2,
             'quantity_precision' => 2,
+            'enabled_modules' => [],
         ],
         'currency' => ['thousand_separator' => '.', 'decimal_separator' => ',', 'symbol' => 'R$', 'code' => 'BRL'],
     ];

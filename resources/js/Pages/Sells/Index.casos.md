@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-11-21"
+last_run: "2026-12-03"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-03 (G-6, ADR 0465 onda 1 passo 4): `SellsTabelaUnificada.tsx` só trocou o link
+do item "Devolução" das ações da venda de `/sell-return/add/{id}` para `/vendas/devolucoes/venda/{id}` (UC-S11,
+coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda. -->
 
 > ℹ️ **`last_run` segue 2026-11-21 (G-6), onda 4 da paridade com o protótipo: cabeçalho e linha de filtros.** A
 > busca ⌘K voltou ao cabeçalho; na linha de filtros entrou o campo de busca do protótipo, ligado ao mesmo `q` que a paleta
