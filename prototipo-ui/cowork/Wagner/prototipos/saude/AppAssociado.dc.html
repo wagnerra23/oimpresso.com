@@ -338,7 +338,7 @@ body{margin:0}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Aula ao vivo em grupo</h2><span class="aa-tag acc">6 vagas</span></div>
         <span class="aa-row"><span class="aa-ico">{{ ic.video }}</span><span><strong style="display:block">Pilates no solo, adaptado</strong><span class="aa-dim">Terça, 19h · online · com [FISIOTERAPEUTA]</span></span></span>
         <a class="aa-bt p w" href="#">Quero participar</a>
-        <span class="aa-dim">Já está incluída na sua mensalidade da associação. Câmera ligada só se você quiser.</span>
+        <span class="aa-dim">Já está incluída na sua mensalidade. Antes da primeira aula, uma avaliação com o fisioterapeuta.</span>
         <a class="aa-link plano" href="#grupos">Ver todas as aulas e grupos<span class="aa-chev" aria-hidden="true"></span></a>
       </div>
       <div class="aa-intro">{{ ic.info }}<span>Sentiu dor forte, tontura ou falta de ar? Pare e <a href="#">avise o fisioterapeuta</a>. Programa de [FISIOTERAPEUTA] · CREFITO [Nº].</span></div>
@@ -354,7 +354,7 @@ body{margin:0}
         <span class="nome">Pilates no solo, adaptado</span>
         <span class="dados" style="position:relative">Terça, 09/12 · 19h · 50 min · com [FISIOTERAPEUTA]</span>
         <a class="aa-bt w" href="#" style="background:var(--surface);color:var(--aa-ink);position:relative">{{ ic.video }}Entrar na aula</a>
-        <span style="font-size:15px;opacity:.9;position:relative">O botão acende 10 minutos antes. Câmera e microfone começam desligados, e só o fisioterapeuta vê você.</span>
+        <span style="font-size:15px;opacity:.9;position:relative">O botão acende 10 minutos antes. Sua câmera fica ligada só para o fisioterapeuta ver o exercício. Os outros não veem você.</span>
       </div>
       <p class="aa-sec">Aulas desta semana</p>
       <div class="aa-card" style="padding:8px 20px">
@@ -366,9 +366,9 @@ body{margin:0}
       <div class="aa-card">
         <span class="aa-row"><span class="aa-ico">{{ ic.users }}</span><span><strong style="display:block;font-size:18px">Entender a dor</strong><span class="aa-dim">8 encontros com [PSICÓLOGA] · quartas, 18h</span></span></span>
         <p>Conversa em grupo para lidar com a dor, o sono e o cansaço no dia a dia.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="aa-tag acc">Começa 07/01</span><span class="aa-tag acc">12 vagas</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="aa-tag acc">Começa 07/01</span><span class="aa-tag acc">10 vagas</span></div>
         <a class="aa-bt p w" href="#">Quero participar</a>
-        <span class="aa-dim">Não substitui o seu tratamento.</span>
+        <div class="aa-rodcard">{{ ic.check }}<span>Antes do primeiro encontro, todos aceitam o combinado do grupo: ninguém grava e o que é dito fica ali. Não substitui o seu tratamento.</span></div>
       </div>
       <a class="aa-link" href="#descontos"><span class="aa-row"><span class="aa-ico">{{ ic.flask }}</span><span><strong style="display:block">Coleta em grupo</strong><span class="aa-dim" style="font-weight:400">Sábado, 13/12 · 7h–9h · você está inscrita</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
     </sc-if>
@@ -424,9 +424,10 @@ body{margin:0}
     <sc-if value="{{ v.aposentadoria }}" hint-placeholder-val="{{ false }}">
       <div class="aa-intro">{{ ic.info }}<span>Conta só o tempo, pela lei da pessoa com deficiência (LC 142). O valor e o grau, o advogado e o INSS confirmam.</span></div>
       <div class="aa-card aa-heroi">
-        <span class="aa-dim">Seu tempo de contribuição</span>
+        <span class="aa-row" style="justify-content:space-between;gap:8px"><span class="aa-dim">Seu tempo de contribuição</span><span class="aa-tag acc">Estimativa</span></span>
         <span class="aa-big">20 anos <small>registrados no INSS</small></span>
         <span class="aa-row" style="gap:8px;flex-wrap:wrap"><span class="aa-tag acc">12 com deficiência</span><span class="aa-tag acc">8 sem deficiência</span></span>
+        <a class="aa-lin" href="#" style="color:inherit;text-decoration:none;border-top:1px solid var(--border-2);padding-top:12px;min-height:48px"><span><span class="aa-dim" style="display:block">Tenho a deficiência desde</span><strong>dezembro de 2014</strong></span><span class="aa-row" style="gap:4px;color:var(--aa-acc);font-weight:600">Alterar<span class="aa-chev" aria-hidden="true"></span></span></a>
       </div>
       <div class="aa-card" style="padding-bottom:16px">
         <h2>Quanto falta</h2>
@@ -439,7 +440,7 @@ body{margin:0}
             </div>
           </sc-for>
         </div>
-        <div class="aa-rodcard">{{ ic.landmark }}<span>Quem define o grau é a avaliação do INSS, com perícia e assistente social. Por isso o app mostra os três.</span></div>
+        <div class="aa-rodcard">{{ ic.landmark }}<span>É uma estimativa. O grau e a data da deficiência quem define é a avaliação do INSS, com perícia e assistente social. Por isso o app mostra os três.</span></div>
       </div>
       <a class="aa-link" href="#documentos"><span class="aa-row"><span class="aa-ico">{{ ic.file }}</span><span><strong style="display:block">Extrato do INSS (CNIS)</strong><span class="aa-dim" style="font-weight:400">Lido em 28/11 · 6 vínculos</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
       <p class="aa-nota-rod">O advogado da associação confere o tempo, calcula o valor e diz o melhor caminho. Ele só vê esta conta se você enviar. A associação não vê.</p>
@@ -455,6 +456,7 @@ body{margin:0}
           <li>Entre no Meu INSS, pelo aplicativo ou pelo site.</li>
           <li>Toque em "Extrato de contribuição (CNIS)".</li>
           <li>Baixe o PDF e envie aqui.</li>
+          <li>Diga desde quando você tem a deficiência (mês e ano). Pode ser aproximado.</li>
         </ol>
         <a class="aa-bt w" href="#">Abrir o Meu INSS{{ ic.ext }}</a>
         <a class="aa-bt p w" href="#">{{ ic.download }}Enviar o extrato</a>
@@ -660,7 +662,7 @@ class Component extends DCLogic {
       permissoes: [['Ver meus documentos', true], ['Ver as etapas do laudo', true], ['Ver a evolução da equipe', true], ['Escrever no meu plano de cuidado', true], ['Ver meu diário e meus remédios', false]].map((p) => ({ r: p[0], on: p[1] ? 'true' : 'false' })),
       equipe: [['[FISIOTERAPEUTA]', 'vê documentos e diário'], ['[PSICÓLOGA]', 'vê as etapas do laudo']].map((e, i) => ({ n: e[0], d: e[1], ic: [IC.act, IC.brain][i] })),
       exercicios: [['Respiração com os braços', '2 min · sentada'], ['Ponte no solo', '2 séries de 8 · devagar'], ['Alongamento do pescoço', '30 segundos de cada lado'], ['Caminhada leve', '8 min · no seu ritmo']].map((x, i) => ({ n: x[0], d: x[1], ic: [IC.windL, IC.act, IC.user, IC.foot][i] })),
-      aulas: [['Pilates adaptado', 'Terça, 19h · online', 'Inscrita'], ['Alongamento', 'Quinta, 10h · online', '4 vagas'], ['Caminhada', 'Sábado, 8h · na praça', '9 vagas']].map((a) => ({ n: a[0], d: a[1], s: a[2], tom: a[2] === 'Inscrita' ? 'pos' : 'acc' })),
+      aulas: [['Pilates adaptado', 'Terça, 19h · online', 'Inscrita'], ['Alongamento', 'Quinta, 10h · online', '4 vagas'], ['Caminhada', 'Sábado, 8h · na praça', '5 vagas']].map((a) => ({ n: a[0], d: a[1], s: a[2], tom: a[2] === 'Inscrita' ? 'pos' : 'acc' })),
       parceiros: [['[Laboratório 1]', 'até 30%', 'Hemograma, vitamina D, tireoide e outros · Centro · seg a sáb'], ['[Laboratório 2]', '20%', 'Todos os exames de sangue · Bairro [X] · coleta em casa por taxa']].map((p) => ({ n: p[0], desc: p[1], d: p[2] })),
       itensExame:[['Hemoglobina', '13,2 g/dL'], ['Ferritina', '45 ng/mL']].map((i) => ({ n: i[0], v: i[1] })),
       remedios: [['[REMÉDIO 1]', 'Desde 28/11 · da receita enviada'], ['[REMÉDIO 2]', 'Desde 10/08 · digitado por você']].map((r) => ({ n: r[0], d: r[1] })),
