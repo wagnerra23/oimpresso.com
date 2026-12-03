@@ -14,14 +14,15 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 196 arquivos em 17 papéis.
+**Total mapeado:** 202 arquivos em 18 papéis.
 
-## Controllers — 23
+## Controllers — 24
 
 - [AssembleiasController.php](../../../Modules/Associacoes/Http/Controllers/AssembleiasController.php)
 - [AssociacoesController.php](../../../Modules/Associacoes/Http/Controllers/AssociacoesController.php)
 - [AssociadasController.php](../../../Modules/Associacoes/Http/Controllers/AssociadasController.php)
 - [CadastroPeloLinkController.php](../../../Modules/Associacoes/Http/Controllers/CadastroPeloLinkController.php)
+- [CadastroVivaFibroController.php](../../../Modules/Associacoes/Http/Controllers/CadastroVivaFibroController.php)
 - [CarteirinhaController.php](../../../Modules/Associacoes/Http/Controllers/CarteirinhaController.php)
 - [ConferirCarteirinhaController.php](../../../Modules/Associacoes/Http/Controllers/ConferirCarteirinhaController.php)
 - [DataController.php](../../../Modules/Associacoes/Http/Controllers/DataController.php)
@@ -46,7 +47,7 @@ module: Associacoes
 
 - [AssociacoesLiberado.php](../../../Modules/Associacoes/Http/Middleware/AssociacoesLiberado.php)
 
-## Services — 37
+## Services — 38
 
 - [AgregadoDaPlataforma.php](../../../Modules/Associacoes/Services/AgregadoDaPlataforma.php)
 - [AlcanceMrosc.php](../../../Modules/Associacoes/Services/AlcanceMrosc.php)
@@ -57,6 +58,7 @@ module: Associacoes
 - [AvisosDoAssociado.php](../../../Modules/Associacoes/Services/AvisosDoAssociado.php)
 - [BibliotecaDeLeis.php](../../../Modules/Associacoes/Services/BibliotecaDeLeis.php)
 - [CadastroPeloLink.php](../../../Modules/Associacoes/Services/CadastroPeloLink.php)
+- [CadastroVivaFibro.php](../../../Modules/Associacoes/Services/CadastroVivaFibro.php)
 - [CarteirinhaConferivel.php](../../../Modules/Associacoes/Services/CarteirinhaConferivel.php)
 - [CobrancaVivaFibro.php](../../../Modules/Associacoes/Services/CobrancaVivaFibro.php)
 - [CompletarDossies.php](../../../Modules/Associacoes/Services/CompletarDossies.php)
@@ -103,7 +105,11 @@ module: Associacoes
 
 - [ProcessarCadastroPeloLink.php](../../../Modules/Associacoes/Jobs/ProcessarCadastroPeloLink.php)
 
-## Console / Commands — 6
+## Events / Listeners — 1
+
+- [EmitirNfseDaMensalidadeVivaFibro.php](../../../Modules/Associacoes/Listeners/EmitirNfseDaMensalidadeVivaFibro.php)
+
+## Console / Commands — 7
 
 - [AvisosDoAssociadoCommand.php](../../../Modules/Associacoes/Console/AvisosDoAssociadoCommand.php)
 - [CompletarDossiesCommand.php](../../../Modules/Associacoes/Console/CompletarDossiesCommand.php)
@@ -111,6 +117,7 @@ module: Associacoes
 - [ImportarDocumentosCommand.php](../../../Modules/Associacoes/Console/ImportarDocumentosCommand.php)
 - [ImportarPesquisaScCommand.php](../../../Modules/Associacoes/Console/ImportarPesquisaScCommand.php)
 - [SemearRedeCommand.php](../../../Modules/Associacoes/Console/SemearRedeCommand.php)
+- [VivaFibroCicloCommand.php](../../../Modules/Associacoes/Console/VivaFibroCicloCommand.php)
 
 ## Providers — 2
 
@@ -121,7 +128,7 @@ module: Associacoes
 
 - [web.php](../../../Modules/Associacoes/Routes/web.php)
 
-## Migrations (schema) — 16
+## Migrations (schema) — 17
 
 - [2026_11_13_000001_create_assoc_tables.php](../../../Modules/Associacoes/Database/Migrations/2026_11_13_000001_create_assoc_tables.php)
 - [2026_11_13_000060_create_assoc_portal_tokens_table.php](../../../Modules/Associacoes/Database/Migrations/2026_11_13_000060_create_assoc_portal_tokens_table.php)
@@ -137,6 +144,7 @@ module: Associacoes
 - [2026_12_03_000001_create_assoc_avisos_table.php](../../../Modules/Associacoes/Database/Migrations/2026_12_03_000001_create_assoc_avisos_table.php)
 - [2026_12_03_000101_add_ativacao_to_assoc_mapa.php](../../../Modules/Associacoes/Database/Migrations/2026_12_03_000101_add_ativacao_to_assoc_mapa.php)
 - [2026_12_03_000201_add_gestao_completa_to_assoc.php](../../../Modules/Associacoes/Database/Migrations/2026_12_03_000201_add_gestao_completa_to_assoc.php)
+- [2026_12_03_000301_corrige_ciclo_dos_planos_vivafibro.php](../../../Modules/Associacoes/Database/Migrations/2026_12_03_000301_corrige_ciclo_dos_planos_vivafibro.php)
 - [2026_12_03_100001_add_cadastro_codigo_to_assoc_associacoes.php](../../../Modules/Associacoes/Database/Migrations/2026_12_03_100001_add_cadastro_codigo_to_assoc_associacoes.php)
 - [2026_12_03_100002_create_assoc_cadastros_pendentes.php](../../../Modules/Associacoes/Database/Migrations/2026_12_03_100002_create_assoc_cadastros_pendentes.php)
 
@@ -228,9 +236,9 @@ module: Associacoes
 - [MeusProfissionais.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.casos.md)
 - [Painel.casos.md](../../../resources/js/Pages/Associacoes/Painel.casos.md)
 
-## Testes (Pest) — 21
+## Testes (Pest) — 22
 
-- 21 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
+- 22 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 8
