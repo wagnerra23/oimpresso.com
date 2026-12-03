@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [E, W]
 decided_at: "2026-12-03"
-module: Financeiro
+module: financeiro
 quarter: 2026-Q4
 tags: [financeiro, relatorios, dre, impostos, estoque, producao, conservacao, multi-tenant]
 supersedes: []
