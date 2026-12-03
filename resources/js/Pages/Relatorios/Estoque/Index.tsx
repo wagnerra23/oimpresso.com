@@ -61,8 +61,8 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
     </div>
   );
 
-  const th = 'px-3 py-2 font-semibold';
-  const num = 'px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap';
+  const th = 'px-[10px] py-[7px] font-semibold';
+  const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
   const colunas = 5 + (mostra_preco ? 1 : 0) + 1 + (mostra_valor ? 3 : 0) + 3;
   const totais: { rotulo: string; valor: string; testid?: string }[] = [
     { rotulo: 'Estoque', valor: qtd(rodape.estoque) },
@@ -93,9 +93,9 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Estoque por produto e local, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className={`${th} text-left`}>SKU</th>
                 <th scope="col" className={`${th} text-left`}>Produto</th>
@@ -121,11 +121,11 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
                 <tr><td colSpan={colunas} className="px-3 py-6 text-center text-muted-foreground">Nenhum produto com os filtros escolhidos.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.local}-${i}`} className={l.alerta ? 'border-t bg-destructive/10' : 'border-t'}>
-                  <td className="px-3 py-2 font-mono text-xs">{l.sku}</td>
-                  <td className="px-3 py-2">{l.produto}</td>
-                  <td className="px-3 py-2">{l.variacao}</td>
-                  <td className="px-3 py-2">{l.categoria}</td>
-                  <td className="px-3 py-2">{l.local}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
+                  <td className="px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px]">{l.variacao}</td>
+                  <td className="px-[10px] py-[5px]">{l.categoria}</td>
+                  <td className="px-[10px] py-[5px]">{l.local}</td>
                   {mostra_preco ? <td className={num}>{dinheiro(l.preco)}</td> : null}
                   <td className={num}>{l.estoque === null ? '--' : qtd(l.estoque, l.unidade)}</td>
                   {mostra_valor ? (

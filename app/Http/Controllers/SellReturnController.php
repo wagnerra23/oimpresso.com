@@ -702,7 +702,7 @@ class SellReturnController extends Controller
 
                 DB::beginTransaction();
 
-                $sell_return = $this->transactionUtil->addSellReturn($input, $business_id, $user_id);
+                $sell_return = $this->transactionUtil->addSellReturn($input, $business_id, $user_id, true, 'tela');
 
                 $receipt = $this->receiptContent($business_id, $sell_return->location_id, $sell_return->id);
 
@@ -844,32 +844,14 @@ class SellReturnController extends Controller
                         );
                     }
 
-                    $sell_lines = TransactionSellLine::where('transaction_id',
-                                                $sell_return->return_parent_id)
-                                        ->get();
-
-                    $transaction_payments = $sell_return->payment_lines;
-
-                    foreach ($sell_lines as $sell_line) {
-                        if ($sell_line->quantity_returned > 0) {
-                            $quantity = 0;
-                            $quantity_before = $this->transactionUtil->num_f($sell_line->quantity_returned);
-
-                            $sell_line->quantity_returned = 0;
-                            $sell_line->save();
-
-                            //update quantity sold in corresponding purchase lines
-                            $this->transactionUtil->updateQuantitySoldFromSellLine($sell_line, 0, $quantity_before);
-
-                            // Update quantity in variation location details
-                            $this->productUtil->updateProductQuantity($sell_return->location_id, $sell_line->product_id, $sell_line->variation_id, 0, $quantity_before);
-                        }
-                    }
-
-                    $sell_return->delete();
-                    foreach ($transaction_payments as $payment) {
-                        event(new TransactionPaymentDeleted($payment));
-                    }
+                    // ADR 0465 (onda 1, passo 2): excluir a devolução = cancelar todas as ocorrências
+                    // efetivadas da venda. O serviço desfaz a quantidade devolvida e o estoque pelas
+                    // mesmas funções de antes, exclui o sell_return e avisa a exclusão dos pagamentos.
+                    app(\App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda::class)->excluirDevolucao(
+                        (int) $business_id,
+                        (int) $sell_return->id,
+                        'Devolução excluída pela tela de devoluções.'
+                    );
                 }
 
                 DB::commit();

@@ -55,7 +55,7 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
     </div>
   );
 
-  const th = 'px-3 py-2 text-left font-semibold';
+  const th = 'px-[10px] py-[7px] text-left font-semibold';
   const colunas = mostra_lote ? 9 : 8;
 
   return (
@@ -76,9 +76,9 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Vendas por produto com compra, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className={th}>Produto</th>
                 <th scope="col" className={th}>SKU</th>
@@ -88,7 +88,7 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
                 <th scope="col" className={th}>Compra</th>
                 {mostra_lote ? <th scope="col" className={th}>Lote</th> : null}
                 <th scope="col" className={th}>Fornecedor</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Qtd.</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Qtd.</th>
               </tr>
             </thead>
             <tbody>
@@ -96,15 +96,15 @@ function VendasComCompraIndex({ linhas, paginacao, filtros, mostra_lote, cliente
                 <tr><td colSpan={colunas} className="px-3 py-6 text-center text-muted-foreground">Nenhuma venda no período.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${l.sku}-${i}`} className="border-t">
-                  <td className="px-3 py-2">{l.produto}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.sku}</td>
-                  <td className="px-3 py-2">{l.cliente}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.venda}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{l.data}</td>
-                  <td className={l.estoque_inicial ? 'px-3 py-2 text-xs italic text-muted-foreground' : 'px-3 py-2 font-mono text-xs'}>{l.compra}</td>
-                  {mostra_lote ? <td className="px-3 py-2 font-mono text-xs">{l.lote}</td> : null}
-                  <td className="px-3 py-2">{l.fornecedor}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{`${formatDecimalPtBR(Number(l.quantidade), 2)} ${l.unidade}`.trim()}</td>
+                  <td className="px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
+                  <td className="px-[10px] py-[5px]">{l.cliente}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.venda}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
+                  <td className={l.estoque_inicial ? 'px-[10px] py-[5px] text-xs italic text-muted-foreground' : 'px-[10px] py-[5px] font-mono text-xs'}>{l.compra}</td>
+                  {mostra_lote ? <td className="px-[10px] py-[5px] font-mono text-xs">{l.lote}</td> : null}
+                  <td className="px-[10px] py-[5px]">{l.fornecedor}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{`${formatDecimalPtBR(Number(l.quantidade), 2)} ${l.unidade}`.trim()}</td>
                 </tr>
               ))}
             </tbody>

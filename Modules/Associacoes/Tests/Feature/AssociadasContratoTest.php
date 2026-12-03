@@ -201,7 +201,7 @@ it('UC-ASSOCI-03 · representante vê e cadastra só na associação dele', func
     expect(Associada::query()->where('contact_id', $contato)->exists())->toBeTrue();
 });
 
-it('UC-ASSOCI-04 · celular sai mascarado; na empresa da plataforma, quem não representa a associação não vê a linha (nem com aceite antigo de rede)', function () {
+it('UC-ASSOCI-04 · celular sai mascarado; na empresa da plataforma, o superadmin vê a linha (acesso geral) e o aceite antigo de rede não muda nada', function () {
     $celular = '48912345678';
     $contato = assocdContato($this->b98, $this->diretoria->id, $celular);
     $associada = assocdAssociada($this->b98, (int) $this->a->id, $contato);
@@ -212,9 +212,9 @@ it('UC-ASSOCI-04 · celular sai mascarado; na empresa da plataforma, quem não r
         'versao' => '1', 'concedido_em' => now()->subMonth(), 'canal' => 'cadastro',
     ]);
 
-    // ADR 0469: a plataforma (o superadmin, o Admin pelo Gate::before) não vê a linha — só o agregado.
+    // Decisão do [W] em 2026-12-03: o superadmin da plataforma tem acesso geral; o celular segue mascarado.
     assocdComo($this, $this->diretoria);
-    expect(collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id))->toBeNull()
+    expect(collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id))->not->toBeNull()
         ->and(json_encode(assocdLista($this)))->not->toContain($celular);
 
     // O representante da associação vê o nome, com o celular mascarado.
@@ -373,7 +373,7 @@ it('UC-ASSOCI-09 · a tela gera e revoga o link + PIN da área da associada; a l
         ->and(PortalAssociada::withoutGlobalScopes()->where('associada_id', $associada->id)->count())->toBe(2);
 });
 
-it('ADR 0469 · dossiê do paciente na empresa da plataforma: só o representante abre; o aceite antigo de rede não abre nada', function () {
+it('dossiê do paciente na empresa da plataforma: o representante e o superadmin abrem (com registro); o aceite antigo de rede não abre nada', function () {
     $associada = assocdAssociada($this->b98, (int) $this->a->id, assocdContato($this->b98, $this->diretoria->id));
     // SUPERADMIN: fixture do aceite antigo `visivel_rede` (gravado antes da ADR 0469).
     ConsentimentoAssociada::withoutGlobalScopes()->create([
@@ -381,9 +381,10 @@ it('ADR 0469 · dossiê do paciente na empresa da plataforma: só o representant
         'versao' => '1', 'concedido_em' => now()->subMonth(), 'canal' => 'cadastro',
     ]);
 
-    // A plataforma (superadmin) não abre o nome: 403, nunca erro.
+    // Decisão do [W] em 2026-12-03: o superadmin da plataforma abre, e a abertura fica registrada.
     assocdComo($this, $this->diretoria);
-    $this->get('/associacoes/associadas/'.$associada->id.'/dossie')->assertForbidden();
+    $this->get('/associacoes/associadas/'.$associada->id.'/dossie')->assertOk();
+    expect(\Spatie\Activitylog\Models\Activity::query()->where('event', 'dossie_aberto_plataforma')->where('subject_id', $associada->id)->exists())->toBeTrue();
 
     // Quem representa a associação abre.
     assocdComo($this, $this->repA);

@@ -9,16 +9,12 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Juridico\Entities\Advogado;
-use Modules\Juridico\Entities\Assinatura;
 use Modules\Juridico\Entities\Caso;
-use Modules\Juridico\Entities\Cnis;
-use Modules\Juridico\Entities\Documento;
 use Modules\Juridico\Entities\Prazo;
+use Modules\Juridico\Services\AcoesDoCaso;
 use Modules\Juridico\Services\DossieDoCaso;
 use Modules\Juridico\Services\JuridicoAcesso;
-use Modules\Juridico\Services\ModelosJuridicos;
 use Modules\Juridico\Services\RegistroDeAcesso;
-use Modules\Juridico\Services\SimulacaoDoCaso;
 use Modules\LinhaCuidado\Services\PacientesDaLinha;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
@@ -38,7 +34,7 @@ class CasosController extends Controller
         private readonly PacientesDaLinha $pacientes,
         private readonly DossieDoCaso $dossie,
         private readonly RegistroDeAcesso $registro,
-        private readonly SimulacaoDoCaso $simulacao,
+        private readonly AcoesDoCaso $acoes,
     ) {}
 
     public function index(Request $request): Response
@@ -97,9 +93,6 @@ class CasosController extends Controller
         $this->registro->doCaso($caso, $user, 'caso_visto');
         $this->registro->doCaso($caso, $user, 'dossie_visto', ['partes' => (array) $caso->autorizacao->escopo]);
 
-        $documentos = Documento::query()->with('assinaturas')->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByDesc('id')->get();
-        $prazos = Prazo::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByRaw('cumprido_em is not null')->orderBy('vence_em')->get();
-
         return Inertia::render('Juridico/CasoDoAssociado', [
             'caso' => [
                 'id' => $caso->id,
@@ -116,43 +109,7 @@ class CasosController extends Controller
             'situacoes' => $this->opcoes('juridico.situacoes_caso'),
             'dossie' => $this->dossie->partes($caso),
             'pode_importar_cnis' => $caso->autorizacao->libera('cnis'),
-            'simulacao' => $this->simulacao($request, $caso),
-            'destinos' => $this->opcoes('juridico.destinos_exportacao'),
-            'modelos' => collect(ModelosJuridicos::CAMPOS)->map(fn ($campos, $k) => [
-                'valor' => $k,
-                'rotulo' => (string) config("juridico.modelos.{$k}.rotulo", $k),
-                'campos' => collect($campos)->map(fn ($r, $c) => ['campo' => $c, 'rotulo' => $r])->values()->all(),
-            ])->values()->all(),
-            'poderes_padrao' => ModelosJuridicos::PODERES_PADRAO,
-            'documentos' => $documentos->map(fn (Documento $d) => [
-                'id' => $d->id,
-                'modelo' => (string) config("juridico.modelos.{$d->modelo}.rotulo", $d->modelo),
-                'criado_em' => $d->created_at?->toDateString(),
-                'hash' => $d->texto_hash,
-                'assinantes' => collect($d->assinantes())->map(function (string $papel) use ($d) {
-                    /** @var Assinatura|null $a */
-                    $a = $d->assinaturas->firstWhere('papel', $papel);
-
-                    return [
-                        'papel' => $papel,
-                        'assinado' => $a !== null,
-                        'titular' => $a?->certificado_titular,
-                        'em' => $a?->created_at?->toDateString(),
-                        'cadeia_verificada' => $a?->cadeia_verificada,
-                    ];
-                })->values()->all(),
-            ])->values()->all(),
-            'tipos_prazo' => collect((array) config('juridico.tipos_prazo'))->map(fn ($t, $k) => ['valor' => $k, 'rotulo' => $t['rotulo'], 'contagem' => $t['contagem']])->values()->all(),
-            'prazos' => $prazos->map(fn (Prazo $p) => [
-                'id' => $p->id,
-                'tipo' => $p->tipo,
-                'descricao' => $p->descricao,
-                'inicio' => $p->inicio->toDateString(),
-                'dias' => $p->dias,
-                'contagem' => $p->contagem,
-                'vence_em' => $p->vence_em->toDateString(),
-                'cumprido_em' => $p->cumprido_em?->toDateString(),
-            ])->values()->all(),
+            ...$this->acoes->props($request, $caso, $caso->autorizacao->libera('cnis')),
         ]);
     }
 
@@ -190,26 +147,6 @@ class CasosController extends Controller
      *
      * @return array<string, mixed>|null
      */
-    private function simulacao(Request $request, Caso $caso): ?array
-    {
-        if (! $request->filled('sexo') || ! $caso->autorizacao->libera('cnis')) {
-            return null;
-        }
-        $leitura = Cnis::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->orderByDesc('id')->first();
-        if ($leitura === null) {
-            return ['erro' => 'Leia o CNIS antes de simular.'];
-        }
-        $sexo = (string) $request->query('sexo');
-        $idade = $request->filled('idade') && ctype_digit((string) $request->query('idade')) ? (int) $request->query('idade') : null;
-        $seqs = array_values(array_map('intval', array_filter((array) $request->query('deficiencia', []), 'is_numeric')));
-        try {
-            return $this->simulacao->simular((array) $leitura->vinculos, $seqs, $sexo, $idade, (string) ($leitura->resumo['referencia'] ?? now()->toDateString()))
-                + ['sexo' => strtoupper($sexo), 'deficiencia' => $seqs];
-        } catch (\InvalidArgumentException $e) {
-            return ['erro' => $e->getMessage()];
-        }
-    }
-
     /** @return list<array{valor: string, rotulo: string}> */
     private function opcoes(string $chave): array
     {

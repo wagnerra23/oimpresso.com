@@ -30,6 +30,8 @@ class Acesso extends Model
         'cnis_importado', 'exportado',
         'documento_gerado', 'documento_baixado', 'documento_assinado',
         'prazo_criado', 'prazo_cumprido',
+        // Modo escritório (lote J2 · ADR 0468).
+        'caso_aberto', 'matriz_ligada', 'prova_enviada', 'prova_baixada', 'provas_vistas',
     ];
 
     public const UPDATED_AT = null;

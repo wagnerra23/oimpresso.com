@@ -20,6 +20,7 @@ use InvalidArgumentException;
  * @property string                          $origem
  * @property \Illuminate\Support\Carbon|null $data_documento
  * @property string|null                     $arquivo
+ * @property string|null                     $sha256
  * @property string|null                     $texto_lido
  * @property string                          $leitura
  * @property int|null                        $conferida_por
@@ -37,7 +38,7 @@ class Prova extends Model
 
     protected $attributes = ['leitura' => 'pendente', 'origem' => 'escritorio'];
 
-    protected $fillable = ['business_id', 'caso_id', 'tipo', 'titulo', 'origem', 'data_documento', 'arquivo', 'texto_lido', 'leitura', 'conferida_por', 'conferida_em'];
+    protected $fillable = ['business_id', 'caso_id', 'tipo', 'titulo', 'origem', 'data_documento', 'arquivo', 'sha256', 'texto_lido', 'leitura', 'conferida_por', 'conferida_em'];
 
     protected $casts = [
         'caso_id' => 'integer',

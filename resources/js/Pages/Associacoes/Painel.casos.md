@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 ---
 
 # Casos de Uso & Aceite — Associacoes/Painel
@@ -133,6 +133,8 @@ last_run: "2026-12-02"
 - **[BACKLOG]** Unificar a regra de pendência com o Service da onda 3 (tela de associações).
 
 ## Trilha do tempo
+- 2026-12-03 · [CC] avaliação pós-deploy do #11864: coluna Plano ganha pl-4 — o traço de Planos ativos (à direita) encostava no de Plano. Nenhum UC muda.
+- 2026-12-03 · [CC] avaliação pós-deploy: coluna Plano com respiro (pr-4) e traço dos vazios sempre em cinza, igual a Módulos ligados. Nenhum UC muda.
 - 2026-12-02 · [CC] lote T2 (ADR 0469, sem papel de rede): UC-PAINEL-06..08 reescritos para a plataforma (só superadmin, sem nome); UC-PAINEL-07 passa a ser o Admin da associação sem acesso; UC-PAINEL-09 novo (marca no registro de acesso); teste renomeado para `AgregadoDaPlataformaContratoTest`.
 - 2026-12-02 · [CC] lote T1 (ADR 0464): associadas e planos vêm do `AgregadoDaRede`; UC-PAINEL-06..08; UC-PAINEL-01 passa a conferir as chaves novas da linha.
 - 2026-12-01 · [CC] lote A2: US-ASSOC-004 fechada; UC-PAINEL-05 revalidado na lane `verticais-pest`.

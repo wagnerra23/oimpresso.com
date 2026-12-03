@@ -21,7 +21,8 @@ use Modules\Associacoes\Services\PedidoDeCarteirinha;
  *
  * Quem abre: empresa da sessão (ADR 0093) e alcance por associação (D4), com a mesma regra da
  * lista de associadas (ADR 0469, sem papel de rede): na empresa da associação, a equipe dela (e o
- * superadmin em suporte, com registro); na empresa da plataforma, só quem representa a associação.
+ * superadmin em suporte, com registro); na empresa da plataforma, quem representa a associação e o
+ * superadmin da plataforma (acesso geral decidido pelo [W] em 2026-12-03), sempre com registro.
  * O aceite `visivel_rede` não abre mais nada. Dado de saúde só com o aceite `dossie_saude` da própria associada.
  */
 class PacienteDossieController extends Controller
@@ -49,7 +50,13 @@ class PacienteDossieController extends Controller
             ->where('user_id', (int) $u->getAuthIdentifier())
             ->where('associacao_id', (int) $a->associacao_id)
             ->exists();
-        abort_unless($representa || ! $this->acesso->ehEmpresaDaPlataforma($biz), 403);
+        $plataforma = $this->acesso->ehEmpresaDaPlataforma($biz);
+        $geral = $plataforma && $u->can('superadmin');
+        abort_unless($representa || $geral || ! $plataforma, 403);
+        if ($geral && ! $representa) {
+            activity('associacoes')->causedBy($u)->performedOn($a)->event('dossie_aberto_plataforma')
+                ->log('Dossiê aberto pela administração da plataforma');
+        }
 
         $contato = $a->contato;
         $associacao = $a->associacao;
