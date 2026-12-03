@@ -17,8 +17,8 @@ use Throwable;
  */
 final class AnaliseDeTerceiros
 {
-    /** @var array<int, string|null> */
-    private static array $memo = [];
+    /** Memória por requisição/job (scoped): o worker da fila não guarda a resposta de ontem. */
+    private const MEMO = self::class.'.memo';
 
     public static function bloqueada(int $businessId): bool
     {
@@ -31,16 +31,27 @@ final class AnaliseDeTerceiros
         if ($businessId <= 0) {
             return null;
         }
-        if (! array_key_exists($businessId, self::$memo)) {
-            self::$memo[$businessId] = self::calcular($businessId);
+        $memo = self::memo();
+        if (! $memo->offsetExists($businessId)) {
+            $memo[$businessId] = self::calcular($businessId);
         }
 
-        return self::$memo[$businessId];
+        return $memo[$businessId];
     }
 
     public static function esquecer(): void
     {
-        self::$memo = [];
+        self::memo()->exchangeArray([]);
+    }
+
+    /** @return \ArrayObject<int, string|null> */
+    private static function memo(): \ArrayObject
+    {
+        if (! app()->bound(self::MEMO)) {
+            app()->scoped(self::MEMO, static fn () => new \ArrayObject);
+        }
+
+        return app(self::MEMO);
     }
 
     private static function calcular(int $businessId): ?string
@@ -71,7 +82,8 @@ final class AnaliseDeTerceiros
     private static function pacoteTem(int $businessId, string $flag): bool
     {
         $classe = \Modules\Superadmin\Entities\Subscription::class;
-        if (! class_exists($classe)) {
+        // Sem a tabela de assinaturas não há pacote nenhum (não é erro): a empresa não tem o Fisio.
+        if (! class_exists($classe) || ! Schema::hasTable('subscriptions')) {
             return false;
         }
         /** @var \Modules\Superadmin\Entities\Subscription|null $assinatura */
