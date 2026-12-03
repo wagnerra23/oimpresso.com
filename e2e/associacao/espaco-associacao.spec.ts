@@ -69,6 +69,9 @@ async function axeSemViolacaoSeria(page: Page, rotulo: string): Promise<void> {
 }
 
 async function tema(page: Page, escuro: boolean): Promise<void> {
+  // O body faz transição de cor ao trocar de tema e os títulos herdam essa cor: sem desligar a
+  // transição, o axe mede o contraste no meio dela (texto ainda escuro sobre card já escuro).
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
   await page.emulateMedia({ colorScheme: escuro ? 'dark' : 'light' });
   await page.evaluate((e) => {
     document.documentElement.classList.toggle('dark', e);
