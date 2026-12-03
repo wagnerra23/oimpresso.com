@@ -2,6 +2,7 @@
 
 namespace Modules\TerapiaOcupacional\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +45,8 @@ class Registro extends Model
     protected $fillable = ['business_id', 'plano_id', 'paciente_id', 'tipo', 'texto', 'modalidade', 'termo_id', 'retifica_id', 'autor_id', 'crefito_registro', 'crefito_uf'];
 
     protected $casts = [
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
+        'texto' => CifradoEmRepouso::class,
         'plano_id' => 'integer',
         'paciente_id' => 'integer',
         'retifica_id' => 'integer',

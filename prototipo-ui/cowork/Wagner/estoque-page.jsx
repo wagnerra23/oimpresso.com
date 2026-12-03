@@ -1,6 +1,9 @@
 // estoque-page.jsx — módulo Estoque (movimentações) no shell Cockpit V2.
 // Reconciliado com o vivo lido no main 2026-08-22 (StockAdjustment/StockTransfer Index+Create,
-// Estoque/Movimentacao.casos.md). Áreas: Painel · Ajustes · Transferências · Vencimentos · Contagem.
+// Estoque/Movimentacao.casos.md). Áreas: Painel · Movimentação · Ajustes · Transferências · Vencimentos · Contagem.
+// [W] 2026-12-03 (US-ESTOQUE-005): ajuste, transferência e diferença de contagem nascem PENDENTES
+// na Movimentação e só mexem no saldo depois de aprovados. Ajustes e Transferências viraram consulta.
+// A tela completa da Movimentação é do [L]: estoque-movimentacao/estoque-movimentacao.html.
 // Domínio em estoque-data.jsx · formulários/drawers/folha em estoque-forms.jsx · contagem em estoque-contagem.jsx.
 // IIFE — expõe window.EstoquePage.
 (() => {
@@ -85,14 +88,14 @@ function painelData(papel, base) {
     ],
     acoes: [
       ...(ctAbertas.length ? [{ id: "ct", tone: "peach", icon: "list", title: ctAbertas.length === 1 ? "Uma contagem aberta com " + divAbertas + " divergências" : ctAbertas.length + " contagens abertas",
-        sub: "Contagem aberta é foto que envelhece — fechar gera o ajuste e conserta o saldo.",
+        sub: "Contagem aberta é foto que envelhece — fechar manda a diferença para aprovação na Movimentação.",
         cta: { label: "Ver contagem" }, ir: { aba: "contagem" } }] : []),
       ...(vencidos.length ? [{ id: "vencido", tone: "grey", icon: "clock", title: vencidos.length + " lotes vencidos ainda somando saldo",
         sub: D.fmt(valorVencido) + " que o sistema conta e a prateleira não tem.",
         cta: { label: "Ver vencimentos", tone: "ghost" }, ir: { aba: "vencimentos" } }] : []),
       { id: "concluir", tone: "violet", icon: "truck", title: emAberto.length + " transferências sem mover saldo",
-        sub: D.fmt(valorAberto) + " em rota. Só o status terminal libera a venda no destino (R-XFER-005).",
-        cta: { label: "Ver em rota", tone: "ghost" }, ir: { aba: "transferencias", filtro: "in_transit" } },
+        sub: D.fmt(valorAberto) + " parado. Só a aprovação na Movimentação libera a venda no destino.",
+        cta: { label: "Ver na Movimentação", tone: "ghost" }, ir: { aba: "movimentacao" } },
     ],
   };
 }
@@ -115,7 +118,7 @@ function Painel({ papel, ajustes, transf, contagens, onIr }) {
           { label: "Contagem", icon: "list", tone: "warn", ir: { aba: "contagem" } },
           { label: "Lotes vencidos", icon: "clock", ir: { aba: "vencimentos" } },
           { label: "Em rota", icon: "truck", ir: { aba: "transferencias", filtro: "in_transit" } },
-          { label: "Novo ajuste", icon: "plus", ir: { aba: "ajuste-novo" } },
+          { label: "Nova movimentação", icon: "plus", ir: { aba: "movimentacao" } },
         ]}
         onChip={(c) => onIr(c.ir)} />
       <MP.Kpis kpis={d.kpis} />
@@ -281,7 +284,7 @@ function AbaAjustes({ papel, dense, setDense, dados, filtro, setFiltro, local, s
       <Toolbar colunas={COLS_AJ.filter((c) => !c.preco || verPreco)} cols={cols} setCols={setCols}
         onExport={exportar} dense={dense} setDense={setDense} busca={busca} setBusca={setBusca}
         periodo={periodo} setPeriodo={setPeriodo}
-        info="Trilho vermelho = ajuste anormal. Excluir devolve o saldo (UC-EST-05)."
+        info="Consulta dos ajustes já aprovados. Ajuste novo é pedido em Movimentação e só mexe no saldo depois de aprovado."
         filtros={[
           ...(local ? [{ id: "local", label: "Local", value: D.LOCAIS[local].l, onRemove: () => setLocal("") }] : []),
           ...(D.papel(papel).own ? [{ id: "own", label: "Escopo", value: "só os meus lançamentos" }] : []),
@@ -291,7 +294,7 @@ function AbaAjustes({ papel, dense, setDense, dados, filtro, setFiltro, local, s
             <option value="">Todos os locais</option>
             {D.locaisDe(papel).map((k) => <option key={k} value={k}>{D.LOCAIS[k].l}</option>)}
           </select>
-          {Button && D.can(papel, "criar") && <Button variant="primary" size="sm" onClick={onNovo}>Novo ajuste</Button>}
+          {Button && D.can(papel, "criar") && <Button variant="ghost" size="sm" onClick={onNovo}>Nova movimentação</Button>}
         </>} />
       <div className="est-tbl">
         {linhas.length
@@ -301,8 +304,8 @@ function AbaAjustes({ papel, dense, setDense, dados, filtro, setFiltro, local, s
           : EmptyState && (visiveis.length === 0
             // Vazio sem nada lançado — o texto e o botão do vivo (StockAdjustment/Index).
             ? <EmptyState variant="first" title="Nenhum ajuste de estoque registrado."
-                action={Button && D.can(papel, "criar") ? <Button variant="primary" size="sm" onClick={onNovo}>Registrar primeiro ajuste</Button> : undefined} />
-            : <EmptyState variant="no-results" title="Nenhum ajuste com estes filtros" description="Troque tipo, local, período ou busca — ou lance um ajuste novo." />)}
+                action={Button && D.can(papel, "criar") ? <Button variant="primary" size="sm" onClick={onNovo}>Nova movimentação</Button> : undefined} />
+            : <EmptyState variant="no-results" title="Nenhum ajuste com estes filtros" description="Troque tipo, local, período ou busca. Ajuste novo é pedido em Movimentação." />)}
       </div>
       <div className="est-rodape">
         <div className="est-somas">
@@ -338,7 +341,7 @@ const COLS_TR = [
   { key: "acoes", label: "Ações", width: 190 },
 ];
 
-function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, setLocal, periodo, setPeriodo, dados, onAbrir, onNovo, onStatusLote, onImprimir, onExcluir, aviso, fixo }) {
+function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, setLocal, periodo, setPeriodo, dados, onAbrir, onNovo, onImprimir, onExcluir, aviso, fixo }) {
   const D = E();
   const { DataTablePro, TabBar, Button, StatusBadge, Pagination, EmptyState, BulkBar } = DS();
   const verPreco = D.can(papel, "preco");
@@ -399,7 +402,7 @@ function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, s
       <Toolbar colunas={COLS_TR.filter((c) => !c.preco || verPreco)} cols={cols} setCols={setCols}
         onExport={exportar} dense={dense} setDense={setDense} busca={busca} setBusca={setBusca}
         periodo={periodo} setPeriodo={setPeriodo}
-        info="Pendente e em trânsito só reservam. Concluída e finalizada movem o saldo (R-XFER-005)."
+        info="Consulta. Transferência nova nasce pendente em Movimentação e só move o saldo depois de aprovada (US-ESTOQUE-001)."
         filtros={[
           ...(local ? [{ id: "local", label: "Local", value: D.LOCAIS[local].l, onRemove: () => setLocal("") }] : []),
           ...(D.papel(papel).own ? [{ id: "own", label: "Escopo", value: "só as minhas" }] : []),
@@ -409,7 +412,7 @@ function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, s
             <option value="">Todos os locais</option>
             {D.locaisDe(papel).map((k) => <option key={k} value={k}>{D.LOCAIS[k].l}</option>)}
           </select>
-          {Button && D.can(papel, "criar") && <Button variant="primary" size="sm" onClick={onNovo}>Nova transferência</Button>}
+          {Button && D.can(papel, "criar") && <Button variant="ghost" size="sm" onClick={onNovo}>Nova movimentação</Button>}
         </>} />
       <div className="est-tbl">
         {linhas.length
@@ -419,8 +422,8 @@ function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, s
           : EmptyState && (visiveis.length === 0
             // Vazio sem nada lançado — o texto e o botão do vivo (StockTransfer/Index).
             ? <EmptyState variant="first" title="Nenhuma transferência registrada."
-                action={Button && D.can(papel, "criar") ? <Button variant="primary" size="sm" onClick={onNovo}>Registrar primeira transferência</Button> : undefined} />
-            : <EmptyState variant="no-results" title="Nenhuma transferência com estes filtros" description="Troque status, local, período ou busca — ou lance uma transferência nova." />)}
+                action={Button && D.can(papel, "criar") ? <Button variant="primary" size="sm" onClick={onNovo}>Nova movimentação</Button> : undefined} />
+            : <EmptyState variant="no-results" title="Nenhuma transferência com estes filtros" description="Troque status, local, período ou busca. Transferência nova é pedida em Movimentação." />)}
       </div>
       <div className="est-rodape">
         <div className="est-somas">
@@ -434,7 +437,6 @@ function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, s
       {BulkBar && sel.length > 0 &&
         <BulkBar count={sel.length} onClose={() => setSel([])}
           actions={[
-            ...(D.can(papel, "status") ? [{ label: "Concluir selecionadas", onClick: () => { onStatusLote(sel, "completed"); setSel([]); } }] : []),
             { label: "Imprimir folhas", onClick: () => onImprimir(sel[0]) },
             { label: "Exportar seleção", onClick: () => exportar("csv") },
             ...(D.can(papel, "excluir") ? [{ label: "Excluir e reverter", tone: "danger", onClick: () => { onExcluir(sel[0]); setSel([]); } }] : []),
@@ -505,6 +507,54 @@ function AbaVencimentos({ papel, dense, onBaixar, aviso }) {
   );
 }
 
+// ══════════════════════════ ABA · MOVIMENTAÇÃO ══════════════════════════
+// Porta de entrada da tela de Movimentação do [L] (estoque-movimentacao/estoque-movimentacao.html):
+// ali ficam Pendências, Empenhos e reservas e Movimentos, com aprovação em lote, ligação do item
+// da nota e conversão de unidade. Aqui o shell mostra o que ESTA sessão mandou para aprovação e
+// os dois pedidos que o Estoque lança (ajuste e transferência). Nada aqui mexe no saldo.
+const TELA_MOV = "estoque-movimentacao/estoque-movimentacao.html";
+function AbaMovimentacao({ papel, pendentes, trPend, onAjuste, onTransferencia, onAbrirTrf }) {
+  const D = E();
+  const { Button, Alert, EmptyState } = DS();
+  const linhas = [
+    ...pendentes,
+    ...trPend.map((t) => ({ id: t.id, tipo: "Transferência", local: t.de, desc: D.LOCAIS[t.de].l + " → " + D.LOCAIS[t.para].l + " · " + t.itens.length + (t.itens.length === 1 ? " item" : " itens"), por: t.por, trf: true })),
+  ];
+  return (
+    <>
+      <div className="est-toolbar">
+        <span className="est-tb-info">Tudo que mexe no estoque passa por aqui: o pedido fica <b>pendente</b> e o saldo só muda quando quem tem a permissão de aprovar aprova. Recusado, volta para quem pediu com o motivo.</span>
+        <div className="est-sp" />
+        {Button && D.can(papel, "criar") && <Button variant="ghost" size="sm" onClick={onAjuste}>Pedir ajuste</Button>}
+        {Button && D.can(papel, "criar") && <Button variant="ghost" size="sm" onClick={onTransferencia}>Pedir transferência</Button>}
+        <a className="jc-btn dark" href={TELA_MOV} target="_blank" rel="noopener">Abrir a Movimentação</a>
+      </div>
+      {Alert &&
+        <Alert tone="info" title="A nota fiscal também passa por aqui">
+          Item da nota que não casou com o catálogo e item com unidade diferente da do estoque (rolo × m², kg × m²) viram pendência de ligação e de conversão. Só depois de o responsável ligar, informar o fator e aprovar é que a quantidade entra no estoque, na unidade do estoque e com o custo da nota.
+        </Alert>}
+      <div className="est-tbl">
+        {linhas.length
+          ? <table className="est-drw-tbl">
+              <thead><tr><th>Pedido</th><th>Tipo</th><th>Local</th><th>O que é</th><th>Pedido por</th><th>Situação</th></tr></thead>
+              <tbody>
+                {linhas.map((l) => (
+                  <tr key={l.id} onClick={l.trf ? () => onAbrirTrf(l.id) : undefined} style={l.trf ? { cursor: "pointer" } : undefined}>
+                    <td className="mono"><b>{l.id}</b></td>
+                    <td>{l.tipo}</td>
+                    <td>{D.LOCAIS[l.local].l}</td>
+                    <td>{l.desc}</td>
+                    <td>{l.por}</td>
+                    <td>aguardando aprovação</td>
+                  </tr>))}
+              </tbody>
+            </table>
+          : EmptyState && <EmptyState variant="done" title="Nada esperando aprovação" description="Pedido de ajuste, transferência e diferença de contagem aparecem aqui até alguém aprovar." />}
+      </div>
+    </>
+  );
+}
+
 // ══════════════════════════ PÁGINA ══════════════════════════
 // ══════════ ROTAS — uma vista `est-*` por Page viva (thread 00 do playbook Estoque, 2026-10-07) ══════════
 // Cada rota fixa a aba já no primeiro render (não espera o efeito trocar a aba guardada no
@@ -514,6 +564,7 @@ function AbaVencimentos({ papel, dense, onBaixar, aviso }) {
 const ROTAS = {
   "estoque":                { page: null, aba: "painel" },
   "est-painel":             { page: null, aba: "painel" },
+  "est-movimentacao":       { page: null, aba: "movimentacao" },
   "est-ajustes":            { page: "StockAdjustment/Index",  aba: "ajustes" },
   "est-ajuste-novo":        { page: "StockAdjustment/Create", aba: "ajuste-novo" },
   "est-transferencias":     { page: "StockTransfer/Index",    aba: "transferencias" },
@@ -560,6 +611,8 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
   const [prefill, setPrefill] = useState(null);
   const [excluir, setExcluir] = useState(null);
   const [hora, setHora] = useState("09:42");
+  // Pedidos lançados nesta sessão do protótipo que esperam aprovação (Pendências da Movimentação).
+  const [pendentes, setPendentes] = useState([]);
 
   useEffect(() => { if (rota) setAba(rota.aba); }, [view]);
   useEffect(() => {
@@ -583,7 +636,7 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
     avisar("Ajuste anormal pré-preenchido com o lote " + v.lote + ".", "ok");
   };
 
-  // Fechar contagem = gerar o ajuste da diferença (nunca mexer no saldo direto).
+  // Fechar contagem = mandar a diferença para aprovação na Movimentação (nunca mexer no saldo direto).
   const fecharContagem = (c) => {
     const div = D.divergencias(c);
     if (!div.length) {
@@ -592,13 +645,10 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
       avisar(c.id + " fechada sem divergência — nada a ajustar.", "ok");
       return;
     }
-    setPrefill({ local: c.local, tipo: "normal", contagem: c.id,
-      itens: div.map((i) => ({ sku: i.sku, qtd: Math.abs(i.contado - i.sistema), lote: i.lote || "" })),
-      motivo: "Contagem " + c.id + " em " + D.LOCAIS[c.local].l + " — " + div.length + " divergências apuradas." });
-    setContagens((v) => v.map((x) => x.id === c.id ? { ...x, status: "fechada" } : x));
+    setPendentes((v) => [{ id: "REQ-" + c.id, tipo: "Contagem", local: c.local, desc: div.length + (div.length === 1 ? " divergência" : " divergências") + " da " + c.id, por: D.papel(papel).quem }, ...v]);
+    setContagens((x) => x.map((k) => k.id === c.id ? { ...k, status: "fechada", ajuste: "aguardando aprovação" } : k));
     setSelCt(null);
-    setAba("ajuste-novo");
-    avisar(c.id + " fechada — ajuste da diferença pré-preenchido.", "ok");
+    avisar(c.id + " fechada — a diferença foi para aprovação na Movimentação. O saldo ainda não mudou.", "ok");
   };
 
   const confirmarExclusao = (alvo) => {
@@ -622,6 +672,8 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
   const abertas = transf.filter((t) => !D.STATUS_TRF[t.status].move && D.transfVisivel(papel, t)).length;
   const nVenc = D.vencimentos().filter((v) => D.podeVerLocal(papel, v.local)).length;
   const ctAbertas = contagens.filter((c) => c.status !== "fechada" && D.contagemVisivel(papel, c)).length;
+  const trPend = transf.filter((t) => t.status === "pending" && D.transfVisivel(papel, t));
+  const nPend = pendentes.length + trPend.length;
   const Pagina = MP.Pagina || (({ children, className }) => <div className={className}>{children}</div>);
 
   return (
@@ -633,15 +685,15 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
           onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — painel, ajustes, transferências, vencimentos e contagem.", "ok"); }}
           glyph={<window.JcIcon name="database" />}
           acoes={<>
-            {D.can(papel, "criar") && <button className="jc-btn ghost" onClick={() => { setPrefill(null); setAba("ajuste-novo"); }}><window.JcIcon name="plus" className="ic" /><span>Novo ajuste</span></button>}
             {D.can(papel, "criar") && <button className="jc-btn ghost" onClick={() => setAba("contagem-nova")}><window.JcIcon name="list" className="ic" /><span>Contar</span></button>}
-            {D.can(papel, "criar") && <button className="jc-btn dark" onClick={() => { setEditar(null); setAba("transferencia-nova"); }}><window.JcIcon name="truck" className="ic" /><span>Nova transferência</span></button>}
+            {D.can(papel, "criar") && <button className="jc-btn dark" onClick={() => setAba("movimentacao")}><window.JcIcon name="plus" className="ic" /><span>Nova movimentação</span></button>}
           </>} />}
 
       {MP.Tabs &&
         <MP.Tabs tab={aba} onTab={setAba} aria="Áreas de Estoque"
           tabs={[
             { key: "painel", label: "Painel", icon: "chart" },
+            { key: "movimentacao", label: "Movimentação", icon: "list", n: nPend || undefined },
             { key: "ajustes", label: "Ajustes", icon: "list", n: ajustes.filter((a) => D.ajusteVisivel(papel, a)).length },
             { key: "transferencias", label: "Transferências", icon: "truck", n: abertas || undefined },
             { key: "vencimentos", label: "Vencimentos", icon: "clock", n: nVenc || undefined },
@@ -656,15 +708,20 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
             filtro={filtroAj} setFiltro={setFiltroAj} local={localAj} setLocal={setLocalAj}
             periodo={periodo} setPeriodo={setPeriodo}
             onAbrir={setSelAj} onExcluir={pedirExclusao}
-            onNovo={() => { setPrefill(null); setAba("ajuste-novo"); }} aviso={avisar} fixo={!!rota} />}
+            onNovo={() => setAba("movimentacao")} aviso={avisar} fixo={!!rota} />}
 
         {aba === "transferencias" &&
           <AbaTransferencias papel={papel} dense={denso} setDense={setDenso} dados={transf}
             filtro={filtroTr} setFiltro={setFiltroTr} local={localTr} setLocal={setLocalTr}
             periodo={periodo} setPeriodo={setPeriodo}
-            onAbrir={setSelTr} onNovo={() => { setEditar(null); setAba("transferencia-nova"); }}
-            onImprimir={setFolha} onExcluir={pedirExclusao} aviso={avisar} fixo={!!rota}
-            onStatusLote={(ids, s) => { setTransf((v) => v.map((x) => ids.indexOf(x.id) >= 0 ? { ...x, status: s } : x)); avisar(ids.length + " transferências concluídas.", "ok"); }} />}
+            onAbrir={setSelTr} onNovo={() => setAba("movimentacao")}
+            onImprimir={setFolha} onExcluir={pedirExclusao} aviso={avisar} fixo={!!rota} />}
+
+        {aba === "movimentacao" &&
+          <AbaMovimentacao papel={papel} pendentes={pendentes} trPend={trPend}
+            onAjuste={() => { setPrefill(null); setAba("ajuste-novo"); }}
+            onTransferencia={() => { setEditar(null); setAba("transferencia-nova"); }}
+            onAbrirTrf={setSelTr} />}
 
         {aba === "vencimentos" &&
           <AbaVencimentos papel={papel} dense={denso} onBaixar={baixarVencido} aviso={avisar} />}
@@ -676,7 +733,7 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
         {aba === "contagem-nova" && C.FormContagem &&
           <>
             <h2 className="est-h1">Nova contagem cíclica</h2>
-            <p className="est-sub">Tela nova — não existe no legado nem no vivo. A contagem não move saldo: fechá-la gera o ajuste da diferença, que é o caminho auditável.</p>
+            <p className="est-sub">Tela nova — não existe no legado nem no vivo. A contagem não move saldo: fechá-la manda a diferença para aprovação na Movimentação.</p>
             <C.FormContagem papel={papel} lote={lote} aviso={avisar}
               onCancelar={() => setAba("contagem")}
               onSalvar={(nova) => {
@@ -689,26 +746,24 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
 
         {aba === "ajuste-novo" && F.FormAjuste &&
           <>
-            <h2 className="est-h1">Novo ajuste de estoque</h2>
-            <p className="est-sub">Ajuste é o que reconhece a diferença entre o sistema e a prateleira. O saldo é por local, e o teto é o disponível — não o físico.</p>
+            <h2 className="est-h1">Pedir ajuste de estoque</h2>
+            <p className="est-sub">Ajuste é o que reconhece a diferença entre o sistema e a prateleira. Ele fica pendente na Movimentação e só mexe no saldo depois de aprovado. O teto é o disponível — não o físico.</p>
             <F.FormAjuste papel={papel} lote={lote} inicial={prefill} aviso={avisar}
-              onCancelar={() => { setPrefill(null); setAba("ajustes"); }}
+              onCancelar={() => { setPrefill(null); setAba("movimentacao"); }}
               onSalvar={(novo) => {
-                const id = "AJ-" + String(143 + ajustes.length - D.AJUSTES.length).padStart(4, "0");
-                const contagem = prefill && prefill.contagem;
-                setAjustes((v) => [{ id, ref: "AJ2026/" + id.slice(3), data: D.HOJE, por: D.papel(papel).quem, contagem, ...novo }, ...v]);
-                if (contagem) setContagens((v) => v.map((c) => c.id === contagem ? { ...c, ajuste: id } : c));
-                setPrefill(null); setAba("ajustes");
-                avisar(id + " lançado em " + D.LOCAIS[novo.local].l + " — protótipo, nada foi gravado.", "ok");
+                const id = "REQ-AJ-" + String(1 + pendentes.length).padStart(3, "0");
+                setPendentes((v) => [{ id, tipo: "Ajuste " + D.TIPOS[novo.tipo].toLowerCase(), local: novo.local, desc: novo.itens.length + (novo.itens.length === 1 ? " item · " : " itens · ") + novo.motivo, por: D.papel(papel).quem }, ...v]);
+                setPrefill(null); setAba("movimentacao");
+                avisar(id + " pedido em " + D.LOCAIS[novo.local].l + " — o saldo só muda depois da aprovação. Protótipo, nada foi gravado.", "ok");
               }} />
           </>}
 
         {aba === "transferencia-nova" && F.FormTransferencia &&
           <>
-            <h2 className="est-h1">{trfEditar ? "Editar " + trfEditar.id : "Nova transferência de estoque"}</h2>
-            <p className="est-sub">Transferência move saldo entre locais e conserva o total. {trfEditar ? "Status terminal não se edita mais." : "Só o status terminal libera a venda no destino."}</p>
+            <h2 className="est-h1">{trfEditar ? "Editar " + trfEditar.id : "Pedir transferência de estoque"}</h2>
+            <p className="est-sub">Transferência move saldo entre locais e conserva o total. {trfEditar ? "Transferência aprovada não se edita mais." : "Ela nasce pendente na Movimentação e só move o saldo depois de aprovada."}</p>
             <F.FormTransferencia papel={papel} lote={lote} editar={trfEditar} aviso={avisar}
-              onCancelar={() => { setEditar(null); setAba("transferencias"); }}
+              onCancelar={() => { setEditar(null); setAba(trfEditar ? "transferencias" : "movimentacao"); }}
               onSalvar={(nova) => {
                 if (trfEditar) {
                   setTransf((v) => v.map((x) => x.id === trfEditar.id ? { ...x, ...nova } : x));
@@ -716,9 +771,9 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
                 } else {
                   const id = "TRF-" + String(89 + transf.length - D.TRANSF.length).padStart(4, "0");
                   setTransf((v) => [{ id, por: D.papel(papel).quem, ...nova }, ...v]);
-                  avisar(id + " criada · " + D.LOCAIS[nova.de].l + " → " + D.LOCAIS[nova.para].l + " — protótipo, nada foi gravado.", "ok");
+                  avisar(id + " pedida · " + D.LOCAIS[nova.de].l + " → " + D.LOCAIS[nova.para].l + " — fica pendente até a aprovação. Protótipo, nada foi gravado.", "ok");
                 }
-                setEditar(null); setAba("transferencias");
+                setEditar(null); setAba(trfEditar ? "transferencias" : "movimentacao");
               }} />
           </>}
       </div>
@@ -732,7 +787,7 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
           onClose={() => setSelTr(null)} onIr={irRota} onExcluir={pedirExclusao}
           onImprimir={(id) => { setFolha(id); setSelTr(null); }}
           onEditar={(id) => { setEditar(id); setSelTr(null); setAba("transferencia-nova"); }}
-          onStatus={(id, s) => setTransf((v) => v.map((x) => x.id === id ? { ...x, status: s } : x))} />}
+          onAprovar={() => { setSelTr(null); setAba("movimentacao"); }} />}
 
       {ctSel && C.DrawerContagem &&
         <C.DrawerContagem c={ctSel} papel={papel} aviso={avisar}

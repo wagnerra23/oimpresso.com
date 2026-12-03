@@ -19,6 +19,8 @@ Vertical de fisioterapia dentro do oimpresso: o profissional monta o programa de
 
 ## Estado atual
 
+- **Cifra em repouso (PR C1 · [ADR 0473](../../decisions/0473-campos-clinicos-cifrados-em-repouso.md)):** queixa principal do paciente grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
+
 Medido em 2026-11-23 sobre `main` `ed8598c` (SPEC, telas e lane `Pest (Verticais · MySQL)`, run 44962970620). Decisão: [ADR 0437](../../decisions/0437-modulo-fisio-vertical-fisioterapia.md). Responsável técnica do conteúdo clínico: a fisioterapeuta responsável técnica.
 
 O que está no ar, por bloco (detalhe e âncoras no [`SPEC.md`](SPEC.md)):

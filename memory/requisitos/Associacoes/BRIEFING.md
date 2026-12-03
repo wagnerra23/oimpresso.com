@@ -22,8 +22,8 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
 ## Estado
 
 - **PR U1 (ADR 0475, US-ASSOC-028, 2026-12-03):** a empresa de associação (flag `espaco_associacao` no
-  pacote) vê só o **espaço da associação** — Início, Associados, Saúde, Direitos, Jurídico, Captação, Documentos
-  e Financeiro; Vendas, Fiscal, Estoque e Produção não aparecem nem abrem pelo endereço. Início em
+  pacote) vê só o **espaço da associação** — Início, Associados, Saúde, Direitos, Captação e Associação (até 6
+  itens desde o U2 · ADR 0479; Documentos e Mensalidades nas abas de Associação; o Jurídico entra por Direitos); Vendas, Fiscal, Estoque e Produção não aparecem nem abrem pelo endereço. Início em
   `/associacoes/inicio` (5 blocos que levam à lista filtrada + 4 primeiros passos que marcam sozinhos),
   importar associados de planilha ou do WhatsApp com prévia, e a ficha única do associado (6 abas) aberta por
   Associados, Pacientes e Linha de cuidado. Linguagem neutra ("Associados"), celular primeiro (390 px, 44 px).
@@ -62,6 +62,12 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
   associações (roadmap do plano VivaFibro).
 
 - **Meus profissionais (PR C4 · ADR 0474 · US-ASSOC-029):** na área do associado, ele convida o profissional que cuida dele (link único por WhatsApp ou e-mail), escolhe as 4 permissões de cada um, muda e revoga na hora e vê quem abriu o quê. A ficha da associação vê só o fato do que o profissional escreveu no plano.
+- **PR C1 — vender sozinho (US-ASSOC-033, ADR 0476/0473):** `/cadastro/vivafibro` cria a empresa
+  pelo `EmpresaDaAssociacao` com teste grátis (prazo em config/vivafibro.php); preços só em `config/vivafibro.php`;
+  `vivafibro:ciclo` (02:30) vira o teste em cobrança e confere a faixa; pagamento (Pix/boleto) emite
+  NFS-e; sem pagamento a empresa fica só leitura (`SomenteLeituraSemAssinatura`); aceites em
+  `vivafibro_aceites`. Depende de [W]: `VIVAFIBRO_EMPRESA_VENDEDORA` no .env de produção, credencial
+  de gateway e configuração de NFS-e da WR Sistemas, revisão jurídica dos textos por [E].
 
 ## O que depende de [W]
 
@@ -78,7 +84,7 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
   - Cada associação é uma empresa própria e vê só os seus associados. Não existe papel de rede (16h53): só a plataforma vê o agregado, sem nome nem dado clínico; detalhe só entrando na empresa, com registro.
   - Dossiê, Biblioteca de leis e Mapeamento são da administração do sistema (superadmin). A associação **Premium** abre só o próprio dossiê; a aba Interno é só do administrador.
   - A Biblioteca de leis é uma só (central) e alimenta o dossiê de toda associação e o /direitos/leis.
-  - Preços: Associação R$ 79/139/219 e Premium R$ 199/279/399 por faixa de até 50/200/500 associados ativos; 30 dias grátis; anual = 10 meses; sem fidelidade; acima de 500 ou rede, sob consulta. Quem vende é a WR Sistemas.
+  - Preços: ver config/vivafibro.php (Associação e Premium, por faixa de associados ativos); teste grátis (prazo em config/vivafibro.php); anual com desconto (multiplicador em config/vivafibro.php); sem fidelidade; acima da última faixa ou rede, sob consulta. Quem vende é a WR Sistemas.
   - Ordem de entrega: US-ASSOC-015 → 016 → 017 → 018 → 019 (metas no SPEC).
   - Toda tela ou peça visual só é entregue com nota acima de 9,75, revisada em grade (computador e celular), com prévia antes de aplicar.
 

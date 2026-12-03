@@ -1208,26 +1208,36 @@ class UnificadoController extends Controller
             return response()->json(['contacts' => []]);
         }
 
-        $like = "%{$q}%";
-        $contacts = \App\Contact::where('business_id', $businessId)
-            ->where(function ($w) use ($like) {
-                $w->where('name', 'like', $like)
-                  ->orWhere('supplier_business_name', 'like', $like)
-                  ->orWhere('mobile', 'like', $like)
-                  ->orWhere('email', 'like', $like)
-                  ->orWhere('contact_id', 'like', $like);
+        // Seguimento U2 r1: nome/empresa por trecho; celular só os 4 finais exatos ou completo; CPF/CNPJ
+        // (tax_number) só completo; código do contato e e-mail só iguais. Busca por número conta no limite
+        // por minuto. Celular e código com cara de documento voltam inteiros só para quem vê os clientes.
+        $usuario = $request->user() ?? auth()->user();
+        \App\Support\Busca\LimiteDeBusca::exigir($usuario, $q);
+        $veInteiro = (bool) $usuario?->can('customer.view');
+        $nomeLike = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
+        $contacts = \App\Contact::where('contacts.business_id', $businessId)
+            ->where(function ($w) use ($q, $nomeLike) {
+                \App\Support\Busca\FiltroDePessoa::aplicar($w, $q);
+                $w->orWhere('contacts.supplier_business_name', 'like', $nomeLike)
+                  ->orWhere('contacts.email', $q)
+                  ->orWhere('contacts.contact_id', $q);
             })
-            ->whereNull('deleted_at')
-            ->orderBy('name')
+            ->whereNull('contacts.deleted_at')
+            ->orderBy('contacts.name')
             ->limit(10)
-            ->get(['id', 'name', 'supplier_business_name', 'mobile', 'type', 'contact_id'])
+            ->get(['contacts.id', 'contacts.name', 'contacts.supplier_business_name', 'contacts.mobile', 'contacts.type', 'contacts.contact_id', 'contacts.tax_number', 'contacts.email'])
             ->map(fn ($c) => [
                 'id'    => $c->id,
-                'name'  => $c->name,
-                'biz'   => $c->supplier_business_name,
-                'mobile' => $c->mobile,
+                // Achado pelo CPF/CNPJ, pelo código com o mesmo número ou pelo e-mail: sem customer.view, só a
+                // confirmação de que existe (sem nome).
+                'name'  => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [$c->tax_number, $c->contact_id], $c->email) ? $c->name : null,
+                'biz'   => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [$c->tax_number, $c->contact_id], $c->email) ? $c->supplier_business_name : null,
+                'mobile' => $veInteiro ? $c->mobile : \App\Support\Busca\FiltroDePessoa::mascarar($c->mobile),
                 'type'  => $c->type,
-                'doc'   => $c->contact_id,
+                // contact_id às vezes guarda CPF/CNPJ (11+ dígitos): para quem não vê clientes, só o final.
+                'doc'   => $veInteiro || strlen((string) preg_replace('/\D/', '', (string) $c->contact_id)) < 11
+                    ? $c->contact_id
+                    : \App\Support\Busca\FiltroDePessoa::mascarar($c->contact_id, 2),
             ]);
 
         return response()->json(['contacts' => $contacts]);

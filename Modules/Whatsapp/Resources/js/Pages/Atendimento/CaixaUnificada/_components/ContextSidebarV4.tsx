@@ -17,7 +17,7 @@
 // LICOES_F3_FINANCEIRO_REJEITADO.md §1) — não inventar Service que não existe.
 
 import { useState } from 'react';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Ban, Check, Link as LinkIcon, Plus, Sparkles, UserMinus, UserPlus } from 'lucide-react';
 import {
   Popover,
@@ -85,6 +85,8 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
   const [assignPopOpen, setAssignPopOpen] = useState(false);
   // T1 (handoff 2026-06-19) — IA movida do header da thread pra cá (seção Inteligência)
   const [aiMode, setAiMode] = useState<InboxAiMode | null>(null);
+  // PR C1: empresa com dado de saúde não mostra Resumir/Perguntar (a conversa não vai a provedor de IA).
+  const iaLiberada = (usePage().props as { iaLiberada?: boolean }).iaLiberada !== false;
   function assignTo(assigneeId: number | null) {
     router.patch(
       route('atendimento.inbox.assign', thread.id),
@@ -206,7 +208,7 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
         )}
 
         {/* T1 — Inteligência (Resumir/Perguntar movidos do header da thread · protótipo .om-ctx-ai) */}
-        {!thread.preview_only && (
+        {!thread.preview_only && iaLiberada && (
           <Stack gap={1} className="pb-2.5 border-b border-border/50">
             <span className="text-[10px] uppercase tracking-[0.06em] text-muted-foreground font-semibold">Inteligência</span>
             <button

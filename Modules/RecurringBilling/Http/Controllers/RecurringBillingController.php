@@ -371,30 +371,32 @@ class RecurringBillingController extends Controller
             return response()->json(['contacts' => []], 200);
         }
 
-        // Sanitiza query — escapa LIKE wildcards `% _ \`.
-        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
-        $like = "%{$escaped}%";
+        // Seguimento U2 r1: número compara como a busca global (FiltroDePessoa — nome por trecho; celular só
+        // os 4 finais exatos ou completo; CPF/CNPJ só completo; e-mail só igual) e conta no limite por minuto.
+        // Celular e documento voltam inteiros só para quem vê os clientes (customer.view); o resto vê o final.
+        $usuario = $request->user() ?? auth()->user();
+        \App\Support\Busca\LimiteDeBusca::exigir($usuario, $q);
+        $veInteiro = (bool) $usuario?->can('customer.view');
 
         $contacts = \App\Contact::query()
-            ->where('business_id', $businessId)
-            ->whereIn('type', ['customer', 'both'])
-            ->where(function ($w) use ($like) {
-                $w->where('name', 'LIKE', $like)
-                    ->orWhere('mobile', 'LIKE', $like)
-                    ->orWhere('email', 'LIKE', $like)
-                    ->orWhere('tax_number', 'LIKE', $like);
+            ->where('contacts.business_id', $businessId)
+            ->whereIn('contacts.type', ['customer', 'both'])
+            ->where(function ($w) use ($q) {
+                \App\Support\Busca\FiltroDePessoa::aplicar($w, $q);
+                $w->orWhere('contacts.email', $q);
             })
-            ->orderBy('name')
+            ->orderBy('contacts.name')
             ->limit(15)
-            ->get(['id', 'name', 'mobile', 'email', 'tax_number']);
+            ->get(['contacts.id', 'contacts.name', 'contacts.mobile', 'contacts.email', 'contacts.tax_number']);
 
         return response()->json([
             'contacts' => $contacts->map(fn ($c) => [
                 'id'         => $c->id,
-                'name'       => $c->name,
-                'mobile'     => $c->mobile,
-                'email'      => $c->email,
-                'tax_number' => $c->tax_number,
+                // Achado pelo CPF/CNPJ ou pelo e-mail: sem customer.view, só a confirmação de que existe.
+                'name'       => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [$c->tax_number], $c->email) ? $c->name : null,
+                'mobile'     => $veInteiro ? $c->mobile : \App\Support\Busca\FiltroDePessoa::mascarar($c->mobile),
+                'email'      => $veInteiro ? $c->email : null,
+                'tax_number' => $veInteiro ? $c->tax_number : \App\Support\Busca\FiltroDePessoa::mascarar($c->tax_number, 2),
             ])->all(),
         ], 200);
     }

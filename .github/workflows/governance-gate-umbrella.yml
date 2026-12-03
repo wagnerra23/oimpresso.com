@@ -115,15 +115,9 @@ jobs:
             node scripts/governance/requisitos-status.mjs "$mod" --check || fail=1
           done
           exit $fail
-      # ENFORCE (GT-G5 · ledger §D — promovido 2026-07-04, avaliação adversarial SDD
-      # 2026-07-03 risco sistêmico nº2): refutação adversarial de lote-IA de BRIEFINGs/SPECs
-      # (PROTOCOLO-REFUTADOR-BACKFILL). Só dispara em PR com >10 arquivos em memory/requisitos/
-      # — sem entry válida no ledger governance/sdd-verification-ledger.json → exit 1 falha o
-      # job umbrella (já required — ADR 0314: fusão em gate existente, sem context novo).
-      # PR pequeno / push direto / fora de PR = no-op exit 0. Só em PR (precisa nº + base_ref).
-      - name: ledger-check — refutação de lote IA (enforce · GT-G5)
-        if: github.event_name == 'pull_request'
-        run: node scripts/governance/ledger-check.mjs --pr ${{ github.event.pull_request.number }} --base origin/${{ github.base_ref }} --head HEAD --enforce
+      # GT-G5 (ledger-check --enforce de PR-de-lote, >10 arquivos em memory/requisitos/): REVOGADO em
+      # 2026-12-03 por ordem do dono [W] — cada regra agora fica em arquivo próprio, qualquer PR passa de 10
+      # arquivos; a refutação adversarial é decisão do gerente/revisor (PROTOCOLO-REFUTADOR-BACKFILL §1/§2.7).
       # ADVISORY (nasce sem morder — ONDAS-QUALIDADE regra 2): controle-negativo do
       # auditor de corruptores SQLite (sensibilidade + especificidade). Promover a
       # required = remover continue-on-error após 2 verdes. Ref: sessão 2026-06-15.

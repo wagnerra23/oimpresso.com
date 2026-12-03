@@ -56,8 +56,7 @@ class DossieController extends Controller
         $a = $this->alcancada($request, $id);
         $rede = $this->podeEditar($request);
         abort_unless($rede || $a->getAttribute('plano') === 'premium', 403);
-        // Assinatura VivaFibro vencida ou cancelada: a associação perde o Premium, sem apagar nada (US-ASSOC-018).
-        abort_if(! $rede && CobrancaVivaFibro::suspensa($biz), 403, 'O plano Premium está suspenso. Fale com a VivaFibro para regularizar.');
+        // Ler nunca para por cobrança (ADR 0476 D3): assinatura suspensa só barra a ESCRITA, no middleware.
         $uf = (string) ($a->getAttribute('uf') ?: 'SC');
         $catalogo = ProntidaoDaRede::catalogo();
         $desde = $this->cnpjDesde($a);
@@ -223,14 +222,14 @@ class DossieController extends Controller
         return back()->with('success', "Empresa da associação criada (#{$novo}). Acesso: {$dados['usuario']}.");
     }
 
-    /** Gera ou troca a assinatura VivaFibro da associação, com 30 dias grátis (US-ASSOC-018). */
+    /** Gera ou troca a assinatura VivaFibro da associação, com o teste grátis da config (US-ASSOC-018). */
     public function assinar(Request $request, int $id): RedirectResponse
     {
         $this->exigirAdmin($request);
         $a = $this->alcancada($request, $id);
         $dados = $request->validate([
             'plano' => ['required', 'in:'.implode(',', self::PLANOS)],
-            'ciclo' => ['required', 'in:'.implode(',', CobrancaVivaFibro::CICLOS)],
+            'ciclo' => ['required', 'in:'.implode(',', CobrancaVivaFibro::ciclos())],
         ]);
         try {
             $assinatura = $this->cobranca->assinar($this->empresa($request), (int) $a->id, $dados['plano'], $dados['ciclo'], (int) $request->user()->id);
@@ -239,7 +238,7 @@ class DossieController extends Controller
         }
         $this->empresas->sincronizarPlano($this->empresa($request), (int) $a->id, $dados['plano']);
 
-        return back()->with('success', "Assinatura #{$assinatura} criada: 30 dias grátis, depois cobrança por Pix.");
+        return back()->with('success', "Assinatura #{$assinatura} criada: ".CobrancaVivaFibro::trialDias().' dias grátis, depois cobrança por Pix.');
     }
 
     /** @return array{id: int, nome: string}|null */

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\RateLimiter;
  * número e só compara os 4 últimos do celular, o celular completo ou o CPF/CNPJ completo
  * ({@see FiltroDePessoa}); o limite segura quem tentaria acertar números inteiros por tentativas. Conta
  * só a busca com número que compara — o debounce da busca não gasta a cota a cada tecla, e número de
- * outro tamanho (que não compara) também não conta. Busca só por nome não conta. A busca global e a lista de pacientes dividem o
+ * outro tamanho (que não compara) também não conta. E-mail inteiro (que compara por igualdade nas buscas de módulo) conta. Busca só por nome não conta. A busca global e a lista de pacientes dividem o
  * mesmo limite (`config/busca.php` · `por_minuto_com_numero`). É no código, não no middleware, para
  * não depender da ordem das rotas.
  */
@@ -28,7 +28,8 @@ final class LimiteDeBusca
     /** Conta a busca com número e devolve 429 quando passa do limite do minuto. */
     public static function exigir(?Authenticatable $user, string $busca): void
     {
-        if ($user === null || ! FiltroDePessoa::temNumero($busca)) {
+        // Seguimento U2 r2: e-mail inteiro também compara (por igualdade) e conta no limite.
+        if ($user === null || (! FiltroDePessoa::temNumero($busca) && ! FiltroDePessoa::ehEmail($busca))) {
             return;
         }
         $chave = self::chave($user);

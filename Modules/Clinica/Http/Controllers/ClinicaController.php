@@ -61,7 +61,9 @@ class ClinicaController extends Controller
             $pacientes[] = [
                 'id' => $id,
                 'nome' => (string) $nomes[$id],
-                'indicado' => $indicacoes->contains(fn ($i) => $i['destino_contact_id'] === $id),
+                // Seguimento r3: "indicado pela associação" diz de onde a pessoa veio (dado de saúde) —
+                // só para quem tem nível clínico; a Recepção vê só o nome (UC-CLIHOJ-02).
+                'indicado' => $user->can('clinica.clinico.ver') && $indicacoes->contains(fn ($i) => $i['destino_contact_id'] === $id),
                 'compartilha_comigo' => $minha !== null && $minha['vigente'],
             ];
         }
@@ -142,12 +144,20 @@ class ClinicaController extends Controller
             'atendimentos' => $this->atendimentos->doPaciente($user, $biz, (int) $contato->id)], 201);
     }
 
-    /** Rascunho salvo sozinho enquanto o profissional digita (PR U2 · U2-05). */
+    /**
+     * Rascunho salvo sozinho enquanto o profissional digita (PR U2 · U2-05). Seguimento r3: o mesmo
+     * portão de registrar ({@see Atendimentos::bloqueioDeEscrita}) — sem profissão na equipe ou com o
+     * conselho não conferido, nem o rascunho grava (403 com o motivo).
+     */
     public function salvarRascunho(Request $request, int $contactId): JsonResponse
     {
         [$biz, $user] = $this->contexto($request);
         abort_unless($user->can('clinica.clinico.escrever'), 403);
         $contato = Contact::query()->where('business_id', $biz)->findOrFail($contactId);
+        $bloqueio = $this->atendimentos->bloqueioDeEscrita($user, $biz);
+        if ($bloqueio !== null) {
+            return response()->json(['erro' => $bloqueio], 403);
+        }
         $d = ValidacaoHumana::validar($request, [
             'evolucao' => ['nullable', 'string', 'max:20000'],
             'nota_privada' => ['nullable', 'string', 'max:20000'],

@@ -10,9 +10,14 @@ const WHATSAPP = 'https://wa.me/5548999872822?text=Ol%C3%A1%21%20Quero%20conhece
 interface Flash { success?: 0 | 1; msg?: string }
 
 export default function LoginVivaFibro() {
-  const { props } = usePage<{ status?: Flash | string }>();
+  const { props } = usePage<{ status?: Flash | string; flash?: { success?: unknown; error?: unknown } }>();
   const flash = props.status;
-  const alerta = typeof flash === 'object' && flash && flash.success === 0 ? flash.msg ?? null : null;
+  const compartilhado = props.flash ?? {};
+  const alerta = (typeof flash === 'object' && flash && flash.success === 0 ? flash.msg ?? null : null)
+    ?? (typeof compartilhado.error === 'string' ? compartilhado.error : null);
+  // Conta recém-criada pelo cadastro (PR C1): a mesma faixa de aviso, em tom de sucesso.
+  // O ->with('status', [success=>1, msg]) chega pelo flash compartilhado (HandleInertiaRequests).
+  const sucesso = typeof compartilhado.success === 'string' ? compartilhado.success : null;
   const form = useForm({ username: '', password: '', remember: true });
   const [verSenha, setVerSenha] = useState(false);
 
@@ -50,6 +55,7 @@ export default function LoginVivaFibro() {
             <h1>Entrar</h1>
             <p className="vfl-sub">Acesse o sistema da sua associação.</p>
             {alerta && <p className="vfl-alerta" role="alert">{alerta}</p>}
+            {sucesso && <p className="vfl-alerta vfl-sucesso" role="status">{sucesso}</p>}
             <form onSubmit={enviar} noValidate>
               <div className="vfl-campo">
                 <label htmlFor="vfl-usuario">Usuário</label>
@@ -81,7 +87,7 @@ export default function LoginVivaFibro() {
               </div>
               <button className="vfl-botao" type="submit" disabled={form.processing}>{form.processing ? 'Entrando…' : 'Entrar'}</button>
             </form>
-            <p className="vfl-ajuda">Sua associação ainda não usa? <a href={WHATSAPP} rel="noopener">Fale com a gente</a></p>
+            <p className="vfl-ajuda">Sua associação ainda não usa? <a href="/cadastro/vivafibro">Comece o teste grátis</a> ou <a href={WHATSAPP} rel="noopener">fale com a gente</a></p>
           </div>
         </main>
       </div>

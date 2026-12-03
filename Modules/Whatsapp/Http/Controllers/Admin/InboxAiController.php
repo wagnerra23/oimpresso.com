@@ -89,6 +89,8 @@ class InboxAiController extends Controller
     protected function resolveConversationOrAbort(int $id): Conversation
     {
         $businessId = (int) session('user.business_id');
+        // PR C1 (ADR 0476): conversa de empresa com dado de saúde não vai a provedor de IA.
+        abort_if(\App\Support\Saude\AnaliseDeTerceiros::bloqueada($businessId), 403, 'A IA da caixa de entrada fica desligada nesta empresa: ela guarda dado de saúde, e a conversa não vai a provedor de inteligência artificial.');
         $userId = (int) (session('user.id') ?? auth()->id() ?? 0);
 
         $conversation = Conversation::query()

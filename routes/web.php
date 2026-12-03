@@ -539,6 +539,10 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
     Route::get('/direitos/{slug}', [\App\Http\Controllers\UniafibroConteudoController::class, 'pagina'])
         ->where('slug', \App\Support\Uniafibro\Conteudo::SLUG)
         ->name('direitos.pagina');
+    // PR C1 (ADR 0476 D4 · C1-08): termos, privacidade, contrato de operador e RIPD publicados.
+    Route::get('/documentos/{documento}', [\App\Http\Controllers\VivaFibroDocumentosController::class, 'mostrar'])
+        ->where('documento', \App\Http\Controllers\VivaFibroDocumentosController::SLUG)
+        ->name('documentos');
     // Qualquer outro caminho no domínio da associação volta para a página inicial, em vez de
     // cair numa tela do ERP.
     Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
@@ -573,6 +577,15 @@ Route::middleware(['setData'])->group(function () {
     Route::get('/entrar/vivafibro', [\App\Http\Controllers\Auth\LoginController::class, 'showLoginVivaFibro'])
         ->middleware('guest')
         ->name('login.vivafibro');
+
+    // PR C1 (ADR 0476 · C1-01/02/08): a associação se cadastra sozinha, com teste grátis (prazo em
+    // config/vivafibro.php) e sem cartão. Mesmo caminho de criação de empresa do superadmin (EmpresaDaAssociacao).
+    Route::get('/cadastro/vivafibro', [\Modules\Associacoes\Http\Controllers\CadastroVivaFibroController::class, 'create'])
+        ->middleware('guest')
+        ->name('vivafibro.cadastro');
+    Route::post('/cadastro/vivafibro', [\Modules\Associacoes\Http\Controllers\CadastroVivaFibroController::class, 'store'])
+        ->middleware(['guest', 'throttle:5,10'])
+        ->name('vivafibro.cadastro.store');
 
     // PR3: login social via Socialite (Google + Microsoft).
     // throttle:10,1 — anti-bruteforce no callback OAuth (state token guessing).

@@ -11,6 +11,8 @@ esforco_estimado: "~3-4d codável + IA-pair (motor + 56 batches) · relógio rea
 ---
 # P10 · SA-A5/A6: batches IA restantes + fila Wagner + ledger-check a --enforce
 
+> ⛔ **2026-12-03 — [ADR 0480](../../../decisions/0480-revoga-trava-10-arquivos-requisitos-ledger-gt-g5.md):** o `ledger-check --enforce` (trava de >10 arquivos em `memory/requisitos/**`) foi **revogado** pelo dono [W] e saiu do Governance Gate. Os passos deste item sobre promover/manter o `--enforce` não valem mais; o resto fica como registro.
+
 > ⚠️ **2026-07-04:** o trabalho está majoritariamente ENTREGUE (waves 1-3 + lotes A/B/C + BALDE D), mas o DoD **não fechou** (itens 1 e 5) — ver seção **«Estado 2026-07-04 (reconciliação)»** no fim do doc. Os números abaixo (7% · `sem_campo` 728 · 823 US) são o retrato de 2026-06-12 — histórico preservado append-only, NÃO o estado vivo.
 
 ## Problema (o que está quebrado, em 2-3 frases)

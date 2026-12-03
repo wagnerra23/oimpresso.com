@@ -190,6 +190,14 @@ on:
       - 'Modules/Marketplaces/**'
       # US-ASSOC-001 — fundo do Associacoes (FK, escopo 98×99 e trigger de consentimento exigem MySQL).
       - 'Modules/Associacoes/**'
+      # PR C1 (vivafibro) — cifra do texto clínico, só leitura sem pagamento, acesso do superadmin.
+      - 'tests/Feature/VivaFibro/**'
+      - 'tests/Feature/Site/VivaFibroEntradaTest.php'
+      - 'app/Casts/**'
+      - 'app/Services/VivaFibro/**'
+      - 'app/Support/Clinico/**'
+      - 'app/Http/Middleware/SomenteLeituraSemAssinatura.php'
+      - 'config/vivafibro.php'
       # US-ASSOC-004 — painel da associação/plataforma (a tela mora no núcleo).
       - 'resources/js/Pages/Associacoes/**'
       # US-ASSOC-026 — marca de acesso da plataforma nos registros clínicos (ADR 0469).
@@ -417,6 +425,14 @@ jobs:
               - 'Modules/Marketplaces/**'
               # US-ASSOC-001 — fundo do Associacoes.
               - 'Modules/Associacoes/**'
+              # PR C1 (vivafibro) — cifra, só leitura sem pagamento, acesso do superadmin.
+              - 'tests/Feature/VivaFibro/**'
+              - 'tests/Feature/Site/VivaFibroEntradaTest.php'
+              - 'app/Casts/**'
+              - 'app/Services/VivaFibro/**'
+              - 'app/Support/Clinico/**'
+              - 'app/Http/Middleware/SomenteLeituraSemAssinatura.php'
+              - 'config/vivafibro.php'
               # US-ASSOC-004 — painel da associação/plataforma.
               - 'resources/js/Pages/Associacoes/**'
               # US-ASSOC-026 — marca de acesso da plataforma (ADR 0469).
@@ -930,6 +946,14 @@ jobs:
         # Associacoes/AgregadoDaRedeContratoTest (UC-PAINEL-06..08: a rede vê só número e nome com aceite; nada clínico)
         # e LinhaCuidado/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest (todo Model dos 11 módulos: 98 não vê 99).
         #
+        # ENTRA 2026-12-03 — PR C1 (vivafibro): VivaFibro/DadoClinicoCifradoContratoTest (C1-09: texto
+        # clínico cifrado no banco, legado legível), VivaFibro/AcessoDaPlataformaContratoTest (C1-10: entrar
+        # como usuário de outra empresa fica no painel de acessos), VivaFibro/SomenteLeituraRotasContratoTest
+        # (teste-trava: todo nome/padrão liberado no só leitura casa com rota registrada) e
+        # Associacoes/VivaFibroVendaContratoTest (C1-01..08, C1-06b NFS-e pendente reemitida pelo vivafibro:ciclo,
+        # C1-07b escrita clínica e agenda passam em só leitura, C1-11: cadastro, faixa, webhook Pix/boleto, NFS-e,
+        # só leitura, aceites, isolamento).
+        #
         # 2026-12-02 — lote T2 (ADR 0469, sem papel de rede): o AgregadoDaRedeContratoTest virou
         # Associacoes/AgregadoDaPlataformaContratoTest (UC-PAINEL-06..09: só o superadmin vê o agregado,
         # sem nome nem tabela clínica; Admin de associação 403; registro de acesso marca a plataforma).
@@ -1003,6 +1027,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
             Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php \
             Modules/Associacoes/Tests/Feature/SemearRedeCommandTest.php \
+            Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoAportesContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEmendasContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEsquemaContratoTest.php \
@@ -1352,6 +1377,10 @@ jobs:
             Modules/Vestuario/Tests/Feature/VestuarioPacoteGateTest.php \
             Modules/Vestuario/Tests/Feature/VestuarioSettingsIsolamentoContratoTest.php \
             tests/Feature/Site/SiteAuthContratoTest.php \
+            tests/Feature/Site/VivaFibroEntradaTest.php \
+            tests/Feature/VivaFibro/AcessoDaPlataformaContratoTest.php \
+            tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php \
+            tests/Feature/VivaFibro/SomenteLeituraRotasContratoTest.php \
             --colors=always || rc_principal=$?
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-verticais-junit-fisio-painel.xml \

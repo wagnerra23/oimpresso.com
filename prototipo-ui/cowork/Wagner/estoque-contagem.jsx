@@ -1,7 +1,7 @@
 // estoque-contagem.jsx — contagem cíclica / inventário (ESCOPO NOVO).
 // Não existe no Blade nem no React vivo: UC-EST-07 cobre só opening_stock. Proposta de tela —
-// a contagem não movimenta saldo sozinha; fechá-la GERA um ajuste (UC-EST-05), que é o
-// único caminho auditável de mexer no saldo (INV-1).
+// a contagem não movimenta saldo sozinha; fechá-la manda a diferença para aprovação na aba
+// Pendências da Movimentação (estoque-movimentacao/estoque-movimentacao.html) — decisão [W] 2026-11-26 e 2026-12-03.
 // IIFE — expõe window.EstContagem. Domínio em estoque-data.jsx.
 (() => {
 const { useState, useMemo } = React;
@@ -53,7 +53,7 @@ function AbaContagens({ papel, dense, dados, onAbrir, onNova, aviso }) {
   return (
     <>
       <div className="est-toolbar">
-        <span className="est-tb-info">Contagem não mexe no saldo. Fechar a contagem <b>gera um ajuste</b> com a diferença — esse sim move o estoque, auditado (INV-1).</span>
+        <span className="est-tb-info">Contagem não mexe no saldo. Fechar a contagem manda a diferença para <b>aprovação</b> na Movimentação (aba Pendências); o estoque só muda depois de aprovada, auditado (INV-1).</span>
         <div className="est-sp" />
         {Button && D.can(papel, "criar") && <Button variant="primary" size="sm" onClick={onNova}>Nova contagem</Button>}
       </div>
@@ -93,7 +93,7 @@ function DrawerContagem({ c, papel, onClose, onFechar, onIr, onContar, aviso }) 
         <div className="est-sp" />
         {Button && <Button variant="primary" disabled={!podeFechar}
           onClick={() => onFechar(c)}>
-          {c.status === "fechada" ? "Contagem fechada" : faltam.length ? faltam.length + (faltam.length === 1 ? " item sem contagem" : " itens sem contagem") : div.length ? "Fechar e gerar ajuste" : "Fechar sem divergência"}
+          {c.status === "fechada" ? "Contagem fechada" : faltam.length ? faltam.length + (faltam.length === 1 ? " item sem contagem" : " itens sem contagem") : div.length ? "Fechar e mandar para aprovação" : "Fechar sem divergência"}
         </Button>}
       </>}>
       {window.OiEtapaPainel && <div style={{ padding: "14px 18px 0" }}><window.OiEtapaPainel modo="leitura" proc="inventario" docId={c.id}
@@ -136,7 +136,7 @@ function DrawerContagem({ c, papel, onClose, onFechar, onIr, onContar, aviso }) 
           </button>
         </DrawerSection>}
       {c.status !== "fechada" && Alert &&
-        <Alert tone="warn" title="Contagem não move saldo">O saldo só muda quando você fecha e o ajuste é lançado. Até aqui é papel — nada foi baixado.</Alert>}
+        <Alert tone="warn" title="Contagem não move saldo">O saldo só muda quando a diferença é aprovada na Movimentação, depois de fechar. Até aqui é papel — nada foi baixado.</Alert>}
     </Drawer>
   );
 }

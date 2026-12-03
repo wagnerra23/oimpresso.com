@@ -48,7 +48,7 @@ final class Layout
             <meta name="theme-color" content="#6b3fa0">
             <link rel="canonical" href="{$url}">
             <link rel="icon" type="image/png" href="/uniafibro/favicon.png">
-            <link rel="stylesheet" href="/uniafibro/direitos.css?v=2026-12-01b">
+            <link rel="stylesheet" href="/uniafibro/direitos.css?v=2026-12-03a">
         </head>
         <body>
             <a class="pular" href="#conteudo">Pular para o conteúdo</a>

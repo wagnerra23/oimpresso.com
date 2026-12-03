@@ -1401,7 +1401,8 @@ function ListSkeleton() {
 
 interface ContactHit {
   id: number;
-  name: string;
+  // null quando achado por CPF/CNPJ ou e-mail por quem não vê os clientes (seguimento U2 r2).
+  name: string | null;
   mobile: string | null;
   email: string | null;
   tax_number: string | null;
@@ -1433,6 +1434,8 @@ function NewSubscriptionDrawer({
   const [hits, setHits] = useState<ContactHit[]>([]);
   const [searching, setSearching] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(false);
+  // 429 do limite por minuto (LimiteDeBusca): mostra a mensagem do servidor, não "nenhum cliente".
+  const [avisoBusca, setAvisoBusca] = useState<string | null>(null);
 
   // ── Campos do form
   const [planId, setPlanId] = useState<string>(NO_PLAN);
@@ -1466,7 +1469,15 @@ function NewSubscriptionDrawer({
       fetch(`/recurring-billing/contacts/search?q=${encodeURIComponent(query.trim())}`, {
         headers: { Accept: 'application/json' },
       })
-        .then((r) => (r.ok ? r.json() : { contacts: [] }))
+        .then(async (r) => {
+          if (r.status === 429) {
+            const corpo = await r.json().catch(() => ({}));
+            if (!cancel) setAvisoBusca(typeof corpo?.message === 'string' && corpo.message !== '' ? corpo.message : 'Espere um minuto para buscar por número de novo.');
+            return { contacts: [] };
+          }
+          if (!cancel) setAvisoBusca(null);
+          return r.ok ? r.json() : { contacts: [] };
+        })
         .then((d) => {
           if (!cancel) {
             setHits(d.contacts || []);
@@ -1484,8 +1495,8 @@ function NewSubscriptionDrawer({
 
   function pickContact(c: ContactHit) {
     setContactId(c.id);
-    setContactLabel(c.name);
-    setQuery(c.name);
+    setContactLabel(c.name ?? 'Cliente encontrado');
+    setQuery(c.name ?? 'Cliente encontrado');
     setOpenDropdown(false);
   }
 
@@ -1586,14 +1597,14 @@ function NewSubscriptionDrawer({
                         onClick={() => pickContact(c)}
                         className="flex w-full flex-col items-start border-b px-3 py-2 text-left last:border-0 hover:bg-muted"
                       >
-                        <span className="text-sm font-medium text-foreground">{c.name}</span>
+                        <span className="text-sm font-medium text-foreground">{c.name ?? 'Cliente encontrado'}</span>
                         <span className="text-[11px] text-muted-foreground">
                           {[c.mobile, c.tax_number, c.email].filter(Boolean).join(' · ') || 'sem contato'}
                         </span>
                       </button>
                     ))}
                   {!searching && hits.length === 0 && query.trim().length >= 2 && (
-                    <div className="px-3 py-2 text-xs text-muted-foreground">Nenhum cliente encontrado.</div>
+                    <div className="px-3 py-2 text-xs text-muted-foreground">{avisoBusca ?? 'Nenhum cliente encontrado.'}</div>
                   )}
                 </div>
               )}
