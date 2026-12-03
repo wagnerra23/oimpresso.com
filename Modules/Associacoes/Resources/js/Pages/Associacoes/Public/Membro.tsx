@@ -353,7 +353,7 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
       <div className="rounded-lg border bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
           <b className="text-base">Etapa {c.etapa} de 6</b>
-          <span className={cn('rounded-full px-2.5 py-1 text-base font-semibold', c.etapa === 6 ? 'bg-success/15 text-success-fg' : 'bg-primary/10 text-primary')}>
+          <span className={cn('rounded-full px-2.5 py-1 text-base font-semibold', c.etapa === 6 ? 'bg-success/15 text-success-fg' : 'bg-primary text-primary-foreground')}>
             {c.etapa === 6 ? 'Concluído' : 'Em andamento'}
           </span>
         </div>
