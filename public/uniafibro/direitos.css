@@ -368,3 +368,12 @@ html:has(#tema-escuro:checked) .cal span { color: #15111b; }
 .cal { display: flex; flex-direction: column; }
 .cal b { order: 2; }
 @media (min-width: 980px) { .duas.agenda-larga { grid-template-columns: 1fr 1.6fr; } }
+
+/* Linha do tempo com foto e álbum da associação (AREFI, 2026-12-03) */
+.assoc .linha-tempo li.com-foto { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 14px; align-items: start; }
+.assoc .linha-tempo .marco-foto img { width: 132px; height: 110px; object-fit: cover; border-radius: 10px; display: block; }
+.assoc .album { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.assoc .album figure { margin: 0; background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; }
+.assoc .album img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
+.assoc .album figcaption { padding: 8px 10px 10px; font-size: 0.85rem; line-height: 1.35; }
+@media (max-width: 720px) { .assoc .album { grid-template-columns: repeat(2, minmax(0, 1fr)); } .assoc .linha-tempo li.com-foto { grid-template-columns: 1fr; } .assoc .linha-tempo .marco-foto img { width: 100%; height: 180px; } }

@@ -59,7 +59,7 @@ export default function CadastroPeloLink({ associacao, url, pode_receber }: Prop
           <div className="rounded-lg border border-border p-3" data-testid="qr">
             <QRCode value={url} size={220} level="M" aria-label={`QR do cadastro da ${nome}`} />
           </div>
-          <p className="break-all font-mono text-sm text-muted-foreground">{url.replace(/^https?:\/\//, '')}</p>
+          <p className="break-all font-mono text-xs leading-relaxed text-muted-foreground">{url.replace(/^https?:\/\//, '')}</p>
         </section>
 
         <div className="flex flex-col gap-4 print:hidden">
