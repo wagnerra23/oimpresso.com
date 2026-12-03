@@ -652,7 +652,10 @@ class DevolucaoVendaController extends Controller
             'motivo_geral' => ['nullable', 'string', 'max:255'],
         ]);
 
+        // permitted_locations() devolve 'all' ou a lista de ids (o docblock dele diz só "string").
         $permitidos = auth()->user()->permitted_locations($this->empresa($request));
+        $todosOsLocais = $permitidos === 'all';
+        $idsPermitidos = $todosOsLocais ? [] : array_map('intval', (array) $permitidos);
         $itens = [];
         foreach ($v['itens'] as $item) {
             $montado = [
@@ -666,7 +669,7 @@ class DevolucaoVendaController extends Controller
             if (! empty($item['destino_location_id'])) {
                 $local = (int) $item['destino_location_id'];
                 // Depósito fora dos locais permitidos ao usuário: a mesma recusa de local alheio.
-                if (is_array($permitidos) && ! in_array($local, array_map('intval', $permitidos), true)) {
+                if (! $todosOsLocais && ! in_array($local, $idsPermitidos, true)) {
                     throw new HttpResponseException(response()->json(['mensagem' => 'Você não tem acesso ao depósito escolhido.'], 422));
                 }
                 $montado['destino_location_id'] = $local;
