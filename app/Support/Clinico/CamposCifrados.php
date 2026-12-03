@@ -26,6 +26,8 @@ final class CamposCifrados
         \Modules\EducacaoFisica\Entities\Passagem::class => ['tabela' => 'ef_passagens', 'campos' => ['resumo_alta']],
         \Modules\EducacaoFisica\Entities\PlanoIndividual::class => ['tabela' => 'ef_planos_individuais', 'campos' => ['objetivo']],
         \Modules\Fisio\Entities\Patient::class => ['tabela' => 'fisio_patients', 'campos' => ['main_complaint']],
+        \Modules\ServicoSocial\Entities\RascunhoIa::class => ['tabela' => 'ss_rascunhos_ia', 'campos' => ['texto', 'texto_anterior']],
+        \Modules\NucleoPaciente\Entities\Importacao::class => ['tabela' => 'np_importacoes', 'campos' => ['conteudo']],
     ];
 
     /**
@@ -45,6 +47,8 @@ final class CamposCifrados
         'ef_passagens' => ['titulo' => 'Educação Física — passagem de cuidado', 'campos' => ['resumo_alta' => 'resumo da alta']],
         'ef_planos_individuais' => ['titulo' => 'Educação Física — plano individual', 'campos' => ['objetivo' => 'objetivo']],
         'fisio_patients' => ['titulo' => 'Fisioterapia — ficha do paciente', 'campos' => ['main_complaint' => 'queixa principal']],
+        'ss_rascunhos_ia' => ['titulo' => 'Laudo conjunto — rascunho da IA', 'campos' => ['texto' => 'texto do rascunho', 'texto_anterior' => 'texto do profissional guardado para voltar']],
+        'np_importacoes' => ['titulo' => 'Prontuário trazido de outro sistema', 'campos' => ['conteudo' => 'conteúdo importado']],
     ];
 
     /** @return list<string> uma linha por tabela do MAPA: "Título: campo, campo e campo." */

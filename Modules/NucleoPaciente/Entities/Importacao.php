@@ -2,6 +2,7 @@
 
 namespace Modules\NucleoPaciente\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
@@ -32,7 +33,12 @@ class Importacao extends Model
 
     protected $fillable = ['business_id', 'paciente_id', 'formato', 'nome_arquivo', 'sha256', 'conteudo', 'caminho', 'resumo', 'importado_por'];
 
-    protected $casts = ['resumo' => 'array', 'created_at' => 'datetime'];
+    protected $casts = [
+        // Prontuário importado cifrado em repouso (ADR 0473 · C1-09); o sha256 é do arquivo como chegou.
+        'conteudo' => CifradoEmRepouso::class,
+        'resumo' => 'array',
+        'created_at' => 'datetime',
+    ];
 
     protected $hidden = ['conteudo'];
 
