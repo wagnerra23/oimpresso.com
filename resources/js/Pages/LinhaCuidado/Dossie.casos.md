@@ -5,8 +5,8 @@ irmaos: Dossie.charter.md (lei) · Dossie.tsx (tela)
 tecnica: Caso de uso = narrativa da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: dossiê aberto por quem não está no caso é quebra de sigilo; pendência escondida (receita lida pela IA sem conferir, remédio não conferido) vira conduta errada; documento externo misturado com laudo conferido engana o médico (ADR 0467).
 owner: wagner
-last_run: "2026-12-02"
-last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoDossieContratoTest."
+last_run: "2026-12-03"
+last_run_ci: "_pendente_ — o LinhaCuidadoDossieContratoTest entrou na lane verticais-pest neste PR; o veredito sai no CI."
 related_us: [US-LC-001, US-LC-005]
 ---
 
