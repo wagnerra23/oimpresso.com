@@ -6,8 +6,8 @@ import { test, expect, type Page } from '@playwright/test';
 // Espaço da associação — PR U1 (ADR 0475). Lista fechada U1-01..U1-10 na aba "Comercialização" do plano.
 // Cada teste cita o id. Celular primeiro: 390 × 844 com toque; desktop 1280 × 800 para a grade.
 //
-// As associações fictícias (97 com dados; 96 vazia, que U1-03/U1-05/U1-04 povoam; 95 recém-criada, só lida pelo
-// U1-07) vêm do VisregEspacoAssociacaoSeeder, que grava
+// As associações fictícias (97 com dados; 96 vazia, que U1-03/U1-05/U1-04 povoam; 95 recém-criada, só lida por
+// U1-07 e U1-03) vêm do VisregEspacoAssociacaoSeeder, que grava
 // os ids em storage/app/e2e/espaco-associacao.json (só no runner). Sem o arquivo, tudo se pula.
 // Locators resilientes (papel, rótulo, texto), nunca classe CSS (L-24).
 
@@ -71,6 +71,13 @@ async function axeSemViolacaoSeria(page: Page, rotulo: string): Promise<void> {
 }
 
 async function tema(page: Page, escuro: boolean): Promise<void> {
+  // Botões, selos e abas têm `transition-*`: ao trocar o tema eles cruzam as cores do tema antigo para
+  // o novo, e o app ainda reaplica o tema quando o `prefers-color-scheme` emulado muda — uma transição
+  // que pode começar depois de qualquer espera. Nas falhas o axe pegou esses quadros do meio (texto do
+  // botão primário #d9dbdd a caminho do #fafbfc; selo verde #01845a a caminho do token). Sem transição,
+  // a troca é instantânea e o axe mede só o estado final, que é o que a pessoa lê; nenhuma cor nem
+  // regra do axe muda. O estilo vale até a próxima navegação, e cada tela chama `tema` depois do goto.
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
   await page.emulateMedia({ colorScheme: escuro ? 'dark' : 'light' });
   await page.evaluate((e) => {
     document.documentElement.classList.toggle('dark', e);
@@ -79,17 +86,8 @@ async function tema(page: Page, escuro: boolean): Promise<void> {
     // com o texto do tema claro sobre o card já escuro e o axe acusa contraste que o app não tem.
     document.querySelector('.cockpit')?.setAttribute('data-theme', e ? 'dark' : 'light');
   }, escuro);
-  // Os botões têm `transition-all`: ao trocar o tema eles cruzam as cores do tema antigo para o novo
-  // em ~150 ms. O axe tem de medir a tela que a pessoa lê (o fim da transição), não um quadro do meio
-  // dela — nas falhas, o fundo do botão primário ainda estava a caminho do roxo do tema escuro
-  // (#987be1 → #a689f1) e o texto a caminho do quase-preto. Espera as transições CSS em curso
-  // terminarem; nada é desligado e nenhuma regra do axe muda. `getAnimations()` aplica o estilo
-  // pendente antes de listar, então já enxerga as transições que a troca acabou de disparar.
-  await page.evaluate(() => Promise.all(
-    document.getAnimations()
-      .filter((a) => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)
-      .map((a) => a.finished.then(() => undefined, () => undefined)),
-  ).then(() => undefined));
+  // Dois quadros de pintura: o tema que o app reaplica (efeito do React) já está no DOM antes do axe.
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 }
 
 /** O sidebar pode abrir recolhido (trilho de ícones): abre para ver os itens pelo nome. */
@@ -171,7 +169,8 @@ test('U1-07 · UC-INICIO-03 · UC-ASSOCI-20 · telas vazias dizem o próximo pas
 
 test('U1-03 · UC-INICIO-02 · os 4 passos marcam sozinhos: trazer associados marca o passo 2', async ({ page }) => {
   await page.setViewportSize(CELULAR);
-  await entrar(page, fixture!.vazia.user_id, '/associacoes/inicio');
+  // A recém-criada (só lida): no retry do grupo serial a 96 já tem associados e o passo 2 já está feito.
+  await entrar(page, fixture!.nova.user_id, '/associacoes/inicio');
   const passo = page.locator('[data-passo="associados"]');
   await expect(passo).toHaveAttribute('data-feito', 'nao');
   await expect(passo.getByRole('link', { name: 'Importar associados' })).toBeVisible();

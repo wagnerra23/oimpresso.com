@@ -15,11 +15,11 @@ use RuntimeException;
  *  - biz 97 · "Associação Exemplo Viva (fictícia)": diretoria, estatuto, 12 associados fictícios com
  *    etapas da carteirinha, aceites, um link de portal e uma assembleia marcada — para a grade de telas
  *    com dado (U1-08/U1-10) e para a ficha única;
- *  - biz 96 · "Associação Exemplo Nova (fictícia)": só a ficha, sem ninguém — para o primeiro uso guiado
- *    (U1-03), o cadastro cronometrado (U1-05) e a importação (U1-04), que gravam associados nela;
+ *  - biz 96 · "Associação Exemplo Nova (fictícia)": só a ficha, sem ninguém — para o cadastro cronometrado
+ *    (U1-05) e a importação (U1-04), que gravam associados nela;
  *  - biz 95 · "Associação Exemplo Recém-criada (fictícia)": só a ficha, sem ninguém, e nenhum teste grava
- *    nela — para as telas vazias (U1-07). Separada da 96 para o U1-07 não depender da ordem: no retry do
- *    grupo serial a 96 já tem os associados que U1-05/U1-04 gravaram na 1ª passada.
+ *    nela — para as telas vazias (U1-07) e o primeiro uso guiado (U1-03). Separada da 96 para esses dois
+ *    não dependerem da ordem: no retry do grupo serial a 96 já tem os associados que U1-05/U1-04 gravaram.
  *
  * As três têm assinatura com o pacote Associações E a flag `espaco_associacao` (a configuração que liga
  * o espaço, sem `if` de empresa no código). Os ids dos usuários vão para
