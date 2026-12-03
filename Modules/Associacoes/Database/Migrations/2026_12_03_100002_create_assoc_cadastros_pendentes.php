@@ -26,7 +26,7 @@ return new class extends Migration
             $t->unsignedInteger('business_id');
             $t->unsignedBigInteger('associacao_id');
             $t->unsignedInteger('contact_id')->nullable()->comment('a ficha que já existia (nunca alterada antes da confirmação); null = número novo');
-            $t->char('celular_hash', 64)->nullable()->comment('número novo: sha256 do celular canônico (sem o número em claro)');
+            $t->char('celular_hash', 64)->nullable()->comment('HMAC-SHA256 (chave do app) do celular canônico: chave do número nos pedidos e no lock (sem o número em claro)');
             $t->text('celular_cifrado')->nullable()->comment('número novo: celular, cifrado pela aplicação');
             $t->text('nome_cifrado')->nullable()->comment('número novo: nome digitado, cifrado; vira o contato só na confirmação');
             $t->text('cidade_cifrada')->nullable();

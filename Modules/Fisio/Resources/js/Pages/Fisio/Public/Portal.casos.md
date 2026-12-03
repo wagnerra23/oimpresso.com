@@ -75,7 +75,7 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090, US-FISIO-10
 | UC-FPP-68 | ritmo da semana e das últimas 7 semanas: só dias cumpridos do paciente do link, nunca dor | must | `FisioPortalRitmoTest`, `tests/js/fisio-portal-premium.test.tsx` |
 | UC-FPP-69 | no dia de pausa o ritmo não vem | must | `FisioPortalRitmoTest` |
 | UC-FPP-70 | cartão de outro módulo da linha de cuidado (diário da TO) só para o paciente com aquele cuidado e o pacote ligado | must | `TerapiaOcupacionalAppPacienteContratoTest` |
-| UC-FPP-71 | agendar em 3 toques com qualquer profissional da equipe | must | `FisioJornadaE1ContratoTest` |
+| UC-FPP-71 | agendar em 3 toques com qualquer profissional da equipe (tipo da última sessão já escolhido) | must | `FisioJornadaE1ContratoTest`, `e2e/vivafibro-e1-encantar.spec.ts` |
 
 > **Laudo biopsicossocial (US-FISIO-060, 2026-11-12):** o cartão "Seu laudo biopsicossocial" na tela Hoje e o download
 > do PDF têm o caso em `memory/requisitos/Fisio/_telas/laudo-biopsicossocial.casos.md` (UC-FBP-16, testado em
@@ -430,7 +430,7 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090, US-FISIO-10
 
 ## UC-FPP-71 · Agendar em 3 toques · `must`
 
-- **Dado** o app aberto em "Minhas consultas" com um tipo de sessão,
-- **Quando** o paciente toca "Marcar", escolhe um dos próximos horários (de qualquer profissional da equipe, quem acompanha primeiro) e confirma,
-- **Então** a sessão é marcada em 3 toques; o caminho "com quem e quando" continua igual.
+- **Dado** o app aberto em "Minhas consultas", com um tipo de sessão só ou com sessão anterior (o tipo da última sessão já vem escolhido, mesmo com vários tipos),
+- **Quando** o paciente toca "Agendar nova", escolhe um dos próximos horários de "Mais cedo" (de qualquer profissional da equipe, quem acompanha primeiro) e toca "Agendar",
+- **Então** a sessão é marcada em 3 toques (o e2e conta os toques); sem sessão anterior e com vários tipos, escolher o tipo é um 4º toque; o caminho "com quem e quando" continua igual.
 - **Status:** 🧪

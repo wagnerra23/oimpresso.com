@@ -48,7 +48,7 @@ Deixar o paciente abrir, pelo link que a clínica gerou e com o PIN que a fisiot
 - Pré-anamnese antes da primeira consulta: onde dói, há quanto tempo, dor, o que piora/melhora e sinais de alerta da lista do check-in; sinal avisa o profissional (protótipo `PacientePreAnamnese.dc.html`) — UC-FPP-52 a UC-FPP-55.
 - Padrão premium do protótipo nas abas Hoje · Progresso · Jornada · Consultas, no Check-in e na Crise (US-FISIO-074): selo do nível, semana dia a dia, próximo exercício em destaque, dias cumpridos por semana contra a meta, trilha de níveis — só constância, nunca dor — UC-FPP-68, UC-FPP-69.
 - Responder o questionário que a clínica pediu, uma frase por vez, com o texto da versão brasileira conferido; a pontuação é do servidor e não volta para o paciente — UC-FPP-65..67 (protótipo `PacienteQuestionario.dc.html`).
-- Agendar em 3 toques: os próximos horários de qualquer profissional da equipe, quem acompanha primeiro — UC-FPP-71 (ADR 0478 · US-FISIO-100).
+- Agendar em 3 toques ("Agendar nova" → horário de "Mais cedo" → "Agendar"): os próximos horários de qualquer profissional da equipe, quem acompanha primeiro; o tipo da última sessão já vem escolhido (sem histórico e com vários tipos, 4 toques) — UC-FPP-71 (ADR 0478 · US-FISIO-100).
 
 ## Non-Goals — Features (NÃO faz)
 

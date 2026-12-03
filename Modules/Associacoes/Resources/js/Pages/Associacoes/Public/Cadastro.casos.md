@@ -21,11 +21,11 @@ related_us: [US-ASSOC-034]
 | UC | O que defende | Peso | Teste |
 |---|---|---|---|
 | UC-ACAD-01 | o link abre no celular, sem login, com os aceites da config | must | `CadastroPeloLinkE1ContratoTest`, `e2e/vivafibro-e1-encantar.spec.ts` |
-| UC-ACAD-02 | número novo: só contato + pedido; associada e aceites nascem na confirmação com o PIN; link + PIN só pelo WhatsApp | must | `CadastroPeloLinkE1ContratoTest` |
+| UC-ACAD-02 | número novo: nenhum contato antes do PIN — só o pedido pendente cifrado; contato, associada e aceites nascem na confirmação com o PIN; link + PIN só pelo WhatsApp | must | `CadastroPeloLinkE1ContratoTest` |
 | UC-ACAD-03 | sem o 1º aceite, nome sem sobrenome ou celular sem DDD: nada é gravado | must | `CadastroPeloLinkE1ContratoTest` |
 | UC-ACAD-04 | código ruim, associação parada ou sem pacote: mesmo estado vazio, POST 404 | must | `CadastroPeloLinkE1ContratoTest` |
-| UC-ACAD-05 | mesma pessoa pelo celular não vira duas fichas; resposta idêntica à de celular novo; nada vaza | must | `CadastroPeloLinkE1ContratoTest` |
-| UC-ACAD-06 | ficha existente só vira associada com a confirmação por PIN; celular comparado como número nacional | must | `CadastroPeloLinkE1ContratoTest` |
+| UC-ACAD-05 | mesma pessoa pelo celular não vira duas fichas; resposta idêntica à de celular novo; nada vaza; número novo: 5/hora por IP e 100/dia por associação (ao estourar, a associação fica sabendo) | must | `CadastroPeloLinkE1ContratoTest` |
+| UC-ACAD-06 | ficha existente só vira associada com a confirmação por PIN; celular comparado como número nacional; dois pedidos do mesmo número confirmados: um contato, uma associada (lock do número), o outro pedido deixa de valer | must | `CadastroPeloLinkE1ContratoTest` |
 
 ## UC-ACAD-01 · Abrir pelo QR, no celular `[T0]` · `must`
 

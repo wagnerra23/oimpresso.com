@@ -93,6 +93,8 @@ export interface SecaoLaudo {
   dados_modulo: ResumoModulo | null;
   editado_em: string | null;
   pode_editar: boolean;
+  /** Texto da Jana ainda sem o "Revisei" — quem não é da seção não recebe o texto (E1-04). */
+  aguarda_revisao_ia?: boolean;
   documento: string | null;
   assinatura: AssinaturaTela | null;
 }

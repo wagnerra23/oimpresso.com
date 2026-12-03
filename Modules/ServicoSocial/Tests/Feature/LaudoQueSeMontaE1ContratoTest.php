@@ -180,6 +180,15 @@ it('E1-04 · UC-SSL-09 · texto da Jana na seção fica marcado e NÃO assina at
         ->and(((array) $props['jana']['rascunhos'])[$id]['situacao'] ?? null)->toBe('em_revisao')
         ->and(($this->secao)('fisioterapeuta')['texto'])->toBe($r->texto);
 
+    // Depois do "usar", o texto da IA está na seção mas ainda sem "Revisei": o psicólogo não o recebe.
+    ($this->como)($this->psi);
+    $secaoVistaPeloPsi = ($this->secao)('fisioterapeuta');
+    expect($secaoVistaPeloPsi['texto'])->toBe('')
+        ->and($secaoVistaPeloPsi['aguarda_revisao_ia'])->toBeTrue()
+        ->and(json_encode(($this->props)()))->not->toContain('Relato fictício: dor contínua');
+    ($this->como)($this->fisio);
+    expect(($this->secao)('fisioterapeuta')['aguarda_revisao_ia'])->toBeFalse();
+
     // Assinar antes de revisar: recusado, nada assinado.
     $doc = ($this->secao)('fisioterapeuta')['documento'];
     $this->from($this->base)->post("{$this->base}/secoes/{$id}/assinatura", ['assinatura' => Icp::assinar($doc)])->assertSessionHasErrors('assinatura');

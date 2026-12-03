@@ -33,6 +33,9 @@ class VisregEncantarE1Seeder extends Seeder
 
     private const TRES_TOQUES = 'Modules\\Fisio\\Services\\Agenda\\AgendaEmTresToques';
 
+    /** Paciente fictício do E1-06 (lembrete e portal). */
+    private ?\Modules\Fisio\Entities\Patient $paciente = null;
+
     public function run(): void
     {
         if (app()->isProduction()) {
@@ -49,12 +52,19 @@ class VisregEncantarE1Seeder extends Seeder
             $modelo = self::ASSOCIACAO;
             // SUPERADMIN: fixture do CI no biz=1 do VisregTenantSeeder, fora de request.
             $associacao = $modelo::withoutGlobalScopes()->create(['business_id' => 1, 'nome' => 'Associação E2E Encantar', 'cidade' => 'Cidade Fixture']);
-            $saida['cadastro'] = ['codigo' => app(self::CADASTRO)->codigo($associacao)];
+            // O cartaz com o QR (tela da equipe) entra na grade do E1-10.
+            $saida['cadastro'] = ['codigo' => app(self::CADASTRO)->codigo($associacao), 'cartaz' => '/associacoes/'.$associacao->id.'/cadastro-pelo-link'];
         }
 
         if (class_exists(self::TRES_TOQUES) && Schema::hasTable('fisio_appointments') && Schema::hasTable('fisio_booking_settings')) {
             $this->ligarPacote('fisio_module', 'fisio_version');
             $saida['confirmacao'] = ['link' => $this->consultaParaRemarcar()];
+            // E1-06 · UC-FPP-71: o mesmo paciente no app (token + PIN do portal) para contar os 3 toques do agendar.
+            try {
+                $saida['portal'] = $this->portalDoPaciente();
+            } catch (\Throwable $e) {
+                $this->command?->warn('portal E1 sem acesso: '.$e->getMessage());
+            }
         }
 
         // E1-10 · grade visual no HEAD: as telas que o PR mudou, com dado fictício. Cada parte é
@@ -168,6 +178,26 @@ class VisregEncantarE1Seeder extends Seeder
         return ['laudo' => '/servico-social/laudos/'.$laudo->id];
     }
 
+    /**
+     * Acesso ao app do paciente do lembrete. Um segundo tipo de sessão marcável pelo app: o "Marcar" abre
+     * com o tipo da última sessão já escolhido, então os 3 toques valem com mais de um tipo.
+     *
+     * @return array{link: string, pin: string}
+     */
+    private function portalDoPaciente(): array
+    {
+        if ($this->paciente === null) {
+            throw new RuntimeException('sem o paciente do lembrete');
+        }
+        // SUPERADMIN: fixture do CI no biz=1.
+        \Modules\Fisio\Entities\AppointmentType::withoutGlobalScopes()->create([
+            'business_id' => 1, 'name' => 'Avaliação E2E', 'duration_min' => 60, 'online_bookable' => true,
+        ]);
+        $acesso = app(\Modules\Fisio\Services\PortalTokenService::class)->emitir($this->paciente);
+
+        return ['link' => '/fisio/p/'.$acesso['token'], 'pin' => $acesso['pin']];
+    }
+
     /** Uma sessão daqui a 3 dias, com horários livres nos dias seguintes: o link do lembrete. */
     private function consultaParaRemarcar(): string
     {
@@ -182,6 +212,7 @@ class VisregEncantarE1Seeder extends Seeder
             'goals' => [], 'sessions_per_week' => 1, 'status' => 'ativo', 'condition_flags' => [],
             'responsible_user_id' => 1,
         ]);
+        $this->paciente = $paciente;
         foreach (['teleatendimento', 'whatsapp'] as $finalidade) {
             DB::table('fisio_consents')->insert([
                 'business_id' => 1, 'patient_id' => $paciente->id, 'purpose' => $finalidade,

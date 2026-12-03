@@ -32,6 +32,8 @@ final class RubricaDeTecnologia
 {
     public const PREFIXO = 'Rubrica de tecnologia';
 
+    public const MENSAGEM_RESERVADO = "Use outro nome: 'Rubrica de tecnologia' é reservado para o plano da tabela aprovada.";
+
     /** Marca do item em `captacao_plano_itens.origem` — a rubrica é reconhecida por ela, nunca pela descrição. */
     public const ORIGEM = 'rubrica_tecnologia';
 
@@ -41,7 +43,9 @@ final class RubricaDeTecnologia
      * ASCII que sobram — "Rúbrica  de tecnologia", "- Rubrica…", "1. Rubrica…", com aspas, NBSP,
      * zero-width, "а" cirílico, "օ" armênio, "ı" sem ponto, dígitos no lugar de letras (tecn0logia,
      * Rubr1ca) ou I/l trocados (tecnoIogia) também é recusada; e qualquer item comum que cite
-     * "VivaFibro" (o plano só entra pela rubrica, com o valor da tabela).
+     * "VivaFibro", também no esqueleto (V1vaFibro, VlvaFibro, V|vaFibro) — o plano só entra pela rubrica,
+     * com o valor da tabela. "Rubrica de tecnologia" é prefixo reservado: até "Rubrica de tecnologia
+     * assistiva" é recusada, com a mensagem {@see self::MENSAGEM_RESERVADO}.
      */
     public static function pareceRubrica(string $descricao): bool
     {
@@ -58,7 +62,7 @@ final class RubricaDeTecnologia
         // Esqueleto: "i" e "l" parecem a mesma letra (tecnoIogia, RUBRlCA) — comparam como uma só.
         $esqueleto = strtr($t, ['l' => 'i']);
 
-        return str_contains($esqueleto, strtr('rubricadetecnologia', ['l' => 'i'])) || str_contains($t, 'vivafibro');
+        return str_contains($esqueleto, strtr('rubricadetecnologia', ['l' => 'i'])) || str_contains($esqueleto, strtr('vivafibro', ['l' => 'i']));
     }
 
     /** @var array<int|string, string> chaves numéricas ('0', '1'...) viram int no PHP */

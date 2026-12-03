@@ -71,7 +71,7 @@ class PrestacaoController extends Controller
         ]);
         // E1-08: a rubrica de tecnologia só entra pelo orçamento da tabela aprovada, nunca digitada aqui.
         if (RubricaDeTecnologia::pareceRubrica((string) $dados['descricao'])) {
-            throw ValidationException::withMessages(['descricao' => 'A rubrica de tecnologia entra pelo botão "Tecnologia paga pelo edital", com o valor da tabela aprovada.']);
+            throw ValidationException::withMessages(['descricao' => RubricaDeTecnologia::MENSAGEM_RESERVADO]);
         }
 
         DB::transaction(function () use ($projeto, $dados) {

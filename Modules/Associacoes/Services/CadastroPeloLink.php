@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -87,6 +88,9 @@ final class CadastroPeloLink
 
     public const NOVOS_POR_ASSOCIACAO_DIA = 100;
 
+    /** Evento no histórico da associação quando a cota diária de números novos estoura (O3). */
+    public const EVENTO_LIMITE = 'cadastro_limite_diario';
+
     public function __construct(
         private readonly Consentimentos $consentimentos,
         private readonly PortalAssociadaService $portal,
@@ -94,6 +98,15 @@ final class CadastroPeloLink
         private readonly CelularDoContato $celulares,
         private readonly ContactUtil $contatos,
     ) {}
+
+    /**
+     * Chave do número nos pedidos, nos limites e no lock: HMAC-SHA256 do celular canônico com a
+     * chave do app (o sha256 puro de um celular sai por força bruta em minutos).
+     */
+    public static function hashDoCelular(string $nacional): string
+    {
+        return hash_hmac('sha256', $nacional, (string) config('app.key'));
+    }
 
     /** Código público da associação; gera na primeira vez e depois devolve sempre o mesmo. */
     public function codigo(Associacao $a): string
@@ -188,7 +201,7 @@ final class CadastroPeloLink
         // Um número por vez: limite, busca e criação no mesmo lock (duas chamadas juntas não criam
         // dois contatos nem dois pedidos).
         try {
-            return Cache::lock('assoc-cadastro-lock:'.$biz.':'.hash('sha256', $nacional), 30)
+            return Cache::lock(self::chaveDoLock($biz, self::hashDoCelular($nacional)), 30)
                 ->block(10, function () use ($a, $biz, $nacional, $nome, $celular, $cidade, $ip): string {
                     if (! $this->dentroDoLimite($biz, $nacional)) {
                         return 'limitado';
@@ -209,7 +222,7 @@ final class CadastroPeloLink
                         return $this->entregarAcesso($a, $associada) ? 'acesso' : 'sem_envio';
                     }
 
-                    return $this->pedirConfirmacao($a, $contato) ? 'confirmacao' : 'pendente_sem_envio';
+                    return $this->pedirConfirmacao($a, $contato, $nacional) ? 'confirmacao' : 'pendente_sem_envio';
                 });
         } catch (LockTimeoutException) {
             return 'ocupado';
@@ -290,21 +303,34 @@ final class CadastroPeloLink
             throw ValidationException::withMessages(['pin' => 'O PIN não confere. Use o que chegou no WhatsApp.']);
         }
 
-        $associada = DB::transaction(function () use ($p, $a, $aceites) {
-            $linha = DB::table('assoc_cadastros_pendentes')->where('id', $p->id)->lockForUpdate()->first();
-            abort_if($linha === null || $linha->confirmado_em !== null, 404);
-            $contato = $linha->contact_id !== null ? (int) $linha->contact_id : $this->contatoDoPedido((int) $p->business_id, $linha);
-            // SUPERADMIN: empresa da linha do pedido, explícita.
-            $associada = Associada::withoutGlobalScopes()->where('business_id', (int) $p->business_id)->where('contact_id', $contato)->latest('id')->first()
-                ?? $this->criarAssociada($a, $contato, $aceites);
-            DB::table('assoc_cadastros_pendentes')->where('id', $p->id)->update([
-                'confirmado_em' => now(), 'associada_id' => (int) $associada->id, 'contact_id' => $contato,
-                // O dado cifrado do número novo já virou o contato: não fica guardado à toa.
-                'celular_cifrado' => null, 'nome_cifrado' => null, 'cidade_cifrada' => null, 'updated_at' => now(),
-            ]);
+        // A criação (contato + associada) corre no MESMO lock do número que o processar() usa: dois
+        // pedidos do mesmo número confirmados juntos não criam dois contatos nem duas associadas.
+        $biz = (int) $p->business_id;
+        $chave = $p->celular_hash !== null ? (string) $p->celular_hash : self::hashDoCelular($this->celularCanonicoDoContato($biz, (int) $p->contact_id));
+        try {
+            $associada = Cache::lock(self::chaveDoLock($biz, $chave), 30)->block(10, fn (): Associada => DB::transaction(function () use ($p, $a, $aceites, $biz, $chave): Associada {
+                $linha = DB::table('assoc_cadastros_pendentes')->where('id', $p->id)->lockForUpdate()->first();
+                abort_if($linha === null || $linha->confirmado_em !== null || now()->gte((string) $linha->expires_at), 404);
+                $contato = $linha->contact_id !== null ? (int) $linha->contact_id : $this->contatoDoPedido($biz, $linha);
+                // SUPERADMIN: empresa da linha do pedido, explícita.
+                $associada = Associada::withoutGlobalScopes()->where('business_id', $biz)->where('contact_id', $contato)->latest('id')->first()
+                    ?? $this->criarAssociada($a, $contato, $aceites);
+                DB::table('assoc_cadastros_pendentes')->where('id', $p->id)->update([
+                    'confirmado_em' => now(), 'associada_id' => (int) $associada->id, 'contact_id' => $contato,
+                    // O dado cifrado do número novo já virou o contato: não fica guardado à toa.
+                    'celular_cifrado' => null, 'nome_cifrado' => null, 'cidade_cifrada' => null, 'updated_at' => now(),
+                ]);
+                // Os outros pedidos vivos do mesmo número deixam de valer (o número já entrou).
+                DB::table('assoc_cadastros_pendentes')->where('business_id', $biz)->where('id', '!=', (int) $p->id)
+                    ->where(fn ($q) => $q->where('celular_hash', $chave)->orWhere('contact_id', $contato))
+                    ->whereNull('confirmado_em')->where('expires_at', '>', now())
+                    ->update(['expires_at' => now(), 'celular_cifrado' => null, 'nome_cifrado' => null, 'cidade_cifrada' => null, 'updated_at' => now()]);
 
-            return $associada;
-        });
+                return $associada;
+            }));
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['pin' => 'Estamos confirmando este número. Tente de novo em alguns segundos.']);
+        }
         $this->entregarAcesso($a, $associada);
 
         return self::CONFIRMADO;
@@ -325,24 +351,60 @@ final class CadastroPeloLink
             $linha->cidade_cifrada !== null ? Crypt::decryptString((string) $linha->cidade_cifrada) : '');
     }
 
-    /** Número novo: 5 por hora por IP e 100 por dia por associação. Conta a tentativa. */
+    /**
+     * Número novo: 5 por hora por IP e 100 por dia por associação. Incrementa e compara (o contador
+     * sobe antes da conferência: duas chamadas juntas não passam as duas no último lugar). Tentativa
+     * barrada pelo IP não gasta a cota da associação. Quando a associação estoura, ela fica sabendo
+     * (registro no histórico da associação + log), uma vez por dia.
+     */
     private function dentroDoLimiteDeNumerosNovos(Associacao $a, ?string $ip): bool
     {
-        $porIp = 'assoc-cadastro-ip:'.(int) $a->business_id.':'.hash('sha256', (string) $ip);
-        $porAssociacao = 'assoc-cadastro-associacao:'.(int) $a->business_id.':'.(int) $a->id;
-        if (RateLimiter::tooManyAttempts($porIp, self::NOVOS_POR_IP_HORA) || RateLimiter::tooManyAttempts($porAssociacao, self::NOVOS_POR_ASSOCIACAO_DIA)) {
+        $biz = (int) $a->business_id;
+        if (RateLimiter::hit(self::chaveDoIp($biz, $ip), 3600) > self::NOVOS_POR_IP_HORA) {
             return false;
         }
-        RateLimiter::hit($porIp, 3600);
-        RateLimiter::hit($porAssociacao, 86400);
+        $doDia = RateLimiter::hit(self::chaveDaAssociacao($a), 86400);
+        if ($doDia <= self::NOVOS_POR_ASSOCIACAO_DIA) {
+            return true;
+        }
+        if ($doDia === self::NOVOS_POR_ASSOCIACAO_DIA + 1) {
+            Log::warning('[associacoes.cadastro] limite diário de números novos atingido', ['business_id' => $biz, 'associacao_id' => (int) $a->id, 'limite' => self::NOVOS_POR_ASSOCIACAO_DIA]);
+            activity('associacoes')->performedOn($a)->event(self::EVENTO_LIMITE)->withProperties(['business_id' => $biz, 'limite' => self::NOVOS_POR_ASSOCIACAO_DIA])
+                ->log('Cadastro pelo link: o limite de '.self::NOVOS_POR_ASSOCIACAO_DIA.' números novos por dia foi atingido; os próximos pedidos de hoje não recebem o link. Confira se o cartaz não está sendo usado por robô.');
+        }
 
-        return true;
+        return false;
+    }
+
+    /** Chave do limite por IP (o IP não fica legível no cache). */
+    public static function chaveDoIp(int $biz, ?string $ip): string
+    {
+        return 'assoc-cadastro-ip:'.$biz.':'.hash_hmac('sha256', (string) $ip, (string) config('app.key'));
+    }
+
+    public static function chaveDaAssociacao(Associacao $a): string
+    {
+        return 'assoc-cadastro-associacao:'.(int) $a->business_id.':'.(int) $a->id;
+    }
+
+    private static function chaveDoLock(int $biz, string $hashDoCelular): string
+    {
+        return 'assoc-cadastro-lock:'.$biz.':'.$hashDoCelular;
+    }
+
+    /** Celular canônico de uma ficha (pedido sem `celular_hash`): a mesma chave do processar(). */
+    private function celularCanonicoDoContato(int $biz, int $contato): string
+    {
+        $mobile = (string) DB::table('contacts')->where('business_id', $biz)->where('id', $contato)->value('mobile');
+        $canonico = CelularDoContato::canonico($mobile);
+
+        return $canonico !== '' ? $canonico : 'contato:'.$contato;
     }
 
     /** Número novo: pedido com nome, cidade e celular cifrados e o link pelo WhatsApp do número (sem contato). */
     private function pedirConfirmacaoDeNumeroNovo(Associacao $a, string $nacional, string $nome, string $cidade): bool
     {
-        $hash = hash('sha256', $nacional);
+        $hash = self::hashDoCelular($nacional);
         $aberto = DB::table('assoc_cadastros_pendentes')->where('business_id', (int) $a->business_id)->where('celular_hash', $hash)
             ->whereNull('confirmado_em')->where('expires_at', '>', now())->where('created_at', '>=', now()->subMinutes(self::JANELA_MINUTOS))->exists();
         if ($aberto) {
@@ -383,17 +445,15 @@ final class CadastroPeloLink
         return $a !== null && $a->situacao === 'ativa' && $a->empresa_id === null && $this->acesso->pacoteAtivo((int) $a->business_id);
     }
 
-    /** 1 a cada 10 min e 3 por dia, por empresa + celular canônico (com nono dígito). Conta a tentativa. */
+    /** 1 a cada 10 min e 3 por dia, por empresa + celular canônico (com nono dígito). Incrementa e compara. */
     private function dentroDoLimite(int $biz, string $nacional): bool
     {
-        $chave = 'assoc-cadastro:'.$biz.':'.hash('sha256', $nacional);
-        if (RateLimiter::tooManyAttempts($chave.':janela', 1) || RateLimiter::tooManyAttempts($chave.':dia', self::MAX_POR_DIA)) {
+        $chave = 'assoc-cadastro:'.$biz.':'.self::hashDoCelular($nacional);
+        if (RateLimiter::hit($chave.':janela', self::JANELA_MINUTOS * 60) > 1) {
             return false;
         }
-        RateLimiter::hit($chave.':janela', self::JANELA_MINUTOS * 60);
-        RateLimiter::hit($chave.':dia', 86400);
 
-        return true;
+        return RateLimiter::hit($chave.':dia', 86400) <= self::MAX_POR_DIA;
     }
 
     /** @param  array<string, bool>  $aceites */
@@ -441,7 +501,7 @@ final class CadastroPeloLink
     }
 
     /** Ficha que existe e não é associada: pedido pendente + link para confirmar pelo WhatsApp DA FICHA. */
-    private function pedirConfirmacao(Associacao $a, int $contato): bool
+    private function pedirConfirmacao(Associacao $a, int $contato, string $nacional): bool
     {
         $aberto = DB::table('assoc_cadastros_pendentes')->where('business_id', (int) $a->business_id)->where('contact_id', $contato)
             ->whereNull('confirmado_em')->where('expires_at', '>', now())->where('created_at', '>=', now()->subMinutes(self::JANELA_MINUTOS))->exists();
@@ -449,15 +509,15 @@ final class CadastroPeloLink
             return false;
         }
         $enviado = app()->bound(AvisaClienteWhatsappSigiloso::class)
-            && $this->enviarComPin((int) $a->business_id, $contato, function () use ($a, $contato): array {
-                [$token, $pin] = $this->registrarPendente($a, $contato);
+            && $this->enviarComPin((int) $a->business_id, $contato, function () use ($a, $contato, $nacional): array {
+                [$token, $pin] = $this->registrarPendente($a, $contato, ['celular_hash' => self::hashDoCelular($nacional)]);
 
                 return [self::TEXTO_CONFIRMAR, $this->nomeCurto($a), $this->urlConfirmar($token), $pin];
             });
         if (! $enviado) {
             // Sem canal: o pedido fica pendente, sem link na mão de ninguém; a associação cadastra pela
             // tela de associadas (cadastro pela diretoria, com os aceites) quando a pessoa a procurar.
-            $this->registrarPendente($a, $contato);
+            $this->registrarPendente($a, $contato, ['celular_hash' => self::hashDoCelular($nacional)]);
         }
 
         return $enviado;

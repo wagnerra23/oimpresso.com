@@ -225,6 +225,9 @@ class LaudosController extends Controller
         $membro = $this->laudos->membroDaSecao($plano, $s, $user);
         $podeEditar = $membro !== null && ! $s->assinada();
         $a = $s->assinatura_id !== null ? $assinaturas->firstWhere('id', $s->assinatura_id) : null;
+        // Texto que veio da Jana e o profissional da seção ainda não revisou: quem não é da seção não lê
+        // (o rascunho não é laudo enquanto não passa pelo "Revisei" — E1-04 · ADR 0478).
+        $emRevisaoAlheia = $membro === null && \Modules\ServicoSocial\Services\RascunhoDaJana::aguardaRevisao($s);
 
         return [
             'id' => $s->id,
@@ -234,7 +237,8 @@ class LaudosController extends Controller
             'obrigatoria' => (bool) $cfg['obrigatoria'],
             'fonte' => $this->fontes->temFonte($s->profissao) ? 'modulo' : 'texto_livre',
             'tem_profissional' => $membros->contains(fn (Membro $m) => $m->papel === $cfg['papel']),
-            'texto' => (string) $s->texto,
+            'texto' => $emRevisaoAlheia ? '' : (string) $s->texto,
+            'aguarda_revisao_ia' => $emRevisaoAlheia,
             'dados_modulo' => $s->dados_modulo ?? ($podeEditar ? $this->fontes->resumo($s->profissao, (int) $plano->business_id, (int) $laudo->paciente_id) : null),
             'editado_em' => $s->editado_em?->toIso8601String(),
             'pode_editar' => $podeEditar,

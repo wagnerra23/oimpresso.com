@@ -25,6 +25,8 @@ export interface AgendaPortal {
   historico: ConsultaPortal[];
   espera: { id: number; preferencia: string } | null;
   tipos: TipoPortal[];
+  /** E1-06: tipo da última sessão do paciente, já escolhido ao abrir o "Marcar" (3 toques). */
+  tipo_recente?: number | null;
   profissionais: ProfissionalPortal[];
 }
 

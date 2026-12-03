@@ -74,10 +74,13 @@ it('E1-08 · UC-CAPTG-12 · a rubrica é marcada por coluna própria: item comum
         ->assertStatus(422)->assertJsonValidationErrors('descricao');
     // Disfarces: dois espaços, NBSP, acento, largura zero, marcador, número, aspas, "а" cirílico, I/l trocados,
     // dígitos no lugar de letras, "ı" sem ponto, "օ" armênio e item que cita VivaFibro — todos 422.
-    foreach (["Rubrica  de tecnologia, 12 meses", "Rubrica\u{00A0}de tecnologia", "Rúbrica de tecnologia", "Rub\u{200B}rica de tecnologia", "- Rubrica de tecnologia", "• Rubrica de tecnologia", "1. Rubrica de tecnologia", "\"Rubrica de tecnologia\"", "Rubric\u{0430} de tecnologia", "Rubrica de tecnoIogia", "RUBRlCA DE TECNOLOGlA", "Rubrica de tecn0logia", "Rubr1ca de tecnologia", "Rubr\u{0131}ca de tecnolog\u{0131}a", "Rubrica de tecn\u{0585}logia", "Licença VivaFibro 12 meses"] as $disfarce) {
+    foreach (["Rubrica  de tecnologia, 12 meses", "Rubrica\u{00A0}de tecnologia", "Rúbrica de tecnologia", "Rub\u{200B}rica de tecnologia", "- Rubrica de tecnologia", "• Rubrica de tecnologia", "1. Rubrica de tecnologia", "\"Rubrica de tecnologia\"", "Rubric\u{0430} de tecnologia", "Rubrica de tecnoIogia", "RUBRlCA DE TECNOLOGlA", "Rubrica de tecn0logia", "Rubr1ca de tecnologia", "Rubr\u{0131}ca de tecnolog\u{0131}a", "Rubrica de tecn\u{0585}logia", "Licença VivaFibro 12 meses", "Licença V1vaFibro", "Plano VlvaFibro", "V|vaFibro 12 meses", "Rubrica de tecnologia assistiva"] as $disfarce) {
         $this->postJson("/captacao/prestacao/projetos/{$this->projeto->id}/plano", ['descricao' => $disfarce, 'valor_previsto' => 1])
             ->assertStatus(422)->assertJsonValidationErrors('descricao');
     }
+    // Prefixo reservado: a mensagem diz para usar outro nome.
+    expect($this->postJson("/captacao/prestacao/projetos/{$this->projeto->id}/plano", ['descricao' => 'Rubrica de tecnologia assistiva', 'valor_previsto' => 1])->json('errors.descricao.0'))
+        ->toBe(RubricaDeTecnologia::MENSAGEM_RESERVADO);
     expect(PlanoItem::query()->where('projeto_id', $this->projeto->id)->count())->toBe(0);
 
     $this->from($this->url)->post("{$this->url}/rubrica-tecnologia", ['plano' => 'premium', 'meses' => 12])->assertSessionHasNoErrors();
@@ -108,5 +111,8 @@ it('E1-08 · UC-CAPTG-13 · só quem edita inclui e vê a prévia; projeto de ou
     $this->post("{$this->url}/rubrica-tecnologia", ['plano' => 'premium', 'meses' => 12])->assertNotFound();
     $this->getJson("{$this->url}/rubrica-tecnologia?plano=premium&meses=12")->assertNotFound();
     $this->get("{$this->url}/proposta-tecnologia.pdf")->assertNotFound();
+    // Prefixo reservado: a mensagem diz para usar outro nome.
+    expect($this->postJson("/captacao/prestacao/projetos/{$this->projeto->id}/plano", ['descricao' => 'Rubrica de tecnologia assistiva', 'valor_previsto' => 1])->json('errors.descricao.0'))
+        ->toBe(RubricaDeTecnologia::MENSAGEM_RESERVADO);
     expect(PlanoItem::query()->where('projeto_id', $this->projeto->id)->count())->toBe(0);
 });

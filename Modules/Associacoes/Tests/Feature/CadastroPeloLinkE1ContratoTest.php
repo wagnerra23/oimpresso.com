@@ -131,6 +131,9 @@ it('E1-01 · UC-ACAD-02 · número novo: nenhum contato antes do PIN; contato, a
         ->and($pedido->contact_id)->toBeNull()
         ->and((string) $pedido->nome_cifrado)->not->toContain('Maria')
         ->and((string) $pedido->celular_cifrado)->not->toContain('99876')
+        // A chave do número é HMAC com a chave do app, não o sha256 puro (que sai por força bruta).
+        ->and($pedido->celular_hash)->toBe(hash_hmac('sha256', '48998760001', (string) config('app.key')))
+        ->and($pedido->celular_hash)->not->toBe(hash('sha256', '48998760001'))
         // O link de confirmar vai para o NÚMERO (ainda não é contato), com o corpo gravado mascarado.
         ->and($this->whats->avisos)->toHaveCount(1)
         ->and($this->whats->avisos[0][0])->toBe($this->b98)
@@ -178,6 +181,48 @@ it('E1-02 · UC-ACAD-05 · número novo: 5 por hora do mesmo IP — o 6º númer
     }
     expect($this->whats->avisos)->toHaveCount(5)
         ->and(DB::table('assoc_cadastros_pendentes')->where('business_id', $this->b98)->count())->toBe(5);
+});
+
+it('E1-02 · UC-ACAD-05 · número novo: 100 por dia por associação — o 101º não recebe nada e a associação fica sabendo (uma vez)', function () {
+    // 100 números novos já pedidos hoje nesta associação (de IPs diferentes).
+    foreach (range(1, CadastroPeloLink::NOVOS_POR_ASSOCIACAO_DIA) as $n) {
+        \Illuminate\Support\Facades\RateLimiter::hit(CadastroPeloLink::chaveDaAssociacao($this->a98), 86400);
+    }
+    $cadastro = app(CadastroPeloLink::class);
+    $r101 = $cadastro->processar($this->b98, (int) $this->a98->id, 'Maria Fictícia Teste', '48998760901', '', ['associada' => true], '10.0.1.1');
+    $r102 = $cadastro->processar($this->b98, (int) $this->a98->id, 'Maria Fictícia Teste', '48998760902', '', ['associada' => true], '10.0.1.2');
+    $avisosDaAssociacao = DB::table('activity_log')->where('log_name', 'associacoes')->where('event', CadastroPeloLink::EVENTO_LIMITE)
+        ->where('subject_type', $this->a98->getMorphClass())->where('subject_id', $this->a98->id)->count();
+    expect($r101)->toBe('limitado')->and($r102)->toBe('limitado')
+        ->and($this->whats->avisos)->toHaveCount(0)
+        ->and(DB::table('assoc_cadastros_pendentes')->where('business_id', $this->b98)->count())->toBe(0)
+        ->and($avisosDaAssociacao)->toBe(1);
+});
+
+it('E1-02 · UC-ACAD-06 · dois pedidos do mesmo número confirmados: um contato e uma associada; o outro pedido deixa de valer', function () {
+    $cadastro = app(CadastroPeloLink::class);
+    expect($cadastro->processar($this->b98, (int) $this->a98->id, 'Maria Fictícia Teste', '48998760031', '', ['associada' => true], '10.0.2.1'))->toBe('confirmacao');
+    $this->travel(11)->minutes();
+    expect($cadastro->processar($this->b98, (int) $this->a98->id, 'Maria Fictícia Teste', '(48) 99876-0031', '', ['associada' => true], '10.0.2.2'))->toBe('confirmacao');
+    $links = collect($this->whats->avisos)->map(function ($aviso) {
+        preg_match('#/associacoes/confirmar/([A-Za-z0-9]{40}) com o PIN (\d{4})#', (string) $aviso[2], $m);
+
+        return ['/associacoes/confirmar/'.$m[1], $m[2]];
+    })->all();
+    expect($links)->toHaveCount(2);
+
+    [$url1, $pin1] = $links[1];
+    $this->from($url1)->post($url1, ['pin' => $pin1, 'aceites' => ['associada' => true]])->assertRedirect($url1)
+        ->assertSessionHas('cadastro_resultado', fn ($r) => $r['situacao'] === 'confirmado');
+    [$url0, $pin0] = $links[0];
+    $this->from($url0)->post($url0, ['pin' => $pin0, 'aceites' => ['associada' => true]])->assertNotFound();
+
+    $contatos = DB::table('contacts')->where('business_id', $this->b98)->where('mobile', '48998760031')->pluck('id');
+    expect($contatos)->toHaveCount(1)
+        // SUPERADMIN: leitura na empresa 98.
+        ->and(Associada::withoutGlobalScopes()->where('business_id', $this->b98)->where('contact_id', $contatos[0])->count())->toBe(1)
+        ->and(DB::table('assoc_cadastros_pendentes')->where('business_id', $this->b98)->whereNull('confirmado_em')->where('expires_at', '>', now())->count())->toBe(0)
+        ->and(DB::table('assoc_cadastros_pendentes')->where('business_id', $this->b98)->whereNull('confirmado_em')->whereNotNull('nome_cifrado')->count())->toBe(0);
 });
 it('E1-01 · UC-ACAD-03 · sem o primeiro aceite, nome sem sobrenome ou celular sem DDD não cadastra nada e diz o que fazer', function () {
     $antes = DB::table('contacts')->where('business_id', $this->b98)->count();

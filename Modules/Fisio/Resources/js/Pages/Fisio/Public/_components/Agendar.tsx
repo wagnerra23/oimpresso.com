@@ -1,6 +1,8 @@
 // Agendar pelo app (protótipo prototipo-ui/cowork/Wagner/prototipos/fisio/PacienteAgendar.dc.html):
-// E1-06 (ADR 0478): "Mais cedo" lista os próximos horários com qualquer pessoa da equipe — abrir,
-// escolher o horário e confirmar: 3 toques. O caminho completo (com quem → quando) continua igual.
+// E1-06 (ADR 0478): "Mais cedo" lista os próximos horários com qualquer pessoa da equipe — "Agendar
+// nova", o horário e "Agendar": 3 toques. O tipo da última sessão já vem escolhido (com um tipo só, ele);
+// sem histórico e com vários tipos, escolher o tipo é um toque a mais (4). O caminho completo (com quem
+// → quando) continua igual.
 // o quê → com quem → quando (com "me avise se abrir vaga") → confere e confirma. Também remarca uma
 // consulta existente, pulando os dois primeiros passos. Os horários vêm do servidor (UC-FPA-01).
 //
@@ -45,6 +47,7 @@ export function TelaAgendar({ token, remarcar, onVoltar, onPronto }: {
       setDados(a);
       setProf(remarcar?.professional_id ?? a.profissionais[0]?.id ?? null);
       if (remarcar) setTipo(remarcar.type_id);
+      else if (a.tipo_recente && a.tipos.some((t) => t.id === a.tipo_recente)) setTipo(a.tipo_recente); // o da última sessão
       else if (a.tipos.length === 1) setTipo(a.tipos[0]?.id ?? null); // um tipo só: já vem escolhido (um toque a menos)
     });
   }, [base]); // eslint-disable-line react-hooks/exhaustive-deps

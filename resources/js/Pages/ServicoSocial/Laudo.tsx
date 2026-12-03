@@ -59,6 +59,7 @@ type Assinando = { titulo: string; documento: string; url: string; arquivo: stri
 function SituacaoSecao({ s }: { s: SecaoLaudo }) {
   if (s.assinatura) return <Badge variant="success">assinada</Badge>;
   if (!s.tem_profissional) return <Badge variant="warning">sem profissional na equipe</Badge>;
+  if (s.aguarda_revisao_ia) return <Badge variant="info">em revisão</Badge>;
   return <Badge variant={s.texto ? 'info' : 'neutral'}>{s.texto ? 'rascunho' : 'pendente'}</Badge>;
 }
 
@@ -108,7 +109,11 @@ function Secao({ laudoId, s, onAssinar, rascunho, janaAutorizada }: { laudoId: n
             </form>
           </Stack>
         ) : (
-          <p className="whitespace-pre-wrap text-sm">{s.texto || <span className="text-muted-foreground">Ainda não escrita.</span>}</p>
+          s.aguarda_revisao_ia ? (
+            <p className="text-sm text-muted-foreground">Texto da Jana em revisão pelo profissional da seção.</p>
+          ) : (
+            <p className="whitespace-pre-wrap text-sm">{s.texto || <span className="text-muted-foreground">Ainda não escrita.</span>}</p>
+          )
         )}
         {s.assinatura && (
           <Inline gap={2} align="center" wrap className="text-xs text-muted-foreground">

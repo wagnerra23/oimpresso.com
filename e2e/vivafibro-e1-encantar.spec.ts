@@ -6,6 +6,8 @@ import { test, expect, devices, type Page } from '@playwright/test';
 // PR E1 · ADR 0478 — "o sistema tem que apaixonar": no celular, com cronômetro.
 //   E1-01 · UC-ACAD-01: cadastro pelo QR da associação em até 30 s, com os aceites; acesso pelo WhatsApp.
 //   E1-06 · UC-FCF-07: do lembrete da consulta, remarcar em 1 toque (os horários já aparecem abertos).
+//   E1-06 · UC-FPP-71: no app, "Agendar nova" → horário de "Mais cedo" → "Agendar" = 3 toques contados,
+//     com dois tipos de sessão marcáveis (o da última sessão já vem escolhido).
 // Contratos: Modules/Associacoes/.../Public/Cadastro.casos.md · Modules/Fisio/.../Public/Confirmacao.casos.md.
 //
 // O código da associação e o link assinado da consulta vêm do VisregEncantarE1Seeder (Services reais,
@@ -20,7 +22,12 @@ type Grade = {
   rubrica?: { projeto: string; prestacao: string };
   laudo?: { laudo: string };
 };
-type Fixture = { cadastro?: { codigo: string }; confirmacao?: { link: string }; grade?: Grade };
+type Fixture = {
+  cadastro?: { codigo: string; cartaz?: string };
+  confirmacao?: { link: string };
+  portal?: { link: string; pin: string };
+  grade?: Grade;
+};
 
 const fixture: Fixture = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : {};
 
@@ -80,6 +87,39 @@ test('E1-06 · UC-FCF-07 · do lembrete, remarcar em 1 toque e sem digitar nada'
   expect(segundos).toBeLessThanOrEqual(30);
 });
 
+/** Entra no app do paciente com o PIN do seeder (o PIN não conta como toque do agendar). */
+async function entrarNoApp(page: Page): Promise<void> {
+  await page.goto(fixture.portal!.link);
+  for (const n of fixture.portal!.pin) await page.getByRole('button', { name: `Número ${n}` }).click();
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('navigation', { name: 'Seções do app' })).toBeVisible();
+}
+
+test('E1-06 · UC-FPP-71 · no app, agendar em 3 toques: "Agendar nova", um horário de "Mais cedo" e "Agendar"', async ({ page }) => {
+  test.skip(!fixture.portal, 'sem o acesso ao app semeado (VisregEncantarE1Seeder)');
+  await entrarNoApp(page);
+  await page.goto(`${fixture.portal!.link}?tela=consultas`);
+  const inicio = Date.now();
+  let toques = 0;
+
+  await page.getByRole('button', { name: 'Agendar nova' }).click();
+  toques++;
+  // Dois tipos marcáveis: o da última sessão já vem escolhido e "Mais cedo" já aparece.
+  const rapidos = page.locator('[data-contract="fisio-portal-agendar-rapido"] button');
+  await expect(rapidos.first()).toBeVisible();
+  await rapidos.first().click();
+  toques++;
+  await expect(page.getByRole('heading', { level: 1, name: 'Confere?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Agendar', exact: true }).click();
+  toques++;
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Agendado!' })).toBeVisible();
+  const segundos = (Date.now() - inicio) / 1000;
+  test.info().annotations.push({ type: 'cronometro', description: `agendado em ${toques} toques e ${segundos.toFixed(1)} s` });
+  expect(toques).toBe(3);
+  expect(segundos).toBeLessThanOrEqual(30);
+});
+
 // E1-10 · a grade visual no HEAD (celular 390 e computador 1280): as telas que o PR mudou, com dado
 // fictício do VisregEncantarE1Seeder. As fotos vão para test-results/e1-grade (artefato do e2e-gate);
 // a nota da grade é dada sobre elas (critério no corpo do PR).
@@ -133,16 +173,27 @@ test('E1-10 · grade · telas públicas: cadastro, "Recebemos", confirmar com ac
       await page.goto(grade.telasDaClinica.escalas);
       await foto(page, `5-escalas-${tamanho}`);
     }
+    if (fixture.portal) {
+      // O app do paciente: o "Marcar" com "Mais cedo" aberto e as autorizações (rascunho da Jana).
+      await entrarNoApp(page);
+      await page.goto(`${fixture.portal.link}?tela=consultas`);
+      await page.getByRole('button', { name: 'Agendar nova' }).click();
+      await expect(page.locator('[data-contract="fisio-portal-agendar-rapido"]')).toBeVisible();
+      await foto(page, `5b-app-agendar-mais-cedo-${tamanho}`);
+      await page.goto(`${fixture.portal.link}?tela=config`);
+      await foto(page, `5c-app-autorizacoes-${tamanho}`);
+    }
   }
 });
 
 test('E1-10 · grade · telas da equipe: laudo com a Jana em revisão, preparo, prontuário que vai e volta e rubrica com o selo', async ({ page }) => {
   const grade = fixture.grade ?? {};
-  test.skip(!grade.telasDaClinica && !grade.rubrica && !grade.laudo, 'sem as telas da equipe semeadas (VisregEncantarE1Seeder)');
+  test.skip(!grade.telasDaClinica && !grade.rubrica && !grade.laudo && !fixture.cadastro?.cartaz, 'sem as telas da equipe semeadas (VisregEncantarE1Seeder)');
   test.setTimeout(180_000);
   page.on('pageerror', (e) => console.log(`[grade E1] pageerror em ${page.url()}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') console.log(`[grade E1] console.error em ${page.url()}: ${m.text()}`); });
   const telas: [string, string | undefined][] = [
+    ['5d-cartaz-qr', fixture.cadastro?.cartaz],
     ['6-laudo-jana', grade.laudo?.laudo],
     ['7-preparo', grade.telasDaClinica?.preparo],
     ['8-prontuario-vai-e-volta', grade.telasDaClinica?.prontuario],

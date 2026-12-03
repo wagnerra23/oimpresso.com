@@ -162,6 +162,13 @@ it('E1-06 · UC-FPP-71 · agendar em 3 toques: os próximos horários vêm de qu
     // SUPERADMIN: leitura do teste.
     expect(Appointment::withoutGlobalScopes()->where('patient_id', $this->p->id)->where('professional_id', $quarta10['profissional_id'])->exists())->toBeTrue();
 
+    // Com mais de um tipo marcável, o "Marcar" já abre com o tipo da última sessão (os 3 toques valem).
+    // SUPERADMIN: fixture na empresa 98.
+    \Modules\Fisio\Entities\AppointmentType::withoutGlobalScopes()->create(['business_id' => $this->b98, 'name' => 'Avaliação Fixture E1', 'duration_min' => 60, 'online_bookable' => true]);
+    $agenda = $this->getJson($url)->assertOk();
+    expect(count($agenda->json('tipos')))->toBeGreaterThan(1)
+        ->and($agenda->json('tipo_recente'))->toBe((int) $this->tipo->id);
+
     // App desligado: nenhum horário (nada de atalho em volta da regra).
     BookingSettings::daEmpresa($this->b98)->forceFill(['online_enabled' => false])->save();
     $this->getJson("{$url}/proximos?tipo={$this->tipo->id}")->assertOk()->assertJsonPath('horarios', []);

@@ -26,7 +26,7 @@ lente: [construir]
 | AssetManagement | [BRIEFING](../requisitos/AssetManagement/BRIEFING.md) | 2026-10-26 |
 | Associacoes | [BRIEFING](../requisitos/Associacoes/BRIEFING.md) | 2026-12-03 |
 | Auditoria | [BRIEFING](../requisitos/Auditoria/BRIEFING.md) | 2026-11-16 |
-| Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-02 |
+| Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-03 |
 | Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-03 |
 | Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-09-15 |
 | Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-11-09 |

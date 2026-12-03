@@ -202,6 +202,25 @@ it('E1 · ADR 0478 · aviso com PIN: a conversa grava o corpo mascarado e só o 
     expect(new \Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob(1, 1, 'x'))->toBeInstanceOf(\Illuminate\Contracts\Queue\ShouldBeEncrypted::class);
 });
 
+it('E1 · ADR 0478 · número novo do cadastro pelo link: a conversa não leva o nome digitado nem o número em claro no rótulo', function () {
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    Bus::fake([DespacharMensagemDoSistemaJob::class, \Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob::class]);
+
+    $r = $this->notificador->notificarNumero($this->biz->id, '48998767001', 'Joana Fictícia',
+        'Confirme em https://exemplo.test/c/abc com o PIN 5512.', 'Confirme em https://exemplo.test/c/abc com o PIN ••••.');
+
+    expect($r)->toBe(ResultadoNotificacao::Enviado);
+    $conversa = DB::table('conversations')->where('business_id', $this->biz->id)->where('customer_external_id', '+5548998767001')->first();
+    expect($conversa)->not->toBeNull()
+        ->and($conversa->contact_id)->toBeNull()
+        ->and($conversa->contact_name)->toBe('Cadastro pendente · ••••7001')
+        ->and($conversa->contact_name)->not->toContain('Joana')->not->toContain('99876')
+        ->and(notifMensagens($this->biz->id)[0]->body)->toContain('PIN ••••')->not->toContain('5512');
+    // Convite comum (sem segredo, ADR 0474 D2) continua com o nome de quem foi convidado.
+    $this->notificador->notificarNumero($this->biz->id, '48998767002', 'Profissional Fictício', 'Convite fictício.');
+    expect(DB::table('conversations')->where('business_id', $this->biz->id)->where('customer_external_id', '+5548998767002')->value('contact_name'))->toBe('Profissional Fictício');
+});
+
 it('E1 · ADR 0478 · eco "enviado por mim" de mensagem sigilosa: o job marca antes do envio e o webhook recebe o corpo mascarado', function () {
     $real = 'Acesso fictício: https://exemplo.test/m/xyz · PIN 7319.';
     $gravado = 'Acesso fictício: https://exemplo.test/m/xyz · PIN ••••.';

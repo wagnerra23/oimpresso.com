@@ -28,7 +28,7 @@ related_us: [US-SS-003, US-SS-010]
 | UC-SSL-06 | o laudo sai como subsídio técnico, nunca certificação | must | `ServicoSocialLaudoConjuntoContratoTest` |
 | UC-SSL-07 | sem autorização nada vai para a IA; com ela, rascunho só do registrado | must | `LaudoQueSeMontaE1ContratoTest` |
 | UC-SSL-08 | o texto da IA nunca diz diagnóstico nem promete cura | must | `LaudoQueSeMontaE1ContratoTest` |
-| UC-SSL-09 | texto da Jana marcado; a seção não assina antes do "Revisei"; descartar tira o texto da IA | must | `LaudoQueSeMontaE1ContratoTest` |
+| UC-SSL-09 | texto da Jana marcado; a seção não assina antes do "Revisei"; descartar tira o texto da IA; quem não é da seção não recebe o texto em revisão ("Texto da Jana em revisão pelo profissional da seção") | must | `LaudoQueSeMontaE1ContratoTest` |
 | UC-SSL-10 | estado de cada seção e da conclusão | must | `LaudoQueSeMontaE1ContratoTest` |
 | UC-SSL-11 | a última assinatura avisa o paciente uma vez só | must | `LaudoQueSeMontaE1ContratoTest` |
 
@@ -104,6 +104,8 @@ related_us: [US-SS-003, US-SS-010]
 - **E se** o profissional descarta o rascunho que já está na seção (`em_revisao`), o texto da IA sai
   dela na mesma transação: volta o texto que ele tinha antes de usar o rascunho, ou a seção fica vazia
   (e vazia não assina: "Escreva a seção antes de assinar"). Nada da IA é assinado sem o "Revisei".
+- **E** enquanto o texto da IA está na seção sem o "Revisei", quem não é da seção não recebe o texto (nem nas props):
+  a seção aparece como "em revisão" com "Texto da Jana em revisão pelo profissional da seção".
 - **Status:** 🧪
 
 ## UC-SSL-10 · Onde o laudo está · `must`

@@ -160,7 +160,9 @@ class NotificadorClienteWhatsapp
                 'channel_id' => $canal->id,
                 'contact_id' => null,
                 'customer_external_id' => $numero,
-                'contact_name' => mb_substr($nome !== '' ? $nome : $numero, 0, 120),
+                // Com segredo (cadastro pelo link, E1): quem pediu ainda não provou ser a dona do número —
+                // a conversa não leva o nome digitado nem o número em claro no rótulo até a confirmação.
+                'contact_name' => mb_substr($gravado !== null ? self::rotuloPendente($numero) : ($nome !== '' ? $nome : $numero), 0, 120),
                 'status' => 'open',
                 'last_message_at' => now(),
             ]);
@@ -182,6 +184,12 @@ class NotificadorClienteWhatsapp
             : DespacharMensagemSigilosaJob::dispatch($businessId, (int) $mensagem->id, $texto);
 
         return ResultadoNotificacao::Enviado;
+    }
+
+    /** Rótulo neutro da conversa de um número que ainda não confirmou (só os 4 últimos dígitos). */
+    public static function rotuloPendente(string $numero): string
+    {
+        return 'Cadastro pendente · ••••'.substr($numero, -4);
     }
 
     /** Celular brasileiro sem DDI ganha 55; o resultado é o `customer_external_id` canônico ("+55…"). */
