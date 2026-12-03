@@ -16,6 +16,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
+import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie, type LinhaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -185,6 +186,23 @@ function SituacaoPlano({ plano }: { plano: PlanoDetalhe }) {
   );
 }
 
+/**
+ * Etapas do plano derivadas só do que o plano já registra (equipe, metas e situação) — nada inferido de
+ * prontuário. Protótipo: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html (perfil paciente).
+ */
+function etapasDoPlano(situacao: string, profissionais: number, metas: number, abertas: number): EtapaDossie[] {
+  const concluido = situacao === 'concluido';
+  const passos = [
+    { titulo: 'Acolhimento', feito: true },
+    { titulo: 'Equipe montada', feito: profissionais > 0 },
+    { titulo: 'Metas combinadas', feito: metas > 0 },
+    { titulo: 'Tratamento da equipe', feito: concluido || (metas > 0 && abertas === 0) },
+    { titulo: 'Reavaliação', feito: concluido },
+  ];
+  const primeiraAberta = passos.findIndex((p) => !p.feito);
+  return passos.map((p, i): EtapaDossie => ({ titulo: p.titulo, estado: p.feito ? 'feito' : i === primeiraAberta ? 'agora' : 'depois' }));
+}
+
 function Cabecalho({ titulo, id, children }: { titulo: string; id: string; children?: ReactNode }) {
   return (
     <Inline gap={2} align="center" justify="between">
@@ -203,6 +221,20 @@ export default function Plano({ plano, equipe, metas, papeis, usuarios, permisso
   const membro = (id: number) => equipe.find((m) => m.id === id);
   const papeisNaMeta = new Set(metas.map((m) => membro(m.responsavel_id)?.papel).filter(Boolean));
   const soAsMinhas = !permissoes.gerir_equipe;
+  const etapas = etapasDoPlano(plano.situacao, profissionais.length, metas.length, abertas.length);
+  const agora = etapas.findIndex((e) => e.estado === 'agora');
+  const porProfissao = new Map<string, MembroEquipe[]>();
+  profissionais.forEach((m) => porProfissao.set(m.papel_rotulo, [...(porProfissao.get(m.papel_rotulo) ?? []), m]));
+  const cadaProfissao: LinhaDossie[] = [...porProfissao.entries()].map(([rotulo, membros]): LinhaDossie => {
+    const ids = new Set(membros.map((m) => m.id));
+    const n = abertas.filter((m) => ids.has(m.responsavel_id)).length;
+    return {
+      titulo: rotulo,
+      sub: membros.map((m) => (m.conselho ? `${m.nome} · ${m.conselho} ${m.registro ?? ''}`.trim() : m.nome)).join(' · '),
+      selo: n === 0 ? 'sem meta aberta' : n === 1 ? '1 meta aberta' : `${n} metas abertas`,
+      variante: n === 0 ? 'warning' : 'info',
+    };
+  });
 
   return (
     <div data-screen-label="Plano de cuidado">
@@ -218,12 +250,30 @@ export default function Plano({ plano, equipe, metas, papeis, usuarios, permisso
       />
       <Grid gap={4} className="p-4 lg:grid-cols-[1fr_320px]">
         <Stack gap={4} data-contract="detalhe">
+          <DossieFaixa titulo="O que é este dossiê:">
+            tudo o que a equipe combinou para o paciente num lugar só. O registro de cada profissão fica no módulo dela; aqui ficam a equipe, as metas e quem abriu o caso.
+          </DossieFaixa>
+
           <KpiGrid cols={4}>
             <KpiCard label="Profissionais" value={profissionais.length} icon="users" />
             <KpiCard label="Profissões com meta" value={papeisNaMeta.size} icon="target" description="o MVP pede metas de 3 profissionais" />
             <KpiCard label="Metas abertas" value={abertas.length} icon="list-checks" />
             <KpiCard label="Coordenador" value={coordenador?.nome ?? '—'} icon="crown" />
           </KpiGrid>
+
+          <DossieTrilha
+            titulo="Etapas do plano"
+            meta={agora === -1 ? 'todas as etapas feitas' : `etapa ${agora + 1} de ${etapas.length} · próximo passo: ${etapas[agora]?.titulo.toLowerCase() ?? ''}`}
+            etapas={etapas}
+          />
+
+          <DossieCartao
+            id="lc-cada-profissao"
+            titulo="Cada profissão"
+            meta="quem cuida e quantas metas cada uma tem abertas"
+            linhas={cadaProfissao}
+            vazio="Nenhum profissional na equipe ainda."
+          />
 
           <Stack gap={3} className={CARTAO} data-contract="lc-equipe" aria-labelledby="lc-equipe-titulo" asChild>
             <section>

@@ -17,6 +17,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
+import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import Chart from '@/Components/shared/Chart';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { fmtDataBr, fmtDataHoraBr } from '@/Lib/datetime-br';
@@ -331,6 +332,17 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
   const qAberto: Questionario | undefined = gaveta?.tipo === 'questionario' ? questionarios[gaveta.codigo] : undefined;
   const ativas = alergias.filter((a) => a.situacao === 'ativa');
   const emUso = medicamentos.filter((m) => m.situacao === 'em_uso');
+  // Etapas do acompanhamento médico (perfil `medicina` do protótipo saude/Dossie.dc.html), derivadas só do
+  // que o prontuário já tem; a parte médica do laudo conjunto mora no Serviço social e ainda não é lida aqui.
+  const passos = [
+    { titulo: 'Anamnese', feito: registros.length > 0 },
+    { titulo: 'CID e ACR 2016', feito: Boolean(acr) },
+    { titulo: 'Prescrição', feito: medicamentos.length > 0 },
+    { titulo: 'Parte médica do laudo', feito: false },
+    { titulo: 'Reavaliação', feito: false },
+  ];
+  const proxima = passos.findIndex((p) => !p.feito);
+  const etapas = passos.map((p, i): EtapaDossie => ({ titulo: p.titulo, estado: p.feito ? 'feito' : i === proxima ? 'agora' : 'depois' }));
   const porInstrumento = useMemo(() => {
     const g: Record<string, EscoreAplicado[]> = {};
     escores.forEach((e) => { (g[e.instrumento] ??= []).push(e); });
@@ -363,6 +375,16 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
             <KpiCard label="Medicamentos em uso" value={emUso.length} icon="pill" />
             <KpiCard label="Questionários" value={escores.length} icon="list-checks" />
           </KpiGrid>
+
+          <DossieFaixa titulo="Antes da consulta:">
+            o que ele toma, a que é alérgico, como os escores evoluíram e o que a equipe registrou desde a última vez. O texto da consulta só os médicos leem.
+          </DossieFaixa>
+
+          <DossieTrilha
+            titulo="Acompanhamento médico"
+            meta={proxima === -1 ? 'todas as etapas feitas' : `etapa ${proxima + 1} de ${etapas.length} · próximo passo: ${etapas[proxima]?.titulo.toLowerCase() ?? ''}`}
+            etapas={etapas}
+          />
 
           <Stack gap={3} className={CARTAO} data-contract="med-registros" aria-labelledby="med-registros-titulo" asChild>
             <section>
@@ -501,6 +523,17 @@ export default function Prontuario({ plano, permissoes, eu, registros, alergias,
               </p>
             </section>
           </Stack>
+
+          <DossieCartao
+            id="med-regras"
+            titulo="O que este dossiê guarda"
+            meta="regras"
+            linhas={[
+              { titulo: 'Consultas e adendos', sub: 'Corrigir cria um adendo; o original nunca some', selo: 'CFM 1.821/2007', variante: 'neutral' },
+              { titulo: 'Guarda', sub: 'O prontuário médico é guardado por no mínimo 20 anos', selo: '20 anos', variante: 'neutral' },
+              { titulo: 'Assinatura', sub: 'Cada registro leva o CRM de quem escreveu', selo: 'CRM', variante: 'success' },
+            ]}
+          />
 
           <Stack gap={3} className={CARTAO} data-contract="acoes-fsm" aria-labelledby="med-historico-titulo" asChild>
             <aside>

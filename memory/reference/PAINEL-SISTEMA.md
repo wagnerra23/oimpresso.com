@@ -162,8 +162,8 @@ lente: [construir]
 
 ## Decisões (ADRs)
 
-- **475** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
-- Por status: aceito: 404 · proposto: 29 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
+- **476** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
+- Por status: aceito: 404 · proposto: 30 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
 - **6** reversões de rota (ADR com `supersedes:`).
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)
@@ -444,14 +444,14 @@ lente: [construir]
 
 ## Rastro
 
-- **639** handoffs · **827** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **639** handoffs · **828** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
+  - `2026-12-02-refutacao-gt-g5-lote-11824-r1`
   - `2026-12-01-refutacao-gt-g5-lote-11692-r2`
   - `2026-12-01-refutacao-gt-g5-lote-11692-r1`
   - `2026-11-28-rede-credenciada-selo`
   - `2026-11-28-onda5-pedidos-integracao`
   - `2026-11-28-onda4-pesquisa-registro`
-  - `2026-11-28-onda3-carteira-cipf`
 
 ---
 _Gerado por `scripts/governance/system-map.mjs` · 2026-12-02 · deriva das fontes canônicas, não as substitui._

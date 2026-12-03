@@ -17,6 +17,7 @@ import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
+import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -182,6 +183,17 @@ function Autorizar({ caso, psicologos }: { caso: CasoDetalhe; psicologos: Opcao[
 export default function PsicologiaPaciente({ caso, eu, tipos, evolucao_max, registros, evolucoes, autorizacoes, psicologos, permissoes, historico }: Props) {
   const [novo, setNovo] = useState(false);
   const meus = registros.filter((r) => r.meu);
+  // Etapas do acompanhamento (perfil `psicologia` do protótipo saude/Dossie.dc.html), pelos tipos de
+  // registro da Res. CFP 001/2009 e pelo resumo publicado para a equipe.
+  const tem = (tipo: string) => registros.some((r) => r.tipo === tipo);
+  const passos = [
+    { titulo: 'Demanda', feito: tem('demanda') },
+    { titulo: 'Acompanhamento', feito: tem('evolucao') },
+    { titulo: 'Resumo para a equipe', feito: evolucoes.length > 0 },
+    { titulo: 'Encerramento ou encaminhamento', feito: tem('encerramento') || tem('encaminhamento') },
+  ];
+  const proxima = passos.findIndex((p) => !p.feito);
+  const etapas = passos.map((p, i): EtapaDossie => ({ titulo: p.titulo, estado: p.feito ? 'feito' : i === proxima ? 'agora' : 'depois' }));
 
   return (
     <div data-screen-label="Prontuário psicológico">
@@ -205,6 +217,16 @@ export default function PsicologiaPaciente({ caso, eu, tipos, evolucao_max, regi
             <KpiCard label="Evoluções publicadas" value={evolucoes.length} icon="users" />
             <KpiCard label="Psicólogos autorizados" value={autorizacoes.length} icon="key-round" />
           </KpiGrid>
+
+          <DossieFaixa titulo="Sigilo:">
+            só você e quem você autorizar leem os registros. A equipe vê apenas que existe acompanhamento e o resumo que você publicar — nunca o conteúdo das sessões.
+          </DossieFaixa>
+
+          <DossieTrilha
+            titulo="Acompanhamento psicológico"
+            meta={proxima === -1 ? 'todas as etapas feitas' : `etapa ${proxima + 1} de ${etapas.length} · próximo passo: ${etapas[proxima]?.titulo.toLowerCase() ?? ''}`}
+            etapas={etapas}
+          />
 
           <Stack gap={3} className={CARTAO} data-contract="psi-registro-privado" aria-labelledby="psi-privado-titulo" asChild>
             <section>
@@ -272,6 +294,16 @@ export default function PsicologiaPaciente({ caso, eu, tipos, evolucao_max, regi
         </Stack>
 
         <Stack gap={4} data-contract="acoes-fsm">
+          <DossieCartao
+            id="psi-regras"
+            titulo="O que este dossiê guarda"
+            meta="regras"
+            linhas={[
+              { titulo: 'Demanda, evolução e encerramento', sub: 'Registro documental do psicólogo', selo: 'CFP 001/2009', variante: 'neutral' },
+              { titulo: 'Correção', sub: 'Cria um registro novo; o original fica', selo: 'versão', variante: 'neutral' },
+              { titulo: 'Guarda', sub: 'Mínimo de 5 anos a partir do atendimento', selo: '5 anos', variante: 'neutral' },
+            ]}
+          />
           <Stack gap={3} className={CARTAO} aria-labelledby="psi-autorizacoes-titulo" asChild>
             <aside>
               <h2 id="psi-autorizacoes-titulo" className={ROTULO}>Quem lê os seus registros</h2>

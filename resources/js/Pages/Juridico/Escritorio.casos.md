@@ -1,0 +1,41 @@
+---
+id: pages-juridico-escritorio-casos
+casos: Jurídico · /juridico/escritorio
+irmaos: Escritorio.charter.md (lei) · Escritorio.tsx (tela)
+tecnica: Caso de uso = narrativa do advogado do escritório + critério de aceite verificável (Dado/Quando/Então)
+por_que: caso do escritório aparecendo para outra empresa, ou o modo associação mudando de comportamento, quebra sigilo profissional e LGPD.
+owner: wagner
+last_run: "2026-12-02"
+last_run_ci: "pendente — lane do Juridico (MySQL) do PR do lote J2"
+related_us: [US-JURIDICO-013, US-JURIDICO-014]
+---
+
+# Casos de Uso & Aceite — Jurídico · /juridico/escritorio
+
+> **Âncora:** ADR 0468, SPEC US-JURIDICO-013/014, Lei 8.906/94 art. 1º II. Os UCs não derivam do `.tsx`.
+>
+> **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
+
+## UC-ESCRIT-00 · Menu JURÍDICO do escritório · `must`
+- **Aceite:** Dado a empresa com `juridico_escritorio` · Quando a sidebar é montada para quem tem `juridico.access` · Então "Casos" aparece no grupo `juridico` e leva a `/juridico/escritorio`. Sem o pacote ou sem a permissão · Então nada no grupo JURÍDICO. Empresa só com o pacote da associação · Então segue o item "Jurídico" no grupo REDE.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCRIT-00`.
+- **Status: 🧪**
+
+## UC-ESCRIT-01 · Só os casos do escritório · `must`
+- **Aceite:** Dado um caso do escritório e um da associação na 98 e um do escritório na 99 · Quando o advogado da 98 abre `/juridico/escritorio` · Então vê só o caso do escritório da 98, com o nome do cliente e o benefício pretendido.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCRIT-01`.
+- **Status: 🧪**
+
+## UC-ESCRIT-02 · Sem o pacote do escritório, 403 · `must`
+- **Aceite:** Dado a empresa sem `juridico_escritorio` · Quando o advogado abre `/juridico/escritorio` · Então 403; a caixa da associação em `/juridico` segue como antes.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCRIT-02`.
+- **Status: 🧪**
+
+---
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Conteúdo das abas, uma por onda do lote J2 (US-JURIDICO-015 a 019).
+
+## Trilha do tempo
+- 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.

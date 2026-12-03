@@ -1163,6 +1163,7 @@ jobs:
             Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php \
@@ -1278,9 +1279,11 @@ jobs:
             Modules/Superadmin/Tests/Feature/SuperadminRotasDestrutivasContratoTest.php \
             Modules/Superadmin/Tests/Feature/Usuario360ContratoTest.php \
             Modules/Superadmin/Tests/Feature/Wave26SaturationTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalAppPacienteContratoTest.php \
             Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalEsquemaContratoTest.php \
             Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalInstrumentosContratoTest.php \
             Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalLaudoConjuntoContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalPacingDetectorContratoTest.php \
             Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalPontuacaoContratoTest.php \
             Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalProntuarioContratoTest.php \
             Modules/Vestuario/Tests/Feature/CurvaDeCompraContratoTest.php \

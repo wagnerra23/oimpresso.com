@@ -1,6 +1,6 @@
 ---
-slug: 0468-dossie-do-paciente-no-linhacuidado-emenda-0466
-number: 468
+slug: 0471-dossie-do-paciente-no-linhacuidado-emenda-0466
+number: 471
 title: "Dossiê do paciente mora no LinhaCuidado, em /linha-cuidado/pacientes/{id}, com o acesso do plano (emenda à ADR 0466)"
 type: adr
 status: aceito
@@ -28,7 +28,7 @@ review_triggers:
   - "um módulo de saúde precisar abrir o dossiê sem ter o pacote do LinhaCuidado"
 ---
 
-# ADR 0468 — Onde mora o Dossiê do paciente (emenda à ADR 0466)
+# ADR 0471 — Onde mora o Dossiê do paciente (emenda à ADR 0466)
 
 > **Status `aceito`.** Lote N3 da ADR 0466, pedido por [W] em 2026-12-02 com o desenho aprovado no
 > canvas "Dossiê do paciente".

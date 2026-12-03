@@ -12,7 +12,7 @@ related_us: [US-LC-001, US-LC-005]
 
 # Casos de Uso & Aceite — Dossiê do paciente (`/linha-cuidado/pacientes/{id}`)
 
-> **Âncora:** ADR 0466 D5 e ADR 0468 (lote N3), ADR 0467 D1/D2 (origem dos dados) e ADR 0461 D4 (sigilo). Desenho
+> **Âncora:** ADR 0466 D5 e ADR 0471 (lote N3), ADR 0467 D1/D2 (origem dos dados) e ADR 0461 D4 (sigilo). Desenho
 > aprovado no canvas "Dossiê do paciente". Os UCs não derivam do `.tsx`.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).

@@ -14,7 +14,7 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 474 arquivos em 20 papéis.
+**Total mapeado:** 477 arquivos em 20 papéis.
 
 ## Controllers — 44
 
@@ -68,7 +68,7 @@ module: Fisio
 - [FisioLiberado.php](../../../Modules/Fisio/Http/Middleware/FisioLiberado.php)
 - [FisioRecepcaoLiberada.php](../../../Modules/Fisio/Http/Middleware/FisioRecepcaoLiberada.php)
 
-## Services — 84
+## Services — 85
 
 - [AdesaoCalculator.php](../../../Modules/Fisio/Services/AdesaoCalculator.php)
 - [AgendaDaSemana.php](../../../Modules/Fisio/Services/Agenda/AgendaDaSemana.php)
@@ -96,6 +96,7 @@ module: Fisio
 - [SessoesRealizadas.php](../../../Modules/Fisio/Services/Documentos/SessoesRealizadas.php)
 - [DocumentosDoPaciente.php](../../../Modules/Fisio/Services/DocumentosDoPaciente.php)
 - [EditorProgramaPayload.php](../../../Modules/Fisio/Services/EditorProgramaPayload.php)
+- [ExtensoesDoPortal.php](../../../Modules/Fisio/Services/ExtensoesDoPortal.php)
 - [AtendimentoFhir.php](../../../Modules/Fisio/Services/Fhir/AtendimentoFhir.php)
 - [DiagnosticoFhir.php](../../../Modules/Fisio/Services/Fhir/DiagnosticoFhir.php)
 - [DocumentoFhir.php](../../../Modules/Fisio/Services/Fhir/DocumentoFhir.php)
@@ -313,7 +314,7 @@ module: Fisio
 - [Comparecimento.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Recepcao/Comparecimento.tsx)
 - [Associacao.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Relatorio/Associacao.tsx)
 
-## Componentes / apoio de tela — 46
+## Componentes / apoio de tela — 47
 
 - [AcoesAgenda.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/AcoesAgenda.tsx)
 - [SemanaHoras.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Agenda/_components/SemanaHoras.tsx)
@@ -331,6 +332,7 @@ module: Fisio
 - [Hoje.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Hoje.tsx)
 - [Instalar.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Instalar.tsx)
 - [Jornada.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Jornada.tsx)
+- [OutrosCuidados.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/OutrosCuidados.tsx)
 - [PreAnamnese.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/PreAnamnese.tsx)
 - [Progresso.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/Progresso.tsx)
 - [QuemRecebeu.tsx](../../../Modules/Fisio/Resources/js/Pages/Fisio/Public/_components/QuemRecebeu.tsx)
@@ -411,10 +413,11 @@ module: Fisio
 - 23 em [Modules/Fisio/Tests/Unit/](../../../Modules/Fisio/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 28
+## Demais arquivos (manifestos, docs, assets e misc) — 29
 
 - [AssistentePesquisaAgent.php](../../../Modules/Fisio/Ai/Agents/AssistentePesquisaAgent.php)
 - [TranscricaoDocumentoAgent.php](../../../Modules/Fisio/Ai/Agents/TranscricaoDocumentoAgent.php)
+- [CartaoDoPortal.php](../../../Modules/Fisio/Contracts/CartaoDoPortal.php)
 - [CertificadoDaEmpresa.php](../../../Modules/Fisio/Contracts/CertificadoDaEmpresa.php)
 - [CertificadoDoProfissional.php](../../../Modules/Fisio/Contracts/CertificadoDoProfissional.php)
 - [LinkDoPortal.php](../../../Modules/Fisio/Contracts/LinkDoPortal.php)

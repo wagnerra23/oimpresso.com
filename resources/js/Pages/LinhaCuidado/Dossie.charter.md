@@ -57,5 +57,5 @@ cuidado e direitos — só leitura, cada item levando à tela do módulo dono pa
 ## Refs
 
 - Casos: [Dossie.casos.md](Dossie.casos.md) · Plano: [Plano.charter.md](Plano.charter.md)
-- ADR 0461 (D4), 0462, 0466 (D5), 0468 (onde mora o dossiê), 0467 (D1, D2, D4)
+- ADR 0461 (D4), 0462, 0466 (D5), 0471 (onde mora o dossiê), 0467 (D1, D2, D4)
 - Padrão de Tela: PT-03 Detalhe

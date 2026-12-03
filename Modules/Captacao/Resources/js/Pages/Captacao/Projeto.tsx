@@ -458,6 +458,6 @@ export default function ProjetoPage({ aba, pode_editar, dias_urgente, projeto: p
   );
 }
 
-Projeto.layout = (page: ReactElement<Props>) => (
+ProjetoPage.layout = (page: ReactElement<Props>) => (
   <AppShellV2 breadcrumbItems={trilhaCaptacao('Projetos', '/captacao/projetos', page.props.projeto?.titulo ?? 'Projeto')}>{page}</AppShellV2>
 );

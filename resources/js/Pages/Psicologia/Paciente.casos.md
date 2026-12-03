@@ -5,7 +5,7 @@ irmaos: Paciente.charter.md (lei) · Paciente.tsx (tela)
 tecnica: Caso de uso = narrativa do psicólogo e da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: registro psicológico lido por quem não é o autor quebra a Res. CFP 001/2009 e o Código de Ética; texto em claro no banco vaza em backup; resumo automático para a equipe vaza o sigilo sem decisão do psicólogo; prontuário apagado quebra a guarda de 5 anos.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar PsicologiaSigiloContratoTest e PsicologiaProntuarioContratoTest."
 related_us: [US-PSI-001, US-PSI-002, US-PSI-003]
 ---

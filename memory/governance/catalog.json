@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1236,
-    "edges": 1672,
+    "nodes": 1239,
+    "edges": 1675,
     "by_node_type": {
       "module": 61,
       "table": 156,
       "adr": 163,
-      "component": 742,
+      "component": 745,
       "api": 114
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 118,
       "charteredByAdr": 30,
       "governedByAdr": 101,
-      "hasComponent": 742,
+      "hasComponent": 745,
       "dependsOn": 206,
       "delegatesTo": 163,
       "migratesTo": 1,
@@ -4170,6 +4170,13 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/Cartões de outros módulos da linha de cuidado no portal",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Cartões de outros módulos da linha de cuidado no portal",
+      "desc": "Contracts/CartaoDoPortal + Services/ExtensoesDoPortal (o Fisio mostra o link; o dado é do outro módulo · US-TO-004)"
+    },
+    {
       "id": "component:Fisio/ConferenciaDocumentoController",
       "type": "component",
       "module": "Fisio",
@@ -5015,6 +5022,13 @@
       "module": "Juridico",
       "name": "Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
       "desc": "CnisController, LeitorCnis, ExportacaoParaCalculo"
+    },
+    {
+      "id": "component:Juridico/Modo escritório",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Modo escritório",
+      "desc": "ADR 0468"
     },
     {
       "id": "component:Juridico/Prazos processuais e administrativos",
@@ -6911,7 +6925,7 @@
       "type": "component",
       "module": "TerapiaOcupacional",
       "name": "Diário de pacing",
-      "desc": ""
+      "desc": "PortalPacienteController, TelessaudePacingController"
     },
     {
       "id": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
@@ -6940,6 +6954,13 @@
       "module": "TerapiaOcupacional",
       "name": "Prontuário de TO",
       "desc": "ProntuarioController"
+    },
+    {
+      "id": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Termo de telessaúde da Res. COFFITO 619/2025",
+      "desc": ""
     },
     {
       "id": "component:Vestuario/CurvaCompraController",
@@ -13930,6 +13951,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Cartões de outros módulos da linha de cuidado no portal",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/ConferenciaDocumentoController",
       "type": "hasComponent",
       "source": "contains"
@@ -15848,6 +15875,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Modo escritório",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19539,7 +19572,7 @@
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "App do paciente"
+      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
     },
     {
       "from": "module:TerapiaOcupacional",
@@ -19552,7 +19585,7 @@
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "App do paciente"
+      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
     },
     {
       "from": "module:TerapiaOcupacional",
@@ -19599,6 +19632,12 @@
     {
       "from": "module:TerapiaOcupacional",
       "to": "component:TerapiaOcupacional/Prontuário de TO",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -35,6 +35,11 @@ enum SidebarGroup: string
     case Saude = 'saude';
     case Rede  = 'rede';
 
+    // ── Jurídico do escritório (ADR 0468 D3 · AdvPerícia, US-JURIDICO-013) ──
+    // Só para empresa com o pacote `juridico_escritorio`. Mesmo hue de REDE: os dois
+    // nunca aparecem na mesma empresa (o modo associação segue em REDE).
+    case Juridico = 'juridico';
+
     // ── Fallback (collapse fechado por default) ─────────────────────────
     case Mais = 'mais';
 

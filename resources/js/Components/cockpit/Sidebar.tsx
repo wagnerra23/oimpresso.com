@@ -187,6 +187,7 @@ const GROUP_ICON_MAP: Record<string, LucideIcon> = {
   comercial: ShoppingCart,  // vendas
   saude:     HeartPulse,    // clínica/cuidado (ADR 0462)
   rede:      Network,       // associações/captação (ADR 0462)
+  juridico:  Scale,         // escritório de advocacia (ADR 0468)
   financas:  Wallet,        // dinheiro
   fiscal:    FileText,      // NF-e/NFSe/SPED (Wagner 2026-05-22)
   producao:  Factory,       // fábrica/produção
@@ -269,6 +270,16 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
   // módulo que ainda não declara `group` (ex.: LinhaCuidado, PR #11706). O grupo só sai na
   // tela quando tem item visível — e o item só existe se o pacote do módulo está ativo e o
   // usuário tem a permissão (o `modifyAdminMenu` sai cedo sem isso). Nada de menu aqui.
+  // ADR 0468 D3 (AdvPerícia): JURÍDICO do escritório, logo após COMERCIAL. Pertencer ao grupo é declarado
+  // no DataController do Juridico (`'group' => 'juridico'`) só com o pacote `juridico_escritorio`; no modo
+  // associação o item "Jurídico" segue em REDE. Ordem do protótipo `advpericia/Casos.dc.html`.
+  {
+    key: 'juridico',
+    label: 'JURÍDICO',
+    // Sem fallback por rótulo: "Casos" e "Prazos" são nomes comuns, e o fallback puxaria item de outro módulo.
+    items: [],
+    ordem: ['Casos', 'Receber histórico', 'Quesitos', 'Prazos'],
+  },
   {
     key: 'saude',
     label: 'SAÚDE',
