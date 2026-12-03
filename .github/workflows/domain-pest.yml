@@ -84,7 +84,10 @@ on:
   # dorny/paths-filter: se nada do domínio mudou, pula o pesado e conclui verde
   # (mesmo padrão de essentials-pest/jana-pest — required-ready sem deadlock).
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    # `synchronize` (2026-12-03): cada push no PR roda de novo. Só com `opened`, um teste do
+    # domínio que quebrasse num commit posterior à abertura passava sem ninguém ver (achado na
+    # varredura dos testes da devolução; o skip-as-pass abaixo mantém barato o PR que não toca o domínio).
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     # paths-ignore FAIL-CLOSED: PR que toca SÓ memory/, prototipo-ui/ ou o estado do
     # design-sync não sobe esta lane. O paths-filter interno já pularia tudo (veredito

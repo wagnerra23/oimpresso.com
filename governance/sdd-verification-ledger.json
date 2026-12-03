@@ -2,6 +2,7 @@
   "_meta": {
     "doc": "memory/requisitos/Governance/PROTOCOLO-REFUTADOR-BACKFILL.md",
     "regra": "Todo PR-de-lote de backfill IA (>10 arquivos em memory/requisitos/**) exige 1 entry AQUI antes do merge (plano-mae SDD 2026-06-12, frente GT-G5). Append-only: corrigir = nova entry, nunca editar a antiga. Validado por scripts/governance/ledger-check.mjs. Fato datado: o step foi promovido a --enforce dentro do job umbrella em 2026-07-04. Dono unico de 'o que e required' = governance/required-checks-baseline.json — esta linha NAO afirma enforcement no presente (lapide §5 2026-07-16: afirmacao em presente apodrece no primeiro flip).",
+    "revogacao": "2026-12-03 · owner [W] — Revogado pelo dono: a regra de >10 arquivos deixou de valer porque cada regra agora fica em arquivo proprio; a refutacao adversarial passa a ser decisao do gerente/revisor, nao trava automatica do CI. O passo ledger-check --enforce saiu do Governance Gate; scripts/governance/ledger-check.mjs --pr N so valida a entry registrada voluntariamente. A linha regra acima fica como registro historico; as entries seguem append-only.",
     "tipos": {
       "anchors|prosa": "refutacao adversarial de lote-IA — e o que o ledger-check exige pra liberar merge de PR-de-lote (schema_entry).",
       "juiz": "rodada de CALIBRACAO do juiz (chip C10, grade de reguas 2026-07-17): [W] rotula N vereditos AS CEGAS, compara-se com o veredito da maquina, publica-se a taxa. NAO e refutacao de lote e NAO libera merge nenhum — o ledger-check exclui tipo=juiz do casamento do PR. E MEDICAO, nao portao: `node scripts/governance/ledger-check.mjs --juiz-report` sai 0 sempre. Zero rodadas = NAO CALIBRADO (o placar nunca finge um numero). Schema em schema_entry_juiz."
@@ -2354,6 +2355,44 @@
       "evidencia": "memory/sessions/2026-12-03-refutacao-gt-g5-lote-11847-r2.md (rodada aprovada); anteriores: memory/sessions/2026-12-03-refutacao-gt-g5-lote-11847-r1.md",
       "trajetoria": "2 rodadas: 7,92% (r1, 16/202) → 1,13% (r2, 2/177)",
       "marcador_absorcao": "n/a — lote não afrouxa baseline nenhum"
+    },
+    {
+      "pr": 11852,
+      "lote_id": "gt-g5-lote-11852",
+      "data": "2026-12-03",
+      "tipo": "prosa",
+      "pii_scan": true,
+      "marcador_absorcao": "n/a — lote não afrouxa baseline nenhum",
+      "gerador": "claude-opus-5-5 (Anthropic) — sessão session_01LzSPYkSuvav6Wd8ziE6F8a, que autorou o lote do PR E1",
+      "refutador": "claude-fable-5-2 (Anthropic) — subagente NOVO por rodada (r1, r2, r3), contexto próprio, instruído a não abrir as evidências das rodadas anteriores",
+      "sessao_fresca": true,
+      "amostra_pct": 35.29,
+      "itens_verificados": 84,
+      "erros_confirmados": 1,
+      "error_rate_pct": 1.19,
+      "pii_hits": 0,
+      "veredito": "aprovado",
+      "evidencia": "memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r3.md (rodada aprovada); anteriores: memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r1.md, memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r2.md",
+      "trajetoria": "3 rodadas: 3,85% (r1, 2/52) → 2,53% (r2, 2/79) → 1,19% (r3, 1/84); o refutado da r3 (Objetivo da US-CAPT-010) foi corrigido no mesmo PR"
+    },
+    {
+      "pr": 11839,
+      "lote_id": "gt-g5-lote-11839",
+      "data": "2026-12-03",
+      "tipo": "prosa",
+      "pii_scan": true,
+      "marcador_absorcao": "n/a — lote não afrouxa baseline nenhum",
+      "gerador": "claude-opus-5-5 (Anthropic) — sessões que autoraram o C1 (commits 6cfa30ba99 e 2b9fdfee29)",
+      "refutador": "claude-fable-5-2 (Anthropic) — subagente refutador em sessão fresca, só leitura; r1",
+      "sessao_fresca": true,
+      "amostra_pct": 100,
+      "itens_verificados": 91,
+      "erros_confirmados": 1,
+      "error_rate_pct": 1.1,
+      "pii_hits": 0,
+      "veredito": "aprovado",
+      "evidencia": "memory/sessions/2026-12-03-refutacao-gt-g5-lote-11839-r1.md (1 erro parcial corrigido no PR: Associacoes/SPEC.md US-ASSOC-033, 403 só fora do Inertia)",
+      "trajetoria": "1 rodada: 1,1% (r1, 1/91), PII 0"
     }
   ]
 }

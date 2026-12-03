@@ -1137,7 +1137,7 @@ jobs:
         if: always() && steps.setup.outcome == 'success'
         run: node scripts/governance/negocio-vs-governanca-ratio.test.mjs
       # Chip C10 (grade 2026-07-17 · orquestração-adversarial 6,0): o tipo `juiz` entra
-      # num script que roda --enforce em job REQUIRED — os 2 vetores testados são
+      # no validador do ledger (fora do CI desde 2026-12-03, trava de >10 arquivos revogada por [W]) — os 2 vetores testados são
       # "calibração vira atalho pra liberar lote" e "número sem rótulo humano".
       - name: Ledger tipo juiz — calibração não libera lote + rótulo humano às cegas (C10)
         if: always() && steps.setup.outcome == 'success'
@@ -1222,7 +1222,7 @@ jobs:
       # arquivo VIVO com um dublê de agent() (zero agentes/rede/git). Trava as partes puras
       # (parse do JSON do refutador · entry no formato da do PR #6897 · error_rate · veredito da
       # MÁQUINA, não do adjetivo do agente) e o controle de fluxo (reprovado PARA sem tocar o
-      # ledger · aprovado grava + ledger-check --enforce · resume lê as caudas · teto). Bite
+      # ledger · aprovado grava + ledger-check · resume lê as caudas · teto). Bite
       # conferido por mutação em 2026-09-06 (aceite `>` em vez de `>=` → 1 falha; escrivão em
       # lote reprovado → 5 falhas). Advisory por desenho (ADR 0314/0275).
       - name: Refutador GT-G5 workflow (reprovado para · aprovado registra · resume · entry 6897)

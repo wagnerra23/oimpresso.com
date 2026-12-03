@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Associada — mensalidade</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1000px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1000px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Maria Aparecida Souza" context="ASSOCIADA Nº 0412 · DESDE 03/2025" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Carteirinha</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Editar dados</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="mensalidade" rotulo="Associada" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <div style="grid-column: span 1; display: flex; flex-direction: column; gap: 16px">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Mensalidade" note="Assinatura no Cobrança Recorrente" badge="{{badge}}" tone="danger" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px">
+              <div><div class="eyebrow">Valor</div><div class="num" style="font-size: 18px; font-weight: 600">R$ 30,00/mês</div></div>
+              <div><div class="eyebrow">Vencimento</div><div style="font-size: 15px; font-weight: 500">Todo dia 5</div></div>
+              <div><div class="eyebrow">Recebe em</div><div style="font-size: 13.5px">Conta da associação</div></div>
+              <div><div class="eyebrow">Forma</div><div style="font-size: 13.5px">Boleto ou PIX</div></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg)">
+              <div class="eyebrow">Lembretes automáticos (WhatsApp)</div>
+              <div style="font-size: 13px">3 dias antes · no dia · 7 dias depois do vencimento</div>
+              <div style="font-size: 12.5px; color: var(--text-dim)">No portal da associada ela vê os títulos e paga a 2ª via sozinha.</div>
+            </div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="danger" title="3 mensalidades vencidas">Somam R$ 90,00 (agosto, setembro e outubro). A baixa é feita no Financeiro quando o pagamento entra.</x-import>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Enviar 2ª via por WhatsApp</x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Ver no Financeiro</x-import>
+            </div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="danger" size="sm">Suspender mensalidade</x-import>
+          </div>
+        </x-import>
+      </div>
+      <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Títulos da mensalidade" note="Os mesmos títulos do Financeiro, filtrados por esta associada" flush="{{ true }}">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{6}}" total-label="títulos" max-height="{{320}}"></x-import>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Histórico" pad="{{16}}">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Timeline" entries="{{hist}}" dense="{{ true }}"></x-import>
+        </x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'payment', value, label, tone }) : label;
+    const t = [
+      ['11/2026', '05/12/2026', 'pending', 'A vencer', undefined, '—'],
+      ['10/2026', '05/11/2026', 'overdue', 'Vencido', undefined, '—'],
+      ['09/2026', '05/10/2026', 'overdue', 'Vencido', undefined, '—'],
+      ['08/2026', '05/09/2026', 'overdue', 'Vencido', undefined, '—'],
+      ['07/2026', '05/08/2026', 'paid', 'Pago', undefined, '04/08/2026'],
+      ['06/2026', '05/07/2026', 'paid', 'Pago', undefined, '05/07/2026'],
+    ];
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Associadas', href: 'AssocAssociadas.dc.html' }, { label: 'Maria Aparecida Souza' }],
+      stats: [{ value: '3', label: 'mensalidades vencidas', tone: 'danger' }, { value: 'R$ 90,00', label: 'em aberto', tone: 'warn' }],
+      tabs: [{ key: 'geral', label: 'Visão geral' , href: 'DossieAssociacao.dc.html' }, { key: 'mensalidade', label: 'Mensalidade', count: 3 , href: 'AssocAssociada.dc.html' }, { key: 'consent', label: 'Autorizações' , href: 'AssocAutorizacoes.dc.html' }, { key: 'portal', label: 'Portal da associada' , href: 'AssocPortal.dc.html' }, { key: 'docs', label: 'Documentos', count: 2 , href: 'AssocAssociadaDocs.dc.html' }, { key: 'dados', label: 'Dados' , href: 'AssocAssociadaDados.dc.html' }],
+      badge: b('overdue', 'Atrasada · 3 meses'),
+      cols: [
+        { key: 'comp', label: 'Competência', mono: true, width: '120px' }, { key: 'venc', label: 'Vencimento', mono: true, width: '130px' },
+        { key: 'valor', label: 'Valor', align: 'right', mono: true, width: '110px' }, { key: 'sit', label: 'Situação' }, { key: 'pago', label: 'Pago em', mono: true, width: '130px' },
+      ],
+      rows: t.map((r, i) => ({ id: i + 1, state: r[2] === 'overdue' ? 'urgent' : undefined, cells: { comp: r[0], venc: r[1], valor: 'R$ 30,00', sit: b(r[2], r[3], r[4]), pago: r[5] } })),
+      hist: [
+        { id: 1, time: '05/11/2026', actor: 'Financeiro', action: 'Título 10/2026 venceu sem pagamento', tone: 'danger' },
+        { id: 2, time: '05/10/2026', actor: 'Financeiro', action: 'Título 09/2026 venceu sem pagamento', tone: 'danger' },
+        { id: 3, time: '04/08/2026', actor: 'Banco (PIX)', action: 'Mensalidade 07/2026 paga · baixa automática', tone: 'success' },
+        { id: 4, time: '10/03/2025', actor: 'Secretaria AGFESC', action: 'Mensalidade criada: R$ 30,00, dia 5', tone: 'accent' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

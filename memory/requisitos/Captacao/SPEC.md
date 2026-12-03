@@ -2,13 +2,14 @@
 id: requisitos-captacao-spec
 module: Captacao
 status: ativo
-version: "1.6"
-last_updated: "2026-12-02"
+version: "1.8"
+last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:
   - "0452-captacao-projetos-de-captacao-de-recursos"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
+  - "0478-laudo-rascunho-ia-revisao-obrigatoria-e-agenda-integrada"
 owner: [W]
 ---
 
@@ -152,6 +153,31 @@ Pedido de [W] em 2026-12-02 ("tudo tem que estar ligado, eu quero ver"). Até aq
 
 Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). ADR 0470. A prestação de contas continua na tela dela. Telas do canvas aprovado (CaptProjetos, CaptProjeto, CaptExigencias, CaptNovoProjeto, CaptAnexar) feitas, com "Gerar pelo modelo" da declaração do art. 39 (PDF que atende a exigência) e o mesmo cabeçalho de abas em Fontes, Emendas, Aportes e Prestação de contas.
 
+### US-CAPT-010 · Tecnologia paga pelo edital: rubrica orçada pela tabela aprovada (PR E1) — **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story · fase: Encantar e vender · ADR 0478
+
+**Implementado em:** `Modules/Captacao/Services/RubricaDeTecnologia.php` · `Modules/Captacao/Database/Migrations/2026_12_03_100001_add_rubrica_tecnologia_to_captacao_plano_itens.php` · `Modules/Captacao/Http/Controllers/PrestacaoController.php` (planoStore) · `Modules/Captacao/Contracts/TabelaDePrecosAprovada.php` · `Modules/Captacao/Services/PrecosDaVivaFibro.php` · `Modules/Captacao/Http/Controllers/RubricaTecnologiaController.php` · `Modules/Captacao/Resources/js/Pages/Captacao/_components/RubricaTecnologia.tsx`
+
+**Testado em:** `Modules/Captacao/Tests/Feature/RubricaTecnologiaE1ContratoTest.php` (UC-CAPTG-11..13)
+
+**Objetivo:** a associação põe o plano VivaFibro no plano de trabalho do projeto como rubrica de tecnologia e baixa a proposta em PDF; o valor sai só da tabela de preços aprovada: a mensalidade da faixa em que cai o número de associados ativos × meses.
+
+**DoD:**
+- E1-08 · `RubricaDeTecnologia` + contrato `TabelaDePrecosAprovada` (hoje `PrecosDaVivaFibro`; C1 troca para `config('vivafibro.planos')`) — UC-CAPTG-11..13, `RubricaTecnologiaE1ContratoTest`.
+- Nenhum valor vem do formulário; plano ou duração fora da lista é recusado.
+- A rubrica é marcada por coluna própria (`captacao_plano_itens.origem = rubrica_tecnologia`, `rubrica_plano`, `rubrica_meses`; migration aditiva `2026_12_03_100001`), nunca pela descrição; `PrestacaoController::planoStore` recusa (422) descrição com o prefixo "Rubrica de tecnologia"; a proposta em PDF recalcula por `orcar()` e, se o valor gravado diverge, imprime o recalculado e avisa.
+
+### US-CAPT-011 · Anexar documento à exigência pelo painel próprio — **P2**
+
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-03 · type: story · canvas CaptAnexar + CaptExigencias
+
+**Implementado em:** `Modules/Captacao/Resources/js/Pages/Captacao/Projeto.tsx` (`AnexarExigencia`)
+
+**Testado em:** `Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php` (UC-CAPTG-14)
+
+**DoD:** "Anexar" na exigência abre o painel do canvas CaptAnexar: as exigências do edital à esquerda com a situação (troca sem fechar), à direita a escolhida (obrigatória ou desejável), "Gerar pelo modelo" ou "Enviar arquivo pronto" na declaração do art. 39, envio do arquivo nas demais e "Marcar como atendida"/"Reabrir". Usa as rotas que já existiam (documento, art39, atender); o anexo vai só para a exigência escolhida e a 99 recebe 404. Sem migration.
+
 ## Histórico
 
 - 2026-11-14 · v1.0 — criado com a onda 1 da ADR 0452; US-CAPT-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -161,6 +187,8 @@ Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). 
 - 2026-12-02 · v1.4 — [W] aprovou a tela `/captacao/prestacao` (charter live com render de produção) e ligou `captacao.titulo_no_financeiro` (US-CAPT-005).
 - 2026-12-02 · v1.5 — US-CAPT-008 entregue: projeto ligado à fonte (migration aditiva `fonte_id`) e as telas de projetos, fontes, aportes, emendas e prestação de contas navegando umas para as outras.
 - 2026-12-02 · v1.6 — US-CAPT-009 entregue (ADR 0470): chamamento público MROSC no projeto, etapas e exigências do edital com documento, progresso e próximo prazo, e a declaração do art. 39 gerada em PDF.
+- 2026-12-03 · v1.8 — US-CAPT-011: painel próprio de anexar documento à exigência (canvas CaptAnexar).
+- 2026-12-03 · v1.7 — US-CAPT-010 entregue (PR E1 · ADR 0478): rubrica de tecnologia pela tabela de preços aprovada e proposta em PDF.
 
 ## Referências
 

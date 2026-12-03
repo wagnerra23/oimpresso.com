@@ -17,6 +17,8 @@ Serviço social mais o laudo biopsicossocial conjunto, em que cada profissional 
 
 ## Estado
 
+- **Cifra em repouso (PR C1 · [ADR 0473](../../decisions/0473-campos-clinicos-cifrados-em-repouso.md)):** conclusão do laudo e texto das seções grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
+
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-SS-001 a US-SS-009: 001, 002 e 003 `done`; 004 e 005 do MVP `todo`; 4 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
@@ -40,3 +42,7 @@ IFBr-M sem decreto (sai como "subsídio técnico"); aceite do laudo de entidade 
 ## Fonte
 
 Doc "Fibromialgia — plano por profissional e comparativo com os melhores sistemas" (https://claude.ai/artifact/EktCZqAaqfuxVRw5PXuaDn), aba do módulo e "Visão geral e comparativo", pesquisa de 2026-12-01.
+
+## Atualização 2026-12-03 · PR E1 (ADR 0478)
+
+Entrou a parte "Encantar e vender": cadastro em 30 s pelo QR da associação, escalas no app antes da consulta, rascunho da Jana sempre marcado até revisão e assinatura, laudo conjunto com estado por seção e aviso "seu laudo ficou pronto", agenda em 3 toques com remarcar de um toque, rubrica de tecnologia do edital pela tabela aprovada e prontuário FHIR/PDF que vai e volta. Depende de C1–C4/U1 só por contratos (`EtapaDoLaudo`, `AvisaClienteWhatsapp`, `TabelaDePrecosAprovada`).

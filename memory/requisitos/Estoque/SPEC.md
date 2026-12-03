@@ -4,7 +4,7 @@ module: Estoque
 title: "SPEC — Estoque (cross-cutting: saldo, reserva, movimentação)"
 status: ativo
 version: "1.0"
-last_updated: "2026-11-26"
+last_updated: "2026-12-03"
 owner: wagner
 owners: [W]
 related_adrs:
@@ -112,3 +112,41 @@ Item 5 do documento "Movimentação de estoque: o que decidir" (18/11). Decisão
 - [x] Quando a venda vira final, a reserva ativa dela deixa de ser ativa (`released`). Quem baixa o estoque total é o núcleo, uma vez; o encerramento não baixa de novo.
 - [x] Venda cancelada ou excluída antes da saída libera a reserva.
 - [x] Tier 0: encerrar a reserva de uma venda não toca a de outra empresa.
+
+### US-ESTOQUE-005 · Tela de Movimentação de estoque: pendências, empenhos e reservas, movimentos — o saldo só muda depois da aprovação
+
+> owner: wagner · priority: p1 · status: todo · type: story · origin: decisao-wagner-2026-12-03
+> blocked_by: —
+
+**Implementado em:** _pendente_ — não iniciada. Protótipo: aba Movimentação do Estoque no protótipo oficial — [`prototipo-ui/cowork/Wagner/estoque-movimentacao-page.jsx`](../../../prototipo-ui/cowork/Wagner/estoque-movimentacao-page.jsx), porte da tela "Movimentação de produtos · V3" do [L] (rota prevista `/estoque/movimentacao`; o arquivo original está no histórico do git).
+
+Decisão [W] 2026-12-03, textual: *"Segue as regras do Luiz. Conversão de unidade e ligação do item deve entrar nessa tela para que o responsável faça os processos e aí sim, depois da confirmação, a movimentação aconteça."*
+
+É a tela que o item 3 do documento "Movimentação de estoque: o que decidir" (18/11) já chamava de "aba Pendências da tela nova de Movimentação" (US-ESTOQUE-002). Entra no Estoque como mais uma área, ao lado de Painel, Ajustes, Transferências, Vencimentos e Contagem. A Contagem continua com tela própria.
+
+Três abas:
+
+- **Pendências** — a requisição. Nada aqui muda o saldo. Entram:
+  - ajuste, transferência e estoque inicial lançados à mão ("Nova movimentação");
+  - a diferença da contagem fechada (US-ESTOQUE-002);
+  - a requisição de material da OS (sai do local de origem para Produção);
+  - a devolução com defeito, que vai para o local Avariados e espera decidir entre liberar ou baixar;
+  - a **ligação do item da nota** ao produto do catálogo (o item do XML que não casou sozinho — US-COM-012);
+  - a **conversão de unidade** do item da nota (ex.: 1 rolo = 160 m², 1 kg = 6,25 m²).
+- **Empenhos e reservas** — reserva da venda (US-ESTOQUE-004), empenho e peça da OS, material do cliente. Tira do "pode vender", não do saldo (INV-4). Liberar pede motivo.
+- **Movimentos** — tudo que já mexeu no saldo: entrada, saída, apontamento, ajuste, transferência, estoque inicial, retalho, fabricação, devolução de compra. Estorno é sempre no documento de origem, nunca aqui.
+
+**Aceite:**
+- [ ] Toda linha de Pendências nasce sem mexer no saldo; o saldo só muda quando quem tem a permissão de aprovar aprova. Responsável = permissão, não pessoa fixa.
+- [ ] Aprovar uma por uma ou várias de uma vez. As que não podem ser aprovadas ainda ficam e a tela diz por quê.
+- [ ] **Ligação do item:** sem produto escolhido, não aprova. Aprovada, a ligação fica gravada para aquele fornecedor e as próximas notas dele ligam sozinhas.
+- [ ] **Conversão de unidade:** sem fator informado, não aprova; e só aprova depois da ligação do mesmo item. A entrada no estoque acontece na aprovação da conversão, na unidade do estoque e com o custo da nota.
+- [ ] Item da nota com a mesma unidade da compra e do estoque entra direto na aprovação da ligação, sem passar pela conversão.
+- [ ] Recusar pede motivo, fica no histórico (não exclui) e volta para quem lançou.
+- [ ] Filtro de data pela solicitação ou pelo movimento (quando o saldo mexeu); filtros de tipo, produto, local, situação e "só comigo".
+- [ ] Tier 0: só linhas, produtos e locais da empresa; o local fica limitado aos permitidos ao usuário.
+- [ ] Regra mestre de estoque: cada aprovação move o saldo uma vez só; antes→depois apresentado ao [W] e dupla prova antes do merge.
+
+**Consequências para o que já existe:**
+- Ajuste (`/stock-adjustments/create`) e estoque inicial passam a nascer pendentes, como a transferência já foi decidida na US-ESTOQUE-001. As áreas Ajustes e Transferências do protótipo do Estoque (`estoque-page.jsx`) viram consulta; o lançamento vai para "Nova movimentação". Protótipo do Estoque ajustado em 2026-12-03: a aba Movimentação é a tela do [L] dentro do shell (aprovar ajuste, transferência e diferença de contagem devolve o resultado às abas Ajustes, Transferências e Contagem); Ajustes e Transferências só consulta; formulários mandam para aprovação.
+- US-COM-012: a resolução manual do item que não casar é a pendência de ligação desta tela.

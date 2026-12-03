@@ -3,6 +3,7 @@ module: Associacoes
 purpose: "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e o painel da plataforma. Desde a ADR 0464 (2026-12-02) cada associação é uma empresa própria; desde a ADR 0469 (mesmo dia) não existe papel de rede: só a plataforma (superadmin) vê o agregado, sem nome de pessoa nem dado clínico, e o detalhe só entrando na empresa da associação, com registro de acesso."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "CadastroPeloLinkController — cadastro em 30 s pelo link/QR da associação e o cartaz com QR (E1-01 · ADR 0478)"
   - "DataController"
   - "InstallController"
   - "PortalProfissionaisController — \"Meus profissionais\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
@@ -25,6 +26,8 @@ contains:
   - "PortalAssociadaController — área da associada por link + PIN, no site uniafibro.com.br e no endereço do app: ver os dados e revogar consentimento — ADR 0451 D6, US-ASSOC-005"
   - "MensalidadesDaAssociada — mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
   - "AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia — assembleias da empresa em /associacoes/assembleias (assoc_assembleias, assoc_assembleia_presencas): convocar, presença das associadas ativas, quórum, realizada e ata em PDF guardada como documento ata_assembleia — ADR 0470, US-ASSOC-025"
+  - "AtividadesController + AtividadesDaAssociacao + Atividade — atividades realizadas em /associacoes/atividades (assoc_atividades): registrar, lista de presença como documento lista_presenca e relatório de atividades em PDF A4 guardado como relatorio_anual — US-ASSOC-035"
+  - "RelatoriosController — /associacoes/relatorios: só contagens e os caminhos para os relatórios que cada tela já gera, sem valor nem nome — US-ASSOC-036"
   - "MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia — telas da gestão da associação: /associacoes/mensalidades (KPIs, lote, CSV), lembretes (assoc_lembretes, só config), documentos e diretoria, regra da mensalidade, confirmação de presença no portal (assoc_assembleia_confirmacoes) — ADR 0470, US-ASSOC-024/025"
   - "DossieController — dossiê da associação (leis, verbas, documentos, projetos e a parte interna) — US-ASSOC-015/016"
   - "RedePrivadaController — biblioteca de leis, mapeamento e tarefas da administração do sistema (só superadmin) — US-ASSOC-015"
@@ -38,20 +41,26 @@ contains:
   - "ImportarAssociados + ImportarAssociadosController — importar associados de planilha (.xlsx/.csv, modelo pronto) e de lista colada do WhatsApp, com prévia, deduplicação pelo celular e aceite pendente; nada de arquivo guardado — PR U1, US-ASSOC-028"
   - "AssociadosNaBusca — fonte da busca global de pessoas no espaço da associação (nome, CPF ou telefone; leva à ficha única; mesmo portão e alcance da lista) — PR U2, ADR 0479"
   - "FichaDoAssociado — ficha única do associado (/associacoes/associados/{id}): Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações, cada aba pela porta do módulo dono (LinhaCuidado, Direitos, Juridico), com a autorização da pessoa; Pacientes e Linha de cuidado abrem a ficha pelo mesmo contato — PR U1, US-ASSOC-028"
+  - "CadastroVivaFibro + CadastroVivaFibroController — a associação cria a conta sozinha em /cadastro/vivafibro: ficha na empresa vendedora, empresa pelo EmpresaDaAssociacao, aceites versionados (vivafibro_aceites) e assinatura em teste — ADR 0476, US-ASSOC-033"
+  - "CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand (vivafibro:ciclo, 02:30) — fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\Services\\VivaFibro\\Planos — ADR 0476"
+  - "EmitirNfseDaMensalidadeVivaFibro — InvoicePaid de assinatura VivaFibro despacha a NFS-e (uma por fatura) — ADR 0476"
 not_contains:
   - "Prontuário, laudo e programa de exercícios → Modules/Fisio e módulos da linha de cuidado (ADR 0461), sempre na empresa da associação; a plataforma nunca lê (só a contagem de planos pelo AgregadoDaPlataforma); o superadmin em suporte dentro da empresa da associação fica marcado no registro de acesso (App\\Support\\Plataforma\\AcessoDaPlataforma)"
   - "Empresa que não é de associação (plataforma, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"
   - "Site público uniafibro.com.br → resources/uniafibro + routes/web.php (HTML estático, sem banco); só a área da associada (/associacoes/m/{token}) é rota do módulo nesse domínio"
   - "Arquivo do documento (estatuto, ata, certidão) → Modules/Arquivos (chamado, não duplicado)"
+  - "Emissão da NFS-e → Modules/NFSe; o listener só monta o payload e despacha (EmitirNfseDaMensalidadeVivaFibro, ADR 0476 D2)"
   - "Razão financeiro próprio, repasse de dinheiro e votação eletrônica → fora (ADR 0451 §Fora; a mensalidade entrou pela ADR 0470 SEM tabela financeira nova: cobrança na RecurringBilling, título no Financeiro)"
 depends_on:
   - Arquivos
   - RecurringBilling
   - Financeiro
+  - NFSe
 owner: wagner
 status: em construção
 url_prefixes:
   - /associacoes/install (instalação 1-clique)
+  - /cadastro/vivafibro (cadastro público da associação, visitante — US-ASSOC-033)
   - /associacoes/lista (lista e ficha das associações, documentos — US-ASSOC-002)
   - /associacoes/associadas (associadas e consentimentos — US-ASSOC-003)
   - /associacoes (painel da associação — onda 5, US-ASSOC-004)
@@ -86,3 +95,8 @@ lê, só para o superadmin, e só contagem (ADR 0464 D4 · ADR 0469).
 
 - [SPEC](SPEC.md) · [BRIEFING](BRIEFING.md)
 - [ADR 0451](../../decisions/0451-associacoes-rede-uniafibro-area-de-membros.md) · [ADR 0464](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md) · [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
+
+## E1 · Encantar e vender (ADR 0478 · PR E1)
+
+- Dentro: o que a US do PR E1 deste módulo descreve no SPEC — dado entra uma vez, tudo anda sozinho, a IA só no rascunho com revisão.
+- Fora: preço digitado, IA que conclua ou assine, qualquer dado real nos testes e telas.

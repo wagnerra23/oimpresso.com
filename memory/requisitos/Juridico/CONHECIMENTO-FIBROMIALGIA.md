@@ -9,7 +9,7 @@ status: em-revisao
 pii: false
 related_adrs:
   - 0468-advpericia-juridico-para-escritorios-emenda-0461
-  - 0480-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457
+  - 0485-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457
 ---
 
 > **Fonte única deste conhecimento.** Veio da aba 13 do documento de produto do AdvPerícia em 2026-12-03; daqui em diante muda por PR aqui. Alimenta as análises de IA da US-016 (leitura de documento) e da US-017 (sugestão por IA) e as telas do lote 4 do protótipo (`prototipo-ui/cowork/Wagner/prototipos/advpericia/`). **Em revisão:** as seções 6 a 12 ainda passam pela advogada e por um médico revisor antes de ir a clientes.

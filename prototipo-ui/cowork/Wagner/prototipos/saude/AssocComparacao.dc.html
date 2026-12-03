@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Comparação em grade</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cockpit" style="box-sizing: border-box; min-height: 1240px; padding: 36px 40px; background: var(--bg); color: var(--text); font-family: var(--font-sans); display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+    <div>
+      <div class="eyebrow">Associação · comparação em grade</div>
+      <h1 style="margin: 4px 0 6px; font-size: 26px">oimpresso hoje × protótipo × melhores do mercado</h1>
+      <p style="margin: 0; font-size: 13.5px; color: var(--text-dim)">Nota de 0 a 10 por etapa. Verde a partir de 9,75, âmbar de 7 a 9,7, vermelho abaixo de 7.</p>
+    </div>
+    <div style="display: flex; gap: 12px">
+      <div style="padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface)"><div class="eyebrow">Média hoje</div><div class="num" style="font-size: 26px; font-weight: 700; color: oklch(0.55 0.18 25)">5,8</div></div>
+      <div style="padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface)"><div class="eyebrow">Média do que muda</div><div class="num" style="font-size: 26px; font-weight: 700; color: oklch(0.52 0.13 150)">9,8</div></div>
+    </div>
+  </div>
+  <div style="border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden">
+    <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 12px 20px; background: var(--bg-2)">
+      <span class="eyebrow">Etapa</span><span class="eyebrow">oimpresso hoje (produção)</span><span class="eyebrow">Protótipo</span><span class="eyebrow">Melhor do mercado</span>
+    </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Navegação</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.55 0.18 25)">6,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Grupo REDE com submenus soltos; cada tela tem cabeçalho próprio, sem abas nem caminho de volta.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.52 0.13 150)">9,8</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Cada associação é uma empresa: grupo ASSOCIAÇÃO com abas Painel, Associadas, Mensalidades, Assembleias, Documentos e Dossiê; caminho de volta em toda tela.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">8,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>Wild Apricot</strong> · Menu por área (Membros, Finanças, Eventos), mas a ficha do membro não leva às finanças com um clique.</span></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Associadas e mensalidade</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.55 0.18 25)">5,0</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Lista com associação, celular, cidade e autorizações. Não há cobrança: inadimplência é por planilha.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.52 0.13 150)">9,8</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Quadros Em dia, Inadimplentes e Sem mensalidade, etiqueta por associada e o valor em aberto, tudo lido do Financeiro.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">9,0</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>Wild Apricot</strong> · Renova e fatura sozinho e lembra o membro, mas para de faturar quando uma fatura fica sem pagar.</span></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Ficha da associada</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.55 0.18 25)">5,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Gaveta com autorizações e o link do portal. Nada de pagamento.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.52 0.13 150)">9,8</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Mensalidade, títulos do Financeiro, lembretes automáticos (3 dias antes, no dia e 7 depois), 2ª via por WhatsApp e no portal, histórico.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">8,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>Wild Apricot</strong> · Perfil com faturas e pagamentos e autoatendimento; sem WhatsApp nem PIX.</span></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Painel da associação</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">7,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Dados, diretoria e documentos com validade; a prontidão fica só no painel geral.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.52 0.13 150)">9,8</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Painel com números do mês, prontidão por oportunidade, documentos com validade, regra de mensalidade e atalhos.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">7,0</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>Mapa das OSC / Prosas</strong> · Cadastro público da OSC; não junta documentos, finanças e assembleias.</span></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Assembleias e ata</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.55 0.18 25)">0</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Não existe. A ata é só um anexo.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.52 0.13 150)">9,8</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Convocação com prévia do edital, presença, quórum ao vivo, votos por item da pauta e ata em PDF salva nos Documentos.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">8,0</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>Sistemas de condomínio (Alterdata)</strong> · Pauta, iniciar e encerrar assembleia e fórum; o modelo é de condomínio, não de associação.</span></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Projetos (funil)</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">7,0</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Tabela com situação, valores, execução e ligações; sem visão de prazos.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">9,7</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Quadro, Lista e Prazos; aviso dos prazos da semana; ligado a associação, fonte e valores.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">9,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>Instrumentl</strong> · Rastreador com calendário, lembretes e busca de editais. A busca de editais não entra neste PR.</span></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Etapas do projeto</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.55 0.18 25)">4,0</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Não existe.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.52 0.13 150)">9,8</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Etapas com responsável, prazo, lembrete 2 dias antes e progresso.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">9,3</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>Instrumentl</strong> · Tarefas com um responsável e lembrete; é o padrão que seguimos.</span></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Exigências do edital</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.55 0.18 25)">6,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">A prontidão é por tipo de oportunidade, sem checklist do edital.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.52 0.13 150)">9,9</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Checklist em duas partes: os documentos da ficha entram sozinhos e só o específico do edital é anexado aqui.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">8,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>Instrumentl</strong> · Biblioteca de documentos, mas o reuso é manual em cada pedido.</span></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Prestação de contas</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">8,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Plano de trabalho, despesas com comprovante e PDFs do objeto e do financeiro.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">8,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Mantida como está, agora como aba do projeto.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">8,5</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>Transferegov / Prosas</strong> · Mesmo fluxo MROSC; o nosso já gera os dois relatórios.</span></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: 170px repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 20px; border-top: 1px solid var(--border); align-items: start">
+        <strong style="font-size: 13.5px">Dossiê</strong>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.58 0.13 70)">7,0</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Dossiê da associação com leis, projetos e emendas.</span></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: oklch(0.52 0.13 150)">9,8</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)">Mesmo padrão do Dossiê do paciente: cabeçalho, blocos com a origem de cada dado e PDF A4 gerado pelo sistema.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; gap: 10px; align-items: flex-start"><span class="num" style="flex: 0 0 46px; font-size: 20px; font-weight: 700; color: var(--text-dim)">—</span><span style="font-size: 12.5px; line-height: 1.45; color: var(--text)"><strong>—</strong> · Os sistemas de associação não têm dossiê; é o nosso diferencial.</span></div></div>
+      </div>
+  </div>
+  <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">A média do que muda (9,8) deixa de fora a Prestação de contas, que fica como está neste PR. Com ela, as 10 etapas dão 9,67.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

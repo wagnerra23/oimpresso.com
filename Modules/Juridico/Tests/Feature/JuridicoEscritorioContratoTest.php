@@ -40,6 +40,8 @@ beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('jr_provas') || ! Schema::hasColumn('jr_casos', 'origem')) {
         $this->markTestSkipped('Exige MySQL com as migrations do Juridico, incluindo a do lote J2 (ADR 0358).');
     }
+    // Este arquivo prova o envio e o download; a leitura por OCR (ligada em produção) tem o próprio teste com IA falsa.
+    config(['juridico.ocr.ligado' => false]);
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
     J::pacotes([$this->b98, $this->b99], [JUR::PACOTE_ESCRITORIO]);
@@ -115,9 +117,9 @@ function jrEscMenu(): array
 it('UC-ESCRIT-00 · com o pacote do escritório e a permissão, "Casos" no grupo JURÍDICO; sem eles, nada', function () {
     J::como($this, $this->adv);
     $itens = jrEscMenu();
-    expect($itens)->toHaveCount(1)
-        ->and($itens[0]['label'])->toBe('Casos')
-        ->and($itens[0]['group'])->toBe('juridico')
+    // Cada onda do J2 acrescenta o seu item quando a rota existe: Casos e Quesitos (US-JURIDICO-017).
+    expect(array_column($itens, 'label'))->toBe(['Casos', 'Quesitos'])
+        ->and(array_unique(array_column($itens, 'group')))->toBe(['juridico'])
         ->and(parse_url((string) $itens[0]['href'], PHP_URL_PATH))->toBe('/juridico/escritorio');
 
     $sem = $this->usuarioComPermissoes([], $this->seededTenant());

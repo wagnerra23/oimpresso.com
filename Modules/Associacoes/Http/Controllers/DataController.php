@@ -26,8 +26,9 @@ class DataController extends Controller
     {
         return [
             ['name' => self::PACOTE, 'label' => 'Modulo Associacoes (rede de associacoes)', 'default' => false],
-            // ADR 0475 (U1): marcado no pacote, a empresa vê o espaço da associação (só Início,
-            // Associados, Saúde, Direitos, Jurídico, Captação, Documentos e Financeiro).
+            // ADR 0475 (U1) · ADR 0479: marcado no pacote, a empresa vê o espaço da associação (só Início,
+            // Associados, Saúde, Direitos, Captação e Associação — até 6 itens; Documentos e Mensalidades
+            // nas abas de Associação; o Jurídico entra por Direitos).
             ['name' => 'espaco_associacao', 'label' => 'Espaco da associacao (menu so da associacao, sem Vendas/Fiscal/Estoque)', 'default' => false],
         ];
     }
@@ -66,9 +67,12 @@ class DataController extends Controller
                 ['key' => 'painel',       'label' => 'Painel',                 'href' => '/associacoes',              'icon' => 'layout-dashboard'],
                 ['key' => 'associadas',   'label' => 'Associados',             'href' => '/associacoes/associadas',   'icon' => 'users'],
                 ['key' => 'mensalidades', 'label' => 'Mensalidades',           'href' => '/associacoes/mensalidades', 'icon' => 'wallet'],
+                // US-ASSOC-035/036 (canvas AssocAtividades · AssocRelatorios): ordem das abas do canvas.
+                ['key' => 'atividades',   'label' => 'Atividades',             'href' => '/associacoes/atividades',   'icon' => 'calendar-days'],
                 ['key' => 'assembleias',  'label' => 'Assembleias',            'href' => '/associacoes/assembleias',  'icon' => 'calendar-check'],
                 ['key' => 'documentos',   'label' => 'Documentos e diretoria', 'href' => '/associacoes/documentos',   'icon' => 'folder-open'],
                 ['key' => 'dossie',       'label' => 'Dossiê',                 'href' => '/associacoes/dossie',       'icon' => 'book-open'],
+                ['key' => 'relatorios',   'label' => 'Relatórios',             'href' => '/associacoes/relatorios',   'icon' => 'file-text'],
             ];
             // Plataforma ([W] 2026-12-02 · ADR 0469): só o superadmin fora da empresa de uma
             // associação — painel agregado, lista das fichas, leis, mapeamento e empresas.

@@ -156,7 +156,7 @@ coincidem, por isso as medições anteriores não pegaram.
 | Título `h1` | 0,965 0,004 240 | `--text` 0,94 | corrigido (`--text`) |
 | Subtítulo | 0,74 0,008 240 | `--text-mute` 0,67 | corrigido |
 | Aba ativa da página | fundo roxo `--accent-soft` 50% | sem fundo, só sublinhado | corrigido (`activeFill={false}`) |
-| Aba inativa da página | peso 400, cor 0,74 | peso 500, `--text-dim` 0,72 | peso corrigido (`density="compact"`); cor fica 0,74 × 0,72 — `PageHeaderTabs` é compartilhado por 29 arquivos e o `tone="prototype"` trocaria o contador para `--border-2`, que o protótipo não usa |
+| Aba inativa da página | peso 400, cor 0,74 | peso 500, `--text-dim` 0,72 | peso corrigido (`density="compact"`). Cor: em 2026-12-02 ficou 0,74 × 0,72 (o `tone="prototype"` trocaria o contador para `--border-2`); **corrigida em 2026-12-03 no componente ([#11886](https://github.com/wagnerra23/oimpresso.com/pull/11886))** — ver "Medição 2026-12-03" |
 | Cartão de KPI (fundo, borda, cantos, sombra) | `--surface` · 10px | iguais | igual |
 | Quadrado do ícone do KPI | cores iguais, cantos 6px | cantos 9px | corrigido |
 | Rótulo / número / apoio do KPI | 0,74 / 0,965 / 0,74 | `--text-mute` / `--text` / `--text-mute` | corrigido |
@@ -522,3 +522,22 @@ Tema claro · 1280px (Larissa) e celular · ⌘K · página "Novo cliente" (rota
 paginação da prod em detalhe · KPI clicado (estado ativo, ver A-10) · gaveta de Fornecedor e Funcionário (o protótipo
 não abre gaveta nessas abas) · seletor PF→PJ na prod (trocar grava) · chips de filtro ativo e "Limpar" · menu ⋮ e
 "Excluir" num contato com OS.
+
+## Medição 2026-12-03 — cor da aba inativa da página, pós-deploy do #11886
+
+O `PageHeaderTabs` passou a usar `var(--text-dim)` na aba sem seleção para todas as telas (as âncoras
+medidas pedem isso: `TabBar` do DS, `.cli-moduletopnav-tab`, `.gov-tab`, `.fin-subnav-tab`). O
+contador da aba inativa segue com fundo `--bg-2` (DS); `tone="prototype"` não foi ligado.
+
+Produção, deploy do merge `b7f486f5d6`, `getComputedStyle` em todas as abas inativas da barra
+"Visão da página", tema trocado em `.cockpit[data-theme]`, transição de cor desligada na aba e duas
+leituras com 700ms entre elas (a primeira tentativa sem isso leu um valor de meio de transição):
+
+| Tela | Abas inativas | Claro | Escuro |
+|---|---|---|---|
+| `/cliente` | 5 | oklch(0.5 0.01 80) | oklch(0.72 0.005 90) |
+| `/financeiro/unificado` | 7 | oklch(0.5 0.01 80) | oklch(0.72 0.005 90) |
+
+Controle: no mesmo tema, `text-muted-foreground` resolve para oklch(0.55 0.012 90) no claro e
+oklch(0.74 0.008 240) no escuro — a sonda distingue as duas cores. Resultado: **igual ao protótipo**
+(`--text-dim`). Pendência C-04 (cor) fechada.

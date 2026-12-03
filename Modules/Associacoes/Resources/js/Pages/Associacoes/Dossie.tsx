@@ -54,6 +54,9 @@ interface Props {
   cobranca: {
     ativos: number;
     faixa: number | null;
+    trial_dias: number;
+    meses_anual: number;
+    faixa_ultima: number;
     precos: Record<'associacao' | 'premium', { mensal: number | null; anual: number | null }>;
     assinatura: { id: number; status: string; vence: string | null; plano: string } | null;
   } | null;
@@ -309,7 +312,7 @@ function ResumoInterno({ p }: { p: Props }) {
 }
 
 const STATUS_ASSINATURA: Record<string, { rotulo: string; variante: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }> = {
-  trialing: { rotulo: '30 dias grátis', variante: 'info' },
+  trialing: { rotulo: 'Teste grátis', variante: 'info' },
   active: { rotulo: 'Em dia', variante: 'success' },
   past_due: { rotulo: 'Vencida', variante: 'danger' },
   paused: { rotulo: 'Pausada', variante: 'neutral' },
@@ -324,13 +327,14 @@ function PlanoECobranca({ p }: { p: Props }) {
   const erros = usePage().props.errors as Record<string, string | undefined>;
   if (!c) return null;
   const valor = c.precos[plano][ciclo];
-  const s = c.assinatura ? STATUS_ASSINATURA[c.assinatura.status] ?? { rotulo: c.assinatura.status, variante: 'neutral' as const } : null;
+  const s0 = c.assinatura ? STATUS_ASSINATURA[c.assinatura.status] ?? { rotulo: c.assinatura.status, variante: 'neutral' as const } : null;
+  const s = s0 && c.assinatura?.status === 'trialing' ? { ...s0, rotulo: `${c.trial_dias} dias grátis` } : s0;
   return (
     <Card>
       <CardHeader><CardTitle>Plano e cobrança</CardTitle></CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-muted-foreground">{c.ativos === 0 ? 'Nenhum associado ativo' : c.ativos === 1 ? '1 associado ativo' : `${c.ativos} associados ativos`} · {c.faixa ? `faixa até ${c.faixa}` : 'acima de 500: sob consulta'}</span>
+          <span className="text-muted-foreground">{c.ativos === 0 ? 'Nenhum associado ativo' : c.ativos === 1 ? '1 associado ativo' : `${c.ativos} associados ativos`} · {c.faixa ? `faixa até ${c.faixa}` : `acima de ${c.faixa_ultima}: sob consulta`}</span>
           {c.assinatura && s && <Badge variant={s.variante}>{s.rotulo}</Badge>}
         </div>
         {c.assinatura && (
@@ -338,12 +342,12 @@ function PlanoECobranca({ p }: { p: Props }) {
         )}
         <div className="flex flex-wrap gap-2">
           <Segmented value={plano} onValueChange={(v) => setPlano(v as 'associacao' | 'premium')} options={[{ value: 'associacao', label: 'Associação' }, { value: 'premium', label: 'Premium' }]} />
-          <Segmented value={ciclo} onValueChange={(v) => setCiclo(v as 'mensal' | 'anual')} options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: 'Anual (10 meses)' }]} />
+          <Segmented value={ciclo} onValueChange={(v) => setCiclo(v as 'mensal' | 'anual')} options={[{ value: 'mensal', label: 'Mensal' }, { value: 'anual', label: `Anual (${c.meses_anual} meses)` }]} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
           <div>
             <p className="text-2xl font-semibold tabular-nums">{valor === null ? 'Sob consulta' : real(valor)}<span className="text-sm font-normal text-muted-foreground">{valor === null ? '' : ciclo === 'anual' ? '/ano' : '/mês'}</span></p>
-            <p className="text-xs text-muted-foreground">30 dias grátis · sem fidelidade · cobrança por Pix</p>
+            <p className="text-xs text-muted-foreground">{c.trial_dias} dias grátis · sem fidelidade · cobrança por Pix</p>
           </div>
           <Button disabled={valor === null || enviando} onClick={() => { setEnviando(true); router.post(`/associacoes/${p.associacao.id}/assinatura`, { plano, ciclo }, { preserveScroll: true, onFinish: () => setEnviando(false) }); }}>
             {c.assinatura ? 'Trocar assinatura' : 'Gerar assinatura'}

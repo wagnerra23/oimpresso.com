@@ -24,6 +24,7 @@ import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import CaptacaoHeader from './_components/CaptacaoHeader';
+import RubricaTecnologia from './_components/RubricaTecnologia';
 import { trilhaCaptacao } from './_components/trilhaCaptacao';
 import { ROTULO_INSTRUMENTO, ROTULO_SITUACAO, ROTULO_TIPO, dataBr, moedaBr, type ProximoPrazo } from './_components/rotulos';
 
@@ -211,46 +212,97 @@ function FormExigencia({ projetoId, onClose }: { projetoId: number; onClose: () 
   );
 }
 
-/** Painel lateral "Anexar documento" (protótipo CaptAnexar). */
-function AnexarExigencia({ projetoId, exigencia, onClose }: { projetoId: number; exigencia: Exigencia; onClose: () => void }) {
+/** Exigência que pede a declaração do art. 39 (Lei 13.019): só nela "Gerar pelo modelo" faz sentido. */
+const ehArt39 = (x: Exigencia) => /art\.?\s*39|n[ãa]o\s+impedimento/i.test(x.descricao);
+
+/**
+ * Painel "Anexar documento à exigência" (protótipo CaptAnexar · US-CAPT-011): à esquerda as exigências
+ * do edital com a situação, para trocar sem fechar; à direita a escolhida, com "Gerar pelo modelo"
+ * (declaração do art. 39) ou "Enviar arquivo pronto", e "Marcar como atendida" quando o documento
+ * chega por fora. Anexar deixa a exigência atendida (GestaoDoProjeto::anexar).
+ */
+function AnexarExigencia({ projetoId, exigencias, inicial, podeMarcar, onClose }: { projetoId: number; exigencias: Exigencia[]; inicial: Exigencia; podeMarcar: boolean; onClose: () => void }) {
+  const [atualId, setAtualId] = useState(inicial.id);
+  const exigencia = exigencias.find((x) => x.id === atualId) ?? inicial;
+  const [modo, setModo] = useState<'gerar' | 'enviar'>(ehArt39(inicial) ? 'gerar' : 'enviar');
   const form = useForm<{ arquivo: File | null }>({ arquivo: null });
+  const atendidas = exigencias.filter((x) => x.atendida_em).length;
+  const trocar = (x: Exigencia) => {
+    setAtualId(x.id);
+    setModo(ehArt39(x) ? 'gerar' : 'enviar');
+    form.reset();
+    form.clearErrors();
+  };
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    form.post(`/captacao/projetos/${projetoId}/exigencias/${exigencia.id}/documento`, { preserveScroll: true, forceFormData: true, onSuccess: onClose });
+    form.post(`/captacao/projetos/${projetoId}/exigencias/${exigencia.id}/documento`, { preserveScroll: true, forceFormData: true, onSuccess: () => form.reset() });
   };
   return (
     <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
-      <SheetContent className="w-full sm:max-w-md">
-        <form onSubmit={enviar}>
-          <Stack gap={4}>
-            <SheetHeader>
-              <SheetTitle>Anexar documento</SheetTitle>
-              <SheetDescription>{exigencia.descricao}. Ao anexar, a exigência fica atendida.</SheetDescription>
-            </SheetHeader>
-            <Stack gap={3} className="mx-4">
-              <Stack gap={1}>
-                <Label htmlFor="capt-exig-arquivo">PDF ou foto (até 10 MB)</Label>
-                <Input id="capt-exig-arquivo" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)} />
-                {form.errors.arquivo && <Text size="xs" tone="destructive">{form.errors.arquivo}</Text>}
-              </Stack>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
+        <SheetHeader>
+          <SheetTitle>Anexar documento à exigência</SheetTitle>
+          <SheetDescription>{atendidas} de {exigencias.length} exigências do edital atendidas. Ao anexar, a exigência fica atendida.</SheetDescription>
+        </SheetHeader>
+        <Grid gap={4} className="mx-4 pb-4 sm:grid-cols-[220px_1fr]">
+          <Stack gap={1} data-contract="exigencias-do-painel" role="listbox" aria-label="Exigências do edital">
+            {exigencias.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="option"
+                aria-selected={x.id === exigencia.id}
+                onClick={() => trocar(x)}
+                className={x.id === exigencia.id ? 'flex flex-col items-start gap-1 rounded-md bg-accent px-3 py-2 text-left' : 'flex flex-col items-start gap-1 rounded-md px-3 py-2 text-left hover:bg-muted'}
+              >
+                <Text size="sm">{x.descricao}</Text>
+                {x.atendida_em ? <Badge variant="success">Atendida</Badge> : <Badge variant={x.obrigatoria ? 'danger' : 'neutral'}>Pendente</Badge>}
+              </button>
+            ))}
+          </Stack>
+          <Stack gap={4} data-contract="exigencia-escolhida">
+            <Stack gap={1}>
+              <Text size="xs" tone="muted">{exigencia.obrigatoria ? 'Exigência obrigatória' : 'Exigência desejável'}</Text>
+              <Text weight="semibold">{exigencia.descricao}</Text>
+              {exigencia.documento_url && <a href={exigencia.documento_url} target="_blank" rel="noreferrer" className="text-sm text-primary underline-offset-4 hover:underline">Ver o anexo atual</a>}
             </Stack>
-              <Stack gap={1} className="mx-4 rounded-md border border-border p-3">
-                <Text size="sm" weight="medium">Gerar pelo modelo</Text>
-                <Text size="xs" tone="muted">Declaração de que a associação não incorre nas vedações do art. 39 da Lei 13.019/2014, preenchida com os dados dela.</Text>
-                <Inline gap={2}>
-                  <Button type="button" variant="ghost" size="sm" asChild><a href={`/captacao/projetos/${projetoId}/declaracao-art39.pdf`} target="_blank" rel="noreferrer">Ver o modelo</a></Button>
-                  <Button type="button" size="sm" onClick={() => router.post(`/captacao/projetos/${projetoId}/exigencias/${exigencia.id}/art39`, {}, { preserveScroll: true, onSuccess: onClose })}>Gerar e anexar</Button>
+            {ehArt39(exigencia) && (
+              <Segmented value={modo} onValueChange={(v) => setModo(v as 'gerar' | 'enviar')} options={[{ value: 'gerar', label: 'Gerar pelo modelo' }, { value: 'enviar', label: 'Enviar arquivo pronto' }]} />
+            )}
+            {modo === 'gerar' && ehArt39(exigencia) ? (
+              <Stack gap={2} className="rounded-md border border-border p-3">
+                <Text size="sm">Art. 39 da Lei 13.019: a associação declara que não tem contas rejeitadas, dirigente com cargo público nem parente até 2º grau de quem decide.</Text>
+                <Text size="xs" tone="muted">Nome, CNPJ e presidente vêm do cadastro e da ata atual. Gere, imprima, peça a assinatura e envie de volta.</Text>
+                <Inline gap={2} wrap>
+                  <Button type="button" variant="ghost" size="sm" asChild><a href={`/captacao/projetos/${projetoId}/declaracao-art39.pdf`} target="_blank" rel="noreferrer">Baixar para assinar</a></Button>
+                  <Button type="button" size="sm" onClick={() => router.post(`/captacao/projetos/${projetoId}/exigencias/${exigencia.id}/art39`, {}, { preserveScroll: true })}>Gerar e anexar</Button>
                 </Inline>
               </Stack>
-            <SheetFooter>
-              <Button type="submit" disabled={form.processing || !form.data.arquivo}><Paperclip className="size-4" aria-hidden="true" /> Anexar</Button>
-            </SheetFooter>
+            ) : (
+              <form onSubmit={enviar}>
+                <Stack gap={2}>
+                  <Label htmlFor="capt-exig-arquivo">PDF ou foto (até 10 MB)</Label>
+                  <Input key={exigencia.id} id="capt-exig-arquivo" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)} />
+                  {form.errors.arquivo && <Text size="xs" tone="destructive">{form.errors.arquivo}</Text>}
+                  <Button type="submit" className="self-start" disabled={form.processing || !form.data.arquivo}><Paperclip className="size-4" aria-hidden="true" /> Anexar</Button>
+                </Stack>
+              </form>
+            )}
           </Stack>
-        </form>
+        </Grid>
+        <SheetFooter>
+          {podeMarcar && (
+            <Button type="button" variant="outline" onClick={() => router.post(`/captacao/projetos/${projetoId}/exigencias/${exigencia.id}/atender`, { atendida: !exigencia.atendida_em }, { preserveScroll: true })}>
+              {exigencia.atendida_em ? 'Reabrir' : 'Marcar como atendida'}
+            </Button>
+          )}
+          <Button type="button" variant="ghost" onClick={onClose}>Fechar</Button>
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   );
 }
+
 export default function ProjetoPage({ aba, pode_editar, dias_urgente, projeto: p, etapas, exigencias, documentos_associacao }: Props) {
   const [ativa, setAtiva] = useState<Aba>(aba);
   const [editandoEtapa, setEditandoEtapa] = useState<Etapa | 'nova' | null>(null);
@@ -420,6 +472,9 @@ export default function ProjetoPage({ aba, pode_editar, dias_urgente, projeto: p
           </Stack>
         )}
 
+        {/* E1-08 (ADR 0478): tecnologia paga pelo edital, como rubrica do plano de trabalho. */}
+        {ativa === 'prestacao' && <RubricaTecnologia projetoId={p.id} podeEditar={pode_editar} />}
+
         {ativa === 'prestacao' && (
           <Card data-contract="prestacao" className="p-4">
             {['aprovado', 'captando', 'execucao', 'prestacao_contas', 'encerrado'].includes(p.situacao) ? (
@@ -453,11 +508,11 @@ export default function ProjetoPage({ aba, pode_editar, dias_urgente, projeto: p
       </Stack>
       {editandoEtapa && <FormEtapa projetoId={p.id} etapa={editandoEtapa === 'nova' ? null : editandoEtapa} onClose={() => setEditandoEtapa(null)} />}
       {novaExig && <FormExigencia projetoId={p.id} onClose={() => setNovaExig(false)} />}
-      {anexando && <AnexarExigencia projetoId={p.id} exigencia={anexando} onClose={() => setAnexando(null)} />}
+      {anexando && <AnexarExigencia projetoId={p.id} exigencias={edital} inicial={anexando} podeMarcar={pode_editar} onClose={() => setAnexando(null)} />}
     </div>
   );
 }
 
 ProjetoPage.layout = (page: ReactElement<Props>) => (
-  <AppShellV2 breadcrumbItems={trilhaCaptacao('Projetos', '/captacao/projetos', page.props.projeto?.titulo ?? 'Projeto')}>{page}</AppShellV2>
+  <AppShellV2 breadcrumbItems={trilhaCaptacao('Projetos', '/captacao/projetos', page?.props?.projeto?.titulo ?? 'Projeto')}>{page}</AppShellV2>
 );

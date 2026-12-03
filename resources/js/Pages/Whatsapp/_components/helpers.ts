@@ -184,7 +184,9 @@ export interface LinkedContact {
  */
 export interface ContactSearchResult {
   id: number;
-  name: string;
+  // null quando achado por CPF/CNPJ ou e-mail por quem não vê os clientes; telefones vêm "final 1234"
+  // para quem não tem customer.view (seguimento U2 · ADR 0481).
+  name: string | null;
   mobile: string | null;
   landline: string | null;
   email: string | null;

@@ -132,6 +132,7 @@ class EscritorioController extends Controller
                     'tem_arquivo' => $p->arquivo !== null,
                 ])->values();
             $acoes['tipos_prova'] = collect((array) config('juridico.tipos_prova'))->map(fn ($r, $k) => ['valor' => $k, 'rotulo' => $r])->values();
+            $acoes['ocr_ligado'] = app(\Modules\Juridico\Services\Provas\LeituraDaProva::class)->ligada();
         }
         if ($aba === 'tempo') {
             $acoes['linha_do_tempo'] = $this->painel->linhaDoTempo($caso);
@@ -143,6 +144,13 @@ class EscritorioController extends Controller
                 ->map(fn (Prova $p) => ['id' => (int) $p->id, 'titulo' => $p->titulo, 'tipo' => (string) (config('juridico.tipos_prova')[$p->tipo] ?? $p->tipo), 'data' => $p->data_documento?->toDateString()])
                 ->values();
             $acoes['forcas'] = collect((array) config('juridico.forcas_prova'))->map(fn ($r, $k) => ['valor' => $k, 'rotulo' => $r])->values();
+            $sugestoes = app(\Modules\Juridico\Services\Quesitos\SugestoesDaMatriz::class);
+            $acoes['sugestoes'] = $sugestoes->pendentes($caso);
+            $acoes['ia_sugestao'] = $sugestoes->ligada();
+            $acoes['completude_por_beneficio'] = app(\Modules\Juridico\Services\Quesitos\CompletudePorBeneficio::class)->doCaso($caso);
+            if ($aba === 'lacunas') {
+                $acoes['lacunas_do_caso'] = app(\Modules\Juridico\Services\Lacunas\LacunasDoCaso::class)->calcular($caso, $nomes[$caso->contact_id] ?? 'cliente');
+            }
         }
 
         return Inertia::render('Juridico/EscritorioCaso', [

@@ -109,7 +109,7 @@ Listar assinaturas recorrentes (plano + cliente + próxima cobrança + status pa
 | GET | `/recurring-billing` (X-Inertia) | Inertia render `RecurringBilling/Index` props `{kpis, subscriptions (defer), plans, filters, openCreate}` |
 | GET | `/recurring-billing` (browser sem header X-Inertia) | mesmo (Inertia gerencia fallback) |
 | GET | `/recurring-billing?new=1` (Onda 21) | mesmo render do index + prop `openCreate=true` → auto-abre drawer Nova assinatura (primary do sidebar aponta pra cá) |
-| GET | `/recurring-billing/contacts/search?q=` (Onda 21) | JSON `{contacts:[{id,name,mobile,email,tax_number}]}` scoped business_id (Tier 0), type customer/both, min 2 chars |
+| GET | `/recurring-billing/contacts/search?q=` (Onda 21) | JSON `{contacts:[{id,name,mobile,email,tax_number}]}` scoped business_id (Tier 0), type customer/both, min 2 chars · desde o seguimento U2 (ADR 0481): nome por trecho, número só 4 finais ou completo, CPF/e-mail só inteiros (os dois contam no limite por minuto); para quem não tem `customer.view`, `mobile` vem "final 1234", `tax_number` "final 12" (2 dígitos), `email` null, e `name` null quando o achado foi pelo CPF ou e-mail |
 | POST | `/recurring-billing` (Onda 21 — drawer submit) | cria Subscription (StoreAssinaturaRequest: contact_id, plan_id?, valor, ciclo, data_proxima_cobranca, gateway, forma_pagamento, descricao?) + redirect flash |
 | GET | `/recurringbilling` e `/recurringbilling/*` | 301 para `/recurring-billing` (cutover da Onda 10 feito; antes servia a Blade "Hello World") |
 

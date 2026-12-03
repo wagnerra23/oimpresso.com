@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1227 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1225 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -38,7 +38,6 @@
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
-| [`Juridico`](#juridico) | 13 | 0 | 0 | 0 | 13 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
@@ -57,24 +56,25 @@
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
+| [`Juridico`](#juridico) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
+| [`Relatorios`](#relatorios) | 6 | 1 | 0 | 0 | 5 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
+| [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
 | [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
-| [`Estoque`](#estoque) | 4 | 1 | 0 | 0 | 3 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
 | [`VozDoCliente`](#vozdocliente) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
 | [`AssetManagement`](#assetmanagement) | 2 | 0 | 0 | 0 | 2 |
 | [`Documentacao`](#documentacao) | 2 | 0 | 0 | 0 | 2 |
 | [`MemoriaAutonoma`](#memoriaautonoma) | 2 | 0 | 0 | 0 | 2 |
-| [`Relatorios`](#relatorios) | 2 | 1 | 0 | 0 | 1 |
 | [`Admin`](#admin) | 1 | 0 | 0 | 0 | 1 |
 | [`Backup`](#backup) | 1 | 0 | 0 | 0 | 1 |
 | [`Captacao`](#captacao) | 1 | 0 | 0 | 0 | 0 |
@@ -1280,28 +1280,6 @@
 - **US-PG-012** — Extrato/saldo bancário unificado + conciliação contábil
 - **US-PG-013** — Split de pagamento (múltiplos recebedores) — feature-wish até sinal de cliente
 
-## Juridico
-
-
-### todo
-
-- **US-JURIDICO-015** — Receber o histórico do cliente pelo NucleoPaciente — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-016** — Provas do escritório: upload, leitura por OCR e linha do tempo — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-017** — Matriz prova × quesito da perícia — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-019** — Dossiê da perícia em PDF — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-021** — Isolamento, auditoria e encerramento do caso do escritório — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
-- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
-- **US-JURIDICO-018** — Lacunas e próximas ações — **P1** _(`p1` · sprint J2)_
-- **US-JURIDICO-020** — Assinatura AdvPerícia: plano, 30 dias grátis e cobrança — **P1** _(`p1` · sprint J2)_
-- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
-
-### backlog
-
-- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
-- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
-- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
-
 ## NFSe
 
 
@@ -1598,6 +1576,21 @@
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
 
+## Juridico
+
+
+### todo
+
+- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
+- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
+- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
+
+### backlog
+
+- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
+- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
+- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
+
 ## NotificationTemplate
 
 
@@ -1609,6 +1602,21 @@
 - **US-NOTIF-004** — Edição e prévia por canal F3
 - **US-NOTIF-005** — QA F4
 - **US-NOTIF-006** — Cutover F5
+
+## Relatorios
+
+
+### doing
+
+- **US-REL-002** — Os relatórios prontos do núcleo abrem em React pelo menu _(`p2` · @wagner)_
+
+### todo
+
+- **US-REL-003** — Lucro por OS no grupo Gráfica _(`p1` · @wagner)_
+- **US-REL-004** — Retrabalho no grupo Gráfica _(`p1` · @wagner)_
+- **US-REL-001** — Relatório montável pelo usuário, salvo e enviado por agenda _(`p2`)_
+- **US-REL-005** — Sobra de bobina por lote no grupo Gráfica _(`p2` · @wagner)_
+- **US-REL-006** — m² produzido vs vendido no grupo Gráfica _(`p2` · @wagner)_
 
 ## Repair
 
@@ -1656,6 +1664,20 @@
 - **US-DIREITOS-010** — Leis por cidade e onde ser atendido — **P2**
 - **US-DIREITOS-011** — Documentos da Medicina no gerador — **P2**
 - **US-DIREITOS-012** — Diário de dor para a perícia — **P2**
+
+## Estoque
+
+
+### doing
+
+- **US-ESTOQUE-002** — Contagem de inventário: abrir, contar com coletor, ver divergência e aprovar o ajuste _(`p0` · @wagner)_
+
+### todo
+
+- **US-ESTOQUE-004** — Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivada _(`p1` · @wagner)_
+- **US-ESTOQUE-005** — Tela de Movimentação de estoque: pendências, empenhos e reservas, movimentos — o saldo só muda depois da aprovação _(`p1` · @wagner)_
+- **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
+- **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
 
 ## LaravelAI
 
@@ -1710,19 +1732,6 @@
 - **US-CONSULTA-003** — Criar BRIEFING.md após migração real `pendente`
 - **US-CONSULTA-004** — Cliente acompanha o status: aviso a cada mudança + portal atualizado `parcial`
 
-## Estoque
-
-
-### doing
-
-- **US-ESTOQUE-002** — Contagem de inventário: abrir, contar com coletor, ver divergência e aprovar o ajuste _(`p0` · @wagner)_
-
-### todo
-
-- **US-ESTOQUE-004** — Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivada _(`p1` · @wagner)_
-- **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
-- **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
-
 ## Dashboard
 
 
@@ -1772,17 +1781,6 @@
 
 - **US-MEMORIAAUTONOMA-001** — MEM-MIGRACAO Auto-mem → git/MCP (22 candidatos pós-consolidação 2026-05-10) _(`p2` · @wagner)_
 - **US-MEMORIAAUTONOMA-002** — MEM-VERIFICAR 8 pendências stale detectadas pós-consolidação 2026-05-10 _(`p3` · @wagner)_
-
-## Relatorios
-
-
-### doing
-
-- **US-REL-002** — Os relatórios prontos do núcleo abrem em React pelo menu _(`p2` · @wagner)_
-
-### todo
-
-- **US-REL-001** — Relatório montável pelo usuário, salvo e enviado por agenda _(`p2`)_
 
 ## Admin
 

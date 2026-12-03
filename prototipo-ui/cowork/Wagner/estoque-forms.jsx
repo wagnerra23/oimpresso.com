@@ -1,6 +1,7 @@
 // estoque-forms.jsx — formulários, drawers, folha e exclusão do módulo Estoque.
 // Regras do main (lidas 2026-08-22): R-ADJ-003 recuperado ≤ total · R-XFER-004 origem≠destino ·
-// R-XFER-005 status terminal move saldo · INV-2 (rascunho não move) · INV-4 (reserva ≠ baixa) ·
+// Ajuste e transferência nascem pendentes na Movimentação e só movem o saldo depois de aprovados
+// (US-ESTOQUE-001/005, [W] 2026-12-03) · INV-2 (rascunho não move) · INV-4 (reserva ≠ baixa) ·
 // INV-5 (enable_stock=0 não movimenta) · UC-EST-05 (deletar ajuste reverte) · UC-EST-06 (par de deltas).
 // IIFE — expõe window.EstForms. Domínio em estoque-data.jsx.
 (() => {
@@ -200,7 +201,7 @@ function FormAjuste({ papel, lote, inicial, onCancelar, onSalvar, aviso }) {
             help="Normal = refile esperado. Anormal = perda evitável, sinistro, vencimento."
             options={[{ value: "", label: "Selecione..." }, { value: "normal", label: "Normal" }, { value: "abnormal", label: "Anormal" }]} />}
         </div>
-        {Alert && <Alert tone="info" title="O que este lançamento faz com o saldo">Ajuste de saída baixa o saldo na hora (UC-EST-05). Excluir o ajuste depois devolve a quantidade — é reversível e fica auditado.</Alert>}
+        {Alert && <Alert tone="info" title="O que este lançamento faz com o saldo">Nada, por enquanto. O ajuste vai para a aba Pendências da Movimentação e só mexe no saldo quando quem tem a permissão de aprovar aprova. Recusado, volta para você com o motivo.</Alert>}
       </section>
 
       <section className="est-card">
@@ -243,7 +244,7 @@ function FormAjuste({ papel, lote, inicial, onCancelar, onSalvar, aviso }) {
           setTentou(true);
           if (!podeSalvar) { aviso(recExcede ? "Recuperado passou do total ajustado (R-ADJ-003)." : "Faltam campos obrigatórios pra salvar o ajuste.", "warn"); return; }
           onSalvar({ local, tipo, itens: linhas, motivo, recuperado: rec, total });
-        }}>Salvar ajuste</Button>}
+        }}>Mandar para aprovação</Button>}
       </div>
     </div>
   );
@@ -257,7 +258,6 @@ function FormTransferencia({ papel, lote, editar, onCancelar, onSalvar, aviso })
   const permitidos = D.locaisDe(papel);
   const [data, setData] = useState(new Date((editar ? editar.data : D.HOJE) + "T00:00"));
   const [ref, setRef] = useState(editar ? editar.ref : "");
-  const [status, setStatus] = useState(editar ? editar.status : "");
   const [de, setDe] = useState(editar ? editar.de : "");
   const [para, setPara] = useState(editar ? editar.para : "");
   const [linhas, setLinhas] = useState(editar ? editar.itens.map((i) => ({ ...i })) : []);
@@ -271,8 +271,7 @@ function FormTransferencia({ papel, lote, editar, onCancelar, onSalvar, aviso })
   const dispDe = (l) => { const p = D.acharProd(l.sku); const lt = lote && D.lotesDo(p, de).find((x) => x.lote === l.lote); return lt ? lt.qtd : D.disponivel(p, de); };
   const negativa = linhas.some((l) => l.qtd > dispDe(l));
   const semLote = lote && linhas.some((l) => D.lotesDo(D.acharProd(l.sku), de).length > 0 && !l.lote);
-  const podeSalvar = de && para && !mesmoLocal && status && linhas.length > 0 && linhas.every((l) => l.qtd > 0) && !negativa && !semLote;
-  const move = status && D.STATUS_TRF[status].move;
+  const podeSalvar = de && para && !mesmoLocal && linhas.length > 0 && linhas.every((l) => l.qtd > 0) && !negativa && !semLote;
   const qtdTotal = linhas.reduce((s, l) => s + l.qtd, 0);
 
   const trocarDe = (v) => { setDe(v); if (linhas.length) { setLinhas([]); aviso("Origem trocada — as linhas foram limpas porque o saldo é da origem."); } };
@@ -289,10 +288,6 @@ function FormTransferencia({ papel, lote, editar, onCancelar, onSalvar, aviso })
         <div className="est-grid3">
           {DatePicker && <DatePicker label="Data *" value={data} onChange={setData} />}
           {Input && <Input label="Referência" value={ref} placeholder="Gerada automática se vazio" onChange={(e) => setRef(e.target.value)} />}
-          {Select && <Select label="Status *" value={status} onChange={(e) => setStatus(e.target.value)}
-            error={tentou && !status ? "Escolha o status." : ""}
-            help={status ? D.STATUS_TRF[status].efeito : "O status decide se o saldo se move agora ou só reserva."}
-            options={[{ value: "", label: "Selecione..." }, ...Object.keys(D.STATUS_TRF).map((k) => ({ value: k, label: D.STATUS_TRF[k].l }))]} />}
         </div>
         <div className="est-grid2">
           {Select && <Select label="Local de origem *" value={de} onChange={(e) => trocarDe(e.target.value)}
@@ -302,9 +297,9 @@ function FormTransferencia({ papel, lote, editar, onCancelar, onSalvar, aviso })
             error={mesmoLocal ? "Origem e destino não podem ser o mesmo local." : tentou && !para ? "Escolha pra onde o material vai." : ""}
             options={[{ value: "", label: "Selecione..." }, ...Object.keys(D.LOCAIS).filter((k) => k !== de).map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} />}
         </div>
-        {status && Alert &&
-          <Alert tone={move ? "warn" : "info"} title={move ? "Este status move o saldo agora" : "Este status ainda não move o saldo"}>
-            {D.STATUS_TRF[status].efeito} {move ? "Depois de concluída, o material já pode ser vendido no destino." : "Rascunho e trânsito só reservam — quem recebe é quem conclui (INV-2)."}
+        {Alert &&
+          <Alert tone="info" title="A transferência nasce pendente">
+            Não move o saldo agora. Vai para a aba Pendências da Movimentação; aprovada, sai da origem e entra no destino de uma vez (US-ESTOQUE-001).
           </Alert>}
       </section>
 
@@ -347,8 +342,8 @@ function FormTransferencia({ papel, lote, editar, onCancelar, onSalvar, aviso })
         {Button && <Button variant="primary" onClick={() => {
           setTentou(true);
           if (!podeSalvar) { aviso("Faltam campos obrigatórios pra salvar a transferência.", "warn"); return; }
-          onSalvar({ de, para, status, frete: fr, obs, itens: linhas, data: D.iso(data), ref: ref || "TR2026/nova" });
-        }}>{editar ? "Salvar alterações" : "Salvar transferência"}</Button>}
+          onSalvar({ de, para, status: editar ? editar.status : "pending", frete: fr, obs, itens: linhas, data: D.iso(data), ref: ref || "TR2026/nova" });
+        }}>{editar ? "Salvar alterações" : "Mandar para aprovação"}</Button>}
       </div>
     </div>
   );
@@ -564,17 +559,13 @@ function DrawerAjuste({ a, papel, lote, onClose, onIr, onExcluir, aviso }) {
   );
 }
 
-function DrawerTransferencia({ t, papel, lote, onClose, onStatus, onEditar, onImprimir, onExcluir, onIr, aviso }) {
+function DrawerTransferencia({ t, papel, lote, onClose, onAprovar, onEditar, onImprimir, onExcluir, onIr, aviso }) {
   const D = E();
-  const { Drawer, DrawerSection, Button, StatusBadge, Modal, Select, Alert } = DS();
-  const [modal, setModal] = useState(false);
-  const [novo, setNovo] = useState(t.status);
-  useEffect(() => { setNovo(t.status); }, [t.status]);
+  const { Drawer, DrawerSection, Button, StatusBadge, Alert } = DS();
   if (!Drawer) return null;
   const verPreco = D.can(papel, "preco");
   const sub = D.totalItens(t.itens);
   const terminal = D.STATUS_TRF[t.status].move;
-  const podeStatus = D.can(papel, "status") && !terminal;
   const podeEditar = D.can(papel, "editar") && !terminal;
   return (
     <>
@@ -588,8 +579,8 @@ function DrawerTransferencia({ t, papel, lote, onClose, onStatus, onEditar, onIm
           {Button && <Button variant="ghost" onClick={() => onImprimir(t.id)}>Folha</Button>}
           {podeEditar && Button && <Button variant="ghost" onClick={() => onEditar(t.id)}>Editar</Button>}
           {D.can(papel, "excluir") && Button && <Button variant="danger" onClick={() => onExcluir(t.id)}>Excluir</Button>}
-          {Button && <Button variant="primary" onClick={() => setModal(true)} disabled={!podeStatus}>
-            {terminal ? "Terminal" : podeStatus ? "Atualizar status" : "Sem permissão"}
+          {Button && <Button variant="primary" onClick={() => onAprovar && onAprovar(t.id)} disabled={terminal}>
+            {terminal ? "Terminal" : "Aprovar na Movimentação"}
           </Button>}
         </>}>
         <DrawerSection title="Origem e destino">
@@ -629,26 +620,8 @@ function DrawerTransferencia({ t, papel, lote, onClose, onStatus, onEditar, onIm
           ]} />
         </DrawerSection>
         {!terminal && Alert &&
-          <Alert tone="warn" title="Material em rota">{D.STATUS_TRF[t.status].efeito} Quem recebe é quem conclui — até lá o destino não pode vender.</Alert>}
+          <Alert tone="warn" title="Aguardando aprovação">Ainda não moveu o saldo. A aprovação é na aba Pendências da Movimentação — até lá o destino não pode vender.</Alert>}
       </Drawer>
-      {Modal && modal &&
-        <Modal open onClose={() => setModal(false)} title={"Atualizar status · " + t.id}
-          footer={<>
-            {Button && <Button variant="ghost" onClick={() => setModal(false)}>Cancelar</Button>}
-            {Button && <Button variant="primary" onClick={() => { onStatus(t.id, novo); setModal(false); aviso("Status de " + t.id + " agora é " + D.STATUS_TRF[novo].l + ".", "ok"); }}>Atualizar</Button>}
-          </>}>
-          {Select && <Select label="Status" value={novo} onChange={(e) => setNovo(e.target.value)}
-            help={D.STATUS_TRF[novo] ? D.STATUS_TRF[novo].efeito : ""}
-            options={Object.keys(D.STATUS_TRF).map((k) => ({ value: k, label: D.STATUS_TRF[k].l }))} />}
-          <div className="est-modal-delta">
-            {t.itens.map((i) => { const p = D.acharProd(i.sku); const o = D.saldo(p, t.de), d = D.saldo(p, t.para); const mv = D.STATUS_TRF[novo] && D.STATUS_TRF[novo].move; return (
-              <div key={i.sku}>
-                <b>{p.sku}</b>
-                <span className="mono">{D.LOCAIS[t.de].l} {D.fmtQtd(o)} → {D.fmtQtd(mv ? o - i.qtd : o)}</span>
-                <span className="mono">{D.LOCAIS[t.para].l} {D.fmtQtd(d)} → {D.fmtQtd(mv ? d + i.qtd : d)}</span>
-              </div>); })}
-          </div>
-        </Modal>}
     </>
   );
 }

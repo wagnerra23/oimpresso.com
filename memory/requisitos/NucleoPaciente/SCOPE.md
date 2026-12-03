@@ -3,6 +3,9 @@ module: NucleoPaciente
 purpose: "Núcleo do paciente (ADR 0457 D2): transferência do histórico por ordem do titular, entre empresas, em pacote HL7 FHIR R4, com aceite no destino, revogação e auditoria só de inclusão (ADR 0459). Nome provisório; o final é de [W] (D1)."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "ProntuarioPortatil — exportar FHIR/PDF com autoria e assinatura e importar como chegou (US-NP-012 · ADR 0478)"
+  - "FonteDeAutoria — contrato de autoria por recurso exportado (US-NP-012)"
+  - "Importacao — np_importacoes, arquivo de outro sistema guardado como chegou (US-NP-012)"
   - "DataController"
   - "InstallController"
   - "ConviteController"
@@ -47,3 +50,8 @@ núcleo não depende deles.
 
 - [SPEC](SPEC.md) · [BRIEFING](BRIEFING.md)
 - [ADR 0459](../../decisions/0459-transferencia-historico-por-consentimento-modelo-fhir.md) · [ADR 0457](../../decisions/0457-plataforma-dor-cronica-associacao-associado-integracoes.md) · [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md)
+
+## E1 · Encantar e vender (ADR 0478 · PR E1)
+
+- Dentro: o que a US do PR E1 deste módulo descreve no SPEC — prontuário que vai e volta (FHIR/PDF) com a autoria e a assinatura de quem escreveu.
+- Fora: preço digitado, IA que conclua ou assine, qualquer dado real nos testes e telas.

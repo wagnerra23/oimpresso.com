@@ -3,7 +3,7 @@ id: requisitos-superadmin-briefing
 module: Superadmin
 status: producao
 status_nota: "backoffice interno do oimpresso + telas de assinatura do cliente (/subscription/*)"
-updated_at: "2026-11-16"
+updated_at: "2026-12-03"
 owner: W
 related_adrs:
   - "0093-multi-tenant-isolation-tier-0"
@@ -87,5 +87,7 @@ A tela Pagar nova oferece **só PIX Automático e offline** (UC-SAPG-03). A Blad
 
 Ondas da auditoria de 2026-11-05, mergeadas até 2026-11-17: L0 (#10974, #11034), L1 (#11056, #11057), L2 PR 1 (#11048), L3 (#11033, #11037, #11040), L4 (#11022, #11046), L7 (#11049, #11051). Falta o PR 2 do L2; o PR 3 do L2 e B1/B2/B3 dependem de decisão [W]. O `BusinessAutoSubscriptionObserverTest` ainda está fora de lane.
 
+- **2026-12-02 · PR C1 (C1-10):** o "entrar como usuário" legado (`/sign-in-as-user/{id}`) do superadmin para usuário de OUTRA empresa grava `acessou_como` em `support_access_logs`, visível no painel `/suporte/log` (mesma trilha do Modo Suporte, ADR 0305/0308).
+
 ---
-**Atualizado:** 2026-11-16 pelo lote L6 PR 2 (auditoria Superadmin) · **Mantenedor:** Claude (skill `brief-update`) + [W]
+**Atualizado:** 2026-12-03 pelo PR C1 (C1-10, vivafibro) · **Mantenedor:** Claude (skill `brief-update`) + [W]

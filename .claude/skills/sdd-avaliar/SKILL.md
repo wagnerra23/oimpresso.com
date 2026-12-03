@@ -57,7 +57,7 @@ longo do tempo. O `score_composto` é candidato a 11ª métrica do scorecard SDD
 - **Refutador G5** (`PROTOCOLO-REFUTADOR-BACKFILL.md`) — valida cada LOTE IA antes do merge.
   Caminho executável (§7 do protocolo, 2026-09-06): `Workflow({ scriptPath: ".claude/workflows/refutador-gt-g5.js", args: { pr, gerador, tipo, resume } })`
   — 1 refutador (instância nova, fable) por rodada; reprovado devolve os refutados e PARA (não edita o lote);
-  aprovado grava a entry no ledger e cola o `ledger-check --enforce`. Selftest: `scripts/governance/refutador-gt-g5-workflow.test.mjs`.
+  aprovado grava a entry no ledger e cola o `ledger-check --pr N` (valida a entry; a trava de >10 arquivos no CI foi revogada em 2026-12-03 — ADR 0480, refutar é decisão do gerente/revisor). Selftest: `scripts/governance/refutador-gt-g5-workflow.test.mjs`.
 - **Reprodução** (DB scratch / counterfactual) — valida cada DIAGNOSE custosa antes de virar P0.
 
 Regra de ouro: nenhuma onda fecha, nenhum gate vira required, e nenhuma diagnose vira

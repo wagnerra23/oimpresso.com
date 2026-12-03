@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dossiê da associação</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F6F9}
+.dz a{color:oklch(0.50 0.15 295)}.dz a:hover{color:oklch(0.40 0.15 295)}
+.card{background:#fff;border:1px solid #E6E5EE;border-radius:14px;padding:18px 20px;box-sizing:border-box}
+.ct{margin:0;font-size:16px;font-weight:700;color:#17162A}
+.b{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.g{background:#E2F3EA;color:#16683F}.a{background:#FCEFD3;color:#7A4E00}.r{background:#FBE4E4;color:#A3221B}.l{background:#ECE8F8;color:#47358C}.u{background:#E3EDFB;color:#1D529B}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #EEEDF3}
+.k{font-size:11px;font-weight:700;letter-spacing:.08em;color:#6B6880;text-transform:uppercase}
+.m{font-size:13px;color:#5E5B72;line-height:1.45}
+.o{font-size:11px;color:#8A879C;border:1px dashed #D9D6E6;border-radius:6px;padding:1px 6px;white-space:nowrap}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1500px; background: var(--bg)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1500px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main class="dz" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; font-family: var(--font-sans); color: var(--text)">
+  <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px"><div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="AGFESC Girassóis" context="ASSOCIAÇÃO · ATUALIZADO DO SISTEMA EM 02/12/2026" subtitle="Associação de fibromialgia · Criciúma/SC · 92 associadas ativas"></x-import></div><div style="display: flex; gap: 8px; padding-bottom: 6px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Compartilhar com parceiro</x-import><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Baixar PDF (A4)</x-import></div></div></div>
+  <dc-import name="Abas" tabs="{{tabs}}" active="dossie" rotulo="Associação" hint-size="100%,37px"></dc-import>
+  <div style="padding: 20px 28px 40px; box-sizing: border-box">
+  <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><span class="b {{c.c}}">{{c.t}}</span></sc-for></div>
+    <div style="display: flex; align-items: flex-start; gap: 10px; background: #F4F2FB; border-radius: 12px; padding: 12px 16px"><div style="font-size: 13.5px; color: oklch(0.40 0.15 295); line-height: 1.5"><b>Para que serve.</b> É o retrato da associação para quem vai financiar: tudo sai do sistema, cada bloco diz de onde veio o dado, e o PDF tem os mesmos blocos.</div></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 18px">
+      <section class="card" aria-label="Prontidão" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Prontidão</h2><span class="m">4 de 8 oportunidades prontas</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: Documentos</span></div>
+  <sc-for list="{{pront}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+      <section class="card" aria-label="Documentos e diretoria" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Documentos e diretoria</h2><span class="m">mandato até 12/2027</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: Documentos e diretoria</span></div>
+  <sc-for list="{{docs}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 18px">
+      <section class="card" aria-label="Projetos e emendas" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Projetos e emendas</h2><span class="m">R$ 412 mil pedidos · R$ 130 mil aprovados</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: Captação</span></div>
+  <sc-for list="{{proj}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+      <section class="card" aria-label="Finanças da associação" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Finanças da associação</h2><span class="m">dezembro/2026</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: Financeiro · mensalidades</span></div>
+  <sc-for list="{{fin}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 18px">
+      <section class="card" aria-label="Assembleias" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Assembleias</h2><span class="m">4 em 2026 · próxima 12/12</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: Assembleias</span></div>
+  <sc-for list="{{ass}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+      <section class="card" aria-label="Leis que se aplicam" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Leis que se aplicam</h2><span class="m">12 leis · Criciúma e SC</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: Biblioteca de leis</span></div>
+  <sc-for list="{{leis}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+    </div>
+  </div>
+  </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Dossiê' }],
+      tabs: [{ key: 'painel', label: 'Painel' , href: 'AssocFicha.dc.html' }, { key: 'associadas', label: 'Associadas', count: 92 , href: 'AssocAssociadas.dc.html' }, { key: 'mensalidades', label: 'Mensalidades', count: 9 , href: 'AssocMensalidades.dc.html' }, { key: 'atividades', label: 'Atividades', count: 14, href: 'AssocAtividades.dc.html' }, { key: 'assembleias', label: 'Assembleias', count: 4 , href: 'AssocAssembleias.dc.html' }, { key: 'docs', label: 'Documentos e diretoria', count: 6 , href: 'AssocDocumentos.dc.html' }, { key: 'dossie', label: 'Dossiê' , href: 'AssocDossie.dc.html' }, { key: 'relatorios', label: 'Relatórios' , href: 'AssocRelatorios.dc.html' }],
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      chips: [{ t: 'Ativa', c: 'g' }, { t: 'CNPJ desde 2023', c: 'l' }, { t: '1 documento faltando', c: 'r' }, { t: '2 certidões a vencer', c: 'a' }],
+      pront: [
+        { t: 'Acordo de cooperação · conselhos · utilidade pública', s: 'Tudo pronto', b: 'pronta', c: 'g' },
+        { t: 'Editais de fundações e empresas', s: 'Tudo pronto', b: 'pronta', c: 'g' },
+        { t: 'Parceria com a prefeitura', s: 'Falta a certidão municipal', b: 'falta 1', c: 'a' },
+        { t: 'Emendas (vereador, estadual, federal)', s: 'Falta a certidão municipal', b: 'falta 1', c: 'a' },
+      ],
+      docs: [
+        { t: 'Estatuto e ata de eleição', s: 'Registrados · mandato até 12/2027', b: 'ok', c: 'g' },
+        { t: 'Certidão federal e FGTS', s: 'Vencem em 28/12 e 14/12', b: 'a vencer', c: 'a' },
+        { t: 'Certidão municipal', s: 'Não enviada', b: 'falta', c: 'r' },
+        { t: 'Diretoria', s: '[presidente] · [vice] · [tesoureira] · [secretária]', b: '4 cargos', c: 'l' },
+      ],
+      proj: [
+        { t: 'Oficinas de movimento · MROSC', s: 'Inscrição até 05/12 · R$ 48 mil', b: 'em elaboração', c: 'a' },
+        { t: 'Cartilha da fibromialgia · lei de incentivo', s: 'Inscrito · resultado 15/12', b: 'inscrito', c: 'u' },
+        { t: 'Feira de artesanato · Lei Paulo Gustavo', s: 'Prestação de contas até 08/12', b: 'prestação', c: 'a' },
+        { t: 'Emenda estadual (indicação)', s: 'Indicada · aguardando empenho', b: 'emenda', c: 'l' },
+      ],
+      fin: [
+        { t: 'Mensalidades recebidas', s: 'R$ 2.490 de R$ 2.760 previstos', b: '90%', c: 'g' },
+        { t: 'Em aberto', s: '9 associadas · R$ 270', b: 'cobrar', c: 'a' },
+        { t: 'Aportes de projetos', s: 'R$ 18 mil recebidos em 2026', b: 'ok', c: 'g' },
+        { t: 'Conta bancária', s: 'Cadastrada no Financeiro', b: 'ok', c: 'g' },
+      ],
+      ass: [
+        { t: 'AGO 2026 · 12/12/2026', s: 'Convocada · edital publicado em 10/11', b: 'convocada', c: 'u' },
+        { t: 'AGE · Reforma do estatuto · 18/09/2026', s: 'Ata registrada', b: 'ata ok', c: 'g' },
+        { t: 'AGE · Mudança de sede · 03/06/2026', s: 'Ata não enviada', b: 'sem ata', c: 'a' },
+        { t: 'AGO 2025 · 14/12/2025', s: 'Ata registrada · eleição', b: 'ata ok', c: 'g' },
+      ],
+      leis: [
+        { t: 'Lei federal 15.176/2025', s: 'Fibromialgia (lei federal)', b: 'federal', c: 'l' },
+        { t: 'Lei estadual 18.928 (SC)', s: 'Pessoa com deficiência em SC', b: 'estadual', c: 'l' },
+        { t: 'Lei municipal de Criciúma', s: 'Política municipal de fibromialgia', b: 'municipal', c: 'l' },
+        { t: '+9 leis', s: 'Ver a biblioteca completa', b: 'ver', c: 'u' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

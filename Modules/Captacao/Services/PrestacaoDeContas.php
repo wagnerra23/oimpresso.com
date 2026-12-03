@@ -118,6 +118,8 @@ final class PrestacaoDeContas
                     'despesas' => $l ? (int) $l->getAttribute('quantas') : 0,
                     'resultado' => $i->resultado,
                     'resultado_em' => $i->resultado_em?->toDateString(),
+                    // E1-08: o selo "tabela aprovada" na tela.
+                    'origem' => $i->origem,
                 ];
             })->values()->all();
 

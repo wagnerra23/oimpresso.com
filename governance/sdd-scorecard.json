@@ -15,28 +15,28 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 92.7,
+      "value": 92.8,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 92.7,
+        "coverage_pct": 92.8,
         "specs_total": 71,
-        "us_total": 1468,
-        "anchor_coverage_pct": 92.7,
+        "us_total": 1483,
+        "anchor_coverage_pct": 92.8,
         "by_state": {
           "sem_campo": 97,
           "placeholder": 6,
-          "pendente": 605,
+          "pendente": 603,
           "parcial": 161,
-          "anchored_ok": 595,
+          "anchored_ok": 612,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1378,
+        "fields_total": 1393,
         "fields_placeholder": 6,
-        "fields_grammar_ok": 1057,
+        "fields_grammar_ok": 1055,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -46,7 +46,7 @@
         "req_sem_lane_total": 15,
         "behavior_known": false,
         "servido_total": 35,
-        "nao_servido_total": 130,
+        "nao_servido_total": 137,
         "servido_ledger": true,
         "anchor_stale_on": false,
         "anchor_stale_total": null,
@@ -62,7 +62,7 @@
           "covers": 0
         },
         "v1_files": 10,
-        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
+        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
       },
       "stream": "SA"
     },
@@ -256,10 +256,10 @@
       "target": "<2%",
       "source": "governance/sdd-verification-ledger.json .entries[veredito=aprovado] → max(error_rate_pct) (GT-G5 · P08)",
       "detail": {
-        "entries_aprovadas": 88,
+        "entries_aprovadas": 90,
         "max_error_rate_pct": 1.98,
-        "last_pr": 11847,
-        "last_lote": "gt-g5-lote-11847"
+        "last_pr": 11839,
+        "last_lote": "gt-g5-lote-11839"
       },
       "stream": "GT"
     }

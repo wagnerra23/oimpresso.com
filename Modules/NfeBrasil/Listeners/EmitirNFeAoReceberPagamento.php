@@ -12,6 +12,7 @@ use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\RecurringBilling\Events\InvoicePaid;
 use Modules\RecurringBilling\Models\Invoice;
+use Modules\RecurringBilling\Models\Plan;
 use Throwable;
 
 /**
@@ -75,6 +76,16 @@ class EmitirNFeAoReceberPagamento implements ShouldQueue
 
         if (! config('nfebrasil.auto_emission_on_invoice_paid', false)) {
             Log::info('NFe auto-emission DISABLED — listener no-op (global flag)', [
+                'invoice_ref' => $event->invoiceRef,
+            ]);
+            return;
+        }
+
+        // Plano de SERVIÇO (rb_plans.fiscal_type = 'nfse', ex.: mensalidade VivaFibro): a nota é a NFS-e,
+        // emitida por quem vende o serviço. NF-e de produto (modelo 55) aqui seria nota em dobro.
+        if ($this->planoDeServico($event)) {
+            Log::info('NFe auto-emission: plano de serviço (fiscal_type=nfse) — sem NF-e de produto', [
+                'business_id' => $event->businessId,
                 'invoice_ref' => $event->invoiceRef,
             ]);
             return;
@@ -153,6 +164,20 @@ class EmitirNFeAoReceberPagamento implements ShouldQueue
             'cstat'        => $emissao->cstat,
             'chave_44'     => $emissao->chave_44,
         ]);
+    }
+
+    private function planoDeServico(InvoicePaid $event): bool
+    {
+        $subscriptionId = Invoice::where('business_id', $event->businessId)
+            ->where('numero_documento', $event->invoiceRef)
+            ->value('subscription_id');
+        if (! $subscriptionId) {
+            return false;
+        }
+        $planId = \Modules\RecurringBilling\Models\Subscription::where('business_id', $event->businessId)
+            ->whereKey($subscriptionId)->value('plan_id');
+
+        return $planId && Plan::where('business_id', $event->businessId)->whereKey($planId)->value('fiscal_type') === 'nfse';
     }
 
     public function failed(InvoicePaid $event, Throwable $e): void

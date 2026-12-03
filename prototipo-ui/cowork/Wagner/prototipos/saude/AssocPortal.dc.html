@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Associada — portal da associada</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1060px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1060px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Maria Aparecida Souza" context="ASSOCIADA Nº 0412 · DESDE 03/2025" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap">
+          <a href="PortalAssociada.dc.html" style="text-decoration: none"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Ver como ela vê</x-import></a>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Reenviar convite</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="portal" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; box-sizing: border-box; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Situação do acesso" note="Entrada pelo celular, com link e PIN" badge="{{badgeAcesso}}" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px">
+              <sc-for list="{{situ}}" as="s" hint-placeholder-count="4"><div><div class="eyebrow">{{s.l}}</div><div style="font-size: 14px; font-weight: 500">{{s.v}}</div><div style="font-size: 12px; color: var(--text-dim)">{{s.n}}</div></div></sc-for>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg)">
+              <span style="font-size: 13px; flex: 1 1 260px">Reenvie o convite se ela trocou de celular ou perdeu o link. O PIN novo invalida o anterior.</span>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost" size="sm">Copiar link do portal</x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost" size="sm">Gerar novo PIN</x-import>
+            </div>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="O que ela vê no portal" note="Só dados da camada 1; os clínicos dependem do aceite dela" flush="{{ true }}">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" pagination="{{ false }}" total-label="seções" max-height="{{320}}"></x-import>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Acessos" note="Registro de entradas no portal" pad="{{16}}">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Timeline" entries="{{hist}}" dense="{{ true }}"></x-import>
+        </x-import>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Prévia no celular" note="Tela inicial que ela vê hoje" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+            <div style="width: 220px; border: 6px solid oklch(0.22 0.01 270); border-radius: 26px; overflow: hidden; background: var(--bg)">
+              <div style="padding: 12px 12px 16px; background: oklch(0.36 0.12 295); color: #fff"><div style="font-size: 10px; opacity: 0.85">AGFESC Girassóis</div><div style="font-size: 15px; font-weight: 600">Olá, Maria</div></div>
+              <div style="padding: 8px; display: flex; flex-direction: column; gap: 8px; margin-top: -8px">
+                <div style="padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between; align-items: center; gap: 6px"><strong style="font-size: 12px">Mensalidade</strong>{{badgePrev}}</div><div class="num" style="font-size: 18px; font-weight: 700">R$ 90,00</div><div style="height: 22px; border-radius: 6px; background: oklch(0.55 0.15 295); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center">Pagar com PIX</div></div>
+                <div style="padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px"><strong style="font-size: 12px">Próxima assembleia</strong><div style="font-size: 11px; color: var(--text-dim)">12/12/2026 às 14h</div></div>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><div style="padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 11px; font-weight: 600">Carteirinha</div><div style="padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 11px; font-weight: 600">Documentos</div></div>
+              </div>
+            </div>
+            <a href="PortalAssociada.dc.html" style="font-size: 13px">Abrir a prévia completa</a>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="O portal não mostra dados clínicos">CID, dor e laudo só entram no portal e no dossiê depois que ela autorizar na aba Autorizações.</x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const sec = [
+      ['Mensalidade', '3 em aberto · R$ 90,00 · PIX e 2ª via do boleto', 'aprovado', 'Visível', 'success'],
+      ['Carteirinha', 'Etapa atual: aguardando os laudos', 'aprovado', 'Visível', 'success'],
+      ['Documentos', '2 enviados · pode enviar os 2 que faltam', 'aprovado', 'Visível', 'success'],
+      ['Agenda', 'Assembleia de 12/12/2026 às 14h, com edital', 'aprovado', 'Visível', 'success'],
+      ['Dados clínicos', 'CID, dor e laudo', 'pendente', 'Sem aceite', 'outline'],
+    ];
+    return {
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Associadas', href: 'AssocAssociadas.dc.html' }, { label: 'Maria Aparecida Souza' }],
+      stats: [{ value: 'Ativo', label: 'acesso ao portal' }, { value: '28/11/2026', label: 'último acesso' }],
+      tabs: [{ key: 'geral', label: 'Visão geral' , href: 'DossieAssociacao.dc.html' }, { key: 'mensalidade', label: 'Mensalidade', count: 3 , href: 'AssocAssociada.dc.html' }, { key: 'consent', label: 'Autorizações' , href: 'AssocAutorizacoes.dc.html' }, { key: 'portal', label: 'Portal da associada' , href: 'AssocPortal.dc.html' }, { key: 'docs', label: 'Documentos', count: 2 , href: 'AssocAssociadaDocs.dc.html' }, { key: 'dados', label: 'Dados' , href: 'AssocAssociadaDados.dc.html' }],
+      badgeAcesso: b('aprovado', 'Ativo', 'success'),
+      badgePrev: b('overdue', '3 em aberto', undefined, 'payment'),
+      situ: [
+        { l: 'Convite', v: 'Enviado', n: 'Por WhatsApp' },
+        { l: 'Primeiro acesso', v: '28/11/2026', n: 'Aceitou o portal' },
+        { l: 'Último acesso', v: '28/11/2026', n: 'Pelo celular' },
+        { l: 'Celular', v: '(48) 9 ····-1237', n: 'Recebe o link' },
+      ],
+      cols: [
+        { key: 'sec', label: 'Seção', width: '150px' }, { key: 'oque', label: 'O que ela vê' }, { key: 'sit', label: 'Situação', width: '130px' },
+      ],
+      rows: sec.map((r, i) => ({ id: i + 1, cells: { sec: r[0], oque: r[1], sit: b(r[2], r[3], r[4]) } })),
+      hist: [
+        { id: 1, time: '28/11/2026', actor: 'Maria (portal)', action: 'Autorizou mensagens por WhatsApp', tone: 'success' },
+        { id: 2, time: '28/11/2026', actor: 'Maria (portal)', action: 'Primeiro acesso ao portal', tone: 'success' },
+        { id: 3, time: '[data]', actor: 'Secretaria AGFESC', action: 'Convite do portal enviado por WhatsApp', tone: 'accent' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

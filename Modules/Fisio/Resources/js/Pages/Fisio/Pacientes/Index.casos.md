@@ -74,7 +74,7 @@ related_us: []
 
 ## UC-FPI-06 · Buscar o contato no servidor `[T0]` · `must`
 - **Persona:** fisioterapeuta numa clínica com milhares de contatos.
-- **Aceite:** `GET /fisio/pacientes/contatos?q=` procura no nome ou no celular e devolve no máximo 20 contatos · só da empresa da sessão · só `customer`/`both` · só quem ainda não tem ficha Fisio · nunca contato apagado · exige `fisio.editar`. A tela não carrega mais a lista inteira de contatos.
+- **Aceite:** `GET /fisio/pacientes/contatos?q=` procura no nome ou no celular e devolve no máximo 20 contatos · só da empresa da sessão · só `customer`/`both` · só quem ainda não tem ficha Fisio · nunca contato apagado · exige `fisio.editar`. A tela não carrega mais a lista inteira de contatos. O número compara como na busca global (`FiltroDePessoa`, ADR 0479 · ADR 0481): só os 4 últimos exatos, o celular completo ou o CPF completo — trecho do meio não acha ninguém —, a busca por número conta no limite por minuto (`LimiteDeBusca`) e o celular volta só com o final ("final 1234").
 - **Regressão que defende:** select com os primeiros 300 contatos — o contato 301 nunca podia virar paciente; contato de outra clínica na busca é vazamento Tier 0.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPacienteContatoTest.php`
 - **Status: 🧪**

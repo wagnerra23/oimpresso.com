@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Configurações</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1160px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1160px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="config" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; height: 1160px">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Configurações" context="AGFESC GIRASSÓIS · EMPRESA" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Salvar</x-import></div>
+      </div>
+    </div>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Dados da associação" note="Saem nos recibos, boletos e documentos" pad="{{16}}">
+            <div style="display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: start">
+              <div style="display: flex; flex-direction: column; gap: 8px; align-items: center">
+                <div style="width: 96px; height: 96px; border-radius: 12px; border: 1px dashed var(--border-2); background: var(--bg-2); display: flex; align-items: center; justify-content: center; font: 600 22px/1 var(--font-sans); color: var(--text-dim)">AG</div>
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost" size="sm">Trocar logotipo</x-import>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Nome" default-value="AGFESC Girassóis"></x-import>
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="CNPJ" default-value="[CNPJ]"></x-import>
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Endereço" default-value="[endereço]"></x-import>
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Cidade" default-value="Criciúma · SC"></x-import>
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="E-mail" default-value="[e-mail da associação]"></x-import>
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Ativa desde" default-value="2023"></x-import>
+              </div>
+            </div>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Módulos" note="O que a associação contratou. Para mudar o plano, fale com o suporte." pad="{{0}}" flush="{{ true }}">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{modCols}}" rows="{{modulos}}" pagination="{{ false }}" zebra="{{ false }}" max-height="{{460}}" total-label="módulos"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Preferências" note="Envio de mensagens da associação" pad="{{16}}">
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="WhatsApp da associação" default-value="(48) [número]"></x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" label="Horário de envio" options="{{horarios}}" default-value="9"></x-import>
+            </div>
+            <p style="margin: 12px 0 0; font-size: 12.5px; color: var(--text-dim)">Vale para lembretes de mensalidade, convocações e prazos. Nada é enviado a quem não autorizou.</p>
+          </x-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Site Uniafibro" note="Mapa da rede de associações" pad="{{16}}">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Switch" label="Aparecer no mapa da rede" sublabel="Autorizado em [data] por [presidente]" checked="{{mapa}}" on-change="{{trocarMapa}}"></x-import>
+              <div style="font: 600 11px/1.4 var(--font-sans); letter-spacing: .04em; color: var(--text-dim)">O QUE SAI NO SITE</div>
+              <div style="padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-2); display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                <strong>AGFESC Girassóis</strong>
+                <span>Associação de fibromialgia · Criciúma/SC</span>
+                <span style="color: var(--text-dim)">[endereço]</span>
+                <span style="color: var(--text-dim)">WhatsApp (48) [número]</span>
+              </div>
+              <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Só isso. Nenhum dado de associada vai para o site.</p>
+            </div>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Cada associação é uma empresa">Os dados da AGFESC só aparecem para os usuários da AGFESC. O mapa mostra apenas o cartão acima.</x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const sw = (on) => DS.Switch ? h(DS.Switch, { checked: on, disabled: !on, label: on ? 'Ligado' : 'Desligado' }) : null;
+    const ON = [
+      ['Associação', 'Associadas, mensalidades, assembleias e documentos', 'AssocFicha.dc.html'],
+      ['Captação', 'Projetos, fontes, emendas e prestação de contas', 'CaptProjetos.dc.html'],
+      ['Direitos', 'Leis e benefícios da pessoa com fibromialgia', 'EmpDireitos.dc.html'],
+      ['Jurídico', 'Casos e documentos jurídicos', 'EmpJuridico.dc.html'],
+      ['Financeiro', 'Conta da AGFESC, receber e pagar', 'EmpFinanceiro.dc.html'],
+      ['Cobrança recorrente', 'Mensalidade por PIX e boleto', 'EmpCobranca.dc.html'],
+    ];
+    const OFF = ['Fiscal', 'Produção', 'Estoque', 'RH'];
+    const mapa = this.state.mapa ?? true;
+    return {
+      crumbs: [{ label: 'Configurações' }],
+      stats: [{ value: '6', label: 'módulos contratados' }, { value: mapa ? 'Sim' : 'Não', label: 'no mapa da rede' }],
+      mapa,
+      trocarMapa: (v) => this.setState({ mapa: v }),
+      horarios: [{ value: '8', label: '8h' }, { value: '9', label: '9h' }, { value: '10', label: '10h' }, { value: '14', label: '14h' }],
+      modCols: [{ key: 'm', label: 'Módulo', width: '180px' }, { key: 'd', label: 'O que faz' }, { key: 's', label: 'Situação', width: '150px' }, { key: 'l', label: '', width: '130px' }],
+      modulos: [
+        ...ON.map((m, i) => ({ id: i + 1, cells: { m: h('a', { href: m[2], style: { color: 'inherit', fontWeight: 600 } }, m[0]), d: m[1], s: b('aprovado', 'Contratado'), l: sw(true) } })),
+        ...OFF.map((m, i) => ({ id: 20 + i, cells: { m: h('span', { style: { color: 'var(--text-dim)' } }, m), d: h('span', { style: { color: 'var(--text-dim)' } }, 'Não faz parte do seu plano'), s: b('cancelado', 'Não contratado'), l: sw(false) } })),
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

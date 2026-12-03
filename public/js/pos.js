@@ -1015,6 +1015,12 @@ $(document).ready(function() {
                 $.ajax({
                     method: 'POST',
                     url: base_path + '/check-mobile',
+                    // Seguimento U2 r1: a conferência de celular é aviso, não portão — 403 (sem permissão),
+                    // 429 (limite por minuto) ou erro de rede reabilitam o botão e seguem com o envio.
+                    error: function() {
+                        $(form).find('button[type="submit"]').removeAttr('disabled');
+                        submitQuickContactForm(form);
+                    },
                     dataType: 'json',
                     data: {
                         contact_id: function() {

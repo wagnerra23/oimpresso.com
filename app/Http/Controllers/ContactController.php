@@ -3794,28 +3794,55 @@ class ContactController extends Controller
         }
     }
 
+    /**
+     * Quem cadastra ou edita contato (a tela que chama /check-mobile antes de salvar). Seguimento r1:
+     * inclui quem só vê os próprios (`*.view_own`) — esses também cadastram; os nomes continuam só
+     * para `customer.view`/`supplier.view`. A tela trata erro (403/429/rede) como "segue o envio".
+     */
+    public const PODE_CONFERIR_CELULAR = ['customer.create', 'customer.update', 'supplier.create', 'supplier.update', 'customer.view_own', 'supplier.view_own'];
+
+    /**
+     * "Celular já cadastrado?" do cadastro de contato (public/js/app.js, pos.js, purchase.js).
+     *
+     * PR U2 seguimento (refutação r3): antes bastava estar logado, comparava por SUFIXO de qualquer
+     * tamanho e devolvia os nomes — dava para reconstruir o celular de cada pessoa por tentativas.
+     * Agora: só quem cadastra/edita contato; só o número COMPLETO (10 a 13 dígitos, igual depois de
+     * tirar a pontuação — {@see FiltroDePessoa::aplicarCelularCompleto}); conta no limite por minuto
+     * ({@see LimiteDeBusca}); os nomes só para quem já vê os contatos (customer.view/supplier.view) —
+     * os demais recebem só o aviso de que o número existe. Nos espaços (clínica, associação) a rota
+     * responde 404 (config/espacos.php, grupo `contatos`).
+     */
     public function checkMobile(Request $request)
     {
-        $business_id = $request->session()->get('user.business_id');
+        $usuario = $request->user();
+        abort_unless($usuario !== null && collect(self::PODE_CONFERIR_CELULAR)->contains(fn (string $p) => $usuario->can($p)), 403);
 
+        $business_id = (int) $request->session()->get('user.business_id');
         $mobile_number = trim((string) $request->input('mobile_number'));
+        $naoAchou = ['is_mobile_exists' => false, 'msg' => ''];
 
-        if ($mobile_number === '') {
-            return ['is_mobile_exists' => false, 'msg' => ''];
+        $query = Contact::where('contacts.business_id', $business_id);
+        if (! \App\Support\Busca\FiltroDePessoa::aplicarCelularCompleto($query, $mobile_number)) {
+            return $naoAchou;
         }
-
-        $query = Contact::where('business_id', $business_id)
-                        ->where('mobile', 'like', "%{$mobile_number}");
+        \App\Support\Busca\LimiteDeBusca::exigir($usuario, $mobile_number);
 
         if (! empty($request->input('contact_id'))) {
-            $query->where('id', '!=', $request->input('contact_id'));
+            $query->where('contacts.id', '!=', (int) $request->input('contact_id'));
         }
 
-        $contacts = $query->pluck('name')->toArray();
+        $contacts = $query->orderBy('contacts.name')->limit(5)->pluck('contacts.name')->toArray();
+        if (empty($contacts)) {
+            return $naoAchou;
+        }
+
+        $veNomes = $usuario->can('customer.view') || $usuario->can('supplier.view');
 
         return [
-            'is_mobile_exists' => ! empty($contacts),
-            'msg' => __('lang_v1.mobile_already_registered', ['contacts' => implode(', ', $contacts), 'mobile' => $mobile_number]),
+            'is_mobile_exists' => true,
+            'msg' => $veNomes
+                ? __('lang_v1.mobile_already_registered', ['contacts' => implode(', ', $contacts), 'mobile' => $mobile_number])
+                : __('lang_v1.mobile_already_registered_sem_nomes', ['mobile' => $mobile_number]),
         ];
     }
 }

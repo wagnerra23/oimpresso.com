@@ -61,6 +61,9 @@ on:
       # Devoluções de compra (thread compras/playbook/08): DevolucoesCompraBaselineTest trava o index().
       - 'app/Http/Controllers/PurchaseReturnController.php'
       - 'app/Http/Controllers/CombinedPurchaseReturnController.php'
+      # Sob teste em DevolucaoAvulsaServidorTest (UC-DEVC-07) e DevolucaoCompraStoreBaselineTest
+      # (UC-DEVC-08): o calculo de imposto/total da devolucao mora aqui desde o #11776.
+      - 'app/Services/Purchase/DevolucaoCompraServidor.php'
       - 'app/Utils/ProductUtil.php'
       # Sob teste em PurchaseIndexTenantContratoTest (UC-PURIDX-02): é `getListPurchases`
       # que carrega os DOIS escopos de business da lista. Sem este gatilho, mexer nele não
@@ -122,6 +125,7 @@ jobs:
               - 'Modules/Compras/Services/AlcadaDoPedido.php'
               - 'app/Http/Controllers/PurchaseReturnController.php'
               - 'app/Http/Controllers/CombinedPurchaseReturnController.php'
+              - 'app/Services/Purchase/DevolucaoCompraServidor.php'
               - 'app/Utils/ProductUtil.php'
               - 'app/Utils/TransactionUtil.php'
               - 'app/Utils/Util.php'
@@ -223,6 +227,13 @@ jobs:
         # Causa de 4 das 5 falhas: ponteiro pra `memory/requisitos/Purchase/`, que so tem
         # BRIEFING.md (os artefatos vivem em `Compras/_telas/`, e dois mudaram de nome).
         # A 5a: o assert do barcode media o COMENTARIO que documenta o proprio fix.
+        #
+        # 2026-12-03 — entra DevolucaoAvulsaServidorTest (UC-DEVC-07, [T0] [valor] [estoque]).
+        # Nasceu no #11776 (2026-12-02) junto com o conserto do controller, mas nao entrou
+        # nesta lista: o irmao UC-DEVC-08 foi para um arquivo que ja estava aqui e rodou; este
+        # ficou orfao (acusado por test-lane-coverage). Entra sem run previo no CT 100 — o
+        # veredito e o desta lane no proprio PR que o acrescenta. Junto, o servico sob teste
+        # (app/Services/Purchase/DevolucaoCompraServidor.php) entra nos dois gatilhos.
         run: |
           mkdir -p test-results
           vendor/bin/pest --no-coverage \
@@ -231,6 +242,7 @@ jobs:
             tests/Feature/Contract/ComprasCreateAutosaveContractTest.php \
             tests/Feature/CutoverMenu/ComprasSemXInertiaTest.php \
             tests/Feature/Purchase/ComprasStatusPermissaoUnidadeTest.php \
+            tests/Feature/Purchase/DevolucaoAvulsaServidorTest.php \
             tests/Feature/Purchase/DevolucaoCompraStoreBaselineTest.php \
             tests/Feature/Purchase/DevolucoesCompraBaselineTest.php \
             tests/Feature/Purchase/DevolucoesCompraContratoTest.php \

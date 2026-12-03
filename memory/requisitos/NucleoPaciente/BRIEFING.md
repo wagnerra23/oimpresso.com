@@ -33,3 +33,7 @@ uma empresa para outra **por ordem dele**, em pacote HL7 FHIR R4 — nunca por c
 - Cifragem do JSON em repouso (D2): decisão adiada para o PR que cria `np_recebimentos`/`np_recursos_fhir`;
   `np_auditoria` guarda só metadado, nunca conteúdo clínico, por isso nasce sem cifragem.
 - Nome final do módulo (D1) é de [W].
+
+## Atualização 2026-12-03 · PR E1 (ADR 0478)
+
+Entrou a parte "Encantar e vender": cadastro em 30 s pelo QR da associação, escalas no app antes da consulta, rascunho da Jana sempre marcado até revisão e assinatura, laudo conjunto com estado por seção e aviso "seu laudo ficou pronto", agenda em 3 toques com remarcar de um toque, rubrica de tecnologia do edital pela tabela aprovada e prontuário FHIR/PDF que vai e volta. Depende de C1–C4/U1 só por contratos (`EtapaDoLaudo`, `AvisaClienteWhatsapp`, `TabelaDePrecosAprovada`).

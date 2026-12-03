@@ -2,7 +2,7 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "2.7"
+version: "3.0"
 last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:
@@ -14,6 +14,9 @@ related_adrs:
   - "0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
+  - "0478-laudo-rascunho-ia-revisao-obrigatoria-e-agenda-integrada"
+  - "0476-vivafibro-cobranca-teste-gratis-e-somente-leitura"
+  - "0473-campos-clinicos-cifrados-em-repouso"
 owner: [W]
 ---
 
@@ -178,7 +181,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 > owner: wagner · priority: p1 · status: review · type: story · PR #11766
 
 - Dossiê por associação (leis Brasil/UF/cidade, verbas pelo MROSC, documentos, projetos e emendas pelo CNPJ, Interno), Biblioteca de leis (publica no /direitos/leis) e Mapeamento + tarefas importados do Gerente.
-- Preços no vivafibro.com.br: Associação 79/139/219 e Premium 199/279/399 por faixa de até 50/200/500 associados ativos; 30 dias grátis; anual = 10 meses.
+- Preços no vivafibro.com.br: ver config/vivafibro.php (Associação e Premium, por faixa de associados ativos); teste grátis e desconto do anual também na config.
 
 **DoD:** dossiê da AGFESC com leis e prazos MROSC certos; 221 entidades, 18 leis e 58 tarefas no sistema; /direitos/leis igual ao de antes.
 
@@ -204,7 +207,7 @@ Substitui o "conte pelo Instagram" do site: comentário público expõe dado de 
 
 > owner: wagner · priority: p1 · estimate: 16h · status: review · type: story · blocked_by: US-ASSOC-016
 
-- Cobrança mensal por associação pela faixa de associados ativos (Pix/boleto), 30 dias grátis, anual = 10 meses, sem fidelidade. Quem vende é a WR Sistemas.
+- Cobrança mensal por associação pela faixa de associados ativos (Pix/boleto), teste grátis e anual com desconto (prazo e multiplicador em config/vivafibro.php), sem fidelidade. Quem vende é a WR Sistemas.
 - Inadimplente cai de Premium para sem plano (o dossiê fecha), sem apagar dados.
 
 **DoD:** reusa a cobrança recorrente que o oimpresso já tem; nada de dado de cartão no sistema.
@@ -299,7 +302,24 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - **Avisos por WhatsApp** (prazos do Direitos — perícia amanhã e prazo de recurso perto do fim —, consultas de amanhã e etapa nova da carteirinha) só com o aceite `whatsapp` vigente, pelo contrato `AvisaClienteWhatsapp` do Modules/Whatsapp, um aviso por evento (`assoc_avisos`). Desligado por padrão (`associacoes.avisos.ligado`); ligar é decisão de [W]. Varredura diária `associacoes:avisos-whatsapp`.
 - **App (TWA):** a rota já responde no domínio do site. Falta, fora deste repositório, o `/associacoes/m/` e o `/associacoes/carteirinha/` no intent-filter do app da Play — passo no [RUNBOOK](RUNBOOK-portal-associado.md).
 - **Testes (lista fechada):** C2-01..C2-06 em `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (tenant 98 × 99, WhatsApp sempre dublê) e C2-07 em `e2e/portal-associada/associado-c2.spec.ts` (celular). Casos UC-AMB-10..16 em `Membro.casos.md`.
-- **PR U2 ([ADR 0479](../../decisions/0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma.md), proposta):** depois do PIN o app começa pelo "Hoje" (o que fazer agora) e tem a barra inferior Hoje · Meu laudo · Meus direitos · Documentos · Carteirinha (carteirinha e etapa do laudo a 1 toque); o avatar leva à "Minha conta"; o topo mostra a associação da pessoa (não mais um nome fixo); letra ≥ 16 px e toque ≥ 44 px. Busca de pessoas no espaço da associação (`AssociadosNaBusca`) leva à ficha única. O menu do espaço da associação passa a 6 itens (Documentos e Financeiro em "Associação"). Testes: `e2e/u2/usabilidade-u2.spec.ts` (U2-01, U2-03, U2-07, U2-08) e `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` (U2-01, U2-02). Casos UC-AMB-18..19.
+- **PR U2 ([ADR 0479](../../decisions/0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma.md), proposta):** depois do PIN o app começa pelo "Hoje" (o que fazer agora) e tem a barra inferior Hoje · Meu laudo · Meus direitos · Documentos · Carteirinha (carteirinha e etapa do laudo a 1 toque); o avatar leva à "Minha conta"; o topo mostra a associação da pessoa (não mais um nome fixo); letra ≥ 16 px e toque ≥ 44 px. Busca de pessoas no espaço da associação (`AssociadosNaBusca`) leva à ficha única. O menu do espaço da associação passa a 6 itens (Documentos e Mensalidades nas abas de "Associação"; o Jurídico entra por Direitos). Testes: `e2e/u2/usabilidade-u2.spec.ts` (U2-01, U2-03, U2-07, U2-08) e `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` (U2-01, U2-02). Casos UC-AMB-18..19.
+
+### US-ASSOC-033 · Vender sozinho: cadastro, cobrança, contratos e segurança (PR C1) — **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story · ADR 0476 · ADR 0473
+
+- Cadastro no vivafibro.com.br (`/cadastro/vivafibro`) cria a empresa da associação pelo `EmpresaDaAssociacao`, com o pacote do plano e teste grátis (prazo em config/vivafibro.php), sem cartão.
+- Planos da tabela aprovada (só em `config/vivafibro.php`), faixa por associados ativos que muda no ciclo seguinte, anual com desconto (multiplicador em config/vivafibro.php), sem fidelidade; Pix/boleto pelo PaymentGateway e RecurringBilling, NFS-e a cada pagamento.
+- Proteção do paciente nunca para: retirar autorização LGPD (associação) e autorização dada ao advogado (`juridico.autorizacoes.revogar`) passam em só leitura.
+- Fim do teste ou inadimplência: **ver o prontuário, registrar atendimento, anexar exames, ajustar o plano de cuidado, emitir e assinar documento clínico e agendar/desmarcar/marcar o atendimento na agenda nunca param; cadastros, financeiro e configurações param em só leitura** (403 com aviso; em visita Inertia, volta à tela com o aviso). Regra do dono: cobrança nunca bloqueia o prontuário — a escrita clínica (prontuário, evolução, registro, laudo, SOAP, adendo, plano) de Fisio, Medicina, Nutrição, Psicologia, Serviço Social, Terapia Ocupacional, Educação Física e DiagnosticoFibro, a emissão e a assinatura de documento clínico, anexar exame, registrar atendimento na Clínica, ajustar metas e plano de cuidado (LinhaCuidado), e agendar, desmarcar e marcar o atendimento na agenda continuam gravando; cadastros, financeiro e configurações param.
+- Aceite versionado de termos, privacidade e contrato de operador; RIPD publicado.
+- Texto clínico cifrado em repouso; backup com teste de restauração no RUNBOOK; acesso do superadmin a outra empresa registrado no painel de acessos.
+
+**DoD:** C1-01..C1-12 verdes (lista fechada da aba "Comercialização"); nenhum valor fora da tabela; cobrança e NFS-e só em sandbox nos testes.
+
+**Implementado em:** `Modules/Associacoes/Services/CadastroVivaFibro.php` · `Modules/Associacoes/Services/CobrancaVivaFibro.php` · `Modules/Associacoes/Listeners/EmitirNfseDaMensalidadeVivaFibro.php` · `app/Http/Middleware/SomenteLeituraSemAssinatura.php` · `resources/js/Pages/Site/CadastroVivaFibro.tsx` · teste `Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php` · `tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php` · `tests/Feature/VivaFibro/AcessoDaPlataformaContratoTest.php` · `e2e/vivafibro-cadastro.spec.ts`
 
 ### US-ASSOC-031 · Dossiê da entidade antes de ser cliente — **P1**
 
@@ -347,7 +367,7 @@ Pedido de [W] em 2026-12-02/03 (Lote 2, parte A). ADR 0477. Telas do canvas apro
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php` (U1-01..04, U1-06, U1-07) · `tests/js/u1-espaco-associacao.test.tsx` · `e2e/associacao/espaco-associacao.spec.ts` (U1-01..10: celular 390 px, cronômetro, axe, grade)
 
-**DoD:** (lista fechada U1-01..U1-10, aba "Comercialização" do plano) a empresa com a flag `espaco_associacao` no pacote vê só Início, Associados, Saúde, Direitos, Jurídico, Captação, Documentos e Financeiro, e não abre Vendas, Fiscal, Estoque nem Produção nem pelo endereço (U1-01 · ADR 0475); o Início traz associados ativos, laudos por etapa, prazos de direitos da semana, pendências da diretoria e próximos encontros, e cada número abre a lista filtrada (U1-02); os 4 primeiros passos marcam sozinhos (U1-03); importar 200 associados de planilha em < 1 min com os duplicados na prévia e o aceite pendente (U1-04); cadastro à mão em até 3 telas e 60 s (U1-05); ficha única com 6 abas, cada uma com a permissão do módulo e a autorização da pessoa, aberta também por Pacientes e Linha de cuidado (U1-06); nenhuma tela vazia sem próximo passo e botão (U1-07); 390 px sem rolagem lateral e toque de 44 px (U1-08); axe sem violação séria nos dois temas (U1-09); grade de telas revisada com nota ≥ 9,75 (U1-10). Linguagem neutra ("Associados") e sem jargão.
+**DoD:** (lista fechada U1-01..U1-10, aba "Comercialização" do plano) a empresa com a flag `espaco_associacao` no pacote vê só Início, Associados, Saúde, Direitos, Jurídico, Captação, Documentos e Financeiro (desde o U2 · ADR 0479: Início, Associados, Saúde, Direitos, Captação e Associação — até 6 itens; Documentos e Mensalidades nas abas de Associação; o Jurídico entra por Direitos), e não abre Vendas, Fiscal, Estoque nem Produção nem pelo endereço (U1-01 · ADR 0475); o Início traz associados ativos, laudos por etapa, prazos de direitos da semana, pendências da diretoria e próximos encontros, e cada número abre a lista filtrada (U1-02); os 4 primeiros passos marcam sozinhos (U1-03); importar 200 associados de planilha em < 1 min com os duplicados na prévia e o aceite pendente (U1-04); cadastro à mão em até 3 telas e 60 s (U1-05); ficha única com 6 abas, cada uma com a permissão do módulo e a autorização da pessoa, aberta também por Pacientes e Linha de cuidado (U1-06); nenhuma tela vazia sem próximo passo e botão (U1-07); 390 px sem rolagem lateral e toque de 44 px (U1-08); axe sem violação séria nos dois temas (U1-09); grade de telas revisada com nota ≥ 9,75 (U1-10). Linguagem neutra ("Associados") e sem jargão.
 
 Pedido de [W] em 2026-12-02 (avaliação 6/10 → meta 9,75). Fica para depois (achados do cadastro real de 02/12): campo do "outro pedido" e situação inicial com número do benefício no Direitos, profissional externo na equipe do plano e mensagens de validação com rótulo humano em todo o sistema.
 
@@ -367,6 +387,51 @@ o quê"; o Associacoes entrega ao NucleoPaciente só etapas e documentos (`Fonte
 associação vê só o fato do que o profissional escreveu no plano. Casos:
 `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.casos.md` (UC-AMPROF-01..06).
 
+### US-ASSOC-034 · Cadastro em 30 segundos pelo link e QR da associação (PR E1) — **P0**
+
+> owner: wagner · priority: p0 · status: done · type: story · fase: Encantar e vender · ADR 0478
+
+**Implementado em:** `Modules/Associacoes/Services/CadastroPeloLink.php` · `Modules/Associacoes/Jobs/ProcessarCadastroPeloLink.php` · `Modules/Associacoes/Database/Migrations/2026_12_03_100002_create_assoc_cadastros_pendentes.php` · `app/Contracts/Atendimento/AvisaClienteWhatsappSigiloso.php` · `app/Services/Pessoa/CelularDoContato.php` · `Modules/Associacoes/Services/EtapaDoLaudoDaAssociada.php` · `Modules/Associacoes/Http/Controllers/CadastroPeloLinkController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Cadastro.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/CadastroPeloLink.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php` (UC-ACAD-01..06, UC-ACQ-01..02, UC-FPRP-04) · `e2e/vivafibro-e1-encantar.spec.ts` (E1-01)
+
+**Objetivo:** a pessoa aponta o celular para o QR da associação e chega ao "Recebemos" em até 30 s; confirma pelo WhatsApp do número com o PIN, marcando os aceites, vira associada e recebe o acesso à área; a mesma pessoa não vira dois contatos e associação, clínica e direitos leem a mesma ficha.
+
+**DoD:**
+- E1-01 · `Associacoes/Public/Cadastro` (UC-ACAD-01..04) e cartaz `Associacoes/CadastroPeloLink` (UC-ACQ-01..02); E2E no celular com cronômetro ≤ 30 s até o "Recebemos". Número novo também passa pela confirmação: o POST não cria contato — grava o pedido pendente com nome, cidade e celular cifrados e manda o link pelo `EnviaConviteWhatsappSigiloso`; contato (com o nome do pedido confirmado), associada e aceites nascem na confirmação com o PIN; 5 por hora por IP e 100 por dia por associação (UC-ACAD-02).
+- E1-02 · `App\Services\Pessoa\CelularDoContato` (UC-ACAD-05..06): uma pessoa, um contato — o cadastro acha o contato que já existe pelo celular e não cria outro (a ficha única do associado é a `FichaDoAssociado` do U1); o celular é comparado como número nacional (sem DDI 55, com/sem nono dígito). Privacidade (LGPD): o POST só valida e enfileira `ProcessarCadastroPeloLink` (payload cifrado) e responde sempre o mesmo ("Recebemos…", situação `recebido` + o primeiro nome digitado) para celular novo, ficha existente ou associada antiga — sem PIN, link, nome da ficha ou "já faz parte" na tela, nas props, no status ou no tempo. O link + PIN vão só pelo `AvisaClienteWhatsappSigiloso` para o número da ficha (a conversa gravada guarda "PIN ••••"); 1 emissão a cada 10 min e 3 por dia por empresa + número, sem reemitir link vivo recente; sem canal, nada é emitido (associada antiga: a associação entrega pelo botão "Área"; pedido novo: fica pendente e a associação cadastra pela tela de associadas). Quem ainda não é associada — número novo ou ficha que já existe — vira pedido pendente (`assoc_cadastros_pendentes`) e recebe o link `/associacoes/confirmar/{token}` + PIN no WhatsApp do número; o POST não cria associada, não grava aceite e não completa ficha existente; a associada e os aceites (marcados pela dona) nascem só na confirmação com o PIN (5 erros travam 30 min; na 3ª trava o pedido deixa de valer; vence em 48 h). Limite, busca e criação sob lock por empresa + número canônico.
+- E1-07 · `EtapaDoLaudoDaAssociada` implementa `App\Contracts\Saude\EtapaDoLaudo` (pedido da carteirinha só avança).
+
+### US-ASSOC-035 · Atividades da associação e relatório de atividades em PDF — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-03 · type: story · canvas AssocAtividades + AssocRelatorioAtividades
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_03_200001_create_assoc_atividades_table.php` · `Modules/Associacoes/Entities/Atividade.php` · `Modules/Associacoes/Services/AtividadesDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/AtividadesController.php` · `Modules/Associacoes/Resources/views/pdf/relatorio-atividades.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Atividades.tsx` · `Modules/Associacoes/Http/Controllers/DataController.php` (aba Atividades)
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesAtividadesContratoTest.php` (UC-ASSOCA-00..07)
+
+**DoD:** `/associacoes/atividades` lista as atividades do ano (data, atividade, tipo, responsável, projeto ligado, presentes, comprovação) com resumo, aviso das sem lista e agrupamento por projeto; registrar/editar exige `associacoes.editar`; projeto ligado só da Captação da mesma empresa; a lista de presença assinada vira documento `lista_presenca` da associação (trocar tira a anterior com motivo); "Gerar relatório de atividades" abre o PDF A4 do ano no mesmo gerador DomPDF da ata e, guardado, vira documento `relatorio_anual` (um por ano). Só números e nomes de atividade: nada de saúde e nenhuma lista nominal. Pedido de [W] (painel "O que já foi aplicado", 03/12/2026). Falta: registro fotográfico por upload (o canvas mostra fotos) e a lista nominal de presentes.
+
+### US-ASSOC-036 · Relatórios da associação — **P2**
+
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-03 · type: story · canvas AssocRelatorios
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/RelatoriosController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.tsx` · `Modules/Associacoes/Http/Controllers/DataController.php` (aba Relatórios)
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesAtividadesContratoTest.php` (UC-ASSOCR-00..04)
+
+**DoD:** `/associacoes/relatorios` conta associadas ativas, em dia, assembleias e atividades do ano e aponta para o relatório que cada tela já gera (associadas, planilha da inadimplência, PDF das atividades, assembleias e atas, prestação de contas da Captação quando instalada), com "Antes do relatório do ano" (associadas, documentos, atas, listas de presença). Só agregação de dado existente: nenhum valor calculado, nenhum nome de associada, nenhum dado de saúde. Falta: "Gerar relatório anual" consolidado e "Histórico de envios" do canvas.
+
+### US-ASSOC-037 · Ficha da associada: documentos da carteirinha e mensalidade na forma do canvas — **P2**
+
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-03 · type: story · canvas AssocAssociadaDocs + AssocAssociada
+
+**Implementado em:** `Modules/Associacoes/Services/DossieDoPaciente.php` (validade + `pedidoDeDocumentos`) · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesFichaDocumentosContratoTest.php` (UC-PACDOC-01..03, UC-PACMEN-01)
+
+**DoD:** a aba Documentos da ficha mostra os documentos da carteirinha que antes só apareciam no portal, em tabela com situação e validade, "N de 4 enviados" e "Pedir documentos que faltam" (mensagem e link wa.me prontos só com WhatsApp autorizado pela associada; o sistema não envia). O cartão da mensalidade ganhou a forma do canvas (tabela Vencimento · Valor · Situação, nota da baixa no Financeiro, Pedir 2ª via, Ver no Financeiro, Marcar como pago, Suspender) sem nenhum cálculo novo: a prop segue a do `MensalidadesDaAssociada`. Falta: a aba "Mensalidade" separada do canvas (a e2e `espaco-associacao.spec.ts` fixa 6 abas; mexer nela é fora deste lote) e as colunas Origem / Enviado em (o pedido da carteirinha não guarda data por documento).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -381,15 +446,18 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
 - 2026-12-02 · v2.0 — lote T2 (ADR 0469): sem papel de rede. US-ASSOC-026 done — painel da plataforma só superadmin (agregado sem nome nem dado clínico), `associacoes.rede`, adesão por código e `visivel_rede` retirados, marca de acesso da plataforma nos registros clínicos, grupo do sidebar ASSOCIAÇÃO. US-ASSOC-004 vira "Painel da associação"; US-ASSOC-006 ajustada.
 - 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
+- 2026-12-03 · v3.0 — US-ASSOC-035 (atividades + relatório A4), 036 (relatórios) e 037 (documentos e mensalidade na ficha) a partir do painel "O que já foi aplicado" de 03/12/2026.
 - 2026-12-03 · v2.2 — US-ASSOC-027 (PR C2 · Comercialização): portal do associado com carteirinha digital conferível por QR, laudo da equipe sem nota privada, guia de direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite (desligados por padrão). Testes C2-01..C2-07.
 - 2026-12-03 · v2.3 — US-ASSOC-031 done: dossiê da entidade antes de ser cliente (tela e PDF A4, só superadmin), no componente comum do Dossiê.
 - 2026-12-03 · v2.4 — US-ASSOC-032 done: dossiê da associação no visual aprovado, telas vazias, chaves da convocação (WhatsApp sem envio automático; portal), conta que recebe e gerar para novas associadas; MROSC corrigido (Estado e União 3 anos, DF 2).
 - 2026-12-03 · v2.5 — ADR 0477: US-ASSOC-030 done — Plataforma · Entidades (prioridade de contato, ficha, pesquisa de nível com MROSC, ativar como cliente, import da pesquisa SC).
 - 2026-12-03 · v2.6 — lote 2 parte D: migração do Gerente para os dossiês (`associacoes:completar-dossies`, US-ASSOC-030) e dados do Gerente no dossiê da associação com exposição por papel (US-ASSOC-032).
 - 2026-12-03 · v2.7 — PR U1 (ADR 0475): US-ASSOC-028 done — espaço da associação por configuração do pacote, Início com 5 blocos, primeiro uso em 4 passos, importar associados (planilha e WhatsApp) e ficha única com 6 abas.
+- 2026-12-03 · v2.8 — US-ASSOC-033 (PR C1 "Vender sozinho"): cadastro público, cobrança por faixa com virada de ciclo, NFS-e no pagamento, só leitura sem pagamento, aceites versionados, cifra do texto clínico (ADR 0476 e 0473).
 
 - 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 - 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
+- 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 
 ## Referências
 

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lembretes automáticos</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1100px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1100px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Lembretes automáticos" context="ASSOCIAÇÃO · MENSALIDADES E ASSEMBLEIAS" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Salvar</x-import></div>
+      </div>
+    </div>
+    <div style="padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+          <sc-for list="{{lembretes}}" as="l" hint-placeholder-count="5">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="{{l.t}}" note="{{l.q}}" pad="{{14}}"><div style="display: grid; grid-template-columns: 200px 160px minmax(0, 1fr); gap: 12px; align-items: start">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Switch" label="Ligado" checked="{{l.on}}"></x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" options="{{canais}}" default-value="zap"></x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Textarea" rows="{{3}}" default-value="{{l.txt}}"></x-import>
+            </div></x-import>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Prévia no WhatsApp" note="Lembrete 3 dias antes · Maria Aparecida Souza" pad="{{16}}"><div style="padding: 14px; border-radius: 12px; background: oklch(0.95 0.03 150)">
+            <div style="max-width: 280px; margin-left: auto; padding: 10px 12px; border-radius: 10px 10px 2px 10px; background: oklch(0.88 0.08 150); color: oklch(0.25 0.03 150); font-size: 13px; line-height: 1.45; white-space: pre-line">{{previa}}</div>
+          </div></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Campos que você pode usar" pad="{{16}}"><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{vars}}" as="v" hint-placeholder-count="6"><code style="padding: 3px 8px; border-radius: 6px; background: var(--bg-2); font-size: 12px">{{v}}</code></sc-for></div></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Só para quem autorizou">Quem não autorizou WhatsApp recebe por e-mail. Quem não tem nenhum dos dois aparece na lista "Ligar" das Mensalidades.</x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Mensalidades', href: 'AssocMensalidades.dc.html' }, { label: 'Lembretes automáticos' }],
+      stats: [{ value: '5', label: 'ligados' }, { value: '71', label: 'associadas com WhatsApp' }],
+      tabs: [],
+      canais: [{ value: 'zap', label: 'WhatsApp' }, { value: 'email', label: 'E-mail' }, { value: 'ambos', label: 'Os dois' }],
+      lembretes: [
+        { t: 'Mensalidade · 3 dias antes', q: 'Enviado às 9h', on: true, txt: 'Olá, {nome}! A mensalidade da AGFESC de {valor} vence em {vencimento}. PIX e boleto: {link_2via}' },
+        { t: 'Mensalidade · no dia', q: 'Enviado às 9h', on: true, txt: 'Oi, {nome}, hoje vence a mensalidade de {valor}. Se já pagou, ignore. {link_2via}' },
+        { t: 'Mensalidade · 7 dias depois', q: 'Só se ainda estiver em aberto', on: true, txt: '{nome}, a mensalidade de {mes} está em aberto. Precisa de ajuda? Responda aqui. {link_2via}' },
+        { t: 'Convocação de assembleia', q: 'No dia da publicação do edital e 1 dia antes', on: true, txt: 'Assembleia {tipo} em {data} às {hora}, {local}. Pauta: {pauta}' },
+        { t: 'Prazo de etapa de projeto (responsável)', q: '2 dias antes', on: true, txt: '{responsavel}, a etapa "{etapa}" do projeto {projeto} vence em {prazo}.' },
+      ],
+      previa: 'Olá, Maria! A mensalidade da AGFESC de R$ 30,00 vence em 05/12. PIX e boleto: [link]',
+      vars: ['{nome}', '{valor}', '{vencimento}', '{mes}', '{link_2via}', '{data}', '{hora}', '{local}', '{pauta}', '{etapa}', '{prazo}'],
+    };
+  }
+}
+</script>
+</body>
+</html>

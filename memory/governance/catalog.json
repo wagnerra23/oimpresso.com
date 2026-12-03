@@ -26,28 +26,28 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1289,
-    "edges": 1731,
+    "nodes": 1311,
+    "edges": 1756,
     "by_node_type": {
       "module": 62,
       "table": 156,
-      "adr": 164,
-      "component": 785,
-      "api": 122
+      "adr": 166,
+      "component": 804,
+      "api": 123
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 126,
+      "providesApi": 127,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 786,
-      "dependsOn": 209,
-      "delegatesTo": 166,
+      "hasComponent": 806,
+      "dependsOn": 211,
+      "delegatesTo": 167,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 83,
+      "supersedesPartially": 84,
       "supersededBy": 31
     },
     "dangling": 0
@@ -741,6 +741,13 @@
       "exists": true
     },
     {
+      "id": "adr:0291",
+      "type": "adr",
+      "num": "0291",
+      "slug": "0291-distiller-modulo-verdade-contrato-emenda-0270-f3",
+      "exists": true
+    },
+    {
       "id": "adr:0301",
       "type": "adr",
       "num": "0301",
@@ -1203,6 +1210,13 @@
       "exists": true
     },
     {
+      "id": "adr:0480",
+      "type": "adr",
+      "num": "0480",
+      "slug": "0480-revoga-trava-10-arquivos-requisitos-ledger-gt-g5",
+      "exists": true
+    },
+    {
       "id": "api:/.well-known/assetlinks.json",
       "type": "api",
       "prefix": "/.well-known/assetlinks.json",
@@ -1466,6 +1480,14 @@
       "prefix": "/cadastro/profissional",
       "providers": [
         "Clinica"
+      ]
+    },
+    {
+      "id": "api:/cadastro/vivafibro",
+      "type": "api",
+      "prefix": "/cadastro/vivafibro",
+      "providers": [
+        "Associacoes"
       ]
     },
     {
@@ -2372,6 +2394,13 @@
       "desc": "fonte da busca global de pessoas no espaço da associação (nome, CPF ou telefone; leva à ficha única; mesmo portão e alcance da lista) — PR U2, ADR 0479"
     },
     {
+      "id": "component:Associacoes/AtividadesController + AtividadesDaAssociacao + Atividade",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AtividadesController + AtividadesDaAssociacao + Atividade",
+      "desc": "atividades realizadas em /associacoes/atividades (assoc_atividades): registrar, lista de presença como documento lista_presenca e relatório de atividades em PDF A4 guardado como relatorio_anual — US-ASSOC-035"
+    },
+    {
       "id": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
       "type": "component",
       "module": "Associacoes",
@@ -2379,11 +2408,32 @@
       "desc": "avisos por WhatsApp (prazos do Direitos, consultas, etapa do laudo) só com o aceite whatsapp, pelo contrato AvisaClienteWhatsapp; desligado por padrão — C2, US-ASSOC-027"
     },
     {
+      "id": "component:Associacoes/CadastroPeloLinkController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CadastroPeloLinkController",
+      "desc": "cadastro em 30 s pelo link/QR da associação e o cartaz com QR (E1-01 · ADR 0478)"
+    },
+    {
+      "id": "component:Associacoes/CadastroVivaFibro + CadastroVivaFibroController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CadastroVivaFibro + CadastroVivaFibroController",
+      "desc": "a associação cria a conta sozinha em /cadastro/vivafibro: ficha na empresa vendedora, empresa pelo EmpresaDaAssociacao, aceites versionados (vivafibro_aceites) e assinatura em teste — ADR 0476, US-ASSOC-033"
+    },
+    {
       "id": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
       "type": "component",
       "module": "Associacoes",
       "name": "CarteirinhaController + PedidoDeCarteirinha",
       "desc": "a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite — US-ASSOC-019, US-ASSOC-027"
+    },
+    {
+      "id": "component:Associacoes/CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
+      "desc": "fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\\\Services\\\\VivaFibro\\\\Planos — ADR 0476"
     },
     {
       "id": "component:Associacoes/Consentimentos",
@@ -2419,6 +2469,13 @@
       "module": "Associacoes",
       "name": "DossieController",
       "desc": "dossiê da associação (leis, verbas, documentos, projetos e a parte interna) — US-ASSOC-015/016"
+    },
+    {
+      "id": "component:Associacoes/EmitirNfseDaMensalidadeVivaFibro",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "EmitirNfseDaMensalidadeVivaFibro",
+      "desc": "InvoicePaid de assinatura VivaFibro despacha a NFS-e (uma por fatura) — ADR 0476"
     },
     {
       "id": "component:Associacoes/EmpresaDaAssociacao",
@@ -2552,6 +2609,13 @@
       "module": "Associacoes",
       "name": "RedePrivadaController",
       "desc": "biblioteca de leis, mapeamento e tarefas da administração do sistema (só superadmin) — US-ASSOC-015"
+    },
+    {
+      "id": "component:Associacoes/RelatoriosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "RelatoriosController",
+      "desc": "/associacoes/relatorios: só contagens e os caminhos para os relatórios que cada tela já gera, sem valor nem nome — US-ASSOC-036"
     },
     {
       "id": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
@@ -2748,6 +2812,13 @@
       "module": "Captacao",
       "name": "ProjetosController",
       "desc": "lista PT-01 e cadastro dos projetos com proponente em texto, líder do núcleo da mesma empresa e mudança de situação do D5 (onda 2) — US-CAPT-002"
+    },
+    {
+      "id": "component:Captacao/RubricaTecnologiaController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "RubricaTecnologiaController",
+      "desc": "rubrica de tecnologia pela tabela de preços aprovada e proposta em PDF (E1-08 · ADR 0478)"
     },
     {
       "id": "component:Clinica/CadastroProfissionalController + CriarClinica",
@@ -4514,6 +4585,13 @@
       "desc": "envio do link do portal pelo módulo Whatsapp (fila) ou wa.me manual sem canal ativo (US-FISIO-009)"
     },
     {
+      "id": "component:Fisio/EscalasPreConsultaController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "EscalasPreConsultaController",
+      "desc": "\\\"Como você está?\\\" antes da consulta, link assinado (E1-03 · ADR 0478)"
+    },
+    {
       "id": "component:Fisio/Estudo de pesquisa",
       "type": "component",
       "module": "Fisio",
@@ -4682,6 +4760,13 @@
       "desc": "agenda do paciente no portal: horários livres, marcar, remarcar, cancelar, confirmar, Cheguei, nota e lista de espera (US-FISIO-016)"
     },
     {
+      "id": "component:Fisio/PortalAgendaRapidaController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PortalAgendaRapidaController",
+      "desc": "próximos horários com qualquer profissional, agendar em 3 toques (E1-06)"
+    },
+    {
       "id": "component:Fisio/PortalController",
       "type": "component",
       "module": "Fisio",
@@ -4738,6 +4823,13 @@
       "desc": "paciente responde pelo portal o questionário que a clínica pediu (só com o texto da versão brasileira conferido); a pontuação é do servidor e não volta para ele (US-FISIO-011, UC-FPP-65..67)"
     },
     {
+      "id": "component:Fisio/PreparoDaConsultaController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PreparoDaConsultaController",
+      "desc": "preparo da consulta: escalas, o que mudou e linha do tempo (E1-03/E1-07)"
+    },
+    {
       "id": "component:Fisio/ProgramasController",
       "type": "component",
       "module": "Fisio",
@@ -4757,6 +4849,13 @@
       "module": "Fisio",
       "name": "ProntuarioPdfController",
       "desc": ""
+    },
+    {
+      "id": "component:Fisio/ProntuarioPortatilController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "ProntuarioPortatilController",
+      "desc": "prontuário FHIR/PDF que vai e volta com autoria e assinatura (E1-09)"
     },
     {
       "id": "component:Fisio/ProtocolosController",
@@ -5270,11 +5369,39 @@
       "desc": "CasosController"
     },
     {
+      "id": "component:Juridico/EscritorioDossieController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioDossieController",
+      "desc": "prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
+    },
+    {
+      "id": "component:Juridico/EscritorioGestaoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioGestaoController",
+      "desc": "plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
+    },
+    {
       "id": "component:Juridico/EscritorioProvasController",
       "type": "component",
       "module": "Juridico",
       "name": "EscritorioProvasController",
       "desc": "provas do caso do escritório: envio com sha256 e download com registro de acesso (US-JURIDICO-016)"
+    },
+    {
+      "id": "component:Juridico/EscritorioQuesitosController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioQuesitosController",
+      "desc": "catálogo de quesitos, sugestão da IA na matriz e pedidos das lacunas (US-JURIDICO-017/018)"
+    },
+    {
+      "id": "component:Juridico/EscritorioRecebimentoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioRecebimentoController",
+      "desc": "importar pacote: convite e recebimento aceito do NucleoPaciente (US-JURIDICO-015)"
     },
     {
       "id": "component:Juridico/Instalação 1-clique, pacote e menu",
@@ -5428,7 +5555,7 @@
       "type": "component",
       "module": "LinhaCuidado",
       "name": "DossieController",
-      "desc": "Dossiê do paciente: tudo o que a equipe sabe, com a origem de cada dado, lido pela porta PacientesDaLinha (ADR 0466 D5 · ADR 0467 D1)"
+      "desc": "Dossiê do paciente em /linha-cuidado/pacientes/{id} (ADR 0471)"
     },
     {
       "id": "component:LinhaCuidado/DossieController + DossieDoPaciente",
@@ -6026,11 +6153,25 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/FonteDeAutoria",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "FonteDeAutoria",
+      "desc": "contrato de autoria por recurso exportado (US-NP-012)"
+    },
+    {
       "id": "component:NucleoPaciente/HistoricoLegivel",
       "type": "component",
       "module": "NucleoPaciente",
       "name": "HistoricoLegivel",
       "desc": "linhas legíveis do mesmo Bundle, uma por recurso, para a cópia em PDF (D7) — US-NP-010"
+    },
+    {
+      "id": "component:NucleoPaciente/Importacao",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Importacao",
+      "desc": "np_importacoes, arquivo de outro sistema guardado como chegou (US-NP-012)"
     },
     {
       "id": "component:NucleoPaciente/InstallController",
@@ -6052,6 +6193,13 @@
       "module": "NucleoPaciente",
       "name": "MontadorBundle",
       "desc": "monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+    },
+    {
+      "id": "component:NucleoPaciente/ProntuarioPortatil",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "ProntuarioPortatil",
+      "desc": "exportar FHIR/PDF com autoria e assinatura e importar como chegou (US-NP-012 · ADR 0478)"
     },
     {
       "id": "component:NucleoPaciente/RecebimentoController",
@@ -7144,6 +7292,13 @@
       "module": "ServicoSocial",
       "name": "PerfisController",
       "desc": "perfil CRESS e desligamento com transferência formal"
+    },
+    {
+      "id": "component:ServicoSocial/RascunhoJanaController",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "RascunhoJanaController",
+      "desc": "rascunho da Jana na seção do laudo, com revisão obrigatória (E1-04 · ADR 0478)"
     },
     {
       "id": "component:Spreadsheet/DataController",
@@ -11074,6 +11229,12 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0480",
+      "to": "adr:0291",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -11325,6 +11486,13 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:NFSe",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Emissão da NFS-e"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:Arquivos",
       "type": "dependsOn",
       "source": "depends_on"
@@ -11348,6 +11516,19 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Prontuário, laudo e programa de exercícios"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:NFSe",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:NFSe",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Emissão da NFS-e"
     },
     {
       "from": "module:Associacoes",
@@ -11405,13 +11586,37 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/AtividadesController + AtividadesDaAssociacao + Atividade",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/CadastroPeloLinkController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/CadastroVivaFibro + CadastroVivaFibroController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11442,6 +11647,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/DossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/EmitirNfseDaMensalidadeVivaFibro",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11561,6 +11772,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/RelatoriosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
       "type": "hasComponent",
       "source": "contains"
@@ -11628,6 +11845,12 @@
     {
       "from": "module:Associacoes",
       "to": "api:/associacoes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/cadastro/vivafibro",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -11956,6 +12179,12 @@
     {
       "from": "module:Captacao",
       "to": "component:Captacao/ProjetosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "component:Captacao/RubricaTecnologiaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -14639,6 +14868,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/EscalasPreConsultaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/Estudo de pesquisa",
       "type": "hasComponent",
       "source": "contains"
@@ -14783,6 +15018,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/PortalAgendaRapidaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/PortalController",
       "type": "hasComponent",
       "source": "contains"
@@ -14831,6 +15072,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/PreparoDaConsultaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/ProgramasController",
       "type": "hasComponent",
       "source": "contains"
@@ -14844,6 +15091,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/ProntuarioPdfController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/ProntuarioPortatilController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16484,7 +16737,31 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioDossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioGestaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/EscritorioProvasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioQuesitosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioRecebimentoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16893,6 +17170,12 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/DossieController + DossieDoPaciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/DossieController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18085,7 +18368,19 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/FonteDeAutoria",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/HistoricoLegivel",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Importacao",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18104,6 +18399,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/ProntuarioPortatil",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19896,6 +20197,12 @@
     {
       "from": "module:ServicoSocial",
       "to": "component:ServicoSocial/PerfisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/RascunhoJanaController",
       "type": "hasComponent",
       "source": "contains"
     },

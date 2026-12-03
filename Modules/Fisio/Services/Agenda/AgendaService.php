@@ -118,6 +118,10 @@ class AgendaService
             $campos['arrived_at'] = $agora;
         }
         $a->forceFill($campos)->save();
+        if ($novo === 'realizado') {
+            // E1-07 (ADR 0478): consulta feita anda sozinha — linha do tempo e etapa do laudo.
+            event(new \Modules\Fisio\Events\ConsultaRealizada((int) $a->business_id, (int) $a->id));
+        }
         if ($novo === 'faltou') {
             $this->aplicarBloqueioPorFaltas($a);
         }

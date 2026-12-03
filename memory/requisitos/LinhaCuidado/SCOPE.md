@@ -3,6 +3,7 @@ module: LinhaCuidado
 purpose: "Núcleo que todos os módulos da linha de cuidado usam: paciente comum (sobre o NucleoPaciente), plano de cuidado, equipe, metas, instrumentos comuns e painel de evolução. Não tem prontuário de nenhuma profissão. Planejado pela ADR 0461; lote 1 em construção em Modules/LinhaCuidado."
 migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
+  - "DossieController — Dossiê do paciente em /linha-cuidado/pacientes/{id} (ADR 0471)"
   - "Linha — a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
   - "Plano — plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
   - "Membro — equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController"

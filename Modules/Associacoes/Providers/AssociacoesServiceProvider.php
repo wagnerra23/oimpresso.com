@@ -25,11 +25,20 @@ class AssociacoesServiceProvider extends ServiceProvider
             \Modules\Associacoes\Console\AvisosDoAssociadoCommand::class,
             // Dados do Gerente para os dossiês (ADR 0477): simulação por padrão, idempotente.
             \Modules\Associacoes\Console\CompletarDossiesCommand::class,
+            \Modules\Associacoes\Console\VivaFibroCicloCommand::class,
         ]);
         // C2 (US-ASSOC-027): avisos do dia ao associado. O comando roda, mas só envia com
         // `associacoes.avisos.ligado` e o aceite `whatsapp` de cada associado.
         $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $schedule) {
             $schedule->command('associacoes:avisos-whatsapp')->dailyAt('09:10')->environments(['live'])->withoutOverlapping();
+        });
+        // PR C1 (ADR 0476 D2): mensalidade VivaFibro paga -> NFS-e; fim do teste e faixa antes de faturar.
+        \Illuminate\Support\Facades\Event::listen(
+            \Modules\RecurringBilling\Events\InvoicePaid::class,
+            \Modules\Associacoes\Listeners\EmitirNfseDaMensalidadeVivaFibro::class,
+        );
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $s) {
+            $s->command('vivafibro:ciclo')->dailyAt('02:30')->timezone('America/Sao_Paulo')->environments(['live'])->withoutOverlapping();
         });
     }
 
@@ -40,5 +49,7 @@ class AssociacoesServiceProvider extends ServiceProvider
         if (interface_exists(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class)) {
             $this->app->bind(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class, \Modules\Associacoes\Services\FonteDoAssociado::class);
         }
+        // E1-07 (ADR 0478): a etapa do laudo (pedido da carteirinha) anda sozinha, pelo contrato do núcleo.
+        $this->app->bind(\App\Contracts\Saude\EtapaDoLaudo::class, \Modules\Associacoes\Services\EtapaDoLaudoDaAssociada::class);
     }
 }

@@ -348,6 +348,7 @@ Como user importando DF-e, quero que cada item do XML seja auto-matchado ao prod
 - [ ] Match produto por `cEAN`/`cEANTrib` → `variations.sub_sku`/barcode
 - [ ] Fallback por `xProd` (similaridade) + UI de resolução manual do não-matchado
 - [ ] Complementa o match de **fornecedor** por CNPJ que já vive em US-COM-003 (R-COM-202)
+- [ ] O item que não casar (e a conversão de unidade dele) vira pendência na tela de Movimentação de estoque e só entra no estoque depois de aprovado — decisão [W] 2026-12-03, [US-ESTOQUE-005](../Estoque/SPEC.md)
 
 **Refs:** CAPTERRA C02 ❌. Depende do import (US-COM-003).
 

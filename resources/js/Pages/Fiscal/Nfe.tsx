@@ -21,7 +21,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Eraser, Plus, RefreshCw, Search } from 'lucide-react';
+import { Eraser, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -193,9 +193,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
             >
               <Eraser size={12} aria-hidden="true"/> Inutilizar faixa
             </Button>
-            <Button variant="cowork-primary" disabled title="PR seguinte">
-              <Plus size={12} aria-hidden="true"/> Emitir <kbd className="fx-kbd-inline">E</kbd>
-            </Button>
+            {/* Sem "Emitir": NF-e e NFC-e são emitidas só pelas vendas (decisão do dono, 2026-12-03). */}
           </>
         }
       >

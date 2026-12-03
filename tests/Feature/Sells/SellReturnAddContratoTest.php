@@ -12,11 +12,13 @@ use Spatie\Permission\Models\Permission;
 use Tests\Support\EstoqueFixture;
 
 /**
- * Contrato do registro de devolução (`GET /sell-return/add/{venda}` → `SellReturnController@add`,
- * ramo Inertia → `SellReturn/Add`; grava por `POST /sell-return` → `store()`, INTACTO).
- * Thread 03 de venda-menu, PR 2 de 2.
+ * Contrato do `store()` de devolução (`POST /sell-return` → `SellReturnController@store` →
+ * addSellReturn, adaptador do serviço de ocorrências). Nasceu com a tela SellReturn/Add (thread 03
+ * de venda-menu, PR 2 de 2); a tela saiu na onda 1, passo 4 da ADR 0465 (o registro agora é o das
+ * ocorrências, coberto por tests/Feature/Domain/Devolucao/DevolucaoVendaTelasContratoTest.php) e
+ * `/sell-return/add/{venda}` só redireciona. Os casos de valor e estoque do store() ficam aqui.
  *
- * UCs: resources/js/Pages/SellReturn/Add.casos.md (UC-SRADD-01..09).
+ * UCs: UC-SRADD-02, 04, 05, 07, 08, 09, 14, 15, 16 (o Add.casos.md saiu junto com a tela).
  * Tenants: 98 (canônico, ADR 0358) × 99 (adversário). Nunca biz=4.
  *
  * REGRA MESTRE (valor + estoque) — conta à mão, independente do código:
@@ -39,23 +41,6 @@ use Tests\Support\EstoqueFixture;
  * Não roda local (proibicoes.md: Pest só no CT 100 / CI). Lane: sells-pest.yml (MySQL).
  */
 uses(DatabaseTransactions::class);
-
-function sraddVersao(): string
-{
-    $manifest = public_path('build-inertia/manifest.json');
-
-    return file_exists($manifest) ? md5_file($manifest) : '1';
-}
-
-/** Headers que o cliente Inertia manda de verdade (X-Inertia E X-Requested-With). */
-function sraddHeaders(array $extra = []): array
-{
-    return array_merge([
-        'X-Inertia' => 'true',
-        'X-Inertia-Version' => sraddVersao(),
-        'X-Requested-With' => 'XMLHttpRequest',
-    ], $extra);
-}
 
 function sraddUsuario(int $bizId, array $permissoes): User
 {
@@ -93,20 +78,36 @@ function sraddSessao(User $user): array
     ];
 }
 
-/** A venda deferida que a Page recebe (partial reload da prop `venda`). */
+/**
+ * A venda como um cliente do store() a reabre: os textos no formato da empresa (era a prop `venda`
+ * da SellReturn/Add, montada do mesmo jeito pelo SellReturnController@add até o passo 4).
+ */
 function sraddVenda(object $test, int $vendaId): array
 {
-    $res = $test->withHeaders(sraddHeaders([
-        'X-Inertia-Partial-Data' => 'venda',
-        'X-Inertia-Partial-Component' => 'SellReturn/Add',
-    ]))->get("/sell-return/add/{$vendaId}");
-    $res->assertStatus(200);
-    $page = json_decode($res->getContent(), true);
+    $num = fn ($v) => number_format((float) $v, 2, ',', '.');
+    $venda = DB::table('transactions')->where('id', $vendaId)->first();
+    $sr = DB::table('transactions')->where('type', 'sell_return')->where('return_parent_id', $vendaId)->first();
+    $data = $sr !== null && ! empty($sr->transaction_date) ? (string) $sr->transaction_date : 'now';
+    $linhas = DB::table('transaction_sell_lines')->where('transaction_id', $vendaId)->orderBy('id')->get()
+        ->map(fn ($l) => [
+            'sell_line_id' => (int) $l->id,
+            'preco_unitario_txt' => $num($l->unit_price_inc_tax),
+            'quantidade_vendida' => (float) $l->quantity,
+            'quantidade_vendida_txt' => $num($l->quantity),
+            'quantidade_devolvida_txt' => $num($l->quantity_returned),
+        ])->all();
 
-    expect($page['component'] ?? null)->toBe('SellReturn/Add');
-    expect(array_key_exists('venda', $page['props']))->toBeTrue();
-
-    return $page['props']['venda'];
+    return [
+        'id' => $vendaId,
+        'numero' => (string) $venda->invoice_no,
+        'devolucao' => $sr === null ? null : ['id' => (int) $sr->id, 'numero' => (string) $sr->invoice_no],
+        'numero_devolucao_txt' => $sr->invoice_no ?? '',
+        'data_devolucao_txt' => \Carbon\Carbon::createFromTimestamp((int) strtotime($data))->format('d/m/Y H:i'),
+        'tax_id' => $venda->tax_id === null ? null : (int) $venda->tax_id,
+        'desconto_tipo' => (string) ($sr !== null && ! empty($sr->discount_type) ? $sr->discount_type : $venda->discount_type),
+        'desconto_valor_txt' => $num($sr !== null && ! empty($sr->discount_amount) ? $sr->discount_amount : $venda->discount_amount),
+        'linhas' => $linhas,
+    ];
 }
 
 /**
@@ -133,7 +134,7 @@ function sraddPayloadBlade(int $vendaId, int $sellLineId, float $preco, string $
     ];
 }
 
-/** Payload da Page (Add.tsx → salvar()): os textos da prop `venda` + a quantidade digitada. */
+/** Payload de quem reabre a venda (era o Add.tsx → salvar()): os textos da venda + a quantidade digitada. */
 function sraddPayloadPage(array $venda, string $quantidadeDigitada): array
 {
     $produtos = [];
@@ -208,24 +209,7 @@ beforeEach(function () {
     $this->actingAs($this->usuario)->withSession(sraddSessao($this->usuario));
 });
 
-it('UC-SRADD-01 a visita Inertia recebe SellReturn/Add com a venda de origem e as linhas', function () {
-    $res = $this->withHeaders(sraddHeaders())->get("/sell-return/add/{$this->vendaA['transaction_id']}");
-    $res->assertStatus(200);
-    $page = json_decode($res->getContent(), true);
-
-    expect($page['component'] ?? null)->toBe('SellReturn/Add');
-    // A venda vem deferida: não está na carga inicial.
-    expect(array_key_exists('venda', $page['props']))->toBeFalse();
-
-    $venda = sraddVenda($this, $this->vendaA['transaction_id']);
-    expect((int) $venda['id'])->toBe($this->vendaA['transaction_id']);
-    expect($venda['numero'])->toStartWith('SRADD-');
-    expect($venda['devolucao'])->toBeNull();
-    expect(count($venda['linhas']))->toBe(1);
-    expect((int) $venda['linhas'][0]['sell_line_id'])->toBe($this->vendaA['sell_line_id']);
-});
-
-it('UC-SRADD-02 [T0] venda de outro business: 404 na tela e nada gravado pelo POST', function () {
+it('UC-SRADD-02 [T0] venda de outro business: nada gravado pelo POST', function () {
     $locOutro = EstoqueFixture::locationId($this->outroBizId);
     $produtoOutro = EstoqueFixture::singleProduct($this->outroBizId);
     EstoqueFixture::setStock($produtoOutro, 0, $locOutro, 7.0);
@@ -234,21 +218,12 @@ it('UC-SRADD-02 [T0] venda de outro business: 404 na tela e nada gravado pelo PO
     // PRÉ-CONDIÇÃO ANTI-VÁCUO: a venda alheia existe, no outro business.
     expect((int) DB::table('transactions')->where('id', $vendaOutro['transaction_id'])->value('business_id'))->toBe($this->outroBizId);
 
-    $this->withHeaders(sraddHeaders())->get("/sell-return/add/{$vendaOutro['transaction_id']}")->assertStatus(404);
-
     $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
         ->post('/sell-return', sraddPayloadBlade($vendaOutro['transaction_id'], $vendaOutro['sell_line_id'], 50.0, '1'))
         ->assertJson(['success' => 0]);
 
     expect(DB::table('transactions')->where('type', 'sell_return')->where('return_parent_id', $vendaOutro['transaction_id'])->exists())->toBeFalse();
     expect(EstoqueFixture::currentStock($produtoOutro, 0, $locOutro))->toBe(7.0);
-});
-
-it('UC-SRADD-03 sem permissão de devolução a tela devolve 403', function () {
-    $semPermissao = sraddUsuario($this->bizId, ['access_all_locations']);
-    $this->actingAs($semPermissao)->withSession(sraddSessao($semPermissao));
-
-    $this->withHeaders(sraddHeaders())->get("/sell-return/add/{$this->vendaA['transaction_id']}")->assertStatus(403);
 });
 
 it('UC-SRADD-04 [E0] o teto da linha é a quantidade vendida e o excesso é recusado', function () {
@@ -349,18 +324,6 @@ it('UC-SRADD-05 [V0][E0] o payload da tela e o da Blade gravam o mesmo valor e o
     ];
     expect($blade)->toBe($esperado);
     expect($page)->toBe($esperado);
-});
-
-it('UC-SRADD-06 [V0] a tela recebe os campos como texto no formato da empresa', function () {
-    $venda = sraddVenda($this, $this->vendaA['transaction_id']);
-    $linha = $venda['linhas'][0];
-
-    expect($linha['preco_unitario_txt'])->toBe('1.234,50');
-    expect($linha['quantidade_devolvida_txt'])->toBe('0,00');
-    expect($venda['desconto_tipo'])->toBe('percentage');
-    expect($venda['desconto_valor_txt'])->toBe('10,00');
-    expect($venda['tax_id'])->toBeNull();
-    expect(preg_match('#^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$#', $venda['data_devolucao_txt']))->toBe(1);
 });
 
 /*
@@ -576,37 +539,6 @@ it('UC-SRADD-09 [T0] prévia de venda de outra empresa é 404, e sem permissão 
     $semPermissao = sraddUsuario($this->bizId, ['access_all_locations']);
     $this->actingAs($semPermissao)->withSession(sraddSessao($semPermissao));
     $previa($this->vendaA['transaction_id'])->assertStatus(403);
-});
-
-it('UC-SRADD-13 [T0] a tela sabe se a venda tem nota: só a NF-e autorizada da MESMA empresa conta', function () {
-    if (! Schema::hasTable('nfe_emissoes')) {
-        $this->markTestSkipped('nfe_emissoes ausente — roda na lane MySQL / CT 100.');
-    }
-    $a = $this->vendaA['transaction_id'];
-    $b = $this->vendaB['transaction_id'];
-    $emissao = fn (int $biz, int $venda, string $status, int $numero, string $modelo = '55') => DB::table('nfe_emissoes')->insert([
-        'business_id' => $biz, 'transaction_id' => $venda, 'modelo' => $modelo, 'serie' => '913',
-        'numero' => $numero, 'status' => $status, 'valor_total' => 1, 'emitido_em' => now(),
-        'created_at' => now(), 'updated_at' => now(),
-    ]);
-
-    // Sem emissão nenhuma: venda sem nota.
-    expect(sraddVenda($this, $a)['nota'])->toBeNull();
-
-    // Emissão rejeitada não é nota; emissão de OUTRA empresa com o mesmo transaction_id também não.
-    $emissao($this->bizId, $a, 'rejeitada', 9_131_001);
-    $emissao($this->outroBizId, $a, 'autorizada', 9_131_002);
-    // PRÉ-CONDIÇÃO ANTI-VÁCUO: a emissão alheia autorizada existe para esta venda.
-    expect(DB::table('nfe_emissoes')->where('transaction_id', $a)->where('business_id', $this->outroBizId)->where('status', 'autorizada')->exists())->toBeTrue();
-    expect(sraddVenda($this, $a)['nota'])->toBeNull();
-
-    // Controle positivo: a emissão da venda (única por empresa+venda — nfe_emissoes_biz_tx_unique)
-    // passa a autorizada e vira a nota da venda; NFC-e pelo modelo 65.
-    DB::table('nfe_emissoes')->where('business_id', $this->bizId)->where('transaction_id', $a)
-        ->update(['status' => 'autorizada', 'numero' => 9_131_003]);
-    expect(sraddVenda($this, $a)['nota'])->toBe(['numero' => '9131003', 'tipo' => 'NF-e']);
-    $emissao($this->bizId, $b, 'autorizada', 9_131_004, '65');
-    expect(sraddVenda($this, $b)['nota'])->toBe(['numero' => '9131004', 'tipo' => 'NFC-e']);
 });
 
 // ─── Onda 0 do roteiro "Devolução V3.2 em produção" (2026-12-02) ──────────────────────────────

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Anexar documento à exigência</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1000px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1000px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="capt" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Oficinas de movimento" context="CAPT-14 · CHAMAMENTO PÚBLICO (MROSC)" stats="{{stats}}"></x-import></div>
+        
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="exig" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <div style="flex: 999 1 480px; min-width: 0; opacity: 0.55">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Deste edital" note="Oficinas de movimento · chamamento FMS" pad="{{4}}"><sc-for list="{{ex}}" as="x" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: minmax(0,1fr) 120px; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border){{x.sel}}"><span style="font-size: 13.5px">{{x.d}}</span><span>{{x.b}}</span></div></sc-for></x-import>
+        </div>
+        <div style="flex: 1 1 420px; max-width: 480px; display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px oklch(0.2 0.02 295 / 0.14)">
+          <div style="display: flex; justify-content: space-between; align-items: center"><div><div class="eyebrow">Exigência obrigatória</div><div style="font-size: 16px; font-weight: 600">Declaração de não impedimento</div></div><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost" size="sm">Fechar</x-import></div>
+          <p style="margin: 0; font-size: 13px; color: var(--text-dim)">Art. 39 da Lei 13.019: a associação declara que não tem contas rejeitadas, dirigente com cargo público nem parente até 2º grau de quem decide.</p>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Segmented" options="{{modos}}" value="{{modo}}" on-change="{{trocaModo}}" full="{{ true }}"></x-import>
+          <sc-if value="{gerar}" hint-placeholder-val="{ true }">
+            <div style="padding: 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 12.5px; line-height: 1.55; background: var(--bg)"><strong>DECLARAÇÃO</strong><br>A AGFESC Girassóis, CNPJ [CNPJ], por sua presidente [nome da presidente], declara para os fins do art. 39 da Lei 13.019/2014 que não incorre em nenhuma das vedações ali previstas…</div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Preenchido com os Documentos">Nome, CNPJ e presidente vêm do cadastro e da ata atual. Gere, imprima, peça a assinatura e envie de volta.</x-import>
+          </sc-if>
+          <sc-if value="{enviar}" hint-placeholder-val="{ false }">
+            <div style="padding: 26px; border: 1.5px dashed var(--border); border-radius: 10px; text-align: center; font-size: 13px; color: var(--text-dim)">Arraste o PDF assinado aqui · ou <a href="#">escolha o arquivo</a></div>
+          </sc-if>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Assinada em" placeholder="dd/mm/aaaa"></x-import>
+          <div style="display: flex; justify-content: flex-end; gap: 8px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Baixar para assinar</x-import><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Marcar como atendida</x-import></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Captação', href: 'CaptProjetos.dc.html' }, { label: 'Projetos', href: 'CaptProjetos.dc.html' }, { label: 'Oficinas de movimento', href: '#' }, { label: 'Exigências' }],
+      stats: [{ value: '3 de 5', label: 'exigências do edital' }],
+      tabs: [{ key: 'etapas', label: 'Etapas', count: 5 , href: 'CaptProjeto.dc.html' }, { key: 'exig', label: 'Exigências do edital', count: 9 , href: 'CaptExigencias.dc.html' }, { key: 'prest', label: 'Prestação de contas' , href: 'CaptPrestacao.dc.html' }, { key: 'docs', label: 'Documentos', count: 11  }],
+      modo: this.state.modo || 'gerar', trocaModo: (v) => this.setState({ modo: v }),
+      gerar: (this.state.modo || 'gerar') === 'gerar', enviar: this.state.modo === 'enviar',
+      modos: [{ value: 'gerar', label: 'Gerar pelo modelo' }, { value: 'enviar', label: 'Enviar arquivo pronto' }],
+      ex: [
+        { d: 'Plano de trabalho no modelo do edital', b: b('aprovado', 'Atendida'), sel: '' },
+        { d: 'Declaração de não impedimento (art. 39)', b: b('pendente', 'Pendente', 'danger'), sel: '; background: var(--accent-soft)' },
+        { d: 'Comprovante de experiência prévia', b: b('aprovado', 'Atendida'), sel: '' },
+        { d: 'Cartas de apoio de parceiros', b: b('pendente', 'Pendente', 'neutral'), sel: '' },
+        { d: 'Fotos de atividades anteriores', b: b('aprovado', 'Atendida'), sel: '' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

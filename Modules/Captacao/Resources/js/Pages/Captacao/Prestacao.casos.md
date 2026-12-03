@@ -5,7 +5,7 @@ irmaos: Prestacao.charter.md (lei) · Prestacao.tsx (tela)
 tecnica: Caso de uso = narrativa de quem presta contas + critério de aceite verificável (Dado/Quando/Então)
 por_que: a associação que recebe recurso público por parceria (MROSC, Lei 13.019/2014) precisa provar cada despesa com nota, comprovante e item do plano de trabalho, mostrar o que cada meta alcançou e entregar no prazo; conta errada ou prazo perdido vira devolução do recurso, e despesa de uma empresa aparecendo em outra é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 4. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoPrestacaoContratoTest."
 related_us: [US-CAPT-004]
 ---
@@ -105,3 +105,4 @@ related_us: [US-CAPT-004]
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] trio no molde do PT-01 de `criar-tela.mjs`, preenchido com a onda 4 da ADR 0452 (US-CAPT-004).
+- 2026-12-03 · [CC] revalidado após o selo "Tabela aprovada · valor não digitado" no item de rubrica de tecnologia (E1-08): só exibe a origem do item, nenhum UC muda.

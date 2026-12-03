@@ -39,7 +39,7 @@ a tela React, que é a que substitui a Blade.
 
 | # | Relatório (protótipo) | Tela em produção | Veredito |
 |---|---|---|---|
-| 1 | Índice com busca e grupos | — | **não existe na produção** (construir é decisão [W]) |
+| 1 | Índice com busca e grupos | — | **não existe na produção** (construir é decisão [W]). O protótipo do índice segue o DS desde 2026-12-03 (§I) |
 | 2 | Lucros e perdas | `Relatorios/LucroPrejuizo` | **diferente** (§A, §D) |
 | 2b | Lucros e perdas, abas "Por …" | `Relatorios/LucroAbas` (`/reports/get-profit/{aba}`) | **diferente** (§A, §D) |
 | 3 | Compras e vendas | `Relatorios/CompraVenda` | **diferente** (§A, §E) |
@@ -81,7 +81,7 @@ concordam**, e a diferença é só da produção.
 | | padding | 8 px 12 px (algumas telas 8 px 16 px) | 7 px 10 px |
 | | ordenação por coluna | não tem | todas as colunas (↕) |
 | Célula | tamanho | 14 px (código, SKU e ref. 12 px) | 12,5 px |
-| | fonte dos números | IBM Plex **Mono** | IBM Plex Sans, `tabular-nums` — **aqui protótipo e DS divergem** (ver nota abaixo) |
+| | fonte dos números | IBM Plex **Mono** | IBM Plex Sans, `tabular-nums` — **aqui protótipo e DS divergiam**; corrigido no protótipo em 2026-12-03 (§I) |
 | | padding | 8 px 12 px (algumas 8 px 16 px) | 5 px 10 px |
 | Campo de filtro | altura · tamanho · raio | 30 px · 12,5 px · 5 px | 34 px · 13 px · 8 px |
 | | rótulo | só o texto dentro ("Todos os locais") | rótulo em caixa alta acima (10,5 px · 600) |
@@ -95,13 +95,25 @@ concordam**, e a diferença é só da produção.
 > tendência. Medido em produção depois do deploy, nos dois temas: cabeçalho 10 px · 600 · 0,5 px ·
 > padding 7/10; célula 12,5 px · padding 5/10; números e SKU em Mono 12 px. Agora **igual** ao DS
 > nessas linhas. A fonte dos números segue Mono (Manual). Campo de filtro, período, paginação e as
-> peças ausentes continuam como na tabela acima. As outras telas de relatório ainda estão no padrão antigo.
+> peças ausentes continuam como na tabela acima.
+>
+> **Corrigido em 2026-12-03 nas outras 9 telas** ([#11877](https://github.com/wagnerra23/oimpresso.com/pull/11877)):
+> Clientes e fornecedores, Despesas, Grupos de clientes, Fiscal, Atendentes, Mesas, Pagamentos de compra,
+> Pagamentos de venda e Lucros por aba. Medido em produção depois do deploy, nos dois temas: cabeçalho
+> 10 px · padding 7/10 nas 9. Célula com dado 12,5 px · padding 5/10 e números em Mono 12 px em Clientes
+> e fornecedores, Grupos de clientes, Lucros por aba e nos dois Pagamentos. Em Despesas, Fiscal,
+> Atendentes e Mesas a empresa medida não tinha linhas no período, então só o cabeçalho foi medido
+> (a célula com dado ficou **não medida**). Com isso, todas as telas de relatório com tabela estão na
+> medida do DS, menos o Caixa (comparação própria em `Sells/`).
 
 > **Fonte dos números: protótipo × DS divergem.** O Manual de Identidade
 > (`memory/requisitos/_DesignSystem/MANUAL-IDENTIDADE.md:53`) manda IBM Plex **Mono** em números,
 > SKU e códigos. O `DataGrid` do DS (o `DataTablePro` é apelido dele) oferece isso por coluna
 > (`mono`, 12 px). O protótipo de Relatórios não marca nenhuma coluna como `mono`, e a produção
 > segue o Manual. Qual seguir é decisão do dono, antes de qualquer correção.
+>
+> **Decidido em 2026-12-03 ([W]): vale o DS.** O protótipo passou a marcar `mono` nas colunas de
+> número, SKU e código (§I). Data e texto seguem em Sans, como nas 17 telas em produção.
 
 **Peças que o protótipo tem em todas as telas com tabela e a produção não tem em nenhuma:**
 
@@ -211,3 +223,46 @@ Medida em 2026-12-02, depois das outras: ela tinha ficado fora da primeira vers�
 | Filtros | local, categoria, marca, unidade, tipo + datas + campo numérico | + **subcategoria**; "Nº de produtos" e "Tipo de produto" com rótulo |
 | Colunas | Produto, SKU, Total vendido | + **Categoria** e **Total vendido (R$)** |
 | Tabela, campos e cores | iguais às de §A nos dois temas | iguais às de §A |
+
+## §I — Protótipo × Design System (2026-12-03)
+
+Decisão [W] de 2026-12-03: quando o protótipo diverge do DS, **vale o DS**, e o protótipo é
+corrigido antes de qualquer peça dele subir para produção. Nesta data o protótipo de Relatórios
+passou a seguir o DS nos pontos abaixo. Medido no protótipo renderizado
+(`oimpresso.com.html`, rota `relatorios`, tema escuro, 1440 px), lendo o estilo calculado.
+
+| # | Ponto | Antes | Agora (medido) |
+|---|---|---|---|
+| 1 | Índice, caixa de busca | `.rel-busca` desenhada à parte, cantos de 6 px | `SearchInput` do DS: cantos 8 px, 13 px, lupa e atalho `/` do próprio componente |
+| 2 | Índice, etiquetas dos cartões | `.rel-tag` desenhada à parte | `TagChip` do DS: pílula, 10,5 px, minúsculas (`módulo restaurante` sai em minúsculas, como o DS manda) |
+| 3 | Fonte dos números nas tabelas | nenhuma coluna `mono`: tudo em IBM Plex Sans 12,5 px | colunas de dinheiro, quantidade, %, SKU e código em IBM Plex Mono 12 px (o `mono` do `DataGrid`); texto e data seguem em Sans 12,5 px. Conferido no Estoque: SKU e as 8 colunas de número em Mono |
+| 4 | Cartão do índice | só variáveis do DS, mas o título e as etiquetas saíam em **Arial** (o cartão é `<button>` e não herdava a fonte) | IBM Plex Sans (`font:inherit`). O desenho fica: **o DS não tem componente de cartão genérico** — falta registrada para o DS |
+
+**Mapa estático** (cor escrita à mão, `font-size` em px, `style={{`) dos três arquivos do módulo:
+
+- `relatorios-page.jsx` e `relatorios-data.jsx`: nenhum `style={{`, nenhuma cor e nenhum tamanho em px.
+- `relatorios-page.css`: as duas sombras com `rgba(...)` passaram para `var(--shadow-pop)`, e o
+  texto branco do botão principal (`#fff`) para `var(--accent-fg)` (no tema escuro o DS pede texto
+  escuro sobre o acento). Nenhum `font-size` em px. As únicas cores fixas que ficam são as do
+  `@media print`, de propósito: papel branco, senão o tema escuro sairia preto na impressão.
+- `node scripts/design/ds-guard.mjs` nos três arquivos: limpo.
+
+**Trocados em 2026-12-03 depois do "sim" do [W]:** as três peças que o DS já tinha.
+
+| Peça do protótipo | Agora | Medido |
+|---|---|---|
+| `.rel-btn` e `.rel-voltar` (Aplicar filtros, Reapurar, Colunas, CSV, PDF, Imprimir, Relatórios, Limpar filtros/tudo, rodapés da gaveta e do modal) | `Button` do DS, `size="sm"`, `primary` onde era o botão principal | 26 px de altura, cantos 8 px, 12 px |
+| `.rel-chip` (barra "Filtrando por") | `FilterChip` do DS | pílula de 24 px; o ✕ remove o filtro e a barra some |
+| `.rel-colvis` (menu de colunas) | `ColumnManager` do DS num `Modal`, como na lista de Vendas | "Colunas 13/18" no Estoque; ligar "Campo personalizado 1" vira "14/18" e a coluna entra na tabela; a escolha fica salva |
+
+Duas consequências, ambas do DS:
+
+- O `ColumnManager` também **reordena** colunas, o que o menu antigo não fazia. A preferência
+  salva passou a ser a lista ordenada (chave `oimpresso.rel.cols.v2.*`); quem tinha a antiga
+  volta ao padrão uma vez.
+- O `FilterChip` não tem estado "sem efeito". O filtro que só recorta no servidor perdeu a borda
+  tracejada e passa a mostrar "· só no servidor" no valor (o aviso ao passar o mouse continua).
+
+Com isso o protótipo de Relatórios segue o DS em todos os pontos medidos. O que não tem
+componente no DS (cartão do índice, painéis de resumo, barra da tabela) continua desenhado no
+`relatorios-page.css`, só com variáveis do DS.

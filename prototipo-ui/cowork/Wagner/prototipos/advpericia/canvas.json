@@ -2,7 +2,7 @@
   "v": 3,
   "createdOnFiles": {
     "v": 1,
-    "at": "2026-12-02T17:10:00Z"
+    "at": "2026-12-02T13:25:00Z"
   },
   "title": "AdvPerícia — identidade visual, landing page e protótipo",
   "launch": {
@@ -45,7 +45,7 @@
       "x": 0,
       "y": 2380,
       "w": 1440,
-      "h": 1000,
+      "h": 1080,
       "title": "AdvPerícia · Importar pacote",
       "is_interactive": true
     },
@@ -69,7 +69,7 @@
       "x": 3040,
       "y": 4600,
       "w": 1440,
-      "h": 1040,
+      "h": 1306,
       "title": "Lote 1 · 3. Provas do caso",
       "is_interactive": true
     },
@@ -77,21 +77,21 @@
       "x": 4560,
       "y": 4600,
       "w": 1440,
-      "h": 1040,
+      "h": 1139,
       "title": "Lote 1 · 4. Prova aberta",
       "is_interactive": true
     },
     "Matriz.dc.html": {
       "x": 0,
-      "y": 5800,
+      "y": 6026,
       "w": 1440,
-      "h": 1100,
+      "h": 1298,
       "title": "Lote 2 · 5. Matriz completa",
       "is_interactive": true
     },
     "Lacunas.dc.html": {
       "x": 1520,
-      "y": 5800,
+      "y": 6026,
       "w": 1440,
       "h": 1100,
       "title": "Lote 2 · 6. Lacunas e pedido ao paciente",
@@ -99,7 +99,7 @@
     },
     "Dossie.dc.html": {
       "x": 3040,
-      "y": 5800,
+      "y": 6026,
       "w": 1440,
       "h": 1060,
       "title": "Lote 2 · 7. Dossiê: prévia e geração",
@@ -107,15 +107,15 @@
     },
     "LinhaTempo.dc.html": {
       "x": 0,
-      "y": 7040,
+      "y": 7444,
       "w": 1440,
-      "h": 1060,
+      "h": 1099,
       "title": "Lote 3 · 8. Linha do tempo",
       "is_interactive": true
     },
     "Quesitos.dc.html": {
       "x": 1520,
-      "y": 7040,
+      "y": 7444,
       "w": 1440,
       "h": 1000,
       "title": "Lote 3 · 9. Quesitos",
@@ -123,7 +123,7 @@
     },
     "Plano.dc.html": {
       "x": 3040,
-      "y": 7040,
+      "y": 7444,
       "w": 1440,
       "h": 1000,
       "title": "Lote 3 · 10. Plano e cobrança",
@@ -131,7 +131,7 @@
     },
     "Equipe.dc.html": {
       "x": 4560,
-      "y": 7040,
+      "y": 7444,
       "w": 1440,
       "h": 1000,
       "title": "Lote 3 · 11. Equipe e acessos",
@@ -139,7 +139,7 @@
     },
     "Auditoria.dc.html": {
       "x": 6080,
-      "y": 7040,
+      "y": 7444,
       "w": 1440,
       "h": 1000,
       "title": "Lote 3 · 12. Auditoria",
@@ -147,7 +147,7 @@
     },
     "PacientePedido.dc.html": {
       "x": 4560,
-      "y": 5800,
+      "y": 6026,
       "w": 390,
       "h": 844,
       "title": "Lote 3 · 13. App do paciente: pedido do advogado",
@@ -155,27 +155,34 @@
     },
     "Caminhos.dc.html": {
       "x": 0,
-      "y": 8220,
+      "y": 8663,
       "w": 1440,
-      "h": 1100,
+      "h": 1364,
       "title": "Lote 4 · 14. Caminhos: entrevista, doenças associadas e tese",
       "is_interactive": true
     },
     "PedidoMedico.dc.html": {
       "x": 1520,
-      "y": 8220,
+      "y": 8663,
       "w": 1440,
-      "h": 1080,
+      "h": 1141,
       "title": "Lote 4 · 15. Pedido ao médico por objetivo",
       "is_interactive": true
     },
     "LaudoPericial.dc.html": {
       "x": 3040,
-      "y": 8220,
+      "y": 8663,
       "w": 1440,
-      "h": 1080,
+      "h": 1271,
       "title": "Lote 4 · 16. Leitura do laudo pericial",
       "is_interactive": true
+    },
+    "Sidebar.dc.html": {
+      "x": 3270,
+      "y": 0,
+      "w": 256,
+      "h": 900,
+      "title": "Componente: menu do escritório"
     }
   },
   "order": [
@@ -199,16 +206,32 @@
     "PacientePedido.dc.html",
     "Caminhos.dc.html",
     "PedidoMedico.dc.html",
-    "LaudoPericial.dc.html"
+    "LaudoPericial.dc.html",
+    "Sidebar.dc.html"
   ],
-  "notes": {},
+  "notes": {
+    "adv_t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Advocacia · AdvPerícia — marca, venda e o caso no escritório",
+      "kind": "title1",
+      "maxW": 3190
+    },
+    "adv_t2": {
+      "x": 0,
+      "y": 4300,
+      "text": "AdvPerícia · telas por lote",
+      "kind": "title1",
+      "maxW": 1600
+    }
+  },
   "designSystems": [
     {
       "title": "Office Impresso — Design System",
-      "namespace": "oimpresso",
+      "namespace": "office-impresso",
       "artifact": "https://claude.ai/artifact/4XMZphMQSfrCwVwBGsFG8A",
-      "version": "1796237215-a644",
-      "copiedAt": "2026-12-02T18:47:02Z"
+      "version": null,
+      "copiedAt": "2026-12-02T13:18:34Z"
     }
   ],
   "attachments": {}

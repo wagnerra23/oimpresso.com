@@ -22,5 +22,7 @@ class CaptacaoServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        // E1-08 (ADR 0478): a rubrica de tecnologia só usa a tabela de preços aprovada.
+        $this->app->bind(\Modules\Captacao\Contracts\TabelaDePrecosAprovada::class, \Modules\Captacao\Services\PrecosDaVivaFibro::class);
     }
 }

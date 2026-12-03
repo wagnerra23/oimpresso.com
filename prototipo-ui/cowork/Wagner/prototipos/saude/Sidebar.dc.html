@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Sidebar — SAÚDE</title>
-<script src="./support.js"></script>
-<link rel="stylesheet" href="./ds/office-impresso/styles.css">
-<link rel="stylesheet" href="./ds/office-impresso/colors_and_type.css">
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
 </head>
 <body>
 <x-dc>
@@ -19,14 +19,14 @@ a{color:inherit;text-decoration:none}
 <nav aria-label="Menu principal" style="width: 256px; min-height: 900px; box-sizing: border-box; background: oklch(0.205 0.008 270); color: oklch(0.93 0.004 270); font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13.5px; display: flex; flex-direction: column; border-right: 1px solid oklch(0.28 0.01 270)">
   <div style="padding: 12px 10px 10px; border-bottom: 1px solid oklch(0.28 0.01 270)">
     <button type="button" style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; background: oklch(0.25 0.01 270); border: 1px solid oklch(0.31 0.01 270); color: inherit; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer">
-      <span style="width: 20px; height: 20px; border-radius: 5px; background: oklch(0.55 0.15 295); color: white; font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700">CT</span>
-      <span style="flex: 1; text-align: left">CI Tenant 98 (fictício)</span>
+      <span style="width: 20px; height: 20px; border-radius: 5px; background: {{ empresa.cor }}; color: white; font-size: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700">{{ empresa.ini }}</span>
+      <span style="flex: 1; text-align: left">{{ empresa.nome }}</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
     </button>
   </div>
   <div style="padding: 10px 8px 4px; display: flex; flex-direction: column; gap: 1px">
     <sc-for list="{{ topo }}" as="it" hint-placeholder-count="3">
-      <a href="#" class="sb-item" style="display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; color: oklch(0.86 0.005 270)">
+      <a href="{{ it.href }}" class="sb-item" style="{{ it.estilo }}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><sc-for list="{{ it.d }}" as="p"><path d="{{ p }}"></path></sc-for></svg>
         <span>{{ it.label }}</span>
       </a>
@@ -41,7 +41,7 @@ a{color:inherit;text-decoration:none}
       </div>
       <sc-for list="{{ g.itens }}" as="it" hint-placeholder-count="4">
         <div>
-          <a href="#" class="sb-item" style="text-decoration: none; {{ it.estilo }}">
+          <a href="{{ it.href }}" class="sb-item" style="text-decoration: none; {{ it.estilo }}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><sc-for list="{{ it.d }}" as="p"><path d="{{ p }}"></path></sc-for></svg>
             <span style="flex: 1">{{ it.label }}</span>
             <sc-if value="{{ it.temFilhos }}" hint-placeholder-val="{{ false }}">
@@ -51,7 +51,7 @@ a{color:inherit;text-decoration:none}
           <sc-if value="{{ it.temFilhos }}" hint-placeholder-val="{{ false }}">
             <div style="margin: 2px 0 4px 18px; padding-left: 10px; border-left: 1px solid oklch(0.32 0.01 270); display: flex; flex-direction: column; gap: 1px">
               <sc-for list="{{ it.filhos }}" as="f" hint-placeholder-count="4">
-                <a href="#" class="sb-item" style="text-decoration: none; {{ f.estilo }}">
+                <a href="{{ f.href }}" class="sb-item" style="text-decoration: none; {{ f.estilo }}">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><sc-for list="{{ f.d }}" as="p"><path d="{{ p }}"></path></sc-for></svg>
                   <span>{{ f.label }}</span>
                 </a>
@@ -64,12 +64,12 @@ a{color:inherit;text-decoration:none}
   </sc-for>
   <div style="flex: 1"></div>
   <div style="padding: 10px; border-top: 1px solid oklch(0.28 0.01 270); display: flex; align-items: center; gap: 9px">
-    <span style="width: 28px; height: 28px; border-radius: 50%; background: oklch(0.62 0.14 25); color: white; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">FC</span>
-    <span style="flex: 1; font-size: 12.5px; font-weight: 600">Fisio Clínica (teste)</span>
+    <span style="width: 28px; height: 28px; border-radius: 50%; background: {{ usuario.cor }}; color: white; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{ usuario.ini }}</span>
+    <span style="flex: 1; font-size: 12.5px; font-weight: 600">{{ usuario.nome }}</span>
   </div>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["proposta","hoje"],"default":"proposta"},"ativo":{"editor":"text","default":"pacientes"},"$preview":{"width":256,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["proposta","hoje","associacao","plataforma"],"default":"proposta"},"ativo":{"editor":"text","default":"pacientes"},"$preview":{"width":256,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const I = {
@@ -97,6 +97,10 @@ class Component extends DCLogic {
       agenda: ['M8 2v4','M16 2v4','M3 10h18','M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
       livro: ['M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z','M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'],
       lista: ['M10 12h11','M10 18h11','M10 6h11','M4 10h2','M4 6h1v4','M6 18H4c0-1 2-2 2-3s-1-1.5-2-1'],
+      fin: ['M12 2v20','M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'],
+      cobr: ['M17 2.1l4 4-4 4','M3 12.2v-2a4 4 0 0 1 4-4h12.8','M7 21.9l-4-4 4-4','M21 11.8v2a4 4 0 0 1-4 4H4.2'],
+      user: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z','M22 21v-2a4 4 0 0 0-3-3.87','M16 3.13a4 4 0 0 1 0 7.75'],
+      config: ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z','M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'],
     };
     const hoje = (this.props.modo ?? 'proposta') === 'hoje';
     const ativo = this.props.ativo ?? 'pacientes';
@@ -105,7 +109,8 @@ class Component extends DCLogic {
       ? base + 'background: oklch(0.55 0.15 295 / 0.22); color: oklch(0.97 0.01 295); font-weight: 600; box-shadow: inset 2px 0 0 oklch(0.68 0.16 295);'
       : base + 'color: ' + (sub ? 'oklch(0.70 0.008 270)' : 'oklch(0.86 0.005 270)') + ';') + (sub ? ' padding: 5px 8px; font-size: 12.5px;' : '');
     const ic = (k) => (hoje ? I.hash : I[k]);
-    const it = (k, label, icone, filhos) => ({ label, d: ic(icone), estilo: sty(k, false), temFilhos: !!filhos, filhos: (filhos || []).map(f => ({ label: f[1], d: hoje ? (f[2] === 'pacientes' || f[2] === 'painel' ? I[f[2] === 'pacientes' ? 'equipe' : 'painel'] : I.hash) : I[f[2]], estilo: sty(f[0], true) })) });
+    const LP = { pacientes: 'Main.dc.html', linha: 'Main.dc.html', med: 'DossieMedicina.dc.html', fisio: 'Fisio.dc.html', psi: 'DossiePsicologia.dc.html', nut: 'DossieNutricao.dc.html', ef: 'DossieEducacaoFisica.dc.html', to: 'DossieTerapiaOcupacional.dc.html', ss: 'DossieServicoSocial.dc.html', assoc: 'AssocAssociadas.dc.html', capt: 'CaptProjetos.dc.html', dir: 'EmpDireitos.dc.html', jur: 'EmpJuridico.dc.html' };
+    const it = (k, label, icone, filhos, href) => ({ label, href: href || (hoje ? '#' : (LP[k] || '#')), d: ic(icone), estilo: sty(k, false), temFilhos: !!filhos, filhos: (filhos || []).map(f => ({ label: f[1], href: (hoje ? '#' : (LP[f[0]] || '#')), d: hoje ? (f[2] === 'pacientes' || f[2] === 'painel' ? I[f[2] === 'pacientes' ? 'equipe' : 'painel'] : I.hash) : I[f[2]], estilo: sty(f[0], true) })) });
     const saude = hoje ? [
       it('linha', 'Linha de cuidado', 'rota'),
       it('fisio', 'Fisio', 'fisio', [['fisio-painel', 'Painel', 'painel'], ['fisio-agenda', 'Agenda', 'agenda'], ['pacientes', 'Pacientes', 'pacientes'], ['fisio-bib', 'Biblioteca', 'livro'], ['fisio-prot', 'Protocolos', 'lista']]),
@@ -117,8 +122,52 @@ class Component extends DCLogic {
       it('equipe', 'Equipe clínica', 'equipe', [['med', 'Medicina', 'med'], ['fisio', 'Fisioterapia', 'fisio'], ['psi', 'Psicologia', 'psi'], ['nut', 'Nutrição', 'nut'], ['ef', 'Educação física', 'ef'], ['to', 'Terapia ocupacional', 'to'], ['ss', 'Serviço social', 'ss']]),
     ];
     const rede = hoje ? [it('dir', 'Direitos', 'dir')] : [it('assoc', 'Associações', 'assoc'), it('capt', 'Captação', 'capt'), it('dir', 'Direitos', 'dir'), it('jur', 'Jurídico', 'jur')];
+    const modo = this.props.modo ?? 'proposta';
+    const L = modo === 'associacao'
+      ? { ia: 'EmpIA.dc.html', inicio: 'EmpInicio.dc.html', atend: 'EmpAtendimento.dc.html', assoc: 'AssocFicha.dc.html', capt: 'CaptProjetos.dc.html', dir: 'EmpDireitos.dc.html', jur: 'EmpJuridico.dc.html', fin: 'EmpFinanceiro.dc.html', cobr: 'EmpCobranca.dc.html', usuarios: 'EmpUsuarios.dc.html', config: 'EmpConfig.dc.html' }
+      : modo === 'plataforma' ? { ent: 'PlatEntidades.dc.html' } : {};
+    const topo = [{ k: 'ia', label: 'IA', d: I.bot }, { k: 'inicio', label: 'Visão geral', d: I.chart }, { k: 'atend', label: 'Atendimento', d: I.chat }]
+      .map((t) => ({ ...t, href: L[t.k] || '#', estilo: sty(t.k, false) }));
+    // Modo associacao: a empresa da propria associacao (ADR 0463 D1). So aparecem os grupos
+    // cujo pacote a associacao tem ativo, como no Sidebar.tsx de producao: sem Fiscal,
+    // Producao, Estoque nem RH. "Associacao" no singular: uma empresa, uma associacao.
+    if ((this.props.modo ?? 'proposta') === 'associacao') {
+      const a = (k, label, icone) => it(k, label, icone, null, L[k]);
+      const assoc = [a('assoc', 'Associação', 'assoc'), a('capt', 'Captação', 'capt'), a('dir', 'Direitos', 'dir'), a('jur', 'Jurídico', 'jur')];
+      const fin = [a('fin', 'Financeiro', 'fin'), a('cobr', 'Cobrança recorrente', 'cobr')];
+      const sis = [a('usuarios', 'Usuários e permissões', 'user'), a('config', 'Configurações', 'config')];
+      return {
+        empresa: { ini: 'AG', nome: 'AGFESC Girassóis', cor: 'oklch(0.62 0.15 160)' },
+        usuario: { ini: 'SA', nome: 'Secretaria AGFESC', cor: 'oklch(0.55 0.13 160)' },
+        topo,
+        grupos: [
+          { label: 'ASSOCIAÇÃO', d: I.network, cor: 'oklch(0.78 0.12 125)', n: String(assoc.length), itens: assoc },
+          { label: 'FINANÇAS', d: I.fin, cor: 'oklch(0.78 0.13 145)', n: String(fin.length), itens: fin },
+          { label: 'SISTEMA', d: I.config, cor: 'oklch(0.74 0.10 245)', n: String(sis.length), itens: sis },
+        ],
+      };
+    }
+    // Modo plataforma: a empresa 1 (WR2 Sistemas), no Superadmin. So ela ve o nome das entidades
+    // mapeadas e o mapa completo; nenhuma empresa cliente ve o mapa. No site, a associacao so
+    // aparece depois de autorizar por escrito.
+    if (modo === 'plataforma') {
+      const a = (k, label, icone) => it(k, label, icone, null, L[k]);
+      const plat = [a('ent', 'Entidades e mapa', 'assoc'), a('clientes', 'Empresas clientes', 'network')];
+      const sis = [a('usuarios', 'Usuários e permissões', 'user'), a('config', 'Configurações', 'config')];
+      return {
+        empresa: { ini: 'WR', nome: 'WR2 Sistemas · Superadmin', cor: 'oklch(0.50 0.15 295)' },
+        usuario: { ini: 'WA', nome: 'Wagner', cor: 'oklch(0.55 0.15 295)' },
+        topo,
+        grupos: [
+          { label: 'SUPERADMIN', d: I.network, cor: 'oklch(0.78 0.10 295)', n: String(plat.length), itens: plat },
+          { label: 'SISTEMA', d: I.config, cor: 'oklch(0.74 0.10 245)', n: String(sis.length), itens: sis },
+        ],
+      };
+    }
     return {
-      topo: [{ label: 'IA', d: I.bot }, { label: 'Visão geral', d: I.chart }, { label: 'Atendimento', d: I.chat }],
+      empresa: { ini: 'CT', nome: 'CI Tenant 98 (fictício)', cor: 'oklch(0.55 0.15 295)' },
+      usuario: { ini: 'FC', nome: 'Fisio Clínica (teste)', cor: 'oklch(0.62 0.14 25)' },
+      topo,
       grupos: [
         { label: 'SAÚDE', d: I.pulse, cor: 'oklch(0.74 0.13 355)', n: String(saude.length), itens: saude },
         { label: hoje ? 'REDE' : 'ASSOCIAÇÃO', d: I.network, cor: 'oklch(0.78 0.12 125)', n: String(rede.length), itens: rede },

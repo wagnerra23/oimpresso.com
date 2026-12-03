@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: questionário validado só vale com o texto da versão brasileira sem alteração; um enunciado inventado ou incompleto chegando ao paciente invalida o número e expõe a clínica.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o veredito entra quando a lane Verticais rodar FisioQuestionarioPedidoTest."
 related_us: [US-FISIO-011]
 ---

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-10-14"
+last_run: "2026-12-03"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
@@ -618,3 +618,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   Varredura dos UCs deste arquivo por `BL-`, vínculo, linkify, xlink, cobranca e boleto: nenhum UC cobre o
   vínculo (o único casamento é o nome de região "ocr-boleto", que é outra coisa). UC-F01..05 e UC-FUNI-01..04
   seguem intocados. O destino fica fixado por `Onda7OutputR3Test.php:47-48`.
+- 2026-12-03 · [M+C] revalidado (bump `last_run`): decisão [W] de 2026-12-03 — no tema escuro o botão principal
+  clareia para o `--accent` 0,70. `Index.tsx`: o "+ Novo título" troca a cor fixa 0,55 por `var(--accent)` (no claro
+  segue 0,55); `fin-cowork.css`: o `--accent` da gaveta passa a ler `--color-primary`. Só cor; nenhum handler, prop,
+  rota ou texto mudou. Nenhum UC deste arquivo cobre a cor do botão; UC-F01..05 e UC-FUNI-01..04 seguem intocados.

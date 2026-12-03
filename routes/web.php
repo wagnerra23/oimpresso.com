@@ -539,6 +539,10 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
     Route::get('/direitos/{slug}', [\App\Http\Controllers\UniafibroConteudoController::class, 'pagina'])
         ->where('slug', \App\Support\Uniafibro\Conteudo::SLUG)
         ->name('direitos.pagina');
+    // PR C1 (ADR 0476 D4 · C1-08): termos, privacidade, contrato de operador e RIPD publicados.
+    Route::get('/documentos/{documento}', [\App\Http\Controllers\VivaFibroDocumentosController::class, 'mostrar'])
+        ->where('documento', \App\Http\Controllers\VivaFibroDocumentosController::SLUG)
+        ->name('documentos');
     // Qualquer outro caminho no domínio da associação volta para a página inicial, em vez de
     // cair numa tela do ERP.
     Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
@@ -573,6 +577,15 @@ Route::middleware(['setData'])->group(function () {
     Route::get('/entrar/vivafibro', [\App\Http\Controllers\Auth\LoginController::class, 'showLoginVivaFibro'])
         ->middleware('guest')
         ->name('login.vivafibro');
+
+    // PR C1 (ADR 0476 · C1-01/02/08): a associação se cadastra sozinha, com teste grátis (prazo em
+    // config/vivafibro.php) e sem cartão. Mesmo caminho de criação de empresa do superadmin (EmpresaDaAssociacao).
+    Route::get('/cadastro/vivafibro', [\Modules\Associacoes\Http\Controllers\CadastroVivaFibroController::class, 'create'])
+        ->middleware('guest')
+        ->name('vivafibro.cadastro');
+    Route::post('/cadastro/vivafibro', [\Modules\Associacoes\Http\Controllers\CadastroVivaFibroController::class, 'store'])
+        ->middleware(['guest', 'throttle:5,10'])
+        ->name('vivafibro.cadastro.store');
 
     // PR3: login social via Socialite (Google + Microsoft).
     // throttle:10,1 — anti-bruteforce no callback OAuth (state token guessing).
@@ -1177,6 +1190,26 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/sell-return/{id}/vale-troca', [SellReturnController::class, 'valeTroca'])->whereNumber('id');
     Route::post('/sell-return/vale-troca-da-venda/{vendaId}', [SellReturnController::class, 'valeTrocaDaVenda'])->whereNumber('vendaId');
     Route::post('/sell-return/previa-financeira/{vendaId}', [SellReturnController::class, 'previaFinanceira'])->whereNumber('vendaId');
+
+    // Ocorrências de devolução de venda (ADR 0465, onda 1, passo 3): lista com abas por estado,
+    // registro com saldo por linha, rascunho no servidor, motivo e depósito por item, e a
+    // configuração "motivo → depósito". Permissão checada no controller (access_sell_return /
+    // access_own_sell_return; a configuração exige também business_settings.access).
+    Route::prefix('vendas/devolucoes')->name('vendas.devolucoes.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\DevolucaoVendaController::class, 'index'])->name('index');
+        Route::get('/configuracao', [\App\Http\Controllers\DevolucaoDestinoController::class, 'edit'])->name('configuracao');
+        Route::put('/configuracao', [\App\Http\Controllers\DevolucaoDestinoController::class, 'update'])->name('configuracao.salvar');
+        Route::get('/venda/{venda}', [\App\Http\Controllers\DevolucaoVendaController::class, 'registrar'])->whereNumber('venda')->name('registrar');
+        Route::post('/venda/{venda}/rascunho', [\App\Http\Controllers\DevolucaoVendaController::class, 'salvarRascunho'])->whereNumber('venda')->name('rascunho');
+        Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->name('concluir');
+        // Passo 4: prévia financeira do registro e vale-troca pela gaveta (vinham das telas antigas).
+        Route::post('/venda/{venda}/previa', [\App\Http\Controllers\DevolucaoVendaController::class, 'previa'])->whereNumber('venda')->name('previa');
+        Route::post('/{ocorrencia}/vale-troca', [\App\Http\Controllers\DevolucaoVendaController::class, 'valeTroca'])->whereNumber('ocorrencia')->name('vale_troca');
+        Route::post('/{ocorrencia}/confirmar', [\App\Http\Controllers\DevolucaoVendaController::class, 'confirmar'])->whereNumber('ocorrencia')->name('confirmar');
+        Route::post('/{ocorrencia}/receber', [\App\Http\Controllers\DevolucaoVendaController::class, 'receber'])->whereNumber('ocorrencia')->name('receber');
+        Route::post('/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoVendaController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
+        Route::delete('/{ocorrencia}', [\App\Http\Controllers\DevolucaoVendaController::class, 'excluir'])->whereNumber('ocorrencia')->name('excluir');
+    });
 
     //Backup
     Route::get('backup/download/{file_name}', [BackUpController::class, 'download']);

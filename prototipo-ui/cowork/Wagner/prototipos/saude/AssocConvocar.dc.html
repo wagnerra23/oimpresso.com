@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Convocar assembleia</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 940px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 940px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Convocar assembleia" context="ASSOCIAÇÃO · ASSEMBLEIAS"></x-import>
+    </div>
+    <div style="padding: 20px 28px 32px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="1 · Quando e onde" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.RadioGroup" name="tipo" options="{{tipos}}" value="{{tipo}}" on-change="{{trocaTipo}}" direction="row"></x-import>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Data" default-value="12/12/2026"></x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="1ª chamada" default-value="14:00"></x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="2ª chamada" default-value="14:30" help="Qualquer número de presentes"></x-import>
+            </div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Local" default-value="Sede da AGFESC Girassóis"></x-import>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="2 · Pauta" note="Um assunto por linha · vira a ordem do dia do edital e da ata" pad="{{16}}">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Textarea" rows="{{4}}" default-value="{{pauta}}"></x-import>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="3 · Edital e aviso" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Publicação do edital" default-value="10/11/2026" help="Antecedência mínima conforme o estatuto"></x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Quórum mínimo (1ª chamada)" default-value="47" help="Metade das 92 ativas + 1"></x-import>
+            </div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Switch" label="Avisar as associadas por WhatsApp" sublabel="Só as 71 que autorizaram WhatsApp" checked="{{zap}}" on-change="{{trocaZap}}"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Switch" label="Mostrar no portal da associada" sublabel="Aparece em Minha associação" checked="{{portal}}" on-change="{{trocaPortal}}"></x-import>
+          </div>
+        </x-import>
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Cancelar</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Baixar edital (PDF)</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Convocar</x-import>
+        </div>
+      </div>
+      <div style="flex: 1 1 340px; max-width: 440px; display: flex; flex-direction: column; gap: 16px">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Prévia do edital" note="Gerado a partir dos campos" pad="{{20}}">
+          <div style="font-family: var(--font-sans); font-size: 12.5px; line-height: 1.55; color: var(--text)">
+            <p style="margin: 0 0 8px; text-align: center; font-weight: 600; letter-spacing: 0.04em">EDITAL DE CONVOCAÇÃO</p>
+            <p style="margin: 0 0 8px; text-align: center; font-size: 12px">{{tituloEdital}}</p>
+            <p style="margin: 0 0 8px">A presidente da AGFESC Girassóis convoca as associadas para a {{tipoTexto}}, no dia 12/12/2026, na Sede da AGFESC Girassóis, às 14h em primeira chamada, com 47 presentes, e às 14h30 em segunda chamada, com qualquer número.</p>
+            <p style="margin: 0 0 4px; font-weight: 600">Ordem do dia</p>
+            <ol style="margin: 0 0 8px; padding-left: 18px">
+              <li>Prestação de contas de 2026</li><li>Eleição da diretoria 2027–2028</li><li>Valor da mensalidade para 2027</li>
+            </ol>
+            <p style="margin: 0; color: var(--text-dim)">Criciúma, 10/11/2026.</p>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Depois da assembleia">A lista de presença e o quórum ficam na assembleia; a ata em PDF vai para Documentos e atualiza a Diretoria e a Prontidão.</x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tipo = this.state.tipo || 'ordinaria';
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Assembleias', href: 'AssocAssembleias.dc.html' }, { label: 'Convocar' }],
+      tipos: [{ value: 'ordinaria', label: 'Ordinária (AGO)' }, { value: 'extraordinaria', label: 'Extraordinária (AGE)' }],
+      tipo, trocaTipo: (v) => this.setState({ tipo: v }),
+      tipoTexto: tipo === 'ordinaria' ? 'Assembleia Geral Ordinária' : 'Assembleia Geral Extraordinária',
+      tituloEdital: tipo === 'ordinaria' ? 'Assembleia Geral Ordinária 2026' : 'Assembleia Geral Extraordinária',
+      pauta: 'Prestação de contas de 2026\nEleição da diretoria 2027–2028\nValor da mensalidade para 2027',
+      zap: this.state.zap ?? true, trocaZap: (v) => this.setState({ zap: v }),
+      portal: this.state.portal ?? true, trocaPortal: (v) => this.setState({ portal: v }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -175,6 +175,7 @@ jobs:
           # PR U2: só o usuário fictício da plataforma (VisregUsabilidadeU2Seeder) é superadmin nesta lane.
           # O visreg_admin NÃO entra (as baselines de pixel do visual-regression não mudam).
           ADMINISTRATOR_USERNAMES=visreg_u2_plataforma
+          VIVAFIBRO_EMPRESA_VENDEDORA=1
           EOF
           php artisan key:generate --force
           php artisan package:discover --ansi
@@ -198,6 +199,13 @@ jobs:
           # PR U2: clínicas fictícias (vitrine com os 5 níveis, agenda, registro), associado com área e o
           # usuário da plataforma. Depois do C4 (usa o plano Grátis da clínica). Sem o U2, não grava nada.
           php artisan db:seed --class=Database\\Seeders\\VisregUsabilidadeU2Seeder --force
+          # PR E1 · ADR 0478: código da associação (cadastro pelo QR, E1-01) e link do lembrete de uma
+          # consulta (remarcar de um toque, E1-06) para e2e/vivafibro-e1-encantar.spec.ts. Depois do
+          # seeder acima: acrescenta fisio_module à mesma assinatura ativa. Sem o código, o spec se pula.
+          php artisan db:seed --class=Database\\Seeders\\VisregEncantarE1Seeder --force
+          # C1-12 (PR C1 · vivafibro): cadastro VivaFibro precisa do pacote Associações e das permissões
+          # do papel Caixa; a empresa vendedora do E2E é o biz=1 (VIVAFIBRO_EMPRESA_VENDEDORA no .env).
+          php artisan db:seed --class=Database\\Seeders\\VisregVivaFibroCadastroSeeder --force
           # FSM da Oficina (oficina_mecanica_os) é per-business e o biz=1 nasce SÓ no
           # VisregTenantSeeder (acima) — sem este re-run, /fsm/start-pipeline responde 422
           # "Processo não cadastrado" e o UC-11 trava no gate (run 27275766546). Seeder
@@ -262,6 +270,13 @@ jobs:
         with:
           name: u2-grade-telas
           path: test-results/u2-grade/
+      # PR E1 (E1-10): a grade de telas do "Encantar e vender" (celular e computador) que o spec grava a cada run.
+      - name: Upload grade de telas do E1 (E1-10)
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-grade-telas
+          path: test-results/e1-grade/
           if-no-files-found: ignore
           retention-days: 14
 

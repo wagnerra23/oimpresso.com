@@ -32,6 +32,8 @@ class FisioServiceProvider extends ServiceProvider
         \App\Transaction::observe(\Modules\Fisio\Observers\VendaDoPacoteObserver::class);
         // US-FISIO-022: venda finalizada que veio do "Renovar pacote" liga ao pacote e soma as sessões.
         Event::listen(\App\Events\SellCreatedOrModified::class, [\Modules\Fisio\Listeners\LigarVendaAoPacote::class, 'handle']);
+        // E1-07 (ADR 0478): consulta realizada entra na linha do tempo e avança a etapa do laudo (contrato EtapaDoLaudo).
+        Event::listen(\Modules\Fisio\Events\ConsultaRealizada::class, [\Modules\Fisio\Listeners\AvancarJornadaDaConsulta::class, 'handle']);
 
         // US-FISIO-009: lembrete diário por WhatsApp (pelo módulo Whatsapp). Um job por empresa com o pacote;
         // o job é idempotente (1 lembrete por paciente por dia) e respeita o horário de silêncio.

@@ -825,16 +825,38 @@ class ManageUserController extends Controller
      */
     public function signInAsUser($id)
     {
-        if (! auth()->user()->can('superadmin') && empty(session('previous_user_id'))) {
-            abort(403, 'Unauthorized action.');
+        if (! auth()->user()->can('superadmin')) {
+            // Quem não é superadmin só usa esta rota para VOLTAR à conta de origem (previous_user_id):
+            // qualquer outro id seria entrar como um terceiro sem ser superadmin.
+            if (empty(session('previous_user_id')) || (int) $id !== (int) session('previous_user_id')) {
+                abort(403, 'Unauthorized action.');
+            }
         }
 
         $user_id = auth()->user()->id;
         $username = auth()->user()->username;
+
+        // C1-10 (ADR 0305/0308): superadmin entrando como usuário de OUTRA empresa deixa registro no
+        // painel de acessos (/suporte/log). Só a volta para a conta de origem (previous_user_id) não conta.
+        $alvo = User::find($id);
+        if ($alvo !== null && auth()->user()->can('superadmin') && (int) $id !== (int) session('previous_user_id')
+            && (int) $alvo->business_id !== (int) auth()->user()->business_id) {
+            app(\App\Services\Support\SupportAuditService::class)->recordImpersonation(
+                auth()->user(), (int) $alvo->business_id, (int) $alvo->id,
+                request()->path(), request()->ip(), substr((string) request()->userAgent(), 0, 255),
+            );
+        }
+
+        $eraSuperadmin = auth()->user()->can('superadmin');
         session()->flush();
 
         if (request()->has('save_current')) {
             session(['previous_user_id' => $user_id, 'previous_username' => $username]);
+        }
+        // Marca SEMPRE que a conta foi aberta pela plataforma (com ou sem save_current): troca de
+        // associação/empresa e aceite de convite ficam barrados nesta sessão (EmpresasDoProfissional).
+        if ($eraSuperadmin && (int) $id !== (int) $user_id) {
+            session(['acesso_plataforma_por' => (int) $user_id]);
         }
 
         Auth::loginUsingId($id);

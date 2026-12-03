@@ -14,6 +14,8 @@ class ServicoSocialServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         // ADR 0472 (US-LC-018): documento deste módulo assinado pelo serviço único da linha de cuidado.
         $this->callAfterResolving(\Modules\LinhaCuidado\Services\Assinatura\AlvosAssinaveis::class, static fn (\Modules\LinhaCuidado\Services\Assinatura\AlvosAssinaveis $alvos) => $alvos->registrar('servicosocial-laudo', \Modules\ServicoSocial\Services\LaudoAssinavel::class));
+        // E1-05 (ADR 0478): laudo assinado por todos avisa o paciente, avança a etapa e entra na linha do tempo.
+        \Illuminate\Support\Facades\Event::listen(\Modules\ServicoSocial\Events\LaudoConjuntoConcluido::class, [\Modules\ServicoSocial\Listeners\AvisarLaudoPronto::class, 'handle']);
     }
 
     public function register(): void

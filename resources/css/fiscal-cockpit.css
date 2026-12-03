@@ -684,6 +684,7 @@
 .fx-tl-i .fx-tl-dot i { width: 8px; height: 8px; border-radius: 50%; background: var(--fis); display: block; }
 .fx-tl-i[data-kind="cancel"] .fx-tl-dot i { background: var(--bad); }
 .fx-tl-i[data-kind="epec"] .fx-tl-dot i { background: var(--warn); }
+.fx-tl-i[data-kind="inutilizacao"] .fx-tl-dot i { background: var(--warn); }
 .fx-tl-i[data-kind="manifest"] .fx-tl-dot i { background: var(--color-info); }
 .fx-tl-b b { display: block; font-size: var(--fs-4); color: var(--fx-text); }
 .fx-tl-b small { font-size: var(--fs-2); color: var(--fx-text-dim); }

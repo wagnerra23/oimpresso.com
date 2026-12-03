@@ -13,7 +13,10 @@ use Inertia\Response;
 use Modules\Fisio\Entities\Appointment;
 use Modules\Fisio\Entities\BookingSettings;
 use Modules\Fisio\Jobs\EnviarConfirmacaoConsultaJob;
+use Modules\Fisio\Services\Agenda\AgendaEmTresToques;
 use Modules\Fisio\Services\Agenda\ConfirmacaoDaConsulta;
+use Illuminate\Validation\ValidationException;
+use Modules\Fisio\Services\Jornada\EscalasPreConsulta;
 use Modules\Fisio\Services\FisioAcesso;
 
 /**
@@ -25,7 +28,35 @@ use Modules\Fisio\Services\FisioAcesso;
  */
 class ConfirmacaoConsultaController extends Controller
 {
-    public function __construct(private readonly ConfirmacaoDaConsulta $confirmacao, private readonly FisioAcesso $acesso) {}
+    public function __construct(
+        private readonly ConfirmacaoDaConsulta $confirmacao,
+        private readonly FisioAcesso $acesso,
+        private readonly AgendaEmTresToques $tres,
+        private readonly EscalasPreConsulta $escalas,
+    ) {}
+
+    /**
+     * Remarcar de um toque (E1-06 · ADR 0478): o link assinado já traz o horário e o profissional.
+     * Fora do prazo ou horário que deixou de estar livre: nada muda e a página diz o que fazer.
+     */
+    public function remarcar(Request $request, int $consulta): RedirectResponse
+    {
+        $a = $this->atendimento($consulta);
+        // Horário e profissional vêm SÓ da query assinada (o `signed` confere a query, não o corpo):
+        // o paciente escolhe entre as opções oferecidas, nunca um horário digitado no POST.
+        $d = validator(['inicio' => $request->query('inicio'), 'profissional' => $request->query('profissional')], [
+            'inicio' => ['required', 'date_format:Y-m-d H:i'], 'profissional' => ['required', 'integer', 'min:1'],
+        ])->validate();
+        try {
+            $novo = $this->tres->remarcar($a, (string) $d['inicio'], (int) $d['profissional']);
+        } catch (ValidationException $e) {
+            $motivo = ($e->errors()['agenda'][0] ?? null) === 'fora_do_prazo' ? 'fora_do_prazo' : 'ocupado';
+
+            return redirect()->to($this->confirmacao->link($a))->with('fisio_confirmacao_resultado', $motivo);
+        }
+
+        return redirect()->to($this->confirmacao->link($novo))->with('fisio_confirmacao_resultado', 'remarcado');
+    }
 
     public function show(Request $request, int $consulta): Response
     {
@@ -74,6 +105,10 @@ class ConfirmacaoConsultaController extends Controller
                 'confirmar' => $this->confirmacao->linkDaResposta($a, 'confirmar'),
                 'nao_vou' => $this->confirmacao->linkDaResposta($a, 'nao_vou'),
             ] : null,
+            // E1-06: até três horários para remarcar com um toque (qualquer profissional da equipe).
+            'remarcar' => $aberta ? $this->tres->opcoesDeRemarcar($a) : [],
+            // E1-03: "Como você está?" antes da consulta, se ainda não respondeu.
+            'escalas' => $this->escalas->aberta($a) && $this->escalas->daConsulta($a) === null ? $this->escalas->link($a) : null,
         ];
     }
 }

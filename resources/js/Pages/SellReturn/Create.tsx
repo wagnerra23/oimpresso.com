@@ -1,8 +1,9 @@
 // SellReturn/Create — "+ Nova devolução" (/sell-return/create), visita Inertia.
 // Etapa 1 do protótipo Devolução V3.2 (prototipo-ui/cowork/Wagner/devolucao-v3-2.html):
 // "Origem da devolução" no modo venda — escolher a venda finalizada que está voltando.
-// Só LÊ: escolhida a venda, o registro que já existe (/sell-return/add/{venda} →
-// SellReturn/Add) faz a devolução. Não grava, não calcula valor, não mexe em estoque.
+// Só LÊ: escolhida a venda, o registro das ocorrências (/vendas/devolucoes/venda/{venda} →
+// SellReturn/Ocorrencias/Registrar, ADR 0465) faz a devolução. Não grava, não calcula valor,
+// não mexe em estoque.
 //
 // Pedido [W] 2026-11-24: um clique na linha escolhe a venda e soma no totalizador, e dá
 // para escolher várias vendas do MESMO cliente. Cada venda segue sendo uma devolução (o
@@ -69,7 +70,7 @@ const fmtData = (valor: string): string => {
 const NAV_VENDAS = [
   { label: 'Vendas', href: '/sells', inertia: true },
   { label: 'Caixa do dia', href: '/vendas/caixa', inertia: true },
-  { label: 'Devoluções', href: '/sell-return', inertia: true },
+  { label: 'Devoluções', href: '/vendas/devolucoes', inertia: true },
 ];
 
 const FILTROS_NOTA = [
@@ -78,6 +79,8 @@ const FILTROS_NOTA = [
   { value: 'sem', label: 'Sem nota' },
 ];
 
+// O registro das ocorrências (ADR 0465, onda 1) aceita várias devoluções por venda, então a venda
+// que já tem devolução também é "Usar esta venda": o saldo por linha diz o que ainda pode voltar.
 const colunas: ColumnDef<VendaOrigem>[] = [
   { accessorKey: 'numero', header: 'Venda', meta: { mono: true }, cell: ({ row }) => <strong>{row.original.numero}</strong> },
   {
@@ -114,18 +117,18 @@ const colunas: ColumnDef<VendaOrigem>[] = [
     header: () => <span className="sr-only">Ações</span>,
     cell: ({ row }) => {
       const v = row.original;
-      // Visita Inertia → SellReturn/Add. A venda que já tem devolução abre a mesma tela, na edição.
+      // Visita Inertia → SellReturn/Ocorrencias/Registrar.
       return (
         // 12,5px e peso 600: o `.btn` do protótipo (`font: 600 12.5px`), não o `text-sm font-medium` do Button.
         <Button asChild variant="outline" size="sm" className="text-[12.5px] font-semibold">
           <Link
-            href={`/sell-return/add/${v.id}`}
+            href={`/vendas/devolucoes/venda/${v.id}`}
             // O clique no botão não pode também marcar a linha.
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
-            aria-label={v.devolucao_numero ? `Abrir a devolução da venda ${v.numero}` : `Usar a venda ${v.numero}`}
+            aria-label={`Usar a venda ${v.numero}`}
           >
-            {v.devolucao_numero ? 'Abrir devolução' : 'Usar esta venda'}
+            Usar esta venda
           </Link>
         </Button>
       );
@@ -155,11 +158,6 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
   const total = escolhidas.reduce((s, v) => s + (v.total || 0), 0);
 
   const alternar = (v: VendaOrigem) => {
-    // Venda que já tem devolução abre o registro dela; não entra na soma.
-    if (v.devolucao_numero) {
-      router.visit(`/sell-return/add/${v.id}`);
-      return;
-    }
     if (escolhida(v)) {
       setEscolhidas((atual) => atual.filter((e) => e.id !== v.id));
       return;
@@ -173,7 +171,7 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
     setEscolhidas((atual) => [...atual, v]);
   };
 
-  const linhasDaPagina = (vendas?.data ?? []).filter((v) => !v.devolucao_numero);
+  const linhasDaPagina = vendas?.data ?? [];
   const doCliente = (v: VendaOrigem) =>
     escolhidas.length === 0 ? true : v.contato_id === escolhidas[0]!.contato_id;
   const marcaveis = linhasDaPagina.filter(doCliente);
@@ -215,7 +213,7 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
           subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
           actions={
             <Button asChild variant="outline">
-              <Link href="/sell-return">Voltar às devoluções</Link>
+              <Link href="/vendas/devolucoes">Voltar às devoluções</Link>
             </Button>
           }
         />

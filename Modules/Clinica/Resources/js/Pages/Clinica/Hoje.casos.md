@@ -17,7 +17,7 @@ related_us: [US-CLIN-002, US-CLIN-007]
 | UC | O que defende | Peso | Teste |
 |---|---|---|---|
 | UC-CLIHOJ-01 | só os pacientes desta clínica | must | `ClinicaCompartilhamentoContratoTest` (C4-06) |
-| UC-CLIHOJ-02 | a Recepção vê só nomes | must | `ClinicaNiveisContratoTest` (C4-09) |
+| UC-CLIHOJ-02 | a Recepção vê só nomes | must | `ClinicaNiveisContratoTest` (C4-09) · `UsabilidadeU2ContratoTest` (U2-01) |
 | UC-CLIHOJ-03 | registro do supervisionado espera o aceite | must | `ClinicaNiveisContratoTest` (C4-10) |
 | UC-CLIHOJ-05 | menu por nível, até 6 itens | must | `UsabilidadeU2ContratoTest` (U2-01) · `e2e/u2/usabilidade-u2.spec.ts` (U2-01) |
 | UC-CLIHOJ-06 | a clínica é um espaço: ERP fora, também por URL | must | `UsabilidadeU2ContratoTest` (U2-01) |
@@ -32,7 +32,7 @@ related_us: [US-CLIN-002, US-CLIN-007]
 - **Status: 🧪**
 
 ## UC-CLIHOJ-02 · Recepção sem dado clínico · `must`
-- **Aceite:** Dado um atendimento registrado · Quando a Recepção abre o Hoje · Então vê o nome do paciente e nenhum texto clínico, e a ficha responde 403.
+- **Aceite:** Dado um atendimento registrado · Quando a Recepção abre o Hoje · Então vê o nome do paciente e nenhum texto clínico — nem o "· indicado" (de onde a pessoa veio) —, e a ficha responde 403.
 - **Status: 🧪**
 
 ## UC-CLIHOJ-03 · Pendente de aceite · `must`

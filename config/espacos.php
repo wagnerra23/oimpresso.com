@@ -38,7 +38,9 @@ $foraDoErp = [
     // PR U2 (refutação r2): as listas e buscas de contatos do ERP devolvem celular inteiro e endereço de
     // todo contato a qualquer usuário logado. No espaço, pessoa se acha pela busca do espaço (fonte do
     // módulo dono, com o portão dele); estas rotas respondem 404, também por XHR/JSON.
-    'contatos' => ['contacts', 'cliente', 'customer-group', 'get-contact-due', 'ledger-discount'],
+    // Seguimento (refutação r3): /check-mobile ("celular já cadastrado?") devolvia nomes por sufixo do
+    // número — também fica fora do espaço.
+    'contatos' => ['contacts', 'cliente', 'customer-group', 'get-contact-due', 'ledger-discount', 'check-mobile'],
 ];
 
 return [
@@ -62,7 +64,7 @@ return [
         // provam que o usuário pode ver o item; `sempre` dispensa a prova (tela do próprio espaço,
         // já protegida pelo pacote + permissão do Associacoes).
         // PR U2 (padrão "Navegação e usabilidade para todos"): no máximo 6 itens. Documentos, diretoria e
-        // financeiro simples moram em "Associação" (as abas do módulo); o Jurídico entra por "Direitos"
+        // Mensalidades moram em "Associação" (as abas do módulo); o Jurídico entra por "Direitos"
         // quando a pessoa só tem o Jurídico, e sempre pela aba Jurídico da ficha única.
         // `permissao` (opcional): além da prova do módulo, o usuário precisa de UMA dessas permissões.
         'menu' => [

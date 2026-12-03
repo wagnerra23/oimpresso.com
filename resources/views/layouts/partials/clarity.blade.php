@@ -7,6 +7,7 @@
       3. usuário autenticado
       4. user_type NÃO é superadmin nem user_oimpresso (Wagner não polui dataset)
       5. cookie consent LGPD presente com analytics=true (opt-in obrigatório)
+      6. empresa sem dado de saúde (AnaliseDeTerceiros: associação, clínica, VivaFibro — PR C1)
 
     Multi-tenant Tier 0 (ADR 0093): business_id vem de auth()->user()->business_id
     server-side via Blade. Custom tag no JS pro dashboard filtrar por cliente.
@@ -22,7 +23,8 @@
     $clarityEnabled = config('services.clarity.enabled')
         && config('services.clarity.project_id')
         && auth()->check()
-        && ! in_array(auth()->user()->user_type ?? null, ['superadmin', 'user_oimpresso'], true);
+        && ! in_array(auth()->user()->user_type ?? null, ['superadmin', 'user_oimpresso'], true)
+        && ! \App\Support\Saude\AnaliseDeTerceiros::bloqueada((int) (auth()->user()->business_id ?? 0));
 
     if ($clarityEnabled) {
         $consentRaw = request()->cookie(config('services.consent.cookie_name', 'oimpresso_consent_v1'));

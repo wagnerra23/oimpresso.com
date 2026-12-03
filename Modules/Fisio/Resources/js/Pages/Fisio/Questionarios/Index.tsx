@@ -246,7 +246,7 @@ export default function QuestionariosIndex({ instrumentos, bloqueados, pode_edit
   return (
     <div data-screen-label="Fisio · Questionários">
       <FisioAreaHeader
-        active="pacientes"
+        active="configuracoes"
         title="Questionários clínicos"
         subtitle="Você escolhe quais a clínica usa. Para ir pelo link do paciente, cole o texto da versão brasileira validada e confirme."
       />

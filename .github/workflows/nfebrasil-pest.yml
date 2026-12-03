@@ -328,6 +328,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/AcoesEscritaEntreEmpresasTest.php \
             Modules/Fiscal/Tests/Feature/BuscaEventosPermissaoTest.php \
             Modules/Fiscal/Tests/Feature/CertHealthCheckCommandTest.php \
+            Modules/Fiscal/Tests/Feature/CockpitAcoesDaLinhaTest.php \
             Modules/Fiscal/Tests/Feature/CockpitAtalhoNaturezasTest.php \
             Modules/Fiscal/Tests/Feature/CockpitCacheTest.php \
             Modules/Fiscal/Tests/Feature/CockpitControllerTest.php \
