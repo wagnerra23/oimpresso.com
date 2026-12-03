@@ -1306,7 +1306,9 @@
   gap: 6px;
   padding: 8px 12px;
   background: var(--fx-text);
-  color: white;
+  /* Tinta = a superfície: no escuro --fx-text clareia e o branco sumia (contraste 1,18,
+     medido 2026-12-02); com --fx-surface fica 11,47 no escuro e segue 17,14 no claro. */
+  color: var(--fx-surface);
   border-radius: 6px;
   font-size: var(--fs-3);
   font-weight: 500;
