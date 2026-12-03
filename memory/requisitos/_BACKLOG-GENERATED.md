@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1235 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1236 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -28,10 +28,10 @@
 | [`ComunicacaoVisual`](#comunicacaovisual) | 23 | 0 | 0 | 0 | 23 |
 | [`Connector`](#connector) | 21 | 0 | 0 | 0 | 20 |
 | [`Compras`](#compras) | 20 | 2 | 0 | 0 | 17 |
+| [`Associacoes`](#associacoes) | 19 | 0 | 6 | 0 | 3 |
 | [`Forja`](#forja) | 19 | 0 | 1 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
-| [`Associacoes`](#associacoes) | 18 | 0 | 5 | 0 | 3 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
@@ -1034,6 +1034,37 @@
 
 - **US-COM-019** — ~~Eager-load `->with(['contact','location'])` em `listarCompras().paginate()`~~ → REFUTADA (2026-07-03) _(`p2`)_
 
+## Associacoes
+
+
+### review
+
+- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-027** — Portal do associado no app e no navegador (C2 · Comercialização) — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
+
+### todo
+
+- **US-ASSOC-001** — Camada de dados da rede — **P0**
+- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
+- **US-ASSOC-029** — Meus profissionais: o associado convida e decide o que cada um vê — **P0**
+
+### planned
+
+- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
+
 ## Forja
 
 
@@ -1114,36 +1145,6 @@
 - **US-PONTO-011** — Fechar o append-only do ledger de banco de horas
 - **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
 - **US-PONTO-013** — Consertar as duas telas que nao persistem
-
-## Associacoes
-
-
-### review
-
-- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
-
-### todo
-
-- **US-ASSOC-001** — Camada de dados da rede — **P0**
-- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
-- **US-ASSOC-029** — Meus profissionais: o associado convida e decide o que cada um vê — **P0**
-
-### planned
-
-- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
-- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
 
 ## DiagnosticoFibro
 

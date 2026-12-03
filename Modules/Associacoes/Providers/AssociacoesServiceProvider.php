@@ -20,7 +20,13 @@ class AssociacoesServiceProvider extends ServiceProvider
             \Modules\Associacoes\Console\SemearRedeCommand::class,
             \Modules\Associacoes\Console\ImportarDocumentosCommand::class,
             \Modules\Associacoes\Console\DemoRedeCommand::class,
+            \Modules\Associacoes\Console\AvisosDoAssociadoCommand::class,
         ]);
+        // C2 (US-ASSOC-027): avisos do dia ao associado. O comando roda, mas só envia com
+        // `associacoes.avisos.ligado` e o aceite `whatsapp` de cada associado.
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+            $schedule->command('associacoes:avisos-whatsapp')->dailyAt('09:10')->environments(['live'])->withoutOverlapping();
+        });
     }
 
     public function register(): void

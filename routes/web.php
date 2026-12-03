@@ -491,6 +491,10 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
             Route::delete('consentimentos/{finalidade}', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'revogarConsentimento'])
                 ->where('finalidade', '[a-z_]{1,40}')
                 ->name('membro.consentimentos.destroy');
+            // C2 (US-ASSOC-027): o associado também DÁ a autorização pelo site, não só retira.
+            Route::post('consentimentos/{finalidade}', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'aceitarConsentimento'])
+                ->where('finalidade', '[a-z_]{1,40}')
+                ->name('membro.consentimentos.store');
             // PR C4 · ADR 0474: "Meus profissionais" (mesmo controller da rota do módulo).
             Route::get('profissionais', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'show'])
                 ->name('membro.profissionais.show');
@@ -503,6 +507,11 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
             Route::delete('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'revogar'])
                 ->whereNumber('id')->name('membro.profissionais.revogar');
         });
+    // C2 (US-ASSOC-027): o QR da carteirinha digital abre no site da rede, como o link do portal.
+    Route::get('associacoes/carteirinha/{codigo}', [\Modules\Associacoes\Http\Controllers\ConferirCarteirinhaController::class, 'show'])
+        ->where('codigo', '[A-Za-z0-9_\-]{1,120}\.[a-f0-9]{32}')
+        ->middleware('throttle:30,1')
+        ->name('carteirinha.conferir');
     // Seus Direitos + Guias Práticos: páginas geradas de resources/uniafibro/direitos/*.md.
     // O slug só aceita [a-z0-9-]; slug sem arquivo volta para /direitos (RUNBOOK §6).
     Route::get('/direitos', [\App\Http\Controllers\UniafibroConteudoController::class, 'indice'])

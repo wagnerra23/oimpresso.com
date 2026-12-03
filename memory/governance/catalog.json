@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1269,
-    "edges": 1710,
+    "nodes": 1272,
+    "edges": 1713,
     "by_node_type": {
       "module": 62,
       "table": 156,
       "adr": 164,
-      "component": 770,
-      "api": 117
+      "component": 772,
+      "api": 118
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 121,
+      "providesApi": 122,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 770,
+      "hasComponent": 772,
       "dependsOn": 209,
       "delegatesTo": 166,
       "migratesTo": 1,
@@ -1365,6 +1365,14 @@
       ]
     },
     {
+      "id": "api:/associacoes/carteirinha/{codigo}",
+      "type": "api",
+      "prefix": "/associacoes/carteirinha/{codigo}",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
       "id": "api:/associacoes/empresas",
       "type": "api",
       "prefix": "/associacoes/empresas",
@@ -2325,11 +2333,18 @@
       "desc": "lista de associadas com celular mascarado, cadastro pelo contato do núcleo, desligamento e retirar autorização opcional (onda 4) — US-ASSOC-003"
     },
     {
-      "id": "component:Associacoes/CarteirinhaController",
+      "id": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
       "type": "component",
       "module": "Associacoes",
-      "name": "CarteirinhaController",
-      "desc": "carteirinha digital da associada"
+      "name": "AvisosDoAssociado + AvisosDoAssociadoCommand",
+      "desc": "avisos por WhatsApp (prazos do Direitos, consultas, etapa do laudo) só com o aceite whatsapp, pelo contrato AvisaClienteWhatsapp; desligado por padrão — C2, US-ASSOC-027"
+    },
+    {
+      "id": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CarteirinhaController + PedidoDeCarteirinha",
+      "desc": "a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite — US-ASSOC-019, US-ASSOC-027"
     },
     {
       "id": "component:Associacoes/Consentimentos",
@@ -2364,7 +2379,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "DossieController",
-      "desc": "dossiê privado da rede (ADR 0464 D4)"
+      "desc": "dossiê da associação (leis, verbas, documentos, projetos e a parte interna) — US-ASSOC-015/016"
     },
     {
       "id": "component:Associacoes/EmpresaDaAssociacao",
@@ -2406,7 +2421,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "PacienteDossieController",
-      "desc": "dossiê do paciente da associação"
+      "desc": "dossiê do paciente visto pela associação dele, saúde só com o aceite dossie_saude — US-ASSOC-020"
     },
     {
       "id": "component:Associacoes/PainelController + PendenciasDaRede",
@@ -2428,6 +2443,13 @@
       "module": "Associacoes",
       "name": "PortalAssociadaController",
       "desc": "área da associada por link + PIN, no site uniafibro.com.br e no endereço do app: ver os dados e revogar consentimento — ADR 0451 D6, US-ASSOC-005"
+    },
+    {
+      "id": "component:Associacoes/PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController",
+      "desc": "na área do associado: carteirinha digital com QR conferível em /associacoes/carteirinha/{codigo}, laudo da equipe (só situação e profissões que assinaram), guia de direitos e documentos — C2, US-ASSOC-027"
     },
     {
       "id": "component:Associacoes/PortalLinkController + PortalAssociadaService",
@@ -2455,7 +2477,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "RedePrivadaController",
-      "desc": "área privada da rede"
+      "desc": "biblioteca de leis, mapeamento e tarefas da administração do sistema (só superadmin) — US-ASSOC-015"
     },
     {
       "id": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
@@ -7124,7 +7146,7 @@
       "type": "component",
       "module": "TerapiaOcupacional",
       "name": "Diário de pacing",
-      "desc": "PortalPacienteController, TelessaudePacingController"
+      "desc": "PortalPacienteController"
     },
     {
       "id": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
@@ -7159,7 +7181,7 @@
       "type": "component",
       "module": "TerapiaOcupacional",
       "name": "TelessaudePacingController",
-      "desc": "termo de telessaúde e cota de pacing combinada pelo terapeuta"
+      "desc": "lado da TO do termo de telessaúde e da cota de pacing (US-TO-004/005)"
     },
     {
       "id": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
@@ -11254,7 +11276,13 @@
     },
     {
       "from": "module:Associacoes",
-      "to": "component:Associacoes/CarteirinhaController",
+      "to": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11344,6 +11372,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/PortalLinkController + PortalAssociadaService",
       "type": "hasComponent",
       "source": "contains"
@@ -11375,6 +11409,12 @@
     {
       "from": "module:Associacoes",
       "to": "api:/associacoes/associadas",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/carteirinha/{codigo}",
       "type": "providesApi",
       "source": "url_prefixes"
     },

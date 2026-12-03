@@ -29,6 +29,9 @@ use RuntimeException;
  * escrita.spec.ts, os dois últimos com todas as finalidades da config autorizadas. Cada link numa
  * associada própria: emitir de novo revoga o link anterior da mesma associada.
  *
+ * C2 (US-ASSOC-027): `celular`, lido por associado-c2.spec.ts (C2-07) — todas as finalidades
+ * autorizadas e o pedido da carteirinha na etapa 3, marcado pelo Service real.
+ *
  * Nunca roda em produção (mesma trava dos outros seeders Visreg).
  */
 class VisregAssociacoesPortalSeeder extends Seeder
@@ -74,6 +77,12 @@ class VisregAssociacoesPortalSeeder extends Seeder
         $filiacao = $this->associada('Associada E2E Filiacao');
         $this->consentimentos($revoga);
         $this->consentimentos($filiacao);
+        $celular = $this->associada('Associado E2E Celular');
+        $this->consentimentos($celular);
+        $pedido = 'Modules\\Associacoes\\Services\\PedidoDeCarteirinha';
+        if (class_exists($pedido) && Schema::hasTable('assoc_carteirinhas')) {
+            app($pedido)->registrar(1, (int) $celular->id, 3, 'Fixture do E2E: leve o encaminhamento da UBS.');
+        }
 
         $destino = storage_path('app/' . self::ARQUIVO);
         File::ensureDirectoryExists(dirname($destino));
@@ -83,6 +92,7 @@ class VisregAssociacoesPortalSeeder extends Seeder
             'trava' => $this->link($servico, $trava),
             'revoga' => $this->link($servico, $revoga),
             'filiacao' => $this->link($servico, $filiacao),
+            'celular' => $this->link($servico, $celular),
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
 
