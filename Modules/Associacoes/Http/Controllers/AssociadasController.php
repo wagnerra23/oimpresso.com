@@ -344,8 +344,10 @@ class AssociadasController extends Controller
         // (a associação é a controladora). Na empresa da plataforma, quem não representa a
         // associação (o superadmin, o Admin pelo Gate::before) não vê a linha: a plataforma vê só
         // o agregado, e o detalhe se vê entrando na empresa da associação (Modo Suporte).
+        // Exceção decidida pelo [W] em 2026-12-03: o superadmin da plataforma tem acesso geral.
         $daPropriaAssociacao = ! $this->acesso->ehEmpresaDaPlataforma($this->businessId($request));
-        $linhas = $linhas->filter(fn ($a) => $daPropriaAssociacao
+        $geral = ! $daPropriaAssociacao && $user->can('superadmin');
+        $linhas = $linhas->filter(fn ($a) => $daPropriaAssociacao || $geral
             || in_array((int) $a->associacao_id, $representadas, true))->values();
 
         // ADR 0470: situação da mensalidade, poucas consultas para a página inteira.
