@@ -230,7 +230,8 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
                     </td>
                     <td className="p-3 whitespace-nowrap">{ondeFica(e)}</td>
                     <td className="p-3"><Badge variant={e.nivel === null ? 'neutral' : 'info'}>{e.nivel === null ? 'A avaliar' : rotuloNivel(e.nivel)}</Badge></td>
-                    <td className="p-3">{e.alcance ?? <Text as="span" size="sm" tone="muted">ainda não</Text>}</td>
+                    {/* Sem data de abertura do CNPJ não se sabe o alcance: não é "ainda não" (AlcanceMrosc). */}
+                    <td className="p-3">{e.alcance ?? <Text as="span" size="sm" tone="muted">{e.sem_abertura ? 'sem data de abertura' : 'ainda não'}</Text>}</td>
                     <td className="p-3">
                       <Stack gap={0}>
                         <span><Badge variant={varianteContato(e.contato)}>{e.cliente ? 'cliente' : rotuloContato(e.contato)}</Badge></span>

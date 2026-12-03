@@ -40,7 +40,7 @@ interface Documento { id: number; tipo: string; descricao: string | null; valida
 interface ItemCaptacao { id: number; titulo: string; situacao: string; valor: number | null }
 interface BlocoGerente { chave: string; titulo: string; meta: string; origem: string; linhas: LinhaDossie[]; vazio: string; nota: string | null }
 interface Props {
-  associacao: { id: number; nome: string; sigla: string | null; cidade: string; uf: string; regiao: string | null; cnpj: string | null; fundada_em: string | null; situacao: string; plano: string | null };
+  associacao: { id: number; nome: string; sigla: string | null; cidade: string; uf: string; regiao: string | null; cnpj: string | null; fundada_em: string | null; cnpj_desde: string | null; cnpj_desde_origem: 'mapa' | 'ficha' | null; situacao: string; plano: string | null };
   leis: { federal: Lei[]; estadual: Lei[]; municipal: Lei[] };
   mrosc: Mrosc[];
   oportunidades: Oportunidade[];
@@ -143,8 +143,8 @@ function Verbas({ p }: { p: Props }) {
       <Card>
         <CardHeader><CardTitle>Tempo de CNPJ (MROSC)</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {!a.fundada_em ? (
-            <Vazio>Sem data de fundação na ficha: informe para o sistema calcular os prazos.</Vazio>
+          {!a.cnpj_desde ? (
+            <Vazio>Sem data de abertura do CNPJ: informe na ficha para o sistema calcular os prazos.</Vazio>
           ) : (
             <Grid fit="sm" gap={4}>
               {mrosc.map((m) => (
@@ -156,7 +156,11 @@ function Verbas({ p }: { p: Props }) {
               ))}
             </Grid>
           )}
-          <p className="text-xs text-muted-foreground">Lei 13.019/2014, art. 33, V, a. Fundada em {dataBR(a.fundada_em)}.</p>
+          <p className="text-xs text-muted-foreground">
+            Lei 13.019/2014, art. 33, V, a: conta da abertura do CNPJ.
+            {a.cnpj_desde && (a.cnpj_desde_origem === 'mapa' ? ` CNPJ aberto em ${dataBR(a.cnpj_desde)} (levantamento da plataforma).` : ` Data da ficha: ${dataBR(a.cnpj_desde)}.`)}
+            {a.fundada_em && a.fundada_em !== a.cnpj_desde ? ` Fundada em ${dataBR(a.fundada_em)}.` : ''}
+          </p>
         </CardContent>
       </Card>
       <Card>
@@ -379,7 +383,8 @@ function etiquetasDoRetrato(p: Props): EtiquetaDossie[] {
   const e: EtiquetaDossie[] = [
     a.situacao === 'ativa' ? { texto: 'Ativa', variante: 'success' } : a.situacao === 'em_adesao' ? { texto: 'Em adesão', variante: 'info' } : { texto: 'Desligada', variante: 'neutral' },
   ];
-  if (a.fundada_em) e.push({ texto: `CNPJ desde ${a.fundada_em.slice(0, 4)}`, variante: 'info' });
+  // Abertura do CNPJ (a do mapeamento, quando existe), não a fundação: é o que conta no MROSC.
+  if (a.cnpj_desde) e.push({ texto: `CNPJ desde ${a.cnpj_desde.slice(5, 7)}/${a.cnpj_desde.slice(0, 4)}`, variante: 'info' });
   if (faltam.length) e.push({ texto: `${faltam.length} documento${faltam.length === 1 ? '' : 's'} faltando`, variante: 'danger' });
   if (vencidas.length) e.push({ texto: `${vencidas.length} certid${vencidas.length === 1 ? 'ão vencida' : 'ões vencidas'}`, variante: 'danger' });
   if (aVencer.length) e.push({ texto: `${aVencer.length} certid${aVencer.length === 1 ? 'ão' : 'ões'} a vencer`, variante: 'warning' });
@@ -482,7 +487,8 @@ function DoGerente({ p }: { p: Props }) {
   const g = p.gerente;
   if (!g) return null;
   return (
-    <Stack gap={3} data-contract="dossie-gerente">
+    // print:hidden: o "Baixar PDF (A4)" vai para financiadores; o levantamento interno da plataforma não sai no papel.
+    <Stack gap={3} data-contract="dossie-gerente" className="print:hidden">
       <p className="text-sm font-semibold">
         Do {g.origem}
         {g.entidade_id !== null && (

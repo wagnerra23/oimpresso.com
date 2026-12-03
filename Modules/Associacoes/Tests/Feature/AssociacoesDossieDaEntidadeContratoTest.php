@@ -182,6 +182,7 @@ it('UC-ENTDOS-04 · oportunidades mapeadas: a contagem é a dos itens anotados',
 it('UC-ENTDOS-05 · pesquisa de nível: lê a pesquisa salva mais recente de interno.pesquisa', function () {
     $d = entdosMontar(['interno' => ['pesquisa' => [
         ['data' => '2026-11-01', 'nivel' => 0, 'itens' => ['estatuto' => true]],
+        // Chaves estáveis da PesquisaDeNivel (ADR 0477 D3: `ata`, `cnpj_ativo`…) ou o rótulo do item.
         ['data' => '2026-12-02', 'nivel' => 1, 'itens' => ['estatuto' => true, 'ata' => true, 'cnpj_ativo' => true, 'Experiência comprovada' => true, 'conta_bancaria' => true, 'cnes' => false], 'utilidade_publica' => 'nao'],
     ]]]);
     $b = entdosBloco($d, 'pesquisa');

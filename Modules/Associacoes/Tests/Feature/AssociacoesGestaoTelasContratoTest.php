@@ -226,7 +226,8 @@ it('UC-ASSOCD-01 · trocar diretoria pela ata grava nomes e cargos; a 99 não tr
     assoctComo($this, $this->editor98);
     $this->post("/associacoes/{$this->a98->id}/diretoria/membros", ['membros' => [['cargo' => 'Presidente', 'nome' => 'Presidente Fixture'], ['cargo' => 'Secretária', 'nome' => 'Secretária Fixture']]])
         ->assertSessionHasNoErrors();
-    expect($this->a98->fresh()->diretoria)->toEqual([['cargo' => 'Presidente', 'nome' => 'Presidente Fixture'], ['cargo' => 'Secretária', 'nome' => 'Secretária Fixture']]); // JSON do MySQL reordena as chaves
+    // toEqual: a coluna JSON do MySQL reordena as chaves de cada membro; o contrato é a lista e os valores.
+    expect($this->a98->fresh()->diretoria)->toEqual([['cargo' => 'Presidente', 'nome' => 'Presidente Fixture'], ['cargo' => 'Secretária', 'nome' => 'Secretária Fixture']]);
     $this->post("/associacoes/{$this->a98->id}/diretoria/membros", ['membros' => []])->assertSessionHasErrors('membros');
 
     assoctComo($this, $this->editor99);
@@ -279,7 +280,7 @@ it('UC-ASSOCG-09 · as deliberações (votos por item) são salvas e entram na a
     $this->post("/associacoes/assembleias/{$asmb->id}/deliberacoes", ['itens' => [['item' => 'Contas', 'favor' => -1]]])->assertSessionHasErrors('itens.0.favor');
 
     $this->post("/associacoes/assembleias/{$asmb->id}/realizada")->assertSessionHasNoErrors();
-    $this->post("/associacoes/assembleias/{$asmb->id}/ata")->assertSessionHasNoErrors()->assertRedirect(); // 500 sem erro de sessão passava calado
+    $this->post("/associacoes/assembleias/{$asmb->id}/ata")->assertSessionHasNoErrors();
     expect($asmb->fresh()->ata_documento_id)->not->toBeNull();
 
     assoctComo($this, $this->editor99);

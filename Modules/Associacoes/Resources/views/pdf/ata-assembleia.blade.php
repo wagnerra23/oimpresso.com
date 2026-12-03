@@ -37,13 +37,14 @@
 
     <p>
         Em {{ $quando }}, em {{ $assembleia->local }}, reuniram-se as associadas da {{ $associacao->nome }}
-        em Assembleia Geral {{ $tipo }}@if($edital), convocadas por edital publicado em {{ $edital }}@endif, conforme o estatuto.
+        {{-- Sem @if colado em palavra: o Blade só lê diretiva depois de espaço ou símbolo ("ativas@if" vira texto
+             e o @endif sobra — erro de sintaxe que derrubava a geração da ata). Os trechos opcionais são expressões. --}}
+        em Assembleia Geral {{ $tipo }}{{ $edital ? ', convocadas por edital publicado em '.$edital : '' }}, conforme o estatuto.
         Presentes {{ $quorum['presentes'] }} das {{ $quorum['ativas'] }} associadas ativas{{ $quorum['percentual'] !== null ? ' ('.$quorum['percentual'].'%)' : '' }},
         conforme a lista de presença anexa.
     </p>
     <p>
-        {{ $presidente ? 'A presidente, '.$presidente['nome'].', abriu os trabalhos' : 'A presidência abriu os trabalhos' }}
-        {{ $secretaria ? ' e convidou '.$secretaria['nome'].' para secretariar' : '' }}. Lida a ordem do dia, passou-se às deliberações:
+        {{ $presidente ? 'A presidente, '.$presidente['nome'].', abriu os trabalhos' : 'A presidência abriu os trabalhos' }}{{ $secretaria ? ' e convidou '.$secretaria['nome'].' para secretariar' : '' }}. Lida a ordem do dia, passou-se às deliberações:
     </p>
 
     <table>

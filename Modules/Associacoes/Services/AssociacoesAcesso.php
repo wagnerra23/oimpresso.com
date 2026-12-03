@@ -50,6 +50,29 @@ class AssociacoesAcesso
             ->hasThePermissionInSubscription($businessId, self::PACOTE, 'superadmin_package');
     }
 
+    /** @var array<string, bool> */
+    private array $memo = [];
+
+    /** Pedido a que o memo pertence (comparado por identidade). */
+    private ?object $memoDoPedido = null;
+
+    /**
+     * Memo da instância, válido só dentro do MESMO pedido. O controller (e este serviço injetado nele)
+     * fica preso na rota e sobrevive de um pedido para o outro no mesmo processo (testes, workers): com
+     * memo só na instância, uma ficha criada depois do primeiro pedido não mudava o papel da empresa e
+     * o alcance ficava velho (UC-ASSOCG-07). Trocou o pedido, o memo recomeça.
+     */
+    private function memo(string $tipo, int $businessId, \Closure $calcular): bool
+    {
+        $pedido = request();
+        if ($this->memoDoPedido !== $pedido) {
+            $this->memo = [];
+            $this->memoDoPedido = $pedido;
+        }
+
+        return $this->memo[$tipo.'.'.$businessId] ??= (bool) $calcular();
+    }
+
     /**
      * Superadmin fora da empresa de uma associação (ADR 0469): é quem vê o painel da plataforma,
      * cria fichas e gere vínculos. Dentro da empresa de uma associação o superadmin está em
@@ -73,12 +96,11 @@ class AssociacoesAcesso
             return false;
         }
 
-        // Sem cache na instância: o controller (e este serviço injetado nele) é reaproveitado entre
-        // requisições do mesmo processo, e uma resposta guardada ficava velha quando a empresa
-        // ganhava a segunda ficha — quem não representa continuava vendo tudo (UC-ASSOCG-07).
-        $fichas = DB::table('assoc_associacoes')->where('business_id', $businessId)->get(['empresa_id']);
+        return $this->memo('plataforma', $businessId, function () use ($businessId) {
+            $fichas = DB::table('assoc_associacoes')->where('business_id', $businessId)->get(['empresa_id']);
 
-        return $fichas->count() > 1 || $fichas->contains(fn ($f) => $f->empresa_id !== null);
+            return $fichas->count() > 1 || $fichas->contains(fn ($f) => $f->empresa_id !== null);
+        });
     }
 
     /**
@@ -92,11 +114,10 @@ class AssociacoesAcesso
             return false;
         }
 
-        // Sem cache na instância (mesma razão de ehEmpresaDaPlataforma).
-        return DB::table('assoc_associacoes')
+        return $this->memo('membro', $businessId, fn () => DB::table('assoc_associacoes')
             ->where('empresa_id', $businessId)
             ->where('business_id', '!=', $businessId)
-            ->exists();
+            ->exists());
     }
 
     /** Empresa do contexto: a da sessão (troca de empresa do superadmin) ou a do usuário. */

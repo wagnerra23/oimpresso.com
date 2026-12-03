@@ -44,8 +44,8 @@ related_us: [US-ASSOC-032]
 - **Status: 🧪**
 
 ## UC-ASSOCX-01 · MROSC pela Lei 13.019, art. 33, V, a · `must`
-- **Aceite:** Dado uma associação fundada em 12/03/2024 · Quando o dossiê é aberto em 02/12/2026 · Então Município (1 ano) e Distrito Federal (2 anos) aparecem liberados e Estado e União (3 anos) a partir de 12/03/2027. Corrige o Estado, que estava com 2 anos.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCX-01` (US-ASSOC-032).
+- **Aceite:** Dado uma associação fundada em 12/03/2024 · Quando o dossiê é aberto em 02/12/2026 · Então Município (1 ano) e Distrito Federal (2 anos) aparecem liberados e Estado e União (3 anos) a partir de 12/03/2027. Corrige o Estado, que estava com 2 anos. A data que conta é a **abertura do CNPJ**: com a ficha ligada a uma linha do mapeamento que tem a abertura (Receita), vale ela, e não a fundação gravada na ficha (ex.: fundada em 05/09/2023, CNPJ aberto em 12/03/2024 → Estado a partir de 12/03/2027, e a etiqueta diz "CNPJ desde 03/2024"); sem abertura no mapa, vale a data da ficha. A Prontidão usa a mesma data.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCX-01` (US-ASSOC-032); abertura do mapa × fundação em `CompletarDossiesContratoTest.php` — `UC-ASSOCX-01`.
 - **Status: 🧪**
 
 ## UC-ASSOCX-02 · alcance do dossiê [T0] · `must`
@@ -59,6 +59,6 @@ related_us: [US-ASSOC-032]
 - **Status: 🧪**
 
 ## UC-ASSOCX-04 · a associação vê só o que é dela [T0] · `must`
-- **Aceite:** Dado a associação Premium na empresa dela (99), com a ficha da plataforma (98) vinculada à 99 e ligada ao mapa · Quando a diretoria abre o dossiê · Então vêm só Liderança, Oportunidades e Pesquisa; nenhum texto de `obs`/`obsContato`, decisão, pontos de prioridade nem histórico de contatos sai no JSON, e não há link para a ficha da plataforma. Ativada sem compartilhar o diagnóstico, a pesquisa também some. Outra empresa (sem vínculo) não recebe nada do mapa.
+- **Aceite:** Dado a associação Premium na empresa dela (99), com a ficha da plataforma (98) vinculada à 99 e ligada ao mapa · Quando a diretoria abre o dossiê · Então vêm só Liderança, Oportunidades e Pesquisa; nenhum texto de `obs`/`obsContato`, decisão, pontos de prioridade nem histórico de contatos sai no JSON, e não há link para a ficha da plataforma. Ativada sem compartilhar o diagnóstico, a pesquisa também some. Oportunidade com "não divulgar" no texto (sem acento nem caixa) não sai: fica só "1 oportunidade reservada, veja com a plataforma" (o superadmin vê o texto). A seção inteira do Gerente não sai na impressão ("Baixar PDF (A4)" vai a financiadores). Outra empresa (sem vínculo) não recebe nada do mapa.
 - **Teste:** `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php` — `UC-ASSOCX-04` (US-ASSOC-032).
 - **Status: 🧪**

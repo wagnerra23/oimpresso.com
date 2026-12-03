@@ -176,8 +176,8 @@ it('UC-PAINEL-08 · o serviço do agregado não alcança tabela clínica nem nom
     }
     // Nenhum prefixo de tabela clínica, nem em SQL cru.
     foreach (['med_', 'psi_', 'nut_', 'ss_', 'ef_', 'to_', 'dr_', 'jr_', 'np_', 'fisio_', 'lc_membros', 'lc_metas'] as $prefixo) {
-        // `<x>_module` é a chave do pacote (ex.: fisio_module), não tabela — fica de fora.
-        expect($fonte)->not->toMatch('/[\'"`]'.preg_quote($prefixo, '/').'(?!module[\'"`])/');
+        // `fisio_module` & cia. são nomes de PACOTE (só sim/não do plano), não tabela: ficam de fora.
+        expect($fonte)->not->toMatch('/[\'"`]'.preg_quote($prefixo, '/').'(?![a-z]*module[\'"`])/');
     }
     // Do plano de cuidado, só COUNT: nenhuma coluna do plano sai do serviço.
     expect($fonte)->not->toMatch("/lc_planos'\\)[^;]*->(get|first|pluck\\('(titulo|paciente_id)')/s");

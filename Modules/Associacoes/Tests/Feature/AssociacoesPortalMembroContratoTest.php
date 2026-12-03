@@ -148,7 +148,8 @@ it('UC-AMB-04 · PIN certo abre Meus dados e os consentimentos', function () {
         ->and(collect($props['consentimentos'])->firstWhere('finalidade', 'whatsapp')['vigente'])->toBeTrue()
         ->and(collect($props['consentimentos'])->firstWhere('finalidade', 'associada')['revogavel'])->toBeFalse()
         // ADR 0469: não existe mais rede; o aceite `visivel_rede` não é oferecido no portal.
-        ->and(collect($props['consentimentos'])->pluck('finalidade')->all())->toBe(['associada', 'whatsapp', 'dossie_saude']); // dossie_saude: US-ASSOC-020 (#11816)
+        // US-ASSOC-020: `dossie_saude` (mostrar a saúde à associação) é finalidade oferecida desde então.
+        ->and(collect($props['consentimentos'])->pluck('finalidade')->all())->toBe(['associada', 'whatsapp', 'dossie_saude']);
 });
 
 it('UC-AMB-05 · revogar grava revoked_at e não apaga; o consentimento associada não se revoga aqui', function () {

@@ -119,7 +119,11 @@ it('UC-MAPA-04 · lista por prioridade; fora da fila no fim, sem posição; nada
         ->and($porId[$this->nucleo]['prioridade']['motivo'])->toBe('nucleo')
         ->and($porId[$this->nucleo]['posicao'])->toBeNull()
         ->and($porId[$this->naRede]['prioridade']['motivo'])->toBe('na_rede')
-        ->and($porId[$this->afibrovaco]['alcance'])->toBe('Município');
+        ->and($porId[$this->afibrovaco]['alcance'])->toBe('Município')
+        ->and($porId[$this->afibrovaco]['sem_abertura'])->toBeFalse()
+        // CNPJ sem data de abertura (como a ACPFA): sem alcance e marcada, para a lista não dizer "ainda não".
+        ->and($porId[$this->naRede]['alcance'])->toBeNull()
+        ->and($porId[$this->naRede]['sem_abertura'])->toBeTrue();
     // A ordem: posições crescentes e todos os de fora depois dos da fila.
     $posicoes = collect($props['entidades'])->pluck('posicao');
     $primeiroFora = $posicoes->search(null);

@@ -407,6 +407,8 @@ class EntidadesDaPlataforma
             // Só utilidade pública / cadastro estadual (vindos do Gerente) não é pesquisa feita: segue "a avaliar".
             'nivel' => ! isset($pesquisa['itens']) && ! isset($pesquisa['nivel']) ? null : (int) ($pesquisa['nivel'] ?? PesquisaDeNivel::avaliar((array) ($pesquisa['itens'] ?? []))['nivel']),
             'alcance' => implode(', ', array_map(fn ($a) => $a['rotulo'], array_filter($mrosc['ambitos'], fn ($a) => $a['pode']))) ?: null,
+            // Sem abertura do CNPJ (ou num formato que o AlcanceMrosc não entende) não há alcance a calcular.
+            'sem_abertura' => $mrosc['abertura'] === null,
             'mrosc' => $mrosc,
             'prioridade' => PrioridadeDaEntidade::calcular($entrada, $hoje),
         ];

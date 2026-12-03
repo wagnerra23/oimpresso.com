@@ -13,6 +13,7 @@ use Inertia\Response;
 use Modules\Associacoes\Entities\Assembleia;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
+use Modules\Associacoes\Services\AlcanceMrosc;
 use Modules\Associacoes\Services\MensalidadesDaAssociada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\BibliotecaDeLeis;
@@ -59,7 +60,8 @@ class DossieController extends Controller
         abort_if(! $rede && CobrancaVivaFibro::suspensa($biz), 403, 'O plano Premium está suspenso. Fale com a VivaFibro para regularizar.');
         $uf = (string) ($a->getAttribute('uf') ?: 'SC');
         $catalogo = ProntidaoDaRede::catalogo();
-        $prontidao = $this->prontidao->calcular($biz, [(int) $a->id])[0] ?? null;
+        $desde = $this->cnpjDesde($a);
+        $prontidao = $this->prontidao->calcular($biz, [(int) $a->id], null, $desde['origem'] === 'mapa' ? [(int) $a->id => (string) $desde['data']] : [])[0] ?? null;
 
         return Inertia::render('Associacoes/Dossie', [
             'associacao' => [
@@ -71,6 +73,9 @@ class DossieController extends Controller
                 'regiao' => $a->regiao,
                 'cnpj' => $a->cnpj,
                 'fundada_em' => $a->fundada_em?->toDateString(),
+                // Tempo de CNPJ (MROSC): abertura do CNPJ do mapeamento ligado, senão a data da ficha.
+                'cnpj_desde' => $desde['data'],
+                'cnpj_desde_origem' => $desde['origem'],
                 'situacao' => (string) $a->situacao,
                 'plano' => $a->getAttribute('plano'),
             ],
@@ -78,7 +83,7 @@ class DossieController extends Controller
             'cobranca' => $rede ? $this->cobranca->resumo($biz, (int) $a->id) : null,
             // Biblioteca central: uma só, mesmo quando a associação é uma empresa própria.
             'leis' => $this->leis->daAssociacao(BibliotecaDeLeis::empresaCentral() ?? $biz, (string) $a->cidade, $uf),
-            'mrosc' => self::mrosc($a->fundada_em ? CarbonImmutable::parse($a->fundada_em) : null),
+            'mrosc' => self::mrosc($desde['data'] !== null ? CarbonImmutable::parse($desde['data']) : null),
             'oportunidades' => collect($prontidao['oportunidades'] ?? [])->map(fn ($o) => $o + [
                 'com_quem' => (string) ($catalogo['oportunidades'][$o['chave']]['com_quem'] ?? ''),
                 'base' => (string) ($catalogo['oportunidades'][$o['chave']]['base'] ?? ''),
@@ -96,6 +101,25 @@ class DossieController extends Controller
             // Blocos do Gerente de Associações (plataforma), filtrados pelo papel de quem abre.
             'gerente' => $this->gerenteDaFicha($a, $rede),
         ]);
+    }
+
+    /**
+     * Desde quando conta o CNPJ (Lei 13.019/2014, art. 33, V, a). Vale a ABERTURA DO CNPJ: a da linha do
+     * mapeamento ligada a esta ficha ({@see GerenteNoDossie::linhaDaAssociacao}, levantada na Receita)
+     * quando existe; senão a data da ficha. A ficha pode trazer a fundação (ex.: AGFESC fundada em
+     * 05/09/2023, CNPJ aberto em 12/03/2024) — por isso a origem vai junto, para o rótulo dizer qual é.
+     *
+     * @return array{data: ?string, origem: ?string}
+     */
+    private function cnpjDesde(Associacao $a): array
+    {
+        $linha = $this->gerente->linhaDaAssociacao($a);
+        $abertura = $linha !== null ? AlcanceMrosc::abertura(is_scalar($linha->abertura ?? null) ? (string) $linha->abertura : null) : null;
+        if ($abertura !== null) {
+            return ['data' => $abertura['data']->format('Y-m-d'), 'origem' => 'mapa'];
+        }
+
+        return $a->fundada_em !== null ? ['data' => $a->fundada_em->toDateString(), 'origem' => 'ficha'] : ['data' => null, 'origem' => null];
     }
 
     /** @return array<string, mixed>|null */
