@@ -228,11 +228,15 @@ describe('PageHeaderTabs — tone="prototype" (opt-in, só quem pede)', () => {
     }
   });
 
-  it('CONTROLE: sem `tone` (e com `tone="default"`) nada muda — as outras telas ficam no DS', () => {
+  it('CONTROLE: sem `tone` (e com `tone="default"`) ativa e contador ficam no DS; inativa já é `--text-dim`', () => {
     for (const tone of [undefined, 'default'] as const) {
       const { ativa, inativa } = renderTom(tone);
       expect(ativa.className).toMatch(/(^|\s)text-foreground(\s|$)/);
-      expect(inativa.className).toMatch(/(^|\s)text-muted-foreground(\s|$)/);
+      // Aba inativa `--text-dim` também SEM `tone` desde 2026-12-03: todas as âncoras (TabBar do
+      // DS, `.cli-moduletopnav-tab`, `.gov-tab`, `.fin-subnav-tab`) a pedem. Antes era
+      // `text-muted-foreground` — reescrito, não desligado (UI-0029).
+      expect(inativa.className).toMatch(/(^|\s)text-\[var\(--text-dim\)\](\s|$)/);
+      expect(inativa.className).not.toMatch(/(^|\s)text-muted-foreground(\s|$)/);
       expect(inativa.querySelector<HTMLElement>('span.rounded-full')!.style.backgroundColor).toBe(BADGE_INATIVO.bg);
       for (const aba of [ativa, inativa]) {
         expect(aba.querySelector<HTMLElement>('span.rounded-full')!.className).not.toMatch(/(^|\s)py-px(\s|$)/);
