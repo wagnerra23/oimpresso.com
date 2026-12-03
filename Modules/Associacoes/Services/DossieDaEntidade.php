@@ -305,7 +305,7 @@ final class DossieDaEntidade
             $linhas[] = ['titulo' => 'Tem homens no grupo', 'sub' => is_bool($homens) ? ($sim ? 'Sim' : 'Não') : (string) $homens, 'selo' => $sim ? 'sim' : 'não', 'variante' => $sim ? 'success' : 'neutral'];
         }
         $data = self::data($p['data'] ?? null);
-        $nivel = isset($p['nivel']) && $p['nivel'] !== '' && $p['nivel'] !== null ? 'nível '.$p['nivel'] : null;
+        $nivel = isset($p['nivel']) && $p['nivel'] !== '' ? 'nível '.$p['nivel'] : null;
 
         return self::bloco('pesquisa', 'Pesquisa de nível', implode(' · ', array_filter([$data?->format('d/m/Y'), $nivel])) ?: 'pesquisa salva',
             'sua pesquisa', $linhas, 'A pesquisa salva não tem itens marcados.');
@@ -354,7 +354,7 @@ final class DossieDaEntidade
     private static function blocoLeis(array $leis, string $uf, string $cidade): array
     {
         $linhas = [];
-        $federais = array_values((array) ($leis['federal'] ?? []));
+        $federais = (array) ($leis['federal'] ?? []);
         $temMrosc = false;
         foreach (array_slice($federais, 0, self::MAX_FEDERAIS) as $l) {
             $temMrosc = $temMrosc || str_contains(preg_replace('/\D/', '', (string) ($l['numero'] ?? '')), '13019');
@@ -366,7 +366,7 @@ final class DossieDaEntidade
         }
         $nomeUf = self::UFS[$uf] ?? ($uf !== '' ? $uf : 'estado não informado');
         foreach ([['estadual', 'Leis de '.$nomeUf], ['municipal', 'Leis de '.($cidade !== '' ? $cidade : 'cidade não informada')]] as [$nivel, $rotulo]) {
-            $doNivel = array_values((array) ($leis[$nivel] ?? []));
+            $doNivel = (array) ($leis[$nivel] ?? []);
             if ($doNivel === []) {
                 $linhas[] = ['titulo' => $rotulo, 'sub' => 'A levantar na biblioteca', 'selo' => $nivel, 'variante' => 'warning'];
             }
