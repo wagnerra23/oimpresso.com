@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1232,
-    "edges": 1666,
+    "nodes": 1233,
+    "edges": 1667,
     "by_node_type": {
       "module": 61,
       "table": 156,
       "adr": 162,
-      "component": 740,
+      "component": 741,
       "api": 113
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 117,
       "charteredByAdr": 30,
       "governedByAdr": 101,
-      "hasComponent": 740,
+      "hasComponent": 741,
       "dependsOn": 204,
       "delegatesTo": 163,
       "migratesTo": 1,
@@ -4960,6 +4960,13 @@
       "desc": "CasosController"
     },
     {
+      "id": "component:Juridico/EscritorioProvasController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioProvasController",
+      "desc": "provas do caso do escritório: envio com sha256 e download com registro de acesso (US-JURIDICO-016)"
+    },
+    {
       "id": "component:Juridico/Instalação 1-clique, pacote e menu",
       "type": "component",
       "module": "Juridico",
@@ -4978,7 +4985,7 @@
       "type": "component",
       "module": "Juridico",
       "name": "Modo escritório",
-      "desc": "EscritorioController, EscritorioProvasController, ADR 0468"
+      "desc": "EscritorioController, ADR 0468"
     },
     {
       "id": "component:Juridico/Prazos processuais e administrativos",
@@ -15759,6 +15766,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Caixa de casos do advogado e perfil OAB",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioProvasController",
       "type": "hasComponent",
       "source": "contains"
     },
