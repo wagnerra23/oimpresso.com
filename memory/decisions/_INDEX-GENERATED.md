@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **482** arquivos · **467** números únicos · máx **0479**
-- **ADRs ATIVOS (lifecycle ativo): 434** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 407 · proposto 33 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 434 · substituido 28 · arquivado 20
+- **484** arquivos · **469** números únicos · máx **0481**
+- **ADRs ATIVOS (lifecycle ativo): 436** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 408 · proposto 34 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 436 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (482)
+## Todas as ADRs (484)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -521,3 +521,5 @@ _(nenhuma)_
 | 0477 | aceito | ativo | decision | Plataforma · Entidades: prioridade de contato das 221 entidades mapeadas, ficha, |
 | 0478 | aceito | ativo | decision | Rascunho de laudo pela IA só vira laudo com revisão e assinatura do profissional |
 | 0479 | proposto | ativo | decision | Usabilidade dos três públicos: espaço da clínica por nível, busca de pessoas, ap |
+| 0480 | aceito | ativo | decision | Revoga a trava de >10 arquivos em memory/requisitos (ledger GT-G5): refutar lote |
+| 0481 | proposto | ativo | decision | /check-mobile fora dos espaços, só número completo e nomes só para quem vê conta |

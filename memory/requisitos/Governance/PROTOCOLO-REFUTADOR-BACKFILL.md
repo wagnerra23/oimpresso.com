@@ -3,17 +3,20 @@ id: requisitos-governance-protocolo-refutador-backfill
 status: active
 owner: "[W] Wagner"
 module: Governance
-updated_at: "2026-09-06"
+updated_at: "2026-12-03"
 ---
 
 # PROTOCOLO-REFUTADOR-BACKFILL — verificação adversarial de lotes IA (GT-G5)
 
 > **Regra de ouro do backfill** ([plano-mãe SDD §1](../../sessions/2026-06-12-plano-reestruturacao-sdd-ondas-paralelas.md)): todo lote gerado por IA passa por refutação adversarial **ANTES** do merge. Sem entry no ledger, merge proibido.
+> **REVOGADO em 2026-12-03 (owner [W]) — ver §1 e §2.7.** O resto deste protocolo (como fazer uma refutação, schema da entry, workflow `refutador-gt-g5`) fica como referência para quando o gerente/revisor decidir refutar.
 > **Por quê:** com lotes IA preenchendo memória canônica em massa (anchors `Implementado em` nos 57 SPECs, BRIEFINGs destilados, filas de triage), um gerador que alucina envenena a fonte de verdade que todas as sessões futuras leem. O refutador é a vacina; o ledger é o registro auditável de que ela foi aplicada.
 
 ## 1. Escopo — o que é "PR-de-lote"
 
 PR que **adiciona/modifica >10 arquivos em `memory/requisitos/**`** e cujo conteúdo foi gerado por IA em batch. Cobre os lotes das ondas SA-A5 (anchor-backfill), KL-E3 (BRIEFINGs destilados) e qualquer fila/triage gerada em massa. PRs pequenos (≤10 arquivos) ou 100% humanos não exigem entry — mas o scan PII (§4 item 5) é recomendado sempre.
+
+> **Revogado pelo dono (2026-12-03 · owner [W]):** a regra de >10 arquivos deixou de valer porque cada regra agora fica em arquivo próprio; a refutação adversarial passa a ser decisão do gerente/revisor, não trava automática do CI. O passo `ledger-check … --enforce` saiu do Governance Gate; nenhum PR é barrado pela contagem de arquivos em `memory/requisitos/**`. O texto acima fica como registro histórico.
 
 ## 2. Protocolo (passo a passo, na ordem)
 
@@ -24,6 +27,7 @@ PR que **adiciona/modifica >10 arquivos em `memory/requisitos/**`** e cujo conte
 5. **Amostragem:** anchors (paths, `Implementado em`, US-ids) = **100%** dos itens; prosa destilada (BRIEFINGs, resumos) = **≥30%** dos arquivos do lote, seleção aleatória com seed declarada na evidência.
 6. **Critério de aceite:** `backfill_error_rate = erros_confirmados / itens_verificados < 2%`. Se ≥2% → lote **REPROVADO inteiro**: volta pro gerador, corrige, e o refutador re-verifica o lote todo de novo (não só os itens errados — erro sistemático de prompt costuma estar espalhado).
 7. **Entry no ledger** `governance/sdd-verification-ledger.json` adicionada no MESMO PR do lote, antes do merge. Ledger é **append-only** (corrigir = nova entry, nunca editar a antiga).
+   > **Revogado pelo dono (2026-12-03 · owner [W]):** a regra de >10 arquivos deixou de valer porque cada regra agora fica em arquivo próprio; a refutação adversarial passa a ser decisão do gerente/revisor, não trava automática do CI. A entry deixa de ser exigida para o merge; quando a refutação for feita, registrá-la continua sendo o caminho (append-only, nenhuma entry existente é apagada), e `node scripts/governance/ledger-check.mjs --pr <N>` valida o formato dela.
 
 ## 3. Checklist do refutador (copiar pro artefato de evidência)
 
@@ -128,12 +132,12 @@ sessão fresca **funcionou na prática** no exato caso que motivou a emenda.
 
 ## 5. Enforcement — ledger-check.mjs
 
-`node scripts/governance/ledger-check.mjs --pr <N> [--base origin/main] [--head HEAD] [--enforce] [--json]`
+`node scripts/governance/ledger-check.mjs --pr <N> [--ledger <path>] [--json]`
 
-- Detecta PR-de-lote (>10 arquivos em `memory/requisitos/**` no diff base...head) e exige entry válida no ledger pro PR.
+- **Desde 2026-12-03 (revogação [W], §1):** não há gatilho por contagem nem modo `--enforce`, e o script não roda no CI. Ele só valida a entry registrada voluntariamente para o PR: sem entry → nada a validar (exit 0); entry válida → exit 0; entry com problema → exit 1.
 - Valida TODAS as regras do §4 (modelo, amostra, error_rate, PII, sessão fresca, veredito).
-- **Nasce ADVISORY** (sem `--enforce` sempre sai 0, só imprime aviso) — regra "gates novos nascem advisory". Fase 2 do plano-mãe pluga no workflow do scorecard; promoção a required segue o calendário de promoções (máx 1/semana).
-- `--files-from <txt>` e `--ledger <path>` existem pra simulação/selftest (GT-G6) sem tocar git nem o ledger canônico.
+- `--ledger <path>` existe pra simulação/selftest (GT-G6) sem tocar o ledger canônico; `--juiz-report` segue como medição (exit 0 sempre).
+- _Histórico:_ nasceu advisory, foi promovido a `--enforce` no job umbrella em 2026-07-04 e removido em 2026-12-03.
 
 ## 6. Anti-gaming
 
@@ -159,19 +163,19 @@ Workflow({ scriptPath: ".claude/workflows/refutador-gt-g5.js",
 
 | Passo do §2 | O que o workflow faz por invocação (= UMA rodada) |
 |---|---|
-| §2.1 lote | agente mecânico lista `git diff --name-only <base>...HEAD -- memory/requisitos`; ≤10 arquivos → sai sem gastar refutador (o gate nem dispara; `args.forcar` roda mesmo assim) |
+| §2.1 lote | agente mecânico lista `git diff --name-only <base>...HEAD -- memory/requisitos`; ≤10 arquivos → sai sem gastar refutador (piso de custo do workflow, não trava do CI; `args.forcar` roda mesmo assim) |
 | §2.2 sessão fresca | **um** agente refutador por rodada, **sempre instância nova**, proibido de abrir `memory/sessions/*refutacao*`; se declarar que abriu, a rodada é descartada |
 | §2.3 tier | modelo do refutador = o máximo disponível (`fable` por default — o `ledger-check` aceita igualdade gerador/refutador só no tier máximo) |
 | §2.4 prompt | prompt adversarial canônico, itens 1–6: âncora existe em main · âncora não revogada no charter e lida pelo leitor real · Ação × veredito da prosa + afirmação sobre código com linha · célula íntegra · máquina derivada (`--check` com rc literal) · scan PII com controle positivo 7/7 |
 | §2.5 amostra | `anchors` = 100%; `prosa` = ≥30% com seed determinística declarada (8 chars do HEAD sha) |
 | §2.6 aceite | **calculado pela máquina** (`erros/itens`, < 2%, `pii_hits = 0`, controles 7/7) — o adjetivo do agente não vence a conta. Reprovado → devolve `refutados[{arquivo, item, evidencia}]` ao chamador e **PARA**: o conserto é do gerador/humano, o workflow **não edita o lote**; só repete quando reinvocado com `args.resume: true` (lê as rodadas já gravadas pelas caudas das evidências e roda a próxima; `maxRodadas` é o teto acumulado) |
-| §2.7 ledger | aprovado → monta a entry no formato da do PR #6897 (`gerador`/`refutador` com modelo real, `sessao_fresca: true`, `trajetoria` com todas as rodadas), um agente mecânico faz o **append** e roda `node scripts/governance/ledger-check.mjs --pr <N> --base <base> --head HEAD --enforce`; a saída volta colada no resultado e a entry gravada é conferida campo a campo contra a montada |
+| §2.7 ledger | aprovado → monta a entry no formato da do PR #6897 (`gerador`/`refutador` com modelo real, `sessao_fresca: true`, `trajetoria` com todas as rodadas), um agente mecânico faz o **append** e roda `node scripts/governance/ledger-check.mjs --pr <N>` (valida a entry; sem `--enforce` desde a revogação de 2026-12-03); a saída volta colada no resultado e a entry gravada é conferida campo a campo contra a montada |
 
 Evidência de cada rodada: `memory/sessions/<data>-refutacao-gt-g5-lote-<pr>-r<N>.md`
 (schema `session.schema.json`, sem valor em reais, termina num bloco `json` com o recibo).
 
 **Custo (medido 2026-09-06):** ~330–400k tokens por rodada do refutador. Compensa só para
-lote > 10 arquivos — abaixo disso o `ledger-check` nem exige entry.
+lote > 10 arquivos (piso de custo; desde 2026-12-03 nenhum PR é barrado pela contagem — refutar é decisão do gerente/revisor).
 
 **Selftest hermético:** `node scripts/governance/refutador-gt-g5-workflow.test.mjs` embrulha o
 arquivo vivo com um dublê de `agent()` (zero agentes/rede/git) e trava as partes puras (parse do

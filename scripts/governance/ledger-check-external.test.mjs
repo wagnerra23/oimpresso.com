@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // ledger-check-external.test.mjs — contrato do gerador NÃO-Anthropic (emenda 2026-07-30).
 //
-// POR QUE ESTE TESTE EXISTE: o `ledger-check --enforce` roda dentro do job umbrella
-// REQUIRED. Afrouxar a regra de tier é mexer em gate que morde, e os modos de falha são
-// simétricos:
+// POR QUE ESTE TESTE EXISTE: o `ledger-check` valida a entry de refutação registrada no
+// ledger (desde 2026-12-03 fora do CI — a trava de >10 arquivos foi revogada por [W]; a
+// refutação é decisão do gerente/revisor). Afrouxar a regra de tier segue sendo mexer no
+// que a entry prova, e os modos de falha são simétricos:
 //   (a) FROUXO DEMAIS — qualquer string vira "gerador externo" e o campo de modelo perde
 //       sentido; ou um refutador fraco (haiku/sonnet) passa a validar lote externo, que é
 //       exatamente a correlação de erros que a regra de 2026-07-01 existe pra impedir.
@@ -37,9 +38,6 @@ const naoInclui = (hay, needle, m) => {
 
 const tmp = mkdtempSync(join(tmpdir(), 'ledger-external-'));
 
-// 11 arquivos > threshold 10 → é PR-de-lote (mesma forma da fixture do gate-selftest).
-const FILES = join(tmp, 'files.txt');
-writeFileSync(FILES, Array.from({ length: 11 }, (_, i) => `memory/requisitos/DemoMod/doc-${i}.md`).join('\n'));
 
 const base = {
   pr: 9998, lote_id: 'lote-externo', data: '2026-07-30', tipo: 'anchors',
@@ -55,7 +53,7 @@ function roda(entry) {
   // e aí toda asserção de ausência-de-string passa por não-execução (LC-13). A guarda
   // contra isso é o `exigeQueTenhaLido` abaixo, obrigatório em todo caso.
   writeFileSync(p, JSON.stringify({ entries: [{ ...base, ...entry }] }, null, 2));
-  const r = spawnSync(process.execPath, [SCRIPT, '--pr', '9998', '--files-from', FILES, '--ledger', p, '--enforce'], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [SCRIPT, '--pr', '9998', '--ledger', p], { encoding: 'utf8' });
   const out = `${r.stdout}${r.stderr}`;
   exigeQueTenhaLido(out);
   return out;

@@ -34,7 +34,7 @@ Ser a primeira tela da diretoria de uma associação: o que importa hoje, num to
 - Primeiro uso guiado em 4 passos (diretoria e estatuto · trazer associados · convidar profissionais · enviar o link do portal) que marcam sozinhos, pelo dado — UC-INICIO-02.
 - Bloco vazio diz o próximo passo e traz o botão — UC-INICIO-03.
 - Só a empresa da sessão — UC-INICIO-04.
-- É a porta do espaço da associação: menu só com Início, Associados, Saúde, Direitos, Jurídico, Captação, Documentos e Financeiro; Vendas, Fiscal, Estoque e Produção fora do menu e do endereço — UC-INICIO-05, UC-INICIO-06.
+- É a porta do espaço da associação: menu só com Início, Associados, Saúde, Direitos, Captação e Associação (até 6 itens; Documentos e Mensalidades nas abas de Associação; o Jurídico entra por Direitos) — ADR 0479; Vendas, Fiscal, Estoque e Produção fora do menu e do endereço — UC-INICIO-05, UC-INICIO-06.
 
 ## Non-Goals — Features (NÃO faz)
 

@@ -1,11 +1,11 @@
 export const meta = {
   name: 'refutador-gt-g5',
-  description: 'Refutação adversarial GT-G5 de um PR-de-lote IA: 1 refutador (instância NOVA, sessão fresca, tier máximo) por rodada com o prompt canônico; reprovado → devolve os refutados e PARA (o conserto é do gerador/humano); aprovado → entry no ledger + ledger-check --enforce',
-  whenToUse: 'PR que toca >10 arquivos em memory/requisitos/** gerado por IA (PROTOCOLO-REFUTADOR-BACKFILL §1). Caminho executável do §2 do protocolo. Re-invocar com args.resume=true depois de consertar o lote.',
+  description: 'Refutação adversarial GT-G5 de um PR-de-lote IA: 1 refutador (instância NOVA, sessão fresca, tier máximo) por rodada com o prompt canônico; reprovado → devolve os refutados e PARA (o conserto é do gerador/humano); aprovado → entry no ledger + ledger-check (valida a entry)',
+  whenToUse: 'Quando o gerente/revisor decidir refutar um lote IA (a trava automática de >10 arquivos foi revogada em 2026-12-03 por [W] — PROTOCOLO-REFUTADOR-BACKFILL §1). Caminho executável do §2 do protocolo. Re-invocar com args.resume=true depois de consertar o lote.',
   phases: [
     { title: 'Escopo', detail: 'lista o lote (git diff base...HEAD -- memory/requisitos) + shas + data; em resume, colhe as rodadas já registradas' },
     { title: 'Refutar', detail: '1 agente refutador NOVO por rodada, proibido de abrir evidências anteriores, escreve memory/sessions/<data>-refutacao-gt-g5-lote-<pr>-r<N>.md' },
-    { title: 'Registrar', detail: 'só se aprovado: entry no ledger (append) + node scripts/governance/ledger-check.mjs --enforce' },
+    { title: 'Registrar', detail: 'só se aprovado: entry no ledger (append) + node scripts/governance/ledger-check.mjs --pr <pr>' },
   ],
 }
 // ─────────────────────────────────────────────────────────────────────────────
@@ -38,15 +38,15 @@ export const meta = {
 //                 (gerador/refutador com modelo real · sessao_fresca:true · trajetoria com
 //                 TODAS as rodadas), um agente mecânico faz o append em
 //                 governance/sdd-verification-ledger.json e roda
-//                 `node scripts/governance/ledger-check.mjs --pr <pr> --base <base> --head HEAD --enforce`;
+//                 `node scripts/governance/ledger-check.mjs --pr <pr>` (valida a entry);
 //                 a saída volta colada no resultado. A entry gravada é comparada
 //                 campo-a-campo com a montada (entryIgual) — transcrição não vale.
 //
 // CUSTO (medido 2026-09-06, PR #6897, 9 rodadas manuais): cada rodada do refutador custou
 // ~330–400k tokens (fable, lote de 16–27 arquivos, 62–141 itens). O loop só compensa para
-// lote > 10 arquivos em memory/requisitos/** — abaixo disso o ledger-check nem dispara
-// (threshold do §1) e este workflow sai no Escopo sem gastar refutador (a menos de
-// `args.forcar`).
+// lote > 10 arquivos em memory/requisitos/** — abaixo disso este workflow sai no Escopo sem
+// gastar refutador (a menos de `args.forcar`). É piso de CUSTO deste workflow, não trava do CI
+// (a trava de >10 arquivos no Governance Gate foi revogada em 2026-12-03 por [W]).
 //
 // args = {
 //   pr: 6897,                 // obrigatório — número do PR do lote
@@ -80,7 +80,7 @@ const A = (() => {
 })()
 
 const MODELO_ID = { fable: 'claude-fable-5-1', mythos: 'claude-mythos-5-1', opus: 'claude-opus-5', sonnet: 'claude-sonnet-5', haiku: 'claude-haiku-4-5-20251001' }
-const THRESHOLD_LOTE = 10   // §1 do protocolo — o mesmo do ledger-check (--threshold default)
+const THRESHOLD_LOTE = 10   // piso de custo do workflow (o gatilho do CI por contagem foi revogado em 2026-12-03 [W])
 const ACEITE_ERROR_RATE = 2 // §2.6 — aceite < 2%
 const PII_PADROES = 7       // CPF pontuado · CPF cru · CNPJ · telefone BR · telefone cru · e-mail · valor em reais
 
@@ -233,7 +233,7 @@ function selftest() {
   ok(calcErrorRate(10, 11) === null, 'calcErrorRate erros > itens = null')
   ok(calcErrorRate(10.5, 1) === null, 'calcErrorRate itens fracionário = null')
 
-  // ehLote — o threshold do §1 (mesmo do ledger-check)
+  // ehLote — o piso de custo do workflow
   ok(ehLote(11) && !ehLote(10) && !ehLote(0), 'ehLote: >10 é lote; 10 não')
 
   // pathEvidencia
@@ -388,7 +388,7 @@ ${JSON.stringify(entry, null, 2)}
 2. Faça o APPEND no ledger com node (append-only — nunca edite entry existente, nunca reordene):
    node -e "const fs=require('fs');const L='governance/sdd-verification-ledger.json';const d=JSON.parse(fs.readFileSync(L,'utf8'));const e=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));d.entries.push(e);fs.writeFileSync(L,JSON.stringify(d,null,2)+'\\n');console.log('entries='+d.entries.length)" <caminho-do-temporário>
 3. Prove a gravação: node -e "const d=JSON.parse(require('fs').readFileSync('governance/sdd-verification-ledger.json','utf8'));console.log(JSON.stringify(d.entries.at(-1)))" → devolva ESSA saída literal em ultima_entry_json.
-4. Rode: node scripts/governance/ledger-check.mjs --pr ${n.pr} --base ${n.base} --head HEAD --enforce ; echo rc=$? → devolva a saída literal (stdout+stderr) em ledger_check_saida e o rc em ledger_check_rc.
+4. Rode: node scripts/governance/ledger-check.mjs --pr ${n.pr} ; echo rc=$? → devolva a saída literal (stdout+stderr) em ledger_check_saida e o rc em ledger_check_rc.
 5. \`git diff --stat -- governance/sdd-verification-ledger.json\` → devolva em diff_stat. Não commite.`
 
 const ESCRIVAO_SCHEMA = {
@@ -426,7 +426,7 @@ async function fluxo() {
   }
   if (esc.fora_requisitos_count) log(`fora de memory/requisitos: ${esc.fora_requisitos_count} arquivo(s) (o gate só conta memory/requisitos)`)
   if (!ehLote(esc.arquivos.length) && !n.forcar) {
-    log(`não é PR-de-lote (${esc.arquivos.length} ≤ ${THRESHOLD_LOTE}) — o ledger-check nem dispara; o loop (~330–400k tokens/rodada) não compensa. args.forcar=true pra rodar mesmo assim.`)
+    log(`não é PR-de-lote (${esc.arquivos.length} ≤ ${THRESHOLD_LOTE}) — o loop (~330–400k tokens/rodada) não compensa. args.forcar=true pra rodar mesmo assim.`)
     return { ok: true, lote: false, arquivos: esc.arquivos.length, threshold: THRESHOLD_LOTE }
   }
 
@@ -487,7 +487,7 @@ async function fluxo() {
   try { gravada = JSON.parse(esc2.ultima_entry_json) } catch { /* fica null */ }
   const integra = entryIgual(entry, gravada)
   if (!integra) log('⚠️ a última entry do ledger NÃO é idêntica à montada — transcrição/edição no caminho; confira o diff antes de commitar')
-  log(`ledger-check --enforce rc=${esc2.ledger_check_rc}: ${esc2.ledger_check_saida.split('\n')[0]}`)
+  log(`ledger-check rc=${esc2.ledger_check_rc}: ${esc2.ledger_check_saida.split('\n')[0]}`)
   return {
     ok: integra && esc2.ledger_check_rc === 0, veredito: 'aprovado', rodada, entry, entry_gravada_identica: integra,
     ledger_check: { rc: esc2.ledger_check_rc, saida: esc2.ledger_check_saida }, diff_stat: esc2.diff_stat,

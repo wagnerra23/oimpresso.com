@@ -10,7 +10,7 @@ morder — e o selftest avermelha. Salda a dívida de evidência do PR #2588
 |---|---|
 | `knowledge-drift --check` | `knowledge-drift/{good,bad}/` (sandbox via cwd) |
 | `foundation-ratchet` | reuso de `scripts/tests/fixtures/foundation-ratchet/` (já em main — zero duplicação) |
-| `ledger-check --enforce` | `ledger-check/files.txt` compartilhado + `{good,bad}/ledger.json` |
+| `ledger-check --pr 9999` (valida a entry; sem `--enforce` nem contagem desde 2026-12-03 — ADR 0480) | `{good,bad}/ledger.json` |
 | `sdd-scorecard --ratchet` | `sdd-scorecard/{good,bad}/` (sandbox temp + scripts reais copiados) |
 | `sdd-scorecard --ratchet` (P14 · floor) | `sdd-scorecard-floor/{good,bad}/` (sandbox temp, SEM `SDD_RATCHET_ARM` — armed vem do baseline da fixture) — good = `nightly-floor.json` 298 = baseline (verde); bad = 299 > 298 (regressão de fonte externa morde) |
 | `sdd-scorecard --ratchet` (P14 · fail-red) | `sdd-scorecard-floor-ausente/{good,bad}/` — good = floor presente 298; bad = **SEM** `nightly-floor.json` com métrica ARMADA ⇒ exit 1 (fonte ausente não passa em silêncio — defeito nº 1 da avaliação 2026-07-01) |

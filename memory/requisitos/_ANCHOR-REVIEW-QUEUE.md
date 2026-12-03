@@ -124,7 +124,7 @@ Aterrissaram direto (sem gate — status draft/deprecated/live-ok): Financeiro/A
 ## §6 — Pendências de arming (trilho floor/nightly — OUTRA sessão)
 
 - `anchor_coverage` no scorecard: baseline `armed:false, valid_measurements:1/3` — deixar o cron diário produzir 3 medições consecutivas (~3 dias) e abrir PR no `governance/sdd-scorecard-baseline.json` (modelo = entry `full_suite_pass_rate`; `direction:up` ⇒ cada lote sobe o piso). NÃO tocar neste trilho a partir da campanha de conteúdo.
-- Promoção `ledger-check` a `--enforce` + required: P10 passo 8, calendário ADR 0275 §5 (1/semana, ≥2 semanas advisory limpo) — pré-requisito P09 fechado.
+- ~~Promoção `ledger-check` a `--enforce` + required~~ — revogado em 2026-12-03 ([ADR 0480](../decisions/0480-revoga-trava-10-arquivos-requisitos-ledger-gt-g5.md), ordem de [W]): a trava de >10 arquivos saiu do CI.
 
 ---
 

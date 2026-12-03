@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Fisio\Http\Controllers;
 
 use App\Contact;
+use App\Support\Busca\FiltroDePessoa;
+use App\Support\Busca\LimiteDeBusca;
 use App\Utils\ContactUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -85,9 +87,11 @@ class PacientesController extends Controller
     public function contatos(Request $request): JsonResponse
     {
         $this->exigirEdicao($request);
+        $q = trim((string) $request->query('q', ''));
+        LimiteDeBusca::exigir($request->user(), $q);
 
         return response()->json([
-            'contatos' => $this->buscarContatosSemFicha($this->businessId($request), trim((string) $request->query('q', ''))),
+            'contatos' => $this->buscarContatosSemFicha($this->businessId($request), $q),
         ]);
     }
 
@@ -425,28 +429,26 @@ class PacientesController extends Controller
         return (int) $contact->id;
     }
 
-    /** @return list<array{id: int, nome: string, telefone: string}> */
+    /**
+     * Seguimento U2 (refutação r3): o número compara como na busca global ({@see FiltroDePessoa}) — só
+     * os 4 últimos exatos, o celular completo ou o CPF completo, nunca trecho do meio; a busca por
+     * número conta no limite por minuto ({@see LimiteDeBusca}, em contatos()); o celular volta mascarado.
+     *
+     * @return list<array{id: int, nome: string, telefone: string}>
+     */
     private function buscarContatosSemFicha(int $biz, string $q): array
     {
-        $termo = '%'.addcslashes($q, '%_\\').'%';
-        $numero = preg_replace('/\D/', '', $q) ?? '';
-
         return Contact::query()
             ->where('contacts.business_id', $biz)
             ->whereIn('contacts.type', ['customer', 'both'])
             ->whereNotExists(fn ($s) => $s->from('fisio_patients')
                 ->whereColumn('fisio_patients.contact_id', 'contacts.id')
                 ->where('fisio_patients.business_id', $biz))
-            ->when($q !== '', fn ($w) => $w->where(function ($o) use ($termo, $numero) {
-                $o->where('contacts.name', 'like', $termo)->orWhere('contacts.mobile', 'like', $termo);
-                if (strlen($numero) >= 3) {
-                    $o->orWhere('contacts.mobile', 'like', '%'.$numero.'%');
-                }
-            }))
+            ->when($q !== '', fn ($w) => FiltroDePessoa::aplicar($w, $q))
             ->orderBy('contacts.name')
             ->limit(20)
             ->get(['contacts.id', 'contacts.name', 'contacts.mobile'])
-            ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name, 'telefone' => (string) $c->mobile])
+            ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name, 'telefone' => ($f = FiltroDePessoa::final((string) $c->mobile, 4)) !== null ? 'final '.$f : ''])
             ->all();
     }
 

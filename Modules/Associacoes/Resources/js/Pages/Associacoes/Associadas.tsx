@@ -153,6 +153,8 @@ function BuscaContato({ contatoId, onContato }: { contatoId: number | null; onCo
   const [termo, setTermo] = useState('');
   const [contatos, setContatos] = useState<ContatoOpcao[]>([]);
   const [carregando, setCarregando] = useState(false);
+  // Seguimento U2 r1: o 429 do limite por minuto mostra a mensagem do servidor (LimiteDeBusca), não "nenhum contato".
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -162,7 +164,15 @@ function BuscaContato({ contatoId, onContato }: { contatoId: number | null; onCo
         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         signal: ctl.signal,
       })
-        .then((r) => (r.ok ? r.json() : { contatos: [] }))
+        .then(async (r) => {
+          if (r.status === 429) {
+            const corpo = await r.json().catch(() => ({}));
+            setAviso(typeof corpo?.message === 'string' && corpo.message !== '' ? corpo.message : 'Espere um minuto para buscar por número de novo.');
+            return { contatos: [] };
+          }
+          setAviso(null);
+          return r.ok ? r.json() : { contatos: [] };
+        })
         .then((d) => setContatos(d.contatos ?? []))
         .catch(() => undefined)
         .finally(() => setCarregando(false));
@@ -174,7 +184,7 @@ function BuscaContato({ contatoId, onContato }: { contatoId: number | null; onCo
     <Command shouldFilter={false} className="rounded-lg border border-border">
       <CommandInput aria-label="Buscar contato" placeholder="Buscar por nome ou celular" value={termo} onValueChange={setTermo} />
       <CommandList>
-        <CommandEmpty>{carregando ? 'Buscando…' : 'Nenhum contato disponível. Cadastre um contato novo.'}</CommandEmpty>
+        <CommandEmpty>{carregando ? 'Buscando…' : aviso ?? 'Nenhum contato disponível. Cadastre um contato novo.'}</CommandEmpty>
         <CommandGroup>
           {contatos.map((c) => (
             <CommandItem key={c.id} value={String(c.id)} onSelect={() => onContato(contatoId === c.id ? null : c)} data-checked={contatoId === c.id} className="justify-between">

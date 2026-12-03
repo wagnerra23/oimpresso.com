@@ -29,5 +29,5 @@ com o paciente. O paciente escolhe o que cada profissional vê e pode tirar na h
 - Com o C3 no main, o teste `C4-02 · UC-CLICAD-03` (conselho conferido pelo C3) roda; o E2E C4-08 roda no e2e-gate (fixture `c3=true`).
 - Preço do plano de gestão: sai do piloto (nunca inventado).
 - Decisão [W] pendente (ADR 0479 item 6): a agenda da recepção ficou no Grátis; o "em breve" pago virou "Agenda online" (o paciente marcar sozinho). Se a agenda for paga, reverter.
-- "Mensagens" do padrão de navegação ainda não existe na clínica (o menu tem 5 itens até a caixa da clínica existir).
+- "Mensagens" do padrão de navegação ainda não existe na clínica: o menu tem 4 itens (Hoje · Pacientes · Agenda · Equipe); Mensagens e Financeiro entram quando existirem.
 - Profissional que já tem conta (C3) aceitando convite: o cadastro recusa o e-mail e o usuário repetidos e manda usar "Esqueci a senha"; falta o caminho de aceitar o convite com a conta que ele já tem.

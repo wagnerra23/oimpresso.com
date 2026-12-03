@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Http\Controllers;
 
 use App\Contact;
+use App\Support\Busca\FiltroDePessoa;
+use App\Support\Busca\LimiteDeBusca;
 use App\Utils\ContactUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -138,14 +140,18 @@ class AssociadasController extends Controller
 
         return Representante::query()->where('user_id', (int) $request->user()->id)->where('associacao_id', (int) $a->associacao_id)->exists();
     }
-    /** Busca de contato para o cadastro: nome ou celular, até 20, da empresa, sem ser associada. */
+    /**
+     * Busca de contato para o cadastro: nome ou celular, até 20, da empresa, sem ser associada.
+     * Seguimento U2 (refutação r3): o número compara como na busca global ({@see FiltroDePessoa}) —
+     * só os 4 últimos exatos, o celular completo ou o CPF completo; nunca trecho do meio — e a busca
+     * por número conta no limite por minuto ({@see LimiteDeBusca}). O celular volta mascarado.
+     */
     public function contatos(Request $request): JsonResponse
     {
         $this->exigirEdicao($request);
         $biz = $this->businessId($request);
         $q = trim((string) $request->query('q', ''));
-        $termo = '%'.addcslashes($q, '%_\\').'%';
-        $numero = preg_replace('/\D/', '', $q) ?? '';
+        LimiteDeBusca::exigir($request->user(), $q);
 
         $contatos = Contact::query()
             ->where('contacts.business_id', $biz)
@@ -153,12 +159,7 @@ class AssociadasController extends Controller
             ->whereNotExists(fn ($s) => $s->from('assoc_associadas')
                 ->whereColumn('assoc_associadas.contact_id', 'contacts.id')
                 ->where('assoc_associadas.business_id', $biz))
-            ->when($q !== '', fn ($w) => $w->where(function ($o) use ($termo, $numero) {
-                $o->where('contacts.name', 'like', $termo)->orWhere('contacts.mobile', 'like', $termo);
-                if (strlen($numero) >= 3) {
-                    $o->orWhere('contacts.mobile', 'like', '%'.$numero.'%');
-                }
-            }))
+            ->when($q !== '', fn ($w) => FiltroDePessoa::aplicar($w, $q))
             ->orderBy('contacts.name')
             ->limit(20)
             ->get(['contacts.id', 'contacts.name', 'contacts.mobile'])

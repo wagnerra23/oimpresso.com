@@ -1416,6 +1416,7 @@ return [
     'one_year' => 'One year',
     'is_commission_agent_required' => 'Is commission agent required?',
     'mobile_already_registered' => ':mobile Already registered for :contacts',
+    'mobile_already_registered_sem_nomes' => ':mobile is already registered for another contact.',
     'automatic' => 'Automatic',
     'payment_reminder_help' => 'If enabled, payment reminder notification will be automatically sent to customer on invoice overdue',
     'new_sale_notification_help' => 'If enabled, sell notification will be automatically sent to customer on creating new sales for them',
