@@ -4,6 +4,10 @@
 // Desenho = `Pagination` do Design System (prototipo-ui/design-system/components/Pagination):
 // "Anterior"/"Próximo" com seta, números de página com reticências, a página atual em destaque,
 // e o resumo "N–M de T". Botões de 28 px, texto de 12,5 px (2026-12-03 · Wagner: vale o DS).
+//
+// Fundo e cor de borda ficam em cada estado, nunca na classe-base: com `bg-transparent` na base e
+// `bg-[var(--accent)]` no botão da página atual, o CSS gerado deixava o transparente vencer e a
+// página atual ficava com texto branco sobre fundo nenhum (medido em produção em 2026-12-03).
 import { Inline } from '@/Components/layout';
 import { paginasVisiveis } from './paginasVisiveis';
 
@@ -19,7 +23,7 @@ function Seta({ lado }: { lado: 'esquerda' | 'direita' }) {
 }
 
 const borda =
-  'inline-flex h-7 items-center justify-center gap-[5px] rounded-[var(--radius-md,6px)] border border-[var(--border)] bg-transparent text-[12.5px] font-medium leading-none';
+  'inline-flex h-7 items-center justify-center gap-[5px] rounded-[var(--radius-md,6px)] border text-[12.5px] font-medium leading-none';
 
 export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagina: number) => void }) {
   if (info.ultima <= 1) {
@@ -39,7 +43,7 @@ export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagi
       aria-label={rotulo}
       disabled={desabilitado}
       onClick={() => ir(destino)}
-      className={`${borda} px-[11px] text-[var(--text)] transition-colors enabled:hover:border-[var(--accent)] enabled:hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:text-[var(--text-mute)] disabled:opacity-45`}
+      className={`${borda} border-[var(--border)] bg-transparent px-[11px] text-[var(--text)] transition-colors enabled:hover:border-[var(--accent)] enabled:hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:text-[var(--text-mute)] disabled:opacity-45`}
     >
       {lado === 'esquerda' ? <Seta lado="esquerda" /> : null}
       {rotulo}
@@ -64,7 +68,7 @@ export function Paginacao({ info, irPara }: { info: PaginacaoInfo; irPara: (pagi
                 className={
                   p === info.atual
                     ? `${borda} min-w-7 border-transparent bg-[var(--accent)] px-2 font-semibold tabular-nums text-[var(--accent-fg)]`
-                    : `${borda} min-w-7 px-2 tabular-nums text-[var(--text-dim)] transition-colors hover:bg-[var(--bg-2)] hover:text-[var(--text)]`
+                    : `${borda} min-w-7 border-[var(--border)] bg-transparent px-2 tabular-nums text-[var(--text-dim)] transition-colors hover:bg-[var(--bg-2)] hover:text-[var(--text)]`
                 }
               >
                 {p}

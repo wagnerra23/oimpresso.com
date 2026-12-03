@@ -40,6 +40,8 @@ beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('jr_provas') || ! Schema::hasColumn('jr_casos', 'origem')) {
         $this->markTestSkipped('Exige MySQL com as migrations do Juridico, incluindo a do lote J2 (ADR 0358).');
     }
+    // Este arquivo prova o envio e o download; a leitura por OCR (ligada em produção) tem o próprio teste com IA falsa.
+    config(['juridico.ocr.ligado' => false]);
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
     J::pacotes([$this->b98, $this->b99], [JUR::PACOTE_ESCRITORIO]);
