@@ -17,6 +17,8 @@ use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
 use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Services\Consentimentos;
+use Modules\Associacoes\Services\PedidoDeCarteirinha;
+use Modules\Associacoes\Services\PortalDoAssociado;
 use Modules\Associacoes\Services\PortalAssociadaService;
 
 /**
@@ -76,6 +78,8 @@ class PortalAssociadaController extends Controller
             'erro' => null,
             'etapa' => 'dados',
             'token' => $token,
+            // C2 (US-ASSOC-027): carteirinha digital, laudo da equipe, guia de direitos e documentos.
+            'area' => $this->areaDoAssociado($biz, $associada, $nome, $associacao),
             'dados' => [
                 'nome' => $nome,
                 'associacao' => $associacao,
@@ -300,5 +304,29 @@ class PortalAssociadaController extends Controller
     private function linkInvalido(): JsonResponse
     {
         return response()->json(['erro' => 'link_invalido'], 404);
+    }
+
+    /**
+     * Área do associado depois do PIN (C2 · US-ASSOC-027). Tudo lido na empresa do token; o laudo
+     * vem só como situação e profissões que assinaram, nunca o texto (PortalDoAssociado).
+     *
+     * @return array<string, mixed>
+     */
+    private function areaDoAssociado(int $biz, Associada $associada, mixed $nome, mixed $associacao): array
+    {
+        $area = app(PortalDoAssociado::class);
+        $contato = DB::table('contacts')->where('business_id', $biz)->where('id', $associada->contact_id)->first(['city', 'state']);
+        $cidadeAssoc = Associacao::withoutGlobalScopes() // SUPERADMIN: rota pública; filtra pelo business do token.
+            ->where('business_id', $biz)->whereKey($associada->associacao_id)->first(['cidade', 'uf']);
+        $cidade = (string) ($contato?->city ?: $cidadeAssoc?->getAttribute('cidade'));
+        $uf = (string) ($contato?->state ?: $cidadeAssoc?->getAttribute('uf'));
+        $etapa = app(PedidoDeCarteirinha::class)->etapas($biz, [(int) $associada->id])[(int) $associada->id] ?? null;
+
+        return [
+            'carteirinha_digital' => $area->carteirinhaDigital($associada, is_string($nome) ? $nome : null, is_string($associacao) ? $associacao : null),
+            'laudo_equipe' => $area->laudoDaEquipe($biz, (int) $associada->contact_id),
+            'direitos' => $area->direitos($biz, $cidade, $uf !== '' ? $uf : null),
+            'documentos' => $area->documentos($etapa),
+        ];
     }
 }

@@ -12,6 +12,7 @@ use Modules\Associacoes\Http\Controllers\RedePrivadaController;
 use Modules\Associacoes\Http\Controllers\EmpresasDaRedeController;
 use Modules\Associacoes\Http\Controllers\AssociadasController;
 use Modules\Associacoes\Http\Controllers\CarteirinhaController;
+use Modules\Associacoes\Http\Controllers\ConferirCarteirinhaController;
 use Modules\Associacoes\Http\Controllers\InstallController;
 use Modules\Associacoes\Http\Controllers\PacienteDossieController;
 use Modules\Associacoes\Http\Controllers\PainelController;
@@ -200,3 +201,14 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('{id}/vinculo', [EmpresasDaRedeController::class, 'vincular'])->whereNumber('id')->name('vincular');
         Route::delete('{id}/vinculo', [EmpresasDaRedeController::class, 'desvincular'])->whereNumber('id')->name('desvincular');
     });
+
+/*
+ * ── C2 · carteirinha digital conferível (US-ASSOC-027) ──
+ * O QR da carteirinha do associado abre aqui. Pública (quem confere pode não ter login); o business
+ * vem assinado no código (CarteirinhaConferivel). De fora mostra só iniciais; a associação logada vê
+ * o nome. Throttle por IP, como a conferência de documento do Fisio.
+ */
+Route::middleware(['web', 'throttle:30,1'])
+    ->get('associacoes/carteirinha/{codigo}', [ConferirCarteirinhaController::class, 'show'])
+    ->where('codigo', '[A-Za-z0-9_\-]{1,120}\.[a-f0-9]{32}')
+    ->name('associacoes.carteirinha.conferir');

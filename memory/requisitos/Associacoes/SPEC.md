@@ -2,7 +2,7 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "2.4"
+version: "2.5"
 last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:
@@ -280,6 +280,23 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, Ass
 **DoD:** lista da empresa em `/associacoes/assembleias`, sem escolher associação (ADR 0470 D0); convocar (ordinária/extraordinária, data, local, pauta, edital); presença entre as associadas ativas da associação; quórum presentes/ativas; registrar realizada ou cancelada; ata em PDF (DomPDF) guardada como documento `ata_assembleia` da associação; só a empresa da sessão; nome visível D5 mantido só na empresa legada com várias fichas.
 
 Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
+### US-ASSOC-027 · Portal do associado no app e no navegador (C2 · Comercialização) — **P1**
+
+> owner: wagner · priority: p1 · estimate: 16h · status: review · type: story
+> blocked_by: US-ASSOC-005, US-ASSOC-019, US-ASSOC-020
+
+**Meta:** o associado (gratuito, entra pela associação) abre a área dele no app ou no navegador e acha num lugar só a carteirinha, o andamento do laudo, os direitos e os documentos, e decide o que autoriza. É o PR C2 da aba "Comercialização" do plano (lista fechada C2-01..C2-07).
+
+**DoD:**
+- Mesma área da US-ASSOC-005 (`/associacoes/m/{token}`, link + PIN, 5 erros travam 30 min): nada de segundo portal. Depois do PIN, quatro blocos novos lidos do que já existe:
+  - **Carteirinha digital** com QR. O QR leva um código assinado (HMAC próprio, `CarteirinhaConferivel`), não dado pessoal; abre `/associacoes/carteirinha/{codigo}` (também no site vivafibro.com.br). De fora mostra só "confere", a associação, as iniciais, o número e desde quando; logada na empresa da associação, a associação vê o nome completo. Associado desligado ou empresa sem o pacote: "não confere" na hora. Não substitui a CIPF da FCEE.
+  - **Laudo nas 6 etapas** (o pedido da carteirinha da US-ASSOC-019, que a associação marca) e o **laudo da equipe** (ServicoSocial, dono): situação e quais profissões assinaram a sua parte. Nunca o texto de seção, a conclusão, `dados_modulo` nem nota privada de profissão.
+  - **Guia de direitos** do Modules/Direitos (`GuiaDireitos`, o mesmo do site) e as leis da cidade (biblioteca central). Informativo, sem promessa de resultado.
+  - **Documentos** que ele leva para a carteirinha, com entregue/falta pela etapa.
+- **Autorizações** que ele mesmo dá e retira (WhatsApp, dossiê de saúde) com efeito imediato: retirada a de saúde, CID, dor e laudo somem do dossiê da associação no request seguinte. A filiação (`associada`) continua só pela associação (ADR 0451 D5). O site também aceita "Autorizar" (antes só retirava).
+- **Avisos por WhatsApp** (prazos do Direitos — perícia amanhã e prazo de recurso perto do fim —, consultas de amanhã e etapa nova da carteirinha) só com o aceite `whatsapp` vigente, pelo contrato `AvisaClienteWhatsapp` do Modules/Whatsapp, um aviso por evento (`assoc_avisos`). Desligado por padrão (`associacoes.avisos.ligado`); ligar é decisão de [W]. Varredura diária `associacoes:avisos-whatsapp`.
+- **App (TWA):** a rota já responde no domínio do site. Falta, fora deste repositório, o `/associacoes/m/` e o `/associacoes/carteirinha/` no intent-filter do app da Play — passo no [RUNBOOK](RUNBOOK-portal-associado.md).
+- **Testes (lista fechada):** C2-01..C2-06 em `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (tenant 98 × 99, WhatsApp sempre dublê) e C2-07 em `e2e/portal-associada/associado-c2.spec.ts` (celular). Casos UC-AMB-10..16 em `Membro.casos.md`.
 
 ### US-ASSOC-031 · Dossiê da entidade antes de ser cliente — **P1**
 
@@ -329,9 +346,10 @@ Pedido de [W] em 2026-12-02/03 (Lote 2, parte A). ADR 0477. Telas do canvas apro
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
 - 2026-12-02 · v2.0 — lote T2 (ADR 0469): sem papel de rede. US-ASSOC-026 done — painel da plataforma só superadmin (agregado sem nome nem dado clínico), `associacoes.rede`, adesão por código e `visivel_rede` retirados, marca de acesso da plataforma nos registros clínicos, grupo do sidebar ASSOCIAÇÃO. US-ASSOC-004 vira "Painel da associação"; US-ASSOC-006 ajustada.
 - 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
-- 2026-12-03 · v2.2 — US-ASSOC-031 done: dossiê da entidade antes de ser cliente (tela e PDF A4, só superadmin), no componente comum do Dossiê.
-- 2026-12-03 · v2.3 — US-ASSOC-032 done: dossiê da associação no visual aprovado, telas vazias, chaves da convocação (WhatsApp sem envio automático; portal), conta que recebe e gerar para novas associadas; MROSC corrigido (Estado e União 3 anos, DF 2).
-- 2026-12-03 · v2.4 — ADR 0477: US-ASSOC-030 done — Plataforma · Entidades (prioridade de contato, ficha, pesquisa de nível com MROSC, ativar como cliente, import da pesquisa SC).
+- 2026-12-03 · v2.2 — US-ASSOC-027 (PR C2 · Comercialização): portal do associado com carteirinha digital conferível por QR, laudo da equipe sem nota privada, guia de direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite (desligados por padrão). Testes C2-01..C2-07.
+- 2026-12-03 · v2.3 — US-ASSOC-031 done: dossiê da entidade antes de ser cliente (tela e PDF A4, só superadmin), no componente comum do Dossiê.
+- 2026-12-03 · v2.4 — US-ASSOC-032 done: dossiê da associação no visual aprovado, telas vazias, chaves da convocação (WhatsApp sem envio automático; portal), conta que recebe e gerar para novas associadas; MROSC corrigido (Estado e União 3 anos, DF 2).
+- 2026-12-03 · v2.5 — ADR 0477: US-ASSOC-030 done — Plataforma · Entidades (prioridade de contato, ficha, pesquisa de nível com MROSC, ativar como cliente, import da pesquisa SC).
 
 ## Referências
 

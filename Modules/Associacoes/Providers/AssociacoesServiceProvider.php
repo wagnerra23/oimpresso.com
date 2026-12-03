@@ -22,7 +22,13 @@ class AssociacoesServiceProvider extends ServiceProvider
             \Modules\Associacoes\Console\DemoRedeCommand::class,
             // Pesquisa das entidades da plataforma (ADR 0477 D6): dry-run por padrão.
             \Modules\Associacoes\Console\ImportarPesquisaScCommand::class,
+            \Modules\Associacoes\Console\AvisosDoAssociadoCommand::class,
         ]);
+        // C2 (US-ASSOC-027): avisos do dia ao associado. O comando roda, mas só envia com
+        // `associacoes.avisos.ligado` e o aceite `whatsapp` de cada associado.
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+            $schedule->command('associacoes:avisos-whatsapp')->dailyAt('09:10')->environments(['live'])->withoutOverlapping();
+        });
     }
 
     public function register(): void

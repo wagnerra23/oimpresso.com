@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/m/{token}
 //   module: Associacoes
-//   stories: US-ASSOC-005 (UC-AMB-01..06)
+//   stories: US-ASSOC-005 (UC-AMB-01..06), US-ASSOC-027 (C2: carteirinha digital, laudo da equipe, direitos, documentos)
 //   permissao: pública (sem login) — o business viaja assinado no token
 //
 // Área da associada no app (ADR 0451 D6). Mobile-first, fora do AppShellV2 (a associada não tem
@@ -14,6 +14,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { cn } from '@/Lib/utils';
+import AreaDoAssociado, { type AreaDoAssociadoProps } from '../_components/AreaDoAssociado';
 
 interface Consentimento { finalidade: string; vigente: boolean; concedido_em: string | null; revogavel: boolean }
 
@@ -28,6 +29,8 @@ interface Props {
   /** ADR 0470 (canvas PortalAssociada): mensalidade lida do Financeiro e a próxima assembleia. */
   mensalidade?: { situacao: 'em_dia' | 'atrasada' | 'sem_mensalidade'; meses: number; proxima: { valor: number; vencimento: string } | null; pagar_url: string | null };
   assembleia?: { id: number; tipo: string; data: string; local: string; pauta: string; confirmada: boolean } | null;
+  /** C2 (US-ASSOC-027): carteirinha digital com QR, laudo da equipe, direitos e documentos. */
+  area?: AreaDoAssociadoProps;
 }
 
 interface Carteirinha {
@@ -355,6 +358,7 @@ export default function Membro(props: Props) {
       {props.assembleia
         ? <ProximaAssembleia token={props.token} a={props.assembleia} />
         : <BlocoVazio id="assoc-assembleia" titulo="Próxima assembleia" contrato="assoc-membro-assembleia-vazia" texto="Nenhuma assembleia convocada agora. Quando a diretoria convocar, data, local e pauta aparecem aqui, com o botão Vou participar." />}
+      {props.area && <AreaDoAssociado area={props.area} />}
       {props.carteirinha && <MinhaCarteirinha c={props.carteirinha} />}
       <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
     </Moldura>
