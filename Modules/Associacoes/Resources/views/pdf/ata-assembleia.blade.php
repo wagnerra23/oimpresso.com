@@ -38,12 +38,12 @@
     <p>
         Em {{ $quando }}, em {{ $assembleia->local }}, reuniram-se as associadas da {{ $associacao->nome }}
         em Assembleia Geral {{ $tipo }}@if($edital), convocadas por edital publicado em {{ $edital }}@endif, conforme o estatuto.
-        Presentes {{ $quorum['presentes'] }} das {{ $quorum['ativas'] }} associadas ativas@if($quorum['percentual'] !== null) ({{ $quorum['percentual'] }}%)@endif,
+        Presentes {{ $quorum['presentes'] }} das {{ $quorum['ativas'] }} associadas ativas{{ $quorum['percentual'] !== null ? ' ('.$quorum['percentual'].'%)' : '' }},
         conforme a lista de presença anexa.
     </p>
     <p>
-        @if($presidente)A presidente, {{ $presidente['nome'] }}, abriu os trabalhos@else A presidência abriu os trabalhos@endif
-        @if($secretaria) e convidou {{ $secretaria['nome'] }} para secretariar@endif. Lida a ordem do dia, passou-se às deliberações:
+        {{ $presidente ? 'A presidente, '.$presidente['nome'].', abriu os trabalhos' : 'A presidência abriu os trabalhos' }}
+        {{ $secretaria ? ' e convidou '.$secretaria['nome'].' para secretariar' : '' }}. Lida a ordem do dia, passou-se às deliberações:
     </p>
 
     <table>

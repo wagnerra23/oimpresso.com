@@ -111,7 +111,7 @@ it('UC-FRC-05 · quem é só da recepção vê o Fisio com a aba Recepção; a p
     F::como($this, $this->rec);
     \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
     (new DataController())->modifyAdminMenu();
-    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisioterapia'); // rótulo [W] 2026-12-02
+    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisio'); // quem é só da recepção: link 'Fisio' direto para a Recepção
 
     expect(collect($fisio['ghosts'] ?? [])->pluck('href', 'key')->all())->toBe(['recepcao' => '/fisio/recepcao']);
     // No grupo SAÚDE, como o Fisio da clínica (ADR 0462) — não em COMERCIAL.
@@ -124,7 +124,7 @@ it('UC-FRC-05 · a clínica (fisio.access) também vê a aba Recepção e abre a
     F::como($this, $this->fisio);
     \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
     (new DataController())->modifyAdminMenu();
-    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisio');
+    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisioterapia'); // rótulo da clínica [W] 2026-12-02
 
     expect(collect($fisio['ghosts'] ?? [])->pluck('key')->all())->toContain('recepcao');
     $this->get('/fisio/recepcao')->assertOk();
