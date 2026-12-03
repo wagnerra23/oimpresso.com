@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-ASSOC-029
+// @covers-us US-ASSOC-032
 // Cobre UC-ASSOCX-00..02 (Dossie.casos.md), UC-ASSOCD-05..06 (Documentos.casos.md), UC-ASSOCM-07..08
 // (Mensalidades.casos.md), UC-ASSOCI-19..20 (Associadas.casos.md), UC-ASSOCG-11..13 (Assembleias.casos.md),
 // UC-ASSOCL-03 (Lembretes.casos.md) e UC-AMB-10 (Public/Membro.casos.md). ADR 0470.
@@ -23,7 +23,7 @@ use Modules\Financeiro\Contracts\CriaTituloAReceber;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Gestão da associação completa (US-ASSOC-029): dossiê no visual aprovado, telas vazias, chaves da
+ * Gestão da associação completa (US-ASSOC-032): dossiê no visual aprovado, telas vazias, chaves da
  * convocação (WhatsApp só prepara a mensagem; portal) e a regra da mensalidade com "Conta que recebe"
  * e "Gerar para novas associadas". A 98 e a 99 são duas associações-empresa (ADR 0358). Valores fictícios.
  *

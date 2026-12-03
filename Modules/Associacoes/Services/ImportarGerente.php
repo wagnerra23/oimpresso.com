@@ -109,7 +109,7 @@ class ImportarGerente
     }
 
     /**
-     * O que a plataforma escreveu no `interno` (contatos, pesquisa, documentos… — ADR 0472) não vem no
+     * O que a plataforma escreveu no `interno` (contatos, pesquisa, documentos… — ADR 0477) não vem no
      * export do Gerente: um novo import mantém essas chaves em vez de apagá-las.
      */
     private static function preservarPlataforma(int $businessId, string $chave, ?string $interno): ?string

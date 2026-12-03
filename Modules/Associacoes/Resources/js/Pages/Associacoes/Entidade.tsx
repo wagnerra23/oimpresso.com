@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/mapa/{id} (+ /pesquisa, /documentos, /contatos, /ativar)
 //   module: Associacoes
-//   stories: US-ASSOC-027 · ADR 0472 (UC-ENT-00..09)
+//   stories: US-ASSOC-030 · ADR 0477 (UC-ENT-00..09)
 //   permissao: superadmin (empresa da plataforma)
 //
 // Ficha de uma entidade mapeada (canvas PlatEntidadeFicha, PlatEntidadePesquisa e PlatEntidadeAtivar).

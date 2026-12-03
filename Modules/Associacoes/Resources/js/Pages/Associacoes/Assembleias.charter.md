@@ -3,7 +3,7 @@ id: modules-associacoes-pages-associacoes-assembleias-charter
 page: /associacoes/assembleias
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Assembleias.tsx
 owner: wagner
-related_us: [US-ASSOC-025, US-ASSOC-029]
+related_us: [US-ASSOC-025, US-ASSOC-032]
 status: draft
 last_validated: "2026-12-03"
 parent_module: Associacoes

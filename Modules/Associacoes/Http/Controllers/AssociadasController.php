@@ -229,7 +229,7 @@ class AssociadasController extends Controller
             return $associada;
         });
 
-        // US-ASSOC-029 · "Gerar para novas associadas": com a chave ligada na regra da mensalidade, a
+        // US-ASSOC-032 · "Gerar para novas associadas": com a chave ligada na regra da mensalidade, a
         // associada já sai com a assinatura. Fora da transação do cadastro: se o Financeiro recusar,
         // o cadastro fica e a tela avisa o motivo (dá para gerar depois, na ficha dela).
         try {

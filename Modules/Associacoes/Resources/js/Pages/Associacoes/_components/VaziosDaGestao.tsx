@@ -1,4 +1,4 @@
-// VaziosDaGestao — as telas vazias e de erro da gestão da associação (US-ASSOC-029 · canvas
+// VaziosDaGestao — as telas vazias e de erro da gestão da associação (US-ASSOC-032 · canvas
 // AssocVazios). Regra do canvas: sempre dizer POR QUE está vazio e QUAL é o próximo passo.
 // Uma peça por situação, reusada em Painel, Associadas, Mensalidades, Assembleias, Documentos,
 // Lembretes e no portal (o portal usa o texto, no visual dele).

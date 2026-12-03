@@ -7,7 +7,7 @@ por_que: dado interno da rede vazando para associação ou para o site; lei erra
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — veredito quando a lane Pest (Unit) publicar o manifesto."
-related_us: [US-ASSOC-029]
+related_us: [US-ASSOC-032]
 ---
 
 # Casos de Uso & Aceite — Dossiê da associação (`/associacoes/{id}/dossie`)
@@ -27,7 +27,7 @@ related_us: [US-ASSOC-029]
 ---
 
 ## UC-DOSSIE-01 · prazos do MROSC pelo tempo de CNPJ · `must`
-- **Aceite:** Dado uma associação fundada em 12/03/2024 · Quando o dossiê é aberto em 02/12/2026 · Então Município (1 ano) e Distrito Federal (2 anos) aparecem liberados e Estado e União (3 anos, Lei 13.019 art. 33, V, a) a partir de 12/03/2027; sem data de fundação, nenhum prazo é liberado. Corrigido em 2026-12-03 (US-ASSOC-029): o Estado estava com 2 anos.
+- **Aceite:** Dado uma associação fundada em 12/03/2024 · Quando o dossiê é aberto em 02/12/2026 · Então Município (1 ano) e Distrito Federal (2 anos) aparecem liberados e Estado e União (3 anos, Lei 13.019 art. 33, V, a) a partir de 12/03/2027; sem data de fundação, nenhum prazo é liberado. Corrigido em 2026-12-03 (US-ASSOC-032): o Estado estava com 2 anos.
 - **Teste:** `DossieDaRedeTest` — `UC-DOSSIE-01`.
 - **Status: 🧪**
 
@@ -38,15 +38,15 @@ related_us: [US-ASSOC-029]
 
 ## UC-ASSOCX-00 · retrato da gestão no visual aprovado [T0] · `must`
 - **Aceite:** Dado uma associação Premium com associada, diretoria e assembleia convocada · Quando abre o dossiê · Então vêm cabeçalho com etiquetas, faixa "Para que serve" e os seis blocos (Prontidão, Documentos e diretoria, Projetos e emendas, Finanças, Assembleias, Leis), cada um com a origem do dado, montados com o `Dossie` comum (US-ASSOC-023); o bloco Finanças lê o Financeiro da empresa da sessão e nada da 99 entra.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCX-00` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCX-00` (US-ASSOC-032).
 - **Status: 🧪**
 
 ## UC-ASSOCX-01 · MROSC pela Lei 13.019, art. 33, V, a · `must`
 - **Aceite:** Dado uma associação fundada em 12/03/2024 · Quando o dossiê é aberto em 02/12/2026 · Então Município (1 ano) e Distrito Federal (2 anos) aparecem liberados e Estado e União (3 anos) a partir de 12/03/2027. Corrige o Estado, que estava com 2 anos.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCX-01` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCX-01` (US-ASSOC-032).
 - **Status: 🧪**
 
 ## UC-ASSOCX-02 · alcance do dossiê [T0] · `must`
 - **Aceite:** A empresa 99 não abre o dossiê da 98 (404); associação sem plano Premium não abre o dela (403).
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCX-02` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCX-02` (US-ASSOC-032).
 - **Status: 🧪**

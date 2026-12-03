@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Dossiê da entidade (US-ASSOC-028 · protótipo PlatEntidadeDossie, [W] 2026-12-03): a visão da
+ * Dossiê da entidade (US-ASSOC-031 · protótipo PlatEntidadeDossie, [W] 2026-12-03): a visão da
  * plataforma de uma entidade mapeada que ainda não é cliente (`assoc_mapa`). Mesmos blocos do
  * dossiê da associação, cada um dizendo de onde veio o dado: Prontidão, Documentos e liderança,
  * Oportunidades mapeadas, Pesquisa de nível, Contatos e Leis que se aplicam.
@@ -25,7 +25,7 @@ use Throwable;
  *  - `contatos` (ou `historico`): lista de {data, canal, texto, resultado}; sem lista, os campos
  *    antigos do Gerente (`dataContato`, `canal`, `obsContato`, `contato`);
  *  - `pesquisa`: {data, nivel, itens} (ou lista delas: vale a mais recente) — armazenamento da
- *    ADR 0472; `itens` é mapa chave => bool ou lista de {chave|item|rotulo, ok}; ou `niveis` pronto.
+ *    ADR 0477; `itens` é mapa chave => bool ou lista de {chave|item|rotulo, ok}; ou `niveis` pronto.
  *
  * Prazos do MROSC (Lei 13.019/2014, art. 33, V, a): 1 ano de CNPJ para Municípios, 2 para o
  * Distrito Federal, 3 para Estados e União. Abertura só com mês (AAAA-MM) conta do 1º dia do mês

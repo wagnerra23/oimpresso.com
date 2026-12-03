@@ -385,7 +385,7 @@ final class MensalidadesDaAssociada
         if ($abertos->isEmpty()) {
             return ['titulos' => 0, 'valor' => 0.0];
         }
-        // US-ASSOC-029: a baixa cai na "Conta que recebe" da regra da mensalidade; sem ela, a regra
+        // US-ASSOC-032: a baixa cai na "Conta que recebe" da regra da mensalidade; sem ela, a regra
         // antiga (a primeira conta da empresa, a de boleto antes).
         $contaId = $this->contaQueRecebe($biz, (int) $associada->associacao_id);
         if ($contaId === null) {
@@ -422,7 +422,7 @@ final class MensalidadesDaAssociada
     }
 
     /**
-     * Contas bancárias do Financeiro desta empresa, para a "Conta que recebe" (US-ASSOC-029).
+     * Contas bancárias do Financeiro desta empresa, para a "Conta que recebe" (US-ASSOC-032).
      * Nome da conta vem do núcleo (`accounts.name`), com banco e agência para diferenciar.
      *
      * @return list<array{id: int, nome: string}>
@@ -470,7 +470,7 @@ final class MensalidadesDaAssociada
     }
 
     /**
-     * "Gerar para novas associadas" (US-ASSOC-029): com a chave ligada e valor na regra, a associada
+     * "Gerar para novas associadas" (US-ASSOC-032): com a chave ligada e valor na regra, a associada
      * ativa ganha a assinatura da mensalidade na hora. Desligada (ou sem valor), não faz nada (null).
      * Regra recusada (sem Financeiro etc.) sobe como DomainException para quem chamou avisar.
      *

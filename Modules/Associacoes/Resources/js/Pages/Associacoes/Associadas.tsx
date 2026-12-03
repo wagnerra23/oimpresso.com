@@ -572,7 +572,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
         </div>
         <div data-contract="lista">
           <Deferred data="associadas" fallback={<Skeleton className="h-40 w-full" />}>
-            {/* US-ASSOC-029 (canvas AssocVazios): primeira vez × filtro sem resultado. */}
+            {/* US-ASSOC-032 (canvas AssocVazios): primeira vez × filtro sem resultado. */}
             {lista.length === 0 ? (
               filtros.associacao || filtros.situacao || filtros.mensalidade ? (
                 <VazioSemResultado

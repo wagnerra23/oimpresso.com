@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * "Ativar como cliente" (ADR 0472 D5 · canvas PlatEntidadeAtivar).
+ * "Ativar como cliente" (ADR 0477 D5 · canvas PlatEntidadeAtivar).
  *
  * Transforma uma entidade mapeada em cliente: (1) acha ou cria a ficha dela na empresa da plataforma
  * (`assoc_associacoes`), já preenchida com nome, CNPJ, cidade, UF, abertura, diretoria conhecida e,

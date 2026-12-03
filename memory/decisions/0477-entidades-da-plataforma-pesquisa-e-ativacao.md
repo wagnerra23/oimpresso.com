@@ -1,6 +1,6 @@
 ---
-slug: 0472-entidades-da-plataforma-pesquisa-e-ativacao
-number: 472
+slug: 0477-entidades-da-plataforma-pesquisa-e-ativacao
+number: 477
 title: "Plataforma · Entidades: prioridade de contato das 221 entidades mapeadas, ficha, pesquisa de nível com MROSC e ativação como cliente"
 type: adr
 status: aceito
@@ -31,7 +31,7 @@ review_triggers:
   - "documento de entidade precisar de upload (hoje é link) — aí entra o Modules/Arquivos com dono próprio"
 ---
 
-# ADR 0472 — Plataforma · Entidades: prioridade, ficha, pesquisa de nível e ativação
+# ADR 0477 — Plataforma · Entidades: prioridade, ficha, pesquisa de nível e ativação
 
 > **Status `aceito`.** Pedido de [W] em 2026-12-02/03 (Lote 2, parte A), com as telas aprovadas no canvas
 > (PlatEntidades, PlatEntidadeFicha, PlatEntidadePesquisa, PlatEntidadeAtivar). O merge é o ato.
@@ -94,7 +94,7 @@ empresa dela no oimpresso (ADR 0463 D1 / 0464), criada pelo caminho único `Empr
   `DocumentosDaAssociacao`); ao ativar, os links vão para as notas da ficha.
 - O e-mail de convite não é enviado (não há canal no módulo); a tela avisa que a senha é criada pelo
   "Esqueci minha senha".
-- `DossieController::mrosc()` (#11766) usava 1/2/3 anos para Município/**Estado**/União; corrigido no mesmo lote (US-ASSOC-029): Município 1, DF 2, Estado e União 3, igual ao `AlcanceMrosc`.
+- `DossieController::mrosc()` (#11766) usava 1/2/3 anos para Município/**Estado**/União; corrigido no mesmo lote (US-ASSOC-032): Município 1, DF 2, Estado e União 3, igual ao `AlcanceMrosc`.
 - Testes: `EntidadesDaPlataformaContratoTest` (MySQL, 98 plataforma × 99 outra) e `PrioridadeDaEntidadeTest`
   (puro), na lane verticais-pest.
 

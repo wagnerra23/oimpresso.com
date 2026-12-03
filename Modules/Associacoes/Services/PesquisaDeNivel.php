@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Services;
 
 /**
- * Pesquisa de nível de uma entidade mapeada (ADR 0472 D3 · canvas PlatEntidadePesquisa).
+ * Pesquisa de nível de uma entidade mapeada (ADR 0477 D3 · canvas PlatEntidadePesquisa).
  *
  * Três níveis, cada um com a sua lista. O nível 1 (apoio pelo MROSC) tem os 9 itens que decidem se
  * a associação já pode receber parceria ou emenda; os níveis 2 (atendimento SUS) e 3 (CEBAS) só

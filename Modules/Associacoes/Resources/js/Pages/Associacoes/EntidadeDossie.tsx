@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/mapa/{id}/dossie
 //   module: Associacoes
-//   stories: US-ASSOC-028 (UC-ENTDOS-00..07)
+//   stories: US-ASSOC-031 (UC-ENTDOS-00..07)
 //   permissao: superadmin (empresa da plataforma)
 //
 // Dossiê da entidade (protótipo PlatEntidadeDossie, [W] 2026-12-03): a entidade mapeada que ainda

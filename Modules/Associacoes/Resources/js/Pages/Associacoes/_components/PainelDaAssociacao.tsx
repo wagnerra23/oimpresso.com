@@ -25,7 +25,7 @@ export interface FichaPainel {
   id: number; nome: string; sigla: string | null; cnpj: string | null; cidade: string; uf: string | null; fundada_em: string | null; situacao: string;
   diretoria: { cargo: string; nome: string }[];
   regra: { valor: number | null; dia: number | null; conta_id: number | null; auto: boolean };
-  /** Contas bancárias do Financeiro desta empresa (US-ASSOC-029 · "Conta que recebe"). */
+  /** Contas bancárias do Financeiro desta empresa (US-ASSOC-032 · "Conta que recebe"). */
   contas: { id: number; nome: string }[];
   kpis: { ativas: number; recebido_mes: number; previsto_mes: number; em_aberto: number; inadimplentes: number; proxima_assembleia: { data: string; tipo: string } | null };
   documentos: { id: number; tipo: string; descricao: string | null; validade: string | null; vencido: boolean; url: string }[];
@@ -44,7 +44,7 @@ const SEM_CONTA = 'sem';
 
 /**
  * Regra da mensalidade (canvas AssocFicha): valor, vencimento, "Conta que recebe" (conta do Financeiro
- * desta empresa, usada pelo "Marcar como pago") e "Gerar para novas associadas" (US-ASSOC-029).
+ * desta empresa, usada pelo "Marcar como pago") e "Gerar para novas associadas" (US-ASSOC-032).
  */
 function RegraMensalidade({ ficha, podeEditar }: { ficha: FichaPainel; podeEditar: boolean }) {
   const contas = ficha.contas ?? [];

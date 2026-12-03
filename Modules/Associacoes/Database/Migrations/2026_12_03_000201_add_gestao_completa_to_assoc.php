@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Gestão da associação completa (US-ASSOC-029 · ADR 0470). Só colunas novas, todas com padrão:
+ * Gestão da associação completa (US-ASSOC-032 · ADR 0470). Só colunas novas, todas com padrão:
  *
  *  - `assoc_associacoes.mensalidade_conta_id`: a conta do Financeiro (`fin_contas_bancarias.id`, da
  *    MESMA empresa) que recebe a mensalidade. É a conta da baixa do "Marcar como pago". Vazia = a

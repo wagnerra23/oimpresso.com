@@ -7,7 +7,7 @@ namespace Modules\Associacoes\Services;
 use DateTimeImmutable;
 
 /**
- * Prioridade de contato de uma entidade mapeada (ADR 0472 D2 · [W] 2026-12-03).
+ * Prioridade de contato de uma entidade mapeada (ADR 0477 D2 · [W] 2026-12-03).
  *
  * Pontos: SC +4, PR/RS +2 · tem CNPJ +2 · CNPJ com 1 ano ou mais +1, com 3 anos ou mais +1 ·
  * liderança identificada +1 · respondeu +4 (ou só mensagem enviada +1) · tem grupo de homens +1 ·

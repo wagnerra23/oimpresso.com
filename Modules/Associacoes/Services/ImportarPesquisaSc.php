@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Importa a planilha da pesquisa (CSV) para as entidades da plataforma (ADR 0472 D6 ·
+ * Importa a planilha da pesquisa (CSV) para as entidades da plataforma (ADR 0477 D6 ·
  * `associacoes:importar-pesquisa-sc`).
  *
  * Cada linha casa por CNPJ (só dígitos) e, sem CNPJ, pelo nome (ou sigla) sem acento nem pontuação.

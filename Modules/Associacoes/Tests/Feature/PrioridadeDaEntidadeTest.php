@@ -1,14 +1,14 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-ASSOC-027
+// @covers-us US-ASSOC-030
 
 use Modules\Associacoes\Services\AlcanceMrosc;
 use Modules\Associacoes\Services\PesquisaDeNivel;
 use Modules\Associacoes\Services\PrioridadeDaEntidade;
 
 /**
- * Serviços puros de Plataforma · Entidades (ADR 0472 D2–D4) — contrato em
+ * Serviços puros de Plataforma · Entidades (ADR 0477 D2–D4) — contrato em
  * Modules/Associacoes/Resources/js/Pages/Associacoes/Mapa.casos.md (UC-MAPA-02..03) e
  * Entidade.casos.md (UC-ENT-04). Sem banco: roda em qualquer lane.
  */

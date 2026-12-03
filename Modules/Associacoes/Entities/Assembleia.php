@@ -43,7 +43,7 @@ class Assembleia extends Model
     protected $fillable = [
         'business_id', 'associacao_id', 'tipo', 'data', 'local', 'pauta', 'edital_publicado_em',
         'situacao', 'ata_documento_id', 'created_by', 'deliberacoes',
-        // US-ASSOC-029: chaves da convocação.
+        // US-ASSOC-032: chaves da convocação.
         'avisar_whatsapp', 'mostrar_no_portal',
     ];
 

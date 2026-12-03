@@ -51,7 +51,7 @@ class Associacao extends Model
         'empresa_id', 'adesao_codigo_hash', 'adesao_expira_em', 'vinculada_em',
         // ADR 0470: mensalidade combinada para as associadas (a cobrança mora na Cobrança Recorrente).
         'mensalidade_valor', 'mensalidade_dia',
-        // US-ASSOC-029: conta do Financeiro que recebe e "Gerar para novas associadas".
+        // US-ASSOC-032: conta do Financeiro que recebe e "Gerar para novas associadas".
         'mensalidade_conta_id', 'mensalidade_auto',
     ];
 

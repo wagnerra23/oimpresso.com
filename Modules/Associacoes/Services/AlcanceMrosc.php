@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * Alcance pelo tempo de CNPJ — Lei 13.019/2014 (MROSC), art. 33, V, a: no mínimo 1, 2 ou 3 anos de
  * existência com cadastro ativo, "conforme, respectivamente, a parceria seja celebrada no âmbito dos
- * Municípios, do Distrito Federal ou dos Estados e da União" (ADR 0472 D4).
+ * Municípios, do Distrito Federal ou dos Estados e da União" (ADR 0477 D4).
  *
  * Serviço puro (sem banco): recebe a abertura como veio do levantamento ("AAAA-MM-DD", "AAAA-MM",
  * "AAAA" ou "dd/mm/aaaa") e devolve, para cada âmbito, se já pode e a partir de quando pode pedir.

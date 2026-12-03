@@ -23,7 +23,7 @@ use Modules\Associacoes\Services\PrioridadeDaEntidade;
 /**
  * Área privada do administrador do sistema ([W] 2026-12-02: "seria só para administração do
  * sistema, eu"): biblioteca de leis, Plataforma · Entidades (mapeamento nacional com prioridade,
- * ficha, pesquisa de nível e ativação como cliente — ADR 0472) e tarefas. Só superadmin entra e
+ * ficha, pesquisa de nível e ativação como cliente — ADR 0477) e tarefas. Só superadmin entra e
  * edita. `business_id` sempre explícito (ADR 0093), sempre o da sessão.
  */
 class RedePrivadaController extends Controller
@@ -91,7 +91,7 @@ class RedePrivadaController extends Controller
     }
 
     /**
-     * Plataforma · Entidades (ADR 0472 · US-ASSOC-027): as entidades mapeadas com a prioridade de
+     * Plataforma · Entidades (ADR 0477 · US-ASSOC-030): as entidades mapeadas com a prioridade de
      * contato, mais as tarefas da plataforma. A conta da prioridade é do {@see PrioridadeDaEntidade}.
      */
     public function mapa(Request $request): Response
@@ -139,7 +139,7 @@ class RedePrivadaController extends Controller
             'motivos' => PrioridadeDaEntidade::MOTIVOS,
             'situacoesOportunidade' => EntidadesDaPlataforma::SITUACOES_OPORTUNIDADE,
             'oQueVai' => AtivarEntidade::oQueVai($e),
-            // O Dossiê da entidade é tela própria (ADR 0472 D7); sem a rota, a aba não aparece.
+            // O Dossiê da entidade é tela própria (ADR 0477 D7); sem a rota, a aba não aparece.
             'dossieUrl' => Route::has('associacoes.mapa.dossie') ? route('associacoes.mapa.dossie', ['id' => $id]) : null,
             'temPacote' => $aba === 'ativar' ? EmpresaDaAssociacao::pacoteAssociacoes() !== null : null,
             'podeEditar' => $this->podeEditar($request),
@@ -257,7 +257,7 @@ class RedePrivadaController extends Controller
         return $this->naEntidade($request, $id, fn (int $biz) => $this->entidades->criarTarefa($biz, $id, $dados['titulo'], $dados['detalhe'] ?? null), 'Tarefa criada.');
     }
 
-    /** "Ativar como cliente" (ADR 0472 D5): confirmação na tela; idempotente no serviço. */
+    /** "Ativar como cliente" (ADR 0477 D5): confirmação na tela; idempotente no serviço. */
     public function ativar(Request $request, int $id): RedirectResponse
     {
         $this->exigirEdicao($request);

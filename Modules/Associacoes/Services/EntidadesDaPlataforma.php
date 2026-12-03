@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Entidades mapeadas na área da plataforma (ADR 0472 · US-ASSOC-027): as 221 entidades do
+ * Entidades mapeadas na área da plataforma (ADR 0477 · US-ASSOC-030): as 221 entidades do
  * levantamento (`assoc_mapa`, empresa da plataforma) com a prioridade de contato, a ficha editável,
  * o histórico de contatos, os documentos (links) e a pesquisa de nível.
  *

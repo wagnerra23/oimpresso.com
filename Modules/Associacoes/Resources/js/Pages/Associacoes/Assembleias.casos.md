@@ -7,7 +7,7 @@ por_que: ata sem lista de presença ou sem quórum não registra em cartório; e
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce junto com o backend da ADR 0470. O veredito entra quando a lane MySQL rodar AssociacoesAssembleiasContratoTest."
-related_us: [US-ASSOC-025, US-ASSOC-029]
+related_us: [US-ASSOC-025, US-ASSOC-032]
 ---
 
 # Casos de Uso & Aceite — Associações · Assembleias (`/associacoes/assembleias`)
@@ -97,15 +97,15 @@ related_us: [US-ASSOC-025, US-ASSOC-029]
 
 ## UC-ASSOCG-11 · avisar por WhatsApp sem envio automático · `must`
 - **Aceite:** Dado a chave "Avisar por WhatsApp" ligada na convocação · Então a assembleia mostra a mensagem pronta (data, local, pauta) e o link wa.me para copiar ou abrir, e diz que o envio automático ainda não existe; desligada, nada de mensagem.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-11` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-11` (US-ASSOC-032).
 - **Status: 🧪**
 
 ## UC-ASSOCG-12 · mostrar no portal [T0] · `must`
 - **Aceite:** Dado "Mostrar no portal da associada" desligado · Então a assembleia não aparece no portal e o "Vou participar" dela responde 404; ligada (padrão), aparece.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-12` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-12` (US-ASSOC-032).
 - **Status: 🧪**
 
 ## UC-ASSOCG-13 · vazio e sem quórum · `must`
 - **Aceite:** Sem assembleia · Então a lista oferece Convocar a primeira; com presença salva abaixo do mínimo da 1ª chamada, aviso "Quórum não atingido" com a regra da 2ª chamada.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-13` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-13` (US-ASSOC-032).
 - **Status: 🧪**

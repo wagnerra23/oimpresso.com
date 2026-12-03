@@ -7,12 +7,12 @@ por_que: dado interno vazando para associação ou para o site; fila de contato 
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest (MySQL) rodar EntidadesDaPlataformaContratoTest e PrioridadeDaEntidadeTest."
-related_us: [US-ASSOC-015, US-ASSOC-027]
+related_us: [US-ASSOC-015, US-ASSOC-030]
 ---
 
 # Casos de Uso & Aceite — Plataforma · Entidades (`/associacoes/mapa`)
 
-> **Âncora:** ADR 0472. Os UCs não derivam do `.tsx`.
+> **Âncora:** ADR 0477. Os UCs não derivam do `.tsx`.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou.
 

@@ -2,13 +2,13 @@
 id: modules-associacoes-pages-associacoes-dossie-charter
 page: /associacoes/{id}/dossie
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Dossie.tsx
-related_prototype: "AssocDossie.dc.html (canvas aprovado da gestão da associação, US-ASSOC-029) · prévia anterior: dossie-agfesc.png"
+related_prototype: "n/a (canvas aprovado por [W] no artifact Associação: quadro AssocDossie, US-ASSOC-032 — fora do prototipo-ui; prévia anterior: dossie-agfesc.png)"
 owner: wagner
 status: draft
 last_validated: "2026-12-03"
 parent_module: Associacoes
 related_adrs: [93, 451, 463, 470]
-related_us: [US-ASSOC-029]
+related_us: [US-ASSOC-032]
 alcance:
   rota: /associacoes/{id}/dossie
   rota_nome: associacoes.dossie

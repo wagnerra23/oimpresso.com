@@ -7,7 +7,7 @@ por_que: a rota é pública na internet e a associada é pessoa com fibromialgia
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-ASSOC-005, US-ASSOC-029]
+related_us: [US-ASSOC-005, US-ASSOC-032]
 ---
 
 # Casos de Uso & Aceite — Associacoes · Área da associada (`/associacoes/m/{token}`)
@@ -94,5 +94,5 @@ related_us: [US-ASSOC-005, US-ASSOC-029]
 
 ## UC-AMB-10 · vazios do portal · `must`
 - **Aceite:** Sem mensalidade lançada e sem assembleia no portal · Então a associada vê os dois blocos dizendo por que estão vazios e o que aparece depois.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-AMB-10` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-AMB-10` (US-ASSOC-032).
 - **Status: 🧪**

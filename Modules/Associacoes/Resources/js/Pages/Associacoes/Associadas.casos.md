@@ -7,7 +7,7 @@ por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite,
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
-related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-029]
+related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 ---
 
 # Casos de Uso & Aceite — Associações · Associadas (`/associacoes/associadas`)
@@ -186,10 +186,10 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-029]
 
 ## UC-ASSOCI-19 · gerar para novas associadas · `must`
 - **Aceite:** Dado a chave "Gerar para novas associadas" ligada · Quando cadastra uma associada · Então ela já sai com a assinatura da mensalidade; desligada, só o cadastro. Se o Financeiro recusar, o cadastro fica e a tela avisa o motivo.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCI-19` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCI-19` (US-ASSOC-032).
 - **Status: 🧪**
 
 ## UC-ASSOCI-20 · vazio: primeira vez × filtro · `must`
 - **Aceite:** Sem associada · Então a tela mostra "Nenhuma associada ainda" com Nova associada; com filtro sem resultado, "Limpar filtros".
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCI-20` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCI-20` (US-ASSOC-032).
 - **Status: 🧪**

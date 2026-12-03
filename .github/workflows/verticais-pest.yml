@@ -926,14 +926,14 @@ jobs:
         # Associacoes/AssociacoesGestaoTelasContratoTest (UC-ASSOCM-00..06, UC-ASSOCL-00..02, UC-ASSOCD-00..04, UC-ASSOCG-09..10),
         # Associacoes/AssociacoesAssembleiasContratoTest (US-ASSOC-025 · UC-ASSOCG-00..07: presença, quórum, ata em PDF)
         # e Captacao/CaptacaoGestaoProjetoContratoTest (US-CAPT-009 · MROSC, etapas, exigências; 99 → 404).
-        # ENTRA 2026-12-03 — lote 2B: Associacoes/AssociacoesDossieDaEntidadeContratoTest (US-ASSOC-028 ·
+        # ENTRA 2026-12-03 — lote 2B: Associacoes/AssociacoesDossieDaEntidadeContratoTest (US-ASSOC-031 ·
         # UC-ENTDOS-00..07: dossiê da entidade do mapeamento só para o superadmin, 99 → 404, MROSC, PDF A4).
-        # ENTRA 2026-12-03 — US-ASSOC-029: Associacoes/AssociacoesGestaoCompletaContratoTest (UC-ASSOCX-00..02 dossiê
+        # ENTRA 2026-12-03 — US-ASSOC-032: Associacoes/AssociacoesGestaoCompletaContratoTest (UC-ASSOCX-00..02 dossiê
         # e MROSC 1/2/3/3, UC-ASSOCD-05..06, UC-ASSOCM-07..08 conta que recebe, UC-ASSOCI-19..20 gerar para novas,
         # UC-ASSOCG-11..13 WhatsApp sem envio e portal, UC-ASSOCL-03, UC-AMB-10 vazios do portal).
         #
-        # ENTRA 2026-12-03 — ADR 0472 (Plataforma · Entidades): Associacoes/EntidadesDaPlataformaContratoTest
-        # (US-ASSOC-027 · UC-ENT-00..07, UC-MAPA-04..06: só superadmin, prioridade, pesquisa de nível, ativar
+        # ENTRA 2026-12-03 — ADR 0477 (Plataforma · Entidades): Associacoes/EntidadesDaPlataformaContratoTest
+        # (US-ASSOC-030 · UC-ENT-00..07, UC-MAPA-04..06: só superadmin, prioridade, pesquisa de nível, ativar
         # como cliente idempotente, import da pesquisa em dry-run; 99 → 404) e Associacoes/PrioridadeDaEntidadeTest
         # (UC-MAPA-02..03, UC-ENT-04: pesos, fora da fila, MROSC 1/2/3 anos — puro).
         #

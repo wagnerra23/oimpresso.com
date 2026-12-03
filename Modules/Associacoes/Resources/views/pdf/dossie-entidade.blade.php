@@ -1,4 +1,4 @@
-{{-- Dossiê da entidade em A4 (US-ASSOC-028 · protótipo PlatEntidadeDossie). Mesmos blocos da tela: lê a saída do DossieDaEntidade. --}}
+{{-- Dossiê da entidade em A4 (US-ASSOC-031 · protótipo PlatEntidadeDossie). Mesmos blocos da tela: lê a saída do DossieDaEntidade. --}}
 @php
     $e = $d['entidade'];
     $cor = ['success' => ['#E2F3EA', '#16683F'], 'warning' => ['#FCEFD3', '#7A4E00'], 'danger' => ['#FBE4E4', '#A3221B'], 'info' => ['#E3EDFB', '#1D529B'], 'neutral' => ['#ECE8F8', '#47358C']];

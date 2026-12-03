@@ -1,4 +1,4 @@
-// Tipos e formatos de Plataforma · Entidades (ADR 0472 · US-ASSOC-027).
+// Tipos e formatos de Plataforma · Entidades (ADR 0477 · US-ASSOC-030).
 // A conta da prioridade, o nível e o alcance pelo MROSC vêm prontos do servidor
 // (PrioridadeDaEntidade, PesquisaDeNivel, AlcanceMrosc): a tela só pinta.
 
@@ -33,7 +33,7 @@ export interface EntidadeLinha {
   posicao: number | null;
 }
 
-// Formato do `interno` de assoc_mapa, o mesmo que o Dossiê da entidade lê (ADR 0472 D1).
+// Formato do `interno` de assoc_mapa, o mesmo que o Dossiê da entidade lê (ADR 0477 D1).
 export interface Contato { data: string; canal: string; texto: string | null; resultado: string; por?: string; em?: string }
 export interface Documento { id?: string; tipo: string | null; nome: string; em: string | null; validade: string | null; url?: string | null; por?: string }
 export interface Oportunidade { id?: string; titulo: string; detalhe: string | null; situacao: string | null }

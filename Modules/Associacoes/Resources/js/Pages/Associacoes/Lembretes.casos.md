@@ -7,7 +7,7 @@ por_que: lembrete configurado como ligado sem canal enganaria a diretoria; confi
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
-related_us: [US-ASSOC-024, US-ASSOC-029]
+related_us: [US-ASSOC-024, US-ASSOC-032]
 ---
 
 # Casos de Uso & Aceite — Associações · Lembretes (`/associacoes/mensalidades/lembretes`)
@@ -44,5 +44,5 @@ related_us: [US-ASSOC-024, US-ASSOC-029]
 
 ## UC-ASSOCL-03 · sem permissão: área da diretoria · `must`
 - **Aceite:** Dado quem só tem `associacoes.access` · Quando abre os lembretes · Então vê "Esta área é da diretoria" e a quem pedir o acesso; quem edita vê os quatro lembretes.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCL-03` (US-ASSOC-029).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCL-03` (US-ASSOC-032).
 - **Status: 🧪**

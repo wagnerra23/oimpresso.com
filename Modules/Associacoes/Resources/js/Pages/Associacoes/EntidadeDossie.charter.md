@@ -3,7 +3,7 @@ id: modules-associacoes-pages-associacoes-entidadedossie-charter
 page: /associacoes/mapa/{id}/dossie
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/EntidadeDossie.tsx
 owner: wagner
-related_us: [US-ASSOC-028]
+related_us: [US-ASSOC-031]
 status: draft
 last_validated: "2026-12-03"
 parent_module: Associacoes
@@ -21,7 +21,7 @@ charter_version: 1
 
 # Page Charter — /associacoes/mapa/{id}/dossie (DRAFT · dossiê da entidade)
 
-> Nasce na US-ASSOC-028 (protótipo PlatEntidadeDossie). Casos: [`EntidadeDossie.casos.md`](EntidadeDossie.casos.md). A pesquisa de nível é guardada pela ADR 0472; esta tela só lê.
+> Nasce na US-ASSOC-031 (protótipo PlatEntidadeDossie). Casos: [`EntidadeDossie.casos.md`](EntidadeDossie.casos.md). A pesquisa de nível é guardada pela ADR 0477; esta tela só lê.
 
 ## Mission
 
@@ -39,7 +39,7 @@ Dar à plataforma, antes da entidade virar cliente, o argumento da conversa: o q
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Editar a entidade, os documentos, os contatos ou a pesquisa (ficam na ficha do mapeamento).
-- ❌ Guardar a pesquisa de nível (ADR 0472, outra tela).
+- ❌ Guardar a pesquisa de nível (ADR 0477, outra tela).
 - ❌ Mostrar associadas ou dado de saúde.
 
 ## UX Targets
@@ -50,4 +50,4 @@ Dar à plataforma, antes da entidade virar cliente, o argumento da conversa: o q
 ## Refs
 
 - `Modules/Associacoes/Services/DossieDaEntidade.php` · `Modules/Associacoes/Http/Controllers/EntidadeDossieController.php` · `Modules/Associacoes/Resources/views/pdf/dossie-entidade.blade.php`
-- ADR 0093 · ADR 0469 · ADR 0470 · ADR 0472
+- ADR 0093 · ADR 0469 · ADR 0470 · ADR 0477

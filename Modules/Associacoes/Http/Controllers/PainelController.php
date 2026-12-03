@@ -122,7 +122,7 @@ class PainelController extends Controller
             'regra' => [
                 'valor' => $a->mensalidade_valor !== null ? (float) $a->mensalidade_valor : null,
                 'dia' => $a->mensalidade_dia !== null ? (int) $a->mensalidade_dia : null,
-                // US-ASSOC-029: conta do Financeiro que recebe e "Gerar para novas associadas".
+                // US-ASSOC-032: conta do Financeiro que recebe e "Gerar para novas associadas".
                 'conta_id' => $a->mensalidade_conta_id !== null ? (int) $a->mensalidade_conta_id : null,
                 'auto' => (bool) $a->mensalidade_auto,
             ],

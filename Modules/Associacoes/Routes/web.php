@@ -124,10 +124,10 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
         Route::get('mapa', [RedePrivadaController::class, 'mapa'])->name('mapa');
         Route::post('mapa/importar', [RedePrivadaController::class, 'importar'])->name('mapa.importar');
-        // Dossiê da entidade mapeada, antes de ser cliente (US-ASSOC-028): só o superadmin; tela e PDF A4.
+        // Dossiê da entidade mapeada, antes de ser cliente (US-ASSOC-031): só o superadmin; tela e PDF A4.
         Route::get('mapa/{id}/dossie', [EntidadeDossieController::class, 'show'])->whereNumber('id')->name('mapa.dossie');
         Route::get('mapa/{id}/dossie.pdf', [EntidadeDossieController::class, 'pdf'])->whereNumber('id')->name('mapa.dossie.pdf');
-        // Plataforma · Entidades (ADR 0472 · US-ASSOC-027): ficha, pesquisa de nível e ativação. Só superadmin.
+        // Plataforma · Entidades (ADR 0477 · US-ASSOC-030): ficha, pesquisa de nível e ativação. Só superadmin.
         Route::post('mapa', [RedePrivadaController::class, 'novaEntidade'])->name('mapa.store');
         Route::get('mapa/{id}', [RedePrivadaController::class, 'entidade'])->whereNumber('id')->name('mapa.entidade');
         Route::get('mapa/{id}/{aba}', [RedePrivadaController::class, 'entidade'])->whereNumber('id')

@@ -4,7 +4,7 @@ page: /associacoes/mapa
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Mapa.tsx
 related_prototype: "n/a (canvas aprovado por [W] em 2026-12-02 no artifact Associação: quadro PlatEntidades — fora do prototipo-ui)"
 owner: wagner
-related_us: [US-ASSOC-015, US-ASSOC-027]
+related_us: [US-ASSOC-015, US-ASSOC-030]
 status: draft
 last_validated: "2026-12-03"
 parent_module: Associacoes
@@ -21,7 +21,7 @@ charter_version: 2
 
 # Page Charter — /associacoes/mapa (DRAFT · Plataforma · Entidades)
 
-> Nasceu como "Mapeamento e tarefas" (#11766, [W] 2026-12-02). A ADR 0472 a transforma em **Plataforma · Entidades**: as 221 entidades do levantamento com a prioridade de contato, para o [W] decidir quem contatar primeiro. Casos: [`Mapa.casos.md`](Mapa.casos.md). Ficha de cada entidade: [`Entidade.charter.md`](Entidade.charter.md).
+> Nasceu como "Mapeamento e tarefas" (#11766, [W] 2026-12-02). A ADR 0477 a transforma em **Plataforma · Entidades**: as 221 entidades do levantamento com a prioridade de contato, para o [W] decidir quem contatar primeiro. Casos: [`Mapa.casos.md`](Mapa.casos.md). Ficha de cada entidade: [`Entidade.charter.md`](Entidade.charter.md).
 
 ## Mission
 
@@ -40,7 +40,7 @@ Mostrar, na área da plataforma (só superadmin), as entidades mapeadas em ordem
 
 - ❌ Não publica nada no site.
 - ❌ Não guarda o arquivo importado.
-- ❌ Pesos editáveis pela tela (ficam fixos pela ADR 0472).
+- ❌ Pesos editáveis pela tela (ficam fixos pela ADR 0477).
 
 ## UX Targets
 
@@ -51,4 +51,4 @@ Mostrar, na área da plataforma (só superadmin), as entidades mapeadas em ordem
 
 - `Modules/Associacoes/Http/Controllers/RedePrivadaController.php`
 - `Modules/Associacoes/Services/EntidadesDaPlataforma.php`, `PrioridadeDaEntidade.php`, `AlcanceMrosc.php`, `ImportarGerente.php`, `ImportarPesquisaSc.php`
-- ADR 0472 · ADR 0469 · ADR 0093
+- ADR 0477 · ADR 0469 · ADR 0093

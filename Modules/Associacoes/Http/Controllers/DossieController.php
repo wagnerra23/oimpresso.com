@@ -83,7 +83,7 @@ class DossieController extends Controller
             'emendas' => $this->emendas($biz, $a),
             'interno' => $rede ? $this->interno($biz, $a) : null,
             'podeEditar' => $rede && $this->podeEditar($request),
-            // US-ASSOC-029 (canvas AssocDossie): o retrato da gestão — associadas, diretoria, dinheiro
+            // US-ASSOC-032 (canvas AssocDossie): o retrato da gestão — associadas, diretoria, dinheiro
             // da mensalidade e assembleias. Tudo lido do sistema, na empresa da sessão.
             'gestao' => $this->gestao($biz, $a),
         ]);
@@ -214,7 +214,7 @@ class DossieController extends Controller
 
     /**
      * Prazos do MROSC (Lei 13.019/2014, art. 33, V, a): no mínimo 1 ano de CNPJ com os Municípios,
-     * 2 anos com o Distrito Federal e 3 anos com os Estados e a União (US-ASSOC-029 corrigiu o Estado,
+     * 2 anos com o Distrito Federal e 3 anos com os Estados e a União (US-ASSOC-032 corrigiu o Estado,
      * que estava com 2).
      *
      * @return list<array{ente: string, anos: int, a_partir_de: string|null, pode: bool}>

@@ -6,14 +6,14 @@ tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável 
 por_que: o dossiê é o argumento da conversa com a entidade; prazo do MROSC errado promete verba que ela ainda não pode pedir, e o mapeamento é dado interno da plataforma que não pode vazar para outra empresa.
 owner: wagner
 last_run: "2026-12-03"
-last_run_ci: "_pendente_ — nasce com a US-ASSOC-028. O veredito entra quando a lane MySQL rodar AssociacoesDossieDaEntidadeContratoTest."
-related_us: [US-ASSOC-028]
+last_run_ci: "_pendente_ — nasce com a US-ASSOC-031. O veredito entra quando a lane MySQL rodar AssociacoesDossieDaEntidadeContratoTest."
+related_us: [US-ASSOC-031]
 related_adrs: [93, 469, 470, 472]
 ---
 
 # Casos de Uso & Aceite — Associações · Dossiê da entidade (`/associacoes/mapa/{id}/dossie`)
 
-> **Âncora:** US-ASSOC-028 e o protótipo PlatEntidadeDossie. Os UCs não derivam do `.tsx`.
+> **Âncora:** US-ASSOC-031 e o protótipo PlatEntidadeDossie. Os UCs não derivam do `.tsx`.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 

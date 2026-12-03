@@ -7,12 +7,12 @@ por_que: dado interno de uma entidade aberto a quem não é superadmin; empresa 
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest (MySQL) rodar EntidadesDaPlataformaContratoTest e PrioridadeDaEntidadeTest."
-related_us: [US-ASSOC-027]
+related_us: [US-ASSOC-030]
 ---
 
 # Casos de Uso & Aceite — Plataforma · Entidade (`/associacoes/mapa/{id}`)
 
-> **Âncora:** ADR 0472. Os UCs não derivam do `.tsx`.
+> **Âncora:** ADR 0477. Os UCs não derivam do `.tsx`.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 

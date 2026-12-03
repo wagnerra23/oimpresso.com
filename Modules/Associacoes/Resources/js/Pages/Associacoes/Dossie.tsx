@@ -1,10 +1,10 @@
 // @memcofre
 //   tela: /associacoes/{id}/dossie
 //   module: Associacoes
-//   stories: US-ASSOC-029 (UC-ASSOCX-00..03, retrato no visual aprovado)
+//   stories: US-ASSOC-032 (UC-ASSOCX-00..03, retrato no visual aprovado)
 //   permissao: associacoes.access · administrador do sistema ou associação Premium (só a dela)
 //
-// Associacoes/Dossie — dossiê de uma associação ([W] 2026-12-02 · canvas AssocDossie, US-ASSOC-029).
+// Associacoes/Dossie — dossiê de uma associação ([W] 2026-12-02 · canvas AssocDossie, US-ASSOC-032).
 // Aba "Retrato": cabeçalho com etiquetas, faixa "Para que serve" e seis blocos que dizem de onde
 // veio o dado (Prontidão, Documentos e diretoria, Projetos e emendas, Finanças, Assembleias e Leis),
 // montados com as peças do dossiê comum (`@/Components/shared/Dossie`, US-ASSOC-023) — nada paralelo.

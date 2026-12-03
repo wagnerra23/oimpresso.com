@@ -17,7 +17,7 @@ use Modules\Associacoes\Services\DossieDaEntidade;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * Dossiê da entidade (US-ASSOC-028 · protótipo PlatEntidadeDossie): a visão da plataforma de uma
+ * Dossiê da entidade (US-ASSOC-031 · protótipo PlatEntidadeDossie): a visão da plataforma de uma
  * entidade do mapeamento (`assoc_mapa`) que ainda não é cliente. Mesmos blocos na tela e no PDF A4,
  * montados pelo {@see DossieDaEntidade}. Só o superadmin, e só a linha da empresa da sessão
  * (ADR 0093): id de outra empresa responde 404. Quando a entidade vira cliente (ficha em

@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-ASSOC-027
+// @covers-us US-ASSOC-030
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -15,7 +15,7 @@ use Modules\Associacoes\Services\ImportarGerente;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Plataforma · Entidades (ADR 0472 · US-ASSOC-027) — contrato em
+ * Plataforma · Entidades (ADR 0477 · US-ASSOC-030) — contrato em
  * Modules/Associacoes/Resources/js/Pages/Associacoes/Mapa.casos.md (UC-MAPA-04..06) e
  * Entidade.casos.md (UC-ENT-00..09).
  *

@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/assembleias
 //   module: Associacoes
-//   stories: US-ASSOC-025 (UC-ASSOCG-00..10) · US-ASSOC-029 (UC-ASSOCG-11..13, WhatsApp sem envio, portal e vazios)
+//   stories: US-ASSOC-025 (UC-ASSOCG-00..10) · US-ASSOC-032 (UC-ASSOCG-11..13, WhatsApp sem envio, portal e vazios)
 //   permissao: associacoes.access · convocar, presença, deliberações e ata exigem associacoes.editar
 //
 // Assembleias (ADR 0470 · canvas AssocAssembleias e AssocConvocar). À esquerda a lista; à direita a
@@ -80,7 +80,7 @@ const itensDaPauta = (pauta: string) => pauta.split(/\r?\n/).map((l) => l.replac
 function Convocar({ associacao, associacoes, ativas, comWhatsapp, onClose }: { associacao: Props['associacao']; associacoes: Props['associacoes']; ativas: number; comWhatsapp: number; onClose: () => void }) {
   const form = useForm({
     tipo: 'ordinaria', data: '', local: '', pauta: '', edital_publicado_em: new Date().toISOString().slice(0, 10), associacao_id: associacao?.id ?? (null as number | null),
-    // US-ASSOC-029 (canvas AssocConvocar): "3 · Edital e aviso".
+    // US-ASSOC-032 (canvas AssocConvocar): "3 · Edital e aviso".
     avisar_whatsapp: true, mostrar_no_portal: true,
   });
   const quorum = Math.floor(ativas / 2) + 1;
@@ -183,7 +183,7 @@ function Convocar({ associacao, associacoes, ativas, comWhatsapp, onClose }: { a
 }
 
 /**
- * Aviso de WhatsApp da convocação (US-ASSOC-029). O envio automático NÃO existe: a tela mostra a
+ * Aviso de WhatsApp da convocação (US-ASSOC-032). O envio automático NÃO existe: a tela mostra a
  * mensagem pronta para copiar e o link wa.me para abrir no WhatsApp de quem convoca (lista de
  * transmissão ou grupo das associadas que autorizaram).
  */

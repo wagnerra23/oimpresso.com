@@ -283,7 +283,7 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
 const moedaBr = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 /** Mensalidade (canvas PortalAssociada). A 2ª via/PIX só aparece quando o Financeiro der um link. */
-/** Bloco vazio do portal (US-ASSOC-029 · canvas AssocVazios): diz por que está vazio e o que acontece depois. */
+/** Bloco vazio do portal (US-ASSOC-032 · canvas AssocVazios): diz por que está vazio e o que acontece depois. */
 function BlocoVazio({ id, titulo, texto, contrato }: { id: string; titulo: string; texto: string; contrato: string }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby={id} data-contract={contrato}>

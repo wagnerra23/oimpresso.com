@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-ASSOC-028
+// @covers-us US-ASSOC-031
 // Cobre UC-ENTDOS-00..07 (Modules/Associacoes/Resources/js/Pages/Associacoes/EntidadeDossie.casos.md).
 
 use App\Utils\ModuleUtil;
@@ -15,7 +15,7 @@ use Modules\Associacoes\Services\DossieDaEntidade;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Dossiê da entidade (US-ASSOC-028 · protótipo PlatEntidadeDossie). A 98 faz o papel da plataforma
+ * Dossiê da entidade (US-ASSOC-031 · protótipo PlatEntidadeDossie). A 98 faz o papel da plataforma
  * (guarda o mapeamento), a 99 o de outra empresa. Nunca a business 1. Dados fictícios.
  *
  * Os casos do serviço puro (UC-ENTDOS-02..06) rodam em qualquer banco; os de rota (00, 01, 07)

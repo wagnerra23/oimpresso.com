@@ -3,7 +3,7 @@ id: modules-associacoes-pages-associacoes-mensalidades-charter
 page: /associacoes/mensalidades
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Mensalidades.tsx
 owner: wagner
-related_us: [US-ASSOC-024, US-ASSOC-029]
+related_us: [US-ASSOC-024, US-ASSOC-032]
 status: draft
 last_validated: "2026-12-03"
 parent_module: Associacoes

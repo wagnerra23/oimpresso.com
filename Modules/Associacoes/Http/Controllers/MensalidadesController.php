@@ -68,7 +68,7 @@ class MensalidadesController extends Controller
                 'conta_id' => $ficha->mensalidade_conta_id !== null ? (int) $ficha->mensalidade_conta_id : null,
                 'auto' => (bool) $ficha->mensalidade_auto,
             ],
-            // US-ASSOC-029 (canvas AssocVazios): sem conta no Financeiro, a tela avisa antes do "Marcar como pago".
+            // US-ASSOC-032 (canvas AssocVazios): sem conta no Financeiro, a tela avisa antes do "Marcar como pago".
             'tem_conta' => $this->mensalidades->contasDoFinanceiro($this->empresa($request)) !== [],
             'kpis' => $kpis,
             'linhas' => $linhas,

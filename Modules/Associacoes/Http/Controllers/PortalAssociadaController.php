@@ -142,7 +142,7 @@ class PortalAssociadaController extends Controller
     {
         $a = Assembleia::withoutGlobalScopes() // SUPERADMIN: rota pública; filtra pelo business do token.
             ->where('business_id', $biz)->where('associacao_id', (int) $associada->associacao_id)
-            // US-ASSOC-029: só a assembleia com "Mostrar no portal da associada" ligado.
+            // US-ASSOC-032: só a assembleia com "Mostrar no portal da associada" ligado.
             ->where('situacao', 'convocada')->where('mostrar_no_portal', true)->where('data', '>=', now()->startOfDay())->orderBy('data')->first();
         if ($a === null) {
             return null;

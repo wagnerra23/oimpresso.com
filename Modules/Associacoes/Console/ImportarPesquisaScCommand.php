@@ -10,7 +10,7 @@ use Modules\Associacoes\Services\ImportarPesquisaSc;
 use RuntimeException;
 
 /**
- * Importa/atualiza as entidades da plataforma a partir da planilha da pesquisa (CSV) — ADR 0472 D6.
+ * Importa/atualiza as entidades da plataforma a partir da planilha da pesquisa (CSV) — ADR 0477 D6.
  *
  *  - Casa por CNPJ e, sem CNPJ, pelo nome; célula vazia nunca apaga dado.
  *  - Por padrão é DRY-RUN: só imprime o que mudaria. Grava só com `--aplicar` (e `--dry-run`, se vier

@@ -4,7 +4,7 @@ page: /associacoes/mapa/{id}
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Entidade.tsx
 related_prototype: "n/a (canvas aprovado por [W] em 2026-12-02 no artifact Associação: quadros PlatEntidadeFicha, PlatEntidadePesquisa e PlatEntidadeAtivar — fora do prototipo-ui)"
 owner: wagner
-related_us: [US-ASSOC-027]
+related_us: [US-ASSOC-030]
 status: draft
 last_validated: "2026-12-03"
 parent_module: Associacoes
@@ -21,7 +21,7 @@ charter_version: 1
 
 # Page Charter — /associacoes/mapa/{id} (DRAFT · ficha da entidade)
 
-> Nasce na ADR 0472 (canvas aprovado). Abas em rotas próprias: `/pesquisa`, `/documentos`, `/contatos`, `/ativar` (a do Dossiê é tela própria). Casos: [`Entidade.casos.md`](Entidade.casos.md).
+> Nasce na ADR 0477 (canvas aprovado). Abas em rotas próprias: `/pesquisa`, `/documentos`, `/contatos`, `/ativar` (a do Dossiê é tela própria). Casos: [`Entidade.casos.md`](Entidade.casos.md).
 
 ## Mission
 
@@ -51,4 +51,4 @@ Dar ao administrador da plataforma tudo o que se sabe de uma entidade mapeada, r
 
 - `Modules/Associacoes/Http/Controllers/RedePrivadaController.php`
 - `Modules/Associacoes/Services/EntidadesDaPlataforma.php`, `PesquisaDeNivel.php`, `AlcanceMrosc.php`, `AtivarEntidade.php`, `EmpresaDaAssociacao.php`
-- ADR 0472 · ADR 0464 · ADR 0469
+- ADR 0477 · ADR 0464 · ADR 0469

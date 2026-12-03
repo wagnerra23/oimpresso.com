@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/mensalidades
 //   module: Associacoes
-//   stories: US-ASSOC-024 (UC-ASSOCM-00..06) · US-ASSOC-029 (UC-ASSOCM-07..08, conta que recebe e vazios)
+//   stories: US-ASSOC-024 (UC-ASSOCM-00..06) · US-ASSOC-032 (UC-ASSOCM-07..08, conta que recebe e vazios)
 //   permissao: associacoes.access · gerar e ações em lote exigem associacoes.editar
 //
 // Mensalidades (ADR 0470 · canvas AssocMensalidades e CelularMensalidades). Cada linha é a associada

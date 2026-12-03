@@ -110,7 +110,7 @@ class AssembleiasController extends Controller
                 'associacao' => $a->associacao?->nome,
             ])->values()->all(),
             'aberta' => $aberta === null ? null : $this->linha($aberta) + [
-                // US-ASSOC-029: aviso de WhatsApp pronto para copiar/abrir (o sistema não envia).
+                // US-ASSOC-032: aviso de WhatsApp pronto para copiar/abrir (o sistema não envia).
                 'aviso_whatsapp' => $this->avisoWhatsApp($aberta),
                 'quorum' => $this->assembleias->quorum($aberta),
                 'associadas' => $this->assembleias->listaDePresenca($aberta, $request->user()),
@@ -126,7 +126,7 @@ class AssembleiasController extends Controller
                 ->where('assoc_associadas.business_id', $this->empresa($request))
                 ->when($filtro !== null, fn ($q) => $q->where('associacao_id', (int) $filtro->id))
                 ->where('situacao', 'ativa')->count(),
-            // US-ASSOC-029: quantas ativas autorizaram WhatsApp (o aviso da convocação é só para elas).
+            // US-ASSOC-032: quantas ativas autorizaram WhatsApp (o aviso da convocação é só para elas).
             'com_whatsapp' => $this->comWhatsApp($request, $filtro),
             'resumo' => [
                 'convocadas' => $lista->where('situacao', 'convocada')->count(),

@@ -1,10 +1,10 @@
 // @memcofre
 //   tela: /associacoes/mapa
 //   module: Associacoes
-//   stories: US-ASSOC-015 · US-ASSOC-027 · ADR 0472 (UC-MAPA-01..05)
+//   stories: US-ASSOC-015 · US-ASSOC-030 · ADR 0477 (UC-MAPA-01..05)
 //   permissao: superadmin (empresa da plataforma)
 //
-// Plataforma · Entidades (canvas PlatEntidades, ADR 0472). As entidades do levantamento nacional com a
+// Plataforma · Entidades (canvas PlatEntidades, ADR 0477). As entidades do levantamento nacional com a
 // PRIORIDADE de contato (PrioridadeDaEntidade: região, CNPJ e tempo, liderança, resposta, homens,
 // verificação), nível da pesquisa e alcance pelo MROSC. Fora da fila (não-associação, núcleo,
 // federação, já na plataforma, descartada) fica no fim, sem posição. Liderança e contatos são
@@ -73,7 +73,7 @@ function Pesos({ pesos }: { pesos: Record<string, number> }) {
               <Inline key={k} justify="between" className="py-1.5"><Text size="sm">{ROTULO_PESO[k] ?? k}</Text><Text size="sm" weight="semibold" numeric="tabular">+{v}</Text></Inline>
             ))}
           </Stack>
-          <Text size="xs" tone="muted">Fora da fila: não-associação, núcleo, federação, já na plataforma, CNPJ inativo, descartada e "não contatar". Pesos fixados na ADR 0472.</Text>
+          <Text size="xs" tone="muted">Fora da fila: não-associação, núcleo, federação, já na plataforma, CNPJ inativo, descartada e "não contatar". Pesos fixados na ADR 0477.</Text>
         </Stack>
       </PopoverContent>
     </Popover>

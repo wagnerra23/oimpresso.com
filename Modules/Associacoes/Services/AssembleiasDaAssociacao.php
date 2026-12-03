@@ -48,14 +48,14 @@ final class AssembleiasDaAssociacao
             'local' => ['required', 'string', 'min:3', 'max:191'],
             'pauta' => ['required', 'string', 'min:3', 'max:5000'],
             'edital_publicado_em' => ['nullable', 'date', 'before_or_equal:today'],
-            // US-ASSOC-029 (canvas AssocConvocar): as duas chaves de "Edital e aviso".
+            // US-ASSOC-032 (canvas AssocConvocar): as duas chaves de "Edital e aviso".
             'avisar_whatsapp' => ['sometimes', 'boolean'],
             'mostrar_no_portal' => ['sometimes', 'boolean'],
         ];
     }
 
     /**
-     * Texto do aviso de WhatsApp da convocação (US-ASSOC-029). O sistema NÃO envia mensagem: a tela
+     * Texto do aviso de WhatsApp da convocação (US-ASSOC-032). O sistema NÃO envia mensagem: a tela
      * mostra o texto para copiar e o link wa.me para abrir no WhatsApp de quem convoca.
      */
     public static function mensagemWhatsApp(Assembleia $a, string $associacao): string

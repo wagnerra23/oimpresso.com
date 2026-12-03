@@ -86,7 +86,7 @@ class GestaoDaAssociacaoController extends Controller
     /**
      * Regra da mensalidade (Painel · canvas AssocFicha): valor, dia do vencimento, "Conta que recebe"
      * (conta do Financeiro DESTA empresa, usada pelo "Marcar como pago") e "Gerar para novas
-     * associadas" (US-ASSOC-029). Conta e chave são opcionais no envio: quem manda só valor e dia
+     * associadas" (US-ASSOC-032). Conta e chave são opcionais no envio: quem manda só valor e dia
      * não mexe nelas.
      */
     public function regraMensalidade(Request $request, int $id): RedirectResponse

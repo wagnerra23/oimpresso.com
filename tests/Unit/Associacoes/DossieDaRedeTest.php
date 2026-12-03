@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-ASSOC-032
 
 use Carbon\CarbonImmutable;
 use Modules\Associacoes\Http\Controllers\DossieController;
