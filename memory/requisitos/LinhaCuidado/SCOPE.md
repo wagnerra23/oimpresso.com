@@ -18,6 +18,7 @@ contains:
   - "ProfissionaisController — tela /linha-cuidado/profissionais: convite de profissional e registro de conselho conferido (ADR 0472)"
   - "EmpresasDoProfissionalController — seletor de empresa do profissional: lista e entrada na associação (ADR 0472)"
   - "AssinaturasController — documento a assinar, assinatura e situação por alvo (ADR 0472)"
+  - "DossieController — Dossiê do paciente: tudo o que a equipe sabe, com a origem de cada dado, lido pela porta PacientesDaLinha (ADR 0466 D5 · ADR 0467 D1)"
 not_contains:
   - "Prontuário de qualquer profissão → Medicina, Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial"
   - "Receita → Medicina (só via Memed)"
