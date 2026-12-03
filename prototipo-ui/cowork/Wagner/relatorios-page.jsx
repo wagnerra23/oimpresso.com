@@ -21,24 +21,19 @@ function Indice({ onAbrir, grupo }) {
   const { REPORTS, FORA } = window.RELD;
   const ORDEM = grupo ? [grupo] : window.RELD.GRUPOS_ORDEM;
   const [busca, setBusca] = useState("");
-  const campo = useRef(null);
-  useEffect(() => {
-    const k = (e) => { if (e.key === "/" && document.activeElement !== campo.current) { e.preventDefault(); campo.current && campo.current.focus(); } };
-    document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k);
-  }, []);
   const filtrados = useMemo(() => {
     const b = busca.trim().toLowerCase();
     if (!b) return REPORTS;
     return REPORTS.filter((r) => ((r.label + " " + (r.legado || "") + " " + (r.blade || "") + " " + r.desc).toLowerCase().indexOf(b) >= 0));
   }, [busca, REPORTS]);
-  const { EmptyState } = DS();
+  // Busca = SearchInput do DS (lupa + atalho "/" via focusKey); etiquetas = TagChip do DS.
+  const { EmptyState, SearchInput, TagChip } = DS();
   return (
     <>
-      <div className="rel-busca">
-        <Ic name="search" size={14} />
-        <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar relatório — nome, blade ou o que ele responde" aria-label="Buscar relatório" />
-        <kbd className="rel-kbd">/</kbd>
-      </div>
+      {SearchInput &&
+        <div className="rel-busca">
+          <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar relatório — nome, blade ou o que ele responde" />
+        </div>}
       {filtrados.length === 0 && EmptyState &&
         <EmptyState variant="no-results" title="Nenhum relatório com esse termo" description="Tente pelo nome do blade (ex: stock_report) ou pelo nome do menu antigo." />}
       {ORDEM.map((g) => {
@@ -56,8 +51,8 @@ function Indice({ onAbrir, grupo }) {
                   </span>
                   <span className="rel-card-d">{r.desc}</span>
                   <span className="rel-card-b">
-                    <span className="rel-tag">{r.blade || "sem blade — tela nova"}</span>
-                    {r.modulo && <span className="rel-tag">módulo {r.modulo}</span>}
+                    {TagChip && <TagChip label={r.blade || "sem blade — tela nova"} />}
+                    {TagChip && r.modulo && <TagChip label={"módulo " + r.modulo} />}
                     {r.legado ? <span>menu antigo: {r.legado}</span> : <span>não existe no vivo</span>}
                   </span>
                 </button>)}
@@ -143,7 +138,7 @@ function Tabela({ rep, cols, acoes, nota, apurado, todas, carregando, onLimpar, 
   const pageCount = Math.max(1, Math.ceil(todas.length / PAGINA));
   const fatia = todas.slice((pagina - 1) * PAGINA, pagina * PAGINA);
   const { StatusBadge } = DS();
-  const colunas = visiveis.map((c) => ({ key: c.k, label: c.l, sortable: true, align: c.t === "m" || c.t === "q" || c.t === "p" ? "right" : undefined, width: c.t === "m" || c.t === "q" || c.t === "p" ? 148 : undefined }));
+  const colunas = visiveis.map((c) => ({ key: c.k, label: c.l, mono: !!c.mono, sortable: true, align: c.t === "m" || c.t === "q" || c.t === "p" ? "right" : undefined, width: c.t === "m" || c.t === "q" || c.t === "p" ? 148 : undefined }));
   if ((acoes || []).length) colunas.push({ key: "__acao", label: "Ação", width: 84, sortable: false, resizable: false });
   const linhas = fatia.map((r) => {
     const cells = {};
