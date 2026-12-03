@@ -5,9 +5,9 @@ irmaos: Membro.charter.md (lei) · Membro.tsx (tela) · precedente Modules/Fisio
 tecnica: Caso de uso = narrativa da associada + critério de aceite verificável (Dado/Quando/Então)
 por_que: a rota é pública na internet e a associada é pessoa com fibromialgia (dado sensível, LGPD art. 11). Sem PIN e trava é força bruta; sem token assinado é vazamento entre empresas.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-ASSOC-005]
+related_us: [US-ASSOC-005, US-ASSOC-029]
 ---
 
 # Casos de Uso & Aceite — Associacoes · Área da associada (`/associacoes/m/{token}`)
@@ -29,6 +29,7 @@ related_us: [US-ASSOC-005]
 | UC-AMB-07 | o link abre no site da Uniafibro e o PIN funciona lá; o site segue igual | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-08 | a associada vê as 6 etapas da carteirinha, a atual e o recado | must | `PedidoDeCarteirinhaTest` |
 | UC-AMB-09 | a associada autoriza pela área dela o que é opcional (ex.: mostrar a saúde à associação); a filiação não | must | `DossieDoPacienteTest` |
+| UC-AMB-10 | vazios do portal | must | `AssociacoesGestaoCompletaContratoTest` |
 
 ---
 
@@ -89,4 +90,9 @@ related_us: [US-ASSOC-005]
 ## UC-AMB-09 · Autorizo pela minha área · `must`
 - **Aceite:** Dado o PIN certo e "Mostrar minha saúde à associação" não autorizado · Quando toco em Autorizar · Então aparece "Autorizado em" com a data de hoje e o botão "Retirar autorização"; "Fazer parte da associação" não tem botão de autorizar nem de retirar.
 - **Teste:** `DossieDoPacienteTest` — `UC-AMB-09`.
+- **Status: 🧪**
+
+## UC-AMB-10 · vazios do portal · `must`
+- **Aceite:** Sem mensalidade lançada e sem assembleia no portal · Então a associada vê os dois blocos dizendo por que estão vazios e o que aparece depois.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-AMB-10` (US-ASSOC-029).
 - **Status: 🧪**

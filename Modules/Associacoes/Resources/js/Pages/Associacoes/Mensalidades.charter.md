@@ -3,9 +3,9 @@ id: modules-associacoes-pages-associacoes-mensalidades-charter
 page: /associacoes/mensalidades
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Mensalidades.tsx
 owner: wagner
-related_us: [US-ASSOC-024]
+related_us: [US-ASSOC-024, US-ASSOC-029]
 status: draft
-last_validated: "2026-12-02"
+last_validated: "2026-12-03"
 parent_module: Associacoes
 related_prototype: "n/a (canvas aprovado por [W] em 2026-12-02 no artifact Associação: quadro AssocMensalidades e CelularMensalidades — fora do prototipo-ui)"
 related_adrs: [93, 358, 451, 469, 470]
@@ -33,6 +33,8 @@ Saber quem está em dia e quem deve, e agir em lote, lendo e escrevendo no Finan
 - Gerar as mensalidades do mês para as ativas — UC-ASSOCM-01.
 - Lote: marcar como pago (baixa no Financeiro), suspender (pausa na Cobrança Recorrente), 2ª via (aviso: canal não ligado) e exportar CSV — UC-ASSOCM-02..05.
 - Só a empresa da sessão; gravar exige `associacoes.editar` — UC-ASSOCM-06.
+- "Marcar como pago" baixa na "Conta que recebe" da regra da mensalidade (Painel) — UC-ASSOCM-07.
+- Vazios (canvas AssocVazios): sem conta bancária no Financeiro, sem associada ativa e busca sem resultado, cada um com o próximo passo — UC-ASSOCM-08.
 - No celular (390px) a grade vira cartões.
 
 ## Non-Goals — Features (NÃO faz)

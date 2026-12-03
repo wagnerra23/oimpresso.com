@@ -5,9 +5,9 @@ irmaos: Assembleias.charter.md (lei) · Assembleias.tsx (tela)
 tecnica: Caso de uso = narrativa de quem conduz a assembleia + critério de aceite verificável (Dado/Quando/Então)
 por_que: ata sem lista de presença ou sem quórum não registra em cartório; e presença de associada de outra associação ou empresa é vazamento de dado de saúde (LGPD art. 11).
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce junto com o backend da ADR 0470. O veredito entra quando a lane MySQL rodar AssociacoesAssembleiasContratoTest."
-related_us: [US-ASSOC-025]
+related_us: [US-ASSOC-025, US-ASSOC-029]
 ---
 
 # Casos de Uso & Aceite — Associações · Assembleias (`/associacoes/assembleias`)
@@ -30,6 +30,9 @@ related_us: [US-ASSOC-025]
 | UC-ASSOCG-07 | empresa da associação vê os nomes; empresa legada mascara para quem não representa | must | `AssociacoesAssembleiasContratoTest` |
 | UC-ASSOCG-09 | deliberações por item salvas e na ata | must | `AssociacoesGestaoTelasContratoTest` |
 | UC-ASSOCG-10 | "Vou participar" no portal | must | `AssociacoesGestaoTelasContratoTest` |
+| UC-ASSOCG-11 | avisar por WhatsApp sem envio automático | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-ASSOCG-12 | mostrar no portal [T0] | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-ASSOCG-13 | vazio e sem quórum | must | `AssociacoesGestaoCompletaContratoTest` |
 
 ---
 
@@ -90,4 +93,19 @@ related_us: [US-ASSOC-025]
 ## UC-ASSOCG-10 · Confirmação no portal [T0] · `must`
 - **Aceite:** Dado o link do portal da associada · Quando diz "Vou participar" · Então a confirmação grava uma vez, na empresa dela; assembleia de outra empresa responde 404.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php`
+- **Status: 🧪**
+
+## UC-ASSOCG-11 · avisar por WhatsApp sem envio automático · `must`
+- **Aceite:** Dado a chave "Avisar por WhatsApp" ligada na convocação · Então a assembleia mostra a mensagem pronta (data, local, pauta) e o link wa.me para copiar ou abrir, e diz que o envio automático ainda não existe; desligada, nada de mensagem.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-11` (US-ASSOC-029).
+- **Status: 🧪**
+
+## UC-ASSOCG-12 · mostrar no portal [T0] · `must`
+- **Aceite:** Dado "Mostrar no portal da associada" desligado · Então a assembleia não aparece no portal e o "Vou participar" dela responde 404; ligada (padrão), aparece.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-12` (US-ASSOC-029).
+- **Status: 🧪**
+
+## UC-ASSOCG-13 · vazio e sem quórum · `must`
+- **Aceite:** Sem assembleia · Então a lista oferece Convocar a primeira; com presença salva abaixo do mínimo da 1ª chamada, aviso "Quórum não atingido" com a regra da 2ª chamada.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-13` (US-ASSOC-029).
 - **Status: 🧪**

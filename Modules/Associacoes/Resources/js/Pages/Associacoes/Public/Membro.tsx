@@ -283,8 +283,22 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
 const moedaBr = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 /** Mensalidade (canvas PortalAssociada). A 2ª via/PIX só aparece quando o Financeiro der um link. */
+/** Bloco vazio do portal (US-ASSOC-029 · canvas AssocVazios): diz por que está vazio e o que acontece depois. */
+function BlocoVazio({ id, titulo, texto, contrato }: { id: string; titulo: string; texto: string; contrato: string }) {
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby={id} data-contract={contrato}>
+      <h2 id={id} className="text-lg font-semibold">{titulo}</h2>
+      <div className="rounded-lg border border-dashed bg-card p-4">
+        <p className="text-[0.8125rem] text-muted-foreground">{texto}</p>
+      </div>
+    </section>
+  );
+}
+
 function MinhaMensalidade({ m }: { m: NonNullable<Props['mensalidade']> }) {
-  if (m.situacao === 'sem_mensalidade') return null;
+  if (m.situacao === 'sem_mensalidade') {
+    return <BlocoVazio id="assoc-mensalidade" titulo="Minha mensalidade" contrato="assoc-membro-mensalidade-vazia" texto="A associação ainda não lançou a sua mensalidade. Quando lançar, o valor e o vencimento aparecem aqui." />;
+  }
   const atrasada = m.situacao === 'atrasada';
   return (
     <section className="flex flex-col gap-3" aria-labelledby="assoc-mensalidade" data-contract="assoc-membro-mensalidade">
@@ -338,7 +352,9 @@ export default function Membro(props: Props) {
   return (
     <Moldura>
       {props.mensalidade && <MinhaMensalidade m={props.mensalidade} />}
-      {props.assembleia && <ProximaAssembleia token={props.token} a={props.assembleia} />}
+      {props.assembleia
+        ? <ProximaAssembleia token={props.token} a={props.assembleia} />
+        : <BlocoVazio id="assoc-assembleia" titulo="Próxima assembleia" contrato="assoc-membro-assembleia-vazia" texto="Nenhuma assembleia convocada agora. Quando a diretoria convocar, data, local e pauta aparecem aqui, com o botão Vou participar." />}
       {props.carteirinha && <MinhaCarteirinha c={props.carteirinha} />}
       <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
     </Moldura>

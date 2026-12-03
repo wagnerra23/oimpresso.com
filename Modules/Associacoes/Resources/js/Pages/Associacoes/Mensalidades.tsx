@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/mensalidades
 //   module: Associacoes
-//   stories: US-ASSOC-024 (UC-ASSOCM-00..06)
+//   stories: US-ASSOC-024 (UC-ASSOCM-00..06) · US-ASSOC-029 (UC-ASSOCM-07..08, conta que recebe e vazios)
 //   permissao: associacoes.access · gerar e ações em lote exigem associacoes.editar
 //
 // Mensalidades (ADR 0470 · canvas AssocMensalidades e CelularMensalidades). Cada linha é a associada
@@ -14,7 +14,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Bell, Download, Search } from 'lucide-react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import BulkActionBar from '@/Components/shared/BulkActionBar';
-import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
@@ -26,13 +25,16 @@ import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { MensalidadeBadge } from './_components/mensalidade';
 import { moedaBR, type SituacaoMensalidade } from './_components/mensalidade-formato';
+import { AvisoSemContaBancaria, VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
 
 interface Linha { id: number; nome: string; situacao: SituacaoMensalidade; meses: number; valor_aberto: number; canal: string }
 interface Props {
   filtros: { mes: string; situacao: string; q: string };
   meses: string[];
   pode_editar: boolean;
-  regra: { associacao_id: number; valor: number | null; dia: number | null } | null;
+  regra: { associacao_id: number; valor: number | null; dia: number | null; conta_id: number | null; auto: boolean } | null;
+  /** Há conta bancária no Financeiro da associação (canvas AssocVazios · "sem conta bancária"). */
+  tem_conta: boolean;
   kpis: { previsto: number; previsto_qtd: number; recebido: number; recebido_qtd: number; em_aberto: number; inadimplentes: number; sem_mensalidade: number };
   linhas: Linha[];
 }
@@ -43,7 +45,7 @@ const rotuloMes = (m: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-export default function Mensalidades({ filtros, meses, pode_editar, regra, kpis, linhas }: Props) {
+export default function Mensalidades({ filtros, meses, pode_editar, regra, tem_conta, kpis, linhas }: Props) {
   const [selecionadas, setSelecionadas] = useState<number[]>([]);
   const [busca, setBusca] = useState(filtros.q);
   const filtrar = (f: Partial<Props['filtros']>) => {
@@ -105,11 +107,26 @@ export default function Mensalidades({ filtros, meses, pode_editar, regra, kpis,
         </Inline>
 
         {regra && regra.valor === null && (
-          <Card className="p-4"><Text size="sm" tone="muted">A associação ainda não tem valor de mensalidade. Defina valor e dia no <Link href="/associacoes" className="text-primary underline-offset-4 hover:underline">Painel</Link>.</Text></Card>
+          <Card className="p-4" data-contract="sem-regra"><Text size="sm" tone="muted">A associação ainda não tem valor de mensalidade. Defina valor, vencimento e a conta que recebe no <Link href="/associacoes" className="text-primary underline-offset-4 hover:underline">Painel</Link>.</Text></Card>
         )}
+        {!tem_conta && <AvisoSemContaBancaria podeEditar={pode_editar} />}
 
         {linhas.length === 0 ? (
-          <EmptyState icon="wallet" title={filtros.situacao || filtros.q ? 'Nenhuma associada com este filtro' : 'Nenhuma associada ativa'} description={filtros.situacao || filtros.q ? 'Tire o filtro para ver todas.' : 'Cadastre as associadas em Associadas; depois gere as mensalidades do mês.'} />
+          filtros.situacao || filtros.q ? (
+            <VazioSemResultado
+              titulo={filtros.q ? `Nenhuma associada com “${filtros.q}”` : 'Nenhuma associada nesta situação'}
+              descricao={filtros.q ? 'Confira a grafia ou busque por outro nome.' : 'Tire o filtro para ver todas as associadas do mês.'}
+              rotulo={filtros.q ? 'Limpar busca' : 'Ver todas'}
+              onLimpar={() => { setBusca(''); filtrar({ q: '', situacao: '' }); }}
+            />
+          ) : (
+            <VazioPrimeiraVez
+              icone="users"
+              titulo="Nenhuma associada ativa"
+              descricao="A mensalidade é de cada associada. Cadastre as associadas primeiro; depois gere as mensalidades do mês."
+              acao={<Button asChild><Link href="/associacoes/associadas">Ir para Associadas</Link></Button>}
+            />
+          )
         ) : (
           <>
             <Card className="hidden p-0 md:block" data-contract="lista">

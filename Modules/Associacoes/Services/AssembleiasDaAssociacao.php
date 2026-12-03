@@ -48,7 +48,38 @@ final class AssembleiasDaAssociacao
             'local' => ['required', 'string', 'min:3', 'max:191'],
             'pauta' => ['required', 'string', 'min:3', 'max:5000'],
             'edital_publicado_em' => ['nullable', 'date', 'before_or_equal:today'],
+            // US-ASSOC-029 (canvas AssocConvocar): as duas chaves de "Edital e aviso".
+            'avisar_whatsapp' => ['sometimes', 'boolean'],
+            'mostrar_no_portal' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /**
+     * Texto do aviso de WhatsApp da convocação (US-ASSOC-029). O sistema NÃO envia mensagem: a tela
+     * mostra o texto para copiar e o link wa.me para abrir no WhatsApp de quem convoca.
+     */
+    public static function mensagemWhatsApp(Assembleia $a, string $associacao): string
+    {
+        $tipo = $a->tipo === 'extraordinaria' ? 'Assembleia Geral Extraordinária' : 'Assembleia Geral Ordinária';
+        $linhas = [
+            trim($associacao) !== '' ? "{$associacao} convoca as associadas para a {$tipo}." : "Convocação para a {$tipo}.",
+            'Quando: '.$a->data->format('d/m/Y').' às '.$a->data->format('H\hi').'.',
+            'Onde: '.$a->local.'.',
+        ];
+        $itens = self::itensDaPauta((string) $a->pauta);
+        if ($itens !== []) {
+            $linhas[] = '';
+            $linhas[] = 'Pauta:';
+            foreach ($itens as $i => $item) {
+                $linhas[] = ($i + 1).'. '.$item;
+            }
+        }
+        if ($a->mostrar_no_portal) {
+            $linhas[] = '';
+            $linhas[] = 'Confirme sua presença no portal da associada.';
+        }
+
+        return implode("\n", $linhas);
     }
 
     /** @return array<string, string> */
@@ -66,7 +97,7 @@ final class AssembleiasDaAssociacao
         ];
     }
 
-    /** @param array{tipo: string, data: string, local: string, pauta: string, edital_publicado_em?: ?string} $dados */
+    /** @param array{tipo: string, data: string, local: string, pauta: string, edital_publicado_em?: ?string, avisar_whatsapp?: bool, mostrar_no_portal?: bool} $dados */
     public function convocar(Associacao $associacao, array $dados, int $autor): Assembleia
     {
         return Assembleia::query()->create([
@@ -77,6 +108,8 @@ final class AssembleiasDaAssociacao
             'local' => trim($dados['local']),
             'pauta' => trim($dados['pauta']),
             'edital_publicado_em' => $dados['edital_publicado_em'] ?? null,
+            'avisar_whatsapp' => (bool) ($dados['avisar_whatsapp'] ?? false),
+            'mostrar_no_portal' => (bool) ($dados['mostrar_no_portal'] ?? true),
             'situacao' => 'convocada',
             'created_by' => $autor,
         ]);

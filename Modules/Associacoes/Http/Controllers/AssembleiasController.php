@@ -110,6 +110,8 @@ class AssembleiasController extends Controller
                 'associacao' => $a->associacao?->nome,
             ])->values()->all(),
             'aberta' => $aberta === null ? null : $this->linha($aberta) + [
+                // US-ASSOC-029: aviso de WhatsApp pronto para copiar/abrir (o sistema não envia).
+                'aviso_whatsapp' => $this->avisoWhatsApp($aberta),
                 'quorum' => $this->assembleias->quorum($aberta),
                 'associadas' => $this->assembleias->listaDePresenca($aberta, $request->user()),
                 'confirmacoes' => $this->assembleias->confirmacoes($aberta),
@@ -124,6 +126,8 @@ class AssembleiasController extends Controller
                 ->where('assoc_associadas.business_id', $this->empresa($request))
                 ->when($filtro !== null, fn ($q) => $q->where('associacao_id', (int) $filtro->id))
                 ->where('situacao', 'ativa')->count(),
+            // US-ASSOC-029: quantas ativas autorizaram WhatsApp (o aviso da convocação é só para elas).
+            'com_whatsapp' => $this->comWhatsApp($request, $filtro),
             'resumo' => [
                 'convocadas' => $lista->where('situacao', 'convocada')->count(),
                 'realizadas_no_ano' => $lista->where('situacao', 'realizada')->filter(fn (Assembleia $a) => $a->data->year === now()->year)->count(),
@@ -196,9 +200,40 @@ class AssembleiasController extends Controller
             'local' => $a->local,
             'pauta' => $a->pauta,
             'edital_publicado_em' => $a->edital_publicado_em?->toDateString(),
+            'avisar_whatsapp' => (bool) $a->avisar_whatsapp,
+            'mostrar_no_portal' => (bool) $a->mostrar_no_portal,
             'situacao' => $a->situacao,
             'ata_url' => $a->ata_documento_id !== null ? "/associacoes/documentos/{$a->ata_documento_id}/arquivo" : null,
         ];
+    }
+
+    /**
+     * Mensagem e link wa.me da convocação, quando a chave "Avisar por WhatsApp" está ligada e a
+     * assembleia ainda está convocada. Envio automático não existe: a tela diz isso.
+     *
+     * @return array{mensagem: string, link: string}|null
+     */
+    private function avisoWhatsApp(Assembleia $a): ?array
+    {
+        if (! $a->avisar_whatsapp || $a->situacao !== 'convocada') {
+            return null;
+        }
+        $nome = (string) (Associacao::query()->where('business_id', (int) $a->business_id)->whereKey((int) $a->associacao_id)->value('nome') ?? '');
+        $mensagem = AssembleiasDaAssociacao::mensagemWhatsApp($a, $nome);
+
+        return ['mensagem' => $mensagem, 'link' => 'https://wa.me/?text='.rawurlencode($mensagem)];
+    }
+
+    /** Associadas ativas no alcance que autorizaram WhatsApp (consentimento vigente). */
+    private function comWhatsApp(Request $request, ?Associacao $filtro): int
+    {
+        $ids = $this->acesso->restringir(\Modules\Associacoes\Entities\Associada::query(), $request->user())
+            ->where('assoc_associadas.business_id', $this->empresa($request))
+            ->when($filtro !== null, fn ($q) => $q->where('associacao_id', (int) $filtro->id))
+            ->where('situacao', 'ativa')->pluck('assoc_associadas.id')->map('intval')->values()->all();
+
+        return $ids === [] ? 0 : count(app(\Modules\Associacoes\Services\Consentimentos::class)
+            ->comVigente($this->empresa($request), $ids, \Modules\Associacoes\Services\Consentimentos::WHATSAPP));
     }
 
     /** Associação no alcance do usuário (empresa + D4); fora → 404. */

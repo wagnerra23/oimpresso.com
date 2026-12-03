@@ -82,7 +82,7 @@ export default function EntidadeDossie({ dossie, urls }: Props) {
 
       <Grid gap={4} className="lg:grid-cols-2" data-contract="dossie-blocos">
         {dossie.blocos.map((b) => (
-          <DossieCartao key={b.chave} id={`entdos-${b.chave}`} titulo={b.titulo} meta={b.meta} origem={b.origem} linhas={b.linhas} vazio={b.vazio}>
+          <DossieCartao key={b.chave} id={`entdos-${b.chave}`} titulo={b.titulo} meta={b.meta} origem={b.origem.replace(/^origem:\s*/, '')} linhas={b.linhas} vazio={b.vazio}>
             {b.nota && <p className="mt-2 text-xs text-muted-foreground">{b.nota}</p>}
           </DossieCartao>
         ))}
