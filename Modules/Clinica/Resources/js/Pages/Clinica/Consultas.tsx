@@ -227,9 +227,9 @@ export default function ClinicaConsultas({ dia: diaInicial, hoje, consultas: ini
           />
         )}
 
-        <nav aria-label="Escolher o dia" className="flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label="Escolher o dia" className="flex items-center justify-between gap-2">
           <Button variant="outline" className={BOTAO} onClick={() => irPara(somaDias(dia, -1))} aria-label="Dia anterior"><ChevronLeft className="size-4" aria-hidden="true" /></Button>
-          <h2 className="text-lg font-semibold first-letter:uppercase" aria-live="polite">{dia === hoje ? `Hoje, ${diaBr(dia)}` : diaBr(dia)}</h2>
+          <h2 className="min-w-0 flex-1 text-center text-lg font-semibold first-letter:uppercase" aria-live="polite">{dia === hoje ? `Hoje, ${diaBr(dia)}` : diaBr(dia)}</h2>
           <div className="flex gap-2">
             {dia !== hoje && <Button variant="outline" className={BOTAO} onClick={() => irPara(hoje)}>Hoje</Button>}
             <Button variant="outline" className={BOTAO} onClick={() => irPara(somaDias(dia, 1))} aria-label="Próximo dia"><ChevronRight className="size-4" aria-hidden="true" /></Button>

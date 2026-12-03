@@ -111,9 +111,11 @@ const ir = (id: Destino) => {
 function BarraInferior({ ativo }: { ativo: Destino }) {
   return (
     <nav aria-label="Seções do app" className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]" data-contract="assoc-membro-barra">
-      <ul className="mx-auto grid max-w-md grid-cols-5">
+      {/* 5 colunas num celular de 360 px: "Documentos" e "Carteirinha" a 16 px não cabem numa linha — quebram
+          com hífen (pt-BR) em vez de invadir a coluna do lado (grade U2-08). */}
+      <ul lang="pt-BR" className="mx-auto grid max-w-md grid-cols-5">
         {DESTINOS.map(({ id, rotulo, icone: Icone }) => (
-          <li key={id}>
+          <li key={id} className="min-w-0">
             <a
               href={`#${id}`}
               onClick={(e) => { e.preventDefault(); ir(id); }}
@@ -121,7 +123,7 @@ function BarraInferior({ ativo }: { ativo: Destino }) {
               className={cn('flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 text-center text-base leading-tight', ativo === id ? 'font-semibold text-primary' : 'text-muted-foreground')}
             >
               <Icone className="size-5" aria-hidden="true" />
-              <span>{rotulo}</span>
+              <span className="max-w-full hyphens-auto [overflow-wrap:anywhere]">{rotulo}</span>
             </a>
           </li>
         ))}

@@ -29,11 +29,18 @@ final class PainelDaPlataforma
     public function resumo(?Carbon $hoje = null): array
     {
         $hoje ??= now();
-        // SUPERADMIN: agregado da plataforma — só COUNT, de todas as empresas (ADR 0469).
-        $clinicas = $this->conta('clinica_clinicas');
-        $associacoes = Schema::hasTable('assoc_associacoes')
-            ? (int) DB::table('assoc_associacoes')->whereNotNull('empresa_id')->distinct()->count('empresa_id') : 0;
-        $empresas = (int) DB::table('business')->count();
+        // SUPERADMIN: agregado da plataforma — só COUNT, de todas as empresas-cliente (ADR 0469). O tipo de
+        // cada empresa sai do MESMO espaço que decide o menu e a aba Clientes, e a operadora fica fora
+        // (como em Clientes): o Painel e a lista nunca discordam.
+        $ids = DB::table('business')->where('id', '!=', $this->suporte->operatorBusinessId())->pluck('id');
+        $empresas = $ids->count();
+        $associacoes = 0;
+        $clinicas = 0;
+        foreach ($ids as $id) {
+            $tipo = $this->espacos->chave((int) $id);
+            $associacoes += $tipo === 'associacao' ? 1 : 0;
+            $clinicas += $tipo === 'clinica' ? 1 : 0;
+        }
 
         $semanas = [];
         for ($i = 7; $i >= 0; $i--) {
@@ -102,10 +109,5 @@ final class PainelDaPlataforma
         })->values()->all();
 
         return ['clientes' => $clientes, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
-    }
-
-    private function conta(string $tabela): int
-    {
-        return Schema::hasTable($tabela) ? (int) DB::table($tabela)->count() : 0;
     }
 }

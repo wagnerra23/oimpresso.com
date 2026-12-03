@@ -23,7 +23,8 @@ interface Cliente { id: number; nome: string; tipo: 'associacao' | 'clinica' | '
 interface Props { busca: string; clientes: Cliente[]; total: number; pagina: number; paginas: number }
 
 const TIPO: Record<string, string> = { associacao: 'Associação', clinica: 'Clínica', empresa: 'Empresa' };
-const PESSOAS: Record<string, string> = { associacao: 'associados ativos', clinica: 'pacientes' };
+const PESSOAS: Record<string, [string, string]> = { associacao: ['associado ativo', 'associados ativos'], clinica: ['paciente', 'pacientes'] };
+const pessoas = (n: number, tipo: string) => `${n} ${PESSOAS[tipo]?.[n === 1 ? 0 : 1] ?? ''}`.trim();
 const dataBr = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : '—');
 
 export default function PlataformaClientes({ busca, clientes, total, pagina, paginas }: Props) {
@@ -42,9 +43,9 @@ export default function PlataformaClientes({ busca, clientes, total, pagina, pag
           <Inline gap={2} align="end" wrap>
             <Stack gap={1} className="w-full max-w-md">
               <Label variant="shadcn" htmlFor="busca-cliente" className="text-base">Nome da empresa</Label>
-              <Input id="busca-cliente" className="h-11 text-base" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: Associação de Joinville" />
+              <Input id="busca-cliente" variant="shadcn" className="h-11 text-base md:text-base" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: Associação de Joinville" />
             </Stack>
-            <Button type="submit" className="min-h-11"><Search className="size-4" aria-hidden="true" /> Buscar</Button>
+            <Button type="submit" className="min-h-11 text-base"><Search className="size-4" aria-hidden="true" /> Buscar</Button>
           </Inline>
         </form>
         <p className="text-base text-muted-foreground" role="status">{total === 1 ? '1 cliente' : `${total} clientes`}{busca ? ` com “${busca}”` : ''}</p>
@@ -75,7 +76,7 @@ export default function PlataformaClientes({ busca, clientes, total, pagina, pag
                   <td className="py-2 pr-3 font-medium">{c.nome}</td>
                   <td className="py-2 pr-3">{TIPO[c.tipo] ?? c.tipo}</td>
                   <td className="py-2 pr-3 tabular-nums">{dataBr(c.criada_em)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{c.pessoas === null ? '—' : `${c.pessoas} ${PESSOAS[c.tipo] ?? ''}`}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{c.pessoas === null ? '—' : pessoas(c.pessoas, c.tipo)}</td>
                   <td className="py-2 text-right">
                     <a href={`/suporte/empresas/${c.id}`} className="inline-flex min-h-11 items-center px-2 text-base text-primary underline-offset-4 hover:underline">
                       Entrar com registro<span className="sr-only"> em {c.nome}</span>
