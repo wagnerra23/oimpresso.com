@@ -247,15 +247,22 @@ passou a seguir o DS nos pontos abaixo. Medido no protótipo renderizado
   `@media print`, de propósito: papel branco, senão o tema escuro sairia preto na impressão.
 - `node scripts/design/ds-guard.mjs` nos três arquivos: limpo.
 
-**Divergências que ficam, porque o DS tem o componente mas trocar não estava listado** (decisão
-[W] antes de mudar):
+**Trocados em 2026-12-03 depois do "sim" do [W]:** as três peças que o DS já tinha.
 
-| Peça do protótipo | Componente do DS que existe |
-|---|---|
-| `.rel-btn` (Aplicar filtros, Reapurar, CSV, PDF, Imprimir, Colunas) e `.rel-voltar` | `Button` |
-| `.rel-chip` (barra "Filtrando por") | `FilterChip` |
-| `.rel-colvis` (menu de colunas) | `ColumnManager` |
+| Peça do protótipo | Agora | Medido |
+|---|---|---|
+| `.rel-btn` e `.rel-voltar` (Aplicar filtros, Reapurar, Colunas, CSV, PDF, Imprimir, Relatórios, Limpar filtros/tudo, rodapés da gaveta e do modal) | `Button` do DS, `size="sm"`, `primary` onde era o botão principal | 26 px de altura, cantos 8 px, 12 px |
+| `.rel-chip` (barra "Filtrando por") | `FilterChip` do DS | pílula de 24 px; o ✕ remove o filtro e a barra some |
+| `.rel-colvis` (menu de colunas) | `ColumnManager` do DS num `Modal`, como na lista de Vendas | "Colunas 13/18" no Estoque; ligar "Campo personalizado 1" vira "14/18" e a coluna entra na tabela; a escolha fica salva |
 
-Com isso o protótipo de Relatórios segue o DS nos quatro pontos medidos. Ele **ainda não** está
-pronto para subir inteiro enquanto a tabela acima não for decidida.
+Duas consequências, ambas do DS:
 
+- O `ColumnManager` também **reordena** colunas, o que o menu antigo não fazia. A preferência
+  salva passou a ser a lista ordenada (chave `oimpresso.rel.cols.v2.*`); quem tinha a antiga
+  volta ao padrão uma vez.
+- O `FilterChip` não tem estado "sem efeito". O filtro que só recorta no servidor perdeu a borda
+  tracejada e passa a mostrar "· só no servidor" no valor (o aviso ao passar o mouse continua).
+
+Com isso o protótipo de Relatórios segue o DS em todos os pontos medidos. O que não tem
+componente no DS (cartão do índice, painéis de resumo, barra da tabela) continua desenhado no
+`relatorios-page.css`, só com variáveis do DS.
