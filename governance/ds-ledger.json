@@ -2,7 +2,7 @@
   "ledger": [
     {
       "screen": "Captacao",
-      "note": "5 arquivo(s)",
+      "note": "9 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -46,7 +46,7 @@
     },
     {
       "screen": "Associacoes",
-      "note": "6 arquivo(s)",
+      "note": "28 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -86,6 +86,17 @@
         "probe": "na",
         "dark": "na",
         "approved": "yes"
+      }
+    },
+    {
+      "screen": "Clinica",
+      "note": "8 arquivo(s)",
+      "cells": {
+        "tokens": "yes",
+        "primitivos": "yes",
+        "probe": "na",
+        "dark": "na",
+        "approved": "no"
       }
     },
     {
@@ -233,7 +244,7 @@
     },
     {
       "screen": "Fisio",
-      "note": "71 arquivo(s)",
+      "note": "76 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -288,7 +299,7 @@
     },
     {
       "screen": "Juridico",
-      "note": "4 arquivo(s)",
+      "note": "9 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -310,7 +321,7 @@
     },
     {
       "screen": "LinhaCuidado",
-      "note": "3 arquivo(s)",
+      "note": "6 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -574,7 +585,7 @@
     },
     {
       "screen": "Site",
-      "note": "4 arquivo(s)",
+      "note": "5 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "no",
@@ -607,7 +618,7 @@
     },
     {
       "screen": "TerapiaOcupacional",
-      "note": "3 arquivo(s)",
+      "note": "6 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -859,18 +870,18 @@
       }
     }
   ],
-  "progressPct": 69,
+  "progressPct": 70,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "ccf4882897",
-  "generatedAt": "2026-12-02T07:10:54.229Z",
+  "measuredAgainstSha": "c2d419bd74",
+  "generatedAt": "2026-12-03T11:57:57.181Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
   },
   "counts": {
-    "screens": 78,
-    "done": 54,
+    "screens": 79,
+    "done": 55,
     "references": 0
   }
 }

@@ -5,7 +5,7 @@
   "generated_from": {
     "catalog": {
       "path": "memory/governance/catalog.json",
-      "stats": 51
+      "stats": 52
     },
     "grades": {
       "path": null,
@@ -15,11 +15,11 @@
     },
     "vital_signs": {
       "path": "memory/governance/vital-signs.json",
-      "generated_at": "2026-12-02"
+      "generated_at": "2026-12-03"
     }
   },
   "stats": {
-    "services": 61,
+    "services": 62,
     "with_grade": 0,
     "unmatched_screen_dirs": [],
     "orphan_screen_ns": [
@@ -54,7 +54,7 @@
     ],
     "maturity_levels": {
       "ouro": 1,
-      "prata": 47,
+      "prata": 48,
       "bronze": 13
     }
   },
@@ -81,7 +81,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 0,
@@ -382,7 +382,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 70
+          "idade_max_dias": 71
         },
         "graph": {
           "depends_on": 1,
@@ -484,7 +484,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 70
+          "idade_max_dias": 71
         },
         "graph": {
           "depends_on": 3,
@@ -571,14 +571,14 @@
       "permission_prefix": "",
       "charter_adr": "",
       "scope": "memory/requisitos/Associacoes/SCOPE.md",
-      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e visão consolidada da rede. A rede inteira é uma empresa. Decidido pela ADR 0451 em 2026-11-13.",
+      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e o painel da plataforma. Desde a ADR 0464 (2026-12-02) cada associação é uma empresa própria; desde a ADR 0469 (mesmo dia) não existe papel de rede: só a plataforma (superadmin) vê o agregado, sem nome de pessoa nem dado clínico, e o detalhe só entrando na empresa da associação, com registro de acesso.",
       "signals": {
         "grade": null,
         "screens": {
           "matched": true,
           "ns": "Associacoes",
           "via": "direto",
-          "telas": 4,
+          "telas": 18,
           "com_scorecard": 0,
           "nota_media": null,
           "nota_min": null,
@@ -590,19 +590,19 @@
         },
         "graph": {
           "depends_on": 2,
-          "dependents": 2,
-          "provides_api": 5,
+          "dependents": 3,
+          "provides_api": 11,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 13,
+          "components": 34,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-01",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -688,7 +688,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 4,
@@ -782,7 +782,7 @@
           "matched": true,
           "ns": "Captacao",
           "via": "direto",
-          "telas": 5,
+          "telas": 6,
           "com_scorecard": 0,
           "nota_media": null,
           "nota_min": null,
@@ -800,7 +800,7 @@
           "owns_legacy_views": 0,
           "consumes_tables": 2,
           "governed_by_adr": 0,
-          "components": 11,
+          "components": 14,
           "dangling_edges": 0,
           "connected": true
         },
@@ -892,7 +892,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 0,
@@ -970,6 +970,108 @@
         "applicable": 8,
         "ratio": 0.63,
         "level": "bronze"
+      }
+    },
+    {
+      "id": "Clinica",
+      "trust": "",
+      "owner": "wagner",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "scope": "memory/requisitos/Clinica/SCOPE.md",
+      "purpose": "Clínica do profissional, indicada pelo paciente (PR C4 · ADR 0474): cada clínica é uma empresa que nasce no plano Grátis, pelo convite do paciente ou pelo \\\"Sou profissional\\\" do site; prontuário próprio com nota privada e registro do supervisionado; níveis de acesso por pessoa (papéis do Spatie); planos pagos de gestão \\\"em breve\\\", sem preço; painel de indicações da plataforma só com números.",
+      "signals": {
+        "grade": null,
+        "screens": {
+          "matched": true,
+          "ns": "Clinica",
+          "via": "direto",
+          "telas": 6,
+          "com_scorecard": 0,
+          "nota_media": null,
+          "nota_min": null,
+          "pior_tela": null,
+          "charter_pct": 100,
+          "casos_pct": 100,
+          "stale": true,
+          "idade_max_dias": null
+        },
+        "graph": {
+          "depends_on": 3,
+          "dependents": 0,
+          "provides_api": 4,
+          "owns_tables": 0,
+          "owns_legacy_views": 0,
+          "consumes_tables": 0,
+          "governed_by_adr": 0,
+          "components": 8,
+          "dangling_edges": 0,
+          "connected": true
+        },
+        "briefing": {
+          "present": true,
+          "last_commit": "2026-12-03",
+          "verdict_owner": "briefing-code-staleness.mjs"
+        },
+        "cost": {
+          "module_attributable": false,
+          "owner": "agent-cost-per-pr.mjs",
+          "note": "custo é por-PR; atribuição por módulo é gap honesto (§5 2026-07-17)"
+        }
+      },
+      "checks": [
+        {
+          "key": "has_scope",
+          "ok": true,
+          "rot": "SCOPE.md presente"
+        },
+        {
+          "key": "has_charter_adr",
+          "ok": false,
+          "rot": "charter/ADR declarado"
+        },
+        {
+          "key": "graded",
+          "ok": false,
+          "rot": "nota module-grade presente (rubrica aposentada — ADR 0399)",
+          "na": true
+        },
+        {
+          "key": "briefing_present",
+          "ok": true,
+          "rot": "BRIEFING.md presente"
+        },
+        {
+          "key": "graph_connected",
+          "ok": true,
+          "rot": "conectado no grafo (≥1 aresta)"
+        },
+        {
+          "key": "no_dangling_edges",
+          "ok": true,
+          "rot": "sem aresta pendurada"
+        },
+        {
+          "key": "screens_matched",
+          "ok": true,
+          "rot": "telas rastreadas em vital-signs"
+        },
+        {
+          "key": "charter_full",
+          "ok": true,
+          "rot": "charter 100% nas telas"
+        },
+        {
+          "key": "no_stale_screens",
+          "ok": false,
+          "rot": "nenhuma tela stale"
+        }
+      ],
+      "maturity": {
+        "passed": 6,
+        "applicable": 8,
+        "ratio": 0.75,
+        "level": "prata"
       }
     },
     {
@@ -1096,7 +1198,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 4,
@@ -1198,7 +1300,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 21
+          "idade_max_dias": 22
         },
         "graph": {
           "depends_on": 4,
@@ -1402,7 +1504,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 5,
@@ -1826,7 +1928,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-01",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -1912,7 +2014,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 0,
@@ -2014,7 +2116,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 4,
@@ -2116,7 +2218,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 6,
@@ -2210,7 +2312,7 @@
           "matched": true,
           "ns": "Fisio",
           "via": "direto",
-          "telas": 17,
+          "telas": 18,
           "com_scorecard": 0,
           "nota_media": null,
           "nota_min": null,
@@ -2221,20 +2323,20 @@
           "idade_max_dias": null
         },
         "graph": {
-          "depends_on": 9,
+          "depends_on": 10,
           "dependents": 11,
-          "provides_api": 6,
+          "provides_api": 10,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 59,
+          "components": 66,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-30",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -2708,7 +2810,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 4,
@@ -2810,7 +2912,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 5,
@@ -2912,7 +3014,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 8,
@@ -3006,7 +3108,7 @@
           "matched": true,
           "ns": "Juridico",
           "via": "direto",
-          "telas": 3,
+          "telas": 5,
           "com_scorecard": 0,
           "nota_media": null,
           "nota_min": null,
@@ -3024,7 +3126,7 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 1,
-          "components": 6,
+          "components": 8,
           "dangling_edges": 0,
           "connected": true
         },
@@ -3116,7 +3218,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 7,
@@ -3210,7 +3312,7 @@
           "matched": true,
           "ns": "LinhaCuidado",
           "via": "direto",
-          "telas": 2,
+          "telas": 4,
           "com_scorecard": 0,
           "nota_media": null,
           "nota_min": null,
@@ -3222,19 +3324,19 @@
         },
         "graph": {
           "depends_on": 2,
-          "dependents": 0,
+          "dependents": 1,
           "provides_api": 0,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
-          "governed_by_adr": 1,
-          "components": 9,
+          "governed_by_adr": 3,
+          "components": 17,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-01",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3320,7 +3422,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 4,
@@ -3540,7 +3642,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-01",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3626,11 +3728,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 7,
-          "dependents": 12,
+          "dependents": 13,
           "provides_api": 5,
           "owns_tables": 22,
           "owns_legacy_views": 0,
@@ -3728,7 +3830,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 4,
@@ -3834,19 +3936,19 @@
         },
         "graph": {
           "depends_on": 1,
-          "dependents": 2,
+          "dependents": 3,
           "provides_api": 1,
           "owns_tables": 0,
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 0,
-          "components": 13,
+          "components": 16,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-29",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3948,7 +4050,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-01",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4034,7 +4136,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 70
+          "idade_max_dias": 71
         },
         "graph": {
           "depends_on": 6,
@@ -4136,7 +4238,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 152
+          "idade_max_dias": 153
         },
         "graph": {
           "depends_on": 3,
@@ -4238,7 +4340,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 152
+          "idade_max_dias": 153
         },
         "graph": {
           "depends_on": 7,
@@ -4340,7 +4442,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 4,
@@ -4544,7 +4646,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 20
+          "idade_max_dias": 21
         },
         "graph": {
           "depends_on": 0,
@@ -4646,7 +4748,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 0,
@@ -4861,7 +4963,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-01",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -4947,7 +5049,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 4,
@@ -5049,7 +5151,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 3,
@@ -5151,7 +5253,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 0,
@@ -5269,7 +5371,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-01",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5651,7 +5753,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 70
+          "idade_max_dias": 71
         },
         "graph": {
           "depends_on": 7,
@@ -5745,7 +5847,7 @@
           "matched": true,
           "ns": "TerapiaOcupacional",
           "via": "direto",
-          "telas": 2,
+          "telas": 3,
           "com_scorecard": 0,
           "nota_media": null,
           "nota_min": null,
@@ -5763,13 +5865,13 @@
           "owns_legacy_views": 0,
           "consumes_tables": 0,
           "governed_by_adr": 1,
-          "components": 5,
+          "components": 8,
           "dangling_edges": 0,
           "connected": true
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-01",
+          "last_commit": "2026-12-03",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5855,7 +5957,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 3,
@@ -6059,7 +6161,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 150
+          "idade_max_dias": 151
         },
         "graph": {
           "depends_on": 8,
