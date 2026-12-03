@@ -28,7 +28,7 @@ interface ProjetosDaCaptacao
      * Todos os projetos da empresa, com `id`, `titulo`, `proponente_nome`, `proponente_cnpj`,
      * `situacao`, `valor_solicitado` e `valor_aprovado`. Vazio sem a Captação.
      *
-     * @return Collection<int, object>
+     * @return Collection<int, \stdClass>
      */
     public function projetos(int $businessId): Collection;
 
@@ -36,7 +36,7 @@ interface ProjetosDaCaptacao
      * Todas as emendas da empresa, com `id`, `numero`, `ano`, `deputado_nome`, `beneficiaria_nome`,
      * `beneficiaria_cnpj`, `situacao` e `valor_indicado`. Vazio sem a Captação.
      *
-     * @return Collection<int, object>
+     * @return Collection<int, \stdClass>
      */
     public function emendas(int $businessId): Collection;
 
@@ -44,7 +44,7 @@ interface ProjetosDaCaptacao
      * Os projetos ainda em andamento (fora `encerrado` e `reprovado`), do mais recente para o mais
      * antigo pela última alteração, com `id`, `titulo` e `situacao`. Vazio sem a Captação.
      *
-     * @return Collection<int, object>
+     * @return Collection<int, \stdClass>
      */
     public function emAndamento(int $businessId, int $limite): Collection;
 
