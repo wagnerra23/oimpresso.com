@@ -2872,11 +2872,6 @@ class ContactController extends Controller
                             ->leftjoin('customer_groups as cg', 'cg.id', '=', 'contacts.customer_group_id')
                             ->active();
 
-            // Só "ver os próprios" (sem customer.view): só os clientes que ele cadastrou ou que lhe foram dados.
-            if (! $usuario->can('customer.view') && $usuario->can('customer.view_own')) {
-                $contacts->onlyOwnContact();
-            }
-
             // P-087 — a tabela própria do cliente vale no lugar da do grupo. O join exige a
             // mesma empresa (Tier 0): um id de outro tenant gravado por fora não vira preço.
             $tabelaPropria = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'selling_price_group_id');
@@ -2889,8 +2884,12 @@ class ContactController extends Controller
                 });
             }
 
+            // Só "ver os próprios" (sem customer.view): só os clientes que ele cadastrou ou que lhe foram dados.
+            // O onlyCustomers() já faz esse recorte; com all_contact (sem ele), o recorte vem do onlyOwnContact().
             if (! request()->has('all_contact')) {
                 $contacts->onlyCustomers();
+            } elseif (! $usuario->can('customer.view') && $usuario->can('customer.view_own')) {
+                $contacts->onlyOwnContact();
             }
 
             // Cada palavra digitada casa em separado (E entre palavras, OU entre colunas).
