@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-03"
-accepted_via: "Wagner 2026-12-03, textual: 'Association's fee' (quem paga o fisioterapeuta da aula em grupo) e 'pode fazer eu aprovo' (esta emenda)."
+accepted_via: "Wagner 2026-12-03, textual: 'Association's fee' (quem paga o fisioterapeuta da aula em grupo) e 'pode fazer eu aprovo' (esta emenda); 'Yes, can join' (mensalidade em aberto não tira a vaga, D4.3)."
 module: fisio
 quarter: 2026-Q4
 tags: [fisio, associacoes, teleconsulta, grupo, livekit, exercicio, lgpd, coffito, vivafibro, uniafibro]
@@ -86,7 +86,9 @@ A ADR 0446 D4 deixa **"teleconsulta em grupo"** fora. Em 2026-12-03 [W] decidiu 
    fora do app. O app **não cobra aula avulsa** do associado; a tela diz "já está incluída na sua
    mensalidade da associação".
 2. A aula é **só para associado** da associação que a oferece.
-3. Custo de vídeo (preços da 0446, a reconferir): aula de 50 min com 11 pessoas = 550 participante-min.
+3. **Mensalidade em aberto não tira a vaga.** O associado com mensalidade atrasada continua podendo se
+   inscrever e entrar na aula; a cobrança segue pelo caminho normal da associação, fora da aula.
+4. Custo de vídeo (preços da 0446, a reconferir): aula de 50 min com 11 pessoas = 550 participante-min.
    O plano grátis (5.000 min/mês) cobre cerca de 9 aulas por mês somando tudo; depois, cerca de
    US$ 0,28 por aula no excedente do plano Ship. O custo é do oimpresso até o preço do módulo dizer o
    contrário (mesma regra da 0446).
@@ -108,7 +110,5 @@ A ADR 0446 D4 deixa **"teleconsulta em grupo"** fora. Em 2026-12-03 [W] decidiu 
 
 ## Pendências
 
-- **Mensalidade em aberto:** o associado com mensalidade atrasada continua na aula? Decisão de [W] ou da
-  associação, antes de ligar a inscrição.
 - **Res. COFFITO 619/2025:** conferir no texto integral (pendência já aberta na 0437 §12) se o atendimento
   remoto coletivo tem alguma regra própria.
