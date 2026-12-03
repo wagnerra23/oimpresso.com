@@ -239,7 +239,8 @@ class UniafibroRedeController extends Controller
         $secao = fn (string $titulo, string $corpo) => '<section><h2>'.$titulo.'</h2>'.$corpo.'</section>';
 
         $principal = ($a['historia'] !== '' ? $secao('Quem somos', '<p class="historia">'.e($a['historia']).'</p>') : '')
-            .(($a['linha_do_tempo'] ?? []) === [] ? '' : $secao('Nossa história', self::linhaDoTempo($a['linha_do_tempo'])))
+            .(($a['linha_do_tempo'] ?? []) === [] ? '' : $secao('Nossa história', self::linhaDoTempo($a['linha_do_tempo'], $slug)))
+            .(($a['fotos'] ?? []) === [] ? '' : $secao('Álbum', self::album($a['fotos'], $slug)))
             .$secao('Como participar', $participar)
             .$secao('O que oferece', $oferece)
             .$secao('Próximos encontros', $eventos === []
@@ -477,16 +478,37 @@ class UniafibroRedeController extends Controller
     }
 
     /** Linha do tempo da associação: cada marco com o ano, o texto e a fonte (link ou relato). */
-    private static function linhaDoTempo(array $itens): string
+    private static function linhaDoTempo(array $itens, string $slug = ''): string
     {
         $li = '';
         foreach ($itens as $i) {
             $fonte = ($i['url'] ?? '') !== ''
                 ? '<a class="fonte" href="'.e($i['url']).'" rel="noopener noreferrer">'.e($i['fonte']).'</a>'
                 : '<span class="fonte relato">'.e($i['fonte']).'</span>';
-            $li .= '<li><span class="ano">'.e($i['ano']).'</span><p>'.e($i['texto']).'</p>'.$fonte.'</li>';
+            $foto = ($i['foto'] ?? '') !== '' && $slug !== ''
+                ? '<a class="marco-foto" href="'.self::fotoUrl($slug, $i['foto']).'"><img src="'.self::fotoUrl($slug, $i['foto']).'" alt="" loading="lazy"></a>'
+                : '';
+            $li .= '<li'.($foto !== '' ? ' class="com-foto"' : '').'><div><span class="ano">'.e($i['ano']).'</span><p>'.e($i['texto']).'</p>'.$fonte.'</div>'.$foto.'</li>';
         }
 
         return '<ol class="linha-tempo">'.$li.'</ol>';
+    }
+
+    /** Álbum da associação: fotos com legenda; clique abre a foto inteira (sem script). */
+    private static function album(array $fotos, string $slug): string
+    {
+        $fig = '';
+        foreach ($fotos as $f) {
+            $url = self::fotoUrl($slug, $f['arquivo']);
+            $fig .= '<figure><a href="'.$url.'"><img src="'.$url.'" alt="'.e($f['legenda']).'" loading="lazy"></a><figcaption>'.e($f['legenda']).'</figcaption></figure>';
+        }
+
+        return '<div class="album">'.$fig.'</div>';
+    }
+
+    /** Foto da associação em public/uniafibro/rede/{slug}/ — só nome de arquivo simples, nunca caminho. */
+    private static function fotoUrl(string $slug, string $arquivo): string
+    {
+        return '/uniafibro/rede/'.rawurlencode($slug).'/'.rawurlencode(basename($arquivo));
     }
 }
