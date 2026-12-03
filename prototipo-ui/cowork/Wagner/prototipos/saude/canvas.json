@@ -608,24 +608,8 @@
       "title": "App do associado · PIN (celular)",
       "page": "associacao"
     },
-    "PortalAssociadaLaudo.dc.html": {
-      "x": 470,
-      "y": 8190,
-      "w": 390,
-      "h": 844,
-      "title": "App do associado · Meu laudo (celular)",
-      "page": "associacao"
-    },
-    "PortalAssociadaDireitos.dc.html": {
-      "x": 940,
-      "y": 8190,
-      "w": 390,
-      "h": 844,
-      "title": "App do associado · Meus direitos (celular)",
-      "page": "associacao"
-    },
     "PortalAssociadaDocumentos.dc.html": {
-      "x": 1410,
+      "x": 1880,
       "y": 8190,
       "w": 390,
       "h": 844,
@@ -633,27 +617,67 @@
       "page": "associacao"
     },
     "PortalAssociadaCarteirinha.dc.html": {
-      "x": 1880,
-      "y": 8190,
+      "x": 470,
+      "y": 9114,
       "w": 390,
       "h": 844,
       "title": "App do associado · Carteirinha (celular)",
       "page": "associacao"
     },
     "PortalAssociadaConta.dc.html": {
-      "x": 2350,
-      "y": 8190,
+      "x": 940,
+      "y": 9114,
       "w": 390,
       "h": 844,
       "title": "App do associado · Minha conta (celular)",
       "page": "associacao"
     },
     "AppAssociado.dc.html": {
-      "x": 2820,
-      "y": 8190,
+      "x": 1880,
+      "y": 9114,
       "w": 390,
       "h": 844,
       "title": "Componente: app do associado (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaMais.dc.html": {
+      "x": 470,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Hoje, mais perguntas (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaCrise.dc.html": {
+      "x": 940,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Dia de crise (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaLinha.dc.html": {
+      "x": 1410,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Linha do tempo (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaRelatorio.dc.html": {
+      "x": 0,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Relatório para a consulta (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaPesquisa.dc.html": {
+      "x": 1410,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Pesquisa da associação (celular)",
       "page": "associacao"
     }
   },
@@ -693,11 +717,14 @@
     "AssocDossie.dc.html",
     "PortalAssociada.dc.html",
     "PortalAssociadaPin.dc.html",
-    "PortalAssociadaLaudo.dc.html",
-    "PortalAssociadaDireitos.dc.html",
+    "PortalAssociadaMais.dc.html",
+    "PortalAssociadaCrise.dc.html",
+    "PortalAssociadaLinha.dc.html",
     "PortalAssociadaDocumentos.dc.html",
+    "PortalAssociadaRelatorio.dc.html",
     "PortalAssociadaCarteirinha.dc.html",
     "PortalAssociadaConta.dc.html",
+    "PortalAssociadaPesquisa.dc.html",
     "AppAssociado.dc.html",
     "CelularMensalidades.dc.html",
     "PlatEntidades.dc.html",
