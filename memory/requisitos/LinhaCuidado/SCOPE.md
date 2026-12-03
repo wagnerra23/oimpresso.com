@@ -12,6 +12,7 @@ contains:
   - "Mural de discussão de caso"
   - "Consentimento LGPD da linha de cuidado e log de todo acesso"
   - "Painel de evolução, linha do tempo e painel da carteira"
+  - "DossieController + DossieDoPaciente — dossiê do paciente em /linha-cuidado/pacientes/{id}: plano, documentos, remédios e pedidos de direitos com a origem de cada dado (ADR 0466 lote N3 · ADR 0471)"
 not_contains:
   - "Prontuário de qualquer profissão → Medicina, Psicologia, Nutricao, Modules/Fisio, EducacaoFisica, TerapiaOcupacional, ServicoSocial"
   - "Receita → Medicina (só via Memed)"
