@@ -16,6 +16,7 @@ not_contains:
   - "COPM e MIF copiadas sem licença"
   - "App do paciente (portal, PIN, consentimento, WhatsApp) → Modules/Fisio; a TO só põe o cartão e a tela dela"
   - "Laudo conjunto → ServicoSocial (a seção funcional é lida pelo Model deste módulo)"
+  - "Envio do lembrete de pacing por WhatsApp → Modules/Whatsapp (despacha o SendWhatsappMessageJob do dono)"
 depends_on:
   - "LinhaCuidado"
   - "ServicoSocial (laudo conjunto)"
