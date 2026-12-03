@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1245,
-    "edges": 1681,
+    "nodes": 1251,
+    "edges": 1687,
     "by_node_type": {
       "module": 61,
       "table": 156,
       "adr": 163,
-      "component": 748,
+      "component": 754,
       "api": 117
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 121,
       "charteredByAdr": 30,
       "governedByAdr": 101,
-      "hasComponent": 748,
+      "hasComponent": 754,
       "dependsOn": 206,
       "delegatesTo": 163,
       "migratesTo": 1,
@@ -2318,6 +2318,13 @@
       "desc": "lista de associadas com celular mascarado, cadastro pelo contato do núcleo, desligamento e retirar autorização opcional (onda 4) — US-ASSOC-003"
     },
     {
+      "id": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CarteirinhaController + PedidoDeCarteirinha",
+      "desc": "etapa do pedido da carteirinha (6 etapas) e recado para a associada, sem dado clínico — US-ASSOC-019"
+    },
+    {
       "id": "component:Associacoes/Consentimentos",
       "type": "component",
       "module": "Associacoes",
@@ -2346,6 +2353,13 @@
       "desc": "documentos com arquivo no Arquivos, tirar da lista com motivo (US-ASSOC-002)"
     },
     {
+      "id": "component:Associacoes/DossieController + RedePrivadaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "DossieController + RedePrivadaController",
+      "desc": "dossiê privado da associação (só o administrador da plataforma ou a associação Premium), biblioteca de leis, mapeamento nacional e tarefas — US-ASSOC-015"
+    },
+    {
       "id": "component:Associacoes/EmpresaDaAssociacao",
       "type": "component",
       "module": "Associacoes",
@@ -2358,6 +2372,13 @@
       "module": "Associacoes",
       "name": "FichaDoAssociado",
       "desc": "ficha única do associado (/associacoes/associados/{id}): Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações, cada aba pela porta do módulo dono (LinhaCuidado, Direitos, Juridico), com a autorização da pessoa; Pacientes e Linha de cuidado abrem a ficha pelo mesmo contato — PR U1, US-ASSOC-028"
+    },
+    {
+      "id": "component:Associacoes/GestaoDaAssociacaoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "GestaoDaAssociacaoController",
+      "desc": "telas da gestão da associação: lembretes, documentos e diretoria, dossiê da empresa e regra da mensalidade — ADR 0470, US-ASSOC-024"
     },
     {
       "id": "component:Associacoes/ImportarAssociados + ImportarAssociadosController",
@@ -2393,6 +2414,13 @@
       "module": "Associacoes",
       "name": "MensalidadesDaAssociada",
       "desc": "mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
+    },
+    {
+      "id": "component:Associacoes/PacienteDossieController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PacienteDossieController",
+      "desc": "página da associada / ficha única do associado (/associacoes/associados/{id}) e o atalho do paciente da Saúde para a ficha — US-ASSOC-020 · US-ASSOC-028"
     },
     {
       "id": "component:Associacoes/PainelController + PendenciasDaRede",
@@ -5188,6 +5216,13 @@
       "desc": ""
     },
     {
+      "id": "component:LinhaCuidado/DossieController + DossieDoPaciente",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "DossieController + DossieDoPaciente",
+      "desc": "dossiê do paciente em /linha-cuidado/pacientes/{id}: plano, documentos, remédios e pedidos de direitos com a origem de cada dado (ADR 0466 lote N3 · ADR 0471)"
+    },
+    {
       "id": "component:LinhaCuidado/Evolução publicada",
       "type": "component",
       "module": "LinhaCuidado",
@@ -6999,6 +7034,13 @@
       "module": "TerapiaOcupacional",
       "name": "Prontuário de TO",
       "desc": "ProntuarioController"
+    },
+    {
+      "id": "component:TerapiaOcupacional/TelessaudePacingController",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "TelessaudePacingController",
+      "desc": "termo de telessaúde (Res. COFFITO 619/2025) e diário de pacing no app (US-TO-004/005 · ADR 0461)"
     },
     {
       "id": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
@@ -11080,6 +11122,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/Consentimentos",
       "type": "hasComponent",
       "source": "contains"
@@ -11104,6 +11152,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/DossieController + RedePrivadaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/EmpresaDaAssociacao",
       "type": "hasComponent",
       "source": "contains"
@@ -11111,6 +11165,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/FichaDoAssociado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/GestaoDaAssociacaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11141,6 +11201,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/MensalidadesDaAssociada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PacienteDossieController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16333,6 +16399,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/DossieController + DossieDoPaciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Evolução publicada",
       "type": "hasComponent",
       "source": "contains"
@@ -19713,6 +19785,12 @@
     {
       "from": "module:TerapiaOcupacional",
       "to": "component:TerapiaOcupacional/Prontuário de TO",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/TelessaudePacingController",
       "type": "hasComponent",
       "source": "contains"
     },

@@ -111,7 +111,7 @@ final class ImportarAssociados
         $associados = Associada::query()->where('business_id', $biz)->pluck('contact_id')->map(static fn ($v) => (int) $v)->flip();
         $vistos = [];
         $saida = [];
-        foreach (array_slice(array_values($linhas), 0, self::LIMITE_LINHAS) as $i => $l) {
+        foreach (array_slice($linhas, 0, self::LIMITE_LINHAS) as $i => $l) {
             $nome = trim((string) ($l['nome'] ?? ''));
             $celular = self::celular((string) ($l['celular'] ?? ''));
             $entrada = self::data((string) ($l['entrou_em'] ?? ''));
@@ -266,7 +266,7 @@ final class ImportarAssociados
      */
     private function lerTabela(array $tabela): array
     {
-        $tabela = array_values(array_filter($tabela, static fn ($l) => is_array($l) && trim(implode('', array_map('strval', $l))) !== ''));
+        $tabela = array_values(array_filter($tabela, static fn (array $l) => trim(implode('', array_map('strval', $l))) !== ''));
         if ($tabela === []) {
             return [];
         }
@@ -286,7 +286,6 @@ final class ImportarAssociados
 
         $linhas = [];
         foreach (array_slice($tabela, 0, self::LIMITE_LINHAS) as $l) {
-            $l = array_values((array) $l);
             $valor = static fn (string $campo) => isset($mapa[$campo]) ? trim((string) ($l[$mapa[$campo]] ?? '')) : '';
             $linhas[] = ['nome' => $valor('nome'), 'celular' => $valor('celular'), 'cidade' => $valor('cidade'), 'entrou_em' => $valor('entrou_em')];
         }

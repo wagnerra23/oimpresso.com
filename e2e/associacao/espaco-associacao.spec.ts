@@ -1,3 +1,4 @@
+// @covers-us US-ASSOC-028
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
@@ -67,6 +68,12 @@ async function tema(page: Page, escuro: boolean): Promise<void> {
   }, escuro);
 }
 
+/** O sidebar pode abrir recolhido (trilho de ícones): abre para ver os itens pelo nome. */
+async function expandirSidebar(page: Page): Promise<void> {
+  const expandir = page.getByRole('button', { name: 'Expandir sidebar' });
+  if (await expandir.isVisible().catch(() => false)) await expandir.click();
+}
+
 async function fotografar(page: Page, nome: string): Promise<void> {
   mkdirSync(GRADE, { recursive: true });
   await page.waitForLoadState('networkidle');
@@ -95,8 +102,15 @@ function telasDaAssociacao(f: Fixture): [string, string][] {
 test('U1-01 · UC-INICIO-05 · UC-INICIO-06 · associação não vê Vendas, Fiscal, Estoque nem Produção no menu nem pelo endereço', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
-  const menu = page.getByRole('navigation').first();
-  await expect(menu.getByRole('link', { name: 'Associados' }).first()).toBeVisible();
+  await expandirSidebar(page);
+  const menu = page.getByRole('complementary');
+  for (const item of ['Início', 'Associados', 'Documentos', 'Financeiro']) {
+    await expect(menu.getByRole('link', { name: item, exact: true }).first()).toBeVisible();
+  }
+  // Atalhos de ERP (IA, Tarefas, Atendimento) não aparecem no espaço da associação.
+  for (const atalho of ['IA', 'Tarefas', 'Atendimento']) {
+    await expect(menu.getByRole('link', { name: atalho, exact: true })).toHaveCount(0);
+  }
   for (const fora of ['Vendas', 'Produtos', 'Notas fiscais', 'Produção', 'Estoque']) {
     await expect(page.getByRole('link', { name: fora, exact: true })).toHaveCount(0);
   }
@@ -220,6 +234,10 @@ test('U1-10 · UC-INICIO-09 · grade de telas da associação, desktop e celular
   await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
   for (const [tamanho, viewport] of [['desktop', DESKTOP], ['celular', CELULAR]] as const) {
     await page.setViewportSize(viewport);
+    if (tamanho === 'desktop') {
+      await page.goto('/associacoes/inicio');
+      await expandirSidebar(page);
+    }
     for (const [nome, url] of telasDaAssociacao(fixture!)) {
       await page.goto(url);
       await fotografar(page, `${nome}-${tamanho}`);

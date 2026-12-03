@@ -1,3 +1,4 @@
+// @covers-us US-ASSOC-028
 /**
  * PR U1 (ADR 0475) — espaço da associação no sidebar e telas vazias do Início.
  *

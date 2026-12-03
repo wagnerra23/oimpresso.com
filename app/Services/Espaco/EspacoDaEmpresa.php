@@ -117,6 +117,7 @@ class EspacoDaEmpresa
             return false;
         }
         try {
+            /** @var Subscription|null $assinatura */
             $assinatura = Subscription::active_subscription($businessId);
         } catch (Throwable $e) {
             report($e);

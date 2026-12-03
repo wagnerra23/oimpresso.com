@@ -37,7 +37,6 @@ final class InicioDaAssociacao
         private readonly AssociacoesAcesso $acesso,
         private readonly Consentimentos $consentimentos,
         private readonly PendenciaDiretoria $pendencia,
-        private readonly FichaDoAssociado $ficha,
     ) {}
 
     /** A ficha da própria associação dentro da empresa (a primeira no alcance). */
