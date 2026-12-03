@@ -79,6 +79,7 @@ test('16 · link de outra empresa é o mesmo estado vazio de um link qualquer (a
 
 test('17 · link vencido é o mesmo estado vazio', async ({ page }) => {
   await page.goto('/associacoes/m/qualquer-coisa');
+  await expect(page.getByRole('heading', { name: LINK_VAZIO })).toBeVisible(); // ler só depois de renderizar
   const vazio = await textoDaPagina(page);
 
   await page.goto(`/associacoes/m/${fixture!.vencido.token}`);
