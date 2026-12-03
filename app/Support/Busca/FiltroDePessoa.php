@@ -39,6 +39,24 @@ final class FiltroDePessoa
         });
     }
 
+    /**
+     * Celular completo (10 a 13 dígitos, sem pontuação) IGUAL ao do contato — nunca trecho nem final.
+     * Para conferências de "já cadastrado" (/check-mobile). Devolve false, sem mexer na consulta, se o
+     * número não é um celular completo: aí ninguém deve ser achado.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<*>|\Illuminate\Database\Query\Builder  $q
+     */
+    public static function aplicarCelularCompleto($q, string $numero, string $tabela = 'contacts'): bool
+    {
+        $digitos = self::digitos($numero);
+        if (! self::celularCompleto(strlen($digitos))) {
+            return false;
+        }
+        $q->whereRaw(self::soDigitos($tabela.'.mobile').' = ?', [$digitos]);
+
+        return true;
+    }
+
     /** A busca traz um número que COMPARA (4 últimos, celular completo ou CPF/CNPJ completo)? Só estas contam no limite. */
     public static function temNumero(string $busca): bool
     {

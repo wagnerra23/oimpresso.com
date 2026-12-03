@@ -117,8 +117,9 @@ autorizações e interesse, por semana; só o administrador do sistema; nenhum n
 
 **Meta:** cada pessoa da clínica abre no celular e acha em segundos o que é dela — sem ver o que não é.
 
-**DoD:** a empresa da clínica é um espaço (menu pelo nível, até 6 itens: Hoje · Pacientes · Agenda · Equipe ·
-Financeiro; Vendas, Fiscal, Estoque e Produção fora, também por URL); Pacientes com busca por nome, CPF ou
+**DoD:** a empresa da clínica é um espaço (menu pelo nível, até 6 itens: Hoje · Pacientes · Agenda · Equipe
+(Financeiro só como "em breve" no Hoje, para quem tem clinica.financeiro); Vendas, Fiscal, Estoque e Produção
+fora, também por URL); Pacientes com busca por nome, CPF ou
 telefone; a recepção marca uma consulta em até 30 segundos (paciente novo só com nome e celular) e cancela com
 Desfazer; o atendimento ficou pela metade volta (rascunho cifrado, só do autor) e aparece no Hoje; nenhuma
 mensagem de erro com nome técnico de campo; toda tela vazia com próximo passo; letra ≥ 16 px e toque ≥ 44 px no

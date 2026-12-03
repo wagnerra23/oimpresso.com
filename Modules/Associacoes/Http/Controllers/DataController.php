@@ -26,8 +26,9 @@ class DataController extends Controller
     {
         return [
             ['name' => self::PACOTE, 'label' => 'Modulo Associacoes (rede de associacoes)', 'default' => false],
-            // ADR 0475 (U1): marcado no pacote, a empresa vê o espaço da associação (só Início,
-            // Associados, Saúde, Direitos, Jurídico, Captação, Documentos e Financeiro).
+            // ADR 0475 (U1) · ADR 0479: marcado no pacote, a empresa vê o espaço da associação (só Início,
+            // Associados, Saúde, Direitos, Captação e Associação — até 6 itens; Documentos e Financeiro
+            // nas abas de Associação; o Jurídico entra por Direitos).
             ['name' => 'espaco_associacao', 'label' => 'Espaco da associacao (menu so da associacao, sem Vendas/Fiscal/Estoque)', 'default' => false],
         ];
     }

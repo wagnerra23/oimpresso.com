@@ -28,7 +28,7 @@ related_us: [US-CLIN-007, US-ASSOC-028]
 - **Status: 🧪**
 
 ## UC-BUSCA-02 · a Recepção vai à agenda, nunca à ficha · `must`
-- **Aceite:** Dado a Recepção · Quando acha o paciente · Então abre a agenda com ele escolhido; a ficha segue 403. Sem o pacote da clínica (o mesmo portão das telas), a busca não acha ninguém; e as listas de contatos do ERP (`/contacts`, `/cliente`…) respondem 404 no espaço, também por XHR.
+- **Aceite:** Dado a Recepção · Quando acha o paciente · Então abre a agenda com ele escolhido; a ficha segue 403. Sem o pacote da clínica (o mesmo portão das telas), a busca não acha ninguém; e as listas de contatos do ERP (`/contacts`, `/cliente`, `/check-mobile`…) respondem 404 no espaço, também por XHR. No ERP, o `/check-mobile` exige quem cadastra/edita contato (`customer.create`/`update` ou `supplier.create`/`update`, senão 403), só acha pelo celular completo (sufixo curto não acha) e só diz os nomes a quem tem `customer.view`/`supplier.view`.
 - **Status: 🧪**
 
 ## UC-BUSCA-03 · não atravessa empresa · `must`

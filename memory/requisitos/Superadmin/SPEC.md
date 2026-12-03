@@ -1,7 +1,7 @@
 ---
 id: requisitos-superadmin-spec
 module: Superadmin
-version: "1.1"
+version: "1.2"
 last_updated: "2026-12-03"
 owner: wagner
 status: ativo
@@ -19,6 +19,7 @@ related_adrs:
   - 0155-module-grade-v3-sub-dimensoes-gate-ci
   - 0170-onda5-simplificada
   - 0399-aposentar-rubrica-module-grade-gate-e-baseline
+  - 0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma
 ---
 
 # SPEC — Modules/Superadmin
@@ -167,3 +168,4 @@ Quais desses arquivos rodam numa lane de PR é pergunta para `node scripts/gover
 ## Histórico
 
 - 2026-12-03 · v1.1 — US-SUPER-013 (PR U2, ADR 0479 proposta): hub da plataforma `/plataforma` com 6 abas (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte), só agregados; a empresa operadora fica fora de Clientes.
+- 2026-12-03 · v1.2 — seguimento do U2 (refutação r3): `related_adrs` passa a citar a ADR 0479, que rege a US-SUPER-013.

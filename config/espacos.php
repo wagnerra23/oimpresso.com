@@ -38,7 +38,9 @@ $foraDoErp = [
     // PR U2 (refutação r2): as listas e buscas de contatos do ERP devolvem celular inteiro e endereço de
     // todo contato a qualquer usuário logado. No espaço, pessoa se acha pela busca do espaço (fonte do
     // módulo dono, com o portão dele); estas rotas respondem 404, também por XHR/JSON.
-    'contatos' => ['contacts', 'cliente', 'customer-group', 'get-contact-due', 'ledger-discount'],
+    // Seguimento (refutação r3): /check-mobile ("celular já cadastrado?") devolvia nomes por sufixo do
+    // número — também fica fora do espaço.
+    'contatos' => ['contacts', 'cliente', 'customer-group', 'get-contact-due', 'ledger-discount', 'check-mobile'],
 ];
 
 return [

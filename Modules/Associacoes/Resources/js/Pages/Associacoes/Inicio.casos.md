@@ -53,7 +53,7 @@ related_us: [US-ASSOC-028]
 - **Status: 🧪**
 
 ## UC-INICIO-05 · menu só do espaço · `must`
-- **Aceite:** Dado a flag `espaco_associacao` no pacote da assinatura · Então o menu tem só Início, Associados, Saúde, Direitos, Jurídico, Captação, Documentos e Financeiro (os que o módulo dono libera); sem a flag, o menu é o de sempre.
+- **Aceite:** Dado a flag `espaco_associacao` no pacote da assinatura · Então o menu tem só Início, Associados, Saúde, Direitos, Captação e Associação (até 6 itens; Documentos e Financeiro nas abas de Associação; o Jurídico entra por Direitos — ADR 0479), os que o módulo dono libera; sem a flag, o menu é o de sempre.
 - **Teste:** `Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php`
 - **Status: 🧪**
 

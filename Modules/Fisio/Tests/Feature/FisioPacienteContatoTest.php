@@ -102,15 +102,23 @@ it('UC-FPI-06 · busca por nome e por celular, só da empresa, só sem ficha, nu
     $ids = collect(fctBusca($this, $marca))->pluck('id')->all();
     expect($ids)->toBe([$livre]);
 
-    // Pelo celular (só dígitos, parte do número).
-    $porCelular = collect(fctBusca($this, substr($cel, -7)))->pluck('id')->all();
-    expect($porCelular)->toContain($livre)
-        ->not->toContain($alheio);
+    // Pelo celular: os 4 últimos exatos ou o número completo (FiltroDePessoa · seguimento U2 r3).
+    foreach ([substr($cel, -4), $cel] as $numero) {
+        $porCelular = collect(fctBusca($this, $numero))->pluck('id')->all();
+        expect($porCelular)->toContain($livre)
+            ->not->toContain($alheio);
+    }
+    // Trecho do meio ou final de outro tamanho não acha (ninguém reconstrói o número por tentativas).
+    foreach ([substr($cel, -7), substr($cel, 2, 5), substr($cel, -3)] as $trecho) {
+        expect(collect(fctBusca($this, $trecho))->pluck('id')->all())->not->toContain($livre);
+    }
 
-    // Formato da resposta: só o que a tela usa.
+    // Formato da resposta: só o que a tela usa, e o celular só com o final.
     $item = fctBusca($this, $marca)[0];
     expect(array_keys($item))->toBe(['id', 'nome', 'telefone'])
-        ->and($item['id'])->toBe($livre);
+        ->and($item['id'])->toBe($livre)
+        ->and($item['telefone'])->toBe('final '.substr($cel, -4))
+        ->and($item['telefone'])->not->toContain(substr($cel, 0, 6));
 
     // Discriminante 98 × 99: a mesma busca na 99 devolve o contato dela e não o da 98.
     F::como($this, $this->u99);

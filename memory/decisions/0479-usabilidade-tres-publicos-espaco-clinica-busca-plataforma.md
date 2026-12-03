@@ -61,7 +61,11 @@ espaço — entra como outra chave em config/espacos.php, sem código novo".
    (exatamente 4), o celular completo (10 a 13 dígitos, igual sem pontuação) ou o CPF/CNPJ completo (11 ou 14,
    igual); nenhum tamanho intermediário compara. Só essas buscas contam no limite por minuto por pessoa
    (`busca.por_minuto_com_numero`), para ninguém reconstruir um número por tentativas. As listas e buscas de
-   contatos do ERP (`/contacts`, `/cliente`…) ficam fora dos espaços (404, também por XHR). A resposta traz só nome, o
+   contatos do ERP (`/contacts`, `/cliente`, `/check-mobile`…) ficam fora dos espaços (404, também por XHR). No ERP
+   todo, o `/check-mobile` (celular já cadastrado?) só atende quem cadastra/edita contato, só compara o celular
+   completo (10 a 13 dígitos, igual), conta no mesmo limite e só diz os nomes a quem tem `customer.view` ou
+   `supplier.view`; as buscas de contato dos cadastros (associado, paciente Fisio) comparam como a busca global e
+   devolvem o celular mascarado (seguimento, refutação r3). A resposta traz só nome, o
    **final** do celular ou do CPF e para onde ir (a Recepção vai à agenda, nunca à ficha). No espaço, a barra do
    topo e o Ctrl/⌘+K abrem a busca; fora de espaço, nada muda.
 5. **App do associado**: depois do PIN, começa pelo "Hoje" (o que fazer agora) e tem a **barra inferior** com

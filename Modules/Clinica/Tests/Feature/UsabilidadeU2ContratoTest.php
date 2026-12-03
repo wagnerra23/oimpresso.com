@@ -158,6 +158,18 @@ it('U2-01 · UC-CLIHOJ-05 · o Hoje só oferece o recurso "em breve" que o níve
         ->toBe(['agenda' => 'clinica.agenda', 'lembretes' => 'clinica.agenda', 'financeiro' => 'clinica.financeiro', 'nfse' => 'clinica.financeiro']);
 });
 
+it('U2-01 · UC-CLIHOJ-02 · o "· indicado" (de onde a pessoa veio) não aparece para a Recepção; o Responsável técnico vê', function () {
+    $biz = $this->c['biz'];
+    F::como($this, $this->rt, $biz);
+    $doRt = collect(u2Props($this, '/clinica')['pacientes'])->firstWhere('id', $this->c['contato']);
+    expect($doRt['indicado'])->toBeTrue();
+
+    F::como($this, F::membro($biz, 'recepcao'), $biz);
+    $pacientes = u2Props($this, '/clinica')['pacientes'];
+    expect(array_column($pacientes, 'id'))->toContain($this->c['contato'])
+        ->and(array_filter(array_column($pacientes, 'indicado')))->toBe([]);
+});
+
 it('U2-01 · UC-CLIHOJ-06 · a clínica é um espaço: Vendas, Estoque e Fiscal voltam para o Hoje, também por URL', function () {
     $biz = $this->c['biz'];
     expect(app(EspacoDaEmpresa::class)->chave($biz))->toBe('clinica')
@@ -326,6 +338,8 @@ it('U2-02 · UC-BUSCA-02 · as listas de contatos do ERP (/contacts, /cliente…
     foreach ($urls as $url) {
         $this->getJson($url, $xhr)->assertNotFound();
     }
+    // Seguimento r3: o "celular já cadastrado?" do ERP devolvia nomes por sufixo do número.
+    $this->postJson('/check-mobile', ['mobile_number' => '4567'], $xhr)->assertNotFound();
 
     // Associação: o mesmo recorte.
     u2Assinatura($this->b98, [AssociacoesAcesso::PACOTE => '1', 'espaco_associacao' => '1']);
@@ -336,6 +350,7 @@ it('U2-02 · UC-BUSCA-02 · as listas de contatos do ERP (/contacts, /cliente…
     foreach ($urls as $url) {
         $this->getJson($url, $xhr)->assertNotFound();
     }
+    $this->postJson('/check-mobile', ['mobile_number' => '4567'], $xhr)->assertNotFound();
 
     // Controle: fora de espaço (ERP 99) a rota existe — o 404 é do espaço, não da rota.
     $u99 = $this->usuarioComPermissoes([], $this->t99);
@@ -368,6 +383,63 @@ it('U2-02 · UC-BUSCA-02 · /contacts/customers (todo o ERP) só para quem vê o
     $entrar($this->usuarioComPermissoes(['customer.view'], $this->t99));
     $ids = collect($this->getJson('/contacts/customers?q=Fixture+Erp+Busca', $xhr)->assertOk()->json())->pluck('id')->map(fn ($i) => (int) $i)->all();
     expect($ids)->toContain($meu)->toContain($alheio);
+});
+
+it('U2-02 · UC-BUSCA-02 · /check-mobile (todo o ERP): só quem cadastra contato; só o celular completo acha; nomes só para quem vê contatos', function () {
+    $xhr = ['X-Requested-With' => 'XMLHttpRequest'];
+    $celular = '489'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // número fictício de teste # pii-allowlist
+    $nome = 'Fixture Erp Celular '.uniqid();
+    $id = u2Contato($this->b99, $nome, $celular);
+    $entrar = function ($u) {
+        $this->actingAs($u);
+        session(['user.business_id' => $this->b99, 'user.id' => $u->id]);
+        RateLimiter::clear(LimiteDeBusca::chave($u));
+    };
+
+    // Representante de associação (só associacoes.access) numa empresa fora de espaço: 403, sem nome.
+    $entrar($this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->t99));
+    $negado = $this->postJson('/check-mobile', ['mobile_number' => $celular], $xhr)->assertForbidden();
+    expect((string) $negado->getContent())->not->toContain($nome);
+
+    // Quem cadastra contato, sem ver contatos: sufixo curto (ou trecho) não acha; o número completo acha, sem nomes.
+    $entrar($this->usuarioComPermissoes(['customer.create'], $this->t99));
+    foreach ([substr($celular, -4), substr($celular, -7), substr($celular, 0, 6)] as $trecho) {
+        $r = $this->postJson('/check-mobile', ['mobile_number' => $trecho], $xhr)->assertOk();
+        expect($r->json('is_mobile_exists'))->toBeFalse()->and((string) $r->getContent())->not->toContain($nome);
+    }
+    $formatado = '('.substr($celular, 0, 2).') '.substr($celular, 2, 5).'-'.substr($celular, 7);
+    foreach ([$celular, $formatado] as $numero) {
+        $r = $this->postJson('/check-mobile', ['mobile_number' => $numero], $xhr)->assertOk();
+        expect($r->json('is_mobile_exists'))->toBeTrue()->and((string) $r->json('msg'))->not->toContain($nome);
+    }
+    // O próprio contato (edição) não conta como repetido.
+    expect($this->postJson('/check-mobile', ['mobile_number' => $celular, 'contact_id' => $id], $xhr)->assertOk()->json('is_mobile_exists'))->toBeFalse();
+
+    // Quem cadastra e vê contatos (o ERP de sempre): o aviso diz para quem.
+    $entrar($this->usuarioComPermissoes(['customer.create', 'customer.view'], $this->t99));
+    $r = $this->postJson('/check-mobile', ['mobile_number' => $celular], $xhr)->assertOk();
+    expect($r->json('is_mobile_exists'))->toBeTrue()->and((string) $r->json('msg'))->toContain($nome);
+});
+
+it('U2-02 · UC-BUSCA-01 · as buscas de contato dos cadastros (associado) comparam como a busca global e mascaram o celular', function () {
+    u2Assinatura($this->b98, [AssociacoesAcesso::PACOTE => '1', 'espaco_associacao' => '1']);
+    $editor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t98);
+    $this->actingAs($editor);
+    session(['user.business_id' => $this->b98]);
+    RateLimiter::clear(LimiteDeBusca::chave($editor));
+    $celular = '489'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // número fictício de teste # pii-allowlist
+    $id = u2Contato($this->b98, 'Fixture Cadastro Celular '.uniqid(), $celular);
+
+    $busca = fn (string $q) => (array) $this->getJson('/associacoes/associadas/contatos?q='.rawurlencode($q))->assertOk()->json('contatos');
+    foreach ([substr($celular, -4), $celular] as $q) {
+        expect(array_column($busca($q), 'id'))->toContain($id); // busca "$q"
+    }
+    foreach ([substr($celular, -7), substr($celular, 2, 5), substr($celular, -3)] as $q) {
+        expect(array_column($busca($q), 'id'))->not->toContain($id); // busca "$q"
+    }
+    $um = collect($busca($celular))->firstWhere('id', $id);
+    expect((string) $um['telefone'])->not->toContain(substr($celular, 2, 7));
+    RateLimiter::clear(LimiteDeBusca::chave($editor));
 });
 
 it('U2-02 · UC-BUSCA-04 · na associação acha o associado e leva à ficha única; quem não tem acesso não acha ninguém', function () {
@@ -474,6 +546,26 @@ it('U2-05 · UC-CLIPAC-07 · quem não escreve no prontuário não guarda rascun
     foreach (['recepcao', 'leitura'] as $nivel) {
         F::como($this, F::membro($biz, $nivel), $biz);
         $this->putJson("/clinica/pacientes/{$this->c['contato']}/rascunho", ['evolucao' => 'x'])->assertForbidden();
+    }
+});
+
+it('U2-05 · UC-CLIPAC-07 · quem está bloqueado para escrever (sem profissão ou com o conselho não conferido) também não grava rascunho', function () {
+    $biz = $this->c['biz'];
+    $semProfissao = F::membro($biz, 'profissional', null);
+    $naoConferido = F::membro($biz, 'profissional', 'fisio');
+    $GLOBALS['clinica_nao_conferidos'] = [(int) $naoConferido->id];
+    try {
+        foreach ([$semProfissao, $naoConferido] as $pessoa) {
+            F::como($this, $pessoa, $biz);
+            expect($this->putJson("/clinica/pacientes/{$this->c['contato']}/rascunho", ['evolucao' => 'RASCUNHO BLOQUEADO U2'])
+                ->assertForbidden()->json('erro'))->toBeString()->not->toBe('');
+            expect(DB::table('clinica_rascunhos')->where('business_id', $biz)->where('user_id', $pessoa->id)->exists())->toBeFalse();
+        }
+        // Controle: o mesmo profissional, com o conselho conferido, grava.
+        $GLOBALS['clinica_nao_conferidos'] = [];
+        $this->putJson("/clinica/pacientes/{$this->c['contato']}/rascunho", ['evolucao' => 'RASCUNHO LIBERADO U2'])->assertOk();
+    } finally {
+        unset($GLOBALS['clinica_nao_conferidos']);
     }
 });
 
