@@ -13,6 +13,18 @@ A partir daqui a fonte é esta pasta ([ADR 0438](../../../../../memory/decisions
 - `Dossie<Profissão>.dc.html` — cada visão com a barra lateral proposta (`Sidebar.dc.html`, modo `proposta`).
 - A Fisioterapia usa o mesmo molde; as telas próprias dela estão em `../fisio/`.
 
+## Sincronização de 2026-12-03 (revisão de navegação e usabilidade)
+
+A pasta passa a espelhar o canvas inteiro (páginas Telas, Impressão, Empresa completa · AGFESC, Associação e
+Plataforma), não só os 7 dossiês. Na revisão:
+
+- **`Abas.dc.html` novo** — o componente de abas que 28 telas (Associação, Captação, Plataforma) importam e que faltava;
+  sem ele a faixa de abas saía vazia. Aba sem tela desenhada aparece esmaecida, sem link.
+- **`Sidebar.dc.html`** — os itens de SAÚDE e do grupo Associação abrem as telas no modo Play (antes eram `#`).
+- **`Fisio.dc.html`** — sai do tema escuro solto para os tokens do DS (`.cockpit`), com caminho clicável.
+- Os caminhos de `support.js` e do DS apontam para `../../../../design-system/`, como em `../advpericia/`.
+- O quadro "O que já foi aplicado" (`Status.dc.html`) fica só no Artefato: é relatório datado, não tela.
+
 ## O que cobre
 
 US-ASSOC-023 (dossiê de cada profissão). Mesmo esqueleto do dossiê do paciente da associação (US-ASSOC-020):

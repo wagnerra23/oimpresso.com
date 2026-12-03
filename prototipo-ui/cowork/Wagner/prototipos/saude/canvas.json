@@ -1,1 +1,734 @@
-{"v": 3, "createdOnFiles": {"v": 1, "at": "2026-12-02T13:25:00Z"}, "title": "oimpresso — protótipos oficiais (SAÚDE e Associação)", "launch": {"view": "canvas"}, "pages": [{"id": "telas", "name": "Telas"}, {"id": "impressao", "name": "Impressão para o médico"}, {"id": "associacao", "name": "Associação"}], "boards": {"Main.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 2380, "expand": "fill", "title": "Dossiê do paciente · equipe clínica", "page": "telas"}, "Comparacao.dc.html": {"x": 1520, "y": 0, "w": 680, "h": 1010, "title": "Sidebar SAÚDE — hoje × proposta", "page": "telas"}, "Sidebar.dc.html": {"x": 2280, "y": 0, "w": 256, "h": 900, "title": "Componente: sidebar", "page": "telas"}, "Fisio.dc.html": {"x": 1520, "y": 1130, "w": 1440, "h": 900, "expand": "fill", "title": "Fisioterapia — abas sem Pacientes", "page": "telas"}, "Dossie.dc.html": {"x": 3080, "y": 0, "w": 1184, "h": 2380, "title": "Componente: dossiê", "page": "telas"}, "DossieMedicina.dc.html": {"x": 0, "y": 2780, "w": 1440, "h": 2380, "expand": "fill", "title": "Dossiê médico", "page": "telas"}, "DossiePsicologia.dc.html": {"x": 1520, "y": 2780, "w": 1440, "h": 1900, "expand": "fill", "title": "Dossiê psicológico", "page": "telas"}, "DossieNutricao.dc.html": {"x": 3040, "y": 2780, "w": 1440, "h": 1900, "expand": "fill", "title": "Dossiê nutricional", "page": "telas"}, "DossieEducacaoFisica.dc.html": {"x": 0, "y": 5280, "w": 1440, "h": 1900, "expand": "fill", "title": "Dossiê de educação física", "page": "telas"}, "DossieTerapiaOcupacional.dc.html": {"x": 1520, "y": 5280, "w": 1440, "h": 1900, "expand": "fill", "title": "Dossiê de terapia ocupacional", "page": "telas"}, "DossieServicoSocial.dc.html": {"x": 3040, "y": 5280, "w": 1440, "h": 1900, "expand": "fill", "title": "Dossiê social", "page": "telas"}, "RelatorioP1.dc.html": {"x": 0, "y": 0, "w": 794, "h": 1123, "page": "impressao", "paper": "a4", "title": "Relatório para avaliação médica · 1/2"}, "RelatorioP2.dc.html": {"x": 874, "y": 0, "w": 794, "h": 1123, "page": "impressao", "paper": "a4", "title": "Relatório para avaliação médica · 2/2"}, "DossieAssociacao.dc.html": {"x": 4560, "y": 0, "w": 1440, "h": 1880, "expand": "fill", "title": "Dossiê do paciente · associação (só a AGFESC vê)", "page": "telas"}, "AssocAssociadas.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 940, "title": "Associação › Associadas", "expand": "fill", "is_interactive": true, "page": "associacao"}, "AssocAssociada.dc.html": {"x": 1520, "y": 0, "w": 1440, "h": 1000, "title": "Associada › Mensalidade", "expand": "fill", "page": "associacao"}, "AssocFicha.dc.html": {"x": 3040, "y": 0, "w": 1440, "h": 1100, "title": "Associação › Painel", "expand": "fill", "is_interactive": true, "page": "associacao"}, "AssocAssembleias.dc.html": {"x": 4560, "y": 0, "w": 1440, "h": 1300, "title": "Associação › Assembleias", "expand": "fill", "is_interactive": true, "page": "associacao"}, "AssocConvocar.dc.html": {"x": 6080, "y": 0, "w": 1440, "h": 940, "title": "Assembleias › Convocar", "expand": "fill", "is_interactive": true, "page": "associacao"}, "CaptProjetos.dc.html": {"x": 0, "y": 1720, "w": 1440, "h": 940, "title": "Captação › Projetos", "expand": "fill", "is_interactive": true, "page": "associacao"}, "CaptProjeto.dc.html": {"x": 1520, "y": 1720, "w": 1440, "h": 940, "title": "Captação › Projeto (etapas e exigências)", "expand": "fill", "is_interactive": true, "page": "associacao"}, "CaptExigencias.dc.html": {"x": 3040, "y": 1720, "w": 1440, "h": 1100, "title": "Captação › Projeto (exigências do edital)", "expand": "fill", "is_interactive": true, "page": "associacao"}, "AssocComparacao.dc.html": {"x": 0, "y": -1660, "w": 1440, "h": 1240, "title": "Comparação em grade: hoje × protótipo × mercado", "page": "associacao"}, "AssocMensalidades.dc.html": {"x": 0, "y": 3340, "w": 1440, "h": 1000, "title": "Associação › Mensalidades (cobrança em lote)", "page": "associacao", "expand": "fill", "is_interactive": true}, "AssocDocumentos.dc.html": {"x": 1520, "y": 3340, "w": 1440, "h": 1100, "title": "Associação › Documentos e diretoria", "page": "associacao", "expand": "fill", "is_interactive": true}, "AssocAssociadaDados.dc.html": {"x": 3040, "y": 3340, "w": 1440, "h": 1000, "title": "Associada › Dados e autorizações", "page": "associacao", "expand": "fill", "is_interactive": true}, "AssocLembretes.dc.html": {"x": 4560, "y": 3340, "w": 1440, "h": 1100, "title": "Mensalidades › Lembretes automáticos", "page": "associacao", "expand": "fill", "is_interactive": true}, "AssocVazios.dc.html": {"x": 6080, "y": 3340, "w": 1440, "h": 900, "title": "Telas vazias e de erro", "page": "associacao", "expand": "fill"}, "CaptNovoProjeto.dc.html": {"x": 0, "y": 4560, "w": 1440, "h": 1150, "title": "Captação › Novo projeto (MROSC)", "page": "associacao", "expand": "fill", "is_interactive": true}, "CaptAnexar.dc.html": {"x": 1520, "y": 4560, "w": 1440, "h": 1000, "title": "Captação › Anexar documento à exigência", "page": "associacao", "expand": "fill", "is_interactive": true}, "AssocAta.dc.html": {"x": 3040, "y": 4560, "w": 794, "h": 1123, "title": "Ata da assembleia em PDF (A4)", "page": "associacao", "paper": "a4"}, "AssocDossie.dc.html": {"x": 0, "y": 6230, "w": 1440, "h": 1500, "title": "Associação › Dossiê (padrão do Dossiê do paciente)", "page": "associacao", "expand": "fill"}, "PortalAssociada.dc.html": {"x": 1520, "y": 6230, "w": 390, "h": 844, "title": "Portal da associada (celular)", "page": "associacao"}, "CelularMensalidades.dc.html": {"x": 1990, "y": 6230, "w": 390, "h": 844, "title": "Mensalidades no celular (secretaria)", "page": "associacao"}}, "order": ["Main.dc.html", "DossieAssociacao.dc.html", "Comparacao.dc.html", "Sidebar.dc.html", "Dossie.dc.html", "Fisio.dc.html", "DossieMedicina.dc.html", "DossiePsicologia.dc.html", "DossieNutricao.dc.html", "DossieEducacaoFisica.dc.html", "DossieTerapiaOcupacional.dc.html", "DossieServicoSocial.dc.html", "RelatorioP1.dc.html", "RelatorioP2.dc.html", "AssocComparacao.dc.html", "AssocAssociadas.dc.html", "AssocAssociada.dc.html", "AssocFicha.dc.html", "AssocAssembleias.dc.html", "AssocConvocar.dc.html", "CaptProjetos.dc.html", "CaptProjeto.dc.html", "CaptExigencias.dc.html", "AssocMensalidades.dc.html", "AssocDocumentos.dc.html", "AssocAssociadaDados.dc.html", "AssocLembretes.dc.html", "AssocVazios.dc.html", "CaptNovoProjeto.dc.html", "CaptAnexar.dc.html", "AssocAta.dc.html", "AssocDossie.dc.html", "PortalAssociada.dc.html", "CelularMensalidades.dc.html"], "notes": {"tdossie": {"x": 0, "y": 2510, "text": "Dossiês por profissão", "kind": "title1", "maxW": 4400, "page": "telas"}, "assoc_t1": {"x": 0, "y": -300, "text": "Associação (cada associação é uma empresa): associadas, mensalidade, painel e assembleias", "kind": "title1", "maxW": 7520, "page": "associacao"}, "assoc_t2": {"x": 0, "y": 1440, "text": "Associação › Captação: projetos e gestão", "kind": "title1", "maxW": 4480, "page": "associacao"}, "assoc_t0": {"x": 0, "y": -1960, "text": "Comparação e notas", "kind": "title1", "maxW": 1440, "page": "associacao"}, "assoc_t3": {"x": 0, "y": 3060, "text": "Telas internas · prioridade 1", "kind": "title1", "maxW": 7520, "page": "associacao"}, "assoc_t5": {"x": 0, "y": 5950, "text": "Telas internas · prioridade 2", "kind": "title1", "maxW": 2380, "page": "associacao"}}, "designSystems": [{"title": "Office Impresso — Design System", "namespace": "office-impresso", "artifact": "https://claude.ai/artifact/4XMZphMQSfrCwVwBGsFG8A", "version": null, "copiedAt": "2026-12-02T13:18:34Z"}]}
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-02T13:25:00Z"
+  },
+  "title": "oimpresso — protótipos oficiais (SAÚDE e Associação)",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "telas",
+      "name": "Telas"
+    },
+    {
+      "id": "impressao",
+      "name": "Impressão para o médico"
+    },
+    {
+      "id": "empresa",
+      "name": "Empresa completa · AGFESC"
+    },
+    {
+      "id": "associacao",
+      "name": "Associação"
+    },
+    {
+      "id": "plataforma",
+      "name": "Plataforma · Entidades"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2380,
+      "expand": "fill",
+      "title": "Dossiê do paciente · equipe clínica",
+      "page": "telas"
+    },
+    "Comparacao.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 680,
+      "h": 1010,
+      "title": "Sidebar SAÚDE — hoje × proposta",
+      "page": "telas"
+    },
+    "Sidebar.dc.html": {
+      "x": 2280,
+      "y": 0,
+      "w": 256,
+      "h": 900,
+      "title": "Componente: sidebar",
+      "page": "telas"
+    },
+    "Fisio.dc.html": {
+      "x": 1520,
+      "y": 1130,
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "title": "Fisioterapia — abas sem Pacientes",
+      "page": "telas"
+    },
+    "Dossie.dc.html": {
+      "x": 3080,
+      "y": 0,
+      "w": 1184,
+      "h": 2380,
+      "title": "Componente: dossiê",
+      "page": "telas"
+    },
+    "DossieMedicina.dc.html": {
+      "x": 0,
+      "y": 2780,
+      "w": 1440,
+      "h": 2380,
+      "expand": "fill",
+      "title": "Dossiê médico",
+      "page": "telas"
+    },
+    "DossiePsicologia.dc.html": {
+      "x": 1520,
+      "y": 2780,
+      "w": 1440,
+      "h": 1900,
+      "expand": "fill",
+      "title": "Dossiê psicológico",
+      "page": "telas"
+    },
+    "DossieNutricao.dc.html": {
+      "x": 3040,
+      "y": 2780,
+      "w": 1440,
+      "h": 1900,
+      "expand": "fill",
+      "title": "Dossiê nutricional",
+      "page": "telas"
+    },
+    "DossieEducacaoFisica.dc.html": {
+      "x": 0,
+      "y": 5280,
+      "w": 1440,
+      "h": 1900,
+      "expand": "fill",
+      "title": "Dossiê de educação física",
+      "page": "telas"
+    },
+    "DossieTerapiaOcupacional.dc.html": {
+      "x": 1520,
+      "y": 5280,
+      "w": 1440,
+      "h": 1900,
+      "expand": "fill",
+      "title": "Dossiê de terapia ocupacional",
+      "page": "telas"
+    },
+    "DossieServicoSocial.dc.html": {
+      "x": 3040,
+      "y": 5280,
+      "w": 1440,
+      "h": 1900,
+      "expand": "fill",
+      "title": "Dossiê social",
+      "page": "telas"
+    },
+    "RelatorioP1.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 794,
+      "h": 1123,
+      "page": "impressao",
+      "paper": "a4",
+      "title": "Relatório para avaliação médica · 1/2"
+    },
+    "RelatorioP2.dc.html": {
+      "x": 874,
+      "y": 0,
+      "w": 794,
+      "h": 1123,
+      "page": "impressao",
+      "paper": "a4",
+      "title": "Relatório para avaliação médica · 2/2"
+    },
+    "DossieAssociacao.dc.html": {
+      "x": 2460,
+      "y": 6230,
+      "w": 1440,
+      "h": 1880,
+      "expand": "fill",
+      "title": "Associada › Visão geral (dossiê da associada)",
+      "page": "associacao"
+    },
+    "AssocAssociadas.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 940,
+      "title": "Associação › Associadas",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "associacao"
+    },
+    "AssocAssociada.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Associada › Mensalidade",
+      "expand": "fill",
+      "page": "associacao"
+    },
+    "AssocFicha.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "Associação › Painel",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "associacao"
+    },
+    "AssocAssembleias.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 1300,
+      "title": "Associação › Assembleias",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "associacao"
+    },
+    "AssocConvocar.dc.html": {
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 940,
+      "title": "Assembleias › Convocar",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "associacao"
+    },
+    "CaptProjetos.dc.html": {
+      "x": 0,
+      "y": 1720,
+      "w": 1440,
+      "h": 940,
+      "title": "Captação › Projetos",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "associacao"
+    },
+    "CaptProjeto.dc.html": {
+      "x": 1520,
+      "y": 1720,
+      "w": 1440,
+      "h": 940,
+      "title": "Captação › Projeto (etapas e exigências)",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "associacao"
+    },
+    "CaptExigencias.dc.html": {
+      "x": 3040,
+      "y": 1720,
+      "w": 1440,
+      "h": 1100,
+      "title": "Captação › Projeto (exigências do edital)",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "associacao"
+    },
+    "AssocComparacao.dc.html": {
+      "x": 0,
+      "y": -1660,
+      "w": 1440,
+      "h": 1240,
+      "title": "Comparação em grade: hoje × protótipo × mercado",
+      "page": "associacao"
+    },
+    "AssocMensalidades.dc.html": {
+      "x": 0,
+      "y": 3340,
+      "w": 1440,
+      "h": 1000,
+      "title": "Associação › Mensalidades (cobrança em lote)",
+      "page": "associacao",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AssocDocumentos.dc.html": {
+      "x": 1520,
+      "y": 3340,
+      "w": 1440,
+      "h": 1100,
+      "title": "Associação › Documentos e diretoria",
+      "page": "associacao",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AssocAssociadaDados.dc.html": {
+      "x": 3040,
+      "y": 3340,
+      "w": 1440,
+      "h": 1000,
+      "title": "Associada › Dados e autorizações",
+      "page": "associacao",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AssocLembretes.dc.html": {
+      "x": 4560,
+      "y": 3340,
+      "w": 1440,
+      "h": 1100,
+      "title": "Mensalidades › Lembretes automáticos",
+      "page": "associacao",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AssocVazios.dc.html": {
+      "x": 6080,
+      "y": 3340,
+      "w": 1440,
+      "h": 900,
+      "title": "Telas vazias e de erro",
+      "page": "associacao",
+      "expand": "fill"
+    },
+    "CaptNovoProjeto.dc.html": {
+      "x": 0,
+      "y": 4560,
+      "w": 1440,
+      "h": 1150,
+      "title": "Captação › Novo projeto (MROSC)",
+      "page": "associacao",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CaptAnexar.dc.html": {
+      "x": 1520,
+      "y": 4560,
+      "w": 1440,
+      "h": 1000,
+      "title": "Captação › Anexar documento à exigência",
+      "page": "associacao",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AssocAta.dc.html": {
+      "x": 3040,
+      "y": 4560,
+      "w": 794,
+      "h": 1123,
+      "title": "Ata da assembleia em PDF (A4)",
+      "page": "associacao",
+      "paper": "a4"
+    },
+    "AssocDossie.dc.html": {
+      "x": 0,
+      "y": 6230,
+      "w": 1440,
+      "h": 1500,
+      "title": "Associação › Dossiê (padrão do Dossiê do paciente)",
+      "page": "associacao",
+      "expand": "fill"
+    },
+    "PortalAssociada.dc.html": {
+      "x": 1520,
+      "y": 6230,
+      "w": 390,
+      "h": 844,
+      "title": "Portal da associada (celular)",
+      "page": "associacao"
+    },
+    "CelularMensalidades.dc.html": {
+      "x": 1990,
+      "y": 6230,
+      "w": 390,
+      "h": 844,
+      "title": "Mensalidades no celular (secretaria)",
+      "page": "associacao"
+    },
+    "PlatEntidades.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Entidades com prioridade",
+      "page": "plataforma",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PlatEntidadeFicha.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Ficha da entidade · Dados e prioridade",
+      "page": "plataforma",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PlatEntidadePesquisa.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1150,
+      "title": "Ficha · Pesquisa de nível",
+      "page": "plataforma",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PlatEntidadeAtivar.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Ficha · Ativar como cliente",
+      "page": "plataforma",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PlatEntidadeDossie.dc.html": {
+      "x": 0,
+      "y": 1240,
+      "w": 1440,
+      "h": 1500,
+      "title": "Ficha · Dossiê da entidade (mesmo padrão)",
+      "page": "plataforma",
+      "expand": "fill"
+    },
+    "EmpInicio.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1060,
+      "expand": "fill",
+      "title": "Visão geral · AGFESC (comece aqui)",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "EmpIA.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "expand": "fill",
+      "title": "IA · Jana da associação",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "EmpAtendimento.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 980,
+      "expand": "fill",
+      "title": "Atendimento · WhatsApp",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "AssocRelatorios.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 1120,
+      "expand": "fill",
+      "title": "Associação › Relatórios",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "AssocAutorizacoes.dc.html": {
+      "x": 0,
+      "y": 1280,
+      "w": 1440,
+      "h": 1180,
+      "expand": "fill",
+      "title": "Associada › Autorizações",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "AssocPortal.dc.html": {
+      "x": 1520,
+      "y": 1280,
+      "w": 1440,
+      "h": 1060,
+      "expand": "fill",
+      "title": "Associada › Portal",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "AssocAssociadaDocs.dc.html": {
+      "x": 3040,
+      "y": 1280,
+      "w": 1440,
+      "h": 1080,
+      "expand": "fill",
+      "title": "Associada › Documentos",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "CaptFontes.dc.html": {
+      "x": 4560,
+      "y": 1280,
+      "w": 1440,
+      "h": 1020,
+      "expand": "fill",
+      "title": "Captação › Fontes",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "CaptEmendas.dc.html": {
+      "x": 0,
+      "y": 2620,
+      "w": 1440,
+      "h": 980,
+      "expand": "fill",
+      "title": "Captação › Emendas",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "CaptAportes.dc.html": {
+      "x": 1520,
+      "y": 2620,
+      "w": 1440,
+      "h": 900,
+      "expand": "fill",
+      "title": "Captação › Aportes",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "CaptPrestacao.dc.html": {
+      "x": 3040,
+      "y": 2620,
+      "w": 1440,
+      "h": 1060,
+      "expand": "fill",
+      "title": "Captação › Prestação de contas",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "EmpDireitos.dc.html": {
+      "x": 4560,
+      "y": 2620,
+      "w": 1440,
+      "h": 1180,
+      "expand": "fill",
+      "title": "Direitos",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "EmpJuridico.dc.html": {
+      "x": 0,
+      "y": 3960,
+      "w": 1440,
+      "h": 1120,
+      "expand": "fill",
+      "title": "Jurídico",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "EmpFinanceiro.dc.html": {
+      "x": 1520,
+      "y": 3960,
+      "w": 1440,
+      "h": 1180,
+      "expand": "fill",
+      "title": "Financeiro",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "EmpCobranca.dc.html": {
+      "x": 3040,
+      "y": 3960,
+      "w": 1440,
+      "h": 1120,
+      "expand": "fill",
+      "title": "Cobrança recorrente",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "EmpUsuarios.dc.html": {
+      "x": 4560,
+      "y": 3960,
+      "w": 1440,
+      "h": 1160,
+      "expand": "fill",
+      "title": "Usuários e permissões",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "EmpConfig.dc.html": {
+      "x": 0,
+      "y": 5300,
+      "w": 1440,
+      "h": 1160,
+      "expand": "fill",
+      "title": "Configurações",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "PlatMapa.dc.html": {
+      "x": 0,
+      "y": 2900,
+      "w": 1440,
+      "h": 1040,
+      "expand": "fill",
+      "title": "Superadmin › Mapa das entidades (restrito)",
+      "page": "plataforma",
+      "is_interactive": true
+    },
+    "AssocAtividades.dc.html": {
+      "x": 0,
+      "y": 6620,
+      "w": 1440,
+      "h": 1460,
+      "expand": "fill",
+      "title": "Associação › Atividades (eventos realizados)",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "AssocRelatorioAtividades.dc.html": {
+      "x": 1520,
+      "y": 6620,
+      "w": 1440,
+      "h": 2380,
+      "title": "Relatório de atividades 2026 (A4 gerado)",
+      "page": "empresa",
+      "is_interactive": true
+    },
+    "Abas.dc.html": {
+      "x": 1520,
+      "y": -1660,
+      "w": 1184,
+      "h": 37,
+      "title": "Componente: abas de navegação",
+      "page": "associacao"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "DossieAssociacao.dc.html",
+    "Comparacao.dc.html",
+    "Sidebar.dc.html",
+    "Dossie.dc.html",
+    "Fisio.dc.html",
+    "DossieMedicina.dc.html",
+    "DossiePsicologia.dc.html",
+    "DossieNutricao.dc.html",
+    "DossieEducacaoFisica.dc.html",
+    "DossieTerapiaOcupacional.dc.html",
+    "DossieServicoSocial.dc.html",
+    "RelatorioP1.dc.html",
+    "RelatorioP2.dc.html",
+    "AssocComparacao.dc.html",
+    "Abas.dc.html",
+    "AssocAssociadas.dc.html",
+    "AssocAssociada.dc.html",
+    "AssocFicha.dc.html",
+    "AssocAssembleias.dc.html",
+    "AssocConvocar.dc.html",
+    "CaptProjetos.dc.html",
+    "CaptProjeto.dc.html",
+    "CaptExigencias.dc.html",
+    "AssocMensalidades.dc.html",
+    "AssocDocumentos.dc.html",
+    "AssocAssociadaDados.dc.html",
+    "AssocLembretes.dc.html",
+    "AssocVazios.dc.html",
+    "CaptNovoProjeto.dc.html",
+    "CaptAnexar.dc.html",
+    "AssocAta.dc.html",
+    "AssocDossie.dc.html",
+    "PortalAssociada.dc.html",
+    "CelularMensalidades.dc.html",
+    "PlatEntidades.dc.html",
+    "PlatEntidadeFicha.dc.html",
+    "PlatEntidadePesquisa.dc.html",
+    "PlatEntidadeAtivar.dc.html",
+    "PlatEntidadeDossie.dc.html",
+    "EmpInicio.dc.html",
+    "EmpIA.dc.html",
+    "EmpAtendimento.dc.html",
+    "AssocRelatorios.dc.html",
+    "AssocAutorizacoes.dc.html",
+    "AssocPortal.dc.html",
+    "AssocAssociadaDocs.dc.html",
+    "CaptFontes.dc.html",
+    "CaptEmendas.dc.html",
+    "CaptAportes.dc.html",
+    "CaptPrestacao.dc.html",
+    "EmpDireitos.dc.html",
+    "EmpJuridico.dc.html",
+    "EmpFinanceiro.dc.html",
+    "EmpCobranca.dc.html",
+    "EmpUsuarios.dc.html",
+    "EmpConfig.dc.html",
+    "PlatMapa.dc.html",
+    "AssocAtividades.dc.html",
+    "AssocRelatorioAtividades.dc.html"
+  ],
+  "notes": {
+    "tdossie": {
+      "x": 0,
+      "y": 2510,
+      "text": "Dossiês por profissão",
+      "kind": "title1",
+      "maxW": 4400,
+      "page": "telas"
+    },
+    "assoc_t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Associação (cada associação é uma empresa): associadas, mensalidade, painel e assembleias",
+      "kind": "title1",
+      "maxW": 7520,
+      "page": "associacao"
+    },
+    "assoc_t2": {
+      "x": 0,
+      "y": 1440,
+      "text": "Associação › Captação: projetos e gestão",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "associacao"
+    },
+    "assoc_t0": {
+      "x": 0,
+      "y": -1960,
+      "text": "Comparação e notas",
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "associacao"
+    },
+    "assoc_t3": {
+      "x": 0,
+      "y": 3060,
+      "text": "Telas internas · prioridade 1",
+      "kind": "title1",
+      "maxW": 7520,
+      "page": "associacao"
+    },
+    "assoc_t5": {
+      "x": 0,
+      "y": 5950,
+      "text": "Telas internas · prioridade 2",
+      "kind": "title1",
+      "maxW": 2380,
+      "page": "associacao"
+    },
+    "plat_t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Entidades mapeadas: pesquisa, prioridade e ativação",
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "plataforma"
+    }
+  },
+  "designSystems": [
+    {
+      "title": "Office Impresso — Design System",
+      "namespace": "office-impresso",
+      "artifact": "https://claude.ai/artifact/4XMZphMQSfrCwVwBGsFG8A",
+      "version": null,
+      "copiedAt": "2026-12-02T13:18:34Z"
+    }
+  ],
+  "attachments": {}
+}

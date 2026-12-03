@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fisioterapia — painel com abas novas</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{opacity:.85}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 900px; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 13.5px">
+  <dc-import name="Sidebar" modo="proposta" ativo="fisio" hint-size="256px,900px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+      <div style="flex: 1; min-width: 240px">
+        <nav aria-label="Caminho" style="font-size: 12px; color: var(--text-mute); display: flex; gap: 6px"><a href="Main.dc.html" style="color: var(--text-mute); text-decoration: none">Saúde</a><span>/</span><span>Equipe clínica</span><span>/</span><span style="color: var(--text); font-weight: 600">Fisioterapia</span></nav>
+        <h1 style="margin: 6px 0 2px; font-size: 22px; font-weight: 600; color: var(--text)">Painel da fisioterapia</h1>
+        <div style="font-size: 12.5px; color: var(--text-dim)">O trabalho da clínica de fisio — o cadastro do paciente fica em Saúde › Pacientes</div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <label style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; width: 240px; box-sizing: border-box; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"></path><path d="m21 21-4.3-4.3"></path></svg>
+          <input type="search" placeholder="Buscar paciente" aria-label="Buscar paciente" style="flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: inherit; font: inherit; font-size: 13px">
+        </label>
+        <button type="button" style="height: 34px; padding: 0 14px; border-radius: 6px; border: 0; background: var(--accent); color: white; font: inherit; font-weight: 600; font-size: 13px">Prescrever</button>
+      </div>
+    </div>
+    <nav aria-label="Seções da Fisioterapia" style="display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--border)">
+      <sc-for list="{{ abas }}" as="a" hint-placeholder-count="6">
+        <a href="#" style="{{ a.estilo }} padding: 9px 12px; font-size: 13px; text-decoration: none; display: flex; align-items: center; gap: 7px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><sc-for list="{{ a.d }}" as="p"><path d="{{ p }}"></path></sc-for></svg>
+          <span>{{ a.label }}</span>
+        </a>
+      </sc-for>
+    </nav>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+      <sc-for list="{{ blocos }}" as="b" hint-placeholder-count="3">
+        <section style="border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+          <h2 style="margin: 0; font-size: 11.5px; letter-spacing: 0.08em; font-weight: 600; color: var(--text-dim)">{{ b.titulo }}</h2>
+          <div style="font-size: 13px; color: var(--text)">{{ b.texto }}</div>
+        </section>
+      </sc-for>
+    </div>
+    <section style="border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 16px 18px">
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px">
+        <h2 style="margin: 0; flex: 1; font-size: 11.5px; letter-spacing: 0.08em; font-weight: 600; color: var(--text-dim)">EM TRATAMENTO NA FISIO</h2>
+        <a href="Main.dc.html" style="font-size: 12.5px">Ver todos em Pacientes</a>
+      </div>
+      <sc-for list="{{ pacientes }}" as="p" hint-placeholder-count="3">
+        <a href="Main.dc.html" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 4px; border-top: 1px solid var(--border); color: inherit; text-decoration: none">
+          <span style="width: 28px; height: 28px; border-radius: 50%; background: {{ p.cor }}; color: white; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{ p.ini }}</span>
+          <span style="flex: 1; min-width: 160px"><span style="font-weight: 600">{{ p.nome }}</span><span style="display: block; font-size: 12px; color: var(--text-dim)">{{ p.queixa }}</span></span>
+          <span style="font-size: 12px; color: var(--accent)">Abrir ficha › aba Fisioterapia</span>
+        </a>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const I = {
+      painel: ['M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z','M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z','M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z','M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z'],
+      agenda: ['M8 2v4','M16 2v4','M3 10h18','M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
+      livro: ['M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z','M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'],
+      lista: ['M10 12h11','M10 18h11','M10 6h11','M4 10h2','M4 6h1v4','M6 18H4c0-1 2-2 2-3s-1-1.5-2-1'],
+      recibo: ['M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z','M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8','M12 17.5v-11'],
+      config: ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z','M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.18V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.7l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.17 14H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.3 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.21l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.83 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'],
+    };
+    const on = 'color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent);';
+    const off = 'color: var(--text-dim);';
+    const aba = (label, d, ativo) => ({ label, d: I[d], estilo: ativo ? on : off });
+    return {
+      abas: [aba('Painel', 'painel', true), aba('Agenda', 'agenda'), aba('Biblioteca', 'livro'), aba('Protocolos', 'lista'), aba('Fila fiscal', 'recibo'), aba('Configurações', 'config')],
+      blocos: [
+        { titulo: 'HOJE NA AGENDA', texto: 'Nenhuma sessão marcada para hoje.' },
+        { titulo: 'PROGRAMAS A REVISAR', texto: 'Nenhum programa com progressão pendente.' },
+        { titulo: 'PACOTES', texto: 'Nenhum pacote de sessões vencendo esta semana.' },
+      ],
+      pacientes: [
+        { nome: 'Paciente Teste Lote G', queixa: 'Lombalgia mecânica (fictício)', ini: 'PT', cor: 'oklch(0.60 0.10 280)' },
+        { nome: 'Paciente Teste Lote F', queixa: 'Cervicalgia (fictício)', ini: 'PF', cor: 'oklch(0.58 0.12 165)' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

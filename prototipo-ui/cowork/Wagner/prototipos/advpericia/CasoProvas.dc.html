@@ -18,11 +18,11 @@ a{color:var(--accent)}a:hover{opacity:.85}
 main>*{flex-shrink:0}
 </style>
 </helmet>
-<div class="cockpit" style="width: 1440px; height: 1040px; display: flex; background: var(--bg); color: var(--text); font-family: var(--font-sans); overflow: hidden; position: relative">
-  <div style="width: 256px; flex-shrink: 0; height: 1040px">
-    <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.AppSidebar" active="Casos" businesses="{{ biz }}" extra-groups="{{ juridico }}" hint-size="256px,1040px"></x-import>
+<div class="cockpit" style="width: 100%; box-sizing: border-box; min-height: 1306px; display: flex; background: var(--bg); color: var(--text); font-family: var(--font-sans); overflow: hidden; position: relative">
+  <div style="width: 256px; flex-shrink: 0; align-self: stretch; background: oklch(0.205 0.008 270); overflow: hidden">
+    <dc-import name="Sidebar" ativo="casos" hint-size="256px,900px"></dc-import>
   </div>
-  <main style="flex-grow: 1; min-width: 0; padding: 24px 32px; display: flex; flex-direction: column; gap: 18px; overflow: auto">
+  <main style="flex-grow: 1; min-width: 0; padding: 24px 32px; display: flex; flex-direction: column; gap: 18px; overflow: visible">
     <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{ crumbs }}" hint-size="100%,20px"></x-import>
     <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Caso exemplo · Aposentadoria PcD (LC 142)" context="JURÍDICO · ADVPERÍCIA" subtitle="Pacote VivaFibro importado em 28/11 · responsável: Dra. Helena M." hint-size="100%,72px"></x-import>
     <div style="min-height: 44px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.TabBar" tabs="{{ tabs }}" active="{{ tab }}" on-change="{{ setTab }}"></x-import></div>
@@ -33,7 +33,7 @@ main>*{flex-shrink:0}
   
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1306}}'>
 class Component extends DCLogic {
   renderVals() {
     const tab = this.state && this.state.tab ? this.state.tab : 'provas';

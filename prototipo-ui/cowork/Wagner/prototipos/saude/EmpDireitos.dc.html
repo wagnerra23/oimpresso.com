@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Direitos</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1180px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1180px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="dir" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Direitos" context="ASSOCIAÇÃO · DIREITOS DAS ASSOCIADAS" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Exportar lista</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Novo pedido</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="pedidos" rotulo="Direitos" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="warn" title="1 pedido parado por documento">A CIPF de Maria Aparecida Souza aguarda o laudo multiprofissional. Sem ele, a FCEE não analisa o pedido.</x-import>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiFilterCard" label="{{k.label}}" value="{{k.value}}" sub="{{k.sub}}" tone="{{k.tone}}" selected="{{k.selected}}" on-click="{{k.pick}}"></x-import>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+        <div style="flex: 1 1 320px; max-width: 420px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.SearchInput" placeholder="Buscar associada ou direito"></x-import>
+        </div>
+        <sc-if value="{{filtrando}}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.FilterChip" label="Situação" value="{{filtroLabel}}" on-remove="{{limpar}}"></x-import>
+        </sc-if>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{8}}" total-label="pedidos" max-height="{{460}}"></x-import>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="O que a lei garante" note="Base usada para abrir ou recusar um pedido" pad="{{4}}">
+          <sc-for list="{{leis}}" as="l" hint-placeholder-count="5">
+            <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)">
+              <span class="num" style="font-size: 12.5px; font-weight: 600">{{l.lei}}</span>
+              <span style="font-size: 13px; color: var(--text-dim)">{{l.diz}}</span>
+            </div>
+          </sc-for>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Antes de abrir um pedido" note="A secretaria confere com a associada" pad="{{4}}">
+          <sc-for list="{{checagem}}" as="c" hint-placeholder-count="4">
+            <div style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border)">
+              <span class="num" style="flex: 0 0 22px; font-size: 12px; font-weight: 600; color: var(--text-dim)">{{c.n}}</span>
+              <div style="min-width: 0"><div style="font-size: 13.5px; font-weight: 500">{{c.t}}</div><div style="font-size: 12.5px; color: var(--text-dim)">{{c.s}}</div></div>
+            </div>
+          </sc-for>
+        </x-import>
+      </div>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Cada pedido é da associada; a associação só acompanha. Laudo e CID ficam no dossiê dela e só aparecem para o papel Saúde, com a autorização dela.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const lk = (href, t) => h('a', { href }, t);
+    const ST = {
+      doc: b('pendente', 'Aguardando documento', 'danger'),
+      verificar: b('pendente', 'Verificar', 'warning'),
+      orgao: b('pendente', 'No órgão', 'info'),
+      ok: b('aprovado', 'Concedido', 'success'),
+      nao: b('cancelado', 'Não se aplica', 'outline'),
+    };
+    const base = [
+      { nome: lk('DossieAssociacao.dc.html', 'Maria Aparecida Souza'), sub: 'nº 0412 · Tubarão', dir: 'CIPF na FCEE', lei: 'Lei SC 18.928/2024', st: 'doc', passo: lk('AssocAssociadaDocs.dc.html', 'Anexar laudo multiprofissional'), quem: 'Secretaria AGFESC', urg: true },
+      { nome: 'Joana Pereira Lima', sub: 'Criciúma', dir: 'Isenção de IPVA e ICMS do carro', lei: 'Regra estadual', st: 'verificar', passo: 'Só pela fibromialgia não basta: precisa avaliação', quem: '[secretária]' },
+      { nome: 'Teresa Macedo', sub: 'Criciúma', dir: 'Passe livre intermunicipal', lei: 'Regra estadual', st: 'orgao', passo: 'Pedido protocolado · aguardar resposta', quem: 'Secretaria AGFESC' },
+      { nome: 'Rosana de Oliveira', sub: 'Criciúma', dir: 'Prioridade em atendimento', lei: 'Com a CIPF emitida', st: 'ok', passo: 'Nada a fazer', quem: 'Secretaria AGFESC' },
+      { nome: 'Ana Paula Martins', sub: 'Forquilhinha', dir: 'Auxílio por incapacidade (INSS)', lei: 'Regra do INSS', st: 'orgao', passo: lk('EmpJuridico.dc.html', 'Negado na perícia · recurso no Jurídico'), quem: '[advogado voluntário]' },
+      { nome: 'Débora Coelho', sub: 'Siderópolis', dir: 'Aposentadoria da pessoa com deficiência', lei: 'LC 142/2013', st: 'verificar', passo: 'Avaliação biopsicossocial no INSS define o grau', quem: '[secretária]' },
+      { nome: 'Sueli Antunes', sub: 'Criciúma', dir: 'BPC', lei: 'LOAS', st: 'verificar', passo: 'Conferir renda: até 1/4 do salário mínimo por pessoa', quem: 'Secretaria AGFESC' },
+      { nome: 'Marina Souza Lopes', sub: 'Içara', dir: 'Isenção de Imposto de Renda', lei: 'Lei 7.713/1988', st: 'nao', passo: 'Fibromialgia não está na lista da lei', quem: 'Secretaria AGFESC' },
+    ];
+    const f = this.state.filtro || 'abertos';
+    const grupo = { abertos: ['doc', 'verificar', 'orgao'], verificar: ['verificar'], doc: ['doc'], fechados: ['ok', 'nao'] };
+    const rows = base
+      .filter((r) => grupo[f].includes(r.st))
+      .map((r, i) => ({
+        id: i + 1,
+        state: r.urg ? 'urgent' : undefined,
+        cells: { a: { primary: r.nome, sub: r.sub }, d: { primary: r.dir, sub: r.lei }, s: ST[r.st], p: r.passo, q: r.quem },
+      }));
+    const pick = (v) => () => this.setState({ filtro: v });
+    const kpis = [
+      { id: 'abertos', label: 'Pedidos abertos', value: '6', sub: '8 acompanhados', tone: 'primary' },
+      { id: 'verificar', label: 'Verificar direito', value: '3', sub: 'antes de pedir', tone: 'amber' },
+      { id: 'doc', label: 'Aguardando documento', value: '1', sub: 'laudo da CIPF', tone: 'rose' },
+      { id: 'fechados', label: 'Encerrados', value: '2', sub: '1 concedido · 1 não se aplica', tone: 'emerald' },
+    ].map((k) => ({ ...k, selected: f === k.id, pick: pick(k.id) }));
+    const labels = { verificar: 'verificar direito', doc: 'aguardando documento', fechados: 'encerrados' };
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Direitos' }],
+      stats: [{ value: '6', label: 'pedidos abertos' }, { value: '3', label: 'a verificar', tone: 'warn' }, { value: '1', label: 'parado por documento', tone: 'danger' }],
+      tabs: [{ key: 'pedidos', label: 'Pedidos em andamento', count: 6, href: 'EmpDireitos.dc.html' }, { key: 'leis', label: 'Biblioteca de leis', href: '#' }, { key: 'modelos', label: 'Modelos de documento', href: '#' }],
+      kpis,
+      filtrando: f !== 'abertos' && labels[f] !== undefined,
+      filtroLabel: labels[f] || '',
+      limpar: () => this.setState({ filtro: 'abertos' }),
+      cols: [
+        { key: 'a', label: 'Associada', width: '200px' }, { key: 'd', label: 'Direito pedido' }, { key: 's', label: 'Situação', width: '170px' },
+        { key: 'p', label: 'Próximo passo' }, { key: 'q', label: 'Quem acompanha', width: '170px' },
+      ],
+      rows,
+      leis: [
+        { lei: 'Lei 15.176/2025', diz: 'Fibromialgia pode ser deficiência, mas só com avaliação biopsicossocial. Não é automático.' },
+        { lei: 'Lei SC 18.928/2024', diz: 'CIPF emitida pela FCEE. Pede laudo multiprofissional.' },
+        { lei: 'LC 142/2013', diz: 'Aposentadoria da pessoa com deficiência. O INSS avalia o grau.' },
+        { lei: 'LOAS · BPC', diz: 'Renda da família até 1/4 do salário mínimo por pessoa.' },
+        { lei: 'Lei 7.713/1988', diz: 'Isenção de IR só para as doenças da lista. Fibromialgia não está nela.' },
+      ],
+      checagem: [
+        { n: '1', t: 'A associada autorizou?', s: 'Pedido só com autorização registrada na ficha dela.' },
+        { n: '2', t: 'Há avaliação biopsicossocial?', s: 'Sem ela, isenções e passe livre tendem a ser negados.' },
+        { n: '3', t: 'Os documentos estão no dossiê?', s: 'Laudo, RG, comprovante de residência e de renda, quando pedir.' },
+        { n: '4', t: 'Quem vai acompanhar?', s: 'Secretaria, diretoria ou o Jurídico, se houver recurso.' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

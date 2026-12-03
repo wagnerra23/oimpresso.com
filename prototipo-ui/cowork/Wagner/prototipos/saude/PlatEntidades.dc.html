@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entidades mapeadas</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1000px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1000px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="plataforma" ativo="ent" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Entidades" context="PLATAFORMA · SÓ O ADMINISTRADOR VÊ" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Pesos da prioridade</x-import><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Nova entidade</x-import></div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="ent" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiFilterCard" label="{{k.label}}" value="{{k.value}}" sub="{{k.sub}}" tone="{{k.tone}}" icon="{{k.icon}}" selected="{{k.sel}}"></x-import></sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+        <div style="flex: 1 1 300px; max-width: 380px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.SearchInput" placeholder="Buscar entidade, cidade ou liderança"></x-import></div>
+        <div style="flex: 0 1 180px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" options="{{ufs}}" default-value="todas"></x-import></div>
+        <div style="flex: 0 1 200px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" options="{{niveis}}" default-value="todos"></x-import></div>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Segmented" options="{{ordens}}" value="prio" size="sm" aria-label="Ordenar"></x-import>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{10}}" total-label="entidades" max-height="{{520}}"></x-import>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Prioridade = região + tempo de CNPJ + liderança conhecida + resposta ao contato + nível de saúde da pesquisa. Os pesos ficam em Configurações e a conta aparece ao passar o mouse.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    const ic = (d) => h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d }));
+    return {
+      biz: [{ id: 1, nome: 'WR2 Sistemas · Superadmin', iniciais: 'WR', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Superadmin', href: 'PlatEntidades.dc.html' }, { label: 'Entidades' }],
+      stats: [{ value: '117', label: 'candidatas' }, { value: '4', label: 'responderam', tone: 'warn' }, { value: '51', label: 'tarefas abertas' }],
+      tabs: [{ key: 'painel', label: 'Painel da plataforma'  }, { key: 'ent', label: 'Entidades', count: 221 , href: 'PlatEntidades.dc.html' }, { key: 'mapa', label: 'Mapa', href: 'PlatMapa.dc.html' }, { key: 'tar', label: 'Tarefas', count: 51  }, { key: 'leis', label: 'Leis', count: 25  }],
+      kpis: [
+        { label: 'Entidades mapeadas', value: '221', sub: '27 estados', tone: 'primary', sel: false, icon: ic('M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5') },
+        { label: 'Candidatas', value: '117', sub: 'associações ativas fora da rede', tone: 'violet', sel: true, icon: ic('M3 4h18l-7 8v6l-4 2v-8z') },
+        { label: 'Já responderam', value: '4', sub: 'retomar esta semana', tone: 'emerald', sel: false, icon: ic('M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z') },
+        { label: 'Sem pesquisa', value: '108', sub: 'nível a avaliar', tone: 'amber', sel: false, icon: ic('M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9') },
+      ],
+      ufs: [{ value: 'todas', label: 'Todos os estados' }, { value: 'SC', label: 'SC' }, { value: 'RS', label: 'RS' }, { value: 'PR', label: 'PR' }],
+      niveis: [{ value: 'todos', label: 'Todos os níveis' }, { value: 'avaliar', label: 'A avaliar' }, { value: '0', label: '0 · sem documentos' }, { value: '1', label: '1 · apoio (MROSC)' }, { value: '2', label: '2 · atendimento SUS' }, { value: '3', label: '3 · CEBAS' }],
+      ordens: [{ value: 'prio', label: 'Prioridade' }, { value: 'uf', label: 'Estado' }, { value: 'contato', label: 'Último contato' }],
+      cols: [{ key: 'p', label: 'Prioridade', width: '110px' }, { key: 'e', label: 'Entidade' }, { key: 'o', label: 'Onde', width: '170px' }, { key: 'n', label: 'Nível', width: '150px' }, { key: 'a', label: 'Alcance MROSC', width: '170px' }, { key: 'c', label: 'Contato', width: '150px' }],
+      rows: [
+        [10, 'AFIBROVACO', 'Presidente: Maria Aparecida de Lana', 'Coronel Fabriciano/MG', 'A avaliar', 'Município', 'respondeu'],
+        [9, 'ACPFA', 'Associação Catarinense de Portadores de Fibromialgia', 'Joinville/SC', 'A avaliar', 'Município', 'a contatar'],
+        [9, 'AFIBRA', 'Presidente: Adriana', 'Sertãozinho/SP', 'A avaliar', 'Município', 'respondeu'],
+        [9, 'APADAF', 'Presidente: Mario Paz Câmara', 'São José de Ribamar/MA', 'A avaliar', 'Município', 'respondeu'],
+        [8, 'ASF Serrana', 'Liderança a descobrir', 'Região Serrana/SC', 'A avaliar', 'Município', 'a contatar'],
+        [8, 'APAFIBRO', 'Presidente: Suely N. S. D. Gentil', 'Umuarama/PR', '1 · apoio', 'Município, Estado e União', 'a contatar'],
+        [7, 'AFIRC', 'Região da Cebola', 'Ituporanga/SC', 'A avaliar', 'Município', 'a contatar'],
+        [7, 'ANFIBRO', 'Presidente: Márcia Caires', 'Sapucaia do Sul/RS', 'A avaliar', 'Município, Estado e União', 'mensagem enviada'],
+      ].map((r, i) => ({ id: i + 1, cells: {
+        p: b(r[0] >= 9 ? 'aprovado' : 'pendente', r[0] + ' pontos', r[0] >= 9 ? 'success' : 'info'),
+        e: { primary: r[1], sub: r[2] }, o: r[3],
+        n: b('pendente', r[4], r[4] === 'A avaliar' ? 'neutral' : 'info'), a: r[5],
+        c: b(r[6] === 'respondeu' ? 'aprovado' : 'pendente', r[6], r[6] === 'respondeu' ? 'success' : (r[6] === 'mensagem enviada' ? 'info' : 'neutral')),
+      } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

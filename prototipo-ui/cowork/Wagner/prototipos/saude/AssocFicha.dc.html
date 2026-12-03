@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel da associação</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1100px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1100px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="AGFESC Girassóis" context="ASSOCIAÇÃO · CRICIÚMA · SC" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Dossiê</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Enviar documento</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="painel" rotulo="Associação" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Dados" note="Cadastro da associação" pad="{{16}}">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px">
+            <div><div class="eyebrow">CNPJ</div><div class="num" style="font-size: 13.5px">[CNPJ]</div></div>
+            <div><div class="eyebrow">Fundada em</div><div class="num" style="font-size: 13.5px">[DATA]</div></div>
+            <div><div class="eyebrow">Cidade</div><div style="font-size: 13.5px">Criciúma · SC</div></div>
+            <div><div class="eyebrow">Situação</div><div style="font-size: 13.5px">Ativa</div></div>
+            <div style="grid-column: span 2"><div class="eyebrow">Conta bancária</div><div style="font-size: 13.5px">Cadastrada no Financeiro</div></div>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Diretoria" note="Mandato atual · da última ata de eleição" actions="{{btnDiretoria}}" pad="{{4}}">
+          <sc-for list="{{diretoria}}" as="d" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border)">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Avatar" name="{{d.cargo}}" initials="{{d.ini}}" size="md"></x-import>
+              <div style="flex: 1 1 auto; min-width: 0"><div style="font-size: 13.5px; font-weight: 500">{{d.nome}}</div><div style="font-size: 12px; color: var(--text-dim)">{{d.cargo}}</div></div>
+            </div>
+          </sc-for>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Mensalidade das associadas" note="Vale para quem não tem valor próprio" tone="accent" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Valor" default-value="R$ 30,00"></x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" label="Vencimento" options="{{dias}}" default-value="5"></x-import>
+            </div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" label="Conta que recebe" options="{{contas}}" default-value="c1" help="Conta do Financeiro. Sem conta, o título sai sem boleto."></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Switch" label="Gerar para novas associadas" sublabel="Toda associada aceita já ganha a mensalidade" checked="{{auto}}" on-change="{{toggleAuto}}"></x-import>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px solid var(--border)">
+              <span style="font-size: 12.5px; color: var(--text-dim)">Entra no <strong style="color: var(--text)">Financeiro</strong> da associação</span>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary" size="sm">Salvar</x-import>
+            </div>
+          </div>
+        </x-import>
+      </div>
+      <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiFilterCard" label="{{k.label}}" value="{{k.value}}" sub="{{k.sub}}" tone="{{k.tone}}" icon="{{k.icon}}"></x-import>
+          </sc-for>
+        </div>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Prontidão para as oportunidades" note="O que esta associação já pode pedir · os mesmos documentos alimentam as exigências dos projetos" pad="{{4}}">
+          <sc-for list="{{prontidao}}" as="o" hint-placeholder-count="8">
+            <div style="display: grid; grid-template-columns: 240px 110px 96px minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 12px; border-top: 1px solid var(--border)">
+              <span style="font-size: 13.5px; font-weight: 500">{{o.nome}}</span>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Progress" value="{{o.feito}}" max="{{o.total}}" tone="{{o.tom}}" size="{{6}}"></x-import>
+              <span>{{o.badge}}</span>
+              <span style="font-size: 12.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{o.falta}}</span>
+            </div>
+          </sc-for>
+        </x-import>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Documentos" note="Com validade" pad="{{4}}">
+            <sc-for list="{{docs}}" as="d" hint-placeholder-count="5">
+              <div style="display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border)">
+                <span style="flex: 1 1 auto; min-width: 0; font-size: 13px">{{d.nome}}</span>
+                <span class="mono" style="font-size: 12px; color: var(--text-dim)">{{d.val}}</span>
+                <span>{{d.badge}}</span>
+              </div>
+            </sc-for>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Assembleias e projetos" note="Atalhos desta associação" pad="{{4}}">
+            <sc-for list="{{atalhos}}" as="a" hint-placeholder-count="5">
+              <a href="#" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none">
+                <span style="flex: 1 1 auto; min-width: 0; font-size: 13px">{{a.nome}}</span>
+                <span>{{a.badge}}</span>
+              </a>
+            </sc-for>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const btn = (t) => DS.Button ? h(DS.Button, { variant: 'ghost', size: 'sm' }, t) : null;
+    const ic = (d) => h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d }));
+    const OP = [
+      ['Acordo de cooperação', 1, 1, 'Tudo pronto'],
+      ['Vaga nos conselhos municipais', 2, 2, 'Tudo pronto'],
+      ['Título de utilidade pública', 3, 3, 'Tudo pronto'],
+      ['Editais de fundações e empresas', 4, 4, 'Tudo pronto'],
+      ['Parceria com dinheiro da prefeitura', 7, 6, 'Falta: certidão negativa municipal'],
+      ['Emenda de vereador', 7, 6, 'Falta: certidão negativa municipal'],
+      ['Emenda de deputado estadual', 7, 6, 'Falta: certidão negativa municipal'],
+      ['Emenda de deputado federal ou senador', 7, 6, 'Falta: certidão negativa municipal'],
+    ];
+
+    const auto = this.state.auto ?? true;
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Painel' }],
+      stats: [{ value: '92', label: 'associadas ativas' }, { value: '9', label: 'inadimplentes', tone: 'danger' }, { value: '1', label: 'documento faltando', tone: 'danger' }],
+      tabs: [{ key: 'painel', label: 'Painel' , href: 'AssocFicha.dc.html' }, { key: 'associadas', label: 'Associadas', count: 92 , href: 'AssocAssociadas.dc.html' }, { key: 'mensalidades', label: 'Mensalidades', count: 9 , href: 'AssocMensalidades.dc.html' }, { key: 'atividades', label: 'Atividades', count: 14, href: 'AssocAtividades.dc.html' }, { key: 'assembleias', label: 'Assembleias', count: 4 , href: 'AssocAssembleias.dc.html' }, { key: 'docs', label: 'Documentos e diretoria', count: 6 , href: 'AssocDocumentos.dc.html' }, { key: 'dossie', label: 'Dossiê' , href: 'AssocDossie.dc.html' }, { key: 'relatorios', label: 'Relatórios' , href: 'AssocRelatorios.dc.html' }],
+      kpis: [
+        { label: 'Associadas ativas', value: '92', sub: '+4 no mês', tone: 'primary', icon: ic('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8') },
+        { label: 'Recebido no mês', value: 'R$ 2.490', sub: 'de R$ 2.760 previstos', tone: 'emerald', icon: ic('M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6') },
+        { label: 'Em aberto', value: 'R$ 270', sub: '9 associadas', tone: 'rose', icon: ic('M12 8v4M12 16h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20') },
+        { label: 'Próxima assembleia', value: '12/12', sub: 'AGO 2026 · convocada', tone: 'violet', icon: ic('M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2') },
+      ],
+      diretoria: [{ nome: '[nome da presidente]', cargo: 'Presidente', ini: 'PR' }, { nome: '[nome da vice]', cargo: 'Vice-presidente', ini: 'VP' }, { nome: '[nome da tesoureira]', cargo: 'Tesoureira', ini: 'TS' }, { nome: '[nome da secretária]', cargo: 'Secretária', ini: 'SC' }],
+      btnDiretoria: btn('Atualizar pela ata'),
+      dias: [{ value: '5', label: 'Todo dia 5' }, { value: '10', label: 'Todo dia 10' }, { value: '15', label: 'Todo dia 15' }],
+      contas: [{ value: 'c1', label: 'Conta da AGFESC · [banco]' }, { value: 'c0', label: 'Sem conta (só título)' }],
+      auto, toggleAuto: (v) => this.setState({ auto: v }),
+      prontidao: OP.map((o) => ({ nome: o[0], total: o[1], feito: o[2], tom: o[2] === o[1] ? 'success' : (o[1] - o[2] <= 1 ? 'warn' : 'accent'), falta: o[3], badge: b(o[2] === o[1] ? 'aprovado' : 'pendente', o[2] === o[1] ? 'Pronta' : 'Faltam ' + (o[1] - o[2])) })),
+      docs: [
+        { nome: 'Estatuto registrado', val: 'sem validade', badge: b('aprovado', 'Ok') },
+        { nome: 'Ata de eleição da diretoria', val: 'mandato até 2027', badge: b('aprovado', 'Ok') },
+        { nome: 'Cartão CNPJ', val: 'sem validade', badge: b('aprovado', 'Ok') },
+        { nome: 'Certidão federal (Receita)', val: '28/12/2026', badge: b('pendente', 'Vence em 26 dias', 'warning') },
+        { nome: 'Certidão FGTS', val: '14/12/2026', badge: b('pendente', 'Vence em 12 dias', 'warning') },
+        { nome: 'Certidão municipal', val: '—', badge: b('rejeitado', 'Falta') },
+      ],
+
+      atalhos: [
+        { nome: 'AGO 2026 · 12/12/2026 14h', badge: b('pendente', 'Convocada') },
+        { nome: 'AGE · Mudança de sede · 03/06/2026', badge: b('pendente', 'Sem ata', 'warning') },
+        { nome: 'Oficinas de movimento · MROSC', badge: b('pendente', 'Em elaboração') },
+        { nome: 'Cartilha da fibromialgia · Lei de incentivo', badge: b('aprovado', 'Inscrito') },
+        { nome: 'Feira de artesanato · Lei Paulo Gustavo', badge: b('pendente', 'Prestação de contas', 'warning') },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
