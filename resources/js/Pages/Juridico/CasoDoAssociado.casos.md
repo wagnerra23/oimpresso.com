@@ -5,7 +5,7 @@ irmaos: CasoDoAssociado.charter.md (lei) · CasoDoAssociado.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado da associação + critério de aceite verificável (Dado/Quando/Então)
 por_que: parte do dossiê que o associado não liberou aparecendo é quebra de consentimento; valor de benefício calculado aqui é risco de erro caro e fora do escopo; assinatura que não confere com o texto invalida a procuração; prazo errado perde o direito do associado.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "pendente — lane verticais-pest (MySQL) do PR do lote J1"
 related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005, US-JURIDICO-006]
 ---

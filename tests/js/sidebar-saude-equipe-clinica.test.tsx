@@ -65,6 +65,20 @@ describe('Sidebar · grupo SAÚDE (lote N1)', () => {
     expect(screen.getByRole('link', { name: 'Pacientes' })).toBeTruthy();
   });
 
+  it('Profissionais (da Linha de cuidado) vem logo abaixo dela, antes da Equipe clínica', () => {
+    irPara('/');
+    render(<SidebarMenu items={[...BASE, item('Medicina', '/medicina'), item('Psicologia', '/psicologia'), item('Profissionais', '/linha-cuidado/profissionais')]} />);
+
+    const emOrdem = [
+      screen.getByRole('link', { name: 'Linha de cuidado' }),
+      screen.getByRole('link', { name: 'Profissionais' }),
+      screen.getByRole('button', { name: /Equipe clínica/ }),
+    ];
+    for (let i = 1; i < emOrdem.length; i++) {
+      expect(emOrdem[i - 1].compareDocumentPosition(emOrdem[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
   it('na rota de uma profissão, Equipe clínica já abre e só a profissão leva aria-current', () => {
     irPara('/medicina');
     render(<SidebarMenu items={[...BASE, item('Medicina', '/medicina'), item('Psicologia', '/psicologia')]} />);

@@ -36,6 +36,8 @@ class DocumentoAssociacao extends Model
         'utilidade_publica_municipal', 'utilidade_publica_estadual',
         // ADR 0470: a ata gerada pela tela de assembleias.
         'ata_assembleia',
+        // US-ASSOC-035: a lista de presença assinada de uma atividade.
+        'lista_presenca',
         'outro',
     ];
 

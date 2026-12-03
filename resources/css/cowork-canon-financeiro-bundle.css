@@ -3908,7 +3908,7 @@
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 12px 6px 8px; border-radius: 6px;
   border: 1.5px solid oklch(0.85 0.10 60);
-  background: white;
+  background: var(--surface); /* era white: no escuro a gaveta ficava com botões brancos ([W] 2026-12-03) */
   font-family: inherit; font-size: var(--fs-3); font-weight: 600;
   color: oklch(0.42 0.13 60);
   cursor: pointer; transition: all var(--t-1) var(--ease);
@@ -4063,7 +4063,7 @@
   height: 32px; padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: white;
+  background: var(--surface); /* era white: no escuro a gaveta ficava com botões brancos ([W] 2026-12-03) */
   font-family: inherit; font-size: var(--fs-2); font-weight: 500;
   color: var(--text-dim); cursor: pointer;
   transition: all var(--t-1) var(--ease);

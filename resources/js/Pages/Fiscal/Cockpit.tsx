@@ -16,9 +16,9 @@ import { Input } from '@/Components/ui/input';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, router } from '@inertiajs/react';
 import {
-  Archive, FileText, Plus, Receipt, RefreshCw, Scale,
+  Archive, RefreshCw, Scale,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import AlertasFiscais, { type AlertaFiscal } from './_components/AlertasFiscais';
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -83,6 +83,13 @@ interface NotaRow {
   value: number;
   prazoCancel: { label: string; urgency: 'ok' | 'warn' | 'crit' } | null;
   prazoCce: { label: string; urgency: 'ok' | 'warn' | 'crit' } | null;
+  // UC-FCKP-26 · ações da linha (NotasUnifiedService). null = a ação não existe para esta nota.
+  acoes?: {
+    xmlLoteId?: number | null;
+    xmlUrl?: string | null;
+    pdfUrl: string | null;
+    retransmitirUrl: string | null;
+  };
   // Detalhes opcionais (carregados sob demanda no PR seguinte; hoje vêm
   // do mockNotasUnificadas do CockpitController quando presentes)
   itens?: Array<{ nome: string; codigo: string; qtd: number; vl: number }>;
@@ -346,17 +353,8 @@ export default function Cockpit({
     else setSelected(new Set(rows.map((r) => r.id)));
   };
 
-  // Popmenu "+ Emitir" (preservado do visual anterior — Wagner 2026-05-25).
-  const [emitirOpen, setEmitirOpen] = useState(false);
-  const emitirRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!emitirOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (emitirRef.current && !emitirRef.current.contains(e.target as Node)) setEmitirOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [emitirOpen]);
+  // O popmenu "+ Emitir" saiu em 2026-12-03: a emissão de NF-e, NFC-e e NFS-e é feita só pelas
+  // vendas (decisão do dono). Os três itens levavam às listas, não a uma emissão.
 
   const totalRej = kpis.rejeitadas + (alerts.filter((a) => a.level === 'crit').length);
   // O período ainda é literal (vem assim desde a Onda 1). Uma constante só, para o crumb e o
@@ -401,7 +399,6 @@ export default function Cockpit({
         }}
         cheats={[
           { keys: ['⌘', 'K'], label: 'buscar' },
-          { keys: ['N'], label: 'emitir' },
           { keys: ['J', 'K'], label: 'navegar' },
           { keys: ['?'], label: 'mais atalhos' },
         ]}
@@ -434,30 +431,6 @@ export default function Cockpit({
               <Archive size={12} /> Enviar p/ contabilidade
               <SeloProcedencia mapa={procedencia} chave="contabil" />
             </Button>
-            <div ref={emitirRef} className="fx-popmenu-wrap">
-              <Button
-                type="button"
-                variant="cowork-primary"
-                onClick={() => setEmitirOpen((v) => !v)}
-                aria-haspopup="menu"
-                aria-expanded={emitirOpen}
-              >
-                <Plus size={12} /> Emitir
-              </Button>
-              {emitirOpen && (
-                <div role="menu" className="fx-popmenu">
-                  <button role="menuitem" className="fx-popmenu-item" onClick={() => { setEmitirOpen(false); goto('/fiscal/nfe'); }}>
-                    <Receipt size={13} /> NF-e
-                  </button>
-                  <button role="menuitem" className="fx-popmenu-item" onClick={() => { setEmitirOpen(false); goto('/fiscal/nfe?modelo=65'); }}>
-                    <Receipt size={13} /> NFC-e
-                  </button>
-                  <button role="menuitem" className="fx-popmenu-item" onClick={() => { setEmitirOpen(false); goto('/nfse'); }}>
-                    <FileText size={13} /> NFS-e
-                  </button>
-                </div>
-              )}
-            </div>
           </>
         }
       >
@@ -595,6 +568,10 @@ export default function Cockpit({
             <Button type="button" variant="cowork-ghost" onClick={() => setSelected(new Set())}>Limpar seleção</Button>
             {loteMsg && <span role="status" data-contract="lote-resultado">{loteMsg}</span>}
           </div>
+        )}
+        {/* XML baixado da linha (UC-FCKP-26) sem nota marcada: a barra não aparece, a frase sim. */}
+        {selected.size === 0 && loteMsg && (
+          <div role="status" data-contract="lote-resultado" style={{ fontSize: 12.5, color: 'var(--fx-text-mute)', margin: '6px 0' }}>{loteMsg}</div>
         )}
         <LoteSaidaModal
           tipo={saida}
@@ -737,11 +714,44 @@ export default function Cockpit({
                         </td>
                         <td className="val">
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, justifyContent: 'flex-end' }}>
-                            <span className="fx-row-actions" onClick={(e) => e.stopPropagation()}>
-                              <button type="button" className="fx-row-act" title="Baixar XML">XML</button>
-                              <button type="button" className="fx-row-act" title="Baixar DANFE">PDF</button>
-                              {rejected && <button type="button" className="fx-row-act danger" title="Retransmitir">↻</button>}
-                            </span>
+                            {/* UC-FCKP-26 · cada ação só aparece quando o servidor diz que o arquivo existe
+                                e a pessoa passa no gate da rota (NotasUnifiedService::acoesNfe / nfse). */}
+                            {(n.acoes?.xmlLoteId || n.acoes?.xmlUrl || n.acoes?.pdfUrl || n.acoes?.retransmitirUrl) && (
+                              <span className="fx-row-actions" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                                {n.acoes?.xmlLoteId ? (
+                                  <button
+                                    type="button"
+                                    className="fx-row-act"
+                                    aria-label={`Baixar XML da ${n.tipo} ${n.num}`}
+                                    onClick={() => { const id = n.acoes?.xmlLoteId; if (id) void enviarLote('zip', [id]).then(setLoteMsg); }}
+                                  >XML</button>
+                                ) : n.acoes?.xmlUrl ? (
+                                  <a className="fx-row-act" href={n.acoes.xmlUrl} aria-label={`Baixar XML da ${n.tipo} ${n.num}`}>XML</a>
+                                ) : null}
+                                {n.acoes?.pdfUrl && (
+                                  <a
+                                    className="fx-row-act"
+                                    href={n.acoes.pdfUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`${n.kind === 'nfe' ? 'Abrir DANFE' : 'Abrir PDF'} da ${n.tipo} ${n.num}`}
+                                  >PDF</a>
+                                )}
+                                {n.acoes?.retransmitirUrl && (
+                                  <button
+                                    type="button"
+                                    className="fx-row-act danger"
+                                    aria-label={`Retransmitir ${n.tipo} ${n.num}`}
+                                    onClick={() => {
+                                      const url = n.acoes?.retransmitirUrl;
+                                      if (url && window.confirm(`Retransmitir a ${n.tipo} ${n.num} à SEFAZ? Se a rejeição foi por cadastro, corrija antes.`)) {
+                                        router.post(url, {}, { preserveScroll: true });
+                                      }
+                                    }}
+                                  >↻</button>
+                                )}
+                              </span>
+                            )}
                             <span>{brl(n.value)}</span>
                           </span>
                         </td>

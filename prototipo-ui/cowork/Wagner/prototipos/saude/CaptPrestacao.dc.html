@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Captação — prestação de contas</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1060px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1060px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="capt" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Prestação de contas" context="ASSOCIAÇÃO · CAPTAÇÃO DE RECURSOS" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; align-items: center">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Anexar comprovante</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Gerar relatório de prestação</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="prestacao" rotulo="Captação" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="danger" title="Feira de artesanato · entrega até 08/12/2026 · faltam 6 dias">Só falta o relatório de execução. Gere o relatório, revise com a diretoria e envie ao órgão da Lei Paulo Gustavo.</x-import>
+      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 16px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px">
+        <div><div class="eyebrow">Projeto</div><div style="font-size: 13.5px">Feira de artesanato</div></div>
+        <div><div class="eyebrow">Fonte</div><div style="font-size: 13.5px">Lei Paulo Gustavo</div></div>
+        <div><div class="eyebrow">Prazo de entrega</div><div class="num" style="font-size: 13.5px; font-weight: 600; color: var(--color-danger)">08/12/2026</div></div>
+        <div><div class="eyebrow">Conta do recurso</div><div style="font-size: 13.5px">Conta da AGFESC</div></div>
+        <div><div class="eyebrow">Responsável</div><div style="font-size: 13.5px">Secretaria AGFESC</div></div>
+        <div><div class="eyebrow">Assina</div><div style="font-size: 13.5px">[presidente] · [tesoureira]</div></div>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Progress" value="{{80}}" tone="accent" label="4 de 5 itens anexados" show-value="{{ true }}" size="{{8}}"></x-import>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="O que o órgão pede" note="Cada item anexado aqui vai junto no relatório em PDF" badge="{{badgeCheck}}" pad="{{4}}">
+        <sc-for list="{{itens}}" as="x" hint-placeholder-count="5">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)">
+            <div style="flex: 1 1 320px; min-width: 0"><div style="font-size: 13.5px; font-weight: 500">{{x.desc}}</div><div style="font-size: 12px; color: var(--text-dim)">{{x.origem}}</div></div>
+            <span class="mono" style="flex: 0 0 240px; font-size: 12.5px">{{x.anexo}}</span>
+            <span style="flex: 0 0 150px">{{x.badge}}</span>
+            <span style="flex: 0 0 120px; text-align: right">{{x.acao}}</span>
+          </div>
+        </sc-for>
+      </x-import>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Prestações já aprovadas" note="Histórico da AGFESC · os relatórios ficam guardados aqui" flush="{{ true }}">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{5}}" total-label="prestações" max-height="{{240}}"></x-import>
+      </x-import>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">O extrato e os comprovantes vêm do Financeiro: cada despesa paga da Conta da AGFESC marcada com o projeto entra sozinha. Itens do histórico entre colchetes ainda não foram cadastrados.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    const lk = (href, t) => h('a', { href }, t);
+    const I = [
+      ['Relatório de execução do objeto', 'Gerado pelo sistema a partir das etapas do projeto', '—', false, btn('Gerar')],
+      ['Comprovantes de despesa', 'Do Financeiro · despesas marcadas com o projeto', '[n] notas e recibos', true, lk('EmpFinanceiro.dc.html', 'Ver no Financeiro')],
+      ['Extrato da conta do recurso', 'Conta da AGFESC · período do projeto', 'extrato-conta-agfesc.pdf', true, btn('Trocar')],
+      ['Fotos da feira', 'Registro das atividades', '[n] fotos', true, btn('Trocar')],
+      ['Lista de presença', 'Assinada pelos participantes', 'lista-presenca-feira.pdf', true, btn('Trocar')],
+    ];
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Captação', href: 'CaptProjetos.dc.html' }, { label: 'Prestação de contas' }],
+      stats: [{ value: '1', label: 'em aberto' }, { value: 'até 08/12', label: '', tone: 'danger' }, { value: '4 de 5', label: 'itens anexados' }],
+      tabs: [{ key: 'projetos', label: 'Projetos', count: 6 , href: 'CaptProjetos.dc.html' }, { key: 'fontes', label: 'Fontes', count: 9 , href: 'CaptFontes.dc.html' }, { key: 'emendas', label: 'Emendas', count: 2 , href: 'CaptEmendas.dc.html' }, { key: 'aportes', label: 'Aportes', count: 4 , href: 'CaptAportes.dc.html' }, { key: 'prestacao', label: 'Prestação de contas', count: 1 , href: 'CaptPrestacao.dc.html' }],
+      badgeCheck: b('pendente', 'Falta 1', 'warning'),
+      itens: I.map((x) => ({ desc: x[0], origem: x[1], anexo: x[2], badge: x[3] ? b('aprovado', 'Anexado') : b('pendente', 'Falta', 'danger'), acao: x[4] })),
+      cols: [
+        { key: 'p', label: 'Projeto' }, { key: 'f', label: 'Fonte', width: '190px' }, { key: 'e', label: 'Entregue em', mono: true, width: '140px' },
+        { key: 'a', label: 'Aprovada em', mono: true, width: '140px' }, { key: 's', label: 'Situação', width: '140px' }, { key: 'r', label: 'Relatório', width: '130px' },
+      ],
+      rows: [
+        ['[projeto anterior 1]', '[fonte]'],
+        ['[projeto anterior 2]', '[fonte]'],
+      ].map((r, i) => ({ id: i + 1, cells: { p: r[0], f: r[1], e: '[data]', a: '[data]', s: b('aprovado', 'Aprovada'), r: '[PDF]' } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

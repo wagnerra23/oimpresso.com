@@ -311,3 +311,9 @@ Medido o que aparece de fato:
 
 Diferença de forma declarada, sem ação: no protótipo o botão de perigo é contornado (texto vermelho),
 na produção é o `destructive` sólido do DS.
+
+## Diferença declarada 2026-12-03 — sem "Emitir" no topo
+
+O protótipo mantém o primário "Emitir". A produção tira o botão (que estava desabilitado à espera de um
+EmitirSheet): NF-e e NFC-e são emitidas **só pelas vendas** (decisão do dono, a mesma da NFS-e). A linha
+D6 acima ("presente, desabilitado") é fato datado. "Inutilizar faixa" continua no topo: não emite nota.

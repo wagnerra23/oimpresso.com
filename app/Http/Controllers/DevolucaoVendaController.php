@@ -9,6 +9,9 @@ use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
 use App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda;
 use App\Exceptions\SellReturnExceedsSold;
+use App\Services\Sells\PreviaFinanceiraDevolucao;
+use App\Services\Sells\ValeTrocaException;
+use App\Services\Sells\ValeTrocaService;
 use App\Scopes\ScopeByBusiness;
 use App\Transaction;
 use App\TransactionSellLine;
@@ -125,7 +128,7 @@ class DevolucaoVendaController extends Controller
         return $abas;
     }
 
-    /** @return array{registradas_mes:int, em_andamento:int, valor_mes:float} */
+    /** @return array{registradas_mes:int, em_andamento:int, valor_mes:float, a_pagar:int} */
     private function kpis(int $businessId): array
     {
         $inicio = now()->startOfMonth();
@@ -146,6 +149,14 @@ class DevolucaoVendaController extends Controller
                 ->where('o.estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
                 ->whereBetween('o.efetivada_em', [$inicio, $fim])
                 ->sum('o.total'), 2),
+            // Vendas com devolução ainda não paga ao cliente (situação do pagamento do sell_return).
+            'a_pagar' => (int) $this->base($businessId)
+                ->join('transactions as sr', function ($j) use ($businessId) {
+                    $j->on('sr.id', '=', 'o.acumulador_transaction_id')->where('sr.business_id', '=', $businessId);
+                })
+                ->where('sr.payment_status', '<>', 'paid')
+                ->distinct()
+                ->count('sr.id'),
         ];
     }
 
@@ -153,7 +164,11 @@ class DevolucaoVendaController extends Controller
     {
         $query = $this->base($businessId)
             ->leftJoin('contacts as c', 'c.id', '=', 'v.contact_id')
+            ->leftJoin('transactions as sr', function ($j) use ($businessId) {
+                $j->on('sr.id', '=', 'o.acumulador_transaction_id')->where('sr.business_id', '=', $businessId);
+            })
             ->select(
+                'sr.payment_status as situacao_pagamento',
                 'o.id',
                 'o.numero',
                 'o.estado',
@@ -198,6 +213,9 @@ class DevolucaoVendaController extends Controller
                 'itens' => (int) $r->n_itens,
                 'motivo' => $r->motivo === null ? null : (DevolucaoOcorrenciaItem::MOTIVOS[$r->motivo]['rotulo'] ?? (string) $r->motivo),
                 'total' => round((float) $r->total, 2),
+                // Só a ocorrência que entrou no acumulado tem pagamento ao cliente.
+                'situacao_pagamento' => $r->efetivada_em === null || $r->estado === DevolucaoOcorrencia::ESTADO_CANCELADA
+                    ? null : $r->situacao_pagamento,
             ]);
     }
 
@@ -270,6 +288,11 @@ class DevolucaoVendaController extends Controller
             })
             ->all();
 
+        $efetivada = $o->efetivada_em !== null && $o->estado !== DevolucaoOcorrencia::ESTADO_CANCELADA;
+        $devolucaoVenda = $o->acumulador_transaction_id === null
+            ? null
+            : $this->devolucaoDaVenda($businessId, (int) $o->acumulador_transaction_id, (int) $o->origem_transaction_id);
+
         return [
             'id' => (int) $o->id,
             'numero' => (string) $o->numero,
@@ -292,7 +315,10 @@ class DevolucaoVendaController extends Controller
                 'total' => round((float) $o->total, 2),
             ],
             'itens' => $itens,
+            'devolucao_venda' => $devolucaoVenda,
             'acoes' => [
+                'vale_troca' => $efetivada && $devolucaoVenda !== null && $devolucaoVenda['a_pagar'] > 0 && $devolucaoVenda['cliente_aceita_vale'],
+                'imprimir' => $devolucaoVenda !== null,
                 'continuar' => $o->estado === DevolucaoOcorrencia::ESTADO_RASCUNHO,
                 'excluir' => $o->estado === DevolucaoOcorrencia::ESTADO_RASCUNHO,
                 'receber' => $o->estado === DevolucaoOcorrencia::ESTADO_AGUARDANDO_RECEBIMENTO,
@@ -400,6 +426,9 @@ class DevolucaoVendaController extends Controller
             'local' => $local,
             'location_id' => (int) $venda->location_id,
             'imposto' => $imposto === null ? null : ['nome' => (string) $imposto->name, 'percentual' => (float) $imposto->amount],
+            // US-VEST-021: vale-troca só para cliente cadastrado; o saldo do Cliente padrão seria de todos.
+            'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $venda->contact_id),
+            'devolucao' => $this->devolucaoDaVendaPorOrigem($businessId, (int) $venda->id),
             'desconto_sugerido' => [
                 // Desconto percentual da venda vale para a devolução; o fixo não se reparte sozinho.
                 'tipo' => $venda->discount_type === 'percentage' ? 'percentage' : 'fixed',
@@ -572,8 +601,10 @@ class DevolucaoVendaController extends Controller
         $origem = $this->vendaDoUsuario($businessId, $venda);
         $dados = $this->validarPedido($request);
         $receberAgora = $request->boolean('receber_agora', true);
+        // O vale só existe para o que entrou no acumulado: sem a mercadoria, nada a creditar.
+        $valeTroca = $receberAgora && $request->boolean('vale_troca');
 
-        return $this->responder(function () use ($businessId, $origem, $dados, $receberAgora) {
+        $resposta = $this->responder(function () use ($businessId, $origem, $dados, $receberAgora) {
             return DB::transaction(function () use ($businessId, $origem, $dados, $receberAgora) {
                 if ($dados['rascunho_id'] !== null) {
                     $this->rascunhoDaVenda($businessId, $dados['rascunho_id'], (int) $origem->id);
@@ -589,6 +620,173 @@ class DevolucaoVendaController extends Controller
                 return $receberAgora ? $this->ocorrencias->receber($businessId, (int) $ocorrencia->id) : $ocorrencia;
             });
         }, $receberAgora ? 'Devolução registrada.' : 'Devolução confirmada; aguardando o recebimento.');
+
+        if (! $valeTroca || $resposta->getStatusCode() !== 200) {
+            return $resposta;
+        }
+        // Depois do commit, como na tela antiga: a devolução fica salva mesmo se o vale for recusado,
+        // e a resposta diz por quê. O vale pode ser dado depois pela gaveta.
+        $dadosResposta = (array) $resposta->getData(true);
+        $dadosResposta['vale'] = $this->creditarVale($businessId, (int) $origem->id);
+
+        return response()->json($dadosResposta);
+    }
+
+    /**
+     * Prévia financeira do registro (UC-DVREG-09): o total da ocorrência pela conta do servidor e o
+     * que a devolução da venda faz no Financeiro depois de recebida (PreviaFinanceiraDevolucao).
+     * Só leitura.
+     */
+    public function previa(Request $request, int $venda): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $origem = $this->vendaDoUsuario($businessId, $venda);
+        $dados = $this->validarPedido($request);
+
+        try {
+            $totais = $this->ocorrencias->simular($businessId, (int) $origem->id, $dados['itens'], $dados['opcoes']);
+        } catch (SellReturnExceedsSold $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+        $antes = round((float) (Transaction::where('business_id', $businessId)->where('type', 'sell_return')
+            ->where('return_parent_id', $origem->id)->value('final_total') ?? 0), 2);
+        $depois = round($antes + (float) $totais['total'], 2);
+
+        return response()->json([
+            'ocorrencia_total' => round((float) $totais['total'], 2),
+            'acumulado_antes' => $antes,
+        ] + app(PreviaFinanceiraDevolucao::class)->paraTotal($businessId, (int) $origem->id, $depois));
+    }
+
+    /** Vale-troca pela gaveta: o que falta pagar da devolução da venda vira saldo do cliente. */
+    public function valeTroca(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->findOrFail($ocorrencia);
+        if ($o->efetivada_em === null || $o->estado === DevolucaoOcorrencia::ESTADO_CANCELADA) {
+            return response()->json(['mensagem' => 'O vale-troca só vale para devolução recebida.'], 422);
+        }
+
+        $vale = $this->creditarVale($businessId, (int) $o->origem_transaction_id);
+
+        return response()->json($vale, $vale['ok'] ? 200 : ($vale['erro'] === 'nao_encontrada' ? 404 : 422));
+    }
+
+    /**
+     * Credita o vale da devolução da venda (ValeTrocaService, US-VEST-021) e diz o resultado.
+     *
+     * @return array{ok:bool, erro:?string, mensagem:string, valor:?string, saldo_cliente:?string}
+     */
+    private function creditarVale(int $businessId, int $vendaId): array
+    {
+        $devolucaoId = (int) Transaction::where('business_id', $businessId)->where('type', 'sell_return')
+            ->where('return_parent_id', $vendaId)->value('id');
+        if ($devolucaoId === 0) {
+            return ['ok' => false, 'erro' => 'nao_encontrada', 'mensagem' => 'Devolução não encontrada.', 'valor' => null, 'saldo_cliente' => null];
+        }
+        try {
+            $r = app(ValeTrocaService::class)->creditar($businessId, $devolucaoId, (int) auth()->id());
+        } catch (ValeTrocaException $e) {
+            return ['ok' => false, 'erro' => $e->codigo, 'mensagem' => $e->getMessage(), 'valor' => null, 'saldo_cliente' => null];
+        }
+
+        return ['ok' => true, 'erro' => null, 'mensagem' => 'Vale-troca no saldo do cliente.', 'valor' => $r['valor'], 'saldo_cliente' => $r['saldo_cliente']];
+    }
+
+    private function clienteAceitaVale(int $businessId, int $contatoId): bool
+    {
+        $contato = DB::table('contacts')->where('business_id', $businessId)->where('id', $contatoId)->first(['is_default']);
+
+        return $contato !== null && ! (bool) $contato->is_default;
+    }
+
+    /** @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool, nfe:?array<string, mixed>}|null */
+    private function devolucaoDaVendaPorOrigem(int $businessId, int $vendaId): ?array
+    {
+        $id = (int) Transaction::where('business_id', $businessId)->where('type', 'sell_return')
+            ->where('return_parent_id', $vendaId)->orderBy('id')->value('id');
+
+        return $id === 0 ? null : $this->devolucaoDaVenda($businessId, $id, $vendaId);
+    }
+
+    /**
+     * A devolução da venda (o sell_return que acumula as ocorrências efetivadas): total, quanto já
+     * foi pago ao cliente, situação do pagamento e se pode virar NF-e de devolução. Era a linha da
+     * lista antiga /sell-return; uma venda tem uma só.
+     *
+     * @return array{id:int, numero:string, total:float, pago:float, a_pagar:float, situacao:string, cliente_aceita_vale:bool, nfe:?array<string, mixed>}|null
+     */
+    private function devolucaoDaVenda(int $businessId, int $sellReturnId, int $vendaId): ?array
+    {
+        $sr = Transaction::where('business_id', $businessId)
+            ->where('type', 'sell_return')
+            ->where('return_parent_id', $vendaId)
+            ->where('id', $sellReturnId)
+            ->first(['id', 'invoice_no', 'final_total', 'payment_status', 'contact_id']);
+        if ($sr === null) {
+            return null;
+        }
+        // Mesma conta do ValeTrocaService: estorno (is_return) desconta do que foi pago.
+        $pago = (float) DB::table('transaction_payments')
+            ->where('business_id', $businessId)
+            ->where('transaction_id', $sr->id)
+            ->sum(DB::raw('IF(is_return = 0, amount, -amount)'));
+        $total = (float) $sr->final_total;
+
+        return [
+            'id' => (int) $sr->id,
+            'numero' => (string) $sr->invoice_no,
+            'total' => round($total, 2),
+            'pago' => round($pago, 2),
+            'a_pagar' => round(max(0.0, $total - $pago), 2),
+            'situacao' => (string) $sr->payment_status,
+            'cliente_aceita_vale' => $this->clienteAceitaVale($businessId, (int) $sr->contact_id),
+            'nfe' => $this->nfeDaDevolucao($businessId, (int) $sr->id),
+        ];
+    }
+
+    /**
+     * Se a devolução da venda pode virar NF-e de devolução (veio da tela antiga /sell-return/add,
+     * RUNBOOK-sell-return-add §6.2). Null esconde a seção: flag NFEBRASIL_DEVOLUCAO_PELA_VENDA
+     * desligada para a empresa ou sem permissão fiscal. A resposta usa a MESMA checagem da rota de
+     * emissão (DevolucaoService::planoDaDevolucaoDeVenda): a tela não promete o que a rota recusa.
+     *
+     * @return array{disponivel:bool, motivo:?string, itens:int, nota_origem:?string, devolucao_id:int}|null
+     */
+    private function nfeDaDevolucao(int $businessId, int $sellReturnId): ?array
+    {
+        if (! class_exists(\Modules\NfeBrasil\Services\DevolucaoService::class)
+            || ! \Modules\NfeBrasil\Services\DevolucaoService::ligadaPara($businessId)) {
+            return null;
+        }
+        if (! auth()->user()->can('superadmin') && ! auth()->user()->can('fiscal.nfe.acoes')) {
+            return null;
+        }
+
+        $base = ['devolucao_id' => $sellReturnId, 'itens' => 0, 'nota_origem' => null];
+        try {
+            $plano = app(\Modules\NfeBrasil\Services\DevolucaoService::class)
+                ->planoDaDevolucaoDeVenda($businessId, $sellReturnId);
+        } catch (\RuntimeException $e) {
+            return $base + ['disponivel' => false, 'motivo' => $e->getMessage()];
+        }
+
+        $origem = \Modules\NfeBrasil\Models\NfeEmissao::where('business_id', $businessId)
+            ->where('id', $plano['origem_id'])
+            ->first(['numero', 'serie']);
+
+        return [
+            'devolucao_id' => $sellReturnId,
+            'itens' => count($plano['itens']),
+            'nota_origem' => $origem === null ? null : "{$origem->numero} série {$origem->serie}",
+            'disponivel' => true,
+            'motivo' => null,
+        ];
     }
 
     public function confirmar(Request $request, int $ocorrencia): JsonResponse

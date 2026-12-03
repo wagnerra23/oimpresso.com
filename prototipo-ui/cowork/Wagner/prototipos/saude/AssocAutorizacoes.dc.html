@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Associada — autorizações</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1180px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1180px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Maria Aparecida Souza" context="ASSOCIADA Nº 0412 · DESDE 03/2025" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Carteirinha</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Pedir autorização pelo WhatsApp</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="consent" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Camada 1 · Associação" note="Sempre visível para a secretaria e a diretoria" badge="{{badgeC1}}" pad="{{4}}">
+          <sc-for list="{{camada1}}" as="c" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)"><div style="min-width: 0"><div style="font-size: 13.5px; font-weight: 500">{{c.t}}</div><div style="font-size: 12px; color: var(--text-dim)">{{c.s}}</div></div><div>{{c.b}}</div></div></sc-for>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Camada 2 · Dados clínicos" note="Só aparece com o aceite dela (LGPD Art. 11)" badge="{{badgeC2}}" tone="warning" pad="{{4}}">
+          <sc-for list="{{camada2}}" as="c" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)"><div style="min-width: 0"><div style="font-size: 13.5px; font-weight: 500">{{c.t}}</div><div style="font-size: 12px; color: var(--text-mute); font-family: var(--font-mono)">{{c.s}}</div></div><div>{{c.b}}</div></div></sc-for>
+          <div style="padding: 10px 12px 8px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-dim)">Sem o aceite, o dossiê da carteirinha e dos direitos fica só com a camada 1.</div>
+        </x-import>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="O que ela autorizou" note="Cada autorização tem data, canal e quem registrou" flush="{{ true }}">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" pagination="{{ false }}" total-label="autorizações" max-height="{{280}}"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Histórico de aceites e revogações" note="Prova do consentimento (LGPD): não pode ser apagada" pad="{{16}}">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Timeline" entries="{{hist}}" dense="{{ true }}"></x-import>
+            <p style="margin: 10px 0 0; font-size: 12.5px; color: var(--text-dim)">Nenhuma revogação registrada até hoje.</p>
+          </x-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Pedir dados clínicos" note="Ela responde pelo portal, no celular" tone="accent" pad="{{16}}">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <div class="eyebrow">Mensagem que ela recebe</div>
+              <div style="padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: 13px; line-height: 1.5">Olá, Maria. A AGFESC pede sua autorização para usar o CID, o nível de dor e o laudo no seu dossiê. Ele serve para a carteirinha e para os seus direitos. Você decide no portal e pode cancelar quando quiser.</div>
+              <div style="font-size: 12.5px; color: var(--text-dim)">Vai para (48) 9 ····-1237 · WhatsApp autorizado em 28/11/2026</div>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Copiar link do pedido</x-import>
+            </div>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Ela pode revogar a qualquer momento">Pelo portal ou pedindo à secretaria. A revogação vale na hora: os dados da camada 2 somem das telas da associação.</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Registrar à mão" note="Quando ela autoriza ou revoga na secretaria" pad="{{16}}">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" label="Autorização" options="{{opAut}}" default-value="clinico"></x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" label="O que ela decidiu" options="{{opDec}}" default-value="aceite"></x-import>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Registrar com termo assinado</x-import>
+            </div>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const aut = [
+      ['Nome à diretoria', 'aprovado', 'Autorizado', 'success', '10/03/2025', 'Ficha de cadastro', 'Secretaria AGFESC'],
+      ['Mensagens por WhatsApp', 'aprovado', 'Autorizado', 'success', '28/11/2026', 'Portal', 'Maria (portal)'],
+      ['Portal da associada', 'aprovado', 'Autorizado', 'success', '28/11/2026', 'Portal · 1º acesso', 'Maria (portal)'],
+      ['Dados clínicos para o dossiê', 'pendente', 'Não autorizado', 'warning', '—', '—', '—'],
+    ];
+    return {
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Associadas', href: 'AssocAssociadas.dc.html' }, { label: 'Maria Aparecida Souza' }],
+      stats: [{ value: '3 de 4', label: 'autorizações' }, { value: 'Pendente', label: 'dados clínicos', tone: 'warn' }],
+      tabs: [{ key: 'geral', label: 'Visão geral' , href: 'DossieAssociacao.dc.html' }, { key: 'mensalidade', label: 'Mensalidade', count: 3 , href: 'AssocAssociada.dc.html' }, { key: 'consent', label: 'Autorizações' , href: 'AssocAutorizacoes.dc.html' }, { key: 'portal', label: 'Portal da associada' , href: 'AssocPortal.dc.html' }, { key: 'docs', label: 'Documentos', count: 2 , href: 'AssocAssociadaDocs.dc.html' }, { key: 'dados', label: 'Dados' , href: 'AssocAssociadaDados.dc.html' }],
+      badgeC1: b('aprovado', 'Sempre visível', 'success'),
+      badgeC2: b('pendente', 'Bloqueada', 'warning'),
+      camada1: [
+        ['Presença nas atividades', 'Pilates, psicologia e encontros da associação', b('aprovado', 'Visível', 'success')],
+        ['Mensalidade', '3 mensalidades atrasadas · R$ 90,00', b('overdue', 'Atrasada', undefined, 'payment')],
+        ['Documentos', '2 enviados · 2 faltando', b('pendente', '2 faltando', 'warning')],
+        ['Etapa da carteirinha', 'Aguardando os laudos', b('pendente', 'Em andamento', 'neutral')],
+      ].map((c) => ({ t: c[0], s: c[1], b: c[2] })),
+      camada2: [
+        ['CID', '•••• oculto'],
+        ['Dor (0–10)', '•• oculto'],
+        ['Laudo médico', '•••••• oculto'],
+      ].map((c) => ({ t: c[0], s: c[1], b: b('pendente', 'Sem aceite', 'outline') })),
+      cols: [
+        { key: 'aut', label: 'Autorização' }, { key: 'sit', label: 'Situação', width: '140px' },
+        { key: 'quando', label: 'Quando', mono: true, width: '110px' }, { key: 'canal', label: 'Canal', width: '160px' }, { key: 'quem', label: 'Quem registrou', width: '160px' },
+      ],
+      rows: aut.map((r, i) => ({ id: i + 1, cells: { aut: r[0], sit: b(r[1], r[2], r[3]), quando: r[4], canal: r[5], quem: r[6] } })),
+      hist: [
+        { id: 1, time: '28/11/2026', actor: 'Maria (portal)', action: 'Autorizou mensagens por WhatsApp', tone: 'success' },
+        { id: 2, time: '28/11/2026', actor: 'Maria (portal)', action: 'Aceitou o uso do portal no primeiro acesso', tone: 'success' },
+        { id: 3, time: '10/03/2025', actor: 'Secretaria AGFESC', action: 'Cadastro com autorização de nome à diretoria', tone: 'accent' },
+      ],
+      opAut: [{ value: 'clinico', label: 'Dados clínicos para o dossiê' }, { value: 'nome', label: 'Nome à diretoria' }, { value: 'zap', label: 'Mensagens por WhatsApp' }, { value: 'portal', label: 'Portal da associada' }],
+      opDec: [{ value: 'aceite', label: 'Autorizou' }, { value: 'revoga', label: 'Revogou' }],
+    };
+  }
+}
+</script>
+</body>
+</html>

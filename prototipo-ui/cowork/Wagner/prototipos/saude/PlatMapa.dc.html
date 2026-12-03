@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mapa das entidades</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+.uf-tile{cursor:pointer;transition:transform .08s ease}
+.uf-tile:hover{transform:translateY(-1px)}
+.uf-tile:focus-visible{outline:2px solid oklch(0.25 0.10 295);outline-offset:2px}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1040px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1040px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="plataforma" ativo="ent" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Mapa das entidades" context="PLATAFORMA · SÓ O SUPERADMIN VÊ" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Exportar lista</x-import>
+          <a href="#" style="text-decoration: none"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Ver no site o que está publicado</x-import></a>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="mapa" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="warn" title="Restrito ao Superadmin">Nomes e mapa completo só aparecem aqui. No site Uniafibro sai apenas quem autorizou por escrito.</x-import>
+      <div style="display: grid; grid-template-columns: 500px minmax(0, 1fr); gap: 16px; align-items: start">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="221 entidades em 27 estados" note="Clique num estado para ver a lista" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <div role="group" aria-label="Estados do Brasil" style="display: grid; grid-template-columns: repeat(7, 56px); grid-auto-rows: 56px; gap: 6px; justify-content: center">
+              <sc-for list="{{tiles}}" as="c" hint-placeholder-count="27">
+                <button type="button" class="uf-tile" on-click="{{c.pick}}" aria-pressed="{{c.sel}}" aria-label="{{c.aria}}" title="{{c.aria}}" style="{{c.estilo}}">
+                  <span style="font-size: 12px; font-weight: 700; letter-spacing: .02em">{{c.uf}}</span>
+                  <span class="num" style="font-size: 15px; font-weight: 700; line-height: 1">{{c.n}}</span>
+                </button>
+              </sc-for>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding-top: 12px; border-top: 1px solid var(--border)">
+              <span class="eyebrow">Entidades por estado</span>
+              <sc-for list="{{legenda}}" as="l" hint-placeholder-count="5">
+                <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-dim)"><span style="{{l.estilo}}"></span>{{l.t}}</span>
+              </sc-for>
+            </div>
+            <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Posição aproximada de cada estado. Cor mais escura, mais entidades. O contorno marca o estado aberto à direita.</p>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="{{tituloUf}}" note="{{notaUf}}" pad="{{16}}">
+          <sc-if value="{{temDetalhe}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                <sc-for list="{{resumoSC}}" as="r" hint-placeholder-count="3">
+                  <span style="display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; color: var(--text-dim)"><span class="num" style="font-size: 15px; font-weight: 700; color: var(--text)">{{r.v}}</span>{{r.t}}</span>
+                </sc-for>
+              </div>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rowsSC}}" page-size="{{14}}" total-label="entidades em SC" max-height="{{560}}"></x-import>
+              <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Publicada no site = autorização por escrito arquivada. Sem ela, a entidade fica só aqui, mesmo estando na rede.</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{semDetalhe}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 12px; padding: 8px 0">
+              <div style="display: flex; align-items: baseline; gap: 8px"><span class="num" style="font-size: 34px; font-weight: 700">{{ufN}}</span><span style="font-size: 13px; color: var(--text-dim)">{{ufTexto}}</span></div>
+              <div style="font-size: 13.5px">Ainda não há lista detalhada deste estado aqui.</div>
+              <div style="font-size: 13.5px"><a href="PlatEntidades.dc.html">221 entidades · detalhe na aba Entidades</a></div>
+              <div style="font-size: 12.5px; color: var(--text-dim)">Lá dá para filtrar por estado, nível e prioridade.</div>
+            </div>
+          </sc-if>
+        </x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const uf = this.state.uf || 'SC';
+    // [sigla, nome, total, coluna, linha] — cartograma aproximado do Brasil (7 colunas x 8 linhas)
+    const estados = [
+      ['RR', 'Roraima', 2, 2, 1], ['AP', 'Amapá', 1, 4, 1],
+      ['AM', 'Amazonas', 3, 2, 2], ['PA', 'Pará', 6, 3, 2], ['MA', 'Maranhão', 4, 4, 2], ['CE', 'Ceará', 9, 5, 2], ['RN', 'Rio Grande do Norte', 5, 6, 2],
+      ['AC', 'Acre', 1, 1, 3], ['RO', 'Rondônia', 2, 2, 3], ['MT', 'Mato Grosso', 4, 3, 3], ['TO', 'Tocantins', 2, 4, 3], ['PI', 'Piauí', 3, 5, 3], ['PB', 'Paraíba', 5, 6, 3],
+      ['MS', 'Mato Grosso do Sul', 4, 3, 4], ['GO', 'Goiás', 8, 4, 4], ['BA', 'Bahia', 13, 5, 4], ['PE', 'Pernambuco', 10, 6, 4], ['AL', 'Alagoas', 4, 7, 4],
+      ['DF', 'Distrito Federal', 7, 4, 5], ['MG', 'Minas Gerais', 22, 5, 5], ['ES', 'Espírito Santo', 6, 6, 5], ['SE', 'Sergipe', 3, 7, 5],
+      ['PR', 'Paraná', 15, 3, 6], ['SP', 'São Paulo', 34, 4, 6], ['RJ', 'Rio de Janeiro', 18, 5, 6],
+      ['SC', 'Santa Catarina', 14, 3, 7],
+      ['RS', 'Rio Grande do Sul', 16, 3, 8],
+    ];
+    // Escala de um tom so (roxo 295). Texto escuro nos claros, branco nos escuros: contraste >= 4.5:1 em todos.
+    const faixas = [
+      { max: 2, t: '1 a 2', bg: 'oklch(0.95 0.03 295)', fg: 'oklch(0.30 0.10 295)', bd: 'oklch(0.86 0.05 295)' },
+      { max: 5, t: '3 a 5', bg: 'oklch(0.88 0.06 295)', fg: 'oklch(0.28 0.10 295)', bd: 'oklch(0.80 0.08 295)' },
+      { max: 9, t: '6 a 9', bg: 'oklch(0.78 0.10 295)', fg: 'oklch(0.22 0.08 295)', bd: 'oklch(0.70 0.12 295)' },
+      { max: 19, t: '10 a 19', bg: 'oklch(0.52 0.15 295)', fg: 'oklch(1 0 0)', bd: 'oklch(0.46 0.15 295)' },
+      { max: 999, t: '20 ou mais', bg: 'oklch(0.38 0.13 295)', fg: 'oklch(1 0 0)', bd: 'oklch(0.32 0.12 295)' },
+    ];
+    const faixa = (n) => faixas.find((f) => n <= f.max);
+    const atual = estados.find((e) => e[0] === uf) || estados[25];
+    const tiles = estados.map((e) => {
+      const f = faixa(e[2]);
+      const sel = e[0] === uf;
+      return {
+        uf: e[0], n: String(e[2]), sel: sel ? 'true' : 'false',
+        aria: e[1] + ': ' + e[2] + (e[2] === 1 ? ' entidade' : ' entidades'),
+        pick: () => this.setState({ uf: e[0] }),
+        estilo: 'grid-column: ' + e[3] + '; grid-row: ' + e[4] + '; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; border-radius: 8px; font: inherit; '
+          + 'background: ' + f.bg + '; color: ' + f.fg + '; border: 1px solid ' + f.bd + '; '
+          + (sel ? 'box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px oklch(0.25 0.10 295);' : 'box-shadow: none;'),
+      };
+    });
+    const legenda = faixas.map((f) => ({ t: f.t, estilo: 'display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: ' + f.bg + '; border: 1px solid ' + f.bd }));
+    const rede = (nome, cidade, pub) => [nome, cidade + '/SC', pub ? 'pub' : 'rede'];
+    const sc = [
+      rede('AGFESC Girassóis', 'Criciúma', true),
+      rede('AFASJ', 'São José', true),
+      rede('AFIBROMAR', 'Maravilha', true),
+      rede('AFICOR', 'Concórdia', false),
+      rede('AREFI', 'Indaial', false),
+      rede('AFAGAS', 'Gaspar', false),
+      rede('Abraçafibro', 'Barra Velha', false),
+      rede('ASCAF', 'Cocal do Sul', false),
+      ['[entidade candidata]', 'Joinville/SC', 'cand'],
+      ['[entidade candidata]', 'Ituporanga/SC', 'cand'],
+      ['[entidade candidata]', 'Lages/SC', 'cand'],
+      ['[entidade candidata]', 'Blumenau/SC', 'cand'],
+      ['[entidade candidata]', 'Chapecó/SC', 'cand'],
+      ['[entidade candidata]', 'Itajaí/SC', 'cand'],
+    ];
+    const selo = (s) => s === 'pub' ? b('aprovado', 'na rede · publicada no site', 'success')
+      : s === 'rede' ? b('pendente', 'na rede · sem autorização de publicação', 'warning')
+      : b('pendente', 'candidata · fora da rede', 'neutral');
+    const detalhe = uf === 'SC';
+    return {
+      crumbs: [{ label: 'Superadmin', href: 'PlatEntidades.dc.html' }, { label: 'Entidades', href: 'PlatEntidades.dc.html' }, { label: 'Mapa' }],
+      stats: [{ value: '221', label: 'entidades' }, { value: '27', label: 'estados' }, { value: '8', label: 'na rede' }, { value: '3', label: 'publicadas no site', tone: 'warn' }],
+      tabs: [{ key: 'painel', label: 'Painel da plataforma' }, { key: 'ent', label: 'Entidades', count: 221, href: 'PlatEntidades.dc.html' }, { key: 'mapa', label: 'Mapa', href: 'PlatMapa.dc.html' }, { key: 'tar', label: 'Tarefas', count: 51 }, { key: 'leis', label: 'Leis', count: 25 }],
+      tiles, legenda,
+      tituloUf: atual[1] + ' · ' + atual[2],
+      notaUf: detalhe ? '8 na rede · 6 candidatas' : 'Estado selecionado',
+      temDetalhe: detalhe, semDetalhe: !detalhe,
+      ufN: String(atual[2]),
+      ufTexto: (atual[2] === 1 ? 'entidade mapeada em ' : 'entidades mapeadas em ') + atual[0],
+      resumoSC: [{ v: '3', t: 'publicadas no site' }, { v: '5', t: 'na rede sem autorização' }, { v: '6', t: 'candidatas' }],
+      cols: [{ key: 'e', label: 'Entidade' }, { key: 's', label: 'Situação', width: '290px' }],
+      rowsSC: sc.map((r, i) => ({ id: i + 1, cells: { e: { primary: r[0], sub: r[1] }, s: selo(r[2]) } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -53,7 +53,7 @@ test('UC-S01 · venda balcão a prazo — produto no carrinho, salvar sem pagame
 // linha na lista. Defende a regressão do #1032 (menu de Ações sumiu no rewrite
 // Cowork) — remover o menu/Devolução volta a quebrar o CI. Locators por
 // role/nome (L-24, sem classe CSS).
-test('UC-S11 · menu de Ações da venda oferece Devolução → /sell-return/add', async ({ page }) => {
+test('UC-S11 · menu de Ações da venda oferece Devolução → /vendas/devolucoes/venda', async ({ page }) => {
   await page.goto('/sells');
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { name: 'Vendas' })).toBeVisible({ timeout: 15_000 });
@@ -70,15 +70,14 @@ test('UC-S11 · menu de Ações da venda oferece Devolução → /sell-return/ad
   await expect(acoes).toBeVisible({ timeout: 15_000 });
   await acoes.click();
 
-  // O item Devolução existe e aponta pro formulário de retorno da venda (→ estoque).
+  // O item Devolução existe e aponta pro registro das ocorrências da venda (ADR 0465, passo 4).
   const devolucao = page.getByRole('menuitem', { name: 'Devolução' });
   await expect(devolucao).toBeVisible();
-  await expect(devolucao).toHaveAttribute('href', /\/sell-return\/add\/\d+/);
+  await expect(devolucao).toHaveAttribute('href', /\/vendas\/devolucoes\/venda\/\d+/);
 
-  // E abre por visita Inertia: o SellReturnController@add só serve o React (SellReturn/Add)
-  // quando recebe X-Inertia — um <a> comum faria carga completa e cairia no Blade legado.
+  // E abre por visita Inertia (sem recarregar a página): um <a> comum faria carga completa.
   const [req] = await Promise.all([
-    page.waitForRequest((r) => /\/sell-return\/add\/\d+/.test(r.url())),
+    page.waitForRequest((r) => /\/vendas\/devolucoes\/venda\/\d+/.test(r.url())),
     devolucao.click(),
   ]);
   expect(req.headers()['x-inertia']).toBe('true');

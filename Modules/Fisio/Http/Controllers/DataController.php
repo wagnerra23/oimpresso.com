@@ -119,7 +119,8 @@ class DataController extends Controller
             if ($acesso->recepcaoLiberada(auth()->user(), session()->get('user.business_id'))) {
                 $ativo = request()->segment(1) === 'fisio';
                 Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo) {
-                    $menu->url(url('/fisio/recepcao'), 'Fisio', [
+                    // Mesmo rótulo do acesso completo: 'Fisioterapia' (ordem e Equipe clínica casam pelo rótulo).
+                    $menu->url(url('/fisio/recepcao'), 'Fisioterapia', [
                         'icon' => 'fa fa-heartbeat',
                         'active' => $ativo,
                         // Mesmo grupo do Fisio da clínica (lote S1 · ADR 0462): SAÚDE, não COMERCIAL.

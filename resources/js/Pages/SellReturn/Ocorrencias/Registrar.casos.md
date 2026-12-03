@@ -5,7 +5,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
 last_run: "2026-12-03"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca)"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
@@ -57,3 +57,12 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs
 - **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVREG-08`.
 - **Status: 🧪**
 
+## UC-DVREG-09 · Prévia financeira pela conta do servidor, sem gravar `[V0]` `[T0]` `[must]`
+- **Aceite:** Dado a venda de 5 × 10,00 sem devolução · Quando pede a prévia de 2 un · Então a ocorrência dá 20,00, a devolução da venda vai de 0 a 20,00, o devido ao cliente é 20,00 e nada é gravado · Depois de receber essas 2, a prévia de mais 1 un dá 10,00 e leva a devolução de 20,00 a 30,00 · Com título da venda em aberto, mostra quanto abate e quanto vira crédito · Venda do tenant 99 → 404. (Vinha do registro antigo, UC-SRADD-09.)
+- **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVREG-09`.
+- **Status: 🧪**
+
+## UC-DVREG-10 · Concluir com vale-troca `[V0]` `[E0]` `[must]`
+- **Aceite:** Dado uma venda com cliente cadastrado (saldo 0) · Quando conclui 2 un com a mercadoria e "Vale-troca" · Então estoque 5 → 7, a devolução da venda é 20,00 e já fica paga, e o saldo do cliente vai a 20,00 · Sem a mercadoria · Então o vale é ignorado · Com o Cliente padrão · Então a opção vem desligada, e se pedida a devolução fica gravada e o vale é recusado com o motivo. (US-VEST-021.)
+- **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVREG-10`.
+- **Status: 🧪**

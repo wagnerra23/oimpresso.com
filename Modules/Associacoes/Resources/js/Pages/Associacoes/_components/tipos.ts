@@ -66,6 +66,7 @@ export const TIPOS_DOCUMENTO: Record<string, string> = {
   utilidade_publica_municipal: 'Utilidade pública municipal',
   utilidade_publica_estadual: 'Utilidade pública estadual',
   ata_assembleia: 'Ata de assembleia',
+  lista_presenca: 'Lista de presença de atividade',
   outro: 'Outro',
 };
 

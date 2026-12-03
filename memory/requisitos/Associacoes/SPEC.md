@@ -2,7 +2,7 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "2.9"
+version: "3.0"
 last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:
@@ -402,6 +402,36 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - E1-02 · `App\Services\Pessoa\CelularDoContato` (UC-ACAD-05..06): uma pessoa, um contato — o cadastro acha o contato que já existe pelo celular e não cria outro (a ficha única do associado é a `FichaDoAssociado` do U1); o celular é comparado como número nacional (sem DDI 55, com/sem nono dígito). Privacidade (LGPD): o POST só valida e enfileira `ProcessarCadastroPeloLink` (payload cifrado) e responde sempre o mesmo ("Recebemos…", situação `recebido` + o primeiro nome digitado) para celular novo, ficha existente ou associada antiga — sem PIN, link, nome da ficha ou "já faz parte" na tela, nas props, no status ou no tempo. O link + PIN vão só pelo `AvisaClienteWhatsappSigiloso` para o número da ficha (a conversa gravada guarda "PIN ••••"); 1 emissão a cada 10 min e 3 por dia por empresa + número, sem reemitir link vivo recente; sem canal, nada é emitido (associada antiga: a associação entrega pelo botão "Área"; pedido novo: fica pendente e a associação cadastra pela tela de associadas). Quem ainda não é associada — número novo ou ficha que já existe — vira pedido pendente (`assoc_cadastros_pendentes`) e recebe o link `/associacoes/confirmar/{token}` + PIN no WhatsApp do número; o POST não cria associada, não grava aceite e não completa ficha existente; a associada e os aceites (marcados pela dona) nascem só na confirmação com o PIN (5 erros travam 30 min; na 3ª trava o pedido deixa de valer; vence em 48 h). Limite, busca e criação sob lock por empresa + número canônico.
 - E1-07 · `EtapaDoLaudoDaAssociada` implementa `App\Contracts\Saude\EtapaDoLaudo` (pedido da carteirinha só avança).
 
+### US-ASSOC-035 · Atividades da associação e relatório de atividades em PDF — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-03 · type: story · canvas AssocAtividades + AssocRelatorioAtividades
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_03_200001_create_assoc_atividades_table.php` · `Modules/Associacoes/Entities/Atividade.php` · `Modules/Associacoes/Services/AtividadesDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/AtividadesController.php` · `Modules/Associacoes/Resources/views/pdf/relatorio-atividades.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Atividades.tsx` · `Modules/Associacoes/Http/Controllers/DataController.php` (aba Atividades)
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesAtividadesContratoTest.php` (UC-ASSOCA-00..07)
+
+**DoD:** `/associacoes/atividades` lista as atividades do ano (data, atividade, tipo, responsável, projeto ligado, presentes, comprovação) com resumo, aviso das sem lista e agrupamento por projeto; registrar/editar exige `associacoes.editar`; projeto ligado só da Captação da mesma empresa; a lista de presença assinada vira documento `lista_presenca` da associação (trocar tira a anterior com motivo); "Gerar relatório de atividades" abre o PDF A4 do ano no mesmo gerador DomPDF da ata e, guardado, vira documento `relatorio_anual` (um por ano). Só números e nomes de atividade: nada de saúde e nenhuma lista nominal. Pedido de [W] (painel "O que já foi aplicado", 03/12/2026). Falta: registro fotográfico por upload (o canvas mostra fotos) e a lista nominal de presentes.
+
+### US-ASSOC-036 · Relatórios da associação — **P2**
+
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-03 · type: story · canvas AssocRelatorios
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/RelatoriosController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.tsx` · `Modules/Associacoes/Http/Controllers/DataController.php` (aba Relatórios)
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesAtividadesContratoTest.php` (UC-ASSOCR-00..04)
+
+**DoD:** `/associacoes/relatorios` conta associadas ativas, em dia, assembleias e atividades do ano e aponta para o relatório que cada tela já gera (associadas, planilha da inadimplência, PDF das atividades, assembleias e atas, prestação de contas da Captação quando instalada), com "Antes do relatório do ano" (associadas, documentos, atas, listas de presença). Só agregação de dado existente: nenhum valor calculado, nenhum nome de associada, nenhum dado de saúde. Falta: "Gerar relatório anual" consolidado e "Histórico de envios" do canvas.
+
+### US-ASSOC-037 · Ficha da associada: documentos da carteirinha e mensalidade na forma do canvas — **P2**
+
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-03 · type: story · canvas AssocAssociadaDocs + AssocAssociada
+
+**Implementado em:** `Modules/Associacoes/Services/DossieDoPaciente.php` (validade + `pedidoDeDocumentos`) · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesFichaDocumentosContratoTest.php` (UC-PACDOC-01..03, UC-PACMEN-01)
+
+**DoD:** a aba Documentos da ficha mostra os documentos da carteirinha que antes só apareciam no portal, em tabela com situação e validade, "N de 4 enviados" e "Pedir documentos que faltam" (mensagem e link wa.me prontos só com WhatsApp autorizado pela associada; o sistema não envia). O cartão da mensalidade ganhou a forma do canvas (tabela Vencimento · Valor · Situação, nota da baixa no Financeiro, Pedir 2ª via, Ver no Financeiro, Marcar como pago, Suspender) sem nenhum cálculo novo: a prop segue a do `MensalidadesDaAssociada`. Falta: a aba "Mensalidade" separada do canvas (a e2e `espaco-associacao.spec.ts` fixa 6 abas; mexer nela é fora deste lote) e as colunas Origem / Enviado em (o pedido da carteirinha não guarda data por documento).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -416,6 +446,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
 - 2026-12-02 · v2.0 — lote T2 (ADR 0469): sem papel de rede. US-ASSOC-026 done — painel da plataforma só superadmin (agregado sem nome nem dado clínico), `associacoes.rede`, adesão por código e `visivel_rede` retirados, marca de acesso da plataforma nos registros clínicos, grupo do sidebar ASSOCIAÇÃO. US-ASSOC-004 vira "Painel da associação"; US-ASSOC-006 ajustada.
 - 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
+- 2026-12-03 · v3.0 — US-ASSOC-035 (atividades + relatório A4), 036 (relatórios) e 037 (documentos e mensalidade na ficha) a partir do painel "O que já foi aplicado" de 03/12/2026.
 - 2026-12-03 · v2.2 — US-ASSOC-027 (PR C2 · Comercialização): portal do associado com carteirinha digital conferível por QR, laudo da equipe sem nota privada, guia de direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite (desligados por padrão). Testes C2-01..C2-07.
 - 2026-12-03 · v2.3 — US-ASSOC-031 done: dossiê da entidade antes de ser cliente (tela e PDF A4, só superadmin), no componente comum do Dossiê.
 - 2026-12-03 · v2.4 — US-ASSOC-032 done: dossiê da associação no visual aprovado, telas vazias, chaves da convocação (WhatsApp sem envio automático; portal), conta que recebe e gerar para novas associadas; MROSC corrigido (Estado e União 3 anos, DF 2).

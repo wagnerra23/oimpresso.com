@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Associada — documentos</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1080px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1080px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Maria Aparecida Souza" context="ASSOCIADA Nº 0412 · DESDE 03/2025" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Carteirinha</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Pedir documentos que faltam</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="docs" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; box-sizing: border-box; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Documentos dela" note="O que ela envia pelo portal aparece aqui para a secretaria conferir" flush="{{ true }}">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" pagination="{{ false }}" total-label="documentos" max-height="{{300}}"></x-import>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="warn" title="Os laudos são dado clínico (camada 2)">Ela pode enviar pelo portal, mas o conteúdo só aparece para a associação depois que ela autorizar os dados clínicos na aba Autorizações.</x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Enviar documento pela secretaria" note="Quando ela traz o papel na sede" pad="{{16}}">
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" label="Tipo" options="{{tipos}}" default-value="laudo_med"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Emitido em" placeholder="dd/mm/aaaa"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Válido até" placeholder="dd/mm/aaaa"></x-import>
+          </div>
+          <div style="margin-top: 12px; padding: 22px; border: 1.5px dashed var(--border); border-radius: 10px; text-align: center; font-size: 13px; color: var(--text-dim)">Arraste o PDF ou a foto aqui · ou <a href="#">escolha o arquivo</a></div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 12px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Salvar documento</x-import></div>
+        </x-import>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Carteirinha CIPF" note="Lei SC 18.928/2024 · emitida pela FCEE" badge="{{badgeCipf}}" tone="warning" pad="{{4}}">
+          <sc-for list="{{cipf}}" as="c" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)"><span style="font-size: 13px">{{c.t}}</span>{{c.b}}</div></sc-for>
+          <div style="padding: 10px 12px 8px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-dim)">O laudo multiprofissional segue a avaliação biopsicossocial da Lei 15.176/2025.</div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Pedido que ela recebe" note="Pelo WhatsApp, com link para enviar no portal" tone="accent" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <div style="padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: 13px; line-height: 1.5">Olá, Maria. Para a sua carteirinha faltam 2 documentos: o laudo médico e o laudo multiprofissional. Envie a foto ou o PDF pelo portal.</div>
+            <div style="font-size: 12.5px; color: var(--text-dim)">WhatsApp autorizado em 28/11/2026</div>
+          </div>
+        </x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const pedir = h('a', { href: 'AssocAssociadaDocs.dc.html' }, 'Pedir');
+    const ver = h('a', { href: 'AssocAssociadaDocs.dc.html' }, 'Ver');
+    const docs = [
+      ['RG e CPF · [CPF]', 'aprovado', 'Enviado', 'success', 'Não vence', 'Secretaria', '10/03/2025', ver, false],
+      ['Comprovante de residência · Tubarão/SC', 'aprovado', 'Enviado', 'success', '90 dias da emissão', 'Portal', '28/11/2026', ver, false],
+      ['Laudo médico (CID e limitações)', 'rejeitado', 'Faltando', 'danger', '—', '—', '—', pedir, true],
+      ['Laudo multiprofissional (para a CIPF)', 'rejeitado', 'Faltando', 'danger', '—', '—', '—', pedir, true],
+    ];
+    return {
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Associadas', href: 'AssocAssociadas.dc.html' }, { label: 'Maria Aparecida Souza' }],
+      stats: [{ value: '2 de 4', label: 'documentos enviados' }, { value: '2', label: 'faltando para a carteirinha', tone: 'danger' }],
+      tabs: [{ key: 'geral', label: 'Visão geral' , href: 'DossieAssociacao.dc.html' }, { key: 'mensalidade', label: 'Mensalidade', count: 3 , href: 'AssocAssociada.dc.html' }, { key: 'consent', label: 'Autorizações' , href: 'AssocAutorizacoes.dc.html' }, { key: 'portal', label: 'Portal da associada' , href: 'AssocPortal.dc.html' }, { key: 'docs', label: 'Documentos', count: 2 , href: 'AssocAssociadaDocs.dc.html' }, { key: 'dados', label: 'Dados' , href: 'AssocAssociadaDados.dc.html' }],
+      cols: [
+        { key: 'doc', label: 'Documento' }, { key: 'sit', label: 'Situação', width: '110px' },
+        { key: 'val', label: 'Validade', width: '150px' }, { key: 'orig', label: 'Origem', width: '100px' },
+        { key: 'env', label: 'Enviado em', mono: true, width: '110px' }, { key: 'acao', label: '', width: '60px' },
+      ],
+      rows: docs.map((r, i) => ({ id: i + 1, state: r[8] ? 'urgent' : undefined, cells: { doc: r[0], sit: b(r[1], r[2], r[3]), val: r[4], orig: r[5], env: r[6], acao: r[7] } })),
+      badgeCipf: b('pendente', '2 de 5 prontos', 'warning'),
+      cipf: [
+        ['RG e CPF', b('aprovado', 'Ok', 'success')],
+        ['Comprovante de residência', b('aprovado', 'Ok', 'success')],
+        ['Laudo médico', b('rejeitado', 'Falta', 'danger')],
+        ['Laudo multiprofissional', b('rejeitado', 'Falta', 'danger')],
+        ['Autorização de dados clínicos', b('pendente', 'Pendente', 'warning')],
+      ].map((c) => ({ t: c[0], b: c[1] })),
+      tipos: [{ value: 'laudo_med', label: 'Laudo médico' }, { value: 'laudo_multi', label: 'Laudo multiprofissional' }, { value: 'residencia', label: 'Comprovante de residência' }, { value: 'rg_cpf', label: 'RG e CPF' }],
+    };
+  }
+}
+</script>
+</body>
+</html>

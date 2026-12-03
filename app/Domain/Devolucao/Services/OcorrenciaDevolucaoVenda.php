@@ -135,6 +135,23 @@ final class OcorrenciaDevolucaoVenda
     }
 
     /**
+     * Prévia: os totais que uma ocorrência teria com estes itens, pela mesma conta do rascunho.
+     * Não grava nada e não trava linha (onda 1, passo 4: prévia financeira do registro). As mesmas
+     * recusas do rascunho valem aqui (linha de outra venda, quantidade zero, desconto inválido).
+     *
+     * @param  list<array{sell_line_id:int, quantidade:float|int|string, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
+     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null}  $opcoes
+     * @return array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}
+     */
+    public function simular(int $businessId, int $vendaId, array $itens, array $opcoes = []): array
+    {
+        $venda = $this->venda($businessId, $vendaId);
+        $linhas = $this->linhasDaVenda($businessId, $vendaId, false);
+
+        return $this->montarRascunho($businessId, $venda, $linhas, $itens, $opcoes)['totais'];
+    }
+
+    /**
      * Confere e monta os itens do rascunho e calcula os totais pelo servidor (preço da linha da
      * venda, imposto da venda e desconto pedido). Não grava nada.
      *

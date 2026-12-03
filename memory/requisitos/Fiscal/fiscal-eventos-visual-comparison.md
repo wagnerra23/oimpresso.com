@@ -60,6 +60,7 @@ Wagner aprovou Wave consolidada 2026-05-20.
 | Cancelamento vermelho | bad-soft + bad | ✅ `.cancel` | ✅ |
 | EPEC âmbar | warn-soft + warn | ✅ `.epec` | ✅ |
 | Manifesto rosa fis | fis-soft + fis | ✅ `.manifest` | ✅ |
+| Inutilização âmbar (2026-12-03, UC-FEVT-12) | ponto `--fx-warn` (`fiscal-page.css`:146) | ✅ `[data-kind="inutilizacao"]` com `--warn`, chip "Inutilização (102)" entre Cancelamento e EPEC | ⏳ medir no deploy |
 
 ### 6. Animações
 

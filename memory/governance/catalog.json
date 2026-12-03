@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1305,
-    "edges": 1750,
+    "nodes": 1311,
+    "edges": 1756,
     "by_node_type": {
       "module": 62,
       "table": 156,
       "adr": 166,
-      "component": 798,
+      "component": 804,
       "api": 123
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 127,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 800,
+      "hasComponent": 806,
       "dependsOn": 211,
       "delegatesTo": 167,
       "migratesTo": 1,
@@ -2394,6 +2394,13 @@
       "desc": "fonte da busca global de pessoas no espaço da associação (nome, CPF ou telefone; leva à ficha única; mesmo portão e alcance da lista) — PR U2, ADR 0479"
     },
     {
+      "id": "component:Associacoes/AtividadesController + AtividadesDaAssociacao + Atividade",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AtividadesController + AtividadesDaAssociacao + Atividade",
+      "desc": "atividades realizadas em /associacoes/atividades (assoc_atividades): registrar, lista de presença como documento lista_presenca e relatório de atividades em PDF A4 guardado como relatorio_anual — US-ASSOC-035"
+    },
+    {
       "id": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
       "type": "component",
       "module": "Associacoes",
@@ -2602,6 +2609,13 @@
       "module": "Associacoes",
       "name": "RedePrivadaController",
       "desc": "biblioteca de leis, mapeamento e tarefas da administração do sistema (só superadmin) — US-ASSOC-015"
+    },
+    {
+      "id": "component:Associacoes/RelatoriosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "RelatoriosController",
+      "desc": "/associacoes/relatorios: só contagens e os caminhos para os relatórios que cada tela já gera, sem valor nem nome — US-ASSOC-036"
     },
     {
       "id": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
@@ -5355,11 +5369,39 @@
       "desc": "CasosController"
     },
     {
+      "id": "component:Juridico/EscritorioDossieController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioDossieController",
+      "desc": "prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
+    },
+    {
+      "id": "component:Juridico/EscritorioGestaoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioGestaoController",
+      "desc": "plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
+    },
+    {
       "id": "component:Juridico/EscritorioProvasController",
       "type": "component",
       "module": "Juridico",
       "name": "EscritorioProvasController",
       "desc": "provas do caso do escritório: envio com sha256 e download com registro de acesso (US-JURIDICO-016)"
+    },
+    {
+      "id": "component:Juridico/EscritorioQuesitosController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioQuesitosController",
+      "desc": "catálogo de quesitos, sugestão da IA na matriz e pedidos das lacunas (US-JURIDICO-017/018)"
+    },
+    {
+      "id": "component:Juridico/EscritorioRecebimentoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioRecebimentoController",
+      "desc": "importar pacote: convite e recebimento aceito do NucleoPaciente (US-JURIDICO-015)"
     },
     {
       "id": "component:Juridico/Instalação 1-clique, pacote e menu",
@@ -11544,6 +11586,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/AtividadesController + AtividadesDaAssociacao + Atividade",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
       "type": "hasComponent",
       "source": "contains"
@@ -11719,6 +11767,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/RedePrivadaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/RelatoriosController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16683,7 +16737,31 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioDossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioGestaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/EscritorioProvasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioQuesitosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioRecebimentoController",
       "type": "hasComponent",
       "source": "contains"
     },
