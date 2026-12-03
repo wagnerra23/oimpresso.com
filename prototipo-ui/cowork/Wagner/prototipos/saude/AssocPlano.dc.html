@@ -66,12 +66,6 @@ a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
             </ul>
           </section>
           <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Seus associados nunca veem &quot;assine&quot;">No plano Associação, as aulas e os programas em grupo simplesmente não aparecem no app. A oferta é só para a associação, nesta tela.</x-import>
-          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Relatório de impacto · exemplo" note="Só números somados, nunca nomes" pad="{{16}}">
-            <div style="display: flex; flex-direction: column; gap: 10px">
-              <div class="pl-num"><div><b>38</b>aulas no ano</div><div><b>61</b>associados em aula</div><div><b>214</b>exames com desconto</div></div>
-              <span class="pl-dim">Pronto para a prestação de contas de edital e para a assembleia. Disponível no Premium.</span>
-            </div>
-          </x-import>
           </div>
           <!-- ── Premium: o que custa à plataforma (vídeo, organização, rede). Pago pela associação (Wagner 2026-12-03). ── -->
           <section class="pl-card prem" aria-label="Plano Associação Premium">
@@ -96,6 +90,12 @@ a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
         <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Como pagar o Premium" note="Ideias que outras associações usam" pad="{{16}}">
           <div class="pl-pag">
             <sc-for list="{{pagar}}" as="p" hint-placeholder-count="4"><div><strong>{{ p.t }}</strong><span class="pl-dim">{{ p.d }}</span></div></sc-for>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Relatório de impacto · exemplo" note="Só números somados, nunca nomes" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <div class="pl-num"><div><b>38</b>aulas no ano</div><div><b>61</b>associados em aula</div><div><b>214</b>exames com desconto</div></div>
+            <span class="pl-dim">Pronto para a prestação de contas de edital e para a assembleia. Disponível no Premium.</span>
           </div>
         </x-import>
       </div>
