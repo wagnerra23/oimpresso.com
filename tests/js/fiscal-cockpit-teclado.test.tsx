@@ -61,6 +61,8 @@ const nota = (over: Record<string, unknown>) => ({
   value: 1250.4,
   prazoCancel: null,
   prazoCce: null,
+  // UC-FCKP-26: a linha só desenha o botão de XML quando o servidor diz que a nota o tem.
+  xmlLote: true,
   ...over,
 });
 
@@ -165,7 +167,10 @@ describe('UC-FCKP-11 · a lista unificada é operável só pelo teclado', () => 
     fireEvent.click(screen.getByLabelText('Selecionar nota 9001'));
     expect(screen.queryByRole('dialog'), 'o checkbox abriu o drawer').toBeNull();
 
+    // O XML de UMA nota pede o lote; o fetch é falso para o clique não sair da tela.
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 422, headers: { 'Content-Type': 'application/json' } })));
     fireEvent.click(within(linhas()[0]).getByTitle('Baixar XML'));
+    vi.unstubAllGlobals();
     expect(screen.queryByRole('dialog'), 'a ação da linha abriu o drawer').toBeNull();
   });
 });

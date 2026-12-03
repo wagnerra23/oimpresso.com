@@ -130,6 +130,19 @@ implícito `row`, e virar `role="button"` está proibido no anti-hook abaixo.
 | `.fx-row-focus` | reservado à nota **ABERTA** no drawer (`openedId === n.id`). **Não** é cursor de teclado e não segue o foco |
 | Células que não abrem | checkbox de seleção e `.fx-row-actions` param a propagação — marcar ou baixar XML/PDF não abre o drawer |
 
+### Ações da linha (2026-12-03)
+
+| Item | Contrato |
+|---|---|
+| Quem decide | o servidor (`NotasUnifiedService`): `xmlLote` / `xmlUrl` / `pdfUrl` por nota. A tela só desenha o que veio |
+| NF-e / NFC-e | XML e PDF só na nota **autorizada** e para quem passa em `PermissaoNfe::CONSULTA`. XML pede o lote de uma nota; PDF abre a DANFE em nova aba |
+| NFS-e | regra da tela NFS-e: XML só quando o retorno é o XML da nota, PDF só quando o provedor o devolveu, ambos com `nfse.view` |
+| Sem arquivo | a linha não mostra botão — nunca botão que não faz nada |
+| ↻ retransmitir | **não** fica na linha: reemitir na SEFAZ pede o diagnóstico da rejeição, que mora na gaveta da tela NF-e |
+| Aviso | o retorno do XML de uma nota aparece mesmo sem nota marcada |
+
+Defendem: `UC-FCKP-26` e `UC-FCKP-27` do [`Cockpit.casos.md`](./Cockpit.casos.md).
+
 Quem defende este contrato é o `UC-FCKP-11` do [`Cockpit.casos.md`](./Cockpit.casos.md), com 7
 casos de render e 4 mutações provadas.
 ## Contrato das séries do ribbon (item A2 · 2026-09-04)

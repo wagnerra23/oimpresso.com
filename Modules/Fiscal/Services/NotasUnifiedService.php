@@ -3,6 +3,8 @@
 namespace Modules\Fiscal\Services;
 
 use Illuminate\Support\Collection;
+use Modules\NFSe\Http\Controllers\NfseController;
+use Modules\NfeBrasil\Http\Middleware\PermissaoNfe;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NFSe\Models\NfseEmissao;
 
@@ -86,11 +88,13 @@ class NotasUnifiedService
     /** NF-e / NFC-e — espelha NfeCockpitController::mapRow(). */
     protected function nfe(): Collection
     {
+        $podeVer = $this->podeVerNfe();
+
         return NfeEmissao::query()
             ->orderByDesc('emitido_em')
             ->limit(self::LIMITE)
             ->get()
-            ->map(function (NfeEmissao $e): array {
+            ->map(function (NfeEmissao $e) use ($podeVer): array {
                 // `(array)` e nao `?? []`: o cast 'array' do model faz o PHPStan ver
                 // metadata como nao-nullable, e o `??` vira erro no ratchet. O cast
                 // resolve os dois lados — null vira [] em runtime.
@@ -118,6 +122,14 @@ class NotasUnifiedService
                     'value'       => (float) $e->valor_total,
                     'prazoCancel' => $this->janelaCancelamento($e, $modelo),
                     'prazoCce'    => null,
+                    // UC-FCKP-27 — XML e DANFE só da nota autorizada e para quem pode ver a nota
+                    // (o gate das duas rotas: PermissaoNfe::CONSULTA). As duas rotas recusam nota
+                    // não autorizada, então botão em outra nota seria clique sem resultado.
+                    'xmlLote'     => $podeVer && $e->status === 'autorizada',
+                    'xmlUrl'      => null,
+                    'pdfUrl'      => $podeVer && $e->status === 'autorizada'
+                        ? '/nfe-brasil/emissoes/' . $e->id . '/danfe-pdf'
+                        : null,
                     'sortKey'     => $e->emitido_em?->toIso8601String() ?? '',
                 ];
             });
@@ -126,11 +138,18 @@ class NotasUnifiedService
     /** NFS-e — municipal: sem cstat nem modelo da SEFAZ estadual. */
     protected function nfse(): Collection
     {
+        // UC-FCKP-27 — a regra da tela NFS-e (NfseCockpitController::mapRow): link só quando o
+        // arquivo existe e a pessoa pode abrir (`nfse.view`, o gate das rotas do módulo NFSe).
+        $podeVer = (bool) auth()->user()?->can('nfse.view');
+
         return NfseEmissao::query()
             ->orderByDesc('created_at')
             ->limit(self::LIMITE)
             ->get()
             ->map(fn (NfseEmissao $n): array => [
+                'xmlLote'     => false,
+                'xmlUrl'      => $podeVer && NfseController::temXmlDaNota($n->xml_retorno) ? route('nfse.xml', $n->id) : null,
+                'pdfUrl'      => $podeVer && filled($n->pdf_url) ? route('nfse.pdf', $n->id) : null,
                 'id'          => 'nfse-' . $n->id,
                 'tipo'        => 'NFS-e',
                 'kind'        => 'nfse',
@@ -160,6 +179,22 @@ class NotasUnifiedService
                 'prazoCce'    => null,
                 'sortKey'     => $n->created_at?->toIso8601String() ?? '',
             ]);
+    }
+
+    /** Ver a nota fiscal: a lista de permissões da rota do DANFE e do lote de XML. */
+    protected function podeVerNfe(): bool
+    {
+        $user = auth()->user();
+        if ($user === null) {
+            return false;
+        }
+        foreach (explode(',', PermissaoNfe::CONSULTA) as $permissao) {
+            if ($user->can($permissao)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

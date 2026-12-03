@@ -31,7 +31,9 @@ on:
       - 'resources/css/fiscal-cockpit.css'
       - 'tests/js/fiscal-cockpit-paginacao.test.tsx'
       - 'tests/js/fiscal-cockpit-filtros.test.tsx'
+      - 'tests/js/fiscal-cockpit-acoes-linha.test.tsx'
       - 'resources/js/Pages/Fiscal/_lib/fiscal-helpers.ts'
+      - 'resources/js/Pages/Fiscal/_lib/lote-saida.ts'
       - 'tests/js/setup.ts'
       - '.github/workflows/fiscal-cockpit-paginacao-gate.yml'
   push:
@@ -41,7 +43,9 @@ on:
       - 'resources/css/fiscal-cockpit.css'
       - 'tests/js/fiscal-cockpit-paginacao.test.tsx'
       - 'tests/js/fiscal-cockpit-filtros.test.tsx'
+      - 'tests/js/fiscal-cockpit-acoes-linha.test.tsx'
       - 'resources/js/Pages/Fiscal/_lib/fiscal-helpers.ts'
+      - 'resources/js/Pages/Fiscal/_lib/lote-saida.ts'
       - 'tests/js/setup.ts'
       # o workflow entra no gatilho de push porque é o run de `main` que o publisher
       # colhe: mexer na lane sem re-rodar deixaria o artifact envelhecer até expirar,
@@ -76,6 +80,7 @@ jobs:
           npx vitest run \
             tests/js/fiscal-cockpit-paginacao.test.tsx \
             tests/js/fiscal-cockpit-filtros.test.tsx \
+            tests/js/fiscal-cockpit-acoes-linha.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-fiscal-cockpit-paginacao-junit.xml

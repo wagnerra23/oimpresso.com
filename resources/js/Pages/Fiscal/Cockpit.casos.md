@@ -5,8 +5,8 @@ irmaos: Cockpit.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-02"
-last_run_ci: "revalidado em 2026-12-02 ao levar a nota aberta à forma do protótipo (tr.sel com fundo, sem contorno por célula): o UC que trava .fx-row-focus como marca da nota ABERTA segue válido, porque a linha mantém a classe e só ganha .sel junto; nenhum UC cita cor, contorno ou ícone da busca. As 4 lanes vitest do Fiscal ficaram verdes neste PR (#11770), incluindo o teclado. Anterior: revalidado em 2026-11-26 ao levar shell, toolbar, visões salvas e gaveta da nota à forma medida do protótipo: nenhum UC cita classe, tamanho ou rótulo do cabeçalho; o UC-FCKP-11 (teclado) citava o título antigo da gaveta e foi reescrito para o título novo (forma, ADR UI-0029), seguindo a abrir a nota focada; as 4 lanes vitest do Fiscal ficaram verdes (63/63). Anterior: revalidado em 2026-11-23 ao levar a tabela e o bloco de débitos para a forma do protótipo (medição produção × espelho no escuro): nenhum UC cita classe ou tamanho de célula; o UC-FCKP-20 (seleção em lote) segue nos mesmos seletores de linha e checkbox, e as 4 lanes vitest do Fiscal ficaram verdes (63/63). Anterior: revalidado em 2026-11-16 ao pôr o atalho Naturezas de operação no topo (UC-FCKP-17, teste próprio sem banco). UC-FCKP-01..16 não citam os botões do topo; o atalho só aparece com flag + permissão, então nenhum muda. Veredito da lane PHP / Pest (NfeBrasil · MySQL) pendente do CI deste PR. Anterior: revalidado em 2026-11-06 ao tirar o card de baixa por incobrabilidade (decisão [W] B10, PR #10571): nenhum UC cita o card. UC-FCKP-13 (procedência) segue válido com uma superfície de demonstração a menos — método mock, declaração e chave da tela saíram juntos, e o ProcedenciaCockpitTest seguiu verde. Lanes verdes neste PR: PHP / Pest (NfeBrasil · MySQL), PHP / Pest (Unit) e as 4 lanes vitest do Fiscal. Anterior: revalidado em 2026-09-04 ao paginar a lista (Onda 3): UC-FCKP-01..06 relidos um a um — nenhum toca a fonte nem o recorte da lista (são gate, agregação, ribbon, alertas, escopo e cache), logo seguem válidos. UC-FCKP-07 (dado real) segue válido: a paginação recorta a MESMA lista, não muda a fonte. UC-FCKP-08 (fila de alertas) segue válido: o rodapé entra depois da tabela e não encosta na seção de alertas. UC-FCKP-09 nasce aqui, com lane e teste próprios, verde local 4/4 e mordida provada em 2 mutações. Veredito das lanes pendente do CI deste PR"
+last_run: "2026-12-03"
+last_run_ci: "revalidado em 2026-12-03 ao ligar os botões de arquivo da linha (UC-FCKP-26/27): XML e PDF só aparecem quando o servidor diz que a nota tem o arquivo e a pessoa pode ver; o ↻ saiu da linha. UC-FCKP-11 (teclado) tinha um caso clicando o XML de uma linha sem arquivo: a fixture passou a declarar a nota com XML, e o caso segue provando que a ação não abre a gaveta (7/7 verdes local). UC-FCKP-20..24 não mudam: a barra de lote é a mesma. Vereditos das lanes pendentes do CI deste PR. Anterior: revalidado em 2026-12-02 ao levar a nota aberta à forma do protótipo (tr.sel com fundo, sem contorno por célula): o UC que trava .fx-row-focus como marca da nota ABERTA segue válido, porque a linha mantém a classe e só ganha .sel junto; nenhum UC cita cor, contorno ou ícone da busca. As 4 lanes vitest do Fiscal ficaram verdes neste PR (#11770), incluindo o teclado. Anterior: revalidado em 2026-11-26 ao levar shell, toolbar, visões salvas e gaveta da nota à forma medida do protótipo: nenhum UC cita classe, tamanho ou rótulo do cabeçalho; o UC-FCKP-11 (teclado) citava o título antigo da gaveta e foi reescrito para o título novo (forma, ADR UI-0029), seguindo a abrir a nota focada; as 4 lanes vitest do Fiscal ficaram verdes (63/63). Anterior: revalidado em 2026-11-23 ao levar a tabela e o bloco de débitos para a forma do protótipo (medição produção × espelho no escuro): nenhum UC cita classe ou tamanho de célula; o UC-FCKP-20 (seleção em lote) segue nos mesmos seletores de linha e checkbox, e as 4 lanes vitest do Fiscal ficaram verdes (63/63). Anterior: revalidado em 2026-11-16 ao pôr o atalho Naturezas de operação no topo (UC-FCKP-17, teste próprio sem banco). UC-FCKP-01..16 não citam os botões do topo; o atalho só aparece com flag + permissão, então nenhum muda. Veredito da lane PHP / Pest (NfeBrasil · MySQL) pendente do CI deste PR. Anterior: revalidado em 2026-11-06 ao tirar o card de baixa por incobrabilidade (decisão [W] B10, PR #10571): nenhum UC cita o card. UC-FCKP-13 (procedência) segue válido com uma superfície de demonstração a menos — método mock, declaração e chave da tela saíram juntos, e o ProcedenciaCockpitTest seguiu verde. Lanes verdes neste PR: PHP / Pest (NfeBrasil · MySQL), PHP / Pest (Unit) e as 4 lanes vitest do Fiscal. Anterior: revalidado em 2026-09-04 ao paginar a lista (Onda 3): UC-FCKP-01..06 relidos um a um — nenhum toca a fonte nem o recorte da lista (são gate, agregação, ribbon, alertas, escopo e cache), logo seguem válidos. UC-FCKP-07 (dado real) segue válido: a paginação recorta a MESMA lista, não muda a fonte. UC-FCKP-08 (fila de alertas) segue válido: o rodapé entra depois da tabela e não encosta na seção de alertas. UC-FCKP-09 nasce aqui, com lane e teste próprios, verde local 4/4 e mordida provada em 2 mutações. Veredito das lanes pendente do CI deste PR"
 related_us: [US-FISCAL-002, US-FISCAL-019]
 ---
 
@@ -67,6 +67,8 @@ related_us: [US-FISCAL-002, US-FISCAL-019]
 | UC-FCKP-22 | o ZIP de XMLs leva só as notas autorizadas da empresa | `[must]` `[T0]` | CU-FISC-12 | `NfeLoteControllerTest` | 🧪 |
 | UC-FCKP-23 | as DANFEs do lote saem num PDF só, sem nota alheia | `[must]` `[T0]` | CU-FISC-12 | `NfeLoteControllerTest` | 🧪 |
 | UC-FCKP-24 | o reenvio por e-mail em lote não toca nota de outra empresa | `[must]` `[T0]` | CU-FISC-12 | `NfeLoteControllerTest` | 🧪 |
+| UC-FCKP-26 | a linha só oferece XML e PDF que existem, e eles fazem algo | `[must]` | CU-FISC-01 | `fiscal-cockpit-acoes-linha.test.tsx` | 🧪 |
+| UC-FCKP-27 | o servidor só oferece arquivo de nota da empresa, com arquivo, a quem pode ver | `[must]` `[T0]` | CU-FISC-12 | `NotasUnifiedServiceAcoesTest` | 🧪 |
 
 ---
 
@@ -389,6 +391,29 @@ related_us: [US-FISCAL-002, US-FISCAL-019]
 - **Por que existe:** em 2026-11-24 o alerta do cockpit exibia o caminho da conta de hospedagem a quem abrisse a tela.
 - **Teste:** `Modules/NfeBrasil/Tests/Feature/DfeCnpjEAlarmeTest.php` — `UC-FCKP-25 · …`.
 - **Status:** 🧪 veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
+
+---
+
+## UC-FCKP-26 — A linha só oferece XML e PDF que existem, e eles fazem algo `[must]`
+
+**Dado** a lista com uma NF-e autorizada, uma NF-e rejeitada e uma NFS-e com XML e PDF
+**Quando** o operador olha a coluna de valor e clica num botão de arquivo
+**Então** a NF-e autorizada mostra XML (pede o lote de uma nota, `/nfe-brasil/emissoes/lote/xml`) e PDF (abre a DANFE em nova aba); a NFS-e mostra XML e PDF pelas rotas do módulo NFS-e; a rejeitada não mostra botão; nenhuma linha mostra ↻. O aviso do XML aparece mesmo sem nota marcada, e clicar o botão não abre a gaveta.
+
+- **Por que existe:** até 2026-12-03 os botões XML, PDF e ↻ apareciam em toda linha e não faziam nada.
+- **O ↻ saiu da linha, de propósito:** retransmitir à SEFAZ reemite com número novo, e há rejeição que não se retransmite (a gaveta da tela NF-e mostra esse diagnóstico antes). A retransmissão segue na tela NF-e.
+- **Teste:** `tests/js/fiscal-cockpit-acoes-linha.test.tsx` — os três casos `UC-FCKP-26 · …` (lane `Fiscal · paginação da lista do cockpit`).
+- **Status:** 🧪 verde local em 2026-12-03 (3/3); veredito da lane pendente do CI deste PR.
+
+## UC-FCKP-27 — O servidor só oferece arquivo de nota da empresa, com arquivo, a quem pode ver `[must]` `[T0]`
+
+**Dado** duas NF-e da empresa 98 (autorizada e rejeitada), uma autorizada da 99 e duas NFS-e da 98 (uma com o XML da nota e PDF, outra com resposta JSON e sem PDF)
+**Quando** o `NotasUnifiedService` monta a lista para um usuário da 98
+**Então** só a NF-e autorizada vem com `xmlLote` e `pdfUrl`; só a NFS-e com XML de verdade vem com `xmlUrl` e `pdfUrl`; a nota da 99 não entra; sem permissão de ver nota (`PermissaoNfe::CONSULTA` / `nfse.view`), nenhuma linha oferece arquivo; a DANFE da 99 responde 404 e a da rejeitada, 422.
+
+- **Regra de origem:** a mesma da tela NFS-e (UC-FNFSE-16) e o gate das rotas de arquivo da NF-e.
+- **Teste:** `Modules/Fiscal/Tests/Feature/NotasUnifiedServiceAcoesTest.php` — os quatro casos `UC-FCKP-27 · …`.
+- **Status:** 🧪 veredito da lane `PHP / Pest (NfeBrasil · MySQL)` (a lane `Pest Fiscal` pula: schema MySQL).
 
 ---
 

@@ -83,6 +83,11 @@ interface NotaRow {
   value: number;
   prazoCancel: { label: string; urgency: 'ok' | 'warn' | 'crit' } | null;
   prazoCce: { label: string; urgency: 'ok' | 'warn' | 'crit' } | null;
+  // UC-FCKP-27 — ações da linha, decididas no servidor (nota com o arquivo + permissão de ver).
+  // NF-e: o XML sai pelo lote de 1 nota (não há GET avulso); NFS-e: rota do módulo NFSe.
+  xmlLote?: boolean;
+  xmlUrl?: string | null;
+  pdfUrl?: string | null;
   // Detalhes opcionais (carregados sob demanda no PR seguinte; hoje vêm
   // do mockNotasUnificadas do CockpitController quando presentes)
   itens?: Array<{ nome: string; codigo: string; qtd: number; vl: number }>;
@@ -596,6 +601,14 @@ export default function Cockpit({
             {loteMsg && <span role="status" data-contract="lote-resultado">{loteMsg}</span>}
           </div>
         )}
+        {/* UC-FCKP-26 — o XML de UMA nota (botão da linha) também devolve aviso, e sem nota
+            marcada a barra acima não existe: sem este bloco o aviso ficaria invisível. */}
+        {selected.size === 0 && loteMsg && (
+          <div className="fx-active-filter" role="status" data-contract="lote-resultado">
+            <span>{loteMsg}</span>
+            <button type="button" onClick={() => setLoteMsg(null)} title="Fechar aviso" aria-label="Fechar aviso">×</button>
+          </div>
+        )}
         <LoteSaidaModal
           tipo={saida}
           qtd={idsLote.length}
@@ -737,11 +750,43 @@ export default function Cockpit({
                         </td>
                         <td className="val">
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, justifyContent: 'flex-end' }}>
-                            <span className="fx-row-actions" onClick={(e) => e.stopPropagation()}>
-                              <button type="button" className="fx-row-act" title="Baixar XML">XML</button>
-                              <button type="button" className="fx-row-act" title="Baixar DANFE">PDF</button>
-                              {rejected && <button type="button" className="fx-row-act danger" title="Retransmitir">↻</button>}
-                            </span>
+                            {/* UC-FCKP-27 — botão só quando a nota tem o arquivo e a pessoa pode abrir.
+                                O ↻ (retransmitir) não fica na linha: reenviar à SEFAZ pede o diagnóstico
+                                da rejeição, que mora no drawer da tela NF-e (há rejeição que não se
+                                retransmite). Clicar a linha abre a nota. */}
+                            {(n.xmlLote || n.xmlUrl || n.pdfUrl) && (
+                              <span
+                                className="fx-row-actions"
+                                onClick={(e) => e.stopPropagation()}
+                                onKeyDown={(e) => e.stopPropagation()}
+                              >
+                                {n.xmlLote && (
+                                  <button
+                                    type="button"
+                                    className="fx-row-act"
+                                    title="Baixar XML"
+                                    aria-label={`Baixar XML da ${n.tipo} ${n.num}`}
+                                    onClick={() => {
+                                      const id = Number(n.id.slice(4));
+                                      if (id > 0) void enviarLote('zip', [id]).then(setLoteMsg);
+                                    }}
+                                  >XML</button>
+                                )}
+                                {n.xmlUrl && (
+                                  <a className="fx-row-act" href={n.xmlUrl} title="Baixar XML" aria-label={`Baixar XML da ${n.tipo} ${n.num}`}>XML</a>
+                                )}
+                                {n.pdfUrl && (
+                                  <a
+                                    className="fx-row-act"
+                                    href={n.pdfUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title={n.kind === 'nfe' ? 'Abrir DANFE' : 'Abrir PDF'}
+                                    aria-label={`Abrir ${n.kind === 'nfe' ? 'DANFE' : 'PDF'} da ${n.tipo} ${n.num}`}
+                                  >PDF</a>
+                                )}
+                              </span>
+                            )}
                             <span>{brl(n.value)}</span>
                           </span>
                         </td>
