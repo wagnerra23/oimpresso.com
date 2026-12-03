@@ -679,6 +679,22 @@
       "h": 844,
       "title": "App do associado · Pesquisa da associação (celular)",
       "page": "associacao"
+    },
+    "PortalAssociadaEquipe.dc.html": {
+      "x": 1880,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Minha equipe de cuidado (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaExame.dc.html": {
+      "x": 2350,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Resultado do exame (celular)",
+      "page": "associacao"
     }
   },
   "order": [
@@ -721,9 +737,11 @@
     "PortalAssociadaCrise.dc.html",
     "PortalAssociadaLinha.dc.html",
     "PortalAssociadaDocumentos.dc.html",
+    "PortalAssociadaExame.dc.html",
     "PortalAssociadaRelatorio.dc.html",
     "PortalAssociadaCarteirinha.dc.html",
     "PortalAssociadaConta.dc.html",
+    "PortalAssociadaEquipe.dc.html",
     "PortalAssociadaPesquisa.dc.html",
     "AppAssociado.dc.html",
     "CelularMensalidades.dc.html",

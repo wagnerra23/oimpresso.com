@@ -63,6 +63,12 @@ body{margin:0}
 .aa-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .aa-seg button{min-height:48px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit}
 .aa-seg button[aria-pressed="true"]{border:2px solid var(--primary);font-weight:600}
+.aa-sw{width:48px;height:28px;border-radius:99px;background:var(--border);position:relative;flex:0 0 auto}
+.aa-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.aa-sw[aria-checked="true"]{background:var(--primary)}
+.aa-sw[aria-checked="true"] i{left:23px}
+.aa-campo{display:flex;flex-direction:column;gap:4px;color:var(--text-dim);font-size:15px}
+.aa-campo span{min-height:48px;border:1px solid var(--border);border-radius:10px;padding:0 12px;display:flex;align-items:center;color:var(--text);font-size:16px;background:var(--surface)}
 .aa-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
 .aa-dl dt{color:var(--text-dim)}
 .aa-dl dd{margin:0;font-weight:500}
@@ -175,7 +181,7 @@ body{margin:0}
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           <sc-for list="{{ tipos }}" as="t" hint-placeholder-count="5"><span class="aa-bt" style="min-height:44px;padding:0 12px">{{ t }}</span></sc-for>
         </div>
-        <span class="aa-dim">A data já vem preenchida com hoje.</span>
+        <span class="aa-dim">A data já vem preenchida com hoje. Se for exame, você pode digitar o resultado (opcional).</span>
       </div>
       <div class="aa-card">
         <!-- Meus remédios: decisão de [W] em 2026-12-03 ("Sim, entra"). Lista da própria pessoa, para levar ao médico; o app não opina sobre dose. -->
@@ -243,6 +249,7 @@ body{margin:0}
 
     <!-- ── MINHA CONTA (avatar): dados, a associação, autorizações, lembrete ── -->
     <sc-if value="{{ v.conta }}" hint-placeholder-val="{{ false }}">
+      <a class="aa-link" href="#equipe" style="min-height:64px"><span><strong style="display:block">Minha equipe de cuidado</strong><span class="aa-dim" style="font-weight:400">3 profissionais · você escolhe o que cada um vê</span></span><span aria-hidden="true">›</span></a>
       <div class="aa-card">
         <h2>Minha associação</h2>
         <div class="aa-lin"><span>Mensalidade</span><span class="aa-alerta">3 meses em aberto ›</span></div>
@@ -270,6 +277,54 @@ body{margin:0}
       </div>
     </sc-if>
 
+    <!-- ── MINHA EQUIPE DE CUIDADO: quem cuida, o que cada um vê, convidar e tirar (ADR 0474 D2/D3 + ADR 0459) ── -->
+    <sc-if value="{{ v.equipe }}" hint-placeholder-val="{{ false }}">
+      <p class="aa-dim" style="margin:0 4px">Quem cuida de você e o que cada um vê. Você muda na hora, e quem sair da equipe deixa de ver no mesmo instante.</p>
+      <div class="aa-card">
+        <div><strong style="font-size:18px">[MÉDICA] · Reumatologia</strong><div class="aa-dim">Clínica Viver Bem · desde 28/11/2026</div></div>
+        <div>
+          <sc-for list="{{ permissoes }}" as="p" hint-placeholder-count="5">
+            <div class="aa-lin"><span>{{ p.r }}</span><span class="aa-sw" role="switch" aria-checked="{{ p.on }}" aria-label="{{ p.r }}"><i></i></span></div>
+          </sc-for>
+        </div>
+        <button type="button" class="aa-bt" style="align-self:flex-start">Tirar da equipe</button>
+      </div>
+      <sc-for list="{{ equipe }}" as="e" hint-placeholder-count="2">
+        <a class="aa-link" href="#" style="min-height:64px"><span><strong style="display:block">{{ e.n }}</strong><span class="aa-dim" style="font-weight:400">{{ e.d }}</span></span><span aria-hidden="true">›</span></a>
+      </sc-for>
+      <div class="aa-card">
+        <h2>Trazer mais alguém</h2>
+        <a class="aa-bt p w" href="#">Convidar profissional</a>
+        <span class="aa-dim">Vai um link pelo WhatsApp ou e-mail. Ele vale por 7 dias e só uma vez.</span>
+        <a class="aa-bt w" href="#">Enviar meu histórico para uma clínica</a>
+        <a class="aa-link" href="#" style="border:0;padding:0 4px;min-height:44px">Quem recebeu meus dados<span aria-hidden="true">›</span></a>
+      </div>
+    </sc-if>
+
+    <!-- ── DIGITAR RESULTADO do exame: opcional, depois da foto; "digitado por você", sem dizer se está bom ou ruim ── -->
+    <sc-if value="{{ v.exame }}" hint-placeholder-val="{{ false }}">
+      <div class="aa-card" style="flex-direction:row;align-items:center;gap:12px">
+        <div aria-hidden="true" style="width:56px;height:72px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-dim)">foto</div>
+        <div><strong>Exame de sangue</strong><div class="aa-dim">Foto guardada · 03/12/2026</div></div>
+      </div>
+      <div class="aa-card">
+        <h2>Digitar o resultado (opcional)</h2>
+        <label class="aa-campo">Nome do exame<span>Vitamina D</span></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label class="aa-campo">Resultado<span class="num">18</span></label>
+          <label class="aa-campo">Unidade<span>ng/mL</span></label>
+        </div>
+        <label class="aa-campo">Data da coleta<span>28/11/2026</span></label>
+        <a class="aa-bt w" href="#">+ Outro item deste exame</a>
+        <div>
+          <span class="aa-dim">Já digitados:</span>
+          <sc-for list="{{ itensExame }}" as="i" hint-placeholder-count="2"><div class="aa-lin"><span>{{ i.n }}</span><span class="num">{{ i.v }}</span></div></sc-for>
+        </div>
+      </div>
+      <p class="aa-dim" style="margin:0 4px">Fica marcado como "digitado por você", ao lado da foto. O app não diz se o valor está bom ou ruim: quem avalia é o profissional.</p>
+      <div style="display:flex;gap:8px"><a class="aa-bt" href="#" style="flex:1">Só guardar a foto</a><a class="aa-bt p" href="#" style="flex:1">Salvar</a></div>
+    </sc-if>
+
     <!-- ── PESQUISA da associação: uma pergunta por vez; resultado só somado ── -->
     <sc-if value="{{ v.pesquisa }}" hint-placeholder-val="{{ false }}">
       <div class="aa-card">
@@ -292,7 +347,7 @@ body{margin:0}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"tela":{"editor":"enum","options":["pin","hoje","mais","crise","linha","documentos","relatorio","carteirinha","conta","pesquisa"],"default":"hoje"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tela":{"editor":"enum","options":["pin","hoje","mais","crise","linha","documentos","exame","relatorio","carteirinha","conta","equipe","pesquisa"],"default":"hoje"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const h = window.React.createElement;
@@ -310,8 +365,8 @@ class Component extends DCLogic {
       carteirinha: ic([['rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }], ['circle', { cx: 9, cy: 11, r: 2 }], ['path', { d: 'M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2' }], ['path', { d: 'M15 10h3M15 14h3' }]]),
     };
 
-    const TITULOS = { pin: 'Digite seu PIN', hoje: 'Como está hoje, Maria?', mais: 'Hoje · mais perguntas', crise: 'Hoje', linha: 'Linha do tempo', documentos: 'Documentos', relatorio: 'Relatório', carteirinha: 'Carteirinha', conta: 'Minha conta', pesquisa: 'Pesquisa' };
-    const ABA = { hoje: 'hoje', mais: 'hoje', crise: 'hoje', pesquisa: 'hoje', linha: 'linha', documentos: 'documentos', relatorio: 'relatorio', carteirinha: 'carteirinha' };
+    const TITULOS = { pin: 'Digite seu PIN', hoje: 'Como está hoje, Maria?', mais: 'Hoje · mais perguntas', crise: 'Hoje', linha: 'Linha do tempo', documentos: 'Documentos', relatorio: 'Relatório', carteirinha: 'Carteirinha', conta: 'Minha conta', pesquisa: 'Pesquisa', equipe: 'Minha equipe de cuidado', exame: 'Resultado do exame' };
+    const ABA = { hoje: 'hoje', mais: 'hoje', crise: 'hoje', pesquisa: 'hoje', linha: 'linha', documentos: 'documentos', exame: 'documentos', relatorio: 'relatorio', carteirinha: 'carteirinha' };
     const v = { titulo: TITULOS[tela], sobre: tela === 'hoje' ? 'AGFESC Girassóis · quinta, 3 de dezembro' : 'AGFESC Girassóis', comAvatar: tela !== 'pin', comBarra: tela !== 'pin' };
     Object.keys(TITULOS).forEach((k) => { v[k] = k === tela; });
 
@@ -345,6 +400,10 @@ class Component extends DCLogic {
         ['Laudo médico com o CID M79.7', 'PDF · 15/08/2026'], ['Documento com foto', 'Foto · 15/08/2026'],
       ].map((d) => ({ titulo: d[0], det: d[1] })),
       tipos: ['Exame', 'Receita', 'Laudo', 'Atestado', 'Outro'],
+      // As 4 permissões da ADR 0474 D3 + "diário e remédios" (nova: o diário e a lista de remédios são do app do associado).
+      permissoes: [['Ver meus documentos', true], ['Ver as etapas do laudo', true], ['Ver a evolução da equipe', true], ['Escrever no meu plano de cuidado', true], ['Ver meu diário e meus remédios', false]].map((p) => ({ r: p[0], on: p[1] ? 'true' : 'false' })),
+      equipe: [['[FISIOTERAPEUTA] · Fisioterapia', 'Clínica Movimento · vê documentos e diário'], ['[PSICÓLOGA] · Psicologia', 'Consultório próprio · vê só as etapas do laudo']].map((e) => ({ n: e[0], d: e[1] })),
+      itensExame: [['Hemoglobina', '13,2 g/dL'], ['Ferritina', '45 ng/mL']].map((i) => ({ n: i[0], v: i[1] })),
       remedios: [['[REMÉDIO 1]', 'Desde 28/11 · da receita enviada'], ['[REMÉDIO 2]', 'Desde 10/08 · digitado por você']].map((r) => ({ n: r[0], d: r[1] })),
       resumo: [['Dias registrados', '22 de 30'], ['Dias com dor 7 ou mais', '9'], ['Dias de crise', '3'], ['Consultas lançadas', '2'], ['Documentos enviados', '3']].map((r) => ({ l: r[0], v: r[1] })),
       badgeAtiva: b('active', 'Ativa', 'success', 'documento'),
