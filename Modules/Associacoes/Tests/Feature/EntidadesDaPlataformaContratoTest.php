@@ -154,13 +154,13 @@ it('UC-ENT-02 · registrar contato grava em interno.contatos e a resposta sobe a
 it('UC-ENT-03 · próximo passo, oportunidades e documentos no formato do interno', function () {
     entPlatComo($this, $this->superadmin);
     $this->post("/associacoes/mapa/{$this->serrana}/proximo-passo", ['proximo_passo' => 'Ligar para a presidente'])->assertSessionHasNoErrors();
-    $this->post("/associacoes/mapa/{$this->serrana}/oportunidades", ['titulo' => 'Emenda do vereador', 'detalhe' => 'R$ 20 mil', 'situacao' => 'em_andamento'])->assertSessionHasNoErrors();
+    $this->post("/associacoes/mapa/{$this->serrana}/oportunidades", ['titulo' => 'Emenda do vereador', 'detalhe' => 'valor a confirmar com o gabinete', 'situacao' => 'em_andamento'])->assertSessionHasNoErrors();
     $this->post("/associacoes/mapa/{$this->serrana}/documentos", ['nome' => 'Estatuto', 'url' => 'https://exemplo.test/estatuto.pdf', 'tipo' => 'estatuto'])->assertSessionHasNoErrors();
     $this->post("/associacoes/mapa/{$this->serrana}/documentos", ['nome' => 'Sem link', 'url' => 'nao-e-link'])->assertSessionHasErrors('url');
 
     $int = entPlatInterno($this->serrana);
     expect($int['proxPasso'])->toBe('Ligar para a presidente')
-        ->and($int['oportunidades'][0])->toMatchArray(['titulo' => 'Emenda do vereador', 'detalhe' => 'R$ 20 mil', 'situacao' => 'em_andamento'])
+        ->and($int['oportunidades'][0])->toMatchArray(['titulo' => 'Emenda do vereador', 'detalhe' => 'valor a confirmar com o gabinete', 'situacao' => 'em_andamento'])
         ->and($int['documentos'])->toHaveCount(1)
         ->and($int['documentos'][0])->toHaveKeys(['tipo', 'nome', 'em', 'validade', 'url']);
 
