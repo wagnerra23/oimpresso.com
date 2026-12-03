@@ -16,15 +16,15 @@ related_us: [US-CLIN-006]
 
 | UC | O que defende | Peso | Teste |
 |---|---|---|---|
-| UC-CLINPLAT-01 | convites, aceites e clínicas ativas contam certo | must | `ClinicaComercialContratoTest` (C4-13) |
-| UC-CLINPLAT-02 | sem nome nem dado clínico; só o administrador | must | `ClinicaComercialContratoTest` (C4-13) |
+| UC-CLIIND-01 | convites, aceites e clínicas ativas contam certo | must | `ClinicaComercialContratoTest` (C4-13) |
+| UC-CLIIND-02 | sem nome nem dado clínico; só o administrador | must | `ClinicaComercialContratoTest` (C4-13) |
 
 ---
 
-## UC-CLINPLAT-01 · Números certos · `must`
+## UC-CLIIND-01 · Números certos · `must`
 - **Aceite:** Dado um convite aceito, um em aberto e uma clínica com atendimento · Quando o administrador abre o painel · Então os números sobem 2, 1, 1 e 1.
 - **Status: 🧪**
 
-## UC-CLINPLAT-02 · Sem ninguém exposto · `must`
+## UC-CLIIND-02 · Sem ninguém exposto · `must`
 - **Aceite:** Dado nomes e texto clínico gravados · Quando o painel abre · Então nenhum aparece, o serviço não toca coluna de nome, contato ou texto; quem não é administrador recebe 403.
 - **Status: 🧪**

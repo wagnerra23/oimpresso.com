@@ -24,6 +24,6 @@ com o paciente. O paciente escolhe o que cada profissional vê e pode tirar na h
 
 ## Pendências [a conferir]
 
-- Com o C3 no main, o teste `C4-02 · UC-CLINCAD-03` (conselho conferido pelo C3) roda; o E2E C4-08 roda no e2e-gate (fixture `c3=true`).
+- Com o C3 no main, o teste `C4-02 · UC-CLICAD-03` (conselho conferido pelo C3) roda; o E2E C4-08 roda no e2e-gate (fixture `c3=true`).
 - Preço do plano de gestão: sai do piloto (nunca inventado).
 - Profissional que já tem conta (C3) aceitando convite: o cadastro recusa o e-mail e o usuário repetidos e manda usar "Esqueci a senha"; falta o caminho de aceitar o convite com a conta que ele já tem.

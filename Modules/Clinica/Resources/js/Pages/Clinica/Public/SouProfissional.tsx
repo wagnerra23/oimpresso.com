@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /cadastro/profissional · /convite/profissional/{token}
 //   module: Clinica
-//   stories: US-CLIN-001 (UC-CLINCAD-01..05) · PR C4 (C4-01, C4-02, C4-12)
+//   stories: US-CLIN-001 (UC-CLICAD-01..05) · PR C4 (C4-01, C4-02, C4-12)
 //   permissao: pública (sem login)
 //
 // "Sou profissional": o profissional cria a clínica grátis, pelo site ou pelo convite do paciente.

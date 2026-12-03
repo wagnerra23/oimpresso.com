@@ -4,7 +4,7 @@ import { test, expect, devices, type Page } from '@playwright/test';
 // C4 · Clínica do profissional, indicada pelo paciente (ADR 0474) — o E2E da lista fechada (C4-08):
 // o paciente convida pelo celular, o profissional aceita, registra o primeiro atendimento e o
 // paciente vê a etapa atualizada. Contratos: MeusProfissionais.casos.md (UC-AMPROF-06) e
-// Clinica/Paciente.casos.md (UC-CLINPAC-06).
+// Clinica/Paciente.casos.md (UC-CLIPAC-06).
 //
 // Só roda no runner do CI, com o associado fictício do VisregClinicaC4Seeder. Sem o arquivo de
 // fixture, ou sem o C3 (conselho conferido, #11838) — sem ele ninguém escreve no prontuário —, se pula.
@@ -24,7 +24,7 @@ async function semRolagemLateral(page: Page): Promise<void> {
   expect(sobra).toBeLessThanOrEqual(1);
 }
 
-test('C4-08 · UC-AMPROF-06 · UC-CLINPAC-06 · paciente convida pelo celular, profissional aceita, registra o 1º atendimento e o paciente vê a etapa', async ({ page, browser }) => {
+test('C4-08 · UC-AMPROF-06 · UC-CLIPAC-06 · paciente convida pelo celular, profissional aceita, registra o 1º atendimento e o paciente vê a etapa', async ({ page, browser }) => {
   // Dois aparelhos e uma empresa nascendo no meio: mais que os 30 s padrão.
   test.setTimeout(90_000);
   const { token, pin } = fixture!;
