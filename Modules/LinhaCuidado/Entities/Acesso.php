@@ -26,6 +26,8 @@ class Acesso extends Model
         'plano_visto', 'plano_criado', 'plano_alterado',
         'membro_incluido', 'membro_saiu', 'coordenador_definido',
         'meta_criada', 'meta_alterada',
+        // Dossiê do paciente (ADR 0471): abrir o dossiê também fica no log.
+        'dossie_visto',
     ];
 
     public const UPDATED_AT = null;
