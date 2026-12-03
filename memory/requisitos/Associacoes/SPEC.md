@@ -2,13 +2,15 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "2.3"
+version: "2.4"
 last_updated: "2026-12-02"
+last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
   - "0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado"
   - "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464"
+  - "0472-entidades-da-plataforma-pesquisa-e-ativacao"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
 owner: [W]
@@ -302,6 +304,17 @@ Pedido de [W] em 2026-12-03 (lote 2, parte B). Protótipo PlatEntidadeDossie. Fa
 **DoD:** (1) dossiê da associação no visual aprovado (canvas AssocDossie): cabeçalho com etiquetas, faixa "Para que serve" e seis blocos com a origem do dado (Prontidão, Documentos e diretoria, Projetos e emendas, Finanças, Assembleias, Leis), feitos com o componente `Dossie` comum da US-ASSOC-023 (só ganhou `tranca` opcional e `origem` no cartão, compatíveis); PDF A4 pela impressão do navegador. (2) Telas vazias e de erro (canvas AssocVazios) em Painel, Associadas, Mensalidades, Assembleias, Documentos, Lembretes e portal: primeira vez com o próximo passo, busca/filtro sem resultado com limpar, sem permissão ("Esta área é da diretoria"), sem conta bancária e sem quórum. (3) Convocação (canvas AssocConvocar) com "Avisar as associadas por WhatsApp" — só monta a mensagem e o link wa.me para copiar/abrir; a tela diz que o envio automático não existe — e "Mostrar no portal da associada" (desligado, a assembleia some do portal e o "Vou participar" dá 404). (4) Regra da mensalidade (canvas AssocFicha) com "Conta que recebe" (conta do Financeiro da própria empresa; o "Marcar como pago" baixa nela, e volta para a primeira conta se ela for apagada) e "Gerar para novas associadas" (o cadastro já cria a assinatura; se o Financeiro recusar, o cadastro fica e a tela avisa). (5) Correção do MROSC no dossiê pela Lei 13.019, art. 33, V, a: Município 1 ano, Distrito Federal 2, Estado e União 3 (o Estado estava com 2).
 
 Pedido de [W] em 2026-12-03 (lote 2, parte C). ADR 0470 — a seção de consequências dela não muda (append-only); o registro desta entrega fica aqui. Migration aditiva `2026_12_03_000201` (colunas com padrão; assembleias antigas continuam no portal). Falta: "Compartilhar com parceiro" do canvas (precisa de link público do dossiê), "Importar planilha" no vazio de Associadas (não há importador de associadas), "Abrir 2ª chamada" (a ata já registra as duas chamadas) e o envio automático do WhatsApp (sem canal ligado).
+### US-ASSOC-027 · Plataforma · Entidades: prioridade de contato, pesquisa de nível e ativação — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-03 · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_03_000101_add_ativacao_to_assoc_mapa.php` · `Modules/Associacoes/Services/PrioridadeDaEntidade.php` · `Modules/Associacoes/Services/AlcanceMrosc.php` · `Modules/Associacoes/Services/PesquisaDeNivel.php` · `Modules/Associacoes/Services/EntidadesDaPlataforma.php` · `Modules/Associacoes/Services/AtivarEntidade.php` · `Modules/Associacoes/Services/ImportarPesquisaSc.php` · `Modules/Associacoes/Services/ImportarGerente.php` · `Modules/Associacoes/Console/ImportarPesquisaScCommand.php` · `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/DataController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Mapa.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Entidade.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/entidades.ts`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php` (UC-ENT-00..07, UC-MAPA-04..06) · `Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php` (UC-MAPA-02..03, UC-ENT-04)
+
+**DoD:** as 221 entidades de `assoc_mapa` (empresa da plataforma) em `/associacoes/mapa`, só superadmin, com coluna e ordenação por prioridade (SC +4, PR/RS +2; CNPJ +2; ≥ 1 ano +1, ≥ 3 anos +1; liderança +1; respondeu +4 ou enviada +1; homens +1; verificação +1) e fora da fila não-associações, núcleos, federação, as já na plataforma e as descartadas/"não contatar". Ficha `/associacoes/mapa/{id}` editável (dados, contatos e histórico, próximo passo, oportunidades, documentos por link), aba Pesquisa de nível (9 itens do nível 1, "Nível N · X de 9", data; MROSC art. 33 V a: 1 ano Município, 2 DF, 3 Estados e União, "pode pedir a partir de dd/mm/aaaa") e "Ativar como cliente" pelo `EmpresaDaAssociacao`, com confirmação e idempotente. Comando `associacoes:importar-pesquisa-sc {arquivo.csv}` (dry-run por padrão; grava com `--aplicar`). Tudo no `interno` no formato que o Dossiê da entidade lê; reimportar o Gerente não apaga.
+
+Pedido de [W] em 2026-12-02/03 (Lote 2, parte A). ADR 0472. Telas do canvas aprovado (PlatEntidades, PlatEntidadeFicha, PlatEntidadePesquisa, PlatEntidadeAtivar). Falta: pesos editáveis pela tela, upload de documento (hoje link) e envio do e-mail de convite (a presidente cria a senha pelo "Esqueci minha senha").
 
 ## Histórico
 
@@ -319,6 +332,7 @@ Pedido de [W] em 2026-12-03 (lote 2, parte C). ADR 0470 — a seção de consequ
 - 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
 - 2026-12-03 · v2.2 — US-ASSOC-028 done: dossiê da entidade antes de ser cliente (tela e PDF A4, só superadmin), no componente comum do Dossiê.
 - 2026-12-03 · v2.3 — US-ASSOC-029 done: dossiê da associação no visual aprovado, telas vazias, chaves da convocação (WhatsApp sem envio automático; portal), conta que recebe e gerar para novas associadas; MROSC corrigido (Estado e União 3 anos, DF 2).
+- 2026-12-03 · v2.4 — ADR 0472: US-ASSOC-027 done — Plataforma · Entidades (prioridade de contato, ficha, pesquisa de nível com MROSC, ativar como cliente, import da pesquisa SC).
 
 ## Referências
 
@@ -326,6 +340,7 @@ Pedido de [W] em 2026-12-03 (lote 2, parte C). ADR 0470 — a seção de consequ
 - [ADR 0463 — cada associação uma empresa; documentos e processos](../../decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md)
 - [ADR 0464 — cada associação uma empresa; a rede vê agregado](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md)
 - [ADR 0469 — sem papel de rede; a plataforma vê só o agregado](../../decisions/0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464.md)
+- [ADR 0472 — Plataforma · Entidades: prioridade, pesquisa de nível e ativação](../../decisions/0472-entidades-da-plataforma-pesquisa-e-ativacao.md)
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)

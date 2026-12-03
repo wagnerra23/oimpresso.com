@@ -127,6 +127,24 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         // Dossiê da entidade mapeada, antes de ser cliente (US-ASSOC-028): só o superadmin; tela e PDF A4.
         Route::get('mapa/{id}/dossie', [EntidadeDossieController::class, 'show'])->whereNumber('id')->name('mapa.dossie');
         Route::get('mapa/{id}/dossie.pdf', [EntidadeDossieController::class, 'pdf'])->whereNumber('id')->name('mapa.dossie.pdf');
+        // Plataforma · Entidades (ADR 0472 · US-ASSOC-027): ficha, pesquisa de nível e ativação. Só superadmin.
+        Route::post('mapa', [RedePrivadaController::class, 'novaEntidade'])->name('mapa.store');
+        Route::get('mapa/{id}', [RedePrivadaController::class, 'entidade'])->whereNumber('id')->name('mapa.entidade');
+        Route::get('mapa/{id}/{aba}', [RedePrivadaController::class, 'entidade'])->whereNumber('id')
+            ->where('aba', 'pesquisa|documentos|contatos|ativar')->name('mapa.entidade.aba');
+        Route::put('mapa/{id}', [RedePrivadaController::class, 'salvarEntidade'])->whereNumber('id')->name('mapa.update');
+        Route::post('mapa/{id}/proximo-passo', [RedePrivadaController::class, 'proximoPasso'])->whereNumber('id')->name('mapa.proximo-passo');
+        Route::post('mapa/{id}/oportunidades', [RedePrivadaController::class, 'oportunidade'])->whereNumber('id')->name('mapa.oportunidades.store');
+        Route::delete('mapa/{id}/oportunidades/{op}', [RedePrivadaController::class, 'tirarOportunidade'])->whereNumber('id')
+            ->where('op', '[a-z0-9]{1,20}')->name('mapa.oportunidades.destroy');
+        Route::post('mapa/{id}/contatos', [RedePrivadaController::class, 'contato'])->whereNumber('id')->name('mapa.contatos.store');
+        Route::post('mapa/{id}/documentos', [RedePrivadaController::class, 'documento'])->whereNumber('id')->name('mapa.documentos.store');
+        Route::delete('mapa/{id}/documentos/{doc}', [RedePrivadaController::class, 'tirarDocumento'])->whereNumber('id')
+            ->where('doc', '[a-z0-9]{1,20}')->name('mapa.documentos.destroy');
+        Route::post('mapa/{id}/pesquisa', [RedePrivadaController::class, 'pesquisa'])->whereNumber('id')->name('mapa.pesquisa');
+        Route::post('mapa/{id}/decisao', [RedePrivadaController::class, 'decisao'])->whereNumber('id')->name('mapa.decisao');
+        Route::post('mapa/{id}/tarefas', [RedePrivadaController::class, 'tarefaDaEntidade'])->whereNumber('id')->name('mapa.tarefas.store');
+        Route::post('mapa/{id}/ativar', [RedePrivadaController::class, 'ativar'])->whereNumber('id')->name('mapa.ativar');
         Route::post('tarefas/{id}', [RedePrivadaController::class, 'tarefa'])->whereNumber('id')->name('tarefas.feito');
     });
 

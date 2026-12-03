@@ -44,7 +44,7 @@ final class DossieDaEntidade
      */
     public const NIVEIS_PESQUISA = [
         ['titulo' => 'Nível 1 · apoio (MROSC)', 'itens' => [
-            'estatuto' => 'Estatuto registrado', 'ata_diretoria' => 'Ata de eleição atual', 'cnpj' => 'CNPJ ativo',
+            'estatuto' => 'Estatuto registrado', 'ata' => 'Ata de eleição atual', 'cnpj_ativo' => 'CNPJ ativo',
             'certidoes' => 'Certidões negativas em dia', 'balanco' => 'Balanço do último ano',
             'experiencia' => 'Experiência comprovada', 'cadastro_estadual' => 'Cadastro estadual',
             'conselho_saude' => 'Conselho Municipal de Saúde', 'conta_bancaria' => 'Conta bancária própria',

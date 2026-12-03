@@ -20,6 +20,8 @@ class AssociacoesServiceProvider extends ServiceProvider
             \Modules\Associacoes\Console\SemearRedeCommand::class,
             \Modules\Associacoes\Console\ImportarDocumentosCommand::class,
             \Modules\Associacoes\Console\DemoRedeCommand::class,
+            // Pesquisa das entidades da plataforma (ADR 0472 D6): dry-run por padrão.
+            \Modules\Associacoes\Console\ImportarPesquisaScCommand::class,
         ]);
     }
 
