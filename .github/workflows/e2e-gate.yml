@@ -186,6 +186,9 @@ jobs:
           # seeder do Ponto: acrescenta associacoes_module à MESMA assinatura ativa. Sem a área no
           # código (antes do #10880) não grava nada e o spec se pula.
           php artisan db:seed --class=Database\\Seeders\\VisregAssociacoesPortalSeeder --force
+          # PR C4: associado que convida o profissional + plano Grátis da clínica (e2e/c4-clinica-indicada).
+          # Depois do seeder acima. Sem o C3 no main, a fixture marca c3=false e o spec se pula.
+          php artisan db:seed --class=Database\\Seeders\\VisregClinicaC4Seeder --force
           # FSM da Oficina (oficina_mecanica_os) é per-business e o biz=1 nasce SÓ no
           # VisregTenantSeeder (acima) — sem este re-run, /fsm/start-pipeline responde 422
           # "Processo não cadastrado" e o UC-11 trava no gate (run 27275766546). Seeder

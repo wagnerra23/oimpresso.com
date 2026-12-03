@@ -4,16 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Associacoes\Services;
 
-use App\Business;
-use App\User;
-use App\Utils\BusinessUtil;
-use App\Utils\ModuleUtil;
+use App\Services\VivaFibro\NovaEmpresa;
 use Illuminate\Support\Facades\DB;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Superadmin\Entities\Package;
-use Modules\Superadmin\Http\Controllers\BaseController;
 use RuntimeException;
-use Spatie\Permission\Models\Permission;
 
 /**
  * Cada associação é uma empresa própria ([W] 2026-12-02 · ADR 0463 D1).
@@ -25,13 +20,13 @@ use Spatie\Permission\Models\Permission;
  *
  * Único caminho para CRIAR a empresa de uma associação (ADR 0464). O vínculo — `empresa_id`,
  * `vinculada_em` e a ficha própria na empresa nova — é gravado por {@see VinculoDaAssociacao},
- * o mesmo serviço da adesão por código e do vínculo direto do superadmin.
+ * o mesmo serviço da adesão por código e do vínculo direto do superadmin. A criação da empresa em si
+ * (dono, local, pacote) é {@see NovaEmpresa}, a mesma da clínica do profissional (ADR 0474 D1).
  */
 class EmpresaDaAssociacao
 {
     public function __construct(
-        private readonly BusinessUtil $businessUtil,
-        private readonly ModuleUtil $moduleUtil,
+        private readonly NovaEmpresa $novaEmpresa,
         private readonly VinculoDaAssociacao $vinculo,
     ) {}
 
@@ -53,48 +48,13 @@ class EmpresaDaAssociacao
         }
 
         $business = DB::transaction(function () use ($a, $dono, $criadoPor, $pacote) {
-            $user = User::create_user([
-                'surname' => '',
-                'first_name' => $dono['nome'],
-                'last_name' => '',
-                'username' => $dono['usuario'],
-                'email' => $dono['email'],
-                'password' => $dono['senha'],
-                'language' => 'pt',
-            ]);
-
-            // Sem o observer de assinatura automática do ERP: a associação assina só o pacote Associações.
-            /** @var Business $business */
-            $business = Business::withoutEvents(fn () => $this->businessUtil->createNewBusiness([
-                'name' => $a->nome,
-                'currency_id' => (int) (DB::table('currencies')->where('code', 'BRL')->value('id') ?? 1),
-                'time_zone' => 'America/Sao_Paulo',
-                'accounting_method' => 'fifo',
-                'fy_start_month' => 1,
-                'start_date' => now()->toDateString(),
-                'owner_id' => $user->id,
-                'created_by' => $criadoPor,
-                'tax_label_1' => 'CNPJ',
-                'tax_number_1' => $a->cnpj,
-                'enabled_modules' => [],
-            ]));
-
-            $user->business_id = $business->id;
-            $user->save();
-
-            $this->businessUtil->newBusinessDefaultResources($business->id, $user->id);
-            /** @var \App\BusinessLocation $local */
-            $local = $this->businessUtil->addLocation($business->id, [
-                'name' => $a->nome,
-                'country' => 'Brasil',
-                'state' => $a->uf ?: 'SC',
-                'city' => $a->cidade,
-                'zip_code' => '',
-                'landmark' => '',
-            ]);
-            Permission::create(['name' => 'location.'.$local->id]);
-
-            app(BaseController::class)->_add_subscription($business->id, $pacote, 'offline', null, $criadoPor, true);
+            $nova = $this->novaEmpresa->criar(
+                ['nome' => (string) $a->nome, 'documento' => $a->cnpj, 'uf' => $a->uf, 'cidade' => $a->cidade],
+                $dono,
+                $criadoPor,
+                $pacote,
+            );
+            $business = $nova['business'];
 
             // Vínculo + ficha própria na empresa nova: o mesmo caminho da adesão (ADR 0464).
             /** @var Associacao $ficha */
@@ -109,9 +69,7 @@ class EmpresaDaAssociacao
             return $business;
         });
 
-        if (config('app.env') !== 'demo') {
-            $this->moduleUtil->getModuleData('after_business_created', ['business' => $business]);
-        }
+        $this->novaEmpresa->depoisDeCriar($business);
 
         return (int) $business->id;
     }
@@ -135,8 +93,6 @@ class EmpresaDaAssociacao
 
     public static function pacoteAssociacoes(): ?Package
     {
-        return Package::active()->get()->first(
-            fn (Package $p) => ! empty(($p->custom_permissions ?? [])[AssociacoesAcesso::PACOTE])
-        );
+        return NovaEmpresa::pacoteCom(AssociacoesAcesso::PACOTE);
     }
 }

@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 30 |
+| US no SPEC | 31 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 15 |
-| Telas com `casos.md` | 15 |
-| UC declarados | 141 |
-| UC com teste que os cita | 141 |
+| Telas (.tsx) | 16 |
+| Telas com `casos.md` | 16 |
+| UC declarados | 147 |
+| UC com teste que os cita | 147 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -77,6 +77,12 @@ authority: generated
 | UC-AMB-15 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-AMB-16 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-AMB-17 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMPROF-01 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
+| UC-AMPROF-02 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
+| UC-AMPROF-03 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
+| UC-AMPROF-04 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
+| UC-AMPROF-05 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
+| UC-AMPROF-06 | Public/MeusProfissionais | 🧪 aguarda veredito da lane |
 | UC-ASSOC-00 | Index | 🧪 aguarda veredito da lane |
 | UC-ASSOC-01 | Index | 🧪 aguarda veredito da lane |
 | UC-ASSOC-02 | Index | 🧪 aguarda veredito da lane |

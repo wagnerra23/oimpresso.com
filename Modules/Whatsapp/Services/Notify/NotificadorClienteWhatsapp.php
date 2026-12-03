@@ -112,6 +112,57 @@ class NotificadorClienteWhatsapp
         return ResultadoNotificacao::Enviado;
     }
 
+    /**
+     * Aviso para um NÚMERO sem contato na empresa (ADR 0474 D2 · convite do paciente ao profissional).
+     * Mesmas travas de canal e celular; sem a de contato (não há) e sem a de opt-out (o número não é
+     * cliente; quem o deu foi o paciente). A conversa fica sem `contact_id`, pelo número.
+     */
+    public function notificarNumero(int $businessId, string $celular, string $nome, string $texto): ResultadoNotificacao
+    {
+        $ctx = ['business_id' => $businessId, 'evento' => 'convite'];
+        $canal = $this->resolverCanal($businessId, 'outbound_default');
+        if ($canal === null) {
+            Log::info('[whatsapp.notificador] sem canal ativo para o convite — skip', $ctx);
+
+            return ResultadoNotificacao::SemNumeroConfigurado;
+        }
+        $numero = self::numeroE164($celular);
+        if ($numero === null) {
+            Log::info('[whatsapp.notificador] convite sem celular válido — skip', $ctx);
+
+            return ResultadoNotificacao::SemCelular;
+        }
+
+        // SUPERADMIN: idem — conversa da empresa e do canal resolvidos acima, pelo número.
+        $conversa = Conversation::query()->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)->where('channel_id', $canal->id)
+            ->where('customer_external_id', $numero)->first()
+            ?? Conversation::query()->withoutGlobalScope(ScopeByBusiness::class)->create([
+                'business_id' => $businessId,
+                'channel_id' => $canal->id,
+                'contact_id' => null,
+                'customer_external_id' => $numero,
+                'contact_name' => mb_substr($nome !== '' ? $nome : $numero, 0, 120),
+                'status' => 'open',
+                'last_message_at' => now(),
+            ]);
+        $mensagem = Message::query()->create([
+            'business_id' => $businessId,
+            'conversation_id' => $conversa->id,
+            'direction' => Message::DIRECTION_OUTBOUND,
+            'provider' => $canal->type,
+            'type' => 'text',
+            'body' => $texto,
+            'status' => 'queued',
+            'sender_kind' => 'system',
+            'is_internal_note' => false,
+        ]);
+        $conversa->forceFill(['last_outbound_at' => now(), 'last_message_at' => now()])->save();
+        DespacharMensagemDoSistemaJob::dispatch($businessId, (int) $mensagem->id);
+
+        return ResultadoNotificacao::Enviado;
+    }
+
     /** Celular brasileiro sem DDI ganha 55; o resultado é o `customer_external_id` canônico ("+55…"). */
     public static function numeroE164(string $celular): ?string
     {

@@ -53,6 +53,8 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
 - **Pendente do T1:** contrato de operador LGPD (agora entre a plataforma e cada associação); seletor de empresa para quem atende duas
   associações (roadmap do plano VivaFibro).
 
+- **Meus profissionais (PR C4 · ADR 0474 · US-ASSOC-029):** na área do associado, ele convida o profissional que cuida dele (link único por WhatsApp ou e-mail), escolhe as 4 permissões de cada um, muda e revoga na hora e vê quem abriu o quê. A ficha da associação vê só o fato do que o profissional escreveu no plano.
+
 ## O que depende de [W]
 
 - C2: incluir `/associacoes/m/` e `/associacoes/carteirinha/` no intent-filter do app da Play (repositório `oimpresso-app`) e publicar; ligar `associacoes.avisos.ligado` quando quiser que os avisos saiam.
