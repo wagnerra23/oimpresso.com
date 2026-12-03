@@ -149,14 +149,14 @@ return [
 
     /*
      * Leitura das provas por OCR/IA (US-JURIDICO-016). O resultado é rascunho até o advogado conferir e nunca
-     * entra no dossiê sem conferência. Desligada: ligar manda o arquivo da prova (dado de saúde) ao provedor,
-     * e só vai a provedor listado em `provedores_sem_treino`. Ligar é decisão [W].
+     * entra no dossiê sem conferência. Ligada por decisão [W] em 2026-12-03: o arquivo da prova (dado de saúde)
+     * só vai a provedor listado em `provedores_sem_treino` — mesma lista do Fisio e do ServicoSocial.
      */
     'ocr' => [
-        'ligado' => false,
+        'ligado' => true,
         'provider' => null,
         'model' => null,
-        'provedores_sem_treino' => [],
+        'provedores_sem_treino' => ['anthropic', 'openai'],
         'max_paginas' => 10,
     ],
 
