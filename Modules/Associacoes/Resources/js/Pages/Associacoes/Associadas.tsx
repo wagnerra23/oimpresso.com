@@ -235,11 +235,6 @@ function NovaAssociada({ associacoes, termos, onClose }: { associacoes: Associac
                 </Select>
                 <Erro msg={erros.associacao_id} />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="assoc-entrou">Data de entrada</Label>
-                <Input id="assoc-entrou" type="date" max={hoje()} value={form.data.entrou_em} onChange={(e) => form.setData('entrou_em', e.target.value)} />
-                <Erro msg={erros.entrou_em} />
-              </div>
             </div>
           </Secao>
           <Secao titulo={associacoes.length === 1 ? '1 · Quem é' : '2 · Quem é'}>
@@ -271,6 +266,12 @@ function NovaAssociada({ associacoes, termos, onClose }: { associacoes: Associac
                 </div>
               </div>
             )}
+            {/* Fica junto de quem é a pessoa: com uma associação só, a seção 1 some e o erro da data não pode sumir com ela. */}
+            <div className="flex flex-col gap-1.5 sm:w-48">
+              <Label htmlFor="assoc-entrou">Data de entrada</Label>
+              <Input id="assoc-entrou" type="date" max={hoje()} value={form.data.entrou_em} onChange={(e) => form.setData('entrou_em', e.target.value)} />
+              <Erro msg={erros.entrou_em} />
+            </div>
           </Secao>
           <Secao titulo={associacoes.length === 1 ? '2 · O que a pessoa autoriza' : '3 · O que a pessoa autoriza'}>
             <p className="text-xs text-muted-foreground">Leia cada item para a pessoa. Ela pode mudar de ideia depois.</p>
@@ -554,6 +555,10 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
   const [autorizando, setAutorizando] = useState<Associada | null>(null);
   const [area, setArea] = useState<Associada | null>(null);
   const [carteirinha, setCarteirinha] = useState<Associada | null>(null);
+  // As associações chegam deferidas e somem por um instante a cada volta do servidor (ex.: erro de
+  // validação). Guardar a última lista mantém o formulário aberto, com o que a pessoa digitou e o erro.
+  const [opcoes, setOpcoes] = useState<AssociacaoOpcao[] | undefined>(associacoes);
+  if (associacoes && associacoes !== opcoes) setOpcoes(associacoes);
   const filtrar = (campo: 'associacao' | 'situacao' | 'mensalidade', valor: string) => {
     const f = { ...filtros, [campo]: valor };
     router.get('/associacoes/associadas', Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });
@@ -579,7 +584,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
       action={pode_editar ? (
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button asChild className="min-h-11"><Link href="/associacoes/associados/importar"><Upload className="size-4" aria-hidden="true" /> Importar associados</Link></Button>
-          <Button variant="outline" className="min-h-11" onClick={() => setCriando(true)} disabled={!associacoes}><Plus className="size-4" aria-hidden="true" /> Cadastrar um associado</Button>
+          <Button variant="outline" className="min-h-11" onClick={() => setCriando(true)} disabled={!opcoes}><Plus className="size-4" aria-hidden="true" /> Cadastrar um associado</Button>
         </div>
       ) : <p className="text-sm text-muted-foreground">Peça a quem cadastra na diretoria para incluir os associados.</p>}
     />
@@ -596,7 +601,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
           actions={pode_editar ? (
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" asChild className="min-h-11"><Link href="/associacoes/associados/importar"><Upload className="size-4" aria-hidden="true" /> Importar</Link></Button>
-              <Button className="min-h-11" onClick={() => setCriando(true)} disabled={!associacoes}><Plus className="size-4" aria-hidden="true" /> Cadastrar associado</Button>
+              <Button className="min-h-11" onClick={() => setCriando(true)} disabled={!opcoes}><Plus className="size-4" aria-hidden="true" /> Cadastrar associado</Button>
             </div>
           ) : undefined}
         />
@@ -661,7 +666,7 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
           </Deferred>
         </div>
       </div>
-      {criando && associacoes && <NovaAssociada associacoes={associacoes} termos={termos} onClose={() => setCriando(false)} />}
+      {criando && opcoes && <NovaAssociada associacoes={opcoes} termos={termos} onClose={() => setCriando(false)} />}
       {desligando && <Desligar associada={desligando} onClose={() => setDesligando(null)} />}
       {autorizando && <Autorizacoes associada={autorizando} termos={termos} onClose={() => setAutorizando(null)} />}
       {area && <AreaDaAssociada associada={area} onClose={() => setArea(null)} />}

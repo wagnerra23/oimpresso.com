@@ -125,9 +125,6 @@ class EspacoDaEmpresa
             return false;
         }
         $detalhes = $assinatura?->package_details;
-        if (is_string($detalhes)) {
-            $detalhes = json_decode($detalhes, true);
-        }
 
         return is_array($detalhes) && ! empty($detalhes[$flag]);
     }

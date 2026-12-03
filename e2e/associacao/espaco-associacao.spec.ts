@@ -18,7 +18,8 @@ const CELULAR = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
 const GRADE = 'test-results/u1-grade';
 
-test.use({ storageState: { cookies: [], origins: [] }, locale: 'pt-BR' });
+// Fuso da diretoria (Brasil): a data de entrada padrão do cadastro é o dia de hoje dela, o mesmo do servidor.
+test.use({ storageState: { cookies: [], origins: [] }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 test.skip(fixture === null, 'sem as associações fictícias do VisregEspacoAssociacaoSeeder');
 // Os testes da associação vazia mudam o estado dela (cadastro, importação): ordem fixa.
 test.describe.configure({ mode: 'serial' });
