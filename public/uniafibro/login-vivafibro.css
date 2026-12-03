@@ -32,9 +32,9 @@
 .vfl-sucesso{background:#ECFDF3;border-color:#A6E9C1;color:#065F46}
 .vfl-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 28px}
 .vfl-lembrar{display:flex;align-items:center;gap:10px;font-size:.9375rem;color:#1B1530;cursor:pointer}
-.vfl-lembrar .vfl-check{width:18px;height:18px;border-radius:5px;border:1.5px solid #B9B2CC;background:#fff;margin:0}
-.vfl-lembrar .vfl-check[data-state=checked]{background:#42307D;border-color:#42307D;color:#fff}
-.vfl-lembrar .vfl-check:focus-visible{outline:2px solid #42307D;outline-offset:2px}
+.vfl .vfl-check{width:18px;height:18px;border-radius:5px;border:1.5px solid #B9B2CC;background:#fff;margin:0}
+.vfl .vfl-check[data-state=checked]{background:#42307D;border-color:#42307D;color:#fff}
+.vfl .vfl-check:focus-visible{outline:2px solid #42307D;outline-offset:2px}
 .vfl-link{font-size:.9375rem;font-weight:600;color:#42307D;text-decoration:none}
 .vfl-link:hover{text-decoration:underline}
 .vfl-botao{width:100%;height:56px;border:0;border-radius:14px;background:#42307D;color:#fff;font:inherit;font-size:1.0625rem;font-weight:700;cursor:pointer;transition:background .15s,transform .05s}
