@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-12-03"
 owners: [W]
 status: rascunho
-status_nota: "PR C4: US-CLIN-001 a 006 construídas; o teste do conselho real e o E2E pulam até o C3 (#11838) entrar."
+status_nota: "PR C4: US-CLIN-001 a 006 construídas; o conselho conferido usa o serviço do C3 (#11838, já no main)."
 type: spec
 scope: clínica do profissional indicada pelo paciente
 pii: false

@@ -36,7 +36,7 @@ related_us: [US-CLIN-001]
 
 ## UC-CLINCAD-03 · Conselho conferido · `must`
 - **Aceite:** Dado o número do conselho informado · Quando a clínica nasce · Então o registro é conferido pelo C3 e só dá escrita na profissão daquele conselho.
-- **Status: 🧪** (pula até o C3 #11838 entrar no main)
+- **Status: 🧪**
 
 ## UC-CLINCAD-04 · Sou profissional pelo site · `must`
 - **Aceite:** Dado um visitante · Quando cria a clínica sem convite · Então ela nasce no Grátis, nenhuma cobrança é criada e os planos pagos aparecem "em breve", sem valor em reais.
