@@ -7,6 +7,7 @@ use Modules\Associacoes\Http\Controllers\MensalidadesController;
 use Modules\Associacoes\Http\Controllers\AssociacoesController;
 use Modules\Associacoes\Http\Controllers\DocumentosAssociacaoController;
 use Modules\Associacoes\Http\Controllers\DossieController;
+use Modules\Associacoes\Http\Controllers\EntidadeDossieController;
 use Modules\Associacoes\Http\Controllers\RedePrivadaController;
 use Modules\Associacoes\Http\Controllers\EmpresasDaRedeController;
 use Modules\Associacoes\Http\Controllers\AssociadasController;
@@ -123,6 +124,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
         Route::get('mapa', [RedePrivadaController::class, 'mapa'])->name('mapa');
         Route::post('mapa/importar', [RedePrivadaController::class, 'importar'])->name('mapa.importar');
+        // Dossiê da entidade mapeada, antes de ser cliente (US-ASSOC-028): só o superadmin; tela e PDF A4.
+        Route::get('mapa/{id}/dossie', [EntidadeDossieController::class, 'show'])->whereNumber('id')->name('mapa.dossie');
+        Route::get('mapa/{id}/dossie.pdf', [EntidadeDossieController::class, 'pdf'])->whereNumber('id')->name('mapa.dossie.pdf');
         Route::post('tarefas/{id}', [RedePrivadaController::class, 'tarefa'])->whereNumber('id')->name('tarefas.feito');
     });
 

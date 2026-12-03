@@ -280,6 +280,18 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, Ass
 
 Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
 
+### US-ASSOC-028 · Dossiê da entidade antes de ser cliente — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-03 · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/DossieDaEntidade.php` · `Modules/Associacoes/Http/Controllers/EntidadeDossieController.php` · `Modules/Associacoes/Routes/web.php` · `Modules/Associacoes/Resources/views/pdf/dossie-entidade.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/EntidadeDossie.tsx` · `resources/js/Components/shared/Dossie.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php` (UC-ENTDOS-00..07)
+
+**DoD:** `/associacoes/mapa/{id}/dossie` (rota `associacoes.mapa.dossie`) e `/associacoes/mapa/{id}/dossie.pdf` (DomPDF, A4) mostram, para uma entidade do mapeamento (`assoc_mapa`) que ainda não é cliente, o mesmo Dossiê das associações — peças comuns de `@/Components/shared/Dossie`, cada bloco com a origem do dado, "Levar para a conversa" (copia um resumo em texto) e "Baixar PDF (A4)". Blocos: Prontidão (catálogo de oportunidades × documentos anexados; prazos do MROSC, Lei 13.019/2014 art. 33, V, a: 1 ano Municípios, 2 DF, 3 Estados e União, com "a partir de dd/mm/aaaa"), Documentos e liderança, Oportunidades mapeadas (contagem = itens anotados), Pesquisa de nível (lê `interno.pesquisa`, armazenamento da ADR 0472; sem pesquisa, vazio), Contatos (histórico e próximo passo) e Leis que se aplicam (`BibliotecaDeLeis`). O `DossieDaEntidade` é puro e tolera `publico`/`interno` ausentes ou quebrados. Só o superadmin; linha de outra empresa responde 404 (ADR 0093). Quando já existe ficha com o mesmo CNPJ, aponta para o dossiê da associação.
+
+Pedido de [W] em 2026-12-03 (lote 2, parte B). Protótipo PlatEntidadeDossie. Falta: o link "Dossiê" na ficha da entidade (lote 2, parte A).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -294,6 +306,7 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
 - 2026-12-02 · v2.0 — lote T2 (ADR 0469): sem papel de rede. US-ASSOC-026 done — painel da plataforma só superadmin (agregado sem nome nem dado clínico), `associacoes.rede`, adesão por código e `visivel_rede` retirados, marca de acesso da plataforma nos registros clínicos, grupo do sidebar ASSOCIAÇÃO. US-ASSOC-004 vira "Painel da associação"; US-ASSOC-006 ajustada.
 - 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
+- 2026-12-03 · v2.1 — US-ASSOC-028 done: dossiê da entidade antes de ser cliente (tela e PDF A4, só superadmin), no componente comum do Dossiê.
 
 ## Referências
 

@@ -926,6 +926,8 @@ jobs:
         # Associacoes/AssociacoesGestaoTelasContratoTest (UC-ASSOCM-00..06, UC-ASSOCL-00..02, UC-ASSOCD-00..04, UC-ASSOCG-09..10),
         # Associacoes/AssociacoesAssembleiasContratoTest (US-ASSOC-025 · UC-ASSOCG-00..07: presença, quórum, ata em PDF)
         # e Captacao/CaptacaoGestaoProjetoContratoTest (US-CAPT-009 · MROSC, etapas, exigências; 99 → 404).
+        # ENTRA 2026-12-03 — lote 2B: Associacoes/AssociacoesDossieDaEntidadeContratoTest (US-ASSOC-028 ·
+        # UC-ENTDOS-00..07: dossiê da entidade do mapeamento só para o superadmin, 99 → 404, MROSC, PDF A4).
         #
         # ENTRA 2026-11-16 — Superadmin/SubscriptionConfirmContratoTest (UC-SACF-01..07): o confirm
         # só cria assinatura com gateway configurado; GET → 405; offline nasce `waiting`; pacote
@@ -949,6 +951,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesEsquemaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php \
