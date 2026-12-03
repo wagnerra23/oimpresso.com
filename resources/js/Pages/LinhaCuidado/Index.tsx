@@ -14,6 +14,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Search } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
+import LinkDoPaciente from '@/Components/shared/LinkDoPaciente';
 import { PageHeader } from '@/Components/PageHeader';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -42,7 +43,9 @@ const COLUNAS: ColumnDef<LinhaPlano, unknown>[] = [
     header: 'Paciente',
     cell: ({ row: { original: p } }) => (
       <>
-        <span className="block font-medium">{p.paciente}</span>
+        {p.paciente_id
+          ? <LinkDoPaciente id={p.paciente_id} padrao={null} className="block font-medium">{p.paciente}</LinkDoPaciente>
+          : <span className="block font-medium">{p.paciente}</span>}
         <span className="block text-xs text-muted-foreground">{p.titulo}</span>
       </>
     ),

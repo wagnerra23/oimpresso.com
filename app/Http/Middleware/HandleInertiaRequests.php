@@ -157,10 +157,17 @@ class HandleInertiaRequests extends Middleware
                 // shortcut some do topo. Lazy: só computa quando a página
                 // pede `shell.shortcuts`. Espelha padrão Cockpit do
                 // `prototipo-ui/_cowork-export-2026-05-15/data.jsx`.
-                'shortcuts' => fn () => $user && $businessId ? $this->sidebarShortcuts((int) $businessId) : null,
+                // ADR 0475 (U1): no espaço da associação os atalhos de ERP não aparecem — decidido pelo
+                // usuário (a empresa dele), porque no 1º pedido depois do login a sessão ainda não tem empresa.
+                'shortcuts' => fn () => $user && app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user) !== null
+                    ? ['ia' => false, 'tarefas' => false, 'atendimento' => false]
+                    : ($user && $businessId ? $this->sidebarShortcuts((int) $businessId) : null),
                 // Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Só aparece quando a
                 // empresa tem o VozDoCliente e o usuário pode relatar — ver vozDoClienteAtivo().
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
+                // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
+                // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
+                'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
             ],
             // Tier da Jana (`jana.pro`) — lazy, só computa quando a Page pede.
             //
@@ -521,6 +528,7 @@ class HandleInertiaRequests extends Middleware
     protected function sidebarShortcuts(int $businessId): array
     {
         $shortcuts = ['ia' => true, 'tarefas' => true, 'atendimento' => true];
+
 
         $moduleUtil = new \App\Utils\ModuleUtil();
 

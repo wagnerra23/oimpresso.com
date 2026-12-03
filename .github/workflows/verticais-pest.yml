@@ -951,6 +951,10 @@ jobs:
         # interno do Gerente no formato novo sem apagar o legado, ligação ficha↔mapa, leis, simulação por padrão;
         # UC-ASSOCX-03..04: dados do Gerente no dossiê, associação sem obs/contatos/prioridade).
         #
+        # ENTRA 2026-12-03 — PR U1 (espaço da associação): Associacoes/EspacoDaAssociacaoU1ContratoTest (U1-01..04, U1-06,
+        # U1-07: espaço da associação no menu e na URL, Início com 5 blocos, 4 passos que marcam sozinhos,
+        # importar 200 associados < 1 min com duplicados na prévia, ficha única com 6 abas; 98 × 99).
+        #
         # ENTRA 2026-11-16 — Superadmin/SubscriptionConfirmContratoTest (UC-SACF-01..07): o confirm
         # só cria assinatura com gateway configurado; GET → 405; offline nasce `waiting`; pacote
         # privado ou inexistente não assina; sem permissão 403.
@@ -986,6 +990,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
             Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php \
             Modules/Associacoes/Tests/Feature/SemearRedeCommandTest.php \

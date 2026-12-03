@@ -12,6 +12,7 @@ contains:
   - "Mural de discussão de caso"
   - "Consentimento LGPD da linha de cuidado e log de todo acesso"
   - "Painel de evolução, linha do tempo e painel da carteira"
+  - "DossieController + DossieDoPaciente — dossiê do paciente em /linha-cuidado/pacientes/{id}: plano, documentos, remédios e pedidos de direitos com a origem de cada dado (ADR 0466 lote N3 · ADR 0471)"
   - "Profissional em várias associações — convite (VinculoProfissional · ProfissionaisController), seletor de empresa (EmpresasDoProfissional · EmpresasDoProfissionalController) e corte imediato do vínculo removido (ADR 0472)"
   - "Registro do conselho conferido — serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
   - "Assinatura ICP-Brasil de documento clínico — serviço único AssinaturaDeDocumento (AssinaturasController), contrato AssinadorIcpBrasil por fornecedor, hash e versão, nunca o texto clínico (ADR 0472)"

@@ -254,7 +254,7 @@ it('UC-ASSOCI-19 · com "Gerar para novas associadas" ligado, a associada cadast
 it('UC-ASSOCI-20 · sem associada, a lista vem vazia e a tela mostra primeira vez ou filtro sem resultado', function () {
     agccComo($this, $this->editor99);
     expect(agccProps($this, '/associacoes/associadas', 'Associacoes/Associadas', 'associadas')['associadas'])->toBe([]);
-    expect(agccTela('Associadas.tsx'))->toContain('VazioPrimeiraVez')->toContain('VazioSemResultado')->toContain('Limpar filtros');
+    expect(agccTela('Associadas.tsx'))->toContain('VazioPrimeiraVez')->toContain('VazioSemResultado')->toContain('Ver todos os associados'); // rótulo do U1 (UC-ASSOCI-20 unido)
 });
 
 // ── Assembleias: chaves da convocação ──────────────────────────────────────

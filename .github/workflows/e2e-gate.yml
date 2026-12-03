@@ -186,6 +186,9 @@ jobs:
           # seeder do Ponto: acrescenta associacoes_module à MESMA assinatura ativa. Sem a área no
           # código (antes do #10880) não grava nada e o spec se pula.
           php artisan db:seed --class=Database\\Seeders\\VisregAssociacoesPortalSeeder --force
+          # PR U1 (espaço da associação): duas associações fictícias (97 com dados, 96 vazia) no espaço da associação,
+          # para e2e/associacao (celular 390 px, cronômetro do cadastro e da importação, axe e a grade de telas).
+          php artisan db:seed --class=Database\\Seeders\\VisregEspacoAssociacaoSeeder --force
           # PR C4: associado que convida o profissional + plano Grátis da clínica (e2e/c4-clinica-indicada).
           # Depois do seeder acima. Sem o C3 no main, a fixture marca c3=false e o spec se pula.
           php artisan db:seed --class=Database\\Seeders\\VisregClinicaC4Seeder --force
@@ -234,6 +237,16 @@ jobs:
         with:
           name: casos-test-results
           path: scripts/casos-test-results.json
+          retention-days: 14
+
+      # PR U1 (U1-10): a grade de telas da associação (desktop e celular) que o spec grava a cada run.
+      - name: Upload grade de telas da associação (U1-10)
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: u1-grade-telas
+          path: test-results/u1-grade/
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Upload trace/report + serve log on failure

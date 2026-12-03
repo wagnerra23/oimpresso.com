@@ -51,6 +51,8 @@ export interface LinhaPlano {
   id: number;
   titulo: string;
   paciente: string;
+  /** PR U1: abre a ficha única do associado no espaço da associação. */
+  paciente_id?: number;
   linha: string;
   situacao: string;
   inicio: string;

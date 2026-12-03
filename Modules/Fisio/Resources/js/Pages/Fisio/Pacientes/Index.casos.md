@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: paciente é um contact — duplicar cadastro parte o histórico em dois; meta semanal inválida quebra a adesão; paciente de outra clínica na lista é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioPacienteCrudTest, FisioMultiTenantTest e FisioModuloVisibilidadeTest."
 related_us: []
 ---
@@ -18,6 +18,8 @@ related_us: []
 > semana. Dados, busca, filtro e cadastro são os mesmos; o UC-FPI-20 continua valendo (o responsável agora é coluna).
 
 > **Âncora:** ADR 0437 §4 (paciente é contact) e handoff F1 (T-02, T-05). Padrão de tela PT-01 Lista. Os UCs não derivam do `.tsx`.
+>
+> **PR U1 (2026-12-03, UC-PAC-06):** no espaço da associação (`shell.espaco = associacao`) o nome do paciente abre a ficha única do associado (`/associacoes/associados/do-paciente/{id}`). Fora do espaço, o nome segue abrindo a ficha do Fisio.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 
