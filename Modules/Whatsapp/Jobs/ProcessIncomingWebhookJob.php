@@ -42,7 +42,7 @@ use Modules\Whatsapp\Events\WhatsappMessageReceived;
  * @see memory/requisitos/Whatsapp/SPEC.md US-WA-011, US-WA-040
  * @see memory/requisitos/Whatsapp/ARCHITECTURE.md §3.2
  */
-class ProcessIncomingWebhookJob implements ShouldQueue
+class ProcessIncomingWebhookJob implements ShouldQueue, \Illuminate\Contracts\Queue\ShouldBeEncrypted
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -194,6 +194,12 @@ class ProcessIncomingWebhookJob implements ShouldQueue
         // nosso próprio composer) entra como outbound/sent/human; senão inbound.
         $fromMe = (bool) ($msg['from_me'] ?? false);
         $direction = $fromMe ? 'outbound' : 'inbound';
+        // E1 · ADR 0478: eco "enviado por mim" de mensagem sigilosa (PIN) do sistema — corpo
+        // mascarado e sem o payload bruto.
+        if ($fromMe && ($mascarado = \Modules\Whatsapp\Services\Notify\EcoSigiloso::mascarar((int) $this->businessId, isset($msg['body']) ? (string) $msg['body'] : null)) !== null) {
+            $msg['body'] = $mascarado;
+            $msg['raw'] = ['eco_sigiloso' => true];
+        }
 
         // Defense-in-depth — customer_external_id é NOT NULL no schema, parte da
         // UNIQUE conv_biz_ch_ext_uniq (business_id, channel_id, customer_external_id).

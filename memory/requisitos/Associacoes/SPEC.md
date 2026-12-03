@@ -2,7 +2,7 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "2.7"
+version: "2.9"
 last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:
@@ -14,6 +14,7 @@ related_adrs:
   - "0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
+  - "0478-laudo-rascunho-ia-revisao-obrigatoria-e-agenda-integrada"
 owner: [W]
 ---
 
@@ -367,6 +368,21 @@ o quê"; o Associacoes entrega ao NucleoPaciente só etapas e documentos (`Fonte
 associação vê só o fato do que o profissional escreveu no plano. Casos:
 `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.casos.md` (UC-AMPROF-01..06).
 
+### US-ASSOC-034 · Cadastro em 30 segundos pelo link e QR da associação (PR E1) — **P0**
+
+> owner: wagner · priority: p0 · status: done · type: story · fase: Encantar e vender · ADR 0478
+
+**Implementado em:** `Modules/Associacoes/Services/CadastroPeloLink.php` · `Modules/Associacoes/Jobs/ProcessarCadastroPeloLink.php` · `Modules/Associacoes/Database/Migrations/2026_12_03_100002_create_assoc_cadastros_pendentes.php` · `app/Contracts/Atendimento/AvisaClienteWhatsappSigiloso.php` · `app/Services/Pessoa/CelularDoContato.php` · `Modules/Associacoes/Services/EtapaDoLaudoDaAssociada.php` · `Modules/Associacoes/Http/Controllers/CadastroPeloLinkController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Cadastro.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/CadastroPeloLink.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php` (UC-ACAD-01..06, UC-ACQ-01..02, UC-FPRP-04) · `e2e/vivafibro-e1-encantar.spec.ts` (E1-01)
+
+**Objetivo:** a pessoa aponta o celular para o QR da associação e chega ao "Recebemos" em até 30 s; confirma pelo WhatsApp do número com o PIN, marcando os aceites, vira associada e recebe o acesso à área; a mesma pessoa não vira dois contatos e associação, clínica e direitos leem a mesma ficha.
+
+**DoD:**
+- E1-01 · `Associacoes/Public/Cadastro` (UC-ACAD-01..04) e cartaz `Associacoes/CadastroPeloLink` (UC-ACQ-01..02); E2E no celular com cronômetro ≤ 30 s até o "Recebemos". Número novo também passa pela confirmação: o POST não cria contato — grava o pedido pendente com nome, cidade e celular cifrados e manda o link pelo `EnviaConviteWhatsappSigiloso`; contato (com o nome do pedido confirmado), associada e aceites nascem na confirmação com o PIN; 5 por hora por IP e 100 por dia por associação (UC-ACAD-02).
+- E1-02 · `App\Services\Pessoa\CelularDoContato` (UC-ACAD-05..06): uma pessoa, um contato — o cadastro acha o contato que já existe pelo celular e não cria outro (a ficha única do associado é a `FichaDoAssociado` do U1); o celular é comparado como número nacional (sem DDI 55, com/sem nono dígito). Privacidade (LGPD): o POST só valida e enfileira `ProcessarCadastroPeloLink` (payload cifrado) e responde sempre o mesmo ("Recebemos…", situação `recebido` + o primeiro nome digitado) para celular novo, ficha existente ou associada antiga — sem PIN, link, nome da ficha ou "já faz parte" na tela, nas props, no status ou no tempo. O link + PIN vão só pelo `AvisaClienteWhatsappSigiloso` para o número da ficha (a conversa gravada guarda "PIN ••••"); 1 emissão a cada 10 min e 3 por dia por empresa + número, sem reemitir link vivo recente; sem canal, nada é emitido (associada antiga: a associação entrega pelo botão "Área"; pedido novo: fica pendente e a associação cadastra pela tela de associadas). Quem ainda não é associada — número novo ou ficha que já existe — vira pedido pendente (`assoc_cadastros_pendentes`) e recebe o link `/associacoes/confirmar/{token}` + PIN no WhatsApp do número; o POST não cria associada, não grava aceite e não completa ficha existente; a associada e os aceites (marcados pela dona) nascem só na confirmação com o PIN (5 erros travam 30 min; na 3ª trava o pedido deixa de valer; vence em 48 h). Limite, busca e criação sob lock por empresa + número canônico.
+- E1-07 · `EtapaDoLaudoDaAssociada` implementa `App\Contracts\Saude\EtapaDoLaudo` (pedido da carteirinha só avança).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -390,6 +406,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 - 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 - 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
+- 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 
 ## Referências
 

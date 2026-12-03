@@ -3,6 +3,7 @@ module: Captacao
 purpose: "Projetos de captação de recursos de ONGs e associações (primeira: Uniafibro-SC e associações-membro): fontes (edital, lei de incentivo, fundo, doação, parceria, voluntariado), projetos com proponente, aportes recebidos e comprovantes de despesa para prestação de contas. Decidido pela ADR 0452 em 2026-11-14."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "RubricaTecnologiaController — rubrica de tecnologia pela tabela de preços aprovada e proposta em PDF (E1-08 · ADR 0478)"
   - "DataController"
   - "InstallController"
   - "CaptacaoAcesso + CaptacaoLiberado — regra única de acesso: pacote captacao_module e permissão captacao.access — ADR 0452 D1"
@@ -77,3 +78,8 @@ do `Modules/Financeiro` (opcional, atrás de flag). O módulo não lê tabela de
 
 - [SPEC](SPEC.md) · [BRIEFING](BRIEFING.md)
 - [ADR 0452](../../decisions/0452-captacao-projetos-de-captacao-de-recursos.md) · [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
+
+## E1 · Encantar e vender (ADR 0478 · PR E1)
+
+- Dentro: o que a US do PR E1 deste módulo descreve no SPEC — a rubrica de tecnologia do edital orçada só pela tabela de preços aprovada.
+- Fora: preço digitado, IA que conclua ou assine, qualquer dado real nos testes e telas.

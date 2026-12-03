@@ -49,6 +49,12 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('documentos/{id}', [CasoController::class, 'atualizarDocumento'])->whereNumber('id')->name('documentos.update');
         Route::post('documentos/{id}/assinatura', [CasoController::class, 'assinarDocumento'])->whereNumber('id')->name('documentos.assinar');
 
+        // ── E1-04 · rascunho da Jana na seção (ADR 0478): gerar, usar, revisei e descartar ──
+        Route::post('laudos/{id}/secoes/{secao}/jana', [\Modules\ServicoSocial\Http\Controllers\RascunhoJanaController::class, 'gerar'])->whereNumber(['id', 'secao'])->name('jana.gerar');
+        Route::post('laudos/{id}/secoes/{secao}/jana/{rascunho}/usar', [\Modules\ServicoSocial\Http\Controllers\RascunhoJanaController::class, 'usar'])->whereNumber(['id', 'secao', 'rascunho'])->name('jana.usar');
+        Route::post('laudos/{id}/secoes/{secao}/jana/{rascunho}/revisei', [\Modules\ServicoSocial\Http\Controllers\RascunhoJanaController::class, 'revisei'])->whereNumber(['id', 'secao', 'rascunho'])->name('jana.revisei');
+        Route::post('laudos/{id}/secoes/{secao}/jana/{rascunho}/descartar', [\Modules\ServicoSocial\Http\Controllers\RascunhoJanaController::class, 'descartar'])->whereNumber(['id', 'secao', 'rascunho'])->name('jana.descartar');
+
         // ── US-SS-004 · checklist de direitos (próximo PR) ──
 
         // ── US-SS-005 · ficha socioeconômica CadÚnico (próximo PR) ──

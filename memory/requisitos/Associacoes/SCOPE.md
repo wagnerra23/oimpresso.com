@@ -3,6 +3,7 @@ module: Associacoes
 purpose: "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e o painel da plataforma. Desde a ADR 0464 (2026-12-02) cada associação é uma empresa própria; desde a ADR 0469 (mesmo dia) não existe papel de rede: só a plataforma (superadmin) vê o agregado, sem nome de pessoa nem dado clínico, e o detalhe só entrando na empresa da associação, com registro de acesso."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "CadastroPeloLinkController — cadastro em 30 s pelo link/QR da associação e o cartaz com QR (E1-01 · ADR 0478)"
   - "DataController"
   - "InstallController"
   - "PortalProfissionaisController — \"Meus profissionais\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
@@ -86,3 +87,8 @@ lê, só para o superadmin, e só contagem (ADR 0464 D4 · ADR 0469).
 
 - [SPEC](SPEC.md) · [BRIEFING](BRIEFING.md)
 - [ADR 0451](../../decisions/0451-associacoes-rede-uniafibro-area-de-membros.md) · [ADR 0464](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md) · [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
+
+## E1 · Encantar e vender (ADR 0478 · PR E1)
+
+- Dentro: o que a US do PR E1 deste módulo descreve no SPEC — dado entra uma vez, tudo anda sozinho, a IA só no rascunho com revisão.
+- Fora: preço digitado, IA que conclua ou assine, qualquer dado real nos testes e telas.

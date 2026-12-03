@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 32 |
+| US no SPEC | 33 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 18 |
-| Telas com `casos.md` | 18 |
-| UC declarados | 161 |
-| UC com teste que os cita | 161 |
+| Telas (.tsx) | 20 |
+| Telas com `casos.md` | 20 |
+| UC declarados | 169 |
+| UC com teste que os cita | 169 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -60,6 +60,14 @@ authority: generated
 
 | UC | Tela | Status |
 |---|---|---|
+| UC-ACAD-01 | Public/Cadastro | 🧪 aguarda veredito da lane |
+| UC-ACAD-02 | Public/Cadastro | 🧪 aguarda veredito da lane |
+| UC-ACAD-03 | Public/Cadastro | 🧪 aguarda veredito da lane |
+| UC-ACAD-04 | Public/Cadastro | 🧪 aguarda veredito da lane |
+| UC-ACAD-05 | Public/Cadastro | 🧪 aguarda veredito da lane |
+| UC-ACAD-06 | Public/Cadastro | 🧪 aguarda veredito da lane |
+| UC-ACQ-01 | CadastroPeloLink | 🧪 aguarda veredito da lane |
+| UC-ACQ-02 | CadastroPeloLink | 🧪 aguarda veredito da lane |
 | UC-AMB-01 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-AMB-02 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-AMB-03 | Public/Membro | 🧪 aguarda veredito da lane |

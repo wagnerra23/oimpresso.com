@@ -5,9 +5,9 @@ irmaos: Confirmacao.charter.md (lei) · Confirmacao.tsx (tela) · Modules/Fisio/
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: falta sem aviso custa a sessão da clínica e a vaga de quem está na lista de espera. A resposta tem de sair num toque, sem PIN, e não pode desmarcar fora do prazo nem expor dado de saúde.
 owner: wagner
-last_run: "2026-11-23"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — FisioConfirmacaoConsultaTest entra na lane Verticais (MySQL) neste PR."
-related_us: [US-FISIO-017]
+related_us: [US-FISIO-017, US-FISIO-100]
 ---
 
 # Casos de Uso & Aceite — Fisio · Confirmar consulta (`/fisio/consulta/{consulta}`)
@@ -26,6 +26,8 @@ related_us: [US-FISIO-017]
 | UC-FCF-04 | abrir só mostra; link sem assinatura, adulterado ou sem pacote não abre | must | `FisioConfirmacaoConsultaTest` |
 | UC-FCF-05 | "Confirmo" confirma pelo WhatsApp, sem efeito na 2ª vez | must | `FisioConfirmacaoConsultaTest` |
 | UC-FCF-06 | "Não vou poder ir" desmarca só dentro do prazo | must | `FisioConfirmacaoConsultaTest` |
+| UC-FCF-07 | remarcar com um toque, só dentro do prazo e com link assinado (horário e profissional só da query assinada) | must | `FisioJornadaE1ContratoTest`, `e2e/vivafibro-e1-encantar.spec.ts` |
+| UC-FCF-08 | convite "Como você está?" antes da sessão | should | `FisioJornadaE1ContratoTest` |
 
 ## UC-FCF-01 · Uma mensagem por atendimento `[T0]` · `must`
 
@@ -71,7 +73,21 @@ related_us: [US-FISIO-017]
 
 ## Fora do contrato por enquanto
 
-- Escolher o novo horário na própria página ("Preciso remarcar" hoje só orienta).
+- Escolher um horário fora dos três oferecidos (fica para "Minhas consultas" no link do programa).
 - Segundo lembrete para quem não respondeu (A6).
 - Antecedência por clínica (D-2 a 2 h): hoje é a mesma para todas, em `fisio.confirmacao`.
 - Botões dentro da conversa do WhatsApp (precisa de modelo de mensagem aprovado pela Meta).
+
+## UC-FCF-07 · Remarcar com um toque `[T0]` · `must`
+
+- **Dado** a página aberta dentro do prazo da política,
+- **Quando** o paciente toca num dos até três horários, que já aparecem abertos na página ("Precisa remarcar? Toque num horário"), sem botão intermediário,
+- **Então** a sessão é remarcada (a antiga é desmarcada) com aquele profissional; link adulterado → 403; fora do prazo não aparecem horários.
+- **Status:** 🧪
+
+## UC-FCF-08 · Convite "Como você está?" · `should`
+
+- **Dado** um atendimento aberto sem escalas respondidas,
+- **Quando** o paciente abre a confirmação,
+- **Então** vê o convite para as 3 perguntas antes da sessão.
+- **Status:** 🧪

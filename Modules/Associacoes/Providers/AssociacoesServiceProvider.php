@@ -40,5 +40,7 @@ class AssociacoesServiceProvider extends ServiceProvider
         if (interface_exists(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class)) {
             $this->app->bind(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class, \Modules\Associacoes\Services\FonteDoAssociado::class);
         }
+        // E1-07 (ADR 0478): a etapa do laudo (pedido da carteirinha) anda sozinha, pelo contrato do núcleo.
+        $this->app->bind(\App\Contracts\Saude\EtapaDoLaudo::class, \Modules\Associacoes\Services\EtapaDoLaudoDaAssociada::class);
     }
 }

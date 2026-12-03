@@ -5,9 +5,9 @@ irmaos: Projeto.charter.md (lei) · Projeto.tsx (tela)
 tecnica: Caso de uso = narrativa de quem toca o projeto + critério de aceite verificável (Dado/Quando/Então)
 por_que: edital perdido por prazo, documento exigido esquecido e etapa sem dono são o que derruba projeto de associação pequena; etapa ou documento de uma empresa aparecendo em outra é dano Tier 0.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce junto com o backend da ADR 0470. O veredito entra quando a lane MySQL rodar CaptacaoGestaoProjetoContratoTest."
-related_us: [US-CAPT-009]
+related_us: [US-CAPT-009, US-CAPT-010]
 ---
 
 # Casos de Uso & Aceite — Captação · Projeto (`/captacao/projetos/{id}`)
@@ -31,6 +31,9 @@ related_us: [US-CAPT-009]
 | UC-CAPTG-08 | próximo prazo = etapa aberta mais cedo; vencido é urgente | must | `CaptacaoGestaoProjetoContratoTest` |
 | UC-CAPTG-09 | "Gerar pelo modelo": declaração do art. 39 em PDF atende a exigência | must | `CaptacaoGestaoProjetoContratoTest` |
 | UC-CAPTG-10 | a 99 não gera nem abre a declaração da 98; gerar exige `captacao.editar` | must | `CaptacaoGestaoProjetoContratoTest` |
+| UC-CAPTG-11 | rubrica de tecnologia com o valor da tabela aprovada × meses | must | `RubricaTecnologiaE1ContratoTest` |
+| UC-CAPTG-12 | nenhum valor fora da tabela; plano e duração só da lista; rubrica marcada por coluna (item comum com a descrição dela → 422); proposta recalcula | must | `RubricaTecnologiaE1ContratoTest` |
+| UC-CAPTG-13 | só quem edita inclui e vê a prévia (403); outra empresa → 404 | must | `RubricaTecnologiaE1ContratoTest` |
 
 ---
 
@@ -96,3 +99,28 @@ related_us: [US-CAPT-009]
 ## Trilha do tempo
 - 2026-12-02 · [CC] trio criado com o backend da ADR 0470 (gestão dos projetos). Layout da tela aguarda o protótipo aprovado por [W].
 - 2026-12-02 · [CC] canvas aprovado (CaptProjeto/CaptExigencias/CaptAnexar) implementado; UC-CAPTG-09..10 (art. 39).
+
+## UC-CAPTG-11 · Rubrica de tecnologia pela tabela · `must`
+
+- **Dado** um projeto da associação e a tabela de preços aprovada,
+- **Quando** quem edita escolhe plano e duração e inclui,
+- **Então** a rubrica entra no plano de trabalho com mensal × meses da tabela e associados ativos de hoje; a prévia faz a mesma conta.
+- **Status:** 🧪
+
+## UC-CAPTG-12 · Nenhum valor fora da tabela · `must`
+
+- **Dado** um corpo com valor, plano inventado ou duração fora da lista,
+- **Quando** é enviado,
+- **Então** o valor do corpo é ignorado e plano ou duração inválidos são recusados. A rubrica é marcada
+  por coluna própria (`captacao_plano_itens.origem = rubrica_tecnologia`, com plano e meses), nunca
+  pela descrição: o item comum do plano de trabalho com a descrição "Rubrica de tecnologia…" é
+  recusado (422), e a proposta em PDF recalcula o valor pela tabela aprovada (se o item gravado
+  diverge, usa o recalculado e avisa).
+- **Status:** 🧪
+
+## UC-CAPTG-13 · Só quem edita, só a sua empresa `[T0]` · `must`
+
+- **Dado** um usuário sem `captacao.editar` ou de outra empresa,
+- **Quando** tenta incluir ou ver a prévia,
+- **Então** recebe 403 (sem permissão) ou 404 (outra empresa).
+- **Status:** 🧪

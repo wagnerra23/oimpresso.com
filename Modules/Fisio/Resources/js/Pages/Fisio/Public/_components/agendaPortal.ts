@@ -14,6 +14,8 @@ export interface ConsultaPortal {
   nota: number | null;
 }
 export interface TipoPortal { id: number; nome: string; duracao: number; teleconsulta: boolean }
+/** E1-06: próximo horário livre com qualquer profissional da equipe (GET agenda/proximos). */
+export interface ProximoHorario { inicio: string; dia: string; hora: string; profissional_id: number; profissional: string; acompanha: boolean }
 export interface ProfissionalPortal { id: number; nome: string; acompanha: boolean }
 export interface AgendaPortal {
   impedimento: 'desligado' | 'bloqueado_faltas' | 'so_pela_clinica' | null;
@@ -23,6 +25,8 @@ export interface AgendaPortal {
   historico: ConsultaPortal[];
   espera: { id: number; preferencia: string } | null;
   tipos: TipoPortal[];
+  /** E1-06: tipo da última sessão do paciente, já escolhido ao abrir o "Marcar" (3 toques). */
+  tipo_recente?: number | null;
   profissionais: ProfissionalPortal[];
 }
 

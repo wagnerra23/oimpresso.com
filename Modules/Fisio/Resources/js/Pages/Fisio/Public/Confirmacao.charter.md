@@ -3,12 +3,12 @@ id: modules-fisio-pages-fisio-public-confirmacao-charter
 page: /fisio/consulta/{consulta}
 component: Modules/Fisio/Resources/js/Pages/Fisio/Public/Confirmacao.tsx
 related_prototype: "prototipo-ui/cowork/Wagner/prototipos/fisio/PacienteConfirmarLink.dc.html"
-related_us: [US-FISIO-017]
+related_us: [US-FISIO-017, US-FISIO-100]
 owner: wagner
 status: draft
-last_validated: "2026-11-23"
+last_validated: "2026-12-03"
 parent_module: Fisio
-related_adrs: [93, 437]
+related_adrs: [93, 437, 478]
 alcance:
   rota: /fisio/consulta/{consulta}
   rota_nome: fisio.confirmacao.show
@@ -32,7 +32,8 @@ O paciente recebe a mensagem da clínica na véspera e responde com um toque se 
 - Mostrar clínica, profissional, dia e hora da sessão — UC-FCF-04.
 - "Confirmo": o atendimento passa a confirmado, com canal `whatsapp`; confirmar de novo não muda nada — UC-FCF-05.
 - "Não vou poder ir": desmarca pelo paciente dentro do prazo da política da clínica; fora do prazo não desmarca e pede para falar com a clínica — UC-FCF-06.
-- "Preciso remarcar": orienta a remarcar em "Minhas consultas" no link do programa (que pede PIN) ou responder a mensagem. Escolher o horário nesta página é o próximo passo.
+- Remarcar em 1 toque: os até três horários já aparecem abertos na página ("Precisa remarcar? Toque num horário"), de qualquer profissional da equipe, sem botão intermediário, dentro do prazo da política — UC-FCF-07 (E1-06 · ADR 0478). Sem horário, orienta a remarcar em "Minhas consultas".
+- Convite "Como você está?" (3 perguntas antes da sessão) enquanto não respondeu — UC-FCF-08 (E1-03).
 - A mensagem sai uma vez por atendimento, entre 2 h e 24 h antes, só para quem deu consentimento de WhatsApp, pelo número da clínica — UC-FCF-01 a UC-FCF-03.
 
 ## Non-Goals — Features (NÃO faz)

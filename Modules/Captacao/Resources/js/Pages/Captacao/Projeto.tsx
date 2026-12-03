@@ -24,6 +24,7 @@ import { Label } from '@/Components/ui/label';
 import { Segmented } from '@/Components/ui/segmented';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import CaptacaoHeader from './_components/CaptacaoHeader';
+import RubricaTecnologia from './_components/RubricaTecnologia';
 import { trilhaCaptacao } from './_components/trilhaCaptacao';
 import { ROTULO_INSTRUMENTO, ROTULO_SITUACAO, ROTULO_TIPO, dataBr, moedaBr, type ProximoPrazo } from './_components/rotulos';
 
@@ -420,6 +421,9 @@ export default function ProjetoPage({ aba, pode_editar, dias_urgente, projeto: p
           </Stack>
         )}
 
+        {/* E1-08 (ADR 0478): tecnologia paga pelo edital, como rubrica do plano de trabalho. */}
+        {ativa === 'prestacao' && <RubricaTecnologia projetoId={p.id} podeEditar={pode_editar} />}
+
         {ativa === 'prestacao' && (
           <Card data-contract="prestacao" className="p-4">
             {['aprovado', 'captando', 'execucao', 'prestacao_contas', 'encerrado'].includes(p.situacao) ? (
@@ -459,5 +463,5 @@ export default function ProjetoPage({ aba, pode_editar, dias_urgente, projeto: p
 }
 
 ProjetoPage.layout = (page: ReactElement<Props>) => (
-  <AppShellV2 breadcrumbItems={trilhaCaptacao('Projetos', '/captacao/projetos', page.props.projeto?.titulo ?? 'Projeto')}>{page}</AppShellV2>
+  <AppShellV2 breadcrumbItems={trilhaCaptacao('Projetos', '/captacao/projetos', page?.props?.projeto?.titulo ?? 'Projeto')}>{page}</AppShellV2>
 );

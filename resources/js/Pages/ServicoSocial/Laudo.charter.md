@@ -12,7 +12,8 @@ alcance:
   menu_hook: Modules/ServicoSocial/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: servicosocial_module              # superadmin_package
 tier: B
-related_us: [US-SS-003]
+related_us: [US-SS-003, US-SS-010]
+related_adrs: [461, 478]
 charter_version: 1
 ---
 
@@ -38,12 +39,23 @@ assinatura de todas as profissões (ADR 0461 · US-SS-003).
 - Aviso fixo: subsídio técnico, nunca certificação da deficiência
 - Histórico de acesso e assinatura do laudo
 - Cartões no padrão premium do Fisio (rótulo caixa-alta 12px/600, tokens do DS, números mono tabulares)
+- Rascunho da Jana na seção só com a autorização `rascunho_ia` do paciente e provedor sem treino; nada vai à IA sem ela — UC-SSL-07 (ADR 0478 · US-SS-010)
+- Linguagem do rascunho sem "diagnóstico" nem promessa de cura (também com prefixo, pronome e acento decomposto); sobrou termo proibido, o rascunho não é gravado — UC-SSL-08
+- Texto da Jana marcado ("rascunho · não é laudo", fontes citadas) e a seção não assina antes do "Revisei"; descartar tira o texto da IA da seção — UC-SSL-09
+- "Onde o laudo está": estado de cada seção e da conclusão — UC-SSL-10
+- "Seu laudo ficou pronto" no WhatsApp quando a última assina, uma vez só (reservado antes de enviar) — UC-SSL-11
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Calcular a conclusão — o software não marca Sim/Não
 - ❌ Dossiê em PDF para FCEE/INSS/Defensoria — US-SS-008 (Premium)
 - ❌ Substituir o laudo SES-SC do Fisio de imediato — os dois convivem até a US-FISIO-084
+
+## Anti-hooks
+
+- ⛔ A IA nunca assina: assinar é sempre o ICP-Brasil do profissional da seção (UC-SSL-09).
+- ⛔ Texto da Jana não assina sem o "Revisei" do profissional; descartar não fura isso (UC-SSL-09).
+- ⛔ Nunca "diagnóstico" nem promessa de cura no texto da IA (UC-SSL-08).
 
 ## UX Targets
 
@@ -52,4 +64,4 @@ assinatura de todas as profissões (ADR 0461 · US-SS-003).
 ## Refs
 
 - Casos: [Laudo.casos.md](Laudo.casos.md) · Lista: [Index.charter.md](Index.charter.md)
-- ADR 0461 · SPEC US-SS-003 · Res. CFESS 557/2009
+- ADR 0461 · ADR 0478 · SPEC US-SS-003, US-SS-010 · Res. CFESS 557/2009

@@ -12,6 +12,7 @@ use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 use Modules\ServicoSocial\Entities\Assinatura;
 use Modules\ServicoSocial\Entities\Laudo;
 use Modules\ServicoSocial\Entities\Secao;
+use Modules\ServicoSocial\Events\LaudoConjuntoConcluido;
 
 /**
  * Laudo biopsicossocial conjunto em seções (US-SS-003 · Res. CFESS 557/2009).
@@ -125,6 +126,10 @@ class LaudoConjunto
         }
         if (trim((string) $secao->texto) === '') {
             throw ValidationException::withMessages(['assinatura' => 'Escreva a seção antes de assinar.']);
+        }
+        // E1-04 (ADR 0478): texto da Jana na seção só assina depois do "Revisei" do profissional.
+        if (RascunhoDaJana::aguardaRevisao($secao)) {
+            throw ValidationException::withMessages(['assinatura' => 'A seção tem texto da Jana ainda não revisado. Leia, ajuste e marque "Revisei" antes de assinar.']);
         }
         $documento = $this->documentoDaSecao($laudo, $secao, $membro);
         $cert = $this->conferir($plano, $user, 'secao', (int) $secao->id, $documento, $cms);
@@ -241,6 +246,10 @@ class LaudoConjunto
                 'concluido_em' => $faltam === [] ? now() : null,
             ])->save();
             $this->auditar->registrar((int) $plano->business_id, $user, 'conclusao_assinada', (int) $plano->id, 'laudo', (int) $laudo->id, ['profissao' => $profissao, 'faltam' => array_values($faltam)]);
+            if ($faltam === []) {
+                // E1-05 (ADR 0478): a última assinatura avisa o paciente "seu laudo ficou pronto" (depois do commit).
+                DB::afterCommit(static fn () => event(new LaudoConjuntoConcluido((int) $laudo->business_id, (int) $laudo->id)));
+            }
 
             return $laudo;
         });

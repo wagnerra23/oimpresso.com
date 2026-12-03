@@ -320,6 +320,8 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::get('agenda/horarios', [PortalAgendaController::class, 'horarios'])->name('agenda.horarios');
         Route::post('agenda', [PortalAgendaController::class, 'store'])->name('agenda.store');
         Route::delete('agenda/espera', [PortalAgendaController::class, 'sairDaEspera'])->name('agenda.espera.destroy');
+        // E1-06 (ADR 0478): próximos horários com qualquer profissional da equipe — agendar em 3 toques.
+        Route::get('agenda/proximos', [\Modules\Fisio\Http\Controllers\PortalAgendaRapidaController::class, 'proximos'])->name('agenda.proximos');
         Route::post('agenda/{id}/{acao}', [PortalAgendaController::class, 'acao'])
             ->whereNumber('id')->whereIn('acao', ['cancelar', 'remarcar', 'confirmar', 'cheguei', 'nota'])->name('agenda.acao');
     });
@@ -337,6 +339,8 @@ Route::middleware(['web', 'throttle:60,1', 'signed'])
         Route::get('/', [\Modules\Fisio\Http\Controllers\ConfirmacaoConsultaController::class, 'show'])->name('show');
         Route::post('{resposta}', [\Modules\Fisio\Http\Controllers\ConfirmacaoConsultaController::class, 'responder'])
             ->whereIn('resposta', ['confirmar', 'nao_vou'])->name('responder');
+        // E1-06 (ADR 0478): remarcar com um toque — o link assinado traz horário e profissional.
+        Route::post('remarcar', [\Modules\Fisio\Http\Controllers\ConfirmacaoConsultaController::class, 'remarcar'])->name('remarcar');
     });
 
 /*
@@ -357,3 +361,34 @@ Route::middleware(['web', 'throttle:30,1'])
 Route::middleware(['web', 'throttle:60,1'])
     ->get('fisio/app', [PortalController::class, 'app'])
     ->name('fisio.portal.app');
+
+/*
+ * 5) E1 · ADR 0478 — o laudo que se monta sozinho e o prontuário que vai e volta.
+ *
+ * 5a) "Como você está?" antes da consulta (E1-03): pública e sem PIN, link assinado do atendimento,
+ *     válido até o fim dele. Abrir só mostra; responder é POST (também assinado).
+ */
+Route::middleware(['web', 'throttle:60,1', 'signed'])
+    ->prefix('fisio/consulta/{consulta}/escalas')
+    ->where(['consulta' => '[0-9]+'])
+    ->name('fisio.escalas.')
+    ->group(function () {
+        Route::get('/', [\Modules\Fisio\Http\Controllers\EscalasPreConsultaController::class, 'show'])->name('show');
+        Route::post('/', [\Modules\Fisio\Http\Controllers\EscalasPreConsultaController::class, 'store'])->name('store');
+    });
+
+/*
+ * 5b) Área da clínica (mesmo portão do bloco 2): preparo da consulta (E1-03) e prontuário FHIR/PDF
+ *     de ida e volta (E1-09). Fora de `pacientes/{id}/{aba}` de propósito, para não disputar a rota.
+ */
+Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', FisioLiberado::class])
+    ->prefix('fisio')
+    ->name('fisio.')
+    ->group(function () {
+        Route::get('agenda/atendimentos/{id}/preparo', [\Modules\Fisio\Http\Controllers\PreparoDaConsultaController::class, 'show'])->whereNumber('id')->name('agenda.preparo');
+        Route::get('prontuario/{id}', [\Modules\Fisio\Http\Controllers\ProntuarioPortatilController::class, 'show'])->whereNumber('id')->name('prontuario.show');
+        Route::get('prontuario/{id}/exportar.json', [\Modules\Fisio\Http\Controllers\ProntuarioPortatilController::class, 'json'])->whereNumber('id')->name('prontuario.json');
+        Route::get('prontuario/{id}/exportar.pdf', [\Modules\Fisio\Http\Controllers\ProntuarioPortatilController::class, 'pdf'])->whereNumber('id')->name('prontuario.pdf');
+        Route::post('prontuario/{id}/importar', [\Modules\Fisio\Http\Controllers\ProntuarioPortatilController::class, 'importar'])->whereNumber('id')->name('prontuario.importar');
+        Route::get('prontuario/{id}/importados/{importacao}', [\Modules\Fisio\Http\Controllers\ProntuarioPortatilController::class, 'baixar'])->whereNumber(['id', 'importacao'])->name('prontuario.importado');
+    });

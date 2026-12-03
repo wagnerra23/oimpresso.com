@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 45 |
+| US no SPEC | 46 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 18 |
-| Telas com `casos.md` | 23 |
-| UC declarados | 335 |
-| UC com teste que os cita | 335 |
+| Telas (.tsx) | 21 |
+| Telas com `casos.md` | 26 |
+| UC declarados | 351 |
+| UC com teste que os cita | 351 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -109,6 +109,8 @@ authority: generated
 | UC-FCF-04 | Public/Confirmacao | 🧪 aguarda veredito da lane |
 | UC-FCF-05 | Public/Confirmacao | 🧪 aguarda veredito da lane |
 | UC-FCF-06 | Public/Confirmacao | 🧪 aguarda veredito da lane |
+| UC-FCF-07 | Public/Confirmacao | 🧪 aguarda veredito da lane |
+| UC-FCF-08 | Public/Confirmacao | 🧪 aguarda veredito da lane |
 | UC-FCW-01 | Configuracoes/Whatsapp | 🧪 aguarda veredito da lane |
 | UC-FCW-02 | Configuracoes/Whatsapp | 🧪 aguarda veredito da lane |
 | UC-FCW-03 | Configuracoes/Whatsapp | 🧪 aguarda veredito da lane |
@@ -188,6 +190,9 @@ authority: generated
 | UC-FES-20 | Pesquisa/Index | 🧪 aguarda veredito da lane |
 | UC-FES-21 | Pesquisa/Index | 🧪 aguarda veredito da lane |
 | UC-FES-22 | Pesquisa/Index | 🧪 aguarda veredito da lane |
+| UC-FESC-01 | Public/Escalas | 🧪 aguarda veredito da lane |
+| UC-FESC-02 | Public/Escalas | 🧪 aguarda veredito da lane |
+| UC-FESC-03 | Public/Escalas | 🧪 aguarda veredito da lane |
 | UC-FFI-01 | Fiscal/Index | 🧪 aguarda veredito da lane |
 | UC-FFI-02 | Fiscal/Index | 🧪 aguarda veredito da lane |
 | UC-FFI-03 | Fiscal/Index | 🧪 aguarda veredito da lane |
@@ -260,6 +265,11 @@ authority: generated
 | UC-FPN-12 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPN-13 | Painel | 🧪 aguarda veredito da lane |
 | UC-FPN-14 | Painel | 🧪 aguarda veredito da lane |
+| UC-FPO-01 | Prontuario/Portabilidade | 🧪 aguarda veredito da lane |
+| UC-FPO-02 | Prontuario/Portabilidade | 🧪 aguarda veredito da lane |
+| UC-FPO-03 | Prontuario/Portabilidade | 🧪 aguarda veredito da lane |
+| UC-FPO-04 | Prontuario/Portabilidade | 🧪 aguarda veredito da lane |
+| UC-FPO-05 | Prontuario/Portabilidade | 🧪 aguarda veredito da lane |
 | UC-FPP-01 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-02 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-03 | Public/Portal | 🧪 aguarda veredito da lane |
@@ -315,11 +325,16 @@ authority: generated
 | UC-FPP-68 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-69 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-70 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-FPP-71 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPR-01 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-02 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-03 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-04 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-05 | Protocolos/Index | 🧪 aguarda veredito da lane |
+| UC-FPRP-01 | Preparo | 🧪 aguarda veredito da lane |
+| UC-FPRP-02 | Preparo | 🧪 aguarda veredito da lane |
+| UC-FPRP-03 | Preparo | 🧪 aguarda veredito da lane |
+| UC-FPRP-04 | Preparo | 🧪 aguarda veredito da lane |
 | UC-FPS-01 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FPS-02 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FPS-03 | Pacientes/Show | 🧪 aguarda veredito da lane |
@@ -388,6 +403,7 @@ authority: generated
 | UC-FSO-04 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FSO-05 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-OAP-01 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-PAC-06 | Pacientes/Index | 🧪 aguarda veredito da lane |
 | UC-TOD-01 | Public/Portal | 🧪 aguarda veredito da lane |
 
 ---

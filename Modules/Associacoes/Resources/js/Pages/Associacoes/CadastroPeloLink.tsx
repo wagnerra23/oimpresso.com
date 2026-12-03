@@ -1,0 +1,115 @@
+// @memcofre
+//   tela: /associacoes/{id}/cadastro-pelo-link
+//   module: Associacoes
+//   stories: US-ASSOC-034 (UC-ACQ-01..02) · E1-01
+//   permissao: associacoes.access + associacoes.editar + alcance sobre a associação
+//
+// O cartaz do cadastro em 30 segundos (PR E1 · ADR 0478): o QR e o link que a associação imprime,
+// cola na sede ou manda no grupo do WhatsApp. Imprimir sai só o cartaz (print:hidden no resto).
+// Trocar o link é irreversível para o cartaz antigo, então pede um segundo toque no mesmo lugar —
+// nada de diálogo "tem certeza?".
+import AppShellV2 from '@/Layouts/AppShellV2';
+import { Link, router } from '@inertiajs/react';
+import { ArrowLeft, Check, Copy, Printer, RefreshCw, Smartphone } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import QRCode from 'react-qr-code';
+import { PageHeader } from '@/Components/PageHeader';
+import { Button } from '@/Components/ui/button';
+
+interface Props {
+  associacao: { id: number; nome: string; sigla: string | null; cidade: string };
+  url: string;
+  pode_receber: boolean;
+}
+
+const PASSOS = [
+  'A pessoa aponta a câmera do celular para o QR.',
+  'Escreve nome, celular e cidade e marca os aceites.',
+  'Recebe no WhatsApp o link e o PIN para confirmar; só então entra na associação.',
+];
+
+export default function CadastroPeloLink({ associacao, url, pode_receber }: Props) {
+  const [copiado, setCopiado] = useState(false);
+  const [trocar, setTrocar] = useState(false);
+  const nome = associacao.sigla ?? associacao.nome;
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      setCopiado(false);
+    }
+  };
+
+  return (
+    <div data-screen-label="Associação · Cadastro pelo link">
+      <div className="print:hidden">
+        <PageHeader
+          title="Cadastro pelo link"
+          subtitle={`${associacao.nome} · o associado se cadastra sozinho no celular`}
+          actions={<Button variant="outline" asChild><Link href="/associacoes/associadas"><ArrowLeft className="size-4" aria-hidden="true" /> Associados</Link></Button>}
+        />
+      </div>
+      <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,420px)_1fr]">
+        <section className="flex flex-col items-center gap-4 rounded-lg border border-border bg-card p-6 text-center print:border-0" data-contract="cartaz">
+          <span className="text-sm font-medium uppercase tracking-[0.06em] text-muted-foreground">{nome}</span>
+          <h2 className="text-2xl font-semibold leading-tight">Faça parte da associação</h2>
+          <p className="text-base text-muted-foreground">Aponte a câmera do celular. Leva menos de um minuto.</p>
+          <div className="rounded-lg border border-border p-3" data-testid="qr">
+            <QRCode value={url} size={220} level="M" aria-label={`QR do cadastro da ${nome}`} />
+          </div>
+          <p className="break-all font-mono text-sm text-muted-foreground">{url.replace(/^https?:\/\//, '')}</p>
+        </section>
+
+        <div className="flex flex-col gap-4 print:hidden">
+          {!pode_receber && (
+            <p role="status" className="rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm">
+              O link ainda não recebe cadastro: a associação precisa estar ativa e com o pacote ligado.
+            </p>
+          )}
+          <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-contract="acoes">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">Divulgar</h2>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => window.print()}><Printer className="size-4" aria-hidden="true" /> Imprimir cartaz</Button>
+              <Button variant="outline" onClick={() => void copiar()}>
+                {copiado ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />} {copiado ? 'Link copiado' : 'Copiar link'}
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">Mande o link no grupo do WhatsApp ou cole o cartaz na sede e nos encontros.</p>
+          </section>
+          <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-contract="como-funciona">
+            <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground"><Smartphone className="size-4" aria-hidden="true" /> Como funciona</h2>
+            <ol className="flex flex-col gap-2">
+              {PASSOS.map((p, i) => (
+                <li key={p} className="flex items-start gap-3 text-sm">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-xs font-semibold text-primary">{i + 1}</span>
+                  {p}
+                </li>
+              ))}
+            </ol>
+            <p className="text-sm text-muted-foreground">Quem já está na associação não é cadastrado de novo: o celular é conferido.</p>
+          </section>
+          <section className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4" data-contract="trocar">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">Trocar o link</h2>
+            <p className="text-sm text-muted-foreground">Use se o cartaz foi parar onde não devia. O link e o QR antigos deixam de abrir.</p>
+            <div className="flex flex-wrap gap-2">
+              {trocar ? (
+                <>
+                  <Button variant="destructive" onClick={() => router.post(`/associacoes/${associacao.id}/cadastro-pelo-link/trocar`, {}, { preserveScroll: true, onFinish: () => setTrocar(false) })}>
+                    <RefreshCw className="size-4" aria-hidden="true" /> Trocar agora
+                  </Button>
+                  <Button variant="ghost" onClick={() => setTrocar(false)}>Manter o atual</Button>
+                </>
+              ) : (
+                <Button variant="outline" onClick={() => setTrocar(true)}><RefreshCw className="size-4" aria-hidden="true" /> Trocar o link</Button>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+CadastroPeloLink.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

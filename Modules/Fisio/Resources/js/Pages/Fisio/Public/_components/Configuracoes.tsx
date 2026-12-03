@@ -25,6 +25,8 @@ const AUTORIZACOES: { purpose: string; titulo: string; detalhe: (clinica: string
   { purpose: 'whatsapp', titulo: 'Lembretes no WhatsApp', detalhe: () => 'Um lembrete por dia com o link dos exercícios.' },
   { purpose: 'camera', titulo: 'Câmera para contar repetições', detalhe: () => 'Liga só quando você escolher. A imagem fica no seu celular; só a contagem sobe.' },
   { purpose: 'documentos', titulo: 'Enviar exames, receitas e atestados', detalhe: (c) => `Mandar foto de exame, receita ou atestado para ${c} conferir e guardar no prontuário.` },
+  // E1-04 (ADR 0478): opcional e começa desligado. Sem ele, nada do paciente vai para a IA.
+  { purpose: 'rascunho_ia', titulo: 'Rascunho do laudo com ajuda da IA', detalhe: (c) => `A IA prepara um rascunho do seu laudo com o que você e a equipe de ${c} já registraram. A profissional revisa e assina; a IA não decide nada.` },
 ];
 
 /** Estudo que o paciente aceitou (TCLE do estudo), como vem do servidor. */

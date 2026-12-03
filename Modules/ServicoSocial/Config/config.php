@@ -88,6 +88,17 @@ return [
         ],
     ],
 
+    /*
+     * Rascunho da Jana (E1-04 · ADR 0478). provider/model nulos = padrão do laravel/ai (ADR 0035).
+     * Só os provedores cuja API, por contrato, não usa o conteúdo para treinar recebem o pedido
+     * (mesma lista da transcrição do Fisio). Sem `env()` aqui (Larastan).
+     */
+    'jana' => [
+        'provider' => null,
+        'model' => null,
+        'provedores_sem_treino' => ['anthropic', 'openai'],
+    ],
+
     // Assinatura ICP-Brasil: CMS destacado (CAdES) feito pelo assinador do profissional.
     'icp' => [
         // Organização que o emissor do certificado precisa ter.
