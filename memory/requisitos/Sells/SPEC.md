@@ -1495,7 +1495,7 @@ Perceived performance no `Sells/Create`: skeleton inicial enquanto carrega + alv
 
 ### US-SELL-066 · Devolução de venda em React — lista e registro (`/sell-return`)
 
-**Implementado em:** `resources/js/Pages/SellReturn/Ocorrencias/Index.tsx` · `resources/js/Pages/SellReturn/Ocorrencias/Registrar.tsx` · `app/Http/Controllers/DevolucaoVendaController.php` (desde 2026-12-03, ADR 0465 onda 1 passo 4: as telas `SellReturn/Index` e `SellReturn/Add` saíram e `SellReturnController@index`/`add` só redirecionam)
+**Implementado em:** `resources/js/Pages/SellReturn/Ocorrencias/Index.tsx` · `resources/js/Pages/SellReturn/Ocorrencias/Registrar.tsx` · `app/Http/Controllers/DevolucaoVendaController.php` (desde 2026-12-03, ADR 0465 onda 1 passo 4: a lista e o registro antigos saíram e o `SellReturnController` só redireciona)
 
 **Testado em:** `tests/Feature/Domain/Devolucao/DevolucaoVendaTelasContratoTest.php` (lane `domain-pest.yml`) · `tests/Feature/Sells/SellReturnAddContratoTest.php` (store, lane `sells-pest.yml`).
 

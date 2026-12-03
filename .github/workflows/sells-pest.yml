@@ -152,7 +152,7 @@ on:
       # Caminho do Blade comparado em SellsCaixaContratoTest (UC-SCAIXA-10, thread 07 venda-menu).
       - 'app/Utils/CashRegisterUtil.php'
       - 'app/Http/Controllers/CashRegisterController.php'
-      # Sob teste em SellReturnAddContratoTest (store) e VendasMwartCutoverTest (redirecionamentos do passo 4, ADR 0465).
+      # Sob teste em SellReturnAddContratoTest (store) e VendasMwartCutoverTest (redirecionamentos do passo 4 da devolução).
       - 'app/Http/Controllers/SellReturnController.php'
       # US-VEST-021 — vale-troca: os listeners decidem o sentido do saldo de Adiantamento.
       - 'app/Listeners/AddAccountTransaction.php'
@@ -455,7 +455,7 @@ jobs:
         # 2026-10-01 — + SellReturnIndexContratoTest (UC-SRIDX-01..07 de
         # `SellReturn/Index.casos.md`): lista de devoluções em React (thread 03 venda-menu,
         # PR 1 de 2). Só LEITURA — não toca add/store. Tenant 98 × 99. NASCE SEM RUN.
-        # 2026-12-03 — SellReturnIndexContratoTest e SellReturnAddNfeDevolucaoTest saem (ADR 0465,
+        # 2026-12-03 — SellReturnIndexContratoTest e SellReturnAddNfeDevolucaoTest saem (devolução,
         # onda 1, passo 4): as telas antigas deram lugar às ocorrências; a NF-e da gaveta é coberta em
         # tests/Feature/Domain/Devolucao/DevolucaoVendaGavetaNfeTest.php (lane domain-pest).
         # 2026-10-02 — + DescontosContratoTest (UC-DSC-01..07, thread 04 de Vendas + D1 [W]):
