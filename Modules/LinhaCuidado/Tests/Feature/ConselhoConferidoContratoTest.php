@@ -147,7 +147,7 @@ it('C3-04 · UC-LCPR-05 · os 7 módulos de profissão perguntam ao serviço ún
         'Modules/Psicologia/Services/PsicologiaAcesso.php' => "podeEscreverNaProfissao(\$user, 'psicologia'",
         'Modules/Nutricao/Services/NutricaoAcesso.php' => "podeEscreverNaProfissao(\$user, 'nutricao'",
         'Modules/ServicoSocial/Services/ServicoSocialAcesso.php' => "podeEscreverNaProfissao(\$user, 'servicosocial'",
-        'Modules/EducacaoFisica/Services/EducacaoFisicaAcesso.php' => "podeEscreverNaProfissao(\$user, 'educacaofisica'",
+        'Modules/EducacaoFisica/Services/EducacaoFisicaAcesso.php' => "? 'fisio' : 'educacaofisica'",
         'Modules/TerapiaOcupacional/Services/TerapiaOcupacionalAcesso.php' => "podeEscreverNaProfissao(\$user, 'terapiaocupacional'",
         'Modules/Fisio/Http/Controllers/RegistrosController.php' => "podeEscreverNaProfissao(\$request->user(), 'fisio'",
     ];

@@ -18,7 +18,14 @@ class LinhaCuidadoServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         // ADR 0472 (US-LC-016): vínculo removido corta o acesso do profissional no próximo request.
         // Só age em sessão que entrou pelo seletor de empresa; nas demais é uma leitura de sessão.
-        $this->app['router']->pushMiddlewareToGroup('web', VinculoDoProfissionalVigente::class);
+        // Pelo Kernel HTTP (e não só pelo router): o Kernel reescreve os grupos do router quando é
+        // construído, e nos testes ele nasce depois do boot — o push direto no router se perderia.
+        $kernel = $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
+        if ($kernel instanceof \Illuminate\Foundation\Http\Kernel) {
+            $kernel->appendMiddlewareToGroup('web', VinculoDoProfissionalVigente::class);
+        } else {
+            $this->app['router']->pushMiddlewareToGroup('web', VinculoDoProfissionalVigente::class);
+        }
     }
 
     public function register(): void

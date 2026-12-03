@@ -24,7 +24,6 @@ use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 class AssinaturaDeDocumento
 {
     public function __construct(
-        private readonly AssinadorIcpBrasil $assinador,
         private readonly AlvosAssinaveis $alvos,
         private readonly ConferenciaDoConselho $conselho,
     ) {}
@@ -44,9 +43,11 @@ class AssinaturaDeDocumento
             403,
             $this->conselho->motivo($user, $doc->profissao, $doc->businessId),
         );
-        $cert = $this->assinador->verificar($doc->texto, $assinatura);
+        // Fornecedor resolvido na hora (config pode mudar; o controller fica em cache na rota).
+        $assinador = app(AssinadorIcpBrasil::class);
+        $cert = $assinador->verificar($doc->texto, $assinatura);
 
-        return DB::transaction(function () use ($alvo, $id, $user, $assinatura, $doc, $cert) {
+        return DB::transaction(function () use ($alvo, $id, $user, $assinatura, $doc, $cert, $assinador) {
             $versoes = AssinaturaDocumento::query()->where('business_id', $doc->businessId)
                 ->where('alvo', $alvo)->where('alvo_id', $id)->lockForUpdate()->orderBy('versao')->get();
             $vigente = $versoes->last(fn (AssinaturaDocumento $a) => $a->valida());
@@ -67,7 +68,7 @@ class AssinaturaDeDocumento
                 'conselho' => $doc->registro['conselho'] ?? null,
                 'registro' => $doc->registro['registro'] ?? null,
                 'uf' => $doc->registro['uf'] ?? null,
-                'fornecedor' => $this->assinador->fornecedor(),
+                'fornecedor' => $assinador->fornecedor(),
                 'certificado_titular' => $cert['titular'],
                 'certificado_emissor' => $cert['emissor'],
                 'certificado_serial' => $cert['serial'],
