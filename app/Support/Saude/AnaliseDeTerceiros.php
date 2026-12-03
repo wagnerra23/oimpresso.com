@@ -11,7 +11,8 @@ use Throwable;
 
 /**
  * Empresa que guarda dado de saúde não carrega análise de terceiros (Microsoft Clarity, ADR 0191):
- * espaço da associação, clínica do módulo Clinica e empresa com assinatura VivaFibro (PR C1 · ADR 0476).
+ * empresa com o pacote Fisio (prontuário de fisioterapia), espaço da associação, clínica do módulo Clinica
+ * e empresa com assinatura VivaFibro (PR C1 · ADR 0476).
  * Dado de saúde não vai para session replay de fornecedor, nem mascarado.
  */
 final class AnaliseDeTerceiros
@@ -24,7 +25,7 @@ final class AnaliseDeTerceiros
         return self::motivo($businessId) !== null;
     }
 
-    /** Por que a empresa não carrega análise de terceiros (espaco|clinica|vivafibro|erro) ou null. */
+    /** Por que a empresa não carrega análise de terceiros (fisio|espaco|clinica|vivafibro|erro) ou null. */
     public static function motivo(int $businessId): ?string
     {
         if ($businessId <= 0) {
@@ -45,6 +46,10 @@ final class AnaliseDeTerceiros
     private static function calcular(int $businessId): ?string
     {
         try {
+            // Pacote com prontuário (Fisio): lido do package_details da assinatura ativa, como o espaço.
+            if (self::pacoteTem($businessId, 'fisio_module')) {
+                return 'fisio';
+            }
             // Espaço da empresa (ADR 0475): a mesma regra do menu e da rota (pacote ou detector do módulo).
             if (app(EspacoDaEmpresa::class)->chave($businessId) !== null) {
                 return 'espaco';
@@ -61,5 +66,16 @@ final class AnaliseDeTerceiros
         }
 
         return null;
+    }
+
+    private static function pacoteTem(int $businessId, string $flag): bool
+    {
+        $classe = \Modules\Superadmin\Entities\Subscription::class;
+        if (! class_exists($classe)) {
+            return false;
+        }
+        $detalhes = $classe::active_subscription($businessId)?->package_details;
+
+        return is_array($detalhes) && ! empty($detalhes[$flag]);
     }
 }

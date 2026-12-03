@@ -32,7 +32,7 @@ Se o teste acabar sem pagamento, ou se uma mensalidade ficar em aberto após a c
 
 ## 6. Responsabilidades da WR Sistemas
 
-- Manter a plataforma disponível, com cópia de segurança diária (procedimento de restauração documentado; teste periódico em implantação).
+- Manter a plataforma disponível, com cópia de segurança agendada todo dia, com alarme de falha (procedimento de restauração documentado; teste periódico em implantação).
 - Tratar os dados somente conforme o contrato de operador de dados.
 - Avisar a associação sobre incidente de segurança que possa afetar seus dados.
 

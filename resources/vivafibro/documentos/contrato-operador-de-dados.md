@@ -16,7 +16,7 @@ Dado de saúde entra pelas telas dos profissionais habilitados e pelo que o pró
 
 ## 4. Segurança
 
-A operadora mantém: separação entre associações, cifra dos textos dos registros da equipe listados no item 'Textos cifrados' do relatório de impacto, cópia de segurança diária (procedimento de restauração documentado; teste periódico em implantação), controle de acesso por usuário. Todo acesso da equipe da plataforma aos dados de uma associação (entrar como, modo suporte, troca de senha) fica registrado; a plataforma só vê números agregados, sem nomes nem dado clínico, consultável pela controladora mediante pedido.
+A operadora mantém: separação entre associações, cifra dos textos dos registros da equipe listados no item 'Textos cifrados' do relatório de impacto, cópia de segurança agendada todo dia, com alarme de falha (procedimento de restauração documentado; teste periódico em implantação), controle de acesso por usuário. Todo acesso da equipe da plataforma aos dados de uma associação (entrar como, modo suporte, troca de senha) fica registrado; a equipe da plataforma vê, para dar suporte, o nome e o e-mail de quem usa o sistema; dados de associados e pacientes só pelo acesso registrado, consultável pela controladora mediante pedido.
 
 ## 5. Suboperadores
 

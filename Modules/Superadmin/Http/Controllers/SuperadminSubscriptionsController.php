@@ -299,6 +299,9 @@ class SuperadminSubscriptionsController extends BaseController
             $package = Package::find($input['package_id']);
             $user_id = $request->session()->get('user.id');
 
+            app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
+                auth()->user(), (int) $input['business_id'], \App\Services\Support\SupportAuditService::ACTION_ALTEROU_ASSINATURA,
+            );
             $subscription = $this->_add_subscription($input['business_id'], $package, $input['paid_via'], $input['payment_transaction_id'], $user_id, true);
 
             DB::commit();
@@ -397,6 +400,9 @@ class SuperadminSubscriptionsController extends BaseController
         // e o span de escrita cross-tenant sem o tenant alvo é justamente o que ninguém consegue
         // auditar depois.
         $business_id = (int) ($assinatura->business_id ?? 0);
+        app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
+            auth()->user(), $business_id, \App\Services\Support\SupportAuditService::ACTION_ALTEROU_ASSINATURA,
+        );
 
         $servico = app(SubscriptionLifecycleService::class);
 
@@ -504,6 +510,9 @@ class SuperadminSubscriptionsController extends BaseController
         // Mesma razão do `update()`: o `business_id` do alvo entra no CÓDIGO, não só no
         // comentário, porque a `NoMissingTenantScopeRule` lê AST e é cega a comentário.
         $business_id = (int) ($assinatura->business_id ?? 0);
+        app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
+            auth()->user(), $business_id, \App\Services\Support\SupportAuditService::ACTION_ALTEROU_ASSINATURA,
+        );
 
         $inicio = $this->dataDoFormulario($dados['start_date'] ?? null);
         $fim = $this->dataDoFormulario($dados['end_date'] ?? null);

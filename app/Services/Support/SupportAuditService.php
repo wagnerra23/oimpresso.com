@@ -40,6 +40,9 @@ class SupportAuditService
     /** PR C1: superadmin ativou/desativou OUTRA empresa. */
     public const ACTION_ALTEROU_EMPRESA = 'alterou_empresa';
 
+    /** PR C1: superadmin mexeu na assinatura/plano de OUTRA empresa. */
+    public const ACTION_ALTEROU_ASSINATURA = 'alterou_assinatura';
+
     public function record(
         User|int $supportUser,
         int $businessId,

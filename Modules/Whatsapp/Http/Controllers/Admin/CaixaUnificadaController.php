@@ -163,6 +163,8 @@ class CaixaUnificadaController extends Controller
 
             // ─── Eager: estados de UI leves ───
             'businessId' => $businessId,
+            // PR C1: empresa com dado de saúde não mostra os botões de IA (resumir, perguntar, sugerir).
+            'iaLiberada' => ! \App\Support\Saude\AnaliseDeTerceiros::bloqueada((int) $businessId),
             'statusFilter' => $statusFilter,
             'channelTypeFilter' => $channelTypeFilter,
             'accountFilter' => $accountFilter,

@@ -98,3 +98,6 @@ batem? · chave abriu? · quem rodou.
 - Cópia única no mesmo disco da Hostinger (SPOF-1 da auditoria): cópia fora do servidor é decisão
   de [W] (custo de armazenamento).
 - O drill de 2026-07 restaurou o clone anonimizado, não o zip de produção (DR-05).
+- O Vaultwarden (onde mora a APP_KEY) ainda não tem backup próprio: [AUDITORIA-OPS-DR-2026-07](AUDITORIA-OPS-DR-2026-07.md) DR-04, P0 aberto.
+- Zips diários faltando: medido em [RUNBOOK-deploy-producao](RUNBOOK-deploy-producao.md) §7-D (5 dos últimos 10 dias sem zip).
+- `backup:run` sai com erro toda noite por causa do e-mail de aviso (SMTP 535), com o zip pronto: [RUNBOOK-data-readiness-uniafibro](RUNBOOK-data-readiness-uniafibro.md) — o backup se confere pelo arquivo, não pelo exit.

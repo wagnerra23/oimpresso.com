@@ -53,6 +53,6 @@ esbarraria na lei do prontuário e na proibição de remover trigger.
 ## Consequências
 
 - A APP_KEY passa a proteger prontuário: trocar a chave exige `APP_PREVIOUS_KEYS` com a antiga.
-  O backup do `.env` segue o mesmo cuidado do backup do banco (RUNBOOK-backup-restauracao).
+  O `.env` não entra no zip do backup; a APP_KEY fica no Vaultwarden (RUNBOOK-backup-restauracao §2).
 - `LIKE`/ordenação por esses campos deixam de funcionar (não havia uso; conferido por grep).
 - Teste: C1-09 (`tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php`).

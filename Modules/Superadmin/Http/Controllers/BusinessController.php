@@ -644,6 +644,9 @@ class BusinessController extends BaseController
             // Decisão B5 ([W] 2026-11-18): excluir empresa NÃO apaga nada — só desativa. Num ERP
             // venda, nota e financeiro têm dever de guarda. Antes apagava transações, estoque por
             // local e o registro da empresa, e deixava o resto (produtos, contatos, usuários) órfão.
+            app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
+                auth()->user(), (int) $id, \App\Services\Support\SupportAuditService::ACTION_ALTEROU_EMPRESA,
+            );
             Business::where('id', $id)
                 ->update(['is_active' => 0]);
 

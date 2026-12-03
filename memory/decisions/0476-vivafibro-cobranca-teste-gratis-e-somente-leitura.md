@@ -107,8 +107,11 @@ versão vem só da config. Texto mudou = versão nova = aceite novo.
   nos testes (C1-05/06).
 - O middleware só consulta em requisições de escrita de usuário autenticado: 1 consulta indexada para empresa
   sem assinatura VivaFibro; até 4 para empresa VivaFibro (o ramo de assinatura cancelada confere fatura paga e em aberto).
-- Empresa com dado de saúde (espaço da associação, clínica, assinatura VivaFibro) não carrega o Microsoft
-  Clarity (`App\Support\Saude\AnaliseDeTerceiros`).
+- Empresa com dado de saúde (pacote Fisio, espaço da associação, clínica, assinatura VivaFibro) não carrega o
+  Microsoft Clarity e não manda conversa nem áudio do WhatsApp a provedor de IA (sem transcrição de áudio;
+  resumir/perguntar/sugerir da caixa respondem 403 e somem da tela) — `App\Support\Saude\AnaliseDeTerceiros`.
+  Os outros usos de IA (Jana, CRM, Financeiro, Ponto) não leem tabela dos módulos clínicos (conferido por busca
+  de código); na Fisioterapia, só a transcrição de documentos e o assistente de pesquisa, ligados pela empresa.
 - Alteração do superadmin em usuário/empresa de outra empresa (troca de senha, trancar, ativar) entra no
   painel de acessos, como o "entrar como" e o modo suporte.
 - Os textos jurídicos nascem como **rascunho** para revisão de [E] antes do primeiro cliente pagar.

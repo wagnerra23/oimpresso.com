@@ -181,7 +181,9 @@ export default function ComposerV4({
   }
 
   // ── US-WA-303: Variáveis {{nome}}/{{telefone}}/{{operador}} ────────────
-  const page = usePage<{ auth?: { user?: { name?: string } | null } }>();
+  const page = usePage<{ auth?: { user?: { name?: string } | null }; iaLiberada?: boolean }>();
+  // PR C1: empresa com dado de saúde não mostra o Sugerir (a conversa não vai a provedor de IA).
+  const iaLiberada = page.props.iaLiberada !== false;
   const operatorName = page.props.auth?.user?.name?.trim() || '';
   const varEntries = useMemo(() => ([
     { key: 'nome', label: 'Nome do contato', value: (contactName ?? '').trim() },
@@ -677,7 +679,7 @@ export default function ComposerV4({
       {/* Ferramentas — 2ª linha (.om-input-tools) */}
       <Inline wrap className="gap-1.5">
       {/* PR-9 — ✦ Sugerir resposta (IA preenche o input; humano revisa e envia) */}
-      {!internalMode && (
+      {!internalMode && iaLiberada && (
         <button
           type="button"
           onClick={suggestReply}

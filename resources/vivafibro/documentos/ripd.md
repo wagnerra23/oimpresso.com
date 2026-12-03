@@ -22,15 +22,15 @@ Dados pessoais comuns e **dados pessoais sensíveis de saúde**. Não há tratam
 | --- | --- |
 | Uma associação ver dados de outra | Empresa separada por associação; isolamento testado a cada mudança de código |
 | Vazamento do banco de dados | Os textos dos registros da equipe listados no item 'Textos cifrados' do relatório de impacto ficam cifrados no banco. Chave fora do banco |
-| Acesso indevido da equipe da plataforma | Todo acesso da equipe da plataforma aos dados de uma associação (entrar como, modo suporte, troca de senha) fica registrado; a plataforma só vê números agregados, sem nomes nem dado clínico |
-| Perda de dados | Cópia de segurança diária; procedimento de restauração documentado; teste periódico em implantação |
+| Acesso indevido da equipe da plataforma | Todo acesso da equipe da plataforma aos dados de uma associação (entrar como, modo suporte, troca de senha) fica registrado; a equipe da plataforma vê, para dar suporte, o nome e o e-mail de quem usa o sistema; dados de associados e pacientes só pelo acesso registrado |
+| Perda de dados | Cópia de segurança agendada todo dia, com alarme de falha; procedimento de restauração documentado; teste periódico em implantação |
 | Dado refém por falta de pagamento | Nenhuma leitura ou exportação que a plataforma oferece é bloqueada |
-| Dado de saúde em ferramenta de análise de terceiros | Empresa de associação, de clínica ou com assinatura VivaFibro não carrega o Microsoft Clarity |
+| Dado de saúde em ferramenta de análise de terceiros | Empresa de associação, de clínica, com o módulo de fisioterapia ou com assinatura VivaFibro não carrega o Microsoft Clarity nem manda conversa ou áudio do WhatsApp a provedor de inteligência artificial |
 | Profissional sem habilitação registrando | O registro de atendimento e a assinatura de documento clínico só para profissional com registro no conselho conferido. Na Fisioterapia, o programa de exercícios, o laudo biopsicossocial e os documentos emitidos exigem a permissão de edição e o CREFITO informado pelo profissional, ainda sem conferência. |
 
 ## 5. Risco residual
 
-Ainda ficam em claro no banco (protegidos pela separação entre associações e pelo acesso restrito). Todo acesso da equipe da plataforma aos dados de uma associação (entrar como, modo suporte, troca de senha) fica registrado; a plataforma só vê números agregados, sem nomes nem dado clínico. A lista vem do mesmo catálogo que o sistema confere contra o banco:
+Ainda ficam em claro no banco (protegidos pela separação entre associações e pelo acesso restrito). Todo acesso da equipe da plataforma aos dados de uma associação (entrar como, modo suporte, troca de senha) fica registrado; a equipe da plataforma vê, para dar suporte, o nome e o e-mail de quem usa o sistema; dados de associados e pacientes só pelo acesso registrado. A lista vem do mesmo catálogo que o sistema confere contra o banco:
 
 {{campos_em_claro}}
 

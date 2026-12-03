@@ -42,13 +42,11 @@ class JanaProController extends Controller
     {
         $businessId = (int) ($request->get('business_id') ?? session('user.business_id', 1));
 
-        // Tier 0 defense (ADR 0093): superadmin pode passar qualquer biz,
-        // user comum só vê o próprio business. Middleware can:jana.superadmin
-        // já garante mas defense-in-depth não custa.
-        $isSuper = $request->user()?->user_type === 'superadmin'
-            || $request->user()?->user_type === 'user_oimpresso';
+        // Tier 0 defense (ADR 0093): só o business da sessão.
         $sessionBiz = (int) session('user.business_id', 0);
-        if (! $isSuper && $businessId !== $sessionBiz) {
+        // PR C1 (ADR 0476): brief de OUTRA empresa é recusado para todos — nem superadmin lê por aqui
+        // (o acesso da plataforma a outra empresa passa pelo modo suporte, que registra).
+        if ($businessId !== $sessionBiz) {
             return response()->json([
                 'ok' => false,
                 'error' => 'tenant_violation',

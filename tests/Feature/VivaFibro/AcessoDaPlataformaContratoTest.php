@@ -135,3 +135,41 @@ it('C1-10 superadmin trocando a senha de usuário de outra empresa fica registra
         ->and((int) $log->target_user_id)->toBe((int) $alvo->id)
         ->and((int) $log->business_id)->toBe((int) $alvo->business_id);
 });
+
+it('C1-10 superadmin trancando usuário, ativando/desativando e mexendo no plano de outra empresa fica registrado', function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('support_access_logs')) {
+        $this->markTestSkipped('Exige MySQL (ADR 0358).');
+    }
+    $alvo = User::find((int) DB::table('business')->where('id', (int) $this->seededTenant()->id)->value('owner_id'));
+    $super = User::where('business_id', 1)->orderBy('id')->firstOrFail();
+    config(['constants.administrator_usernames' => $super->username]);
+    $this->actingAs($super);
+    session(['user.business_id' => 1, 'user' => ['business_id' => 1, 'id' => $super->id]]);
+    $acao = fn () => DB::table('support_access_logs')->orderByDesc('id')->first();
+
+    $antes = DB::table('support_access_logs')->count();
+    $this->post('/superadmin/usuarios/'.$alvo->id.'/lock', ['reason' => 'fixture de teste']);
+    expect(DB::table('support_access_logs')->count())->toBe($antes + 1)->and($acao()->action)->toBe('alterou_usuario');
+
+    $this->post('/superadmin/usuarios/'.$alvo->id.'/unlock');
+    expect($acao()->action)->toBe('alterou_usuario')->and(DB::table('support_access_logs')->count())->toBe($antes + 2);
+
+    $this->post('/superadmin/'.$alvo->business_id.'/toggle-active/1');
+    expect($acao()->action)->toBe('alterou_empresa')->and((int) $acao()->business_id)->toBe((int) $alvo->business_id);
+
+    $this->delete('/superadmin/business/'.$alvo->business_id);
+    if ((int) DB::table('business')->where('id', $alvo->business_id)->value('is_active') === 0) {
+        // desativou de fato: registrou (se o canDestroy recusar, nada muda e nada se registra)
+        expect($acao()->action)->toBe('alterou_empresa')->and(DB::table('support_access_logs')->count())->toBe($antes + 4);
+    }
+
+    // plano da empresa de uma associação mudado pela plataforma
+    $ficha = DB::table('assoc_associacoes')->whereNotNull('empresa_id')->where('empresa_id', '<>', 1)->first(['id', 'business_id', 'empresa_id']);
+    if ($ficha !== null) {
+        app(\Modules\Associacoes\Services\EmpresaDaAssociacao::class)->sincronizarPlano((int) $ficha->business_id, (int) $ficha->id, 'premium');
+        $linhas = DB::table('assoc_associacoes')->where('business_id', (int) $ficha->empresa_id)->count();
+        if ($linhas > 0) {
+            expect($acao()->action)->toBe('alterou_assinatura')->and((int) $acao()->business_id)->toBe((int) $ficha->empresa_id);
+        }
+    }
+});

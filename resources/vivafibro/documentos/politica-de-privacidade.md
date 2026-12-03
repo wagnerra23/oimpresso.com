@@ -17,8 +17,8 @@ Versão 2026-12-03 · rascunho para revisão jurídica ([E])
 
 - Cada associação é uma empresa separada na plataforma: uma não vê os dados da outra.
 - Os textos dos registros da equipe listados no item 'Textos cifrados' do relatório de impacto ficam cifrados no banco.
-- Cópia de segurança diária (procedimento de restauração documentado; teste periódico em implantação).
-- Todo acesso da equipe da plataforma aos dados de uma associação (entrar como, modo suporte, troca de senha) fica registrado; a plataforma só vê números agregados, sem nomes nem dado clínico. O registro pode ser consultado.
+- Cópia de segurança agendada todo dia, com alarme de falha (procedimento de restauração documentado; teste periódico em implantação).
+- Todo acesso da equipe da plataforma aos dados de uma associação (entrar como, modo suporte, troca de senha) fica registrado; a equipe da plataforma vê, para dar suporte, o nome e o e-mail de quem usa o sistema; dados de associados e pacientes só pelo acesso registrado. O registro pode ser consultado.
 
 ## 4. Com quem compartilhamos
 

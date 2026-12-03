@@ -520,6 +520,40 @@ it('C1-12b empresa com dado de saúde (VivaFibro) não carrega o Clarity; empres
     expect($clarity($comum))->not->toBeNull("controle: empresa {$livre->id} sem dado de saúde deveria carregar o Clarity");
 });
 
+it('C1-12c empresa com dado de saúde não manda conversa nem áudio do WhatsApp a provedor de IA; pacote Fisio também conta', function () {
+    $c = vfCadastrar($this);
+    $dono = \App\User::find((int) DB::table('business')->where('id', $c['empresa'])->value('owner_id'));
+    \App\Support\Saude\AnaliseDeTerceiros::esquecer();
+
+    // áudio recebido: a empresa de saúde não despacha a transcrição; a empresa comum despacha. O job do
+    // WhatsApp decide por AnaliseDeTerceiros (trava pelo código-fonte: o teste não importa o módulo).
+    expect(\App\Support\Saude\AnaliseDeTerceiros::bloqueada($c['empresa']))->toBeTrue();
+    $livre = collect([$this->seededSupportClientTenant(), $this->seededTenant(), \App\Business::find(1)])->filter()
+        ->first(fn ($b) => ! \App\Support\Saude\AnaliseDeTerceiros::bloqueada((int) $b->id));
+    if ($livre === null) {
+        $this->markTestIncomplete('Nenhuma fixture sem dado de saúde para o controle positivo.');
+    }
+    $download = (string) file_get_contents(base_path('Modules/Whatsapp/Jobs/DownloadMediaJob.php'));
+    $transcricao = (string) file_get_contents(base_path('Modules/Whatsapp/Jobs/TranscribeAudioJob.php'));
+    expect($download)->toContain("if (\$message->type === 'audio' && TranscribeAudioJob::permitida(\$this->businessId)) {")
+        ->and($transcricao)->toContain('return ! \\App\\Support\\Saude\\AnaliseDeTerceiros::bloqueada($businessId);')
+        ->and($transcricao)->toContain("if (! self::permitida(\$this->businessId)) {");
+
+    // resumir/perguntar/sugerir da caixa: 403 com mensagem humana
+    $this->actingAs($dono);
+    session(['user.business_id' => $c['empresa'], 'user' => ['business_id' => $c['empresa'], 'id' => $dono->id]]);
+    $r = $this->postJson('/whatsapp/inbox/999999999/ai/summarize');
+    expect($r->status())->toBe(403)
+        ->and((string) $r->json('message'))->toContain('dado de saúde');
+
+    // empresa com o pacote Fisio (prontuário de fisioterapia) também não manda nada a terceiros
+    $sub = DB::table('subscriptions')->where('business_id', $c['empresa'])->orderByDesc('id')->first();
+    $detalhes = json_decode((string) $sub->package_details, true) ?: [];
+    DB::table('subscriptions')->where('id', $sub->id)->update(['package_details' => json_encode($detalhes + ['fisio_module' => '1'])]);
+    \App\Support\Saude\AnaliseDeTerceiros::esquecer();
+    expect(\App\Support\Saude\AnaliseDeTerceiros::motivo($c['empresa']))->toBe('fisio');
+});
+
 it('C1-04e reativar ou trocar fora do teste não cobra retroativo; com mensalidade em aberto, recusa', function () {
     $c = vfCadastrar($this);
     $ficha = (int) $c['ficha']->id;

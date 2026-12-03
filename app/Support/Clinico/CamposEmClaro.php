@@ -27,7 +27,7 @@ final class CamposEmClaro
 
     private const PROGRESSAO = 'as anotações de pacote e de progressão';
 
-    private const MEDS = 'os medicamentos anotados na ficha (nome, frequência e motivo da retirada)';
+    private const MEDS = 'os medicamentos anotados na ficha (nome, dose, frequência e motivo da retirada)';
 
     private const TRANSCRICAO = 'a transcrição de documentos';
 
@@ -70,6 +70,7 @@ final class CamposEmClaro
             'fisio_progression_decisions.note' => self::PROGRESSAO,
             'fisio_progression_decisions.evidence' => self::PROGRESSAO,
             'fisio_patient_medications.name' => self::MEDS,
+            'fisio_patient_medications.dose' => self::MEDS,
             'fisio_patient_medications.frequency' => self::MEDS,
             'fisio_patient_medications.removed_reason' => self::MEDS,
             'fisio_appointments.cancel_reason' => 'o motivo de cancelamento de horário',
@@ -82,6 +83,7 @@ final class CamposEmClaro
             'fisio_document_transcriptions.corrected' => self::TRANSCRICAO,
             'fisio_patient_social.comorbidades' => self::SOCIAIS,
             'fisio_patient_social.comorbidades_outras' => self::SOCIAIS,
+            'fisio_patient_social.sintomas_ha' => self::SOCIAIS,
             'fisio_study_adverse_events.detail' => self::EVENTO,
             'fisio_study_adverse_events.review_note' => self::EVENTO,
             'fisio_study_ai_suggestions.text' => 'a sugestão do assistente de pesquisa (sem identificação)',
@@ -112,11 +114,12 @@ final class CamposEmClaro
             'ss_transferencias.motivo' => 'o motivo de uma transferência',
             'ss_laudo_secoes.dados_modulo' => 'os dados de outros módulos copiados numa seção do laudo',
         ],
-        'Plano de cuidado' => ['lc_metas.descricao' => 'a descrição das metas'],
+        'Plano de cuidado' => ['lc_metas.descricao' => 'a descrição das metas', 'lc_planos.titulo' => 'o título do plano de cuidado'],
         'Núcleo do paciente' => [
             'np_recebimentos.pacote' => self::NP,
             'np_envios.recursos' => self::NP,
             'np_recursos_fhir.recurso' => self::NP,
+            'np_contribuicoes.titulo' => self::NP,
         ],
         'Direitos' => [
             'dr_pedidos.observacao' => 'a observação do pedido',
@@ -130,6 +133,7 @@ final class CamposEmClaro
             'jr_cnis.vinculos' => self::CNIS,
             'jr_cnis.resumo' => self::CNIS,
             'jr_quesitos.texto' => 'os quesitos',
+            'jr_provas.titulo' => 'o título das provas',
             'jr_prazos.descricao' => 'a descrição dos prazos',
             'jr_autorizacoes.motivo_revogacao' => 'o motivo de revogação de uma autorização',
         ],
@@ -183,6 +187,13 @@ final class CamposEmClaro
         'fisio_settings.value' => 'configuração da clínica',
         'fisio_study_moments.instruments' => 'configuração do estudo',
         'fisio_studies.lock_reason' => 'motivo da trava do estudo (administração da pesquisa)',
+        'fisio_studies.title' => 'título do estudo (administração da pesquisa)',
+        'fisio_packages.title' => 'nome do pacote de sessões (comercial)',
+        'to_termos.texto_hash' => 'hash do texto do termo',
+        'np_consentimentos.texto_versao' => 'versão do texto do consentimento',
+        'np_consentimentos.texto_sha256' => 'hash do texto do consentimento',
+        'jr_cnis.texto_hash' => 'hash do extrato',
+        'jr_documentos.texto_hash' => 'hash do documento',
         'fisio_document_templates.body' => 'modelo de documento da clínica (sem dado de paciente)',
         'med_acessos.detalhes' => 'registro de acesso',
         'psi_acessos.detalhes' => 'registro de acesso',
@@ -236,7 +247,7 @@ final class CamposEmClaro
     }
 
     /** Nome de coluna VARCHAR que costuma guardar texto livre: o teste por schema varre estas também. */
-    public const NOMES_DE_TEXTO_LIVRE = '/(motivo|descricao|observac|nota|reason|note)/i';
+    public const NOMES_DE_TEXTO_LIVRE = '/(motivo|descricao|observac|nota|reason|note|dose|titulo|title|texto|orientac|posolog|reac|substanc|queixa|sintoma|conduta|anamnese|historia|resumo)/i';
 
     /** Prefixos varridos: os fixos mais os das tabelas declaradas pelos módulos com RIPD próprio. */
     public static function prefixos(): array
