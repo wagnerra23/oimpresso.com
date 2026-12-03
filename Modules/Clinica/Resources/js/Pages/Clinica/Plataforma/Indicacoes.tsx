@@ -21,7 +21,7 @@ interface Resumo {
 
 function Numero({ rotulo, valor }: { rotulo: string; valor: number | string }) {
   return (
-    <div className="rounded-xl border border-border p-4">
+    <div className="rounded-lg border border-border p-4">
       <p className="text-sm text-muted-foreground">{rotulo}</p>
       <p className="font-mono text-2xl tabular-nums">{valor}</p>
     </div>

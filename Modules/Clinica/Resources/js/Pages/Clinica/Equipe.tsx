@@ -15,13 +15,13 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { chamar, mensagemDeErro } from './_components/api';
+import { Escolha } from './_components/Escolha';
 
 interface Opcao { chave: string; rotulo: string }
 interface Membro { id: number; nome: string; nivel: string | null; profissao: string | null; supervisor_user_id: number | null }
 interface Props { membros: Membro[]; niveis: Opcao[]; profissoes: Opcao[] }
 
 const VAZIO = { nome: '', email: '', usuario: '', senha: '', nivel: 'profissional', profissao: '', numero: '', uf_conselho: 'SC', supervisor_user_id: '' };
-const SELECT = 'flex min-h-11 w-full rounded-md border border-input bg-background px-3 text-base';
 const ROTULOS = { nome: 'Nome', email: 'E-mail', usuario: 'Usuário', senha: 'Senha inicial' } as const;
 
 export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes }: Props) {
@@ -50,17 +50,15 @@ export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes }:
       <PageHeader title="Equipe" subtitle="Quem atende, quem recebe e o que cada um vê" />
       <Stack gap={4} className="mx-auto w-full max-w-2xl p-4">
         {msg && <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">{msg}</p>}
-        <ul className="flex flex-col divide-y divide-border rounded-xl border border-border" data-contract="membros">
+        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border" data-contract="membros">
           {membros.map((m) => (
             <li key={m.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 py-2">
               <span className="text-base">{m.nome}<span className="block text-xs text-muted-foreground">{rotulo(profissoes, m.profissao)}</span></span>
-              <select aria-label={`Nível de ${m.nome}`} className={`${SELECT} max-w-56`} value={m.nivel ?? ''} onChange={(e) => mudarNivel(m.id, e.target.value)}>
-                {niveis.map((n) => <option key={n.chave} value={n.chave}>{n.rotulo}</option>)}
-              </select>
+              <Escolha id={`nivel-${m.id}`} rotulo={`Nível de ${m.nome}`} className="max-w-56" valor={m.nivel ?? ''} opcoes={niveis} aoMudar={(v) => void mudarNivel(m.id, v)} />
             </li>
           ))}
         </ul>
-        <form onSubmit={convidar} className="flex flex-col gap-3 rounded-xl border border-border p-4" data-contract="convidar">
+        <form onSubmit={convidar} className="flex flex-col gap-3 rounded-lg border border-border p-4" data-contract="convidar">
           <h2 className="text-base font-semibold">Adicionar pessoa</h2>
           {(['nome', 'email', 'usuario', 'senha'] as const).map((k) => (
             <div key={k}>
@@ -70,17 +68,13 @@ export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes }:
           ))}
           <div>
             <Label htmlFor="eq-nivel">Nível</Label>
-            <select id="eq-nivel" className={SELECT} value={f.nivel} onChange={(e) => set('nivel', e.target.value)}>
-              {niveis.map((n) => <option key={n.chave} value={n.chave}>{n.rotulo}</option>)}
-            </select>
+            <Escolha id="eq-nivel" valor={f.nivel} opcoes={niveis} aoMudar={(v) => set('nivel', v)} />
           </div>
           {f.nivel !== 'recepcao' && (
             <>
               <div>
                 <Label htmlFor="eq-prof">Profissão</Label>
-                <select id="eq-prof" className={SELECT} value={f.profissao} onChange={(e) => set('profissao', e.target.value)}>
-                  {profissoes.map((p) => <option key={p.chave} value={p.chave}>{p.rotulo}</option>)}
-                </select>
+                <Escolha id="eq-prof" valor={f.profissao} opcoes={profissoes} aoMudar={(v) => set('profissao', v)} />
               </div>
               <div>
                 <Label htmlFor="eq-num">Número no conselho</Label>
@@ -91,10 +85,8 @@ export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes }:
           {f.nivel === 'supervisionado' && (
             <div>
               <Label htmlFor="eq-sup">Supervisor</Label>
-              <select id="eq-sup" className={SELECT} value={f.supervisor_user_id} onChange={(e) => set('supervisor_user_id', e.target.value)}>
-                <option value="">Escolha</option>
-                {membros.filter((m) => m.nivel === 'profissional' || m.nivel === 'responsavel_tecnico').map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
-              </select>
+              <Escolha id="eq-sup" valor={f.supervisor_user_id} vazio="Escolha o supervisor" aoMudar={(v) => set('supervisor_user_id', v)}
+                opcoes={membros.filter((m) => m.nivel === 'profissional' || m.nivel === 'responsavel_tecnico').map((m) => ({ chave: String(m.id), rotulo: m.nome }))} />
             </div>
           )}
           <Button type="submit" className="min-h-11"><UserPlus className="size-4" aria-hidden="true" /> Adicionar</Button>

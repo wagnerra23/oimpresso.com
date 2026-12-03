@@ -24,7 +24,7 @@ async function semRolagemLateral(page: Page): Promise<void> {
   expect(sobra).toBeLessThanOrEqual(1);
 }
 
-test('C4-08 · UC-AMPROF-06 · paciente convida pelo celular, profissional aceita, registra o 1º atendimento e o paciente vê a etapa', async ({ page, browser }) => {
+test('C4-08 · UC-AMPROF-06 · UC-CLINPAC-06 · paciente convida pelo celular, profissional aceita, registra o 1º atendimento e o paciente vê a etapa', async ({ page, browser }) => {
   const { token, pin } = fixture!;
   const sufixo = Date.now().toString(36);
 

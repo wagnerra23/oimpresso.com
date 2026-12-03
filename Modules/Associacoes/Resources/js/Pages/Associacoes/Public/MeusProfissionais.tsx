@@ -70,7 +70,7 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
   const convidar = async (ev: FormEvent) => {
     ev.preventDefault();
     const r = await chamar('POST', `${base}/convites`, form);
-    if (!r.ok) return setMsg(r.json.errors ? Object.values(r.json.errors)[0][0] : 'Não deu para enviar agora. Tente de novo.');
+    if (!r.ok) return setMsg((r.json.errors ? Object.values(r.json.errors)[0]?.[0] : undefined) ?? 'Não deu para enviar agora. Tente de novo.');
     aplicar(r.json);
     setLink(r.json.link ?? null);
     setMsg(r.json.envio?.enviado ? `Convite enviado para ${form.nome}.` : 'O convite está pronto, mas não saiu sozinho: copie o link abaixo e mande você mesmo.');

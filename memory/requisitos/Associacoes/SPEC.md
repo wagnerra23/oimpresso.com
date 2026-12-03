@@ -280,6 +280,22 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, Ass
 
 Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
 
+### US-ASSOC-029 · Meus profissionais: o associado convida e decide o que cada um vê — **P0**
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/PortalProfissionaisController.php` · `Modules/Associacoes/Http/Controllers/ProfissionaisDoAssociadoController.php` · `Modules/Associacoes/Services/FonteDoAssociado.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.tsx` · verificado@4db4c39 (2026-12-03)
+
+**Testado em:** `Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaFluxoIndicacaoContratoTest.php`
+
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 · PR C4 (C4-01, C4-04, C4-05, C4-08, C4-11)
+
+**Meta:** o associado indica o profissional que cuida dele, escolhe o que cada um vê e tira na hora.
+
+**DoD:** na área do associado (mesmo link + PIN), "Meus profissionais" convida por WhatsApp ou e-mail com as
+4 permissões, mostra a etapa de cada profissional, as chaves das permissões, "Retirar o acesso" e "Quem abriu
+o quê"; o Associacoes entrega ao NucleoPaciente só etapas e documentos (`FonteDoAssociado`, FHIR); a ficha da
+associação vê só o fato do que o profissional escreveu no plano. Casos:
+`Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.casos.md` (UC-AMPROF-01..06).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -294,6 +310,8 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
 - 2026-12-02 · v2.0 — lote T2 (ADR 0469): sem papel de rede. US-ASSOC-026 done — painel da plataforma só superadmin (agregado sem nome nem dado clínico), `associacoes.rede`, adesão por código e `visivel_rede` retirados, marca de acesso da plataforma nos registros clínicos, grupo do sidebar ASSOCIAÇÃO. US-ASSOC-004 vira "Painel da associação"; US-ASSOC-006 ajustada.
 - 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
+
+- 2026-12-03 · v1.10 — PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 
 ## Referências
 

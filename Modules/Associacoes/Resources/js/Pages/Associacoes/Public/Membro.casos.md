@@ -5,7 +5,7 @@ irmaos: Membro.charter.md (lei) · Membro.tsx (tela) · precedente Modules/Fisio
 tecnica: Caso de uso = narrativa da associada + critério de aceite verificável (Dado/Quando/Então)
 por_que: a rota é pública na internet e a associada é pessoa com fibromialgia (dado sensível, LGPD art. 11). Sem PIN e trava é força bruta; sem token assinado é vazamento entre empresas.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
 related_us: [US-ASSOC-005]
 ---
@@ -90,3 +90,5 @@ related_us: [US-ASSOC-005]
 - **Aceite:** Dado o PIN certo e "Mostrar minha saúde à associação" não autorizado · Quando toco em Autorizar · Então aparece "Autorizado em" com a data de hoje e o botão "Retirar autorização"; "Fazer parte da associação" não tem botão de autorizar nem de retirar.
 - **Teste:** `DossieDoPacienteTest` — `UC-AMB-09`.
 - **Status: 🧪**
+
+> **2026-12-03 · PR C4 (ADR 0474):** a área ganhou o atalho "Meus profissionais" (`data-contract=assoc-membro-profissionais`), que leva à tela irmã `MeusProfissionais` — casos em [MeusProfissionais.casos.md](MeusProfissionais.casos.md) (UC-AMPROF-01..06). Nenhum UC desta tela mudou.

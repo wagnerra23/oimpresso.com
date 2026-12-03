@@ -232,6 +232,8 @@ on:
       - 'resources/js/Lib/utils.ts'
       # US-NP-001 — fundo do NucleoPaciente (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/NucleoPaciente/**'
+      # PR C4 (ADR 0474) — Clinica: clínica nasce como empresa, compartilhamento entre empresas e triggers exigem MySQL.
+      - 'Modules/Clinica/**'
       # US-NUT-001/002/005 — Nutricao (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
       - 'Modules/Nutricao/**'
       - 'resources/js/Pages/Nutricao/**'
@@ -451,6 +453,8 @@ jobs:
               - 'resources/js/Lib/utils.ts'
               # US-NP-001 — fundo do NucleoPaciente.
               - 'Modules/NucleoPaciente/**'
+              # PR C4 (ADR 0474) — Clinica.
+              - 'Modules/Clinica/**'
               # US-NUT-001/002/005 — Nutricao.
               - 'Modules/Nutricao/**'
               - 'resources/js/Pages/Nutricao/**'
@@ -913,6 +917,10 @@ jobs:
         # ENTRA 2026-11-21 — ComunicacaoVisual/TipoInstalacaoContratoTest (US-COMVIS-007 · UC-PCV-25,
         # UC-CVTIPO-01..05): cadastro dos tipos de instalação com os itens de verificação; 99 → 404; sem permissão 403.
         #
+        # ENTRA 2026-12-03 — PR C4 (ADR 0474, clínica do profissional indicada pelo paciente): Clinica/Clinica*ContratoTest,
+        # lista fechada C4-01..C4-13 (convite de uso único, clínica no Grátis, compartilhamento por profissional com as 4
+        # permissões e revogação na hora, matriz nível × ação como dataset, supervisionado, planos em breve, painel só com números).
+        #
         # ENTRA 2026-12-02 — lote T1 (ADR 0464, cada associação é uma empresa): Associacoes/AssociacoesEmpresasContratoTest
         # (US-ASSOC-006 · UC-ASSOCE-00..05: adesão por código, `associacoes.rede` só na federação),
         # Associacoes/AgregadoDaRedeContratoTest (UC-PAINEL-06..08: a rede vê só número e nome com aceite; nada clínico)
@@ -966,6 +974,11 @@ jobs:
             Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoPrestacaoContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaComercialContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaFluxoIndicacaoContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \

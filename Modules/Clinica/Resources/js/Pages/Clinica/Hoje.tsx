@@ -44,7 +44,7 @@ export default function ClinicaHoje({ clinica, rotulo_nivel, pacientes, pendente
         {erro && <p role="alert" className="rounded-lg border border-border bg-muted p-3 text-sm">{erro}</p>}
 
         {pendentes.length > 0 && (
-          <section aria-labelledby="h-pend" data-contract="pendentes" className="rounded-xl border border-border p-4">
+          <section aria-labelledby="h-pend" data-contract="pendentes" className="rounded-lg border border-border p-4">
             <h2 id="h-pend" className="text-base font-semibold">Registros esperando o seu aceite</h2>
             <p className="text-sm text-muted-foreground">Registro do supervisionado só vale depois do seu aceite.</p>
             <ul className="mt-3 flex flex-col gap-2">
@@ -67,7 +67,7 @@ export default function ClinicaHoje({ clinica, rotulo_nivel, pacientes, pendente
               Ainda sem pacientes. Quando um paciente indicar você pela associação, ele aparece aqui.
             </p>
           ) : (
-            <ul className="mt-2 flex flex-col divide-y divide-border rounded-xl border border-border">
+            <ul className="mt-2 flex flex-col divide-y divide-border rounded-lg border border-border">
               {pacientes.map((p) => {
                 const conteudo = (
                   <>
@@ -92,7 +92,7 @@ export default function ClinicaHoje({ clinica, rotulo_nivel, pacientes, pendente
           )}
         </section>
 
-        <section aria-labelledby="h-plano" data-contract="plano" className="rounded-xl border border-border p-4">
+        <section aria-labelledby="h-plano" data-contract="plano" className="rounded-lg border border-border p-4">
           <h2 id="h-plano" className="text-base font-semibold">Plano {planos.gratis.nome}</h2>
           <p className="text-sm text-muted-foreground">{planos.gratis.resumo}</p>
           {planos.pagos.map((p) => (

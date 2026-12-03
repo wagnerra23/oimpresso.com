@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1227 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1235 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -31,7 +31,7 @@
 | [`Forja`](#forja) | 19 | 0 | 1 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
-| [`Associacoes`](#associacoes) | 17 | 0 | 5 | 0 | 2 |
+| [`Associacoes`](#associacoes) | 18 | 0 | 5 | 0 | 3 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
@@ -45,8 +45,8 @@
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
+| [`NucleoPaciente`](#nucleopaciente) | 11 | 0 | 0 | 0 | 11 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
-| [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
@@ -57,6 +57,7 @@
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
+| [`Clinica`](#clinica) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
@@ -1129,6 +1130,7 @@
 
 - **US-ASSOC-001** — Camada de dados da rede — **P0**
 - **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
+- **US-ASSOC-029** — Meus profissionais: o associado convida e decide o que cada um vê — **P0**
 
 ### planned
 
@@ -1416,22 +1418,6 @@
 - **US-MED-013** — Integração RNDS/FHIR — **P2**
 - **US-MED-014** — Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
 
-## Cms
-
-
-### todo
-
-- **US-CMS-001** — Site home pública oimpresso.com renderiza Inertia/React sem auth
-- **US-CMS-002** — Adicionar `business_id` em `cms_pages` (multi-tenant CMS)
-- **US-CMS-003** — Adicionar `business_id` em `cms_site_details`
-- **US-CMS-004** — CRUD CmsPage migrado Blade→Inertia/React (MWART)
-- **US-CMS-005** — Páginas dinâmicas (`/p/{slug}` ou `/c/page/{slug}`)
-- **US-CMS-006** — Site Home dinâmico por tenant
-- **US-CMS-007** — Pricing dinâmico por tenant (planos custom)
-- **US-CMS-008** — Autenticação social no landing
-- **US-CMS-009** — Importer WordPress (XML/REST API)
-- **US-CMS-010** — Editor visual drag-drop (page builder)
-
 ## NucleoPaciente
 
 
@@ -1447,6 +1433,23 @@
 - **US-NP-008** — Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
 - **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
 - **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
+- **US-NP-011** — Compartilhamento autorizado pelo paciente, profissional por profissional — **P0**
+
+## Cms
+
+
+### todo
+
+- **US-CMS-001** — Site home pública oimpresso.com renderiza Inertia/React sem auth
+- **US-CMS-002** — Adicionar `business_id` em `cms_pages` (multi-tenant CMS)
+- **US-CMS-003** — Adicionar `business_id` em `cms_site_details`
+- **US-CMS-004** — CRUD CmsPage migrado Blade→Inertia/React (MWART)
+- **US-CMS-005** — Páginas dinâmicas (`/p/{slug}` ou `/c/page/{slug}`)
+- **US-CMS-006** — Site Home dinâmico por tenant
+- **US-CMS-007** — Pricing dinâmico por tenant (planos custom)
+- **US-CMS-008** — Autenticação social no landing
+- **US-CMS-009** — Importer WordPress (XML/REST API)
+- **US-CMS-010** — Editor visual drag-drop (page builder)
 
 ## Vestuario
 
@@ -1597,6 +1600,18 @@
 - **US-TEAM-005** — Permission per tool/módulo (gates execução)
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
+
+## Clinica
+
+
+### todo
+
+- **US-CLIN-001** — Clínica nasce no Grátis, pelo site ou pelo convite do paciente — **P0**
+- **US-CLIN-002** — Hoje da clínica — **P0**
+- **US-CLIN-003** — Ficha do paciente e prontuário da clínica — **P0**
+- **US-CLIN-004** — Equipe e níveis de acesso — **P0**
+- **US-CLIN-005** — Planos: Grátis e gestão "em breve" — **P1**
+- **US-CLIN-006** — Painel de indicações da plataforma — **P1**
 
 ## NotificationTemplate
 

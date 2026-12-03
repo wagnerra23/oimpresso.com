@@ -9,6 +9,8 @@
 // campos de 52 px, letra de 16 px. Os planos pagos aparecem "em breve", sem preço e sem cobrança.
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { Checkbox } from '@/Components/ui/checkbox';
+import { Escolha } from '../_components/Escolha';
 
 interface Profissao { chave: string; rotulo: string; conselho: string }
 interface Recurso { chave: string; titulo: string; ganho: string }
@@ -25,7 +27,7 @@ interface Props {
 }
 interface Flash { success?: 0 | 1; msg?: string }
 
-const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ').map((u) => ({ chave: u, rotulo: u }));
 const dataBr = (iso: string) => iso.split('-').reverse().join('/');
 
 function Campo({ id, rotulo, erro, children }: { id: string; rotulo: string; erro?: string; children: React.ReactNode }) {
@@ -95,17 +97,13 @@ export default function SouProfissional({ erro, convite, profissoes, planos }: P
                 <input id="sp-nome" autoComplete="name" value={form.data.nome} onChange={(ev) => form.setData('nome', ev.target.value)} />
               </Campo>
               <Campo id="sp-profissao" rotulo="Profissão" erro={e.profissao}>
-                <select id="sp-profissao" value={form.data.profissao} onChange={(ev) => form.setData('profissao', ev.target.value)}>
-                  {profissoes.map((p) => <option key={p.chave} value={p.chave}>{p.rotulo}</option>)}
-                </select>
+                <Escolha id="sp-profissao" valor={form.data.profissao} opcoes={profissoes} aoMudar={(v) => form.setData('profissao', v)} />
               </Campo>
               <Campo id="sp-numero" rotulo={`Número no ${conselho}`} erro={e.numero}>
                 <input id="sp-numero" inputMode="numeric" value={form.data.numero} onChange={(ev) => form.setData('numero', ev.target.value)} />
               </Campo>
               <Campo id="sp-ufc" rotulo={`UF do ${conselho}`} erro={e.uf_conselho}>
-                <select id="sp-ufc" value={form.data.uf_conselho} onChange={(ev) => form.setData('uf_conselho', ev.target.value)}>
-                  {UFS.map((u) => <option key={u}>{u}</option>)}
-                </select>
+                <Escolha id="sp-ufc" valor={form.data.uf_conselho} opcoes={UFS} aoMudar={(v) => form.setData('uf_conselho', v)} />
               </Campo>
               <p className="vfl-sub">Conferimos o seu registro na consulta pública do conselho. Até lá, você lê, mas ainda não escreve no prontuário.</p>
               <Campo id="sp-clinica" rotulo="Nome da clínica ou consultório" erro={e.clinica}>
@@ -115,9 +113,7 @@ export default function SouProfissional({ erro, convite, profissoes, planos }: P
                 <input id="sp-cidade" autoComplete="address-level2" value={form.data.cidade} onChange={(ev) => form.setData('cidade', ev.target.value)} />
               </Campo>
               <Campo id="sp-uf" rotulo="UF" erro={e.uf}>
-                <select id="sp-uf" value={form.data.uf} onChange={(ev) => form.setData('uf', ev.target.value)}>
-                  {UFS.map((u) => <option key={u}>{u}</option>)}
-                </select>
+                <Escolha id="sp-uf" valor={form.data.uf} opcoes={UFS} aoMudar={(v) => form.setData('uf', v)} />
               </Campo>
               <Campo id="sp-email" rotulo="E-mail" erro={e.email}>
                 <input id="sp-email" type="email" autoComplete="email" value={form.data.email} onChange={(ev) => form.setData('email', ev.target.value)} />
@@ -129,7 +125,7 @@ export default function SouProfissional({ erro, convite, profissoes, planos }: P
                 <input id="sp-senha" type="password" autoComplete="new-password" value={form.data.senha} onChange={(ev) => form.setData('senha', ev.target.value)} />
               </Campo>
               <label className="vfl-lembrar" htmlFor="sp-aceite">
-                <input id="sp-aceite" type="checkbox" checked={form.data.aceite} onChange={(ev) => form.setData('aceite', ev.target.checked)} />
+                <Checkbox id="sp-aceite" className="vfl-check" checked={form.data.aceite} onCheckedChange={(v) => form.setData('aceite', v === true)} />
                 Li e aceito os termos de uso e a política de privacidade.
               </label>
               {e.aceite && <p className="vfl-erro" role="alert">{e.aceite}</p>}

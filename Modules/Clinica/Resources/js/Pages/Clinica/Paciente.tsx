@@ -100,7 +100,7 @@ export default function ClinicaPaciente({ paciente, atendimentos: iniciais, comp
           </section>
         )}
 
-        <section aria-labelledby="h-novo" data-contract="novo-atendimento" className="rounded-xl border border-border p-4">
+        <section aria-labelledby="h-novo" data-contract="novo-atendimento" className="rounded-lg border border-border p-4">
           <h2 id="h-novo" className="text-base font-semibold">Novo atendimento</h2>
           {!escrita.pode ? (
             <p className="mt-1 text-sm text-muted-foreground">{escrita.motivo}</p>

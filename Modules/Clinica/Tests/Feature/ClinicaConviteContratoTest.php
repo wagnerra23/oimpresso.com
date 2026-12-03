@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-CLIN-001
+// @covers-us US-NP-011
 // @covers-us US-ASSOC-029
 
 use App\Contracts\Atendimento\EnviaConviteWhatsapp;
@@ -75,7 +76,7 @@ function c4Tela($t, string $url): array
     return (array) $r->json();
 }
 
-it('C4-01 · convite do paciente gera link único, de uso único e com validade, e sai pelo WhatsApp', function () {
+it('C4-01 · UC-CLINCAD-01 · UC-AMPROF-01 · convite do paciente gera link único, de uso único e com validade, e sai pelo WhatsApp', function () {
     $c = c4Convidar($this, $this->portal['token']);
 
     expect($c['token'])->toHaveLength(ConvitesProfissionais::TAMANHO)
@@ -109,7 +110,7 @@ it('C4-01 · convite do paciente gera link único, de uso único e com validade,
         ->and(c4Tela($this, '/convite/profissional/'.str_repeat('A', 48))['props']['erro'])->toBe('convite_invalido');
 });
 
-it('C4-01 · convite por e-mail; sem o PIN do portal ninguém convida', function () {
+it('C4-01 · UC-AMPROF-02 · convite por e-mail; sem o PIN do portal ninguém convida', function () {
     Mail::fake();
     c4Convidar($this, $this->portal['token'], ['canal' => 'email', 'contato' => 'dra.fixture@exemplo.test']);
     Mail::assertSent(ConviteProfissionalMail::class, fn ($m) => $m->hasTo('dra.fixture@exemplo.test') && str_contains($m->link, '/convite/profissional/'));
@@ -121,7 +122,7 @@ it('C4-01 · convite por e-mail; sem o PIN do portal ninguém convida', function
     $this->get("/associacoes/m/{$this->portal['token']}/profissionais")->assertRedirect('/associacoes/m/'.$this->portal['token']);
 });
 
-it('C4-02 · o profissional cria a conta pelo convite e a clínica nasce no plano Grátis, já com o paciente', function () {
+it('C4-02 · UC-CLINCAD-02 · o profissional cria a conta pelo convite e a clínica nasce no plano Grátis, já com o paciente', function () {
     $c = c4Convidar($this, $this->portal['token']);
     $nova = F::cadastrar($this, ['token' => $c['token'], 'profissao' => 'psicologia']);
     $biz = $nova['biz'];
@@ -144,10 +145,12 @@ it('C4-02 · o profissional cria a conta pelo convite e a clínica nasce no plan
         ->and(DB::table('contacts')->where('business_id', $biz)->where('id', $comp['destino_contact_id'])->value('name'))->toStartWith('Maria Fixture da Silva');
 });
 
-it('C4-02 · o conselho do profissional é conferido pelo serviço do C3 ao criar a clínica', function () {
+it('C4-02 · UC-CLINCAD-03 · o conselho do profissional é conferido pelo serviço do C3 ao criar a clínica', function () {
     if (! RegistroPeloConselho::c3Presente()) {
         $this->markTestSkipped('Espera o C3 no main (#11838): ConferenciaDoConselho.');
     }
+    // O phpunit.xml do C3 desliga a exigência por padrão; aqui ela vale, como em produção.
+    config(['linhacuidado.conselho.exigir_conferencia' => true]);
     app()->forgetInstance(\Modules\Clinica\Contracts\RegistroProfissional::class);
     app()->bind('Modules\\LinhaCuidado\\Contracts\\ConsultaDoConselho', 'Modules\\LinhaCuidado\\Services\\Profissional\\Conselho\\ConsultaDeTeste');
     $c = c4Convidar($this, $this->portal['token']);
@@ -159,7 +162,9 @@ it('C4-02 · o conselho do profissional é conferido pelo serviço do C3 ao cria
         ->and(app(RegistroPeloConselho::class)->podeEscrever($nova['user'], 'psicologia', $nova['biz']))->toBeFalse();
 });
 
-it('C4-12 · "Sou profissional" pelo site cria a clínica no Grátis; os planos pagos aparecem "em breve", sem cobrar', function () {
+it('C4-12 · UC-CLINCAD-04 · UC-CLINCAD-05 · "Sou profissional" pelo site cria a clínica no Grátis; os planos pagos aparecem "em breve", sem cobrar', function () {
+    // O site comercial leva ao cadastro do profissional.
+    expect((string) file_get_contents(resource_path('vivafibro/home.html')))->toContain('https://oimpresso.com/cadastro/profissional');
     $tela = c4Tela($this, '/cadastro/profissional');
     expect($tela['component'])->toBe('Clinica/Public/SouProfissional')
         ->and($tela['props']['planos']['pagos'][0]['em_breve'])->toBeTrue()
@@ -182,7 +187,7 @@ it('C4-12 · "Sou profissional" pelo site cria a clínica no Grátis; os planos 
     $this->post('/cadastro/profissional', F::dadosCadastro(['aceite' => false]))->assertSessionHasErrors('aceite');
 });
 
-it('C4-01 · pelo Modules/Whatsapp de verdade: sai pelo canal da associação, para o número, sem virar contato', function () {
+it('C4-01 · UC-AMPROF-01 · pelo Modules/Whatsapp de verdade: sai pelo canal da associação, para o número, sem virar contato', function () {
     if (! Schema::hasColumn('channels', 'handles_outbound_default')) {
         $this->markTestSkipped('Requer channels.handles_outbound_default (Modules/Whatsapp).');
     }
