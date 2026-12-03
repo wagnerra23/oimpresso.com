@@ -6,12 +6,13 @@ import { test, expect, type Page } from '@playwright/test';
 // Espaço da associação — PR U1 (ADR 0475). Lista fechada U1-01..U1-10 na aba "Comercialização" do plano.
 // Cada teste cita o id. Celular primeiro: 390 × 844 com toque; desktop 1280 × 800 para a grade.
 //
-// As duas associações fictícias (97 com dados, 96 vazia) vêm do VisregEspacoAssociacaoSeeder, que grava
+// As associações fictícias (97 com dados; 96 vazia, que U1-03/U1-05/U1-04 povoam; 95 recém-criada, só lida pelo
+// U1-07) vêm do VisregEspacoAssociacaoSeeder, que grava
 // os ids em storage/app/e2e/espaco-associacao.json (só no runner). Sem o arquivo, tudo se pula.
 // Locators resilientes (papel, rótulo, texto), nunca classe CSS (L-24).
 
 const FIXTURE = 'storage/app/e2e/espaco-associacao.json';
-type Fixture = { cheia: { user_id: number; associado_id: number }; vazia: { user_id: number } };
+type Fixture = { cheia: { user_id: number; associado_id: number }; vazia: { user_id: number }; nova: { user_id: number } };
 const fixture: Fixture | null = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : null;
 
 const CELULAR = { width: 390, height: 844 };
@@ -156,7 +157,9 @@ test('U1-02 · UC-INICIO-01 · Início abre com os 5 blocos e o número leva à 
 
 test('U1-07 · UC-INICIO-03 · UC-ASSOCI-20 · telas vazias dizem o próximo passo e têm o botão (associação nova)', async ({ page }) => {
   await page.setViewportSize(CELULAR);
-  await entrar(page, fixture!.vazia.user_id, '/associacoes/associadas');
+  // A recém-criada, que nenhum teste altera: o U1-07 não depende da ordem (no retry do grupo serial a
+  // 96 já tem os associados que U1-05/U1-04 gravaram na 1ª passada).
+  await entrar(page, fixture!.nova.user_id, '/associacoes/associadas');
   await expect(page.getByText('Nenhum associado ainda')).toBeVisible();
   await expect(page.getByRole('link', { name: /Importar associados/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Cadastrar um associado/ })).toBeVisible();

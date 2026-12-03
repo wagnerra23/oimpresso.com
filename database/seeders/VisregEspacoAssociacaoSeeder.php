@@ -10,15 +10,18 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
- * Duas empresas de ASSOCIAÇÃO fictícias para o E2E do espaço da associação (PR U1 · ADR 0475).
+ * Três empresas de ASSOCIAÇÃO fictícias para o E2E do espaço da associação (PR U1 · ADR 0475).
  *
  *  - biz 97 · "Associação Exemplo Viva (fictícia)": diretoria, estatuto, 12 associados fictícios com
  *    etapas da carteirinha, aceites, um link de portal e uma assembleia marcada — para a grade de telas
  *    com dado (U1-08/U1-10) e para a ficha única;
- *  - biz 96 · "Associação Exemplo Nova (fictícia)": só a ficha, sem ninguém — para as telas vazias
- *    (U1-07), o primeiro uso guiado (U1-03), o cadastro cronometrado (U1-05) e a importação (U1-04).
+ *  - biz 96 · "Associação Exemplo Nova (fictícia)": só a ficha, sem ninguém — para o primeiro uso guiado
+ *    (U1-03), o cadastro cronometrado (U1-05) e a importação (U1-04), que gravam associados nela;
+ *  - biz 95 · "Associação Exemplo Recém-criada (fictícia)": só a ficha, sem ninguém, e nenhum teste grava
+ *    nela — para as telas vazias (U1-07). Separada da 96 para o U1-07 não depender da ordem: no retry do
+ *    grupo serial a 96 já tem os associados que U1-05/U1-04 gravaram na 1ª passada.
  *
- * As duas têm assinatura com o pacote Associações E a flag `espaco_associacao` (a configuração que liga
+ * As três têm assinatura com o pacote Associações E a flag `espaco_associacao` (a configuração que liga
  * o espaço, sem `if` de empresa no código). Os ids dos usuários vão para
  * `storage/app/e2e/espaco-associacao.json` (gitignored, só no runner), lido por
  * e2e/associacao/espaco-associacao.spec.ts. Sem o módulo (antes do PR U1) não grava nada e o spec se pula.
@@ -31,6 +34,8 @@ class VisregEspacoAssociacaoSeeder extends Seeder
     public const BIZ_CHEIA = 97;
 
     public const BIZ_VAZIA = 96;
+
+    public const BIZ_RECEM = 95;
 
     private const ARQUIVO = 'e2e/espaco-associacao.json';
 
@@ -50,6 +55,7 @@ class VisregEspacoAssociacaoSeeder extends Seeder
 
         $cheia = $this->empresa(self::BIZ_CHEIA, 'Associação Exemplo Viva (fictícia)', 'visreg_assoc_viva');
         $vazia = $this->empresa(self::BIZ_VAZIA, 'Associação Exemplo Nova (fictícia)', 'visreg_assoc_nova');
+        $recem = $this->empresa(self::BIZ_RECEM, 'Associação Exemplo Recém-criada (fictícia)', 'visreg_assoc_recem');
         $associado = $this->povoar($cheia['ficha']);
 
         $destino = storage_path('app/'.self::ARQUIVO);
@@ -57,6 +63,7 @@ class VisregEspacoAssociacaoSeeder extends Seeder
         File::put($destino, json_encode([
             'cheia' => ['user_id' => $cheia['user'], 'associado_id' => $associado],
             'vazia' => ['user_id' => $vazia['user']],
+            'nova' => ['user_id' => $recem['user']],
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
 
@@ -89,7 +96,7 @@ class VisregEspacoAssociacaoSeeder extends Seeder
         $ficha = DB::table('assoc_associacoes')->where('business_id', $biz)->value('id');
         if ($ficha === null) {
             $ficha = DB::table('assoc_associacoes')->insertGetId([
-                'business_id' => $biz, 'nome' => $nome, 'sigla' => $biz === self::BIZ_CHEIA ? 'AEV' : 'AEN',
+                'business_id' => $biz, 'nome' => $nome, 'sigla' => [self::BIZ_CHEIA => 'AEV', self::BIZ_VAZIA => 'AEN'][$biz] ?? 'AER',
                 'cidade' => 'Florianópolis', 'uf' => 'SC', 'situacao' => 'ativa', 'created_at' => now(), 'updated_at' => now(),
             ]);
         }

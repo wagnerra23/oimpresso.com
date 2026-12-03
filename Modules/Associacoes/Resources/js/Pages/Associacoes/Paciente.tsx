@@ -445,7 +445,11 @@ export default function Paciente(props: Props) {
 
   return (
     <AppShellV2 breadcrumbItems={[{ label: 'Associados', href: '/associacoes/associadas' }, { label: a.nome || 'Associado' }]}>
-      <div data-screen-label="Associação · Ficha do associado">
+      {/* Contraste (U1-09 · WCAG 1.4.3): as abas inativas do SubNav e os selos `neutral` põem o texto
+          `muted-foreground` sobre o fundo `muted`. No tema claro isso dá 4,35:1 (#75736b sobre #f6f5f2),
+          abaixo de 4,5:1. A ficha escurece só o token de texto apagado no tema claro (oklch 0,55 → 0,50:
+          5,5:1 sobre `muted`, 6:1 sobre branco), sem mudar o tom; no escuro herda o token do tema (7,2:1). */}
+      <div data-screen-label="Associação · Ficha do associado" className="[--color-muted-foreground:oklch(0.50_0.012_90)] dark:[--color-muted-foreground:inherit]">
         <div data-contract="cabecalho">
           <PageHeader
             title={a.nome || 'Associado'}
