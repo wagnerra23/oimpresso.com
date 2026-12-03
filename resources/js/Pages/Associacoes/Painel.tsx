@@ -15,6 +15,10 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline } from '@/Components/layout';
 import PainelDaAssociacao, { type FichaPainel } from '../../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PainelDaAssociacao';
 
+/** "1 plano de cuidado ativo" / "3 planos de cuidado ativos" — sem o "(s)". */
+const planosDeCuidado = (n: number): string =>
+  n === 1 ? '1 plano de cuidado ativo' : `${n} planos de cuidado ativos`;
+
 interface Kpis {
   associacoes: number;
   porSituacao: { em_adesao: number; ativa: number; desligada: number };
@@ -161,15 +165,15 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
               icon="users"
               tone="success"
               description={plataforma
-                ? `${kpis?.planosAtivos ?? 0} plano(s) de cuidado ativo(s) · ${kpis?.vinculadas ?? 0} com empresa própria · ${kpis?.premium ?? 0} Premium`
-                : `${kpis?.planosAtivos ?? 0} plano(s) de cuidado ativo(s)`}
+                ? `${planosDeCuidado(kpis?.planosAtivos ?? 0)} · ${kpis?.vinculadas ?? 0} com empresa própria · ${kpis?.premium ?? 0} Premium`
+                : planosDeCuidado(kpis?.planosAtivos ?? 0)}
             />
             <KpiCard
               label="Pendências de documentação"
               value={kpis?.pendencias ?? 0}
               icon="file-warning"
               tone={(kpis?.atrasadas ?? 0) > 0 ? 'danger' : (kpis?.pendencias ?? 0) > 0 ? 'warning' : 'default'}
-              description={`${kpis?.atrasadas ?? 0} atrasada(s)`}
+              description={(kpis?.atrasadas ?? 0) === 1 ? '1 atrasada' : `${kpis?.atrasadas ?? 0} atrasadas`}
             />
           </KpiGrid>
         </Deferred>
@@ -189,7 +193,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
                       <th className="py-2 font-medium">Associação</th>
                       <th className="py-2 font-medium">Cidade</th>
                       <th className="py-2 text-right font-medium">Ativas</th>
-                      <th className="py-2 text-right font-medium">Planos ativos</th>
+                      <th className="py-2 pr-4 text-right font-medium">Planos ativos</th>
                       {plataforma && <th className="py-2 font-medium">Plano</th>}
                       {plataforma && <th className="py-2 font-medium">Módulos ligados</th>}
                       {plataforma && <th className="py-2 text-right font-medium">Pendências</th>}
@@ -206,7 +210,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
                         </td>
                         <td className="py-2 text-muted-foreground">{a.cidade}</td>
                         <td className="py-2 text-right tabular-nums">{a.ativas}</td>
-                        <td className="py-2 text-right tabular-nums">{a.planosAtivos ?? '—'}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{a.planosAtivos ?? '—'}</td>
                         {plataforma && <td className="py-2">{a.plano ? ROTULO_PLANO[a.plano] ?? a.plano : '—'}</td>}
                         {plataforma && <td className="py-2 text-muted-foreground">{a.modulos.length > 0 ? a.modulos.join(' · ') : '—'}</td>}
                         {plataforma && <td className="py-2 text-right tabular-nums">{a.pendencias}</td>}
