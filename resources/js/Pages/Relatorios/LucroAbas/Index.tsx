@@ -80,12 +80,12 @@ function LucroAbasIndex({ aba, linhas, rodape, paginacao, filtros, locais, moeda
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Lucro bruto {atual.nome.toLowerCase()}, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">{atual.coluna}</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Lucro bruto</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">{atual.coluna}</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Lucro bruto</th>
               </tr>
             </thead>
             <tbody>
@@ -93,15 +93,15 @@ function LucroAbasIndex({ aba, linhas, rodape, paginacao, filtros, locais, moeda
                 <tr><td colSpan={2} className="px-3 py-6 text-center text-muted-foreground">Nenhuma venda no período.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.rotulo}-${i}`} className="border-t">
-                  <td className="px-3 py-2">{l.rotulo}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{dinheiro(l.lucro)}</td>
+                  <td className="px-[10px] py-[5px]">{l.rotulo}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.lucro)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" className="px-3 py-2 text-left">Total desta página</th>
-                <td className="px-3 py-2 text-right font-mono tabular-nums" data-testid="rla-rodape">{dinheiro(rodape.lucro)}</td>
+                <th scope="row" className="px-[10px] py-[7px] text-left">Total desta página</th>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums" data-testid="rla-rodape">{dinheiro(rodape.lucro)}</td>
               </tr>
             </tfoot>
           </table>

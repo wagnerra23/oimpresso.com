@@ -56,8 +56,8 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
     </div>
   );
 
-  const th = 'px-3 py-2 font-semibold';
-  const num = 'px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap';
+  const th = 'px-[10px] py-[7px] font-semibold';
+  const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
 
   return (
     <>
@@ -74,9 +74,9 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Itens vendidos por atendente, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className={`${th} text-left`}>Data</th>
                 <th scope="col" className={`${th} text-left`}>Venda</th>
@@ -95,10 +95,10 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
                 <tr><td colSpan={10} className="px-3 py-6 text-center text-muted-foreground">Nenhum item vendido por atendente no período.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${i}`} className="border-t">
-                  <td className="px-3 py-2 whitespace-nowrap">{l.data}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.venda}</td>
-                  <td className="px-3 py-2">{l.atendente}</td>
-                  <td className="px-3 py-2">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.venda}</td>
+                  <td className="px-[10px] py-[5px]">{l.atendente}</td>
+                  <td className="px-[10px] py-[5px]">{l.produto}</td>
                   <td className={num}>{qtd(l.quantidade, l.unidade)}</td>
                   <td className={num}>{dinheiro(l.preco)}</td>
                   <td className={num}>{dinheiro(l.desconto)}</td>
@@ -110,7 +110,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={4} className="px-3 py-2 text-left">Total desta página</th>
+                <th scope="row" colSpan={4} className="px-[10px] py-[7px] text-left">Total desta página</th>
                 <td className={num}>{rodape.por_unidade.map(r => qtd(r.quantidade, r.unidade)).join(', ') || '0'}</td>
                 <td className={num}>{dinheiro(rodape.preco)}</td>
                 <td className={num}>{dinheiro(rodape.desconto)}</td>

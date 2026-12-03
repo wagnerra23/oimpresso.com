@@ -54,12 +54,12 @@ function MesasIndex({ linhas, paginacao, filtros, locais, moeda }: Props) {
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Total vendido por mesa, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Mesa</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Total vendido</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Mesa</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total vendido</th>
               </tr>
             </thead>
             <tbody>
@@ -67,8 +67,8 @@ function MesasIndex({ linhas, paginacao, filtros, locais, moeda }: Props) {
                 <tr><td colSpan={2} className="px-3 py-6 text-center text-muted-foreground">Nenhuma venda em mesa no período.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.mesa}-${i}`} className="border-t">
-                  <td className="px-3 py-2">{l.mesa}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{dinheiro(l.total)}</td>
+                  <td className="px-[10px] py-[5px]">{l.mesa}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.total)}</td>
                 </tr>
               ))}
             </tbody>
