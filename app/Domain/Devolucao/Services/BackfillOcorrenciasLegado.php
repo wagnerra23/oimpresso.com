@@ -136,57 +136,10 @@ final class BackfillOcorrenciasLegado
 
             $plano = $this->plano($businessId);
 
-            // Sem o ScopeByBusiness: CLI sem sessão; o business_id vai explícito no where.
-            $sequencial = (int) DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
-                ->where('business_id', $businessId)
-                ->where('area', DevolucaoOcorrencia::AREA_VENDA)
-                ->max('sequencial');
-
             $criadas = 0;
             $itens = 0;
-            $agora = now();
-
             foreach ($plano['a_criar'] as $d) {
-                $sequencial++;
-
-                $ocorrencia = DevolucaoOcorrencia::create([
-                    'business_id' => $businessId,
-                    'area' => DevolucaoOcorrencia::AREA_VENDA,
-                    'sequencial' => $sequencial,
-                    'numero' => DevolucaoOcorrencia::formatarNumero(DevolucaoOcorrencia::AREA_VENDA, $sequencial),
-                    'origem_transaction_id' => $d['venda_id'],
-                    'acumulador_transaction_id' => $d['sell_return_id'],
-                    'modo' => $this->transactionUtil->vendaTemNfeDeDevolucao($businessId, $d['venda_id'])
-                        ? DevolucaoOcorrencia::MODO_COM_NFE
-                        : DevolucaoOcorrencia::MODO_SEM_NOTA,
-                    'estado' => DevolucaoOcorrencia::ESTADO_CONCLUIDA,
-                    'canal' => DevolucaoOcorrencia::CANAL_LEGADO,
-                    'total_antes_imposto' => $d['total_antes_imposto'],
-                    'imposto' => $d['imposto'],
-                    'desconto_valor' => $d['desconto_valor'],
-                    'total' => $d['total'],
-                    'efetivada_em' => $d['data'],
-                    'created_by' => $d['created_by'],
-                    'created_at' => $agora,
-                    'updated_at' => $agora,
-                ]);
-
-                foreach ($d['itens'] as $i) {
-                    DevolucaoOcorrenciaItem::create([
-                        'business_id' => $businessId,
-                        'ocorrencia_id' => $ocorrencia->id,
-                        'transaction_sell_line_id' => $i['sell_line_id'],
-                        'quantidade' => $i['quantidade'],
-                        'sub_unit_id' => $i['sub_unit_id'],
-                        'preco_unitario' => $i['preco_unitario'],
-                        'total' => $i['total'],
-                        'destino_tipo' => DevolucaoOcorrenciaItem::DESTINO_ESTOQUE,
-                        'resolucao' => DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER,
-                        'created_at' => $agora,
-                        'updated_at' => $agora,
-                    ]);
-                    $itens++;
-                }
+                $itens += $this->criarOcorrenciaLegado($businessId, $d);
                 $criadas++;
             }
 
@@ -197,6 +150,97 @@ final class BackfillOcorrenciasLegado
                 'anomalias' => count($plano['anomalias']),
             ];
         });
+    }
+
+    /**
+     * Garante a ocorrência `legado` da devolução de UMA venda (ADR 0465, decisão 9), para o serviço
+     * de ocorrências partir sempre de "acumulado = Σ ocorrências" mesmo antes de o backfill rodar
+     * na empresa. Sem `sell_return`, ou com ele já coberto, não faz nada.
+     *
+     * Só insere, como o backfill. Quem chama precisa estar numa transação com a linha da empresa
+     * travada (`lockForUpdate`), por causa do número DV-xxxx.
+     *
+     * @throws \App\Exceptions\SellReturnExceedsSold quando a devolução da venda é uma anomalia
+     *                                                 (por exemplo, duas `sell_return` na mesma venda)
+     */
+    public function garantirParaVenda(int $businessId, int $vendaId): ?DevolucaoOcorrencia
+    {
+        $plano = $this->plano($businessId, $vendaId);
+        if ($plano['anomalias'] !== []) {
+            throw new \App\Exceptions\SellReturnExceedsSold(
+                'A devolução desta venda tem dados inconsistentes (' . $plano['anomalias'][0]['motivo'] . ') '
+                . 'e não pode ser alterada pela tela. Fale com o suporte.'
+            );
+        }
+        if ($plano['a_criar'] === []) {
+            return null;
+        }
+
+        $this->criarOcorrenciaLegado($businessId, $plano['a_criar'][0]);
+
+        return DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where('acumulador_transaction_id', $plano['a_criar'][0]['sell_return_id'])
+            ->first();
+    }
+
+    /**
+     * Grava uma ocorrência `legado` e os itens dela. Devolve quantos itens criou.
+     *
+     * @param  array{
+     *     sell_return_id:int, venda_id:int, data:string, created_by:int|null,
+     *     total_antes_imposto:float, imposto:float, desconto_valor:float, total:float,
+     *     itens:list<array{sell_line_id:int, quantidade:float, sub_unit_id:int|null, preco_unitario:float, total:float}>
+     * }  $d
+     */
+    private function criarOcorrenciaLegado(int $businessId, array $d): int
+    {
+        // Sem o ScopeByBusiness: CLI sem sessão; o business_id vai explícito no where.
+        $sequencial = 1 + (int) DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->where('area', DevolucaoOcorrencia::AREA_VENDA)
+            ->max('sequencial');
+        $agora = now();
+
+        $ocorrencia = DevolucaoOcorrencia::create([
+            'business_id' => $businessId,
+            'area' => DevolucaoOcorrencia::AREA_VENDA,
+            'sequencial' => $sequencial,
+            'numero' => DevolucaoOcorrencia::formatarNumero(DevolucaoOcorrencia::AREA_VENDA, $sequencial),
+            'origem_transaction_id' => $d['venda_id'],
+            'acumulador_transaction_id' => $d['sell_return_id'],
+            'modo' => $this->transactionUtil->vendaTemNfeDeDevolucao($businessId, $d['venda_id'])
+                ? DevolucaoOcorrencia::MODO_COM_NFE
+                : DevolucaoOcorrencia::MODO_SEM_NOTA,
+            'estado' => DevolucaoOcorrencia::ESTADO_CONCLUIDA,
+            'canal' => DevolucaoOcorrencia::CANAL_LEGADO,
+            'total_antes_imposto' => $d['total_antes_imposto'],
+            'imposto' => $d['imposto'],
+            'desconto_valor' => $d['desconto_valor'],
+            'total' => $d['total'],
+            'efetivada_em' => $d['data'],
+            'created_by' => $d['created_by'],
+            'created_at' => $agora,
+            'updated_at' => $agora,
+        ]);
+
+        foreach ($d['itens'] as $i) {
+            DevolucaoOcorrenciaItem::create([
+                'business_id' => $businessId,
+                'ocorrencia_id' => $ocorrencia->id,
+                'transaction_sell_line_id' => $i['sell_line_id'],
+                'quantidade' => $i['quantidade'],
+                'sub_unit_id' => $i['sub_unit_id'],
+                'preco_unitario' => $i['preco_unitario'],
+                'total' => $i['total'],
+                'destino_tipo' => DevolucaoOcorrenciaItem::DESTINO_ESTOQUE,
+                'resolucao' => DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER,
+                'created_at' => $agora,
+                'updated_at' => $agora,
+            ]);
+        }
+
+        return count($d['itens']);
     }
 
     /**
@@ -338,7 +382,7 @@ final class BackfillOcorrenciasLegado
     }
 
     /**
-     * Lê os `sell_return` da empresa e separa: os que já têm ocorrência, os que serão criados
+     * Lê os `sell_return` da empresa (ou só os de uma venda) e separa: os que já têm ocorrência, os que serão criados
      * (com os itens montados) e as anomalias. Só lê.
      *
      * @return array{
@@ -352,7 +396,7 @@ final class BackfillOcorrenciasLegado
      *     anomalias:list<array{sell_return_id:int,venda_id:int|null,motivo:string}>
      * }
      */
-    private function plano(int $businessId): array
+    private function plano(int $businessId, ?int $vendaId = null): array
     {
         $devolucoes = DB::table('transactions as sr')
             ->leftJoin('transactions as v', function ($j) use ($businessId) {
@@ -362,6 +406,7 @@ final class BackfillOcorrenciasLegado
             })
             ->where('sr.business_id', $businessId)
             ->where('sr.type', 'sell_return')
+            ->when($vendaId !== null, fn ($q) => $q->where('sr.return_parent_id', $vendaId))
             ->orderBy('sr.transaction_date')
             ->orderBy('sr.id')
             ->select(
