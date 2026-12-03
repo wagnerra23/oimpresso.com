@@ -52,7 +52,7 @@ lente: [construir]
 | Medicina | [BRIEFING](../requisitos/Medicina/BRIEFING.md) | 2026-12-03 |
 | NfeBrasil | [BRIEFING](../requisitos/NfeBrasil/BRIEFING.md) | 2026-11-23 |
 | NFSe | [BRIEFING](../requisitos/NFSe/BRIEFING.md) | 2026-11-18 |
-| NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-02 |
+| NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-03 |
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-03 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-11-19 |
 | OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-11-05 |
