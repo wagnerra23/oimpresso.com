@@ -61,9 +61,10 @@ async function axeSemViolacaoSeria(page: Page, rotulo: string): Promise<void> {
   const violacoes = await page.evaluate(async () => {
     // @ts-expect-error axe é global injetado acima
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
-    return (r.violations as { id: string; impact: string; nodes: { target: string[] }[] }[])
+    return (r.violations as { id: string; impact: string; nodes: { target: string[]; failureSummary?: string }[] }[])
       .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-      .map((v) => `${v.id} (${v.impact}) em ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+      // O failureSummary traz as cores medidas (texto, fundo e razão): sem ele, o vermelho não diz o que consertar.
+      .map((v) => `${v.id} (${v.impact}) em ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} [${(n.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 220)}]`).join(' | ')}`);
   });
   expect(violacoes, `axe em ${rotulo}`).toEqual([]);
 }
