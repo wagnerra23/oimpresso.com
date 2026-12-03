@@ -28,7 +28,7 @@ com a instrução e o exemplo CERTO × ERRADO lado a lado, e no fim o que anexar
 
 ## Goals — Features (faz)
 
-- Seis modelos: requerimento de avaliação à UBS, requerimento da CIPF (FCEE), declaração de composição familiar e renda (BPC), procuração para o INSS, pedido de horário especial (servidor) e roteiro para a perícia
+- Sete modelos: requerimento de avaliação à UBS, requerimento da CIPF (FCEE), declaração de composição familiar e renda (BPC), procuração para o INSS, pedido de horário especial (servidor), roteiro para a perícia e relatório do segurado à perícia
 - Nome do paciente e data pré-preenchidos; campo obrigatório vazio volta com erro ao lado da instrução
 - Documento gerado com o aviso educativo no fim, pronto para imprimir; corrigir é gerar de novo (o anterior fica)
 - Pode ser ligado a um pedido do dossiê

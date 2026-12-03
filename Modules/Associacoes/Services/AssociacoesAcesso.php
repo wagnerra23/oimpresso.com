@@ -50,11 +50,28 @@ class AssociacoesAcesso
             ->hasThePermissionInSubscription($businessId, self::PACOTE, 'superadmin_package');
     }
 
-    /** @var array<int, bool> */
-    private array $membroCache = [];
+    /** @var array<string, bool> */
+    private array $memo = [];
 
-    /** @var array<int, bool> */
-    private array $plataformaCache = [];
+    /** Pedido a que o memo pertence (comparado por identidade). */
+    private ?object $memoDoPedido = null;
+
+    /**
+     * Memo da instância, válido só dentro do MESMO pedido. O controller (e este serviço injetado nele)
+     * fica preso na rota e sobrevive de um pedido para o outro no mesmo processo (testes, workers): com
+     * memo só na instância, uma ficha criada depois do primeiro pedido não mudava o papel da empresa e
+     * o alcance ficava velho (UC-ASSOCG-07). Trocou o pedido, o memo recomeça.
+     */
+    private function memo(string $tipo, int $businessId, \Closure $calcular): bool
+    {
+        $pedido = request();
+        if ($this->memoDoPedido !== $pedido) {
+            $this->memo = [];
+            $this->memoDoPedido = $pedido;
+        }
+
+        return $this->memo[$tipo.'.'.$businessId] ??= (bool) $calcular();
+    }
 
     /**
      * Superadmin fora da empresa de uma associação (ADR 0469): é quem vê o painel da plataforma,
@@ -79,11 +96,11 @@ class AssociacoesAcesso
             return false;
         }
 
-        return $this->plataformaCache[$businessId] ??= (function () use ($businessId) {
+        return $this->memo('plataforma', $businessId, function () use ($businessId) {
             $fichas = DB::table('assoc_associacoes')->where('business_id', $businessId)->get(['empresa_id']);
 
             return $fichas->count() > 1 || $fichas->contains(fn ($f) => $f->empresa_id !== null);
-        })();
+        });
     }
 
     /**
@@ -97,10 +114,10 @@ class AssociacoesAcesso
             return false;
         }
 
-        return $this->membroCache[$businessId] ??= DB::table('assoc_associacoes')
+        return $this->memo('membro', $businessId, fn () => DB::table('assoc_associacoes')
             ->where('empresa_id', $businessId)
             ->where('business_id', '!=', $businessId)
-            ->exists();
+            ->exists());
     }
 
     /** Empresa do contexto: a da sessão (troca de empresa do superadmin) ou a do usuário. */

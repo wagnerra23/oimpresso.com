@@ -296,7 +296,8 @@ it('UC-ASSOCI-08 · a lista mostra as autorizações por finalidade e quem edita
     assocdComo($this, $this->repA);
     $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
     // ADR 0469: `visivel_rede` não é mais finalidade; a lista só traz as que a config oferece.
-    expect($linha['autorizacoes'])->toBe(['associada' => true, 'whatsapp' => true]);
+    // US-ASSOC-020: `dossie_saude` também é finalidade da config; sem aceite, vem false.
+    expect($linha['autorizacoes'])->toBe(['associada' => true, 'whatsapp' => true, 'dossie_saude' => false]);
 
     $this->post('/associacoes/associadas/'.$associada->id.'/consentimentos/whatsapp/revogar')->assertSessionHasNoErrors()->assertRedirect();
     expect($servico->vigente($associada, Consentimentos::WHATSAPP))->toBeFalse()

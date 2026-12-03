@@ -3,7 +3,7 @@
 declare(strict_types=1);
 // @covers-us US-ASSOC-030
 // @covers-us US-ASSOC-032
-// Cobre UC-ENT-08..12 (Entidade.casos.md) e UC-ASSOCX-03..04 (Dossie.casos.md). ADR 0477 D8.
+// Cobre UC-ENT-08..12 (Entidade.casos.md) e UC-ASSOCX-01, UC-ASSOCX-03..04 (Dossie.casos.md). ADR 0477 D8.
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -127,7 +127,8 @@ it('UC-ENT-08 · o interno legado ganha contatos, oportunidade e pesquisa sem pe
         ->and($i['contatos'][0]['texto'])->toContain('Falou com a diretoria')
         ->and($i['oportunidades'])->toHaveCount(1)
         ->and($i['oportunidades'][0])->toMatchArray(['id' => CompletarDossies::OPORTUNIDADE_RECURSOS, 'titulo' => 'Recursos em andamento', 'detalhe' => 'Emenda municipal em análise', 'situacao' => 'em_andamento'])
-        ->and($i['pesquisa'])->toBe(['utilidade_publica' => 'mun', 'cadastro_estadual' => 'pre']);
+        // toEqual: a coluna JSON do MySQL reordena as chaves; o contrato é chave => valor.
+        ->and($i['pesquisa'])->toEqual(['utilidade_publica' => 'mun', 'cadastro_estadual' => 'pre']);
     // Nenhuma chave legada some.
     foreach (array_keys($legado) as $k) {
         expect($i)->toHaveKey($k)->and($i[$k])->toBe($legado[$k]);
@@ -310,6 +311,23 @@ it('UC-ASSOCX-04 · a associação (empresa 99) vê só liderança, oportunidade
     }
     expect($json)->toContain("Emenda estadual {$u}")->toContain('Presidente Fixture');
 
+    // Oportunidade marcada "não divulgar" no Gerente (ex.: `recursos` da AGFESC): a associação vê só o
+    // aviso; o superadmin vê o texto. O bloco do Gerente não sai na impressão (o PDF vai a financiadores).
+    $i = cddInterno($mapa);
+    $i['oportunidades'][] = ['id' => 'op2', 'titulo' => 'Recursos em andamento', 'detalhe' => "Nao-Divulgar: verba SEGREDO-{$u}", 'situacao' => 'em_andamento'];
+    $i['oportunidades'][] = ['id' => 'op3', 'titulo' => "NÃO DIVULGAR · parceria RESERVADA-{$u}", 'detalhe' => null, 'situacao' => 'a_avaliar'];
+    DB::table('assoc_mapa')->where('id', $mapa)->update(['interno' => json_encode($i, JSON_UNESCAPED_UNICODE)]);
+    $oport = collect($props()['gerente']['blocos'])->firstWhere('chave', 'oportunidades');
+    $jsonOport = json_encode($oport, JSON_UNESCAPED_UNICODE);
+    expect($jsonOport)->not->toContain("SEGREDO-{$u}")->not->toContain("RESERVADA-{$u}")
+        ->toContain("Emenda estadual {$u}")->toContain('2 oportunidades reservadas, veja com a plataforma')
+        ->and(GerenteNoDossie::reservado('NÃO DIVULGAR'))->toBeTrue()
+        ->and(GerenteNoDossie::reservado('pode divulgar'))->toBeFalse();
+    $completo = json_encode(GerenteNoDossie::blocos((array) DB::table('assoc_mapa')->where('id', $mapa)->first(), true), JSON_UNESCAPED_UNICODE);
+    expect($completo)->toContain("SEGREDO-{$u}")->toContain("RESERVADA-{$u}");
+    expect((string) file_get_contents(base_path('Modules/Associacoes/Resources/js/Pages/Associacoes/Dossie.tsx')))
+        ->toContain('data-contract="dossie-gerente" className="print:hidden"');
+
     // Ativada sem compartilhar o diagnóstico: a pesquisa some para a associação.
     $i = cddInterno($mapa);
     $i['cliente'] = ['empresa' => $this->b99, 'compartilhar_diagnostico' => false];
@@ -319,4 +337,39 @@ it('UC-ASSOCX-04 · a associação (empresa 99) vê só liderança, oportunidade
     // Sem vínculo com a empresa da sessão, nada do mapa chega.
     DB::table('assoc_associacoes')->where('id', $plataforma->id)->update(['empresa_id' => null]);
     expect($props()['gerente'])->toBeNull();
+});
+
+it('UC-ASSOCX-01 · o MROSC do dossiê conta da abertura do CNPJ do mapeamento ligado, não da fundação da ficha', function () {
+    $u = $this->u;
+    DB::table('assoc_associacoes')->where('empresa_id', $this->b99)->update(['empresa_id' => null]);
+    $plataforma = cddFicha($this->b98, "Ficha Rede {$u}", ['empresa_id' => $this->b99]);
+    // Fundação 05/09/2023 na ficha; CNPJ aberto em 12/03/2024 (Receita, no mapeamento). Hoje: 03/12/2026.
+    $propria = cddFicha($this->b99, "Ficha Própria {$u}", ['fundada_em' => '2023-09-05'], ['plano' => 'premium']);
+    $mapa = cddMapa($this->b98, "Entidade Ligada {$u}", ['uf' => 'SC', 'associacao_id' => (int) $plataforma->id, 'abertura' => '2024-03-12']);
+    cddComo($this, $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t99));
+
+    $abrir = function () use ($propria) {
+        $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+        return (array) $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $versao, 'X-Requested-With' => 'XMLHttpRequest'])
+            ->get("/associacoes/{$propria->id}/dossie")->assertOk()->json('props');
+    };
+
+    $p = $abrir();
+    $estado = collect($p['mrosc'])->firstWhere('ente', 'Estado');
+    expect($p['associacao']['cnpj_desde'])->toBe('2024-03-12')
+        ->and($p['associacao']['cnpj_desde_origem'])->toBe('mapa')
+        ->and($p['associacao']['fundada_em'])->toBe('2023-09-05')
+        ->and(collect($p['mrosc'])->firstWhere('ente', 'Município')['pode'])->toBeTrue()
+        ->and($estado['pode'])->toBeFalse()->and($estado['a_partir_de'])->toBe('2027-03-12')
+        // A Prontidão usa a mesma data: as oportunidades de 3 anos esperam 12/03/2027.
+        ->and(collect($p['oportunidades'])->pluck('a_partir_de')->filter()->unique()->values()->all())->toBe(['2027-03-12']);
+
+    // Sem abertura no mapa, vale a data da ficha.
+    DB::table('assoc_mapa')->where('id', $mapa)->update(['abertura' => null]);
+    $p = $abrir();
+    expect($p['associacao']['cnpj_desde'])->toBe('2023-09-05')
+        ->and($p['associacao']['cnpj_desde_origem'])->toBe('ficha')
+        ->and(collect($p['mrosc'])->firstWhere('ente', 'Estado')['pode'])->toBeTrue()
+        ->and(collect($p['mrosc'])->firstWhere('ente', 'Estado')['a_partir_de'])->toBe('2026-09-05');
 });

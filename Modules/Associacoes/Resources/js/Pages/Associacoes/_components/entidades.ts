@@ -29,6 +29,8 @@ export interface EntidadeLinha {
   cliente: boolean;
   nivel: number | null;
   alcance: string | null;
+  /** Sem abertura do CNPJ que o AlcanceMrosc entenda: a lista diz "sem data de abertura", não "ainda não". */
+  sem_abertura: boolean;
   prioridade: Prioridade;
   posicao: number | null;
 }
