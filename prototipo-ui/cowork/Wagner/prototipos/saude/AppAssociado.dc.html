@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Componente: app do associado (celular)</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.aa{width:390px;height:844px;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:16px;line-height:1.4;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.aa *{box-sizing:border-box}
+.aa p{font-size:16px;margin:0}
+.aa-topo{padding:16px 18px 24px;background:oklch(0.36 0.12 295);color:#fff;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:0 0 auto}
+.aa-topo small{display:block;font-size:14px;opacity:.85}
+.aa-topo h1{margin:2px 0 0;font-size:24px;line-height:1.2;font-weight:600;color:#fff}
+.aa-av{width:44px;height:44px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;color:#fff;text-decoration:none;flex:0 0 auto}
+.aa-corpo{flex:1 1 auto;overflow:auto;padding:0 14px 16px;margin-top:-12px;display:flex;flex-direction:column;gap:12px}
+.aa-card{padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;gap:10px}
+.aa-card h2{margin:0;font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px}
+.aa-dim{color:var(--text-dim)}
+.aa-vazio{border-style:dashed}
+.aa-bt{min-height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;text-decoration:none}
+.aa-bt.p{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.aa-bt.w{width:100%}
+.aa-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.aa-lin+.aa-lin{border-top:1px solid var(--border)}
+.aa-ok{color:oklch(0.50 0.13 150);font-weight:500;display:flex;align-items:center;gap:4px}
+.aa-atraso{color:var(--destructive);font-weight:600}
+.aa-link{min-height:52px;padding:0 16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text);text-decoration:none;font-weight:500}
+.aa-barra{flex:0 0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--border);background:var(--surface)}
+.aa-barra a{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;font-size:16px;line-height:1.1;text-align:center;color:var(--text-dim);text-decoration:none;hyphens:manual}
+.aa-barra a[aria-current]{color:var(--primary);font-weight:600}
+.aa-passos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.aa-passos li{display:grid;grid-template-columns:28px 1fr;gap:12px;position:relative;padding-bottom:14px}
+.aa-passos li:last-child{padding-bottom:0}
+.aa-bola{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;background:var(--surface);color:var(--text-dim);position:relative;z-index:1}
+.aa-bola.f{background:oklch(0.55 0.13 150);border-color:oklch(0.55 0.13 150);color:#fff}
+.aa-bola.a{border-color:var(--primary);color:var(--primary);box-shadow:0 0 0 4px color-mix(in oklch,var(--primary) 18%,transparent)}
+.aa-fio{position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--border)}
+.aa-fio.f{background:oklch(0.55 0.13 150)}
+.aa-tag{display:inline-block;border-radius:6px;padding:0 8px;background:var(--primary);color:var(--primary-fg);font-size:14px;font-weight:600;margin-left:6px}
+.aa-barrinha{height:6px;border-radius:99px;background:color-mix(in oklch,var(--primary) 12%,transparent);overflow:hidden}
+.aa-barrinha i{display:block;height:100%;border-radius:99px;background:var(--primary)}
+.aa-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
+.aa-dl dt{color:var(--text-dim)}
+.aa-dl dd{margin:0;font-weight:500}
+.aa-qr{width:176px;height:176px;background:#fff;border-radius:8px;padding:8px;align-self:center}
+.aa-cod{font-family:var(--font-mono);color:var(--text-dim);text-align:center;word-break:break-all}
+.aa-pin-bolas{display:flex;justify-content:center;gap:14px;padding:4px 0}
+.aa-pin-bolas span{width:16px;height:16px;border-radius:50%;border:2px solid var(--primary)}
+.aa-pin-bolas span.c{background:var(--primary)}
+.aa-teclas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.aa-teclas button{height:56px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:22px;font-weight:600}
+.aa-acc{padding:0 16px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.aa-acc summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:500;cursor:pointer;list-style:none}
+.aa-acc[open]{padding-bottom:14px}
+.aa-acc ul{margin:8px 0 0;padding-left:20px;color:var(--text-dim)}
+</style>
+</helmet>
+<div class="cockpit aa" data-screen-label="Associações · App do associado">
+
+  <!-- Topo: nome da associação (vem do cadastro) + título da tela + avatar que leva à Minha conta -->
+  <div class="aa-topo">
+    <div><small>{{ assoc }}</small><h1>{{ v.titulo }}</h1></div>
+    <sc-if value="{{ v.comAvatar }}" hint-placeholder-val="{{ true }}"><a class="aa-av" href="#conta" aria-label="Minha conta: dados, autorizações e meus profissionais">MA</a></sc-if>
+  </div>
+
+  <div class="aa-corpo">
+
+    <!-- ── PIN (antes dele, nenhum dado da associada) ── -->
+    <sc-if value="{{ v.pin }}" hint-placeholder-val="{{ false }}">
+      <div class="aa-card">
+        <p style="margin:0">São os 4 números que a sua associação mandou junto com este link.</p>
+        <div class="aa-pin-bolas" role="status" aria-label="2 de 4 números digitados"><span class="c"></span><span class="c"></span><span></span><span></span></div>
+        <div class="aa-teclas">
+          <sc-for list="{{ teclas }}" as="t" hint-placeholder-count="12"><sc-if value="{{ t.vazia }}" hint-placeholder-val="{{ false }}"><span></span></sc-if><sc-if value="{{ t.tem }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="{{ t.aria }}">{{ t.r }}</button></sc-if></sc-for>
+        </div>
+        <p class="aa-atraso" role="alert" style="margin:0;min-height:22px">PIN incorreto. Restam 3 tentativas.</p>
+        <button type="button" class="aa-bt p w" disabled style="opacity:.55">Entrar</button>
+      </div>
+      <p class="aa-dim" style="margin:0 4px">Depois de 5 tentativas o acesso trava por 30 minutos. Se esqueceu o PIN, peça um novo à sua associação.</p>
+    </sc-if>
+
+    <!-- ── HOJE: o que fazer agora, mensalidade, assembleia ── -->
+    <sc-if value="{{ v.hoje }}" hint-placeholder-val="{{ true }}">
+      <section aria-label="O que fazer agora" style="display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{ agora }}" as="i" hint-placeholder-count="2">
+          <div class="aa-card">
+            <strong>{{ i.texto }}</strong>
+            <span class="aa-dim">{{ i.detalhe }}</span>
+            <a class="aa-bt" href="{{ i.href }}" style="align-self:flex-start">{{ i.botao }} ›</a>
+          </div>
+        </sc-for>
+      </section>
+      <div class="aa-card">
+        <div class="aa-lin" style="min-height:0"><h2>Minha mensalidade</h2>{{ badgeMens }}</div>
+        <div class="num" style="font-size:28px;font-weight:700">R$ 90,00</div>
+        <span class="aa-dim">Agosto, setembro e outubro em aberto. Próxima: R$ 30,00, vence em 10/12/2026.</span>
+        <a class="aa-bt p w" href="#">Pagar ou ver a 2ª via</a>
+      </div>
+      <div class="aa-card">
+        <h2>Próxima assembleia</h2>
+        <strong>Assembleia ordinária</strong>
+        <span class="aa-dim">12/12/2026 às 14h · Sede da AGFESC</span>
+        <span>Pauta: prestação de contas, eleição da diretoria e mensalidade de 2027.</span>
+        <div style="display:flex;gap:8px"><a class="aa-bt p" href="#" style="flex:1">Vou participar</a><a class="aa-bt" href="#" style="flex:1">Ver edital</a></div>
+      </div>
+      <a class="aa-link" href="#">Meus profissionais <span class="aa-dim">convidar ›</span></a>
+    </sc-if>
+
+    <!-- ── MEU LAUDO: as 6 etapas do pedido + situação do laudo da equipe (nunca o texto) ── -->
+    <sc-if value="{{ v.laudo }}" hint-placeholder-val="{{ false }}">
+      <div class="aa-card">
+        <div class="aa-lin" style="min-height:0"><strong>Etapa 4 de 6</strong><span class="aa-tag" style="margin:0">Em andamento</span></div>
+        <div class="aa-barrinha" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="3" aria-label="Andamento do pedido"><i style="width:50%"></i></div>
+        <ol class="aa-passos">
+          <sc-for list="{{ passos }}" as="p" hint-placeholder-count="6">
+            <li>
+              <sc-if value="{{ p.temFio }}" hint-placeholder-val="{{ true }}"><span class="{{ p.fio }}" aria-hidden="true"></span></sc-if>
+              <span class="{{ p.bola }}">{{ p.marca }}</span>
+              <div>
+                <div style="{{ p.estiloTitulo }}">{{ p.titulo }}<sc-if value="{{ p.agora }}" hint-placeholder-val="{{ false }}"><span class="aa-tag">agora</span></sc-if></div>
+                <div style="{{ p.estiloDica }}">{{ p.dica }}</div>
+              </div>
+            </li>
+          </sc-for>
+        </ol>
+        <p class="aa-dim" style="margin:0;padding:10px 12px;border-radius:10px;background:var(--surface-2)">Recado da associação: a avaliação está marcada para 18/12, às 9h, no CER de Itajaí.</p>
+      </div>
+      <div class="aa-card">
+        <h2>Laudo da equipe</h2>
+        <strong>A equipe está escrevendo</strong>
+        <div>
+          <sc-for list="{{ equipe }}" as="e" hint-placeholder-count="3"><div class="aa-lin"><span>{{ e.prof }}</span>{{ e.sit }}</div></sc-for>
+        </div>
+        <span class="aa-dim">O conteúdo do laudo fica com a equipe. Para receber uma cópia, peça à sua associação.</span>
+      </div>
+    </sc-if>
+
+    <!-- ── MEUS DIREITOS: guia (Modules/Direitos) + leis da cidade, do estado e federais ── -->
+    <sc-if value="{{ v.direitos }}" hint-placeholder-val="{{ false }}">
+      <sc-for list="{{ guia }}" as="g" hint-placeholder-count="5">
+        <details class="aa-acc" open="{{ g.aberto }}">
+          <summary>{{ g.titulo }}<span class="aa-dim" aria-hidden="true">⌄</span></summary>
+          <div>{{ g.resumo }}</div>
+          <sc-if value="{{ g.temPontos }}" hint-placeholder-val="{{ false }}"><ul><sc-for list="{{ g.pontos }}" as="pt" hint-placeholder-count="2"><li>{{ pt }}</li></sc-for></ul></sc-if>
+        </details>
+      </sc-for>
+      <div class="aa-card">
+        <h2>Leis que valem para você</h2>
+        <sc-for list="{{ leis }}" as="l" hint-placeholder-count="3"><div><span class="aa-dim">{{ l.nivel }} · </span>{{ l.texto }}</div></sc-for>
+      </div>
+      <p class="aa-dim" style="margin:0 4px">Conteúdo informativo. Não substitui orientação de advogado ou da Defensoria Pública.</p>
+    </sc-if>
+
+    <!-- ── DOCUMENTOS: o que a associação pediu e o que já foi entregue ── -->
+    <sc-if value="{{ v.documentos }}" hint-placeholder-val="{{ false }}">
+      <div class="aa-card">
+        <span class="aa-dim">Documentos que a associação pediu para o seu laudo e a sua carteirinha.</span>
+        <div>
+          <sc-for list="{{ docs }}" as="d" hint-placeholder-count="4"><div class="aa-lin"><span>{{ d.titulo }}</span>{{ d.sit }}</div></sc-for>
+        </div>
+      </div>
+      <div class="aa-card aa-vazio">
+        <strong>Falta 1 documento</strong>
+        <span class="aa-dim">Leve o comprovante de residência na sede da associação, ou pergunte a ela como enviar.</span>
+      </div>
+    </sc-if>
+
+    <!-- ── CARTEIRINHA: carteirinha da associação com QR conferível (não é a CIPF da FCEE) ── -->
+    <sc-if value="{{ v.carteirinha }}" hint-placeholder-val="{{ false }}">
+      <div class="aa-card">
+        <dl class="aa-dl">
+          <dt>Nome</dt><dd style="font-weight:600">Maria Aparecida Souza</dd>
+          <dt>Associação</dt><dd>AGFESC Girassóis</dd>
+          <dt>Número</dt><dd class="num">0123</dd>
+          <dt>Desde</dt><dd>14/03/2025</dd>
+          <dt>Situação</dt><dd>{{ badgeAtiva }}</dd>
+        </dl>
+        <div class="aa-qr" role="img" aria-label="QR para a associação conferir a carteirinha">{{ qr }}</div>
+        <div class="aa-cod">AGF-0123-7K4Q-9XPM</div>
+        <span class="aa-dim">Mostre este QR quando pedirem. Quem ler vê se a carteirinha confere; o seu nome completo só aparece para a sua associação. Esta carteirinha não substitui a CIPF emitida pela FCEE.</span>
+      </div>
+    </sc-if>
+
+    <!-- ── MINHA CONTA (pelo avatar): dados, autorizações, meus profissionais ── -->
+    <sc-if value="{{ v.conta }}" hint-placeholder-val="{{ false }}">
+      <div class="aa-card">
+        <h2>Meus dados</h2>
+        <dl class="aa-dl">
+          <dt>Nome</dt><dd>Maria Aparecida Souza</dd>
+          <dt>Associação</dt><dd>AGFESC Girassóis</dd>
+          <dt>Situação</dt><dd>Ativa</dd>
+          <dt>Associada desde</dt><dd>14/03/2025</dd>
+        </dl>
+        <span class="aa-dim">Algum dado errado? Fale com a sua associação.</span>
+      </div>
+      <h2 style="margin:4px 4px 0;font-size:18px">Minhas autorizações</h2>
+      <sc-for list="{{ autorizacoes }}" as="a" hint-placeholder-count="3">
+        <div class="aa-card">
+          <div style="display:flex;flex-direction:column;gap:2px"><strong>{{ a.titulo }}</strong><span class="{{ a.classe }}">{{ a.sit }}</span></div>
+          <span class="aa-dim">{{ a.texto }}</span>
+          <sc-if value="{{ a.retirar }}" hint-placeholder-val="{{ false }}"><button type="button" class="aa-bt" style="align-self:flex-start">Retirar autorização</button></sc-if>
+          <sc-if value="{{ a.autorizar }}" hint-placeholder-val="{{ false }}"><button type="button" class="aa-bt p" style="align-self:flex-start">Autorizar</button></sc-if>
+        </div>
+      </sc-for>
+      <a class="aa-link" href="#">Convidar meu profissional <span aria-hidden="true">›</span></a>
+    </sc-if>
+  </div>
+
+  <!-- Barra inferior: 5 destinos, 1 toque cada (não aparece no PIN) -->
+  <sc-if value="{{ v.comBarra }}" hint-placeholder-val="{{ true }}">
+    <nav class="aa-barra" aria-label="Seções do app" lang="pt-BR">
+      <sc-for list="{{ barra }}" as="b" hint-placeholder-count="5"><a href="{{ b.href }}" aria-current="{{ b.atual }}">{{ b.icone }}<span>{{ b.rotulo }}</span></a></sc-for>
+    </nav>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tela":{"editor":"enum","options":["pin","hoje","laudo","direitos","documentos","carteirinha","conta"],"default":"hoje"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const tela = this.props.tela || 'hoje';
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+
+    // Ícones de traço (mesmo desenho do lucide usado no app real), herdam a cor do texto.
+    const ic = (d) => h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }, d.map((x, i) => h(x[0], Object.assign({ key: i }, x[1]))));
+    const ICONES = {
+      hoje: ic([['path', { d: 'M3 10.5 12 3l9 7.5' }], ['path', { d: 'M5 9.5V21h14V9.5' }], ['path', { d: 'M10 21v-6h4v6' }]]),
+      laudo: ic([['rect', { x: 6, y: 4, width: 12, height: 17, rx: 2 }], ['path', { d: 'M9 4h6v3H9z' }], ['path', { d: 'M9 12h6M9 16h4' }]]),
+      direitos: ic([['path', { d: 'M3 5h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H3z' }], ['path', { d: 'M21 5h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z' }]]),
+      documentos: ic([['path', { d: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z' }], ['path', { d: 'M14 3v5h5' }], ['path', { d: 'M9 13h6M9 17h6' }]]),
+      carteirinha: ic([['rect', { x: 3, y: 5, width: 18, height: 14, rx: 2 }], ['circle', { cx: 9, cy: 11, r: 2 }], ['path', { d: 'M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2' }], ['path', { d: 'M15 10h3M15 14h3' }]]),
+    };
+    const ok = (t) => h('span', { className: 'aa-ok' }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 3, 'aria-hidden': 'true' }, h('path', { d: 'M5 12.5 10 17 19 7' })), t);
+    const dim = (t) => h('span', { className: 'aa-dim' }, t);
+
+    const TITULOS = { pin: 'Digite seu PIN', hoje: 'Olá, Maria', laudo: 'Meu laudo', direitos: 'Meus direitos', documentos: 'Documentos', carteirinha: 'Carteirinha', conta: 'Minha conta' };
+    const v = { titulo: TITULOS[tela], comAvatar: tela !== 'pin', comBarra: tela !== 'pin' };
+    Object.keys(TITULOS).forEach((k) => { v[k] = k === tela; });
+
+    // 5 colunas de 78 px com letra de 16 px: "Documentos" e "Carteirinha" não cabem numa linha.
+    // Quebram com hífen em ponto de sílaba (hífen suave), nunca no meio da letra.
+    const destinos = [['hoje', 'Hoje'], ['laudo', 'Meu laudo'], ['direitos', 'Meus direitos'], ['documentos', 'Docu­mentos'], ['carteirinha', 'Cartei­rinha']];
+
+    // QR de exemplo (desenho fixo, só para o protótipo).
+    const n = 21, cel = [];
+    const finder = (x, y) => [[x, y, 7, 7, '#111'], [x + 1, y + 1, 5, 5, '#fff'], [x + 2, y + 2, 3, 3, '#111']];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const emFinder = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+      if (!emFinder && ((x * 7 + y * 13 + x * y) % 5 < 2)) cel.push(h('rect', { key: x + '-' + y, x, y, width: 1, height: 1, fill: '#111' }));
+    }
+    [finder(0, 0), finder(14, 0), finder(0, 14)].flat().forEach((r, i) => cel.push(h('rect', { key: 'f' + i, x: r[0], y: r[1], width: r[2], height: r[3], fill: r[4] })));
+    const qr = h('svg', { viewBox: '0 0 21 21', width: '100%', height: '100%', shapeRendering: 'crispEdges', 'aria-hidden': 'true' }, cel);
+
+    const PASSOS = [
+      ['Pedido feito', '02/09/2026'], ['Documentos entregues', '20/09/2026'], ['Encaminhada pela UBS', '14/10/2026'],
+      ['Avaliação biopsicossocial', 'Dois profissionais de áreas diferentes, um deles médico, avaliam você.'],
+      ['Laudo pronto', 'A associação confere o laudo antes de enviar.'], ['Carteirinha emitida', 'A FCEE emite a sua carteirinha (CIPF).'],
+    ];
+    const etapa = 4;
+
+    return {
+      v,
+      assoc: 'AGFESC Girassóis',
+      teclas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((t) => ({ r: t, tem: t !== '', vazia: t === '', aria: t === '⌫' ? 'Apagar' : 'Número ' + t })),
+      agora: [
+        { texto: 'Seu laudo e carteirinha estão andando', detalhe: 'Agora: Avaliação biopsicossocial (passo 4 de 6).', botao: 'Ver o andamento', href: '#laudo' },
+        { texto: 'Falta entregar 1 documento', detalhe: 'Comprovante de residência.', botao: 'Ver quais', href: '#documentos' },
+      ],
+      badgeMens: b('overdue', '3 meses em atraso', undefined, 'payment'),
+      badgeAtiva: b('active', 'Ativa', 'success', 'documento'),
+      passos: PASSOS.map((p, i) => {
+        const nn = i + 1, feita = nn < etapa, agora = nn === etapa;
+        return {
+          titulo: p[0], dica: p[1], agora,
+          marca: feita ? '✓' : String(nn),
+          bola: 'aa-bola' + (feita ? ' f' : agora ? ' a' : ''),
+          temFio: nn < PASSOS.length, fio: 'aa-fio' + (feita ? ' f' : ''),
+          estiloTitulo: 'min-height:28px;display:flex;align-items:center;flex-wrap:wrap;font-weight:' + (feita || agora ? '600' : '500') + (feita || agora ? '' : ';color:var(--text-dim)'),
+          estiloDica: 'color:' + (agora ? 'var(--text)' : 'var(--text-dim)'),
+        };
+      }),
+      equipe: [['Medicina', true], ['Psicologia', false], ['Serviço social', true]].map((e) => ({ prof: e[0], sit: e[1] ? ok('Parte assinada') : dim('Em andamento') })),
+      guia: [
+        { titulo: 'O que mudou com a Lei 15.176/2025', resumo: 'A pessoa com fibromialgia pode ser reconhecida como pessoa com deficiência, para todos os efeitos legais, quando uma avaliação biopsicossocial confirmar que a doença causa impedimento de longo prazo no caso dela.', pontos: ['O diagnóstico sozinho não basta: o que vale é a avaliação.', 'A sua associação ajuda a pedir a avaliação.'], aberto: true },
+        { titulo: 'Atendimento no SUS (Lei 14.705/2023)', resumo: '', pontos: [], aberto: false },
+        { titulo: 'Avaliação biopsicossocial: o que é e o que ainda falta', resumo: '', pontos: [], aberto: false },
+        { titulo: 'Os 3 caminhos no INSS', resumo: '', pontos: [], aberto: false },
+        { titulo: 'Carteira e identificação', resumo: '', pontos: [], aberto: false },
+      ].map((g) => Object.assign(g, { temPontos: g.pontos.length > 0, aberto: g.aberto ? true : undefined })),
+      leis: [['Federal', 'Lei 15.176/2025 — fibromialgia como deficiência, com avaliação'], ['Federal', 'Lei 14.705/2023 — atendimento no SUS'], ['Da sua cidade', '[LEI MUNICIPAL] — exemplo']].map((l) => ({ nivel: l[0], texto: l[1] })),
+      docs: [['Laudo médico com o CID M79.7', true], ['Documento com foto', true], ['CPF', true], ['Comprovante de residência', false]].map((d) => ({ titulo: d[0], sit: d[1] ? ok('Entregue') : h('span', { className: 'aa-atraso' }, 'Falta entregar') })),
+      qr,
+      autorizacoes: [
+        { titulo: 'Fazer parte da associação', texto: 'É o que mantém você como associada. Para sair, fale com a sua associação.', sit: 'Autorizado em 14/03/2025', classe: 'aa-ok', retirar: false, autorizar: false },
+        { titulo: 'Receber avisos pelo WhatsApp', texto: 'A associação manda avisos e convites para o seu celular.', sit: 'Autorizado em 14/03/2025', classe: 'aa-ok', retirar: true, autorizar: false },
+        { titulo: 'Mostrar minha saúde à associação', texto: 'A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os seus direitos. Sem isso ela vê só presença, etapas e documentos.', sit: 'Não autorizado', classe: 'aa-dim', retirar: false, autorizar: true },
+      ],
+      barra: destinos.map((d) => ({ href: '#' + d[0], rotulo: d[1], icone: ICONES[d[0]], atual: d[0] === tela ? 'location' : undefined })),
+    };
+  }
+}
+</script>
+</body>
+</html>

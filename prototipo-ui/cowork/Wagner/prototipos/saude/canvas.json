@@ -333,7 +333,7 @@
       "y": 6230,
       "w": 390,
       "h": 844,
-      "title": "Portal da associada (celular)",
+      "title": "App do associado · Hoje (celular)",
       "page": "associacao"
     },
     "CelularMensalidades.dc.html": {
@@ -599,6 +599,62 @@
       "h": 40,
       "title": "Componente: abas de navegação",
       "page": "associacao"
+    },
+    "PortalAssociadaPin.dc.html": {
+      "x": 0,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · PIN (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaLaudo.dc.html": {
+      "x": 470,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Meu laudo (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaDireitos.dc.html": {
+      "x": 940,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Meus direitos (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaDocumentos.dc.html": {
+      "x": 1410,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Documentos (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaCarteirinha.dc.html": {
+      "x": 1880,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Carteirinha (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaConta.dc.html": {
+      "x": 2350,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Minha conta (celular)",
+      "page": "associacao"
+    },
+    "AppAssociado.dc.html": {
+      "x": 2820,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "Componente: app do associado (celular)",
+      "page": "associacao"
     }
   },
   "order": [
@@ -636,6 +692,13 @@
     "AssocAta.dc.html",
     "AssocDossie.dc.html",
     "PortalAssociada.dc.html",
+    "PortalAssociadaPin.dc.html",
+    "PortalAssociadaLaudo.dc.html",
+    "PortalAssociadaDireitos.dc.html",
+    "PortalAssociadaDocumentos.dc.html",
+    "PortalAssociadaCarteirinha.dc.html",
+    "PortalAssociadaConta.dc.html",
+    "AppAssociado.dc.html",
     "CelularMensalidades.dc.html",
     "PlatEntidades.dc.html",
     "PlatEntidadeFicha.dc.html",
