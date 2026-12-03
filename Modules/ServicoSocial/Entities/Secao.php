@@ -2,6 +2,7 @@
 
 namespace Modules\ServicoSocial\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +36,8 @@ class Secao extends Model
     protected $fillable = ['business_id', 'laudo_id', 'profissao', 'texto', 'dados_modulo', 'editado_por', 'editado_em', 'assinatura_id', 'documento_hash', 'assinada_em'];
 
     protected $casts = [
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
+        'texto' => CifradoEmRepouso::class,
         'laudo_id' => 'integer',
         'dados_modulo' => 'array',
         'editado_por' => 'integer',

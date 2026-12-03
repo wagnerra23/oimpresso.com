@@ -39,20 +39,26 @@ contains:
   - "ImportarAssociados + ImportarAssociadosController — importar associados de planilha (.xlsx/.csv, modelo pronto) e de lista colada do WhatsApp, com prévia, deduplicação pelo celular e aceite pendente; nada de arquivo guardado — PR U1, US-ASSOC-028"
   - "AssociadosNaBusca — fonte da busca global de pessoas no espaço da associação (nome, CPF ou telefone; leva à ficha única; mesmo portão e alcance da lista) — PR U2, ADR 0479"
   - "FichaDoAssociado — ficha única do associado (/associacoes/associados/{id}): Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações, cada aba pela porta do módulo dono (LinhaCuidado, Direitos, Juridico), com a autorização da pessoa; Pacientes e Linha de cuidado abrem a ficha pelo mesmo contato — PR U1, US-ASSOC-028"
+  - "CadastroVivaFibro + CadastroVivaFibroController — a associação cria a conta sozinha em /cadastro/vivafibro: ficha na empresa vendedora, empresa pelo EmpresaDaAssociacao, aceites versionados (vivafibro_aceites) e assinatura em teste — ADR 0476, US-ASSOC-033"
+  - "CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand (vivafibro:ciclo, 02:30) — fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\Services\\VivaFibro\\Planos — ADR 0476"
+  - "EmitirNfseDaMensalidadeVivaFibro — InvoicePaid de assinatura VivaFibro despacha a NFS-e (uma por fatura) — ADR 0476"
 not_contains:
   - "Prontuário, laudo e programa de exercícios → Modules/Fisio e módulos da linha de cuidado (ADR 0461), sempre na empresa da associação; a plataforma nunca lê (só a contagem de planos pelo AgregadoDaPlataforma); o superadmin em suporte dentro da empresa da associação fica marcado no registro de acesso (App\\Support\\Plataforma\\AcessoDaPlataforma)"
   - "Empresa que não é de associação (plataforma, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"
   - "Site público uniafibro.com.br → resources/uniafibro + routes/web.php (HTML estático, sem banco); só a área da associada (/associacoes/m/{token}) é rota do módulo nesse domínio"
   - "Arquivo do documento (estatuto, ata, certidão) → Modules/Arquivos (chamado, não duplicado)"
+  - "Emissão da NFS-e → Modules/NFSe; o listener só monta o payload e despacha (EmitirNfseDaMensalidadeVivaFibro, ADR 0476 D2)"
   - "Razão financeiro próprio, repasse de dinheiro e votação eletrônica → fora (ADR 0451 §Fora; a mensalidade entrou pela ADR 0470 SEM tabela financeira nova: cobrança na RecurringBilling, título no Financeiro)"
 depends_on:
   - Arquivos
   - RecurringBilling
   - Financeiro
+  - NFSe
 owner: wagner
 status: em construção
 url_prefixes:
   - /associacoes/install (instalação 1-clique)
+  - /cadastro/vivafibro (cadastro público da associação, visitante — US-ASSOC-033)
   - /associacoes/lista (lista e ficha das associações, documentos — US-ASSOC-002)
   - /associacoes/associadas (associadas e consentimentos — US-ASSOC-003)
   - /associacoes (painel da associação — onda 5, US-ASSOC-004)

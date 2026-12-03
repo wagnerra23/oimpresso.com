@@ -64,7 +64,8 @@ class HandleInertiaRequests extends Middleware
 
         return array_merge(parent::share($request), [
             // Marca da pele (US-ASSOC-017): 'vivafibro' depois da entrada VivaFibro; senão a do sistema.
-            'marca' => $request->hasSession() && $request->session()->get('marca') === 'vivafibro' ? 'vivafibro' : 'oimpresso',
+            // Preguiçosa: a entrada VivaFibro grava a marca na sessão no próprio controller.
+            'marca' => fn () => $request->hasSession() && $request->session()->get('marca') === 'vivafibro' ? 'vivafibro' : 'oimpresso',
             'auth' => [
                 'user' => $user ? [
                     'id'                    => $user->id,
@@ -246,6 +247,10 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
         if (in_array($user->user_type, ['superadmin', 'user_oimpresso'], true)) {
+            return null;
+        }
+        // PR C1: empresa com dado de saúde (associação, clínica, VivaFibro) nunca carrega Clarity.
+        if (\App\Support\Saude\AnaliseDeTerceiros::bloqueada((int) $user->business_id)) {
             return null;
         }
         if (! $this->consentAnalyticsAccepted($request)) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use App\Contact;
 use App\User;
@@ -59,6 +60,8 @@ class Patient extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
+        'main_complaint' => CifradoEmRepouso::class,
         'goals' => 'array',
         'condition_flags' => 'array',
         'sessions_per_week' => 'integer',

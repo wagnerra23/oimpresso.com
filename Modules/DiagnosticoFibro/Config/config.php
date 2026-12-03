@@ -61,4 +61,23 @@ return [
     // Commit gravado em cada registro (D8). Vazio = lê `.git/HEAD` (DfibConfirmacao::commit()).
     // Sem env() aqui: config de módulo fica fora de config/ e o env() devolveria null com cache.
     'commit_sha' => null,
+
+    // RIPD da VivaFibro (ADR 0473): o módulo declara o próprio texto livre que fica em claro no banco
+    // (App\Support\Clinico\CamposEmClaro lê daqui; o teste C1-09 confere contra o schema).
+    'ripd' => [
+        'grupo' => 'Diagnóstico de fibromialgia',
+        'em_claro' => [
+            'dfib_registros.motivo' => 'o motivo, os diagnósticos diferenciais e os itens anotados no registro e no encerramento',
+            'dfib_registros.diferenciais' => 'o motivo, os diagnósticos diferenciais e os itens anotados no registro e no encerramento',
+            'dfib_registros.itens' => 'o motivo, os diagnósticos diferenciais e os itens anotados no registro e no encerramento',
+            'dfib_registros.saida_nucleo' => 'o motivo, os diagnósticos diferenciais e os itens anotados no registro e no encerramento',
+            'dfib_encerramentos.motivo' => 'o motivo, os diagnósticos diferenciais e os itens anotados no registro e no encerramento',
+        ],
+        'estruturados' => [
+            'dfib_avaliacoes.itens_paciente' => 'CID, escores e respostas de questionário',
+        ],
+        'tecnicos' => [
+            'dfib_assinaturas.prontuario_motivo' => 'código de por que o documento não foi entregue ao prontuário',
+        ],
+    ],
 ];

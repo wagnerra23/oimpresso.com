@@ -74,6 +74,9 @@ class EmpresasDoProfissional
     /** Entra na empresa escolhida com o usuário que o profissional tem lá. Fora da lista → 404. */
     public function entrar(Request $request, int $businessId): void
     {
+        // Conta acessada pela plataforma (superadmin "entrou como"): não troca de empresa nem aceita
+        // convite em nome do profissional — só volta para a conta de origem.
+        abort_if($request->hasSession() && (! empty($request->session()->get('previous_user_id')) || ! empty($request->session()->get('acesso_plataforma_por'))), 403, 'Conta acessada pela plataforma: troca de associação não é permitida.');
         $origemId = $this->origemId($request);
         $alvo = collect($this->disponiveis($request))->firstWhere('business_id', $businessId);
         abort_if($alvo === null, 404);

@@ -31,6 +31,15 @@ class SupportAuditService
     /** Fase A (ADR 0308): o agente passou a operar COMO um usuário do cliente (login-as). */
     public const ACTION_ACESSOU_COMO = 'acessou_como';
 
+    /** PR C1: superadmin trocou a senha de usuário de OUTRA empresa. */
+    public const ACTION_TROCOU_SENHA = 'trocou_senha';
+
+    /** PR C1: superadmin trancou/destrancou usuário de OUTRA empresa. */
+    public const ACTION_ALTEROU_USUARIO = 'alterou_usuario';
+
+    /** PR C1: superadmin ativou/desativou OUTRA empresa. */
+    public const ACTION_ALTEROU_EMPRESA = 'alterou_empresa';
+
     public function record(
         User|int $supportUser,
         int $businessId,
@@ -69,6 +78,19 @@ class SupportAuditService
      * Fase A (ADR 0308): registra o início de uma impersonação (login-as) — quem · qual
      * usuário-alvo · qual empresa · quando. Gravado ANTES de trocar a identidade.
      */
+    /**
+     * PR C1 (ADR 0305/0308): alteração feita pelo superadmin em usuário ou empresa de OUTRA empresa
+     * (senha, trancar, ativar) entra no mesmo painel de acessos. Na própria empresa, não registra.
+     */
+    public function recordAlteracaoAlheia(User $agente, int $businessId, string $action, ?int $targetUserId = null): ?SupportAccessLog
+    {
+        if ($businessId <= 0 || $businessId === (int) $agente->business_id) {
+            return null;
+        }
+
+        return $this->record($agente, $businessId, $action, request()->path(), request()->ip(), substr((string) request()->userAgent(), 0, 255), $targetUserId);
+    }
+
     public function recordImpersonation(User|int $supportUser, int $businessId, int $targetUserId, ?string $route = null, ?string $ip = null, ?string $userAgent = null): SupportAccessLog
     {
         return $this->record($supportUser, $businessId, self::ACTION_ACESSOU_COMO, $route, $ip, $userAgent, $targetUserId);

@@ -699,6 +699,9 @@ class BusinessController extends BaseController
             abort(422);
         }
 
+        app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
+            auth()->user(), (int) $business_id, \App\Services\Support\SupportAuditService::ACTION_ALTEROU_EMPRESA,
+        );
         Business::where('id', $business_id)
             ->update(['is_active' => (int) $is_active]);
 
@@ -777,6 +780,10 @@ class BusinessController extends BaseController
             }
 
             $user = User::findOrFail($request->input('user_id'));
+            // PR C1: troca de senha de usuário de outra empresa fica no painel de acessos (antes do save).
+            app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
+                auth()->user(), (int) $user->business_id, \App\Services\Support\SupportAuditService::ACTION_TROCOU_SENHA, (int) $user->id,
+            );
             $user->password = Hash::make($request->input('password'));
             $user->save();
 

@@ -29,6 +29,7 @@
 .vfl-olho:hover{background:#EEEAF7}
 .vfl-erro{margin:0;font-size:.875rem;color:#C2410C}
 .vfl-alerta{margin:0 0 20px;padding:12px 14px;border-radius:12px;background:#FFF1EA;border:1px solid #F5C8AE;color:#9A3412;font-size:.9375rem}
+.vfl-sucesso{background:#ECFDF3;border-color:#A6E9C1;color:#065F46}
 .vfl-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 28px}
 .vfl-lembrar{display:flex;align-items:center;gap:10px;font-size:.9375rem;color:#1B1530;cursor:pointer}
 .vfl-lembrar .vfl-check{width:18px;height:18px;border-radius:5px;border:1.5px solid #B9B2CC;background:#fff;margin:0}
