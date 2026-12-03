@@ -448,7 +448,9 @@ class AssociadasController extends Controller
                     return false;
                 }
             }
-            if (isset($f['aceite']) && ($a['autorizacoes'][Consentimentos::ASSOCIADA] ?? false)) {
+            // Aceite pendente é contado entre os ATIVOS no Início ({@see InicioDaAssociacao}): o
+            // desligado sem aceite não falta dar aceite, e a lista tem de bater com o número.
+            if (isset($f['aceite']) && (($a['autorizacoes'][Consentimentos::ASSOCIADA] ?? false) || $a['situacao'] !== 'ativa')) {
                 return false;
             }
 

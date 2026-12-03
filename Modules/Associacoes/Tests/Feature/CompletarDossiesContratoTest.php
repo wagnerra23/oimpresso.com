@@ -127,7 +127,8 @@ it('UC-ENT-08 · o interno legado ganha contatos, oportunidade e pesquisa sem pe
         ->and($i['contatos'][0]['texto'])->toContain('Falou com a diretoria')
         ->and($i['oportunidades'])->toHaveCount(1)
         ->and($i['oportunidades'][0])->toMatchArray(['id' => CompletarDossies::OPORTUNIDADE_RECURSOS, 'titulo' => 'Recursos em andamento', 'detalhe' => 'Emenda municipal em análise', 'situacao' => 'em_andamento'])
-        ->and($i['pesquisa'])->toBe(['utilidade_publica' => 'mun', 'cadastro_estadual' => 'pre']);
+        // toEqual: o MySQL guarda JSON com as chaves reordenadas; o contrato são os pares, não a ordem.
+        ->and($i['pesquisa'])->toEqual(['utilidade_publica' => 'mun', 'cadastro_estadual' => 'pre']);
     // Nenhuma chave legada some.
     foreach (array_keys($legado) as $k) {
         expect($i)->toHaveKey($k)->and($i[$k])->toBe($legado[$k]);
