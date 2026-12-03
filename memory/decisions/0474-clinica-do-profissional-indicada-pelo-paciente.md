@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-02"
-module: Clinica
+module: clinica
 quarter: 2026-Q4
 tags: [clinica, nucleopaciente, associacoes, lgpd, multi-tenant, fhir, vivafibro, comercializacao]
 supersedes: []
