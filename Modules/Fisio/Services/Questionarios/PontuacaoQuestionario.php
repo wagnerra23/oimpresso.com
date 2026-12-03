@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Services\Questionarios;
 
+use Modules\LinhaCuidado\Services\Escalas\Fiqr;
+
 /**
  * Pontuação dos questionários de uso livre (US-FISIO-011) — serviço PURO: sem DB, sem sessão.
  *
@@ -166,21 +168,20 @@ final class PontuacaoQuestionario
     }
 
     /**
-     * FIQR (Bennett et al. 2009; FIQR-Br, Lupi et al. 2017): 21 itens de 0 a 10.
-     * Função = soma 1–9 ÷ 3; impacto geral = soma 10–11; sintomas = soma 12–21 ÷ 2; total = soma.
+     * FIQR (Bennett et al. 2009; FIQR-Br, Lupi et al. 2017): 21 itens de 0 a 10. O Fisio valida a
+     * entrada no formato da tela (mensagens por campo) e a CONTA é a do serviço único do
+     * LinhaCuidado (ADR 0485 D3): função ÷ 3, impacto, sintomas ÷ 2, total = soma.
      *
      * @param  array<string, mixed>  $r
      */
     private function fiqr(array $r): array
     {
         $itens = $this->itens($r, 21, 0, 10, false);
-        $funcao = array_sum(array_slice($itens, 0, 9, true)) / 3;
-        $impacto = (float) array_sum(array_slice($itens, 9, 2, true));
-        $sintomas = array_sum(array_slice($itens, 11, 10, true)) / 2;
+        $conta = (new Fiqr())->calcular($itens);
 
         return [
-            'escore' => round($funcao + $impacto + $sintomas, 2),
-            'detalhe' => ['funcao' => round($funcao, 2), 'impacto' => round($impacto, 2), 'sintomas' => round($sintomas, 2)],
+            'escore' => $conta['total'],
+            'detalhe' => ['funcao' => $conta['funcao'], 'impacto' => $conta['impacto'], 'sintomas' => $conta['sintomas']],
             'respostas' => ['itens' => $itens],
         ];
     }

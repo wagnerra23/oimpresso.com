@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1311,
-    "edges": 1756,
+    "edges": 1758,
     "by_node_type": {
       "module": 62,
       "table": 156,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 102,
       "hasComponent": 806,
-      "dependsOn": 211,
-      "delegatesTo": 167,
+      "dependsOn": 212,
+      "delegatesTo": 168,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 84,
@@ -14624,6 +14624,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Conta do FIQR (escala comum da linha de cuidado)"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:NfeBrasil",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14697,6 +14704,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Título a receber da venda do pacote"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Conta do FIQR (escala comum da linha de cuidado)"
     },
     {
       "from": "module:Fisio",
