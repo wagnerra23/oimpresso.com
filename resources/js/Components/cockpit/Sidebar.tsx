@@ -17,7 +17,7 @@ import {
   TrendingUp, UserCog, Users, Utensils, User, Vault, Wallet, Wrench,
   Apple, Brain, ChartColumn, CircleDollarSign, Coins, Dumbbell, FlaskConical, FolderOpen, Gavel, Hand,
   HandHeart, HeartHandshake, Landmark, LayoutDashboard, ListOrdered, PersonStanding, PiggyBank, Route,
-  Signature, Stethoscope, UsersRound, ContactRound, ClipboardCheck,
+  Signature, Stethoscope, UsersRound, ContactRound, ClipboardCheck, IdCard,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -133,6 +133,8 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   // no Hash genérico. Um ícone por profissão, para o olho achar o item sem ler o rótulo.
   pacientes: ContactRound,
   'linha de cuidado': Route,
+  // Profissionais da Linha de cuidado (registro no conselho conferido) — antes caía no Hash genérico.
+  profissionais: IdCard,
   fisio: PersonStanding,
   fisioterapia: PersonStanding,
   'equipe clínica': UsersRound,

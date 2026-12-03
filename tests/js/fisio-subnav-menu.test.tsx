@@ -15,7 +15,8 @@ vi.mock('@inertiajs/react', () => ({
   router: { get: vi.fn(), visit: vi.fn() },
 }));
 
-import FisioSubNav, { ehDoFisio, itemDoFisio } from '../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioSubNav';
+import FisioSubNav from '../../Modules/Fisio/Resources/js/Pages/Fisio/_components/FisioSubNav';
+import { ehDoFisio, itemDoFisio } from '../../Modules/Fisio/Resources/js/Pages/Fisio/_components/fisioMenu';
 
 const ghosts = [
   { key: 'painel', label: 'Painel', href: '/fisio', icon: 'layout-dashboard' },

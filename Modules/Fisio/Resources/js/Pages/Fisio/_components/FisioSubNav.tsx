@@ -9,7 +9,8 @@
 // renderiza nada — a rota já devolveria 403 nesse caso.
 
 import { usePage } from '@inertiajs/react';
-import PageHeaderTabs, { type PageHeaderGhost } from '@/Components/shared/PageHeaderTabs';
+import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
+import { itemDoFisio, type ItemDoMenu } from './fisioMenu';
 
 /** Keys dos ghosts declarados no DataController do Fisio. */
 export type FisioAba =
@@ -22,24 +23,6 @@ export type FisioAba =
   | 'pesquisa'
   | 'relatorio'
   | 'recepcao';
-
-interface ItemDoMenu {
-  label?: string;
-  href?: string;
-  ghosts?: PageHeaderGhost[];
-}
-
-/** O endereço é do módulo Fisio? Aceita absoluto (`url('/fisio')`) e relativo. */
-export function ehDoFisio(href?: string): boolean {
-  if (!href) return false;
-  const caminho = href.replace(/^https?:\/\/[^/]+/i, '');
-  return caminho === '/fisio' || caminho.startsWith('/fisio/') || caminho.startsWith('/fisio?');
-}
-
-/** A entrada do Fisio no menu: a que aponta para /fisio e publica as abas (`ghosts`). */
-export function itemDoFisio(menu?: ItemDoMenu[]): ItemDoMenu | undefined {
-  return menu?.find((m) => !!m.ghosts?.length && ehDoFisio(m.href));
-}
 
 export default function FisioSubNav({ active }: { active: FisioAba }) {
   const shell = (usePage().props as { shell?: { menu?: ItemDoMenu[] } }).shell;
