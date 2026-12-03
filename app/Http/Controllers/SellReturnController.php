@@ -300,6 +300,12 @@ class SellReturnController extends Controller
             $query->where('created_by', request()->session()->get('user.id'));
         }
         $sell = $query->first();
+        if ($sell === null) {
+            // CU-DEV-07: devolução de outro usuário para quem só vê as próprias = negativa explícita
+            // (antes caía em erro 500 no `$sell->sell_lines`); inexistente ou de outra empresa = 404.
+            $existeNaEmpresa = Transaction::where('business_id', $business_id)->where('id', $id)->exists();
+            abort($existeNaEmpresa ? 403 : 404);
+        }
 
         foreach ($sell->sell_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
