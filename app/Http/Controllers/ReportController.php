@@ -522,7 +522,7 @@ class ReportController extends Controller
         return Inertia::render('Relatorios/Contatos/Index', [
             'linhas' => $linhas,
             'rodape' => $rodape,
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'customer_group_id' => (string) ($filtros['customer_group_id'] ?? ''),
                 'contact_type' => in_array($filtros['contact_type'] ?? '', ['customer', 'supplier'], true) ? (string) $filtros['contact_type'] : '',
@@ -762,7 +762,7 @@ class ReportController extends Controller
             ],
             'mostra_preco' => $verPreco,
             'mostra_valor' => $verValor,
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'location_id' => (string) ($filtros['location_id'] ?? ''),
                 'category_id' => (string) ($filtros['category_id'] ?? ''),
@@ -1355,7 +1355,7 @@ class ReportController extends Controller
             'linhas' => $linhas,
             // Como o rodapé da Blade: só as linhas desta página.
             'rodape' => ['total' => (float) $linhas->sum('total'), 'impostos' => $rodapeImpostos],
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => $filtros,
             'locais' => collect(BusinessLocation::forDropdown($business_id, true))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'contatos' => collect(Contact::contactDropdown($business_id, false, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
@@ -1807,7 +1807,7 @@ class ReportController extends Controller
             'linhas' => $linhas,
             'rodape' => $rodape,
             'formas' => collect(self::FORMAS_DO_CAIXA)->map(fn ($f) => ['chave' => $f, 'rotulo' => $rotulos[$f]])->values(),
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'user_id' => (string) $request->query('user_id', ''),
                 'status' => in_array($request->query('status'), ['open', 'close'], true) ? (string) $request->query('status') : '',
@@ -2247,7 +2247,7 @@ class ReportController extends Controller
             'linhas' => $linhas,
             // Como o rodapé da Blade: só as linhas desta página.
             'rodape' => ['por_unidade' => $porUnidade],
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'location_id' => (string) ($filtros['location_id'] ?? ''),
                 'category_id' => (string) ($filtros['category_id'] ?? ''),
@@ -2644,7 +2644,7 @@ class ReportController extends Controller
             'linhas' => $linhas,
             // Como o rodapé da Blade: só as linhas desta página.
             'rodape' => ['subtotal' => (float) $linhas->sum('subtotal'), 'por_unidade' => $porUnidade],
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'supplier_id' => (string) ($filtros['supplier_id'] ?? ''),
                 'location_id' => (string) ($filtros['location_id'] ?? ''),
@@ -2944,7 +2944,7 @@ class ReportController extends Controller
             'linhas' => $linhas,
             // Como o rodapé da Blade: só as linhas desta página.
             'rodape' => ['subtotal' => (float) $principais->sum('subtotal'), 'por_unidade' => $porUnidade, 'por_imposto' => $porImposto],
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'customer_id' => (string) ($filtros['customer_id'] ?? ''),
                 'customer_group_id' => (string) ($filtros['customer_group_id'] ?? ''),
@@ -3188,7 +3188,7 @@ class ReportController extends Controller
 
         return Inertia::render('Relatorios/VendasComCompra/Index', [
             'linhas' => $linhas,
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'customer_id' => (string) ($filtros['customer_id'] ?? ''),
                 'customer_group_id' => (string) ($filtros['customer_group_id'] ?? ''),
@@ -3344,7 +3344,7 @@ class ReportController extends Controller
             'linhas' => $linhas,
             'rodape' => $rodape,
             'podeRastrear' => $podeRastrear,
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'location_id' => (string) ($filtros['location_id'] ?? ''),
                 'category_id' => (string) ($filtros['category_id'] ?? ''),
@@ -3539,7 +3539,7 @@ class ReportController extends Controller
             'linhas' => $linhas,
             // Como o tfoot da Blade (sum_table_col da página): soma só das linhas desta página.
             'total_pagina' => (float) $linhas->sum('valor'),
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'supplier_id' => (string) ($filtros['supplier_id'] ?? ''),
                 'location_id' => (string) ($filtros['location_id'] ?? ''),
@@ -3752,7 +3752,7 @@ class ReportController extends Controller
             'linhas' => $linhas,
             // Como o tfoot da Blade (sum_table_col da página): soma só das linhas desta página.
             'total_pagina' => (float) $linhas->sum('valor'),
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'supplier_id' => (string) ($filtros['supplier_id'] ?? ''),
                 'location_id' => (string) ($filtros['location_id'] ?? ''),
@@ -3871,7 +3871,7 @@ class ReportController extends Controller
                 'mesa' => (string) $r->table,
                 'total' => (float) $r->total_sell,
             ])->values(),
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => $filtros,
             'locais' => collect(BusinessLocation::forDropdown($business_id, true))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'moeda' => [
@@ -4100,7 +4100,7 @@ class ReportController extends Controller
             'linhas' => $linhas,
             // Como o rodapé da Blade: só as linhas desta página.
             'rodape' => ['subtotal' => (float) $linhas->where('no_rodape', true)->sum('subtotal'), 'por_unidade' => $porUnidade],
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'customer_id' => (string) ($filtros['customer_id'] ?? ''),
                 'customer_group_id' => (string) ($filtros['customer_group_id'] ?? ''),
@@ -4506,7 +4506,7 @@ class ReportController extends Controller
                 'preco_com_imposto' => (float) $linhas->sum('preco_com_imposto'),
                 'total' => (float) $linhas->sum('total'),
             ],
-            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
+            'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => $filtros,
             'atendentes' => collect($this->transactionUtil->serviceStaffDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'locais' => collect(BusinessLocation::forDropdown($business_id, true))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
@@ -4780,7 +4780,7 @@ class ReportController extends Controller
                 },
                 'lucro' => $this->lucroDaLinha($r, $by),
             ])->values();
-            $paginacao = ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()];
+            $paginacao = ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()];
         }
 
         return Inertia::render('Relatorios/LucroAbas/Index', [
