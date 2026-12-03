@@ -695,6 +695,22 @@
       "h": 844,
       "title": "App do associado · Resultado do exame (celular)",
       "page": "associacao"
+    },
+    "PortalAssociadaExercicios.dc.html": {
+      "x": 2820,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Meus exercícios (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaDescontos.dc.html": {
+      "x": 2350,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Exames com desconto (celular)",
+      "page": "associacao"
     }
   },
   "order": [
@@ -735,11 +751,13 @@
     "PortalAssociadaPin.dc.html",
     "PortalAssociadaMais.dc.html",
     "PortalAssociadaCrise.dc.html",
+    "PortalAssociadaExercicios.dc.html",
     "PortalAssociadaLinha.dc.html",
     "PortalAssociadaDocumentos.dc.html",
     "PortalAssociadaExame.dc.html",
     "PortalAssociadaRelatorio.dc.html",
     "PortalAssociadaCarteirinha.dc.html",
+    "PortalAssociadaDescontos.dc.html",
     "PortalAssociadaConta.dc.html",
     "PortalAssociadaEquipe.dc.html",
     "PortalAssociadaPesquisa.dc.html",
