@@ -69,14 +69,14 @@ export function LaudoEquipe({ l }: { l: LaudoDaEquipe }) {
     <section className="flex flex-col gap-3" aria-labelledby="assoc-laudo-equipe" data-contract="assoc-membro-laudo-equipe">
       <h2 id="assoc-laudo-equipe" className="flex items-center gap-2 text-lg font-semibold"><ClipboardList className="size-5" aria-hidden="true" />Laudo da equipe</h2>
       <div className="rounded-lg border bg-card p-4">
-        <p className={cn('text-base font-semibold', l.situacao === 'concluido' && 'text-success')}>{l.rotulo}</p>
+        <p className={cn('text-base font-semibold', l.situacao === 'concluido' && 'text-success-fg')}>{l.rotulo}</p>
         {l.concluido_em && <p className="mt-1 text-base text-muted-foreground">Concluído em {dataBr(l.concluido_em)}</p>}
         {l.profissoes.length > 0 && (
           <ul className="mt-3 flex flex-col gap-1.5">
             {l.profissoes.map((p) => (
               <li key={p.rotulo} className="flex items-center justify-between gap-3 text-base">
                 <span>{p.rotulo}</span>
-                <span className={cn('flex items-center gap-1 text-base', p.assinada ? 'text-success' : 'text-muted-foreground')}>
+                <span className={cn('flex items-center gap-1 text-base', p.assinada ? 'text-success-fg' : 'text-muted-foreground')}>
                   {p.assinada ? <><Check className="size-3.5" aria-hidden="true" />Parte assinada</> : 'Em andamento'}
                 </span>
               </li>
@@ -128,7 +128,7 @@ export function MeusDocumentos({ docs }: { docs: AreaDoAssociadoProps['documento
         {docs.map((d) => (
           <li key={d.chave} className="flex items-center justify-between gap-3">
             <span>{d.titulo}</span>
-            <span className={cn('text-base', d.entregue ? 'text-success' : 'text-muted-foreground')}>{d.entregue ? 'Entregue' : 'Falta entregar'}</span>
+            <span className={cn('text-base', d.entregue ? 'text-success-fg' : 'text-muted-foreground')}>{d.entregue ? 'Entregue' : 'Falta entregar'}</span>
           </li>
         ))}
       </ul>

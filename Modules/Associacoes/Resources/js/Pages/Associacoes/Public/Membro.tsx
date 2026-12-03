@@ -353,7 +353,7 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
       <div className="rounded-lg border bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
           <b className="text-base">Etapa {c.etapa} de 6</b>
-          <span className={cn('rounded-full px-2.5 py-1 text-base font-semibold', c.etapa === 6 ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary')}>
+          <span className={cn('rounded-full px-2.5 py-1 text-base font-semibold', c.etapa === 6 ? 'bg-success/15 text-success-fg' : 'bg-primary/10 text-primary')}>
             {c.etapa === 6 ? 'Concluído' : 'Em andamento'}
           </span>
         </div>
@@ -417,7 +417,7 @@ function MinhaMensalidade({ m }: { m: NonNullable<Props['mensalidade']> }) {
     <section className="flex flex-col gap-3" aria-labelledby="assoc-mensalidade" data-contract="assoc-membro-mensalidade">
       <h2 id="assoc-mensalidade" className="text-lg font-semibold">Minha mensalidade</h2>
       <div className={cn('rounded-lg border bg-card p-4', atrasada && 'border-destructive/40')}>
-        <p className={cn('text-base font-semibold', atrasada ? 'text-destructive' : 'text-success')}>
+        <p className={cn('text-base font-semibold', atrasada ? 'text-destructive' : 'text-success-fg')}>
           {atrasada ? `Em atraso · ${m.meses} ${m.meses === 1 ? 'mês' : 'meses'}` : 'Em dia'}
         </p>
         {m.proxima && <p className="mt-1 text-base text-muted-foreground">Próxima: {moedaBr(m.proxima.valor)} · vence em {dataBr(m.proxima.vencimento)}</p>}
@@ -448,7 +448,7 @@ function ProximaAssembleia({ token, a }: { token: string; a: NonNullable<Props['
         <p className="mt-1 text-base text-muted-foreground">{d.toLocaleDateString('pt-BR')} às {d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {a.local}</p>
         <p className="mt-2 whitespace-pre-line text-base">{a.pauta}</p>
         {confirmada
-          ? <p className="mt-3 flex items-center gap-2 text-base font-semibold text-success"><Check className="size-4" aria-hidden="true" /> Você confirmou presença</p>
+          ? <p className="mt-3 flex items-center gap-2 text-base font-semibold text-success-fg"><Check className="size-4" aria-hidden="true" /> Você confirmou presença</p>
           : <Button className="mt-3 h-11 w-full text-base" disabled={enviando} onClick={confirmar}>Vou participar</Button>}
       </div>
     </section>
