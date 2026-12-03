@@ -16,15 +16,15 @@ related_us: [US-CLIN-005]
 
 | UC | O que defende | Peso | Teste |
 |---|---|---|---|
-| UC-CLINPLANO-01 | recurso pago mostra o ganho, sem travar o prontuário | must | `ClinicaComercialContratoTest` (C4-07) |
-| UC-CLINPLANO-02 | lista de interesse sem cobrança | must | `ClinicaComercialContratoTest` (C4-07) |
+| UC-CLIPLN-01 | recurso pago mostra o ganho, sem travar o prontuário | must | `ClinicaComercialContratoTest` (C4-07) |
+| UC-CLIPLN-02 | lista de interesse sem cobrança | must | `ClinicaComercialContratoTest` (C4-07) |
 
 ---
 
-## UC-CLINPLANO-01 · Ganho sem trava · `must`
+## UC-CLIPLN-01 · Ganho sem trava · `must`
 - **Aceite:** Dado a clínica no Grátis · Quando abre agenda, lembretes, financeiro ou NFS-e · Então vê o ganho, sem valor em reais, e o atendimento segue registrando.
 - **Status: 🧪**
 
-## UC-CLINPLANO-02 · Quero saber quando sair · `must`
+## UC-CLIPLN-02 · Quero saber quando sair · `must`
 - **Aceite:** Dado o Responsável técnico · Quando pede o aviso · Então a clínica entra uma vez na lista de interesse e nenhuma cobrança nasce; quem não decide o plano não pede.
 - **Status: 🧪**

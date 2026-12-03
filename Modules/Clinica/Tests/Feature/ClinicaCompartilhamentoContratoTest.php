@@ -19,7 +19,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * PR C4 · lista fechada C4-03, C4-04, C4-05, C4-06, C4-11 (ADR 0474 D3..D5). Contratos:
- * Modules/Clinica/Resources/js/Pages/Clinica/Paciente.casos.md (UC-CLINPAC-01..06) e
+ * Modules/Clinica/Resources/js/Pages/Clinica/Paciente.casos.md (UC-CLIPAC-01..06) e
  * Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.casos.md.
  *
  * O paciente mora na 98 (associação fictícia); cada clínica nasce no teste pelo cadastro público.
@@ -58,7 +58,7 @@ function c4cPermissao($t, string $portal, int $comp, string $perm, bool $valor):
     $t->patchJson("/associacoes/m/{$portal}/profissionais/{$comp}", ['permissoes' => [$perm => $valor]])->assertOk();
 }
 
-it('C4-03 · UC-CLINPAC-01 · sem autorização do paciente a clínica não vê nada dele; com autorização vê só o que ele liberou', function () {
+it('C4-03 · UC-CLIPAC-01 · sem autorização do paciente a clínica não vê nada dele; com autorização vê só o que ele liberou', function () {
     $c = F::clinicaIndicada($this, $this->portal['token'], ['ver_etapas' => true, 'ver_documentos' => false, 'ver_evolucao' => false]);
 
     $p = c4cPainel($this, $c);
@@ -81,7 +81,7 @@ it('C4-03 · UC-CLINPAC-01 · sem autorização do paciente a clínica não vê 
         ->and(DB::table('np_auditoria')->where('business_id', $c['biz'])->where('evento', 'leitura_compartilhada')->count())->toBeGreaterThan(0);
 });
 
-it('C4-04 · UC-CLINPAC-02 · UC-AMPROF-04 · revogar tira o acesso na hora; o que a clínica já escreveu continua no prontuário dela, sem novas leituras', function () {
+it('C4-04 · UC-CLIPAC-02 · UC-AMPROF-04 · revogar tira o acesso na hora; o que a clínica já escreveu continua no prontuário dela, sem novas leituras', function () {
     $c = F::clinicaIndicada($this, $this->portal['token']);
     F::como($this, $c['user'], $c['biz']);
     $this->postJson("/clinica/pacientes/{$c['contato']}/atendimentos", ['evolucao' => 'Evolução fixture antes da revogação.'])->assertCreated();
@@ -109,7 +109,7 @@ it('C4-04 · UC-CLINPAC-02 · UC-AMPROF-04 · revogar tira o acesso na hora; o q
     expect(fn () => DB::table('np_compartilhamentos')->where('id', $c['compartilhamento'])->update(['revogado_em' => null]))->toThrow(\Illuminate\Database\QueryException::class);
 });
 
-it('C4-05 · UC-CLINPAC-03 · a associação vê da clínica só o que o paciente liberou (etapas do plano), nunca a evolução clínica', function () {
+it('C4-05 · UC-CLIPAC-03 · a associação vê da clínica só o que o paciente liberou (etapas do plano), nunca a evolução clínica', function () {
     $c = F::clinicaIndicada($this, $this->portal['token'], ['escrever_plano' => true]);
     F::como($this, $c['user'], $c['biz']);
     $this->postJson("/clinica/pacientes/{$c['contato']}/atendimentos", ['evolucao' => 'TEXTO CLINICO SIGILOSO FIXTURE'])->assertCreated();
@@ -131,7 +131,7 @@ it('C4-05 · UC-CLINPAC-03 · a associação vê da clínica só o que o pacient
     expect($this->getJson("/associacoes/associadas/{$this->portal['associada']->id}/profissionais")->json('plano'))->toHaveCount(1);
 });
 
-it('C4-06 · UC-CLINHOJE-01 · a clínica A não vê pacientes da clínica B nem da associação sem autorização', function () {
+it('C4-06 · UC-CLIHOJ-01 · a clínica A não vê pacientes da clínica B nem da associação sem autorização', function () {
     $a = F::clinicaIndicada($this, $this->portal['token']);
     F::sair($this);
     $outro = F::associadoNoPortal($this->b98, $this->dono98, 'Joana Fixture');

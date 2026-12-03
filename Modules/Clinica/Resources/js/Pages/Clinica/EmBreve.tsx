@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /clinica/{agenda|lembretes|financeiro|nfse}
 //   module: Clinica
-//   stories: US-CLIN-005 (UC-CLINPLANO-01..02) · PR C4 (C4-07)
+//   stories: US-CLIN-005 (UC-CLIPLN-01..02) · PR C4 (C4-07)
 //   permissao: clinica.agenda (agenda, lembretes) · clinica.financeiro (financeiro, nfse) · pedir aviso: clinica.plano
 //
 // Recurso do plano de gestão no plano Grátis: mostra o que a clínica ganha, sem preço e sem cobrar,

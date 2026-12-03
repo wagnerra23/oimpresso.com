@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /clinica/pacientes/{id}
 //   module: Clinica
-//   stories: US-CLIN-003 (UC-CLINPAC-01..06) · PR C4 (C4-03, C4-04, C4-08, C4-09, C4-10, C4-11)
+//   stories: US-CLIN-003 (UC-CLIPAC-01..06) · PR C4 (C4-03, C4-04, C4-08, C4-09, C4-10, C4-11)
 //   permissao: clinica.clinico.ver (Recepção: 403 por URL) · escrever: clinica.clinico.escrever + conselho conferido
 //
 // Ficha do paciente na clínica: o prontuário da clínica e, ao lado, só o que o paciente liberou para

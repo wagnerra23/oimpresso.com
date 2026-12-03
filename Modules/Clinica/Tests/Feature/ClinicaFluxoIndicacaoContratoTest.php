@@ -30,7 +30,7 @@ beforeEach(function () {
     F::conselhoFalso();
 });
 
-it('C4-08 · UC-CLINPAC-06 · UC-AMPROF-05 · UC-AMPROF-06 · paciente convida, profissional aceita, registra o primeiro atendimento e o paciente vê a etapa atualizada', function () {
+it('C4-08 · UC-CLIPAC-06 · UC-AMPROF-05 · UC-AMPROF-06 · paciente convida, profissional aceita, registra o primeiro atendimento e o paciente vê a etapa atualizada', function () {
     $portal = F::associadoNoPortal($this->b98, (int) DB::table('business')->where('id', $this->b98)->value('owner_id'));
     app(PedidoDeCarteirinha::class)->registrar($this->b98, (int) $portal['associada']->id, 3, null);
     $versao = fn () => (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());

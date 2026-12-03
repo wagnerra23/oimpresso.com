@@ -21,7 +21,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * PR C4 · lista fechada C4-01, C4-02, C4-12 (ADR 0474). Contratos:
- * Modules/Clinica/Resources/js/Pages/Clinica/Public/SouProfissional.casos.md (UC-CLINCAD-01..05) e
+ * Modules/Clinica/Resources/js/Pages/Clinica/Public/SouProfissional.casos.md (UC-CLICAD-01..05) e
  * Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.casos.md (UC-AMPROF-01..06).
  *
  * A associação é a 98 (tenant fictício, ADR 0358); cada clínica nasce aqui pelo cadastro público e
@@ -76,7 +76,7 @@ function c4Tela($t, string $url): array
     return (array) $r->json();
 }
 
-it('C4-01 · UC-CLINCAD-01 · UC-AMPROF-01 · convite do paciente gera link único, de uso único e com validade, e sai pelo WhatsApp', function () {
+it('C4-01 · UC-CLICAD-01 · UC-AMPROF-01 · convite do paciente gera link único, de uso único e com validade, e sai pelo WhatsApp', function () {
     $c = c4Convidar($this, $this->portal['token']);
 
     expect($c['token'])->toHaveLength(ConvitesProfissionais::TAMANHO)
@@ -122,7 +122,7 @@ it('C4-01 · UC-AMPROF-02 · convite por e-mail; sem o PIN do portal ninguém co
     $this->get("/associacoes/m/{$this->portal['token']}/profissionais")->assertRedirect('/associacoes/m/'.$this->portal['token']);
 });
 
-it('C4-02 · UC-CLINCAD-02 · o profissional cria a conta pelo convite e a clínica nasce no plano Grátis, já com o paciente', function () {
+it('C4-02 · UC-CLICAD-02 · o profissional cria a conta pelo convite e a clínica nasce no plano Grátis, já com o paciente', function () {
     $c = c4Convidar($this, $this->portal['token']);
     $nova = F::cadastrar($this, ['token' => $c['token'], 'profissao' => 'psicologia']);
     $biz = $nova['biz'];
@@ -145,7 +145,7 @@ it('C4-02 · UC-CLINCAD-02 · o profissional cria a conta pelo convite e a clín
         ->and(DB::table('contacts')->where('business_id', $biz)->where('id', $comp['destino_contact_id'])->value('name'))->toStartWith('Maria Fixture da Silva');
 });
 
-it('C4-02 · UC-CLINCAD-03 · o conselho do profissional é conferido pelo serviço do C3 ao criar a clínica', function () {
+it('C4-02 · UC-CLICAD-03 · o conselho do profissional é conferido pelo serviço do C3 ao criar a clínica', function () {
     if (! RegistroPeloConselho::c3Presente()) {
         $this->markTestSkipped('Espera o C3 no main (#11838): ConferenciaDoConselho.');
     }
@@ -162,7 +162,7 @@ it('C4-02 · UC-CLINCAD-03 · o conselho do profissional é conferido pelo servi
         ->and(app(RegistroPeloConselho::class)->podeEscrever($nova['user'], 'psicologia', $nova['biz']))->toBeFalse();
 });
 
-it('C4-12 · UC-CLINCAD-04 · UC-CLINCAD-05 · "Sou profissional" pelo site cria a clínica no Grátis; os planos pagos aparecem "em breve", sem cobrar', function () {
+it('C4-12 · UC-CLICAD-04 · UC-CLICAD-05 · "Sou profissional" pelo site cria a clínica no Grátis; os planos pagos aparecem "em breve", sem cobrar', function () {
     // O site comercial leva ao cadastro do profissional.
     expect((string) file_get_contents(resource_path('vivafibro/home.html')))->toContain('https://oimpresso.com/cadastro/profissional');
     $tela = c4Tela($this, '/cadastro/profissional');
