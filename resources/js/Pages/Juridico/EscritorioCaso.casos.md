@@ -51,6 +51,16 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-06`.
 - **Status: 🧪**
 
+## UC-ESCAS-07 · Enviar e baixar prova do escritório · `must`
+- **Aceite:** Dado o caso da 98 · Quando o advogado envia um PDF ou imagem com tipo, título e data · Então o arquivo fica no disco privado na pasta da empresa e do caso, com sha256 e leitura pendente, e envio e download ficam no registro de acesso. Arquivo de outro formato ou tipo inexistente são recusados; a 99 não baixa a prova da 98 nem a 98 envia para o caso da 99.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-07`.
+- **Status: 🧪**
+
+## UC-ESCAS-08 · Linha do tempo única e lista de provas · `must`
+- **Aceite:** Dado um evento do cliente de 2024, um laudo de 2025 e uma receita sem data · Quando a aba Linha do tempo abre · Então aparecem nessa ordem, com o marco destacado; a aba Provas lista as provas e grava a leitura no registro de acesso.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-08`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -62,3 +72,4 @@ related_us: [US-JURIDICO-013, US-JURIDICO-014]
 - 2026-12-02 · [CC] UC-ESCAS-03 (painel da Visão geral), US-JURIDICO-014.
 - 2026-12-02 · [CC] UC-ESCAS-04 (ações do J1 no caso do escritório, sem cópia de código), US-JURIDICO-014.
 - 2026-12-02 · [CC] UC-ESCAS-05/06 (catálogo de quesitos-guia e matriz), US-JURIDICO-017.
+- 2026-12-02 · [CC] UC-ESCAS-07/08 (provas e linha do tempo), US-JURIDICO-016.

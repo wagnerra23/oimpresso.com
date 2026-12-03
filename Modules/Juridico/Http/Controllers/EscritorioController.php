@@ -103,6 +103,8 @@ class EscritorioController extends Controller
             'situacao' => 'novo',
         ]);
 
+        $this->registro->doCaso($caso, $request->user(), 'caso_aberto', ['beneficio_alvo' => $caso->beneficio_alvo]);
+
         return redirect()->route('juridico.escritorio.casos.show', $caso->id);
     }
 
@@ -117,6 +119,23 @@ class EscritorioController extends Controller
         $acoes = $aba === 'visao'
             ? ['cnis' => $this->dossie->cnis($caso), ...$this->acoes->props($request, $caso, true)]
             : [];
+        if ($aba === 'provas') {
+            $this->registro->doCaso($caso, $request->user(), 'provas_vistas');
+            $acoes['provas_do_caso'] = Prova::query()->where('caso_id', $caso->id)->orderByDesc('data_documento')->orderByDesc('id')->get()
+                ->map(fn (Prova $p) => [
+                    'id' => (int) $p->id,
+                    'titulo' => $p->titulo,
+                    'tipo' => (string) (config('juridico.tipos_prova')[$p->tipo] ?? $p->tipo),
+                    'origem' => $p->origem,
+                    'data' => $p->data_documento?->toDateString(),
+                    'leitura' => $p->leitura,
+                    'tem_arquivo' => $p->arquivo !== null,
+                ])->values();
+            $acoes['tipos_prova'] = collect((array) config('juridico.tipos_prova'))->map(fn ($r, $k) => ['valor' => $k, 'rotulo' => $r])->values();
+        }
+        if ($aba === 'tempo') {
+            $acoes['linha_do_tempo'] = $this->painel->linhaDoTempo($caso);
+        }
         // Matriz e lacunas usam a mesma montagem; as provas do caso alimentam o formulário de ligação.
         if (in_array($aba, ['matriz', 'lacunas'], true)) {
             $acoes['matriz'] = $this->painel->matriz($caso);

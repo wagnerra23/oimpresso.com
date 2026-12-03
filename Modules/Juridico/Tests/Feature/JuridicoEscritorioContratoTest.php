@@ -3,9 +3,10 @@
 declare(strict_types=1);
 // @covers-us US-JURIDICO-013
 // @covers-us US-JURIDICO-014
+// @covers-us US-JURIDICO-016
 // @covers-us US-JURIDICO-017
 // Cobre UC-ESCRIT-00..04 (resources/js/Pages/Juridico/Escritorio.casos.md)
-// e UC-ESCAS-00..06 (resources/js/Pages/Juridico/EscritorioCaso.casos.md).
+// e UC-ESCAS-00..08 (resources/js/Pages/Juridico/EscritorioCaso.casos.md).
 
 use App\Contact;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -13,7 +14,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 use Modules\Juridico\Entities\Caso;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Modules\Juridico\Entities\Acesso;
 use Modules\Juridico\Entities\Dossie;
+use Modules\Juridico\Entities\EventoFuncional;
 use Modules\Juridico\Entities\Prazo;
 use Modules\Juridico\Entities\ProvaQuesito;
 use Modules\Juridico\Entities\Prova;
@@ -344,6 +349,56 @@ it('UC-ESCAS-06 · ligar prova ao quesito: só prova do caso e quesito do benef�
         expect($matriz['D06']['situacao'])->toBe('lacuna')->and($matriz['D06']['provas'])->toBe([]);
     });
     expect(ProvaQuesito::query()->where('prova_id', $prova->id)->count())->toBe(3);
+});
+
+it('UC-ESCAS-07 · enviar prova: arquivo em disco privado com sha256, registro de acesso no envio e no download', function () {
+    Storage::fake((string) config('juridico.disco'));
+    J::como($this, $this->adv);
+    $url = '/juridico/escritorio/casos/'.$this->caso->id.'/provas';
+
+    $this->post($url, ['arquivo' => UploadedFile::fake()->create('nota.txt', 5, 'text/plain'), 'tipo' => 'laudo', 'titulo' => 'Errado'])->assertSessionHasErrors('arquivo');
+    $this->post($url, ['arquivo' => UploadedFile::fake()->create('laudo.pdf', 50, 'application/pdf'), 'tipo' => 'inventado', 'titulo' => 'Errado'])->assertSessionHasErrors('tipo');
+    expect(Prova::query()->where('caso_id', $this->caso->id)->count())->toBe(0);
+
+    $arquivo = UploadedFile::fake()->create('laudo.pdf', 50, 'application/pdf');
+    $esperado = hash_file('sha256', $arquivo->getRealPath());
+    $this->post($url, ['arquivo' => $arquivo, 'tipo' => 'laudo', 'titulo' => 'Laudo reumatologia', 'data_documento' => '2025-03-10'])->assertSessionHasNoErrors();
+
+    $prova = Prova::query()->where('caso_id', $this->caso->id)->firstOrFail();
+    expect($prova->sha256)->toBe($esperado)
+        ->and($prova->leitura)->toBe('pendente')
+        ->and($prova->origem)->toBe('escritorio')
+        ->and(str_starts_with((string) $prova->arquivo, config('juridico.pasta_provas').'/'.$this->b98.'/'.$this->caso->id.'/'))->toBeTrue();
+    Storage::disk((string) config('juridico.disco'))->assertExists((string) $prova->arquivo);
+
+    $this->get($url.'/'.$prova->id.'/arquivo')->assertOk();
+    expect(Acesso::query()->where('caso_id', $this->caso->id)->whereIn('acao', ['prova_enviada', 'prova_baixada'])->pluck('acao')->sort()->values()->all())
+        ->toBe(['prova_baixada', 'prova_enviada']);
+
+    // Prova da 98 não abre pelo caso da 99, nem o caso da 99 recebe envio da 98.
+    J::como($this, $this->adv99);
+    $this->get('/juridico/escritorio/casos/'.$this->caso->id.'/provas/'.$prova->id.'/arquivo')->assertNotFound();
+    J::como($this, $this->adv);
+    $this->post('/juridico/escritorio/casos/'.$this->caso99->id.'/provas', ['arquivo' => UploadedFile::fake()->create('x.pdf', 5, 'application/pdf'), 'tipo' => 'laudo', 'titulo' => 'X'])->assertNotFound();
+});
+
+it('UC-ESCAS-08 · linha do tempo única por data: eventos do cliente e provas do escritório; sem data, no fim', function () {
+    J::como($this, $this->adv);
+    Prova::query()->create(['business_id' => $this->b98, 'caso_id' => $this->caso->id, 'tipo' => 'receita', 'titulo' => 'Receita sem data', 'origem' => 'escritorio']);
+    Prova::query()->create(['business_id' => $this->b98, 'caso_id' => $this->caso->id, 'tipo' => 'laudo', 'titulo' => 'Laudo 2025', 'origem' => 'escritorio', 'data_documento' => '2025-01-15']);
+    EventoFuncional::query()->create(['business_id' => $this->b98, 'caso_id' => $this->caso->id, 'data' => '2024-06-01', 'tipo' => 'clinico', 'descricao' => 'Início das dores', 'marco' => true]);
+
+    $url = '/juridico/escritorio/casos/'.$this->caso->id;
+    $this->get($url.'?aba=tempo')->assertOk()->assertInertia(function (AssertableInertia $p) {
+        $itens = $p->toArray()['props']['linha_do_tempo'];
+        expect(array_column($itens, 'titulo'))->toBe(['Início das dores', 'Laudo 2025', 'Receita sem data'])
+            ->and($itens[0]['marco'])->toBeTrue();
+    });
+
+    $this->get($url.'?aba=provas')->assertOk()->assertInertia(function (AssertableInertia $p) {
+        expect(array_column($p->toArray()['props']['provas_do_caso'], 'titulo'))->toBe(['Laudo 2025', 'Receita sem data']);
+    });
+    expect(Acesso::query()->where('caso_id', $this->caso->id)->where('acao', 'provas_vistas')->count())->toBe(1);
 });
 
 it('US-JURIDICO-013 · matriz e dossiê são só inclusão; o texto de saúde fica cifrado no banco', function () {

@@ -142,5 +142,8 @@ return [
     // Onde fica o PDF do CNIS que o advogado anexa (disco privado).
     'disco' => 'local',
     'pasta_cnis' => 'juridico/cnis',
+    // Arquivos das provas do caso do escritório (US-JURIDICO-016): disco privado, pasta por empresa e caso.
+    'pasta_provas' => 'juridico/provas',
+    'prova_max_kb' => 20480,
     'cnis_max_kb' => 5120,
 ];

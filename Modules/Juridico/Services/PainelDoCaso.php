@@ -43,6 +43,38 @@ class PainelDoCaso
     }
 
     /**
+     * Linha do tempo única do caso (US-JURIDICO-016): provas pela data do documento e eventos clínicos e
+     * funcionais (os que vieram do cliente, US-JURIDICO-015), em ordem de data. Sem data, no fim.
+     *
+     * @return list<array{data: string|null, tipo: string, titulo: string, origem: string, marco: bool, prova_id: int|null}>
+     */
+    public function linhaDoTempo(Caso $caso): array
+    {
+        $provas = Prova::query()->where('caso_id', $caso->id)->get(['id', 'tipo', 'titulo', 'origem', 'data_documento'])
+            ->map(fn (Prova $p) => [
+                'data' => $p->data_documento?->toDateString(),
+                'tipo' => (string) (config('juridico.tipos_prova')[$p->tipo] ?? $p->tipo),
+                'titulo' => $p->titulo,
+                'origem' => $p->origem,
+                'marco' => false,
+                'prova_id' => (int) $p->id,
+            ]);
+        $eventos = EventoFuncional::query()->where('caso_id', $caso->id)->get()
+            ->map(fn (EventoFuncional $e) => [
+                'data' => $e->data->toDateString(),
+                'tipo' => (string) $e->tipo,
+                'titulo' => (string) $e->descricao,
+                'origem' => 'evento',
+                'marco' => (bool) $e->marco,
+                'prova_id' => $e->prova_id !== null ? (int) $e->prova_id : null,
+            ]);
+
+        return $provas->concat($eventos)
+            ->sortBy(fn (array $i) => $i['data'] ?? '9999-12-31')
+            ->values()->all();
+    }
+
+    /**
      * Matriz prova × quesito (US-JURIDICO-017): para cada quesito do benefício, as provas cuja última ligação não é
      * `falta`, e a situação do quesito — `forte` (há prova forte), `parcial` (só parcial) ou `lacuna` (nenhuma).
      *
