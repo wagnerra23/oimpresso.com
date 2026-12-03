@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1251,
-    "edges": 1687,
+    "nodes": 1258,
+    "edges": 1695,
     "by_node_type": {
       "module": 61,
       "table": 156,
-      "adr": 163,
-      "component": 754,
+      "adr": 164,
+      "component": 760,
       "api": 117
     },
     "by_edge_type": {
@@ -41,8 +41,8 @@
       "consumesTable": 28,
       "providesApi": 121,
       "charteredByAdr": 30,
-      "governedByAdr": 101,
-      "hasComponent": 754,
+      "governedByAdr": 102,
+      "hasComponent": 761,
       "dependsOn": 206,
       "delegatesTo": 163,
       "migratesTo": 1,
@@ -1193,6 +1193,13 @@
       "type": "adr",
       "num": "0469",
       "slug": "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464",
+      "exists": true
+    },
+    {
+      "id": "adr:0472",
+      "type": "adr",
+      "num": "0472",
+      "slug": "0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp",
       "exists": true
     },
     {
@@ -5209,6 +5216,20 @@
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
     },
     {
+      "id": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Assinatura ICP-Brasil de documento clínico",
+      "desc": "serviço único AssinaturaDeDocumento (AssinaturasController), contrato AssinadorIcpBrasil por fornecedor, hash e versão, nunca o texto clínico (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/AssinaturasController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "AssinaturasController",
+      "desc": "documento a assinar, assinatura e situação por alvo (ADR 0472)"
+    },
+    {
       "id": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
       "type": "component",
       "module": "LinhaCuidado",
@@ -5221,6 +5242,13 @@
       "module": "LinhaCuidado",
       "name": "DossieController + DossieDoPaciente",
       "desc": "dossiê do paciente em /linha-cuidado/pacientes/{id}: plano, documentos, remédios e pedidos de direitos com a origem de cada dado (ADR 0466 lote N3 · ADR 0471)"
+    },
+    {
+      "id": "component:LinhaCuidado/EmpresasDoProfissionalController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "EmpresasDoProfissionalController",
+      "desc": "seletor de empresa do profissional: lista e entrada na associação (ADR 0472)"
     },
     {
       "id": "component:LinhaCuidado/Evolução publicada",
@@ -5277,6 +5305,27 @@
       "module": "LinhaCuidado",
       "name": "Plano",
       "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
+    },
+    {
+      "id": "component:LinhaCuidado/ProfissionaisController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "ProfissionaisController",
+      "desc": "tela /linha-cuidado/profissionais: convite de profissional e registro de conselho conferido (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/Profissional em várias associações",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Profissional em várias associações",
+      "desc": "convite (VinculoProfissional · ProfissionaisController), seletor de empresa (EmpresasDoProfissional · EmpresasDoProfissionalController) e corte imediato do vínculo removido (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/Registro do conselho conferido",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Registro do conselho conferido",
+      "desc": "serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -7040,7 +7089,7 @@
       "type": "component",
       "module": "TerapiaOcupacional",
       "name": "TelessaudePacingController",
-      "desc": "termo de telessaúde (Res. COFFITO 619/2025) e diário de pacing no app (US-TO-004/005 · ADR 0461)"
+      "desc": "termo de telessaúde e cota de pacing combinada pelo terapeuta"
     },
     {
       "id": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
@@ -16393,6 +16442,24 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "adr:0472",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/AssinaturasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
       "type": "hasComponent",
       "source": "contains"
@@ -16400,6 +16467,12 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/DossieController + DossieDoPaciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/EmpresasDoProfissionalController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16448,6 +16521,24 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Plano",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/ProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Profissional em várias associações",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Registro do conselho conferido",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19785,6 +19876,12 @@
     {
       "from": "module:TerapiaOcupacional",
       "to": "component:TerapiaOcupacional/Prontuário de TO",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/TelessaudePacingController",
       "type": "hasComponent",
       "source": "contains"
     },

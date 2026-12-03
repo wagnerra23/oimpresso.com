@@ -82,6 +82,14 @@ last_run: "2026-12-02"
   `menuitemradio`, e só a ativa fica `aria-checked`.
 - **Teste:** `tests/sidebarMenuSemantics.spec.tsx` (bloco "seletor de empresa", 7 casos).
 
+### UC-SB-21 · Profissional em várias associações troca de empresa pelo seletor 🧪
+- **Aceite:** Dado um profissional vinculado a outra associação (ADR 0472 · US-LC-016) · Quando abre o
+  seletor de empresa · Então vê a associação dele e as que o convidaram; escolher outra faz POST na
+  troca dela (`trocaUrl`) e a empresa ativa passa a decidir tudo. A ativa só fecha o menu. Item sem
+  `trocaUrl` (superadmin) segue com o aviso da Fase 4.
+- **Teste:** `tests/sidebarTrocaEmpresaProfissional.spec.tsx` (caso `UC-SB-21`); o servidor em
+  `Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php` (C3-01).
+
 ## Rodapé (menu da conta)
 
 ### UC-SB-11 · Sair pede confirmação ✅

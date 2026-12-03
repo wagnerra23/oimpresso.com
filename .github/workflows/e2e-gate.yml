@@ -168,6 +168,10 @@ jobs:
           BCRYPT_ROUNDS=4
           TELESCOPE_ENABLED=false
           VIEW_COMPILED_PATH=storage/framework/views
+          # C3-07 (ADR 0472): consulta do conselho e assinatura ICP-Brasil pelos drivers de teste
+          # (nunca rodam em produção; nenhum site de conselho, nenhum certificado real).
+          LC_CONSELHO_DRIVER=teste
+          LC_ASSINATURA_DRIVER=teste
           EOF
           php artisan key:generate --force
           php artisan package:discover --ansi
@@ -190,6 +194,9 @@ jobs:
           # "Processo não cadastrado" e o UC-11 trava no gate (run 27275766546). Seeder
           # idempotente (firstOrCreate) — roda por último, cobre o tenant recém-criado.
           php artisan db:seed --class=Modules\\OficinaAuto\\Database\\Seeders\\OficinaAutoFsmSeeder --force
+          # C3-07 (ADR 0472): profissional da empresa 1 convidada por uma 2ª associação, com plano e
+          # CRN conferido lá (e2e/c3-profissional-associacoes.spec.ts). Sem as tabelas lc_*, nada.
+          php artisan db:seed --class=Database\\Seeders\\VisregProfissionaisC3Seeder --force
           # SEM vínculo manual de roles mecanico#1/gerente#1 (hack removido — ADR 0265
           # fio usável): a permission module-level oficinaauto.service_order.update
           # (coberta pelo Gate::before do Admin#1) destrava as transições FSM via

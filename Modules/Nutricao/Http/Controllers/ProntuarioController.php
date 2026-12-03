@@ -10,10 +10,12 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\LinhaCuidado\Entities\Plano;
+use Modules\LinhaCuidado\Services\Assinatura\AssinaturaDeDocumento;
 use Modules\LinhaCuidado\Services\PacientesDaLinha;
 use Modules\Nutricao\Entities\Antropometria;
 use Modules\Nutricao\Entities\Registro;
 use Modules\Nutricao\Services\NutricaoAcesso;
+use Modules\Nutricao\Services\RegistroAssinavel;
 
 /**
  * Prontuário nutricional (US-NUT-001/002/005 · ADR 0461 D4 · Res. CFN 594/2017).
@@ -78,6 +80,11 @@ class ProntuarioController extends Controller
             ->orderByDesc('created_at')->orderByDesc('id')->get();
         $medidas = Antropometria::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
             ->orderBy('medido_em')->orderBy('id')->get();
+        // Assinatura ICP-Brasil de cada registro (ADR 0472 · US-LC-018), pelo serviço único da linha.
+        $assinavel = app(RegistroAssinavel::class);
+        $hashes = $registros->mapWithKeys(fn (Registro $r) => [(int) $r->id => $assinavel->documentoDe($r, $plano)->hash()])->all();
+        $assinaturas = app(AssinaturaDeDocumento::class)->ultimas('nutricao-registro', array_keys($hashes), (int) $plano->business_id, $hashes);
+        $uid = (int) $user->getAuthIdentifier();
 
         return Inertia::render('Nutricao/Prontuario', [
             'plano' => [
@@ -92,7 +99,7 @@ class ProntuarioController extends Controller
                 'conselho' => $eu?->conselho,
                 'registro' => $eu?->registro,
                 'uf' => $eu?->uf,
-                'pode_escrever' => $this->acesso->temCrn($eu),
+                'pode_escrever' => $this->acesso->podeEscrever($plano, $user),
             ],
             'tipos' => collect((array) config('nutricao.tipos_registro'))->map(fn ($r, $k) => ['tipo' => $k, 'rotulo' => $r])->values()->all(),
             'registros' => $registros->map(fn (Registro $r) => [
@@ -103,6 +110,8 @@ class ProntuarioController extends Controller
                 'autor' => $r->autor !== null ? trim($r->autor->first_name.' '.$r->autor->last_name) : 'Usuário #'.$r->autor_id,
                 'crn' => "CRN {$r->crn_registro}/{$r->crn_uf}",
                 'em' => $r->created_at->toIso8601String(),
+                'meu' => (int) $r->autor_id === $uid,
+                'assinatura' => $assinaturas[$r->id] ?? ['situacao' => 'sem_assinatura', 'versao' => null],
             ])->values()->all(),
             'medidas' => $medidas->map(fn (Antropometria $m) => [
                 'id' => $m->id,

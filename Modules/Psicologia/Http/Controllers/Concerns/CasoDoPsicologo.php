@@ -34,10 +34,10 @@ trait CasoDoPsicologo
         return [$psi, $plano];
     }
 
-    /** Escrever no caso (registro e evolução) exige estar na equipe como psicólogo. */
+    /** Escrever no caso (registro e evolução) exige estar na equipe como psicólogo, com o CRP conferido (ADR 0472). */
     protected function exigirEquipe(Request $request, Plano $plano): void
     {
-        abort_unless(app(PsicologiaAcesso::class)->naEquipe($plano, $request->user()), 403, 'Só o psicólogo da equipe deste plano escreve no prontuário.');
+        abort_unless(app(PsicologiaAcesso::class)->podeEscrever($plano, $request->user()), 403, 'Só o psicólogo da equipe deste plano, com o CRP conferido, escreve no prontuário.');
     }
 
     protected function empresa(Request $request): int
