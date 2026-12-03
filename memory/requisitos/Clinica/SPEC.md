@@ -111,7 +111,7 @@ autorizações e interesse, por semana; só o administrador do sistema; nenhum n
 
 > owner: wagner · priority: p0 · status: done · type: story · ADR 0479 (proposta) · U2-01, U2-02, U2-04, U2-05, U2-06, U2-07, U2-08
 
-**Implementado em:** `config/espacos.php` · `Modules/Clinica/Services/ClinicaAcesso.php` · `Modules/Clinica/Http/Controllers/PacientesController.php` · `Modules/Clinica/Http/Controllers/ConsultasController.php` · `Modules/Clinica/Services/AgendaDaClinica.php` · `Modules/Clinica/Services/RascunhosDeAtendimento.php` · `Modules/Clinica/Services/PacientesNaBusca.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Pacientes.tsx` · `Modules/Clinica/Resources/js/Pages/Clinica/Consultas.tsx`
+**Implementado em:** `config/espacos.php` · `Modules/Clinica/Services/ClinicaAcesso.php` · `Modules/Clinica/Http/Controllers/PacientesController.php` · `Modules/Clinica/Http/Controllers/ConsultasController.php` · `Modules/Clinica/Services/AgendaDaClinica.php` · `Modules/Clinica/Services/RascunhosDeAtendimento.php` · `Modules/Clinica/Services/PacientesNaBusca.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Pacientes.tsx` · `Modules/Clinica/Resources/js/Pages/Clinica/Consultas.tsx` · verificado@aa90e15 (2026-12-03)
 
 **Testado em:** `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` · `e2e/u2/usabilidade-u2.spec.ts`
 

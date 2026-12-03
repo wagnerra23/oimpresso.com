@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1283,
-    "edges": 1725,
+    "nodes": 1288,
+    "edges": 1730,
     "by_node_type": {
       "module": 62,
       "table": 156,
       "adr": 164,
-      "component": 779,
+      "component": 784,
       "api": 122
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 126,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 780,
+      "hasComponent": 785,
       "dependsOn": 209,
       "delegatesTo": 166,
       "migratesTo": 1,
@@ -2365,6 +2365,13 @@
       "desc": "lista de associadas com celular mascarado, cadastro pelo contato do núcleo, desligamento e retirar autorização opcional (onda 4) — US-ASSOC-003"
     },
     {
+      "id": "component:Associacoes/AssociadosNaBusca",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AssociadosNaBusca",
+      "desc": "fonte da busca global de pessoas no espaço da associação (nome, CPF ou telefone; leva à ficha única; mesmo portão e alcance da lista) — PR U2, ADR 0479"
+    },
+    {
       "id": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
       "type": "component",
       "module": "Associacoes",
@@ -2750,11 +2757,25 @@
       "desc": "\\\"Sou profissional\\\" e aceite do convite: empresa por NovaEmpresa (o mesmo caminho da associação), ficha da clínica, níveis, conselho pelo C3, paciente e compartilhamento — US-CLIN-001"
     },
     {
+      "id": "component:Clinica/ClinicaAcesso",
+      "type": "component",
+      "module": "Clinica",
+      "name": "ClinicaAcesso",
+      "desc": "detector do espaço `clinica` (config/espacos.php); PacientesNaBusca — fonte da busca de pessoas (config/busca.php) — ADR 0479"
+    },
+    {
       "id": "component:Clinica/ClinicaController + Atendimentos",
       "type": "component",
       "module": "Clinica",
       "name": "ClinicaController + Atendimentos",
       "desc": "Hoje, ficha do paciente, registrar e aceitar atendimento; nota privada só do autor; supervisionado pendente — US-CLIN-002/003"
+    },
+    {
+      "id": "component:Clinica/ConsultasController + AgendaDaClinica + Consulta",
+      "type": "component",
+      "module": "Clinica",
+      "name": "ConsultasController + AgendaDaClinica + Consulta",
+      "desc": "agenda da recepção: marcar, cancelar com Desfazer — US-CLIN-007 (PR U2)"
     },
     {
       "id": "component:Clinica/DataController",
@@ -2778,6 +2799,13 @@
       "desc": "instalação 1-clique"
     },
     {
+      "id": "component:Clinica/PacientesController + PacientesDaClinica",
+      "type": "component",
+      "module": "Clinica",
+      "name": "PacientesController + PacientesDaClinica",
+      "desc": "lista de pacientes com busca por nome, CPF ou telefone; só cadastro e agenda — US-CLIN-007 (PR U2)"
+    },
+    {
       "id": "component:Clinica/PlanosController + Interesse",
       "type": "component",
       "module": "Clinica",
@@ -2790,6 +2818,13 @@
       "module": "Clinica",
       "name": "PlataformaController + IndicacoesDaPlataforma",
       "desc": "convites, aceites e clínicas ativas, só números — US-CLIN-006"
+    },
+    {
+      "id": "component:Clinica/RascunhosDeAtendimento + Rascunho",
+      "type": "component",
+      "module": "Clinica",
+      "name": "RascunhosDeAtendimento + Rascunho",
+      "desc": "rascunho do atendimento salvo sozinho, cifrado, só do autor — US-CLIN-007 (PR U2)"
     },
     {
       "id": "component:Clinica/RegistroProfissional + RegistroPeloConselho",
@@ -11357,6 +11392,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/AssociadosNaBusca",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
       "type": "hasComponent",
       "source": "contains"
@@ -12039,7 +12080,19 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/ClinicaAcesso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/ClinicaController + Atendimentos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/ConsultasController + AgendaDaClinica + Consulta",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -12063,6 +12116,12 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/PacientesController + PacientesDaClinica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/PlanosController + Interesse",
       "type": "hasComponent",
       "source": "contains"
@@ -12070,6 +12129,12 @@
     {
       "from": "module:Clinica",
       "to": "component:Clinica/PlataformaController + IndicacoesDaPlataforma",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/RascunhosDeAtendimento + Rascunho",
       "type": "hasComponent",
       "source": "contains"
     },
