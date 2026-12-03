@@ -17,19 +17,22 @@ body{margin:0}
 a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
 .pl-planos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .pl-card{border:1px solid var(--border-2);border-radius:16px;background:var(--surface);padding:24px;box-shadow:0 1px 2px color-mix(in oklch,var(--text) 5%,transparent);display:flex;flex-direction:column;gap:14px}
-.pl-card.prem{border:2px solid var(--accent);background:linear-gradient(180deg,color-mix(in oklch,var(--accent) 7%,var(--surface)),var(--surface) 45%);box-shadow:0 2px 4px color-mix(in oklch,var(--accent) 10%,transparent),0 18px 40px color-mix(in oklch,var(--accent) 16%,transparent);transform:translateY(-6px)}
+.pl-card.prem{border:2px solid var(--accent);background:linear-gradient(180deg,color-mix(in oklch,var(--accent) 7%,var(--surface)),var(--surface) 45%);box-shadow:0 2px 4px color-mix(in oklch,var(--accent) 10%,transparent),0 18px 40px color-mix(in oklch,var(--accent) 16%,transparent);transform:translateY(-8px)}
 .pl-topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .pl-nome{font-size:20px;font-weight:600;letter-spacing:-.01em}
 .pl-preco{font-size:34px;letter-spacing:-.02em;font-weight:600;font-variant-numeric:tabular-nums}
 .pl-preco small{font-size:14px;font-weight:400;color:var(--text-dim)}
-.pl-sub{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);margin:4px 0 0}
+.pl-sub{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);margin:4px 0 0}
 .pl-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.4}
 .pl-lista li{display:flex;gap:8px;align-items:flex-start}
 .pl-lista li::before{content:"✓";width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px}
 .pl-lista.mais li::before{content:"+"}
-.pl-dim{color:var(--text-dim);font-size:14px}
+.pl-dim{color:var(--text-dim);font-size:14px;line-height:1.45}
+.pl-lista strong{color:var(--text)}
+.pl-faixa{margin:-24px -24px 0;padding:10px 24px;border-radius:14px 14px 0 0;background:var(--accent-soft);color:color-mix(in oklch,var(--accent) 72%,black);font-weight:600;font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+.pl-cta{min-height:48px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px color-mix(in oklch,var(--accent) 30%,transparent)}
 .pl-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
-.pl-num div{background:var(--accent-soft);border-radius:10px;padding:10px 4px;font-size:12px;color:var(--text-dim)}
+.pl-num div{background:var(--accent-soft);border-radius:10px;padding:12px 4px;font-size:14px;color:var(--text-dim)}
 .pl-num b{display:block;font-size:22px;color:var(--text);font-variant-numeric:tabular-nums}
 .pl-pag{display:flex;flex-direction:column;gap:12px;font-size:15px}
 .pl-pag div{display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px solid var(--border)}
@@ -62,7 +65,8 @@ a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
           </section>
           <!-- ── Premium: o que custa à plataforma (vídeo, organização, rede). Pago pela associação (Wagner 2026-12-03). ── -->
           <section class="pl-card prem" aria-label="Plano Associação Premium">
-            <div class="pl-topo"><span class="pl-nome">Associação Premium</span>{{badgePrem}}</div>
+            <div class="pl-faixa">Recomendado para a sua associação</div>
+            <div class="pl-topo"><span class="pl-nome">Associação Premium</span></div>
             <div class="pl-preco">R$ 279<small> /mês · até 200 associados</small></div>
             <p class="pl-dim" style="margin:0">Tudo do plano Associação, e mais:</p>
             <p class="pl-sub">Seus associados ganham</p>
@@ -73,7 +77,7 @@ a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
             <ul class="pl-lista mais">
               <sc-for list="{{premiumAssoc}}" as="i" hint-placeholder-count="3"><li><span><strong>{{ i.t }}</strong><br><span class="pl-dim">{{ i.d }}</span></span></li></sc-for>
             </ul>
-            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Mudar para o Premium</x-import>
+            <button type="button" class="pl-cta">Mudar para o Premium</button>
             <span class="pl-dim">Vale a partir do próximo ciclo. Sem fidelidade: volta ao plano Associação quando quiser. No anual, paga 10 meses e usa 12.</span>
           </section>
         </div>
