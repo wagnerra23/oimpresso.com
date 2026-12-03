@@ -959,16 +959,16 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
-            Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
             Modules/Associacoes/Tests/Feature/SemearRedeCommandTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoAportesContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEmendasContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEsquemaContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php \
-            Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoPrestacaoContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
@@ -1168,12 +1168,12 @@ jobs:
             Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPlanosTelaContratoTest.php \
-            Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
-            Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/NotaPrivadaContinuaIlegivelContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ProfissionalFluxoCompletoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php \
