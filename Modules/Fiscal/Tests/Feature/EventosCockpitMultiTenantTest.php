@@ -64,6 +64,11 @@ afterEach(function () {
         DB::table('nfe_emissoes')
             ->whereJsonContains('metadata->tag', EVENTOS_TAG_TEST)
             ->delete();
+        if (Schema::hasTable('nfe_inutilizacoes')) {
+            DB::table('nfe_inutilizacoes')
+                ->where('justificativa', 'like', '%' . EVENTOS_TAG_TEST . '%')
+                ->delete();
+        }
     } catch (\Throwable) {
         // Cleanup best-effort; falha aqui não invalida assertions.
     }
@@ -330,4 +335,85 @@ it('UC-FEVT-11 · a nota de origem vem junto numa consulta só, não uma por eve
         expect($r['emissao'])->not->toBeNull('a nota de origem não veio junto');
     }
     expect($consultas->filter(fn ($q) => str_contains($q, 'nfe_emissoes'))->count())->toBe(1);
+});
+
+/** Cria uma faixa inutilizada de um business, sem passar pelo global scope. */
+function eventosSemearFaixa(int $businessId, int $de, int $ate, string $marcador): int
+{
+    return DB::table('nfe_inutilizacoes')->insertGetId([
+        'business_id'   => $businessId,
+        'modelo'        => '55',
+        'serie'         => '9',
+        'numero_de'     => $de,
+        'numero_ate'    => $ate,
+        'justificativa' => $marcador . ' ' . EVENTOS_TAG_TEST,
+        'status'        => 'autorizado',
+        'cstat'         => '102',
+        'created_at'    => now(),
+        'updated_at'    => now(),
+    ]);
+}
+
+/** Contagens que a tela recebe, para um filtro. */
+function eventosCounts(string $kind, int $dias): array
+{
+    $controller = new \Modules\Fiscal\Http\Controllers\EventosController();
+
+    return (fn () => $this->computeCounts(['kind' => $kind, 'dias' => $dias]))->call($controller);
+}
+
+it('UC-FEVT-12 · a faixa inutilizada aparece na timeline e no chip Inutilização, só da própria empresa', function () {
+    if (! Schema::hasTable('nfe_inutilizacoes')) {
+        $this->markTestSkipped('nfe_inutilizacoes ausente — rode as migrations do NfeBrasil');
+    }
+    $this->actingAs(eventosUserComAcessoFiscal());
+    session(['business.id' => EVENTOS_BIZ_TENANT, 'user.business_id' => EVENTOS_BIZ_TENANT]);
+
+    $antes = eventosCounts('todos', 30);
+
+    $propria = eventosSemearFaixa(EVENTOS_BIZ_TENANT, 981201, 981202, 'FAIXA-PROPRIA');
+    $vizinha = eventosSemearFaixa(EVENTOS_BIZ_FICTICIO, 991201, 991203, 'FAIXA-VIZINHA');
+    $evento  = eventosSemearEvento(EVENTOS_BIZ_TENANT, '110111', 'EVENTO-AO-LADO');
+
+    // A vizinha existe de fato — sem isto a ausência dela abaixo seria vácuo.
+    expect(DB::table('nfe_inutilizacoes')->where('id', $vizinha)->value('business_id'))->toBe(EVENTOS_BIZ_FICTICIO);
+
+    $ids = fn (string $kind) => collect(eventosRows($kind, 30))->pluck('id')->all();
+
+    expect($ids('inutilizacao'))->toContain('inut-' . $propria)->not->toContain('inut-' . $vizinha)->not->toContain($evento)
+        ->and($ids('todos'))->toContain('inut-' . $propria)->toContain($evento)->not->toContain('inut-' . $vizinha)
+        ->and($ids('cancel'))->toContain($evento)->not->toContain('inut-' . $propria);
+
+    $linha = collect(eventosRows('inutilizacao', 30))->firstWhere('id', 'inut-' . $propria);
+    expect($linha['kind'])->toBe('inutilizacao')
+        ->and($linha['cstatEvento'])->toBe(102)
+        ->and($linha['emissao'])->toBeNull()
+        ->and($linha['faixa'])->toBe(['modelo' => 55, 'serie' => '9', 'de' => 981201, 'ate' => 981202]);
+
+    // Contagem: +1 no chip e no total pela faixa própria; a vizinha não conta.
+    $depois = eventosCounts('todos', 30);
+    expect($depois['inutilizacao'] - $antes['inutilizacao'])->toBe(1)
+        ->and($depois['total'] - $antes['total'])->toBe(2); // faixa + evento
+});
+
+it('UC-FEVT-12 · o CSV leva a faixa inutilizada da própria empresa e nunca a da vizinha', function () {
+    if (! Schema::hasTable('nfe_inutilizacoes')) {
+        $this->markTestSkipped('nfe_inutilizacoes ausente — rode as migrations do NfeBrasil');
+    }
+    eventosSemearFaixa(EVENTOS_BIZ_TENANT, 981301, 981305, 'CSV-FAIXA-PROPRIA');
+    eventosSemearFaixa(EVENTOS_BIZ_FICTICIO, 991301, 991301, 'CSV-FAIXA-VIZINHA');
+    eventosSemearEvento(EVENTOS_BIZ_TENANT, '110110', 'CSV-CCE-AO-LADO');
+
+    $this->actingAs(eventosUserComAcessoFiscal());
+    session(['business.id' => EVENTOS_BIZ_TENANT, 'user.business_id' => EVENTOS_BIZ_TENANT]);
+
+    $csv = $this->get('/fiscal/eventos/export?kind=inutilizacao&dias=30')->assertOk()->streamedContent();
+    expect($csv)->toContain('CSV-FAIXA-PROPRIA')
+        ->and($csv)->toContain('NF-e série 9 · 981301 a 981305')
+        ->and($csv)->not->toContain('CSV-FAIXA-VIZINHA')
+        ->and($csv)->not->toContain('CSV-CCE-AO-LADO');
+
+    $csvCce = $this->get('/fiscal/eventos/export?kind=cce&dias=30')->assertOk()->streamedContent();
+    expect($csvCce)->toContain('CSV-CCE-AO-LADO')
+        ->and($csvCce)->not->toContain('CSV-FAIXA-PROPRIA');
 });

@@ -36,7 +36,7 @@ prototypes: [prototipo-ui/cowork/Wagner/fiscal-subpages.jsx]
 
 - ❌ Drill-down drawer pro evento (apenas timeline horizontal — payload_json fica em audit log)
 - ❌ Emitir novo evento (CC-e/Cancelar) — flow via /fiscal/nfe drawer (PR #4 mutations)
-- ❌ Inutilização (vive em NfeInutilizacao — Model separado, sub-página futura)
+- ~~❌ Inutilização (vive em NfeInutilizacao — Model separado, sub-página futura)~~ → **NON-GOAL REVOGADO em 2026-12-03 por decisão [W]**: as faixas inutilizadas aparecem na timeline e no chip "Inutilização (102)" do protótipo, lidas de `nfe_inutilizacoes` à parte (não viram `NfeEvento`). Só leitura: inutilizar segue na tela de NF-e. Contrato em `UC-FEVT-12`.
 - ~~❌ Export CSV (backlog)~~ → **NON-GOAL REVOGADO na Onda 7 (2026-09-03)**, no mesmo PR que entregou a capacidade (precedência: *teste verde > casos > charter > SPEC* · [`proibicoes.md`](../../../../memory/proibicoes.md)). Era adiamento declarado — o `(backlog)` diz isso — e não anti-hook: nenhum Pest GUARD o defendia (varredura de `Modules/Fiscal/Tests`: 13/13 matches de `csv|export` são de SPED, zero de eventos). Mesma forma do precedente do módulo, em [`SpedControllerTest.php:14-25`](../../../../Modules/Fiscal/Tests/Feature/SpedControllerTest.php), que revogou o `❌ Gerador SPED real` quando a capacidade nasceu. O contrato do que foi entregue está em §Contrato do export CSV abaixo.
 
 ## Contrato do export CSV (Onda 7 · 2026-09-03)
