@@ -385,7 +385,9 @@ class SellReturnController extends Controller
 
         return Inertia::render('SellReturn/Create', [
             'vendas' => Inertia::defer(fn () => $this->origemVendas($business_id, $nota, $q), 'origem'),
-            'filtros' => ['nota' => $nota, 'q' => $q],
+            // `?para=ocorrencia`: a escolha leva ao registro das ocorrências (ADR 0465, onda 1
+            // passo 3), que aceita várias devoluções por venda; sem ele, ao registro de sempre.
+            'filtros' => ['nota' => $nota, 'q' => $q, 'para' => request()->query('para') === 'ocorrencia' ? 'ocorrencia' : null],
         ]);
     }
 

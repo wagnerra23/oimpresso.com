@@ -16,7 +16,7 @@
 //       memory/requisitos/Sells/RUNBOOK-sell-return-create.md · ADR 0093
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { X } from 'lucide-react';
@@ -51,7 +51,7 @@ type FiltroNota = 'todas' | 'nfe' | 'sem';
 
 interface SellReturnCreateProps {
   vendas?: PaginatorShape<VendaOrigem>; // deferida (grupo "origem")
-  filtros: { nota: FiltroNota; q: string };
+  filtros: { nota: FiltroNota; q: string; para?: 'ocorrencia' | null };
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -78,7 +78,9 @@ const FILTROS_NOTA = [
   { value: 'sem', label: 'Sem nota' },
 ];
 
-const colunas: ColumnDef<VendaOrigem>[] = [
+// `paraOcorrencia` (ADR 0465, onda 1 passo 3): o registro das ocorrências aceita várias devoluções
+// por venda, então a venda que já tem devolução também é "Usar esta venda".
+const colunasDe = (paraOcorrencia: boolean): ColumnDef<VendaOrigem>[] => [
   { accessorKey: 'numero', header: 'Venda', meta: { mono: true }, cell: ({ row }) => <strong>{row.original.numero}</strong> },
   {
     accessorKey: 'cliente',
@@ -115,17 +117,18 @@ const colunas: ColumnDef<VendaOrigem>[] = [
     cell: ({ row }) => {
       const v = row.original;
       // Visita Inertia → SellReturn/Add. A venda que já tem devolução abre a mesma tela, na edição.
+      const abrir = Boolean(v.devolucao_numero) && !paraOcorrencia;
       return (
         // 12,5px e peso 600: o `.btn` do protótipo (`font: 600 12.5px`), não o `text-sm font-medium` do Button.
         <Button asChild variant="outline" size="sm" className="text-[12.5px] font-semibold">
           <Link
-            href={`/sell-return/add/${v.id}`}
+            href={paraOcorrencia ? `/vendas/devolucoes/venda/${v.id}` : `/sell-return/add/${v.id}`}
             // O clique no botão não pode também marcar a linha.
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
-            aria-label={v.devolucao_numero ? `Abrir a devolução da venda ${v.numero}` : `Usar a venda ${v.numero}`}
+            aria-label={abrir ? `Abrir a devolução da venda ${v.numero}` : `Usar a venda ${v.numero}`}
           >
-            {v.devolucao_numero ? 'Abrir devolução' : 'Usar esta venda'}
+            {abrir ? 'Abrir devolução' : 'Usar esta venda'}
           </Link>
         </Button>
       );
@@ -138,10 +141,12 @@ const colunas: ColumnDef<VendaOrigem>[] = [
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
 export default function SellReturnCreate({ vendas, filtros }: SellReturnCreateProps) {
+  const paraOcorrencia = filtros.para === 'ocorrencia';
+  const colunas = useMemo(() => colunasDe(paraOcorrencia), [paraOcorrencia]);
   const trocarFiltro = (nota: string) =>
     router.get(
       '/sell-return/create',
-      { nota: nota === 'todas' ? undefined : nota, q: filtros.q || undefined },
+      { nota: nota === 'todas' ? undefined : nota, q: filtros.q || undefined, para: filtros.para || undefined },
       { preserveScroll: true, preserveState: true, replace: true },
     );
 
@@ -156,7 +161,7 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
 
   const alternar = (v: VendaOrigem) => {
     // Venda que já tem devolução abre o registro dela; não entra na soma.
-    if (v.devolucao_numero) {
+    if (v.devolucao_numero && !paraOcorrencia) {
       router.visit(`/sell-return/add/${v.id}`);
       return;
     }
@@ -173,7 +178,7 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
     setEscolhidas((atual) => [...atual, v]);
   };
 
-  const linhasDaPagina = (vendas?.data ?? []).filter((v) => !v.devolucao_numero);
+  const linhasDaPagina = (vendas?.data ?? []).filter((v) => paraOcorrencia || !v.devolucao_numero);
   const doCliente = (v: VendaOrigem) =>
     escolhidas.length === 0 ? true : v.contato_id === escolhidas[0]!.contato_id;
   const marcaveis = linhasDaPagina.filter(doCliente);
@@ -201,7 +206,7 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
 
   const continuar = () => {
     if (!escolhidas.length) return;
-    router.visit(urlDoRegistro(escolhidas.map((v) => v.id)));
+    router.visit(urlDoRegistro(escolhidas.map((v) => v.id), paraOcorrencia ? '/vendas/devolucoes/venda' : undefined));
   };
 
   return (
@@ -215,7 +220,7 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
           subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
           actions={
             <Button asChild variant="outline">
-              <Link href="/sell-return">Voltar às devoluções</Link>
+              <Link href={paraOcorrencia ? '/vendas/devolucoes' : '/sell-return'}>Voltar às devoluções</Link>
             </Button>
           }
         />
@@ -245,7 +250,7 @@ export default function SellReturnCreate({ vendas, filtros }: SellReturnCreatePr
                 data={vendas?.data ?? []}
                 pagination={vendas}
                 endpoint="/sell-return/create"
-                filters={{ nota: filtros.nota === 'todas' ? undefined : filtros.nota }}
+                filters={{ nota: filtros.nota === 'todas' ? undefined : filtros.nota, para: filtros.para || undefined }}
                 initialSearch={filtros.q}
                 searchPlaceholder="Cliente ou nº da venda ou da NF-e"
                 emptyMessage={carregando ? 'Carregando vendas…' : 'Nenhuma venda encontrada para esse filtro.'}

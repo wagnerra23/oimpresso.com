@@ -1178,6 +1178,23 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/sell-return/vale-troca-da-venda/{vendaId}', [SellReturnController::class, 'valeTrocaDaVenda'])->whereNumber('vendaId');
     Route::post('/sell-return/previa-financeira/{vendaId}', [SellReturnController::class, 'previaFinanceira'])->whereNumber('vendaId');
 
+    // Ocorrências de devolução de venda (ADR 0465, onda 1, passo 3): lista com abas por estado,
+    // registro com saldo por linha, rascunho no servidor, motivo e depósito por item, e a
+    // configuração "motivo → depósito". Permissão checada no controller (access_sell_return /
+    // access_own_sell_return; a configuração exige também business_settings.access).
+    Route::prefix('vendas/devolucoes')->name('vendas.devolucoes.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\DevolucaoVendaController::class, 'index'])->name('index');
+        Route::get('/configuracao', [\App\Http\Controllers\DevolucaoDestinoController::class, 'edit'])->name('configuracao');
+        Route::put('/configuracao', [\App\Http\Controllers\DevolucaoDestinoController::class, 'update'])->name('configuracao.salvar');
+        Route::get('/venda/{venda}', [\App\Http\Controllers\DevolucaoVendaController::class, 'registrar'])->whereNumber('venda')->name('registrar');
+        Route::post('/venda/{venda}/rascunho', [\App\Http\Controllers\DevolucaoVendaController::class, 'salvarRascunho'])->whereNumber('venda')->name('rascunho');
+        Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->name('concluir');
+        Route::post('/{ocorrencia}/confirmar', [\App\Http\Controllers\DevolucaoVendaController::class, 'confirmar'])->whereNumber('ocorrencia')->name('confirmar');
+        Route::post('/{ocorrencia}/receber', [\App\Http\Controllers\DevolucaoVendaController::class, 'receber'])->whereNumber('ocorrencia')->name('receber');
+        Route::post('/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoVendaController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
+        Route::delete('/{ocorrencia}', [\App\Http\Controllers\DevolucaoVendaController::class, 'excluir'])->whereNumber('ocorrencia')->name('excluir');
+    });
+
     //Backup
     Route::get('backup/download/{file_name}', [BackUpController::class, 'download']);
     Route::get('backup/{id}/delete', [BackUpController::class, 'delete'])->name('delete_backup');

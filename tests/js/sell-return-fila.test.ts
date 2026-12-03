@@ -12,6 +12,11 @@ describe('UC-SRCRE-09 fila de vendas da devolução', () => {
     expect(urlDoRegistro([135, 136, 120])).toBe('/sell-return/add/135?fila=136,120');
   });
 
+  it('com a base das ocorrências (ADR 0465, onda 1 passo 3), a fila vai ao registro novo', () => {
+    expect(urlDoRegistro([135, 136], '/vendas/devolucoes/venda')).toBe('/vendas/devolucoes/venda/135?fila=136');
+    expect(urlDoRegistro([135], '/vendas/devolucoes/venda')).toBe('/vendas/devolucoes/venda/135');
+  });
+
   it('o registro lê a fila e ignora o que não é id', () => {
     expect(lerFila('?fila=136,120')).toEqual([136, 120]);
     expect(lerFila('?fila=136,abc,-2,0,1.5,120')).toEqual([136, 120]);
