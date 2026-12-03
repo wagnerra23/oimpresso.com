@@ -166,7 +166,7 @@ test('U1-05 · UC-ASSOCI-19 · cadastrar um associado à mão em até 3 telas e 
   await form.getByLabel('Cidade').fill('Florianópolis');
   await form.getByLabel(/Fazer parte da associação/).check();
   await form.getByRole('button', { name: 'Cadastrar associado' }).click();
-  await expect(page.getByText('Pessoa Fictícia Cronometrada')).toBeVisible();             // de volta à lista
+  await expect(page.getByRole('link', { name: 'Pessoa Fictícia Cronometrada' })).toBeVisible(); // de volta à lista (o card; a tabela fica escondida no celular)
   const segundos = (Date.now() - inicio) / 1000;
 
   expect(segundos, 'cadastro à mão').toBeLessThan(60);
