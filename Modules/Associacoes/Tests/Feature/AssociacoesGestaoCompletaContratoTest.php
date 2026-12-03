@@ -4,7 +4,7 @@ declare(strict_types=1);
 // @covers-us US-ASSOC-032
 // Cobre UC-ASSOCX-00..02 (Dossie.casos.md), UC-ASSOCD-05..06 (Documentos.casos.md), UC-ASSOCM-07..08
 // (Mensalidades.casos.md), UC-ASSOCI-19..20 (Associadas.casos.md), UC-ASSOCG-11..13 (Assembleias.casos.md),
-// UC-ASSOCL-03 (Lembretes.casos.md) e UC-AMB-10 (Public/Membro.casos.md). ADR 0470.
+// UC-ASSOCL-03 (Lembretes.casos.md) e UC-AMB-17 (Public/Membro.casos.md). ADR 0470.
 
 use App\Utils\ModuleUtil;
 use Carbon\CarbonImmutable;
@@ -310,7 +310,7 @@ it('UC-ASSOCL-03 · quem só tem acesso cai em "Esta área é da diretoria" nos 
     expect(agccTela('Lembretes.tsx'))->toContain('VazioSemPermissao');
 });
 
-it('UC-AMB-10 · no portal, sem mensalidade e sem assembleia, a associada vê o porquê do vazio', function () {
+it('UC-AMB-17 · no portal, sem mensalidade e sem assembleia, a associada vê o porquê do vazio', function () {
     $assoc = agccAssociada($this->b98, (int) $this->a98->id, (int) $this->editor98->id);
     $g = app(PortalAssociadaService::class)->emitir($assoc);
     $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();

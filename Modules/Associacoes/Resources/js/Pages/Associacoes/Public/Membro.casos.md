@@ -29,7 +29,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 | UC-AMB-07 | o link abre no site da Uniafibro e o PIN funciona lá; o site segue igual | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-08 | a associada vê as 6 etapas da carteirinha, a atual e o recado | must | `PedidoDeCarteirinhaTest` |
 | UC-AMB-09 | a associada autoriza pela área dela o que é opcional (ex.: mostrar a saúde à associação); a filiação não | must | `DossieDoPacienteTest` |
-| UC-AMB-10 | vazios do portal | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-AMB-17 | vazios do portal | must | `AssociacoesGestaoCompletaContratoTest` |
 
 ---
 
@@ -93,7 +93,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - **Teste:** `DossieDoPacienteTest` — `UC-AMB-09`.
 - **Status: 🧪**
 
-## UC-AMB-10 · vazios do portal · `must`
+## UC-AMB-17 · vazios do portal · `must`
 - **Aceite:** Sem mensalidade lançada e sem assembleia no portal · Então a associada vê os dois blocos dizendo por que estão vazios e o que aparece depois.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-AMB-10` (US-ASSOC-032).
 ## C2 · Portal do associado (US-ASSOC-027)

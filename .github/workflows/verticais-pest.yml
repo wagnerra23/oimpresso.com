@@ -930,7 +930,7 @@ jobs:
         # UC-ENTDOS-00..07: dossiê da entidade do mapeamento só para o superadmin, 99 → 404, MROSC, PDF A4).
         # ENTRA 2026-12-03 — US-ASSOC-032: Associacoes/AssociacoesGestaoCompletaContratoTest (UC-ASSOCX-00..02 dossiê
         # e MROSC 1/2/3/3, UC-ASSOCD-05..06, UC-ASSOCM-07..08 conta que recebe, UC-ASSOCI-19..20 gerar para novas,
-        # UC-ASSOCG-11..13 WhatsApp sem envio e portal, UC-ASSOCL-03, UC-AMB-10 vazios do portal).
+        # UC-ASSOCG-11..13 WhatsApp sem envio e portal, UC-ASSOCL-03, UC-AMB-17 vazios do portal).
         #
         # ENTRA 2026-12-03 — ADR 0477 (Plataforma · Entidades): Associacoes/EntidadesDaPlataformaContratoTest
         # (US-ASSOC-030 · UC-ENT-00..07, UC-MAPA-04..06: só superadmin, prioridade, pesquisa de nível, ativar
