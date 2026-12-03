@@ -254,7 +254,8 @@ it('UC-ASSOCD-04 · o Painel da associação traz dados, regra da mensalidade, K
     assoctComo($this, $this->editor98);
     $ficha = assoctProps($this, '/associacoes', 'Associacoes/Painel', 'ficha')['ficha'];
     expect($ficha['id'])->toBe((int) $this->a98->id)
-        ->and($ficha['regra'])->toBe(['valor' => 30.0, 'dia' => 10])
+        ->and($ficha['regra']['valor'])->toEqual(30.0)
+        ->and($ficha['regra']['dia'])->toBe(10)
         ->and($ficha['kpis']['ativas'])->toBe(1)
         ->and($ficha['atalhos'])->toHaveKeys(['assembleias', 'projetos']);
 });

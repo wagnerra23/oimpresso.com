@@ -739,7 +739,17 @@ function hrefMaisEspecifico(hrefs: (string | undefined)[]): string | undefined {
   return melhor;
 }
 
-function SidebarMenuItem({ item, atalhosUsaveis }: { item: ShellMenuItem; atalhosUsaveis?: Set<string> }) {
+function SidebarMenuItem({
+  item,
+  atalhosUsaveis,
+  irmaoMaisEspecifico,
+}: {
+  item: ShellMenuItem;
+  atalhosUsaveis?: Set<string>;
+  /** Href mais específico que casa entre os itens do MESMO grupo (/linha-cuidado e
+   *  /linha-cuidado/profissionais): só ele fica ativo — nunca dois itens marcados. */
+  irmaoMaisEspecifico?: string;
+}) {
   // Dica só aparece pra atalho que o listener REALMENTE liga. Sequência em
   // conflito (duplicada ou prefixo) é descartada em `construirIndiceAtalhos` e
   // não vira dica — não prometemos atalho que não funciona.
@@ -747,7 +757,7 @@ function SidebarMenuItem({ item, atalhosUsaveis }: { item: ShellMenuItem; atalho
   // Ghosts (sub-telas) — ADR UI-0028: o protótipo os põe no SIDEBAR sob o item
   // ATIVO, com teto de 5 + "⋯ mais N", e usa o total como contador no slot.
   const ghosts = item.ghosts ?? [];
-  const ativo = rotaAtiva(item.href);
+  const ativo = rotaAtiva(item.href) && (irmaoMaisEspecifico === undefined || irmaoMaisEspecifico === item.href);
   // Um único `aria-current="page"` por página: se a tela aberta é uma sub-tela
   // (ghost), é ela que carrega a marca — não o item pai, que só casa por prefixo.
   const hasChildren = !!item.children?.length;
@@ -1242,8 +1252,13 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
             || (it.children ?? []).some((c) => rotaAtiva(c.href))
           )}
         >
-          {(groupedItems[g.key] ?? []).map((item, idx) => (
-            <SidebarMenuItem key={`${item.label}-${idx}`} item={item} atalhosUsaveis={atalhosUsaveis} />
+          {(groupedItems[g.key] ?? []).map((item, idx, irmaos) => (
+            <SidebarMenuItem
+              key={`${item.label}-${idx}`}
+              item={item}
+              atalhosUsaveis={atalhosUsaveis}
+              irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.map((i) => i.href))}
+            />
           ))}
         </SidebarGroup>
       ))}
@@ -1436,9 +1451,13 @@ function SidebarMenuRail({
               <span className="sb-rail-flyout-l">{g.label}</span>
               <span className="sb-group-n">{groupedItems[g.key]?.length ?? 0}</span>
             </div>
-            {(groupedItems[g.key] ?? []).map((item, idx) => (
+            {(groupedItems[g.key] ?? []).map((item, idx, irmaos) => (
               <div key={`${item.label}-${idx}`} onClick={() => setFlyout(null)}>
-                <SidebarMenuItem item={item} atalhosUsaveis={atalhosUsaveis} />
+                <SidebarMenuItem
+                  item={item}
+                  atalhosUsaveis={atalhosUsaveis}
+                  irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.map((i) => i.href))}
+                />
               </div>
             ))}
           </div>

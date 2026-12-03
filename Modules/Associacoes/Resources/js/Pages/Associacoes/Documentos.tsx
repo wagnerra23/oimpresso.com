@@ -14,6 +14,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Trash2, Upload, UserCog } from 'lucide-react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import EmptyState from '@/Components/shared/EmptyState';
+import { VazioPrimeiraVez } from './_components/VaziosDaGestao';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
@@ -172,7 +173,12 @@ export default function Documentos({ pode_editar, associacao, documentos, tipos,
       <Grid cols={3} gap={4} className="p-4">
         <Card className="col-span-3 p-0 lg:col-span-2" data-contract="documentos">
           {documentos.length === 0 ? (
-            <EmptyState icon="folder-open" title="Nenhum documento enviado" description="Comece pelo estatuto, a ata de eleição da diretoria, o cartão CNPJ e as certidões." />
+            <VazioPrimeiraVez
+              icone="folder-open"
+              titulo="Nenhum documento enviado"
+              descricao="Comece pelo estatuto, a ata de eleição da diretoria, o cartão CNPJ e as certidões. A Prontidão mostra o que cada oportunidade exige."
+              acao={pode_editar ? <Button onClick={() => setEnviando('')}><Upload className="size-4" aria-hidden="true" /> Enviar documento</Button> : undefined}
+            />
           ) : (
             <table className="w-full text-sm">
               <caption className="sr-only">Documentos da associação</caption>

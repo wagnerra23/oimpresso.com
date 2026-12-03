@@ -21,7 +21,7 @@ use Modules\Associacoes\Services\PendenciaDiretoria;
  * Telas da associação que não são lista de associadas (ADR 0470 · canvas aprovado):
  *  - Documentos e diretoria (/associacoes/documentos): grade com validade, envio e "Trocar
  *    diretoria pela ata" (nomes confirmados à mão; leitura automática da ata fica fora).
- *  - Regra da mensalidade (valor e dia) gravada pelo Painel.
+ *  - Regra da mensalidade (valor, dia, conta que recebe e "gerar para novas") gravada pelo Painel.
  *  - Lembretes (/associacoes/mensalidades/lembretes): ligado, canal e texto de cada lembrete. O
  *    ENVIO não está ligado neste lote: só a configuração é gravada.
  *  - Dossiê (/associacoes/dossie): leva ao dossiê da ficha da associação, que já existe.
@@ -83,20 +83,36 @@ class GestaoDaAssociacaoController extends Controller
         return back()->with('success', 'Diretoria atualizada.');
     }
 
-    /** Regra da mensalidade (Painel): valor e dia do vencimento. */
+    /**
+     * Regra da mensalidade (Painel · canvas AssocFicha): valor, dia do vencimento, "Conta que recebe"
+     * (conta do Financeiro DESTA empresa, usada pelo "Marcar como pago") e "Gerar para novas
+     * associadas" (US-ASSOC-032). Conta e chave são opcionais no envio: quem manda só valor e dia
+     * não mexe nelas.
+     */
     public function regraMensalidade(Request $request, int $id): RedirectResponse
     {
         $a = $this->alcancada($request, $id);
         $this->exigirEdicao($request);
+        $biz = $this->empresa($request);
         $dados = $request->validate([
             'mensalidade_valor' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'mensalidade_dia' => ['nullable', 'integer', 'between:1,28', 'required_with:mensalidade_valor'],
+            'mensalidade_conta_id' => ['sometimes', 'nullable', 'integer', Rule::exists('fin_contas_bancarias', 'id')->where('business_id', $biz)->whereNull('deleted_at')],
+            'mensalidade_auto' => ['sometimes', 'boolean'],
         ], [
             'mensalidade_valor.min' => 'A mensalidade não pode ser negativa.',
             'mensalidade_dia.between' => 'O dia do vencimento vai de 1 a 28.',
             'mensalidade_dia.required_with' => 'Informe o dia do vencimento da mensalidade.',
+            'mensalidade_conta_id.exists' => 'Escolha uma conta do Financeiro desta associação.',
         ]);
-        $a->fill(['mensalidade_valor' => $dados['mensalidade_valor'] ?? null, 'mensalidade_dia' => $dados['mensalidade_dia'] ?? null])->save();
+        $campos = ['mensalidade_valor' => $dados['mensalidade_valor'] ?? null, 'mensalidade_dia' => $dados['mensalidade_dia'] ?? null];
+        if (array_key_exists('mensalidade_conta_id', $dados)) {
+            $campos['mensalidade_conta_id'] = $dados['mensalidade_conta_id'] !== null ? (int) $dados['mensalidade_conta_id'] : null;
+        }
+        if (array_key_exists('mensalidade_auto', $dados)) {
+            $campos['mensalidade_auto'] = (bool) $dados['mensalidade_auto'];
+        }
+        $a->fill($campos)->save();
 
         return back()->with('success', 'Regra da mensalidade salva.');
     }

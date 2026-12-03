@@ -163,8 +163,8 @@ lente: [construir]
 
 ## Decisões (ADRs)
 
-- **478** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
-- Por status: aceito: 405 · proposto: 31 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
+- **479** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
+- Por status: aceito: 406 · proposto: 31 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
 - **6** reversões de rota (ADR com `supersedes:`).
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)
@@ -445,14 +445,14 @@ lente: [construir]
 
 ## Rastro
 
-- **639** handoffs · **830** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **639** handoffs · **831** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
+  - `2026-12-03-refutacao-gt-g5-lote-11847-r2`
   - `2026-12-03-refutacao-gt-g5-lote-11847-r1`
   - `2026-12-03-refutacao-gt-g5-lote-11838-r4`
   - `2026-12-02-refutacao-gt-g5-lote-11824-r1`
   - `2026-12-01-refutacao-gt-g5-lote-11692-r2`
   - `2026-12-01-refutacao-gt-g5-lote-11692-r1`
-  - `2026-11-28-rede-credenciada-selo`
 
 ---
 _Gerado por `scripts/governance/system-map.mjs` · 2026-12-03 · deriva das fontes canônicas, não as substitui._

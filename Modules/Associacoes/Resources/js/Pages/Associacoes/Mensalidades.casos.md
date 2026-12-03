@@ -5,9 +5,9 @@ irmaos: Mensalidades.charter.md (lei) · Mensalidades.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: mensalidade é dinheiro da associação: baixa fora do Financeiro ou de outra empresa quebra o caixa e vaza dado da associada.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
-related_us: [US-ASSOC-024]
+related_us: [US-ASSOC-024, US-ASSOC-032]
 ---
 
 # Casos de Uso & Aceite — Associações · Mensalidades (`/associacoes/mensalidades`)
@@ -27,6 +27,8 @@ related_us: [US-ASSOC-024]
 | UC-ASSOCM-04 | 2ª via ainda não envia | must | `AssociacoesGestaoTelasContratoTest` |
 | UC-ASSOCM-05 | exportar CSV | must | `AssociacoesGestaoTelasContratoTest` |
 | UC-ASSOCM-06 | alcance e permissão [T0] | must | `AssociacoesGestaoTelasContratoTest` |
+| UC-ASSOCM-07 | "Marcar como pago" na conta que recebe | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-ASSOCM-08 | vazios e sem conta bancária | must | `AssociacoesGestaoCompletaContratoTest` |
 
 ---
 
@@ -63,4 +65,14 @@ related_us: [US-ASSOC-024]
 ## UC-ASSOCM-06 · alcance e permissão [T0] · `must`
 - **Aceite:** A empresa 99 não age sobre associada da 98; quem só tem `associacoes.access` vê, mas agir responde 403.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php`
+- **Status: 🧪**
+
+## UC-ASSOCM-07 · "Marcar como pago" na conta que recebe · `must`
+- **Aceite:** Dado a conta escolhida na regra · Quando marca como pago · Então a baixa cai nessa conta; se a conta for apagada, volta para a primeira conta ativa da empresa.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCM-07` (US-ASSOC-032).
+- **Status: 🧪**
+
+## UC-ASSOCM-08 · vazios e sem conta bancária · `must`
+- **Aceite:** Sem conta no Financeiro · Então a tela avisa (títulos sem boleto nem PIX, sem onde dar baixa) com Cadastrar conta; sem associada ativa mostra o próximo passo (Associadas); busca ou filtro sem resultado mostra Limpar busca.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCM-08` (US-ASSOC-032).
 - **Status: 🧪**

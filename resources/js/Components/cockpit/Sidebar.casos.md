@@ -4,7 +4,7 @@ irmaos: Sidebar.charter.md (lei) · ../../Layouts/AppShellV2.casos.md (largura/a
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a sidebar aparece em TODA tela — regressão aqui atinge o ERP inteiro de uma vez.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 ---
 
 # Casos de Uso & Aceite — `Sidebar`
@@ -206,3 +206,12 @@ last_run: "2026-12-02"
   "Linha de cuidado" (PR #11706, ainda sem `group`) já cai em SAÚDE, antes do Fisio.
 - **Teste:** `tests/Feature/Sidebar/DepartamentoDoModuloSidebarTest.php`,
   `tests/Feature/Sidebar/GruposSaudeRedeSidebarTest.php` e `tests/js/sidebar-saude-rede.test.tsx`.
+
+### UC-SB-21 · Dois itens do mesmo grupo nunca ficam ativos juntos ⬜
+  - **Aceite:** Dado um grupo com `/linha-cuidado` e `/linha-cuidado/profissionais` · Quando a tela
+    aberta é `/linha-cuidado/profissionais` · Então só **Profissionais** fica ativo; **Linha de cuidado**
+    volta ao normal. Entre irmãos que casam por prefixo, vence o caminho mais longo (`hrefMaisEspecifico`),
+    como já acontecia entre filhos e sub-telas (UC-SB-17).
+  - **Origem:** revisão da esteira em produção 2026-12-03 (PR #11838, C3): os dois itens de SAÚDE
+    apareciam marcados na tela Profissionais.
+  - **Teste:** ⬜ sem spec; conferir na tela em produção depois do deploy.
