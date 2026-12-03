@@ -5,7 +5,7 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **482** arquivos · **467** números únicos · máx **0479**
+- **482** arquivos · **467** números únicos · máx **0480**
 - **ADRs ATIVOS (lifecycle ativo): 434** ← resposta única a "quantos ADRs ativos"
 - Por status: aceito 407 · proposto 33 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 434 · substituido 28 · arquivado 20
@@ -519,5 +519,5 @@ _(nenhuma)_
 | 0474 | proposto | ativo | decision | Clínica do profissional indicada pelo paciente: clínica é empresa, convite do pa |
 | 0475 | proposto | ativo | decision | Espaço por tipo de empresa: a empresa de associação vê só o espaço da associação |
 | 0477 | aceito | ativo | decision | Plataforma · Entidades: prioridade de contato das 221 entidades mapeadas, ficha, |
-| 0478 | aceito | ativo | decision | Rascunho de laudo pela IA só vira laudo com revisão e assinatura do profissional |
 | 0479 | proposto | ativo | decision | Usabilidade dos três públicos: espaço da clínica por nível, busca de pessoas, ap |
+| 0480 | aceito | ativo | decision | Revoga a trava de >10 arquivos em memory/requisitos (ledger GT-G5): refutar lote |
