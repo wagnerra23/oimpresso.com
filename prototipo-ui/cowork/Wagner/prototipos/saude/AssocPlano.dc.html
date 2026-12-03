@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Associação › Plano da plataforma</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:color-mix(in oklch,var(--accent) 75%,black)}
+.pl-planos{align-items:start;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.pl-card{border:1px solid var(--border-2);border-radius:16px;background:var(--surface);padding:24px;box-shadow:0 1px 2px color-mix(in oklch,var(--text) 5%,transparent);display:flex;flex-direction:column;gap:14px}
+.pl-card.prem{border:2px solid var(--accent);background:linear-gradient(180deg,color-mix(in oklch,var(--accent) 7%,var(--surface)),var(--surface) 45%);box-shadow:var(--shadow-pop),0 16px 40px -12px color-mix(in oklch,var(--accent) 25%,transparent),0 28px 56px -20px color-mix(in oklch,var(--accent) 30%,transparent);transform:translateY(-12px)}
+.pl-topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pl-nome{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.pl-preco{font-size:34px;letter-spacing:-.02em;font-weight:600;font-variant-numeric:tabular-nums}
+.pl-preco small{font-size:14px;font-weight:400;color:var(--text-dim)}
+.pl-sub{font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);margin:4px 0 0}
+.pl-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.4}
+.pl-lista li{display:flex;gap:8px;align-items:flex-start}
+.pl-lista li::before{content:"✓";width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px}
+.pl-lista.mais li::before{content:"+"}
+.pl-dim{color:var(--text-dim);font-size:14px;line-height:1.45}
+.pl-lista strong{color:var(--text);font-size:15px}
+.pl-lista .pl-dim{font-size:14px}
+.pl-faixa{margin:-24px -24px 0;padding:10px 24px;border-radius:14px 14px 0 0;background:var(--accent-soft);color:color-mix(in oklch,var(--accent) 72%,black);font-weight:600;font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+.pl-cta{min-height:48px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px color-mix(in oklch,var(--accent) 30%,transparent)}
+.pl-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.pl-num div{background:var(--accent-soft);border-radius:10px;padding:12px 4px;font-size:14px;color:var(--text-dim)}
+.pl-num b{display:block;font-size:22px;color:var(--text);font-variant-numeric:tabular-nums}
+.pl-pag{display:flex;flex-direction:column;gap:12px;font-size:15px}
+.pl-pag div{display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.pl-pag div:last-child{border-bottom:0;padding-bottom:0}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1240px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1240px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Plano da plataforma" context="ASSOCIAÇÃO" stats="{{stats}}"></x-import>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="plano" rotulo="Associação" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+      <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div class="pl-planos">
+          <!-- ── Plano Associação (base): o cuidado básico do associado. Nenhuma associação perde isto. ── -->
+          <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          <section class="pl-card" aria-label="Plano Associação">
+            <div class="pl-topo"><span class="pl-nome">Associação</span>{{badgeAtual}}</div>
+            <div class="pl-preco">R$ 139<small> /mês · até 200 associados</small></div>
+            <p class="pl-sub">O app do associado</p>
+            <ul class="pl-lista">
+              <sc-for list="{{base}}" as="i" hint-placeholder-count="7"><li>{{ i.t }}</li></sc-for>
+            </ul>
+            <p class="pl-sub">Para a associação</p>
+            <ul class="pl-lista">
+              <sc-for list="{{baseAssoc}}" as="i" hint-placeholder-count="3"><li>{{ i.t }}</li></sc-for>
+            </ul>
+          </section>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Seus associados nunca veem &quot;assine&quot;">No plano Associação, as aulas e os programas em grupo simplesmente não aparecem no app. A oferta é só para a associação, nesta tela.</x-import>
+          </div>
+          <!-- ── Premium: o que custa à plataforma (vídeo, organização, rede). Pago pela associação (Wagner 2026-12-03). ── -->
+          <section class="pl-card prem" aria-label="Plano Associação Premium">
+            <div class="pl-faixa">Recomendado para a sua associação</div>
+            <div class="pl-topo"><span class="pl-nome">Associação Premium</span></div>
+            <div class="pl-preco">R$ 279<small> /mês · até 200 associados</small></div>
+            <p class="pl-dim" style="margin:0">Tudo do plano Associação, e mais:</p>
+            <p class="pl-sub">Seus associados ganham</p>
+            <ul class="pl-lista mais">
+              <sc-for list="{{premium}}" as="i" hint-placeholder-count="4"><li><span><strong>{{ i.t }}</strong><br><span class="pl-dim">{{ i.d }}</span></span></li></sc-for>
+            </ul>
+            <p class="pl-sub">A associação ganha</p>
+            <ul class="pl-lista mais">
+              <sc-for list="{{premiumAssoc}}" as="i" hint-placeholder-count="3"><li><span><strong>{{ i.t }}</strong><br><span class="pl-dim">{{ i.d }}</span></span></li></sc-for>
+            </ul>
+            <button type="button" class="pl-cta">Mudar para o Premium</button>
+            <span class="pl-dim">Vale a partir do próximo ciclo. Sem fidelidade: volta ao plano Associação quando quiser. No anual, paga 10 meses e usa 12.</span>
+          </section>
+        </div>
+      </div>
+      <div style="flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 16px">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Como pagar o Premium" note="Ideias que outras associações usam" pad="{{16}}">
+          <div class="pl-pag">
+            <sc-for list="{{pagar}}" as="p" hint-placeholder-count="4"><div><strong>{{ p.t }}</strong><span class="pl-dim">{{ p.d }}</span></div></sc-for>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Relatório de impacto · exemplo" note="Só números somados, nunca nomes" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <div class="pl-num"><div><b>38</b>aulas no ano</div><div><b>61</b>associados em aula</div><div><b>214</b>exames com desconto</div></div>
+            <span class="pl-dim">Pronto para a prestação de contas de edital e para a assembleia. Disponível no Premium.</span>
+          </div>
+        </x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const t = (l) => l.map((x) => (Array.isArray(x) ? { t: x[0], d: x[1] } : { t: x }));
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Plano da plataforma' }],
+      // Preços e faixas de config/vivafibro.php (aprovados por [W] em 2026-12-02): 92 associados ativos = 2ª faixa (até 200).
+      stats: [{ value: 'Associação', label: 'plano atual' }, { value: '92', label: 'associados ativos' }, { value: 'R$ 139', label: 'por mês' }],
+      tabs: [{ key: 'painel', label: 'Painel', href: 'AssocFicha.dc.html' }, { key: 'associadas', label: 'Associadas', count: 92, href: 'AssocAssociadas.dc.html' }, { key: 'mensalidades', label: 'Mensalidades', count: 9, href: 'AssocMensalidades.dc.html' }, { key: 'atividades', label: 'Atividades', count: 14, href: 'AssocAtividades.dc.html' }, { key: 'assembleias', label: 'Assembleias', count: 4, href: 'AssocAssembleias.dc.html' }, { key: 'docs', label: 'Documentos e diretoria', count: 6, href: 'AssocDocumentos.dc.html' }, { key: 'dossie', label: 'Dossiê', href: 'AssocDossie.dc.html' }, { key: 'relatorios', label: 'Relatórios', href: 'AssocRelatorios.dc.html' }, { key: 'plano', label: 'Plano', href: 'AssocPlano.dc.html' }],
+      badgeAtual: b('aprovado', 'Seu plano', 'success'),
+      badgePrem: b('pendente', 'Recomendado', 'info'),
+      base: t(['Diário de 30 segundos e dia de crise em 1 toque', 'Documentos, remédios e resultado de exame', 'Relatório para a consulta e o histórico completo', 'Minha equipe de cuidado', 'Exercícios do programa do fisioterapeuta', 'Exames com desconto dos parceiros que vocês cadastram', 'Carteirinha com QR']),
+      baseAssoc: t(['Associadas, mensalidades e assembleias', 'Pesquisa com os associados (só somada)', 'Avisos e lembrete pelo WhatsApp']),
+      premium: t([
+        ['Aulas ao vivo em grupo', 'Pilates adaptado, alongamento e respiração, até 10 por aula, com fisioterapeuta (ADR 0483)'],
+        ['Programa "Entender a dor"', '8 encontros em grupo com psicóloga, para lidar com a dor no dia a dia'],
+        ['Coleta em grupo organizada no app', 'Inscrição, lista para o laboratório e lembrete no dia'],
+        ['Rede nacional de exames com desconto', 'Redes de laboratório negociadas pela plataforma, além dos parceiros locais'],
+      ]),
+      premiumAssoc: t([
+        ['Relatório de impacto', 'Aulas, presenças e exames somados, para edital e assembleia'],
+        ['Dossiê da associação', 'Liderança, oportunidades e pesquisa'],
+        ['Agenda das aulas e dos grupos', 'Vagas, inscrições e lista de espera'],
+      ]),
+      pagar: t([
+        ['Na mensalidade', 'A diferença é R$ 140 por mês: com 92 associados, cerca de R$ 1,52 a mais para cada um.'],
+        ['Edital ou projeto', 'O Premium entra no orçamento do projeto, e o relatório de impacto vai na prestação de contas.'],
+        ['Universidade', 'Curso de fisioterapia ou psicologia conduz as aulas como estágio supervisionado; a associação paga só a plataforma.'],
+        ['Prefeitura', 'Fisioterapeutas da Academia da Saúde ou da equipe multiprofissional conduzem as aulas pelo app.'],
+      ]),
+    };
+  }
+}
+</script>
+</body>
+</html>

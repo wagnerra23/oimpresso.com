@@ -52,6 +52,13 @@ not_contains:
   - "Dossiê do paciente → Modules/LinhaCuidado (ADR 0485 D2): a ficha do associado lê a camada da associação (Saúde, Documentos e a seção de Direitos) por DossieDoPaciente::camadaDaAssociacao e o bloco de saúde por saudeDaAssociacao; sem o aceite dossie_saude, CID, dor e laudo não saem do servidor (ADR 0463 D6). O Associacoes não monta dossiê do paciente próprio"
   - "Emissão da NFS-e → Modules/NFSe; o listener só monta o payload e despacha (EmitirNfseDaMensalidadeVivaFibro, ADR 0476 D2)"
   - "Razão financeiro próprio, repasse de dinheiro e votação eletrônica → fora (ADR 0451 §Fora; a mensalidade entrou pela ADR 0470 SEM tabela financeira nova: cobrança na RecurringBilling, título no Financeiro)"
+  - "Pedidos e guia de direitos do associado → Modules/Direitos (a ficha e o Início leem o Model Pedido e usam DireitosAcesso e GuiaDireitos do dono; os avisos de prazo leem dr_pedidos pelo mesmo Model — D5 · ADR 0485)"
+  - "Caso e autorização do advogado → Modules/Juridico (a ficha do associado lê Caso e Autorizacao pelo Model do dono, com JuridicoAcesso)"
+  - "Dossiê, plano e acesso da linha de cuidado → Modules/LinhaCuidado (a ficha usa DossieDoPaciente, PacientesDaLinha, LinhaCuidadoAcesso e RegistroDeAcesso do dono; dossiê único na ADR 0485 D2)"
+  - "Compartilhamento com profissional, convite e fonte do paciente → Modules/NucleoPaciente (Models Compartilhamento e ConviteProfissional e apoio Compartilhamentos e ConvitesProfissionais do dono; o Associacoes implementa o contrato FonteDoPaciente)"
+  - "Laudo conjunto → Modules/ServicoSocial (o portal da associada lê Laudo e Secao pelo Model do dono)"
+  - "Pacote da associação → Modules/Superadmin (EmpresaDaAssociacao lê o Package pelo Model do dono)"
+  - "Projetos e emendas da Captação → lidos pelo contrato do núcleo App\\Contracts\\Rede\\ProjetosDaCaptacao, sem depender do módulo da Captação: a dependência entre os dois fica num sentido só (D5 · ADR 0485)"
 depends_on:
   - Arquivos
   - RecurringBilling

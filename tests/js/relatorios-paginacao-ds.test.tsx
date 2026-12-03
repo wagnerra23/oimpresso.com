@@ -35,6 +35,14 @@ describe('Paginação dos relatórios · desenho do DS', () => {
     expect(irPara.mock.calls).toEqual([[3], [1], [3]]);
   });
 
+  it('a página atual não carrega fundo nem borda transparentes que apaguem o destaque', () => {
+    render(<Paginacao info={{ atual: 2, ultima: 3, total: 60, por_pagina: 25 }} irPara={vi.fn()} />);
+    const atual = screen.getByRole('button', { name: '2' }).className.split(/\s+/);
+    expect(atual).toContain('bg-[var(--accent)]');
+    expect(atual).not.toContain('bg-transparent');
+    expect(atual).not.toContain('border-[var(--border)]');
+  });
+
   it('desabilita Anterior na primeira página e Próximo na última', () => {
     const { rerender } = render(<Paginacao info={{ atual: 1, ultima: 3, total: 60, por_pagina: 25 }} irPara={vi.fn()} />);
     expect((screen.getByRole('button', { name: 'Anterior' }) as HTMLButtonElement).disabled).toBe(true);
