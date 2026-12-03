@@ -70,7 +70,8 @@ class RelatoriosController extends Controller
         $docsBase = ['estatuto', 'ata_diretoria'];
         $faltamDocs = array_values(array_diff($docsBase, $docs));
 
-        $projetos = Schema::hasTable('captacao_projetos') ? (int) DB::table('captacao_projetos')->where('business_id', $biz)->count() : null;
+        // Dono é a Captação: contado pelo contrato do núcleo (`null` sem ela), D5 · ADR 0485.
+        $projetos = app(\App\Contracts\Rede\ProjetosDaCaptacao::class)->contar($biz);
         $temCaptacao = Route::has('captacao.prestacao') && $projetos !== null;
 
         $relatorios = [

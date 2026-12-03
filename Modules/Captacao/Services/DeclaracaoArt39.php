@@ -6,8 +6,8 @@ namespace Modules\Captacao\Services;
 
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Associacoes\Entities\Associacao;
 use Modules\Captacao\Entities\Exigencia;
 use Modules\Captacao\Entities\Projeto;
 
@@ -27,7 +27,10 @@ final class DeclaracaoArt39
     public function dados(Projeto $p): array
     {
         $ficha = Schema::hasTable('assoc_associacoes')
-            ? DB::table('assoc_associacoes')->where('business_id', (int) $p->business_id)->orderBy('id')->first()
+            // Dono é o Associacoes: lido pelo Model dele (D5 · ADR 0485), linha crua como antes
+            // (diretoria em JSON), na empresa do projeto e não na da sessão.
+            ? Associacao::withoutGlobalScopes() // SUPERADMIN: empresa do projeto, explícita (Tier 0).
+                ->where('business_id', (int) $p->business_id)->orderBy('id')->toBase()->first()
             : null;
         $presidente = null;
         if ($ficha !== null && isset($ficha->diretoria) && $ficha->diretoria) {

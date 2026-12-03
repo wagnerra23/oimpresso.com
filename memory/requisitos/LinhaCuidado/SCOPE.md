@@ -29,6 +29,7 @@ not_contains:
   - "Transferência do histórico entre empresas → Modules/NucleoPaciente (ADR 0459)"
   - "Apoio ao diagnóstico por IA → componente separado (ADR 0458)"
   - "Separar uma associação da outra → não é coluna aqui: cada associação é uma empresa e o escopo de empresa isola (ADR 0464 D1); a federação só conta planos pelo Associacoes/AgregadoDaRede"
+  - "Pedidos e prazos do paciente → Modules/Direitos (o dossiê lê Pedido pelo Model do dono, com DireitosAcesso; ADR 0485 D2)"
 depends_on:
   - "NucleoPaciente"
 owner: W
