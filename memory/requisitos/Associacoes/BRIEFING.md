@@ -44,11 +44,18 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
   `AgregadoDaPlataforma`. Detalhe só entrando na empresa da associação (Modo Suporte); o registro de
   acesso do LinhaCuidado/Medicina/Psicologia marca `suporte_plataforma`. Sidebar: o grupo de key
   `rede` aparece como ASSOCIAÇÃO. A demonstração cria plataforma + 2 associações.
+- **PR C2 · Associado (US-ASSOC-027):** a área do associado (`/associacoes/m/{token}`, a mesma da US-ASSOC-005)
+  ganha carteirinha digital com QR conferível (`/associacoes/carteirinha/{codigo}`), o laudo nas 6 etapas
+  e a situação do laudo da equipe (sem texto nem nota privada), o guia de direitos do Modules/Direitos e os
+  documentos; autorizações dadas e retiradas pelo próprio associado valem na hora; avisos por WhatsApp só
+  com aceite, pelo Modules/Whatsapp, **desligados por padrão** (`associacoes.avisos.ligado`). Passo do
+  app da Play no [RUNBOOK do portal](RUNBOOK-portal-associado.md).
 - **Pendente do T1:** contrato de operador LGPD (agora entre a plataforma e cada associação); seletor de empresa para quem atende duas
   associações (roadmap do plano VivaFibro).
 
 ## O que depende de [W]
 
+- C2: incluir `/associacoes/m/` e `/associacoes/carteirinha/` no intent-filter do app da Play (repositório `oimpresso-app`) e publicar; ligar `associacoes.avisos.ligado` quando quiser que os avisos saiam.
 - Criar a empresa da Uniafibro-SC no superadmin (pode ser sem CNPJ enquanto o registro não sai) e
   ligar o pacote para ela.
 

@@ -23,18 +23,18 @@
       "detail": {
         "coverage_pct": 92.7,
         "specs_total": 70,
-        "us_total": 1450,
+        "us_total": 1453,
         "anchor_coverage_pct": 92.7,
         "by_state": {
           "sem_campo": 96,
           "placeholder": 6,
           "pendente": 606,
           "parcial": 161,
-          "anchored_ok": 577,
+          "anchored_ok": 580,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1361,
+        "fields_total": 1364,
         "fields_placeholder": 6,
         "fields_grammar_ok": 1049,
         "orphan_fields": 7,
@@ -46,7 +46,7 @@
         "req_sem_lane_total": 15,
         "behavior_known": false,
         "servido_total": 35,
-        "nao_servido_total": 127,
+        "nao_servido_total": 129,
         "servido_ledger": true,
         "anchor_stale_on": false,
         "anchor_stale_total": null,
@@ -256,10 +256,10 @@
       "target": "<2%",
       "source": "governance/sdd-verification-ledger.json .entries[veredito=aprovado] → max(error_rate_pct) (GT-G5 · P08)",
       "detail": {
-        "entries_aprovadas": 86,
+        "entries_aprovadas": 87,
         "max_error_rate_pct": 1.98,
-        "last_pr": 11824,
-        "last_lote": "gt-g5-lote-11824"
+        "last_pr": 11838,
+        "last_lote": "gt-g5-lote-11838"
       },
       "stream": "GT"
     }
