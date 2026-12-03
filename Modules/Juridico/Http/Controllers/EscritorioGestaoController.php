@@ -288,7 +288,7 @@ class EscritorioGestaoController extends Controller
     /** @return array<string, int> */
     private function contagens(): array
     {
-        $porAcao = $this->doEscritorio()->selectRaw('acao, COUNT(*) as n')->groupBy('acao')->pluck('n', 'acao')->map('intval');
+        $porAcao = $this->doEscritorio()->selectRaw('acao, COUNT(*) as n')->groupBy('acao')->pluck('n', 'acao')->map(fn ($n) => (int) $n);
 
         return ['tudo' => (int) $porAcao->sum()] + collect(self::FILTROS)
             ->map(fn ($f) => (int) $porAcao->only($f['acoes'])->sum())->all();

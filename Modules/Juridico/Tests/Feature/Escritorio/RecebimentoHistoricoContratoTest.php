@@ -70,8 +70,11 @@ function jrRecConvite($t, $user, Caso $caso): int
     $t->post("/juridico/escritorio/casos/{$caso->id}/importar/convite")->assertRedirect();
 
     // SUPERADMIN: leitura de verificação na empresa do caso.
-    return (int) Acesso::withoutGlobalScopes()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)
-        ->where('detalhes->evento', 'convite_gerado')->latest('id')->value('detalhes->convite_id');
+    // value('detalhes->x') não lê caminho JSON pelo Model (o atributo vira a expressão): lê o array do cast.
+    $registro = Acesso::withoutGlobalScopes()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)
+        ->where('detalhes->evento', 'convite_gerado')->latest('id')->first();
+
+    return (int) ($registro?->detalhes['convite_id'] ?? 0);
 }
 
 /** Pacote FHIR inventado: 2 registros de dor, 1 escala, 1 laudo, 1 atendimento. */

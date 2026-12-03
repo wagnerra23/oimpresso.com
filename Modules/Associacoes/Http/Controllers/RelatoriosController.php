@@ -51,7 +51,7 @@ class RelatoriosController extends Controller
 
         $ativas = $this->acesso->restringir(Associada::query(), $u)
             ->where('assoc_associadas.business_id', $biz)->where('situacao', 'ativa')
-            ->pluck('contact_id')->map('intval')->values()->all();
+            ->pluck('contact_id')->map(fn ($v) => (int) $v)->values()->all();
         $situacoes = $ativas === [] ? [] : app(MensalidadesDaAssociada::class)->situacoes($biz, $ativas);
         $emDia = count(array_filter($situacoes, static fn (array $s) => $s['situacao'] === 'em_dia'));
         $atrasadas = count(array_filter($situacoes, static fn (array $s) => $s['situacao'] === 'atrasada'));

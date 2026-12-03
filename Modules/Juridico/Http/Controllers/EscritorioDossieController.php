@@ -46,7 +46,10 @@ class EscritorioDossieController extends Controller
     public function show(Request $request, int $id): Response
     {
         $caso = $this->acesso->casoDoEscritorioOuFalha($id);
-        $this->registro->doCaso($caso, $request->user(), 'dossie_visto', ['tela' => 'previa']);
+        // A prévia é deferida: o recarregamento parcial que a busca não é uma nova visita, então não grava de novo.
+        if (! $request->hasHeader('X-Inertia-Partial-Data')) {
+            $this->registro->doCaso($caso, $request->user(), 'dossie_visto', ['tela' => 'previa']);
+        }
 
         $versoes = Dossie::query()->where('caso_id', $caso->id)->orderByDesc('versao')->get();
         $autores = User::query()->where('business_id', $caso->business_id)->whereIn('id', $versoes->pluck('gerado_por')->unique())

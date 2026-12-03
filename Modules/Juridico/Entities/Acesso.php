@@ -32,6 +32,9 @@ class Acesso extends Model
         'prazo_criado', 'prazo_cumprido',
         // Modo escritório (lote J2 · ADR 0468).
         'caso_aberto', 'matriz_ligada', 'prova_enviada', 'prova_baixada', 'provas_vistas',
+        // Lote J2 · ondas 3-4 (US-JURIDICO-016/017/018).
+        'prova_aberta', 'prova_lida_ocr', 'prova_leitura_pedida', 'prova_leitura_falhou', 'prova_conferida',
+        'matriz_sugestoes_geradas', 'matriz_sugestao_aceita', 'matriz_sugestao_descartada', 'lacuna_pedido_registrado',
     ];
 
     public const UPDATED_AT = null;

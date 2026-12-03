@@ -164,6 +164,9 @@ final class CamposEmClaro
         'jr_provas.texto_lido' => [\Modules\Juridico\Entities\Prova::class, 'texto_lido', 'Jurídico — o texto lido das provas e o trecho ligado a cada quesito'],
         'jr_prova_quesito.trecho' => [\Modules\Juridico\Entities\ProvaQuesito::class, 'trecho', 'Jurídico — o texto lido das provas e o trecho ligado a cada quesito'],
         'jr_eventos_funcionais.descricao' => [\Modules\Juridico\Entities\EventoFuncional::class, 'descricao', 'Jurídico — a descrição dos eventos funcionais'],
+        'jr_provas.sugestao' => [\Modules\Juridico\Entities\Prova::class, 'sugestao', 'Jurídico — o rascunho da leitura das provas, a justificativa das sugestões da matriz e o texto dos pedidos das lacunas'],
+        'jr_sugestoes_matriz.motivo' => [\Modules\Juridico\Services\Quesitos\SugestaoDaMatriz::class, 'motivo', 'Jurídico — o rascunho da leitura das provas, a justificativa das sugestões da matriz e o texto dos pedidos das lacunas'],
+        'jr_pedidos_lacuna.texto' => [\Modules\Juridico\Services\Lacunas\PedidoDaLacuna::class, 'texto', 'Jurídico — o rascunho da leitura das provas, a justificativa das sugestões da matriz e o texto dos pedidos das lacunas'],
         'fisio_professional_certificates.pfx' => [\Modules\Fisio\Entities\CertificadoProfissional::class, 'pfx', self::CERT],
         'fisio_professional_certificates.senha' => [\Modules\Fisio\Entities\CertificadoProfissional::class, 'senha', self::CERT],
     ];
