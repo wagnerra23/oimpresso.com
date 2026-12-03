@@ -14,7 +14,7 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 160 arquivos em 16 papéis.
+**Total mapeado:** 164 arquivos em 16 papéis.
 
 ## Controllers — 18
 
@@ -41,7 +41,7 @@ module: Associacoes
 
 - [AssociacoesLiberado.php](../../../Modules/Associacoes/Http/Middleware/AssociacoesLiberado.php)
 
-## Services — 28
+## Services — 30
 
 - [AgregadoDaPlataforma.php](../../../Modules/Associacoes/Services/AgregadoDaPlataforma.php)
 - [AlcanceMrosc.php](../../../Modules/Associacoes/Services/AlcanceMrosc.php)
@@ -52,12 +52,14 @@ module: Associacoes
 - [BibliotecaDeLeis.php](../../../Modules/Associacoes/Services/BibliotecaDeLeis.php)
 - [CarteirinhaConferivel.php](../../../Modules/Associacoes/Services/CarteirinhaConferivel.php)
 - [CobrancaVivaFibro.php](../../../Modules/Associacoes/Services/CobrancaVivaFibro.php)
+- [CompletarDossies.php](../../../Modules/Associacoes/Services/CompletarDossies.php)
 - [Consentimentos.php](../../../Modules/Associacoes/Services/Consentimentos.php)
 - [DocumentosDaAssociacao.php](../../../Modules/Associacoes/Services/DocumentosDaAssociacao.php)
 - [DossieDaEntidade.php](../../../Modules/Associacoes/Services/DossieDaEntidade.php)
 - [DossieDoPaciente.php](../../../Modules/Associacoes/Services/DossieDoPaciente.php)
 - [EmpresaDaAssociacao.php](../../../Modules/Associacoes/Services/EmpresaDaAssociacao.php)
 - [EntidadesDaPlataforma.php](../../../Modules/Associacoes/Services/EntidadesDaPlataforma.php)
+- [GerenteNoDossie.php](../../../Modules/Associacoes/Services/GerenteNoDossie.php)
 - [ImportarGerente.php](../../../Modules/Associacoes/Services/ImportarGerente.php)
 - [ImportarPesquisaSc.php](../../../Modules/Associacoes/Services/ImportarPesquisaSc.php)
 - [MascaraCelular.php](../../../Modules/Associacoes/Services/MascaraCelular.php)
@@ -85,9 +87,10 @@ module: Associacoes
 - [PresencaAssembleia.php](../../../Modules/Associacoes/Entities/PresencaAssembleia.php)
 - [Representante.php](../../../Modules/Associacoes/Entities/Representante.php)
 
-## Console / Commands — 5
+## Console / Commands — 6
 
 - [AvisosDoAssociadoCommand.php](../../../Modules/Associacoes/Console/AvisosDoAssociadoCommand.php)
+- [CompletarDossiesCommand.php](../../../Modules/Associacoes/Console/CompletarDossiesCommand.php)
 - [DemoRedeCommand.php](../../../Modules/Associacoes/Console/DemoRedeCommand.php)
 - [ImportarDocumentosCommand.php](../../../Modules/Associacoes/Console/ImportarDocumentosCommand.php)
 - [ImportarPesquisaScCommand.php](../../../Modules/Associacoes/Console/ImportarPesquisaScCommand.php)
@@ -192,9 +195,9 @@ module: Associacoes
 - [Membro.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md)
 - [Painel.casos.md](../../../resources/js/Pages/Associacoes/Painel.casos.md)
 
-## Testes (Pest) — 18
+## Testes (Pest) — 19
 
-- 18 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
+- 19 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 8

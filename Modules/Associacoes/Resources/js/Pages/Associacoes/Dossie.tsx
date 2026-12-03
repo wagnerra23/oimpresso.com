@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/{id}/dossie
 //   module: Associacoes
-//   stories: US-ASSOC-032 (UC-ASSOCX-00..03, retrato no visual aprovado)
+//   stories: US-ASSOC-032 (UC-ASSOCX-00..04, retrato no visual aprovado + dados do Gerente de Associações)
 //   permissao: associacoes.access · administrador do sistema ou associação Premium (só a dela)
 //
 // Associacoes/Dossie — dossiê de uma associação ([W] 2026-12-02 · canvas AssocDossie, US-ASSOC-032).
@@ -9,6 +9,9 @@
 // veio o dado (Prontidão, Documentos e diretoria, Projetos e emendas, Finanças, Assembleias e Leis),
 // montados com as peças do dossiê comum (`@/Components/shared/Dossie`, US-ASSOC-023) — nada paralelo.
 // As demais abas detalham leis, verbas possíveis (MROSC), documentos, Captação e a parte interna.
+// "Do Gerente de Associações": blocos da linha do mapeamento da plataforma ligada a esta ficha
+// (GerenteNoDossie). O servidor já filtra: a associação recebe só liderança, oportunidades e pesquisa;
+// contatos e anotações internas chegam só para o superadmin. A tela só pinta o que veio.
 import { useState, type ReactNode } from 'react';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { Printer } from 'lucide-react';
@@ -35,6 +38,7 @@ interface Mrosc { ente: string; anos: number; a_partir_de: string | null; pode: 
 interface Oportunidade { chave: string; titulo: string; pode: boolean; falta: string[]; a_partir_de: string | null; com_quem: string; base: string }
 interface Documento { id: number; tipo: string; descricao: string | null; validade: string | null; vencido: boolean; enviado_em: string; url: string }
 interface ItemCaptacao { id: number; titulo: string; situacao: string; valor: number | null }
+interface BlocoGerente { chave: string; titulo: string; meta: string; origem: string; linhas: LinhaDossie[]; vazio: string; nota: string | null }
 interface Props {
   associacao: { id: number; nome: string; sigla: string | null; cidade: string; uf: string; regiao: string | null; cnpj: string | null; fundada_em: string | null; situacao: string; plano: string | null };
   leis: { federal: Lei[]; estadual: Lei[]; municipal: Lei[] };
@@ -64,6 +68,7 @@ interface Props {
     proxima_assembleia: string | null;
     atualizado_em: string;
   };
+  gerente: { entidade_id: number | null; origem: string; completo: boolean; blocos: BlocoGerente[] } | null;
 }
 
 const SITUACAO_LEI: Record<string, { rotulo: string; variante: 'success' | 'warning' | 'info' }> = {
@@ -461,12 +466,41 @@ function Retrato({ p, irPara }: { p: Props; irPara: (aba: string) => void }) {
         <DossieCartao id="dossie-leis" titulo="Leis que se aplicam" origem="Biblioteca de leis" meta={`${l.totalLeis} lei${l.totalLeis === 1 ? '' : 's'} · ${p.associacao.cidade} e ${p.associacao.uf}`} linhas={l.leis}
           vazio={`Nenhuma lei na biblioteca para ${p.associacao.cidade}/${p.associacao.uf}.`} />
       </div>
+      <DoGerente p={p} />
       {p.podeEditar && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <PlanoECobranca p={p} />
           <ResumoInterno p={p} />
         </div>
       )}
+    </Stack>
+  );
+}
+
+/** Blocos do Gerente de Associações (plataforma), já filtrados pelo servidor conforme quem abre. */
+function DoGerente({ p }: { p: Props }) {
+  const g = p.gerente;
+  if (!g) return null;
+  return (
+    <Stack gap={3} data-contract="dossie-gerente">
+      <p className="text-sm font-semibold">
+        Do {g.origem}
+        {g.entidade_id !== null && (
+          <a href={`/associacoes/mapa/${g.entidade_id}`} className="ml-2 text-xs font-normal text-primary hover:underline">abrir a ficha da entidade</a>
+        )}
+      </p>
+      <Grid gap={4} className="items-start lg:grid-cols-2">
+        {g.blocos.map((b) => (
+          <DossieCartao key={b.chave} id={`dossie-gerente-${b.chave}`} titulo={b.titulo} meta={b.meta} origem={b.origem.replace(/^origem:\s*/, '')} linhas={b.linhas} vazio={b.vazio}>
+            {b.nota && <p className="mt-2 text-xs text-muted-foreground">{b.nota}</p>}
+          </DossieCartao>
+        ))}
+      </Grid>
+      <p className="text-xs text-muted-foreground">
+        {g.completo
+          ? 'Você vê também os contatos e as anotações internas; a associação vê só liderança, oportunidades e pesquisa. As leis estão no bloco Leis que se aplicam.'
+          : 'Levantado pela equipe VivaFibro. As leis estão no bloco Leis que se aplicam.'}
+      </p>
     </Stack>
   );
 }

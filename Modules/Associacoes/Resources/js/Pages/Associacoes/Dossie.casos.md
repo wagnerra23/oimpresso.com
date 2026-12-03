@@ -23,6 +23,8 @@ related_us: [US-ASSOC-032]
 | UC-ASSOCX-00 | retrato da gestão no visual aprovado [T0] | must | `AssociacoesGestaoCompletaContratoTest` |
 | UC-ASSOCX-01 | MROSC pela Lei 13.019, art. 33, V, a | must | `AssociacoesGestaoCompletaContratoTest` |
 | UC-ASSOCX-02 | alcance do dossiê [T0] | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-ASSOCX-03 | dados do Gerente de Associações no dossiê (superadmin) | must | `CompletarDossiesContratoTest` |
+| UC-ASSOCX-04 | associação vê só liderança, oportunidades e pesquisa do Gerente [T0] | must | `CompletarDossiesContratoTest` |
 
 ---
 
@@ -49,4 +51,14 @@ related_us: [US-ASSOC-032]
 ## UC-ASSOCX-02 · alcance do dossiê [T0] · `must`
 - **Aceite:** A empresa 99 não abre o dossiê da 98 (404); associação sem plano Premium não abre o dela (403).
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCX-02` (US-ASSOC-032).
+- **Status: 🧪**
+
+## UC-ASSOCX-03 · dados do Gerente de Associações no dossiê · `must`
+- **Aceite:** Dado a ficha da plataforma ligada a uma linha do mapeamento (`assoc_mapa.associacao_id`) · Quando o superadmin abre o dossiê dela · Então `gerente.blocos` traz Liderança, Oportunidades mapeadas, Pesquisa de nível, Contatos e Anotações internas, cada um com "origem: Gerente de Associações (plataforma)", e o link para a ficha da entidade. Ficha sem linha ligada: `gerente` = null.
+- **Teste:** `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php` — `UC-ASSOCX-03` (US-ASSOC-032).
+- **Status: 🧪**
+
+## UC-ASSOCX-04 · a associação vê só o que é dela [T0] · `must`
+- **Aceite:** Dado a associação Premium na empresa dela (99), com a ficha da plataforma (98) vinculada à 99 e ligada ao mapa · Quando a diretoria abre o dossiê · Então vêm só Liderança, Oportunidades e Pesquisa; nenhum texto de `obs`/`obsContato`, decisão, pontos de prioridade nem histórico de contatos sai no JSON, e não há link para a ficha da plataforma. Ativada sem compartilhar o diagnóstico, a pesquisa também some. Outra empresa (sem vínculo) não recebe nada do mapa.
+- **Teste:** `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php` — `UC-ASSOCX-04` (US-ASSOC-032).
 - **Status: 🧪**
