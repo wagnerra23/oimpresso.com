@@ -256,6 +256,9 @@ test('U1-09 · UC-INICIO-08 · acessibilidade: axe sem violação séria, nos do
 });
 
 test('U1-10 · UC-INICIO-09 · grade de telas da associação, desktop e celular, para a revisão lado a lado', async ({ page }) => {
+  // 24 fotos de página inteira (12 telas × desktop e celular), cada uma esperando a rede parar: no CI
+  // leva ~1,4 s por tela e passa dos 30 s padrão (run 47038538115 parou na 22ª foto, sem erro de tela).
+  test.setTimeout(120_000);
   await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
   for (const [tamanho, viewport] of [['desktop', DESKTOP], ['celular', CELULAR]] as const) {
     await page.setViewportSize(viewport);
