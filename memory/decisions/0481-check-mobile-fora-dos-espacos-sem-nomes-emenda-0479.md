@@ -41,19 +41,29 @@ Emenda à ADR 0479 D4 (a 0479 não é editada — ADR é append-only):
 1. `/check-mobile` entra no grupo `contatos` de `config/espacos.php`: **404** nos espaços clínica e associação,
    também por XHR.
 2. No ERP todo, `ContactController::checkMobile` só atende quem cadastra ou edita contato (`customer.create`,
-   `customer.update`, `supplier.create` ou `supplier.update`; senão 403); só compara o **celular completo**
-   (10 a 13 dígitos, igual depois de tirar a pontuação — `FiltroDePessoa::aplicarCelularCompleto`); conta no
+   `customer.update`, `supplier.create`, `supplier.update`, e também quem só vê os próprios —
+   `customer.view_own`/`supplier.view_own`, que também cadastram; senão 403); só compara o **celular completo**
+   (10 a 13 dígitos, pelo número nacional canônico dos dois lados — sem pontuação e sem o DDI 55 —
+   `FiltroDePessoa::aplicarCelularCompleto`); conta no
    limite por minuto (`LimiteDeBusca`); e só diz os **nomes** (até 5) a quem tem `customer.view` ou
    `supplier.view` — os demais recebem só o aviso de que o número já existe.
 3. As buscas de contato dos cadastros do associado (`AssociadasController::contatos`) e do paciente Fisio
    (`PacientesController::contatos`) comparam como a busca global (`FiltroDePessoa`: os 4 últimos exatos, o
    celular completo ou o CPF completo; nunca trecho do meio), contam no `LimiteDeBusca` e devolvem o celular
-   mascarado.
+   mascarado. O mesmo vale para as buscas de contato da cobrança recorrente (`/recurring-billing/contacts/search`),
+   do WhatsApp (`/atendimento/inbox/contacts/search`, também fixo e alternativo) e do Financeiro
+   (`/financeiro/unificado/buscar-cliente`): nome por trecho; número só 4 finais ou completo; documento e e-mail só
+   inteiros; número e documento voltam com o final ("final 1234"), inteiros só para quem tem `customer.view`.
+   Vincular ou iniciar conversa no WhatsApp usa o id do contato no backend, não o número da busca.
+4. A conferência de celular é **aviso, não portão**: as telas do cadastro (`public/js/app.js`, `pos.js`,
+   `purchase.js`) tratam erro (403, 429, rede) reabilitando o botão e seguindo com o envio.
 
 ## Consequências
 
 - O aviso "já cadastrado" do cadastro de contato (`public/js/app.js`, `pos.js`, `purchase.js`) segue igual para
-  quem cadastra e vê contatos; quem só cadastra vê o aviso sem nomes.
+  quem cadastra e vê contatos; quem só cadastra (inclusive com `*.view_own`) vê o aviso sem nomes; e nenhum erro
+  da conferência trava o formulário.
+- Contato gravado com o DDI ("+55 48 …") é achado pelo número nacional, e vice-versa.
 - Nenhum número se reconstrói por final curto ou trecho.
 
 ## Verificação

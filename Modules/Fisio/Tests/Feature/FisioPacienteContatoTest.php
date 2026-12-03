@@ -126,6 +126,20 @@ it('UC-FPI-06 · busca por nome e por celular, só da empresa, só sem ficha, nu
     expect($ids99)->toBe([$alheio]);
 });
 
+it('UC-FPI-06 · busca por número tem limite por minuto: a 3ª busca por número completo no minuto leva 429', function () {
+    $cel = fctCelular();
+    F::contato($this->b98, $this->u98->id, 'Limite '.uniqid(), $cel);
+    \Illuminate\Support\Facades\RateLimiter::clear(\App\Support\Busca\LimiteDeBusca::chave($this->u98));
+    config(['busca.por_minuto_com_numero' => 2]);
+    $this->getJson('/fisio/pacientes/contatos?q='.$cel)->assertOk();
+    $this->getJson('/fisio/pacientes/contatos?q='.$cel)->assertOk();
+    expect($this->getJson('/fisio/pacientes/contatos?q='.$cel)->assertStatus(429)->json('message'))
+        ->toBe(\App\Support\Busca\LimiteDeBusca::MENSAGEM);
+    // Busca por nome não conta no limite.
+    $this->getJson('/fisio/pacientes/contatos?q=Limite')->assertOk();
+    \Illuminate\Support\Facades\RateLimiter::clear(\App\Support\Busca\LimiteDeBusca::chave($this->u98));
+});
+
 it('UC-FPI-06 · devolve no máximo 20 contatos', function () {
     $marca = 'Lm'.substr(uniqid(), -6);
     foreach (range(1, 22) as $i) {

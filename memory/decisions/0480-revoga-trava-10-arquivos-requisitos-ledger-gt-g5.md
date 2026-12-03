@@ -13,7 +13,7 @@ module: Governance
 quarter: 2026-Q4
 tags: [governance, gt-g5, ledger, refutador, ci, governance-gate]
 supersedes: []
-supersedes_partially: []
+supersedes_partially: [0291-distiller-modulo-verdade-contrato-emenda-0270-f3]
 superseded_by: []
 related:
   - 0275-scorecard-sdd-canonico-10-metricas-calendario-promocoes

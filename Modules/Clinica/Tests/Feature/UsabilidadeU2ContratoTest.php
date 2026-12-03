@@ -415,10 +415,81 @@ it('U2-02 · UC-BUSCA-02 · /check-mobile (todo o ERP): só quem cadastra contat
     // O próprio contato (edição) não conta como repetido.
     expect($this->postJson('/check-mobile', ['mobile_number' => $celular, 'contact_id' => $id], $xhr)->assertOk()->json('is_mobile_exists'))->toBeFalse();
 
-    // Quem cadastra e vê contatos (o ERP de sempre): o aviso diz para quem.
+    // Quem cadastra e vê contatos (o ERP de sempre): o aviso diz para quem — também com o DDI 55.
     $entrar($this->usuarioComPermissoes(['customer.create', 'customer.view'], $this->t99));
+    foreach ([$celular, '+55 '.$formatado] as $numero) {
+        $r = $this->postJson('/check-mobile', ['mobile_number' => $numero], $xhr)->assertOk();
+        expect($r->json('is_mobile_exists'))->toBeTrue()->and((string) $r->json('msg'))->toContain($nome);
+    }
+    // Contato gravado COM o DDI ainda é achado pelo número nacional (seguimento r1).
+    $comDdi = u2Contato($this->b99, $nome.' DDI', '+55 '.substr($celular, 0, 2).' 8'.substr($celular, 3));
+    $nacional = substr($celular, 0, 2).'8'.substr($celular, 3);
+    expect((string) $this->postJson('/check-mobile', ['mobile_number' => $nacional], $xhr)->assertOk()->json('msg'))->toContain($nome.' DDI');
+    DB::table('contacts')->where('id', $comDdi)->delete();
+
+    // Seguimento r1: quem só vê os próprios (customer.view_own) também cadastra — 200, sem nomes (a tela não trava).
+    $entrar($this->usuarioComPermissoes(['customer.view_own'], $this->t99));
     $r = $this->postJson('/check-mobile', ['mobile_number' => $celular], $xhr)->assertOk();
-    expect($r->json('is_mobile_exists'))->toBeTrue()->and((string) $r->json('msg'))->toContain($nome);
+    expect($r->json('is_mobile_exists'))->toBeTrue()->and((string) $r->json('msg'))->not->toContain($nome);
+
+    // Fornecedor: supplier.create acha sem nomes; com supplier.view, com nomes.
+    $entrar($this->usuarioComPermissoes(['supplier.create'], $this->t99));
+    $r = $this->postJson('/check-mobile', ['mobile_number' => $celular], $xhr)->assertOk();
+    expect($r->json('is_mobile_exists'))->toBeTrue()->and((string) $r->json('msg'))->not->toContain($nome);
+    $entrar($this->usuarioComPermissoes(['supplier.create', 'supplier.view'], $this->t99));
+    expect((string) $this->postJson('/check-mobile', ['mobile_number' => $celular], $xhr)->assertOk()->json('msg'))->toContain($nome);
+
+    // Limite por minuto: a 3ª conferência por número completo no minuto leva 429 (a tela segue o envio).
+    config(['busca.por_minuto_com_numero' => 2]);
+    $u = $this->usuarioComPermissoes(['customer.create'], $this->t99);
+    $entrar($u);
+    $this->postJson('/check-mobile', ['mobile_number' => $celular], $xhr)->assertOk();
+    $this->postJson('/check-mobile', ['mobile_number' => $celular], $xhr)->assertOk();
+    $this->postJson('/check-mobile', ['mobile_number' => $celular], $xhr)->assertStatus(429);
+    RateLimiter::clear(LimiteDeBusca::chave($u));
+
+    // A tela trata erro (403/429/rede) como aviso: reabilita o botão e segue o envio.
+    foreach (['public/js/app.js', 'public/js/pos.js', 'public/js/purchase.js'] as $js) {
+        $fonte = (string) file_get_contents(base_path($js));
+        expect($fonte)->toContain("url: base_path + '/check-mobile',")
+            ->toContain('error: function() {')
+            ->toContain('$(form).find(\'button[type="submit"]\').removeAttr(\'disabled\');');
+        expect((bool) preg_match('#error: function\(\) \{\s*\$\(form\)[^\n]*\n\s*submit\w+\(form\);#', $fonte))->toBeTrue();
+    }
+});
+
+it('U2-02 · UC-BUSCA-01 · as buscas de contato da cobrança, do WhatsApp e do Financeiro só acham por 4 finais ou número inteiro e mascaram para quem não vê clientes', function () {
+    $celular = '489'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // número fictício de teste # pii-allowlist
+    $id = u2Contato($this->b99, 'Fixture Busca Modulos '.uniqid(), $celular);
+    $chamar = function ($u, string $q, string $qual): array {
+        $this->actingAs($u);
+        session(['user.business_id' => $this->b99, 'user.id' => $u->id]);
+        RateLimiter::clear(LimiteDeBusca::chave($u));
+        $req = \Illuminate\Http\Request::create('/busca-fixture', 'GET', ['q' => $q]);
+        $req->setUserResolver(fn () => $u);
+        $resp = match ($qual) {
+            'cobranca' => app(\Modules\RecurringBilling\Http\Controllers\RecurringBillingController::class)->searchContacts($req),
+            'whatsapp' => app(\Modules\Whatsapp\Http\Controllers\Admin\InboxController::class)->searchContacts($req),
+            'financeiro' => app(\Modules\Financeiro\Http\Controllers\UnificadoController::class)->buscarCliente($req),
+        };
+
+        return (array) $resp->getData(true)['contacts'];
+    };
+    $semVer = $this->usuarioComPermissoes(['recurringbilling.subscriptions.manage'], $this->t99);
+    $comVer = $this->usuarioComPermissoes(['recurringbilling.subscriptions.manage', 'customer.view'], $this->t99);
+
+    foreach (['cobranca', 'whatsapp', 'financeiro'] as $qual) {
+        foreach ([substr($celular, -4), $celular, '+55 '.$celular] as $q) {
+            $achou = collect($chamar($semVer, $q, $qual))->firstWhere('id', $id);
+            expect($achou)->not->toBeNull() // $qual acha "$q"
+                ->and((string) $achou['mobile'])->toBe('final '.substr($celular, -4));
+        }
+        foreach ([substr($celular, -7), substr($celular, 2, 5), substr($celular, -3)] as $q) {
+            expect(array_column($chamar($semVer, $q, $qual), 'id'))->not->toContain($id); // $qual não acha trecho "$q"
+        }
+        // Quem vê os clientes recebe o número inteiro (a tela de cobrança/WhatsApp opera com ele ou com o id).
+        expect((string) collect($chamar($comVer, $celular, $qual))->firstWhere('id', $id)['mobile'])->toBe($celular);
+    }
 });
 
 it('U2-02 · UC-BUSCA-01 · as buscas de contato dos cadastros (associado) comparam como a busca global e mascaram o celular', function () {
@@ -439,6 +510,13 @@ it('U2-02 · UC-BUSCA-01 · as buscas de contato dos cadastros (associado) compa
     }
     $um = collect($busca($celular))->firstWhere('id', $id);
     expect((string) $um['telefone'])->not->toContain(substr($celular, 2, 7));
+
+    // Limite por minuto: a 3ª busca por número completo no minuto leva 429, com a mensagem do LimiteDeBusca.
+    RateLimiter::clear(LimiteDeBusca::chave($editor));
+    config(['busca.por_minuto_com_numero' => 2]);
+    $this->getJson('/associacoes/associadas/contatos?q='.$celular)->assertOk();
+    $this->getJson('/associacoes/associadas/contatos?q='.$celular)->assertOk();
+    expect($this->getJson('/associacoes/associadas/contatos?q='.$celular)->assertStatus(429)->json('message'))->toBe(LimiteDeBusca::MENSAGEM);
     RateLimiter::clear(LimiteDeBusca::chave($editor));
 });
 

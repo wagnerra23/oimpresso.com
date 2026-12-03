@@ -76,6 +76,8 @@ beforeEach(function () {
         $table->string('landline', 191)->nullable();
         $table->string('alternate_number', 191)->nullable();
         $table->string('email', 191)->nullable();
+        // A busca compara CPF/CNPJ completo (FiltroDePessoa) — a coluna precisa existir no schema sintético.
+        $table->string('tax_number', 191)->nullable();
         $table->string('type', 191)->default('customer');
         $table->string('contact_type', 191)->nullable();
         $table->string('supplier_business_name', 191)->nullable();
@@ -174,14 +176,23 @@ it('R-WA-064-003 — searchContacts busca em name/mobile/landline/email/supplier
 
     $controller = app(InboxController::class);
 
-    // Match por mobile
-    $r1 = $controller->searchContacts(Request::create('/test', 'GET', ['q' => '912345']))->getData(true)['contacts'];
-    expect($r1)->toHaveCount(1);
-    expect($r1[0]['name'])->toBe('Cliente A');
-    // Match por landline
-    expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => '22334']))->getData(true)['contacts'])->toHaveCount(1);
-    // Match por email
-    expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => 'foo@']))->getData(true)['contacts'])->toHaveCount(1);
+    // Match por mobile: os 4 finais exatos ou o número completo (com ou sem DDI) — seguimento U2 r1.
+    foreach (['5678', '+5548912345678', '48912345678'] as $q) {
+        $r1 = $controller->searchContacts(Request::create('/test', 'GET', ['q' => $q]))->getData(true)['contacts'];
+        expect($r1)->toHaveCount(1);
+        expect($r1[0]['name'])->toBe('Cliente A');
+        // Sem customer.view o número volta só com o final.
+        expect($r1[0]['mobile'])->toBe('final 5678');
+    }
+    // Trecho do meio não acha mais (ninguém reconstrói um número por tentativas).
+    expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => '912345']))->getData(true)['contacts'])->toBe([]);
+    // Match por landline: final exato ou completo.
+    expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => '4455']))->getData(true)['contacts'])->toHaveCount(1);
+    expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => '4822334455']))->getData(true)['contacts'])->toHaveCount(1);
+    expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => '22334']))->getData(true)['contacts'])->toBe([]);
+    // Match por email: só o e-mail inteiro.
+    expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => 'foo@bar.com']))->getData(true)['contacts'])->toHaveCount(1);
+    expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => 'foo@']))->getData(true)['contacts'])->toBe([]);
     // Match por supplier_business_name
     expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => 'Acme']))->getData(true)['contacts'])->toHaveCount(1);
 });

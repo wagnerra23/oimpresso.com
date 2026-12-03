@@ -3794,8 +3794,12 @@ class ContactController extends Controller
         }
     }
 
-    /** Quem cadastra ou edita contato (a tela que chama /check-mobile antes de salvar). */
-    public const PODE_CONFERIR_CELULAR = ['customer.create', 'customer.update', 'supplier.create', 'supplier.update'];
+    /**
+     * Quem cadastra ou edita contato (a tela que chama /check-mobile antes de salvar). Seguimento r1:
+     * inclui quem só vê os próprios (`*.view_own`) — esses também cadastram; os nomes continuam só
+     * para `customer.view`/`supplier.view`. A tela trata erro (403/429/rede) como "segue o envio".
+     */
+    public const PODE_CONFERIR_CELULAR = ['customer.create', 'customer.update', 'supplier.create', 'supplier.update', 'customer.view_own', 'supplier.view_own'];
 
     /**
      * "Celular já cadastrado?" do cadastro de contato (public/js/app.js, pos.js, purchase.js).

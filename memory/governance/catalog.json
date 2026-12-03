@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1299,
-    "edges": 1742,
+    "nodes": 1301,
+    "edges": 1743,
     "by_node_type": {
       "module": 62,
       "table": 156,
-      "adr": 164,
+      "adr": 166,
       "component": 795,
       "api": 122
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 166,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 83,
+      "supersedesPartially": 84,
       "supersededBy": 31
     },
     "dangling": 0
@@ -741,6 +741,13 @@
       "exists": true
     },
     {
+      "id": "adr:0291",
+      "type": "adr",
+      "num": "0291",
+      "slug": "0291-distiller-modulo-verdade-contrato-emenda-0270-f3",
+      "exists": true
+    },
+    {
       "id": "adr:0301",
       "type": "adr",
       "num": "0301",
@@ -1200,6 +1207,13 @@
       "type": "adr",
       "num": "0472",
       "slug": "0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp",
+      "exists": true
+    },
+    {
+      "id": "adr:0480",
+      "type": "adr",
+      "num": "0480",
+      "slug": "0480-revoga-trava-10-arquivos-requisitos-ledger-gt-g5",
       "exists": true
     },
     {
@@ -11140,6 +11154,12 @@
     {
       "from": "adr:0469",
       "to": "adr:0464",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0480",
+      "to": "adr:0291",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },

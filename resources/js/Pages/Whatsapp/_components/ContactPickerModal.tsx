@@ -46,8 +46,9 @@ export default function ContactPickerModal({
   // pelo phone do cliente — caso mais comum)
   useEffect(() => {
     if (open && !query && customerPhone) {
-      // Remove + e busca pelos últimos 9 digitos (ignora DDI/DDD prefixos)
-      const cleaned = customerPhone.replace(/\D/g, '').slice(-9);
+      // Número completo, só dígitos: a busca compara o número nacional (o DDI 55 é tirado no
+      // servidor) — trecho do número não acha mais ninguém (seguimento U2 r1 · FiltroDePessoa).
+      const cleaned = customerPhone.replace(/\D/g, '');
       if (cleaned.length >= 4) setQuery(cleaned);
     }
     if (open) {

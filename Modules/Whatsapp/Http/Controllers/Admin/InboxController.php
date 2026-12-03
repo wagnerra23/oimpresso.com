@@ -983,35 +983,34 @@ class InboxController extends Controller
             return response()->json(['contacts' => []], 200);
         }
 
-        // Sanitiza query — LIKE escape ` % _ \`
-        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
-        $like = "%{$escaped}%";
+        // Seguimento U2 r1: nome/empresa por trecho; telefone (celular, fixo, alternativo) só pelos 4 finais
+        // exatos ou pelo número completo (FiltroDePessoa); e-mail só igual; busca por número conta no
+        // limite por minuto. O telefone volta inteiro só para quem vê os clientes (customer.view) — iniciar
+        // ou vincular conversa usa o ID do contato no backend, não o número da busca.
+        \App\Support\Busca\LimiteDeBusca::exigir($request->user(), $q);
+        $veInteiro = (bool) $request->user()?->can('customer.view');
+        $nomeLike = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
 
         // Filtra type=customer/supplier/both (exclui lead — ainda não é cliente).
-        // Permite buscar tanto por nome quanto por qualquer phone field (mobile,
-        // landline, alternate_number).
         $contacts = Contact::query()
-            ->where('business_id', $businessId)
-            ->whereIn('type', ['customer', 'supplier', 'both'])
-            ->where(function ($q2) use ($like) {
-                $q2->where('name', 'LIKE', $like)
-                    ->orWhere('mobile', 'LIKE', $like)
-                    ->orWhere('landline', 'LIKE', $like)
-                    ->orWhere('alternate_number', 'LIKE', $like)
-                    ->orWhere('email', 'LIKE', $like)
-                    ->orWhere('supplier_business_name', 'LIKE', $like);
+            ->where('contacts.business_id', $businessId)
+            ->whereIn('contacts.type', ['customer', 'supplier', 'both'])
+            ->where(function ($q2) use ($q, $nomeLike) {
+                \App\Support\Busca\FiltroDePessoa::aplicar($q2, $q, 'contacts', ['mobile', 'landline', 'alternate_number']);
+                $q2->orWhere('contacts.supplier_business_name', 'LIKE', $nomeLike)
+                    ->orWhere('contacts.email', $q);
             })
-            ->orderBy('name')
+            ->orderBy('contacts.name')
             ->limit(15)
-            ->get(['id', 'name', 'mobile', 'landline', 'email', 'type', 'supplier_business_name']);
+            ->get(['contacts.id', 'contacts.name', 'contacts.mobile', 'contacts.landline', 'contacts.email', 'contacts.type', 'contacts.supplier_business_name']);
 
         return response()->json([
             'contacts' => $contacts->map(fn (Contact $c) => [
                 'id' => $c->id,
                 'name' => $c->name,
-                'mobile' => $c->mobile,
-                'landline' => $c->landline,
-                'email' => $c->email,
+                'mobile' => $veInteiro ? $c->mobile : \App\Support\Busca\FiltroDePessoa::mascarar($c->mobile),
+                'landline' => $veInteiro ? $c->landline : \App\Support\Busca\FiltroDePessoa::mascarar($c->landline),
+                'email' => $veInteiro ? $c->email : null,
                 'type' => $c->type,
                 'supplier_business_name' => $c->supplier_business_name,
             ])->all(),

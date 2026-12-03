@@ -20,18 +20,23 @@ final class FiltroDePessoa
     /** Final do celular: exatamente estes dígitos. */
     public const DIGITOS_FINAL_CELULAR = 4;
 
-    /** @param  \Illuminate\Database\Eloquent\Builder<*>|\Illuminate\Database\Query\Builder  $q */
-    public static function aplicar($q, string $busca, string $tabela = 'contacts'): void
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<*>|\Illuminate\Database\Query\Builder  $q
+     * @param  list<string>  $telefones  colunas de telefone comparadas (padrão: só o celular)
+     */
+    public static function aplicar($q, string $busca, string $tabela = 'contacts', array $telefones = ['mobile']): void
     {
         $busca = trim($busca);
         $digitos = self::digitos($busca);
         $n = strlen($digitos);
-        $q->where(function ($w) use ($busca, $digitos, $n, $tabela) {
+        $q->where(function ($w) use ($busca, $digitos, $n, $tabela, $telefones) {
             $w->where($tabela.'.name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $busca).'%');
-            if ($n === self::DIGITOS_FINAL_CELULAR) {
-                $w->orWhereRaw(self::soDigitos($tabela.'.mobile').' like ?', ['%'.$digitos]);
-            } elseif (self::celularCompleto($n)) {
-                $w->orWhereRaw(self::soDigitos($tabela.'.mobile').' = ?', [$digitos]);
+            foreach ($telefones as $coluna) {
+                if ($n === self::DIGITOS_FINAL_CELULAR) {
+                    $w->orWhereRaw(self::soDigitos($tabela.'.'.$coluna).' like ?', ['%'.$digitos]);
+                } elseif (self::celularCompleto($n)) {
+                    $w->orWhereRaw(self::nacional(self::soDigitos($tabela.'.'.$coluna)).' = ?', [self::nacionalDe($digitos)]);
+                }
             }
             if (self::documentoCompleto($n)) {
                 $w->orWhereRaw(self::soDigitos($tabela.'.tax_number').' = ?', [$digitos]);
@@ -52,9 +57,34 @@ final class FiltroDePessoa
         if (! self::celularCompleto(strlen($digitos))) {
             return false;
         }
-        $q->whereRaw(self::soDigitos($tabela.'.mobile').' = ?', [$digitos]);
+        $q->whereRaw(self::nacional(self::soDigitos($tabela.'.mobile')).' = ?', [self::nacionalDe($digitos)]);
 
         return true;
+    }
+
+    /**
+     * Número ou documento para quem NÃO vê o cadastro inteiro: só "final 1234" (ou null se curto demais).
+     * Quem tem `customer.view` pode receber o valor inteiro — decisão de quem chama.
+     */
+    public static function mascarar(?string $valor, int $n = self::DIGITOS_FINAL_CELULAR): ?string
+    {
+        $f = self::final($valor, $n);
+
+        return $f !== null ? 'final '.$f : null;
+    }
+
+    /** Número nacional canônico: tira o DDI 55 de um número de 12 ou 13 dígitos ("5548999990000" → "48999990000"). */
+    private static function nacionalDe(string $digitos): string
+    {
+        $n = strlen($digitos);
+
+        return ($n === 12 || $n === 13) && str_starts_with($digitos, '55') ? substr($digitos, 2) : $digitos;
+    }
+
+    /** O mesmo do {@see nacionalDe} em SQL (SUBSTR/LENGTH valem em MySQL e SQLite). */
+    private static function nacional(string $expr): string
+    {
+        return "(CASE WHEN LENGTH({$expr}) IN (12, 13) AND SUBSTR({$expr}, 1, 2) = '55' THEN SUBSTR({$expr}, 3) ELSE {$expr} END)";
     }
 
     /** A busca traz um número que COMPARA (4 últimos, celular completo ou CPF/CNPJ completo)? Só estas contam no limite. */
