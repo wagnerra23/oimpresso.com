@@ -1,6 +1,8 @@
 // Matriz prova × quesito e lacunas do caso do escritório (US-JURIDICO-017/018 · ADR 0468). A ligação é só
 // inclusão: mudar a força grava outra linha, e a tela mostra a última de cada par. Sem prova, a ação é enviar prova.
-import { Link, useForm } from '@inertiajs/react';
+// Sugestão da IA (quando a empresa liga a flag) é RASCUNHO: aparece marcada, não conta na situação nem na completude,
+// e só vira ligação com o aceite do advogado (que grava quem e quando).
+import { Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
@@ -13,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { fmtDataBr } from '@/Lib/datetime-br';
+import { LacunasDoCaso, type CalculoDeLacunas } from './LacunasDoCaso';
 
 export interface ProvaLigada {
   prova_id: number;
@@ -36,6 +39,25 @@ export interface ProvaDoCaso {
   titulo: string;
   tipo: string;
   data: string | null;
+}
+
+/** Rascunho de ligação sugerido pela IA, ainda sem decisão do advogado. */
+export interface SugestaoPendente {
+  id: number;
+  prova_id: number;
+  quesito_id: number;
+  forca: 'forte' | 'parcial';
+  motivo: string | null;
+}
+
+/** Completude do mesmo conjunto de provas em cada benefício pretendido. */
+export interface CompletudeDoBeneficio {
+  beneficio: string;
+  rotulo: string;
+  alvo: boolean;
+  quesitos: number;
+  fortes: number;
+  completude: number | null;
 }
 
 export interface OpcaoForca {
@@ -133,8 +155,89 @@ function SemProvas({ casoId }: { casoId: number }) {
   );
 }
 
-export function Matriz({ casoId, matriz, provas, forcas }: { casoId: number; matriz: LinhaDaMatriz[]; provas: ProvaDoCaso[]; forcas: OpcaoForca[] }) {
+const AVISO_IA = 'Sugestões automáticas são rascunho até a revisão do advogado: não entram na completude nem no dossiê.';
+
+function SugestoesDoQuesito({ casoId, sugestoes, provas }: { casoId: number; sugestoes: SugestaoPendente[]; provas: ProvaDoCaso[] }) {
+  const decidir = (s: SugestaoPendente, acao: 'aceitar' | 'descartar') =>
+    router.post(`/juridico/escritorio/casos/${casoId}/matriz/sugestoes/${s.id}/${acao}`, {}, { preserveScroll: true });
+
+  return (
+    <Stack gap={1} asChild>
+      <ul>
+        {sugestoes.map((s) => (
+          <li key={s.id} className="rounded-md border border-dashed border-border p-2" data-sugestao="rascunho">
+            <Inline gap={1} align="center" wrap>
+              <Badge variant="outline">Rascunho</Badge>
+              <span className="text-xs">
+                {provas.find((p) => p.id === s.prova_id)?.titulo ?? 'Prova'} · {s.forca === 'forte' ? 'forte' : 'parcial'}
+              </span>
+            </Inline>
+            {s.motivo && <p className="mt-1 text-xs text-muted-foreground">{s.motivo}</p>}
+            <Inline gap={1} className="mt-1">
+              <Button size="sm" variant="outline" onClick={() => decidir(s, 'aceitar')}>
+                Aceitar
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => decidir(s, 'descartar')}>
+                Descartar
+              </Button>
+            </Inline>
+          </li>
+        ))}
+      </ul>
+    </Stack>
+  );
+}
+
+function CompletudePorBeneficio({ itens }: { itens: CompletudeDoBeneficio[] }) {
+  return (
+    <div className="rounded-lg border border-border bg-card p-3" data-contract="completude-por-beneficio">
+      <p className="mb-2 text-sm font-medium">Completude por benefício</p>
+      <Stack gap={1} asChild>
+        <ul>
+          {itens.map((b) => (
+            <li key={b.beneficio}>
+              <Inline gap={2} align="center" justify="between">
+                <span className="text-sm">
+                  {b.rotulo}
+                  {b.alvo && (
+                    <Badge variant="secondary" className="ml-2">
+                      Pretendido
+                    </Badge>
+                  )}
+                </span>
+                <span className="text-sm tabular-nums text-muted-foreground">
+                  {b.completude === null ? 'Sem quesitos' : `${b.completude}% · ${b.fortes} de ${b.quesitos}`}
+                </span>
+              </Inline>
+            </li>
+          ))}
+        </ul>
+      </Stack>
+    </div>
+  );
+}
+
+export function Matriz({
+  casoId,
+  matriz,
+  provas,
+  forcas,
+  sugestoes = [],
+  iaLigada = false,
+  completudePorBeneficio,
+}: {
+  casoId: number;
+  matriz: LinhaDaMatriz[];
+  provas: ProvaDoCaso[];
+  forcas: OpcaoForca[];
+  sugestoes?: SugestaoPendente[];
+  iaLigada?: boolean;
+  completudePorBeneficio?: CompletudeDoBeneficio[];
+}) {
   const [ligando, setLigando] = useState<LinhaDaMatriz | null>(null);
+  const [pedindo, setPedindo] = useState(false);
+  const pedirSugestoes = () =>
+    router.post(`/juridico/escritorio/casos/${casoId}/matriz/sugestoes`, {}, { preserveScroll: true, onStart: () => setPedindo(true), onFinish: () => setPedindo(false) });
 
   if (matriz.length === 0) return <SemQuesitos />;
 
@@ -164,6 +267,19 @@ export function Matriz({ casoId, matriz, provas, forcas }: { casoId: number; mat
           </Inline>
         ),
     },
+    ...(sugestoes.length > 0
+      ? [
+          {
+            id: 'sugestoes',
+            accessorFn: (q: LinhaDaMatriz) => sugestoes.filter((x) => x.quesito_id === q.id).length,
+            header: 'Sugestão da IA',
+            cell: ({ row: { original: q } }: { row: { original: LinhaDaMatriz } }) => {
+              const doQuesito = sugestoes.filter((x) => x.quesito_id === q.id);
+              return doQuesito.length === 0 ? <span className="text-muted-foreground">—</span> : <SugestoesDoQuesito casoId={casoId} sugestoes={doQuesito} provas={provas} />;
+            },
+          } as ColumnDef<LinhaDaMatriz, unknown>,
+        ]
+      : []),
     {
       id: 'acao',
       accessorFn: (q) => q.id,
@@ -180,14 +296,25 @@ export function Matriz({ casoId, matriz, provas, forcas }: { casoId: number; mat
     <Stack gap={3}>
       {provas.length === 0 && <SemProvas casoId={casoId} />}
       <p className="text-xs text-muted-foreground">{AVISO_GUIA}</p>
+      {iaLigada && (
+        <Inline gap={2} align="center" justify="between" wrap>
+          <p className="text-xs text-muted-foreground">{AVISO_IA}</p>
+          <Button size="sm" variant="outline" disabled={pedindo || provas.length === 0} onClick={pedirSugestoes}>
+            Sugerir ligações
+          </Button>
+        </Inline>
+      )}
+      {completudePorBeneficio && completudePorBeneficio.length > 0 && <CompletudePorBeneficio itens={completudePorBeneficio} />}
       <DataTable<LinhaDaMatriz> columns={colunas} data={matriz} caption="Matriz prova × quesito" rowKey={(q) => q.id} />
       {ligando && <LigarProva casoId={casoId} quesito={ligando} provas={provas} forcas={forcas} onClose={() => setLigando(null)} />}
     </Stack>
   );
 }
 
-export function Lacunas({ casoId, matriz }: { casoId: number; matriz: LinhaDaMatriz[] }) {
+export function Lacunas({ casoId, matriz, calculo }: { casoId: number; matriz: LinhaDaMatriz[]; calculo?: CalculoDeLacunas }) {
   if (matriz.length === 0) return <SemQuesitos />;
+  // Com o cálculo da US-JURIDICO-018 (lacunas por benefício + pedidos), a aba usa a tela de lacunas completa.
+  if (calculo) return <LacunasDoCaso casoId={casoId} calculo={calculo} />;
   const abertas = matriz.filter((q) => q.situacao !== 'forte');
   if (abertas.length === 0) {
     return <EmptyState title="Nenhuma lacuna" description="Todos os quesitos do benefício têm prova forte ligada." />;
