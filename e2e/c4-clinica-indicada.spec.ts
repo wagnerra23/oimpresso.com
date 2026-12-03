@@ -25,6 +25,8 @@ async function semRolagemLateral(page: Page): Promise<void> {
 }
 
 test('C4-08 · UC-AMPROF-06 · UC-CLINPAC-06 · paciente convida pelo celular, profissional aceita, registra o 1º atendimento e o paciente vê a etapa', async ({ page, browser }) => {
+  // Dois aparelhos e uma empresa nascendo no meio: mais que os 30 s padrão.
+  test.setTimeout(90_000);
   const { token, pin } = fixture!;
   const sufixo = Date.now().toString(36);
 

@@ -40,6 +40,10 @@ class VisregClinicaC4Seeder extends Seeder
             throw new RuntimeException(static::class.': biz=1 ausente — rode o VisregTenantSeeder antes.');
         }
 
+        // A clínica nasce pelo cadastro padrão de empresa, que dá ao papel Caixa estas permissões.
+        foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $p) {
+            \Spatie\Permission\Models\Permission::findOrCreate($p, 'web');
+        }
         foreach (['clinica', 'nucleopaciente', 'linhacuidado', 'associacoes'] as $modulo) {
             if (! DB::table('system')->where('key', $modulo.'_version')->exists()) {
                 DB::table('system')->insert(['key' => $modulo.'_version', 'value' => '0.1.0']);
