@@ -81,6 +81,9 @@ it('CU-DEV-07 · quem só tem access_own_sell_return recebe NEGATIVA (não erro 
         'surname' => 'Sr', 'first_name' => 'Alheio', 'email' => 'alheio.dev'.substr((string) microtime(true), -6).'@teste.local',
         'password' => bcrypt('secret-de-teste'), 'username' => 'alheio'.substr((string) microtime(true), -6),
         'business_id' => $this->biz, 'status' => 'active',
+        // Usuário de verdade: sem estes dois o CheckUserLogin do grupo web devolve 403 antes do
+        // controller (era o 403 do "controle positivo" que mantinha este arquivo em quarentena).
+        'user_type' => 'user', 'allow_login' => 1,
     ]);
     \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'access_own_sell_return', 'guard_name' => 'web']);
     $alheio->givePermissionTo('access_own_sell_return');
