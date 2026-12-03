@@ -41,7 +41,7 @@ export default function PlataformaClientes({ busca, clientes, total, pagina, pag
         <form onSubmit={buscar} role="search" aria-label="Buscar cliente">
           <Inline gap={2} align="end" wrap>
             <Stack gap={1} className="w-full max-w-md">
-              <Label htmlFor="busca-cliente" className="text-base">Nome da empresa</Label>
+              <Label variant="shadcn" htmlFor="busca-cliente" className="text-base">Nome da empresa</Label>
               <Input id="busca-cliente" className="h-11 text-base" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: Associação de Joinville" />
             </Stack>
             <Button type="submit" className="min-h-11"><Search className="size-4" aria-hidden="true" /> Buscar</Button>

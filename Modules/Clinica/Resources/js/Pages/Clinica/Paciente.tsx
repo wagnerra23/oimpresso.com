@@ -130,13 +130,13 @@ export default function ClinicaPaciente({ paciente, atendimentos: iniciais, comp
             <form onSubmit={registrar} className="mt-2 flex flex-col gap-3">
               {escrita.supervisionado && <p className="text-muted-foreground">Você está supervisionado: o registro vale depois do aceite do supervisor.</p>}
               <div>
-                <Label htmlFor="evolucao" className="text-base">Como foi o atendimento</Label>
+                <Label variant="shadcn" htmlFor="evolucao" className="text-base">Como foi o atendimento</Label>
                 <Textarea id="evolucao" rows={5} className="text-base md:text-base" value={evolucao} aria-describedby="rascunho-estado"
                   onChange={(e) => { tocado.current = true; setEvolucao(e.target.value); }} />
               </div>
               {escrita.nota_privada && (
                 <div>
-                  <Label htmlFor="nota" className="text-base">Nota privada (só você lê)</Label>
+                  <Label variant="shadcn" htmlFor="nota" className="text-base">Nota privada (só você lê)</Label>
                   <Textarea id="nota" rows={3} className="text-base md:text-base" value={nota} onChange={(e) => { tocado.current = true; setNota(e.target.value); }} />
                 </div>
               )}

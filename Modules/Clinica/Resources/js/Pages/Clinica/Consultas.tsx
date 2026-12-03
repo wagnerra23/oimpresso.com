@@ -87,7 +87,7 @@ function MarcarConsulta({ dia, profissionais, pacientes, inicial, onMarcada, onF
       </div>
       <form onSubmit={enviar} className="mt-2 flex flex-col gap-4" noValidate>
         <div>
-          <Label htmlFor="consulta-paciente" className="text-base">Paciente</Label>
+          <Label variant="shadcn" htmlFor="consulta-paciente" className="text-base">Paciente</Label>
           {escolhido ? (
             <div className="mt-1 flex min-h-11 items-center justify-between gap-2 rounded-md border border-border px-3" data-contract="paciente-escolhido">
               <span className="flex items-center gap-2 font-medium"><UserRound className="size-4" aria-hidden="true" /> {escolhido.nome}</span>
@@ -121,13 +121,13 @@ function MarcarConsulta({ dia, profissionais, pacientes, inicial, onMarcada, onF
 
         {novo && (
           <div>
-            <Label htmlFor="consulta-celular" className="text-base">Celular do paciente (opcional)</Label>
+            <Label variant="shadcn" htmlFor="consulta-celular" className="text-base">Celular do paciente (opcional)</Label>
             <PhoneInput id="consulta-celular" variant="shadcn" className={`mt-1 ${CAMPO}`} value={celular} onValueChange={({ digits }) => setCelular(digits)} />
           </div>
         )}
 
         <div>
-          <Label htmlFor="consulta-profissional" className="text-base">Quem atende</Label>
+          <Label variant="shadcn" htmlFor="consulta-profissional" className="text-base">Quem atende</Label>
           <Select value={prof} onValueChange={setProf}>
             <SelectTrigger id="consulta-profissional" variant="shadcn" className={`mt-1 ${GATILHO}`}><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -141,17 +141,17 @@ function MarcarConsulta({ dia, profissionais, pacientes, inicial, onMarcada, onF
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label htmlFor="consulta-dia" className="text-base">Dia</Label>
+            <Label variant="shadcn" htmlFor="consulta-dia" className="text-base">Dia</Label>
             <Input id="consulta-dia" type="date" variant="shadcn" className={`mt-1 ${CAMPO}`} value={data} onChange={(e) => setData(e.target.value)} />
           </div>
           <div>
-            <Label htmlFor="consulta-hora" className="text-base">Hora</Label>
+            <Label variant="shadcn" htmlFor="consulta-hora" className="text-base">Hora</Label>
             <Input id="consulta-hora" type="time" step={300} variant="shadcn" className={`mt-1 ${CAMPO}`} value={hora} onChange={(e) => setHora(e.target.value)} />
           </div>
         </div>
 
         <div>
-          <Label htmlFor="consulta-duracao" className="text-base">Duração</Label>
+          <Label variant="shadcn" htmlFor="consulta-duracao" className="text-base">Duração</Label>
           <Select value={duracao} onValueChange={setDuracao}>
             <SelectTrigger id="consulta-duracao" variant="shadcn" className={`mt-1 ${GATILHO}`}><SelectValue /></SelectTrigger>
             <SelectContent>

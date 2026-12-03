@@ -38,7 +38,7 @@ export default function ClinicaPacientes({ busca, pacientes, pode }: Props) {
       />
       <Stack gap={4} className="mx-auto w-full max-w-2xl p-4 text-base" data-u2-corpo="">
         <form onSubmit={buscar} role="search" aria-label="Buscar paciente">
-          <Label htmlFor="busca-paciente" className="text-base">Nome, CPF ou telefone</Label>
+          <Label variant="shadcn" htmlFor="busca-paciente" className="text-base">Nome, CPF ou telefone</Label>
           <div className="mt-1 flex gap-2">
             <Input id="busca-paciente" variant="shadcn" className={CAMPO} value={texto} onChange={(e) => setTexto(e.target.value)} inputMode="search" autoComplete="off" />
             <Button type="submit" className={BOTAO}><Search className="size-4" aria-hidden="true" /> Buscar</Button>

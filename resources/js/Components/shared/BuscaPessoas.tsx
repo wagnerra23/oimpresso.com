@@ -64,7 +64,7 @@ export default function BuscaPessoas({ open, onOpenChange }: { open: boolean; on
           <DialogTitle>Buscar pessoa</DialogTitle>
           <DialogDescription>Nome, CPF ou telefone. Só aparece quem você pode ver.</DialogDescription>
         </DialogHeader>
-        <Command shouldFilter={false} label="Buscar pessoa">
+        <Command shouldFilter={false} label="Nome, CPF ou telefone">
           <CommandInput
             value={texto}
             onValueChange={setTexto}

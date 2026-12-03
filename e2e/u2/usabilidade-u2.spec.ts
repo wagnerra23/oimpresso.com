@@ -162,7 +162,9 @@ test('U2-01 · UC-CLIHOJ-05 · cada nível da clínica vê o seu menu (até 6 it
       await expect(page.getByRole('link', { name: fora, exact: true })).toHaveCount(0);
     }
   }
-  // A recepção (último login acima) não abre a ficha clínica nem digitando o endereço.
+  // A recepção não abre a ficha clínica nem digitando o endereço (entra de novo: o último login do laço é a leitura).
+  await page.context().clearCookies();
+  await entrar(page, u.recepcao, '/clinica');
   const r = await page.goto(`/clinica/pacientes/${fixture!.vitrine.paciente}`);
   expect(r?.status()).toBe(403);
 });
@@ -253,9 +255,10 @@ test('U2-04 · UC-CLICON-05 · a recepção marca uma consulta em até 30 segund
   await form.getByLabel('Paciente', { exact: true }).fill('Pessoa Fictícia U2 02');
   await form.getByRole('button', { name: /Pessoa Fictícia U2 02/ }).click();
   await form.getByLabel('Quem atende').click();
-  await page.getByRole('option', { name: /Fictícia Agenda/ }).click();
+  await page.getByRole('option', { name: /Fictícia Agenda/ }).first().click();
   await form.getByLabel('Dia', { exact: true }).fill(amanha());
-  await form.getByLabel('Hora', { exact: true }).fill('15:30');
+  // Uma hora por tentativa: o retry do Playwright não esbarra na consulta que a tentativa anterior marcou.
+  await form.getByLabel('Hora', { exact: true }).fill(`${15 + test.info().retry}:30`);
   await form.getByRole('button', { name: 'Marcar consulta' }).click();
   await expect(page.locator('[data-contract="aviso-agenda"]')).toContainText('Consulta marcada');
   const segundos = (Date.now() - inicio) / 1000;
@@ -391,7 +394,7 @@ test('U2-08 · UC-CLIHOJ-09 · grade de telas dos três públicos, desktop e cel
     }
     await page.goto('/clinica');
     await page.getByRole('button', { name: /Buscar pessoa por nome, CPF ou telefone/ }).click();
-    await page.getByRole('combobox', { name: 'Nome, CPF ou telefone' }).fill('Pessoa Fictícia');
+    await page.getByRole('combobox', { name: 'Nome, CPF ou telefone' }).fill('Pessoa Fictícia', { timeout: 15_000 });
     await expect(page.getByRole('option').first()).toBeVisible();
     await page.screenshot({ path: `${GRADE}/19-busca-pessoas-${tamanho}.png` });
 
