@@ -281,3 +281,21 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('{id}/cadastro-pelo-link', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'cartaz'])->whereNumber('id')->name('cadastro-link');
         Route::post('{id}/cadastro-pelo-link/trocar', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'trocar'])->whereNumber('id')->name('cadastro-link.trocar');
     });
+
+/*
+ * ── atividades e relatórios da associação (US-ASSOC-035 · US-ASSOC-036) ──
+ * Canvas AssocAtividades, AssocRelatorioAtividades e AssocRelatorios. Mesmo portão das telas (pacote +
+ * `associacoes.access`); o alcance D4 é aplicado no controller e gravar exige `associacoes.editar`.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::get('atividades', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'index'])->name('atividades');
+        Route::post('atividades', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'store'])->name('atividades.store');
+        Route::get('atividades/relatorio', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'relatorio'])->name('atividades.relatorio');
+        Route::post('atividades/relatorio', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'guardarRelatorio'])->name('atividades.relatorio.guardar');
+        Route::put('atividades/{atividade}', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'update'])->whereNumber('atividade')->name('atividades.update');
+        Route::post('atividades/{atividade}/lista', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'lista'])->whereNumber('atividade')->name('atividades.lista');
+        Route::get('relatorios', [\Modules\Associacoes\Http\Controllers\RelatoriosController::class, 'index'])->name('relatorios');
+    });

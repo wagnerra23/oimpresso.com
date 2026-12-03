@@ -100,7 +100,14 @@ class PacienteDossieController extends Controller
                 array_keys(PedidoDeCarteirinha::ETAPAS),
                 PedidoDeCarteirinha::ETAPAS,
             ),
-            'documentos' => DossieDoPaciente::documentos($carteirinha['etapa'] ?? null),
+            'documentos' => $docs = DossieDoPaciente::documentos($carteirinha['etapa'] ?? null),
+            // US-ASSOC-037 (canvas AssocAssociadaDocs): "Pedir documentos que faltam" — mensagem e link
+            // wa.me prontos, só com WhatsApp autorizado pela associada. O sistema não envia.
+            'pedido_documentos' => DossieDoPaciente::pedidoDeDocumentos(
+                (string) $contato?->getAttribute('name'),
+                $docs,
+                (bool) ($autorizacoes[Consentimentos::WHATSAPP] ?? false),
+            ),
             'direitos' => DossieDoPaciente::direitos(
                 $this->leis->daAssociacao(BibliotecaDeLeis::empresaCentral() ?? $biz, $cidade, $uf)
             ),
