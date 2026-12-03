@@ -65,7 +65,7 @@ lente: [construir]
 | Repair | [BRIEFING](../requisitos/Repair/BRIEFING.md) | 2026-10-27 |
 | ServicoSocial | [BRIEFING](../requisitos/ServicoSocial/BRIEFING.md) | 2026-12-03 |
 | Spreadsheet | [BRIEFING](../requisitos/Spreadsheet/BRIEFING.md) | 2026-10-13 |
-| Superadmin | [BRIEFING](../requisitos/Superadmin/BRIEFING.md) | 2026-11-18 |
+| Superadmin | [BRIEFING](../requisitos/Superadmin/BRIEFING.md) | 2026-12-03 |
 | TerapiaOcupacional | [BRIEFING](../requisitos/TerapiaOcupacional/BRIEFING.md) | 2026-12-03 |
 | Vestuario | [BRIEFING](../requisitos/Vestuario/BRIEFING.md) | 2026-11-12 |
 | VozDoCliente | [BRIEFING](../requisitos/VozDoCliente/BRIEFING.md) | 2026-10-28 |
@@ -163,8 +163,8 @@ lente: [construir]
 
 ## Decisões (ADRs)
 
-- **484** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
-- Por status: aceito: 408 · proposto: 34 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
+- **486** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
+- Por status: aceito: 408 · proposto: 36 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
 - **6** reversões de rota (ADR com `supersedes:`).
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)
@@ -445,14 +445,14 @@ lente: [construir]
 
 ## Rastro
 
-- **639** handoffs · **834** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **639** handoffs · **835** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
   - `2026-12-03-refutacao-gt-g5-lote-11852-r3`
   - `2026-12-03-refutacao-gt-g5-lote-11852-r2`
   - `2026-12-03-refutacao-gt-g5-lote-11852-r1`
   - `2026-12-03-refutacao-gt-g5-lote-11847-r2`
   - `2026-12-03-refutacao-gt-g5-lote-11847-r1`
-  - `2026-12-03-refutacao-gt-g5-lote-11838-r4`
+  - `2026-12-03-refutacao-gt-g5-lote-11839-r1`
 
 ---
 _Gerado por `scripts/governance/system-map.mjs` · 2026-12-03 · deriva das fontes canônicas, não as substitui._

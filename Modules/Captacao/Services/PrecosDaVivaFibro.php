@@ -25,7 +25,8 @@ final class PrecosDaVivaFibro implements TabelaDePrecosAprovada
 
         return array_map(
             static fn (string $p) => ['plano' => $p, 'rotulo' => self::ROTULOS[$p]],
-            array_keys(\Modules\Associacoes\Services\CobrancaVivaFibro::PRECOS),
+            // A tabela aprovada mora em config('vivafibro.planos') (ADR 0476 · C1-04); a cobrança lê de lá.
+            array_values(array_filter(array_keys((array) config('vivafibro.planos', [])), static fn ($p) => isset(self::ROTULOS[$p]))),
         );
     }
 

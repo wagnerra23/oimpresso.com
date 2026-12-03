@@ -122,6 +122,7 @@ class Usuario360Controller extends Controller
         ]);
 
         $byUserId = (int) auth()->id();
+        $this->registrarAcessoAlheio($id);
 
         try {
             $lockoutId = $this->lockout->lock($id, (string) $request->input('reason'), $byUserId);
@@ -141,6 +142,7 @@ class Usuario360Controller extends Controller
     {
         $byUserId = (int) auth()->id();
         $note = (string) $request->input('note', '');
+        $this->registrarAcessoAlheio($id);
 
         try {
             $this->lockout->unlock($id, $byUserId, $note ?: null);
@@ -151,6 +153,17 @@ class Usuario360Controller extends Controller
         $this->registrarEvento($request, $id, 'usuario360_destrancado');
 
         return back()->with('status', 'Usuário destrancado.');
+    }
+
+    /** PR C1: trancar/destrancar usuário de outra empresa fica no painel de acessos. */
+    private function registrarAcessoAlheio(int $id): void
+    {
+        $alvo = \App\User::find($id);
+        if ($alvo !== null) {
+            app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
+                auth()->user(), (int) $alvo->business_id, \App\Services\Support\SupportAuditService::ACTION_ALTEROU_USUARIO, (int) $alvo->id,
+            );
+        }
     }
 
     /**

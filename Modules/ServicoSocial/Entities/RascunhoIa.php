@@ -2,6 +2,7 @@
 
 namespace Modules\ServicoSocial\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
@@ -39,7 +40,13 @@ class RascunhoIa extends Model
 
     protected $fillable = ['business_id', 'laudo_id', 'secao_id', 'texto', 'texto_anterior', 'fontes', 'modelo', 'situacao', 'gerado_por', 'revisado_por', 'revisado_em'];
 
-    protected $casts = ['fontes' => 'array', 'revisado_em' => 'datetime'];
+    protected $casts = [
+        // Texto clínico cifrado em repouso (ADR 0473 · C1-09): o rascunho e o texto do profissional guardado.
+        'texto' => CifradoEmRepouso::class,
+        'texto_anterior' => CifradoEmRepouso::class,
+        'fontes' => 'array',
+        'revisado_em' => 'datetime',
+    ];
 
     protected static function booted(): void
     {

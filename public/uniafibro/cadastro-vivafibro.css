@@ -1,0 +1,15 @@
+/* Tela "Criar conta" VivaFibro (PR C1). Complementa login-vivafibro.css; usa as mesmas variáveis. */
+.vfc-caixa{max-width:520px}
+.vfc-grupo{border:0;margin:0 0 20px;padding:0}
+.vfc-grupo legend{font-weight:700;font-size:15px;margin-bottom:10px}
+.vfc-dupla{display:grid;grid-template-columns:1fr 96px;gap:12px}
+.vfc-planos{display:grid;gap:10px}
+.vfc-plano{position:relative;display:grid;gap:2px;border:1.5px solid rgba(0,0,0,.14);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:52px}
+.vfc-plano[data-ativo]{border-color:currentColor;box-shadow:0 0 0 1px currentColor inset}
+.vfc-plano .vfc-radio{position:absolute;top:14px;right:14px}
+.vfc-plano small{opacity:.75;font-size:12px}
+.vfc-ciclo{display:flex;gap:18px;margin:12px 0 4px;flex-wrap:wrap}
+.vfc-ciclo label{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.vfc-nota{font-size:13px;opacity:.8;margin:6px 0 0}
+.vfc-aceite{align-items:flex-start;margin-bottom:8px}
+@media (max-width:480px){.vfc-dupla{grid-template-columns:1fr 80px}}

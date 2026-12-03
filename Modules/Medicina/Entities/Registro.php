@@ -2,6 +2,7 @@
 
 namespace Modules\Medicina\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -58,6 +59,12 @@ class Registro extends Model
     ];
 
     protected $casts = [
+        // Campo clínico cifrado em repouso (ADR 0473 · C1-09).
+        'subjetivo' => CifradoEmRepouso::class,
+        'objetivo' => CifradoEmRepouso::class,
+        'avaliacao' => CifradoEmRepouso::class,
+        'conduta' => CifradoEmRepouso::class,
+        'adendo' => CifradoEmRepouso::class,
         'plano_id' => 'integer',
         'paciente_id' => 'integer',
         'medico_id' => 'integer',

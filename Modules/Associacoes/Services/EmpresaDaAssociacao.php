@@ -88,6 +88,12 @@ class EmpresaDaAssociacao
             : $alvo->filter(fn ($l) => $cnpj !== '' && preg_replace('/\D/', '', (string) $l->cnpj) === $cnpj)->pluck('id');
         if ($ids->isNotEmpty()) {
             DB::table('assoc_associacoes')->whereIn('id', $ids)->update(['plano' => $plano, 'updated_at' => now()]);
+            // PR C1: plano mudado na empresa da associação (outra empresa) fica no painel de acessos.
+            if (($quem = auth()->user()) instanceof \App\User) {
+                app(\App\Services\Support\SupportAuditService::class)->recordAlteracaoAlheia(
+                    $quem, (int) $a->empresa_id, \App\Services\Support\SupportAuditService::ACTION_ALTEROU_ASSINATURA,
+                );
+            }
         }
     }
 

@@ -267,7 +267,14 @@ it('dois sites: uniafibro.com.br é o institucional e vivafibro.com.br o comerci
     $uni = $this->get('http://uniafibro.com.br/')->assertOk();
     expect($uni->baseResponse->getFile()->getRealPath())->toBe(realpath(resource_path('uniafibro/home.html')));
     $viva = $this->get('http://vivafibro.com.br/')->assertOk();
-    expect($viva->baseResponse->getFile()->getRealPath())->toBe(realpath(resource_path('vivafibro/home.html')));
+    // o comercial sai do vivafibro/home.html com os preços da config (C1-04): nenhum marcador sobra
+    expect($viva->getContent())->toContain('Você no centro.')
+        ->toContain('R$ '.\App\Services\VivaFibro\Planos::mensal('associacao', 0).'<span')
+        ->toContain('até '.\App\Services\VivaFibro\Planos::faixas()[0].' ativos')
+        ->toContain(config('vivafibro.trial_dias').' dias grátis')
+        ->toContain('Acima de '.last(\App\Services\VivaFibro\Planos::faixas()).' associados')
+        ->toContain('você paga '.\App\Services\VivaFibro\Planos::meses('anual').' meses')
+        ->not->toContain('{{vf:');
 });
 
 it('a página do comercial é a landing do manual, com a marca VivaFibro e sem terceiros', function () {

@@ -226,7 +226,8 @@ it('E1-04 · UC-SSL-09 · descartar o rascunho em revisão tira o texto da IA da
         ->and(RascunhoIa::query()->whereKey($r->id)->value('situacao'))->toBe('descartado');
     // O que se assina é só o texto do profissional.
     $this->from($this->base)->post("{$this->base}/secoes/{$id}/assinatura", ['assinatura' => Icp::assinar(($this->secao)('fisioterapeuta')['documento'])])->assertSessionHasNoErrors();
-    expect(DB::table('ss_laudo_secoes')->where('id', $id)->value('texto'))->toBe($meu);
+    // ss_laudo_secoes.texto é cifrado em repouso (ADR 0473): lê pelo Model, que decifra.
+    expect(\Modules\ServicoSocial\Entities\Secao::withoutGlobalScopes()->whereKey($id)->value('texto'))->toBe($meu); // SUPERADMIN: teste lê a própria fixture
 
     // Sem texto antes: usar → descartar deixa a seção vazia, e assinar dá erro (nada assinado).
     ($this->como)($this->psi);

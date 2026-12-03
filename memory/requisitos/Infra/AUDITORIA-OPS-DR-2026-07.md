@@ -109,9 +109,9 @@ O drill restaurou o **clone anonimizado** de staging (mesmo volume/schema, sem P
 spatie real de prod — de propósito: mover o dump de 629MB com PII real pro CT100 pra um drill não se
 justifica sem decisão do Wagner sobre manuseio de PII. A **validade estrutural** do zip de prod foi
 confirmada (`unzip -l` mostra o db-dump íntegro dentro), mas o drill **ponta-a-ponta prod-zip → restore**
-fica como gap honesto (ver §4, DR-04). O RTO medido (~2min do banco) é representativo; o RTO real de
-prod soma o tempo de **obter** o backup + **provisionar** o ambiente — hoje não medido porque não há
-runbook de restore.
+fica como gap honesto (ver §5, DR-05). O RTO medido (~2min do banco) é representativo; o RTO real de
+prod soma o tempo de **obter** o backup + **provisionar** o ambiente — hoje não medido; runbook de restore
+em RUNBOOK-backup-restauracao.md (ainda não validado ponta a ponta).
 
 ---
 

@@ -26,25 +26,25 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1301,
-    "edges": 1743,
+    "nodes": 1305,
+    "edges": 1750,
     "by_node_type": {
       "module": 62,
       "table": 156,
       "adr": 166,
-      "component": 795,
-      "api": 122
+      "component": 798,
+      "api": 123
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 126,
+      "providesApi": 127,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 797,
-      "dependsOn": 209,
-      "delegatesTo": 166,
+      "hasComponent": 800,
+      "dependsOn": 211,
+      "delegatesTo": 167,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 84,
@@ -1483,6 +1483,14 @@
       ]
     },
     {
+      "id": "api:/cadastro/vivafibro",
+      "type": "api",
+      "prefix": "/cadastro/vivafibro",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
       "id": "api:/captacao/aportes",
       "type": "api",
       "prefix": "/captacao/aportes",
@@ -2400,11 +2408,25 @@
       "desc": "cadastro em 30 s pelo link/QR da associação e o cartaz com QR (E1-01 · ADR 0478)"
     },
     {
+      "id": "component:Associacoes/CadastroVivaFibro + CadastroVivaFibroController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CadastroVivaFibro + CadastroVivaFibroController",
+      "desc": "a associação cria a conta sozinha em /cadastro/vivafibro: ficha na empresa vendedora, empresa pelo EmpresaDaAssociacao, aceites versionados (vivafibro_aceites) e assinatura em teste — ADR 0476, US-ASSOC-033"
+    },
+    {
       "id": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
       "type": "component",
       "module": "Associacoes",
       "name": "CarteirinhaController + PedidoDeCarteirinha",
       "desc": "a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite — US-ASSOC-019, US-ASSOC-027"
+    },
+    {
+      "id": "component:Associacoes/CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
+      "desc": "fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\\\Services\\\\VivaFibro\\\\Planos — ADR 0476"
     },
     {
       "id": "component:Associacoes/Consentimentos",
@@ -2440,6 +2462,13 @@
       "module": "Associacoes",
       "name": "DossieController",
       "desc": "dossiê da associação (leis, verbas, documentos, projetos e a parte interna) — US-ASSOC-015/016"
+    },
+    {
+      "id": "component:Associacoes/EmitirNfseDaMensalidadeVivaFibro",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "EmitirNfseDaMensalidadeVivaFibro",
+      "desc": "InvoicePaid de assinatura VivaFibro despacha a NFS-e (uma por fatura) — ADR 0476"
     },
     {
       "id": "component:Associacoes/EmpresaDaAssociacao",
@@ -11415,6 +11444,13 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:NFSe",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Emissão da NFS-e"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:Arquivos",
       "type": "dependsOn",
       "source": "depends_on"
@@ -11438,6 +11474,19 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Prontuário, laudo e programa de exercícios"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:NFSe",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:NFSe",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Emissão da NFS-e"
     },
     {
       "from": "module:Associacoes",
@@ -11507,7 +11556,19 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/CadastroVivaFibro + CadastroVivaFibroController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11538,6 +11599,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/DossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/EmitirNfseDaMensalidadeVivaFibro",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11724,6 +11791,12 @@
     {
       "from": "module:Associacoes",
       "to": "api:/associacoes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/cadastro/vivafibro",
       "type": "providesApi",
       "source": "url_prefixes"
     },

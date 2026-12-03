@@ -163,7 +163,7 @@ class SupportController extends Controller
         $previousId = (int) $agent->id;
         $previousUsername = (string) $agent->username;
         session()->flush();
-        session(['previous_user_id' => $previousId, 'previous_username' => $previousUsername]);
+        session(['previous_user_id' => $previousId, 'previous_username' => $previousUsername, 'acesso_plataforma_por' => $previousId]);
         Auth::loginUsingId($user);
 
         return redirect()->route('home');

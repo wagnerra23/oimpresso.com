@@ -45,6 +45,11 @@ class AssistentePesquisa
             throw new InvalidArgumentException('assistente desligado nesta empresa');
         }
         $agente = new AssistentePesquisaAgent($this->dadosParaIa($estudo), (string) $estudo->title);
+        // Mesma lista da transcrição: só provedor que não usa o conteúdo para treino recebe o estudo.
+        $provedor = $agente->provider() ?? (string) config('ai.default');
+        if (! in_array($provedor, (array) config('fisio.documentos.transcricao.provedores_sem_treino', []), true)) {
+            throw new InvalidArgumentException('O provedor de IA configurado não está na lista dos que não usam o conteúdo para treino.');
+        }
         $resposta = $agente->prompt($agente->montarPrompt());
         $itens = is_array($resposta['sugestoes'] ?? null) ? $resposta['sugestoes'] : [];
 
