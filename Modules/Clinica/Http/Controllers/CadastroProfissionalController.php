@@ -57,7 +57,7 @@ class CadastroProfissionalController extends Controller
 
     public function store(Request $request, CriarClinica $criar, ConvitesProfissionais $convites): RedirectResponse
     {
-        $d = $request->validate([
+        $d = \App\Support\Validacao\ValidacaoHumana::validar($request, [
             'clinica' => ['required', 'string', 'min:3', 'max:191'],
             'cidade' => ['nullable', 'string', 'max:120'],
             'uf' => ['required', 'string', 'size:2', 'alpha'],
@@ -70,6 +70,10 @@ class CadastroProfissionalController extends Controller
             'uf_conselho' => ['required', 'string', 'size:2', 'alpha'],
             'aceite' => ['accepted'],
             'token' => ['nullable', 'string', 'max:64'],
+        ], [
+            'clinica' => 'o nome da clínica ou consultório', 'cidade' => 'a cidade', 'uf' => 'a UF da clínica', 'nome' => 'o seu nome',
+            'email' => 'o e-mail', 'usuario' => 'o usuário para entrar', 'senha' => 'a senha', 'profissao' => 'a sua profissão',
+            'numero' => 'o número no conselho', 'uf_conselho' => 'a UF do conselho', 'aceite' => 'o aceite dos termos', 'token' => 'o convite',
         ], [
             'email.unique' => 'Este e-mail já tem cadastro. Use "Esqueci a senha" na tela de entrada.',
             'usuario.unique' => 'Este usuário já existe. Escolha outro.',

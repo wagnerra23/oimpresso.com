@@ -113,6 +113,8 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 | UC-AMB-14 | C2-05 | WhatsApp só com aceite, pelo Modules/Whatsapp | must | `AssociadoPortalC2ContratoTest` |
 | UC-AMB-15 | C2-06 | link de um não abre o de outro nem de outra empresa | must | `AssociadoPortalC2ContratoTest` |
 | UC-AMB-16 | C2-07 | E2E no celular: carteirinha, etapa e revogar | must | `e2e/portal-associada/associado-c2.spec.ts` |
+| UC-AMB-18 | só a barra do app: 5 destinos | must | `e2e/u2/usabilidade-u2.spec.ts` (U2-01) |
+| UC-AMB-19 | carteirinha em 1 toque, laudo em até 2 | must | `e2e/u2/usabilidade-u2.spec.ts` (U2-03) |
 
 ## UC-AMB-10 · Entro com link e PIN, e a trava protege · `must`
 - **Persona:** associado com o link e o PIN que a associação mandou.
@@ -148,4 +150,12 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 ## UC-AMB-16 · Faço tudo pelo celular · `must`
 - **Aceite:** No celular (Pixel 5), o associado digita o PIN, vê "Carteirinha digital" com o QR e "Etapa 3 de 6" com o recado, sem rolagem lateral; retira "Mostrar minha saúde à associação", vê "Não autorizado" e só essa linha fica com `revoked_at` no banco; o código do QR confere.
 - **Teste:** `e2e/portal-associada/associado-c2.spec.ts` — `C2-07 · UC-AMB-16`.
+- **Status: 🧪**
+
+## UC-AMB-18 · O app tem 5 destinos, nada de sistema · `must`
+- **Aceite:** Dado o associado depois do PIN · Quando o app abre · Então começa pelo "Hoje" e tem a barra inferior Hoje · Meu laudo · Meus direitos · Documentos · Carteirinha, sem menu lateral de sistema; o avatar leva à "Minha conta".
+- **Status: 🧪**
+
+## UC-AMB-19 · Acho o que preciso sem cansar · `must`
+- **Aceite:** Dado o associado no celular · Quando toca "Carteirinha" · Então a carteirinha com o QR está na tela (1 toque); quando toca "Meu laudo", a etapa está na tela (no máximo 2 toques).
 - **Status: 🧪**

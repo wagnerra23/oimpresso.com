@@ -18,6 +18,25 @@
 | `prefixos`. Assim menu, rota e tela continuam com a mesma regra de quem pode ver.
 */
 
+// Primeiro trecho do endereço que fica FORA de um espaço: Vendas, Fiscal, Estoque e Produção.
+// Aberto pelo endereço, volta para o início do espaço com um aviso. Agrupado só para leitura.
+// Os dois espaços (associação e clínica) deixam de fora o mesmo ERP (PR U2: uma lista só).
+$foraDoErp = [
+    'vendas' => [
+        'sells', 'sell-return', 'pos', 'sales-order', 'get-sales-orders', 'edit-sales-orders', 'quote',
+        'proposals', 'propostas-preco', 'import-sales', 'revert-sale-import', 'vendas', 'sales-commission-agents',
+        'sales-target', 'selling-price-group', 'discount', 'invoice-schemes', 'invoice-layouts', 'contact-sells',
+        'reports', 'report', 'cash-register', 'home',
+    ],
+    'fiscal' => ['fiscal', 'nfe', 'nfebrasil', 'nfe-brasil', 'empresa-fiscal', 'impostos', 'tax-rates', 'group-taxes'],
+    'estoque' => [
+        'products', 'purchases', 'purchase-order', 'purchase-return', 'purchase-requisition', 'stock-adjustments',
+        'stock-transfers', 'opening-stock', 'import-opening-stock', 'import-products', 'labels', 'barcodes',
+        'variation-templates', 'units', 'brands', 'warranties', 'estoque',
+    ],
+    'producao' => ['producao', 'production', 'manufacturing', 'producao-oficina'],
+];
+
 return [
     'associacao' => [
         'rotulo' => 'Associação',
@@ -38,37 +57,49 @@ return [
         // Ordem do menu = ordem desta lista. `prefixos`: endereços do menu do módulo dono que
         // provam que o usuário pode ver o item; `sempre` dispensa a prova (tela do próprio espaço,
         // já protegida pelo pacote + permissão do Associacoes).
+        // PR U2 (padrão "Navegação e usabilidade para todos"): no máximo 6 itens. Documentos, diretoria e
+        // financeiro simples moram em "Associação" (as abas do módulo); o Jurídico entra por "Direitos"
+        // quando a pessoa só tem o Jurídico, e sempre pela aba Jurídico da ficha única.
+        // `permissao` (opcional): além da prova do módulo, o usuário precisa de UMA dessas permissões.
         'menu' => [
             ['rotulo' => 'Início', 'href' => '/associacoes/inicio', 'icone' => 'Home', 'prefixos' => ['/associacoes'], 'landing' => true],
             ['rotulo' => 'Associados', 'href' => '/associacoes/associadas', 'icone' => 'Users', 'prefixos' => ['/associacoes']],
             ['rotulo' => 'Saúde', 'href' => '/linha-cuidado', 'icone' => 'HeartPulse', 'prefixos' => ['/linha-cuidado']],
-            ['rotulo' => 'Direitos', 'href' => null, 'icone' => 'Scale', 'prefixos' => ['/meus-direitos']],
-            ['rotulo' => 'Jurídico', 'href' => null, 'icone' => 'Gavel', 'prefixos' => ['/juridico']],
+            ['rotulo' => 'Direitos', 'href' => null, 'icone' => 'Scale', 'prefixos' => ['/meus-direitos', '/juridico']],
             ['rotulo' => 'Captação', 'href' => '/captacao/projetos', 'icone' => 'HandCoins', 'prefixos' => ['/captacao']],
-            ['rotulo' => 'Documentos', 'href' => '/associacoes/documentos', 'icone' => 'FolderOpen', 'prefixos' => ['/associacoes']],
-            ['rotulo' => 'Financeiro', 'href' => '/associacoes/mensalidades', 'icone' => 'Wallet', 'prefixos' => ['/associacoes']],
+            ['rotulo' => 'Associação', 'href' => '/associacoes/documentos', 'icone' => 'Building2', 'prefixos' => ['/associacoes']],
         ],
 
         // Item do módulo que carrega as abas (ghosts) lidas pelo ModuleTabs nas telas da
         // associação. Vai ao shell escondido do sidebar (grupo `oculto`).
         'abas_de' => ['Associação', 'Associações'],
 
-        // Primeiro trecho do endereço que fica FORA do espaço: Vendas, Fiscal, Estoque e Produção.
-        // Aberto pelo endereço, volta para o início com um aviso. Agrupado só para leitura.
-        'fora' => [
-            'vendas' => [
-                'sells', 'sell-return', 'pos', 'sales-order', 'get-sales-orders', 'edit-sales-orders', 'quote',
-                'proposals', 'propostas-preco', 'import-sales', 'revert-sale-import', 'vendas', 'sales-commission-agents',
-                'sales-target', 'selling-price-group', 'discount', 'invoice-schemes', 'invoice-layouts', 'contact-sells',
-                'reports', 'report', 'cash-register', 'home',
-            ],
-            'fiscal' => ['fiscal', 'nfe', 'nfebrasil', 'nfe-brasil', 'empresa-fiscal', 'impostos', 'tax-rates', 'group-taxes'],
-            'estoque' => [
-                'products', 'purchases', 'purchase-order', 'purchase-return', 'purchase-requisition', 'stock-adjustments',
-                'stock-transfers', 'opening-stock', 'import-opening-stock', 'import-products', 'labels', 'barcodes',
-                'variation-templates', 'units', 'brands', 'warranties', 'estoque',
-            ],
-            'producao' => ['producao', 'production', 'manufacturing', 'producao-oficina'],
+        'fora' => $foraDoErp,
+    ],
+
+    /*
+     * Clínica do profissional (PR U2 · ADR 0474 · ADR 0475): a empresa que nasceu pelo cadastro
+     * "Sou profissional" ou pelo convite do paciente. O módulo dono (Clinica) responde se a empresa
+     * é uma clínica — tem a ficha em `clinica_clinicas` —, sem `if` de empresa no código.
+     *
+     * O menu muda pelo NÍVEL da pessoa (`permissao`): a Recepção vê Agenda e Financeiro, nunca dado
+     * clínico; Equipe só o Responsável técnico. "Mensagens" do padrão fica de fora até existir a
+     * caixa da clínica (nenhum item que leve a tela vazia de ferramenta).
+     */
+    'clinica' => [
+        'rotulo' => 'Clínica',
+        'pacote' => '',
+        'detector' => [\Modules\Clinica\Services\ClinicaAcesso::class, 'ehClinica'],
+        'inicio' => '/clinica',
+        'grupo' => 'espaco_clinica',
+        'menu' => [
+            ['rotulo' => 'Hoje', 'href' => '/clinica', 'icone' => 'Home', 'prefixos' => ['/clinica'], 'landing' => true],
+            ['rotulo' => 'Pacientes', 'href' => '/clinica/pacientes', 'icone' => 'Users', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.pacientes.ver']],
+            ['rotulo' => 'Agenda', 'href' => '/clinica/consultas', 'icone' => 'CalendarDays', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.agenda']],
+            ['rotulo' => 'Equipe', 'href' => '/clinica/equipe', 'icone' => 'UsersRound', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.equipe']],
+            ['rotulo' => 'Financeiro', 'href' => '/clinica/financeiro', 'icone' => 'Wallet', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.financeiro']],
         ],
+        'abas_de' => [],
+        'fora' => $foraDoErp,
     ],
 ];

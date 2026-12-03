@@ -997,6 +997,16 @@ class AdminSidebarMenu
                 )->order(85);
             }
 
+            // PR U2: hub da PLATAFORMA (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte),
+            // só agregados. Mesmo gate da rota (`can('superadmin')`).
+            if (auth()->user()->can('superadmin')) {
+                $menu->url(url('/plataforma'), 'Plataforma', [
+                    'icon' => 'fa fa-globe',
+                    'active' => request()->segment(1) == 'plataforma',
+                    'group' => 'plataforma',
+                ])->order(89);
+            }
+
             // Modo Suporte (ADR 0305/0309) — single-link pra empresas-cliente.
             // Só agentes de suporte veem: operadora (biz=1, todo user) OU concessão
             // ativa em support_agents (RF4). Gate service-direct, NÃO Gate::before

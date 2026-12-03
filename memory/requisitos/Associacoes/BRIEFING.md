@@ -8,6 +8,8 @@ updated_at: "2026-12-03"
 
 # BRIEFING — Associações
 
+> **PR U2 (2026-12-03 · [ADR 0479](../../decisions/0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma.md), proposta):** app do associado com "Hoje" e barra inferior (5 destinos), busca de pessoas no espaço da associação e menu do espaço em 6 itens.
+
 ## O que é
 
 Cadastro de uma rede de associações: as associações-membro e os documentos delas, as associadas

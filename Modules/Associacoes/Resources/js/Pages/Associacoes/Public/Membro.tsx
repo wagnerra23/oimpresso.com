@@ -1,20 +1,27 @@
 // @memcofre
 //   tela: /associacoes/m/{token}
 //   module: Associacoes
-//   stories: US-ASSOC-005 (UC-AMB-01..06), US-ASSOC-027 (C2: carteirinha digital, laudo da equipe, direitos, documentos)
+//   stories: US-ASSOC-005 (UC-AMB-01..06), US-ASSOC-027 (C2: carteirinha digital, laudo da equipe, direitos, documentos),
+//            PR U2 (U2-03, U2-06, U2-07: barra inferior Hoje · Meu laudo · Meus direitos · Documentos · Carteirinha)
 //   permissao: pública (sem login) — o business viaja assinado no token
 //
 // Área da associada no app (ADR 0451 D6). Mobile-first, fora do AppShellV2 (a associada não tem
 // conta), no visual do portal do paciente do Fisio, que roda no mesmo app. Uma página só; a etapa
 // vem do SERVIDOR (PortalAssociadaController): link inválido → PIN → Meus dados + consentimentos.
 // Nada aparece antes do PIN: isso é garantido no servidor, não aqui.
+//
+// PR U2 (padrão "Navegação e usabilidade para todos"): quem abre tem fibromialgia — dor, cansaço,
+// névoa mental. Depois do PIN o app começa pelo "Hoje" (o que fazer agora) e tem a barra inferior com
+// 5 destinos: Hoje · Meu laudo · Meus direitos · Documentos · Carteirinha. A carteirinha fica a 1
+// toque e a etapa do laudo a 1 toque (U2-03: no máximo 2). O avatar leva à "Minha conta" (dados,
+// autorizações, meus profissionais). Letra de 16 px para cima e alvos de 44 px em tudo.
 import { Head, router } from '@inertiajs/react';
-import { Check, Delete, IdCard, ShieldCheck, Users } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { BookOpen, Check, ChevronRight, ClipboardList, Delete, FileText, Home, IdCard, ShieldCheck, Users } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { cn } from '@/Lib/utils';
-import AreaDoAssociado, { type AreaDoAssociadoProps } from '../_components/AreaDoAssociado';
+import { CarteirinhaNoCelular, GuiaDeDireitos, LaudoEquipe, MeusDocumentos, type AreaDoAssociadoProps } from '../_components/AreaDoAssociado';
 
 interface Consentimento { finalidade: string; vigente: boolean; concedido_em: string | null; revogavel: boolean }
 
@@ -63,19 +70,122 @@ async function enviar(metodo: 'POST' | 'DELETE', url: string, corpo?: unknown): 
 
 const dataBr = (iso: string | null | undefined) => (iso ? iso.split('-').reverse().join('/') : '—');
 
-function Moldura({ children }: { children: ReactNode }) {
+function Moldura({ children, associacao, avatar, barra }: { children: ReactNode; associacao?: string | null; avatar?: ReactNode; barra?: ReactNode }) {
   return (
     <div className="flex min-h-dvh justify-center bg-background text-foreground" data-screen-label="Associações · Área da associada">
       <Head title="Minha associação" />
-      <main className="flex w-full max-w-md flex-col gap-5 px-4 pt-6 pb-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground"><Users className="size-4" aria-hidden="true" /></span>
-          <span className="font-medium">Uniafibro-SC</span>
+      <main className={cn('flex w-full max-w-md flex-col gap-5 px-4 pt-6', barra ? 'pb-28' : 'pb-4')}>
+        <div className="flex items-center justify-between gap-2 text-base text-muted-foreground">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Users className="size-4" aria-hidden="true" /></span>
+            <span className="truncate font-medium">{associacao || 'Minha associação'}</span>
+          </span>
+          {avatar}
         </div>
         {children}
       </main>
+      {barra}
     </div>
   );
+}
+
+/** As 5 paradas da barra inferior (U2-03), na ordem do padrão. Cada uma é uma seção da página. */
+const DESTINOS = [
+  { id: 'hoje', rotulo: 'Hoje', icone: Home },
+  { id: 'laudo', rotulo: 'Meu laudo', icone: ClipboardList },
+  { id: 'direitos', rotulo: 'Meus direitos', icone: BookOpen },
+  { id: 'documentos', rotulo: 'Documentos', icone: FileText },
+  { id: 'carteirinha', rotulo: 'Carteirinha', icone: IdCard },
+] as const;
+type Destino = (typeof DESTINOS)[number]['id'] | 'conta';
+
+const ir = (id: Destino) => {
+  const alvo = document.getElementById(`secao-${id}`);
+  if (!alvo) return;
+  alvo.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  alvo.focus({ preventScroll: true });
+  history.replaceState(null, '', `#${id}`);
+};
+
+/** Barra inferior do app: 5 destinos, 1 toque cada; o que está na tela fica marcado. */
+function BarraInferior({ ativo }: { ativo: Destino }) {
+  return (
+    <nav aria-label="Seções do app" className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]" data-contract="assoc-membro-barra">
+      <ul className="mx-auto grid max-w-md grid-cols-5">
+        {DESTINOS.map(({ id, rotulo, icone: Icone }) => (
+          <li key={id}>
+            <a
+              href={`#${id}`}
+              onClick={(e) => { e.preventDefault(); ir(id); }}
+              aria-current={ativo === id ? 'location' : undefined}
+              className={cn('flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 text-center text-base leading-tight', ativo === id ? 'font-semibold text-primary' : 'text-muted-foreground')}
+            >
+              <Icone className="size-5" aria-hidden="true" />
+              <span>{rotulo}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** Seção-destino da barra: rola até aqui e recebe o foco (leitor de tela anuncia o título). */
+function Secao({ id, titulo, children }: { id: Destino; titulo: string; children: ReactNode }) {
+  return (
+    <section id={`secao-${id}`} tabIndex={-1} aria-label={titulo} className="flex scroll-mt-4 flex-col gap-5 outline-none" data-secao={id}>
+      {children}
+    </section>
+  );
+}
+
+/** "Hoje": o que fazer agora (princípio 1). Cada pendência tem o botão que leva até ela. */
+function OQueFazerAgora({ props }: { props: Props }) {
+  const itens: { texto: string; detalhe?: string; destino: Destino; botao: string }[] = [];
+  const c = props.carteirinha;
+  if (c && c.etapa < 6) {
+    const agora = c.etapas.find((e) => e.n === c.etapa);
+    itens.push({ texto: 'Seu laudo e carteirinha estão andando', detalhe: agora ? `Agora: ${agora.titulo} (passo ${c.etapa} de 6).` : undefined, destino: 'laudo', botao: 'Ver o andamento' });
+  }
+  const faltam = (props.area?.documentos ?? []).filter((d) => !d.entregue).length;
+  if (faltam > 0) itens.push({ texto: faltam === 1 ? 'Falta entregar 1 documento' : `Faltam entregar ${faltam} documentos`, destino: 'documentos', botao: 'Ver quais' });
+  const nome = (props.dados?.nome ?? '').split(' ')[0];
+  return (
+    <section aria-labelledby="assoc-hoje" className="flex flex-col gap-3" data-contract="assoc-membro-hoje">
+      <h1 id="assoc-hoje" className="text-2xl font-semibold leading-tight">{nome ? `Olá, ${nome}` : 'Olá'}</h1>
+      {itens.length === 0 ? (
+        <p className="rounded-lg border bg-card p-4 text-base">Tudo em dia por aqui. Quando a associação precisar de algo, aparece neste lugar.</p>
+      ) : (
+        <ul className="flex flex-col gap-2.5" aria-label="O que fazer agora">
+          {itens.map((i) => (
+            <li key={i.texto} className="rounded-lg border bg-card p-4">
+              <p className="text-base font-semibold">{i.texto}</p>
+              {i.detalhe && <p className="mt-1 text-base text-muted-foreground">{i.detalhe}</p>}
+              <Button type="button" variant="outline" className="mt-3 h-11 text-base" onClick={() => ir(i.destino)}>{i.botao} <ChevronRight className="size-4" aria-hidden="true" /></Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Qual seção está na tela agora — para marcar a barra (o mais perto do topo). */
+function useSecaoNaTela(): Destino {
+  const [ativo, setAtivo] = useState<Destino>('hoje');
+  useEffect(() => {
+    const secoes = Array.from(document.querySelectorAll<HTMLElement>('[data-secao]'));
+    if (secoes.length === 0 || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver((entradas) => {
+      const visiveis = entradas.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visiveis[0]) setAtivo((visiveis[0].target as HTMLElement).dataset.secao as Destino);
+    }, { rootMargin: '0px 0px -60% 0px' });
+    secoes.forEach((s) => obs.observe(s));
+    const hash = window.location.hash.replace('#', '') as Destino;
+    if (hash && document.getElementById(`secao-${hash}`)) ir(hash);
+    return () => obs.disconnect();
+  }, []);
+  return ativo;
 }
 
 function LinkInvalido() {
@@ -152,7 +262,7 @@ function EtapaPin({ token, restantes }: { token: string; restantes: number }) {
         ))}
       </div>
 
-      <p id="assoc-pin-msg" className="min-h-5 text-sm text-destructive" role="alert">{msg}</p>
+      <p id="assoc-pin-msg" className="min-h-5 text-base text-destructive" role="alert">{msg}</p>
       <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={!completo || enviando}>Entrar</Button>
     </form>
   );
@@ -190,14 +300,14 @@ function MeusDados({ token, dados, iniciais }: { token: string; dados: NonNullab
   return (
     <div className="flex flex-1 flex-col gap-5" data-contract="assoc-membro-dados">
       <section className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold leading-tight">Meus dados</h1>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-sm">
+        <h2 className="text-xl font-semibold leading-tight">Meus dados</h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-base">
           <dt className="text-muted-foreground">Nome</dt><dd className="font-medium">{dados.nome ?? '—'}</dd>
           <dt className="text-muted-foreground">Associação</dt><dd className="font-medium">{dados.associacao ?? '—'}</dd>
           <dt className="text-muted-foreground">Situação</dt><dd className="font-medium">{dados.situacao === 'ativa' ? 'Ativa' : 'Desligada'}</dd>
           <dt className="text-muted-foreground">Associada desde</dt><dd className="font-medium">{dataBr(dados.entrou_em)}</dd>
         </dl>
-        <p className="text-sm text-muted-foreground">Algum dado errado? Fale com a sua associação.</p>
+        <p className="text-base text-muted-foreground">Algum dado errado? Fale com a sua associação.</p>
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="assoc-autorizacoes">
@@ -209,18 +319,18 @@ function MeusDados({ token, dados, iniciais }: { token: string; dados: NonNullab
               <li key={c.finalidade} className="flex flex-col gap-2 rounded-lg border bg-card p-4" data-finalidade={c.finalidade}>
                 <div className="flex items-start justify-between gap-3">
                   <span className="font-medium">{f.titulo}</span>
-                  <span className={cn('shrink-0 text-sm', c.vigente ? 'text-foreground' : 'text-muted-foreground')}>
+                  <span className={cn('shrink-0 text-base', c.vigente ? 'text-foreground' : 'text-muted-foreground')}>
                     {c.vigente ? `Autorizado em ${dataBr(c.concedido_em)}` : 'Não autorizado'}
                   </span>
                 </div>
-                {f.texto && <p className="text-sm text-muted-foreground">{f.texto}</p>}
+                {f.texto && <p className="text-base text-muted-foreground">{f.texto}</p>}
                 {c.vigente && c.revogavel && (
-                  <Button type="button" variant="outline" className="h-11 self-start" disabled={revogando !== null} onClick={() => void revogar(c.finalidade)}>
+                  <Button type="button" variant="outline" className="h-11 self-start text-base" disabled={revogando !== null} onClick={() => void revogar(c.finalidade)}>
                     Retirar autorização
                   </Button>
                 )}
                 {!c.vigente && c.revogavel && (
-                  <Button type="button" className="h-11 self-start" disabled={revogando !== null} onClick={() => void autorizar(c.finalidade)}>
+                  <Button type="button" className="h-11 self-start text-base" disabled={revogando !== null} onClick={() => void autorizar(c.finalidade)}>
                     Autorizar
                   </Button>
                 )}
@@ -228,7 +338,7 @@ function MeusDados({ token, dados, iniciais }: { token: string; dados: NonNullab
             );
           })}
         </ul>
-        <p className="min-h-5 text-sm" role="status">{msg}</p>
+        <p className="min-h-5 text-base" role="status">{msg}</p>
       </section>
     </div>
   );
@@ -242,8 +352,8 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
       <h2 id="assoc-carteirinha" className="flex items-center gap-2 text-lg font-semibold"><IdCard className="size-5" aria-hidden="true" />Minha carteirinha</h2>
       <div className="rounded-lg border bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
-          <b className="text-[0.95rem]">Etapa {c.etapa} de 6</b>
-          <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', c.etapa === 6 ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary')}>
+          <b className="text-base">Etapa {c.etapa} de 6</b>
+          <span className={cn('rounded-full px-2.5 py-1 text-base font-semibold', c.etapa === 6 ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary')}>
             {c.etapa === 6 ? 'Concluído' : 'Em andamento'}
           </span>
         </div>
@@ -258,18 +368,18 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
             return (
               <li key={e.n} className={cn('relative grid grid-cols-[28px_1fr] gap-3', !ultima && 'pb-4')}>
                 {!ultima && <span aria-hidden="true" className={cn('absolute bottom-0 left-[13px] top-7 w-0.5', feita ? 'bg-success' : 'bg-border')} />}
-                <span className={cn('grid size-7 place-items-center rounded-full border-2 text-xs font-bold',
+                <span className={cn('grid size-7 place-items-center rounded-full border-2 text-base font-bold',
                   feita && 'border-success bg-success text-white',
                   agora && 'border-primary text-primary ring-4 ring-primary/15',
                   !feita && !agora && 'border-border bg-card text-muted-foreground')}>
                   {feita ? <Check className="size-3.5" aria-hidden="true" /> : e.n}
                 </span>
                 <div>
-                  <div className={cn('flex min-h-7 flex-wrap items-center gap-2 text-[0.95rem]', feita || agora ? 'font-semibold' : 'font-medium text-muted-foreground')}>
+                  <div className={cn('flex min-h-7 flex-wrap items-center gap-2 text-base', feita || agora ? 'font-semibold' : 'font-medium text-muted-foreground')}>
                     {e.titulo}
-                    {agora && <span className="rounded-md bg-primary px-1.5 py-px text-[0.65rem] font-bold uppercase tracking-wide text-primary-foreground">agora</span>}
+                    {agora && <span className="rounded-md bg-primary px-2 text-base font-semibold text-primary-foreground">agora</span>}
                   </div>
-                  <p className={cn('mt-0.5 text-[0.8125rem] leading-snug', agora ? 'text-foreground' : 'text-muted-foreground')}>
+                  <p className={cn('mt-0.5 text-base leading-snug', agora ? 'text-foreground' : 'text-muted-foreground')}>
                     {feita && e.data ? dataBr(e.data) : e.dica}
                   </p>
                 </div>
@@ -277,7 +387,7 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
             );
           })}
         </ol>
-        {c.recado && <p className="mt-4 rounded-lg bg-muted/60 p-3 text-[0.8125rem] text-muted-foreground">Recado da associação: {c.recado}</p>}
+        {c.recado && <p className="mt-4 rounded-lg bg-muted/60 p-3 text-base text-muted-foreground">Recado da associação: {c.recado}</p>}
       </div>
     </section>
   );
@@ -292,7 +402,7 @@ function BlocoVazio({ id, titulo, texto, contrato }: { id: string; titulo: strin
     <section className="flex flex-col gap-3" aria-labelledby={id} data-contract={contrato}>
       <h2 id={id} className="text-lg font-semibold">{titulo}</h2>
       <div className="rounded-lg border border-dashed bg-card p-4">
-        <p className="text-[0.8125rem] text-muted-foreground">{texto}</p>
+        <p className="text-base text-muted-foreground">{texto}</p>
       </div>
     </section>
   );
@@ -307,13 +417,13 @@ function MinhaMensalidade({ m }: { m: NonNullable<Props['mensalidade']> }) {
     <section className="flex flex-col gap-3" aria-labelledby="assoc-mensalidade" data-contract="assoc-membro-mensalidade">
       <h2 id="assoc-mensalidade" className="text-lg font-semibold">Minha mensalidade</h2>
       <div className={cn('rounded-lg border bg-card p-4', atrasada && 'border-destructive/40')}>
-        <p className={cn('text-[0.95rem] font-semibold', atrasada ? 'text-destructive' : 'text-success')}>
+        <p className={cn('text-base font-semibold', atrasada ? 'text-destructive' : 'text-success')}>
           {atrasada ? `Em atraso · ${m.meses} ${m.meses === 1 ? 'mês' : 'meses'}` : 'Em dia'}
         </p>
-        {m.proxima && <p className="mt-1 text-[0.8125rem] text-muted-foreground">Próxima: {moedaBr(m.proxima.valor)} · vence em {dataBr(m.proxima.vencimento)}</p>}
+        {m.proxima && <p className="mt-1 text-base text-muted-foreground">Próxima: {moedaBr(m.proxima.valor)} · vence em {dataBr(m.proxima.vencimento)}</p>}
         {m.pagar_url
-          ? <Button asChild className="mt-3 w-full"><a href={m.pagar_url}>Pagar ou ver a 2ª via</a></Button>
-          : <p className="mt-3 text-[0.8125rem] text-muted-foreground">Para a 2ª via, fale com a associação.</p>}
+          ? <Button asChild className="mt-3 h-11 w-full text-base"><a href={m.pagar_url}>Pagar ou ver a 2ª via</a></Button>
+          : <p className="mt-3 text-base text-muted-foreground">Para a 2ª via, fale com a associação.</p>}
       </div>
     </section>
   );
@@ -334,12 +444,12 @@ function ProximaAssembleia({ token, a }: { token: string; a: NonNullable<Props['
     <section className="flex flex-col gap-3" aria-labelledby="assoc-assembleia" data-contract="assoc-membro-assembleia">
       <h2 id="assoc-assembleia" className="text-lg font-semibold">Próxima assembleia</h2>
       <div className="rounded-lg border bg-card p-4">
-        <p className="text-[0.95rem] font-semibold">{a.tipo === 'extraordinaria' ? 'Assembleia extraordinária' : 'Assembleia ordinária'}</p>
-        <p className="mt-1 text-[0.8125rem] text-muted-foreground">{d.toLocaleDateString('pt-BR')} às {d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {a.local}</p>
-        <p className="mt-2 whitespace-pre-line text-[0.8125rem]">{a.pauta}</p>
+        <p className="text-base font-semibold">{a.tipo === 'extraordinaria' ? 'Assembleia extraordinária' : 'Assembleia ordinária'}</p>
+        <p className="mt-1 text-base text-muted-foreground">{d.toLocaleDateString('pt-BR')} às {d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {a.local}</p>
+        <p className="mt-2 whitespace-pre-line text-base">{a.pauta}</p>
         {confirmada
-          ? <p className="mt-3 flex items-center gap-2 text-[0.8125rem] font-semibold text-success"><Check className="size-4" aria-hidden="true" /> Você confirmou presença</p>
-          : <Button className="mt-3 w-full" disabled={enviando} onClick={confirmar}>Vou participar</Button>}
+          ? <p className="mt-3 flex items-center gap-2 text-base font-semibold text-success"><Check className="size-4" aria-hidden="true" /> Você confirmou presença</p>
+          : <Button className="mt-3 h-11 w-full text-base" disabled={enviando} onClick={confirmar}>Vou participar</Button>}
       </div>
     </section>
   );
@@ -352,19 +462,64 @@ export default function Membro(props: Props) {
   if (props.etapa === 'pin') {
     return <Moldura><EtapaPin token={props.token} restantes={props.tentativas_restantes ?? 5} /></Moldura>;
   }
+  return <AppDoAssociado {...props} />;
+}
+
+/** O app depois do PIN (U2-03): Hoje primeiro, barra inferior com os 5 destinos, conta no avatar. */
+function AppDoAssociado(props: Props) {
+  const ativo = useSecaoNaTela();
+  const iniciais = (props.dados?.nome ?? '?').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
+  const area = props.area;
   return (
-    <Moldura>
-      {props.mensalidade && <MinhaMensalidade m={props.mensalidade} />}
-      {props.assembleia
-        ? <ProximaAssembleia token={props.token} a={props.assembleia} />
-        : <BlocoVazio id="assoc-assembleia" titulo="Próxima assembleia" contrato="assoc-membro-assembleia-vazia" texto="Nenhuma assembleia convocada agora. Quando a diretoria convocar, data, local e pauta aparecem aqui, com o botão Vou participar." />}
-      {props.area && <AreaDoAssociado area={props.area} />}
-      {props.carteirinha && <MinhaCarteirinha c={props.carteirinha} />}
-      <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
-      {/* PR C4 · ADR 0474: convidar o profissional e escolher o que cada um vê. */}
-      <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg border bg-card p-4 font-medium" data-contract="assoc-membro-profissionais">
-        Meus profissionais <span aria-hidden="true">›</span>
-      </a>
+    <Moldura
+      associacao={props.dados?.associacao}
+      barra={<BarraInferior ativo={ativo} />}
+      avatar={(
+        <a href="#conta" onClick={(e) => { e.preventDefault(); ir('conta'); }} aria-label="Minha conta: dados, autorizações e meus profissionais"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-card text-base font-semibold text-primary" data-contract="assoc-membro-avatar">
+          {iniciais || '?'}
+        </a>
+      )}
+    >
+      <Secao id="hoje" titulo="Hoje">
+        <OQueFazerAgora props={props} />
+        {props.mensalidade && <MinhaMensalidade m={props.mensalidade} />}
+        {props.assembleia
+          ? <ProximaAssembleia token={props.token} a={props.assembleia} />
+          : <BlocoVazio id="assoc-assembleia" titulo="Próxima assembleia" contrato="assoc-membro-assembleia-vazia" texto="Nenhuma assembleia convocada agora. Quando a diretoria convocar, data, local e pauta aparecem aqui, com o botão Vou participar." />}
+        {/* PR C4 · ADR 0474: convidar o profissional e escolher o que cada um vê. */}
+        <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg border bg-card p-4 text-base font-medium" data-contract="assoc-membro-profissionais">
+          Meus profissionais <span className="text-muted-foreground">convidar e escolher o que cada um vê ›</span>
+        </a>
+      </Secao>
+      <Secao id="laudo" titulo="Meu laudo">
+        {props.carteirinha && <MinhaCarteirinha c={props.carteirinha} />}
+        {area?.laudo_equipe && <LaudoEquipe l={area.laudo_equipe} />}
+        {!props.carteirinha && !area?.laudo_equipe && (
+          <BlocoVazio id="assoc-laudo-vazio" titulo="Meu laudo" contrato="assoc-membro-laudo-vazio" texto="Seu pedido ainda não começou. Quando a associação abrir o pedido do laudo e da carteirinha, cada etapa aparece aqui." />
+        )}
+      </Secao>
+      <Secao id="direitos" titulo="Meus direitos">
+        {area && (area.direitos.guia.length > 0 || area.direitos.leis.length > 0)
+          ? <GuiaDeDireitos d={area.direitos} />
+          : <BlocoVazio id="assoc-direitos-vazio" titulo="Meus direitos" contrato="assoc-membro-direitos-vazio" texto="O guia de direitos da sua cidade ainda não foi publicado. Enquanto isso, pergunte à sua associação." />}
+      </Secao>
+      <Secao id="documentos" titulo="Documentos">
+        {area && area.documentos.length > 0
+          ? <MeusDocumentos docs={area.documentos} />
+          : <BlocoVazio id="assoc-documentos-vazio" titulo="Meus documentos" contrato="assoc-membro-documentos-vazio" texto="Nenhum documento pedido ainda. Quando a associação pedir um laudo ou exame, ele aparece aqui." />}
+      </Secao>
+      <Secao id="carteirinha" titulo="Carteirinha">
+        {area
+          ? <CarteirinhaNoCelular c={area.carteirinha_digital} />
+          : <BlocoVazio id="assoc-carteirinha-vazia" titulo="Carteirinha digital" contrato="assoc-membro-carteirinha-vazia" texto="A carteirinha digital aparece aqui assim que a associação confirmar a sua entrada." />}
+      </Secao>
+      <Secao id="conta" titulo="Minha conta">
+        <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
+        <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg border bg-card p-4 text-base font-medium">
+          Convidar meu profissional <span aria-hidden="true">›</span>
+        </a>
+      </Secao>
     </Moldura>
   );
 }

@@ -54,7 +54,8 @@ class PlanosController extends Controller
     public function interesse(Request $request): JsonResponse
     {
         abort_unless($request->user()->can('clinica.plano'), 403);
-        $d = $request->validate(['plano' => ['required', 'in:gestao'], 'recurso' => ['nullable', 'in:'.implode(',', array_keys(self::RECURSOS))]]);
+        $d = \App\Support\Validacao\ValidacaoHumana::validar($request, ['plano' => ['required', 'in:gestao'], 'recurso' => ['nullable', 'in:'.implode(',', array_keys(self::RECURSOS))]],
+            ['plano' => 'o plano', 'recurso' => 'o recurso']);
         $biz = (int) $request->session()->get('user.business_id');
         Interesse::query()->firstOrCreate(['business_id' => $biz, 'plano' => $d['plano']], ['user_id' => (int) $request->user()->id, 'recurso' => $d['recurso'] ?? null]);
 

@@ -2,7 +2,7 @@
 id: requisitos-superadmin-spec
 module: Superadmin
 version: "1.1"
-last_updated: "2026-11-16"
+last_updated: "2026-12-03"
 owner: wagner
 status: ativo
 na_justified:
@@ -142,6 +142,14 @@ Origem: levantamento de lacunas 2026-10-25 (P2 Plataforma — onboarding guiado 
 - Lista de primeiros passos no início para a empresa nova (dados da empresa, primeiro produto, primeiro cliente, primeira venda, certificado fiscal), cada passo marcado como feito a partir do dado real, não de clique.
 - Some quando todos os passos estão feitos ou o usuário dispensa (por empresa).
 - Link de ajuda contextual por tela apontando para a documentação existente.
+
+### US-SUPER-013 · Hub da plataforma: 6 abas, só agregados (PR U2)
+
+> owner: wagner · priority: p1 · status: done · type: story · ADR 0479 (proposta) · ADR 0469 · U2-01, U2-07, U2-08
+
+**Implementado em:** `app/Http/Controllers/Plataforma/PlataformaController.php` · `app/Services/Plataforma/PainelDaPlataforma.php` · `resources/js/Pages/Plataforma/Painel.tsx` · `resources/js/Pages/Plataforma/Clientes.tsx` · `resources/js/Components/shared/AbasDaPlataforma.tsx` · `app/Http/Middleware/AdminSidebarMenu.php` (item "Plataforma" no grupo PLATAFORMA)
+**Testado em:** `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` · `e2e/u2/usabilidade-u2.spec.ts`
+**Aceite:** só o superadmin abre `/plataforma` e `/plataforma/clientes` (403 por URL para os outros) · 6 abas na ordem Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte (UC-PLAT-01) · o painel só conta — nenhuma coluna de pessoa, contato ou dado clínico (UC-PLAT-02) · Clientes mostra o nome da empresa, o tipo e QUANTAS pessoas ela cuida, nunca quem (UC-PLACLI-01) · entrar na empresa é pelo Suporte, com motivo e registro (ADR 0305) · axe sem violação séria nos dois temas (UC-PLAT-03). O código mora no core (`app/`), não no módulo: a plataforma junta Associações, Clínica e Suporte.
 
 ## Anti-padrões (NÃO fazer)
 

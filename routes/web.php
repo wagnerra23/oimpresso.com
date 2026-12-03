@@ -1487,6 +1487,16 @@ Route::middleware(['auth', 'SetSessionData', 'language', 'timezone', 'AdminSideb
             ->name('suporte.empresas.acessar-como');
     });
 
+// PR U2 — busca global de pessoas (nome, CPF ou telefone) do espaço da empresa e o hub da
+// PLATAFORMA (só o superadmin, só agregados: Painel · Clientes; Indicações, Leis e mapa, Acessos e
+// Suporte são as telas que já existem, ligadas pelas abas).
+Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])->group(function () {
+    Route::get('busca/pessoas', \App\Http\Controllers\Busca\BuscaPessoasController::class)
+        ->middleware('throttle:60,1')->name('busca.pessoas');
+    Route::get('plataforma', [\App\Http\Controllers\Plataforma\PlataformaController::class, 'painel'])->name('plataforma.painel');
+    Route::get('plataforma/clientes', [\App\Http\Controllers\Plataforma\PlataformaController::class, 'clientes'])->name('plataforma.clientes');
+});
+
 /*
 |--------------------------------------------------------------------------
 | Compat `/memcofre/*` — Modules/SRS removido na E5 (ADR 0357)
