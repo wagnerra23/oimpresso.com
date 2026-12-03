@@ -3,6 +3,10 @@ module: Fisio
 purpose: "Vertical de fisioterapia: programa de exercícios domiciliares, portal do paciente por link + PIN, constância (check-in, jogo, lembrete WhatsApp), prontuário conforme COFFITO e painel de risco de abandono. Decidido pela ADR 0437 em 2026-10-18."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "EscalasPreConsultaController — \"Como você está?\" antes da consulta, link assinado (E1-03 · ADR 0478)"
+  - "PortalAgendaRapidaController — próximos horários com qualquer profissional, agendar em 3 toques (E1-06)"
+  - "PreparoDaConsultaController — preparo da consulta: escalas, o que mudou e linha do tempo (E1-03/E1-07)"
+  - "ProntuarioPortatilController — prontuário FHIR/PDF que vai e volta com autoria e assinatura (E1-09)"
   - "Cadastro de pacientes (perfil clínico 1:1 sobre contacts) e prontuário append-only (Res. COFFITO 414/2012)"
   - "Busca de contato para o cadastro e criação do contato na hora pelo ContactUtil do core (UC-FPI-06/07)"
   - "Biblioteca de exercícios, protocolos-modelo e programa por paciente"
@@ -114,3 +118,8 @@ O Fisio é dono do domínio clínico (paciente, prontuário, programa, check-in,
 
 - [SPEC](SPEC.md) · [HANDOFF da F1](HANDOFF-F1.md) · [etapas](etapas/)
 - [ADR 0437](../../decisions/0437-modulo-fisio-vertical-fisioterapia.md) · [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
+
+## E1 · Encantar e vender (ADR 0478 · PR E1)
+
+- Dentro: o que a US do PR E1 deste módulo descreve no SPEC — dado entra uma vez, tudo anda sozinho, a IA só no rascunho com revisão.
+- Fora: preço digitado, IA que conclua ou assine, qualquer dado real nos testes e telas.

@@ -102,6 +102,18 @@ class LaudosController extends Controller
         $podeConclusao = $situacao === 'em_conclusao' && $laudo->conclusao_travada_em === null && $this->laudos->profissaoDoUsuario($plano, $laudo, $user) !== null;
         $assinaConclusao = $minhaProfissaoPendente !== null && $this->laudos->conclusaoCompleta($laudo);
 
+        // E1-04/E1-05 (ADR 0478): o rascunho da Jana que vale em cada seção e o estado de cada uma.
+        $jana = app(\Modules\ServicoSocial\Services\RascunhoDaJana::class);
+        $rascunhos = $jana->daTela($laudo);
+        // O texto e as fontes do rascunho só vão para quem é profissional daquela seção; os outros
+        // veem só o estado (calculado acima, com todos).
+        $secoesPorId = $laudo->secoes->keyBy('id');
+        $rascunhosVisiveis = array_filter($rascunhos, function ($r, $secaoId) use ($secoesPorId, $plano, $user) {
+            $s = $secoesPorId->get($secaoId);
+
+            return $s !== null && $this->laudos->membroDaSecao($plano, $s, $user) !== null;
+        }, ARRAY_FILTER_USE_BOTH);
+
         return Inertia::render('ServicoSocial/Laudo', [
             'laudo' => [
                 'id' => $laudo->id,
@@ -138,6 +150,11 @@ class LaudosController extends Controller
                     ->map(fn ($p) => (string) Secao::config((string) $p)['rotulo'])->values()->all(),
             ],
             'historico' => $this->historico($laudo, $plano),
+            'jana' => [
+                'rascunhos' => (object) $rascunhosVisiveis,
+                'estado' => app(\Modules\ServicoSocial\Services\EstadoDoLaudo::class)->de($laudo, $rascunhos),
+                'autorizado' => $jana->autorizado((int) $laudo->business_id, (int) $laudo->paciente_id),
+            ],
         ]);
     }
 

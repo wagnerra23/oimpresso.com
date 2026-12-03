@@ -231,6 +231,13 @@ class MessagePersister
             ->where('customer_external_id', $customerExternalId)
             ->first();
 
+        // E1 · ADR 0478: eco "enviado por mim" de mensagem sigilosa (PIN) — também no history.sync.
+        $payloadGravado = $data;
+        if ($fromMe && ($mascarado = \Modules\Whatsapp\Services\Notify\EcoSigiloso::mascarar((int) $this->channel->business_id, is_string($body) ? $body : null)) !== null) {
+            $body = $mascarado;
+            $payloadGravado = ['eco_sigiloso' => true];
+        }
+
         // Drop inbound de blocked (espelha controller:246-256)
         if ($existingConv && $existingConv->is_blocked && ! $fromMe) {
             return PersistResult::skipped('inbound_dropped_blocked', $existingConv);
@@ -299,7 +306,7 @@ class MessagePersister
                         'provider' => $this->channel->type,
                         'type' => $type,
                         'body' => $body,
-                        'payload' => $data,
+                        'payload' => $payloadGravado,
                         'status' => $fromMe ? 'sent' : 'received',
                         'sender_kind' => $fromMe ? 'human' : null,
                         'media_url' => $mediaUrl,

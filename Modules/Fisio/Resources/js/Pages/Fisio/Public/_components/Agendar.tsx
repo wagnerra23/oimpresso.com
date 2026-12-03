@@ -1,4 +1,6 @@
 // Agendar pelo app (protótipo prototipo-ui/cowork/Wagner/prototipos/fisio/PacienteAgendar.dc.html):
+// E1-06 (ADR 0478): "Mais cedo" lista os próximos horários com qualquer pessoa da equipe — abrir,
+// escolher o horário e confirmar: 3 toques. O caminho completo (com quem → quando) continua igual.
 // o quê → com quem → quando (com "me avise se abrir vaga") → confere e confirma. Também remarca uma
 // consulta existente, pulando os dois primeiros passos. Os horários vêm do servidor (UC-FPA-01).
 //
@@ -9,7 +11,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
-import { erroDe, pedir, proximosDias, quando, type AgendaPortal, type ConsultaPortal } from './agendaPortal';
+import { erroDe, pedir, proximosDias, quando, type AgendaPortal, type ConsultaPortal, type ProximoHorario } from './agendaPortal';
 
 type Passo = 1 | 2 | 3 | 4 | 5;
 
@@ -33,6 +35,7 @@ export function TelaAgendar({ token, remarcar, onVoltar, onPronto }: {
   const [avisar, setAvisar] = useState(false);
   const [recado, setRecado] = useState('');
   const [erro, setErro] = useState<string | null>(null);
+  const [rapidos, setRapidos] = useState<ProximoHorario[] | null>(null);
   const dias = proximosDias(14);
 
   useEffect(() => {
@@ -42,6 +45,7 @@ export function TelaAgendar({ token, remarcar, onVoltar, onPronto }: {
       setDados(a);
       setProf(remarcar?.professional_id ?? a.profissionais[0]?.id ?? null);
       if (remarcar) setTipo(remarcar.type_id);
+      else if (a.tipos.length === 1) setTipo(a.tipos[0]?.id ?? null); // um tipo só: já vem escolhido (um toque a menos)
     });
   }, [base]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -50,6 +54,19 @@ export function TelaAgendar({ token, remarcar, onVoltar, onPronto }: {
     setHoras(null);
     void pedir('GET', `${base}/horarios?tipo=${tipo}&profissional=${prof}&dia=${dia}`).then((r) => setHoras((r.json.horarios as string[]) ?? []));
   }, [base, tipo, prof, dia]);
+
+  useEffect(() => {
+    if (remarcar || !tipo) return;
+    setRapidos(null);
+    void pedir('GET', `${base}/proximos?tipo=${tipo}`).then((r) => setRapidos(r.status === 200 ? ((r.json.horarios as ProximoHorario[]) ?? []) : []));
+  }, [base, tipo, remarcar]);
+
+  function escolherRapido(h: ProximoHorario) {
+    setProf(h.profissional_id);
+    setDia(h.dia);
+    setHora(h.hora);
+    setPasso(4);
+  }
 
   async function confirmar() {
     const inicio = `${dia} ${hora}`;
@@ -81,7 +98,22 @@ export function TelaAgendar({ token, remarcar, onVoltar, onPronto }: {
               {t.teleconsulta && <span className="text-sm text-muted-foreground">A distância. A clínica combina com você como será o contato.</span>}
             </button>
           ))}
-          <Button disabled={!tipo} onClick={() => setPasso(2)}>Continuar</Button>
+          {tipo && rapidos && rapidos.length > 0 && (
+            <section className="flex flex-col gap-2" aria-labelledby="agendar-rapido" data-contract="fisio-portal-agendar-rapido">
+              <h2 id="agendar-rapido" className="text-base font-semibold">Mais cedo, com qualquer pessoa da equipe</h2>
+              <div className="grid grid-cols-1 gap-2">
+                {rapidos.map((h) => (
+                  <button key={`${h.inicio}-${h.profissional_id}`} type="button" onClick={() => escolherRapido(h)}
+                    className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left hover:border-primary">
+                    <span className="font-medium">{quando(`${h.dia}T${h.hora}:00`)}</span>
+                    <span className="text-sm text-muted-foreground">{h.profissional}{h.acompanha ? ' · acompanha você' : ''}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">Ou escolha com quem e quando, passo a passo.</p>
+            </section>
+          )}
+          <Button variant={rapidos && rapidos.length > 0 ? 'outline' : 'default'} disabled={!tipo} onClick={() => setPasso(2)}>Escolher com quem e quando</Button>
         </>
       )}
 

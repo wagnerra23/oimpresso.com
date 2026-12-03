@@ -1,7 +1,7 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.8.0"
+version: "0.9.0"
 last_updated: "2026-12-03"
 owners: [W]
 status: rascunho
@@ -10,7 +10,7 @@ type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
 anchor_format: "v1"
-us_count: 11
+us_count: 12
 us_list:
   - US-NP-001
   - US-NP-002
@@ -23,6 +23,7 @@ us_list:
   - US-NP-009
   - US-NP-010
   - US-NP-011
+  - US-NP-012
 related_adrs:
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
   - 0474-clinica-do-profissional-indicada-pelo-paciente
@@ -30,6 +31,7 @@ related_adrs:
   - 0458-modulo-apoio-diagnostico-fibromialgia-dispositivo-separado
   - 0093-multi-tenant-isolation-tier-0
   - 0358-doutrina-de-teste-tenant-98-supersede-0101
+  - 0478-laudo-rascunho-ia-revisao-obrigatoria-e-agenda-integrada
 ---
 
 # Especificação funcional — NucleoPaciente (núcleo do paciente)
@@ -236,6 +238,20 @@ related_adrs:
 - `LeituraCompartilhada` é o único ponto em que a clínica lê a empresa do paciente: relê a autorização a cada leitura, pede ao dono pelo `FonteDoPaciente` (FHIR `Task` e `DocumentReference` sem binário) e audita `leitura_compartilhada` nas duas pontas;
 - `np_contribuicoes` guarda só o fato do atendimento (data, profissão, título), só com `escrever_plano`; só inclusão (trigger + model).
 
+### US-NP-012 · Prontuário portátil: exportar e importar FHIR e PDF com autoria e assinatura (PR E1) — **P0**
+
+> owner: wagner · priority: p0 · status: done · type: story · fase: Encantar e vender · ADR 0478
+
+**Implementado em:** `Modules/NucleoPaciente/Support/ProntuarioPortatil.php` · `Modules/NucleoPaciente/Contracts/FonteDeAutoria.php` · `Modules/NucleoPaciente/Entities/Importacao.php` · `Modules/NucleoPaciente/Database/Migrations/2026_12_03_100001_create_np_importacoes.php` · `Modules/Fisio/Services/Fhir/AutoriaFhir.php`
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioJornadaE1ContratoTest.php` (UC-FPO-01..05)
+
+**Objetivo:** `ProntuarioPortatil` exporta o bundle com Provenance e assinatura por recurso (contrato `FonteDeAutoria`) e importa FHIR/PDF de outro sistema em `np_importacoes`, guardado como chegou.
+
+**DoD:**
+- Auditoria `importacao` em `np_auditoria`, sem conteúdo clínico.
+- Tela no Fisio: `Fisio/Prontuario/Portabilidade` (UC-FPO-01..05).
+
 ## 2. Fora desta especificação
 
 RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo, casamento automático de pacientes entre empresas e qualquer interpretação de dado (ADR 0459 "Fora desta decisão").
@@ -251,3 +267,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-11-29 — US-NP-010 construída: `Condition` (CID do laudo biopsicossocial vigente), `DocumentReference` (prontuário + laudo, binário até `documento_max_kb`) e o PDF legível ao lado do JSON (UC-FPP-64).
 - 2026-11-30 — US-NP-008 construída: caixa de entrada do destino (aceitar vinculando a paciente local, recusar), `np_recursos_fhir` só de inclusão e `Provenance` no aceite.
 - 2026-12-03 · v0.8.0 — US-NP-011 (PR C4 · ADR 0474): convite do paciente ao profissional, compartilhamento por profissional com 4 permissões, leitura autorizada na hora e escrita do fato no plano.
+- 2026-12-03 · v0.9.0 — US-NP-012 (PR E1 · ADR 0478): prontuário portátil — exportar com Provenance e assinatura, importar FHIR/PDF como chegou (`np_importacoes`).

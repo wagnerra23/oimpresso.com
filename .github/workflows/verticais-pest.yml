@@ -643,6 +643,10 @@ jobs:
         # `hasThePermissionInSubscription` devolve `true` no `return` final
         # (ModuleUtil.php:179) sem consultar subscription alguma.
         #
+        # ENTRAM 2026-12-03 — PR E1 (ADR 0478): CadastroPeloLinkE1ContratoTest (E1-01/02/07),
+        # FisioJornadaE1ContratoTest (E1-03/06/07/09), LaudoQueSeMontaE1ContratoTest (E1-04/05) e
+        # RubricaTecnologiaE1ContratoTest (E1-08). WhatsApp e IA com driver falso; nenhum dado real.
+        #
         # ENTRA 2026-10-18 — Fisio/FisioEsquemaContratoTest (US-FISIO-003): o contrato da camada
         # de dados do Modules/Fisio — 11 tabelas com business_id, escopo dos models entre 98 e 99,
         # triggers append-only de fisio_records (assinado) e fisio_game_ledger, únicos. Os outros
@@ -992,6 +996,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
+            Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
@@ -1005,6 +1010,7 @@ jobs:
             Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoPrestacaoContratoTest.php \
+            Modules/Captacao/Tests/Feature/RubricaTecnologiaE1ContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaComercialContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php \
@@ -1133,6 +1139,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioJogoConstanciaTest.php \
             Modules/Fisio/Tests/Feature/FisioJogoServicoTest.php \
             Modules/Fisio/Tests/Feature/FisioJogoTest.php \
+            Modules/Fisio/Tests/Feature/FisioJornadaE1ContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioKitFibromialgiaTest.php \
             Modules/Fisio/Tests/Feature/FisioLaudoBpsApoioTest.php \
             Modules/Fisio/Tests/Feature/FisioLaudoBpsEscritaTest.php \
@@ -1299,6 +1306,7 @@ jobs:
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialIndexTelaContratoTest.php \
             Modules/ServicoSocial/Tests/Feature/ServicoSocialLaudoConjuntoContratoTest.php \

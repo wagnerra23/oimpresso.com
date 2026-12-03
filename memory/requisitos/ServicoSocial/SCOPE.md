@@ -3,6 +3,7 @@ module: ServicoSocial
 purpose: "Serviço social mais o laudo biopsicossocial conjunto, em que cada profissional assina só a sua seção. É o módulo que fecha a equiparação a PcD da Lei 15.176/2025 e a carteira da FCEE. Planejado pela ADR 0461; lote 5 em construção em Modules/ServicoSocial."
 migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
+  - "RascunhoJanaController — rascunho da Jana na seção do laudo, com revisão obrigatória (E1-04 · ADR 0478)"
   - "LaudosController — laudo conjunto em seções: lista, iniciar, seções, conclusão e assinaturas"
   - "CasoController — caso do assistente social: compartimento sigiloso, estudo social e parecer social"
   - "PerfisController — perfil CRESS e desligamento com transferência formal"
@@ -88,3 +89,8 @@ continua funcionando como antes; o laudo conjunto é o caminho preferido e só o
 
 - [SPEC](SPEC.md) · [BRIEFING](BRIEFING.md) · [SUPERFICIE](SUPERFICIE.md)
 - [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) · [ADR 0459](../../decisions/0459-transferencia-historico-por-consentimento-modelo-fhir.md) · [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md)
+
+## E1 · Encantar e vender (ADR 0478 · PR E1)
+
+- Dentro: o que a US do PR E1 deste módulo descreve no SPEC — dado entra uma vez, tudo anda sozinho, a IA só no rascunho com revisão.
+- Fora: preço digitado, IA que conclua ou assine, qualquer dado real nos testes e telas.

@@ -184,3 +184,62 @@ it('US-WA-319 · pelo contrato, cliente de outra empresa não recebe e o motivo 
     $semConsentimento = notifContato($this->biz->id, $this->criador->id, '(48) 98888-6666', false);
     expect($avisa->avisar($this->biz->id, $semConsentimento, 'x'))->toBe(['enviado' => false, 'motivo' => 'sem_consentimento']);
 });
+
+it('E1 · ADR 0478 · aviso com PIN: a conversa grava o corpo mascarado e só o job cifrado leva o PIN', function () {
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '(48) 98888-7001', null);
+    Bus::fake([DespacharMensagemDoSistemaJob::class, \Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob::class]);
+
+    $r = $this->notificador->notificarSigiloso($this->biz->id, $cliente, 'outbound_default',
+        'Acesso fictício: https://exemplo.test/m/abc · PIN 4821.', 'Acesso fictício: https://exemplo.test/m/abc · PIN ••••.');
+
+    expect($r)->toBe(ResultadoNotificacao::Enviado);
+    $msgs = notifMensagens($this->biz->id);
+    expect($msgs)->toHaveCount(1)
+        ->and($msgs[0]->body)->toContain('PIN ••••')->not->toContain('4821');
+    Bus::assertDispatched(\Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob::class, fn ($j) => str_contains($j->texto, 'PIN 4821') && $j->messageId === (int) $msgs[0]->id);
+    Bus::assertNotDispatched(DespacharMensagemDoSistemaJob::class);
+    expect(new \Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob(1, 1, 'x'))->toBeInstanceOf(\Illuminate\Contracts\Queue\ShouldBeEncrypted::class);
+});
+
+it('E1 · ADR 0478 · eco "enviado por mim" de mensagem sigilosa: o job marca antes do envio e o webhook recebe o corpo mascarado', function () {
+    $real = 'Acesso fictício: https://exemplo.test/m/xyz · PIN 7319.';
+    $gravado = 'Acesso fictício: https://exemplo.test/m/xyz · PIN ••••.';
+    $msg = new \Modules\Whatsapp\Entities\Message;
+    $msg->body = $gravado;
+    $job = new \Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob($this->biz->id, 1, $real);
+    $envio = (new ReflectionMethod($job, 'textoDoEnvio'))->invoke($job, $msg);
+
+    expect($envio)->toBe($real)
+        // O eco com o texto real vira o mascarado; de outra empresa ou outro texto, nada muda.
+        ->and(\Modules\Whatsapp\Services\Notify\EcoSigiloso::mascarar($this->biz->id, $real))->toBe($gravado)
+        ->and(\Modules\Whatsapp\Services\Notify\EcoSigiloso::mascarar($this->outra->id, $real))->toBeNull()
+        ->and(\Modules\Whatsapp\Services\Notify\EcoSigiloso::mascarar($this->biz->id, 'Outra mensagem qualquer.'))->toBeNull();
+});
+
+it('E1 · ADR 0478 · eco fromMe de mensagem sigilosa nos webhooks (Baileys history.sync e Whatsmeow): grava o corpo mascarado, sem o payload bruto', function () {
+    $canal = notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $real = 'Acesso fictício: https://exemplo.test/m/eco · PIN 5172.';
+    $gravado = 'Acesso fictício: https://exemplo.test/m/eco · PIN ••••.';
+    \Modules\Whatsapp\Services\Notify\EcoSigiloso::marcar($this->biz->id, $real, $gravado);
+
+    // Baileys (MessagePersister: real-time espelhado e history.sync).
+    $persister = new \Modules\Whatsapp\Services\Webhook\MessagePersister(Channel::query()->withoutGlobalScopes()->findOrFail($canal));
+    $persister->persist(['key' => ['remoteJid' => '5548988887101@s.whatsapp.net', 'id' => 'ECO-BAILEYS-'.Str::random(8), 'fromMe' => true],
+        'message' => ['conversation' => $real], 'timestamp' => now()->getTimestamp()], false);
+    $baileys = DB::table('messages')->where('business_id', $this->biz->id)->where('provider_message_id', 'like', 'ECO-BAILEYS-%')->first();
+    expect($baileys)->not->toBeNull()
+        ->and($baileys->body)->toContain('PIN ••••')->not->toContain('5172')
+        ->and((string) $baileys->payload)->not->toContain('5172');
+
+    // Whatsmeow (ProcessIncomingWebhookJob).
+    $id = 'ECO-WMEOW-'.Str::random(8);
+    (new \Modules\Whatsapp\Jobs\ProcessIncomingWebhookJob($this->biz->id, 'whatsmeow', ['event' => [
+        'Info' => ['IsFromMe' => true, 'Chat' => '5548988887102@s.whatsapp.net', 'Sender' => '5548999990000@s.whatsapp.net', 'ID' => $id, 'Type' => 'text', 'Timestamp' => now()->toIso8601String()],
+        'Message' => ['conversation' => $real],
+    ]]))->handle();
+    $wmeow = DB::table('messages')->where('business_id', $this->biz->id)->where('provider_message_id', $id)->first();
+    expect($wmeow)->not->toBeNull()
+        ->and($wmeow->body)->toContain('PIN ••••')->not->toContain('5172')
+        ->and((string) $wmeow->payload)->not->toContain('5172');
+});

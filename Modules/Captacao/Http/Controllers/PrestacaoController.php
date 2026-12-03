@@ -15,6 +15,7 @@ use Inertia\Response;
 use Modules\Arquivos\Services\VaultEncryptionService;
 use Modules\Captacao\Entities\Comprovante;
 use Modules\Captacao\Entities\PlanoItem;
+use Modules\Captacao\Services\RubricaDeTecnologia;
 use Modules\Captacao\Entities\Projeto;
 use Modules\Captacao\Services\CaptacaoAcesso;
 use Modules\Captacao\Services\DespesasDoProjeto;
@@ -68,6 +69,10 @@ class PrestacaoController extends Controller
             'valor_previsto.required' => 'Informe o valor previsto (zero se o item não tem gasto).',
             'valor_previsto.min' => 'O valor previsto não pode ser negativo.',
         ]);
+        // E1-08: a rubrica de tecnologia só entra pelo orçamento da tabela aprovada, nunca digitada aqui.
+        if (RubricaDeTecnologia::pareceRubrica((string) $dados['descricao'])) {
+            throw ValidationException::withMessages(['descricao' => 'A rubrica de tecnologia entra pelo botão "Tecnologia paga pelo edital", com o valor da tabela aprovada.']);
+        }
 
         DB::transaction(function () use ($projeto, $dados) {
             // Trava o projeto para dois itens não ganharem o mesmo número.

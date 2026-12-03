@@ -81,3 +81,7 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
   - Preços: Associação R$ 79/139/219 e Premium R$ 199/279/399 por faixa de até 50/200/500 associados ativos; 30 dias grátis; anual = 10 meses; sem fidelidade; acima de 500 ou rede, sob consulta. Quem vende é a WR Sistemas.
   - Ordem de entrega: US-ASSOC-015 → 016 → 017 → 018 → 019 (metas no SPEC).
   - Toda tela ou peça visual só é entregue com nota acima de 9,75, revisada em grade (computador e celular), com prévia antes de aplicar.
+
+## Atualização 2026-12-03 · PR E1 (ADR 0478)
+
+Entrou a parte "Encantar e vender": cadastro em 30 s pelo QR da associação, escalas no app antes da consulta, rascunho da Jana sempre marcado até revisão e assinatura, laudo conjunto com estado por seção e aviso "seu laudo ficou pronto", agenda em 3 toques com remarcar de um toque, rubrica de tecnologia do edital pela tabela aprovada e prontuário FHIR/PDF que vai e volta. Depende de C1–C4/U1 só por contratos (`EtapaDoLaudo`, `AvisaClienteWhatsapp`, `TabelaDePrecosAprovada`).

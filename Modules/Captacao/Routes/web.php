@@ -80,3 +80,17 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('prestacao/projetos/{id}/relatorio-objeto.pdf', [PrestacaoController::class, 'relatorioObjeto'])->whereNumber('id')->name('prestacao.relatorio.objeto');
         Route::get('prestacao/projetos/{id}/relatorio-financeiro.pdf', [PrestacaoController::class, 'relatorioFinanceiro'])->whereNumber('id')->name('prestacao.relatorio.financeiro');
     });
+
+/*
+ * ── E1-08 · modo "pago pelo edital" (ADR 0478) ──
+ * A associação orça o plano de tecnologia como rubrica do plano de trabalho do projeto. Mesmo portão
+ * das telas; incluir exige `captacao.editar`. O valor sai só da tabela aprovada (nunca do corpo).
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', CaptacaoLiberado::class])
+    ->prefix('captacao')
+    ->name('captacao.')
+    ->group(function () {
+        Route::get('projetos/{id}/rubrica-tecnologia', [\Modules\Captacao\Http\Controllers\RubricaTecnologiaController::class, 'previa'])->whereNumber('id')->name('projetos.rubrica.previa');
+        Route::post('projetos/{id}/rubrica-tecnologia', [\Modules\Captacao\Http\Controllers\RubricaTecnologiaController::class, 'incluir'])->whereNumber('id')->name('projetos.rubrica.incluir');
+        Route::get('projetos/{id}/proposta-tecnologia.pdf', [\Modules\Captacao\Http\Controllers\RubricaTecnologiaController::class, 'proposta'])->whereNumber('id')->name('projetos.rubrica.proposta');
+    });

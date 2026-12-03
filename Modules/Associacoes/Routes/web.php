@@ -234,10 +234,37 @@ Route::middleware(['web', 'throttle:30,1'])
     ->name('associacoes.carteirinha.conferir');
 
 /*
+ * ── E1-01 · cadastro em 30 segundos pelo link e QR da associação (ADR 0478) ──
+ *
+ * Público: sem auth e sem SetSessionData; a empresa vem da linha do código (CadastroPeloLink).
+ * Throttle por IP. Código ruim, associação parada ou pacote desligado = o mesmo estado vazio.
+ */
+Route::middleware(['web', 'throttle:20,1'])
+    ->prefix('associacoes/entrar/{codigo}')
+    ->name('associacoes.entrar.')
+    ->where(['codigo' => '[a-z0-9]{1,32}'])
+    ->group(function () {
+        Route::get('/', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'show'])->name('show');
+        Route::post('/', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'store'])->name('store');
+    });
+
+// E1-02 · a ficha que já existia confirma pelo link do WhatsApp + PIN (prova de posse). Público, throttle por IP.
+Route::middleware(['web', 'throttle:20,1'])
+    ->prefix('associacoes/confirmar/{token}')
+    ->name('associacoes.confirmar.')
+    ->where(['token' => '[A-Za-z0-9]{1,64}'])
+    ->group(function () {
+        Route::get('/', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'confirmarShow'])->name('show');
+        Route::post('/', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'confirmarStore'])->name('store');
+    });
+
+
+/*
  * ── PR U1 · espaço da associação (ADR 0475) ──
  * Início, importar associados e a ficha única. Mesmo portão das telas (pacote + `associacoes.access`);
  * prévia e gravação da importação exigem `associacoes.editar` no controller.
  */
+// (E1) O cartaz com o QR e a troca do código ficam no mesmo grupo: `associacoes.editar` + alcance no controller.
 Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
     ->prefix('associacoes')
     ->name('associacoes.')
@@ -250,4 +277,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
             ->where('formato', 'xlsx|csv')->name('associados.importar.modelo');
         Route::get('associados/{id}', [PacienteDossieController::class, 'show'])->whereNumber('id')->name('associados.ficha');
         Route::get('associados/do-paciente/{paciente}', [PacienteDossieController::class, 'doPaciente'])->whereNumber('paciente')->name('associados.do-paciente');
+        // E1-01 (ADR 0478): cartaz com o QR do cadastro pelo link e troca do código.
+        Route::get('{id}/cadastro-pelo-link', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'cartaz'])->whereNumber('id')->name('cadastro-link');
+        Route::post('{id}/cadastro-pelo-link/trocar', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'trocar'])->whereNumber('id')->name('cadastro-link.trocar');
     });

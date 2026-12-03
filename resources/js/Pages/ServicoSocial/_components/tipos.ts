@@ -22,6 +22,11 @@ export const ACOES_AUDITORIA: Record<string, string> = {
   conclusao_salva: 'salvou a conclusão',
   conclusao_assinada: 'assinou a conclusão',
   assinatura_recusada: 'teve uma assinatura recusada',
+  rascunho_ia_gerado: 'pediu um rascunho à Jana',
+  rascunho_ia_usado: 'levou o rascunho da Jana para a seção',
+  rascunho_ia_revisado: 'revisou o texto da Jana',
+  rascunho_ia_descartado: 'descartou o rascunho da Jana',
+  laudo_pronto_avisado: 'avisou o paciente que o laudo ficou pronto',
 };
 
 export interface LinhaLaudo {
@@ -97,4 +102,29 @@ export interface EventoLog {
   acao: string;
   quem: string;
   quando: string;
+}
+
+/** E1-04 (ADR 0478): o rascunho da Jana que vale numa seção. */
+export interface RascunhoTela {
+  id: number;
+  situacao: 'pendente' | 'em_revisao' | 'revisado';
+  texto: string;
+  fontes: string[];
+  gerado_em: string | null;
+  revisado_em: string | null;
+}
+
+/** E1-05 (ADR 0478): estado de cada seção e da conclusão. */
+export interface EstadoLaudoTela {
+  secoes: { secao_id: number; profissao: string; rotulo: string; estado: 'a_fazer' | 'rascunho_ia' | 'em_revisao' | 'escrevendo' | 'assinada'; rotulo_estado: string }[];
+  assinadas: number;
+  total: number;
+  conclusao: { estado: 'aguardando_secoes' | 'em_assinatura' | 'concluido'; assinaram: number; total: number };
+  pronto: boolean;
+}
+
+export interface JanaTela {
+  rascunhos: Record<number, RascunhoTela>;
+  estado: EstadoLaudoTela;
+  autorizado: boolean;
 }

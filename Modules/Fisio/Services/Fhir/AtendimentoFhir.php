@@ -33,14 +33,16 @@ final class AtendimentoFhir implements AdaptadorFhir
             ->whereIn('kind', array_keys(self::TIPOS_REGISTRO))->whereNotNull('signed_at')
             ->when($de, fn ($q) => $q->where('signed_at', '>=', $de->format('Y-m-d 00:00:00')))
             ->when($ate, fn ($q) => $q->where('signed_at', '<=', $ate->format('Y-m-d 23:59:59')))
-            ->orderBy('signed_at')->orderBy('id')->get(['kind', 'modality', 'signed_at'])
+            ->orderBy('signed_at')->orderBy('id')->get(['id', 'kind', 'modality', 'signed_at'])
             ->map(function ($l) use (&$vistos) {
                 $quando = str_replace(' ', 'T', substr((string) $l->signed_at, 0, 19));
                 $base = 'atendimento-'.str_replace(['-', ':'], '', $quando);
                 $vistos[$base] = ($vistos[$base] ?? 0) + 1;
 
                 return ['id' => $vistos[$base] === 1 ? $base : $base.'-'.$vistos[$base], 'tipo' => (string) $l->kind,
-                    'remoto' => $l->kind === 'telemonitoramento' || ! empty($l->modality), 'quando' => $quando];
+                    'remoto' => $l->kind === 'telemonitoramento' || ! empty($l->modality), 'quando' => $quando,
+                    // E1-09: só para a autoria (AutoriaFhir); paraFhir() não usa e nada interno vai ao recurso.
+                    'record_id' => (int) $l->id];
             })->all();
     }
 

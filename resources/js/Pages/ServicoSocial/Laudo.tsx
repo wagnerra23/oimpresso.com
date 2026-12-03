@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /servico-social/laudos/{id}
 //   module: ServicoSocial
-//   stories: US-SS-003 (UC-SSL-01..06)
+//   stories: US-SS-003 (UC-SSL-01..06) · US-SS-010 (UC-SSL-07..11) · E1-04, E1-05
 //   permissao: servicosocial.access + plano no alcance do LinhaCuidado · cada seção só pelo profissional daquele papel
 //
 // Laudo biopsicossocial conjunto em seções (PT-03 · Res. CFESS 557/2009 · ADR 0461). Uma seção por
@@ -24,7 +24,9 @@ import { Label } from '@/Components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Textarea } from '@/Components/ui/textarea';
 import AssinarIcp from './_components/AssinarIcp';
-import { ACOES_AUDITORIA, SITUACOES_LAUDO, VARIANTE_LAUDO, type EventoLog, type SecaoLaudo } from './_components/tipos';
+import EstadoDoLaudoConjunto from './_components/EstadoDoLaudoConjunto';
+import RascunhoDaJana from './_components/RascunhoDaJana';
+import { ACOES_AUDITORIA, SITUACOES_LAUDO, VARIANTE_LAUDO, type EventoLog, type JanaTela, type RascunhoTela, type SecaoLaudo } from './_components/tipos';
 
 interface Conclusao {
   perguntas: { chave: string; texto: string; resposta: boolean | null }[];
@@ -44,6 +46,8 @@ interface Props {
   secoes: SecaoLaudo[];
   conclusao: Conclusao;
   historico: EventoLog[];
+  /** E1-04/E1-05: rascunho da Jana por seção e o estado do laudo. */
+  jana: JanaTela;
 }
 
 const CARTAO = 'rounded-lg border border-border bg-card p-4';
@@ -58,7 +62,8 @@ function SituacaoSecao({ s }: { s: SecaoLaudo }) {
   return <Badge variant={s.texto ? 'info' : 'neutral'}>{s.texto ? 'rascunho' : 'pendente'}</Badge>;
 }
 
-function Secao({ laudoId, s, onAssinar }: { laudoId: number; s: SecaoLaudo; onAssinar: (a: Assinando) => void }) {
+function Secao({ laudoId, s, onAssinar, rascunho, janaAutorizada }: { laudoId: number; s: SecaoLaudo; onAssinar: (a: Assinando) => void; rascunho: RascunhoTela | null; janaAutorizada: boolean }) {
+  const aguardaRevisao = rascunho?.situacao === 'em_revisao';
   const form = useForm({ texto: s.texto });
   const salvar = (e: FormEvent) => {
     e.preventDefault();
@@ -85,6 +90,7 @@ function Secao({ laudoId, s, onAssinar }: { laudoId: number; s: SecaoLaudo; onAs
             ))}
           </Stack>
         )}
+        {s.pode_editar && <RascunhoDaJana laudoId={laudoId} secaoId={s.id} rascunho={rascunho} autorizado={janaAutorizada} />}
         {s.pode_editar ? (
           <Stack gap={2} asChild>
             <form onSubmit={salvar}>
@@ -93,7 +99,7 @@ function Secao({ laudoId, s, onAssinar }: { laudoId: number; s: SecaoLaudo; onAs
               {form.errors.texto && <p className="text-xs text-destructive">{form.errors.texto}</p>}
               <Inline gap={2} justify="end">
                 <Button type="submit" variant="outline" disabled={form.processing}>Salvar seção</Button>
-                {s.documento && (
+                {s.documento && !aguardaRevisao && (
                   <Button type="button" onClick={() => onAssinar({ titulo: `Assinar: ${s.rotulo}`, documento: s.documento as string, url: `/servico-social/laudos/${laudoId}/secoes/${s.id}/assinatura`, arquivo: `laudo-${laudoId}-${s.profissao}.json` })}>
                     <PenLine className="size-4" aria-hidden="true" /> Assinar com ICP-Brasil
                   </Button>
@@ -193,7 +199,7 @@ function ConclusaoConjunta({ laudoId, c, onAssinar }: { laudoId: number; c: Conc
   );
 }
 
-export default function Laudo({ laudo, secoes, conclusao, historico }: Props) {
+export default function Laudo({ laudo, secoes, conclusao, historico, jana }: Props) {
   const [assinando, setAssinando] = useState<Assinando | null>(null);
   const assinadas = secoes.filter((s) => s.assinatura !== null).length;
 
@@ -217,7 +223,8 @@ export default function Laudo({ laudo, secoes, conclusao, historico }: Props) {
             <KpiCard label="Concluído em" value={laudo.concluido_em ? fmtDataHoraBr(laudo.concluido_em) : '—'} icon="calendar-check" />
           </KpiGrid>
           <p className="rounded-lg border border-border bg-muted p-3 text-sm text-muted-foreground">{laudo.aviso}</p>
-          {secoes.map((s) => <Secao key={s.id} laudoId={laudo.id} s={s} onAssinar={setAssinando} />)}
+          {jana && <EstadoDoLaudoConjunto estado={jana.estado} />}
+          {secoes.map((s) => <Secao key={s.id} laudoId={laudo.id} s={s} onAssinar={setAssinando} rascunho={jana?.rascunhos[s.id] ?? null} janaAutorizada={!!jana?.autorizado} />)}
           <ConclusaoConjunta laudoId={laudo.id} c={conclusao} onAssinar={setAssinando} />
         </Stack>
 

@@ -1,15 +1,15 @@
 ---
 id: requisitos-servicosocial-spec
 module: ServicoSocial
-version: "0.2.0"
-last_updated: "2026-12-01"
+version: "0.3.0"
+last_updated: "2026-12-03"
 owners: [W]
 status: ativo
 status_nota: "Lote 5 em construção: US-SS-001, 002 e 003 entregues; 004 e 005 planejadas (MVP todo); Premium backlog"
 type: spec
 scope: "Serviço social e laudo biopsicossocial conjunto"
 pii: false
-us_count: 9
+us_count: 10
 us_list:
   - US-SS-001
   - US-SS-002
@@ -20,10 +20,12 @@ us_list:
   - US-SS-007
   - US-SS-008
   - US-SS-009
+  - US-SS-010
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
   - 0093-multi-tenant-isolation-tier-0
+  - 0478-laudo-rascunho-ia-revisao-obrigatoria-e-agenda-integrada
 ---
 
 # Especificação funcional — Serviço social e laudo biopsicossocial conjunto
@@ -118,6 +120,22 @@ related_adrs:
 **DoD:**
 - sem integração automática (não há API).
 
+## 1b. User stories — E1 · Encantar e vender (ADR 0478)
+
+### US-SS-010 · Laudo conjunto que se monta sozinho, com rascunho da Jana revisado (PR E1) — **P0**
+
+> owner: wagner · priority: p0 · status: done · type: story · fase: Encantar e vender · ADR 0478
+
+**Implementado em:** `Modules/ServicoSocial/Services/RascunhoDaJana.php` · `Modules/ServicoSocial/Services/LinguagemDoRascunho.php` · `Modules/ServicoSocial/Services/EstadoDoLaudo.php` · `Modules/ServicoSocial/Ai/Agents/RascunhoDaSecaoAgent.php` · `Modules/ServicoSocial/Listeners/AvisarLaudoPronto.php` · `Modules/ServicoSocial/Http/Controllers/RascunhoJanaController.php` · `resources/js/Pages/ServicoSocial/_components/RascunhoDaJana.tsx` · `resources/js/Pages/ServicoSocial/_components/EstadoDoLaudoConjunto.tsx`
+
+**Testado em:** `Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php` (UC-SSL-07..11)
+
+**Objetivo:** a Jana escreve o rascunho de cada seção com o que já foi registrado; o texto fica marcado até o profissional revisar e assinar; a equipe vê o estado de cada seção; quando a última assina, o paciente recebe "seu laudo ficou pronto".
+
+**DoD:**
+- E1-04 · rascunho só com a autorização `rascunho_ia`; linguagem sem "diagnóstico" nem cura ("escore calculado"); seção com texto da Jana não assina antes do "Revisei"; descartar um rascunho em revisão tira o texto da IA da seção (volta o texto anterior do profissional, ou fica vazia e não assina) (UC-SSL-07..09).
+- E1-05 · faixa "Onde o laudo está" e aviso único pelo `AvisaClienteWhatsapp` (UC-SSL-10..11) — `LaudoQueSeMontaE1ContratoTest`.
+
 ## 2. User stories — Premium
 
 ### US-SS-006 · IFBr-M digital com dois avaliadores — **P2**
@@ -166,4 +184,3 @@ related_adrs:
 
 **DoD:**
 - sem dado identificável.
-

@@ -39,6 +39,8 @@ interface Item {
   despesas: number;
   resultado: string | null;
   resultado_em: string | null;
+  /** E1-08: `rubrica_tecnologia` = orçada pela tabela aprovada (nunca digitada). */
+  origem?: string | null;
 }
 interface Despesa {
   id: number;
@@ -194,6 +196,9 @@ function PlanoTrabalho({ itens, semItem, podeEditar, onIncluir, onResultado, onT
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col">
                 <span className="font-medium">{i.numero}. {i.descricao}</span>
+                {i.origem === 'rubrica_tecnologia' && (
+                  <Badge variant="success" className="w-fit" data-contract="selo-tabela-aprovada">Tabela aprovada · valor não digitado</Badge>
+                )}
                 {i.meta && <span className="text-xs text-muted-foreground">Meta: {i.meta}</span>}
               </div>
               <div className="flex flex-col items-end text-sm tabular-nums">

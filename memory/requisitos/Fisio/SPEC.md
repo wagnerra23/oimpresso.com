@@ -1,8 +1,8 @@
 ---
 id: requisitos-fisio-spec
 module: Fisio
-version: "1.0"
-last_updated: "2026-12-01"
+version: "1.1"
+last_updated: "2026-12-03"
 owner: wagner
 status: rascunho
 status_nota: "ativo desde 2026-10-18 (ADR 0437 aceita); F1 no main, atrás do pacote fisio_module; em 2026-10-19 só US-FISIO-011 (texto dos questionários) e US-FISIO-012 seguem abertas"
@@ -15,6 +15,7 @@ related_adrs:
   - 0368-funil-admissao-feature-pesquisa-propoe-w-admite
   - 0358-doutrina-de-teste-tenant-98-supersede-0101
   - 0264-governanca-executavel-trio-dominio-e2e
+  - 0478-laudo-rascunho-ia-revisao-obrigatoria-e-agenda-integrada
 ---
 
 # SPEC — Fisio (fisioterapia: programa domiciliar, constância e prontuário)
@@ -683,3 +684,21 @@ Contexto (diagnóstico de 2026-11-30): as 22 histórias entregues fecharam cada 
 - laudos já emitidos continuam legíveis;
 - depende de US-SS-003 e US-LC-003.
 
+## User Stories — E1 · Encantar e vender (ADR 0478)
+
+### US-FISIO-100 · Laudo que se monta sozinho, agenda em 3 toques e prontuário que vai e volta (PR E1) — **P0**
+
+> owner: wagner · priority: p0 · status: done · type: story · fase: Encantar e vender · ADR 0478
+
+**Implementado em:** `Modules/Fisio/Services/Jornada/EscalasPreConsulta.php` · `Modules/Fisio/Services/Jornada/JornadaDoPaciente.php` · `Modules/Fisio/Services/Agenda/AgendaEmTresToques.php` · `Modules/Fisio/Listeners/AvancarJornadaDaConsulta.php` · `Modules/Fisio/Http/Controllers/EscalasPreConsultaController.php` · `Modules/Fisio/Http/Controllers/PreparoDaConsultaController.php` · `Modules/Fisio/Http/Controllers/PortalAgendaRapidaController.php` · `Modules/Fisio/Http/Controllers/ProntuarioPortatilController.php` · `Modules/Fisio/Resources/js/Pages/Fisio/Public/Escalas.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Preparo.tsx` · `Modules/Fisio/Resources/js/Pages/Fisio/Prontuario/Portabilidade.tsx`
+
+**Testado em:** `Modules/Fisio/Tests/Feature/FisioJornadaE1ContratoTest.php` (UC-FESC-01..03, UC-FPRP-01..04, UC-FPP-71, UC-FCF-07..08, UC-FPO-01..05) · `e2e/vivafibro-e1-encantar.spec.ts` (E1-06)
+
+**Objetivo:** o paciente responde dor, cansaço e função no celular antes da consulta; a profissional vê o que mudou; agendar e remarcar levam 3 toques e 1 toque; a consulta realizada entra na linha do tempo e avança a etapa do laudo; o prontuário sai e entra em FHIR e PDF com autoria e assinatura.
+
+**DoD:**
+- E1-03 · `Fisio/Public/Escalas` (UC-FESC-01..03), convite na confirmação (UC-FCF-08) e `Fisio/Preparo` (UC-FPRP-01..02) — `FisioJornadaE1ContratoTest`.
+- E1-06 · "Mais cedo, com qualquer pessoa da equipe" no app (UC-FPP-71) e remarcar de um toque na confirmação (UC-FCF-07: os até três horários já aparecem abertos, o E2E exige exatamente 1 toque), WhatsApp com driver falso nos testes; E2E com cronômetro.
+- E1-07 · `AgendaService::mudarStatus('realizado')` → `ConsultaRealizada` → linha do tempo + `EtapaDoLaudo` (UC-FPRP-03..04).
+- E1-09 · `Fisio/Prontuario/Portabilidade` (UC-FPO-01..05).
+- Autorização nova `rascunho_ia` (opcional, desligada) em Configurações do app.

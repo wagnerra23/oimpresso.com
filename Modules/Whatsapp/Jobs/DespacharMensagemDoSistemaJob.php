@@ -53,6 +53,12 @@ class DespacharMensagemDoSistemaJob implements ShouldQueue
             return;
         }
 
-        $envio->despachar($mensagem, $conversa, $canal, (string) $mensagem->body);
+        $envio->despachar($mensagem, $conversa, $canal, $this->textoDoEnvio($mensagem));
+    }
+
+    /** O texto que vai ao daemon: o corpo gravado. A versão sigilosa troca pelo texto real (E1). */
+    protected function textoDoEnvio(Message $mensagem): string
+    {
+        return (string) $mensagem->body;
     }
 }

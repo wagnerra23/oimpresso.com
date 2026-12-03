@@ -2354,6 +2354,25 @@
       "evidencia": "memory/sessions/2026-12-03-refutacao-gt-g5-lote-11847-r2.md (rodada aprovada); anteriores: memory/sessions/2026-12-03-refutacao-gt-g5-lote-11847-r1.md",
       "trajetoria": "2 rodadas: 7,92% (r1, 16/202) → 1,13% (r2, 2/177)",
       "marcador_absorcao": "n/a — lote não afrouxa baseline nenhum"
+    },
+    {
+      "pr": 11852,
+      "lote_id": "gt-g5-lote-11852",
+      "data": "2026-12-03",
+      "tipo": "prosa",
+      "pii_scan": true,
+      "marcador_absorcao": "n/a — lote não afrouxa baseline nenhum",
+      "gerador": "claude-opus-5-5 (Anthropic) — sessão session_01LzSPYkSuvav6Wd8ziE6F8a, que autorou o lote do PR E1",
+      "refutador": "claude-fable-5-2 (Anthropic) — subagente NOVO por rodada (r1, r2, r3), contexto próprio, instruído a não abrir as evidências das rodadas anteriores",
+      "sessao_fresca": true,
+      "amostra_pct": 35.29,
+      "itens_verificados": 84,
+      "erros_confirmados": 1,
+      "error_rate_pct": 1.19,
+      "pii_hits": 0,
+      "veredito": "aprovado",
+      "evidencia": "memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r3.md (rodada aprovada); anteriores: memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r1.md, memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r2.md",
+      "trajetoria": "3 rodadas: 3,85% (r1, 2/52) → 2,53% (r2, 2/79) → 1,19% (r3, 1/84); o refutado da r3 (Objetivo da US-CAPT-010) foi corrigido no mesmo PR"
     }
   ]
 }

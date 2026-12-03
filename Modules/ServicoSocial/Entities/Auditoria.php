@@ -31,6 +31,8 @@ class Auditoria extends Model
         'documento_criado', 'documento_alterado', 'documento_assinado',
         'laudo_criado', 'laudo_visto', 'secao_salva', 'secao_assinada',
         'conclusao_salva', 'conclusao_assinada', 'assinatura_recusada',
+        // E1-04/E1-05 (ADR 0478): rascunho da Jana e o aviso "seu laudo ficou pronto".
+        'rascunho_ia_gerado', 'rascunho_ia_usado', 'rascunho_ia_revisado', 'rascunho_ia_descartado', 'laudo_pronto_avisado',
     ];
 
     public const UPDATED_AT = null;

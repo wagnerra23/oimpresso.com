@@ -5,9 +5,9 @@ irmaos: Laudo.charter.md (lei) · Laudo.tsx (tela)
 tecnica: Caso de uso = narrativa da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: um profissional escrevendo na seção de outro conselho invalida o laudo (CFESS 557/2009); assinatura que não confere com o texto não vale; conclusão sem todas as assinaturas não é conjunta; laudo apresentado como certificação da deficiência induz o paciente a erro.
 owner: wagner
-last_run: "2026-12-01"
-last_run_ci: "2026-12-01 · verticais-pest run 46702928150 (MySQL): ServicoSocialLaudoConjuntoContratoTest verde — todos os UCs passaram."
-related_us: [US-SS-003]
+last_run: "2026-12-03"
+last_run_ci: "2026-12-03 · verticais-pest run 47103199044 (MySQL, commit 27c550b28d do PR E1 sobre a main cc015784df; depois dele só muda esta linha): LaudoQueSeMontaE1ContratoTest verde (UC-SSL-07..11) e ServicoSocialLaudoConjuntoContratoTest verde."
+related_us: [US-SS-003, US-SS-010]
 ---
 
 # Casos de Uso & Aceite — Laudo conjunto (`/servico-social/laudos/{id}`)
@@ -26,6 +26,11 @@ related_us: [US-SS-003]
 | UC-SSL-04 | 4 seções por 4 profissionais; a conclusão só fecha com todas as assinaturas | must | `ServicoSocialLaudoConjuntoContratoTest` |
 | UC-SSL-05 | a seção do fisio vem do Model do Fisio; sem módulo, texto livre; o laudo SES-SC segue intacto | must | `ServicoSocialLaudoConjuntoContratoTest` |
 | UC-SSL-06 | o laudo sai como subsídio técnico, nunca certificação | must | `ServicoSocialLaudoConjuntoContratoTest` |
+| UC-SSL-07 | sem autorização nada vai para a IA; com ela, rascunho só do registrado | must | `LaudoQueSeMontaE1ContratoTest` |
+| UC-SSL-08 | o texto da IA nunca diz diagnóstico nem promete cura | must | `LaudoQueSeMontaE1ContratoTest` |
+| UC-SSL-09 | texto da Jana marcado; a seção não assina antes do "Revisei"; descartar tira o texto da IA | must | `LaudoQueSeMontaE1ContratoTest` |
+| UC-SSL-10 | estado de cada seção e da conclusão | must | `LaudoQueSeMontaE1ContratoTest` |
+| UC-SSL-11 | a última assinatura avisa o paciente uma vez só | must | `LaudoQueSeMontaE1ContratoTest` |
 
 ---
 
@@ -69,3 +74,48 @@ related_us: [US-SS-003]
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] criado com a US-SS-003 (lote 5 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+
+## UC-SSL-07 · A Jana só com autorização `[T0]` · `must`
+
+- **Dado** um paciente sem a autorização `rascunho_ia`,
+- **Quando** o profissional pede o rascunho,
+- **Então** nada vai para a IA; com a autorização, a Jana escreve só com o que foi registrado e cita as fontes.
+- **Status:** 🧪
+
+## UC-SSL-08 · Linguagem do rascunho · `must`
+
+- **Dado** um texto da IA que fale em diagnóstico ou cura,
+- **Quando** o rascunho é guardado,
+- **Então** vira "avaliação registrada" e "escore calculado", e promessa de cura sai. Vale para todo o
+  radical `diagn[oó]s(e|tic|tiqu)…` (diagnose, diagnosticada, diagnostiquei, hipótese diagnóstica) e
+  para a família de "cura" (cura, curas, curar, curou, curam, curará, curada, curado, curável), também
+  com acento decomposto (o texto é normalizado em NFC antes), e também com prefixo colado
+  (psicodiagnóstico, radiodiagnóstico, autodiagnóstico). "Curativo", "curatela", "curatelado",
+  "curetagem" e "curadoria" ficam. Também saem as formas com pronome e prefixo (curá-la, curá-lo,
+  curar-se, autocura, recurar) e "curo", e "diagnosticá-la" sai inteiro; "curador", "curatorial", "cureta", "curetar", "procura", "loucura" e "recurso" ficam. Se depois de
+  limpar ainda sobrar termo proibido, o rascunho não é gravado (erro em `jana`).
+- **Status:** 🧪
+
+## UC-SSL-09 · Rascunho marcado até o "Revisei" · `must`
+
+- **Dado** texto da Jana usado na seção,
+- **Quando** o profissional tenta assinar sem marcar "Revisei",
+- **Então** a assinatura é recusada; depois do "Revisei", assina normalmente. A IA nunca assina.
+- **E se** o profissional descarta o rascunho que já está na seção (`em_revisao`), o texto da IA sai
+  dela na mesma transação: volta o texto que ele tinha antes de usar o rascunho, ou a seção fica vazia
+  (e vazia não assina: "Escreva a seção antes de assinar"). Nada da IA é assinado sem o "Revisei".
+- **Status:** 🧪
+
+## UC-SSL-10 · Onde o laudo está · `must`
+
+- **Dado** o laudo conjunto,
+- **Quando** a equipe abre,
+- **Então** vê o estado de cada seção (a fazer, rascunho, em revisão, escrevendo, assinada) e da conclusão.
+- **Status:** 🧪
+
+## UC-SSL-11 · "Seu laudo ficou pronto" uma vez `[T0]` · `must`
+
+- **Dado** a conclusão com uma assinatura faltando,
+- **Quando** a última assina,
+- **Então** o paciente é avisado uma vez só (nada antes), sem CID nem diagnóstico, e a etapa do laudo vai para "laudo pronto".
+- **Status:** 🧪

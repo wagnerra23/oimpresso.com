@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /fisio/consulta/{consulta}
 //   module: Fisio
-//   stories: US-FISIO-017 (UC-FCF-01..06)
+//   stories: US-FISIO-017 (UC-FCF-01..06) · E1-03, E1-06 (UC-FCF-07..08)
 //   permissao: pública (sem login, sem PIN) — link assinado de um atendimento, vence no horário da sessão
 //
 // Página de um toque da mensagem de confirmação da consulta (etapa 04 A6; protótipo
@@ -19,7 +19,7 @@ import { useState } from 'react';
 import { Button } from '@/Components/ui/button';
 import { useTheme } from '@/Hooks/useTheme';
 
-type Resultado = 'confirmado' | 'cancelado' | 'fora_do_prazo' | 'encerrada';
+type Resultado = 'confirmado' | 'cancelado' | 'fora_do_prazo' | 'encerrada' | 'remarcado' | 'ocupado';
 
 interface Props {
   clinica: string;
@@ -30,6 +30,16 @@ interface Props {
   prazo_horas: number;
   resultado: Resultado | null;
   acoes: { confirmar: string; nao_vou: string } | null;
+  /** E1-06: até três horários para remarcar com um toque (link assinado de cada um). */
+  remarcar?: { inicio: string; profissional: string; link: string }[];
+  /** E1-03: "Como você está?" antes da consulta, se ainda não respondeu. */
+  escalas?: string | null;
+}
+
+/** "qua, 16/10 · 10:00" a partir de "2026-10-16 10:00". */
+function horario(inicio: string): string {
+  const d = new Date(inicio.replace(' ', 'T'));
+  return `${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}, ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} · ${inicio.slice(11, 16)}`;
 }
 
 function textoDoResultado(r: Resultado, p: Props): string {
@@ -39,6 +49,10 @@ function textoDoResultado(r: Resultado, p: Props): string {
       return `Confirmado! Até ${p.quando}.`;
     case 'cancelado':
       return `Tudo bem, avisamos ${quem}. A sessão de ${p.quando} foi desmarcada.`;
+    case 'remarcado':
+      return `Remarcado! Nova sessão: ${p.quando}.`;
+    case 'ocupado':
+      return 'Esse horário acabou de ser ocupado. Escolha outro abaixo.';
     case 'fora_do_prazo':
       return `Faltam menos de ${p.prazo_horas} h para a sessão. Para desmarcar agora, fale com a clínica.`;
     default:
@@ -54,7 +68,6 @@ function textoDoStatus(p: Props): string | null {
 }
 
 export default function Confirmacao(props: Props) {
-  const [remarcar, setRemarcar] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const responder = (url: string) => {
     setEnviando(true);
@@ -96,9 +109,7 @@ export default function Confirmacao(props: Props) {
             <Button size="lg" className="min-h-11" disabled={enviando} onClick={() => responder(props.acoes!.confirmar)}>
               Confirmo
             </Button>
-            <Button size="lg" variant="outline" className="min-h-11" disabled={enviando} onClick={() => setRemarcar(true)}>
-              Preciso remarcar
-            </Button>
+
             <Button size="lg" variant="outline" className="min-h-11" disabled={enviando} onClick={() => responder(props.acoes!.nao_vou)}>
               Não vou poder ir
             </Button>
@@ -111,11 +122,35 @@ export default function Confirmacao(props: Props) {
           </Button>
         )}
 
-        {remarcar && (
-          <p role="status" className="rounded-lg border bg-muted p-4 text-sm">
+        {/* E1-06: remarcar em 1 toque — os horários já aparecem abertos, sem botão intermediário. */}
+        {props.aberta && (props.remarcar?.length ?? 0) > 0 && (
+          <section className="flex flex-col gap-2" aria-labelledby="remarcar-titulo" data-contract="fisio-confirmacao-remarcar">
+            <h2 id="remarcar-titulo" className="text-base font-semibold">Precisa remarcar? Toque num horário</h2>
+            {props.remarcar!.map((o) => (
+              <Button key={o.link} size="lg" variant="outline" className="min-h-12 justify-between" disabled={enviando} onClick={() => responder(o.link)}>
+                <span className="font-medium">{horario(o.inicio)}</span>
+                <span className="text-sm text-muted-foreground">{o.profissional}</span>
+              </Button>
+            ))}
+            <p className="text-xs text-muted-foreground">Um toque e está remarcado. A sessão marcada é desmarcada na hora.</p>
+          </section>
+        )}
+        {props.aberta && props.acoes && (props.remarcar?.length ?? 0) === 0 && (
+          <p className="rounded-lg border bg-muted p-4 text-sm">
+            <span className="font-medium">Precisa remarcar?</span>{' '}
             Para escolher outro horário, abra o link do seu programa de exercícios e vá em <strong>Minhas consultas</strong>.
             Se não tiver o link, responda a mensagem no WhatsApp.
           </p>
+        )}
+
+        {props.escalas && props.resultado !== 'cancelado' && (
+          <a href={props.escalas} className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4" data-contract="fisio-confirmacao-escalas">
+            <span className="flex flex-col">
+              <span className="text-base font-medium">Como você está?</span>
+              <span className="text-sm text-muted-foreground">3 perguntas rápidas para a sua fisio ver antes da sessão.</span>
+            </span>
+            <span aria-hidden="true" className="text-primary">→</span>
+          </a>
         )}
 
         <p className="text-xs text-muted-foreground">
