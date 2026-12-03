@@ -81,6 +81,7 @@ class ClinicaController extends Controller
             'pode' => [
                 'clinico' => $user->can('clinica.clinico.ver'),
                 'agenda' => $user->can('clinica.agenda'),
+                'financeiro' => $user->can('clinica.financeiro'),
                 'equipe' => $user->can('clinica.equipe'),
                 'plano' => $user->can('clinica.plano'),
             ],

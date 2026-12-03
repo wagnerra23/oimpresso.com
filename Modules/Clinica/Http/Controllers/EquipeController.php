@@ -52,7 +52,7 @@ class EquipeController extends Controller
         ], [
             'nome' => 'o nome', 'email' => 'o e-mail', 'usuario' => 'o usuário para entrar', 'senha' => 'a senha', 'nivel' => 'o nível de acesso',
             'profissao' => 'a profissão', 'numero' => 'o número no conselho', 'uf_conselho' => 'a UF do conselho', 'supervisor_user_id' => 'quem supervisiona',
-        ], ['email.unique' => 'Este e-mail já tem cadastro.', 'usuario.unique' => 'Este usuário já existe. Escolha outro.']);
+        ], ['email.unique' => 'Use outro e-mail: este já tem cadastro.', 'usuario.unique' => 'Escolha outro usuário: este já existe.']);
 
         $supervisor = null;
         if (! empty($d['supervisor_user_id'])) {

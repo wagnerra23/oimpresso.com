@@ -47,7 +47,7 @@ final class ValidacaoHumana
             'date_format' => 'Confira :attribute.',
             'before_or_equal' => 'Confira :attribute: escolha uma data até hoje.',
             'after_or_equal' => 'Confira :attribute: escolha uma data a partir de hoje.',
-            'unique' => 'Já tem cadastro com :attribute informado. Use outro.',
+            'unique' => 'Troque :attribute: esse já tem cadastro.',
             'regex' => 'Confira :attribute: use só letras, números, ponto, hífen ou sublinhado.',
             'alpha' => 'Confira :attribute: use só letras.',
             'array' => 'Confira :attribute.',

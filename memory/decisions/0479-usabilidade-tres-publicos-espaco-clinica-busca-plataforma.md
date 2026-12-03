@@ -56,7 +56,9 @@ espaço — entra como outra chave em config/espacos.php, sem código novo".
    Jurídico) e sempre pela aba Jurídico da ficha única.
 4. **Busca de pessoas** (`/busca/pessoas`, contrato `App\Contracts\Busca\FonteDePessoas`, fontes em
    `config/busca.php`): nome, CPF ou telefone (números comparados sem pontuação), só dentro da empresa da sessão
-   e só do que o usuário pode ver — a fonte mora no módulo dono e usa o portão dele. A resposta traz só nome, o
+   e só do que o usuário pode ver — a fonte mora no módulo dono e usa o portão dele (pacote + permissão, o mesmo
+   das telas). Para ninguém reconstruir um número por tentativas: telefone a partir de 4 dígitos, CPF só
+   completo, e buscas com número têm limite por minuto por pessoa (`busca.por_minuto_com_numero`). A resposta traz só nome, o
    **final** do celular ou do CPF e para onde ir (a Recepção vai à agenda, nunca à ficha). No espaço, a barra do
    topo e o Ctrl/⌘+K abrem a busca; fora de espaço, nada muda.
 5. **App do associado**: depois do PIN, começa pelo "Hoje" (o que fazer agora) e tem a **barra inferior** com

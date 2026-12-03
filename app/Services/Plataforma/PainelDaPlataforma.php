@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Plataforma;
 
 use App\Services\Espaco\EspacoDaEmpresa;
+use App\Services\Support\SupportAccessService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -19,7 +20,10 @@ use Illuminate\Support\Facades\Schema;
  */
 final class PainelDaPlataforma
 {
-    public function __construct(private readonly EspacoDaEmpresa $espacos) {}
+    public function __construct(
+        private readonly EspacoDaEmpresa $espacos,
+        private readonly SupportAccessService $suporte,
+    ) {}
 
     /** @return array<string, mixed> */
     public function resumo(?Carbon $hoje = null): array
@@ -60,13 +64,15 @@ final class PainelDaPlataforma
 
     /**
      * Clientes da plataforma: a empresa, o tipo (pelo mesmo espaço que decide o menu), quando nasceu e
-     * QUANTAS pessoas ela cuida — o número, nunca quem.
+     * QUANTAS pessoas ela cuida — o número, nunca quem. A empresa OPERADORA (a própria plataforma) não é
+     * cliente e fica fora: o "Entrar com registro" de cada linha leva ao Suporte, que nunca entra nela
+     * (ADR 0305) — link que daria 403 não aparece.
      *
      * @return array{clientes: list<array{id: int, nome: string, tipo: string, criada_em: string|null, pessoas: int|null}>, total: int, pagina: int, paginas: int}
      */
     public function clientes(string $busca = '', int $pagina = 1, int $porPagina = 25): array
     {
-        $q = DB::table('business')->when($busca !== '', fn ($w) => $w->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $busca).'%'));
+        $q = DB::table('business')->where('id', '!=', $this->suporte->operatorBusinessId())->when($busca !== '', fn ($w) => $w->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $busca).'%'));
         $total = (int) (clone $q)->count();
         $paginas = max(1, (int) ceil($total / $porPagina));
         $pagina = min(max(1, $pagina), $paginas);

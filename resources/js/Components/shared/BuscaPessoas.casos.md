@@ -24,15 +24,15 @@ related_us: [US-CLIN-007, US-ASSOC-028]
 ---
 
 ## UC-BUSCA-01 · acha por nome, CPF ou telefone e abre a ficha · `must`
-- **Aceite:** Dado um paciente com CPF e celular · Quando o profissional busca qualquer pedaço · Então o paciente aparece e leva à ficha, com só o final dos números.
+- **Aceite:** Dado um paciente com CPF e celular · Quando o profissional busca pelo nome, pelo CPF completo ou por pelo menos 4 números do celular · Então o paciente aparece e leva à ficha, com só o final dos números. CPF pela metade ou menos de 4 números não acha ninguém, e buscas com número têm limite por minuto (a busca e a lista de pacientes dividem o limite), para ninguém reconstruir um número por tentativas.
 - **Status: 🧪**
 
 ## UC-BUSCA-02 · a Recepção vai à agenda, nunca à ficha · `must`
-- **Aceite:** Dado a Recepção · Quando acha o paciente · Então abre a agenda com ele escolhido; a ficha segue 403.
+- **Aceite:** Dado a Recepção · Quando acha o paciente · Então abre a agenda com ele escolhido; a ficha segue 403. Sem o pacote da clínica (o mesmo portão das telas), a busca não acha ninguém.
 - **Status: 🧪**
 
 ## UC-BUSCA-03 · não atravessa empresa · `must`
-- **Aceite:** Dado pessoas com o mesmo nome em outra empresa · Quando a clínica busca · Então só aparecem as dela; empresa fora de espaço não tem a busca.
+- **Aceite:** Dado pessoas em outras empresas (a associação 98 e o ERP 99, com nomes próprios) · Quando a clínica busca por nome ou número · Então nenhuma delas aparece e todo id devolvido é da clínica; empresa fora de espaço não tem a busca.
 - **Status: 🧪**
 
 ## UC-BUSCA-04 · associação acha o associado e abre a ficha única · `must`

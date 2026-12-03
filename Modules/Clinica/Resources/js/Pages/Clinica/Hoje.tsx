@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /clinica
 //   module: Clinica
-//   stories: US-CLIN-002 (UC-CLIHOJ-01..07) · PR C4 (C4-07, C4-09, C4-10) · PR U2 (U2-01, U2-05, U2-06, U2-07)
+//   stories: US-CLIN-002 (UC-CLIHOJ-01..09) · PR C4 (C4-07, C4-09, C4-10) · PR U2 (U2-01, U2-05, U2-06, U2-07)
 //   permissao: clinica.acesso + clinica.pacientes.ver; o resto muda pelo nível
 //
 // "Hoje" da clínica: começa pelo que fazer agora (princípio 1). O que ficou pela metade, as consultas
@@ -29,13 +29,16 @@ interface Props {
   rotulo_nivel: string;
   pacientes: Paciente[];
   pendentes: Pendente[];
-  pode: { clinico: boolean; agenda: boolean; equipe: boolean; plano: boolean };
+  pode: { clinico: boolean; agenda: boolean; financeiro: boolean; equipe: boolean; plano: boolean };
   planos: { gratis: { nome: string; resumo: string }; pagos: { chave: string; nome: string; recursos: Recurso[] }[] };
   rascunhos?: Rascunho[];
   consultas_hoje?: Consulta[];
 }
 
 const NA_TELA = 8;
+// Cada recurso "em breve" abre só para quem tem a permissão dele (a mesma do PlanosController::RECURSOS):
+// link que daria 403 não aparece, e sem nenhum recurso o título do plano pago também some.
+const PODE_DO_RECURSO: Record<string, 'agenda' | 'financeiro'> = { agenda: 'agenda', lembretes: 'agenda', financeiro: 'financeiro', nfse: 'financeiro' };
 
 export default function ClinicaHoje({ clinica, rotulo_nivel, pacientes, pendentes, pode, planos, rascunhos = [], consultas_hoje = [] }: Props) {
   const [erro, setErro] = useState<string | null>(null);
@@ -154,16 +157,23 @@ export default function ClinicaHoje({ clinica, rotulo_nivel, pacientes, pendente
         <section aria-labelledby="h-plano" data-contract="plano" className="rounded-lg border border-border p-4">
           <h2 id="h-plano" className="text-lg font-semibold">Plano {planos.gratis.nome}</h2>
           <p className="text-muted-foreground">{planos.gratis.resumo}</p>
-          {planos.pagos.map((p) => (
-            <div key={p.chave} className="mt-3">
-              <p className="flex items-center gap-2 font-medium"><Sparkles className="size-4" aria-hidden="true" /> {p.nome} · em breve</p>
-              <ul className="mt-1 flex flex-wrap gap-2">
-                {p.recursos.filter(() => pode.agenda || pode.plano).map((r) => (
-                  <li key={r.chave}><Link href={`/clinica/${r.chave}`} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3">{r.titulo}</Link></li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          {planos.pagos.map((p) => {
+            const recursos = p.recursos.filter((r) => {
+              const chave = PODE_DO_RECURSO[r.chave];
+              return chave !== undefined && pode[chave];
+            });
+            if (recursos.length === 0) return null;
+            return (
+              <div key={p.chave} className="mt-3">
+                <p className="flex items-center gap-2 font-medium"><Sparkles className="size-4" aria-hidden="true" /> {p.nome} · em breve</p>
+                <ul className="mt-1 flex flex-wrap gap-2">
+                  {recursos.map((r) => (
+                    <li key={r.chave}><Link href={`/clinica/${r.chave}`} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3">{r.titulo}</Link></li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
           {pode.equipe && <p className="mt-3"><Link href="/clinica/equipe" className="inline-flex min-h-11 items-center underline underline-offset-4">Equipe e níveis de acesso</Link></p>}
         </section>
       </Stack>

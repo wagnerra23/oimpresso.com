@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Clinica\Http\Controllers;
 
+use App\Support\Busca\LimiteDeBusca;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -25,10 +26,12 @@ class PacientesController extends Controller
         abort_unless($user->can('clinica.pacientes.ver'), 403);
         $biz = (int) $request->session()->get('user.business_id');
         $busca = mb_substr(trim((string) $request->query('busca', '')), 0, 60);
+        LimiteDeBusca::exigir($user, $busca);
 
         return Inertia::render('Clinica/Pacientes', [
             'busca' => $busca,
-            'pacientes' => $pacientes->listar($biz, $busca),
+            // Só o que a tela mostra: o final do CPF fica na busca global, não na lista.
+            'pacientes' => array_map(fn (array $p) => array_diff_key($p, ['cpf_final' => true]), $pacientes->listar($biz, $busca)),
             'pode' => ['clinico' => $user->can('clinica.clinico.ver'), 'agenda' => $user->can('clinica.agenda')],
         ]);
     }

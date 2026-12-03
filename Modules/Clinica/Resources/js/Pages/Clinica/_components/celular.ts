@@ -6,12 +6,22 @@ export const CAMPO = 'h-11 text-base md:text-base';
 export const GATILHO = 'w-full text-base data-[size=default]:h-11';
 export const BOTAO = 'min-h-11 text-base';
 
-/** "14:30" da próxima meia hora cheia — o horário que a recepção mais marca. */
-export function proximaMeiaHora(agora = new Date()): string {
+const doisDigitos = (n: number) => String(n).padStart(2, '0');
+
+/** "2026-12-03" no fuso de quem usa (não em UTC). */
+export function diaIso(d: Date): string {
+  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+}
+
+/**
+ * Dia e hora da próxima meia hora cheia — o horário que a recepção mais marca. Depois das 23:30 a
+ * sugestão é 00:00 do DIA SEGUINTE (nunca "00:00" de hoje, que já passou).
+ */
+export function proximoHorario(agora = new Date()): { dia: string; hora: string } {
   const d = new Date(agora.getTime());
   d.setSeconds(0, 0);
-  d.setMinutes(d.getMinutes() < 30 ? 30 : 60);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  d.setMinutes(d.getMinutes() < 30 ? 30 : 60); // 60 = hora seguinte; às 23h, o dia seguinte
+  return { dia: diaIso(d), hora: `${doisDigitos(d.getHours())}:${doisDigitos(d.getMinutes())}` };
 }
 
 export const diaBr = (iso: string) => {

@@ -21,5 +21,5 @@ related_us: [US-SUPER-013]
 ---
 
 ## UC-PLACLI-01 · tipo e número, sem pessoa · `must`
-- **Aceite:** Dado uma clínica com pacientes · Quando o superadmin busca a clínica · Então vê o tipo "clinica" e um número, nunca o nome de um paciente.
+- **Aceite:** Dado uma clínica com pacientes · Quando o superadmin busca a clínica · Então vê o tipo "clinica" e um número, nunca o nome de um paciente. A empresa operadora (a própria plataforma) não aparece na lista: o "Entrar com registro" leva ao Suporte, que nunca entra nela.
 - **Status: 🧪**

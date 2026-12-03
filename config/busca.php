@@ -10,4 +10,7 @@ return [
         'clinica' => \Modules\Clinica\Services\PacientesNaBusca::class,
     ],
     'limite' => 8,
+    // Buscas com número (telefone/CPF) por pessoa por minuto, somando a busca global e a lista de
+    // pacientes: impede reconstruir um número por tentativas. Busca só por nome não conta.
+    'por_minuto_com_numero' => 20,
 ];

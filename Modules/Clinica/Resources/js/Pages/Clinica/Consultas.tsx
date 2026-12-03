@@ -19,7 +19,7 @@ import { Label } from '@/Components/ui/label';
 import { PhoneInput } from '@/Components/ui/phone-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { chamar, mensagemDeErro } from './_components/api';
-import { BOTAO, CAMPO, GATILHO, diaBr, proximaMeiaHora } from './_components/celular';
+import { BOTAO, CAMPO, GATILHO, diaBr, diaIso, proximoHorario } from './_components/celular';
 
 interface Consulta { id: number; inicio: string; hora: string; duracao_min: number; situacao: 'marcada' | 'cancelada' | string; paciente_id: number; paciente: string; profissional: string | null }
 interface Profissional { id: number; nome: string; profissao: string }
@@ -50,8 +50,10 @@ function MarcarConsulta({ dia, profissionais, pacientes, inicial, onMarcada, onF
   const [nome, setNome] = useState('');
   const [celular, setCelular] = useState('');
   const [prof, setProf] = useState<string>(profissionais.length === 1 && profissionais[0] ? String(profissionais[0].id) : A_DEFINIR);
-  const [data, setData] = useState(dia);
-  const [hora, setHora] = useState(proximaMeiaHora());
+  // Hoje depois das 23:30, a próxima meia hora já é amanhã: o dia acompanha a hora sugerida.
+  const [sugestao] = useState(() => proximoHorario());
+  const [data, setData] = useState(() => (dia === diaIso(new Date()) ? sugestao.dia : dia));
+  const [hora, setHora] = useState(sugestao.hora);
   const [duracao, setDuracao] = useState('50');
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);

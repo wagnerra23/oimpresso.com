@@ -75,8 +75,8 @@ class CadastroProfissionalController extends Controller
             'email' => 'o e-mail', 'usuario' => 'o usuário para entrar', 'senha' => 'a senha', 'profissao' => 'a sua profissão',
             'numero' => 'o número no conselho', 'uf_conselho' => 'a UF do conselho', 'aceite' => 'o aceite dos termos', 'token' => 'o convite',
         ], [
-            'email.unique' => 'Este e-mail já tem cadastro. Use "Esqueci a senha" na tela de entrada.',
-            'usuario.unique' => 'Este usuário já existe. Escolha outro.',
+            'email.unique' => 'Use "Esqueci a senha" na tela de entrada: este e-mail já tem cadastro.',
+            'usuario.unique' => 'Escolha outro usuário: este já existe.',
             'usuario.regex' => 'Use só letras, números, ponto, hífen ou sublinhado.',
             'aceite.accepted' => 'Para criar a clínica, aceite os termos de uso e a política de privacidade.',
             'numero.required' => 'Informe o número do seu registro no conselho.',

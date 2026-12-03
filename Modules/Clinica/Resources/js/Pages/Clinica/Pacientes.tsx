@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /clinica/pacientes
 //   module: Clinica
-//   stories: PR U2 (U2-01, U2-02, U2-06, U2-07) · UC-CLIPACL-01..04
+//   stories: PR U2 (U2-01, U2-02, U2-06, U2-07) · UC-CLILIS-01..02
 //   permissao: clinica.pacientes.ver (todos os níveis). Abrir a ficha: clinica.clinico.ver (Recepção não)
 //
 // Pacientes da clínica, com busca por nome, CPF ou telefone. Só dado de cadastro e de agenda: a
@@ -17,7 +17,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { BOTAO, CAMPO } from './_components/celular';
 
-interface Paciente { id: number; nome: string; celular_final: string | null; cpf_final: string | null; proxima: string | null }
+interface Paciente { id: number; nome: string; celular_final: string | null; proxima: string | null }
 interface Props { busca: string; pacientes: Paciente[]; pode: { clinico: boolean; agenda: boolean } }
 
 const quando = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)} às ${iso.slice(11, 16)}`;

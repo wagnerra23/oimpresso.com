@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Busca;
 
 use App\Contracts\Busca\FonteDePessoas;
 use App\Services\Espaco\EspacoDaEmpresa;
+use App\Support\Busca\LimiteDeBusca;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -14,6 +15,7 @@ use Illuminate\Routing\Controller;
  * Busca global de pessoas (PR U2 · U2-02 · princípio 3 "busca em qualquer tela"): nome, CPF ou
  * telefone, só dentro da empresa da sessão e só do que o usuário pode ver. Quem decide o alcance é a
  * fonte do espaço, no módulo dono (`config/busca.php`); fora de um espaço não há busca de pessoas.
+ * Busca por número tem limite por minuto ({@see LimiteDeBusca}).
  */
 class BuscaPessoasController extends Controller
 {
@@ -32,6 +34,7 @@ class BuscaPessoasController extends Controller
         if (mb_strlen($busca) < 2) {
             return response()->json(['disponivel' => true, 'resultados' => []]);
         }
+        LimiteDeBusca::exigir($user, $busca);
         /** @var FonteDePessoas $fonte */
         $fonte = app((string) $classe);
 

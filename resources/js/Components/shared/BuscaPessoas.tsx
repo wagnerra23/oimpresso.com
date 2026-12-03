@@ -2,7 +2,8 @@
 // telefone. Aparece só no espaço de uma empresa (associação ou clínica) — o AppShellV2 decide — e
 // devolve só o que o servidor deixou este usuário ver (`/busca/pessoas`, fonte do módulo dono). Cada
 // resultado leva aonde a pessoa pode ir: a ficha única, a ficha da clínica ou, para a Recepção, a
-// agenda já com o paciente. Nada clínico na resposta, só o final do celular ou do CPF.
+// agenda já com o paciente. Nada clínico na resposta, só o final do celular ou do CPF. Número: CPF
+// completo ou pelo menos 4 dígitos do celular, com limite por minuto (o servidor responde 429).
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Search, UserRound } from 'lucide-react';
@@ -32,23 +33,29 @@ export default function BuscaPessoas({ open, onOpenChange }: { open: boolean; on
   const [texto, setTexto] = useState('');
   const [resultados, setResultados] = useState<Resultado[]>([]);
   const [carregando, setCarregando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
   const pedido = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (!open) { setTexto(''); setResultados([]); }
+    if (!open) { setTexto(''); setResultados([]); setAviso(null); }
   }, [open]);
 
   useEffect(() => {
     const q = texto.trim();
-    if (q.length < 2) { setResultados([]); setCarregando(false); return; }
+    if (q.length < 2) { setResultados([]); setAviso(null); setCarregando(false); return; }
     setCarregando(true);
     const t = window.setTimeout(() => {
       pedido.current?.abort();
       const ctrl = new AbortController();
       pedido.current = ctrl;
       fetch(`/busca/pessoas?q=${encodeURIComponent(q)}`, { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, signal: ctrl.signal })
-        .then((r) => (r.ok ? r.json() : { resultados: [] }))
-        .then((j: { resultados?: Resultado[] }) => { setResultados(j.resultados ?? []); setCarregando(false); })
+        .then(async (r) => {
+          if (r.ok) return r.json();
+          if (r.status !== 429) return { resultados: [] };
+          const j = (await r.json().catch(() => ({}))) as { message?: string };
+          return { resultados: [], aviso: j.message || 'Espere um minuto para buscar por número de novo.' };
+        })
+        .then((j: { resultados?: Resultado[]; aviso?: string }) => { setResultados(j.resultados ?? []); setAviso(j.aviso ?? null); setCarregando(false); })
         .catch((e: unknown) => { if ((e as { name?: string }).name !== 'AbortError') { setResultados([]); setCarregando(false); } });
     }, 250);
     return () => window.clearTimeout(t);
@@ -77,9 +84,12 @@ export default function BuscaPessoas({ open, onOpenChange }: { open: boolean; on
               <Inline gap={2} justify="center" className="py-4 text-base text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Buscando…</Inline>
             )}
             {!carregando && curto && (
-              <p className="px-4 py-6 text-center text-base text-muted-foreground">Digite pelo menos 2 letras do nome, ou os números do CPF ou do celular.</p>
+              <p className="px-4 py-6 text-center text-base text-muted-foreground">Digite pelo menos 2 letras do nome, o CPF completo ou pelo menos 4 números do celular.</p>
             )}
-            {!carregando && !curto && (
+            {!carregando && !curto && aviso && (
+              <p role="status" className="px-4 py-6 text-center text-base">{aviso}</p>
+            )}
+            {!carregando && !curto && !aviso && (
               <CommandEmpty className="px-4 py-6 text-center text-base">Ninguém encontrado. Confira a grafia ou tente os últimos números do celular.</CommandEmpty>
             )}
             {resultados.length > 0 && (

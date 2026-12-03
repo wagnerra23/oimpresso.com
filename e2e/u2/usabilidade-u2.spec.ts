@@ -177,7 +177,7 @@ test('U2-01 · UC-AMB-18 · o associado vê só a barra do app: 5 destinos, nada
   await expect(page.getByRole('complementary')).toHaveCount(0);
 });
 
-test('U2-01 · UC-PLAT-01 · a plataforma tem 6 abas, só números; o link Plataforma fica no grupo PLATAFORMA', async ({ page }) => {
+test('U2-01 · UC-PLAHUB-01 · a plataforma tem 6 abas, só números; o link Plataforma fica no grupo PLATAFORMA', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await entrar(page, fixture!.plataforma.user_id, '/plataforma');
   const abas = page.getByRole('navigation', { name: 'Plataforma' }).getByRole('link');
@@ -197,8 +197,10 @@ test('U2-01 · UC-PLAT-01 · a plataforma tem 6 abas, só números; o link Plata
 test('U2-02 · UC-BUSCA-01 · a busca global acha o paciente por nome, CPF ou telefone e abre a ficha (celular)', async ({ page }) => {
   await page.setViewportSize(CELULAR);
   await entrar(page, fixture!.vitrine.usuarios.responsavel_tecnico, '/clinica');
-  // Nome, parte do CPF (000.000.xxx-01 → "000000") e parte do celular (48 9000…).
-  for (const termo of ['Pessoa Fictícia U2 01', '000000', '489000']) {
+  // Nome, o CPF COMPLETO (000.000.xxx-01, sem pontuação) e parte do celular (48 9000…). CPF pela metade não acha:
+  // a busca só compara o CPF inteiro, para ninguém reconstruí-lo por tentativas.
+  const cpf = `000000${String(fixture!.vitrine.biz % 1000).padStart(3, '0')}01`;
+  for (const termo of ['Pessoa Fictícia U2 01', cpf, '489000']) {
     await page.getByRole('button', { name: /Buscar pessoa por nome, CPF ou telefone/ }).click();
     const caixa = page.getByRole('dialog');
     await caixa.getByRole('combobox', { name: 'Nome, CPF ou telefone' }).fill(termo);
@@ -346,7 +348,7 @@ test('U2-07 · UC-CLIHOJ-08 · celular: letra ≥ 16 px, toque ≥ 44 px e sem r
   }
 });
 
-test('U2-07 · UC-PLAT-03 · plataforma (computador): axe sem violação séria nos dois temas', async ({ page }) => {
+test('U2-07 · UC-PLAHUB-03 · plataforma (computador): axe sem violação séria nos dois temas', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize(DESKTOP);
   await entrar(page, fixture!.plataforma.user_id, '/plataforma');

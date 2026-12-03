@@ -16,7 +16,9 @@ use App\Services\Espaco\EspacoDaEmpresa;
 use App\Services\ShellMenuBuilder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use App\Support\Busca\LimiteDeBusca;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Clinica\Entities\Consulta;
 use Modules\Clinica\Http\Controllers\DataController;
@@ -80,6 +82,21 @@ function u2Mensagens($r): array
     return array_merge(...array_values(array_map(fn ($l) => (array) $l, $erros)));
 }
 
+/** Contato fictício numa empresa (para provar que ele NÃO aparece fora dela). */
+function u2Contato(int $biz, string $nome, string $celular): int
+{
+    return (int) DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer', 'name' => $nome,
+        'mobile' => $celular, 'contact_status' => 'active', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+}
+
+/** Todo id devolvido é contato da empresa dada. */
+function u2SoDaEmpresa(array $ids, int $biz): void
+{
+    foreach ($ids as $id) {
+        expect((int) DB::table('contacts')->where('id', $id)->value('business_id'))->toBe($biz);
+    }
+}
+
 function u2Assinatura(int $biz, array $detalhes): void
 {
     $pacote = DB::table('packages')->insertGetId([
@@ -121,6 +138,26 @@ it('U2-01 · UC-CLIHOJ-05 · cada nível da clínica vê o seu menu (até 6 iten
     }
 })->with('u2_menu_por_nivel');
 
+it('U2-01 · UC-CLIHOJ-05 · o Hoje só oferece o recurso "em breve" que o nível abre: o Profissional não vê Financeiro nem NFS-e', function () {
+    $biz = $this->c['biz'];
+    F::como($this, F::membro($biz, 'profissional'), $biz);
+    $pode = u2Props($this, '/clinica')['pode'];
+    expect($pode['financeiro'])->toBeFalse()->and($pode['agenda'])->toBeTrue();
+    $this->get('/clinica/financeiro')->assertForbidden();
+    $this->get('/clinica/nfse')->assertForbidden();
+
+    F::como($this, $this->rt, $biz);
+    expect(u2Props($this, '/clinica')['pode']['financeiro'])->toBeTrue();
+
+    // A tela filtra cada recurso pela permissão DELE (a mesma do PlanosController::RECURSOS) e, sem
+    // nenhum recurso (Supervisionado, Leitura), nem o título do plano pago aparece.
+    $fonte = (string) file_get_contents(base_path('Modules/Clinica/Resources/js/Pages/Clinica/Hoje.tsx'));
+    expect($fonte)->toContain("financeiro: 'financeiro'")->toContain("nfse: 'financeiro'")->toContain("lembretes: 'agenda'")
+        ->toContain('if (recursos.length === 0) return null;');
+    expect(\Modules\Clinica\Http\Controllers\PlanosController::RECURSOS)
+        ->toBe(['agenda' => 'clinica.agenda', 'lembretes' => 'clinica.agenda', 'financeiro' => 'clinica.financeiro', 'nfse' => 'clinica.financeiro']);
+});
+
 it('U2-01 · UC-CLIHOJ-06 · a clínica é um espaço: Vendas, Estoque e Fiscal voltam para o Hoje, também por URL', function () {
     $biz = $this->c['biz'];
     expect(app(EspacoDaEmpresa::class)->chave($biz))->toBe('clinica')
@@ -139,7 +176,7 @@ it('U2-01 · UC-INICIO-05 · todo espaço declara no máximo 6 itens de menu (as
     expect(array_column((array) config('espacos.associacao.menu'), 'rotulo'))->toBe(['Início', 'Associados', 'Saúde', 'Direitos', 'Captação', 'Associação']);
 });
 
-it('U2-01 · UC-PLAT-01 · UC-PLACLI-01 · a plataforma (superadmin) tem o hub com 6 abas, só agregados; quem não é superadmin leva 403', function () {
+it('U2-01 · UC-PLAHUB-01 · UC-PLACLI-01 · a plataforma (superadmin) tem o hub com 6 abas, só agregados; quem não é superadmin leva 403', function () {
     $wagner = $this->usuarioComPermissoes([], $this->t98);
     config(['constants.administrator_usernames' => $wagner->username]);
     $this->actingAs($wagner);
@@ -153,6 +190,12 @@ it('U2-01 · UC-PLAT-01 · UC-PLACLI-01 · a plataforma (superadmin) tem o hub c
         ->and($clientes['clientes'][0]['pessoas'])->toBeInt()
         ->and(json_encode($clientes))->not->toContain('Maria Fixture U2');
 
+    // A empresa operadora não é cliente: fica fora da lista (o "Entrar com registro" daria 403 — ADR 0305).
+    config(['constants.operator_business_id' => $this->b98]);
+    $nome98 = (string) DB::table('business')->where('id', $this->b98)->value('name');
+    expect(array_column(u2Props($this, '/plataforma/clientes?busca='.rawurlencode($nome98))['clientes'], 'id'))->not->toContain($this->b98)
+        ->and(array_column(u2Props($this, '/plataforma/clientes')['clientes'], 'id'))->not->toContain($this->b98);
+
     // As abas: exatamente 6, na ordem do padrão.
     $abas = file_get_contents(base_path('resources/js/Components/shared/AbasDaPlataforma.tsx'));
     preg_match_all("/rotulo: '([^']+)'/", (string) $abas, $m);
@@ -163,7 +206,20 @@ it('U2-01 · UC-PLAT-01 · UC-PLACLI-01 · a plataforma (superadmin) tem o hub c
     $this->get('/plataforma/clientes')->assertForbidden();
 });
 
-it('U2-01 · UC-PLAT-02 · o painel da plataforma só conta: nenhuma coluna de pessoa, contato ou dado clínico no código', function () {
+it('U2-01 · UC-PLAHUB-01 · as abas Leis e mapa, Acessos e Suporte do hub abrem (200) para o superadmin, e o "Entrar com registro" de um cliente também', function () {
+    $wagner = $this->usuarioComPermissoes([], $this->t98);
+    // O superadmin mora na empresa operadora: é ela que o faz agente do Suporte (ADR 0309).
+    config(['constants.administrator_usernames' => $wagner->username, 'constants.operator_business_id' => $this->b98]);
+    $this->actingAs($wagner);
+    session(['user.business_id' => $this->b98]);
+
+    $this->get('/associacoes/leis')->assertOk();
+    $this->get('/suporte/log')->assertOk();
+    $this->get('/suporte/empresas')->assertOk();
+    $this->get('/suporte/empresas/'.$this->c['biz'])->assertOk();
+});
+
+it('U2-01 · UC-PLAHUB-02 · o painel da plataforma só conta: nenhuma coluna de pessoa, contato ou dado clínico no código', function () {
     $fonte = (string) file_get_contents(base_path('app/Services/Plataforma/PainelDaPlataforma.php'));
     foreach (['mobile', 'tax_number', 'email', 'evolucao', 'nota_privada', 'contacts.name', "'first_name'", 'dob'] as $coluna) {
         expect($fonte)->not->toContain($coluna);
@@ -177,7 +233,7 @@ it('U2-02 · UC-BUSCA-01 · na clínica acha o paciente por nome, CPF ou telefon
     DB::table('contacts')->where('id', $this->c['contato'])->update(['tax_number' => '000.111.222-33', 'mobile' => '(48) 9 9123-4567']); // número fictício de teste # pii-allowlist
     F::como($this, $this->rt, $biz);
 
-    foreach (['Maria Fixture U2', '00011122233', '111.222', '91234567', '(48) 99123'] as $q) {
+    foreach (['Maria Fixture U2', '00011122233', '000.111.222-33', '91234567', '4567', '(48) 99123'] as $q) {
         $r = $this->getJson('/busca/pessoas?q='.rawurlencode($q))->assertOk();
         expect($r->json('disponivel'))->toBeTrue()
             ->and(array_column((array) $r->json('resultados'), 'id'))->toContain($this->c['contato']); // busca "$q" (Pest: todo argumento de toContain é agulha — sem mensagem)
@@ -186,6 +242,28 @@ it('U2-02 · UC-BUSCA-01 · na clínica acha o paciente por nome, CPF ou telefon
     expect($um['href'])->toBe('/clinica/pacientes/'.$this->c['contato'])
         // Só o final do número, nunca o número inteiro.
         ->and($um['detalhe'])->toContain('4567')->not->toContain('99123')->not->toContain('000111');
+
+    // Número curto ou CPF pela metade não acha ninguém: só CPF completo e pelo menos 4 dígitos do celular.
+    foreach (['111.222', '000111222', '567', '22233'] as $q) {
+        $ids = array_column((array) $this->getJson('/busca/pessoas?q='.rawurlencode($q))->assertOk()->json('resultados'), 'id');
+        expect($ids)->not->toContain($this->c['contato']); // busca "$q"
+    }
+});
+
+it('U2-02 · UC-BUSCA-01 · busca por número tem limite por minuto (busca global e lista dividem o limite); por nome, não', function () {
+    $biz = $this->c['biz'];
+    F::como($this, $this->rt, $biz);
+    RateLimiter::clear(LimiteDeBusca::chave($this->rt));
+    $max = (int) config('busca.por_minuto_com_numero');
+    expect($max)->toBeGreaterThan(0)->toBeLessThanOrEqual(30);
+    for ($i = 0; $i < $max; $i++) {
+        $this->getJson('/busca/pessoas?q='.(4100 + $i))->assertOk();
+    }
+    expect($this->getJson('/busca/pessoas?q=4999')->assertStatus(429)->json('message'))->toBe(LimiteDeBusca::MENSAGEM);
+    $this->get('/clinica/pacientes?busca=4999')->assertStatus(429);
+    // Nome não conta: segue achando.
+    expect(array_column((array) $this->getJson('/busca/pessoas?q=Maria+Fixture+U2')->assertOk()->json('resultados'), 'id'))->toContain($this->c['contato']);
+    RateLimiter::clear(LimiteDeBusca::chave($this->rt));
 });
 
 it('U2-02 · UC-BUSCA-02 · a recepção acha o paciente, mas vai para a agenda — nunca para a ficha clínica', function () {
@@ -198,16 +276,31 @@ it('U2-02 · UC-BUSCA-02 · a recepção acha o paciente, mas vai para a agenda 
     $this->get('/clinica/pacientes/'.$this->c['contato'])->assertForbidden();
 });
 
+it('U2-02 · UC-BUSCA-02 · sem o pacote da clínica a busca não acha paciente (o mesmo portão das telas, ClinicaLiberada)', function () {
+    $biz = $this->c['biz'];
+    F::como($this, $this->rt, $biz);
+    expect(array_column((array) $this->getJson('/busca/pessoas?q=Maria+Fixture+U2')->json('resultados'), 'id'))->toContain($this->c['contato']);
+
+    DB::table('subscriptions')->where('business_id', $biz)->delete();
+    $this->get('/clinica/pacientes')->assertForbidden();
+    $r = $this->getJson('/busca/pessoas?q=Maria+Fixture+U2')->assertOk();
+    expect($r->json('resultados'))->toBe([]);
+});
+
 it('U2-02 · UC-BUSCA-03 · a busca não atravessa empresa: pessoa da 98 ou da 99 não aparece na clínica, nem o inverso', function () {
     $biz = $this->c['biz'];
-    DB::table('contacts')->insert(['business_id' => $this->b99, 'type' => 'customer', 'name' => 'Maria Fixture U2 Outra Empresa',
-        'mobile' => '48900001111', 'contact_status' => 'active', 'created_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    // Nomes PRÓPRIOS para as pessoas de fora (a 98 tem a associada com o mesmo nome do paciente da
+    // clínica — comparar por nome não provaria nada). A prova é pelo id e pela empresa de cada id.
+    $de99 = u2Contato($this->b99, 'Fixture Isolamento Noventa e Nove', '48900001111');
+    $de98 = u2Contato($this->b98, 'Fixture Isolamento Noventa e Oito', '48900001199');
     F::como($this, $this->rt, $biz);
-    $nomes = array_column((array) $this->getJson('/busca/pessoas?q=Maria+Fixture+U2')->json('resultados'), 'nome');
-    expect($nomes)->not->toContain('Maria Fixture U2 Outra Empresa');
-    foreach ($nomes as $n) {
-        expect(DB::table('contacts')->where('business_id', $biz)->where('name', $n)->exists())->toBeTrue();
+    foreach (['Fixture Isolamento', 'Noventa', '48900001', 'Maria Fixture U2'] as $q) {
+        $ids = array_column((array) $this->getJson('/busca/pessoas?q='.rawurlencode($q))->assertOk()->json('resultados'), 'id');
+        expect($ids)->not->toContain($de99)->not->toContain($de98); // busca "$q"
+        u2SoDaEmpresa($ids, $biz);
     }
+    // Controle: a mesma busca acha o paciente da própria clínica.
+    expect(array_column((array) $this->getJson('/busca/pessoas?q=Maria+Fixture+U2')->json('resultados'), 'id'))->toContain($this->c['contato']);
 
     // Empresa fora de espaço (99, ERP): não há busca de pessoas.
     $u99 = $this->usuarioComPermissoes([], $this->t99);
@@ -334,6 +427,10 @@ it('U2-06 · UC-CLICON-04 · as mensagens de erro dos três públicos falam a l�
     $mensagens[] = u2Mensagens($this->postJson('/clinica/consultas', ['dia' => 'ontem', 'hora' => '25h', 'duracao_min' => 9999])->assertUnprocessable());
     $mensagens[] = u2Mensagens($this->postJson("/clinica/pacientes/{$this->c['contato']}/atendimentos", ['atendido_em' => '2999-01-01'])->assertUnprocessable());
     $mensagens[] = u2Mensagens($this->postJson('/clinica/equipe', ['nivel' => 'supervisionado', 'uf_conselho' => 'SCX', 'email' => 'x'])->assertUnprocessable());
+    // Usuário repetido: a mensagem começa pelo que fazer.
+    $repetido = u2Mensagens($this->postJson('/clinica/equipe', ['nome' => 'Fixture Repetido', 'usuario' => $this->rt->username])->assertUnprocessable());
+    expect($repetido)->toContain('Escolha outro usuário: este já existe.');
+    $mensagens[] = $repetido;
     $mensagens[] = u2Mensagens($this->postJson('/clinica/interesse', [])->assertUnprocessable());
     $mensagens[] = u2Mensagens($this->putJson("/clinica/pacientes/{$this->c['contato']}/rascunho", ['evolucao' => str_repeat('a', 20001)])->assertUnprocessable());
 
@@ -374,4 +471,14 @@ it('U2-06 · UC-CLIHOJ-07 · UC-CLILIS-01 · toda tela nova da clínica e do app
     F::como($this, $this->rt, $this->c['biz']);
     expect(u2Props($this, '/clinica/pacientes?busca=ninguem-com-esse-nome-u2')['pacientes'])->toBe([])
         ->and(u2Props($this, '/clinica/consultas?dia=2030-01-01')['consultas'])->toBe([]);
+
+    // UC-CLILIS-01 "só desta clínica": a lista SEM busca não traz contato de outra empresa.
+    $de99 = u2Contato($this->b99, 'Fixture Lista Noventa e Nove', '48900004444');
+    $de98 = u2Contato($this->b98, 'Fixture Lista Noventa e Oito', '48900005555');
+    $lista = u2Props($this, '/clinica/pacientes')['pacientes'];
+    $ids = array_column($lista, 'id');
+    expect($ids)->toContain($this->c['contato'])->not->toContain($de99)->not->toContain($de98);
+    u2SoDaEmpresa($ids, $this->c['biz']);
+    // E só o que a tela mostra: o final do CPF não vai nas props da lista.
+    expect(array_key_exists('cpf_final', $lista[0]))->toBeFalse();
 });
