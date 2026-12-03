@@ -95,7 +95,9 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 
 ## UC-AMB-17 · vazios do portal · `must`
 - **Aceite:** Sem mensalidade lançada e sem assembleia no portal · Então a associada vê os dois blocos dizendo por que estão vazios e o que aparece depois.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-AMB-10` (US-ASSOC-032).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-AMB-17` (US-ASSOC-032).
+- **Status: 🧪**
+
 ## C2 · Portal do associado (US-ASSOC-027)
 
 > Lista fechada C2-01..C2-07 da aba "Comercialização" do plano. Cada teste cita o C2 e o UC no nome.
