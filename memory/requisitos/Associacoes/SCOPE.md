@@ -23,13 +23,15 @@ contains:
   - "MensalidadesDaAssociada — mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
   - "AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia — assembleias da empresa em /associacoes/assembleias (assoc_assembleias, assoc_assembleia_presencas): convocar, presença das associadas ativas, quórum, realizada e ata em PDF guardada como documento ata_assembleia — ADR 0470, US-ASSOC-025"
   - "MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia — telas da gestão da associação: /associacoes/mensalidades (KPIs, lote, CSV), lembretes (assoc_lembretes, só config), documentos e diretoria, regra da mensalidade, confirmação de presença no portal (assoc_assembleia_confirmacoes) — ADR 0470, US-ASSOC-024/025"
+  - "DossieController — dossiê da associação (leis, verbas, documentos, projetos e a parte interna) — US-ASSOC-015/016"
+  - "RedePrivadaController — biblioteca de leis, mapeamento e tarefas da administração do sistema (só superadmin) — US-ASSOC-015"
+  - "PacienteDossieController — página da associada / ficha única do associado (/associacoes/associados/{id}) e o atalho do paciente da Saúde para a ficha — US-ASSOC-020 · US-ASSOC-028"
+  - "CarteirinhaController + PedidoDeCarteirinha — a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite — US-ASSOC-019, US-ASSOC-027"
+  - "PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController — na área do associado: carteirinha digital com QR conferível em /associacoes/carteirinha/{codigo}, laudo da equipe (só situação e profissões que assinaram), guia de direitos e documentos — C2, US-ASSOC-027"
+  - "AvisosDoAssociado + AvisosDoAssociadoCommand (associacoes:avisos-whatsapp) — avisos por WhatsApp (prazos do Direitos, consultas, etapa do laudo) só com o aceite whatsapp, pelo contrato AvisaClienteWhatsapp; desligado por padrão — C2, US-ASSOC-027"
   - "InicioDaAssociacao + InicioController — Início da associação em /associacoes/inicio: associados ativos, laudos por etapa, prazos de direitos da semana, pendências da diretoria e próximos encontros, cada número levando à lista filtrada, e o primeiro uso em 4 passos que marcam sozinhos — PR U1, US-ASSOC-028 · ADR 0475"
   - "ImportarAssociados + ImportarAssociadosController — importar associados de planilha (.xlsx/.csv, modelo pronto) e de lista colada do WhatsApp, com prévia, deduplicação pelo celular e aceite pendente; nada de arquivo guardado — PR U1, US-ASSOC-028"
   - "FichaDoAssociado — ficha única do associado (/associacoes/associados/{id}): Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações, cada aba pela porta do módulo dono (LinhaCuidado, Direitos, Juridico), com a autorização da pessoa; Pacientes e Linha de cuidado abrem a ficha pelo mesmo contato — PR U1, US-ASSOC-028"
-  - "CarteirinhaController + PedidoDeCarteirinha — etapa do pedido da carteirinha (6 etapas) e recado para a associada, sem dado clínico — US-ASSOC-019"
-  - "DossieController + RedePrivadaController — dossiê privado da associação (só o administrador da plataforma ou a associação Premium), biblioteca de leis, mapeamento nacional e tarefas — US-ASSOC-015"
-  - "GestaoDaAssociacaoController — telas da gestão da associação: lembretes, documentos e diretoria, dossiê da empresa e regra da mensalidade — ADR 0470, US-ASSOC-024"
-  - "PacienteDossieController — página da associada / ficha única do associado (/associacoes/associados/{id}) e o atalho do paciente da Saúde para a ficha — US-ASSOC-020 · US-ASSOC-028"
 not_contains:
   - "Prontuário, laudo e programa de exercícios → Modules/Fisio e módulos da linha de cuidado (ADR 0461), sempre na empresa da associação; a plataforma nunca lê (só a contagem de planos pelo AgregadoDaPlataforma); o superadmin em suporte dentro da empresa da associação fica marcado no registro de acesso (App\\Support\\Plataforma\\AcessoDaPlataforma)"
   - "Empresa que não é de associação (plataforma, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"
@@ -50,6 +52,7 @@ url_prefixes:
   - /associacoes/plataforma (painel da plataforma, só superadmin — lote T2, US-ASSOC-026)
   - /associacoes/empresas (empresa de cada associação, só superadmin — lote T1, US-ASSOC-006 · US-ASSOC-026)
   - /associacoes/m/{token} (área da associada por link + PIN, no app e em uniafibro.com.br — onda 6, US-ASSOC-005)
+  - /associacoes/carteirinha/{codigo} (conferência pública da carteirinha digital pelo QR — C2, US-ASSOC-027)
   - /associacoes/inicio (Início da associação — PR U1, US-ASSOC-028)
   - /associacoes/associados/importar (importar associados — PR U1, US-ASSOC-028)
   - /associacoes/associados/{id} (ficha única do associado — PR U1, US-ASSOC-028)

@@ -926,6 +926,9 @@ jobs:
         # Associacoes/AssociacoesGestaoTelasContratoTest (UC-ASSOCM-00..06, UC-ASSOCL-00..02, UC-ASSOCD-00..04, UC-ASSOCG-09..10),
         # Associacoes/AssociacoesAssembleiasContratoTest (US-ASSOC-025 · UC-ASSOCG-00..07: presença, quórum, ata em PDF)
         # e Captacao/CaptacaoGestaoProjetoContratoTest (US-CAPT-009 · MROSC, etapas, exigências; 99 → 404).
+        # ENTRA 2026-12-02 — PR C2 (US-ASSOC-027): Associacoes/AssociadoPortalC2ContratoTest (C2-01..C2-06 ·
+        # UC-AMB-10..15): portal do associado — PIN e trava, carteirinha com QR conferível, laudo sem nota privada,
+        # revogar na hora, WhatsApp só com aceite (dublê) e link de um não abre o de outro.
         #
         # ENTRA 2026-12-03 — PR U1 (espaço da associação): Associacoes/EspacoDaAssociacaoU1ContratoTest (U1-01..04, U1-06,
         # U1-07: espaço da associação no menu e na URL, Início com 5 blocos, 4 passos que marcam sozinhos,
@@ -960,6 +963,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
