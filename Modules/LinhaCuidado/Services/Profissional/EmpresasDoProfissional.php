@@ -65,10 +65,10 @@ class EmpresasDoProfissional
         }
         $nomes = Business::query()->whereIn('id', array_column($lista, 'business_id'))->pluck('name', 'id');
 
-        return array_values(array_map(static fn (array $e) => $e + [
+        return array_map(static fn (array $e) => $e + [
             'nome' => (string) ($nomes[$e['business_id']] ?? 'Empresa #'.$e['business_id']),
             'ativa' => $e['business_id'] === $atual,
-        ], $lista));
+        ], $lista);
     }
 
     /** Entra na empresa escolhida com o usuário que o profissional tem lá. Fora da lista → 404. */

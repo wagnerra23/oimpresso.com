@@ -19,7 +19,7 @@ final class ConsultaDeTeste implements ConsultaDoConselho
         return 'teste';
     }
 
-    public function consultar(string $conselho, string $numero, string $uf): ?array
+    public function consultar(string $conselho, string $numero, string $uf): array
     {
         if (app()->environment('production')) {
             throw new LogicException('A consulta de teste do conselho não roda em produção.');
