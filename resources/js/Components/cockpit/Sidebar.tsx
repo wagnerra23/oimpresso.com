@@ -154,6 +154,11 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   'prestação de contas': CircleDollarSign,
   direitos: Scale,
   'jurídico': Gavel, juridico: Gavel,
+  // Espaço da associação (ADR 0475 · U1): menu próprio da empresa de associação.
+  inicio: Home,
+  associados: Users,
+  'saúde': HeartPulse, saude: HeartPulse,
+  documentos: FolderOpen,
 };
 
 /** Ícone de SUB-TELA (thread 14): o nome vem do dado (`ghost.icon`), no vocabulário do
@@ -185,6 +190,7 @@ function findMenuIcon(label: string): LucideIcon {
 const GROUP_ICON_MAP: Record<string, LucideIcon> = {
   cadastro:  BookOpen,      // cadastros/dados base
   comercial: ShoppingCart,  // vendas
+  espaco:    HeartHandshake, // espaço da associação (ADR 0475)
   saude:     HeartPulse,    // clínica/cuidado (ADR 0462)
   rede:      Network,       // associações/captação (ADR 0462)
   juridico:  Scale,         // escritório de advocacia (ADR 0468)
@@ -238,6 +244,15 @@ import {
 // sendo só a regra de PERTENCER ao grupo, não de ordem: usá-la como ordem mexeria em COMERCIAL e
 // SISTEMA, que ninguém pediu (simulado em prod, biz=1). Item fora de `ordem` vai depois, na ordem atual.
 const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem?: string[] }> = [
+  // ── Espaço da associação (ADR 0475 · U1, [W] 2026-12-03) ──
+  // Só existe na empresa de associação: o ShellMenuBuilder entrega o menu do espaço já na
+  // ordem de config/espacos.php, todo com `group => 'espaco'`. Nenhuma outra empresa manda
+  // esse grupo, então para elas o sidebar não muda. Sem fallback por rótulo.
+  {
+    key: 'espaco',
+    label: 'ASSOCIAÇÃO',
+    items: [],
+  },
   {
     key: 'cadastro',
     label: 'CADASTRO',
@@ -525,6 +540,9 @@ const LEGACY_GROUP_MAP: Record<string, string> = {
   ia:           HIDDEN_GROUP,
   atendimento:  HIDDEN_GROUP,
   equipe:       HIDDEN_GROUP,
+  // ADR 0475 (U1): item que só carrega as abas (ghosts) das telas da associação para o
+  // ModuleTabs; no espaço da associação ele não aparece no sidebar.
+  oculto:       HIDDEN_GROUP,
 };
 
 /**

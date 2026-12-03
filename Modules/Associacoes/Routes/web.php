@@ -11,6 +11,8 @@ use Modules\Associacoes\Http\Controllers\RedePrivadaController;
 use Modules\Associacoes\Http\Controllers\EmpresasDaRedeController;
 use Modules\Associacoes\Http\Controllers\AssociadasController;
 use Modules\Associacoes\Http\Controllers\CarteirinhaController;
+use Modules\Associacoes\Http\Controllers\ImportarAssociadosController;
+use Modules\Associacoes\Http\Controllers\InicioController;
 use Modules\Associacoes\Http\Controllers\InstallController;
 use Modules\Associacoes\Http\Controllers\PacienteDossieController;
 use Modules\Associacoes\Http\Controllers\PainelController;
@@ -177,4 +179,23 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('/', [EmpresasDaRedeController::class, 'index'])->name('index');
         Route::post('{id}/vinculo', [EmpresasDaRedeController::class, 'vincular'])->whereNumber('id')->name('vincular');
         Route::delete('{id}/vinculo', [EmpresasDaRedeController::class, 'desvincular'])->whereNumber('id')->name('desvincular');
+    });
+
+/*
+ * ── PR U1 · espaço da associação (ADR 0475) ──
+ * Início, importar associados e a ficha única. Mesmo portão das telas (pacote + `associacoes.access`);
+ * prévia e gravação da importação exigem `associacoes.editar` no controller.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::get('inicio', [InicioController::class, 'index'])->name('inicio');
+        Route::get('associados/importar', [ImportarAssociadosController::class, 'index'])->name('associados.importar');
+        Route::post('associados/importar/previa', [ImportarAssociadosController::class, 'previa'])->name('associados.importar.previa');
+        Route::post('associados/importar', [ImportarAssociadosController::class, 'gravar'])->name('associados.importar.gravar');
+        Route::get('associados/importar/modelo.{formato}', [ImportarAssociadosController::class, 'modelo'])
+            ->where('formato', 'xlsx|csv')->name('associados.importar.modelo');
+        Route::get('associados/{id}', [PacienteDossieController::class, 'show'])->whereNumber('id')->name('associados.ficha');
+        Route::get('associados/do-paciente/{paciente}', [PacienteDossieController::class, 'doPaciente'])->whereNumber('paciente')->name('associados.do-paciente');
     });

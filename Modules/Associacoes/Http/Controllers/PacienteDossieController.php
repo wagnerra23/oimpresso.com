@@ -2,6 +2,7 @@
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -12,6 +13,7 @@ use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\BibliotecaDeLeis;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\DossieDoPaciente;
+use Modules\Associacoes\Services\FichaDoAssociado;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
 
 /**
@@ -102,6 +104,25 @@ class PacienteDossieController extends Controller
                 $liberado,
                 $liberado ? $this->consentimentos->concedidoEm($a, Consentimentos::DOSSIE_SAUDE) : null,
             ),
+            // PR U1 (U1-06): ficha única — Saúde, Direitos, Jurídico e Documentos vêm da porta de cada
+            // módulo dono, com a permissão dele e a autorização do próprio associado.
+            'aceite_pendente' => ! ($autorizacoes[Consentimentos::ASSOCIADA] ?? false),
+            'abas' => app(FichaDoAssociado::class)->abas($a, $u, $biz, $liberado),
         ]);
+    }
+
+    /**
+     * Pacientes e Linha de cuidado abrem a ficha única (PR U1): o paciente da Saúde é o mesmo contato
+     * do associado. Paciente que não é associado volta para a tela de onde veio.
+     */
+    public function doPaciente(Request $request, int $paciente): RedirectResponse
+    {
+        $biz = (int) $request->session()->get('user.business_id');
+        $id = app(FichaDoAssociado::class)->associadoDoPaciente($biz, $paciente);
+        $aba = in_array($request->query('aba'), ['dados', 'saude', 'direitos', 'juridico', 'documentos', 'autorizacoes'], true) ? (string) $request->query('aba') : 'dados';
+
+        return $id === null
+            ? redirect("/linha-cuidado/pacientes/{$paciente}")
+            : redirect("/associacoes/associados/{$id}?aba={$aba}");
     }
 }

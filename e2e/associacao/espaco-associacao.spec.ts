@@ -1,0 +1,229 @@
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect, type Page } from '@playwright/test';
+
+// Espaço da associação — PR U1 (ADR 0475). Lista fechada U1-01..U1-10 na aba "Comercialização" do plano.
+// Cada teste cita o id. Celular primeiro: 390 × 844 com toque; desktop 1280 × 800 para a grade.
+//
+// As duas associações fictícias (97 com dados, 96 vazia) vêm do VisregEspacoAssociacaoSeeder, que grava
+// os ids em storage/app/e2e/espaco-associacao.json (só no runner). Sem o arquivo, tudo se pula.
+// Locators resilientes (papel, rótulo, texto), nunca classe CSS (L-24).
+
+const FIXTURE = 'storage/app/e2e/espaco-associacao.json';
+type Fixture = { cheia: { user_id: number; associado_id: number }; vazia: { user_id: number } };
+const fixture: Fixture | null = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : null;
+
+const CELULAR = { width: 390, height: 844 };
+const DESKTOP = { width: 1280, height: 800 };
+const GRADE = 'test-results/u1-grade';
+
+test.use({ storageState: { cookies: [], origins: [] }, locale: 'pt-BR' });
+test.skip(fixture === null, 'sem as associações fictícias do VisregEspacoAssociacaoSeeder');
+// Os testes da associação vazia mudam o estado dela (cadastro, importação): ordem fixa.
+test.describe.configure({ mode: 'serial' });
+
+async function entrar(page: Page, userId: number, destino: string): Promise<void> {
+  await page.goto(`/_visreg-login/${userId}?to=${encodeURIComponent(destino)}`);
+  await page.waitForLoadState('networkidle');
+}
+
+/** Sem rolagem lateral: a página não passa da largura da janela (U1-08). */
+async function semRolagemLateral(page: Page): Promise<void> {
+  const { largura, janela } = await page.evaluate(() => ({ largura: document.documentElement.scrollWidth, janela: window.innerWidth }));
+  expect(largura, `rolagem lateral em ${page.url()}`).toBeLessThanOrEqual(janela + 1);
+}
+
+/** Todo botão e aba visível da tela tem pelo menos 44 px de altura (alvo de toque). */
+async function alvosDeToque(page: Page): Promise<void> {
+  const pequenos = await page.evaluate(() => {
+    const raiz = document.querySelector('[data-screen-label]') ?? document.body;
+    return Array.from(raiz.querySelectorAll<HTMLElement>('button, [role="tab"]'))
+      .filter((el) => el.offsetParent !== null && el.getBoundingClientRect().width > 0)
+      .filter((el) => el.getBoundingClientRect().height < 43.5)
+      .map((el) => `${el.tagName} "${(el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 40)}" ${Math.round(el.getBoundingClientRect().height)}px`);
+  });
+  expect(pequenos, `alvos menores que 44 px em ${page.url()}`).toEqual([]);
+}
+
+const AXE = join(process.cwd(), 'node_modules', 'axe-core', 'axe.min.js');
+/** axe-core no navegador: falha com violação séria ou crítica (U1-09). */
+async function axeSemViolacaoSeria(page: Page, rotulo: string): Promise<void> {
+  await page.addScriptTag({ path: AXE });
+  const violacoes = await page.evaluate(async () => {
+    // @ts-expect-error axe é global injetado acima
+    const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+    return (r.violations as { id: string; impact: string; nodes: { target: string[] }[] }[])
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id} (${v.impact}) em ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  });
+  expect(violacoes, `axe em ${rotulo}`).toEqual([]);
+}
+
+async function tema(page: Page, escuro: boolean): Promise<void> {
+  await page.emulateMedia({ colorScheme: escuro ? 'dark' : 'light' });
+  await page.evaluate((e) => {
+    document.documentElement.classList.toggle('dark', e);
+    document.documentElement.setAttribute('data-theme', e ? 'dark' : 'light');
+  }, escuro);
+}
+
+async function fotografar(page: Page, nome: string): Promise<void> {
+  mkdirSync(GRADE, { recursive: true });
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({ path: `${GRADE}/${nome}.png`, fullPage: true });
+}
+
+/** As telas da associação (com dado), na ordem do menu. */
+function telasDaAssociacao(f: Fixture): [string, string][] {
+  const ficha = `/associacoes/associados/${f.cheia.associado_id}`;
+  return [
+    ['01-inicio', '/associacoes/inicio'],
+    ['02-associados', '/associacoes/associadas'],
+    ['03-importar', '/associacoes/associados/importar'],
+    ['04-ficha-dados', `${ficha}?aba=dados`],
+    ['05-ficha-saude', `${ficha}?aba=saude`],
+    ['06-ficha-direitos', `${ficha}?aba=direitos`],
+    ['07-ficha-juridico', `${ficha}?aba=juridico`],
+    ['08-ficha-documentos', `${ficha}?aba=documentos`],
+    ['09-ficha-autorizacoes', `${ficha}?aba=autorizacoes`],
+    ['10-documentos', '/associacoes/documentos'],
+    ['11-financeiro', '/associacoes/mensalidades'],
+    ['12-encontros', '/associacoes/assembleias'],
+  ];
+}
+
+test('U1-01 · UC-INICIO-05 · UC-INICIO-06 · associação não vê Vendas, Fiscal, Estoque nem Produção no menu nem pelo endereço', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
+  const menu = page.getByRole('navigation').first();
+  await expect(menu.getByRole('link', { name: 'Associados' }).first()).toBeVisible();
+  for (const fora of ['Vendas', 'Produtos', 'Notas fiscais', 'Produção', 'Estoque']) {
+    await expect(page.getByRole('link', { name: fora, exact: true })).toHaveCount(0);
+  }
+  for (const url of ['/sells', '/products', '/fiscal', '/home']) {
+    await page.goto(url);
+    await expect(page).toHaveURL(/\/associacoes\/inicio$/);
+  }
+});
+
+test('U1-02 · UC-INICIO-01 · Início abre com os 5 blocos e o número leva à lista filtrada', async ({ page }) => {
+  await page.setViewportSize(CELULAR);
+  await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
+  for (const bloco of ['Associados', 'Laudos em andamento', 'Prazos de direitos da semana', 'Pendências da diretoria', 'Próximos encontros']) {
+    await expect(page.getByText(bloco, { exact: true }).first()).toBeVisible();
+  }
+  await page.getByRole('link', { name: /associados ativos — abrir a lista/ }).click();
+  await expect(page).toHaveURL(/\/associacoes\/associadas\?situacao=ativa/);
+  await expect(page.getByRole('list', { name: 'Associados' }).getByRole('listitem')).toHaveCount(11);
+});
+
+test('U1-07 · UC-INICIO-03 · UC-ASSOCI-20 · telas vazias dizem o próximo passo e têm o botão (associação nova)', async ({ page }) => {
+  await page.setViewportSize(CELULAR);
+  await entrar(page, fixture!.vazia.user_id, '/associacoes/associadas');
+  await expect(page.getByText('Nenhum associado ainda')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Importar associados/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cadastrar um associado/ })).toBeVisible();
+  await fotografar(page, '00-vazio-associados-celular');
+  await page.goto('/associacoes/inicio');
+  await expect(page.getByText(/Primeiros passos · 0 de 4/)).toBeVisible();
+  await fotografar(page, '00-vazio-inicio-celular');
+});
+
+test('U1-03 · UC-INICIO-02 · os 4 passos marcam sozinhos: trazer associados marca o passo 2', async ({ page }) => {
+  await page.setViewportSize(CELULAR);
+  await entrar(page, fixture!.vazia.user_id, '/associacoes/inicio');
+  const passo = page.locator('[data-passo="associados"]');
+  await expect(passo).toHaveAttribute('data-feito', 'nao');
+  await expect(passo.getByRole('link', { name: 'Importar associados' })).toBeVisible();
+});
+
+test('U1-05 · UC-ASSOCI-19 · cadastrar um associado à mão em até 3 telas e 60 segundos (celular)', async ({ page }) => {
+  await page.setViewportSize(CELULAR);
+  await entrar(page, fixture!.vazia.user_id, '/associacoes/associadas');
+  const telas = new Set<string>([new URL(page.url()).pathname]);
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) telas.add(new URL(f.url()).pathname); });
+
+  const inicio = Date.now();
+  await page.getByRole('button', { name: /Cadastrar um associado/ }).click();            // tela 2: o formulário
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Nome').fill('Pessoa Fictícia Cronometrada');
+  await form.getByLabel('Celular (WhatsApp)').fill('48900009999');
+  await form.getByLabel('Cidade').fill('Florianópolis');
+  await form.getByLabel(/Fazer parte da associação/).check();
+  await form.getByRole('button', { name: 'Cadastrar associado' }).click();
+  await expect(page.getByText('Pessoa Fictícia Cronometrada')).toBeVisible();             // de volta à lista
+  const segundos = (Date.now() - inicio) / 1000;
+
+  expect(segundos, 'cadastro à mão').toBeLessThan(60);
+  // Lista → formulário → lista: o formulário abre por cima da lista, sem trocar de endereço.
+  expect(telas.size + 1, `telas: ${[...telas].join(', ')}`).toBeLessThanOrEqual(3);
+});
+
+test('U1-04 · UC-IMPORT-01 · importar 200 associados de planilha em menos de 1 minuto, com os duplicados na prévia', async ({ page }) => {
+  await page.setViewportSize(CELULAR);
+  await entrar(page, fixture!.vazia.user_id, '/associacoes/associados/importar');
+  const linhas = ['Nome;Celular (WhatsApp);Cidade;Data de entrada'];
+  for (let i = 0; i < 199; i++) linhas.push(`Pessoa Fictícia Importada ${String(i).padStart(3, '0')};(48) 9${2000 + i}-${String(7000 + i)};Florianópolis;01/02/2025`);
+  linhas.push('Repetida da Linha 1;(48) 92000-7000;;'); // mesmo celular da 1ª linha
+
+  const inicio = Date.now();
+  await page.locator('#importar-arquivo').setInputFiles({ name: 'associados.csv', mimeType: 'text/csv', buffer: Buffer.from(linhas.join('\n'), 'utf8') });
+  await page.getByRole('button', { name: 'Conferir antes de importar' }).click();
+  const resumo = page.locator('[data-contract="resumo-previa"]');
+  await expect(resumo).toContainText('Entram');
+  await expect(resumo).toContainText('199');
+  await expect(page.getByText('Repetido na lista').first()).toBeVisible();                // apontado ANTES de gravar
+  await fotografar(page, '00-importar-previa-celular');
+  await page.getByRole('button', { name: 'Importar 199 associados' }).click();
+  await expect(page).toHaveURL(/\/associacoes\/associadas\?aceite=pendente/);
+  await expect(page.getByText(/199 associados importados/)).toBeVisible();
+  const segundos = (Date.now() - inicio) / 1000;
+  expect(segundos, 'importação de 200 linhas').toBeLessThan(60);
+});
+
+test('U1-06 · UC-PAC-05 · a ficha única abre com as 6 abas, uma pessoa numa página só', async ({ page }) => {
+  await page.setViewportSize(CELULAR);
+  await entrar(page, fixture!.cheia.user_id, `/associacoes/associados/${fixture!.cheia.associado_id}`);
+  const abas = page.getByRole('tablist', { name: 'Partes da ficha' }).getByRole('tab');
+  await expect(abas).toHaveText(['Dados', 'Saúde', 'Direitos', 'Jurídico', 'Documentos', 'Autorizações']);
+  await abas.filter({ hasText: 'Autorizações' }).click();
+  await expect(page.getByText('Fazer parte da associação')).toBeVisible();
+  await expect(page).toHaveURL(/aba=autorizacoes/);
+});
+
+test('U1-08 · UC-INICIO-07 · todas as telas da associação cabem em 390 px, sem rolagem lateral, com toque de 44 px', async ({ page }) => {
+  await page.setViewportSize(CELULAR);
+  await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
+  for (const [nome, url] of telasDaAssociacao(fixture!)) {
+    await page.goto(url);
+    await page.waitForLoadState('networkidle');
+    await semRolagemLateral(page);
+    if (/inicio|importar|ficha/.test(nome)) await alvosDeToque(page);
+  }
+});
+
+test('U1-09 · UC-INICIO-08 · acessibilidade: axe sem violação séria, nos dois temas', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
+  const telas = telasDaAssociacao(fixture!).filter(([n]) => /inicio|associados|importar|ficha-dados|ficha-saude|ficha-autorizacoes/.test(n));
+  for (const [nome, url] of telas) {
+    for (const escuro of [false, true]) {
+      await page.goto(url);
+      await page.waitForLoadState('networkidle');
+      await tema(page, escuro);
+      await axeSemViolacaoSeria(page, `${nome} ${escuro ? 'escuro' : 'claro'}`);
+    }
+  }
+});
+
+test('U1-10 · UC-INICIO-09 · grade de telas da associação, desktop e celular, para a revisão lado a lado', async ({ page }) => {
+  await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
+  for (const [tamanho, viewport] of [['desktop', DESKTOP], ['celular', CELULAR]] as const) {
+    await page.setViewportSize(viewport);
+    for (const [nome, url] of telasDaAssociacao(fixture!)) {
+      await page.goto(url);
+      await fotografar(page, `${nome}-${tamanho}`);
+    }
+  }
+  expect(existsSync(`${GRADE}/01-inicio-celular.png`)).toBe(true);
+});

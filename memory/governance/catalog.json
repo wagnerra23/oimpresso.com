@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 51,
-    "nodes": 1239,
-    "edges": 1675,
+    "nodes": 1245,
+    "edges": 1681,
     "by_node_type": {
       "module": 61,
       "table": 156,
       "adr": 163,
-      "component": 745,
-      "api": 114
+      "component": 748,
+      "api": 117
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 118,
+      "providesApi": 121,
       "charteredByAdr": 30,
       "governedByAdr": 101,
-      "hasComponent": 745,
+      "hasComponent": 748,
       "dependsOn": 206,
       "delegatesTo": 163,
       "migratesTo": 1,
@@ -1358,9 +1358,33 @@
       ]
     },
     {
+      "id": "api:/associacoes/associados/{id}",
+      "type": "api",
+      "prefix": "/associacoes/associados/{id}",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
+      "id": "api:/associacoes/associados/importar",
+      "type": "api",
+      "prefix": "/associacoes/associados/importar",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
       "id": "api:/associacoes/empresas",
       "type": "api",
       "prefix": "/associacoes/empresas",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
+      "id": "api:/associacoes/inicio",
+      "type": "api",
+      "prefix": "/associacoes/inicio",
       "providers": [
         "Associacoes"
       ]
@@ -2327,6 +2351,27 @@
       "module": "Associacoes",
       "name": "EmpresaDaAssociacao",
       "desc": "único caminho para criar a empresa da associação (dossiê e demonstração), termina no VinculoDaAssociacao — #11766, ADR 0463 D1 / 0464 D3"
+    },
+    {
+      "id": "component:Associacoes/FichaDoAssociado",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "FichaDoAssociado",
+      "desc": "ficha única do associado (/associacoes/associados/{id}): Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações, cada aba pela porta do módulo dono (LinhaCuidado, Direitos, Juridico), com a autorização da pessoa; Pacientes e Linha de cuidado abrem a ficha pelo mesmo contato — PR U1, US-ASSOC-028"
+    },
+    {
+      "id": "component:Associacoes/ImportarAssociados + ImportarAssociadosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ImportarAssociados + ImportarAssociadosController",
+      "desc": "importar associados de planilha (.xlsx/.csv, modelo pronto) e de lista colada do WhatsApp, com prévia, deduplicação pelo celular e aceite pendente; nada de arquivo guardado — PR U1, US-ASSOC-028"
+    },
+    {
+      "id": "component:Associacoes/InicioDaAssociacao + InicioController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "InicioDaAssociacao + InicioController",
+      "desc": "Início da associação em /associacoes/inicio: associados ativos, laudos por etapa, prazos de direitos da semana, pendências da diretoria e próximos encontros, cada número levando à lista filtrada, e o primeiro uso em 4 passos que marcam sozinhos — PR U1, US-ASSOC-028 · ADR 0475"
     },
     {
       "id": "component:Associacoes/InstallController",
@@ -11065,6 +11110,24 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/FichaDoAssociado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ImportarAssociados + ImportarAssociadosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/InicioDaAssociacao + InicioController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/InstallController",
       "type": "hasComponent",
       "source": "contains"
@@ -11119,7 +11182,25 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "api:/associacoes/associados/{id}",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/associados/importar",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "api:/associacoes/empresas",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/inicio",
       "type": "providesApi",
       "source": "url_prefixes"
     },

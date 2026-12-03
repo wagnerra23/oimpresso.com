@@ -13,6 +13,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Search } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
+import LinkDoPaciente from '@/Components/shared/LinkDoPaciente';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -56,9 +57,9 @@ const COLUNAS: ColumnDef<Paciente, unknown>[] = [
     header: 'Paciente',
     cell: ({ row: { original: p } }) => (
       <>
-        <Link href={`/fisio/pacientes/${p.id}`} className="block font-medium hover:underline">
+        <LinkDoPaciente id={p.id} padrao={`/fisio/pacientes/${p.id}`} className="block font-medium hover:underline">
           {p.nome ?? 'Contato sem nome'}
-        </Link>
+        </LinkDoPaciente>
         <span className="block truncate text-xs text-muted-foreground">{p.main_complaint || 'Sem queixa registrada'}</span>
       </>
     ),

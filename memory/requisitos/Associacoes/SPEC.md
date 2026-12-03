@@ -2,13 +2,14 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "2.1"
-last_updated: "2026-12-02"
+version: "2.2"
+last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
   - "0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado"
   - "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464"
+  - "0475-espaco-por-tipo-de-empresa-associacao"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
 owner: [W]
@@ -280,6 +281,17 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, Ass
 
 Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
 
+### US-ASSOC-028 · Experiência da associação: espaço, Início, primeiro uso, importar e ficha única (PR U1) — **P0**
+
+> owner: claude · priority: p0 · status: done · done_at: 2026-12-03 · type: story
+
+**Implementado em:** `config/espacos.php` · `app/Services/Espaco/EspacoDaEmpresa.php` · `app/Http/Middleware/RespeitaEspacoDaEmpresa.php` · `app/Services/ShellMenuBuilder.php` · `Modules/Associacoes/Services/InicioDaAssociacao.php` · `Modules/Associacoes/Services/ImportarAssociados.php` · `Modules/Associacoes/Services/FichaDoAssociado.php` · `Modules/Associacoes/Http/Controllers/InicioController.php` · `Modules/Associacoes/Http/Controllers/ImportarAssociadosController.php` · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Inicio.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Importar.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx` · `resources/js/Components/shared/LinkDoPaciente.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php` (U1-01..04, U1-06, U1-07) · `tests/js/u1-espaco-associacao.test.tsx` · `e2e/associacao/espaco-associacao.spec.ts` (U1-01..10: celular 390 px, cronômetro, axe, grade)
+
+**DoD (lista fechada U1-01..U1-10, aba "Comercialização" do plano):** a empresa com a flag `espaco_associacao` no pacote vê só Início, Associados, Saúde, Direitos, Jurídico, Captação, Documentos e Financeiro, e não abre Vendas, Fiscal, Estoque nem Produção nem pelo endereço (U1-01 · ADR 0475); o Início traz associados ativos, laudos por etapa, prazos de direitos da semana, pendências da diretoria e próximos encontros, e cada número abre a lista filtrada (U1-02); os 4 primeiros passos marcam sozinhos (U1-03); importar 200 associados de planilha em < 1 min com os duplicados na prévia e o aceite pendente (U1-04); cadastro à mão em até 3 telas e 60 s (U1-05); ficha única com 6 abas, cada uma com a permissão do módulo e a autorização da pessoa, aberta também por Pacientes e Linha de cuidado (U1-06); nenhuma tela vazia sem próximo passo e botão (U1-07); 390 px sem rolagem lateral e toque de 44 px (U1-08); axe sem violação séria nos dois temas (U1-09); grade de telas revisada com nota ≥ 9,75 (U1-10). Linguagem neutra ("Associados") e sem jargão.
+
+Pedido de [W] em 2026-12-02 (avaliação 6/10 → meta 9,75). Fica para depois (achados do cadastro real de 02/12): campo do "outro pedido" e situação inicial com número do benefício no Direitos, profissional externo na equipe do plano e mensagens de validação com rótulo humano em todo o sistema.
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -294,6 +306,7 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
 - 2026-12-02 · v2.0 — lote T2 (ADR 0469): sem papel de rede. US-ASSOC-026 done — painel da plataforma só superadmin (agregado sem nome nem dado clínico), `associacoes.rede`, adesão por código e `visivel_rede` retirados, marca de acesso da plataforma nos registros clínicos, grupo do sidebar ASSOCIAÇÃO. US-ASSOC-004 vira "Painel da associação"; US-ASSOC-006 ajustada.
 - 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
+- 2026-12-03 · v2.2 — PR U1 (ADR 0475): US-ASSOC-028 done — espaço da associação por configuração do pacote, Início com 5 blocos, primeiro uso em 4 passos, importar associados (planilha e WhatsApp) e ficha única com 6 abas.
 
 ## Referências
 
@@ -301,6 +314,7 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - [ADR 0463 — cada associação uma empresa; documentos e processos](../../decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md)
 - [ADR 0464 — cada associação uma empresa; a rede vê agregado](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md)
 - [ADR 0469 — sem papel de rede; a plataforma vê só o agregado](../../decisions/0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464.md)
+- [ADR 0475 — espaço por tipo de empresa](../../decisions/0475-espaco-por-tipo-de-empresa-associacao.md)
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)

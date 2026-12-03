@@ -161,6 +161,9 @@ class HandleInertiaRequests extends Middleware
                 // Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Só aparece quando a
                 // empresa tem o VozDoCliente e o usuário pode relatar — ver vozDoClienteAtivo().
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
+                // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
+                // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
+                'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
             ],
             // Tier da Jana (`jana.pro`) — lazy, só computa quando a Page pede.
             //
@@ -500,6 +503,11 @@ class HandleInertiaRequests extends Middleware
     protected function sidebarShortcuts(int $businessId): array
     {
         $shortcuts = ['ia' => true, 'tarefas' => true, 'atendimento' => true];
+
+        // ADR 0475 (U1): no espaço da associação os atalhos de ERP não aparecem.
+        if (app(\App\Services\Espaco\EspacoDaEmpresa::class)->chave($businessId) !== null) {
+            return ['ia' => false, 'tarefas' => false, 'atendimento' => false];
+        }
 
         $moduleUtil = new \App\Utils\ModuleUtil();
 

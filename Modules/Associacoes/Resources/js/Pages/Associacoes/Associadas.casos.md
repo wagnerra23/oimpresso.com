@@ -5,7 +5,7 @@ irmaos: Associadas.charter.md (lei) · Associadas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite, mostrar celular inteiro ou vazar associada de uma associação para outra é dano real a quem a rede existe para proteger.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
 related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
 ---
@@ -38,6 +38,8 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
 | UC-ASSOCI-16 | situação, histórico e link do Financeiro na ficha da associada | must | `AssociacoesMensalidadeContratoTest` |
 | UC-ASSOCI-17 | a flag só abre para a mensalidade (opção a) | must | `AssociacoesMensalidadeContratoTest` |
 | UC-ASSOCI-18 | aba Mensalidade na página da associada e contagem dos KPIs | must | `AssociacoesMensalidadeContratoTest` |
+| UC-ASSOCI-19 | cadastrar um associado à mão em até 3 telas e 60 s, no celular (U1-05) | must | `espaco-associacao.spec.ts` |
+| UC-ASSOCI-20 | lista vazia diz o próximo passo e tem os botões; no celular, cartões com toque de 44 px (U1-07) | must | `EspacoDaAssociacaoU1ContratoTest` · `espaco-associacao.spec.ts` |
 
 ---
 
@@ -180,4 +182,14 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
 ## UC-ASSOCI-18 · Página da associada e KPIs · `must`
 - **Aceite:** A página da associada (dossiê do paciente) traz a aba Mensalidade com situação e histórico; a lista traz a contagem em dia, atrasada e sem mensalidade.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMensalidadeContratoTest.php`
+- **Status: 🧪**
+
+## UC-ASSOCI-19 · Cadastro à mão em até 3 telas e 60 segundos · `must`
+- **Aceite:** Dado a lista de associados no celular (390 px) · Quando a diretoria toca em Cadastrar, preenche nome, celular e cidade, marca o aceite e salva · Então a pessoa aparece na lista em menos de 60 s, passando por no máximo 3 telas (lista → formulário → lista). Com uma associação só, a escolha da associação nem aparece; o padrão é "Pessoa nova" (PR U1).
+- **Teste:** `e2e/associacao/espaco-associacao.spec.ts`
+- **Status: 🧪**
+
+## UC-ASSOCI-20 · Lista vazia com próximo passo · `must`
+- **Aceite:** Dado nenhum associado · Então a tela diz "Nenhum associado ainda" e traz Importar associados e Cadastrar um associado; com filtro e sem resultado, "Ver todos os associados". No celular, cada pessoa é um cartão com Abrir ficha, Portal, Carteirinha e Desligar (44 px). O nome abre a ficha única (UC-PAC-05).
+- **Teste:** `Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php` · `e2e/associacao/espaco-associacao.spec.ts`
 - **Status: 🧪**

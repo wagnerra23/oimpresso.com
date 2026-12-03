@@ -11,11 +11,12 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Check, Copy, Plus } from 'lucide-react';
+import { Check, Copy, Plus, Upload } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import { Grid } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
+import EmptyState from '@/Components/shared/EmptyState';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { MensalidadeBadge } from './_components/mensalidade';
@@ -55,7 +56,7 @@ interface AssociacaoOpcao { id: number; nome: string; cidade: string }
 interface Termo { finalidade: string; versao: string; titulo: string; texto: string; obrigatorio: boolean }
 interface ContatoOpcao { id: number; nome: string; telefone: string }
 interface Props {
-  filtros: { associacao: string; situacao: string; mensalidade?: string };
+  filtros: { associacao: string; situacao: string; mensalidade?: string; carteirinha?: string; aceite?: string; prazo?: string };
   pode_editar: boolean;
   situacoes: string[];
   termos: Termo[];
@@ -63,10 +64,12 @@ interface Props {
   associadas?: Associada[];
   /** ADR 0470: contagem por situação da mensalidade, sem o filtro de mensalidade (para os KPIs). */
   contagem_mensalidade?: { todas: number; em_dia: number; atrasada: number; sem_mensalidade: number };
+  /** PR U1: rótulo do filtro que veio de um número do Início (ex.: Associados com o aceite pendente). */
+  atalho?: string | null;
 }
 
 const TODAS = '__todas__';
-const ROTULO_SITUACAO: Record<string, string> = { ativa: 'Ativa', desligada: 'Desligada' };
+const ROTULO_SITUACAO: Record<string, string> = { ativa: 'Ativo', desligada: 'Desligado' };
 const ROTULO_CURTO: Record<string, string> = { associada: 'Associação', whatsapp: 'WhatsApp' };
 const rotuloCurto = (t: Termo) => ROTULO_CURTO[t.finalidade] ?? t.titulo;
 const hoje = () => new Date().toLocaleDateString('en-CA');
@@ -78,10 +81,10 @@ function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada
     {
       id: 'nome',
       accessorFn: (a) => a.nome ?? '',
-      header: 'Associada',
-      // ADR 0470 D6: o nome leva à página da associada (o dossiê do paciente, com as abas).
+      header: 'Associado',
+      // PR U1 (U1-06): o nome leva à ficha única do associado (Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações).
       cell: ({ row: { original: a } }) => (a.nome
-        ? <Link href={`/associacoes/associadas/${a.id}/dossie`} className="font-medium underline-offset-4 hover:underline">{a.nome}</Link>
+        ? <Link href={`/associacoes/associados/${a.id}`} className="font-medium underline-offset-4 hover:underline">{a.nome}</Link>
         : <span className="text-muted-foreground" title="Nome reservado à associação">Nome reservado à associação</span>),
     },
     { id: 'celular', accessorFn: (a) => a.celular, header: 'Celular', cell: ({ row: { original: a } }) => <span className="tabular-nums">{a.celular || '—'}</span> },
@@ -131,7 +134,7 @@ function colunas(podeEditar: boolean, termos: Termo[], onDesligar: (a: Associada
       cell: ({ row: { original: a } }) => (
         <div className="flex justify-end gap-1">
           <Button variant="ghost" size="sm" onClick={() => onAutorizacoes(a)}>Autorizações</Button>
-          {a.nome !== null && <Button variant="ghost" size="sm" onClick={() => router.visit(`/associacoes/associadas/${a.id}/dossie`)}>Dossiê</Button>}
+          {a.nome !== null && <Button variant="ghost" size="sm" onClick={() => router.visit(`/associacoes/associados/${a.id}`)}>Ficha</Button>}
               {a.situacao === 'ativa' && <Button variant="ghost" size="sm" onClick={() => onArea(a)}>Área</Button>}
           {a.situacao === 'ativa' && (
             <Button variant="ghost" size="sm" onClick={() => onCarteirinha(a)}>
@@ -186,7 +189,8 @@ function BuscaContato({ contatoId, onContato }: { contatoId: number | null; onCo
 }
 
 function NovaAssociada({ associacoes, termos, onClose }: { associacoes: AssociacaoOpcao[]; termos: Termo[]; onClose: () => void }) {
-  const [origem, setOrigem] = useState<'existente' | 'novo'>('existente');
+  // PR U1 (U1-05): o caso comum é gente nova; quem já está nos contatos se acha pela busca.
+  const [origem, setOrigem] = useState<'existente' | 'novo'>('novo');
   const form = useForm({
     associacao_id: associacoes.length === 1 && associacoes[0] ? String(associacoes[0].id) : '',
     entrou_em: hoje(),
@@ -216,10 +220,10 @@ function NovaAssociada({ associacoes, termos, onClose }: { associacoes: Associac
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
         <form onSubmit={enviar} className="flex flex-col gap-4">
           <SheetHeader>
-            <SheetTitle>Nova associada</SheetTitle>
+            <SheetTitle>Cadastrar associado</SheetTitle>
             <SheetDescription>Nome, celular e cidade ficam no cadastro de contatos. Não pedimos CPF nem informação de saúde.</SheetDescription>
           </SheetHeader>
-          <Secao titulo="1 · Associação">
+          <Secao titulo="1 · Associação" oculta={associacoes.length === 1}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label>Associação</Label>
@@ -238,11 +242,11 @@ function NovaAssociada({ associacoes, termos, onClose }: { associacoes: Associac
               </div>
             </div>
           </Secao>
-          <Secao titulo="2 · Contato">
+          <Secao titulo={associacoes.length === 1 ? '1 · Quem é' : '2 · Quem é'}>
             <Segmented
               value={origem}
               onValueChange={(v) => v && setOrigem(v as 'existente' | 'novo')}
-              options={[{ value: 'existente', label: 'Contato existente' }, { value: 'novo', label: 'Novo contato' }]}
+              options={[{ value: 'novo', label: 'Pessoa nova' }, { value: 'existente', label: 'Já está nos contatos' }]}
             />
             {origem === 'existente' ? (
               <div className="flex flex-col gap-1.5">
@@ -268,8 +272,8 @@ function NovaAssociada({ associacoes, termos, onClose }: { associacoes: Associac
               </div>
             )}
           </Secao>
-          <Secao titulo="3 · O que ela autoriza">
-            <p className="text-xs text-muted-foreground">Leia cada item para a associada. Ela pode mudar de ideia depois.</p>
+          <Secao titulo={associacoes.length === 1 ? '2 · O que a pessoa autoriza' : '3 · O que a pessoa autoriza'}>
+            <p className="text-xs text-muted-foreground">Leia cada item para a pessoa. Ela pode mudar de ideia depois.</p>
             {termos.map((t) => (
               <div key={t.finalidade} className="flex items-start gap-3">
                 <Checkbox
@@ -287,8 +291,8 @@ function NovaAssociada({ associacoes, termos, onClose }: { associacoes: Associac
             <Erro msg={erros['consentimentos.associada'] ?? erros.consentimentos} />
           </Secao>
           <SheetFooter className="flex-col items-stretch gap-2">
-            {falta && <p id="nova-associada-falta" className="text-sm text-muted-foreground">{falta}</p>}
-            <Button type="submit" disabled={form.processing || falta !== null} aria-describedby={falta ? 'nova-associada-falta' : undefined}>Cadastrar associada</Button>
+            {falta && <p id="novo-associado-falta" className="text-sm text-muted-foreground">{falta}</p>}
+            <Button type="submit" disabled={form.processing || falta !== null} aria-describedby={falta ? 'novo-associado-falta' : undefined} className="min-h-11">Cadastrar associado</Button>
           </SheetFooter>
         </form>
       </SheetContent>
@@ -307,8 +311,8 @@ function Desligar({ associada, onClose }: { associada: Associada; onClose: () =>
       <SheetContent className="w-full sm:max-w-md">
         <form onSubmit={enviar} className="flex flex-col gap-4">
           <SheetHeader>
-            <SheetTitle>Desligar associada</SheetTitle>
-            <SheetDescription>O cadastro e os aceites ficam guardados; ela só deixa de contar como ativa.</SheetDescription>
+            <SheetTitle>Desligar associado</SheetTitle>
+            <SheetDescription>O cadastro e os aceites ficam guardados; a pessoa só deixa de contar como ativa.</SheetDescription>
           </SheetHeader>
           <div className="mx-4 flex flex-col gap-1.5">
             <Label htmlFor="assoc-desligada">Data do desligamento</Label>
@@ -324,7 +328,7 @@ function Desligar({ associada, onClose }: { associada: Associada; onClose: () =>
   );
 }
 
-/** Retirar uma autorização opcional a pedido da associada. "Fazer parte" não se retira: é Desligar. */
+/** Retirar uma autorização opcional a pedido do associado. "Fazer parte" não se retira: é Desligar. */
 function Autorizacoes({ associada, termos, onClose }: { associada: Associada; termos: Termo[]; onClose: () => void }) {
   const [enviando, setEnviando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | undefined>();
@@ -342,9 +346,9 @@ function Autorizacoes({ associada, termos, onClose }: { associada: Associada; te
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Autorizações</SheetTitle>
-          <SheetDescription>Se a associada pedir, retire a autorização aqui. O registro do aceite continua guardado.</SheetDescription>
+          <SheetDescription>Se a pessoa pedir, retire a autorização aqui. O registro do aceite continua guardado.</SheetDescription>
         </SheetHeader>
-        <ul className="mx-4 flex flex-col gap-3" aria-label="Autorizações da associada">
+        <ul className="mx-4 flex flex-col gap-3" aria-label="Autorizações do associado">
           {termos.map((t) => {
             const sim = associada.autorizacoes?.[t.finalidade] === true;
             return (
@@ -396,9 +400,9 @@ function AreaDaAssociada({ associada, onClose }: { associada: Associada; onClose
     } else if (metodo === 'DELETE' && res?.ok) {
       setGerado(null);
       setAte(null);
-      setMsg('Link revogado. Ela não entra mais com ele.');
+      setMsg('Link revogado. A pessoa não entra mais com ele.');
     } else {
-      setMsg(json.erro === 'associada_desligada' ? 'Associada desligada não recebe link.' : 'Não foi possível concluir. Tente de novo.');
+      setMsg(json.erro === 'associada_desligada' ? 'Associado desligado não recebe link.' : 'Não foi possível concluir. Tente de novo.');
       return;
     }
     router.reload({ only: ['associadas'] });
@@ -413,8 +417,8 @@ function AreaDaAssociada({ associada, onClose }: { associada: Associada; onClose
     <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Área da associada</SheetTitle>
-          <SheetDescription>Link e PIN para ela ver os próprios dados e as autorizações no site da Uniafibro, e retirar o que quiser.</SheetDescription>
+          <SheetTitle>Portal do associado</SheetTitle>
+          <SheetDescription>Link e PIN para a pessoa ver os próprios dados, a carteirinha e as autorizações pelo celular, e dar ou retirar o aceite.</SheetDescription>
         </SheetHeader>
         <div className="mx-4 flex flex-col gap-3" data-contract="area-associada">
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
@@ -444,7 +448,9 @@ function AreaDaAssociada({ associada, onClose }: { associada: Associada; onClose
   );
 }
 
-function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Secao({ titulo, children, oculta }: { titulo: string; children: ReactNode; oculta?: boolean }) {
+  // Com uma associação só, a escolha já vem feita: a seção some (PR U1 · U1-05).
+  if (oculta) return null;
   return (
     <section className="mx-4 flex flex-col gap-3 rounded-lg border border-border p-4">
       <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">{titulo}</h3>
@@ -474,7 +480,7 @@ function Carteirinha({ associada, onClose }: { associada: Associada; onClose: ()
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Carteirinha {associada.nome ? `· ${associada.nome}` : ''}</SheetTitle>
-          <SheetDescription>A associada acompanha a etapa e o recado pelo link da área dela. Não escreva dado de saúde aqui.</SheetDescription>
+          <SheetDescription>A pessoa acompanha a etapa e o recado pelo link do portal. Não escreva dado de saúde aqui.</SheetDescription>
         </SheetHeader>
         <form onSubmit={enviar} className="flex flex-col gap-4 px-4 pb-6">
           <fieldset className="flex flex-col gap-2">
@@ -494,7 +500,7 @@ function Carteirinha({ associada, onClose }: { associada: Associada; onClose: ()
             </RadioGroup>
           </fieldset>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cart-recado">Recado para a associada (opcional)</Label>
+            <Label htmlFor="cart-recado">Recado para o associado (opcional)</Label>
             <Input id="cart-recado" maxLength={280} placeholder="Ex.: avaliação marcada para 05/12, às 14h, na policlínica." value={form.data.recado} onChange={(e) => form.setData('recado', e.target.value)} />
             <Erro msg={form.errors.recado} />
           </div>
@@ -508,7 +514,41 @@ function Carteirinha({ associada, onClose }: { associada: Associada; onClose: ()
   );
 }
 
-export default function Associadas({ filtros, pode_editar, situacoes, termos, associacoes, associadas, contagem_mensalidade: c }: Props) {
+/**
+ * Cartão do associado no celular (PR U1 · U1-08): a tabela vira lista de cartões abaixo de 768 px.
+ * O nome abre a ficha única; as ações ficam em botões de 44 px.
+ */
+function CartaoAssociado({ a, podeEditar, onArea, onCarteirinha, onDesligar }: {
+  a: Associada; podeEditar: boolean; onArea: (a: Associada) => void; onCarteirinha: (a: Associada) => void; onDesligar: (a: Associada) => void;
+}) {
+  const aceite = a.autorizacoes?.associada === true;
+  return (
+    <li className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {a.nome
+            ? <Link href={`/associacoes/associados/${a.id}`} className="block truncate text-base font-semibold underline-offset-4 hover:underline">{a.nome}</Link>
+            : <span className="text-sm text-muted-foreground">Nome reservado à associação</span>}
+          <p className="text-sm tabular-nums text-muted-foreground">{[a.celular, a.cidade].filter(Boolean).join(' · ') || '—'}</p>
+        </div>
+        <Badge variant={a.situacao === 'ativa' ? 'success' : 'neutral'}>{ROTULO_SITUACAO[a.situacao] ?? a.situacao}</Badge>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {a.mensalidade && <MensalidadeBadge m={a.mensalidade} />}
+        {!aceite && a.situacao === 'ativa' && <Badge variant="warning">Aceite pendente</Badge>}
+        {a.carteirinha ? <Badge variant="neutral">Laudo · etapa {a.carteirinha} de 6</Badge> : null}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button asChild className="min-h-11"><Link href={`/associacoes/associados/${a.id}`}>Abrir ficha</Link></Button>
+        {podeEditar && a.situacao === 'ativa' && <Button variant="outline" className="min-h-11" onClick={() => onArea(a)}>Portal</Button>}
+        {podeEditar && a.situacao === 'ativa' && <Button variant="outline" className="min-h-11" onClick={() => onCarteirinha(a)}>Carteirinha</Button>}
+        {podeEditar && a.situacao === 'ativa' && <Button variant="ghost" className="min-h-11" onClick={() => onDesligar(a)}>Desligar</Button>}
+      </div>
+    </li>
+  );
+}
+
+export default function Associadas({ filtros, pode_editar, situacoes, termos, associacoes, associadas, contagem_mensalidade: c, atalho }: Props) {
   const [criando, setCriando] = useState(false);
   const [desligando, setDesligando] = useState<Associada | null>(null);
   const [autorizando, setAutorizando] = useState<Associada | null>(null);
@@ -518,39 +558,68 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
     const f = { ...filtros, [campo]: valor };
     router.get('/associacoes/associadas', Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });
   };
+  const limpar = () => router.get('/associacoes/associadas', {}, { replace: true });
   const variasAssociacoes = (associacoes?.length ?? 0) > 1;
   // KPIs-filtro (canvas AssocAssociadas): a contagem vem do servidor, sem o filtro de mensalidade.
   const lista = associadas ?? [];
+  const comFiltro = Object.values(filtros).some(Boolean);
   const kpi = (chave: string, rotulo: string, valor: number, tom: 'default' | 'success' | 'danger' | 'warning') => (
-    <button type="button" className="text-left" aria-pressed={(filtros.mensalidade ?? '') === chave} onClick={() => filtrar('mensalidade', (filtros.mensalidade ?? '') === chave ? '' : chave)}>
+    <button type="button" className="min-h-11 text-left" aria-pressed={(filtros.mensalidade ?? '') === chave} onClick={() => filtrar('mensalidade', (filtros.mensalidade ?? '') === chave ? '' : chave)}>
       <KpiCard label={rotulo} value={valor} tone={tom} selected={(filtros.mensalidade ?? '') === chave} />
     </button>
   );
+  // PR U1 (U1-07): lista vazia sempre diz o próximo passo e tem o botão para dar o passo.
+  const vazio = comFiltro ? (
+    <EmptyState icon="search-x" variant="search" title="Ninguém com estes filtros" description="Tire um filtro para ver mais gente." action={<Button variant="outline" className="min-h-11" onClick={limpar}>Ver todos os associados</Button>} />
+  ) : (
+    <EmptyState
+      icon="users"
+      title="Nenhum associado ainda"
+      description="Traga a lista da associação de uma planilha ou do WhatsApp, ou cadastre uma pessoa agora."
+      action={pode_editar ? (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button asChild className="min-h-11"><Link href="/associacoes/associados/importar"><Upload className="size-4" aria-hidden="true" /> Importar associados</Link></Button>
+          <Button variant="outline" className="min-h-11" onClick={() => setCriando(true)} disabled={!associacoes}><Plus className="size-4" aria-hidden="true" /> Cadastrar um associado</Button>
+        </div>
+      ) : <p className="text-sm text-muted-foreground">Peça a quem cadastra na diretoria para incluir os associados.</p>}
+    />
+  );
 
   return (
-    <div data-screen-label="Associação · Associadas">
+    <div data-screen-label="Associação · Associados">
       <div data-contract="cabecalho">
         <AssociacaoHeader
           active="associadas"
-          title="Associadas"
-          subtitle="Quem faz parte da associação · mensalidade lida do Financeiro"
+          title="Associados"
+          subtitle="Quem faz parte da associação"
           badges={{ associadas: lista.length || null }}
-          actions={pode_editar ? <Button onClick={() => setCriando(true)} disabled={!associacoes}><Plus className="size-4" aria-hidden="true" /> Nova associada</Button> : undefined}
+          actions={pode_editar ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" asChild className="min-h-11"><Link href="/associacoes/associados/importar"><Upload className="size-4" aria-hidden="true" /> Importar</Link></Button>
+              <Button className="min-h-11" onClick={() => setCriando(true)} disabled={!associacoes}><Plus className="size-4" aria-hidden="true" /> Cadastrar associado</Button>
+            </div>
+          ) : undefined}
         />
       </div>
       <div className="flex flex-col gap-4 p-4">
+        {atalho && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2" role="status" data-contract="atalho-inicio">
+            <span className="text-sm font-medium">{atalho}</span>
+            <Button variant="ghost" className="min-h-11" onClick={limpar}>Ver todos</Button>
+          </div>
+        )}
         <Grid fit="sm" gap={3} data-contract="kpis-mensalidade">
-          {kpi('', 'Todas', c?.todas ?? lista.length, 'default')}
+          {kpi('', 'Todos', c?.todas ?? lista.length, 'default')}
           {kpi('em_dia', 'Em dia', c?.em_dia ?? 0, 'success')}
-          {kpi('inadimplentes', 'Inadimplentes', c?.atrasada ?? 0, 'danger')}
+          {kpi('inadimplentes', 'Com atraso', c?.atrasada ?? 0, 'danger')}
           {kpi('sem_mensalidade', 'Sem mensalidade', c?.sem_mensalidade ?? 0, 'warning')}
         </Grid>
         <div data-contract="filtros" className="flex flex-wrap gap-3">
           <Deferred data="associacoes" fallback={<Skeleton className="h-9 w-56" />}>
-            <div className={variasAssociacoes ? 'flex w-64 flex-col gap-1.5' : 'hidden'}>
+            <div className={variasAssociacoes ? 'flex w-full flex-col gap-1.5 sm:w-64' : 'hidden'}>
               <Label>Associação</Label>
               <Select value={filtros.associacao || TODAS} onValueChange={(v) => filtrar('associacao', v === TODAS ? '' : v)}>
-                <SelectTrigger aria-label="Filtrar por associação"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Filtrar por associação" className="min-h-11"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SafeSelectItem value={TODAS}>Todas as associações</SafeSelectItem>
                   {(associacoes ?? []).map((a) => <SafeSelectItem key={a.id} value={String(a.id)}>{a.nome}</SafeSelectItem>)}
@@ -558,12 +627,12 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
               </Select>
             </div>
           </Deferred>
-          <div className="flex w-48 flex-col gap-1.5">
+          <div className="flex w-full flex-col gap-1.5 sm:w-48">
             <Label>Situação</Label>
             <Select value={filtros.situacao || TODAS} onValueChange={(v) => filtrar('situacao', v === TODAS ? '' : v)}>
-              <SelectTrigger aria-label="Filtrar por situação"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por situação" className="min-h-11"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SafeSelectItem value={TODAS}>Todas</SafeSelectItem>
+                <SafeSelectItem value={TODAS}>Todos</SafeSelectItem>
                 {situacoes.map((s) => <SafeSelectItem key={s} value={s}>{ROTULO_SITUACAO[s] ?? s}</SafeSelectItem>)}
               </SelectContent>
             </Select>
@@ -571,13 +640,24 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
         </div>
         <div data-contract="lista">
           <Deferred data="associadas" fallback={<Skeleton className="h-40 w-full" />}>
-            <DataTable<Associada>
-              columns={colunas(pode_editar, termos, setDesligando, setAutorizando, setArea, setCarteirinha, variasAssociacoes)}
-              data={associadas ?? []}
-              caption="Associadas"
-              rowKey={(a) => a.id}
-              emptyMessage={filtros.associacao || filtros.situacao ? 'Nenhuma associada com estes filtros.' : 'Nenhuma associada cadastrada ainda.'}
-            />
+            {lista.length === 0 ? vazio : (
+              <>
+                <ul className="flex flex-col gap-3 md:hidden" aria-label="Associados">
+                  {lista.map((a) => (
+                    <CartaoAssociado key={a.id} a={a} podeEditar={pode_editar} onArea={setArea} onCarteirinha={setCarteirinha} onDesligar={setDesligando} />
+                  ))}
+                </ul>
+                <div className="hidden md:block">
+                  <DataTable<Associada>
+                    columns={colunas(pode_editar, termos, setDesligando, setAutorizando, setArea, setCarteirinha, variasAssociacoes)}
+                    data={lista}
+                    caption="Associados"
+                    rowKey={(a) => a.id}
+                    emptyMessage="Ninguém com estes filtros."
+                  />
+                </div>
+              </>
+            )}
           </Deferred>
         </div>
       </div>
@@ -590,4 +670,4 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
   );
 }
 
-Associadas.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaAssociacao('Associadas')}>{page}</AppShellV2>;
+Associadas.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaAssociacao('Associados')}>{page}</AppShellV2>;

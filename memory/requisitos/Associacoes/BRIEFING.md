@@ -3,7 +3,7 @@ id: requisitos-associacoes-briefing
 module: Associacoes
 status: em-construcao
 status_nota: "ADR 0451 proposta em 2026-11-13; onda 2 = esqueleto + camada de dados (US-ASSOC-001), sem rota de negócio nem tela."
-updated_at: "2026-12-02"
+updated_at: "2026-12-03"
 ---
 
 # BRIEFING — Associações
@@ -19,6 +19,12 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
 
 ## Estado
 
+- **PR U1 (ADR 0475, US-ASSOC-028, 2026-12-03):** a empresa de associação (flag `espaco_associacao` no
+  pacote) vê só o **espaço da associação** — Início, Associados, Saúde, Direitos, Jurídico, Captação, Documentos
+  e Financeiro; Vendas, Fiscal, Estoque e Produção não aparecem nem abrem pelo endereço. Início em
+  `/associacoes/inicio` (5 blocos que levam à lista filtrada + 4 primeiros passos que marcam sozinhos),
+  importar associados de planilha ou do WhatsApp com prévia, e a ficha única do associado (6 abas) aberta por
+  Associados, Pacientes e Linha de cuidado. Linguagem neutra ("Associados"), celular primeiro (390 px, 44 px).
 - **Decisão:** [ADR 0451](../../decisions/0451-associacoes-rede-uniafibro-area-de-membros.md), D1–D7.
 - **Código:** `Modules/Associacoes` com instalação 1-clique, pacote `associacoes_module` (desligado
   por padrão) e as tabelas `assoc_*` (US-ASSOC-001). Tela `/associacoes/lista` com a lista, a ficha, os

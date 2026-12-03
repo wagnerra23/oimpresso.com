@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa da clínica + critério de aceite verificável (Dado/Quando/Então)
 por_que: plano de outra empresa na lista é vazamento Tier 0; profissional vendo plano de paciente fora da equipe dele é quebra de sigilo; acesso sem log quebra a ADR 0461 D4.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce com a suíte de contrato; o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoPlanosTelaContratoTest."
 related_us: [US-LC-001, US-LC-004]
 ---
@@ -13,6 +13,8 @@ related_us: [US-LC-001, US-LC-004]
 # Casos de Uso & Aceite — Linha de cuidado (`/linha-cuidado`)
 
 > **Âncora:** ADR 0461 D2 (núcleo), D3 (CarePlan/CareTeam), D4 (log) e D5 (paciente pelo Model do dono); SPEC US-LC-001 e US-LC-004. Padrão de tela PT-01 Lista. Os UCs não derivam do `.tsx`.
+>
+> **PR U1 (2026-12-03, UC-PAC-06):** no espaço da associação (`shell.espaco = associacao`) o nome do paciente abre a ficha única do associado (`/associacoes/associados/do-paciente/{id}`); a linha continua abrindo o plano. Fora do espaço nada muda.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 
