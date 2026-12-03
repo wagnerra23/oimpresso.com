@@ -24,6 +24,7 @@ A plataforma acompanha se a indicação pelo paciente funciona: convites, aceite
 
 - Convites enviados, aceitos (com a taxa), em aberto e vencidos; clínicas, ativas em 30 dias, por origem
 - Autorizações vigentes e interesse no plano de gestão; série das últimas 8 semanas
+- PR U2: entra no hub da plataforma, com as 6 abas (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte)
 
 ## Non-Goals — Features (NÃO faz)
 

@@ -47,7 +47,7 @@ class ShellMenuBuilder
         // ADR 0475 (U1-01): empresa num espaço (ex.: associação) vê só o menu do espaço.
         $espaco = app(EspacoDaEmpresa::class)->doUsuario($request->user());
 
-        return $espaco === null ? $menu : $this->menuDoEspaco($espaco, $menu);
+        return $espaco === null ? $menu : $this->menuDoEspaco($espaco, $menu, $request->user());
     }
 
     /**
@@ -59,11 +59,15 @@ class ShellMenuBuilder
      * O item do módulo indicado em `abas_de` segue no shell no grupo `oculto` (o sidebar não
      * desenha): é de onde o ModuleTabs lê as abas das telas da associação.
      *
+     * PR U2: um item pode pedir `permissao` (lista; basta UMA) — é assim que o menu da clínica muda
+     * pelo nível da pessoa (Recepção sem dado clínico, Equipe só do Responsável técnico). A rota de
+     * cada tela confere a mesma permissão: o menu só esconde o que a URL já barra.
+     *
      * @param  array<string, mixed>  $espaco
      * @param  array<int, array<string, mixed>>  $menu
      * @return array<int, array<string, mixed>>
      */
-    protected function menuDoEspaco(array $espaco, array $menu): array
+    protected function menuDoEspaco(array $espaco, array $menu, ?\Illuminate\Contracts\Auth\Authenticatable $user = null): array
     {
         $enderecos = [];
         $coletar = function (array $itens) use (&$coletar, &$enderecos): void {
@@ -91,6 +95,10 @@ class ShellMenuBuilder
             if ($achado === null) {
                 continue;
             }
+            $permissoes = (array) ($def['permissao'] ?? []);
+            if ($permissoes !== [] && ! $this->podeAlguma($user, $permissoes)) {
+                continue;
+            }
             $href = (string) ($def['href'] ?? $achado);
             $saida[] = [
                 'label' => (string) $def['rotulo'],
@@ -110,6 +118,21 @@ class ShellMenuBuilder
         }
 
         return $saida;
+    }
+
+    /** @param  list<string>  $permissoes */
+    private function podeAlguma(?\Illuminate\Contracts\Auth\Authenticatable $user, array $permissoes): bool
+    {
+        if (! $user instanceof \Illuminate\Foundation\Auth\User) {
+            return false;
+        }
+        foreach ($permissoes as $p) {
+            if ($user->can((string) $p)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

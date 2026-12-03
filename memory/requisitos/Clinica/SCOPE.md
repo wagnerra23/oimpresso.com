@@ -10,16 +10,21 @@ contains:
   - "EquipeController + NiveisDaClinica + Membro — equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
   - "PlanosController + Interesse — recursos do plano de gestão \"em breve\" e lista de interesse, sem preço — US-CLIN-005"
   - "PlataformaController + IndicacoesDaPlataforma — convites, aceites e clínicas ativas, só números — US-CLIN-006"
+  - "PacientesController + PacientesDaClinica — lista de pacientes com busca por nome, CPF ou telefone; só cadastro e agenda — US-CLIN-007 (PR U2)"
+  - "ConsultasController + AgendaDaClinica + Consulta — agenda da recepção: marcar, cancelar com Desfazer — US-CLIN-007 (PR U2)"
+  - "RascunhosDeAtendimento + Rascunho — rascunho do atendimento salvo sozinho, cifrado, só do autor — US-CLIN-007 (PR U2)"
+  - "ClinicaAcesso — detector do espaço `clinica` (config/espacos.php); PacientesNaBusca — fonte da busca de pessoas (config/busca.php) — ADR 0479"
   - "RegistroProfissional + RegistroPeloConselho — porta para o conselho conferido do C3 (ConferenciaDoConselho); sem o C3, ninguém escreve"
 not_contains:
   - "Convite, compartilhamento, leitura do dado do paciente e escrita no plano → Modules/NucleoPaciente (porta única entre empresas, ADR 0474 D3..D5)"
   - "Tela \"Meus profissionais\" do paciente → Modules/Associacoes (área do associado)"
   - "Regra do conselho → Modules/LinhaCuidado (ConferenciaDoConselho, C3 · ADR 0472)"
   - "Preço e cobrança do plano de gestão → depois do piloto (ADR 0474 D8)"
+  - "Menu do espaço e o recorte do ERP → app/Services/Espaco (config/espacos.php, ADR 0475/0479); busca de pessoas → app/Http/Controllers/Busca (contrato FonteDePessoas)"
 owner: wagner
 status: em construção
 url_prefixes:
-  - /clinica (Hoje; /clinica/pacientes/{id}; /clinica/equipe; /clinica/{agenda|lembretes|financeiro|nfse} em breve; /clinica/interesse)
+  - /clinica (Hoje; /clinica/pacientes e /clinica/pacientes/{id}; PUT /clinica/pacientes/{id}/rascunho; /clinica/consultas; /clinica/equipe; /clinica/{agenda|lembretes|financeiro|nfse} em breve; /clinica/interesse)
   - /cadastro/profissional (pública)
   - /convite/profissional/{token} (pública)
   - /clinica-plataforma/indicacoes (administrador do sistema)

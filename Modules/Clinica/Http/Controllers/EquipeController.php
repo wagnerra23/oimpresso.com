@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Clinica\Http\Controllers;
 
+use App\Support\Validacao\ValidacaoHumana;
 use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class EquipeController extends Controller
     public function store(Request $request, RegistroProfissional $registro): JsonResponse
     {
         [$biz] = $this->exigir($request);
-        $d = $request->validate([
+        $d = ValidacaoHumana::validar($request, [
             'nome' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'usuario' => ['required', 'string', 'min:4', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username'],
@@ -48,7 +49,10 @@ class EquipeController extends Controller
             'numero' => ['nullable', 'string', 'max:30'],
             'uf_conselho' => ['nullable', 'string', 'size:2'],
             'supervisor_user_id' => ['nullable', 'integer', 'required_if:nivel,supervisionado'],
-        ], ['email.unique' => 'Este e-mail já tem cadastro.', 'usuario.unique' => 'Este usuário já existe. Escolha outro.']);
+        ], [
+            'nome' => 'o nome', 'email' => 'o e-mail', 'usuario' => 'o usuário para entrar', 'senha' => 'a senha', 'nivel' => 'o nível de acesso',
+            'profissao' => 'a profissão', 'numero' => 'o número no conselho', 'uf_conselho' => 'a UF do conselho', 'supervisor_user_id' => 'quem supervisiona',
+        ], ['email.unique' => 'Use outro e-mail: este já tem cadastro.', 'usuario.unique' => 'Escolha outro usuário: este já existe.']);
 
         $supervisor = null;
         if (! empty($d['supervisor_user_id'])) {
@@ -81,7 +85,7 @@ class EquipeController extends Controller
         [$biz, $rt] = $this->exigir($request);
         $d = $request->validate(['nivel' => ['required', 'in:'.implode(',', array_keys(NiveisDaClinica::niveis()))]]);
         $alvo = User::query()->where('business_id', $biz)->findOrFail($userId);
-        abort_if((int) $alvo->id === (int) $rt->id && $d['nivel'] !== 'responsavel_tecnico', 422, 'O responsável técnico não tira o próprio nível.');
+        abort_if((int) $alvo->id === (int) $rt->id && $d['nivel'] !== 'responsavel_tecnico', 422, 'Mantenha o nível de responsável técnico: ele não tira o próprio nível.');
         $this->niveis->definir($alvo, $d['nivel'], $biz);
 
         return response()->json(['membros' => $this->membros($biz)]);

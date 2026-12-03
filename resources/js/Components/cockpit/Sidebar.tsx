@@ -159,6 +159,12 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   associados: Users,
   'saúde': HeartPulse, saude: HeartPulse,
   documentos: FolderOpen,
+  // Espaço da clínica (PR U2 · ADR 0474): Hoje · Pacientes · Agenda · Equipe.
+  hoje: Home,
+  agenda: Calendar,
+  equipe: UsersRound,
+  // Plataforma (PR U2): o hub do superadmin, só agregados.
+  plataforma: Globe,
 };
 
 /** Ícone de SUB-TELA (thread 14): o nome vem do dado (`ghost.icon`), no vocabulário do
@@ -191,6 +197,7 @@ const GROUP_ICON_MAP: Record<string, LucideIcon> = {
   cadastro:  BookOpen,      // cadastros/dados base
   comercial: ShoppingCart,  // vendas
   espaco:    HeartHandshake, // espaço da associação (ADR 0475)
+  espaco_clinica: Stethoscope, // espaço da clínica do profissional (PR U2 · ADR 0474)
   saude:     HeartPulse,    // clínica/cuidado (ADR 0462)
   rede:      Network,       // associações/captação (ADR 0462)
   juridico:  Scale,         // escritório de advocacia (ADR 0468)
@@ -251,6 +258,14 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
   {
     key: 'espaco',
     label: 'ASSOCIAÇÃO',
+    items: [],
+  },
+  // ── Espaço da clínica do profissional (PR U2 · ADR 0474) ── mesmo contrato do espaço da
+  // associação: só a empresa que é uma clínica manda `group => 'espaco_clinica'`, já filtrado
+  // pelo nível da pessoa no servidor (config/espacos.php → `permissao`).
+  {
+    key: 'espaco_clinica',
+    label: 'CLÍNICA',
     items: [],
   },
   {
@@ -431,8 +446,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // [W] 2026-11-04: Suporte (vinha de SISTEMA) e Super Admin (/superadmin, antes
     // só por URL) entram aqui. Os dois declaram `group => 'plataforma'` no backend;
     // os labels abaixo são o fallback se algum dia vierem sem `group`.
-    items: ['Forja', 'Suporte', 'Super Admin'],
-    ordem: ['Forja', 'Suporte', 'Super Admin'],
+    // PR U2: "Plataforma" (hub do superadmin: Painel · Clientes · Indicações · Leis e mapa ·
+    // Acessos · Suporte, só agregados) abre o grupo.
+    items: ['Plataforma', 'Forja', 'Suporte', 'Super Admin'],
+    ordem: ['Plataforma', 'Forja', 'Suporte', 'Super Admin'],
   },
 ];
 

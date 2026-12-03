@@ -41,8 +41,12 @@ class DataController extends Controller
 
         Menu::modify('admin-sidebar-menu', function ($menu) use ($user) {
             $menu->url(url('/clinica'), 'Hoje', ['icon' => 'fa fa-clinic-medical', 'active' => request()->is('clinica'), 'group' => 'saude']);
+            if ($user->can('clinica.pacientes.ver')) {
+                $menu->url(url('/clinica/pacientes'), 'Pacientes', ['icon' => 'fa fa-user', 'active' => request()->is('clinica/pacientes*'), 'group' => 'saude']);
+            }
+            // PR U2 (U2-04): a agenda da recepção. O "em breve" de /clinica/agenda fica para o pago (o paciente marcar sozinho).
             if ($user->can('clinica.agenda')) {
-                $menu->url(url('/clinica/agenda'), 'Agenda', ['icon' => 'fa fa-calendar', 'active' => request()->is('clinica/agenda'), 'group' => 'saude']);
+                $menu->url(url('/clinica/consultas'), 'Agenda', ['icon' => 'fa fa-calendar', 'active' => request()->is('clinica/consultas'), 'group' => 'saude']);
             }
             if ($user->can('clinica.equipe')) {
                 $menu->url(url('/clinica/equipe'), 'Equipe', ['icon' => 'fa fa-users', 'active' => request()->is('clinica/equipe'), 'group' => 'saude']);

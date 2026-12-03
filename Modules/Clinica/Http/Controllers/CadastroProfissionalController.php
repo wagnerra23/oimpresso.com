@@ -57,7 +57,7 @@ class CadastroProfissionalController extends Controller
 
     public function store(Request $request, CriarClinica $criar, ConvitesProfissionais $convites): RedirectResponse
     {
-        $d = $request->validate([
+        $d = \App\Support\Validacao\ValidacaoHumana::validar($request, [
             'clinica' => ['required', 'string', 'min:3', 'max:191'],
             'cidade' => ['nullable', 'string', 'max:120'],
             'uf' => ['required', 'string', 'size:2', 'alpha'],
@@ -71,10 +71,14 @@ class CadastroProfissionalController extends Controller
             'aceite' => ['accepted'],
             'token' => ['nullable', 'string', 'max:64'],
         ], [
-            'email.unique' => 'Este e-mail já tem cadastro. Use "Esqueci a senha" na tela de entrada.',
-            'usuario.unique' => 'Este usuário já existe. Escolha outro.',
+            'clinica' => 'o nome da clínica ou consultório', 'cidade' => 'a cidade', 'uf' => 'a UF da clínica', 'nome' => 'o seu nome',
+            'email' => 'o e-mail', 'usuario' => 'o usuário para entrar', 'senha' => 'a senha', 'profissao' => 'a sua profissão',
+            'numero' => 'o número no conselho', 'uf_conselho' => 'a UF do conselho', 'aceite' => 'o aceite dos termos', 'token' => 'o convite',
+        ], [
+            'email.unique' => 'Use "Esqueci a senha" na tela de entrada: este e-mail já tem cadastro.',
+            'usuario.unique' => 'Escolha outro usuário: este já existe.',
             'usuario.regex' => 'Use só letras, números, ponto, hífen ou sublinhado.',
-            'aceite.accepted' => 'Para criar a clínica, aceite os termos de uso e a política de privacidade.',
+            'aceite.accepted' => 'Aceite os termos de uso e a política de privacidade para criar a clínica.',
             'numero.required' => 'Informe o número do seu registro no conselho.',
         ]);
 
@@ -83,7 +87,7 @@ class CadastroProfissionalController extends Controller
             $convite = $convites->resolver((string) $d['token']);
             if ($convite === null) {
                 return back()->withInput($request->except('senha'))
-                    ->withErrors(['convite' => 'Este convite já foi usado ou venceu. Peça ao paciente um convite novo.']);
+                    ->withErrors(['convite' => 'Peça ao paciente um convite novo: este já foi usado ou venceu.']);
             }
         }
 
@@ -93,7 +97,7 @@ class CadastroProfissionalController extends Controller
             Log::warning('clinica.cadastro.indisponivel', ['erro' => $e->getMessage()]);
 
             return back()->withInput($request->except('senha'))
-                ->with('status', ['success' => 0, 'msg' => 'Não foi possível criar a clínica agora. Tente de novo em instantes ou fale com a gente.']);
+                ->with('status', ['success' => 0, 'msg' => 'Tente de novo em instantes ou fale com a gente: não foi possível criar a clínica agora.']);
         }
 
         return redirect()->route('login.vivafibro')->with('status', [

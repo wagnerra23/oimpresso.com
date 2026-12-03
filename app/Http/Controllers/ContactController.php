@@ -2846,8 +2846,22 @@ class ContactController extends Controller
      * @param  string  $q
      * @return JSON
      */
+    /**
+     * Quem pode usar a busca de cliente (`/contacts/customers`): quem vê clientes ou quem precisa escolher um
+     * cliente para vender, consertar ou ligar a um usuário (venda/POS, pedido, OS de reparo, cadastro de
+     * usuário). Vazamento herdado apontado nas refutações do U2 e do E1: a rota devolvia celular inteiro
+     * e endereço de todo cliente a QUALQUER usuário logado (ex.: só `associacoes.access`).
+     */
+    private const PODE_BUSCAR_CLIENTE = [
+        'customer.view', 'customer.view_own', 'sell.create', 'sell.update', 'direct_sell.access',
+        'so.create', 'so.update', 'repair.create', 'job_sheet.create', 'job_sheet.edit', 'user.create', 'user.update',
+    ];
+
     public function getCustomers()
     {
+        $usuario = auth()->user();
+        abort_unless($usuario !== null && collect(self::PODE_BUSCAR_CLIENTE)->contains(fn (string $p) => $usuario->can($p)), 403);
+
         if ($this->isLegacyAjax()) {
             $term = request()->input('q', '');
 
@@ -2870,8 +2884,12 @@ class ContactController extends Controller
                 });
             }
 
+            // Só "ver os próprios" (sem customer.view): só os clientes que ele cadastrou ou que lhe foram dados.
+            // O onlyCustomers() já faz esse recorte; com all_contact (sem ele), o recorte vem do onlyOwnContact().
             if (! request()->has('all_contact')) {
                 $contacts->onlyCustomers();
+            } elseif (! $usuario->can('customer.view') && $usuario->can('customer.view_own')) {
+                $contacts->onlyOwnContact();
             }
 
             // Cada palavra digitada casa em separado (E entre palavras, OU entre colunas).

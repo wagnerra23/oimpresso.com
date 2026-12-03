@@ -4,6 +4,7 @@ module: Clinica
 status: em-construcao
 status_nota: "PR C4 (ADR 0474): clínica do profissional indicada pelo paciente — cadastro no Grátis, convite do paciente, compartilhamento por profissional, níveis, planos em breve e painel de indicações. O C3 (#11838) e o C2 (#11836) já estão no main."
 updated_at: "2026-12-03"
+status_u2: "PR U2: espaço da clínica, pacientes, agenda, rascunho e busca de pessoas (ADR 0479 proposta)."
 ---
 
 # BRIEFING — Clínica do profissional
@@ -17,7 +18,8 @@ com o paciente. O paciente escolhe o que cada profissional vê e pode tirar na h
 ## Estado
 
 - **Decisão:** [ADR 0474](../../decisions/0474-clinica-do-profissional-indicada-pelo-paciente.md), D1–D9.
-- **Especificação:** [SPEC](SPEC.md), US-CLIN-001 a 006.
+- **Especificação:** [SPEC](SPEC.md), US-CLIN-001 a 007.
+- **PR U2 ([ADR 0479](../../decisions/0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma.md), proposta):** a clínica é um espaço (menu pelo nível, até 6 itens, ERP fora também por URL); Pacientes com busca; agenda da recepção (marcar em 30 s, Desfazer); rascunho do atendimento salvo sozinho; erros em linguagem de gente. Testes U2-01..U2-08 em `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` e `e2e/u2/usabilidade-u2.spec.ts`.
 - **Código:** `Modules/Clinica` com pacote `clinica_module` (o plano Grátis é um pacote de preço zero com
   ele) e as permissões `clinica.*` dos 5 níveis, sem concessão padrão.
 - **Testes:** lista fechada C4-01..C4-13 em `Modules/Clinica/Tests/Feature/` e `e2e/c4-clinica-indicada.spec.ts`.
@@ -26,4 +28,6 @@ com o paciente. O paciente escolhe o que cada profissional vê e pode tirar na h
 
 - Com o C3 no main, o teste `C4-02 · UC-CLICAD-03` (conselho conferido pelo C3) roda; o E2E C4-08 roda no e2e-gate (fixture `c3=true`).
 - Preço do plano de gestão: sai do piloto (nunca inventado).
+- Decisão [W] pendente (ADR 0479 item 6): a agenda da recepção ficou no Grátis; o "em breve" pago virou "Agenda online" (o paciente marcar sozinho). Se a agenda for paga, reverter.
+- "Mensagens" do padrão de navegação ainda não existe na clínica (o menu tem 5 itens até a caixa da clínica existir).
 - Profissional que já tem conta (C3) aceitando convite: o cadastro recusa o e-mail e o usuário repetidos e manda usar "Esqueci a senha"; falta o caminho de aceitar o convite com a conta que ele já tem.

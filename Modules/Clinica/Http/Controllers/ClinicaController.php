@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Clinica\Http\Controllers;
 
 use App\Contact;
+use App\Support\Validacao\ValidacaoHumana;
 use App\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -15,8 +16,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Clinica\Entities\Atendimento;
 use Modules\Clinica\Entities\Clinica;
+use Modules\Clinica\Entities\Consulta;
+use Modules\Clinica\Services\AgendaDaClinica;
 use Modules\Clinica\Services\Atendimentos;
 use Modules\Clinica\Services\NiveisDaClinica;
+use Modules\Clinica\Services\RascunhosDeAtendimento;
 use Modules\NucleoPaciente\Support\Compartilhamentos;
 use Modules\NucleoPaciente\Support\LeituraCompartilhada;
 
@@ -31,6 +35,8 @@ class ClinicaController extends Controller
         private readonly Atendimentos $atendimentos,
         private readonly NiveisDaClinica $niveis,
         private readonly Compartilhamentos $compartilhamentos,
+        private readonly RascunhosDeAtendimento $rascunhos,
+        private readonly AgendaDaClinica $agenda,
     ) {}
 
     public function hoje(Request $request): Response
@@ -40,7 +46,10 @@ class ClinicaController extends Controller
 
         $indicacoes = collect($this->compartilhamentos->daClinica($biz));
         $comAtendimento = Atendimento::query()->where('business_id', $biz)->distinct()->pluck('contact_id')->map(fn ($id) => (int) $id);
-        $ids = $indicacoes->pluck('destino_contact_id')->merge($comAtendimento)->unique()->values()->all();
+        // PR U2: quem a recepção marcou também é paciente da clínica (consulta dos últimos 30 dias ou futura).
+        $comConsulta = Consulta::query()->where('business_id', $biz)->where('situacao', Consulta::MARCADA)
+            ->where('inicio', '>=', now()->subDays(30))->distinct()->pluck('contact_id')->map(fn ($id) => (int) $id);
+        $ids = $indicacoes->pluck('destino_contact_id')->merge($comAtendimento)->merge($comConsulta)->unique()->values()->all();
         $nomes = Contact::query()->where('business_id', $biz)->whereIn('id', $ids)->pluck('name', 'id');
 
         $pacientes = [];
@@ -72,10 +81,14 @@ class ClinicaController extends Controller
             'pode' => [
                 'clinico' => $user->can('clinica.clinico.ver'),
                 'agenda' => $user->can('clinica.agenda'),
+                'financeiro' => $user->can('clinica.financeiro'),
                 'equipe' => $user->can('clinica.equipe'),
                 'plano' => $user->can('clinica.plano'),
             ],
             'planos' => PlanosController::vitrine(),
+            // PR U2: o que ficou pela metade (só do próprio autor, sem o texto) e as consultas do dia.
+            'rascunhos' => $user->can('clinica.clinico.escrever') ? $this->rascunhos->pendentesDoAutor($user, $biz) : [],
+            'consultas_hoje' => $user->can('clinica.agenda') ? $this->agenda->doDia($biz, now()) : [],
         ]);
     }
 
@@ -99,6 +112,8 @@ class ClinicaController extends Controller
                 'nota_privada' => $profissao !== null && in_array($profissao, (array) config('clinica.nota_privada', []), true),
             ],
             'pode_aceitar' => $user->can('clinica.clinico.supervisionar'),
+            // PR U2 (U2-05): o rascunho volta se a pessoa fechou a tela no meio. Só o autor lê.
+            'rascunho' => $bloqueio === null ? $this->rascunhos->doAutor($user, $biz, (int) $contato->id) : null,
         ]);
     }
 
@@ -107,11 +122,12 @@ class ClinicaController extends Controller
         [$biz, $user] = $this->contexto($request);
         abort_unless($user->can('clinica.clinico.escrever'), 403);
         $contato = Contact::query()->where('business_id', $biz)->findOrFail($contactId);
-        $d = $request->validate([
+        $d = ValidacaoHumana::validar($request, [
             'evolucao' => ['required', 'string', 'max:20000'],
             'nota_privada' => ['nullable', 'string', 'max:20000'],
             'atendido_em' => ['nullable', 'date', 'before_or_equal:today'],
-        ], ['evolucao.required' => 'Escreva como foi o atendimento.']);
+        ], ['evolucao' => 'o texto do atendimento', 'nota_privada' => 'a nota privada', 'atendido_em' => 'a data do atendimento'],
+            ['evolucao.required' => 'Escreva como foi o atendimento.']);
 
         try {
             $a = $this->atendimentos->registrar($user, $biz, (int) $contato->id, $d['evolucao'], $d['nota_privada'] ?? null,
@@ -120,8 +136,25 @@ class ClinicaController extends Controller
             return response()->json(['erro' => $e->getMessage()], 403);
         }
 
+        $this->rascunhos->apagar($user, $biz, (int) $contato->id);
+
         return response()->json(['id' => (int) $a->id, 'situacao' => $a->situacao,
             'atendimentos' => $this->atendimentos->doPaciente($user, $biz, (int) $contato->id)], 201);
+    }
+
+    /** Rascunho salvo sozinho enquanto o profissional digita (PR U2 · U2-05). */
+    public function salvarRascunho(Request $request, int $contactId): JsonResponse
+    {
+        [$biz, $user] = $this->contexto($request);
+        abort_unless($user->can('clinica.clinico.escrever'), 403);
+        $contato = Contact::query()->where('business_id', $biz)->findOrFail($contactId);
+        $d = ValidacaoHumana::validar($request, [
+            'evolucao' => ['nullable', 'string', 'max:20000'],
+            'nota_privada' => ['nullable', 'string', 'max:20000'],
+        ], ['evolucao' => 'o texto do atendimento', 'nota_privada' => 'a nota privada']);
+        $this->rascunhos->salvar($user, $biz, (int) $contato->id, $d['evolucao'] ?? null, $d['nota_privada'] ?? null);
+
+        return response()->json(['salvo_em' => now()->format('H:i')]);
     }
 
     public function aceitar(Request $request, int $id): JsonResponse

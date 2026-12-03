@@ -87,6 +87,7 @@ const TOPNAV_ICON_MAP: Record<string, LucideIcon> = {
 
 import { useAutoModuleNav } from '@/Hooks/usePageProps';
 import CommandPalette from '@/Components/CommandPalette';
+import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoas';
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
@@ -252,6 +253,8 @@ export default function AppShellV2({
     shell?: {
       menu?: ShellMenuItem[];
       cockpit?: CockpitShellPropsRaw;
+      /** ADR 0475 · PR U2: espaço da empresa (`associacao`, `clinica`) ou null. */
+      espaco?: string | null;
     };
     auth?: {
       user?: { ui_theme?: 'light' | 'dark' | null };
@@ -400,6 +403,10 @@ export default function AppShellV2({
 
   // ── Command Palette global (PMG-002, ADR 0100) — atalho Cmd/Ctrl+K
   const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
+  // PR U2 (U2-02): no espaço de uma empresa (associação, clínica), o Cmd/Ctrl+K e a barra do topo
+  // abrem a busca de PESSOAS (nome, CPF, telefone). Fora de espaço, segue a paleta de sempre.
+  const espaco = shellProps?.espaco ?? null;
+  const [buscaOpen, setBuscaOpen] = useState<boolean>(false);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -409,7 +416,8 @@ export default function AppShellV2({
       if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
         if (e.defaultPrevented) return;
         e.preventDefault();
-        setPaletteOpen((v) => !v);
+        if (espaco) setBuscaOpen((v) => !v);
+        else setPaletteOpen((v) => !v);
         return;
       }
       // Cmd/Ctrl+\ alterna rail↔expanded; com Shift, alterna hidden↔expanded
@@ -432,7 +440,7 @@ export default function AppShellV2({
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggleSidebarMode, toggleSidebarHidden]);
+  }, [toggleSidebarMode, toggleSidebarHidden, espaco]);
 
   // Activeconv-id fallback se a página não fornecer (controlado externamente)
   const [internalActiveConv, setInternalActiveConv] = useState<string>(() => {
@@ -741,6 +749,11 @@ export default function AppShellV2({
           {hideTopbar && <ReclamarOuSugerir variante="flutuante" />}
 
           <main className="main-body">
+            {espaco && (
+              <div className="px-4 pt-3 pl-14 md:pl-4" data-contract="barra-busca-pessoas">
+                <BotaoBuscaPessoas onAbrir={() => setBuscaOpen(true)} />
+              </div>
+            )}
             {children}
           </main>
         </div>
@@ -750,6 +763,7 @@ export default function AppShellV2({
 
         {/* COMMAND PALETTE (Cmd+K global — PMG-002, ADR 0100) */}
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+        {espaco && <BuscaPessoas open={buscaOpen} onOpenChange={setBuscaOpen} />}
 
         {/* TWEAKS PANEL (flutuante, fora do grid) */}
         <TweaksPanel

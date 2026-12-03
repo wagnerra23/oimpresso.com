@@ -67,7 +67,8 @@ return [
             'nome' => 'Gestão',
             'resumo' => 'Para organizar a rotina da clínica.',
             'recursos' => [
-                'agenda' => ['titulo' => 'Agenda', 'ganho' => 'O paciente marca e remarca sem ligar; a recepção vê o dia de todos.'],
+                // PR U2: a recepção já marca no Grátis (/clinica/consultas). O pago é o paciente marcar sozinho.
+                'agenda' => ['titulo' => 'Agenda online', 'ganho' => 'O paciente marca e remarca pelo celular, sem ligar para a clínica.'],
                 'lembretes' => ['titulo' => 'Lembretes por WhatsApp', 'ganho' => 'O paciente recebe o lembrete e confirma com um toque.'],
                 'financeiro' => ['titulo' => 'Financeiro', 'ganho' => 'Recebimentos e repasses da clínica num lugar só.'],
                 'nfse' => ['titulo' => 'Nota fiscal de serviço', 'ganho' => 'A nota sai sozinha a cada atendimento pago.'],

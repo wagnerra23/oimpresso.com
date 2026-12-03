@@ -35,6 +35,8 @@ Deixar a associada ver, pelo link que a associação mandou e com o PIN que veio
 - Autorizações por finalidade, com "Retirar autorização"; retirar grava a data e não apaga — UC-AMB-05.
 - A associação gera e revoga o link pelo sistema — UC-AMB-06.
 - C2 (US-ASSOC-027): carteirinha digital com QR que a associação confere — UC-AMB-11; laudo nas 6 etapas e situação do laudo da equipe, sem texto — UC-AMB-12; guia de direitos (Modules/Direitos) e documentos da carteirinha; dar e retirar autorização com efeito imediato — UC-AMB-13; avisos por WhatsApp só com aceite — UC-AMB-14.
+- PR U2: depois do PIN, começa pelo "Hoje" (o que fazer agora) e tem a barra inferior Hoje · Meu laudo · Meus direitos · Documentos · Carteirinha; o avatar leva à "Minha conta"
+- PR U2: carteirinha a 1 toque e etapa do laudo a 1 toque; letra de 16 px e alvos de 44 px; nome da associação no topo (não mais fixo)
 
 ## Non-Goals (NÃO faz)
 

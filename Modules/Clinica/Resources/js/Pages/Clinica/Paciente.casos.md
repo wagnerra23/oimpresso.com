@@ -7,7 +7,7 @@ por_que: o paciente só indica o profissional se tiver certeza de que ele vê s�
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest publicar o manifesto."
-related_us: [US-CLIN-003]
+related_us: [US-CLIN-003, US-CLIN-007]
 ---
 
 # Casos de Uso & Aceite — Ficha do paciente na clínica
@@ -22,6 +22,8 @@ related_us: [US-CLIN-003]
 | UC-CLIPAC-04 | nota privada só do autor, cifrada | must | `ClinicaNiveisContratoTest` (C4-09) |
 | UC-CLIPAC-05 | supervisionado pendente até o aceite | must | `ClinicaNiveisContratoTest` (C4-10) |
 | UC-CLIPAC-06 | o 1º atendimento chega ao plano do paciente | must | `ClinicaFluxoIndicacaoContratoTest` (C4-08) · `e2e/c4-clinica-indicada.spec.ts` |
+| UC-CLIPAC-07 | rascunho salvo sozinho, cifrado, só do autor | must | `UsabilidadeU2ContratoTest` (U2-05) |
+| UC-CLIPAC-08 | registrar em até 3 telas | must | `UsabilidadeU2ContratoTest` (U2-05) · `e2e/u2/usabilidade-u2.spec.ts` (U2-05) |
 
 ---
 
@@ -47,4 +49,12 @@ related_us: [US-CLIN-003]
 
 ## UC-CLIPAC-06 · Do convite ao plano · `must`
 - **Aceite:** Dado o paciente que convidou · Quando o profissional registra o 1º atendimento · Então a área do paciente mostra "Em atendimento" e "Primeiro atendimento", sem o texto clínico.
+- **Status: 🧪**
+
+## UC-CLIPAC-07 · O que escrevi não se perde · `must`
+- **Aceite:** Dado o profissional escrevendo o atendimento · Quando ele para de digitar ou fecha a tela no meio · Então o rascunho fica salvo (cifrado), volta ao abrir a ficha, aparece em "Ficou pela metade" no Hoje (sem o texto) e ninguém mais lê; Recepção e Leitura não guardam rascunho.
+- **Status: 🧪**
+
+## UC-CLIPAC-08 · Registrar em até 3 telas · `must`
+- **Aceite:** Dado o profissional no Hoje · Quando abre o paciente e registra · Então são no máximo 3 telas (Hoje → ficha → registrar na própria ficha) e o rascunho some.
 - **Status: 🧪**

@@ -26,6 +26,8 @@ O profissional vê o que o paciente liberou para ele e registra o atendimento no
 - Novo atendimento (evolução e, em psicologia e medicina, nota privada "só você lê")
 - Supervisionado: registro fica "esperando aceite"; o supervisor aceita na própria lista
 - Sem conselho conferido: diz o porquê e não deixa escrever
+- PR U2: rascunho do atendimento salvo sozinho a cada pausa, cifrado e só do autor; volta ao reabrir; registrar apaga
+- PR U2: letra de 16 px e alvos de 44 px no celular
 
 ## Non-Goals — Features (NÃO faz)
 

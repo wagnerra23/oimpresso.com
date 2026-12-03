@@ -47,7 +47,7 @@ final class CriarClinica
     public function cadastrar(array $d, ?ConviteProfissional $convite = null): array
     {
         if (! filter_var($d['aceite'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-            throw ValidationException::withMessages(['aceite' => 'Para criar a clínica, aceite os termos de uso e a política de privacidade.']);
+            throw ValidationException::withMessages(['aceite' => 'Aceite os termos de uso e a política de privacidade para criar a clínica.']);
         }
         if (! array_key_exists($d['profissao'], (array) config('clinica.profissoes'))) {
             throw ValidationException::withMessages(['profissao' => 'Escolha a sua profissão.']);
@@ -84,7 +84,7 @@ final class CriarClinica
                 try {
                     $this->compartilhamentos->aceitar($convite, $biz, (int) $user->id, $contato);
                 } catch (RuntimeException) {
-                    throw ValidationException::withMessages(['convite' => 'Este convite já foi usado ou venceu. Peça ao paciente um convite novo.']);
+                    throw ValidationException::withMessages(['convite' => 'Peça ao paciente um convite novo: este já foi usado ou venceu.']);
                 }
             }
 

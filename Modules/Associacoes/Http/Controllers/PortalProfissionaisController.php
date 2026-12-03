@@ -54,12 +54,12 @@ class PortalProfissionaisController extends Controller
         if ($linha === null) {
             return response()->json(['erro' => 'pin_pendente'], 403);
         }
-        $d = $request->validate([
+        $d = \App\Support\Validacao\ValidacaoHumana::validar($request, [
             'nome' => ['required', 'string', 'min:2', 'max:120'],
             'canal' => ['required', 'in:whatsapp,email'],
             'contato' => ['required', 'string', 'max:191'],
             'permissoes' => ['array'],
-        ], [
+        ], ['nome' => 'o nome do profissional', 'canal' => 'como enviar o convite', 'contato' => 'o celular ou o e-mail', 'permissoes' => 'o que ele pode ver'], [
             'nome.required' => 'Escreva o nome do profissional.',
             'contato.required' => 'Escreva o celular ou o e-mail do profissional.',
         ]);

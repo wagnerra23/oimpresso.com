@@ -49,7 +49,7 @@ function Moldura({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh justify-center bg-background text-foreground" data-screen-label="Associações · Meus profissionais">
       <Head title="Meus profissionais" />
       <main className="flex w-full max-w-md flex-col gap-5 px-4 pt-6 pb-8">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center gap-2 text-base text-muted-foreground">
           <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground"><Users className="size-4" aria-hidden="true" /></span>
           <span className="font-medium">Minha associação</span>
         </div>
@@ -94,24 +94,24 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
       <header>
         <h1 className="text-xl font-semibold">Meus profissionais</h1>
         <p className="text-base text-muted-foreground">Convide quem cuida de você. Você escolhe o que cada um vê e pode mudar ou retirar quando quiser.</p>
-        <a href={`/associacoes/m/${token}`} className="mt-1 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Voltar para a minha área</a>
+        <a href={`/associacoes/m/${token}`} className="mt-1 inline-flex min-h-11 items-center text-base underline underline-offset-4">Voltar para a minha área</a>
       </header>
-      {msg && <p role="status" className="rounded-lg border bg-card p-3 text-sm">{msg}</p>}
+      {msg && <p role="status" className="rounded-lg border bg-card p-3 text-base">{msg}</p>}
       {link && (
         <div className="flex items-center gap-2 rounded-lg border bg-card p-3" data-contract="link-convite">
-          <code className="min-w-0 flex-1 truncate text-xs">{link}</code>
+          <code className="min-w-0 flex-1 truncate text-base">{link}</code>
           <Button type="button" variant="outline" className="h-11" onClick={() => void navigator.clipboard?.writeText(link)}><Copy className="size-4" aria-hidden="true" /> Copiar</Button>
         </div>
       )}
 
       <section aria-labelledby="mp-lista" className="flex flex-col gap-3" data-contract="profissionais">
         <h2 id="mp-lista" className="flex items-center gap-2 text-lg font-semibold"><Stethoscope className="size-5" aria-hidden="true" /> Quem já aceitou</h2>
-        {e.profissionais.length === 0 && <p className="text-sm text-muted-foreground">Ninguém ainda. Convide o seu profissional abaixo.</p>}
+        {e.profissionais.length === 0 && <p className="text-base text-muted-foreground">Ninguém ainda. Convide o seu profissional abaixo.</p>}
         {e.profissionais.map((p) => (
           <article key={p.id} className="flex flex-col gap-3 rounded-lg border bg-card p-4" data-profissional={p.id}>
             <div>
               <p className="font-medium">{p.nome}</p>
-              <p className="text-sm text-muted-foreground" data-contract="etapa">
+              <p className="text-base text-muted-foreground" data-contract="etapa">
                 {ETAPA[p.etapa]}{p.ultimo_atendimento ? ` · último atendimento em ${dataBr(p.ultimo_atendimento)}` : ''}
               </p>
             </div>
@@ -127,8 +127,8 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
             )}
             {p.acessos.length > 0 && (
               <details>
-                <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-sm"><Eye className="size-4" aria-hidden="true" /> Quem abriu o quê</summary>
-                <ul className="mt-1 flex flex-col gap-1 text-sm text-muted-foreground">
+                <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-base"><Eye className="size-4" aria-hidden="true" /> Quem abriu o quê</summary>
+                <ul className="mt-1 flex flex-col gap-1 text-base text-muted-foreground">
                   {p.acessos.map((a, i) => <li key={i}>{dataBr(a.quando)} · {EVENTO[a.evento] ?? a.evento}{a.secao ? ` ${SECAO[a.secao] ?? a.secao}` : ''}</li>)}
                 </ul>
               </details>
@@ -137,7 +137,7 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
           </article>
         ))}
         {e.convites.map((c) => (
-          <div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border border-dashed p-3 text-sm">
+          <div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border border-dashed p-3 text-base">
             <span>{c.nome} · convite por {c.canal === 'email' ? 'e-mail' : 'WhatsApp'} ({c.contato}) · vale até {dataBr(c.expira_em)}</span>
             <Button type="button" variant="ghost" className="h-11" onClick={() => void cancelar(c.id)}>Cancelar</Button>
           </div>
@@ -147,7 +147,7 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
       {e.linha_do_tempo.length > 0 && (
         <section aria-labelledby="mp-plano" data-contract="plano">
           <h2 id="mp-plano" className="text-lg font-semibold">No meu plano</h2>
-          <ul className="mt-2 flex flex-col gap-1 text-sm">
+          <ul className="mt-2 flex flex-col gap-1 text-base">
             {e.linha_do_tempo.map((f) => <li key={f.id}>{dataBr(f.ocorrido_em)} · {f.titulo} · {f.nome}</li>)}
           </ul>
         </section>
@@ -171,7 +171,7 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
           <Input id="mp-contato" className="h-12 text-base" inputMode={form.canal === 'whatsapp' ? 'tel' : 'email'} value={form.contato} onChange={(ev) => setForm({ ...form, contato: ev.target.value })} />
         </div>
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium">O que ele vai ver</legend>
+          <legend className="text-base font-medium">O que ele vai ver</legend>
           {Object.entries(e.rotulos).map(([k, r]) => (
             <div key={k} className="flex min-h-11 items-center justify-between gap-3">
               <Label htmlFor={`mp-novo-${k}`} className="text-base font-normal">{r}</Label>
@@ -179,7 +179,7 @@ export default function MeusProfissionais({ token, ...inicial }: Props) {
             </div>
           ))}
         </fieldset>
-        <p className="text-sm text-muted-foreground">O link funciona uma vez e vence em 7 dias. O profissional cria a conta grátis e o registro dele no conselho é conferido.</p>
+        <p className="text-base text-muted-foreground">O link funciona uma vez e vence em 7 dias. O profissional cria a conta grátis e o registro dele no conselho é conferido.</p>
         <Button type="submit" className="h-12" disabled={!form.nome || !form.contato}><Send className="size-4" aria-hidden="true" /> Enviar convite</Button>
       </form>
     </Moldura>

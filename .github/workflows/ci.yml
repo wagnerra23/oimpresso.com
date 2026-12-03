@@ -219,6 +219,9 @@ jobs:
       - name: Comportamento React — lista de vendas, Excluir avisa a recusa do servidor (UC-SIDX-08)
         run: npx vitest run tests/js/sells-index-excluir-recusa.test.tsx
 
+      - name: Agenda da clínica — hora sugerida ao marcar, depois das 23:30 vai para o dia seguinte (vitest, U2-04 · UC-CLICON-05)
+        run: npx vitest run tests/js/clinica-proximo-horario.test.ts
+
       - name: Comportamento React — gaveta do cliente, extrato por e-mail, desconto e anotação (UC-CIDX-12..14) · cadastro e edição em página inteira (UC-CCRE-05 · UC-CEDI-05)
         run: npx vitest run tests/js/cliente-extrato-email.test.tsx tests/js/cliente-ficha-recusa-servidor.test.tsx tests/js/cliente-form-grupo-nenhum.test.tsx
 

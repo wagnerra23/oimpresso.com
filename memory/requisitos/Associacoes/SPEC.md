@@ -11,6 +11,7 @@ related_adrs:
   - "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464"
   - "0477-entidades-da-plataforma-pesquisa-e-ativacao"
   - "0475-espaco-por-tipo-de-empresa-associacao"
+  - "0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
 owner: [W]
@@ -298,6 +299,7 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - **Avisos por WhatsApp** (prazos do Direitos — perícia amanhã e prazo de recurso perto do fim —, consultas de amanhã e etapa nova da carteirinha) só com o aceite `whatsapp` vigente, pelo contrato `AvisaClienteWhatsapp` do Modules/Whatsapp, um aviso por evento (`assoc_avisos`). Desligado por padrão (`associacoes.avisos.ligado`); ligar é decisão de [W]. Varredura diária `associacoes:avisos-whatsapp`.
 - **App (TWA):** a rota já responde no domínio do site. Falta, fora deste repositório, o `/associacoes/m/` e o `/associacoes/carteirinha/` no intent-filter do app da Play — passo no [RUNBOOK](RUNBOOK-portal-associado.md).
 - **Testes (lista fechada):** C2-01..C2-06 em `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` (tenant 98 × 99, WhatsApp sempre dublê) e C2-07 em `e2e/portal-associada/associado-c2.spec.ts` (celular). Casos UC-AMB-10..16 em `Membro.casos.md`.
+- **PR U2 ([ADR 0479](../../decisions/0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma.md), proposta):** depois do PIN o app começa pelo "Hoje" (o que fazer agora) e tem a barra inferior Hoje · Meu laudo · Meus direitos · Documentos · Carteirinha (carteirinha e etapa do laudo a 1 toque); o avatar leva à "Minha conta"; o topo mostra a associação da pessoa (não mais um nome fixo); letra ≥ 16 px e toque ≥ 44 px. Busca de pessoas no espaço da associação (`AssociadosNaBusca`) leva à ficha única. O menu do espaço da associação passa a 6 itens (Documentos e Financeiro em "Associação"). Testes: `e2e/u2/usabilidade-u2.spec.ts` (U2-01, U2-03, U2-07, U2-08) e `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` (U2-01, U2-02). Casos UC-AMB-18..19.
 
 ### US-ASSOC-031 · Dossiê da entidade antes de ser cliente — **P1**
 
@@ -387,6 +389,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · v2.7 — PR U1 (ADR 0475): US-ASSOC-028 done — espaço da associação por configuração do pacote, Início com 5 blocos, primeiro uso em 4 passos, importar associados (planilha e WhatsApp) e ficha única com 6 abas.
 
 - 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
+- 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
 
 ## Referências
 

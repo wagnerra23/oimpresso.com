@@ -1,7 +1,7 @@
 // Chamadas JSON das telas da clínica (mesmo padrão do portal do associado): CSRF do <meta>, sessão do navegador.
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 
-export async function chamar<T = Record<string, unknown>>(metodo: 'POST' | 'PATCH' | 'DELETE', url: string, corpo?: unknown): Promise<{ ok: boolean; status: number; json: T & { erro?: string; message?: string; errors?: Record<string, string[]> } }> {
+export async function chamar<T = Record<string, unknown>>(metodo: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, corpo?: unknown): Promise<{ ok: boolean; status: number; json: T & { erro?: string; message?: string; errors?: Record<string, string[]> } }> {
   const res = await fetch(url, {
     method: metodo,
     credentials: 'same-origin',

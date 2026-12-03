@@ -49,6 +49,9 @@ class RespeitaEspacoDaEmpresa
             return redirect($inicio);
         }
 
-        return redirect($inicio)->with('info', 'Essa área não faz parte do espaço da associação. Você voltou para o início.');
+        // PR U2: o aviso diz o espaço certo (associação, clínica…), lido da configuração.
+        $rotulo = mb_strtolower((string) config("espacos.{$chave}.rotulo", 'empresa'));
+
+        return redirect($inicio)->with('info', "Essa área não faz parte do espaço da {$rotulo}. Você voltou para o início.");
     }
 }

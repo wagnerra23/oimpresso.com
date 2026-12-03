@@ -3,8 +3,10 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Clinica\Http\Controllers\CadastroProfissionalController;
 use Modules\Clinica\Http\Controllers\ClinicaController;
+use Modules\Clinica\Http\Controllers\ConsultasController;
 use Modules\Clinica\Http\Controllers\EquipeController;
 use Modules\Clinica\Http\Controllers\InstallController;
+use Modules\Clinica\Http\Controllers\PacientesController;
 use Modules\Clinica\Http\Controllers\PlanosController;
 use Modules\Clinica\Http\Controllers\PlataformaController;
 use Modules\Clinica\Http\Middleware\ClinicaLiberada;
@@ -39,6 +41,13 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
     ->name('clinica.')
     ->group(function () {
         Route::get('/', [ClinicaController::class, 'hoje'])->name('hoje');
+        // PR U2: lista de pacientes com busca, agenda da recepção e rascunho do atendimento.
+        Route::get('pacientes', [PacientesController::class, 'index'])->name('pacientes');
+        Route::get('consultas', [ConsultasController::class, 'index'])->name('consultas');
+        Route::post('consultas', [ConsultasController::class, 'store'])->name('consultas.store');
+        Route::post('consultas/{id}/cancelar', [ConsultasController::class, 'cancelar'])->whereNumber('id')->name('consultas.cancelar');
+        Route::post('consultas/{id}/desfazer', [ConsultasController::class, 'desfazer'])->whereNumber('id')->name('consultas.desfazer');
+        Route::put('pacientes/{contactId}/rascunho', [ClinicaController::class, 'salvarRascunho'])->whereNumber('contactId')->name('rascunho');
         Route::get('pacientes/{contactId}', [ClinicaController::class, 'paciente'])->whereNumber('contactId')->name('paciente');
         Route::post('pacientes/{contactId}/atendimentos', [ClinicaController::class, 'registrar'])->whereNumber('contactId')->name('atendimentos.store');
         Route::post('atendimentos/{id}/aceitar', [ClinicaController::class, 'aceitar'])->whereNumber('id')->name('atendimentos.aceitar');

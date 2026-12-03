@@ -126,7 +126,8 @@ test('U1-01 · UC-INICIO-05 · UC-INICIO-06 · associação não vê Vendas, Fis
   await entrar(page, fixture!.cheia.user_id, '/associacoes/inicio');
   await expandirSidebar(page);
   const menu = page.getByRole('complementary');
-  for (const item of ['Início', 'Associados', 'Documentos', 'Financeiro']) {
+  // PR U2 (até 6 itens): Documentos, diretoria e financeiro moram em "Associação" (as abas do módulo).
+  for (const item of ['Início', 'Associados', 'Associação']) {
     await expect(menu.getByRole('link', { name: item, exact: true }).first()).toBeVisible();
   }
   // Atalhos de ERP (IA, Tarefas, Atendimento) não aparecem no espaço da associação.

@@ -36,22 +36,22 @@ export default function ClinicaEmBreve({ recurso, planos, interessado: inicial, 
   return (
     <div data-screen-label="Clínica · Em breve">
       <PageHeader title={recurso.titulo} subtitle={`Plano ${gestao?.nome ?? 'Gestão'} · em breve`} />
-      <Stack gap={4} className="mx-auto w-full max-w-2xl p-4">
+      <Stack gap={4} className="mx-auto w-full max-w-2xl p-4 text-base" data-u2-corpo="">
         <section className="rounded-lg border border-border p-4" data-contract="ganho">
           <p className="flex items-center gap-2 text-base font-semibold"><Sparkles className="size-4" aria-hidden="true" /> O que a clínica ganha</p>
           <p className="mt-1 text-base">{recurso.ganho}</p>
-          <ul className="mt-3 flex flex-col gap-1 text-sm text-muted-foreground">
+          <ul className="mt-3 flex flex-col gap-1 text-base text-muted-foreground">
             {gestao?.recursos.map((r) => <li key={r.chave}>{r.titulo}: {r.ganho}</li>)}
           </ul>
         </section>
-        <p className="text-sm text-muted-foreground" data-contract="prontuario-livre">
-          O prontuário e tudo o que é clínico seguem no plano {planos.gratis.nome}, sem prazo. <Link href="/clinica" className="underline underline-offset-4">Voltar para Hoje</Link>
+        <p className="text-base text-muted-foreground" data-contract="prontuario-livre">
+          O prontuário e tudo o que é clínico seguem no plano {planos.gratis.nome}, sem prazo. <Link href="/clinica" className="inline-flex min-h-11 items-center underline underline-offset-4">Voltar para Hoje</Link>
         </p>
-        {msg && <p role="alert" className="text-sm">{msg}</p>}
+        {msg && <p role="alert" className="text-base">{msg}</p>}
         {pode_pedir && (interessado ? (
-          <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm" data-contract="interessado">Anotado: avisamos quando o plano {gestao?.nome} sair.</p>
+          <p role="status" className="rounded-lg border border-border bg-muted p-3 text-base" data-contract="interessado">Anotado: avisamos quando o plano {gestao?.nome} sair.</p>
         ) : (
-          <Button onClick={pedir} className="min-h-11" data-contract="quero-saber"><Bell className="size-4" aria-hidden="true" /> Quero saber quando sair</Button>
+          <Button onClick={pedir} className="min-h-11 text-base" data-contract="quero-saber"><Bell className="size-4" aria-hidden="true" /> Quero saber quando sair</Button>
         ))}
       </Stack>
     </div>

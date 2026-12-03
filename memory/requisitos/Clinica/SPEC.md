@@ -1,7 +1,7 @@
 ---
 id: requisitos-clinica-spec
 module: Clinica
-version: "0.1.0"
+version: "0.2.0"
 last_updated: "2026-12-03"
 owners: [W]
 status: rascunho
@@ -10,7 +10,7 @@ type: spec
 scope: clínica do profissional indicada pelo paciente
 pii: false
 anchor_format: "v1"
-us_count: 6
+us_count: 7
 us_list:
   - US-CLIN-001
   - US-CLIN-002
@@ -18,7 +18,9 @@ us_list:
   - US-CLIN-004
   - US-CLIN-005
   - US-CLIN-006
+  - US-CLIN-007
 related_adrs:
+  - 0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma
   - 0474-clinica-do-profissional-indicada-pelo-paciente
   - 0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
@@ -105,6 +107,25 @@ quando sair" grava uma linha por clínica; o prontuário continua livre.
 **DoD:** convites (enviados, aceitos, em aberto, vencidos), clínicas (total, ativas em 30 dias, por origem),
 autorizações e interesse, por semana; só o administrador do sistema; nenhum nome nem dado clínico.
 
+### US-CLIN-007 · Usabilidade da clínica: menu pelo nível, pacientes, agenda da recepção, rascunho e busca (PR U2) — **P0**
+
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0479 (proposta) · U2-01, U2-02, U2-04, U2-05, U2-06, U2-07, U2-08
+
+**Implementado em:** `config/espacos.php` · `Modules/Clinica/Services/ClinicaAcesso.php` · `Modules/Clinica/Http/Controllers/PacientesController.php` · `Modules/Clinica/Http/Controllers/ConsultasController.php` · `Modules/Clinica/Services/AgendaDaClinica.php` · `Modules/Clinica/Services/RascunhosDeAtendimento.php` · `Modules/Clinica/Services/PacientesNaBusca.php` · `Modules/Clinica/Resources/js/Pages/Clinica/Pacientes.tsx` · `Modules/Clinica/Resources/js/Pages/Clinica/Consultas.tsx` · verificado@aa90e15 (2026-12-03)
+
+**Testado em:** `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` · `e2e/u2/usabilidade-u2.spec.ts`
+
+**Meta:** cada pessoa da clínica abre no celular e acha em segundos o que é dela — sem ver o que não é.
+
+**DoD:** a empresa da clínica é um espaço (menu pelo nível, até 6 itens: Hoje · Pacientes · Agenda · Equipe ·
+Financeiro; Vendas, Fiscal, Estoque e Produção fora, também por URL); Pacientes com busca por nome, CPF ou
+telefone; a recepção marca uma consulta em até 30 segundos (paciente novo só com nome e celular) e cancela com
+Desfazer; o atendimento ficou pela metade volta (rascunho cifrado, só do autor) e aparece no Hoje; nenhuma
+mensagem de erro com nome técnico de campo; toda tela vazia com próximo passo; letra ≥ 16 px e toque ≥ 44 px no
+celular; axe sem violação séria nos dois temas. Casos: `Pacientes.casos.md` (UC-CLILIS-*), `Consultas.casos.md`
+(UC-CLICON-*), `Hoje.casos.md` (UC-CLIHOJ-05..09), `Paciente.casos.md` (UC-CLIPAC-07..08).
+
 ## Histórico
 
 - 2026-12-03 · v0.1.0 — criada com o PR C4 (ADR 0474): US-CLIN-001 a 006.
+- 2026-12-03 · v0.2.0 — PR U2 (ADR 0479, proposta): US-CLIN-007, usabilidade da clínica.

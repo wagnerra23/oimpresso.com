@@ -132,7 +132,8 @@ it('U1-01 · UC-INICIO-05 · empresa de associação vê só o menu do espaço: 
     $menu = app(ShellMenuBuilder::class)->build(request()->setUserResolver(fn () => $this->diretoria));
 
     $visiveis = array_values(array_filter($menu, fn ($i) => ($i['group'] ?? '') !== 'oculto'));
-    expect(array_column($visiveis, 'label'))->toBe(['Início', 'Associados', 'Captação', 'Documentos', 'Financeiro'])
+    // PR U2 (padrão de navegação, até 6 itens): Documentos e Financeiro moram em "Associação" (as abas).
+    expect(array_column($visiveis, 'label'))->toBe(['Início', 'Associados', 'Captação', 'Associação'])
         ->and(array_column($visiveis, 'href'))->not->toContain('/sells')->not->toContain('/products')->not->toContain('/nfe')->not->toContain('/producao')->not->toContain('/home');
     // Início vai para o topo (landing); o resto, no grupo do espaço.
     expect($visiveis[0]['group'])->toBe('landing')->and($visiveis[1]['group'])->toBe('espaco');

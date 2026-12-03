@@ -1,15 +1,18 @@
 // @memcofre
 //   tela: /clinica/pacientes/{id}
 //   module: Clinica
-//   stories: US-CLIN-003 (UC-CLIPAC-01..06) · PR C4 (C4-03, C4-04, C4-08, C4-09, C4-10, C4-11)
+//   stories: US-CLIN-003 (UC-CLIPAC-01..08) · PR C4 (C4-03, C4-04, C4-08, C4-09, C4-10, C4-11) · PR U2 (U2-05, U2-06, U2-07)
 //   permissao: clinica.clinico.ver (Recepção: 403 por URL) · escrever: clinica.clinico.escrever + conselho conferido
 //
 // Ficha do paciente na clínica: o prontuário da clínica e, ao lado, só o que o paciente liberou para
 // ESTE profissional (etapas do laudo, documentos, o que a equipe registrou), lido na hora. Nota
 // privada só aparece para quem escreveu. Registro do supervisionado fica "esperando aceite".
+// PR U2 (U2-05): o atendimento é registrado em até 3 telas (Hoje → paciente → registrar, na mesma
+// tela) e o que se escreve fica salvo sozinho a cada pausa — fechou no meio, volta igual. O rascunho
+// é cifrado e só o autor lê.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, Check, Lock } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Stack } from '@/Components/layout';
@@ -17,6 +20,7 @@ import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { chamar, dataBr, mensagemDeErro } from './_components/api';
+import { BOTAO } from './_components/celular';
 
 interface Atendimento { id: number; atendido_em: string; profissao: string; autor: string; evolucao: string; nota_privada: string | null; minha: boolean; situacao: 'valido' | 'pendente' }
 interface Fhir { resourceType: string; id: string; status?: string; docStatus?: string; description?: string; executionPeriod?: { start?: string } | null; period?: { start?: string }; serviceType?: { text?: string }; reasonCode?: { text?: string }[] }
@@ -30,20 +34,24 @@ interface Props {
   compartilhado: Compartilhado | null;
   escrita: { pode: boolean; motivo: string | null; supervisionado: boolean; nota_privada: boolean };
   pode_aceitar: boolean;
+  rascunho?: { evolucao: string; nota_privada: string; salvo_em: string } | null;
 }
+
+/** Espera uma pausa na digitação antes de salvar o rascunho. */
+const PAUSA_MS = 1200;
 
 const ROTULO_SECAO = { etapas: 'Etapas do laudo', documentos: 'Documentos', evolucao: 'O que a equipe registrou' } as const;
 
 function Secao({ titulo, itens }: { titulo: string; itens: Fhir[] | null }) {
   return (
     <div className="rounded-lg border border-border p-3">
-      <h3 className="text-sm font-semibold">{titulo}</h3>
+      <h3 className="font-semibold">{titulo}</h3>
       {itens === null ? (
-        <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><Lock className="size-3.5" aria-hidden="true" /> O paciente não liberou.</p>
+        <p className="mt-1 flex items-center gap-1 text-muted-foreground"><Lock className="size-4" aria-hidden="true" /> O paciente não liberou.</p>
       ) : itens.length === 0 ? (
-        <p className="mt-1 text-sm text-muted-foreground">Nada registrado ainda.</p>
+        <p className="mt-1 text-muted-foreground">Nada registrado ainda.</p>
       ) : (
-        <ul className="mt-1 flex flex-col gap-1 text-sm">
+        <ul className="mt-1 flex flex-col gap-1">
           {itens.map((r) => (
             <li key={r.id}>
               {r.resourceType === 'Encounter'
@@ -57,12 +65,24 @@ function Secao({ titulo, itens }: { titulo: string; itens: Fhir[] | null }) {
   );
 }
 
-export default function ClinicaPaciente({ paciente, atendimentos: iniciais, compartilhado, escrita, pode_aceitar }: Props) {
+export default function ClinicaPaciente({ paciente, atendimentos: iniciais, compartilhado, escrita, pode_aceitar, rascunho = null }: Props) {
   const [atendimentos, setAtendimentos] = useState(iniciais);
-  const [evolucao, setEvolucao] = useState('');
-  const [nota, setNota] = useState('');
+  const [evolucao, setEvolucao] = useState(rascunho?.evolucao ?? '');
+  const [nota, setNota] = useState(rascunho?.nota_privada ?? '');
   const [msg, setMsg] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [salvo, setSalvo] = useState<string | null>(rascunho ? `Rascunho de ${rascunho.salvo_em.slice(8, 10)}/${rascunho.salvo_em.slice(5, 7)} às ${rascunho.salvo_em.slice(11, 16)} recuperado.` : null);
+  const tocado = useRef(false);
+
+  // Rascunho salvo sozinho: cada pausa na digitação grava (PUT). Nada de "salvar rascunho".
+  useEffect(() => {
+    if (!escrita.pode || !tocado.current) return;
+    const t = window.setTimeout(async () => {
+      const r = await chamar<{ salvo_em: string }>('PUT', `/clinica/pacientes/${paciente.id}/rascunho`, { evolucao, nota_privada: nota || null });
+      setSalvo(r.ok ? `Rascunho salvo às ${r.json.salvo_em}. Pode fechar e voltar depois.` : 'Não deu para salvar o rascunho agora. O texto continua aqui.');
+    }, PAUSA_MS);
+    return () => window.clearTimeout(t);
+  }, [evolucao, nota, escrita.pode, paciente.id]);
 
   const registrar = async (e: FormEvent) => {
     e.preventDefault();
@@ -71,8 +91,10 @@ export default function ClinicaPaciente({ paciente, atendimentos: iniciais, comp
     setEnviando(false);
     if (!r.ok) return setMsg(mensagemDeErro(r.json));
     setAtendimentos(r.json.atendimentos);
+    tocado.current = false;
     setEvolucao('');
     setNota('');
+    setSalvo(null);
     setMsg(r.json.situacao === 'pendente' ? 'Registro salvo. Ele vale depois do aceite do seu supervisor.' : 'Atendimento registrado.');
   };
   const aceitar = async (id: number) => {
@@ -83,15 +105,15 @@ export default function ClinicaPaciente({ paciente, atendimentos: iniciais, comp
 
   return (
     <div data-screen-label="Clínica · Paciente">
-      <PageHeader title={paciente.nome} subtitle="Prontuário da clínica" actions={<Link href="/clinica" className="inline-flex min-h-11 items-center gap-1 text-sm"><ArrowLeft className="size-4" aria-hidden="true" /> Hoje</Link>} />
-      <Stack gap={4} className="mx-auto w-full max-w-2xl p-4">
-        {msg && <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">{msg}</p>}
+      <PageHeader title={paciente.nome} subtitle="Prontuário da clínica" actions={<Link href="/clinica" className="inline-flex min-h-11 items-center gap-1 text-base"><ArrowLeft className="size-4" aria-hidden="true" /> Hoje</Link>} />
+      <Stack gap={4} className="mx-auto w-full max-w-2xl p-4 text-base" data-u2-corpo="">
+        {msg && <p role="status" className="rounded-lg border border-border bg-muted p-3">{msg}</p>}
 
         {compartilhado && (
           <section aria-labelledby="h-lib" data-contract="liberado">
-            <h2 id="h-lib" className="text-base font-semibold">O que {paciente.nome.split(' ')[0]} liberou para você</h2>
+            <h2 id="h-lib" className="text-lg font-semibold">O que {paciente.nome.split(' ')[0]} liberou para você</h2>
             {compartilhado.compartilhamento === null ? (
-              <p className="mt-1 text-sm text-muted-foreground">Nada: este paciente não autorizou você, ou revogou a autorização.</p>
+              <p className="mt-1 text-muted-foreground">Nada: este paciente não autorizou você, ou revogou a autorização.</p>
             ) : (
               <div className="mt-2 grid gap-2">
                 {(Object.keys(ROTULO_SECAO) as (keyof typeof ROTULO_SECAO)[]).map((s) => <Secao key={s} titulo={ROTULO_SECAO[s]} itens={compartilhado.secoes[s]} />)}
@@ -101,40 +123,42 @@ export default function ClinicaPaciente({ paciente, atendimentos: iniciais, comp
         )}
 
         <section aria-labelledby="h-novo" data-contract="novo-atendimento" className="rounded-lg border border-border p-4">
-          <h2 id="h-novo" className="text-base font-semibold">Novo atendimento</h2>
+          <h2 id="h-novo" className="text-lg font-semibold">Novo atendimento</h2>
           {!escrita.pode ? (
-            <p className="mt-1 text-sm text-muted-foreground">{escrita.motivo}</p>
+            <p className="mt-1 text-muted-foreground">{escrita.motivo}</p>
           ) : (
             <form onSubmit={registrar} className="mt-2 flex flex-col gap-3">
-              {escrita.supervisionado && <p className="text-sm text-muted-foreground">Você está supervisionado: o registro vale depois do aceite do supervisor.</p>}
+              {escrita.supervisionado && <p className="text-muted-foreground">Você está supervisionado: o registro vale depois do aceite do supervisor.</p>}
               <div>
-                <Label htmlFor="evolucao">Como foi o atendimento</Label>
-                <Textarea id="evolucao" rows={5} className="text-base" value={evolucao} onChange={(e) => setEvolucao(e.target.value)} />
+                <Label variant="shadcn" htmlFor="evolucao" className="text-base">Como foi o atendimento</Label>
+                <Textarea id="evolucao" rows={5} className="text-base md:text-base" value={evolucao} aria-describedby="rascunho-estado"
+                  onChange={(e) => { tocado.current = true; setEvolucao(e.target.value); }} />
               </div>
               {escrita.nota_privada && (
                 <div>
-                  <Label htmlFor="nota">Nota privada (só você lê)</Label>
-                  <Textarea id="nota" rows={3} className="text-base" value={nota} onChange={(e) => setNota(e.target.value)} />
+                  <Label variant="shadcn" htmlFor="nota" className="text-base">Nota privada (só você lê)</Label>
+                  <Textarea id="nota" rows={3} className="text-base md:text-base" value={nota} onChange={(e) => { tocado.current = true; setNota(e.target.value); }} />
                 </div>
               )}
-              <Button type="submit" disabled={enviando || evolucao.trim() === ''} className="min-h-11">{enviando ? 'Salvando…' : 'Registrar atendimento'}</Button>
+              <p id="rascunho-estado" role="status" className="min-h-6 text-muted-foreground" data-contract="rascunho-estado">{salvo ?? 'O que você escrever fica salvo sozinho.'}</p>
+              <Button type="submit" disabled={enviando || evolucao.trim() === ''} className={BOTAO}>{enviando ? 'Salvando…' : 'Registrar atendimento'}</Button>
             </form>
           )}
         </section>
 
         <section aria-labelledby="h-hist" data-contract="atendimentos">
-          <h2 id="h-hist" className="text-base font-semibold">Atendimentos</h2>
+          <h2 id="h-hist" className="text-lg font-semibold">Atendimentos</h2>
           {atendimentos.length === 0 ? (
-            <p className="mt-1 text-sm text-muted-foreground">Nenhum atendimento registrado nesta clínica ainda.</p>
+            <p className="mt-1 text-muted-foreground">Nenhum atendimento registrado nesta clínica ainda.</p>
           ) : (
             <ul className="mt-2 flex flex-col gap-2">
               {atendimentos.map((a) => (
                 <li key={a.id} className="rounded-lg border border-border p-3">
-                  <p className="text-sm text-muted-foreground">{dataBr(a.atendido_em)} · {a.profissao} · {a.autor}{a.situacao === 'pendente' && ' · esperando aceite'}</p>
+                  <p className="text-muted-foreground">{dataBr(a.atendido_em)} · {a.profissao} · {a.autor}{a.situacao === 'pendente' && ' · esperando aceite'}</p>
                   <p className="mt-1 whitespace-pre-line text-base">{a.evolucao}</p>
-                  {a.nota_privada && <p className="mt-2 whitespace-pre-line rounded-md bg-muted p-2 text-sm"><Lock className="mr-1 inline size-3.5" aria-hidden="true" />{a.nota_privada}</p>}
+                  {a.nota_privada && <p className="mt-2 whitespace-pre-line rounded-md bg-muted p-2"><Lock className="mr-1 inline size-4" aria-hidden="true" />{a.nota_privada}</p>}
                   {a.situacao === 'pendente' && pode_aceitar && !a.minha && (
-                    <Button size="sm" className="mt-2 min-h-11" onClick={() => aceitar(a.id)}><Check className="size-4" aria-hidden="true" /> Aceitar registro</Button>
+                    <Button className={`mt-2 ${BOTAO}`} onClick={() => aceitar(a.id)}><Check className="size-4" aria-hidden="true" /> Aceitar registro</Button>
                   )}
                 </li>
               ))}
