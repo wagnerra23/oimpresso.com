@@ -5,7 +5,7 @@ irmaos: Emendas.charter.md (lei) · Emendas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem acompanha a emenda + critério de aceite verificável (Dado/Quando/Então)
 por_que: a associação perde emenda indicada por não acompanhar o cadastro e as pendências no SIGEF/SC Transferências dentro do prazo; e emenda de uma empresa aparecendo em outra é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-02"
+last_run: 2026-12-03
 last_run_ci: "_pendente_ — o trio nasce junto com o código do lote C2. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoEmendasContratoTest."
 related_us: [US-CAPT-006, US-CAPT-008]
 ---
