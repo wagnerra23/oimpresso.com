@@ -63,7 +63,6 @@ body{margin:0}
 .aa-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .aa-seg button{min-height:48px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit}
 .aa-seg button[aria-pressed="true"]{border:2px solid var(--primary);font-weight:600}
-.aa-tag-prop{border:1px dashed var(--primary);color:var(--primary);border-radius:6px;padding:0 8px;font-size:14px}
 .aa-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
 .aa-dl dt{color:var(--text-dim)}
 .aa-dl dd{margin:0;font-weight:500}
@@ -179,7 +178,8 @@ body{margin:0}
         <span class="aa-dim">A data já vem preenchida com hoje.</span>
       </div>
       <div class="aa-card">
-        <div class="aa-lin" style="min-height:0"><h2>Meus remédios</h2><span class="aa-tag-prop">proposta</span></div>
+        <!-- Meus remédios: decisão de [W] em 2026-12-03 ("Sim, entra"). Lista da própria pessoa, para levar ao médico; o app não opina sobre dose. -->
+        <h2>Meus remédios</h2>
         <sc-for list="{{ remedios }}" as="r" hint-placeholder-count="3">
           <div class="aa-lin"><div><div style="font-weight:500">{{ r.n }}</div><div class="aa-dim">{{ r.d }}</div></div><span class="aa-dim" aria-hidden="true">›</span></div>
         </sc-for>
