@@ -80,7 +80,7 @@ class PacienteController extends Controller
             'psicologos' => Psicologo::query()->with('usuario:id,first_name,last_name')->where('ativo', true)->whereKeyNot($psi->id)
                 ->orderBy('id')->get()->map(static fn (Psicologo $p) => ['id' => (int) $p->id, 'nome' => $p->nome().' · '.$p->inscricao()])
                 ->values()->all(),
-            'permissoes' => ['escrever' => $this->acesso->naEquipe($plano, $request->user())],
+            'permissoes' => ['escrever' => $this->acesso->podeEscrever($plano, $request->user())],
             'historico' => $this->historico($plano->business_id, $pacienteId),
         ]);
     }

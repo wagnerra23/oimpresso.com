@@ -22,6 +22,7 @@ Prontuário do nutricionista com plano alimentar calculado e diário no app, cru
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
 - **Código:** `Modules/Nutricao` (pacote `nutricao_module`, desligado por padrão; depende do pacote do LinhaCuidado) com prontuário da Res. CFN 594/2017 sem exclusão, antropometria com IMC calculado e gráfico, e escrita só para nutricionista da equipe com CRN (US-NUT-001, 002, 005). Telas `/nutricao` e `/nutricao/planos/{id}`, menu no grupo SAÚDE. Próximo: recordatório 24h e plano alimentar (US-NUT-003, depende dos termos da TACO), diário no app cruzado com a dor (US-NUT-004) e termo de telenutrição com suplementos ICP-Brasil (US-NUT-006).
 - **Roadmap:** lote 4, fase 1. Depende de: LinhaCuidado, Fisio (portal e app do paciente).
+- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** na associação com linha de cuidado, só escreve o nutricionista com CRN conferido na consulta pública (`NutricaoAcesso::podeEscrever`); o autor assina o registro com ICP-Brasil (`nutricao-registro`, UC-NUTP-06/07).
 
 ## Critério de pronto do MVP
 

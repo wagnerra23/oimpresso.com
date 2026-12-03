@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **476** arquivos · **461** números únicos · máx **0471**
-- **ADRs ATIVOS (lifecycle ativo): 428** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 404 · proposto 30 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 428 · substituido 28 · arquivado 20
+- **477** arquivos · **462** números únicos · máx **0472**
+- **ADRs ATIVOS (lifecycle ativo): 429** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 405 · proposto 30 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 429 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (476)
+## Todas as ADRs (477)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -515,3 +515,4 @@ _(nenhuma)_
 | 0469 | aceito | ativo | decision | Associações: sem papel de rede; a plataforma vê só o agregado; detalhe só entran |
 | 0470 | aceito | ativo | decision | Gestão da associação: cada associação é uma empresa (emenda à 0451 D1), financei |
 | 0471 | aceito | ativo | decision | Dossiê do paciente mora no LinhaCuidado, em /linha-cuidado/pacientes/{id}, com o |
+| 0472 | aceito | ativo | decision | Profissionais da linha de cuidado: um login em várias associações, registro do c |
