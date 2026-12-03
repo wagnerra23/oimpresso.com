@@ -737,6 +737,14 @@
       "h": 844,
       "title": "App do associado · Minha aposentadoria (celular)",
       "page": "associacao"
+    },
+    "PortalAssociadaAposentadoriaSemCnis.dc.html": {
+      "x": 3760,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Minha aposentadoria, sem o extrato (celular)",
+      "page": "associacao"
     }
   },
   "order": [
@@ -816,7 +824,8 @@
     "PlatMapa.dc.html",
     "AssocAtividades.dc.html",
     "AssocRelatorioAtividades.dc.html",
-    "PortalAssociadaAposentadoria.dc.html"
+    "PortalAssociadaAposentadoria.dc.html",
+    "PortalAssociadaAposentadoriaSemCnis.dc.html"
   ],
   "notes": {
     "tdossie": {

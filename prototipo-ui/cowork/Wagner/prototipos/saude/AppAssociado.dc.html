@@ -89,8 +89,15 @@ body{margin:0}
 .aa-grau+.aa-grau{border-top:1px solid var(--border-2)}
 .aa-grau .t{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .aa-grau .f{font-weight:600;color:var(--aa-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
-.aa-prog{height:8px;border-radius:99px;background:var(--aa-soft);overflow:hidden}
-.aa-prog i{display:block;height:100%;border-radius:99px;background:var(--aa-acc)}
+.aa-prog{height:6px;border-radius:99px;background:var(--aa-soft);overflow:hidden}
+.aa-prog i{display:block;height:100%;border-radius:99px;background:color-mix(in oklch,var(--aa-acc) 55%,var(--aa-soft))}
+.aa-heroi{background:var(--aa-soft);box-shadow:none}
+.aa-heroi .aa-tag.acc{background:var(--surface)}
+.aa-rodcard{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--border-2);padding-top:14px;margin-top:2px;color:var(--text-dim);font-size:15px}
+.aa-rodcard svg{color:var(--aa-acc);flex:0 0 auto;margin-top:1px}
+.aa-passos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:p}
+.aa-passos li{display:flex;gap:12px;align-items:flex-start;counter-increment:p}
+.aa-passos li::before{content:counter(p);flex:0 0 28px;height:28px;border-radius:50%;background:var(--aa-soft);color:var(--aa-ink);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center}
 .aa-passo i{flex:1;height:6px;border-radius:99px;background:var(--aa-soft)}
 .aa-passo i.f{background:var(--aa-acc)}
 .aa-nota{margin-top:8px;min-height:96px;border-radius:12px;padding:14px 16px;color:var(--text-dim);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--border);display:flex;gap:10px;align-items:flex-start;cursor:text}
@@ -228,6 +235,7 @@ body{margin:0}
       <p class="aa-sec">Se ajudar agora</p>
       <a class="aa-link" href="#exercicios"><span class="aa-row"><span class="aa-ico">{{ ic.wind }}</span><span><strong style="display:block">Respiração calma</strong><span class="aa-dim" style="font-weight:400">2 min · da sua versão leve</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
       <a class="aa-link" href="#"><span class="aa-row"><span class="aa-ico">{{ ic.msg }}</span><span><strong style="display:block">Avisar alguém de confiança</strong><span class="aa-dim" style="font-weight:400">Manda uma mensagem pronta no WhatsApp</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
+      <p class="aa-nota-rod">O app não é serviço de emergência. Em urgência, <a href="tel:192">SAMU 192</a>. Para conversar, <a href="tel:188">CVV 188</a>, 24 horas.</p>
     </sc-if>
 
     <!-- ── LINHA DO TEMPO: semanas em números (sem gráfico), consultas que ela lança, documentos ── -->
@@ -393,7 +401,10 @@ body{margin:0}
         </div>
         <span class="aa-cod">AGF-0123-7K4Q-9XPM</span>
       </div>
-      <a class="aa-link" href="#descontos"><span class="aa-row"><span class="aa-ico">{{ ic.flask }}</span><span><strong style="display:block">Exames com desconto</strong><span class="aa-dim" style="font-weight:400">2 parceiros · coleta em grupo no dia 13/12</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
+      <div class="aa-card" style="padding:4px 20px;gap:0">
+        <a class="aa-lin" href="#descontos" style="color:inherit;text-decoration:none;padding:12px 0"><span class="aa-row"><span class="aa-ico">{{ ic.flask }}</span><span><strong style="display:block">Exames com desconto</strong><span class="aa-dim">2 parceiros · coleta em grupo</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
+        <a class="aa-lin" href="#aposentadoria" style="color:inherit;text-decoration:none;padding:12px 0"><span class="aa-row"><span class="aa-ico">{{ ic.landmark }}</span><span><strong style="display:block">Minha aposentadoria</strong><span class="aa-dim">Quanto tempo falta</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
+      </div>
       <div class="aa-card">
         <h2>Carteira do Estado (CIPF)</h2>
         <div class="aa-passo" aria-label="Etapa 4 de 6"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></div>
@@ -401,37 +412,51 @@ body{margin:0}
         <div class="aa-duo"><a class="aa-bt" href="#">Ver as etapas</a><a class="aa-bt" href="#">FCEE Digital{{ ic.ext }}</a></div>
         <span class="aa-dim">A CIPF é emitida pela FCEE. A carteirinha acima é da associação e não a substitui.</span>
       </div>
-      <a class="aa-link" href="#aposentadoria"><span class="aa-row"><span class="aa-ico">{{ ic.landmark }}</span><span><strong style="display:block">Minha aposentadoria</strong><span class="aa-dim" style="font-weight:400">Tempo que falta, pelo CNIS</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
     </sc-if>
 
     <!-- ── MINHA APOSENTADORIA (pela Carteirinha): conta de TEMPO da LC 142/2013 sobre o CNIS que o associado autorizou.
          Mesma regra do SimuladorLc142 do Direitos. Nunca valor, nunca o grau (é da avaliação do INSS); o próximo passo é o advogado. ── -->
     <sc-if value="{{ v.aposentadoria }}" hint-placeholder-val="{{ false }}">
-      <div class="aa-intro">{{ ic.info }}<span>Conta de tempo pela lei da pessoa com deficiência (LC 142). Não diz o valor nem o grau.</span></div>
-      <div class="aa-card">
+      <div class="aa-intro">{{ ic.info }}<span>Conta só o tempo, pela lei da pessoa com deficiência (LC 142). O valor e o grau, o advogado e o INSS confirmam.</span></div>
+      <div class="aa-card aa-heroi">
         <span class="aa-dim">Seu tempo de contribuição</span>
-        <span class="aa-big">20 anos <small>no CNIS</small></span>
-        <span>12 anos com deficiência · 8 anos sem</span>
+        <span class="aa-big">20 anos <small>registrados no INSS</small></span>
+        <span class="aa-row" style="gap:8px;flex-wrap:wrap"><span class="aa-tag acc">12 com deficiência</span><span class="aa-tag acc">8 sem</span></span>
       </div>
-      <div class="aa-card" style="padding-bottom:12px">
+      <div class="aa-card" style="padding-bottom:16px">
         <h2>Quanto falta</h2>
-        <span class="aa-dim">Por grau de deficiência. Os 8 anos sem deficiência contam com desconto.</span>
+        <span class="aa-dim">Por grau de deficiência. Os 8 anos sem deficiência entram convertidos, valendo um pouco menos, como manda a lei.</span>
         <div>
           <sc-for list="{{ graus }}" as="g" hint-placeholder-count="4">
             <div class="aa-grau">
               <div class="t"><span><strong>{{ g.n }}</strong><span class="aa-dim" style="display:block">{{ g.req }}</span></span><span class="f">{{ g.falta }}</span></div>
-              <div class="aa-prog" role="img" aria-label="{{ g.aria }}"><i style="{{ g.w }}"></i></div>
+              <div class="aa-prog" role="progressbar" aria-label="{{ g.n }}" aria-valuemin="0" aria-valuenow="{{ g.now }}" aria-valuemax="{{ g.max }}" aria-valuetext="{{ g.aria }}"><i style="{{ g.w }}"></i></div>
             </div>
           </sc-for>
         </div>
+        <div class="aa-rodcard">{{ ic.landmark }}<span>Quem define o grau é a avaliação do INSS, com perícia e assistente social. Por isso o app mostra os três.</span></div>
       </div>
-      <div class="aa-intro" style="background:var(--surface);box-shadow:var(--aa-sombra)">{{ ic.landmark }}<span>Quem define o grau é a avaliação do INSS, com perícia e assistente social. Por isso o app mostra os três.</span></div>
-      <a class="aa-link" href="#documentos"><span class="aa-row"><span class="aa-ico">{{ ic.file }}</span><span><strong style="display:block">CNIS lido em 28/11/2026</strong><span class="aa-dim" style="font-weight:400">6 vínculos · do Meu INSS</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
-      <div class="aa-card">
-        <h2>Próximo passo</h2>
-        <a class="aa-bt p w" href="#">{{ ic.msg }}Falar com o advogado</a>
-        <span class="aa-dim">O advogado da associação confere o tempo, calcula o valor e diz o melhor caminho. Ele só vê esta conta se você enviar.</span>
+      <a class="aa-link" href="#documentos"><span class="aa-row"><span class="aa-ico">{{ ic.file }}</span><span><strong style="display:block">Extrato do INSS (CNIS)</strong><span class="aa-dim" style="font-weight:400">Lido em 28/11/2026 · 6 vínculos</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
+      <p class="aa-nota-rod">O advogado da associação confere o tempo, calcula o valor e diz o melhor caminho. Ele só vê esta conta se você enviar. A associação não vê.</p>
+      <div class="aa-fixa"><a class="aa-bt p w" href="#">{{ ic.msg }}Falar com o advogado</a></div>
+    </sc-if>
+
+    <!-- ── MINHA APOSENTADORIA sem o extrato: o app só faz a conta com o CNIS que o associado envia (consentimento). ── -->
+    <sc-if value="{{ v.aposSemCnis }}" hint-placeholder-val="{{ false }}">
+      <div class="aa-intro">{{ ic.info }}<span>Conta só o tempo, pela lei da pessoa com deficiência (LC 142). O valor e o grau, o advogado e o INSS confirmam.</span></div>
+      <div class="aa-card" style="gap:16px">
+        <span class="aa-ico" style="width:56px;height:56px;border-radius:16px">{{ ic.landmark }}</span>
+        <h2>Para fazer a conta, o app precisa do seu extrato do INSS</h2>
+        <ol class="aa-passos">
+          <li>Entre no Meu INSS, pelo aplicativo ou pelo site.</li>
+          <li>Toque em "Extrato de contribuição (CNIS)".</li>
+          <li>Baixe o PDF e envie aqui.</li>
+        </ol>
+        <a class="aa-bt p w" href="#">{{ ic.download }}Enviar o extrato</a>
+        <a class="aa-bt t w" href="#">Abrir o Meu INSS{{ ic.ext }}</a>
       </div>
+      <div class="aa-intro" style="background:var(--surface);box-shadow:var(--aa-sombra)">{{ ic.check }}<span>O app lê o extrato só para esta conta e guarda junto dos seus documentos. Você apaga quando quiser.</span></div>
+      <a class="aa-link plano" href="#">Prefere ajuda? Falar com o advogado<span class="aa-chev" aria-hidden="true"></span></a>
       <p class="aa-nota-rod">Só você vê esta conta. A associação não vê.</p>
     </sc-if>
 
@@ -449,6 +474,8 @@ body{margin:0}
         <a class="aa-lin" href="#" style="color:inherit;text-decoration:none"><span class="aa-row"><span class="aa-ico">{{ ic.msg }}</span><span>WhatsApp, às 20h</span></span><span class="aa-row" style="gap:6px;color:var(--aa-ink);font-weight:600">Mudar<span class="aa-chev" aria-hidden="true"></span></span></a>
         <span class="aa-dim">Se você já registrou o dia, o lembrete não vem. Responda PARAR para não receber mais.</span>
       </div>
+      <p class="aa-sec">Pessoa de confiança</p>
+      <a class="aa-link" href="#"><span class="aa-row"><span class="aa-ico">{{ ic.user }}</span><span><strong style="display:block">[NOME] · irmã</strong><span class="aa-dim" style="font-weight:400">Para o aviso do dia de crise</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
       <p class="aa-sec">Minhas autorizações</p>
       <div class="aa-card" style="padding:8px 20px">
         <sc-for list="{{ autorizacoes }}" as="a" hint-placeholder-count="4">
@@ -534,7 +561,7 @@ body{margin:0}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"tela":{"editor":"enum","options":["pin","hoje","mais","crise","linha","exercicios","grupos","documentos","exame","relatorio","carteirinha","descontos","conta","equipe","pesquisa","aposentadoria"],"default":"hoje"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tela":{"editor":"enum","options":["pin","hoje","mais","crise","linha","exercicios","grupos","documentos","exame","relatorio","carteirinha","descontos","conta","equipe","pesquisa","aposentadoria","aposSemCnis"],"default":"hoje"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const h = window.React.createElement;
@@ -588,8 +615,8 @@ class Component extends DCLogic {
       ext: sv([['path', { d: 'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }]], { width: 16, height: 16 }),
     };
 
-    const TITULOS = { pin: 'Digite seu PIN', hoje: 'Como está hoje, Maria?', mais: 'Hoje · mais perguntas', crise: 'Hoje', linha: 'Linha do tempo', documentos: 'Documentos', relatorio: 'Relatório', carteirinha: 'Carteirinha', conta: 'Minha conta', pesquisa: 'Pesquisa', equipe: 'Minha equipe de cuidado', exame: 'Resultado do exame', exercicios: 'Meus exercícios', descontos: 'Exames com desconto', grupos: 'Aulas e grupos', aposentadoria: 'Minha aposentadoria' };
-    const ABA = { hoje: 'hoje', mais: 'hoje', crise: 'hoje', pesquisa: 'hoje', exercicios: 'exercicios', grupos: 'exercicios', linha: 'relatorio', documentos: 'documentos', exame: 'documentos', relatorio: 'relatorio', carteirinha: 'carteirinha', descontos: 'carteirinha', aposentadoria: 'carteirinha' };
+    const TITULOS = { pin: 'Digite seu PIN', hoje: 'Como está hoje, Maria?', mais: 'Hoje · mais perguntas', crise: 'Hoje', linha: 'Linha do tempo', documentos: 'Documentos', relatorio: 'Relatório', carteirinha: 'Carteirinha', conta: 'Minha conta', pesquisa: 'Pesquisa', equipe: 'Minha equipe de cuidado', exame: 'Resultado do exame', exercicios: 'Meus exercícios', descontos: 'Exames com desconto', grupos: 'Aulas e grupos', aposentadoria: 'Minha aposentadoria', aposSemCnis: 'Minha aposentadoria' };
+    const ABA = { hoje: 'hoje', mais: 'hoje', crise: 'hoje', pesquisa: 'hoje', exercicios: 'exercicios', grupos: 'exercicios', linha: 'relatorio', documentos: 'documentos', exame: 'documentos', relatorio: 'relatorio', carteirinha: 'carteirinha', descontos: 'carteirinha', aposentadoria: 'carteirinha', aposSemCnis: 'carteirinha' };
     const v = { titulo: TITULOS[tela], sobre: tela === 'hoje' ? 'AGFESC Girassóis · quinta, 3 de dezembro' : 'AGFESC Girassóis', comAvatar: tela !== 'pin', comBarra: tela !== 'pin' };
     Object.keys(TITULOS).forEach((k) => { v[k] = k === tela; });
 
@@ -635,7 +662,7 @@ class Component extends DCLogic {
       resumo: [['Dias registrados', '22 de 30'], ['Dias com dor 7 ou mais', '9'], ['Dias de crise', '3'], ['Consultas lançadas', '2'], ['Documentos enviados', '3']].map((r) => ({ l: r[0], v: r[1] })),
       badgeAtiva: b('active', 'Ativa', 'success', 'documento'),
       qr: h('svg', { viewBox: '0 0 21 21', width: '100%', height: '100%', shapeRendering: 'crispEdges', 'aria-hidden': 'true' }, cel),
-      graus: [['Grave', 'exige 20 anos', '2 anos e 8 meses', 87], ['Moderada', 'exige 24 anos', '5 anos e 8 meses', 76], ['Leve', 'exige 28 anos', '8 anos e 7 meses', 69], ['Por idade', 'aos 55 anos de idade', '3 anos', 80]].map((g) => ({ n: g[0], req: g[1], falta: g[2], w: 'width:' + g[3] + '%', aria: g[3] + '% do tempo exigido; faltam ' + g[2] })),
+      graus: [['Grave', 'exige 20 anos', '2 anos e 8 meses', 208, 240], ['Moderada', 'exige 24 anos', '5 anos e 8 meses', 220, 288], ['Leve', 'exige 28 anos', '8 anos e 7 meses', 233, 336], ['Por idade', 'aos 55 anos de idade', '3 anos', 144, 180]].map((g) => ({ n: g[0], req: g[1], falta: g[2], now: g[3], max: g[4], w: 'width:' + Math.round(g[3] * 100 / g[4]) + '%', aria: 'faltam ' + g[2] })),
       autorizacoes: [
         { titulo: 'Guardar o diário', ok: true, texto: 'O app guarda a dor e o que você anotar. Só você vê. A associação vê apenas quantas pessoas usam.', sit: 'Autorizado em 03/12/2026', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
         { titulo: 'Guardar documentos', ok: true, texto: 'Exames, receitas e laudos que você enviar. Só você vê.', sit: 'Autorizado em 03/12/2026', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
