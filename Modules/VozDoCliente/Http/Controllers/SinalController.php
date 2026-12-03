@@ -2,6 +2,7 @@
 
 namespace Modules\VozDoCliente\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -97,6 +98,9 @@ class SinalController extends Controller
                     'autor' => $s->autor_nome,
                     'texto' => $s->texto,
                     'onde' => $s->url_vista,
+                    // Colunas do botão "Reclamar ou sugerir" (2026-12-02) — nulas nos sinais antigos.
+                    'tela' => $s->getAttribute('tela'),
+                    'tipo' => $s->getAttribute('tipo'),
                     'severidade' => $s->severidade,
                     'status' => $s->status,
                     'us' => $s->triado_para_us,
@@ -104,7 +108,10 @@ class SinalController extends Controller
         ]);
     }
 
-    public function store(StoreSinalRequest $request): RedirectResponse
+    /** Resposta do botão "Reclamar ou sugerir" — a mesma no toast do JSON e no flash da Blade. */
+    public const MSG_RECEBIDO = 'Recebido. Obrigado — isso vai para a fila de melhorias.';
+
+    public function store(StoreSinalRequest $request): RedirectResponse|JsonResponse
     {
         $businessId = (int) (session('user.business_id') ?? session('business.id'));
 
@@ -112,7 +119,8 @@ class SinalController extends Controller
         // business 0 criaria linha órfã invisível pro global scope (Tier 0).
         abort_if($businessId <= 0, 403, 'Sessao sem business — sinal nao pode ser gravado.');
 
-        $texto = (string) $request->validated()['texto'];
+        $dados = $request->validated();
+        $texto = (string) $dados['texto'];
 
         // Dedup: mesmo business + mesmo texto = o mesmo sinal. `firstOrCreate`
         // sobre a unique (business_id, hash_origem) evita que reenvio por
@@ -121,21 +129,34 @@ class SinalController extends Controller
         // SEM `withoutGlobalScope` de propósito: o business do scope e o daqui
         // são o mesmo (ambos da sessão), então o scope é redundante — e furar o
         // scope sem necessidade é o que a proibição Tier 0 barra.
-        Sinal::firstOrCreate(
-            [
-                'business_id' => $businessId,
-                'hash_origem' => Sinal::hashDe($businessId, $texto),
-            ],
-            [
+        //
+        // `firstOrNew` + `forceFill` (e não `firstOrCreate`): `tipo` e `tela` não estão no
+        // `$fillable` de Sinal, e tocar o Model acorda a dívida grandfathered do
+        // MultiTenantScopeArchitectureTest. O business continua vindo da sessão, explícito.
+        $sinal = Sinal::firstOrNew([
+            'business_id' => $businessId,
+            'hash_origem' => Sinal::hashDe($businessId, $texto),
+        ]);
+
+        if (! $sinal->exists) {
+            $sinal->forceFill([
                 'user_id'    => auth()->id(),
                 'autor_nome' => auth()->user()->first_name ?? null,
                 'canal'      => 'sistema',
+                'tipo'       => $dados['tipo'] ?? 'problema',
                 'texto'      => $texto,
-                'severidade' => $request->validated()['severidade'] ?? null,
-                'url_vista'  => $request->validated()['url_vista'] ?? $request->headers->get('referer'),
+                'severidade' => $dados['severidade'] ?? null,
+                'url_vista'  => $dados['url_vista'] ?? $request->headers->get('referer'),
+                'tela'       => $dados['tela'] ?? null,
                 'status'     => Sinal::STATUS_PENDENTE,
-            ]
-        );
+            ])->save();
+        }
+
+        // O botão do shell manda por fetch JSON (sem visita Inertia): uma visita recarregaria
+        // a tela em que a pessoa estava e poderia perder o que ela digitou ali.
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json(['ok' => true, 'id' => $sinal->id, 'msg' => self::MSG_RECEBIDO], $sinal->wasRecentlyCreated ? 201 : 200);
+        }
 
         // Convenção UltimatePOS `status` => ['success', 'msg'] — é a ÚNICA que o
         // flash bag lê (HandleInertiaRequests: 'status.msg' + 'status.success').
@@ -148,7 +169,7 @@ class SinalController extends Controller
         // loja. E não promete resposta que não existe — o canal não é suporte.
         return back()->with('status', [
             'success' => 1,
-            'msg'     => 'Recebido. Obrigado — isso ajuda a melhorar o sistema.',
+            'msg'     => self::MSG_RECEBIDO,
         ]);
     }
 }

@@ -32,7 +32,7 @@ class CobrancaVivaFibro
 
     public function __construct(
         private readonly AssinaturaService $assinaturas,
-        private readonly AgregadoDaRede $agregado,
+        private readonly AgregadoDaPlataforma $agregado,
     ) {}
 
     /** Índice da faixa (0, 1, 2) ou null acima de 500 (sob consulta). */
@@ -61,7 +61,7 @@ class CobrancaVivaFibro
 
     /**
      * Associados ativos que contam para a faixa. Só o número sai da empresa da associação, e pelo
-     * único leitor de outra empresa, o {@see AgregadoDaRede} (ADR 0464 D4).
+     * único leitor de outra empresa, o {@see AgregadoDaPlataforma} (ADR 0464 D4 · ADR 0469).
      */
     public function ativos(int $empresaDaRede, object $a): int
     {

@@ -17,7 +17,7 @@ use Modules\Associacoes\Services\PortalAssociadaService;
  * pelo botão "Área" da tela de associadas (Associadas.tsx, UC-ASSOCI-09).
  *
  * Quem pode: `associacoes.editar` (ou superadmin) E alcance sobre a associação da associada (D4):
- * a diretoria com `associacoes.rede` alcança a rede, o representante só a associação dele. Fora do
+ * na empresa da associação, a própria associação; na da plataforma, o representante só a dele. Fora do
  * alcance, ou de outra empresa, é 404 — a associada "não existe" para quem não a enxerga.
  *
  * Gerar devolve link e PIN UMA vez; o banco guarda só os hashes. Gerar de novo revoga o anterior.

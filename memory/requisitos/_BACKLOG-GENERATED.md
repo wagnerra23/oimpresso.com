@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1226 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1227 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -31,7 +31,7 @@
 | [`Forja`](#forja) | 19 | 0 | 1 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
-| [`Associacoes`](#associacoes) | 17 | 0 | 5 | 0 | 2 |
+| [`Associacoes`](#associacoes) | 18 | 0 | 6 | 0 | 2 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
@@ -1123,6 +1123,7 @@
 - **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-027** — Portal do associado no app e no navegador (C2 · Comercialização) — **P1** _(`p1` · @wagner)_
 - **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
 
 ### todo

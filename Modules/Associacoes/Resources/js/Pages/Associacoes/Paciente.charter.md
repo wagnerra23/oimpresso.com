@@ -1,21 +1,22 @@
 ---
 id: modules-associacoes-pages-associacoes-paciente-charter
-page: /associacoes/associadas/{id}/dossie
+page: /associacoes/associados/{id}
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx
 related_prototype: "n/a — protótipo do dossiê do paciente aprovado pelo [W] em 2026-12-02 (PR #11779)"
 owner: wagner
 status: draft
-last_validated: "2026-12-02"
+last_validated: "2026-12-03"
 parent_module: Associacoes
-related_adrs: [93, 451, 459, 461, 463]
+related_us: [US-ASSOC-020, US-ASSOC-024, US-ASSOC-028]
+related_adrs: [93, 451, 459, 461, 463, 475]
 alcance:
-  rota: /associacoes/associadas/{id}/dossie
-  rota_nome: associacoes.associadas.dossie
-  permission: associacoes.access + quem representa a associação dela (ou aceite visivel_rede, ou superadmin)
+  rota: /associacoes/associados/{id} (e o endereço antigo /associacoes/associadas/{id}/dossie)
+  rota_nome: associacoes.associados.ficha
+  permission: associacoes.access + na empresa da associação, a equipe dela; na empresa da plataforma, só quem representa a associação (ADR 0469)
   menu_hook: Modules/Associacoes/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: associacoes_module
 tier: B
-charter_version: 1
+charter_version: 2
 ---
 
 # Page Charter — /associacoes/associadas/{id}/dossie (DRAFT · dossiê do paciente)
@@ -32,6 +33,13 @@ Mostrar numa tela a associada vista pela associação dela: atendimentos, o cami
 - Acesso em duas camadas: sem o aceite `dossie_saude` da associada, CID, dor e laudo não saem do servidor; o bloco Saúde aparece fechado com "Pedir autorização ao associado"
 - A associada autoriza e retira pela área dela (link + PIN)
 - Abre pela lista de associadas (botão Dossiê), só para quem vê o nome dela
+
+## Ficha única (PR U1 · U1-06 · [W] 2026-12-02)
+
+- Uma pessoa, uma página: abas **Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações** (`?aba=`); Mensalidade e Portal entram em Dados — UC-PAC-05.
+- Cada aba pela porta do módulo dono (`FichaDoAssociado`): Saúde e Documentos só com o LinhaCuidado liberado para o usuário E o aceite `dossie_saude` da pessoa; Direitos e Jurídico com a permissão do módulo; aba fechada diz o motivo e o próximo passo — UC-PAC-05.
+- Associados, Pacientes (Fisio) e Linha de cuidado abrem esta ficha no espaço da associação (`/associacoes/associados/do-paciente/{id}`) — UC-PAC-06.
+- Celular primeiro: 6 abas em 3 × 2, 44 px por aba; linguagem neutra (associado, pessoa).
 
 ## Non-Goals — Features (NÃO faz)
 

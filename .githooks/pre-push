@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Gate local antes do push: roda em segundos os checks de projeção que mais
+# reprovam no CI (cada push que reprova custa ~91 jobs da fila de todos).
+# Pular uma vez: git push --no-verify   ·   ou PREPUSH_SKIP=1 git push
+set -uo pipefail
+[ "${PREPUSH_SKIP:-}" = 1 ] && exit 0
+command -v node >/dev/null 2>&1 || { echo "[pre-push] node ausente; gate pulado"; exit 0; }
+
+git fetch -q origin main 2>/dev/null || true
+BASE=$(git merge-base HEAD origin/main 2>/dev/null) || exit 0
+MUDOU=$(git diff --name-only "$BASE"...HEAD)
+[ -z "$MUDOU" ] && exit 0
+falhas=()
+roda() { local nome="$1"; shift; if ! out=$("$@" 2>&1); then falhas+=("$nome"); { echo "$out" | grep -E "DRIFT|drift detect|ERRO|FAIL|::error" || echo "$out" | tail -8; } | head -10; fi; }
+
+if echo "$MUDOU" | grep -qE '^(Modules/|resources/js/Pages/|memory/requisitos/)'; then
+  roda "SUPERFICIE.md (module-surface --check)" node scripts/governance/module-surface.mjs --all --check "--escopo-ref=$BASE"
+  roda "mapa de namespaces (module-surface --namespaces --check)" node scripts/governance/module-surface.mjs --namespaces --check
+fi
+if echo "$MUDOU" | grep -q '^memory/decisions/'; then
+  roda "índice de ADR (adr-index-generate --check)" node scripts/governance/adr-index-generate.mjs --check
+fi
+
+# Main andou nos mesmos módulos depois do seu ponto de partida: o CI testa o merge, não o branch.
+MODS=$(echo "$MUDOU" | sed -n 's#^Modules/\([^/]*\)/.*#\1#p' | sort -u)
+for M in $MODS; do
+  if [ -n "$(git diff --name-only "$BASE" origin/main -- "Modules/$M" "memory/requisitos/$M" | head -1)" ]; then
+    echo "[pre-push] aviso: o main mudou Modules/$M depois do seu branch; faça rebase em origin/main antes do push."
+  fi
+done
+
+if [ ${#falhas[@]} -gt 0 ]; then
+  echo; echo "[pre-push] bloqueado; o CI reprovaria em:"; printf '  - %s\n' "${falhas[@]}"
+  echo "  Regere com --write, commite e tente de novo (ou git push --no-verify)."
+  exit 1
+fi
+exit 0

@@ -16,22 +16,24 @@ use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\EmpresaDaAssociacao;
 
 /**
- * Demonstração do lote T1 (ADR 0464): uma federação e duas associações, CADA UMA UMA EMPRESA, com
- * associadas e planos de cuidado FICTÍCIOS. Serve para ver o painel da rede (agregado) e o
- * isolamento entre associações num ambiente de teste.
+ * Demonstração dos lotes T1/T2 (ADR 0464 · ADR 0469): a PLATAFORMA e duas associações, CADA UMA UMA
+ * EMPRESA, com associadas e planos de cuidado FICTÍCIOS. Serve para ver o painel da plataforma
+ * (agregado, só superadmin, sem nome de pessoa) e o isolamento entre associações num ambiente de
+ * teste. Não existe mais "rede": a empresa da plataforma só guarda as fichas e o dossiê.
+ * (O nome do comando, `associacoes:demo-rede`, ficou o mesmo para não quebrar quem já o chama.)
  *
  *  - NUNCA em produção: recusa quando `app()->environment('production')`.
  *  - Sem `--aplicar` é só simulação.
- *  - Idempotente: se a federação de demonstração já existe, não cria nada de novo.
+ *  - Idempotente: se a plataforma de demonstração já existe, não cria nada de novo.
  *  - A empresa de cada associação nasce pelo caminho único `EmpresaDaAssociacao::criar` (o mesmo
  *    do botão no dossiê), que já grava o vínculo `empresa_id` e assina o pacote Associações — por
- *    isso precisa de um pacote ativo com o módulo. A federação nasce pelo cadastro padrão
+ *    isso precisa de um pacote ativo com o módulo. A plataforma nasce pelo cadastro padrão
  *    (User::create_user → BusinessUtil::createNewBusiness → newBusinessDefaultResources → addLocation).
  *  - Nome e celular são fictícios (prefixo "Demo"; celular 48 90000-00NN). Nenhuma pessoa real.
  */
 class DemoRedeCommand extends Command
 {
-    public const FEDERACAO = 'Demo VivaFibro · Federação (teste)';
+    public const PLATAFORMA = 'Demo VivaFibro · Plataforma (teste)';
 
     /** @var list<array{nome:string, sigla:string, cidade:string}> */
     public const ASSOCIACOES = [
@@ -41,7 +43,7 @@ class DemoRedeCommand extends Command
 
     protected $signature = 'associacoes:demo-rede {--aplicar : grava de verdade; sem isto é só simulação}';
 
-    protected $description = 'Associações: cria federação + 2 associações (cada uma uma empresa) com pacientes fictícios — só fora de produção';
+    protected $description = 'Associações: cria plataforma + 2 associações (cada uma uma empresa) com pacientes fictícios — só fora de produção';
 
     public function handle(BusinessUtil $businessUtil, EmpresaDaAssociacao $empresas, Consentimentos $consentimentos): int
     {
@@ -55,7 +57,7 @@ class DemoRedeCommand extends Command
 
             return self::FAILURE;
         }
-        if (DB::table('business')->where('name', self::FEDERACAO)->exists()) {
+        if (DB::table('business')->where('name', self::PLATAFORMA)->exists()) {
             $this->info('A demonstração já existe — nada a fazer.');
 
             return self::SUCCESS;
@@ -63,9 +65,9 @@ class DemoRedeCommand extends Command
 
         $aplicar = (bool) $this->option('aplicar');
         $this->info($aplicar ? 'APLICANDO' : 'SIMULAÇÃO (nada será gravado)');
-        $this->line('  + empresa '.self::FEDERACAO);
+        $this->line('  + empresa '.self::PLATAFORMA);
         foreach (self::ASSOCIACOES as $a) {
-            $this->line("  + empresa {$a['nome']} · ficha na federação · 3 associadas fictícias · 2 planos");
+            $this->line("  + empresa {$a['nome']} · ficha na plataforma · 3 associadas fictícias · 2 planos");
         }
         if (! $aplicar) {
             $this->info('Rode de novo com --aplicar.');
@@ -80,33 +82,30 @@ class DemoRedeCommand extends Command
         }
 
         DB::transaction(function () use ($businessUtil, $empresas, $consentimentos) {
-            [$federacao, $donoFederacao] = $this->empresa($businessUtil, self::FEDERACAO);
+            [$plataforma, $donoPlataforma] = $this->empresa($businessUtil, self::PLATAFORMA);
             foreach (self::ASSOCIACOES as $i => $dados) {
-                // SUPERADMIN: CLI sem sessão; a ficha nasce na empresa da federação, explícita.
+                // SUPERADMIN: CLI sem sessão; a ficha nasce na empresa da plataforma, explícita.
                 $ficha = Associacao::withoutGlobalScopes()->create([
-                    'business_id' => $federacao, 'nome' => $dados['nome'], 'sigla' => $dados['sigla'],
+                    'business_id' => $plataforma, 'nome' => $dados['nome'], 'sigla' => $dados['sigla'],
                     'cidade' => $dados['cidade'], 'situacao' => 'ativa',
                 ]);
                 $usuario = 'demo_'.Str::lower(Str::random(10));
-                $empresa = $empresas->criar($federacao, (int) $ficha->id, [
+                $empresa = $empresas->criar($plataforma, (int) $ficha->id, [
                     'nome' => 'Demo Responsável', 'email' => $usuario.'@exemplo.invalid',
                     'usuario' => $usuario, 'senha' => Str::random(32),
-                ], $donoFederacao);
+                ], $donoPlataforma);
                 $dono = (int) DB::table('business')->where('id', $empresa)->value('owner_id');
                 // SUPERADMIN: CLI sem sessão; a ficha própria foi criada na empresa da associação.
                 $propria = Associacao::withoutGlobalScopes()->where('business_id', $empresa)->firstOrFail();
                 for ($n = 1; $n <= 3; $n++) {
                     $associada = $this->associada($empresa, (int) $propria->id, $dono, $dados['cidade'], ($i * 10) + $n);
                     $consentimentos->conceder($associada, Consentimentos::ASSOCIADA, 'cadastro');
-                    if ($n === 1) {
-                        $consentimentos->conceder($associada, Consentimentos::VISIVEL_REDE, 'cadastro');
-                    }
                 }
                 $this->planos($empresa, $dono, 2);
             }
         });
 
-        $this->info('Pronto. Entre na federação para ver o painel da rede, e em cada associação para ver só os seus.');
+        $this->info('Pronto. Como superadmin, entre na plataforma para ver o painel da plataforma (só números); em cada associação, cada uma vê só os seus.');
 
         return self::SUCCESS;
     }

@@ -2,6 +2,7 @@
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
@@ -12,14 +13,16 @@ use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\BibliotecaDeLeis;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\DossieDoPaciente;
+use Modules\Associacoes\Services\FichaDoAssociado;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
 
 /**
  * Dossiê do paciente (US-ASSOC-020): uma associada vista pela associação dela.
  *
- * Quem abre: empresa da sessão (ADR 0093) e alcance por associação (D4), e o nome só para quem
- * representa a associação dela, para o superadmin ou com o aceite `visivel_rede` — a mesma regra
- * da lista de associadas. Dado de saúde só com o aceite `dossie_saude` da própria associada.
+ * Quem abre: empresa da sessão (ADR 0093) e alcance por associação (D4), com a mesma regra da
+ * lista de associadas (ADR 0469, sem papel de rede): na empresa da associação, a equipe dela (e o
+ * superadmin em suporte, com registro); na empresa da plataforma, só quem representa a associação.
+ * O aceite `visivel_rede` não abre mais nada. Dado de saúde só com o aceite `dossie_saude` da própria associada.
  */
 class PacienteDossieController extends Controller
 {
@@ -46,7 +49,7 @@ class PacienteDossieController extends Controller
             ->where('user_id', (int) $u->getAuthIdentifier())
             ->where('associacao_id', (int) $a->associacao_id)
             ->exists();
-        abort_unless($representa || ($autorizacoes[Consentimentos::VISIVEL_REDE] ?? false) || $u->can('superadmin'), 403);
+        abort_unless($representa || ! $this->acesso->ehEmpresaDaPlataforma($biz), 403);
 
         $contato = $a->contato;
         $associacao = $a->associacao;
@@ -56,7 +59,20 @@ class PacienteDossieController extends Controller
         $carteirinha = $this->pedidos->daAssociada($biz, (int) $a->id);
         $liberado = (bool) ($autorizacoes[Consentimentos::DOSSIE_SAUDE] ?? false);
 
+        // ADR 0470 D6: esta é a página da associada — abas Dados · Mensalidade · Autorizações · Portal ·
+        // Documentos · Saúde. Mensalidade lida do Financeiro; o portal só diz até quando o link vale.
+        $mensalidades = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class);
+        $portalAte = \Modules\Associacoes\Entities\PortalAssociada::query()->where('business_id', $biz)
+            ->where('associada_id', (int) $a->id)->whereNull('revogado_em')->where('expires_at', '>', now())->max('expires_at');
+        $pode = (bool) ($u->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $u->can('superadmin'));
+
         return Inertia::render('Associacoes/Paciente', [
+            'pode_editar' => $pode,
+            'mensalidade' => $mensalidades->situacao($a) + [
+                'historico' => $mensalidades->historico($a),
+                'financeiro_url' => '/financeiro/unificado?'.http_build_query(['lente' => 'receber', 'busca' => (string) $a->contato?->getAttribute('name')]),
+            ],
+            'portal' => ['ate' => $portalAte !== null ? substr((string) $portalAte, 0, 10) : null],
             'associada' => [
                 'id' => (int) $a->id,
                 'nome' => (string) $contato?->getAttribute('name'),
@@ -88,6 +104,25 @@ class PacienteDossieController extends Controller
                 $liberado,
                 $liberado ? $this->consentimentos->concedidoEm($a, Consentimentos::DOSSIE_SAUDE) : null,
             ),
+            // PR U1 (U1-06): ficha única — Saúde, Direitos, Jurídico e Documentos vêm da porta de cada
+            // módulo dono, com a permissão dele e a autorização do próprio associado.
+            'aceite_pendente' => ! ($autorizacoes[Consentimentos::ASSOCIADA] ?? false),
+            'abas' => app(FichaDoAssociado::class)->abas($a, $u, $biz, $liberado),
         ]);
+    }
+
+    /**
+     * Pacientes e Linha de cuidado abrem a ficha única (PR U1): o paciente da Saúde é o mesmo contato
+     * do associado. Paciente que não é associado volta para a tela de onde veio.
+     */
+    public function doPaciente(Request $request, int $paciente): RedirectResponse
+    {
+        $biz = (int) $request->session()->get('user.business_id');
+        $id = app(FichaDoAssociado::class)->associadoDoPaciente($biz, $paciente);
+        $aba = in_array($request->query('aba'), ['dados', 'saude', 'direitos', 'juridico', 'documentos', 'autorizacoes'], true) ? (string) $request->query('aba') : 'dados';
+
+        return $id === null
+            ? redirect("/linha-cuidado/pacientes/{$paciente}")
+            : redirect("/associacoes/associados/{$id}?aba={$aba}");
     }
 }

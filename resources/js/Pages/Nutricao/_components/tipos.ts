@@ -45,6 +45,10 @@ export interface RegistroProntuario {
   autor: string;
   crn: string;
   em: string;
+  /** O usuário logado escreveu este registro (só o autor assina). */
+  meu: boolean;
+  /** Assinatura ICP-Brasil do registro (ADR 0472 · US-LC-018). */
+  assinatura: { situacao: 'sem_assinatura' | 'valida' | 'invalidada'; versao: number | null };
 }
 
 export interface Medida {

@@ -58,7 +58,7 @@ describe('com banco', function () {
         F::como($this, $this->u98);
         \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
         (new DataController())->modifyAdminMenu();
-        $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisio');
+        $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisioterapia');
 
         $this->assertNotNull($fisio);
         $abas = collect($fisio['ghosts'] ?? [])->pluck('href', 'key')->all();
@@ -77,7 +77,7 @@ describe('com banco', function () {
         F::como($this, $pesquisador);
         \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
         (new DataController())->modifyAdminMenu();
-        $keys = collect(collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisio')['ghosts'] ?? [])
+        $keys = collect(collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisioterapia')['ghosts'] ?? [])
             ->pluck('key')->all();
 
         expect($keys)->toContain('pesquisa')->toContain('relatorio');

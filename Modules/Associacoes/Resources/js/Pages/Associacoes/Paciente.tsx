@@ -1,24 +1,44 @@
-// Associacoes/Paciente — dossiê do paciente (US-ASSOC-020 · [W] 2026-12-02).
-// Uma associada vista pela associação dela, na ordem decidida: atendimentos → caminho até o
-// reconhecimento como PcD → direitos → documentos. Acesso em duas camadas: sem o aceite
-// `dossie_saude` da associada, o servidor nem manda CID, dor ou laudo (`saude` = null).
-// Protótipo: prototipo-ui/cowork/Wagner/prototipos/associacoes/DossiePaciente.dc.html (PR #11779).
-import { useState } from 'react';
-import { router } from '@inertiajs/react';
-import { Check, Lock } from 'lucide-react';
+// Associacoes/Paciente — FICHA ÚNICA do associado (PR U1 · U1-06 · sobre US-ASSOC-020 e ADR 0470 D6).
+// Uma pessoa, uma página: Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações. Associados,
+// Pacientes e Linha de cuidado abrem esta ficha (/associacoes/associados/{id}).
+//
+// Cada aba respeita a regra do módulo dono, calculada no servidor (FichaDoAssociado): Saúde e
+// Documentos só com o LinhaCuidado liberado para o usuário E a autorização `dossie_saude` do próprio
+// associado — sem ela o servidor nem manda CID, dor, laudo ou documento. Direitos e Jurídico só com a
+// permissão do Direitos e do Jurídico. Aba fechada diz por quê e qual é o próximo passo.
+// Celular primeiro: as 6 abas cabem em 3 × 2 em 390 px, cada uma com 44 px de altura.
+import { useState, type ReactNode } from 'react';
+import { Link, router } from '@inertiajs/react';
+import { ExternalLink, Lock } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
+import { DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
+import { Stack } from '@/Components/layout';
+import SubNav from '@/Components/shared/SubNav';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
-import { Segmented } from '@/Components/ui/segmented';
 import { cn } from '@/Lib/utils';
 import { dataBR } from './_components/tipos';
+import { MensalidadeBadge } from './_components/mensalidade';
+import { ROTULO_TITULO, moedaBR, type Mensalidade } from './_components/mensalidade-formato';
 
 interface Etapa { n: number; titulo: string; dica: string }
 interface Carteirinha { etapa: number; etapas: (Etapa & { data: string | null })[]; recado: string | null }
-interface Direito { nivel: string; numero: string; titulo: string; resumo: string | null; como_usar: string | null; situacao: string; oficial: string | null }
+interface Lei { nivel: string; numero: string; titulo: string; resumo: string | null; como_usar: string | null; situacao: string; oficial: string | null }
 interface Termo { finalidade: string; titulo: string; texto: string; obrigatorio: boolean }
+type Motivo = 'sem_modulo' | 'sem_permissao' | 'sem_paciente' | 'sem_autorizacao' | null;
+interface Pedido { id: number; tipo: string; situacao: string; situacao_rotulo: string; pericia_em: string | null; prazo_recurso_ate: string | null; href: string }
+interface Caso { id: number; tipo: string; situacao: string; href: string }
+interface DocumentoPaciente { id: number; tipo: string; data: string | null; observacao: string | null; quem: string; pendente: boolean; url: string }
+interface ItemAgora { chave: string; titulo: string; detalhe: string; href: string; acao: string; tom: string }
+export interface Abas {
+  paciente_id: number | null;
+  saude: { liberado: boolean; motivo: Motivo; plano: { id: number; titulo: string; situacao: string; equipe: unknown[]; metas: unknown[]; coordenador: string | null } | null; agora: ItemAgora[]; href: string | null };
+  documentos: { liberado: boolean; motivo: Motivo; itens: DocumentoPaciente[]; href: string | null };
+  direitos: { liberado: boolean; motivo: Motivo; pedidos: Pedido[]; novo_href?: string };
+  juridico: { liberado: boolean; motivo: Motivo; advogado?: boolean; autorizacoes: number; casos: Caso[]; href?: string };
+}
 interface Props {
   associada: {
     id: number; nome: string; celular: string; cidade: string; uf: string | null; situacao: string; entrou_em: string | null;
@@ -27,16 +47,50 @@ interface Props {
   carteirinha: Carteirinha | null;
   etapas: Etapa[];
   documentos: { chave: string; titulo: string; entregue: boolean }[];
-  direitos: Direito[];
+  direitos: Lei[];
   autorizacoes: Record<string, boolean>;
   termos: Termo[];
   saude: { desde: string | null; cid: string | null; dor: { data: string; nota: number }[]; laudo: string | null } | null;
+  pode_editar?: boolean;
+  mensalidade?: Mensalidade & { historico: { numero: string; vencimento: string; valor: number; situacao: string }[]; financeiro_url: string };
+  portal?: { ate: string | null };
+  aceite_pendente?: boolean;
+  abas?: Abas;
 }
 
-const NIVEL: Record<string, string> = { federal: 'Federal', estadual: 'Estadual', municipal: 'Municipal' };
-const SEM_NIVEL = 'Lei';
+const ABAS = [
+  { value: 'dados', label: 'Dados' },
+  { value: 'saude', label: 'Saúde' },
+  { value: 'direitos', label: 'Direitos' },
+  { value: 'juridico', label: 'Jurídico' },
+  { value: 'documentos', label: 'Documentos' },
+  { value: 'autorizacoes', label: 'Autorizações' },
+] as const;
+type Aba = (typeof ABAS)[number]['value'];
 
-function Linha({ titulo, valor, muted }: { titulo: string; valor: string; muted?: boolean }) {
+const NIVEL: Record<string, string> = { federal: 'Federal', estadual: 'Estadual', municipal: 'Municipal' };
+const SITUACAO_PLANO: Record<string, string> = { rascunho: 'Em montagem', ativo: 'Em andamento', pausado: 'Pausado', concluido: 'Concluído', cancelado: 'Cancelado' };
+
+/** Por que a aba está fechada, em palavras simples, e o que fazer. */
+function Fechada({ motivo, titulo, liberar }: { motivo: Motivo; titulo: string; liberar?: ReactNode }) {
+  const texto: Record<Exclude<Motivo, null>, string> = {
+    sem_modulo: `${titulo} ainda não faz parte do plano da associação.`,
+    sem_permissao: `Seu usuário não tem acesso a ${titulo.toLowerCase()}. Peça a quem administra a associação.`,
+    sem_paciente: 'Esta pessoa ainda não tem cadastro na saúde. Ele nasce quando um profissional da equipe abre o primeiro atendimento.',
+    sem_autorizacao: 'Fechado até a pessoa autorizar "Mostrar minha saúde à associação". Ela autoriza pelo portal, no celular.',
+  };
+  return (
+    <Card data-contract="aba-fechada">
+      <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Lock className="size-4 text-muted-foreground" aria-hidden="true" />{titulo}</CardTitle></CardHeader>
+      <CardContent className="flex flex-col items-start gap-3">
+        <p className="text-sm">{motivo ? texto[motivo] : ''}</p>
+        {liberar}
+      </CardContent>
+    </Card>
+  );
+}
+
+function Linha({ titulo, valor, muted }: { titulo: string; valor: ReactNode; muted?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
       <span className="text-sm text-muted-foreground">{titulo}</span>
@@ -45,207 +99,381 @@ function Linha({ titulo, valor, muted }: { titulo: string; valor: string; muted?
   );
 }
 
-function Atendimentos() {
-  return (
-    <Card>
-      <CardHeader><CardTitle>Atendimentos</CardTitle></CardHeader>
-      <CardContent>
-        <p className="text-sm text-muted-foreground">Nenhum atendimento registrado ainda. Agenda, presença e dor de 0 a 10 aparecem aqui.</p>
-      </CardContent>
-    </Card>
+function LinkLinha({ href, children, externo }: { href: string; children: ReactNode; externo?: boolean }) {
+  const corpo = (
+    <>
+      <span className="min-w-0 flex-1">{children}</span>
+      <ExternalLink className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+    </>
   );
+  const cls = 'flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:bg-muted/40';
+  return externo ? <a href={href} className={cls}>{corpo}</a> : <Link href={href} className={cls}>{corpo}</Link>;
 }
 
 function Caminho({ p }: { p: Props }) {
   const atual = p.carteirinha?.etapa ?? 0;
   const data = (n: number) => p.carteirinha?.etapas.find((e) => e.n === n)?.data ?? null;
+  // Mesma trilha dos dossiês das profissões (Components/shared/Dossie · US-ASSOC-023).
+  const etapas = p.etapas.map((e): EtapaDossie => {
+    const feita = e.n < atual || atual === 6;
+    const agora = e.n === atual && atual !== 6;
+    const quando = data(e.n);
+    return {
+      titulo: e.titulo,
+      estado: feita ? 'feito' : agora ? 'agora' : 'depois',
+      sub: feita || agora ? (quando ? `${agora ? 'Desde' : 'Em'} ${dataBR(quando)}` : null) : e.dica,
+    };
+  });
+  const meta = atual === 0 ? 'sem pedido ainda · abra pela lista de associados, em Carteirinha' : atual === 6 ? 'carteirinha emitida' : `etapa ${atual} de ${p.etapas.length}`;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Caminho até o reconhecimento como PcD</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          {atual === 0 ? 'Sem pedido de carteirinha ainda. A associação abre o pedido pela lista de associadas.' : atual === 6 ? 'Carteirinha emitida.' : `Agora: ${p.etapas[atual - 1]?.titulo ?? ''}.`}
-        </p>
-      </CardHeader>
-      <CardContent>
-        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {p.etapas.map((e) => {
-            const feita = e.n < atual || atual === 6;
-            const agora = e.n === atual && atual !== 6;
-            return (
-              <li key={e.n} className={cn('flex flex-col gap-1 rounded-lg border p-3', agora && 'border-primary bg-primary/5')}>
-                <div className="flex items-center gap-2">
-                  <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums', feita ? 'bg-primary text-primary-foreground' : agora ? 'border-2 border-primary text-primary' : 'border text-muted-foreground')}>
-                    {feita ? <Check className="size-3.5" aria-hidden="true" /> : e.n}
-                  </span>
-                  <span className={cn('text-sm font-medium', !feita && !agora && 'text-muted-foreground')}>{e.titulo}</span>
-                </div>
-                <p className="text-xs text-muted-foreground">{feita || agora ? (data(e.n) ? `${agora ? 'Desde' : 'Em'} ${dataBR(data(e.n))}` : agora ? 'Agora' : 'Feito') : e.dica}</p>
-              </li>
-            );
-          })}
-        </ol>
-        {p.carteirinha?.recado && <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-sm"><span className="font-medium">Recado: </span>{p.carteirinha.recado}</p>}
-      </CardContent>
-    </Card>
+    <Stack gap={3}>
+      <DossieTrilha titulo="Laudo e carteirinha (PcD)" meta={meta} etapas={etapas} />
+      {p.carteirinha?.recado && <p className="rounded-lg bg-muted px-3 py-2 text-sm"><span className="font-medium">Recado: </span>{p.carteirinha.recado}</p>}
+    </Stack>
   );
 }
 
-function Direitos({ p, limite }: { p: Props; limite?: number }) {
-  const lista = limite ? p.direitos.slice(0, limite) : p.direitos;
-  const lugar = [p.associada.cidade, p.associada.uf].filter(Boolean).join('/');
+/** Aba Dados: cadastro, mensalidade e portal. */
+function Dados({ p }: { p: Props }) {
+  const a = p.associada;
+  const m = p.mensalidade;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Direitos <span className="text-sm font-normal text-muted-foreground">· {p.direitos.length}</span></CardTitle>
-        <p className="text-sm text-muted-foreground">Leis que valem {lugar ? `em ${lugar}` : 'para ela'}, mantidas pela equipe VivaFibro.</p>
-      </CardHeader>
-      <CardContent>
-        {lista.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma lei na biblioteca para esta cidade ainda.</p> : (
-          <ul className="divide-y divide-border">
-            {lista.map((d, i) => (
-              <li key={`${d.numero}-${i}`} className="flex flex-col gap-1 py-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold">{d.numero}</span>
-                  <Badge variant="neutral">{NIVEL[d.nivel] ?? SEM_NIVEL}</Badge>
-                </div>
-                {d.titulo !== d.numero && <p className="text-sm font-medium">{d.titulo}</p>}
-                {d.como_usar && <p className="text-sm text-muted-foreground"><span className="font-medium text-foreground">Como usar: </span>{d.como_usar}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function Saude({ p }: { p: Props }) {
-  if (p.saude === null) {
-    return (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Lock className="size-4 text-muted-foreground" aria-hidden="true" />Saúde</CardTitle></CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-sm">CID, dor de 0 a 10 e laudo ficam fechados até a associada autorizar.</p>
-          <p className="text-sm text-muted-foreground">Ela autoriza na área dela, em "Mostrar minha saúde à associação". Gere o link pelo botão Área, na lista de associadas.</p>
-          <Button variant="outline" className="self-start" onClick={() => router.visit('/associacoes/associadas')}>Pedir autorização ao associado</Button>
+        <CardHeader><CardTitle className="text-base">Cadastro</CardTitle></CardHeader>
+        <CardContent className="divide-y divide-border">
+          <Linha titulo="Nome" valor={a.nome || '—'} />
+          <Linha titulo="Celular" valor={a.celular || '—'} />
+          <Linha titulo="Cidade" valor={[a.cidade, a.uf].filter(Boolean).join('/') || '—'} />
+          <Linha titulo="Associação" valor={a.associacao.nome} />
+          <Linha titulo="Associado desde" valor={a.entrou_em ? dataBR(a.entrou_em) : '—'} />
+          <Linha titulo="Situação" valor={a.situacao === 'ativa' ? 'Ativo' : 'Desligado'} />
         </CardContent>
       </Card>
-    );
-  }
-  const s = p.saude;
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Saúde</CardTitle>
-        <p className="text-sm text-muted-foreground">{s.desde ? `Liberado pela associada em ${dataBR(s.desde)}.` : 'Liberado pela associada.'}</p>
-      </CardHeader>
-      <CardContent className="divide-y divide-border">
-        <Linha titulo="CID" valor={s.cid ?? '—'} muted={!s.cid} />
-        <Linha titulo="Dor de 0 a 10" valor={s.dor.length ? `${s.dor[s.dor.length - 1]?.nota ?? '—'} no último atendimento` : 'Sem registro ainda'} muted={!s.dor.length} />
-        <Linha titulo="Laudo" valor={s.laudo ?? 'Sem laudo ainda'} muted={!s.laudo} />
-      </CardContent>
-    </Card>
-  );
-}
-
-function Documentos({ p }: { p: Props }) {
-  const faltam = p.documentos.filter((d) => !d.entregue).length;
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Documentos da carteirinha</CardTitle>
-        <p className="text-sm text-muted-foreground">{faltam === 0 ? 'Todos entregues.' : `${faltam === 1 ? 'Falta 1 documento' : `Faltam ${faltam} documentos`}.`}</p>
-      </CardHeader>
-      <CardContent className="divide-y divide-border">
-        {p.documentos.map((d) => (
-          <div key={d.chave} className="flex items-center justify-between gap-4 py-2.5">
-            <span className="text-sm">{d.titulo}</span>
-            <Badge variant={d.entregue ? 'success' : 'warning'}>{d.entregue ? 'Entregue' : 'Falta'}</Badge>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  );
-}
-
-function Autorizacoes({ p }: { p: Props }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Autorizações</CardTitle>
-        <p className="text-sm text-muted-foreground">Dadas pela associada. Ela retira pela área dela quando quiser.</p>
-      </CardHeader>
-      <CardContent className="divide-y divide-border">
-        {p.termos.map((t) => (
-          <div key={t.finalidade} className="flex items-center justify-between gap-4 py-2.5">
-            <span className="text-sm">{t.titulo}</span>
-            <Badge variant={p.autorizacoes[t.finalidade] ? 'success' : 'neutral'}>{p.autorizacoes[t.finalidade] ? 'Autorizado' : 'Não autorizado'}</Badge>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  );
-}
-
-function VisaoGeral({ p }: { p: Props }) {
-  return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-6">
-        <Atendimentos />
-        <Caminho p={p} />
-        <Direitos p={p} limite={4} />
-      </div>
-      <div className="flex flex-col gap-6">
-        <Saude p={p} />
-        <Documentos p={p} />
-        <Autorizacoes p={p} />
+      <div className="flex flex-col gap-4">
+        <Card>
+          <CardHeader><CardTitle className="text-base">Portal no celular</CardTitle></CardHeader>
+          <CardContent className="flex flex-col items-start gap-3 text-sm">
+            {p.portal?.ate
+              ? <p>O link do portal vale até <strong>{dataBR(p.portal.ate)}</strong>. Lá a pessoa vê a carteirinha, a mensalidade e as autorizações.</p>
+              : <p className="text-muted-foreground">Sem link ativo. Gere o link e o PIN e mande pelo WhatsApp.</p>}
+            {!p.portal?.ate && p.pode_editar && a.situacao === 'ativa' && (
+              <Button asChild className="min-h-11"><Link href="/associacoes/associadas?situacao=ativa">Gerar o link do portal</Link></Button>
+            )}
+          </CardContent>
+        </Card>
+        {m && (
+          <Card>
+            <CardHeader><CardTitle className="text-base">Mensalidade</CardTitle></CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <MensalidadeBadge m={m} />
+              {m.historico.length > 0 && (
+                <ul className="divide-y divide-border">
+                  {m.historico.slice(0, 6).map((h) => (
+                    <li key={h.numero} className="flex items-center justify-between gap-3 py-2 text-sm">
+                      <span className="tabular-nums">{dataBR(h.vencimento)}</span>
+                      <span className="tabular-nums">{moedaBR(h.valor)}</span>
+                      <Badge variant={ROTULO_TITULO[h.situacao]?.tom ?? 'neutral'}>{ROTULO_TITULO[h.situacao]?.texto ?? h.situacao}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {p.pode_editar && m.situacao === 'sem_mensalidade' && a.situacao === 'ativa' && (
+                  <Button className="min-h-11" onClick={() => router.post(`/associacoes/associadas/${a.id}/mensalidade`, {}, { preserveScroll: true })}>Gerar mensalidade</Button>
+                )}
+                <Button variant="outline" asChild className="min-h-11"><a href={m.financeiro_url}>Ver no financeiro</a></Button>
+              </div>
+              {p.pode_editar && m.situacao !== 'sem_mensalidade' && (
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" className="min-h-11" onClick={() => router.post('/associacoes/mensalidades/lote', { acao: 'pagar', associadas: [a.id] }, { preserveScroll: true })}>Marcar como pago</Button>
+                  <Button variant="destructive" className="min-h-11" onClick={() => window.confirm('Suspender a mensalidade desta pessoa?') && router.post('/associacoes/mensalidades/lote', { acao: 'suspender', associadas: [a.id] }, { preserveScroll: true })}>Suspender mensalidade</Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
 }
 
+/** Aba Saúde: caminho da carteirinha + o que a equipe registrou (com a autorização da pessoa). */
+function Saude({ p }: { p: Props }) {
+  const s = p.abas?.saude;
+  const pedir = <Button variant="outline" asChild className="min-h-11"><Link href="/associacoes/associadas?situacao=ativa">Mandar o link do portal</Link></Button>;
+  return (
+    <div className="flex flex-col gap-4">
+      <Caminho p={p} />
+      {p.saude && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Resumo de saúde</CardTitle>
+            <p className="text-sm text-muted-foreground">{p.saude.desde ? `Autorizado pela pessoa em ${dataBR(p.saude.desde)}.` : 'Autorizado pela pessoa.'}</p>
+          </CardHeader>
+          <CardContent className="divide-y divide-border">
+            <Linha titulo="CID" valor={p.saude.cid ?? '—'} muted={!p.saude.cid} />
+            <Linha titulo="Dor de 0 a 10" valor={p.saude.dor.length ? `${p.saude.dor[p.saude.dor.length - 1]?.nota ?? '—'} no último registro` : 'Sem registro ainda'} muted={!p.saude.dor.length} />
+            <Linha titulo="Laudo" valor={p.saude.laudo ?? 'Sem laudo ainda'} muted={!p.saude.laudo} />
+          </CardContent>
+        </Card>
+      )}
+      {s && !s.liberado ? (
+        <Fechada motivo={s.motivo} titulo="Plano de cuidado" liberar={s.motivo === 'sem_autorizacao' ? pedir : undefined} />
+      ) : s ? (
+        <Card data-contract="plano-cuidado">
+          <CardHeader><CardTitle className="text-base">Plano de cuidado</CardTitle></CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {s.plano ? (
+              <div className="divide-y divide-border">
+                <Linha titulo="Plano" valor={s.plano.titulo} />
+                <Linha titulo="Situação" valor={SITUACAO_PLANO[s.plano.situacao] ?? s.plano.situacao} />
+                <Linha titulo="Equipe" valor={s.plano.equipe.length === 0 ? 'Ninguém ainda' : `${s.plano.equipe.length} ${s.plano.equipe.length === 1 ? 'profissional' : 'profissionais'}`} muted={s.plano.equipe.length === 0} />
+                {s.plano.coordenador && <Linha titulo="Coordena" valor={s.plano.coordenador} />}
+              </div>
+            ) : <p className="text-sm text-muted-foreground">Ainda sem plano de cuidado. A equipe de saúde abre o plano no dossiê.</p>}
+            {s.agora.length > 0 && (
+              <ul className="divide-y divide-border" aria-label="O que fazer agora">
+                {s.agora.map((i) => <li key={i.chave}><LinkLinha href={i.href}><span className="font-medium">{i.titulo}</span><span className="block text-muted-foreground">{i.detalhe}</span></LinkLinha></li>)}
+              </ul>
+            )}
+            {s.href && <Button variant="outline" asChild className="min-h-11 self-start"><Link href={s.href}>Abrir o dossiê de saúde</Link></Button>}
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}
+
+/** Aba Direitos: pedidos da pessoa (Direitos) e as leis que valem na cidade dela. */
+function Direitos({ p }: { p: Props }) {
+  const d = p.abas?.direitos;
+  const lugar = [p.associada.cidade, p.associada.uf].filter(Boolean).join('/');
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      {d && !d.liberado ? <Fechada motivo={d.motivo} titulo="Pedidos de direitos" /> : d ? (
+        <Card data-contract="pedidos-direitos">
+          <CardHeader><CardTitle className="text-base">Pedidos de direitos <span className="text-sm font-normal text-muted-foreground">· {d.pedidos.length}</span></CardTitle></CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {d.pedidos.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{d.motivo === 'sem_paciente' ? 'Os pedidos aparecem quando a pessoa tem cadastro na saúde.' : 'Nenhum pedido ainda: carteirinha, BPC, passe livre e outros.'}</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {d.pedidos.map((x) => (
+                  <li key={x.id}>
+                    <LinkLinha href={x.href}>
+                      <span className="font-medium">{x.tipo}</span>
+                      <span className="block text-muted-foreground">
+                        {x.situacao_rotulo}
+                        {x.pericia_em ? ` · perícia ${dataBR(x.pericia_em.slice(0, 10))}` : ''}
+                        {x.prazo_recurso_ate ? ` · recorrer até ${dataBR(x.prazo_recurso_ate)}` : ''}
+                      </span>
+                    </LinkLinha>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {d.novo_href && <Button asChild className="min-h-11 self-start"><Link href={d.novo_href}>{d.pedidos.length === 0 ? 'Abrir o primeiro pedido' : 'Ver todos os pedidos'}</Link></Button>}
+          </CardContent>
+        </Card>
+      ) : null}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Leis que valem {lugar ? `em ${lugar}` : 'para a pessoa'}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {p.direitos.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma lei cadastrada para esta cidade ainda. A equipe VivaFibro mantém a biblioteca.</p> : (
+            <ul className="divide-y divide-border">
+              {p.direitos.slice(0, 12).map((l, i) => (
+                <li key={`${l.numero}-${i}`} className="flex flex-col gap-1 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold">{l.numero}</span>
+                    <Badge variant="neutral">{NIVEL[l.nivel] ?? 'Lei'}</Badge>
+                  </div>
+                  {l.titulo !== l.numero && <p className="text-sm font-medium">{l.titulo}</p>}
+                  {l.como_usar && <p className="text-sm text-muted-foreground"><span className="font-medium text-foreground">Como usar: </span>{l.como_usar}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/** Aba Jurídico: autorizações ao advogado; os casos só o advogado abre. */
+function Juridico({ p }: { p: Props }) {
+  const j = p.abas?.juridico;
+  if (!j || !j.liberado) return <Fechada motivo={j?.motivo ?? 'sem_modulo'} titulo="Jurídico" />;
+  return (
+    <Card data-contract="juridico">
+      <CardHeader><CardTitle className="text-base">Jurídico</CardTitle></CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {j.motivo === 'sem_paciente' ? (
+          <p className="text-sm text-muted-foreground">O jurídico usa o cadastro de saúde da pessoa. Ele nasce no primeiro atendimento.</p>
+        ) : (
+          <>
+            <Linha titulo="Autorizações ao advogado" valor={j.autorizacoes === 0 ? 'Nenhuma' : String(j.autorizacoes)} muted={j.autorizacoes === 0} />
+            {j.advogado ? (
+              j.casos.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum caso aberto para esta pessoa.</p> : (
+                <ul className="divide-y divide-border">
+                  {j.casos.map((c) => <li key={c.id}><LinkLinha href={c.href}><span className="font-medium">{c.tipo}</span><span className="block text-muted-foreground">{c.situacao}</span></LinkLinha></li>)}
+                </ul>
+              )
+            ) : <p className="text-sm text-muted-foreground">Os casos ficam com o advogado. Aqui a associação registra a autorização da pessoa.</p>}
+          </>
+        )}
+        {j.href && <Button variant="outline" asChild className="min-h-11 self-start"><Link href={j.href}>{j.advogado ? 'Abrir o jurídico' : 'Registrar autorização'}</Link></Button>}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Aba Documentos: o que falta para a carteirinha e os documentos da pessoa (laudos, receitas, exames). */
+function Documentos({ p }: { p: Props }) {
+  const faltam = p.documentos.filter((d) => !d.entregue).length;
+  const d = p.abas?.documentos;
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Para a carteirinha</CardTitle>
+          <p className="text-sm text-muted-foreground">{faltam === 0 ? 'Todos entregues.' : `${faltam === 1 ? 'Falta 1 documento' : `Faltam ${faltam} documentos`}.`}</p>
+        </CardHeader>
+        <CardContent className="divide-y divide-border">
+          {p.documentos.map((x) => (
+            <div key={x.chave} className="flex items-center justify-between gap-4 py-2.5">
+              <span className="text-sm">{x.titulo}</span>
+              <Badge variant={x.entregue ? 'success' : 'warning'}>{x.entregue ? 'Entregue' : 'Falta'}</Badge>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+      {d && !d.liberado ? (
+        <Fechada motivo={d.motivo} titulo="Laudos, receitas e exames" liberar={d.motivo === 'sem_autorizacao' ? <Button variant="outline" asChild className="min-h-11"><Link href="/associacoes/associadas?situacao=ativa">Mandar o link do portal</Link></Button> : undefined} />
+      ) : d ? (
+        <Card data-contract="documentos-paciente">
+          <CardHeader><CardTitle className="text-base">Laudos, receitas e exames <span className="text-sm font-normal text-muted-foreground">· {d.itens.length}</span></CardTitle></CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {d.itens.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum documento ainda. A pessoa pode mandar foto pelo portal, ou a equipe anexa no atendimento.</p> : (
+              <ul className="divide-y divide-border">
+                {d.itens.map((x) => (
+                  <li key={x.id}>
+                    <LinkLinha href={x.url} externo>
+                      <span className="font-medium">{x.tipo}</span>{x.pendente && <Badge variant="warning" className="ml-2">Para aceitar</Badge>}
+                      <span className="block text-muted-foreground">{[x.data ? dataBR(x.data.slice(0, 10)) : null, x.quem].filter(Boolean).join(' · ')}</span>
+                    </LinkLinha>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {d.href && <Button variant="outline" asChild className="min-h-11 self-start"><a href={d.href}>Anexar documento</a></Button>}
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}
+
+/** Aba Autorizações: o que a pessoa autorizou; retirar a pedido dela. "Fazer parte" se encerra em Desligar. */
+function Autorizacoes({ p }: { p: Props }) {
+  const [enviando, setEnviando] = useState<string | null>(null);
+  const retirar = (finalidade: string) => {
+    setEnviando(finalidade);
+    router.post(`/associacoes/associadas/${p.associada.id}/consentimentos/${finalidade}/revogar`, {}, { preserveScroll: true, onFinish: () => setEnviando(null) });
+  };
+  return (
+    <Card data-contract="autorizacoes">
+      <CardHeader>
+        <CardTitle className="text-base">Autorizações</CardTitle>
+        <p className="text-sm text-muted-foreground">Dadas pela própria pessoa, pelo portal ou no cadastro. Ela muda de ideia quando quiser.</p>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {p.aceite_pendente && (
+          <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm" role="status">
+            Aceite pendente: a pessoa ainda não confirmou que quer fazer parte da associação. Mande o link do portal para ela confirmar.
+          </p>
+        )}
+        <ul className="divide-y divide-border">
+          {p.termos.map((t) => {
+            const sim = p.autorizacoes[t.finalidade] === true;
+            return (
+              <li key={t.finalidade} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-medium">{t.titulo}</p>
+                  <p className="text-xs text-muted-foreground">{t.texto}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={sim ? 'success' : 'neutral'}>{sim ? 'Autorizado' : 'Não autorizado'}</Badge>
+                  {sim && !t.obrigatorio && p.pode_editar && (
+                    <Button variant="outline" className="min-h-11" disabled={enviando !== null} onClick={() => retirar(t.finalidade)}>Retirar</Button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Paciente(props: Props) {
   const { associada: a } = props;
-  const [aba, setAba] = useState('geral');
-  const etapa = props.carteirinha?.etapa ?? 0;
+  const inicial = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('aba') : null;
+  const [aba, setAba] = useState<Aba>(ABAS.some((x) => x.value === inicial) ? (inicial as Aba) : 'dados');
   const sub = [
-    a.associacao.sigla ?? a.associacao.nome,
     [a.cidade, a.uf].filter(Boolean).join('/'),
     a.celular || null,
-    a.entrou_em ? `associada desde ${dataBR(a.entrou_em)}` : null,
+    a.entrou_em ? `associado desde ${dataBR(a.entrou_em)}` : null,
   ].filter(Boolean).join(' · ');
-  const abas = [
-    { value: 'geral', label: 'Visão geral' },
-    { value: 'caminho', label: `Caminho PcD (${etapa}/6)` },
-    { value: 'direitos', label: `Direitos (${props.direitos.length})` },
-    { value: 'documentos', label: 'Documentos' },
-  ];
+  const trocar = (v: Aba) => {
+    setAba(v);
+    if (typeof window !== 'undefined') window.history.replaceState(window.history.state, '', `${window.location.pathname}?aba=${v}`);
+  };
 
   return (
-    <AppShellV2>
-      <PageHeader
-        title={a.nome || 'Associada'}
-        subtitle={sub}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={a.situacao === 'ativa' ? 'success' : 'neutral'}>{a.situacao === 'ativa' ? 'Ativa' : 'Desligada'}</Badge>
-            <Badge variant={props.saude ? 'info' : 'neutral'}>{props.saude ? 'Saúde liberada' : 'Saúde fechada'}</Badge>
-            <Button variant="outline" onClick={() => router.visit('/associacoes/associadas')}>Associadas</Button>
+    <AppShellV2 breadcrumbItems={[{ label: 'Associados', href: '/associacoes/associadas' }, { label: a.nome || 'Associado' }]}>
+      {/* Contraste (U1-09 · WCAG 1.4.3): as abas inativas do SubNav e os selos `neutral` põem o texto
+          `muted-foreground` sobre o fundo `muted`. No tema claro isso dá 4,35:1 (#75736b sobre #f6f5f2),
+          abaixo de 4,5:1. A ficha escurece só o token de texto apagado no tema claro (oklch 0,55 → 0,50:
+          5,5:1 sobre `muted`, 6:1 sobre branco), sem mudar o tom; no escuro herda o token do tema (7,2:1). */}
+      <div data-screen-label="Associação · Ficha do associado" className="[--color-muted-foreground:oklch(0.50_0.012_90)] dark:[--color-muted-foreground:inherit]">
+        <div data-contract="cabecalho">
+          <PageHeader
+            title={a.nome || 'Associado'}
+            subtitle={sub}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={a.situacao === 'ativa' ? 'success' : 'neutral'}>{a.situacao === 'ativa' ? 'Ativo' : 'Desligado'}</Badge>
+                {props.aceite_pendente && <Badge variant="warning">Aceite pendente</Badge>}
+                {props.mensalidade && <MensalidadeBadge m={props.mensalidade} />}
+              </div>
+            }
+          />
+        </div>
+        <div className="flex flex-col gap-4 p-4">
+          {/* Switch in-page (sem trocar de tela): SubNav do DS. No celular, 3 × 2 e 44 px por aba. */}
+          <div data-contract="abas-ficha">
+            <SubNav
+              variant="segmented"
+              items={ABAS.map((x) => ({ value: x.value, label: x.label, testId: `aba-${x.value}` }))}
+              value={aba}
+              onChange={(v) => trocar(v as Aba)}
+              ariaLabel="Partes da ficha"
+              className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto [&_[role=tab]]:min-h-11 [&_[role=tab]]:justify-center"
+            />
           </div>
-        }
-      />
-      <div className="flex flex-col gap-6 p-6">
-        <div className="overflow-x-auto"><Segmented value={aba} onValueChange={setAba} options={abas} /></div>
-        {aba === 'geral' && <VisaoGeral p={props} />}
-        {aba === 'caminho' && <Caminho p={props} />}
-        {aba === 'direitos' && <Direitos p={props} />}
-        {aba === 'documentos' && (
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <Documentos p={props} />
-            <Autorizacoes p={props} />
+          <div role="tabpanel" aria-label={ABAS.find((x) => x.value === aba)?.label}>
+            {aba === 'dados' && <Dados p={props} />}
+            {aba === 'saude' && <Saude p={props} />}
+            {aba === 'direitos' && <Direitos p={props} />}
+            {aba === 'juridico' && <Juridico p={props} />}
+            {aba === 'documentos' && <Documentos p={props} />}
+            {aba === 'autorizacoes' && <Autorizacoes p={props} />}
           </div>
-        )}
+        </div>
       </div>
     </AppShellV2>
   );

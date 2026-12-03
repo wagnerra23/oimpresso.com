@@ -45,7 +45,9 @@ beforeEach(function () {
 
     $this->a = assocdAssociacao($this->b98, 'Associação A');
     $this->b = assocdAssociacao($this->b98, 'Associação B');
-    $this->diretoria = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t98);
+    $this->diretoria = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t98);
+    // Sem papel de rede (ADR 0469): quem vê todas as fichas da empresa da plataforma é o superadmin.
+    config(['constants.administrator_usernames' => $this->diretoria->username]);
     $this->repA = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t98);
     // SUPERADMIN: fixture do vínculo representante → associação A.
     Representante::withoutGlobalScopes()->create(['business_id' => $this->b98, 'associacao_id' => $this->a->id, 'user_id' => $this->repA->id]);
@@ -132,7 +134,8 @@ it('UC-ASSOCI-01 · cadastra com contato novo e grava os aceites marcados na ver
         'associacao_id' => $this->a->id,
         'entrou_em' => now()->toDateString(),
         'novo_contato' => ['nome' => 'Associada Nova', 'telefone' => $celular, 'cidade' => 'Tubarão'],
-        'consentimentos' => ['associada' => true, 'whatsapp' => true, 'visivel_rede' => false],
+        // `visivel_rede` no request é ignorado: a finalidade saiu da config (ADR 0469).
+        'consentimentos' => ['associada' => true, 'whatsapp' => true, 'visivel_rede' => true],
         'versao' => '999',
     ])->assertSessionHasNoErrors()->assertRedirect();
 
@@ -155,7 +158,7 @@ it('UC-ASSOCI-01 · cadastra com contato novo e grava os aceites marcados na ver
 it('UC-ASSOCI-02 · empresa 99 não vê nem cadastra associada da 98', function () {
     $contato98 = assocdContato($this->b98, $this->diretoria->id);
     $associada98 = assocdAssociada($this->b98, (int) $this->a->id, $contato98);
-    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t99);
+    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t99);
 
     assocdComo($this, $u99);
     $ids = array_column(assocdLista($this)['associadas'], 'id');
@@ -168,9 +171,8 @@ it('UC-ASSOCI-02 · empresa 99 não vê nem cadastra associada da 98', function 
     ])->assertSessionHasErrors(['associacao_id', 'contact_id']);
     $this->post('/associacoes/associadas/'.$associada98->id.'/desligar', ['desligada_em' => now()->toDateString()])->assertNotFound();
 
-    // Controle positivo: a diretoria da 98 vê a mesma associada (com o aceite visivel_rede, ADR 0464 D5).
-    app(Consentimentos::class)->conceder($associada98, Consentimentos::VISIVEL_REDE, 'cadastro');
-    assocdComo($this, $this->diretoria);
+    // Controle positivo: o representante da associação A, na 98, vê a mesma associada.
+    assocdComo($this, $this->repA);
     expect(array_column(assocdLista($this)['associadas'], 'id'))->toContain((int) $associada98->id);
 });
 
@@ -199,28 +201,30 @@ it('UC-ASSOCI-03 · representante vê e cadastra só na associação dele', func
     expect(Associada::query()->where('contact_id', $contato)->exists())->toBeTrue();
 });
 
-it('UC-ASSOCI-04 · celular sai mascarado; diretoria só vê a associada com o aceite visivel_rede', function () {
+it('UC-ASSOCI-04 · celular sai mascarado; na empresa da plataforma, quem não representa a associação não vê a linha (nem com aceite antigo de rede)', function () {
     $celular = '48912345678';
     $contato = assocdContato($this->b98, $this->diretoria->id, $celular);
     $associada = assocdAssociada($this->b98, (int) $this->a->id, $contato);
+    // Aceite `visivel_rede` gravado antes da ADR 0469: fica na tabela, mas não tem efeito.
+    // SUPERADMIN: fixture do aceite antigo.
+    ConsentimentoAssociada::withoutGlobalScopes()->create([
+        'business_id' => $this->b98, 'associada_id' => $associada->id, 'finalidade' => 'visivel_rede',
+        'versao' => '1', 'concedido_em' => now()->subMonth(), 'canal' => 'cadastro',
+    ]);
 
-    // ADR 0464 D5: sem o aceite, a diretoria (e o Admin, pelo Gate::before) não vê nem a linha.
+    // ADR 0469: a plataforma (o superadmin, o Admin pelo Gate::before) não vê a linha — só o agregado.
     assocdComo($this, $this->diretoria);
     expect(collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id))->toBeNull()
         ->and(json_encode(assocdLista($this)))->not->toContain($celular);
 
-    app(Consentimentos::class)->conceder($associada, Consentimentos::VISIVEL_REDE, 'cadastro');
+    // O representante da associação vê o nome, com o celular mascarado.
+    assocdComo($this, $this->repA);
     $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
     expect($linha)->not->toBeNull()
         ->and($linha['nome'])->not->toBe('')
         ->and($linha['celular'])->toBe('(48) 9****-**78')
+        ->and($linha['autorizacoes'])->not->toHaveKey('visivel_rede')
         ->and(json_encode(assocdLista($this)))->not->toContain($celular);
-
-    // O representante da associação vê o nome mesmo sem o aceite da rede.
-    app(Consentimentos::class)->revogar($associada, Consentimentos::VISIVEL_REDE);
-    assocdComo($this, $this->repA);
-    $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
-    expect($linha['nome'])->not->toBeNull()->and($linha['celular'])->toBe('(48) 9****-**78');
 
     expect(AssociadasController::mascarar('+55 (48) 99876-5432'))->toBe('(48) 9****-**32')
         ->and(AssociadasController::mascarar(''))->toBe('');
@@ -263,10 +267,11 @@ it('UC-ASSOCI-06 · desligar guarda situação e data; consentimento não se apa
 });
 
 it('UC-ASSOCI-07 · sem associacoes.editar não cadastra nem desliga, mas vê a lista', function () {
-    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE], $this->t98);
+    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->t98);
     $associada = assocdAssociada($this->b98, (int) $this->a->id, assocdContato($this->b98, $this->diretoria->id));
-    // Na federação, quem não representa a associação só vê a associada com aceite (ADR 0464 D5).
-    app(Consentimentos::class)->conceder($associada, Consentimentos::VISIVEL_REDE, 'cadastro');
+    // Na empresa da plataforma só o representante vê a associada (ADR 0469): o leitor representa a A.
+    // SUPERADMIN: fixture do vínculo.
+    Representante::withoutGlobalScopes()->create(['business_id' => $this->b98, 'associacao_id' => $this->a->id, 'user_id' => $leitor->id]);
 
     assocdComo($this, $leitor);
     expect(array_column(assocdLista($this)['associadas'], 'id'))->toContain((int) $associada->id);
@@ -290,7 +295,9 @@ it('UC-ASSOCI-08 · a lista mostra as autorizações por finalidade e quem edita
 
     assocdComo($this, $this->repA);
     $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
-    expect($linha['autorizacoes'])->toBe(['associada' => true, 'whatsapp' => true, 'visivel_rede' => false]);
+    // ADR 0469: `visivel_rede` não é mais finalidade; a lista só traz as que a config oferece.
+    // US-ASSOC-020: `dossie_saude` também é finalidade da config; sem aceite, vem false.
+    expect($linha['autorizacoes'])->toBe(['associada' => true, 'whatsapp' => true, 'dossie_saude' => false]);
 
     $this->post('/associacoes/associadas/'.$associada->id.'/consentimentos/whatsapp/revogar')->assertSessionHasNoErrors()->assertRedirect();
     expect($servico->vigente($associada, Consentimentos::WHATSAPP))->toBeFalse()
@@ -305,16 +312,16 @@ it('UC-ASSOCI-08 · a lista mostra as autorizações por finalidade e quem edita
 
     // Alcance D4: o representante de A não mexe na associada de B; a empresa 99 não alcança a 98.
     $this->post('/associacoes/associadas/'.$naB->id.'/consentimentos/whatsapp/revogar')->assertNotFound();
-    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t99);
+    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t99);
     assocdComo($this, $u99);
     $this->post('/associacoes/associadas/'.$naB->id.'/consentimentos/whatsapp/revogar')->assertNotFound();
     // Sem associacoes.editar: 403.
-    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE], $this->t98);
+    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->t98);
     assocdComo($this, $leitor);
     $this->post('/associacoes/associadas/'.$naB->id.'/consentimentos/whatsapp/revogar')->assertForbidden();
     expect($servico->vigente($naB, Consentimentos::WHATSAPP))->toBeTrue();
 
-    // Controle positivo: a diretoria da rede retira a da associação B.
+    // Controle positivo: o superadmin (suporte, na empresa da plataforma) retira a da associação B.
     assocdComo($this, $this->diretoria);
     $this->post('/associacoes/associadas/'.$naB->id.'/consentimentos/whatsapp/revogar')->assertSessionHasNoErrors();
     expect($servico->vigente($naB, Consentimentos::WHATSAPP))->toBeFalse();
@@ -350,10 +357,10 @@ it('UC-ASSOCI-09 · a tela gera e revoga o link + PIN da área da associada; a l
 
     // Alcance D4 e empresa: o representante de A não gera para B; a 99 não alcança a 98; sem editar, 403.
     $this->postJson('/associacoes/associadas/'.$naB->id.'/portal')->assertNotFound();
-    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t99);
+    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->t99);
     assocdComo($this, $u99);
     $this->postJson('/associacoes/associadas/'.$associada->id.'/portal')->assertNotFound();
-    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE], $this->t98);
+    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->t98);
     assocdComo($this, $leitor);
     $this->postJson('/associacoes/associadas/'.$associada->id.'/portal')->assertForbidden();
     $this->deleteJson('/associacoes/associadas/'.$associada->id.'/portal')->assertForbidden();
@@ -364,4 +371,21 @@ it('UC-ASSOCI-09 · a tela gera e revoga o link + PIN da área da associada; a l
     $linha = collect(assocdLista($this)['associadas'])->firstWhere('id', (int) $associada->id);
     expect($linha['area_ate'])->toBeNull()
         ->and(PortalAssociada::withoutGlobalScopes()->where('associada_id', $associada->id)->count())->toBe(2);
+});
+
+it('ADR 0469 · dossiê do paciente na empresa da plataforma: só o representante abre; o aceite antigo de rede não abre nada', function () {
+    $associada = assocdAssociada($this->b98, (int) $this->a->id, assocdContato($this->b98, $this->diretoria->id));
+    // SUPERADMIN: fixture do aceite antigo `visivel_rede` (gravado antes da ADR 0469).
+    ConsentimentoAssociada::withoutGlobalScopes()->create([
+        'business_id' => $this->b98, 'associada_id' => $associada->id, 'finalidade' => 'visivel_rede',
+        'versao' => '1', 'concedido_em' => now()->subMonth(), 'canal' => 'cadastro',
+    ]);
+
+    // A plataforma (superadmin) não abre o nome: 403, nunca erro.
+    assocdComo($this, $this->diretoria);
+    $this->get('/associacoes/associadas/'.$associada->id.'/dossie')->assertForbidden();
+
+    // Quem representa a associação abre.
+    assocdComo($this, $this->repA);
+    $this->get('/associacoes/associadas/'.$associada->id.'/dossie')->assertOk();
 });

@@ -26,6 +26,8 @@ uma empresa para outra **por ordem dele**, em pacote HL7 FHIR R4 — nunca por c
 - **Próximo passo:** US-NP-003 — `Encounter`, questionários, `Condition`, documentos, PDF legível e o
   botão na tela do portal.
 
+- **Compartilhamento por profissional (PR C4 · ADR 0474 · US-NP-011):** o paciente convida o profissional (link único), autoriza com 4 permissões e revoga na hora; a clínica lê na hora pelo `LeituraCompartilhada` (emenda à 0459 D3: leitura autorizada, sem cópia) e escreve no plano só o fato do atendimento.
+
 ## Pendências anotadas [a conferir]
 
 - Cifragem do JSON em repouso (D2): decisão adiada para o PR que cria `np_recebimentos`/`np_recursos_fhir`;

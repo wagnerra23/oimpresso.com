@@ -22,6 +22,7 @@ Prontuário psicológico com sigilo em dois níveis: um registro privado que só
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
 - **Código:** `Modules/Psicologia` (pacote `psicologia_module`, desligado por padrão; menu no grupo SAÚDE) com perfil CRP, registro privado cifrado por empresa, autorização entre psicólogos, evolução publicada para a equipe, exportação e log de acesso (US-PSI-001, 002, 003). Telas `/psicologia` e `/psicologia/planos/{id}`. Próximo: escalas (US-PSI-004) e documentos da Res. CFP 06/2019 (US-PSI-005).
 - **Roadmap:** lote 3, fase 1. Depende de: LinhaCuidado.
+- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** na associação com linha de cuidado, só escreve o psicólogo da equipe com CRP conferido na consulta pública (`PsicologiaAcesso::podeEscrever`). O registro privado segue ilegível para Admin e superadmin, também pelo seletor de empresa e pelo convite de profissional (C3-06).
 
 ## Critério de pronto do MVP
 

@@ -4,7 +4,7 @@ irmaos: Painel.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 ---
 
 # Casos de Uso & Aceite — Associacoes/Painel
@@ -15,7 +15,7 @@ last_run: "2026-12-02"
 ---
 
 ## UC-PAINEL-00 · Chego na tela pelo menu, sem digitar URL
-- **Persona:** diretoria da rede ou representante de associação — abre o sistema e acha o painel no menu.
+- **Persona:** equipe da associação, representante, ou a plataforma (superadmin, item "Painel da plataforma") — abre o sistema e acha o painel no menu.
 - **Aceite:** Dado usuário com `associacoes.access` e empresa com o pacote · Quando abre o sistema ·
   Então o dropdown "Associações" tem o item "Painel", que leva a `/associacoes` (rota `associacoes.painel`).
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php` — `UC-PAINEL-00` (lê o código do menu, não o menu renderizado; o resto é smoke).
@@ -24,19 +24,20 @@ last_run: "2026-12-02"
 
 ---
 
-## UC-PAINEL-01 · A diretoria vê a rede da empresa dela, nunca a de outra empresa
-- **Persona:** diretoria da Uniafibro-SC (`associacoes.rede`, ADR 0451 D4).
-- **Aceite:** Dado associações e associadas na empresa 98 e na 99 · Quando a diretoria da 98 abre o painel ·
+## UC-PAINEL-01 · A equipe da associação vê os números da empresa dela, nunca os de outra empresa
+- **Persona:** quem tem `associacoes.access` na empresa de uma associação (ADR 0464 D1 · ADR 0469 D4).
+- **Aceite:** Dado associações e associadas na empresa 98 e na 99 · Quando o usuário da 98 abre o painel ·
   Então vê as associações da 98 com o total de associadas ativas certo, e nenhum número ou nome da 99;
-  as linhas por associação só carregam id, nome, cidade e total (nenhum dado pessoal, D5).
+  as linhas por associação só carregam id, nome, cidade, plano, vínculo, totais, módulos e pendências
+  (nenhum dado pessoal, D5); não há lista de nomes "da rede".
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php` — `UC-PAINEL-01` (lê as props deferidas pelo partial reload).
 - **Regressão que defende:** contagem sem escopo de empresa vazando a rede de outro cliente (ADR 0093).
-- **Status: 🧪** — passou na lane `verticais-pest` (MySQL), run 43764702981, 2026-11-15 (revalidado depois da troca de layout por Grid e Inline).
+- **Status: 🧪** — reescrito no lote T2 (ADR 0469); veredito vem da lane `verticais-pest` do PR.
 
 ---
 
 ## UC-PAINEL-02 · O representante vê só os números da associação dele
-- **Persona:** representante de uma associação (`associacoes.access` sem `associacoes.rede`, D4).
+- **Persona:** representante de uma associação na empresa da plataforma (`associacoes.access`, sem ser superadmin, D4 · ADR 0469).
 - **Aceite:** Dado duas associações na mesma empresa e o usuário representante só de uma ·
   Quando abre o painel · Então associações = 1, cidades = 1, associadas ativas = só as ativas da dele
   (desligada não conta), e as pendências são todas da associação dele.
@@ -47,7 +48,7 @@ last_run: "2026-12-02"
 ---
 
 ## UC-PAINEL-03 · Diretoria mudou: no prazo, e atrasada depois de 30 dias
-- **Persona:** diretoria da rede acompanhando a ata nova (ADR 0451 D7).
+- **Persona:** a associação (ou a plataforma) acompanhando a ata nova (ADR 0451 D7).
 - **Aceite:** Dado mudança de diretoria avisada sem ata nova · Quando passaram até 30 dias
   (`associacoes.prazo_ata_diretoria_dias`) · Então a pendência está **no prazo**; com 31 dias, **atrasada**.
   Ata da diretoria enviada depois da mudança resolve a pendência. Atrasada avisa, não bloqueia.
@@ -58,7 +59,7 @@ last_run: "2026-12-02"
 ---
 
 ## UC-PAINEL-04 · Pendências de documento: estatuto, ata e certidão vencida
-- **Persona:** diretoria da rede.
+- **Persona:** a associação (ou a plataforma).
 - **Aceite:** Dado associação sem estatuto (o único foi removido), sem ata e com certidão vencida ontem ·
   Então aparecem as três pendências; associação com estatuto, ata e certidão válida não aparece;
   associação desligada não aparece; alcance vazio não devolve nada; pedir pela outra empresa não devolve nada.
@@ -82,35 +83,46 @@ last_run: "2026-12-02"
 
 ---
 
-## UC-PAINEL-06 · A rede vê o número da associação que aderiu, nunca a linha
-- **Persona:** diretoria da rede, depois que cada associação passou a ser uma empresa (ADR 0464 D1/D4).
-- **Aceite:** Dado uma associação que aderiu, com associadas e planos de cuidado na empresa dela · Quando a
-  diretoria abre o painel · Então a linha da associação traz o total de associadas ativas e de planos ativos
-  (plano concluído não conta) e só as chaves `id, nome, cidade, vinculada, ativas, planosAtivos`; nenhum
-  nome nem celular. A empresa da associação não enxerga a ficha da federação.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaRedeContratoTest.php` — `UC-PAINEL-06`.
-- **Regressão que defende:** a rede lendo linha (pessoa ou plano) de outra empresa.
+## UC-PAINEL-06 · Só o superadmin vê o agregado por associação, sem nome de pessoa
+- **Persona:** a plataforma (superadmin fora da empresa de uma associação), operadora LGPD de cada associação (ADR 0469 D2).
+- **Aceite:** Dado uma associação vinculada, com associadas e planos de cuidado na empresa dela · Quando o
+  superadmin abre `/associacoes` · Então é levado ao `/associacoes/plataforma`, e a linha da associação traz
+  associadas ativas, planos ativos (plano concluído não conta), plano associacao/premium, módulos ligados na
+  assinatura e pendências; o serviço devolve só as chaves `id, nome, cidade, plano, vinculada, ativas,
+  planosAtivos, modulos`; nenhum nome, celular ou título de plano, e não existe a prop `associadasVisiveis`.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php` — `UC-PAINEL-06`.
+- **Regressão que defende:** a plataforma lendo linha (pessoa ou plano) de outra empresa.
 - **Status: 🧪**
 
 ---
 
-## UC-PAINEL-07 · Nome só de quem aceitou aparecer para a rede
-- **Persona:** diretoria da rede (ADR 0464 D4, ADR 0451 D5).
-- **Aceite:** Dado duas associadas na empresa da associação, uma com `visivel_rede` vigente · Então o painel da
-  diretoria mostra só ela, com celular mascarado; revogado o aceite, some. A equipe da associação não recebe
-  essa lista (é visão de rede).
-- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaRedeContratoTest.php` — `UC-PAINEL-07`.
-- **Regressão que defende:** nome de associada sem aceite chegando à federação.
+## UC-PAINEL-07 · Usuário de associação, mesmo o Admin dela, não vê o painel da plataforma nem outra associação
+- **Persona:** Admin da empresa de uma associação (o `Gate::before` dá tudo, menos `superadmin`).
+- **Aceite:** Dado a empresa 99 vinculada a uma ficha da plataforma (98) · Quando o Admin da 99 abre
+  `/associacoes/plataforma` ou `/associacoes/empresas` · Então 403; o painel dele (`/associacoes`) traz só a
+  ficha da própria empresa, nunca as fichas da plataforma.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php` — `UC-PAINEL-07`.
+- **Regressão que defende:** um papel de "rede" voltando por permissão de empresa (ADR 0469 D1/D4).
 - **Status: 🧪**
 
 ---
 
-## UC-PAINEL-08 · O agregado nunca alcança dado clínico
-- **Aceite:** O `AgregadoDaRede` (único leitor entre empresas) só lê as tabelas da lista dele
-  (`assoc_associacoes`, `assoc_associadas`, `assoc_consentimentos`, `contacts`, `lc_planos`), não importa
-  Model de módulo clínico, de Direitos, do Juridico nem do NucleoPaciente, e do plano só conta.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaRedeContratoTest.php` — `UC-PAINEL-08` (lê o código do serviço).
-- **Regressão que defende:** alguém "só acrescentar um número" lendo prontuário de outra empresa.
+## UC-PAINEL-08 · O agregado nunca alcança dado clínico nem nome de pessoa
+- **Aceite:** O `AgregadoDaPlataforma` (único leitor entre empresas) só lê as tabelas da lista dele
+  (`assoc_associacoes`, `assoc_associadas`, `lc_planos`) — `contacts` e `assoc_consentimentos` saíram —,
+  não importa Model de módulo clínico, de Direitos, do Juridico nem do NucleoPaciente, e do plano só conta.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php` — `UC-PAINEL-08` (lê o código do serviço).
+- **Regressão que defende:** alguém "só acrescentar um número" lendo prontuário ou nome de outra empresa.
+- **Status: 🧪**
+
+---
+
+## UC-PAINEL-09 · A plataforma abrindo dado clínico dentro da associação fica marcada no registro
+- **Aceite:** Dado o superadmin (cadastrado na empresa da plataforma) em suporte dentro da empresa de uma
+  associação · Quando um registro de acesso clínico é gravado (LinhaCuidado, Medicina, Psicologia) · Então a
+  linha leva `suporte_plataforma: true`; para a equipe da própria associação, nada muda (ADR 0469 D3).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php` — `UC-PAINEL-09`.
+- **Regressão que defende:** acesso de suporte indistinguível do acesso da equipe no registro.
 - **Status: 🧪**
 
 ---
@@ -121,6 +133,9 @@ last_run: "2026-12-02"
 - **[BACKLOG]** Unificar a regra de pendência com o Service da onda 3 (tela de associações).
 
 ## Trilha do tempo
+- 2026-12-03 · [CC] avaliação pós-deploy do #11864: coluna Plano ganha pl-4 — o traço de Planos ativos (à direita) encostava no de Plano. Nenhum UC muda.
+- 2026-12-03 · [CC] avaliação pós-deploy: coluna Plano com respiro (pr-4) e traço dos vazios sempre em cinza, igual a Módulos ligados. Nenhum UC muda.
+- 2026-12-02 · [CC] lote T2 (ADR 0469, sem papel de rede): UC-PAINEL-06..08 reescritos para a plataforma (só superadmin, sem nome); UC-PAINEL-07 passa a ser o Admin da associação sem acesso; UC-PAINEL-09 novo (marca no registro de acesso); teste renomeado para `AgregadoDaPlataformaContratoTest`.
 - 2026-12-02 · [CC] lote T1 (ADR 0464): associadas e planos vêm do `AgregadoDaRede`; UC-PAINEL-06..08; UC-PAINEL-01 passa a conferir as chaves novas da linha.
 - 2026-12-01 · [CC] lote A2: US-ASSOC-004 fechada; UC-PAINEL-05 revalidado na lane `verticais-pest`.
 - 2026-11-13 · [CC] UCs 00–04 escritos da ADR 0451 (D4, D5, D7) e da US-ASSOC-004; teste de contrato 98×99.

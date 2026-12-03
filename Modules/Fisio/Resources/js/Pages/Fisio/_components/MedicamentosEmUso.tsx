@@ -1,14 +1,16 @@
 // Medicamentos em uso, estruturados (US-FISIO-063, parte 2). Protótipo: ExamesReceitas.dc.html (bloco 5).
-// Casos: memory/requisitos/Fisio/_telas/exames-e-receitas.casos.md (UC-FER-08..11).
+// Casos: memory/requisitos/Fisio/_telas/exames-e-receitas.casos.md (UC-FER-08..11, UC-FER-25).
 // O texto livre "Medicamentos em uso" da avaliação continua como está; esta lista é o que está em uso
 // agora. O sistema não confere interação, dose nem contraindicação (ADR 0437 §5): guarda o que foi digitado.
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { MoreHorizontal, Plus } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { mandar } from './salvarSecao';
+import { semNulo } from './semNulo';
 
 export interface Medicamento {
   id: number;
@@ -21,6 +23,8 @@ export interface Medicamento {
   origem: 'manual' | 'transcricao';
   documento_id: number | null;
   conferido_por: string | null;
+  /** Alguém da clínica conferiu (confirmed_by preenchido), mesmo que o nome não venha. */
+  conferido?: boolean;
 }
 
 const data = (iso: string | null) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR') : '—');
@@ -29,6 +33,13 @@ const hoje = () => new Date().toLocaleDateString('sv-SE');
 const origemReceita = (m: Medicamento, receitas: Record<number, string | null>) => {
   const dia = m.documento_id != null ? receitas[m.documento_id] : null;
   return dia ? `Receita de ${data(dia.slice(0, 10))}` : 'Da receita';
+};
+/** Origem na tabela (UC-FER-25): conferido por alguém da clínica, ou lançado sem conferência. */
+const origemRotulo = (m: Medicamento, receitas: Record<number, string | null>) => {
+  const conferido = m.conferido ?? m.conferido_por != null;
+  if (!conferido) return 'Lançado pela clínica/paciente (não conferido)';
+  const quem = m.conferido_por ? ` por ${m.conferido_por}` : '';
+  return m.origem === 'transcricao' ? `${origemReceita(m, receitas)} · Conferido${quem}` : `Conferido${quem}`;
 };
 
 function Novo({ pacienteId, onPronto }: { pacienteId: number; onPronto: () => void }) {
@@ -79,12 +90,12 @@ function Linha({ m, podeEditar, receitas }: { m: Medicamento; podeEditar: boolea
   return (
     <tr className="border-t border-border align-top" data-contract="fisio-medicamento">
       <td className="py-2 pr-2 font-medium">{m.nome}{!m.em_uso && <Badge variant="outline" className="ml-2">Encerrado</Badge>}</td>
-      <td className="py-2 pr-2">{m.dose || '—'}</td>
-      <td className="py-2 pr-2">{m.frequencia || '—'}</td>
+      <td className="py-2 pr-2">{semNulo(m.dose) || '—'}</td>
+      <td className="py-2 pr-2">{semNulo(m.frequencia) || '—'}</td>
       <td className="py-2 pr-2">{data(m.desde)}</td>
       <td className="py-2 pr-2">{data(m.ate)}</td>
       <td className="py-2 pr-2 text-muted-foreground">
-        {m.origem === 'transcricao' ? `${origemReceita(m, receitas)}, conferido${m.conferido_por ? ` por ${m.conferido_por}` : ''}` : 'Digitado'}
+        {origemRotulo(m, receitas)}
       </td>
       <td className="py-2">
         {podeEditar && (tirando ? (
@@ -97,10 +108,18 @@ function Linha({ m, podeEditar, receitas }: { m: Medicamento; podeEditar: boolea
             </div>
           </div>
         ) : (
-          <div className="flex gap-1">
-            {m.em_uso && <Button size="sm" variant="outline" onClick={() => void encerrar()}>Encerrar hoje</Button>}
-            <Button size="sm" variant="ghost" onClick={() => setTirando(true)}>Tirar da lista</Button>
-          </div>
+          // Ações num menu "⋯" por linha (UC-FER-25): repetidas em toda linha, poluíam a tabela.
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label={`Ações de ${m.nome}`} data-contract="fisio-medicamento-acoes">
+                <MoreHorizontal className="size-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {m.em_uso && <DropdownMenuItem onSelect={() => void encerrar()}>Encerrar hoje</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => setTirando(true)}>Tirar da lista…</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ))}
         {erro && <p className="text-xs text-destructive">{erro}</p>}
       </td>

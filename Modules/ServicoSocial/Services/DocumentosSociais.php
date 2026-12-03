@@ -89,7 +89,7 @@ class DocumentosSociais
 
     private function exigirAssistenteSocial(Plano $plano, Authenticatable $user): void
     {
-        abort_unless($this->acesso->ehAssistenteSocialDoCaso($plano, $user), 403, 'Só o assistente social do caso, com perfil CRESS ativo.');
+        abort_unless($this->acesso->podeEscreverNoCaso($plano, $user), 403, 'Só o assistente social do caso, com perfil CRESS ativo e o CRESS conferido.');
     }
 
     /** @param array<string, mixed> $campos @return array<string, string> */

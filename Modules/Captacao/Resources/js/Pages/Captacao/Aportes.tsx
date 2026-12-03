@@ -14,7 +14,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import { PageHeader } from '@/Components/PageHeader';
+import CaptacaoHeader from './_components/CaptacaoHeader';
+import { trilhaCaptacao } from './_components/trilhaCaptacao';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
@@ -363,7 +364,8 @@ export default function Aportes({ filtros, pode_editar, naturezas, projetos, fon
   return (
     <div data-screen-label="Captação · Aportes">
       <div data-contract="cabecalho">
-        <PageHeader
+        <CaptacaoHeader
+          active="aportes"
           title="Aportes"
           subtitle="O que já entrou em cada projeto (dinheiro, bens, serviços e horas de voluntário) contra o valor aprovado"
           actions={pode_editar && !semProjeto ? <Button onClick={() => setLancando(true)}><Plus className="size-4" aria-hidden="true" /> Lançar aporte</Button> : undefined}
@@ -417,4 +419,4 @@ export default function Aportes({ filtros, pode_editar, naturezas, projetos, fon
   );
 }
 
-Aportes.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+Aportes.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaCaptacao('Aportes')}>{page}</AppShellV2>;

@@ -36,6 +36,7 @@ O que falta:
 - **Decisão de [W]:** renovar pacote pela venda do núcleo (US-FISIO-022, mexe em valor), planos do Fisio no Superadmin (US-FISIO-025).
 - **Bloqueado fora do Fisio:** lote do Receita Saúde sem o layout oficial (US-FISIO-024); NFS-e sem IBS/CBS, tela de venda sem contato e produto pré-preenchidos, e mensalidade do RecurringBilling que não vira título no Financeiro (lacunas do núcleo no SPEC).
 - **Etapas não iniciadas:** câmera no aparelho ([F2](etapas/03-f2-camera.md)), IA de documentação e mais questionários ([F4](etapas/05-f4-ia-questionarios.md)) e lançamento com piloto ([etapa 06](etapas/06-lancamento.md)).
+- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** na empresa com a linha de cuidado (associação), gravar no prontuário exige o CREFITO conferido na consulta pública (`RegistrosController::store`); clínica sem a linha de cuidado não muda (US-FISIO-005). Laudo BPS, programas e medicamentos ainda seguem o CREFITO do perfil (próximo lote).
 
 ## Portas canônicas
 

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela diz quanto ainda há de cada lote e quando vence; saldo diferente da Blade, ou estoque de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-10-07"
+last_run: "2026-12-02"
 ---
 
 # Casos de Uso & Aceite — Validade de estoque

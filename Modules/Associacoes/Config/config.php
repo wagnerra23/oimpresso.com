@@ -18,8 +18,9 @@ return [
     'consentimento_versoes' => [
         'associada' => '1',
         'whatsapp' => '1',
-        'visivel_rede' => '1',
         'dossie_saude' => '1',
+        // `visivel_rede` saiu na ADR 0469 (sem papel de rede). Os aceites gravados continuam na
+        // tabela como prova; a finalidade só deixou de ser pedida e de ter efeito.
     ],
 
     // Texto que a associada lê antes de aceitar (onda 4, US-ASSOC-003). Linguagem simples, uma
@@ -33,11 +34,6 @@ return [
         'whatsapp' => [
             'titulo' => 'Receber mensagens no WhatsApp',
             'texto' => 'A associação pode mandar avisos e convites pelo WhatsApp no seu celular. Você pode pedir para parar a qualquer momento.',
-            'obrigatorio' => false,
-        ],
-        'visivel_rede' => [
-            'titulo' => 'Aparecer para a diretoria da rede',
-            'texto' => 'Seu nome pode ser visto pela diretoria da rede de associações, além da sua associação. Sem este aceite, a diretoria só sabe que existe uma associada na sua cidade; o nome fica com a sua associação.',
             'obrigatorio' => false,
         ],
         // US-ASSOC-020: acesso em duas camadas do dossiê do paciente (decisão [W] 2026-12-02).
@@ -59,5 +55,15 @@ return [
         // Literal, sem env(): o Larastan recusa env() fora de config/ da raiz
         // (noEnvCallsOutsideOfConfig), e o endereço é decisão fixa da D6, não de ambiente.
         'url_base' => 'https://vivafibro.com.br',
+    ],
+
+    // C2 (US-ASSOC-027): avisos ao associado pelo WhatsApp (prazos do Direitos, consultas e etapas
+    // do laudo), só com o aceite `whatsapp` dele. DESLIGADO por padrão: ligar manda mensagem a
+    // pessoas reais pelo Modules/Whatsapp. Literal, sem env() (Larastan noEnvCallsOutsideOfConfig):
+    // liga-se por decisão [W], trocando aqui.
+    'avisos' => [
+        'ligado' => false,
+        // Prazo de recurso que acaba em até N dias entra no aviso do dia.
+        'dias_prazo' => 5,
     ],
 ];

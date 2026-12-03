@@ -3,7 +3,7 @@ id: requisitos-associacoes-briefing
 module: Associacoes
 status: em-construcao
 status_nota: "ADR 0451 proposta em 2026-11-13; onda 2 = esqueleto + camada de dados (US-ASSOC-001), sem rota de negócio nem tela."
-updated_at: "2026-12-02"
+updated_at: "2026-12-03"
 ---
 
 # BRIEFING — Associações
@@ -13,11 +13,18 @@ updated_at: "2026-12-02"
 Cadastro de uma rede de associações: as associações-membro e os documentos delas, as associadas
 com consentimento LGPD por finalidade e a visão consolidada da rede. A primeira rede é a
 Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md)
-(lote T1, 2026-12-02) **cada associação é uma empresa** no oimpresso e a federação é outra empresa,
-que vê só o agregado.
+(lote T1, 2026-12-02) **cada associação é uma empresa** no oimpresso. Desde a
+[ADR 0469](../../decisions/0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464.md)
+(lote T2, mesmo dia) **não existe papel de rede**: só a plataforma (superadmin) vê o agregado.
 
 ## Estado
 
+- **PR U1 (ADR 0475, US-ASSOC-028, 2026-12-03):** a empresa de associação (flag `espaco_associacao` no
+  pacote) vê só o **espaço da associação** — Início, Associados, Saúde, Direitos, Jurídico, Captação, Documentos
+  e Financeiro; Vendas, Fiscal, Estoque e Produção não aparecem nem abrem pelo endereço. Início em
+  `/associacoes/inicio` (5 blocos que levam à lista filtrada + 4 primeiros passos que marcam sozinhos),
+  importar associados de planilha ou do WhatsApp com prévia, e a ficha única do associado (6 abas) aberta por
+  Associados, Pacientes e Linha de cuidado. Linguagem neutra ("Associados"), celular primeiro (390 px, 44 px).
 - **Decisão:** [ADR 0451](../../decisions/0451-associacoes-rede-uniafibro-area-de-membros.md), D1–D7.
 - **Código:** `Modules/Associacoes` com instalação 1-clique, pacote `associacoes_module` (desligado
   por padrão) e as tabelas `assoc_*` (US-ASSOC-001). Tela `/associacoes/lista` com a lista, a ficha, os
@@ -36,21 +43,37 @@ que vê só o agregado.
   `visivel_rede`, nada clínico); `associacoes.rede` só vale na federação, e lá a diretoria (e o Admin)
   não vê associada sem aceite. Teste de isolamento de todo Model dos 11 módulos da linha (98 × 99).
   Demonstração: `php artisan associacoes:demo-rede --aplicar` (recusa em produção).
-- **Pendente do T1:** contrato de operador LGPD na adesão; seletor de empresa para quem atende duas
+- **Lote T2 (ADR 0469, US-ASSOC-026):** sem papel de rede. Saíram `associacoes.rede`, a adesão por
+  código e o aceite `visivel_rede` (os aceites gravados ficam na tabela). O "Painel da plataforma"
+  (`/associacoes/plataforma`, só superadmin) mostra por associação associados, planos ativos, módulos
+  ligados, pendências e plano associacao/premium, sem nome de pessoa e sem dado clínico, pelo
+  `AgregadoDaPlataforma`. Detalhe só entrando na empresa da associação (Modo Suporte); o registro de
+  acesso do LinhaCuidado/Medicina/Psicologia marca `suporte_plataforma`. Sidebar: o grupo de key
+  `rede` aparece como ASSOCIAÇÃO. A demonstração cria plataforma + 2 associações.
+- **PR C2 · Associado (US-ASSOC-027):** a área do associado (`/associacoes/m/{token}`, a mesma da US-ASSOC-005)
+  ganha carteirinha digital com QR conferível (`/associacoes/carteirinha/{codigo}`), o laudo nas 6 etapas
+  e a situação do laudo da equipe (sem texto nem nota privada), o guia de direitos do Modules/Direitos e os
+  documentos; autorizações dadas e retiradas pelo próprio associado valem na hora; avisos por WhatsApp só
+  com aceite, pelo Modules/Whatsapp, **desligados por padrão** (`associacoes.avisos.ligado`). Passo do
+  app da Play no [RUNBOOK do portal](RUNBOOK-portal-associado.md).
+- **Pendente do T1:** contrato de operador LGPD (agora entre a plataforma e cada associação); seletor de empresa para quem atende duas
   associações (roadmap do plano VivaFibro).
+
+- **Meus profissionais (PR C4 · ADR 0474 · US-ASSOC-029):** na área do associado, ele convida o profissional que cuida dele (link único por WhatsApp ou e-mail), escolhe as 4 permissões de cada um, muda e revoga na hora e vê quem abriu o quê. A ficha da associação vê só o fato do que o profissional escreveu no plano.
 
 ## O que depende de [W]
 
+- C2: incluir `/associacoes/m/` e `/associacoes/carteirinha/` no intent-filter do app da Play (repositório `oimpresso-app`) e publicar; ligar `associacoes.avisos.ligado` quando quiser que os avisos saiam.
 - Criar a empresa da Uniafibro-SC no superadmin (pode ser sem CNPJ enquanto o registro não sai) e
   ligar o pacote para ela.
 
 ## Regras que não mudam
 
-- Tudo com `business_id` e escopo global (ADR 0093). Entre empresas, só o `AgregadoDaRede` lê (ADR 0464 D4).
+- Tudo com `business_id` e escopo global (ADR 0093). Entre empresas, só o `AgregadoDaPlataforma` lê, só para o superadmin (ADR 0464 D4 · ADR 0469).
 - Associada sem CPF e sem dado clínico; dado pessoal nunca em log, commit ou PR.
 - Consentimento e documento não se apagam.
 - **Decisões de [W] em 2026-12-02 (valem para toda sessão):**
-  - Cada associação é uma empresa própria e vê só os seus associados; a rede vê só agregado, por adesão.
+  - Cada associação é uma empresa própria e vê só os seus associados. Não existe papel de rede (16h53): só a plataforma vê o agregado, sem nome nem dado clínico; detalhe só entrando na empresa, com registro.
   - Dossiê, Biblioteca de leis e Mapeamento são da administração do sistema (superadmin). A associação **Premium** abre só o próprio dossiê; a aba Interno é só do administrador.
   - A Biblioteca de leis é uma só (central) e alimenta o dossiê de toda associação e o /direitos/leis.
   - Preços: Associação R$ 79/139/219 e Premium R$ 199/279/399 por faixa de até 50/200/500 associados ativos; 30 dias grátis; anual = 10 meses; sem fidelidade; acima de 500 ou rede, sob consulta. Quem vende é a WR Sistemas.

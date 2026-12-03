@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: a ficha é o prontuário legal (Res. COFFITO 414/2012, guarda de 20 anos pela Lei 13.787/2018) e o editor do programa que o paciente executa sozinho em casa. Editar evolução assinada, apagar paciente ou prescrever contra uma contraindicação sem aviso são falhas legais e clínicas.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioProntuarioTest, FisioProgramaEditorTest, FisioPacienteCrudTest, FisioMultiTenantTest e FisioWhatsappJobTest."
 related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-081, US-FISIO-082, US-FISIO-083, US-FISIO-085, US-FISIO-086, US-FISIO-087, US-FISIO-088, US-FISIO-089, US-FISIO-090]
 ---
@@ -476,3 +476,4 @@ related_us: [US-FISIO-009, US-FISIO-061, US-FISIO-073, US-FISIO-080, US-FISIO-08
 - 2026-12-01 · Onda 2, lote E2 (US-FISIO-073) — abas Evolução e Programa no padrão premium do protótipo (`Evolucao.dc.html`, `Prescricao.dc.html`): coluna do paciente à direita (UC-FPS-46), grade "Sessões em casa" (UC-FPS-47), caso clínico + objetivos à esquerda do programa e "Enviar ao paciente" no cabeçalho (UC-FPS-48). UC-FPS-02, 06..10, 21 e 42 revalidados sem mudança de regra; o perfil clínico segue visível em todas as abas (na coluna; na aba Programa, à esquerda).
 - 2026-12-01 · Onda 1, lote B (US-FISIO-011) — aba Avaliação: pedir questionário ao paciente pelo link (UC-FPS-43..44), resumo do último resultado e origem da resposta (UC-FPS-45), link para o catálogo `/fisio/questionarios`. UC-FPS-13..16 revalidados sem mudança de regra.
 - 2026-12-01 · Lote 6 da linha de cuidado da fibromialgia (ADR 0461; US-FISIO-080..083) — kit de avaliação com gráfico T0/T4/T12 na aba Avaliação (UC-FPS-49..50), avaliação com prognóstico e CIF do Brief ICF Core Set de dor generalizada e seção do fisio no laudo conjunto (UC-FPS-51..52), progressão pela regra de dor aprovada pelo fisio na aba Programa (UC-FPS-53..54) e guarda da Res. 619/2025 (UC-FPS-55). Os UCs anteriores não mudam: a avaliação continua com os 6 campos da Res. 414 e as abas mantêm os contratos.
+- 2026-12-02 · Lote N3 da ADR 0466 — link "Dossiê" para /linha-cuidado/pacientes/{id}, só quando o LinhaCuidado está liberado (prop `dossie`). Só navegação: UCs revalidados sem mudança de regra.

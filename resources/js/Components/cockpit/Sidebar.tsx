@@ -7,7 +7,7 @@
 //         SidebarTabs removidos — conv switcher migrou pra Pages/Copiloto/Chat.tsx.
 
 import { useEffect, useRef, useState } from 'react';
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
   ArrowRightLeft, Banknote, BarChart3, Bell, BookOpen, Bot, Box, Calculator, Calendar,
   Check, ChevronDown, ChevronRight, ChevronUp, ClipboardList, Clock, CreditCard,
@@ -134,6 +134,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   pacientes: ContactRound,
   'linha de cuidado': Route,
   fisio: PersonStanding,
+  fisioterapia: PersonStanding,
   'equipe clínica': UsersRound,
   medicina: Stethoscope,
   psicologia: Brain,
@@ -142,7 +143,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   'terapia ocupacional': Hand,
   'serviço social': HandHeart, 'servico social': HandHeart,
   'ficha técnica (apoio acr 2016)': FileText,
-  'associações': HeartHandshake, associacoes: HeartHandshake,
+  'associações': HeartHandshake, associacoes: HeartHandshake, 'associação': HeartHandshake, associacao: HeartHandshake,
   associadas: Users,
   painel: LayoutDashboard,
   'captação': PiggyBank, captacao: PiggyBank,
@@ -153,6 +154,11 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   'prestação de contas': CircleDollarSign,
   direitos: Scale,
   'jurídico': Gavel, juridico: Gavel,
+  // Espaço da associação (ADR 0475 · U1): menu próprio da empresa de associação.
+  inicio: Home,
+  associados: Users,
+  'saúde': HeartPulse, saude: HeartPulse,
+  documentos: FolderOpen,
 };
 
 /** Ícone de SUB-TELA (thread 14): o nome vem do dado (`ghost.icon`), no vocabulário do
@@ -184,6 +190,7 @@ function findMenuIcon(label: string): LucideIcon {
 const GROUP_ICON_MAP: Record<string, LucideIcon> = {
   cadastro:  BookOpen,      // cadastros/dados base
   comercial: ShoppingCart,  // vendas
+  espaco:    HeartHandshake, // espaço da associação (ADR 0475)
   saude:     HeartPulse,    // clínica/cuidado (ADR 0462)
   rede:      Network,       // associações/captação (ADR 0462)
   juridico:  Scale,         // escritório de advocacia (ADR 0468)
@@ -237,6 +244,15 @@ import {
 // sendo só a regra de PERTENCER ao grupo, não de ordem: usá-la como ordem mexeria em COMERCIAL e
 // SISTEMA, que ninguém pediu (simulado em prod, biz=1). Item fora de `ordem` vai depois, na ordem atual.
 const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem?: string[] }> = [
+  // ── Espaço da associação (ADR 0475 · U1, [W] 2026-12-03) ──
+  // Só existe na empresa de associação: o ShellMenuBuilder entrega o menu do espaço já na
+  // ordem de config/espacos.php, todo com `group => 'espaco'`. Nenhuma outra empresa manda
+  // esse grupo, então para elas o sidebar não muda. Sem fallback por rótulo.
+  {
+    key: 'espaco',
+    label: 'ASSOCIAÇÃO',
+    items: [],
+  },
   {
     key: 'cadastro',
     label: 'CADASTRO',
@@ -284,19 +300,22 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     label: 'SAÚDE',
     // "Equipe clínica" é a entrada da coordenação que agrupa os módulos de profissão;
     // cada profissional vê só o módulo do seu conselho (permissão do próprio módulo).
-    items: ['Pacientes', 'Linha de cuidado', 'Fisio', 'Equipe clínica',
+    items: ['Pacientes', 'Linha de cuidado', 'Fisioterapia', 'Equipe clínica',
             'Medicina', 'Psicologia', 'Nutrição', 'Educação Física',
             'Terapia Ocupacional', 'Serviço Social'],
     // Lote N1 ([W] 2026-12-02): Pacientes no topo; as profissões vão juntas em Equipe clínica
     // (montada em SidebarMenu a partir de EQUIPE_CLINICA, só quando há duas ou mais).
-    ordem: ['Pacientes', 'Linha de cuidado', 'Fisio', 'Equipe clínica'],
+    ordem: ['Pacientes', 'Linha de cuidado', 'Equipe clínica', 'Fisioterapia'],
   },
   {
+    // Key `rede` mantida (DataControllers declaram `'group' => 'rede'`); o rótulo virou ASSOCIAÇÃO
+    // na ADR 0469 — não existe mais papel de "rede": é o trabalho da própria associação.
     key: 'rede',
-    label: 'REDE',
+    label: 'ASSOCIAÇÃO',
     // Jurídico só chega aqui para quem tem a permissão de advogado do próprio módulo.
-    items: ['Associações', 'Captação', 'Direitos', 'Jurídico'],
-    ordem: ['Associações', 'Captação', 'Direitos', 'Jurídico'],
+    // ADR 0470 D6: o item é "Associação" (um link + abas); "Associações" fica como apelido do legado.
+    items: ['Associação', 'Associações', 'Captação', 'Direitos', 'Jurídico'],
+    ordem: ['Associação', 'Associações', 'Captação', 'Direitos', 'Jurídico'],
   },
   {
     key: 'financas',
@@ -419,7 +438,8 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
 
 /** Profissões da linha de cuidado (ADR 0461) que a sidebar junta sob "Equipe clínica" quando o
  *  usuário enxerga duas ou mais; a ordem aqui é a ordem dos sub-itens. Lote N1 · [W] 2026-12-02. */
-const EQUIPE_CLINICA = ['medicina', 'psicologia', 'nutrição', 'educação física', 'terapia ocupacional', 'serviço social'];
+// [W] 2026-12-02: Fisioterapia entra na Equipe clínica, na ordem da linha de cuidado (ADR 0461).
+const EQUIPE_CLINICA = ['medicina', 'fisioterapia', 'psicologia', 'nutrição', 'educação física', 'serviço social', 'terapia ocupacional'];
 
 /**
  * SENTINEL pra items com group ia/atendimento/equipe — esses são SHORTCUTS TOPO
@@ -520,6 +540,9 @@ const LEGACY_GROUP_MAP: Record<string, string> = {
   ia:           HIDDEN_GROUP,
   atendimento:  HIDDEN_GROUP,
   equipe:       HIDDEN_GROUP,
+  // ADR 0475 (U1): item que só carrega as abas (ghosts) das telas da associação para o
+  // ModuleTabs; no espaço da associação ele não aparece no sidebar.
+  oculto:       HIDDEN_GROUP,
 };
 
 /**
@@ -624,9 +647,15 @@ export function CompanyPicker({
                   setOpen(false);
                   return;
                 }
-                // TODO Fase 4: POST /copiloto/cockpit/switch-business
-                alert(`Switch para "${b.nome}" — em breve (Fase 4 do cockpit).`);
                 setOpen(false);
+                // Profissional em várias associações (ADR 0472 · US-LC-016): entra com o usuário
+                // dele na empresa escolhida; a empresa ativa decide tudo o que ele vê.
+                if (b.trocaUrl) {
+                  router.post(b.trocaUrl);
+                  return;
+                }
+                // TODO Fase 4: POST /copiloto/cockpit/switch-business (superadmin)
+                alert(`Switch para "${b.nome}" — em breve (Fase 4 do cockpit).`);
               }}
             >
               <span
@@ -728,7 +757,17 @@ function hrefMaisEspecifico(hrefs: (string | undefined)[]): string | undefined {
   return melhor;
 }
 
-function SidebarMenuItem({ item, atalhosUsaveis }: { item: ShellMenuItem; atalhosUsaveis?: Set<string> }) {
+function SidebarMenuItem({
+  item,
+  atalhosUsaveis,
+  irmaoMaisEspecifico,
+}: {
+  item: ShellMenuItem;
+  atalhosUsaveis?: Set<string>;
+  /** Href mais específico que casa entre os itens do MESMO grupo (/linha-cuidado e
+   *  /linha-cuidado/profissionais): só ele fica ativo — nunca dois itens marcados. */
+  irmaoMaisEspecifico?: string;
+}) {
   // Dica só aparece pra atalho que o listener REALMENTE liga. Sequência em
   // conflito (duplicada ou prefixo) é descartada em `construirIndiceAtalhos` e
   // não vira dica — não prometemos atalho que não funciona.
@@ -736,7 +775,7 @@ function SidebarMenuItem({ item, atalhosUsaveis }: { item: ShellMenuItem; atalho
   // Ghosts (sub-telas) — ADR UI-0028: o protótipo os põe no SIDEBAR sob o item
   // ATIVO, com teto de 5 + "⋯ mais N", e usa o total como contador no slot.
   const ghosts = item.ghosts ?? [];
-  const ativo = rotaAtiva(item.href);
+  const ativo = rotaAtiva(item.href) && (irmaoMaisEspecifico === undefined || irmaoMaisEspecifico === item.href);
   // Um único `aria-current="page"` por página: se a tela aberta é uma sub-tela
   // (ghost), é ela que carrega a marca — não o item pai, que só casa por prefixo.
   const hasChildren = !!item.children?.length;
@@ -1231,8 +1270,13 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
             || (it.children ?? []).some((c) => rotaAtiva(c.href))
           )}
         >
-          {(groupedItems[g.key] ?? []).map((item, idx) => (
-            <SidebarMenuItem key={`${item.label}-${idx}`} item={item} atalhosUsaveis={atalhosUsaveis} />
+          {(groupedItems[g.key] ?? []).map((item, idx, irmaos) => (
+            <SidebarMenuItem
+              key={`${item.label}-${idx}`}
+              item={item}
+              atalhosUsaveis={atalhosUsaveis}
+              irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.map((i) => i.href))}
+            />
           ))}
         </SidebarGroup>
       ))}
@@ -1425,9 +1469,13 @@ function SidebarMenuRail({
               <span className="sb-rail-flyout-l">{g.label}</span>
               <span className="sb-group-n">{groupedItems[g.key]?.length ?? 0}</span>
             </div>
-            {(groupedItems[g.key] ?? []).map((item, idx) => (
+            {(groupedItems[g.key] ?? []).map((item, idx, irmaos) => (
               <div key={`${item.label}-${idx}`} onClick={() => setFlyout(null)}>
-                <SidebarMenuItem item={item} atalhosUsaveis={atalhosUsaveis} />
+                <SidebarMenuItem
+                  item={item}
+                  atalhosUsaveis={atalhosUsaveis}
+                  irmaoMaisEspecifico={hrefMaisEspecifico(irmaos.map((i) => i.href))}
+                />
               </div>
             ))}
           </div>

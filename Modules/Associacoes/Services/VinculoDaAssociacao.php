@@ -6,20 +6,20 @@ namespace Modules\Associacoes\Services;
 
 use DomainException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Modules\Associacoes\Entities\Associacao;
 
 /**
- * Vínculo entre a ficha da associação na federação e a empresa da associação (ADR 0464 D2/D3).
+ * Vínculo entre a ficha da associação (na empresa da plataforma) e a empresa da associação
+ * (ADR 0464 D2 · ADR 0469).
  *
- *  - A rede gera um CÓDIGO DE ADESÃO (vale 7 dias; o banco guarda só o sha256). A associação, na
- *    empresa dela, digita o código: é a adesão (ADR 0463 D2 — visão de rede só por adesão).
- *  - O superadmin pode vincular direto, para suporte (ADR 0464 D6).
+ *  - Só o superadmin vincula: direto pelo id da empresa, ou criando a empresa no dossiê. A adesão
+ *    por código (a associação entrando numa "rede") saiu com a ADR 0469; as colunas
+ *    `adesao_codigo_hash`/`adesao_expira_em` ficam no banco, vazias, e o vínculo as limpa.
  *  - É o ÚNICO lugar que grava `empresa_id` (coluna do #11766): a criação da empresa
  *    ({@see EmpresaDaAssociacao::criar}) também termina aqui.
  *  - Ao vincular, a empresa da associação ganha a ficha dela mesma (cópia de nome, sigla, cidade,
  *    UF, região, CNPJ, fundação e plano), que passa a ser dona das associadas de lá. Se a empresa já tinha
- *    uma ficha (usava o módulo sozinha), ela é reaproveitada; mais de uma = é rede, recusa.
+ *    uma ficha (usava o módulo sozinha), ela é reaproveitada; mais de uma = é a da plataforma, recusa.
  *  - Desvincular só tira o ponteiro: as associadas continuam na empresa da associação, que é a
  *    controladora delas. Nada se apaga.
  *
@@ -28,41 +28,7 @@ use Modules\Associacoes\Entities\Associacao;
  */
 class VinculoDaAssociacao
 {
-    public const VALIDADE_DIAS = 7;
-
-    /** Gera um código novo (o anterior deixa de valer). Devolve o código em claro, uma vez. */
-    public function gerarCodigo(Associacao $ficha): string
-    {
-        if ($ficha->empresa_id !== null) {
-            throw new DomainException('A associação já tem empresa vinculada.');
-        }
-        $codigo = strtoupper(Str::random(5).'-'.Str::random(5));
-        $ficha->forceFill([
-            'adesao_codigo_hash' => self::hash($codigo),
-            'adesao_expira_em' => now()->addDays(self::VALIDADE_DIAS),
-        ])->save();
-
-        return $codigo;
-    }
-
-    /** A associação, na empresa dela, digita o código. Devolve a ficha da federação vinculada. */
-    public function aderir(int $empresaDaAssociacao, string $codigo): Associacao
-    {
-        $codigo = strtoupper(trim($codigo));
-        /** @var Associacao|null $ficha */
-        $ficha = Associacao::withoutGlobalScopes() // SUPERADMIN: o código aponta para a ficha na empresa da federação (ADR 0464 D3).
-            ->where('adesao_codigo_hash', self::hash($codigo))
-            ->where('adesao_expira_em', '>', now())
-            ->whereNull('empresa_id')
-            ->first();
-        if ($ficha === null) {
-            throw new DomainException('Código inválido ou vencido. Peça um código novo à rede.');
-        }
-
-        return $this->vincular($ficha, $empresaDaAssociacao);
-    }
-
-    /** Vincula a ficha da federação à empresa da associação (adesão ou superadmin). */
+    /** Vincula a ficha da plataforma à empresa da associação (superadmin). */
     public function vincular(Associacao $ficha, int $empresaDaAssociacao): Associacao
     {
         if ($empresaDaAssociacao <= 0 || ! DB::table('business')->where('id', $empresaDaAssociacao)->exists()) {
@@ -72,16 +38,16 @@ class VinculoDaAssociacao
             throw new DomainException('A associação já tem empresa vinculada.');
         }
         if ($empresaDaAssociacao === (int) $ficha->business_id) {
-            throw new DomainException('A empresa da rede não pode ser a empresa de uma associação dela.');
+            throw new DomainException('A empresa da plataforma não pode ser a empresa de uma associação.');
         }
         if (DB::table('assoc_associacoes')->where('empresa_id', $empresaDaAssociacao)->exists()) {
-            throw new DomainException('Esta empresa já faz parte de uma rede.');
+            throw new DomainException('Esta empresa já está vinculada a outra associação.');
         }
         $fichasProprias = Associacao::withoutGlobalScopes() // SUPERADMIN: conta as fichas da empresa da associação, filtro explícito.
             ->where('business_id', $empresaDaAssociacao)
             ->get();
         if ($fichasProprias->count() > 1 || $fichasProprias->contains(fn (Associacao $a) => $a->empresa_id !== null)) {
-            throw new DomainException('Esta empresa é uma rede (tem associações-membro). Use a empresa da associação.');
+            throw new DomainException('Esta empresa guarda fichas de várias associações (é a da plataforma). Use a empresa da associação.');
         }
 
         DB::transaction(function () use ($ficha, $empresaDaAssociacao, $fichasProprias) {
@@ -116,10 +82,5 @@ class VinculoDaAssociacao
     public function desvincular(Associacao $ficha): void
     {
         $ficha->forceFill(['empresa_id' => null, 'vinculada_em' => null])->save();
-    }
-
-    public static function hash(string $codigo): string
-    {
-        return hash('sha256', strtoupper(trim($codigo)));
     }
 }

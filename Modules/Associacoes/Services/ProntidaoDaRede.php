@@ -6,6 +6,7 @@ namespace Modules\Associacoes\Services;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Prontidão de cada associação para as oportunidades da rede ([W] 2026-11-30).
@@ -34,10 +35,16 @@ class ProntidaoDaRede
     }
 
     /**
+     * Tempo de CNPJ (MROSC): conta da ABERTURA DO CNPJ. Quando a ficha está ligada a uma linha do
+     * mapeamento (`assoc_mapa.associacao_id`, mesma empresa) com a abertura levantada na Receita, vale
+     * ela; senão, a data da ficha (`fundada_em`). `$aberturaCnpj` (id da ficha => AAAA-MM-DD) vem de quem
+     * já leu o mapa em outra empresa (Dossiê da associação com empresa própria) e prevalece.
+     *
      * @param  list<int>|null  $associacaoIds  alcance do usuário; `null` = a rede inteira
+     * @param  array<int, string>  $aberturaCnpj
      * @return list<array{associacao_id:int, associacao:string, tem:list<string>, oportunidades:list<array{chave:string, titulo:string, pode:bool, falta:list<string>, a_partir_de:string|null}>}>
      */
-    public function calcular(int $businessId, ?array $associacaoIds, ?CarbonImmutable $hoje = null): array
+    public function calcular(int $businessId, ?array $associacaoIds, ?CarbonImmutable $hoje = null, array $aberturaCnpj = []): array
     {
         if ($associacaoIds === []) {
             return [];
@@ -55,6 +62,8 @@ class ProntidaoDaRede
         if ($associacoes->isEmpty()) {
             return [];
         }
+
+        $aberturaCnpj += self::aberturasDoMapa($businessId, $associacoes->pluck('id')->map('intval')->all());
 
         $documentos = DB::table('assoc_documentos')
             ->where('business_id', $businessId)
@@ -83,7 +92,8 @@ class ProntidaoDaRede
                 }
             }
 
-            $fundada = $a->fundada_em !== null ? CarbonImmutable::parse($a->fundada_em)->startOfDay() : null;
+            $desde = $aberturaCnpj[(int) $a->id] ?? $a->fundada_em;
+            $fundada = $desde !== null ? CarbonImmutable::parse($desde)->startOfDay() : null;
             $ops = [];
             foreach ($catalogo['oportunidades'] as $chave => $op) {
                 $falta = array_values(array_diff($op['requisitos'], $tem));
@@ -111,6 +121,30 @@ class ProntidaoDaRede
                 'tem' => $tem,
                 'oportunidades' => $ops,
             ];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Abertura do CNPJ levantada no mapeamento, por ficha ligada (mesma empresa, ADR 0093). Só datas
+     * que o {@see AlcanceMrosc} entende; mês ou ano soltos contam do último dia (a data mais segura).
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    public static function aberturasDoMapa(int $businessId, array $ids): array
+    {
+        if ($ids === [] || ! Schema::hasTable('assoc_mapa') || ! Schema::hasColumn('assoc_mapa', 'associacao_id')) {
+            return [];
+        }
+        $saida = [];
+        foreach (DB::table('assoc_mapa')->where('business_id', $businessId)->whereIn('associacao_id', $ids)
+            ->whereNotNull('abertura')->get(['associacao_id', 'abertura']) as $m) {
+            $data = AlcanceMrosc::abertura((string) $m->abertura);
+            if ($data !== null) {
+                $saida[(int) $m->associacao_id] = $data['data']->format('Y-m-d');
+            }
         }
 
         return $saida;

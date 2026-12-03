@@ -18,7 +18,8 @@ export function DossieCabecalho({ nome, trilha, linha, etiquetas, tranca, respon
   trilha: string;
   linha: string;
   etiquetas: EtiquetaDossie[];
-  tranca: string;
+  /** Quem vê (com cadeado). Opcional: o dossiê da associação mostra só a data de atualização. */
+  tranca?: string | null;
   responsavel?: string | null;
   acoes?: ReactNode;
 }) {
@@ -40,9 +41,11 @@ export function DossieCabecalho({ nome, trilha, linha, etiquetas, tranca, respon
           </div>
         </Inline>
         <Stack align="end" gap={2}>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">
-            <Lock className="size-3.5 text-warning-fg" aria-hidden="true" />{tranca}
-          </span>
+          {tranca && (
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">
+              <Lock className="size-3.5 text-warning-fg" aria-hidden="true" />{tranca}
+            </span>
+          )}
           {responsavel && <span className="text-xs text-muted-foreground">{responsavel}</span>}
           {acoes && <Inline wrap justify="end" gap={2}>{acoes}</Inline>}
         </Stack>
@@ -60,7 +63,7 @@ export function DossieFaixa({ titulo, children }: { titulo: string; children: Re
   );
 }
 
-export interface EtapaDossie { titulo: string; estado: 'feito' | 'agora' | 'depois' }
+export interface EtapaDossie { titulo: string; estado: 'feito' | 'agora' | 'depois'; sub?: string | null }
 
 export function DossieTrilha({ titulo, meta, etapas }: { titulo: string; meta?: string; etapas: EtapaDossie[] }) {
   return (
@@ -80,6 +83,7 @@ export function DossieTrilha({ titulo, meta, etapas }: { titulo: string; meta?: 
                 </span>
               </Inline>
               <span className={cn('mt-0.5 block text-sm font-medium', e.estado === 'depois' && 'text-muted-foreground')}>{e.titulo}</span>
+              {e.sub && <span className="mt-0.5 block text-xs text-muted-foreground">{e.sub}</span>}
             </li>
           ))}
         </ol>
@@ -90,9 +94,11 @@ export function DossieTrilha({ titulo, meta, etapas }: { titulo: string; meta?: 
 
 export interface LinhaDossie { titulo: string; sub?: string | null; selo?: string | null; variante?: VarianteDossie; acao?: ReactNode }
 
-export function DossieCartao({ titulo, meta, linhas, vazio, cabecalho, children, id }: {
+export function DossieCartao({ titulo, meta, origem, linhas, vazio, cabecalho, children, id }: {
   titulo: string;
   meta?: string;
+  /** De onde veio o dado (ex.: "Documentos"), num selo tracejado abaixo do título. */
+  origem?: string;
   linhas?: LinhaDossie[];
   vazio?: string;
   cabecalho?: ReactNode;
@@ -108,6 +114,9 @@ export function DossieCartao({ titulo, meta, linhas, vazio, cabecalho, children,
           {cabecalho}
         </Inline>
       </Inline>
+      {origem && (
+        <span className="mb-1 inline-block whitespace-nowrap rounded-md border border-dashed px-1.5 text-xs text-muted-foreground" data-contract="dossie-origem">origem: {origem}</span>
+      )}
       {linhas && (linhas.length === 0 ? <p className="py-3 text-sm text-muted-foreground">{vazio ?? 'Nada por aqui ainda.'}</p> : (
         <ul className="divide-y divide-border">
           {linhas.map((l, i) => (

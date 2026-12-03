@@ -69,8 +69,8 @@ function VendasProdutoIndex({ linhas, rodape, paginacao, filtros, clientes, grup
     </div>
   );
 
-  const th = 'px-3 py-2 font-semibold';
-  const num = 'px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap';
+  const th = 'px-[10px] py-[7px] font-semibold';
+  const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
 
   return (
     <>
@@ -90,9 +90,9 @@ function VendasProdutoIndex({ linhas, rodape, paginacao, filtros, clientes, grup
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Vendas por produto, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className={`${th} text-left`}>Produto</th>
                 <th scope="col" className={`${th} text-left`}>SKU</th>
@@ -113,24 +113,24 @@ function VendasProdutoIndex({ linhas, rodape, paginacao, filtros, clientes, grup
                 <tr><td colSpan={12} className="px-3 py-6 text-center text-muted-foreground">Nenhuma venda no período.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${l.sku}-${i}`} className={l.combo_filho ? 'border-t text-muted-foreground' : 'border-t'}>
-                  <td className="px-3 py-2">{l.combo_filho ? `↳ ${l.produto}` : l.produto}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.sku}</td>
-                  <td className="px-3 py-2">{l.cliente}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.venda}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{l.data}</td>
+                  <td className="px-[10px] py-[5px]">{l.combo_filho ? `↳ ${l.produto}` : l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
+                  <td className="px-[10px] py-[5px]">{l.cliente}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.venda}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
                   <td className={num}>{qtd(l.quantidade, l.unidade)}</td>
                   <td className={num}>{dinheiro(l.preco_unitario)}</td>
                   <td className={num}>{desconto(l)}</td>
                   <td className={num}>{dinheiro(l.imposto)}{l.imposto_nome ? <small className="block">({l.imposto_nome})</small> : null}</td>
                   <td className={num}>{dinheiro(l.preco_com_imposto)}</td>
                   <td className={num}>{dinheiro(l.subtotal)}</td>
-                  <td className="px-3 py-2">{l.pagamento}</td>
+                  <td className="px-[10px] py-[5px]">{l.pagamento}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={5} className="px-3 py-2 text-left">Total desta página</th>
+                <th scope="row" colSpan={5} className="px-[10px] py-[7px] text-left">Total desta página</th>
                 <td className={num}>{rodape.por_unidade.map(r => qtd(r.quantidade, r.unidade)).join(', ') || '0'}</td>
                 <td colSpan={2} />
                 <td className={num}>{rodape.por_imposto.map(r => `${r.imposto}: ${dinheiro(r.valor)}`).join(', ')}</td>

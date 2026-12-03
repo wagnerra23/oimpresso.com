@@ -1,8 +1,8 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.7.0"
-last_updated: "2026-11-30"
+version: "0.8.0"
+last_updated: "2026-12-03"
 owners: [W]
 status: rascunho
 status_nota: "US-NP-001 a 005 e 007 a 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference, caixa de entrada com np_recursos_fhir e Provenance, quem recebeu + revogar no portal); 006 a fazer"
@@ -10,7 +10,7 @@ type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
 anchor_format: "v1"
-us_count: 10
+us_count: 11
 us_list:
   - US-NP-001
   - US-NP-002
@@ -22,8 +22,10 @@ us_list:
   - US-NP-008
   - US-NP-009
   - US-NP-010
+  - US-NP-011
 related_adrs:
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
+  - 0474-clinica-do-profissional-indicada-pelo-paciente
   - 0457-plataforma-dor-cronica-associacao-associado-integracoes
   - 0458-modulo-apoio-diagnostico-fibromialgia-dispositivo-separado
   - 0093-multi-tenant-isolation-tier-0
@@ -218,6 +220,22 @@ related_adrs:
 
 **Decisões abertas para [W]:** (1) limite do binário: `documento_max_kb` = 2048 por arquivo, default conservador desta entrega [a conferir]; (2) o "diagnóstico informado" dos dados sociais (`fisio_patient_social.diagnostico_cid`) seria a fonte "informado pelo paciente", mas a US-FISIO-061 diz que esse dado não vai ao portal — ficou fora até [W] decidir; (3) `Condition` e `DocumentReference` ainda não entram em `tipos_envio` da tela de envio: dependem do job da US-NP-007.
 
+### US-NP-011 · Compartilhamento autorizado pelo paciente, profissional por profissional — **P0**
+
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 D2..D5 (emenda à 0459 D3) · PR C4
+
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_12_03_500001_create_np_compartilhamentos.php` · `Modules/NucleoPaciente/Support/ConvitesProfissionais.php` · `Modules/NucleoPaciente/Support/Compartilhamentos.php` · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` · `Modules/NucleoPaciente/Contracts/FonteDoPaciente.php` · verificado@99cf2da (2026-12-03)
+
+**Testado em:** `Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php`
+
+**Objetivo:** o paciente convida o profissional dele e decide o que ele vê, sem copiar banco entre empresas.
+
+**DoD:**
+- convite do paciente com link de 48 caracteres, só o sha256 no banco, uso único, 7 dias, contato só mascarado; WhatsApp pelo contrato `EnviaConviteWhatsapp` ou e-mail;
+- `np_compartilhamentos` na empresa do paciente, destino fixo (trigger), 4 permissões, muda e revoga na hora; revogado não volta;
+- `LeituraCompartilhada` é o único ponto em que a clínica lê a empresa do paciente: relê a autorização a cada leitura, pede ao dono pelo `FonteDoPaciente` (FHIR `Task` e `DocumentReference` sem binário) e audita `leitura_compartilhada` nas duas pontas;
+- `np_contribuicoes` guarda só o fato do atendimento (data, profissão, título), só com `escrever_plano`; só inclusão (trigger + model).
+
 ## 2. Fora desta especificação
 
 RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo, casamento automático de pacientes entre empresas e qualquer interpretação de dado (ADR 0459 "Fora desta decisão").
@@ -232,3 +250,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-11-29 — US-NP-007 construída: job `TransferenciaPorConsentimento`, `np_envios` (origem, só inclusão) e `np_recebimentos` (destino, pendente); o portal põe o job na fila ao gravar o consentimento.
 - 2026-11-29 — US-NP-010 construída: `Condition` (CID do laudo biopsicossocial vigente), `DocumentReference` (prontuário + laudo, binário até `documento_max_kb`) e o PDF legível ao lado do JSON (UC-FPP-64).
 - 2026-11-30 — US-NP-008 construída: caixa de entrada do destino (aceitar vinculando a paciente local, recusar), `np_recursos_fhir` só de inclusão e `Provenance` no aceite.
+- 2026-12-03 · v0.8.0 — US-NP-011 (PR C4 · ADR 0474): convite do paciente ao profissional, compartilhamento por profissional com 4 permissões, leitura autorizada na hora e escrita do fato no plano.

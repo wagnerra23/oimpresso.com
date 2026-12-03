@@ -1,10 +1,14 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\LinhaCuidado\Http\Controllers\AssinaturasController;
+use Modules\LinhaCuidado\Http\Controllers\DossieController;
+use Modules\LinhaCuidado\Http\Controllers\EmpresasDoProfissionalController;
 use Modules\LinhaCuidado\Http\Controllers\EquipeController;
 use Modules\LinhaCuidado\Http\Controllers\InstallController;
 use Modules\LinhaCuidado\Http\Controllers\MetasController;
 use Modules\LinhaCuidado\Http\Controllers\PlanosController;
+use Modules\LinhaCuidado\Http\Controllers\ProfissionaisController;
 use Modules\LinhaCuidado\Http\Middleware\LinhaCuidadoLiberado;
 
 /*
@@ -44,7 +48,31 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('planos/{id}/metas', [MetasController::class, 'store'])->whereNumber('id')->name('metas.store');
         Route::put('planos/{id}/metas/{meta}', [MetasController::class, 'update'])->whereNumber(['id', 'meta'])->name('metas.update');
 
+        // ── Lote N3 (ADR 0466) · Dossiê do paciente ──
+        Route::get('pacientes/{id}', [DossieController::class, 'show'])->whereNumber('id')->name('paciente.dossie');
+
+        // ── US-LC-016/017 · profissionais: convite de outra associação e registro de conselho (ADR 0472) ──
+        Route::get('profissionais', [ProfissionaisController::class, 'index'])->name('profissionais');
+        Route::post('profissionais/vinculos', [ProfissionaisController::class, 'convidar'])->name('profissionais.vinculos.store');
+        Route::post('profissionais/vinculos/{id}/remocao', [ProfissionaisController::class, 'remover'])->whereNumber('id')->name('profissionais.vinculos.remover');
+        Route::post('profissionais/registros', [ProfissionaisController::class, 'registrar'])->name('profissionais.registros.store');
+        Route::post('profissionais/registros/{id}/conferencia', [ProfissionaisController::class, 'conferir'])->whereNumber('id')->name('profissionais.registros.conferir');
         // ── US-LC-003 · instrumentos comuns (próximo PR) ──
 
         // ── US-LC-005 · painel de evolução (próximo PR) ──
+    });
+
+/*
+ * Profissional em várias associações e assinatura de documento clínico (ADR 0472 · US-LC-016/018).
+ * Fora do gate do pacote: o seletor vale para o login de qualquer empresa, e o alcance da assinatura
+ * é decidido pelo módulo dono do documento (Nutricao, Medicina, ServicoSocial).
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'CheckUserLogin'])
+    ->group(function () {
+        Route::get('profissional/empresas', [EmpresasDoProfissionalController::class, 'index'])->name('profissional.empresas');
+        Route::post('profissional/empresas/{business}/entrar', [EmpresasDoProfissionalController::class, 'entrar'])->whereNumber('business')->name('profissional.empresas.entrar');
+
+        Route::get('assinaturas/{alvo}/{id}/documento', [AssinaturasController::class, 'documento'])->where('alvo', '[a-z]+-[a-z]+')->whereNumber('id')->name('assinaturas.documento');
+        Route::get('assinaturas/{alvo}/{id}', [AssinaturasController::class, 'situacao'])->where('alvo', '[a-z]+-[a-z]+')->whereNumber('id')->name('assinaturas.situacao');
+        Route::post('assinaturas/{alvo}/{id}', [AssinaturasController::class, 'assinar'])->where('alvo', '[a-z]+-[a-z]+')->whereNumber('id')->name('assinaturas.assinar');
     });

@@ -34,6 +34,8 @@ class DocumentoAssociacao extends Model
         'estatuto', 'ata_diretoria', 'certidao',
         'relacao_dirigentes', 'comprovante_endereco', 'conta_bancaria', 'relatorio_anual',
         'utilidade_publica_municipal', 'utilidade_publica_estadual',
+        // ADR 0470: a ata gerada pela tela de assembleias.
+        'ata_assembleia',
         'outro',
     ];
 

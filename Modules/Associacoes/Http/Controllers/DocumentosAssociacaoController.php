@@ -29,15 +29,19 @@ class DocumentosAssociacaoController extends Controller
 
     public function store(Request $request, int $id): RedirectResponse
     {
+        // Permissão antes de procurar a ficha: quem não edita recebe 403, sem consulta (UC-ASSOC-05).
+        $this->exigirEdicao($request);
         /** @var Associacao $associacao */
         $associacao = $this->acesso->restringir(Associacao::query(), $request->user(), 'id')
             ->where('business_id', $this->empresa($request))->findOrFail($id);
-        $this->exigirEdicao($request);
         $dados = $request->validate(DocumentosDaAssociacao::regras(), DocumentosDaAssociacao::mensagens());
 
         $this->documentos->anexar($associacao, $dados, $request->file('arquivo'), (int) $request->user()->id);
 
-        return redirect()->to('/associacoes/lista?ver='.$associacao->id)->with('success', $dados['tipo'] === 'ata_diretoria'
+        // ADR 0470: enviado da tela "Documentos e diretoria", volta para ela.
+        $destino = $request->input('voltar') === 'documentos' ? '/associacoes/documentos' : '/associacoes/lista?ver='.$associacao->id;
+
+        return redirect()->to($destino)->with('success', $dados['tipo'] === 'ata_diretoria'
             ? 'Ata da diretoria recebida. A pendência de diretoria foi fechada.'
             : 'Documento anexado.');
     }

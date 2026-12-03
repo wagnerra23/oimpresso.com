@@ -22,6 +22,7 @@ Mede o que a Lei 15.176/2025 exige comprovar: trabalho, locomoção e autocuidad
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
 - **Código:** `Modules/TerapiaOcupacional` (pacote `terapiaocupacional_module`, desligado por padrão; depende do pacote do LinhaCuidado) com prontuário da Res. COFFITO 415/2012 assinado e sem exclusão, WHODAS 2.0 (12 e 36), Barthel e Lawton com gráfico, e o mapa CIF que monta a seção funcional do laudo com série histórica (US-TO-001, 002, 003), ligada à seção da TO no laudo conjunto do ServicoSocial (US-TO-011). Telas `/terapia-ocupacional` e `/terapia-ocupacional/planos/{id}`, menu no grupo SAÚDE. Termo de telessaúde da Res. COFFITO 619/2025 aceito pelo paciente no app (US-TO-005) e diário de pacing com alerta de pico seguido de queda pelo WhatsApp (US-TO-004), por um cartão no portal do Fisio. Pendências: licenças dos instrumentos ([LICENCAS](LICENCAS.md)) e revisão da RT ([REVISAO-RT](REVISAO-RT.md)).
 - **Roadmap:** lote 8, fase 2. Depende de: LinhaCuidado, ServicoSocial (laudo conjunto), Fisio (app).
+- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** na associação com linha de cuidado, só escreve o terapeuta ocupacional com CREFITO conferido na consulta pública (`TerapiaOcupacionalAcesso::podeEscrever`).
 
 ## Critério de pronto do MVP
 
