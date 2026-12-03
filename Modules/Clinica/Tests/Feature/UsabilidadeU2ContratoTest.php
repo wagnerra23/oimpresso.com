@@ -459,12 +459,22 @@ it('U2-02 · UC-BUSCA-02 · /check-mobile (todo o ERP): só quem cadastra contat
 });
 
 it('U2-02 · UC-BUSCA-01 · as buscas de contato da cobrança, do WhatsApp e do Financeiro só acham por 4 finais ou número inteiro e mascaram para quem não vê clientes', function () {
-    $celular = '489'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // número fictício de teste # pii-allowlist
-    $id = u2Contato($this->b99, 'Fixture Busca Modulos '.uniqid(), $celular);
-    $chamar = function ($u, string $q, string $qual): array {
+    // Tudo fictício (# pii-allowlist): celular 48 9…, CPF começando em 000, fixo 48 3…, código 111….
+    $celular = '489'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // # pii-allowlist
+    $cpf = '000'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // # pii-allowlist
+    $fixo = '483'.str_pad((string) random_int(0, 9999999), 7, '0', STR_PAD_LEFT); // # pii-allowlist
+    $codigo = '111'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT); // # pii-allowlist
+    $email = 'fixture.u2.'.uniqid().'@exemplo.test';
+    $nome = 'Fixture Busca Modulos '.uniqid();
+    $id = u2Contato($this->b99, $nome, $celular);
+    DB::table('contacts')->where('id', $id)->update(['tax_number' => $cpf, 'landline' => $fixo, 'email' => $email, 'contact_id' => $codigo]);
+
+    $chamar = function ($u, string $q, string $qual, bool $limpar = true): array {
         $this->actingAs($u);
         session(['user.business_id' => $this->b99, 'user.id' => $u->id]);
-        RateLimiter::clear(LimiteDeBusca::chave($u));
+        if ($limpar) {
+            RateLimiter::clear(LimiteDeBusca::chave($u));
+        }
         $req = \Illuminate\Http\Request::create('/busca-fixture', 'GET', ['q' => $q]);
         $req->setUserResolver(fn () => $u);
         $resp = match ($qual) {
@@ -482,14 +492,53 @@ it('U2-02 · UC-BUSCA-01 · as buscas de contato da cobrança, do WhatsApp e do 
         foreach ([substr($celular, -4), $celular, '+55 '.$celular] as $q) {
             $achou = collect($chamar($semVer, $q, $qual))->firstWhere('id', $id);
             expect($achou)->not->toBeNull() // $qual acha "$q"
-                ->and((string) $achou['mobile'])->toBe('final '.substr($celular, -4));
+                ->and((string) $achou['mobile'])->toBe('final '.substr($celular, -4))
+                ->and($achou['name'])->toBe($nome); // achado pelo celular: o nome vem
         }
         foreach ([substr($celular, -7), substr($celular, 2, 5), substr($celular, -3)] as $q) {
             expect(array_column($chamar($semVer, $q, $qual), 'id'))->not->toContain($id); // $qual não acha trecho "$q"
         }
-        // Quem vê os clientes recebe o número inteiro (a tela de cobrança/WhatsApp opera com ele ou com o id).
+        // Quem vê os clientes recebe o número inteiro.
         expect((string) collect($chamar($comVer, $celular, $qual))->firstWhere('id', $id)['mobile'])->toBe($celular);
     }
+
+    // Os outros campos, sem e com customer.view (documento: "final NN", 2 dígitos — menos identificável).
+    $sem = fn (string $qual) => collect($chamar($semVer, $celular, $qual))->firstWhere('id', $id);
+    $com = fn (string $qual) => collect($chamar($comVer, $celular, $qual))->firstWhere('id', $id);
+    expect($sem('cobranca'))->toMatchArray(['tax_number' => 'final '.substr($cpf, -2), 'email' => null])
+        ->and($com('cobranca'))->toMatchArray(['tax_number' => $cpf, 'email' => $email]);
+    expect($sem('whatsapp'))->toMatchArray(['landline' => 'final '.substr($fixo, -4), 'email' => null])
+        ->and($com('whatsapp'))->toMatchArray(['landline' => $fixo, 'email' => $email]);
+    expect($sem('financeiro'))->toMatchArray(['doc' => 'final '.substr($codigo, -2)])
+        ->and($com('financeiro'))->toMatchArray(['doc' => $codigo]);
+
+    // Achado pelo DOCUMENTO ou pelo E-MAIL: sem customer.view, só confirma que existe (sem nome); com, o nome vem.
+    $porDoc = ['cobranca' => [$cpf, $email], 'whatsapp' => [$cpf, $email], 'financeiro' => [$cpf, $codigo, $email]];
+    foreach ($porDoc as $qual => $buscas) {
+        foreach ($buscas as $q) {
+            $achou = collect($chamar($semVer, $q, $qual))->firstWhere('id', $id);
+            expect($achou)->not->toBeNull()->and($achou['name'])->toBeNull(); // $qual por "$q" sem customer.view
+            expect(collect($chamar($comVer, $q, $qual))->firstWhere('id', $id)['name'])->toBe($nome);
+        }
+    }
+
+    // Limite por minuto: 2 por minuto; a 3ª busca por número completo (ou por e-mail) leva 429 em cada rota.
+    config(['busca.por_minuto_com_numero' => 2]);
+    foreach (['cobranca', 'whatsapp', 'financeiro'] as $qual) {
+        foreach ([$celular, $email] as $q) {
+            RateLimiter::clear(LimiteDeBusca::chave($semVer));
+            $chamar($semVer, $q, $qual, false);
+            $chamar($semVer, $q, $qual, false);
+            try {
+                $chamar($semVer, $q, $qual, false);
+                $this->fail("{$qual}: a 3ª busca por \"{$q}\" no minuto devia levar 429");
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                expect($e->getStatusCode())->toBe(429)->and($e->getMessage())->toBe(LimiteDeBusca::MENSAGEM);
+            }
+        }
+    }
+    RateLimiter::clear(LimiteDeBusca::chave($semVer));
+    RateLimiter::clear(LimiteDeBusca::chave($comVer));
 });
 
 it('U2-02 · UC-BUSCA-01 · as buscas de contato dos cadastros (associado) comparam como a busca global e mascaram o celular', function () {

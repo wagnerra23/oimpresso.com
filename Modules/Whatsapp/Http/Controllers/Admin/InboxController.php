@@ -987,8 +987,9 @@ class InboxController extends Controller
         // exatos ou pelo número completo (FiltroDePessoa); e-mail só igual; busca por número conta no
         // limite por minuto. O telefone volta inteiro só para quem vê os clientes (customer.view) — iniciar
         // ou vincular conversa usa o ID do contato no backend, não o número da busca.
-        \App\Support\Busca\LimiteDeBusca::exigir($request->user(), $q);
-        $veInteiro = (bool) $request->user()?->can('customer.view');
+        $usuario = $request->user() ?? auth()->user();
+        \App\Support\Busca\LimiteDeBusca::exigir($usuario, $q);
+        $veInteiro = (bool) $usuario?->can('customer.view');
         $nomeLike = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
 
         // Filtra type=customer/supplier/both (exclui lead — ainda não é cliente).
@@ -1002,17 +1003,18 @@ class InboxController extends Controller
             })
             ->orderBy('contacts.name')
             ->limit(15)
-            ->get(['contacts.id', 'contacts.name', 'contacts.mobile', 'contacts.landline', 'contacts.email', 'contacts.type', 'contacts.supplier_business_name']);
+            ->get(['contacts.id', 'contacts.name', 'contacts.mobile', 'contacts.landline', 'contacts.email', 'contacts.type', 'contacts.supplier_business_name', 'contacts.tax_number']);
 
         return response()->json([
             'contacts' => $contacts->map(fn (Contact $c) => [
                 'id' => $c->id,
-                'name' => $c->name,
+                // Achado pelo CPF/CNPJ ou pelo e-mail: sem customer.view, só a confirmação de que existe.
+                'name' => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [$c->tax_number], $c->email) ? $c->name : null,
                 'mobile' => $veInteiro ? $c->mobile : \App\Support\Busca\FiltroDePessoa::mascarar($c->mobile),
                 'landline' => $veInteiro ? $c->landline : \App\Support\Busca\FiltroDePessoa::mascarar($c->landline),
                 'email' => $veInteiro ? $c->email : null,
                 'type' => $c->type,
-                'supplier_business_name' => $c->supplier_business_name,
+                'supplier_business_name' => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [$c->tax_number], $c->email) ? $c->supplier_business_name : null,
             ])->all(),
         ], 200);
     }

@@ -31,7 +31,8 @@ interface Props {
  *
  * Multi-tenant Tier 0: backend filtra por business_id, frontend nunca
  * vê CRM cross-tenant. PII sensível (CPF/CNPJ) não é retornado pelo
- * endpoint — só display data.
+ * endpoint — só display data. Desde o seguimento U2 (ADR 0481): número só
+ * pelos 4 finais ou completo; telefone mascarado para quem não vê clientes.
  */
 export default function ContactPickerModal({
   open, onOpenChange, searchRouteName, onSelect, customerPhone,
@@ -39,6 +40,8 @@ export default function ContactPickerModal({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ContactSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  // 429 do limite por minuto (LimiteDeBusca): mostra a mensagem do servidor, não "nenhum contato".
+  const [aviso, setAviso] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -83,6 +86,13 @@ export default function ContactPickerModal({
           `${route(searchRouteName)}?q=${encodeURIComponent(query)}`,
           { signal: controller.signal, headers: { Accept: 'application/json' } },
         );
+        if (res.status === 429) {
+          const corpo = await res.json().catch(() => ({}));
+          setAviso(typeof corpo?.message === 'string' && corpo.message !== '' ? corpo.message : 'Espere um minuto para buscar por número de novo.');
+          setResults([]);
+          return;
+        }
+        setAviso(null);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         setResults(json.contacts ?? []);
@@ -148,7 +158,7 @@ export default function ContactPickerModal({
         <div className="flex-1 overflow-y-auto">
           {results.length === 0 && query.trim().length >= 2 && !loading && (
             <div className="p-8 text-center text-sm text-muted-foreground">
-              Nenhum contato encontrado para "{query}".
+              {aviso ?? `Nenhum contato encontrado para "${query}".`}
               <div className="text-xs mt-2 opacity-70">
                 Crie o contato em <a href="/contacts/create" className="underline">/contacts/create</a> e volte aqui.
               </div>
@@ -164,10 +174,10 @@ export default function ContactPickerModal({
               }}
               className="w-full text-left flex items-center gap-3 px-4 py-2.5 border-b border-border hover:bg-accent transition-colors"
             >
-              <Avatar name={c.name} size="sm" />
+              <Avatar name={c.name ?? 'Contato'} size="sm" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 text-sm">
-                  <span className="font-medium truncate">{c.name}</span>
+                  <span className="font-medium truncate">{c.name ?? 'Contato encontrado'}</span>
                   <ContactTypeBadge type={c.type} />
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">

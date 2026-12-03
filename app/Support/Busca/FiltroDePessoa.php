@@ -87,6 +87,38 @@ final class FiltroDePessoa
         return "(CASE WHEN LENGTH({$expr}) IN (12, 13) AND SUBSTR({$expr}, 1, 2) = '55' THEN SUBSTR({$expr}, 3) ELSE {$expr} END)";
     }
 
+    /** A busca é um e-mail inteiro? E-mail só compara por igualdade — e também conta no limite por minuto. */
+    public static function ehEmail(string $busca): bool
+    {
+        return filter_var(trim($busca), FILTER_VALIDATE_EMAIL) !== false;
+    }
+
+    /**
+     * O contato foi achado pelo DOCUMENTO (CPF/CNPJ ou código com o mesmo número inteiro) ou pelo E-MAIL — não
+     * pelo nome nem pelo celular? Quem não vê os clientes recebe só a confirmação de que existe, sem o nome
+     * (seguimento U2 r2): senão o documento ou o e-mail de alguém vira "de quem é".
+     *
+     * @param  list<string|null>  $documentos
+     */
+    public static function achouPorDocumentoOuEmail(string $busca, array $documentos, ?string $email): bool
+    {
+        $busca = trim($busca);
+        if (self::ehEmail($busca)) {
+            return $email !== null && mb_strtolower(trim($email)) === mb_strtolower($busca);
+        }
+        $d = self::digitos($busca);
+        if (! self::documentoCompleto(strlen($d))) {
+            return false;
+        }
+        foreach ($documentos as $doc) {
+            if ($doc !== null && self::digitos($doc) === $d) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** A busca traz um número que COMPARA (4 últimos, celular completo ou CPF/CNPJ completo)? Só estas contam no limite. */
     public static function temNumero(string $busca): bool
     {

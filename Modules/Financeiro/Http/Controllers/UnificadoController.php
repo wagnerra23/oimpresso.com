@@ -1211,8 +1211,9 @@ class UnificadoController extends Controller
         // Seguimento U2 r1: nome/empresa por trecho; celular só os 4 finais exatos ou completo; CPF/CNPJ
         // (tax_number) só completo; código do contato e e-mail só iguais. Busca por número conta no limite
         // por minuto. Celular e código com cara de documento voltam inteiros só para quem vê os clientes.
-        \App\Support\Busca\LimiteDeBusca::exigir($request->user(), $q);
-        $veInteiro = (bool) $request->user()?->can('customer.view');
+        $usuario = $request->user() ?? auth()->user();
+        \App\Support\Busca\LimiteDeBusca::exigir($usuario, $q);
+        $veInteiro = (bool) $usuario?->can('customer.view');
         $nomeLike = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
         $contacts = \App\Contact::where('contacts.business_id', $businessId)
             ->where(function ($w) use ($q, $nomeLike) {
@@ -1224,11 +1225,13 @@ class UnificadoController extends Controller
             ->whereNull('contacts.deleted_at')
             ->orderBy('contacts.name')
             ->limit(10)
-            ->get(['contacts.id', 'contacts.name', 'contacts.supplier_business_name', 'contacts.mobile', 'contacts.type', 'contacts.contact_id'])
+            ->get(['contacts.id', 'contacts.name', 'contacts.supplier_business_name', 'contacts.mobile', 'contacts.type', 'contacts.contact_id', 'contacts.tax_number', 'contacts.email'])
             ->map(fn ($c) => [
                 'id'    => $c->id,
-                'name'  => $c->name,
-                'biz'   => $c->supplier_business_name,
+                // Achado pelo CPF/CNPJ, pelo código com o mesmo número ou pelo e-mail: sem customer.view, só a
+                // confirmação de que existe (sem nome).
+                'name'  => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [$c->tax_number, $c->contact_id], $c->email) ? $c->name : null,
+                'biz'   => $veInteiro || ! \App\Support\Busca\FiltroDePessoa::achouPorDocumentoOuEmail($q, [$c->tax_number, $c->contact_id], $c->email) ? $c->supplier_business_name : null,
                 'mobile' => $veInteiro ? $c->mobile : \App\Support\Busca\FiltroDePessoa::mascarar($c->mobile),
                 'type'  => $c->type,
                 // contact_id às vezes guarda CPF/CNPJ (11+ dígitos): para quem não vê clientes, só o final.

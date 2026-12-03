@@ -197,6 +197,40 @@ it('R-WA-064-003 — searchContacts busca em name/mobile/landline/email/supplier
     expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => 'Acme']))->getData(true)['contacts'])->toHaveCount(1);
 });
 
+it('R-WA-064-003b — searchContacts: com usuário logado, a busca por número (ou e-mail) conta no limite por minuto (seguimento U2)', function () {
+    session()->put('user.business_id', 1);
+    Contact::create(['business_id' => 1, 'name' => 'Cliente Limite', 'mobile' => '+5548912345678', 'email' => 'limite@exemplo.test', 'type' => 'customer']);
+
+    // Usuário sem as tabelas de permissão do Spatie (schema sintético): `can` responde não para tudo.
+    $usuario = new class extends \App\User
+    {
+        public function can($abilities, $arguments = []): bool
+        {
+            return false;
+        }
+    };
+    $usuario->id = 424242;
+    $this->actingAs($usuario);
+    \Illuminate\Support\Facades\RateLimiter::clear(\App\Support\Busca\LimiteDeBusca::chave($usuario));
+    config(['busca.por_minuto_com_numero' => 2]);
+
+    $controller = app(InboxController::class);
+    foreach (['48912345678', 'limite@exemplo.test'] as $q) {
+        \Illuminate\Support\Facades\RateLimiter::clear(\App\Support\Busca\LimiteDeBusca::chave($usuario));
+        expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => $q]))->getData(true)['contacts'])->toHaveCount(1);
+        $controller->searchContacts(Request::create('/test', 'GET', ['q' => $q]));
+        try {
+            $controller->searchContacts(Request::create('/test', 'GET', ['q' => $q]));
+            $this->fail("a 3ª busca por \"{$q}\" no minuto devia levar 429");
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            expect($e->getStatusCode())->toBe(429);
+        }
+    }
+    // Busca por nome não conta.
+    expect($controller->searchContacts(Request::create('/test', 'GET', ['q' => 'Cliente Limite']))->getData(true)['contacts'])->toHaveCount(1);
+    \Illuminate\Support\Facades\RateLimiter::clear(\App\Support\Busca\LimiteDeBusca::chave($usuario));
+});
+
 it('R-WA-064-004 — linkContact persiste contact_id valido do mesmo business', function () {
     session()->put('user.business_id', 1);
 

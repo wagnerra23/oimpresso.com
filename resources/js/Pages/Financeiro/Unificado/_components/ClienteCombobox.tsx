@@ -30,7 +30,9 @@ import {
 
 export interface ContactHit {
   id: number;
-  name: string;
+  // null quando achado por CPF/CNPJ, código ou e-mail por quem não vê os clientes; celular e documento
+  // vêm "final NNNN"/"final NN" sem customer.view (seguimento U2 · ADR 0481).
+  name: string | null;
   biz: string | null;
   mobile: string | null;
   type: 'customer' | 'supplier' | 'both';
@@ -56,6 +58,8 @@ export function ClienteCombobox({ value, onChange, id, placeholder, disabled, au
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<ContactHit[]>([]);
   const [loading, setLoading] = useState(false);
+  // 429 do limite por minuto (LimiteDeBusca): mostra a mensagem do servidor.
+  const [aviso, setAviso] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const baseId = id ?? 'cliente-combobox';
@@ -75,6 +79,14 @@ export function ClienteCombobox({ value, onChange, id, placeholder, disabled, au
         const r = await fetch(`/financeiro/unificado/buscar-cliente?q=${encodeURIComponent(value)}`, {
           headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         });
+        if (r.status === 429) {
+          const corpo = await r.json().catch(() => ({}));
+          setAviso(typeof corpo?.message === 'string' && corpo.message !== '' ? corpo.message : 'Espere um minuto para buscar por número de novo.');
+          setResults([]);
+          setOpen(true);
+          return;
+        }
+        setAviso(null);
         if (! r.ok) return;
         const data = await r.json();
         setResults(data.contacts ?? []);
@@ -99,7 +111,8 @@ export function ClienteCombobox({ value, onChange, id, placeholder, disabled, au
   }, [open]);
 
   const select = (c: ContactHit) => {
-    const display = c.biz && c.biz !== c.name ? `${c.name} · ${c.biz}` : c.name;
+    const nome = c.name ?? 'Cliente encontrado';
+    const display = c.biz && c.biz !== nome ? `${nome} · ${c.biz}` : nome;
     onChange(display, c.id);
     setOpen(false);
   };
@@ -153,7 +166,7 @@ export function ClienteCombobox({ value, onChange, id, placeholder, disabled, au
               >
                 <User size={14} className="text-muted-foreground shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <div className="truncate">{c.name}{c.biz && c.biz !== c.name ? <span className="text-muted-foreground"> · {c.biz}</span> : null}</div>
+                  <div className="truncate">{c.name ?? 'Cliente encontrado'}{c.biz && c.biz !== c.name ? <span className="text-muted-foreground"> · {c.biz}</span> : null}</div>
                   <div className="text-[11px] text-muted-foreground truncate">
                     {TYPE_LABEL[c.type]}
                     {c.mobile ? ` · ${c.mobile}` : ''}
@@ -167,7 +180,7 @@ export function ClienteCombobox({ value, onChange, id, placeholder, disabled, au
 
         {value.trim().length >= 2 && open && results.length === 0 && ! loading && (
           <div className="absolute z-20 left-0 right-0 top-full mt-1 rounded-md border border-border bg-popover shadow-lg px-3 py-2 text-[11px] text-muted-foreground">
-            Sem contact cadastrado — texto livre será salvo como cliente_descricao.
+            {aviso ?? 'Sem contact cadastrado — texto livre será salvo como cliente_descricao.'}
           </div>
         )}
       </Command>

@@ -52,8 +52,12 @@ Emenda à ADR 0479 D4 (a 0479 não é editada — ADR é append-only):
    celular completo ou o CPF completo; nunca trecho do meio), contam no `LimiteDeBusca` e devolvem o celular
    mascarado. O mesmo vale para as buscas de contato da cobrança recorrente (`/recurring-billing/contacts/search`),
    do WhatsApp (`/atendimento/inbox/contacts/search`, também fixo e alternativo) e do Financeiro
-   (`/financeiro/unificado/buscar-cliente`): nome por trecho; número só 4 finais ou completo; documento e e-mail só
-   inteiros; número e documento voltam com o final ("final 1234"), inteiros só para quem tem `customer.view`.
+   (`/financeiro/unificado/buscar-cliente`): nome por trecho; número só 4 finais ou completo; documento, código e
+   e-mail só inteiros (o e-mail inteiro também conta no limite por minuto). Telefone volta com os 4 últimos
+   ("final 1234") e documento (CPF/CNPJ, ou código com cara de documento) só com os **2** últimos ("final 12" —
+   menos identificável); o e-mail volta nulo. Tudo inteiro só para quem tem `customer.view`. Achado pelo
+   documento ou pelo e-mail, quem não tem `customer.view` recebe só a confirmação de que o contato existe, **sem
+   o nome** — senão o documento ou o e-mail de alguém viraria "de quem é".
    Vincular ou iniciar conversa no WhatsApp usa o id do contato no backend, não o número da busca.
 4. A conferência de celular é **aviso, não portão**: as telas do cadastro (`public/js/app.js`, `pos.js`,
    `purchase.js`) tratam erro (403, 429, rede) reabilitando o botão e seguindo com o envio.

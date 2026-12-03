@@ -33,7 +33,7 @@ return [
     'document_size_limit' => '5000000', //in Bytes,
     'image_size_limit' => '5000000', //in Bytes
 
-    'asset_version' => 601,
+    'asset_version' => 602, // seguimento U2: public/js/{app,pos,purchase}.js (/check-mobile não trava o cadastro)
 
     'disable_purchase_in_other_currency' => true,
 

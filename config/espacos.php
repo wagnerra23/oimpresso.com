@@ -64,7 +64,7 @@ return [
         // provam que o usuário pode ver o item; `sempre` dispensa a prova (tela do próprio espaço,
         // já protegida pelo pacote + permissão do Associacoes).
         // PR U2 (padrão "Navegação e usabilidade para todos"): no máximo 6 itens. Documentos, diretoria e
-        // financeiro simples moram em "Associação" (as abas do módulo); o Jurídico entra por "Direitos"
+        // Mensalidades moram em "Associação" (as abas do módulo); o Jurídico entra por "Direitos"
         // quando a pessoa só tem o Jurídico, e sempre pela aba Jurídico da ficha única.
         // `permissao` (opcional): além da prova do módulo, o usuário precisa de UMA dessas permissões.
         'menu' => [

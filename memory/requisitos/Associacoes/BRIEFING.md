@@ -23,7 +23,7 @@ Uniafibro-SC, em formação. Desde a [ADR 0464](../../decisions/0464-associacoes
 
 - **PR U1 (ADR 0475, US-ASSOC-028, 2026-12-03):** a empresa de associação (flag `espaco_associacao` no
   pacote) vê só o **espaço da associação** — Início, Associados, Saúde, Direitos, Captação e Associação (até 6
-  itens desde o U2 · ADR 0479; Documentos e Financeiro nas abas de Associação; o Jurídico entra por Direitos); Vendas, Fiscal, Estoque e Produção não aparecem nem abrem pelo endereço. Início em
+  itens desde o U2 · ADR 0479; Documentos e Mensalidades nas abas de Associação; o Jurídico entra por Direitos); Vendas, Fiscal, Estoque e Produção não aparecem nem abrem pelo endereço. Início em
   `/associacoes/inicio` (5 blocos que levam à lista filtrada + 4 primeiros passos que marcam sozinhos),
   importar associados de planilha ou do WhatsApp com prévia, e a ficha única do associado (6 abas) aberta por
   Associados, Pacientes e Linha de cuidado. Linguagem neutra ("Associados"), celular primeiro (390 px, 44 px).
