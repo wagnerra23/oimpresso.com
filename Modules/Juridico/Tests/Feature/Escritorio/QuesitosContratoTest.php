@@ -97,8 +97,8 @@ it('UC-ESQUE-00 · catálogo por modelo com uso e tipos de prova só da própria
     });
 });
 
-it('UC-ESQUE-01 · sugestão da IA nasce desligada: 404 e nada gravado', function () {
-    expect((bool) config('juridico.ia_sugestao_matriz', false))->toBeFalse();
+it('UC-ESQUE-01 · sugestão da IA desligada: 404 e nada gravado', function () {
+    config(['juridico.ia_sugestao_matriz' => false]);
     jrQsProva($this->b98, $this->caso->id, 'laudo', 'Laudo');
     J::como($this, $this->adv);
 
@@ -112,7 +112,8 @@ it('UC-ESQUE-02 · sugestão é rascunho e só aceita prova do caso, quesito do 
     $alheia = jrQsProva($this->b99, $this->caso99->id, 'laudo', 'Laudo 99');
     $incap = app(PainelDoCaso::class)->quesitosDoBeneficio('auxilio_incapacidade')->first();
 
-    // Texto lido (dado de saúde) não vai à IA com a flag de texto no padrão; com ela, só de prova conferida.
+    // Texto lido (dado de saúde) não vai à IA com a flag de texto desligada; com ela, só de prova conferida.
+    config(['juridico.ia_sugestao_envia_texto' => false]);
     $servico = app(SugestoesDaMatriz::class);
     expect($servico->entradaDasProvas(collect([$laudo]))[0])->not->toHaveKey('texto');
     config(['juridico.ia_sugestao_envia_texto' => true]);

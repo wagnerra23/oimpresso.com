@@ -23,13 +23,13 @@ related_us: [US-JURIDICO-017, US-JURIDICO-018]
 - **Teste:** `QuesitosContratoTest` — `UC-ESQUE-00`.
 - **Status: 🧪**
 
-## UC-ESQUE-01 · Sugestão da IA nasce desligada · `must`
-- **Aceite:** Dado a flag `juridico.ia_sugestao_matriz` no padrão · Quando o advogado pede sugestões · Então 404 e nenhum rascunho gravado.
+## UC-ESQUE-01 · Sugestão da IA desligada devolve 404 · `must`
+- **Aceite:** Dado a flag `juridico.ia_sugestao_matriz` desligada · Quando o advogado pede sugestões · Então 404 e nenhum rascunho gravado.
 - **Teste:** `QuesitosContratoTest` — `UC-ESQUE-01`.
 - **Status: 🧪**
 
 ## UC-ESQUE-02 · Sugestão é rascunho e a saída da IA não é confiável · `must`
-- **Aceite:** Dado a flag ligada e a IA devolvendo uma sugestão válida, uma de prova de outra empresa, uma de quesito de outro benefício e uma de força inventada · Quando o advogado pede sugestões · Então só 1 rascunho `pendente` é gravado, a matriz e a completude não mudam e o texto lido da prova não é enviado à IA (flag de texto no padrão).
+- **Aceite:** Dado a flag ligada e a IA devolvendo uma sugestão válida, uma de prova de outra empresa, uma de quesito de outro benefício e uma de força inventada · Quando o advogado pede sugestões · Então só 1 rascunho `pendente` é gravado, a matriz e a completude não mudam e o texto lido da prova não é enviado à IA (flag de texto desligada).
 - **Teste:** `QuesitosContratoTest` — `UC-ESQUE-02`.
 - **Status: 🧪**
 

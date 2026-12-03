@@ -280,7 +280,9 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 > owner: — · sprint: J2 · priority: p0 · estimate: 10h · status: todo · type: story · fase: J2 · lote: J2-A · onda: 2 · ADR 0468, 0459
 > blocked_by: US-JURIDICO-013
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/Recebimento/MaterializadorDoRecebimento.php` · `Modules/Juridico/Services/Recebimento/RecebimentosDoCaso.php` · `Modules/Juridico/Services/Recebimento/ResumoDoPacote.php` · `Modules/Juridico/Listeners/MaterializarRecebimentoAceito.php` · `Modules/Juridico/Http/Controllers/EscritorioRecebimentoController.php` · `resources/js/Pages/Juridico/EscritorioImportar.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/Escritorio/RecebimentoHistoricoContratoTest.php`
 
 **Objetivo:** o escritório recebe diário de dor e função, escalas e documentos que o próprio cliente decidiu enviar.
 
@@ -297,7 +299,9 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 > owner: — · sprint: J2 · priority: p0 · estimate: 10h · status: todo · type: story · fase: J2 · lote: J2-A · onda: 3 · ADR 0468
 > blocked_by: US-JURIDICO-013
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/Provas/LeituraDaProva.php` · `Modules/Juridico/Services/Provas/LeitorDeProvaAgent.php` · `Modules/Juridico/Jobs/LerProvaPorOcr.php` · `Modules/Juridico/Http/Controllers/EscritorioProvasController.php` · `resources/js/Pages/Juridico/EscritorioProva.tsx` · `resources/js/Pages/Juridico/_components/LinhaDoTempo.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/Escritorio/ProvasOcrContratoTest.php`
 
 **Objetivo:** juntar laudos, exames, receitas e atestados do escritório às provas que vieram do cliente, numa linha do tempo.
 
@@ -313,7 +317,9 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 > owner: — · sprint: J2 · priority: p0 · estimate: 10h · status: todo · type: story · fase: J2 · lote: J2-A · onda: 4 · ADR 0468
 > blocked_by: US-JURIDICO-013
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/Quesitos/SugestoesDaMatriz.php` · `Modules/Juridico/Services/Quesitos/CompletudePorBeneficio.php` · `Modules/Juridico/Services/Quesitos/CatalogoDeQuesitos.php` · `Modules/Juridico/Http/Controllers/EscritorioQuesitosController.php` · `resources/js/Pages/Juridico/EscritorioQuesitos.tsx` · `resources/js/Pages/Juridico/_components/MatrizDoCaso.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/Escritorio/QuesitosContratoTest.php`
 
 **Objetivo:** mostrar, quesito por quesito, que prova responde e onde está a lacuna.
 
@@ -329,7 +335,9 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 > owner: — · sprint: J2 · priority: p1 · estimate: 6h · status: todo · type: story · fase: J2 · lote: J2-B · onda: 5 · ADR 0468
 > blocked_by: US-JURIDICO-017
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/Lacunas/LacunasDoCaso.php` · `Modules/Juridico/Services/Lacunas/ModelosDeSolicitacao.php` · `Modules/Juridico/Services/Lacunas/PedidoDaLacuna.php` · `resources/js/Pages/Juridico/_components/LacunasDoCaso.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/Escritorio/LacunasContratoTest.php`
 
 **Objetivo:** dizer ao advogado o que pedir para fechar cada lacuna antes da perícia.
 
@@ -344,7 +352,9 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 > owner: — · sprint: J2 · priority: p0 · estimate: 8h · status: todo · type: story · fase: J2 · lote: J2-B · onda: 6 · ADR 0468
 > blocked_by: US-JURIDICO-016, US-JURIDICO-017
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/Dossie/MontadorDoDossie.php` · `Modules/Juridico/Services/Dossie/GeradorDoDossie.php` · `Modules/Juridico/Http/Controllers/EscritorioDossieController.php` · `Modules/Juridico/Resources/views/pdf/dossie.blade.php` · `resources/js/Pages/Juridico/EscritorioDossie.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/Escritorio/DossieContratoTest.php`
 
 **Objetivo:** um PDF que o advogado junta ao processo e leva para a perícia.
 
@@ -358,7 +368,9 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 > owner: — · sprint: J2 · priority: p1 · estimate: 6h · status: todo · type: story · fase: J2 · lote: J2-B · onda: 7 · ADR 0468
 > blocked_by: US-JURIDICO-013
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Http/Controllers/EscritorioGestaoController.php` · `resources/js/Pages/Juridico/EscritorioPlano.tsx` · `resources/js/Pages/Juridico/EscritorioEquipe.tsx` (parcial — ver casos.md da tela)
+
+**Testado em:** `Modules/Juridico/Tests/Feature/Escritorio/GestaoContratoTest.php`
 
 **Objetivo:** o escritório assina e paga sozinho.
 
@@ -372,7 +384,9 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 > owner: — · sprint: J2 · priority: p0 · estimate: 6h · status: todo · type: story · fase: J2 · lote: J2-C · ADR 0468, 0093
 > blocked_by: US-JURIDICO-014, US-JURIDICO-015, US-JURIDICO-016, US-JURIDICO-017, US-JURIDICO-019
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Http/Controllers/EscritorioGestaoController.php` · `resources/js/Pages/Juridico/EscritorioAuditoria.tsx` (parcial — ver casos.md da tela)
+
+**Testado em:** `Modules/Juridico/Tests/Feature/Escritorio/GestaoContratoTest.php`
 
 **Objetivo:** fechar o J2 com as garantias da LGPD testadas antes do piloto.
 

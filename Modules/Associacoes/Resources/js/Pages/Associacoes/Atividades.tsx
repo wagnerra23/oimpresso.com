@@ -60,7 +60,7 @@ const TODOS = '__todos';
 const PROPRIO = '__proprio';
 
 export default function Atividades(props: Props) {
-  const { ano, anos, pode_editar, tipos, projetos, painel } = props;
+  const { ano, pode_editar, painel } = props;
   const [editando, setEditando] = useState<Atividade | 'nova' | null>(null);
   const [anexando, setAnexando] = useState<Atividade | null>(null);
   const [tipo, setTipo] = useState(TODOS);
