@@ -12,9 +12,9 @@ use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\BibliotecaDeLeis;
 use Modules\Associacoes\Services\Consentimentos;
-use Modules\Associacoes\Services\DossieDoPaciente;
 use Modules\Associacoes\Services\FichaDoAssociado;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
+use Modules\LinhaCuidado\Services\DossieDoPaciente;
 
 /**
  * Dossiê do paciente (US-ASSOC-020): uma associada vista pela associação dela.
@@ -100,24 +100,27 @@ class PacienteDossieController extends Controller
                 array_keys(PedidoDeCarteirinha::ETAPAS),
                 PedidoDeCarteirinha::ETAPAS,
             ),
-            'documentos' => $docs = DossieDoPaciente::documentos($carteirinha['etapa'] ?? null),
+            'documentos' => $docs = PedidoDeCarteirinha::documentos($carteirinha['etapa'] ?? null),
             // US-ASSOC-037 (canvas AssocAssociadaDocs): "Pedir documentos que faltam" — mensagem e link
             // wa.me prontos, só com WhatsApp autorizado pela associada. O sistema não envia.
-            'pedido_documentos' => DossieDoPaciente::pedidoDeDocumentos(
+            'pedido_documentos' => PedidoDeCarteirinha::pedidoDeDocumentos(
                 (string) $contato?->getAttribute('name'),
                 $docs,
                 (bool) ($autorizacoes[Consentimentos::WHATSAPP] ?? false),
             ),
-            'direitos' => DossieDoPaciente::direitos(
+            'direitos' => BibliotecaDeLeis::emOrdem(
                 $this->leis->daAssociacao(BibliotecaDeLeis::empresaCentral() ?? $biz, $cidade, $uf)
             ),
             'autorizacoes' => $autorizacoes,
             'termos' => $this->consentimentos->textos(),
-            // Sem aceite: null, e nenhuma chave clínica sai do servidor (UC-PAC-01).
-            'saude' => DossieDoPaciente::saude(
-                $liberado,
-                $liberado ? $this->consentimentos->concedidoEm($a, Consentimentos::DOSSIE_SAUDE) : null,
-            ),
+            // Camada da associação do Dossiê do paciente (ADR 0485 D2): sem aceite, null, e nenhuma chave
+            // clínica sai do servidor (UC-PAC-01). Sem o LinhaCuidado no código, também null (fail-closed).
+            'saude' => class_exists(DossieDoPaciente::class)
+                ? DossieDoPaciente::saudeDaAssociacao(
+                    $liberado,
+                    $liberado ? $this->consentimentos->concedidoEm($a, Consentimentos::DOSSIE_SAUDE) : null,
+                )
+                : null,
             // PR U1 (U1-06): ficha única — Saúde, Direitos, Jurídico e Documentos vêm da porta de cada
             // módulo dono, com a permissão dele e a autorização do próprio associado.
             'aceite_pendente' => ! ($autorizacoes[Consentimentos::ASSOCIADA] ?? false),

@@ -47,7 +47,7 @@ final class FonteDoAssociado implements FonteDoPaciente
         }
         $pedido = $this->pedidos->daAssociada($businessId, (int) $associada->id);
         $saida = [];
-        foreach (DossieDoPaciente::documentos($pedido['etapa'] ?? null) as $d) {
+        foreach (PedidoDeCarteirinha::documentos($pedido['etapa'] ?? null) as $d) {
             $saida[] = [
                 'resourceType' => 'DocumentReference',
                 'id' => 'assoc-doc-'.$d['chave'],

@@ -68,6 +68,25 @@ class BibliotecaDeLeis
     }
 
     /**
+     * Leis que valem para a cidade da associada, numa lista só e na ordem federal → estadual →
+     * municipal, com o nível em cada item.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $porNivel
+     * @return list<array<string, mixed>>
+     */
+    public static function emOrdem(array $porNivel): array
+    {
+        $out = [];
+        foreach (['federal', 'estadual', 'municipal'] as $nivel) {
+            foreach ($porNivel[$nivel] ?? [] as $lei) {
+                $out[] = ['nivel' => $nivel] + $lei;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Empresa dona da biblioteca central ([W] 2026-12-02: cada associação é uma empresa). A biblioteca
      * é uma só, mantida pelo administrador; a associação pagante lê dela no próprio dossiê.
      */

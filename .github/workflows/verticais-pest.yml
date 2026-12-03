@@ -1136,6 +1136,7 @@ jobs:
             Modules/Direitos/Tests/Feature/DireitosGuiaChecklistContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosPedidosContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosSecaoDoDossieContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \

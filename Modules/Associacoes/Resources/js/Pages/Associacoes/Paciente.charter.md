@@ -55,4 +55,5 @@ Mostrar numa tela a associada vista pela associação dela: atendimentos, o cami
 ## Refs
 
 - `Modules/Associacoes/Http/Controllers/PacienteDossieController.php`
-- `Modules/Associacoes/Services/DossieDoPaciente.php`, `Consentimentos.php`, `PedidoDeCarteirinha.php`
+- `Modules/Associacoes/Services/Consentimentos.php`, `PedidoDeCarteirinha.php`, `FichaDoAssociado.php`
+- Camada da associação do Dossiê do paciente: `Modules/LinhaCuidado/Services/DossieDoPaciente.php` (`camadaDaAssociacao`, `saudeDaAssociacao` — ADR 0485 D2)
