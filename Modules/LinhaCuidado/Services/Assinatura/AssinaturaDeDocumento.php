@@ -39,7 +39,8 @@ class AssinaturaDeDocumento
     {
         $doc = $this->documento($alvo, $id, $user);
         abort_unless(
-            $this->conselho->podeEscreverNaProfissao($user, $doc->profissao, $doc->businessId),
+            // O número carimbado no documento tem de ser o conferido hoje (quando o documento traz um).
+            $this->conselho->podeEscreverNaProfissao($user, $doc->profissao, $doc->businessId, $doc->registro['registro'] ?? null, $doc->registro['uf'] ?? null),
             403,
             $this->conselho->motivo($user, $doc->profissao, $doc->businessId),
         );

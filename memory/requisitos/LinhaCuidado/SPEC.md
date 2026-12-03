@@ -284,7 +284,7 @@ related_adrs:
 
 **DoD:**
 - registro com UF, situação, data, fonte e quem conferiu; ninguém confere o próprio; fonte obrigatória;
-- em Medicina, Nutricao, TerapiaOcupacional e EducacaoFisica o número e a UF carimbados no prontuário (perfil ou papel na equipe) têm de ser os do registro conferido;
+- em Medicina, Nutricao, TerapiaOcupacional e EducacaoFisica o número e a UF carimbados no prontuário (perfil ou papel na equipe) têm de ser os do registro conferido; em Psicologia, ServicoSocial e Fisio ainda não se compara o número do perfil (próximo lote);
 - sem conferência, suspenso, cancelado, não encontrado ou vencido (365 dias): lê o que a permissão deixa e não escreve;
 - um serviço só para as 7 profissões; consulta atrás de contrato com driver falso nos testes (sem raspar site);
 - vale onde a empresa tem a linha de cuidado; clínica de fisioterapia sem ela não muda;

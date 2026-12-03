@@ -444,14 +444,14 @@ lente: [construir]
 
 ## Rastro
 
-- **639** handoffs · **827** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **639** handoffs · **828** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
+  - `2026-12-03-refutacao-gt-g5-lote-11838-r4`
   - `2026-12-01-refutacao-gt-g5-lote-11692-r2`
   - `2026-12-01-refutacao-gt-g5-lote-11692-r1`
   - `2026-11-28-rede-credenciada-selo`
   - `2026-11-28-onda5-pedidos-integracao`
   - `2026-11-28-onda4-pesquisa-registro`
-  - `2026-11-28-onda3-carteira-cipf`
 
 ---
 _Gerado por `scripts/governance/system-map.mjs` · 2026-12-03 · deriva das fontes canônicas, não as substitui._

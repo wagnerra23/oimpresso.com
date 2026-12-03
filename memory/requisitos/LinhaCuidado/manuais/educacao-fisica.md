@@ -21,7 +21,7 @@ pii: false
 | Situação | ✅ Certo | ❌ Errado |
 |---|---|---|
 | Prescrição de exercício | Dose progressiva registrada no plano individual, com o ajuste justificado pela dor relatada. | Copiar um treino padrão sem ajuste pela dor. |
-| Piora da dor | Registro o ajuste de dose e aviso a equipe pela evolução publicada. | Seguir a progressão "porque está no plano". |
+| Piora da dor | Registro o ajuste de dose no plano individual, que fica no acompanhamento do paciente. | Seguir a progressão "porque está no plano". |
 | Quem prescreve | Só eu, com o CREF conferido (no pilates, o fisioterapeuta com o CREFITO conferido). | Estagiário ou colega sem CREF conferido prescrevendo no meu nome. |
 ## Antes do primeiro atendimento
 
