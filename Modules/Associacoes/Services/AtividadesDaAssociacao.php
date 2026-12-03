@@ -2,13 +2,13 @@
 
 namespace Modules\Associacoes\Services;
 
+use App\Contracts\Rede\ProjetosDaCaptacao;
 use App\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Atividade;
@@ -111,13 +111,8 @@ class AtividadesDaAssociacao
      */
     public function projetosDaEmpresa(int $businessId): array
     {
-        if (! Schema::hasTable('captacao_projetos')) {
-            return [];
-        }
-
-        return DB::table('captacao_projetos')->where('business_id', $businessId)
-            ->orderBy('titulo')->limit(200)->pluck('titulo', 'id')
-            ->mapWithKeys(fn ($t, $id) => [(int) $id => (string) $t])->all();
+        // Dono é a Captação: lido pelo contrato do núcleo, sem tocar `captacao_projetos` (D5 · ADR 0485).
+        return app(ProjetosDaCaptacao::class)->titulos($businessId);
     }
 
     /**

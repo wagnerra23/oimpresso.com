@@ -24,5 +24,7 @@ class CaptacaoServiceProvider extends ServiceProvider
         $this->app->register(RouteServiceProvider::class);
         // E1-08 (ADR 0478): a rubrica de tecnologia só usa a tabela de preços aprovada.
         $this->app->bind(\Modules\Captacao\Contracts\TabelaDePrecosAprovada::class, \Modules\Captacao\Services\PrecosDaVivaFibro::class);
+        // A associação lê projetos e emendas por contrato do núcleo (D5 · ADR 0485): dependência num sentido só.
+        $this->app->bind(\App\Contracts\Rede\ProjetosDaCaptacao::class, \Modules\Captacao\Services\ProjetosParaAssociacao::class);
     }
 }

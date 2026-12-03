@@ -85,6 +85,7 @@ not_contains:
   - "Armazenamento de arquivo (foto/vídeo do exercício próprio) → Modules/Arquivos (backbone HasArquivos, ADR 0123/0214)"
   - "Critério ACR 2016, escores e assinatura do médico → Modules/DiagnosticoFibro; o laudo biopsicossocial só lê a avaliação assinada pelo contrato App\\Contracts\\Prontuario\\ForneceAvaliacaoAssinada, sem importar aquele módulo (US-DFIB-017)"
   - "Contrato FHIR, montagem do pacote e auditoria da transferência → Modules/NucleoPaciente (ADR 0459 D4); o Fisio só implementa os adaptadores AdaptadorFhir dos próprios dados"
+  - "Acesso à linha de cuidado e conferência do conselho do profissional → Modules/LinhaCuidado (LinhaCuidadoAcesso e ConferenciaDoConselho do dono)"
 excludes:
   - "Prescrição sugerida por IA e câmera com ângulo/correção de forma (SaMD classe II, ADR 0437 §5) até decisão de notificação"
   - "Questionários com licença paga (ODI, NDI, KOOS, QuickDASH, WOMAC) até licença"
