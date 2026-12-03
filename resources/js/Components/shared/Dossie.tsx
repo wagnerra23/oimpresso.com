@@ -90,9 +90,11 @@ export function DossieTrilha({ titulo, meta, etapas }: { titulo: string; meta?: 
 
 export interface LinhaDossie { titulo: string; sub?: string | null; selo?: string | null; variante?: VarianteDossie; acao?: ReactNode }
 
-export function DossieCartao({ titulo, meta, linhas, vazio, cabecalho, children, id }: {
+export function DossieCartao({ titulo, meta, origem, linhas, vazio, cabecalho, children, id }: {
   titulo: string;
   meta?: string;
+  /** De onde vem o dado do bloco (ex.: "origem: Biblioteca de leis") — etiqueta tracejada sob o título. */
+  origem?: string;
   linhas?: LinhaDossie[];
   vazio?: string;
   cabecalho?: ReactNode;
@@ -108,6 +110,7 @@ export function DossieCartao({ titulo, meta, linhas, vazio, cabecalho, children,
           {cabecalho}
         </Inline>
       </Inline>
+      {origem && <span className="mb-1 inline-block rounded-md border border-dashed px-1.5 text-xs text-muted-foreground">{origem}</span>}
       {linhas && (linhas.length === 0 ? <p className="py-3 text-sm text-muted-foreground">{vazio ?? 'Nada por aqui ainda.'}</p> : (
         <ul className="divide-y divide-border">
           {linhas.map((l, i) => (
