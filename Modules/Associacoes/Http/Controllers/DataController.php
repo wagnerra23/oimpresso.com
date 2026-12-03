@@ -26,6 +26,9 @@ class DataController extends Controller
     {
         return [
             ['name' => self::PACOTE, 'label' => 'Modulo Associacoes (rede de associacoes)', 'default' => false],
+            // ADR 0475 (U1): marcado no pacote, a empresa vê o espaço da associação (só Início,
+            // Associados, Saúde, Direitos, Jurídico, Captação, Documentos e Financeiro).
+            ['name' => 'espaco_associacao', 'label' => 'Espaco da associacao (menu so da associacao, sem Vendas/Fiscal/Estoque)', 'default' => false],
         ];
     }
 
@@ -61,7 +64,7 @@ class DataController extends Controller
             // empresa (ADR 0470 D0), então nenhuma aba pede id de associação.
             $abas = [
                 ['key' => 'painel',       'label' => 'Painel',                 'href' => '/associacoes',              'icon' => 'layout-dashboard'],
-                ['key' => 'associadas',   'label' => 'Associadas',             'href' => '/associacoes/associadas',   'icon' => 'users'],
+                ['key' => 'associadas',   'label' => 'Associados',             'href' => '/associacoes/associadas',   'icon' => 'users'],
                 ['key' => 'mensalidades', 'label' => 'Mensalidades',           'href' => '/associacoes/mensalidades', 'icon' => 'wallet'],
                 ['key' => 'assembleias',  'label' => 'Assembleias',            'href' => '/associacoes/assembleias',  'icon' => 'calendar-check'],
                 ['key' => 'documentos',   'label' => 'Documentos e diretoria', 'href' => '/associacoes/documentos',   'icon' => 'folder-open'],
@@ -73,7 +76,7 @@ class DataController extends Controller
                 $abas = [
                     ['key' => 'plataforma', 'label' => 'Painel da plataforma',     'href' => '/associacoes/plataforma', 'icon' => 'globe'],
                     ['key' => 'lista',      'label' => 'Associações',              'href' => '/associacoes/lista',      'icon' => 'network'],
-                    ['key' => 'associadas', 'label' => 'Associadas',               'href' => '/associacoes/associadas', 'icon' => 'users'],
+                    ['key' => 'associadas', 'label' => 'Associados',               'href' => '/associacoes/associadas', 'icon' => 'users'],
                     ['key' => 'leis',       'label' => 'Biblioteca de leis',       'href' => '/associacoes/leis',       'icon' => 'scale'],
                     ['key' => 'mapa',       'label' => 'Entidades',                'href' => '/associacoes/mapa',       'icon' => 'map'],
                     ['key' => 'empresas',   'label' => 'Empresas das associações', 'href' => '/associacoes/empresas',   'icon' => 'building'],

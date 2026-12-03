@@ -28,10 +28,13 @@ contains:
   - "MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia — telas da gestão da associação: /associacoes/mensalidades (KPIs, lote, CSV), lembretes (assoc_lembretes, só config), documentos e diretoria, regra da mensalidade, confirmação de presença no portal (assoc_assembleia_confirmacoes) — ADR 0470, US-ASSOC-024/025"
   - "DossieController — dossiê da associação (leis, verbas, documentos, projetos e a parte interna) — US-ASSOC-015/016"
   - "RedePrivadaController — biblioteca de leis, mapeamento e tarefas da administração do sistema (só superadmin) — US-ASSOC-015"
-  - "PacienteDossieController — dossiê do paciente visto pela associação dele, saúde só com o aceite dossie_saude — US-ASSOC-020"
+  - "PacienteDossieController — página da associada / ficha única do associado (/associacoes/associados/{id}) e o atalho do paciente da Saúde para a ficha — US-ASSOC-020 · US-ASSOC-028"
   - "CarteirinhaController + PedidoDeCarteirinha — a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite — US-ASSOC-019, US-ASSOC-027"
   - "PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController — na área do associado: carteirinha digital com QR conferível em /associacoes/carteirinha/{codigo}, laudo da equipe (só situação e profissões que assinaram), guia de direitos e documentos — C2, US-ASSOC-027"
   - "AvisosDoAssociado + AvisosDoAssociadoCommand (associacoes:avisos-whatsapp) — avisos por WhatsApp (prazos do Direitos, consultas, etapa do laudo) só com o aceite whatsapp, pelo contrato AvisaClienteWhatsapp; desligado por padrão — C2, US-ASSOC-027"
+  - "InicioDaAssociacao + InicioController — Início da associação em /associacoes/inicio: associados ativos, laudos por etapa, prazos de direitos da semana, pendências da diretoria e próximos encontros, cada número levando à lista filtrada, e o primeiro uso em 4 passos que marcam sozinhos — PR U1, US-ASSOC-028 · ADR 0475"
+  - "ImportarAssociados + ImportarAssociadosController — importar associados de planilha (.xlsx/.csv, modelo pronto) e de lista colada do WhatsApp, com prévia, deduplicação pelo celular e aceite pendente; nada de arquivo guardado — PR U1, US-ASSOC-028"
+  - "FichaDoAssociado — ficha única do associado (/associacoes/associados/{id}): Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações, cada aba pela porta do módulo dono (LinhaCuidado, Direitos, Juridico), com a autorização da pessoa; Pacientes e Linha de cuidado abrem a ficha pelo mesmo contato — PR U1, US-ASSOC-028"
 not_contains:
   - "Prontuário, laudo e programa de exercícios → Modules/Fisio e módulos da linha de cuidado (ADR 0461), sempre na empresa da associação; a plataforma nunca lê (só a contagem de planos pelo AgregadoDaPlataforma); o superadmin em suporte dentro da empresa da associação fica marcado no registro de acesso (App\\Support\\Plataforma\\AcessoDaPlataforma)"
   - "Empresa que não é de associação (plataforma, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"
@@ -53,6 +56,9 @@ url_prefixes:
   - /associacoes/empresas (empresa de cada associação, só superadmin — lote T1, US-ASSOC-006 · US-ASSOC-026)
   - /associacoes/m/{token} (área da associada por link + PIN, no app e em uniafibro.com.br — onda 6, US-ASSOC-005)
   - /associacoes/carteirinha/{codigo} (conferência pública da carteirinha digital pelo QR — C2, US-ASSOC-027)
+  - /associacoes/inicio (Início da associação — PR U1, US-ASSOC-028)
+  - /associacoes/associados/importar (importar associados — PR U1, US-ASSOC-028)
+  - /associacoes/associados/{id} (ficha única do associado — PR U1, US-ASSOC-028)
 ---
 
 # Modules/Associacoes
@@ -64,7 +70,8 @@ visão da rede. A [ADR 0451](../../decisions/0451-associacoes-rede-uniafibro-are
 fixou o modelo (uma empresa só) e as decisões D1–D7. A [ADR 0463](../../decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md)
 e a [ADR 0464](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md) trocaram a
 D1: cada associação é uma empresa (controladora LGPD dos seus associados). A [ADR 0469](../../decisions/0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464.md)
-tirou o papel de rede: só a plataforma (operadora) vê o agregado.
+tirou o papel de rede: só a plataforma (operadora) vê o agregado. A [ADR 0475](../../decisions/0475-espaco-por-tipo-de-empresa-associacao.md)
+(PR U1) dá à empresa de associação um espaço próprio — só o menu dela, sem Vendas, Fiscal, Estoque nem Produção.
 
 ## Fronteira
 

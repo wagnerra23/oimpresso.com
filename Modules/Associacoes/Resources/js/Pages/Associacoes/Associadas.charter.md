@@ -4,10 +4,10 @@ page: /associacoes/associadas
 component: Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-01"
+last_validated: "2026-12-03"
 parent_module: Associacoes
 related_prototype: "n/a (herda PT-01 Lista; não há canvas Cowork da área de membros — gerada ancorada no Design System)"
-related_adrs: [93, 358, 451]
+related_adrs: [93, 358, 451, 475]
 alcance:
   rota: /associacoes/associadas
   rota_nome: associacoes.associadas.index
@@ -16,7 +16,7 @@ alcance:
   pacote: associacoes_module
 tier: B
 charter_version: 1
-related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
+related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-028]
 ---
 
 # Page Charter — /associacoes/associadas (DRAFT · associadas e consentimentos)
@@ -30,6 +30,8 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024]
 Saber quem faz parte de cada associação da rede e cadastrar uma nova associada com o aceite dela, sem guardar mais dado pessoal do que o necessário.
 
 ## Goals — Features (faz)
+
+- **PR U1 (ADR 0475):** título e textos neutros — "Associados", "a pessoa" (U1); no celular a tabela vira cartões com Abrir ficha, Portal, Carteirinha e Desligar (44 px); lista vazia diz o próximo passo com Importar e Cadastrar — UC-ASSOCI-20; o cadastro começa em "Pessoa nova" e esconde a escolha da associação quando há uma só — UC-ASSOCI-19; o nome abre a ficha única (`/associacoes/associados/{id}`); os números do Início chegam filtrados (`?carteirinha=`, `?aceite=pendente`, `?prazo=semana`) com o aviso do filtro.
 
 - Lista de associadas com associação, cidade, situação e data de entrada; filtro por associação e por situação — UC-ASSOCI-03.
 - Celular sempre mascarado na lista e na busca de contato — UC-ASSOCI-04.

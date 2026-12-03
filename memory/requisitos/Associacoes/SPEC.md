@@ -2,7 +2,7 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "2.6"
+version: "2.7"
 last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:
@@ -10,6 +10,7 @@ related_adrs:
   - "0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado"
   - "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464"
   - "0477-entidades-da-plataforma-pesquisa-e-ativacao"
+  - "0475-espaco-por-tipo-de-empresa-associacao"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
 owner: [W]
@@ -336,6 +337,18 @@ Parte D (2026-12-03): `associacoes:completar-dossies {--business=1} {--aplicar}`
 
 Pedido de [W] em 2026-12-02/03 (Lote 2, parte A). ADR 0477. Telas do canvas aprovado (PlatEntidades, PlatEntidadeFicha, PlatEntidadePesquisa, PlatEntidadeAtivar). Falta: pesos editáveis pela tela, upload de documento (hoje link) e envio do e-mail de convite (a presidente cria a senha pelo "Esqueci minha senha").
 
+### US-ASSOC-028 · Experiência da associação: espaço, Início, primeiro uso, importar e ficha única (PR U1) — **P0**
+
+> owner: claude · priority: p0 · status: done · done_at: 2026-12-03 · type: story
+
+**Implementado em:** `config/espacos.php` · `app/Services/Espaco/EspacoDaEmpresa.php` · `app/Http/Middleware/RespeitaEspacoDaEmpresa.php` · `app/Services/ShellMenuBuilder.php` · `Modules/Associacoes/Services/InicioDaAssociacao.php` · `Modules/Associacoes/Services/ImportarAssociados.php` · `Modules/Associacoes/Services/FichaDoAssociado.php` · `Modules/Associacoes/Http/Controllers/InicioController.php` · `Modules/Associacoes/Http/Controllers/ImportarAssociadosController.php` · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Inicio.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Importar.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx` · `resources/js/Components/shared/LinkDoPaciente.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php` (U1-01..04, U1-06, U1-07) · `tests/js/u1-espaco-associacao.test.tsx` · `e2e/associacao/espaco-associacao.spec.ts` (U1-01..10: celular 390 px, cronômetro, axe, grade)
+
+**DoD:** (lista fechada U1-01..U1-10, aba "Comercialização" do plano) a empresa com a flag `espaco_associacao` no pacote vê só Início, Associados, Saúde, Direitos, Jurídico, Captação, Documentos e Financeiro, e não abre Vendas, Fiscal, Estoque nem Produção nem pelo endereço (U1-01 · ADR 0475); o Início traz associados ativos, laudos por etapa, prazos de direitos da semana, pendências da diretoria e próximos encontros, e cada número abre a lista filtrada (U1-02); os 4 primeiros passos marcam sozinhos (U1-03); importar 200 associados de planilha em < 1 min com os duplicados na prévia e o aceite pendente (U1-04); cadastro à mão em até 3 telas e 60 s (U1-05); ficha única com 6 abas, cada uma com a permissão do módulo e a autorização da pessoa, aberta também por Pacientes e Linha de cuidado (U1-06); nenhuma tela vazia sem próximo passo e botão (U1-07); 390 px sem rolagem lateral e toque de 44 px (U1-08); axe sem violação séria nos dois temas (U1-09); grade de telas revisada com nota ≥ 9,75 (U1-10). Linguagem neutra ("Associados") e sem jargão.
+
+Pedido de [W] em 2026-12-02 (avaliação 6/10 → meta 9,75). Fica para depois (achados do cadastro real de 02/12): campo do "outro pedido" e situação inicial com número do benefício no Direitos, profissional externo na equipe do plano e mensagens de validação com rótulo humano em todo o sistema.
+
 ### US-ASSOC-029 · Meus profissionais: o associado convida e decide o que cada um vê — **P0**
 
 > owner: wagner · priority: p0 · status: done · type: story · ADR 0474 · PR C4 (C4-01, C4-04, C4-05, C4-08, C4-11)
@@ -371,6 +384,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · v2.4 — US-ASSOC-032 done: dossiê da associação no visual aprovado, telas vazias, chaves da convocação (WhatsApp sem envio automático; portal), conta que recebe e gerar para novas associadas; MROSC corrigido (Estado e União 3 anos, DF 2).
 - 2026-12-03 · v2.5 — ADR 0477: US-ASSOC-030 done — Plataforma · Entidades (prioridade de contato, ficha, pesquisa de nível com MROSC, ativar como cliente, import da pesquisa SC).
 - 2026-12-03 · v2.6 — lote 2 parte D: migração do Gerente para os dossiês (`associacoes:completar-dossies`, US-ASSOC-030) e dados do Gerente no dossiê da associação com exposição por papel (US-ASSOC-032).
+- 2026-12-03 · v2.7 — PR U1 (ADR 0475): US-ASSOC-028 done — espaço da associação por configuração do pacote, Início com 5 blocos, primeiro uso em 4 passos, importar associados (planilha e WhatsApp) e ficha única com 6 abas.
 
 - 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 
@@ -381,6 +395,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - [ADR 0464 — cada associação uma empresa; a rede vê agregado](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md)
 - [ADR 0469 — sem papel de rede; a plataforma vê só o agregado](../../decisions/0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464.md)
 - [ADR 0477 — Plataforma · Entidades: prioridade, pesquisa de nível e ativação](../../decisions/0477-entidades-da-plataforma-pesquisa-e-ativacao.md)
+- [ADR 0475 — espaço por tipo de empresa](../../decisions/0475-espaco-por-tipo-de-empresa-associacao.md)
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)
