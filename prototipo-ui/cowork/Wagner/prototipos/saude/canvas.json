@@ -333,7 +333,7 @@
       "y": 6230,
       "w": 390,
       "h": 844,
-      "title": "Portal da associada (celular)",
+      "title": "App do associado · Hoje (celular)",
       "page": "associacao"
     },
     "CelularMensalidades.dc.html": {
@@ -599,6 +599,152 @@
       "h": 40,
       "title": "Componente: abas de navegação",
       "page": "associacao"
+    },
+    "PortalAssociadaPin.dc.html": {
+      "x": 0,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · PIN (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaDocumentos.dc.html": {
+      "x": 1880,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Documentos (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaCarteirinha.dc.html": {
+      "x": 470,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Carteirinha (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaConta.dc.html": {
+      "x": 940,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Minha conta (celular)",
+      "page": "associacao"
+    },
+    "AppAssociado.dc.html": {
+      "x": 1880,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "Componente: app do associado (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaMais.dc.html": {
+      "x": 470,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Hoje, mais perguntas (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaCrise.dc.html": {
+      "x": 940,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Dia de crise (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaLinha.dc.html": {
+      "x": 1410,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Linha do tempo (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaRelatorio.dc.html": {
+      "x": 0,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Relatório para a consulta (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaPesquisa.dc.html": {
+      "x": 1410,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Pesquisa da associação (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaEquipe.dc.html": {
+      "x": 1880,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Minha equipe de cuidado (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaExame.dc.html": {
+      "x": 2350,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Resultado do exame (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaExercicios.dc.html": {
+      "x": 2820,
+      "y": 8190,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Meus exercícios (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaDescontos.dc.html": {
+      "x": 2350,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Exames com desconto (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaGrupos.dc.html": {
+      "x": 2820,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Aulas e grupos (celular)",
+      "page": "associacao"
+    },
+    "AssocPlano.dc.html": {
+      "x": 6080,
+      "y": 1720,
+      "w": 1440,
+      "h": 1240,
+      "title": "Associação › Plano da plataforma (Associação × Premium)",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "associacao"
+    },
+    "PortalAssociadaAposentadoria.dc.html": {
+      "x": 3290,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Minha aposentadoria (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaAposentadoriaSemCnis.dc.html": {
+      "x": 3760,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Minha aposentadoria, sem o extrato (celular)",
+      "page": "associacao"
     }
   },
   "order": [
@@ -622,6 +768,7 @@
     "AssocAssociada.dc.html",
     "AssocFicha.dc.html",
     "AssocAssembleias.dc.html",
+    "AssocPlano.dc.html",
     "AssocConvocar.dc.html",
     "CaptProjetos.dc.html",
     "CaptProjeto.dc.html",
@@ -636,6 +783,21 @@
     "AssocAta.dc.html",
     "AssocDossie.dc.html",
     "PortalAssociada.dc.html",
+    "PortalAssociadaPin.dc.html",
+    "PortalAssociadaMais.dc.html",
+    "PortalAssociadaCrise.dc.html",
+    "PortalAssociadaExercicios.dc.html",
+    "PortalAssociadaGrupos.dc.html",
+    "PortalAssociadaLinha.dc.html",
+    "PortalAssociadaDocumentos.dc.html",
+    "PortalAssociadaExame.dc.html",
+    "PortalAssociadaRelatorio.dc.html",
+    "PortalAssociadaCarteirinha.dc.html",
+    "PortalAssociadaDescontos.dc.html",
+    "PortalAssociadaConta.dc.html",
+    "PortalAssociadaEquipe.dc.html",
+    "PortalAssociadaPesquisa.dc.html",
+    "AppAssociado.dc.html",
     "CelularMensalidades.dc.html",
     "PlatEntidades.dc.html",
     "PlatEntidadeFicha.dc.html",
@@ -661,7 +823,9 @@
     "EmpConfig.dc.html",
     "PlatMapa.dc.html",
     "AssocAtividades.dc.html",
-    "AssocRelatorioAtividades.dc.html"
+    "AssocRelatorioAtividades.dc.html",
+    "PortalAssociadaAposentadoria.dc.html",
+    "PortalAssociadaAposentadoriaSemCnis.dc.html"
   ],
   "notes": {
     "tdossie": {

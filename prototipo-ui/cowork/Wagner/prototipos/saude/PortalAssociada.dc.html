@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Portal da associada (celular)</title>
+<title>App do associado · Hoje (celular)</title>
 <script src="../../../../design-system/support.js"></script>
 <link rel="stylesheet" href="../../../../design-system/styles.css">
 <link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
@@ -14,25 +14,13 @@
 <helmet>
 <style>
 body{margin:0}
-a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
 </style>
 </helmet>
-<div class="cockpit" style="width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: var(--font-sans); display: flex; flex-direction: column; overflow: hidden">
-  <div style="padding: 18px 18px 22px; background: oklch(0.36 0.12 295); color: #fff; display: flex; flex-direction: column; gap: 4px"><div style="font-size: 12px; opacity: 0.85">AGFESC Girassóis</div><div style="font-size: 20px; font-weight: 600">Olá, Maria</div></div>
-  <div style="padding: 14px; display: flex; flex-direction: column; gap: 12px; margin-top: -10px"><div style="padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column; gap: 10px"><div style="display: flex; justify-content: space-between; align-items: center"><strong style="font-size: 15px">Mensalidade</strong>{{badge}}</div><div class="num" style="font-size: 26px; font-weight: 700">R$ 90,00</div><div style="font-size: 13px; color: var(--text-dim)">Agosto, setembro e outubro em aberto</div><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary" style="width: 100%">Pagar com PIX</x-import><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost" style="width: 100%">Baixar boleto</x-import></div><div style="padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column; gap: 10px"><strong style="font-size: 15px">Próxima assembleia</strong><div style="font-size: 13.5px">12/12/2026 às 14h · Sede da AGFESC</div><div style="font-size: 12.5px; color: var(--text-dim)">Pauta: prestação de contas, eleição da diretoria, mensalidade 2027</div><div style="display: flex; gap: 8px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary" size="sm">Vou participar</x-import><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost" size="sm">Ver edital</x-import></div></div><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"><div style="padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column; gap: 10px"><strong style="font-size: 14px">Carteirinha</strong><span style="font-size: 12.5px; color: var(--text-dim)">Mostrar no celular</span></div><div style="padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column; gap: 10px"><strong style="font-size: 14px">Meus pedidos</strong><span style="font-size: 12.5px; color: var(--text-dim)">Direitos e documentos</span></div></div></div>
-</div>
+<dc-import name="AppAssociado" tela="hoje" hint-size="390px,844px"></dc-import>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  renderVals() {
-    const h = window.React.createElement;
-    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
-    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
-    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
-    return {
-      badge: b('overdue', '3 em aberto', undefined, 'payment'),
-    };
-  }
+  renderVals() { return {}; }
 }
 </script>
 </body>
