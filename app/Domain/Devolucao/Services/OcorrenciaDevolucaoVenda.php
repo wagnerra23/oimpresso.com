@@ -82,79 +82,155 @@ final class OcorrenciaDevolucaoVenda
             $venda = $this->venda($businessId, $vendaId);
             $this->legado->garantirParaVenda($businessId, $vendaId);
             $linhas = $this->linhasDaVenda($businessId, $vendaId);
-
-            $tipo = (string) ($opcoes['desconto_tipo'] ?? 'fixed');
-            $valorDesconto = (float) ($opcoes['desconto_valor'] ?? 0);
-            if (! in_array($tipo, ['fixed', 'percentage'], true)
-                || $valorDesconto < 0
-                || ($tipo === 'percentage' && $valorDesconto > 100)) {
-                throw new SellReturnExceedsSold('O desconto da devolução não pode ser negativo nem passar de 100%.');
-            }
-
-            $montados = [];
-            foreach ($itens as $item) {
-                $linha = $linhas->get((int) $item['sell_line_id']);
-                if ($linha === null) {
-                    throw new SellReturnExceedsSold('Uma das linhas devolvidas não pertence a esta venda.');
-                }
-                $multiplicador = $this->multiplicador($businessId, $linha);
-                $digitada = (float) $item['quantidade'];
-                if ($digitada <= 0) {
-                    throw new SellReturnExceedsSold('A quantidade de cada item devolvido tem de ser maior que zero.');
-                }
-                $motivo = isset($item['motivo']) ? (string) $item['motivo'] : null;
-                $destino = $this->destinos->resolver(
-                    $businessId,
-                    $venda,
-                    $motivo,
-                    isset($item['destino_tipo']) ? (string) $item['destino_tipo'] : null,
-                    isset($item['destino_location_id']) ? (int) $item['destino_location_id'] : null,
-                );
-                $montados[] = [
-                    'linha' => $linha,
-                    'digitada' => $digitada,
-                    'base' => round($digitada * $multiplicador, 4),
-                    'motivo' => $motivo,
-                    'destino_tipo' => $destino['destino_tipo'],
-                    'destino_location_id' => $destino['destino_location_id'],
-                ];
-            }
-            if ($montados === []) {
-                throw new SellReturnExceedsSold('Informe ao menos um item para devolver.');
-            }
-
-            $precisao = $this->precisao($businessId);
-            $produtos = [];
-            foreach ($montados as $m) {
-                $produtos[] = [
-                    'quantity' => $m['digitada'],
-                    'unit_price_inc_tax' => $this->precoNaUnidadeDaLinha($businessId, $m['linha'], $precisao),
-                ];
-            }
-            $totais = $this->productUtil->calculateInvoiceTotal(
-                $produtos,
-                $venda->tax_id,
-                ['discount_type' => $tipo, 'discount_amount' => $valorDesconto],
-                false
-            );
+            $montagem = $this->montarRascunho($businessId, $venda, $linhas, $itens, $opcoes);
 
             $ocorrencia = $this->novaOcorrencia($businessId, $venda, [
                 'estado' => DevolucaoOcorrencia::ESTADO_RASCUNHO,
                 'canal' => (string) ($opcoes['canal'] ?? DevolucaoOcorrencia::CANAL_TELA),
                 'motivo_geral' => $opcoes['motivo_geral'] ?? null,
                 'created_by' => $opcoes['created_by'] ?? null,
+            ] + $montagem['totais']);
+
+            $this->gravarItensDoRascunho($businessId, $ocorrencia, $montagem['itens']);
+
+            return $this->comItens($businessId, $ocorrencia);
+        });
+    }
+
+    /**
+     * Troca os itens e os totais de um rascunho, mantendo o número (DV-xxxx). Como o rascunho, não
+     * mexe em estoque, valor nem Financeiro e não reserva saldo (onda 1, passo 3: rascunho salvo
+     * no servidor). Só rascunho pode ser atualizado.
+     *
+     * @param  list<array{sell_line_id:int, quantidade:float|int|string, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
+     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null, motivo_geral?:string|null}  $opcoes
+     */
+    public function atualizarRascunho(int $businessId, int $ocorrenciaId, array $itens, array $opcoes = []): DevolucaoOcorrencia
+    {
+        return DB::transaction(function () use ($businessId, $ocorrenciaId, $itens, $opcoes) {
+            $this->travarEmpresa($businessId);
+            $ocorrencia = $this->ocorrencia($businessId, $ocorrenciaId);
+            if ($ocorrencia->estado !== DevolucaoOcorrencia::ESTADO_RASCUNHO) {
+                throw new SellReturnExceedsSold("A ocorrência {$ocorrencia->numero} não está em rascunho.");
+            }
+            $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
+            $linhas = $this->linhasDaVenda($businessId, (int) $venda->id);
+            $montagem = $this->montarRascunho($businessId, $venda, $linhas, $itens, $opcoes);
+
+            DevolucaoOcorrenciaItem::withoutGlobalScope(ScopeByBusiness::class)
+                ->where('business_id', $businessId)
+                ->where('ocorrencia_id', $ocorrencia->id)
+                ->delete();
+
+            $ocorrencia->fill($montagem['totais']);
+            if (array_key_exists('motivo_geral', $opcoes)) {
+                $ocorrencia->setAttribute('motivo_geral', $opcoes['motivo_geral']);
+            }
+            $ocorrencia->save();
+
+            $this->gravarItensDoRascunho($businessId, $ocorrencia, $montagem['itens']);
+
+            return $this->comItens($businessId, $ocorrencia);
+        });
+    }
+
+    /**
+     * Confere e monta os itens do rascunho e calcula os totais pelo servidor (preço da linha da
+     * venda, imposto da venda e desconto pedido). Não grava nada.
+     *
+     * @param  Collection<int, TransactionSellLine>  $linhas
+     * @param  list<array{sell_line_id:int, quantidade:float|int|string, motivo?:string|null, destino_tipo?:string|null, destino_location_id?:int|null}>  $itens
+     * @param  array{desconto_tipo?:string|null, desconto_valor?:float|int|string|null}  $opcoes
+     * @return array{itens: list<array{linha:TransactionSellLine, base:float, total:float, motivo:?string, destino_tipo:string, destino_location_id:int}>, totais: array{total_antes_imposto:float, imposto:float, desconto_valor:float, total:float}}
+     */
+    private function montarRascunho(int $businessId, Transaction $venda, Collection $linhas, array $itens, array $opcoes): array
+    {
+        $tipo = (string) ($opcoes['desconto_tipo'] ?? 'fixed');
+        $valorDesconto = (float) ($opcoes['desconto_valor'] ?? 0);
+        if (! in_array($tipo, ['fixed', 'percentage'], true)
+            || $valorDesconto < 0
+            || ($tipo === 'percentage' && $valorDesconto > 100)) {
+            throw new SellReturnExceedsSold('O desconto da devolução não pode ser negativo nem passar de 100%.');
+        }
+
+        $montados = [];
+        foreach ($itens as $item) {
+            $linha = $linhas->get((int) $item['sell_line_id']);
+            if ($linha === null) {
+                throw new SellReturnExceedsSold('Uma das linhas devolvidas não pertence a esta venda.');
+            }
+            $multiplicador = $this->multiplicador($businessId, $linha);
+            $digitada = (float) $item['quantidade'];
+            if ($digitada <= 0) {
+                throw new SellReturnExceedsSold('A quantidade de cada item devolvido tem de ser maior que zero.');
+            }
+            $motivo = isset($item['motivo']) ? (string) $item['motivo'] : null;
+            $destino = $this->destinos->resolver(
+                $businessId,
+                $venda,
+                $motivo,
+                isset($item['destino_tipo']) ? (string) $item['destino_tipo'] : null,
+                isset($item['destino_location_id']) ? (int) $item['destino_location_id'] : null,
+            );
+            $montados[] = [
+                'linha' => $linha,
+                'digitada' => $digitada,
+                'base' => round($digitada * $multiplicador, 4),
+                'motivo' => $motivo,
+                'destino_tipo' => $destino['destino_tipo'],
+                'destino_location_id' => $destino['destino_location_id'],
+            ];
+        }
+        if ($montados === []) {
+            throw new SellReturnExceedsSold('Informe ao menos um item para devolver.');
+        }
+
+        $precisao = $this->precisao($businessId);
+        $produtos = [];
+        foreach ($montados as $m) {
+            $produtos[] = [
+                'quantity' => $m['digitada'],
+                'unit_price_inc_tax' => $this->precoNaUnidadeDaLinha($businessId, $m['linha'], $precisao),
+            ];
+        }
+        $totais = $this->productUtil->calculateInvoiceTotal(
+            $produtos,
+            $venda->tax_id,
+            ['discount_type' => $tipo, 'discount_amount' => $valorDesconto],
+            false
+        );
+
+        $saida = [];
+        foreach ($montados as $i => $m) {
+            $saida[] = [
+                'linha' => $m['linha'],
+                'base' => $m['base'],
+                'total' => (float) $produtos[$i]['unit_price_inc_tax'] * $m['digitada'],
+                'motivo' => $m['motivo'],
+                'destino_tipo' => $m['destino_tipo'],
+                'destino_location_id' => $m['destino_location_id'],
+            ];
+        }
+
+        return [
+            'itens' => $saida,
+            'totais' => [
                 'total_antes_imposto' => round((float) $totais['total_before_tax'], 4),
                 'imposto' => round((float) $totais['tax'], 4),
                 'desconto_valor' => round((float) $totais['discount'], 4),
                 'total' => round((float) $totais['final_total'], 4),
-            ]);
+            ],
+        ];
+    }
 
-            foreach ($montados as $i => $m) {
-                $this->novoItem($businessId, $ocorrencia, $m['linha'], $m['base'], (float) $produtos[$i]['unit_price_inc_tax'] * $m['digitada'], $m['motivo'], $m['destino_tipo'], $m['destino_location_id']);
-            }
-
-            return $this->comItens($businessId, $ocorrencia);
-        });
+    /**
+     * @param  list<array{linha:TransactionSellLine, base:float, total:float, motivo:?string, destino_tipo:string, destino_location_id:int}>  $itens
+     */
+    private function gravarItensDoRascunho(int $businessId, DevolucaoOcorrencia $ocorrencia, array $itens): void
+    {
+        foreach ($itens as $m) {
+            $this->novoItem($businessId, $ocorrencia, $m['linha'], $m['base'], $m['total'], $m['motivo'], $m['destino_tipo'], $m['destino_location_id']);
+        }
     }
 
     /**

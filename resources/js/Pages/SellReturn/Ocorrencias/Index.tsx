@@ -1,0 +1,433 @@
+// SellReturn/Ocorrencias/Index — ocorrências de devolução de venda (/vendas/devolucoes).
+// ADR 0465, onda 1, passo 3: cada devolução é uma ocorrência (DV-0001…), com estado próprio.
+// Lista com abas por estado, 3 KPIs e gaveta de detalhe com as ações do estado.
+//
+// Estrutura do protótipo Devolução V3.2 (renderLista/abreGav, prototipo-ui/cowork/Wagner/
+// devolucao-v3-2.html): cabeçalho · abas "Todas" + estados com registro · KPIs · tabela com a
+// linha inteira clicável · gaveta. As ações da gaveta (receber, cancelar, excluir rascunho) não
+// estão no protótipo; vêm do serviço de ocorrências (OcorrenciaDevolucaoVenda).
+// REGRA MESTRE: a tela só lê; toda gravação vai ao servidor, que é quem mexe em valor e estoque.
+// Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
+
+import { useEffect, useState } from 'react';
+import AppShellV2 from '@/Layouts/AppShellV2';
+import { Head, Link, router } from '@inertiajs/react';
+import type { ColumnDef } from '@tanstack/react-table';
+import { toast } from 'sonner';
+import { PageHeader } from '@/Components/PageHeader';
+import SubNav from '@/Components/shared/SubNav';
+import KpiCard from '@/Components/shared/KpiCard';
+import EmptyState from '@/Components/shared/EmptyState';
+import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Label } from '@/Components/ui/label';
+import { Textarea } from '@/Components/ui/textarea';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
+import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
+import { ESTADOS, enviar, fmtBRL } from './_components/ocorrencia';
+
+// ──────────────────────────────────────────────────────────────
+// TIPOS — paridade DevolucaoVendaController@index
+// ──────────────────────────────────────────────────────────────
+interface Aba {
+  estado: string;
+  rotulo: string;
+  n: number;
+}
+
+interface Linha {
+  id: number;
+  numero: string;
+  estado: string;
+  canal: string;
+  data: string;
+  efetivada_em: string | null;
+  venda_id: number;
+  venda_numero: string;
+  cliente: string | null;
+  itens: number;
+  motivo: string | null;
+  total: number;
+}
+
+interface ItemDetalhe {
+  id: number;
+  produto: string;
+  sku: string | null;
+  quantidade: number;
+  unidade: string;
+  total: number;
+  motivo: string | null;
+  destino: string;
+  destino_tipo: string;
+  movimento_id: number | null;
+}
+
+interface Detalhe {
+  id: number;
+  numero: string;
+  estado: string;
+  canal: string;
+  motivo_geral: string | null;
+  venda_id: number;
+  venda_numero: string;
+  local: string | null;
+  cliente: string | null;
+  acumulador_numero: string | null;
+  criada_em: string;
+  efetivada_em: string | null;
+  cancelada_em: string | null;
+  motivo_cancelamento: string | null;
+  totais: { antes_imposto: number; imposto: number; desconto: number; total: number };
+  itens: ItemDetalhe[];
+  acoes: { continuar: boolean; excluir: boolean; receber: boolean; cancelar: boolean };
+}
+
+interface Props {
+  abas: Aba[];
+  kpis: { registradas_mes: number; em_andamento: number; valor_mes: number };
+  ocorrencias: PaginatorShape<Linha>;
+  detalhe: Detalhe | null;
+  filtros: { estado: string; q: string };
+  permissions: { registrar: boolean; configurar: boolean };
+}
+
+const NAV_VENDAS = [
+  { label: 'Vendas', href: '/sells', inertia: true },
+  { label: 'Caixa do dia', href: '/vendas/caixa', inertia: true },
+  { label: 'Devoluções', href: '/vendas/devolucoes', inertia: true },
+];
+
+const CANAL: Record<string, string> = { tela: 'Tela', api: 'API', legado: 'Anterior às ocorrências' };
+
+function EstadoBadge({ estado }: { estado: string }) {
+  const e = ESTADOS[estado] ?? { rotulo: estado, tom: 'outline' as const };
+  return (
+    <Badge variant={e.tom} dot>
+      {e.rotulo}
+    </Badge>
+  );
+}
+
+const colunas: ColumnDef<Linha>[] = [
+  {
+    accessorKey: 'numero',
+    header: 'Número',
+    meta: { mono: true },
+    cell: ({ row }) => (
+      <Stack gap={0}>
+        <strong>{row.original.numero}</strong>
+        <span className="text-xs text-muted-foreground">{fmtData(row.original.data)}</span>
+      </Stack>
+    ),
+  },
+  {
+    accessorKey: 'cliente',
+    header: 'Cliente · venda',
+    cell: ({ row }) => (
+      <Stack gap={0}>
+        <strong>{row.original.cliente ?? '—'}</strong>
+        <span className="font-mono text-xs text-muted-foreground">#{row.original.venda_numero}</span>
+      </Stack>
+    ),
+  },
+  {
+    accessorKey: 'motivo',
+    header: 'Motivo',
+    cell: ({ row }) => (
+      <Stack gap={0}>
+        <span>{row.original.motivo ?? '—'}</span>
+        <span className="text-xs text-muted-foreground">
+          {row.original.itens} {row.original.itens === 1 ? 'item' : 'itens'}
+        </span>
+      </Stack>
+    ),
+  },
+  {
+    accessorKey: 'total',
+    header: 'Valor',
+    meta: { align: 'right', mono: true },
+    cell: ({ row }) => (row.original.total ? fmtBRL(row.original.total) : '—'),
+  },
+  { accessorKey: 'estado', header: 'Estado', cell: ({ row }) => <EstadoBadge estado={row.original.estado} /> },
+];
+
+// ──────────────────────────────────────────────────────────────
+// GAVETA
+// ──────────────────────────────────────────────────────────────
+function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () => void }) {
+  const [cancelando, setCancelando] = useState(false);
+  const [motivoCancelamento, setMotivoCancelamento] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    setCancelando(false);
+    setMotivoCancelamento('');
+  }, [detalhe?.id]);
+
+  const agir = async (url: string, metodo: 'POST' | 'DELETE', corpo?: Record<string, unknown>) => {
+    setEnviando(true);
+    const r = await enviar(url, metodo, corpo);
+    setEnviando(false);
+    if (!r.ok) {
+      toast.error(r.mensagem);
+      return;
+    }
+    toast.success(r.mensagem);
+    if (metodo === 'DELETE') {
+      onFechar();
+    } else {
+      router.reload({ only: ['abas', 'kpis', 'ocorrencias', 'detalhe'] });
+    }
+  };
+
+  return (
+    <Sheet open={detalhe !== null} onOpenChange={(aberto) => !aberto && onFechar()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-lg" data-contract="gaveta">
+        {detalhe && (
+          <>
+            <SheetHeader>
+              <Inline gap={2}>
+                <EstadoBadge estado={detalhe.estado} />
+                <span className="text-xs text-muted-foreground">{CANAL[detalhe.canal] ?? detalhe.canal}</span>
+              </Inline>
+              <SheetTitle className="font-mono">{detalhe.numero}</SheetTitle>
+              <SheetDescription>
+                {detalhe.cliente ?? 'Sem cliente'} · {fmtData(detalhe.criada_em)}
+              </SheetDescription>
+            </SheetHeader>
+
+            <Stack gap={4} className="px-4 text-sm">
+              <section aria-labelledby="gav-origem">
+                <h3 id="gav-origem" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Origem</h3>
+                <p>
+                  Venda{' '}
+                  <Link href={`/sells/${detalhe.venda_id}`} className="font-mono font-semibold">
+                    #{detalhe.venda_numero}
+                  </Link>
+                  {detalhe.local ? ` · ${detalhe.local}` : ''}
+                </p>
+                {detalhe.acumulador_numero && (
+                  <p className="text-xs text-muted-foreground">Soma na devolução #{detalhe.acumulador_numero} da venda.</p>
+                )}
+              </section>
+
+              <section aria-labelledby="gav-itens">
+                <h3 id="gav-itens" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Itens · motivo → destino</h3>
+                <ul className="divide-y divide-[var(--border-2)]">
+                  {detalhe.itens.map((i) => (
+                    <li key={i.id} className="py-2">
+                      <Inline justify="between" gap={2}>
+                        <strong className="min-w-0 break-words">{i.produto}</strong>
+                        <span className="font-mono">{fmtBRL(i.total)}</span>
+                      </Inline>
+                      <span className="text-xs text-muted-foreground">
+                        {fmtQtd(i.quantidade)} {i.unidade} · {i.motivo ?? 'sem motivo'} → {i.destino}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section aria-labelledby="gav-valor">
+                <h3 id="gav-valor" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Valor</h3>
+                <Grid asChild gap={1} className="grid-cols-[1fr_auto] gap-x-4">
+                <dl>
+                  <dt>Itens</dt>
+                  <dd className="text-right font-mono">{fmtBRL(detalhe.totais.antes_imposto)}</dd>
+                  <dt>Desconto</dt>
+                  <dd className="text-right font-mono">− {fmtBRL(detalhe.totais.desconto)}</dd>
+                  <dt>Imposto</dt>
+                  <dd className="text-right font-mono">{fmtBRL(detalhe.totais.imposto)}</dd>
+                  <dt className="font-semibold">Total</dt>
+                  <dd className="text-right font-mono font-semibold">{fmtBRL(detalhe.totais.total)}</dd>
+                </dl>
+                </Grid>
+              </section>
+
+              <section aria-labelledby="gav-linha">
+                <h3 id="gav-linha" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Linha do tempo</h3>
+                <ul className="text-xs text-muted-foreground">
+                  <li>Registrada em {fmtData(detalhe.criada_em)}</li>
+                  {detalhe.efetivada_em && <li>Mercadoria recebida em {fmtData(detalhe.efetivada_em)}</li>}
+                  {detalhe.cancelada_em && (
+                    <li>
+                      Cancelada em {fmtData(detalhe.cancelada_em)}
+                      {detalhe.motivo_cancelamento ? `: ${detalhe.motivo_cancelamento}` : ''}
+                    </li>
+                  )}
+                </ul>
+              </section>
+
+              {cancelando && (
+                <Stack gap={1} data-contract="cancelar-motivo">
+                  <Label htmlFor="motivo-cancelamento">Por que cancelar?</Label>
+                  <Textarea
+                    id="motivo-cancelamento"
+                    value={motivoCancelamento}
+                    onChange={(e) => setMotivoCancelamento(e.target.value)}
+                    placeholder="Ex.: lançada na venda errada"
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    {detalhe.efetivada_em
+                      ? 'O cancelamento desfaz o que a devolução fez: o estoque sai de novo e o valor volta para a venda.'
+                      : 'O saldo reservado volta a ficar livre. Estoque e valor não mudaram.'}
+                  </span>
+                </Stack>
+              )}
+            </Stack>
+
+            <SheetFooter data-contract="acoes">
+              {detalhe.acoes.continuar && (
+                <Button asChild>
+                  <Link href={`/vendas/devolucoes/venda/${detalhe.venda_id}?rascunho=${detalhe.id}`}>Continuar rascunho</Link>
+                </Button>
+              )}
+              {detalhe.acoes.receber && (
+                <Button disabled={enviando} onClick={() => agir(`/vendas/devolucoes/${detalhe.id}/receber`, 'POST')}>
+                  Receber mercadoria
+                </Button>
+              )}
+              {detalhe.acoes.excluir && (
+                <Button variant="outline" disabled={enviando} onClick={() => agir(`/vendas/devolucoes/${detalhe.id}`, 'DELETE')}>
+                  Excluir rascunho
+                </Button>
+              )}
+              {detalhe.acoes.cancelar &&
+                (cancelando ? (
+                  <Button
+                    variant="destructive"
+                    disabled={enviando || motivoCancelamento.trim().length < 3}
+                    onClick={() => agir(`/vendas/devolucoes/${detalhe.id}/cancelar`, 'POST', { motivo: motivoCancelamento.trim() })}
+                  >
+                    Confirmar cancelamento
+                  </Button>
+                ) : (
+                  <Button variant="outline" onClick={() => setCancelando(true)}>
+                    Cancelar devolução
+                  </Button>
+                ))}
+              <Button variant="ghost" onClick={onFechar}>
+                Fechar
+              </Button>
+            </SheetFooter>
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────
+// COMPONENTE
+// ──────────────────────────────────────────────────────────────
+export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, filtros, permissions }: Props) {
+  const total = abas.reduce((s, a) => s + a.n, 0);
+  // Protótipo: "Todas" e, depois, só os estados com registro (mais o escolhido, para não sumir).
+  const visiveis = abas.filter((a) => a.n > 0 || a.estado === filtros.estado);
+
+  const irPara = (params: Record<string, string | number | undefined>) =>
+    router.get('/vendas/devolucoes', params, { preserveState: true, preserveScroll: true });
+
+  const abrir = (id: number) =>
+    router.get(
+      '/vendas/devolucoes',
+      { estado: filtros.estado || undefined, q: filtros.q || undefined, ver: id },
+      { only: ['detalhe'], preserveState: true, preserveScroll: true },
+    );
+  const fechar = () =>
+    router.get(
+      '/vendas/devolucoes',
+      { estado: filtros.estado || undefined, q: filtros.q || undefined },
+      { only: ['detalhe'], preserveState: true, preserveScroll: true },
+    );
+
+  return (
+    <AppShellV2 title="Devoluções de venda" breadcrumbItems={[{ label: 'Vendas' }, { label: 'Devoluções' }]}>
+      <Head title="Devoluções de venda" />
+
+      <div data-contract="cabecalho">
+        <PageHeader
+          title="Devoluções de venda"
+          subtitle={`${total} devoluções · ${kpis.em_andamento} em andamento · ${fmtBRL(kpis.valor_mes)} devolvidos no mês`}
+          subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
+          actions={
+            <Inline gap={2}>
+              {permissions.configurar && (
+                <Button asChild variant="outline">
+                  <Link href="/vendas/devolucoes/configuracao">Motivo → depósito</Link>
+                </Button>
+              )}
+              <Button asChild>
+                <Link href="/sell-return/create?para=ocorrencia" title="Escolha a venda finalizada que está voltando">
+                  Nova devolução de venda
+                </Link>
+              </Button>
+            </Inline>
+          }
+        />
+      </div>
+
+      <Grid data-contract="kpis" min="sm" gap={4} className="mt-4">
+        <KpiCard label="Registradas" value={kpis.registradas_mes} description="devoluções no mês" />
+        <KpiCard
+          label="Em andamento"
+          value={kpis.em_andamento}
+          description="esperando uma etapa"
+          tone={kpis.em_andamento > 0 ? 'warning' : 'default'}
+        />
+        <KpiCard label="Valor devolvido" value={fmtBRL(kpis.valor_mes)} description="recebidas no mês" />
+      </Grid>
+
+      <Inline asChild wrap gap={1} align="end" className="mt-6 border-b border-[var(--border)]">
+      <nav aria-label="Filtrar por estado" data-contract="abas">
+        {[{ estado: '', rotulo: 'Todas', n: total }, ...visiveis].map((a) => {
+          const ativa = a.estado === filtros.estado;
+          return (
+            <button
+              key={a.estado || 'todas'}
+              type="button"
+              aria-current={ativa ? 'page' : undefined}
+              onClick={() => irPara({ estado: a.estado || undefined, q: filtros.q || undefined })}
+              className={`-mb-px border-b-2 px-3 py-2 text-[13px] font-medium ${
+                ativa ? 'border-[var(--accent)] text-[var(--text)]' : 'border-transparent text-[var(--text-dim)] hover:text-[var(--text)]'
+              }`}
+            >
+              {a.rotulo} <span className="ml-1 font-mono text-xs text-[var(--text-dim)]">{a.n}</span>
+            </button>
+          );
+        })}
+      </nav>
+      </Inline>
+
+      <div data-contract="lista" className="mt-4">
+        {ocorrencias.data.length === 0 && !filtros.q ? (
+          <EmptyState
+            icon="rotate-ccw"
+            title={filtros.estado ? 'Nenhum registro neste estado' : 'Nenhuma devolução registrada'}
+            description={filtros.estado ? 'Escolha outra aba para ver os demais.' : 'Use "Nova devolução de venda" e escolha a venda que está voltando.'}
+          />
+        ) : (
+          <DataTable
+            columns={colunas}
+            data={ocorrencias.data}
+            pagination={ocorrencias}
+            endpoint="/vendas/devolucoes"
+            filters={{ estado: filtros.estado || undefined }}
+            initialSearch={filtros.q}
+            searchPlaceholder="Número, cliente ou venda"
+            emptyMessage="Nada com essa busca. Confira o número ou o nome."
+            caption="Ocorrências de devolução de venda"
+            rowKey={(l) => l.id}
+            onRowClick={(l) => abrir(l.id)}
+          />
+        )}
+      </div>
+
+      <Gaveta detalhe={detalhe} onFechar={fechar} />
+    </AppShellV2>
+  );
+}

@@ -1,0 +1,765 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Domain\Devolucao\Models\DevolucaoMotivoDestino;
+use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
+use App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda;
+use App\Exceptions\SellReturnExceedsSold;
+use App\Scopes\ScopeByBusiness;
+use App\Transaction;
+use App\TransactionSellLine;
+use App\Utils\TransactionUtil;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+
+/**
+ * Telas das ocorrências de devolução de VENDA (ADR 0465, onda 1, passo 3).
+ *
+ *   GET    /vendas/devolucoes                        lista com abas por estado, KPIs e gaveta (?ver=)
+ *   GET    /vendas/devolucoes/venda/{venda}          registro: saldo por linha, "já voltou N na DV-x",
+ *                                                    motivo e depósito por item (?rascunho= retoma)
+ *   POST   /vendas/devolucoes/venda/{venda}/rascunho salva o rascunho no servidor (cria ou atualiza)
+ *   POST   /vendas/devolucoes/venda/{venda}/concluir confirma (e recebe, no balcão)
+ *   POST   /vendas/devolucoes/{ocorrencia}/confirmar|receber|cancelar
+ *   DELETE /vendas/devolucoes/{ocorrencia}           exclui rascunho
+ *
+ * REGRA MESTRE: este controller NÃO calcula valor nem mexe em estoque. Tudo o que grava passa pelo
+ * OcorrenciaDevolucaoVenda (o único que escreve no acumulado da devolução). Os números que a tela
+ * mostra antes de salvar são prévia; o total que vale é o do servidor, devolvido ao salvar.
+ *
+ * Tier 0 (ADR 0093): o business_id vem da SESSÃO e vai explícito ao serviço. Venda e ocorrência
+ * são conferidas contra a empresa, contra os locais permitidos ao usuário e, para quem só tem
+ * access_own_sell_return, contra o autor da ocorrência. Fora disso: 404.
+ */
+class DevolucaoVendaController extends Controller
+{
+    private const POR_PAGINA = 25;
+
+    /** Rótulos dos estados da venda (protótipo Devolução V3.2, ESTADOS_DEV). */
+    public const ESTADOS = [
+        DevolucaoOcorrencia::ESTADO_RASCUNHO => 'Rascunho',
+        DevolucaoOcorrencia::ESTADO_AGUARDANDO_RECEBIMENTO => 'Aguardando recebimento',
+        DevolucaoOcorrencia::ESTADO_NOTA_AUTORIZADA => 'Nota autorizada',
+        DevolucaoOcorrencia::ESTADO_FINANCEIRO_PENDENTE => 'Financeiro pendente',
+        DevolucaoOcorrencia::ESTADO_EM_PRODUCAO => 'Em produção',
+        DevolucaoOcorrencia::ESTADO_CONCLUIDA => 'Concluída',
+        DevolucaoOcorrencia::ESTADO_CANCELADA => 'Cancelada',
+    ];
+
+    public function __construct(
+        private readonly OcorrenciaDevolucaoVenda $ocorrencias,
+        private readonly TransactionUtil $transactionUtil,
+    ) {
+    }
+
+    // ── Lista ────────────────────────────────────────────────────────────────────────────────
+
+    public function index(Request $request): InertiaResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+
+        $estado = (string) $request->query('estado', '');
+        if ($estado !== '' && ! array_key_exists($estado, self::ESTADOS)) {
+            $estado = '';
+        }
+        $q = trim((string) $request->query('q', ''));
+        $ver = (int) $request->query('ver', 0);
+
+        return Inertia::render('SellReturn/Ocorrencias/Index', [
+            'abas' => fn () => $this->abas($businessId),
+            'kpis' => fn () => $this->kpis($businessId),
+            'ocorrencias' => fn () => $this->linhas($businessId, $estado, $q),
+            'detalhe' => fn () => $ver > 0 ? $this->detalhe($businessId, $ver) : null,
+            'filtros' => ['estado' => $estado, 'q' => $q],
+            'permissions' => [
+                'registrar' => true,
+                'configurar' => $this->podeConfigurar(),
+            ],
+        ]);
+    }
+
+    /** Base do escopo: ocorrências de venda da empresa, nos locais permitidos, "só as minhas". */
+    private function base(int $businessId): Builder
+    {
+        $query = DB::table('devolucao_ocorrencias as o')
+            ->join('transactions as v', function ($j) use ($businessId) {
+                $j->on('v.id', '=', 'o.origem_transaction_id')->where('v.business_id', '=', $businessId);
+            })
+            ->where('o.business_id', $businessId)
+            ->where('o.area', DevolucaoOcorrencia::AREA_VENDA);
+
+        $permitidos = auth()->user()->permitted_locations($businessId);
+        if ($permitidos !== 'all') {
+            $query->whereIn('v.location_id', $permitidos);
+        }
+        if ($this->soAsProprias()) {
+            $query->where('o.created_by', (int) auth()->id());
+        }
+
+        return $query;
+    }
+
+    /** @return list<array{estado:string, rotulo:string, n:int}> */
+    private function abas(int $businessId): array
+    {
+        $contagem = $this->base($businessId)
+            ->groupBy('o.estado')
+            ->select('o.estado', DB::raw('COUNT(*) as n'))
+            ->pluck('n', 'o.estado');
+
+        $abas = [];
+        foreach (self::ESTADOS as $codigo => $rotulo) {
+            $abas[] = ['estado' => $codigo, 'rotulo' => $rotulo, 'n' => (int) ($contagem[$codigo] ?? 0)];
+        }
+
+        return $abas;
+    }
+
+    /** @return array{registradas_mes:int, em_andamento:int, valor_mes:float} */
+    private function kpis(int $businessId): array
+    {
+        $inicio = now()->startOfMonth();
+        $fim = now()->endOfMonth();
+
+        return [
+            'registradas_mes' => (int) $this->base($businessId)
+                ->where('o.estado', '<>', DevolucaoOcorrencia::ESTADO_RASCUNHO)
+                ->whereBetween('o.created_at', [$inicio, $fim])
+                ->count(),
+            'em_andamento' => (int) $this->base($businessId)
+                ->whereNotIn('o.estado', [DevolucaoOcorrencia::ESTADO_CONCLUIDA, DevolucaoOcorrencia::ESTADO_CANCELADA])
+                ->count(),
+            // Só o que conta no acumulado (R3): efetivada e não cancelada.
+            'valor_mes' => round((float) $this->base($businessId)
+                ->whereNotNull('o.efetivada_em')
+                ->whereNull('o.cancelada_em')
+                ->where('o.estado', '<>', DevolucaoOcorrencia::ESTADO_CANCELADA)
+                ->whereBetween('o.efetivada_em', [$inicio, $fim])
+                ->sum('o.total'), 2),
+        ];
+    }
+
+    private function linhas(int $businessId, string $estado, string $q): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        $query = $this->base($businessId)
+            ->leftJoin('contacts as c', 'c.id', '=', 'v.contact_id')
+            ->select(
+                'o.id',
+                'o.numero',
+                'o.estado',
+                'o.canal',
+                'o.total',
+                'o.created_at',
+                'o.efetivada_em',
+                'v.id as venda_id',
+                'v.invoice_no as venda_numero',
+                'c.name as contato_nome',
+                'c.supplier_business_name as contato_empresa',
+                DB::raw('(SELECT COUNT(*) FROM devolucao_ocorrencia_itens i WHERE i.ocorrencia_id = o.id AND i.business_id = o.business_id) as n_itens'),
+                DB::raw('(SELECT MIN(i.motivo) FROM devolucao_ocorrencia_itens i WHERE i.ocorrencia_id = o.id AND i.business_id = o.business_id) as motivo')
+            );
+
+        if ($estado !== '') {
+            $query->where('o.estado', $estado);
+        }
+        if ($q !== '') {
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            $query->where(function ($w) use ($like) {
+                $w->where('o.numero', 'like', $like)
+                    ->orWhere('v.invoice_no', 'like', $like)
+                    ->orWhere('c.name', 'like', $like)
+                    ->orWhere('c.supplier_business_name', 'like', $like);
+            });
+        }
+
+        return $query->orderByDesc('o.id')
+            ->paginate(self::POR_PAGINA)
+            ->withQueryString()
+            ->through(fn ($r) => [
+                'id' => (int) $r->id,
+                'numero' => (string) $r->numero,
+                'estado' => (string) $r->estado,
+                'canal' => (string) $r->canal,
+                'data' => (string) $r->created_at,
+                'efetivada_em' => $r->efetivada_em === null ? null : (string) $r->efetivada_em,
+                'venda_id' => (int) $r->venda_id,
+                'venda_numero' => (string) $r->venda_numero,
+                'cliente' => $r->contato_empresa ?: $r->contato_nome,
+                'itens' => (int) $r->n_itens,
+                'motivo' => $r->motivo === null ? null : (DevolucaoOcorrenciaItem::MOTIVOS[$r->motivo]['rotulo'] ?? (string) $r->motivo),
+                'total' => round((float) $r->total, 2),
+            ]);
+    }
+
+    /** Gaveta: a ocorrência, os itens e o que cada um gerou. Fora do escopo do usuário: null. */
+    private function detalhe(int $businessId, int $id): ?array
+    {
+        $o = $this->base($businessId)
+            ->leftJoin('contacts as c', 'c.id', '=', 'v.contact_id')
+            ->leftJoin('business_locations as bl', 'bl.id', '=', 'v.location_id')
+            ->leftJoin('transactions as sr', function ($j) use ($businessId) {
+                $j->on('sr.id', '=', 'o.acumulador_transaction_id')->where('sr.business_id', '=', $businessId);
+            })
+            ->where('o.id', $id)
+            ->select(
+                'o.*',
+                'v.invoice_no as venda_numero',
+                'v.location_id as venda_location_id',
+                'bl.name as venda_local',
+                'c.name as contato_nome',
+                'c.supplier_business_name as contato_empresa',
+                'sr.invoice_no as acumulador_numero'
+            )
+            ->first();
+        if ($o === null) {
+            return null;
+        }
+
+        $itens = DB::table('devolucao_ocorrencia_itens as i')
+            ->join('transaction_sell_lines as l', 'l.id', '=', 'i.transaction_sell_line_id')
+            ->join('products as p', 'p.id', '=', 'l.product_id')
+            ->leftJoin('variations as va', 'va.id', '=', 'l.variation_id')
+            ->leftJoin('units as su', 'su.id', '=', 'i.sub_unit_id')
+            ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
+            ->leftJoin('business_locations as dl', function ($j) use ($businessId) {
+                $j->on('dl.id', '=', 'i.destino_location_id')->where('dl.business_id', '=', $businessId);
+            })
+            ->where('i.business_id', $businessId)
+            ->where('i.ocorrencia_id', $o->id)
+            ->where('p.business_id', $businessId)
+            ->orderBy('i.id')
+            ->select(
+                'i.*',
+                'p.name as produto',
+                'p.type as produto_tipo',
+                'va.name as variacao',
+                'va.sub_sku',
+                'su.short_name as sub_unidade',
+                'su.base_unit_multiplier',
+                'u.short_name as unidade',
+                'dl.name as destino_local'
+            )
+            ->get()
+            ->map(function ($i) use ($o) {
+                $multiplicador = $i->sub_unit_id !== null && (float) $i->base_unit_multiplier > 0 ? (float) $i->base_unit_multiplier : 1.0;
+
+                return [
+                    'id' => (int) $i->id,
+                    'produto' => $i->produto_tipo === 'variable' && $i->variacao ? "{$i->produto} - {$i->variacao}" : (string) $i->produto,
+                    'sku' => $i->sub_sku,
+                    'quantidade' => round((float) $i->quantidade / $multiplicador, 4),
+                    'unidade' => (string) ($i->sub_unit_id !== null ? $i->sub_unidade : $i->unidade),
+                    'total' => round((float) $i->total, 2),
+                    'motivo' => $i->motivo === null ? null : (DevolucaoOcorrenciaItem::MOTIVOS[$i->motivo]['rotulo'] ?? (string) $i->motivo),
+                    'destino' => $i->destino_tipo === DevolucaoOcorrenciaItem::DESTINO_PERDA
+                        ? 'Perdas'
+                        : ((int) $i->destino_location_id === (int) $o->venda_location_id ? (string) $o->venda_local : (string) ($i->destino_local ?? '—')),
+                    'destino_tipo' => (string) $i->destino_tipo,
+                    'movimento_id' => $i->movimento_transaction_id === null ? null : (int) $i->movimento_transaction_id,
+                ];
+            })
+            ->all();
+
+        return [
+            'id' => (int) $o->id,
+            'numero' => (string) $o->numero,
+            'estado' => (string) $o->estado,
+            'canal' => (string) $o->canal,
+            'motivo_geral' => $o->motivo_geral,
+            'venda_id' => (int) $o->origem_transaction_id,
+            'venda_numero' => (string) $o->venda_numero,
+            'local' => $o->venda_local,
+            'cliente' => $o->contato_empresa ?: $o->contato_nome,
+            'acumulador_numero' => $o->acumulador_numero,
+            'criada_em' => (string) $o->created_at,
+            'efetivada_em' => $o->efetivada_em,
+            'cancelada_em' => $o->cancelada_em,
+            'motivo_cancelamento' => $o->motivo_cancelamento,
+            'totais' => [
+                'antes_imposto' => round((float) $o->total_antes_imposto, 2),
+                'imposto' => round((float) $o->imposto, 2),
+                'desconto' => round((float) $o->desconto_valor, 2),
+                'total' => round((float) $o->total, 2),
+            ],
+            'itens' => $itens,
+            'acoes' => [
+                'continuar' => $o->estado === DevolucaoOcorrencia::ESTADO_RASCUNHO,
+                'excluir' => $o->estado === DevolucaoOcorrencia::ESTADO_RASCUNHO,
+                'receber' => $o->estado === DevolucaoOcorrencia::ESTADO_AGUARDANDO_RECEBIMENTO,
+                'cancelar' => ! in_array($o->estado, [DevolucaoOcorrencia::ESTADO_RASCUNHO, DevolucaoOcorrencia::ESTADO_CANCELADA], true),
+            ],
+        ];
+    }
+
+    // ── Registro ─────────────────────────────────────────────────────────────────────────────
+
+    public function registrar(Request $request, int $venda): InertiaResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $origem = $this->vendaDoUsuario($businessId, $venda);
+
+        $rascunho = null;
+        $rascunhoId = (int) $request->query('rascunho', 0);
+        if ($rascunhoId > 0) {
+            $rascunho = $this->rascunhoDaVenda($businessId, $rascunhoId, (int) $origem->id);
+        }
+
+        return Inertia::render('SellReturn/Ocorrencias/Registrar', [
+            'venda' => $this->dadosDaVenda($businessId, $origem),
+            'motivos' => $this->motivosDaEmpresa($businessId),
+            'locais' => $this->locaisPermitidos($businessId),
+            'rascunho' => $rascunho,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function dadosDaVenda(int $businessId, Transaction $venda): array
+    {
+        $saldos = $this->ocorrencias->saldoPorLinha($businessId, (int) $venda->id);
+        $porLinha = $this->ocorrenciasPorLinha($businessId, (int) $venda->id);
+        $precisao = (int) (DB::table('business')->where('id', $businessId)->value('currency_precision') ?? 2);
+
+        $contato = DB::table('contacts')->where('business_id', $businessId)->where('id', $venda->contact_id)->first(['name', 'supplier_business_name']);
+        $local = DB::table('business_locations')->where('business_id', $businessId)->where('id', $venda->location_id)->value('name');
+        $imposto = $venda->tax_id === null ? null : DB::table('tax_rates')->where('business_id', $businessId)->where('id', $venda->tax_id)->first(['name', 'amount']);
+
+        $linhas = [];
+        $sellLines = TransactionSellLine::query()
+            ->join('transactions as t', 't.id', '=', 'transaction_sell_lines.transaction_id')
+            ->where('t.business_id', $businessId)
+            ->where('transaction_sell_lines.transaction_id', $venda->id)
+            ->select('transaction_sell_lines.*')
+            ->orderBy('transaction_sell_lines.id')
+            ->get();
+        foreach ($sellLines as $linha) {
+            $produto = DB::table('products as p')
+                ->leftJoin('units as u', 'u.id', '=', 'p.unit_id')
+                ->leftJoin('variations as va', function ($j) use ($linha) {
+                    $j->where('va.id', '=', (int) $linha->variation_id);
+                })
+                ->where('p.business_id', $businessId)
+                ->where('p.id', $linha->product_id)
+                ->first(['p.name', 'p.type', 'u.short_name', 'u.allow_decimal', 'va.name as variacao', 'va.sub_sku']);
+
+            $multiplicador = 1.0;
+            $unidade = (string) ($produto->short_name ?? '');
+            $permiteDecimal = (int) ($produto->allow_decimal ?? 1) !== 0;
+            $preco = (float) $linha->unit_price_inc_tax;
+            if ($linha->sub_unit_id !== null) {
+                $sub = DB::table('units')->where('id', $linha->sub_unit_id)->first(['short_name', 'allow_decimal', 'base_unit_multiplier']);
+                $multiplicador = (float) ($sub->base_unit_multiplier ?? 1) ?: 1.0;
+                $unidade = (string) ($sub->short_name ?? $unidade);
+                $permiteDecimal = (int) ($sub->allow_decimal ?? 1) !== 0;
+                /** @var TransactionSellLine $naSubUnidade */
+                $naSubUnidade = $this->transactionUtil->recalculateSellLineTotals($businessId, clone $linha); // @phpstan-ignore argument.type
+                $preco = (float) $naSubUnidade->unit_price_inc_tax;
+            }
+            $s = $saldos[(int) $linha->id] ?? ['vendida' => 0.0, 'devolvida' => 0.0, 'reservada' => 0.0, 'saldo' => 0.0];
+            $nome = (string) ($produto->name ?? '—');
+            if (($produto->type ?? '') === 'variable' && ! empty($produto->variacao)) {
+                $nome .= ' - ' . $produto->variacao;
+            }
+
+            $linhas[] = [
+                'sell_line_id' => (int) $linha->id,
+                'produto' => $nome,
+                'sku' => $produto->sub_sku ?? null,
+                'unidade' => $unidade,
+                'permite_decimal' => $permiteDecimal,
+                'preco_unitario' => round($preco, $precisao),
+                // Na unidade da LINHA (a sub-unidade, quando a venda usou uma), como a pessoa digita.
+                'vendida' => round($s['vendida'] / $multiplicador, 4),
+                'devolvida' => round($s['devolvida'] / $multiplicador, 4),
+                'reservada' => round($s['reservada'] / $multiplicador, 4),
+                'saldo' => round($s['saldo'] / $multiplicador, 4),
+                'ocorrencias' => array_map(fn ($oc) => [
+                    'id' => $oc['id'],
+                    'numero' => $oc['numero'],
+                    'estado' => $oc['estado'],
+                    'quantidade' => round($oc['quantidade'] / $multiplicador, 4),
+                ], $porLinha[(int) $linha->id] ?? []),
+            ];
+        }
+
+        return [
+            'id' => (int) $venda->id,
+            'numero' => (string) $venda->getAttribute('invoice_no'),
+            'data' => (string) $venda->getAttribute('transaction_date'),
+            'cliente' => $contato === null ? null : ($contato->supplier_business_name ?: $contato->name),
+            'local' => $local,
+            'location_id' => (int) $venda->location_id,
+            'imposto' => $imposto === null ? null : ['nome' => (string) $imposto->name, 'percentual' => (float) $imposto->amount],
+            'desconto_sugerido' => [
+                // Desconto percentual da venda vale para a devolução; o fixo não se reparte sozinho.
+                'tipo' => $venda->discount_type === 'percentage' ? 'percentage' : 'fixed',
+                'valor' => $venda->discount_type === 'percentage' ? round((float) $venda->discount_amount, 2) : 0.0,
+            ],
+            'linhas' => $linhas,
+        ];
+    }
+
+    /**
+     * "Já voltou N na DV-x": por linha, as ocorrências fora de rascunho e não canceladas.
+     *
+     * @return array<int, list<array{id:int, numero:string, estado:string, quantidade:float}>>
+     */
+    private function ocorrenciasPorLinha(int $businessId, int $vendaId): array
+    {
+        $saida = [];
+        DB::table('devolucao_ocorrencia_itens as i')
+            ->join('devolucao_ocorrencias as o', 'o.id', '=', 'i.ocorrencia_id')
+            ->where('i.business_id', $businessId)
+            ->where('o.business_id', $businessId)
+            ->where('o.area', DevolucaoOcorrencia::AREA_VENDA)
+            ->where('o.origem_transaction_id', $vendaId)
+            ->whereNull('o.cancelada_em')
+            ->whereNotIn('o.estado', [DevolucaoOcorrencia::ESTADO_RASCUNHO, DevolucaoOcorrencia::ESTADO_CANCELADA])
+            ->where('i.resolucao', DevolucaoOcorrenciaItem::RESOLUCAO_DEVOLVER)
+            ->whereNotNull('i.transaction_sell_line_id')
+            ->groupBy('i.transaction_sell_line_id', 'o.id', 'o.numero', 'o.estado')
+            ->orderBy('o.id')
+            ->select('i.transaction_sell_line_id', 'o.id', 'o.numero', 'o.estado', DB::raw('SUM(i.quantidade) as soma'))
+            ->get()
+            ->each(function ($r) use (&$saida) {
+                $saida[(int) $r->transaction_sell_line_id][] = [
+                    'id' => (int) $r->id,
+                    'numero' => (string) $r->numero,
+                    'estado' => (string) $r->estado,
+                    'quantidade' => (float) $r->soma,
+                ];
+            });
+
+        return $saida;
+    }
+
+    /**
+     * Motivos com o depósito que vale HOJE para a empresa ("motivo → depósito", passo 2b).
+     * `destino_location_id` nulo = o local da venda.
+     *
+     * @return list<array{codigo:string, rotulo:string, destino_tipo:string, destino_location_id:int|null, padrao_tipo:string}>
+     */
+    public static function motivosDaEmpresa(int $businessId): array
+    {
+        $regras = DevolucaoMotivoDestino::withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)
+            ->get()
+            ->keyBy('motivo');
+
+        $saida = [];
+        foreach (DevolucaoOcorrenciaItem::MOTIVOS as $codigo => $m) {
+            $regra = $regras->get($codigo);
+            $tipo = $m['destino_tipo'];
+            $local = null;
+            if ($regra !== null) {
+                $tipo = (string) $regra->destino_tipo;
+                $local = $regra->destino_location_id === null ? null : (int) $regra->destino_location_id;
+            }
+            $saida[] = [
+                'codigo' => $codigo,
+                'rotulo' => $m['rotulo'],
+                'destino_tipo' => $tipo,
+                'destino_location_id' => $local,
+                'padrao_tipo' => $m['destino_tipo'],
+            ];
+        }
+
+        return $saida;
+    }
+
+    /** @return list<array{id:int, nome:string}> */
+    private function locaisPermitidos(int $businessId): array
+    {
+        $query = DB::table('business_locations')->where('business_id', $businessId)->where('is_active', 1);
+        $permitidos = auth()->user()->permitted_locations($businessId);
+        if ($permitidos !== 'all') {
+            $query->whereIn('id', $permitidos);
+        }
+
+        return $query->orderBy('name')->get(['id', 'name'])
+            ->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])
+            ->all();
+    }
+
+    /** @return array{id:int, numero:string, motivo_geral:mixed, desconto_tipo:string, desconto_valor:float, antes_imposto:float, total:float, itens:array<int, array<string, mixed>>} */
+    private function rascunhoDaVenda(int $businessId, int $id, int $vendaId): array
+    {
+        $existe = $this->base($businessId)
+            ->where('o.id', $id)
+            ->where('o.origem_transaction_id', $vendaId)
+            ->where('o.estado', DevolucaoOcorrencia::ESTADO_RASCUNHO)
+            ->exists();
+        if (! $existe) {
+            abort(404);
+        }
+        $o = DevolucaoOcorrencia::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $businessId)->findOrFail($id);
+        $itens = DB::table('devolucao_ocorrencia_itens as i')
+            ->leftJoin('units as su', 'su.id', '=', 'i.sub_unit_id')
+            ->where('i.business_id', $businessId)
+            ->where('i.ocorrencia_id', $id)
+            ->orderBy('i.id')
+            ->get(['i.transaction_sell_line_id', 'i.quantidade', 'i.sub_unit_id', 'su.base_unit_multiplier', 'i.motivo', 'i.destino_tipo', 'i.destino_location_id'])
+            ->map(function ($i) {
+                $multiplicador = $i->sub_unit_id !== null && (float) $i->base_unit_multiplier > 0 ? (float) $i->base_unit_multiplier : 1.0;
+
+                return [
+                    'sell_line_id' => (int) $i->transaction_sell_line_id,
+                    'quantidade' => round((float) $i->quantidade / $multiplicador, 4),
+                    'motivo' => $i->motivo,
+                    'destino_tipo' => (string) $i->destino_tipo,
+                    'destino_location_id' => $i->destino_location_id === null ? null : (int) $i->destino_location_id,
+                ];
+            })
+            ->all();
+        $desconto = (float) $o->desconto_valor;
+        $antes = (float) $o->total_antes_imposto;
+
+        return [
+            'id' => (int) $o->id,
+            'numero' => (string) $o->numero,
+            'motivo_geral' => $o->getAttribute('motivo_geral'),
+            // O rascunho guarda o desconto em valor; a tela o reabre como valor fixo.
+            'desconto_tipo' => 'fixed',
+            'desconto_valor' => round($desconto, 2),
+            'antes_imposto' => round($antes, 2),
+            'total' => round((float) $o->total, 2),
+            'itens' => $itens,
+        ];
+    }
+
+    // ── Gravação (tudo pelo serviço) ─────────────────────────────────────────────────────────
+
+    /** Salva o rascunho no servidor: cria na primeira vez, atualiza depois (mesmo DV-xxxx). */
+    public function salvarRascunho(Request $request, int $venda): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $origem = $this->vendaDoUsuario($businessId, $venda);
+        $dados = $this->validarPedido($request);
+
+        return $this->responder(function () use ($businessId, $origem, $dados) {
+            if ($dados['rascunho_id'] !== null) {
+                $this->rascunhoDaVenda($businessId, $dados['rascunho_id'], (int) $origem->id);
+
+                return $this->ocorrencias->atualizarRascunho($businessId, $dados['rascunho_id'], $dados['itens'], $dados['opcoes']);
+            }
+
+            return $this->ocorrencias->criarRascunho($businessId, (int) $origem->id, $dados['itens'], $dados['opcoes'] + [
+                'canal' => DevolucaoOcorrencia::CANAL_TELA,
+                'created_by' => (int) auth()->id(),
+            ]);
+        }, 'Rascunho salvo.');
+    }
+
+    /**
+     * Conclui o registro: confirma (reserva o saldo) e, com a mercadoria na mão, recebe
+     * (efetiva: estoque, acumulado e Financeiro). Sem a mercadoria, fica aguardando o recebimento.
+     */
+    public function concluir(Request $request, int $venda): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $origem = $this->vendaDoUsuario($businessId, $venda);
+        $dados = $this->validarPedido($request);
+        $receberAgora = $request->boolean('receber_agora', true);
+
+        return $this->responder(function () use ($businessId, $origem, $dados, $receberAgora) {
+            return DB::transaction(function () use ($businessId, $origem, $dados, $receberAgora) {
+                if ($dados['rascunho_id'] !== null) {
+                    $this->rascunhoDaVenda($businessId, $dados['rascunho_id'], (int) $origem->id);
+                    $ocorrencia = $this->ocorrencias->atualizarRascunho($businessId, $dados['rascunho_id'], $dados['itens'], $dados['opcoes']);
+                } else {
+                    $ocorrencia = $this->ocorrencias->criarRascunho($businessId, (int) $origem->id, $dados['itens'], $dados['opcoes'] + [
+                        'canal' => DevolucaoOcorrencia::CANAL_TELA,
+                        'created_by' => (int) auth()->id(),
+                    ]);
+                }
+                $ocorrencia = $this->ocorrencias->confirmar($businessId, (int) $ocorrencia->id);
+
+                return $receberAgora ? $this->ocorrencias->receber($businessId, (int) $ocorrencia->id) : $ocorrencia;
+            });
+        }, $receberAgora ? 'Devolução registrada.' : 'Devolução confirmada; aguardando o recebimento.');
+    }
+
+    public function confirmar(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        return $this->responder(fn () => $this->ocorrencias->confirmar($businessId, $ocorrencia), 'Devolução confirmada; aguardando o recebimento.');
+    }
+
+    public function receber(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        return $this->responder(fn () => $this->ocorrencias->receber($businessId, $ocorrencia), 'Mercadoria recebida; devolução concluída.');
+    }
+
+    public function cancelar(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+        $motivo = (string) $request->validate(['motivo' => ['required', 'string', 'min:3', 'max:255']])['motivo'];
+
+        return $this->responder(fn () => $this->ocorrencias->cancelar($businessId, $ocorrencia, $motivo), 'Devolução cancelada.');
+    }
+
+    public function excluir(Request $request, int $ocorrencia): JsonResponse
+    {
+        $this->exigirAcesso();
+        $businessId = $this->empresa($request);
+        $this->ocorrenciaDoUsuario($businessId, $ocorrencia);
+
+        try {
+            $this->ocorrencias->excluirRascunho($businessId, $ocorrencia);
+        } catch (SellReturnExceedsSold $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['mensagem' => 'Rascunho excluído.']);
+    }
+
+    /**
+     * @return array{rascunho_id:int|null, itens:list<array{sell_line_id:int, quantidade:float, motivo:?string, destino_tipo?:string, destino_location_id?:int}>, opcoes:array{desconto_tipo:string, desconto_valor:float, motivo_geral:?string}}
+     */
+    private function validarPedido(Request $request): array
+    {
+        $v = $request->validate([
+            'rascunho_id' => ['nullable', 'integer', 'min:1'],
+            'itens' => ['required', 'array', 'min:1'],
+            'itens.*.sell_line_id' => ['required', 'integer', 'min:1'],
+            'itens.*.quantidade' => ['required', 'numeric', 'gt:0'],
+            'itens.*.motivo' => ['nullable', 'string', 'in:' . implode(',', array_keys(DevolucaoOcorrenciaItem::MOTIVOS))],
+            'itens.*.destino_tipo' => ['nullable', 'string', 'in:' . DevolucaoOcorrenciaItem::DESTINO_ESTOQUE . ',' . DevolucaoOcorrenciaItem::DESTINO_PERDA],
+            'itens.*.destino_location_id' => ['nullable', 'integer', 'min:1'],
+            'desconto_tipo' => ['nullable', 'string', 'in:fixed,percentage'],
+            'desconto_valor' => ['nullable', 'numeric', 'min:0'],
+            'motivo_geral' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        // permitted_locations() devolve 'all' ou a lista de ids (o docblock dele diz só "string").
+        $permitidos = auth()->user()->permitted_locations($this->empresa($request));
+        $todosOsLocais = $permitidos === 'all';
+        $idsPermitidos = $todosOsLocais ? [] : array_map('intval', (array) $permitidos);
+        $itens = [];
+        foreach ($v['itens'] as $item) {
+            $montado = [
+                'sell_line_id' => (int) $item['sell_line_id'],
+                'quantidade' => (float) $item['quantidade'],
+                'motivo' => isset($item['motivo']) && $item['motivo'] !== '' ? (string) $item['motivo'] : null,
+            ];
+            if (! empty($item['destino_tipo'])) {
+                $montado['destino_tipo'] = (string) $item['destino_tipo'];
+            }
+            if (! empty($item['destino_location_id'])) {
+                $local = (int) $item['destino_location_id'];
+                // Depósito fora dos locais permitidos ao usuário: a mesma recusa de local alheio.
+                if (! $todosOsLocais && ! in_array($local, $idsPermitidos, true)) {
+                    throw new HttpResponseException(response()->json(['mensagem' => 'Você não tem acesso ao depósito escolhido.'], 422));
+                }
+                $montado['destino_location_id'] = $local;
+            }
+            $itens[] = $montado;
+        }
+
+        return [
+            'rascunho_id' => isset($v['rascunho_id']) ? (int) $v['rascunho_id'] : null,
+            'itens' => $itens,
+            'opcoes' => [
+                'desconto_tipo' => (string) ($v['desconto_tipo'] ?? 'fixed'),
+                'desconto_valor' => (float) ($v['desconto_valor'] ?? 0),
+                'motivo_geral' => isset($v['motivo_geral']) && $v['motivo_geral'] !== '' ? (string) $v['motivo_geral'] : null,
+            ],
+        ];
+    }
+
+    /** @param  callable(): DevolucaoOcorrencia  $acao */
+    private function responder(callable $acao, string $mensagem): JsonResponse
+    {
+        try {
+            $ocorrencia = $acao();
+        } catch (SellReturnExceedsSold $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'mensagem' => $mensagem,
+            'ocorrencia' => [
+                'id' => (int) $ocorrencia->id,
+                'numero' => (string) $ocorrencia->numero,
+                'estado' => (string) $ocorrencia->estado,
+                'antes_imposto' => round((float) $ocorrencia->total_antes_imposto, 2),
+                'imposto' => round((float) $ocorrencia->imposto, 2),
+                'desconto' => round((float) $ocorrencia->desconto_valor, 2),
+                'total' => round((float) $ocorrencia->total, 2),
+            ],
+        ]);
+    }
+
+    // ── Escopo e permissão ───────────────────────────────────────────────────────────────────
+
+    private function empresa(Request $request): int
+    {
+        return (int) $request->session()->get('user.business_id');
+    }
+
+    private function exigirAcesso(): void
+    {
+        $user = auth()->user();
+        if (! $user->can('access_sell_return') && ! $user->can('access_own_sell_return')) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+
+    private function soAsProprias(): bool
+    {
+        $user = auth()->user();
+
+        return ! $user->can('access_sell_return') && $user->can('access_own_sell_return');
+    }
+
+    private function podeConfigurar(): bool
+    {
+        $user = auth()->user();
+
+        return $user->can('access_sell_return') && $user->can('business_settings.access');
+    }
+
+    /** Venda finalizada da empresa, num local permitido ao usuário. Fora disso: 404. */
+    private function vendaDoUsuario(int $businessId, int $vendaId): Transaction
+    {
+        $query = Transaction::where('business_id', $businessId)
+            ->where('type', 'sell')
+            ->where('status', 'final')
+            ->where('id', $vendaId);
+        $permitidos = auth()->user()->permitted_locations($businessId);
+        if ($permitidos !== 'all') {
+            $query->whereIn('location_id', $permitidos);
+        }
+
+        return $query->firstOrFail();
+    }
+
+    /** A ocorrência está no escopo do usuário (empresa, local e autor). Fora disso: 404. */
+    private function ocorrenciaDoUsuario(int $businessId, int $id): void
+    {
+        if (! $this->base($businessId)->where('o.id', $id)->exists()) {
+            abort(404);
+        }
+    }
+}
