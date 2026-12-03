@@ -26,8 +26,10 @@ test('C3-07 · UC-NUTP-06 · E2E: profissional entra, escolhe a associação, re
   await page.getByRole('button', { name: /trocar de empresa/i }).click();
   await page.getByRole('menuitemradio', { name: new RegExp(fx.associacao.replace(/[()]/g, '.')) }).click();
   await page.waitForURL(/\/home/);
-  await page.goto(`/nutricao/planos/${fx.plano_id}`);
-  await expect(page.getByText('Plano E2E C3').first()).toBeVisible();
+  // Dentro da associação, o prontuário do paciente dela abre (200) e a profissional pode escrever.
+  const resposta = await page.goto(`/nutricao/planos/${fx.plano_id}`);
+  expect(resposta?.status()).toBe(200);
+  await expect(page.getByRole('button', { name: 'Registro', exact: true })).toBeVisible();
 
   // 3. Registra a evolução.
   const texto = `Evolução E2E C3 ${Date.now()}`;
