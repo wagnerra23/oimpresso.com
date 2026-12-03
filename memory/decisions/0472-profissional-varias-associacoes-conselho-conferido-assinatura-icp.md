@@ -81,7 +81,7 @@ no PDF do Fisio, cada uma com o seu código.
    `servicosocial-laudo`); o fornecedor credenciado vem do contrato `AssinadorIcpBrasil` (`a1a3`: o
    .p7s do assinador do profissional, conferido byte a byte — a conferência que nasceu no Serviço
    Social e agora é de todos; `nuvem`: recusa até haver contrato com um PSC; `teste`: fora de produção).
-   `lc_assinaturas` guarda o hash, a versão, o CMS do fornecedor e os dados do certificado — nunca o texto clínico. O laudo conjunto só recebe a assinatura final depois de concluído. Cada `DocumentoAssinavel` confere o pacote e a permissão do módulo dono. Documento alterado depois → a assinatura é marcada
+   `lc_assinaturas` guarda o hash, a versão, o CMS do fornecedor e os dados do certificado — nunca o texto clínico. O laudo conjunto só recebe a assinatura final depois de concluído, por um membro da equipe (as assinaturas por profissão seguem nas seções e na conclusão). O `a1a3` exige a cadeia da AC Raiz configurada (`LC_ICP_CADEIA`; `LC_ICP_EXIGE_CADEIA` só se desliga fora de produção) e grava `cadeia_verificada`: sem ela, um autoassinado com O=ICP-Brasil passaria. Conferir o CPF do titular contra o profissional fica para quando o cadastro do profissional tiver CPF. Cada `DocumentoAssinavel` confere o pacote e a permissão do módulo dono. Documento alterado depois → a assinatura é marcada
    invalidada e só uma nova versão assinada vale; a anterior fica na trilha e nada se apaga.
 8. **D8 — Sigilo intacto.** A nota privada de psicologia (Res. CFP 001/2009) e a de psiquiatria
    continuam ilegíveis para Admin e superadmin; o seletor, o convite e a assinatura não abrem porta

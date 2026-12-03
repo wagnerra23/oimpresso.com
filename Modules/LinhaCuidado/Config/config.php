@@ -68,6 +68,8 @@ return [
             'teste' => \Modules\LinhaCuidado\Services\Assinatura\Drivers\AssinadorDeTeste::class,
         ],
         'cadeia' => env('LC_ICP_CADEIA', ''),
+        // Sem a cadeia configurada, o a1a3 recusa (um autoassinado com O=ICP-Brasil passaria).
+        'exigir_cadeia' => (bool) env('LC_ICP_EXIGE_CADEIA', true),
         'emissor' => env('LC_ICP_EMISSOR', 'ICP-Brasil'),
     ],
 ];

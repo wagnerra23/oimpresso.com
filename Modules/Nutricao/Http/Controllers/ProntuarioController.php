@@ -15,6 +15,7 @@ use Modules\LinhaCuidado\Services\PacientesDaLinha;
 use Modules\Nutricao\Entities\Antropometria;
 use Modules\Nutricao\Entities\Registro;
 use Modules\Nutricao\Services\NutricaoAcesso;
+use Modules\Nutricao\Services\RegistroAssinavel;
 
 /**
  * Prontuário nutricional (US-NUT-001/002/005 · ADR 0461 D4 · Res. CFN 594/2017).
@@ -80,7 +81,9 @@ class ProntuarioController extends Controller
         $medidas = Antropometria::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)
             ->orderBy('medido_em')->orderBy('id')->get();
         // Assinatura ICP-Brasil de cada registro (ADR 0472 · US-LC-018), pelo serviço único da linha.
-        $assinaturas = app(AssinaturaDeDocumento::class)->ultimas('nutricao-registro', $registros->pluck('id')->map('intval')->all(), (int) $plano->business_id);
+        $assinavel = app(RegistroAssinavel::class);
+        $hashes = $registros->mapWithKeys(fn (Registro $r) => [(int) $r->id => $assinavel->documentoDe($r, $plano)->hash()])->all();
+        $assinaturas = app(AssinaturaDeDocumento::class)->ultimas('nutricao-registro', array_keys($hashes), (int) $plano->business_id, $hashes);
         $uid = (int) $user->getAuthIdentifier();
 
         return Inertia::render('Nutricao/Prontuario', [

@@ -24,14 +24,14 @@ class RegistroAssinavel implements DocumentoAssinavel
         [$registro, $plano] = $this->carregar($id, $user);
         abort_unless((int) $registro->autor_id === (int) $user->getAuthIdentifier(), 403, 'Só quem escreveu o registro o assina.');
 
-        return $this->documento($registro, $plano);
+        return $this->documentoDe($registro, $plano);
     }
 
     public function atual(int $id, Authenticatable $user): DocumentoClinico
     {
         [$registro, $plano] = $this->carregar($id, $user);
 
-        return $this->documento($registro, $plano);
+        return $this->documentoDe($registro, $plano);
     }
 
     /** @return array{0: Registro, 1: Plano} */
@@ -45,7 +45,8 @@ class RegistroAssinavel implements DocumentoAssinavel
         return [$registro, $this->acesso->planoOuFalha((int) $registro->plano_id, $user)];
     }
 
-    private function documento(Registro $r, Plano $plano): DocumentoClinico
+    /** O documento exato do registro (também usado pela tela para conferir o hash da assinatura). */
+    public function documentoDe(Registro $r, Plano $plano): DocumentoClinico
     {
         return new DocumentoClinico((int) $r->business_id, DocumentoClinico::json([
             'documento' => 'nutricao.registro',

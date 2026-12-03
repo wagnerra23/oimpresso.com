@@ -71,19 +71,21 @@ class AssinaturaDeDocumento
                 'certificado_emissor' => $cert['emissor'],
                 'certificado_serial' => $cert['serial'],
                 'certificado_validade' => $cert['validade'],
+                'cadeia_verificada' => (bool) $cert['cadeia_verificada'],
                 'assinatura' => trim($assinatura),
             ]);
         });
     }
 
     /**
-     * Última assinatura gravada de cada documento da lista, para a tela (sem recalcular o hash;
-     * a conferência completa é {@see self::situacao()}).
+     * Última assinatura de cada documento da lista, para a tela. Com `$hashesAtuais` (id => sha256
+     * do documento como está agora), a assinatura vigente cujo documento mudou é invalidada aqui.
      *
      * @param  list<int>  $ids
+     * @param  array<int, string>  $hashesAtuais
      * @return array<int, array{situacao: 'valida'|'invalidada', versao: int}>
      */
-    public function ultimas(string $alvo, array $ids, int $businessId): array
+    public function ultimas(string $alvo, array $ids, int $businessId, array $hashesAtuais = []): array
     {
         if ($ids === []) {
             return [];
@@ -91,8 +93,12 @@ class AssinaturaDeDocumento
         $saida = [];
         // business_id explícito além do HasBusinessScope (Tier 0 · ADR 0093).
         $linhas = AssinaturaDocumento::query()->where('business_id', $businessId)->where('alvo', $alvo)
-            ->whereIn('alvo_id', $ids)->orderBy('versao')->get(['alvo_id', 'versao', 'invalidada_em']);
+            ->whereIn('alvo_id', $ids)->orderBy('versao')->get();
         foreach ($linhas as $a) {
+            $atual = $hashesAtuais[(int) $a->alvo_id] ?? null;
+            if ($a->valida() && $atual !== null && ! hash_equals($a->documento_hash, $atual)) {
+                $a->forceFill(['invalidada_em' => now()])->save();
+            }
             $saida[(int) $a->alvo_id] = ['situacao' => $a->valida() ? 'valida' : 'invalidada', 'versao' => (int) $a->versao];
         }
 

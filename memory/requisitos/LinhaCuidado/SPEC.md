@@ -265,7 +265,7 @@ related_adrs:
 **Objetivo:** o profissional que atende mais de uma associação entra com um login só e escolhe a associação no seletor de empresa; a empresa ativa decide tudo.
 
 **DoD:**
-- a associação convida pelo usuário ou e-mail; nasce nela um usuário novo para o profissional (nunca a conta de alguém);
+- a associação convida pelo usuário (login) ativo; nasce nela um usuário novo para o profissional (nunca a conta de alguém);
 - trocar de associação regenera a sessão e só mostra os pacientes da empresa ativa (Tier 0 intacto);
 - vínculo removido ou usuário desligado corta o acesso no request seguinte;
 - nota privada de psicologia e de psiquiatria continua ilegível para Admin e superadmin.
@@ -303,7 +303,8 @@ related_adrs:
 
 **DoD:**
 - o módulo dono monta o documento exato, confere pacote e permissão dele e decide quem assina; o servidor guarda o hash, a versão, o CMS devolvido pelo fornecedor e os dados do certificado — nunca o texto clínico;
-- o laudo conjunto só recebe a assinatura final depois de concluído;
+- o laudo conjunto só recebe a assinatura final depois de concluído, por um membro da equipe (a assinatura de cada profissão continua nas seções e na conclusão, US-SS-003);
+- o fornecedor `a1a3` exige a cadeia da AC Raiz ICP-Brasil configurada (`LC_ICP_CADEIA`) e grava `cadeia_verificada`; sem a cadeia, recusa;
 - alterar depois invalida a assinatura e exige nova versão; a anterior fica na trilha; nada se apaga;
 - fornecedor por contrato e config (`a1a3`, `nuvem`, `teste` fora de produção); a conferência do .p7s do Serviço Social passou a ser a de todos.
 

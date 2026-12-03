@@ -22,7 +22,7 @@ pii: false
 |---|---|---|
 | Consulta | SOAP com CID-10 no formato certo (ex.: M79.7); corrigir é adendo, o original fica. | Apagar ou reescrever a consulta anterior. |
 | Nota de psiquiatria | Marco "psiquiatria": só médico lê — nem o Admin da associação nem o suporte da plataforma. | Escrever o conteúdo psiquiátrico no plano de cuidado ou no mural da equipe. |
-| Escore (FIQR, PHQ-9) | Registro como escore calculado; o diagnóstico é meu, no texto da consulta. | Copiar o escore como se fosse o diagnóstico. |
+| Escore (PHQ-9, GAD-7, ISI) | Registro como escore calculado; o diagnóstico é meu, no texto da consulta. | Copiar o escore como se fosse o diagnóstico. |
 ## Antes do primeiro atendimento
 
 | Situação | ✅ Certo | ❌ Errado |

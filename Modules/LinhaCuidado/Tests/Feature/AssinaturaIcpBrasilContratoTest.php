@@ -109,7 +109,7 @@ it('C3-05 · sem o conselho conferido não assina; fora da equipe é 404', funct
     $this->getJson($this->url)->assertNotFound();
 });
 
-it('C3-05 · fornecedor em nuvem sem contrato recusa; o A1/A3 confere o .p7s byte a byte', function () {
+it('C3-05 · fornecedor em nuvem sem contrato recusa; o A1/A3 confere o .p7s byte a byte e exige a cadeia ICP-Brasil', function () {
     config(['linhacuidado.assinatura.driver' => 'nuvem']);
     P::como($this, $this->as);
     $doc = $this->get("{$this->url}/documento")->assertOk()->getContent();
@@ -133,9 +133,16 @@ it('C3-05 · fornecedor em nuvem sem contrato recusa; o A1/A3 confere o .p7s byt
     expect(fn () => $a1a3->verificarCom($doc.' ', $p7s, '', 'ICP-Brasil'))->toThrow(ValidationException::class);
     expect(fn () => $a1a3->verificarCom($doc, $p7s, '', 'Outra AC'))->toThrow(ValidationException::class);
 
-    config(['linhacuidado.assinatura.driver' => 'a1a3']);
+    // Padrão: sem a cadeia da AC Raiz configurada, o a1a3 recusa — o autoassinado acima não passa.
+    config(['linhacuidado.assinatura.driver' => 'a1a3', 'linhacuidado.assinatura.cadeia' => '', 'linhacuidado.assinatura.exigir_cadeia' => true]);
+    $this->postJson($this->url, ['assinatura' => $p7s])->assertStatus(422)->assertJsonValidationErrors('assinatura');
+    expect(AssinaturaDocumento::query()->where('alvo_id', $this->laudo->id)->count())->toBe(0);
+
+    // Desligada a exigência (só fora de produção), grava — e marca que a cadeia NÃO foi conferida.
+    config(['linhacuidado.assinatura.exigir_cadeia' => false]);
     $this->postJson($this->url, ['assinatura' => $p7s])->assertCreated()->assertJson(['versao' => 1]);
-    expect(AssinaturaDocumento::query()->where('alvo_id', $this->laudo->id)->firstOrFail()->fornecedor)->toBe('a1a3');
+    $a = AssinaturaDocumento::query()->where('alvo_id', $this->laudo->id)->firstOrFail();
+    expect($a->fornecedor)->toBe('a1a3')->and($a->cadeia_verificada)->toBeFalse();
 });
 
 it('C3-05 · laudo ainda não concluído não recebe a assinatura final; sem a permissão do Serviço Social, 403', function () {

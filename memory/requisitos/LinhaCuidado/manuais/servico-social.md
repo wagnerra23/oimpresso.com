@@ -20,7 +20,7 @@ pii: false
 
 | Situação | ✅ Certo | ❌ Errado |
 |---|---|---|
-| Compartimento sigiloso | Registro ali o que é sigiloso; só a assistente social do caso lê. | Escrever o conteúdo sigiloso no plano de cuidado ou no laudo. |
+| Compartimento sigiloso | Registro ali o que é sigiloso; só a assistente social do caso lê (e quem recebeu a custódia numa transferência formal). | Escrever o conteúdo sigiloso no plano de cuidado ou no laudo. |
 | Laudo biopsicossocial conjunto | Cada profissão escreve e assina a sua seção; a conclusão fecha com a assinatura de todas. O laudo é subsídio técnico. | Escrever a seção de outra profissão, ou "certificar" a deficiência no laudo. |
 | Laudo mudou depois de assinado | Assinatura invalidada: faz-se nova versão assinada; a anterior fica na trilha. | Editar o laudo assinado por fora e mandar como se fosse o mesmo. |
 ## Antes do primeiro atendimento

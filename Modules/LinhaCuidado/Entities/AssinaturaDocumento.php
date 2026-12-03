@@ -28,6 +28,7 @@ use LogicException;
  * @property string                          $certificado_emissor
  * @property string                          $certificado_serial
  * @property \Illuminate\Support\Carbon|null $certificado_validade
+ * @property bool                            $cadeia_verificada
  * @property string                          $assinatura
  * @property \Illuminate\Support\Carbon|null $invalidada_em
  * @property \Illuminate\Support\Carbon|null $created_at
@@ -41,7 +42,7 @@ class AssinaturaDocumento extends Model
 
     protected $fillable = [
         'business_id', 'alvo', 'alvo_id', 'versao', 'documento_hash', 'user_id', 'conselho', 'registro', 'uf',
-        'fornecedor', 'certificado_titular', 'certificado_emissor', 'certificado_serial', 'certificado_validade',
+        'fornecedor', 'certificado_titular', 'certificado_emissor', 'certificado_serial', 'certificado_validade', 'cadeia_verificada',
         'assinatura', 'invalidada_em',
     ];
 
@@ -50,6 +51,7 @@ class AssinaturaDocumento extends Model
         'versao' => 'integer',
         'user_id' => 'integer',
         'certificado_validade' => 'datetime',
+        'cadeia_verificada' => 'boolean',
         'invalidada_em' => 'datetime',
     ];
 

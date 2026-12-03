@@ -32,6 +32,13 @@ final class CmsDestacadoIcpBrasil implements AssinadorIcpBrasil
 
     public function verificar(string $documento, string $assinatura): array
     {
+        // Sem a cadeia da AC Raiz, um certificado autoassinado com O=ICP-Brasil passaria. Por isso a
+        // linha de cuidado exige a cadeia (padrão); só fora de produção dá para desligar.
+        $cadeia = (string) config('linhacuidado.assinatura.cadeia', '');
+        if ((bool) config('linhacuidado.assinatura.exigir_cadeia', true) && ($cadeia === '' || ! is_file($cadeia))) {
+            throw ValidationException::withMessages(['assinatura' => 'A cadeia de certificados da ICP-Brasil não está configurada no servidor: a assinatura não pode ser conferida. Avise o suporte.']);
+        }
+
         return $this->verificarCom(
             $documento,
             $assinatura,
