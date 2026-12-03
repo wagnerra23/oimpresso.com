@@ -5,10 +5,10 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **489** arquivos · **474** números únicos · máx **0484**
-- **ADRs ATIVOS (lifecycle ativo): 441** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 410 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
-- Por lifecycle: ativo 441 · substituido 28 · arquivado 20
+- **490** arquivos · **475** números únicos · máx **0485**
+- **ADRs ATIVOS (lifecycle ativo): 442** ← resposta única a "quantos ADRs ativos"
+- Por status: aceito 411 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por lifecycle: ativo 442 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
 ## Colisões de número (13) — auto-detectadas
@@ -36,7 +36,7 @@ _(nenhuma)_
 - **0290** v0 'Fidelity Lock' (screenshot pareado em CI) — RECUSADO: fidelidade visual não  · recusada 2026-06-18 — Inviável + tautológico + backdoor de prosa (3 motivos na Decisão). REABRE só se surgir um check de fidelidade HERMÉTICO 
 - **0430** Retenção LGPD do Patrimônio anonimiza campo pessoal, nunca apaga linha nem trilh · recusada 2026-10-13 — No Patrimônio não há retenção LGPD: vale a lápide de 2026-07-27 (num ERP o dado tem dever de guarda; o controle é por pe
 
-## Todas as ADRs (489)
+## Todas as ADRs (490)
 | Nº | Status | Lifecycle | Kind | Título |
 |---|---|---|---|---|
 | 0001 | aceito | ativo | decision | Estender UltimatePOS em vez de build próprio ou fork |
@@ -528,3 +528,4 @@ _(nenhuma)_
 | 0482 | proposto | ativo | decision | Regras contábeis dos relatórios: cada valor lançado cai num lugar definido, e má |
 | 0483 | aceito | ativo | decision | Aula ao vivo em grupo para o associado, pela teleconsulta do Fisio e paga pela m |
 | 0484 | aceito | ativo | decision | App do associado: programa \"Entender a dor\" em grupo com psicóloga e \"Avisar  |
+| 0485 | aceito | ativo | decision | Ajustes normativos: aula de fisioterapia em grupo de até 6 com câmera para a fis |
