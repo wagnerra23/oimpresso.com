@@ -1009,10 +1009,10 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             {/* H1 22px peso 600 — o do protótipo (`clientes-page.jsx`, cabeçalho `.os-page-h`),
                 medido nos dois lados em 2026-11-21. Até essa data era 700 (canon v3.2 de 2026-05-25,
                 que espelhava /sells). */}
-            <h1 className="text-[22px] font-semibold tracking-tight text-foreground leading-snug">
+            <h1 className="text-[22px] font-semibold tracking-tight text-[color:var(--text)] leading-snug">
               {ROLE_TITLE[activeType].title}
             </h1>
-            <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+            <p className="text-xs text-[color:var(--text-mute)] mt-0.5 tabular-nums">
               {(kpis?.total ?? 0).toLocaleString('pt-BR')} {ROLE_TITLE[activeType].collective}
               {' · '}
               {(kpis?.com_os_aberta ?? 0).toLocaleString('pt-BR')} {(kpis?.com_os_aberta ?? 0) === 1 ? 'ativo' : 'ativos'}
@@ -1124,6 +1124,10 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             ghosts={contactGhosts}
             activeGhostKey={activeType}
             maxVisible={6}
+            // Tema escuro 2026-12-02: aba ativa só com o sublinhado, sem fundo, e inativas em peso 500,
+            // como o `TabBar` do protótipo (`clientes-page.jsx`). O fundo roxo vinha do default `activeFill`.
+            density="compact"
+            activeFill={false}
           />
         </div>
       </header>
@@ -1318,13 +1322,13 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
               canon v3.9 (Wagner 2026-05-25 polish #5): `mt-0` — lista COLADA na
               linha separadora da toolbar (Wagner: "remova o espaço entre lista
               e a linha, cole nela"). 0px gap · borders compartilham · cleaner. */}
-          <div className="rounded-[8px] border border-border bg-background overflow-hidden" data-contract="tabela-linhas">
+          <div className="rounded-[8px] border border-border bg-[var(--surface)] overflow-hidden" data-contract="tabela-linhas">
             <div className="overflow-x-auto">
               {/* Wave G — Tabela turbinada (paridade Cowork blueprint score 9,4/10).
                   Colunas: Avatar HSL · Cliente+sub · Tipo · Documento · Cidade/UF ·
                   Frescor · Saldo (vermelho devedor) · OS · Tags+Star · Ações. */}
               <table className="w-full text-sm">
-                <thead className="bg-muted/50">
+                <thead className="bg-[var(--bg)]">
                   <tr className="border-b border-border">
                     <SortableTh sortKey="name" current={sortKey} dir={sortDir} onSort={handleSort}>Cliente</SortableTh>
                     <Th className="w-14">Tipo</Th>
@@ -1360,7 +1364,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                         <tr
                           key={row.id}
                           className={
-                            'border-b border-border cursor-pointer transition-colors ' +
+                            'border-b border-[color-mix(in_oklch,var(--border)_70%,transparent)] cursor-pointer transition-colors ' +
                             (isOpen
                               ? 'bg-primary/10'
                               : isFocused
@@ -1899,7 +1903,7 @@ function Th({ children, className = '' }: { children: ReactNode; className?: str
   return (
     <th
       className={
-        'text-left px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground ' +
+        'text-left px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[color:var(--text-mute)] ' +
         className
       }
     >
@@ -1932,7 +1936,7 @@ function SortableTh({
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={
         (align === 'right' ? 'text-right ' : 'text-left ') +
-        'px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground ' +
+        'px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[color:var(--text-mute)] ' +
         className
       }
     >
@@ -2248,10 +2252,12 @@ function ClienteSheet({
         // scroll horizontal). Pest Wave B asserta `w-[760px]` no HTML.
         // cw-sheet (ADR UI-0015): bg --cw-bg sutil — destaca seções brancas dentro
         className="cw-sheet w-[760px] sm:max-w-[760px] p-0 flex flex-col gap-0"
+        // Tema escuro 2026-12-02: o `.cw-sheet` pinta `--cw-bg-2` (L 0,19) no escuro; o protótipo usa
+        // `--bg` (L 0,26) nos dois temas. Em `style` porque o bundle vence utilitário.
         // 2026-12-01: véu e sombra do protótipo (`.os-drawer-back` preto a 18% · `.cd-drawer`).
         // Medido em produção: véu a 50% e painel sem sombra.
-        overlayClassName="bg-black/[0.18]"
-        style={{ boxShadow: '0 18px 50px -18px oklch(0.2 0.02 282 / 0.3), 0 4px 14px -6px oklch(0.2 0.02 282 / 0.16)' }}
+        overlayClassName="bg-black/[0.18] dark:bg-black/[0.45]"
+        style={{ background: 'var(--bg)', boxShadow: '0 18px 50px -18px oklch(0.2 0.02 282 / 0.3), 0 4px 14px -6px oklch(0.2 0.02 282 / 0.16)' }}
         // Fix Wagner 2026-05-27 — ESC dentro do drawer (ex: dispensar erro
         // "CEP não encontrado" após Buscar CEP, ou limpar focus de um input)
         // fechava o Sheet inteiro perdendo todo o trabalho não-salvo. Drawer
@@ -2266,7 +2272,7 @@ function ClienteSheet({
             selo era a situação de OS ("Sem OS"/"Ativo") e os botões ficavam numa 2ª linha. */}
         <SheetHeader
           className="cw-sheet-header px-[18px] pt-[14px] pb-[10px] gap-0"
-          style={{ background: 'transparent' }}
+          style={{ background: 'transparent', borderBottomColor: 'var(--border)' }}
         >
           <Inline wrap align="start" className="gap-[14px] gap-y-2">
             <Inline className="gap-[11px] flex-[1_1_260px] min-w-0">
@@ -2277,7 +2283,7 @@ function ClienteSheet({
               />
               <div className="min-w-0">
                 <Inline className="min-w-0">
-                  <SheetTitle className="text-[15px] font-semibold leading-tight truncate">
+                  <SheetTitle className="text-[15px] font-semibold leading-tight truncate text-[color:var(--text)]">
                     {contact?.name ?? 'Cliente'}
                   </SheetTitle>
                   {/* Wagner 2026-06-12 — badge status movido pra ESTA linha de identidade (longe do
@@ -2328,13 +2334,15 @@ function ClienteSheet({
             <Inline className="flex-none gap-[7px]">
               <Button
                 variant="cowork-ghost"
+                // Botões do `.cd-btn` do protótipo: ghost transparente em `--text-dim`, 12px, cantos 8px.
+                style={{ background: 'transparent', color: 'var(--text-dim)', fontSize: 12, fontWeight: 400, borderRadius: 8 }}
                 onClick={() => {
                   if (typeof window !== 'undefined') window.print();
                 }}
               >
                 Imprimir ficha
               </Button>
-              <Button asChild variant="cowork-primary">
+              <Button asChild variant="cowork-primary" style={{ fontSize: 12, borderRadius: 8 }}>
                 <a
                   href={contact ? `/ia/chat?context=cliente:${contact.id}` : '#'}
                   title="Abre a Jana com o contexto deste cliente"
@@ -2369,12 +2377,12 @@ function ClienteSheet({
                 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
                 (activeTab === 'placas'
                   ? 'border-primary/50 bg-primary/10 text-primary'
-                  : 'border-border bg-background text-[color:var(--text-dim)] hover:text-foreground')
+                  : 'border-border bg-[var(--surface)] text-[color:var(--text-dim)] hover:text-foreground')
               }
               aria-pressed={activeTab === 'placas'}
               title="Ver veiculos cadastrados pra este cliente"
             >
-              <span className="rounded-full bg-muted px-[5px] font-mono text-[10.5px]">{contact?.vehicles_count ?? 0}</span>
+              <span className="rounded-full bg-[color-mix(in_oklch,var(--border)_55%,transparent)] px-[5px] font-mono text-[10.5px]">{contact?.vehicles_count ?? 0}</span>
               <span>placas</span>
             </button>
           )}
@@ -2385,7 +2393,7 @@ function ClienteSheet({
               'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
               (activeTab === 'ia'
                 ? 'border-primary/50 bg-primary/10 text-primary'
-                : 'border-border bg-background text-[color:var(--text-dim)] hover:text-foreground')
+                : 'border-border bg-[var(--surface)] text-[color:var(--text-dim)] hover:text-foreground')
             }
             aria-pressed={activeTab === 'ia'}
             title="Cards de inteligencia (perfil/risco)"
@@ -2403,12 +2411,12 @@ function ClienteSheet({
               'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
               (activeTab === 'operacoes' && opsSubTab === 'documents'
                 ? 'border-primary/50 bg-primary/10 text-primary'
-                : 'border-border bg-background text-[color:var(--text-dim)] hover:text-foreground')
+                : 'border-border bg-[var(--surface)] text-[color:var(--text-dim)] hover:text-foreground')
             }
             aria-pressed={activeTab === 'operacoes' && opsSubTab === 'documents'}
             title="Ver anexos do cliente (comprovantes, contratos, fotos)"
           >
-            <span className="rounded-full bg-muted px-[5px] font-mono text-[10.5px]">{liveAnexosCount ?? contact?.documents_count ?? 0}</span>
+            <span className="rounded-full bg-[color-mix(in_oklch,var(--border)_55%,transparent)] px-[5px] font-mono text-[10.5px]">{liveAnexosCount ?? contact?.documents_count ?? 0}</span>
             <span>anexos</span>
           </button>
           <span className="ml-auto text-[10.5px] text-[color:var(--text-dim)]">
@@ -2442,7 +2450,7 @@ function ClienteSheet({
                   // e peso 600 com sublinhado roxo). Antes 14px, 42px e texto roxo.
                   'inline-flex items-center gap-2 h-[30px] px-[14px] text-[12px] font-medium border-b-2 transition-colors -mb-px whitespace-nowrap ' +
                   (isActive
-                    ? 'border-primary text-foreground font-semibold'
+                    ? 'border-primary text-[color:var(--text)] font-semibold'
                     : 'border-transparent text-[color:var(--text-dim)] hover:text-foreground')
                 }
               >
@@ -2525,7 +2533,7 @@ function ClienteSheet({
         </div>
 
         {/* ─── Footer ──────────────────────────────────────────────────── */}
-        <div className="border-t border-border px-6 py-3 flex items-center justify-between">
+        <div className="border-t border-border bg-[var(--bg-2)] px-[18px] py-3 flex items-center justify-between">
           <div className="text-xs text-muted-foreground">
             {/* Placeholder pendencias -- Wave G calcula contagem real. */}
             <span className="inline-flex items-center gap-1.5">
@@ -2536,12 +2544,14 @@ function ClienteSheet({
           <div className="flex items-center gap-2">
             <Button
               variant="cowork-ghost"
+              style={{ background: 'transparent', color: 'var(--text-dim)', fontSize: 12, fontWeight: 400, borderRadius: 8 }}
               onClick={() => onOpenChange(false)}
             >
               Cancelar
             </Button>
             <Button
               variant="cowork-primary"
+              style={{ fontSize: 12, borderRadius: 8 }}
               onClick={() => {
                 // Placeholder Wave B -- Wave C dispara PATCH autosave on blur.
                 // router.reload only:['contact'] refresca payload sem rerender total.

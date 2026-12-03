@@ -62,7 +62,7 @@ function lnOs(int $biz, ?string $prazo): int
     $orc = (int) DB::table('comvis_orcamentos')->insertGetId(['business_id' => $biz, 'numero' => 'ORC-LN-'.uniqid(),
         'data_emissao' => '2026-10-20', 'created_at' => now(), 'updated_at' => now()]);
 
-    return (int) DB::table('comvis_os')->insertGetId(['business_id' => $biz, 'orcamento_id' => $orc, 'numero' => 'OS-LN'.random_int(10000, 99999),
+    return (int) DB::table('comvis_os')->insertGetId(['business_id' => $biz, 'orcamento_id' => $orc, 'numero' => 'OS-LN'.uniqid(),
         'status_etapa' => 'producao', 'data_prazo' => $prazo, 'valor_total' => 0, 'created_at' => now(), 'updated_at' => now()]);
 }
 

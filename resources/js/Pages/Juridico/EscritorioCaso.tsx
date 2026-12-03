@@ -1,0 +1,71 @@
+// @memcofre
+//   tela: /juridico/escritorio/casos/{id}
+//   module: Juridico
+//   stories: US-JURIDICO-013, US-JURIDICO-014 (UC-ESCAS-00..02)
+//   permissao: pacote juridico_escritorio + juridico.access · só caso do escritório da empresa da sessão
+//
+// O caso do escritório (PT-03 Detalhe · AdvPerícia, ADR 0468). Uma aba por onda do lote J2 (LOTE-J2.md): cada
+// onda troca só o componente da sua aba. Sem dado, a aba diz o que falta, sem inventar número.
+import AppShellV2 from '@/Layouts/AppShellV2';
+import type { ReactNode } from 'react';
+import { PageHeader } from '@/Components/PageHeader';
+import { Stack } from '@/Components/layout';
+import { Badge } from '@/Components/ui/badge';
+import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
+import EmptyState from '@/Components/shared/EmptyState';
+
+interface Caso {
+  id: number;
+  cliente: string;
+  beneficio: string;
+  situacao: string;
+}
+
+interface Aba {
+  chave: string;
+  rotulo: string;
+}
+
+interface Props {
+  aviso: string;
+  caso: Caso;
+  abas: Aba[];
+  aba: string;
+}
+
+/** O que cada aba mostra quando a onda dela ainda não trouxe dado. */
+const VAZIO: Record<string, { titulo: string; descricao: string }> = {
+  visao: { titulo: 'Caso aberto', descricao: 'O resumo aparece aqui quando as provas e a matriz forem preenchidas.' },
+  provas: { titulo: 'Nenhuma prova ainda', descricao: 'Receba o histórico do cliente pelo app ou envie os documentos do caso.' },
+  matriz: { titulo: 'Matriz sem provas', descricao: 'Ligue cada prova aos quesitos da perícia para ver o que está provado.' },
+  lacunas: { titulo: 'Sem lacunas calculadas', descricao: 'As lacunas aparecem depois que a matriz tiver provas ligadas.' },
+  tempo: { titulo: 'Linha do tempo vazia', descricao: 'Os eventos clínicos e funcionais entram com as provas.' },
+  dossie: { titulo: 'Nenhum dossiê gerado', descricao: 'O dossiê em PDF é gerado depois da revisão do advogado.' },
+};
+
+export default function JuridicoEscritorioCaso({ aviso, caso, abas, aba }: Props) {
+  const atual = abas.find((a) => a.chave === aba) ?? abas[0];
+
+  return (
+    <div data-screen-label="Caso do escritório">
+      <div data-contract="cabecalho">
+        <PageHeader title={caso.cliente} subtitle={caso.beneficio} actions={<Badge variant="secondary">{caso.situacao}</Badge>} />
+      </div>
+      <Stack gap={4} className="p-4">
+        <p className="text-xs text-muted-foreground">{aviso}</p>
+        <div data-contract="abas">
+          <PageHeaderTabs
+            ghosts={abas.map((a) => ({ key: a.chave, label: a.rotulo, href: `/juridico/escritorio/casos/${caso.id}?aba=${a.chave}` }))}
+            activeGhostKey={atual?.chave}
+            maxVisible={abas.length}
+          />
+        </div>
+        <div data-contract="detalhe">
+          {atual && <EmptyState title={VAZIO[atual.chave]?.titulo ?? atual.rotulo} description={VAZIO[atual.chave]?.descricao} />}
+        </div>
+      </Stack>
+    </div>
+  );
+}
+
+JuridicoEscritorioCaso.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;

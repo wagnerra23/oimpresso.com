@@ -14,9 +14,9 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 136 arquivos em 6 papéis.
+**Total mapeado:** 139 arquivos em 6 papéis.
 
-## Componentes compartilhados (React) — 92
+## Componentes compartilhados (React) — 95
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
@@ -59,10 +59,12 @@ module: _Geral
 - [Chart.tsx](../../../resources/js/Components/shared/Chart.tsx)
 - [ConsentBanner.tsx](../../../resources/js/Components/shared/ConsentBanner.tsx)
 - [DataTable.tsx](../../../resources/js/Components/shared/DataTable.tsx)
+- [Dossie.tsx](../../../resources/js/Components/shared/Dossie.tsx)
 - [EmptyState.tsx](../../../resources/js/Components/shared/EmptyState.tsx)
 - [KanbanDndProvider.tsx](../../../resources/js/Components/shared/KanbanDndProvider.tsx)
 - [KpiCard.tsx](../../../resources/js/Components/shared/KpiCard.tsx)
 - [KpiGrid.tsx](../../../resources/js/Components/shared/KpiGrid.tsx)
+- [LinkDoPaciente.tsx](../../../resources/js/Components/shared/LinkDoPaciente.tsx)
 - [MercosulPlate.tsx](../../../resources/js/Components/shared/MercosulPlate.tsx)
 - [ModuleTabs.tsx](../../../resources/js/Components/shared/ModuleTabs.tsx)
 - [PageFilters.tsx](../../../resources/js/Components/shared/PageFilters.tsx)
@@ -72,6 +74,7 @@ module: _Geral
 - [PeriodBar.tsx](../../../resources/js/Components/shared/PeriodBar.tsx)
 - [PwaInstallBanner.tsx](../../../resources/js/Components/shared/PwaInstallBanner.tsx)
 - [QuadroAssinatura.tsx](../../../resources/js/Components/shared/QuadroAssinatura.tsx)
+- [ReclamarOuSugerir.tsx](../../../resources/js/Components/shared/ReclamarOuSugerir.tsx)
 - [StatusBadge.tsx](../../../resources/js/Components/shared/StatusBadge.tsx)
 - [SubNav.tsx](../../../resources/js/Components/shared/SubNav.tsx)
 - [TaskBadges.tsx](../../../resources/js/Components/shared/TaskBadges.tsx)

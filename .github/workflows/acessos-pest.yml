@@ -27,6 +27,8 @@ name: Acessos · Pest (MySQL)
 #   - CaixaContratoTest — Voz do Cliente (modulos-faltantes/03): /voz-do-cliente em Inertia (Blade e flag
 #     removidas no F5 de 2026-10-27), 403 sem vozdocliente.triar e isolamento 98×99. O controller
 #     e a Page do módulo estão no gatilho.
+#   - ReclamarContratoTest — botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105): o POST grava
+#     tela, URL, tipo e autor no negócio da sessão; o portão `shell.voz_do_cliente`; isolamento 98×99.
 #   - RoleTenantIsolationTest — Tier 0 (ADR 0093): /roles/{id} não alcança papel de outro
 #     negócio. Traz o controle POSITIVO junto, senão um filtro largo demais passaria no
 #     negativo e o teste diria "ninguém edita nada" chamando isso de sucesso.
@@ -109,6 +111,10 @@ on:
       - 'tests/Feature/Support/SuporteLogContratoTest.php'
       - 'tests/Feature/VozDoCliente/**'
       - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+      - 'Modules/VozDoCliente/Http/Requests/**'
+      - 'Modules/VozDoCliente/Database/Migrations/**'
+      - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
+      - 'app/Http/Middleware/HandleInertiaRequests.php'
       - 'resources/js/Pages/VozDoCliente/**'
       - 'app/Http/Controllers/PrinterController.php'
       - 'app/Http/Controllers/BarcodeController.php'
@@ -236,6 +242,10 @@ jobs:
               - 'tests/Feature/Support/SuporteLogContratoTest.php'
               - 'tests/Feature/VozDoCliente/**'
               - 'Modules/VozDoCliente/Http/Controllers/SinalController.php'
+              - 'Modules/VozDoCliente/Http/Requests/**'
+              - 'Modules/VozDoCliente/Database/Migrations/**'
+              - 'resources/js/Components/shared/ReclamarOuSugerir.tsx'
+              - 'app/Http/Middleware/HandleInertiaRequests.php'
               - 'resources/js/Pages/VozDoCliente/**'
               - 'app/Http/Controllers/PrinterController.php'
               - 'app/Http/Controllers/BarcodeController.php'
@@ -330,6 +340,7 @@ jobs:
             Modules/Woocommerce/Tests/Feature/LogContratoTest.php \
             Modules/Woocommerce/Tests/Feature/EstoqueVoltaParaWooContratoTest.php \
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
+            tests/Feature/VozDoCliente/ReclamarContratoTest.php \
             tests/Feature/Configuracoes/ \
             tests/Feature/Restaurante/ \
             tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php \

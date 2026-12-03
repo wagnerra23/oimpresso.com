@@ -13,6 +13,23 @@ export interface AppSidebarUser {
   iniciais: string;
 }
 
+export interface AppSidebarGroupItem {
+  label: string;
+  /** Small counter on the right. */
+  count?: string;
+  /** Small tag on the right (e.g. "NF-e"). */
+  flag?: string;
+}
+
+export interface AppSidebarGroup {
+  key: string;
+  /** Uppercase label, e.g. "JURÍDICO". */
+  label: string;
+  /** OKLCH hue (0–360) of the group dot and active pill. */
+  hue: number;
+  items: AppSidebarGroupItem[];
+}
+
 export interface AppSidebarProps {
   /** Highlights the current item by its label (case-insensitive). e.g. "Clientes", "Notas Fiscais", "IA". */
   active?: string;
@@ -20,6 +37,8 @@ export interface AppSidebarProps {
   company?: string;
   /** Businesses for the switcher dropdown (one with `ativa: true` is current). */
   businesses?: AppSidebarBusiness[];
+  /** Extra module groups (e.g. JURÍDICO for law-firm businesses), shown first, above CADASTRO. Keys must be unique. */
+  extraGroups?: AppSidebarGroup[];
   /** Current user shown in the footer dropdown. */
   user?: AppSidebarUser;
 }

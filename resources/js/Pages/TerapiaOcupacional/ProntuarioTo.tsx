@@ -17,6 +17,7 @@ import Chart from '@/Components/shared/Chart';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
+import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -42,6 +43,8 @@ import {
   type SecaoFuncional,
   type TipoRegistro,
 } from './_components/tipos';
+import { ROTULO_MODALIDADE, type PainelPacing, type TermoTelessaude } from './_components/pacing';
+import { CartaoPacing, CartaoTermo } from './_components/TelessaudePacing';
 
 interface Props {
   plano: PlanoTo;
@@ -51,6 +54,9 @@ interface Props {
   instrumentos: Instrumento[];
   aplicacoes: AplicacaoTo[];
   secao: SecaoFuncional | null;
+  modalidades: { modalidade: string; rotulo: string }[];
+  termo: TermoTelessaude | null;
+  pacing: PainelPacing;
 }
 
 // Cartão do canvas premium do Fisio (EvolucaoPaciente): rótulo 12px/600 caixa-alta, borda e raio do DS.
@@ -95,8 +101,8 @@ function Cabecalho({ titulo, id, children }: { titulo: string; id: string; child
   );
 }
 
-function NovoRegistro({ plano, tipos, retifica, onClose }: { plano: PlanoTo; tipos: TipoRegistro[]; retifica: RegistroTo | null; onClose: () => void }) {
-  const form = useForm({ tipo: retifica?.tipo ?? '', texto: '', retifica_id: retifica ? String(retifica.id) : '' });
+function NovoRegistro({ plano, tipos, modalidades, retifica, onClose }: { plano: PlanoTo; tipos: TipoRegistro[]; modalidades: Props['modalidades']; retifica: RegistroTo | null; onClose: () => void }) {
+  const form = useForm({ tipo: retifica?.tipo ?? '', texto: '', modalidade: 'presencial', retifica_id: retifica ? String(retifica.id) : '' });
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     form.post(`/terapia-ocupacional/planos/${plano.id}/registros`, { ...OPCOES, onSuccess: onClose });
@@ -119,6 +125,14 @@ function NovoRegistro({ plano, tipos, retifica, onClose }: { plano: PlanoTo; tip
               <SelectTrigger id="to-tipo"><SelectValue placeholder="Escolha a parte" /></SelectTrigger>
               <SelectContent>
                 {tipos.map((t) => <SelectItem key={t.tipo} value={t.tipo}>{t.rotulo}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Campo>
+          <Campo id="to-modalidade" rotulo="Modalidade do atendimento" erro={form.errors.modalidade}>
+            <Select value={form.data.modalidade} onValueChange={(v) => form.setData('modalidade', v)}>
+              <SelectTrigger id="to-modalidade"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {modalidades.map((m) => <SelectItem key={m.modalidade} value={m.modalidade}>{m.rotulo}</SelectItem>)}
               </SelectContent>
             </Select>
           </Campo>
@@ -344,6 +358,7 @@ function ListaRegistros({ registros, rotulo, podeEscrever, onRetificar }: { regi
                 <Inline gap={2} align="center" wrap>
                   <Badge variant={VARIANTE_REGISTRO_TO[r.tipo] ?? 'neutral'}>{rotulo(r.tipo)}</Badge>
                   {r.retifica_id !== null && <Badge variant="warning">retificação</Badge>}
+                  {r.modalidade && r.modalidade !== 'presencial' && <Badge variant="info">{ROTULO_MODALIDADE[r.modalidade] ?? r.modalidade}</Badge>}
                   <span className="text-xs text-muted-foreground">
                     {r.autor} · <span className="font-mono tabular-nums">{r.crefito}</span> · {quandoBR(r.em)}
                   </span>
@@ -370,7 +385,7 @@ function ListaRegistros({ registros, rotulo, podeEscrever, onRetificar }: { regi
   );
 }
 
-export default function ProntuarioTo({ plano, perfil, tipos, registros, instrumentos, aplicacoes, secao }: Props) {
+export default function ProntuarioTo({ plano, perfil, tipos, registros, instrumentos, aplicacoes, secao, modalidades, termo, pacing }: Props) {
   const [aberto, setAberto] = useState<'registro' | 'instrumento' | null>(null);
   const [retifica, setRetifica] = useState<RegistroTo | null>(null);
   const [filtro, setFiltro] = useState<string>('todos');
@@ -387,6 +402,17 @@ export default function ProntuarioTo({ plano, perfil, tipos, registros, instrume
     setAberto(null);
     setRetifica(null);
   };
+  // Etapas do acompanhamento de TO (perfil `to` do protótipo saude/Dossie.dc.html), derivadas só dos registros,
+  // das aplicações e da prévia da seção funcional que a tela já recebe.
+  const passos = [
+    { titulo: 'Perfil ocupacional', feito: registros.some((r) => r.tipo === 'perfil_ocupacional') },
+    { titulo: 'Instrumentos de base', feito: aplicacoes.length > 0 },
+    { titulo: 'Intervenção', feito: registros.some((r) => r.tipo === 'evolucao') },
+    { titulo: 'Parte no laudo', feito: secao !== null },
+    { titulo: 'Reavaliação', feito: porInstrumento.some(([, lista]) => lista.length > 1) },
+  ];
+  const proxima = passos.findIndex((p) => !p.feito);
+  const etapas = passos.map((p, i): EtapaDossie => ({ titulo: p.titulo, estado: p.feito ? 'feito' : i === proxima ? 'agora' : 'depois' }));
 
   return (
     <div data-screen-label="Prontuário de terapia ocupacional">
@@ -416,6 +442,16 @@ export default function ProntuarioTo({ plano, perfil, tipos, registros, instrume
             <KpiCard label="Registros" value={registros.length} icon="file-text" />
           </KpiGrid>
 
+          <DossieFaixa titulo="O dia a dia do paciente:">
+            como a fibromialgia pesa no trabalho, na casa e no autocuidado, medido por instrumentos padronizados. O WHODAS entra no laudo conjunto do Serviço social.
+          </DossieFaixa>
+
+          <DossieTrilha
+            titulo="Acompanhamento de TO"
+            meta={proxima === -1 ? 'todas as etapas feitas' : `etapa ${proxima + 1} de ${etapas.length} · próximo passo: ${etapas[proxima]?.titulo.toLowerCase() ?? ''}`}
+            etapas={etapas}
+          />
+
           <Stack gap={3} className={CARTAO} data-contract="to-instrumentos" aria-labelledby="to-inst-titulo" asChild>
             <section>
               <Cabecalho titulo="Instrumentos funcionais" id="to-inst-titulo" />
@@ -430,6 +466,10 @@ export default function ProntuarioTo({ plano, perfil, tipos, registros, instrume
           </Stack>
 
           <SecaoLaudo secao={secao} />
+
+          <CartaoTermo planoId={plano.id} termo={termo} podeEscrever={perfil.pode_escrever} />
+
+          <CartaoPacing planoId={plano.id} pacing={pacing} podeEscrever={perfil.pode_escrever} />
 
           <Stack gap={3} className={CARTAO} data-contract="to-prontuario" aria-labelledby="to-pront-titulo" asChild>
             <section>
@@ -474,9 +514,19 @@ export default function ProntuarioTo({ plano, perfil, tipos, registros, instrume
               </p>
             </section>
           </Stack>
+          <DossieCartao
+            id="to-regras"
+            titulo="O que este dossiê guarda"
+            meta="regras"
+            linhas={[
+              { titulo: 'Registros', sub: 'Perfil, diagnóstico, prognóstico e evolução; corrigir cria uma retificação', selo: 'COFFITO 415/2012', variante: 'neutral' },
+              { titulo: 'Instrumentos', sub: 'WHODAS 2.0, Barthel e Lawton pontuados no servidor', selo: `${aplicacoes.length} ${aplicacoes.length === 1 ? 'aplicação' : 'aplicações'}`, variante: 'neutral' },
+              { titulo: 'Assinatura', sub: 'Cada registro leva o CREFITO de quem escreveu', selo: 'CREFITO', variante: 'success' },
+            ]}
+          />
         </Stack>
       </Grid>
-      {aberto === 'registro' && <NovoRegistro plano={plano} tipos={tipos} retifica={retifica} onClose={fechar} />}
+      {aberto === 'registro' && <NovoRegistro plano={plano} tipos={tipos} modalidades={modalidades} retifica={retifica} onClose={fechar} />}
       {aberto === 'instrumento' && <AplicarInstrumento plano={plano} instrumentos={instrumentos} onClose={fechar} />}
     </div>
   );

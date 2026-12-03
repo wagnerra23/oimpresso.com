@@ -1,5 +1,5 @@
 // Ficha da associação em drawer (US-ASSOC-002 · UC-ASSOC-02..06). Cadastrar e editar os dados,
-// os usuários representantes (só a diretoria da rede troca), a mudança de diretoria (D7) e os
+// os usuários representantes (só o superadmin da plataforma troca), a mudança de diretoria (D7) e os
 // documentos. Documento não se apaga: "Tirar da lista" pede o motivo.
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { router, useForm } from '@inertiajs/react';
@@ -17,7 +17,7 @@ import { SITUACOES, TIPOS_DOCUMENTO, VARIANTE_PENDENCIA, dataBR, rotuloPendencia
 interface Props {
   ficha: Ficha | null; // null = associação nova
   podeEditar: boolean;
-  podeRede: boolean;
+  podeGerir: boolean;
   podeDossie?: boolean;
   onClose: () => void;
   onCriada?: () => void;
@@ -40,7 +40,7 @@ function Erro({ msg }: { msg?: string }) {
   return msg ? <p className="text-xs text-destructive">{msg}</p> : null;
 }
 
-function Dados({ ficha, podeEditar, podeRede, onCriada }: Props) {
+function Dados({ ficha, podeEditar, podeGerir, onCriada }: Props) {
   const form = useForm({
     nome: ficha?.nome ?? '',
     sigla: ficha?.sigla ?? '',
@@ -54,7 +54,7 @@ function Dados({ ficha, podeEditar, podeRede, onCriada }: Props) {
   const travado = !podeEditar;
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    form.transform((d) => (podeRede ? d : { ...d, representantes: undefined }));
+    form.transform((d) => (podeGerir ? d : { ...d, representantes: undefined }));
     if (ficha) form.put(`/associacoes/${ficha.id}`, OPCOES);
     else form.post('/associacoes/lista', { ...OPCOES, onSuccess: onCriada });
   };
@@ -104,7 +104,7 @@ function Dados({ ficha, podeEditar, podeRede, onCriada }: Props) {
           <Erro msg={form.errors.situacao} />
         </div>
       </Secao>
-      {podeRede && ficha && (
+      {podeGerir && ficha && (
         <Secao titulo="Representantes no sistema">
           <p className="text-xs text-muted-foreground">Quem marcar aqui entra no sistema e vê só esta associação.</p>
           <div className="flex max-h-48 flex-col gap-2 overflow-y-auto">

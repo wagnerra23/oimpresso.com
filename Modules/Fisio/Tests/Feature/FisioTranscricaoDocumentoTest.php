@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-FISIO-063
-// Cobre UC-FER-12..UC-FER-16 (memory/requisitos/Fisio/_telas/exames-e-receitas.casos.md).
+// Cobre UC-FER-12..UC-FER-16, UC-FER-22, UC-FER-23 e UC-FER-25 (memory/requisitos/Fisio/_telas/exames-e-receitas.casos.md).
 
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -171,6 +171,55 @@ it('UC-FER-15 · exame: a conclusão é guardada como foi escrita; confirmar sem
     $outro = (int) $this->postJson("/fisio/documentos/{$doc}/transcricao")->assertCreated()->json('id');
     $this->postJson("/fisio/transcricoes/{$outro}/descartar")->assertOk();
     expect(TranscricaoDocumento::query()->findOrFail($outro)->status)->toBe('descartada');
+});
+
+it('UC-FER-22 · a IA devolve o texto "null" e a data como "Emissão: dd/mm/aaaa - hh:mm:ss": a sugestão grava null e AAAA-MM-DD, e a ficha recebe assim', function () {
+    TranscricaoDocumentoAgent::fake([[
+        'data' => '21/12/2023 - 12:46:12', 'medico' => 'Dra. Fixture', 'crm' => 'null',
+        'medicamentos' => [
+            ['nome' => 'Pregabalina 75 mg', 'dose' => 'null', 'frequencia' => 'None'],
+            ['nome' => 'Duloxetina', 'dose' => '30 mg', 'frequencia' => 'N/A'],
+        ],
+        'tipo_exame' => null, 'conclusao' => null,
+    ]]);
+    ftrLigar($this);
+    $doc = ftrDoc($this);
+
+    $id = (int) $this->postJson("/fisio/documentos/{$doc}/transcricao")->assertCreated()->json('id');
+    $s = TranscricaoDocumento::query()->findOrFail($id)->suggested;
+    expect($s['data'])->toBe('2023-12-21')
+        ->and($s['crm'])->toBeNull()
+        ->and($s['medicamentos'][0])->toEqual(['nome' => 'Pregabalina 75 mg', 'dose' => null, 'frequencia' => null])
+        ->and($s['medicamentos'][1])->toEqual(['nome' => 'Duloxetina', 'dose' => '30 mg', 'frequencia' => null])
+        ->and(json_encode($s))->not->toContain('"null"')->not->toContain('None');
+
+    $docs = F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'documentos');
+    expect($docs[0]['transcricao']['sugestao']['data'])->toBe('2023-12-21')
+        ->and($docs[0]['transcricao']['sugestao']['medicamentos'][0]['dose'])->toBeNull();
+});
+
+it('UC-FER-23 · as instruções do agente mandam procurar a data em Emissão e no rodapé e não trocar dose por frequência', function () {
+    $receita = (string) (new TranscricaoDocumentoAgent('receita'))->instructions();
+    expect($receita)->toContain('Emissão')->toContain('rodapé')->toContain('dd/mm/aaaa hh:mm')
+        ->toContain('dose = QUANTIDADE e UNIDADE')->toContain('frequencia = QUANDO e COMO');
+});
+
+it('UC-FER-25 · medicamento que veio da receita conferida chega à ficha como conferido; o lançado à mão, como não conferido', function () use ($receita) {
+    TranscricaoDocumentoAgent::fake($receita);
+    ftrLigar($this);
+    $doc = ftrDoc($this);
+    $id = (int) $this->postJson("/fisio/documentos/{$doc}/transcricao")->assertCreated()->json('id');
+    $this->postJson("/fisio/transcricoes/{$id}/confirmar", [
+        'data' => '2026-11-03', 'medico' => 'Dra. Fixture', 'crm' => 'CRM-SC 00000',
+        'medicamentos' => [['nome' => 'Pregabalina', 'dose' => '75 mg', 'frequencia' => '1 cápsula à noite']],
+    ])->assertOk();
+    $this->postJson("/fisio/pacientes/{$this->p->id}/medicamentos", ['nome' => 'Dipirona', 'dose' => '1 g'])->assertCreated();
+
+    $lista = collect(F::props($this, $this->u98, "/fisio/pacientes/{$this->p->id}/documentos", 'Fisio/Pacientes/Show', 'medicamentos'))->keyBy('nome');
+    expect($lista['Pregabalina']['conferido'])->toBeTrue()
+        ->and($lista['Pregabalina']['origem'])->toBe('transcricao')
+        ->and($lista['Dipirona']['conferido'])->toBeFalse()
+        ->and($lista['Dipirona']['conferido_por'])->toBeNull();
 });
 
 it('UC-FER-16 · provedor fora da lista, tipo sem campos, sem fisio.editar e outra empresa são recusados; o agente não tem campo de interpretação', function () use ($receita) {

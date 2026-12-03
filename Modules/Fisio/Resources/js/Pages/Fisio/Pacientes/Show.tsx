@@ -39,6 +39,7 @@ import LinkPortal from '../_components/LinkPortal';
 import LaudoBiopsicossocial, { type Dominio, type LaudoBps } from '../_components/LaudoBiopsicossocial';
 import ExamesReceitas, { type DocumentoFicha } from '../_components/ExamesReceitas';
 import LaudoEvolucaoCard from '../_components/LaudoEvolucaoCard';
+import DocumentosDaClinica, { type DocumentoClinica, type ModeloDocumento, type OpcoesDocumentoClinica, type SessaoRealizada, type SugestoesDocumento } from '../_components/DocumentosDaClinica';
 import type { Medicamento } from '../_components/MedicamentosEmUso';
 import DadosSociais, { type DadosSociaisValores, type OpcoesSociais } from '../_components/DadosSociais';
 
@@ -68,6 +69,8 @@ interface Props {
   paciente: Paciente;
   condicoes: string[];
   pode_editar: boolean;
+  /** Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3) liberado para este usuário. */
+  dossie?: boolean;
   prontuario?: Registro[];
   instrumentos?: Instrumento[];
   questionarios?: RespostaQuestionario[];
@@ -84,6 +87,12 @@ interface Props {
   transcricao_ia?: boolean;
   documentos?: DocumentoFicha[];
   medicamentos?: Medicamento[];
+  /** Documentos que a clínica emite (US-FISIO-085..090). */
+  documento_clinica_opcoes?: OpcoesDocumentoClinica;
+  documentos_clinica?: DocumentoClinica[];
+  modelos_documento?: ModeloDocumento[];
+  sessoes_realizadas?: SessaoRealizada[];
+  sugestoes_documento?: SugestoesDocumento;
   opcoes_sociais?: OpcoesSociais;
   dados_sociais?: DadosSociaisValores;
   /** Coluna do paciente nas abas Evolução e Programa (US-FISIO-073). */
@@ -318,7 +327,7 @@ function LinhaDoTempo({ registros, podeEditar, onCorrigir }: { registros: Regist
 const iniciais = (nome: string | null) =>
   (nome ?? 'P').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
 
-export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna, kit_fibromialgia, progressao, cif_catalogo }: Props) {
+export default function PacienteShow({ aba, paciente, condicoes, pode_editar, prontuario, instrumentos, questionarios, profissionais, transferencias, evolucao, serie_dor, programa, exercicios, protocolos, laudos_bps, laudo_bps_dominios, opcoes_sociais, dados_sociais, documento_tipos, documentos, medicamentos, transcricao_ia, coluna, kit_fibromialgia, progressao, cif_catalogo, documento_clinica_opcoes, documentos_clinica, modelos_documento, sessoes_realizadas, sugestoes_documento, dossie }: Props) {
   const [corrigindo, setCorrigindo] = useState<Registro | null>(null);
   // O formulário do prontuário abre no botão (como "Ditar evolução" no protótipo) ou ao corrigir.
   const [registrando, setRegistrando] = useState(false);
@@ -337,6 +346,7 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
         actions={
           <div className="flex max-w-full flex-wrap justify-end gap-1.5">
             {editavel && <Button variant="outline" asChild><Link href={`/fisio/agenda?paciente=${paciente.id}`}>Agendar</Link></Button>}
+            {dossie && <Button variant="outline" asChild data-contract="fisio-ficha-dossie"><Link href={`/linha-cuidado/pacientes/${paciente.id}`}>Dossiê</Link></Button>}
             <ExportarProntuarioPdf pacienteId={paciente.id} />
             {/* Ação primária de cada aba, como no protótipo: Evolução → ajustar o programa; Programa → enviar ao paciente. */}
             {ativa === 'evolucao' && editavel && (
@@ -437,6 +447,17 @@ export default function PacienteShow({ aba, paciente, condicoes, pode_editar, pr
 
           {ativa === 'documentos' && (
             <>
+              {documento_clinica_opcoes && (
+                <Card>
+                  <CardContent className="flex flex-col gap-4 p-4">
+                    <h2 className="text-base font-semibold">Documentos da clínica</h2>
+                    <Deferred data={['documentos_clinica', 'modelos_documento', 'sessoes_realizadas', 'sugestoes_documento']} fallback={<Skeleton className="h-24 w-full" />}>
+                      <DocumentosDaClinica pacienteId={paciente.id} opcoes={documento_clinica_opcoes} documentos={documentos_clinica ?? []}
+                        sessoes={sessoes_realizadas ?? []} modelos={modelos_documento ?? []} sugestoes={sugestoes_documento} podeEditar={editavel} />
+                    </Deferred>
+                  </CardContent>
+                </Card>
+              )}
               <Card>
                 <CardContent className="flex flex-col gap-4 p-4">
                   <h2 className="text-base font-semibold">Laudo de evolução</h2>

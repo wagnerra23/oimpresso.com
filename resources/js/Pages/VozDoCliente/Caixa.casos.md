@@ -5,7 +5,7 @@ irmaos: Caixa.charter.md (lei) · Caixa.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o relato carrega texto livre, autor e tela de origem — vazar de tenant ou abrir a quem não tria expõe pessoa identificada.
 owner: wagner
-last_run: "2026-10-13"
+last_run: "2026-12-02"
 ---
 
 # Casos de Uso & Aceite — Voz do Cliente · Caixa
@@ -55,6 +55,14 @@ last_run: "2026-10-13"
 ## UC-VOZ-13 · Só os relatos do meu negócio · `[T0]`
 - **Aceite:** Dado um relato do meu negócio e um de outro negócio · Quando a caixa abre · Então `contagem` e `sinais` só
   contam e trazem o meu; o texto alheio não aparece na resposta.
+- **Status: 🧪**
+
+## UC-VOZ-14 · A caixa mostra a tela e o tipo do relato
+- **Aceite:** Dado um relato enviado pelo botão "Reclamar ou sugerir" do shell (UC-SHELL-06 em
+  `resources/js/Layouts/AppShellV2.casos.md`) · Quando a lista carrega · Então o item traz `tela` (o
+  `data-screen-label`) e `tipo` além de `onde` · A coluna "Onde" mostra a tela acima da URL, e sugestão/elogio
+  ganham selo na coluna "O que disse". Relatos antigos chegam com os dois nulos.
+- **Teste:** `tests/Feature/VozDoCliente/ReclamarContratoTest.php` — `UC-VOZ-14`.
 - **Status: 🧪**
 
 ## Sem teste ainda

@@ -20,6 +20,9 @@ use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Entities\Record;
 use Modules\Fisio\Entities\DocumentoPaciente;
 use Modules\Fisio\Services\DocumentosDoPaciente;
+use Modules\Fisio\Services\Documentos\DocumentosDaClinica;
+use Modules\Fisio\Services\Documentos\ModelosDeDocumento;
+use Modules\Fisio\Services\Documentos\SessoesRealizadas;
 use Modules\Fisio\Services\ColunaDoPaciente;
 use Modules\Fisio\Services\EditorProgramaPayload;
 use Modules\Fisio\Services\FisioAcesso;
@@ -36,6 +39,7 @@ use Modules\Fisio\Services\Questionarios\QuestionariosDaClinica;
 use Modules\Fisio\Services\ResponsavelPaciente;
 use Modules\Fisio\Services\TranscricaoDocumentos;
 use Modules\Fisio\Services\Social\DadosSociais;
+use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
 
 /**
  * Pacientes do Fisio (US-FISIO-005). O paciente É um contact (ADR 0437 §4): aqui mora só o
@@ -67,6 +71,8 @@ class PacientesController extends Controller
             'pode_editar' => $this->podeEditar($request),
             // US-FISIO-025: uso do plano grátis (null fora dele).
             'plano_gratis' => $this->usoDoPlano($biz),
+            // Link para o Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3), só com o módulo liberado.
+            'dossie' => $this->dossieLiberado($request),
             'pacientes' => Inertia::defer(fn () => $this->listarPacientes($q, $respId)),
             'profissionais' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->profissionais($biz)->all()),
         ]);
@@ -151,6 +157,8 @@ class PacientesController extends Controller
             'transferencias' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->historico($paciente), 'responsavel'),
             'condicoes' => Patient::CONDITION_FLAGS,
             'pode_editar' => $this->podeEditar($request),
+            // Link para o Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3), só com o módulo liberado.
+            'dossie' => $this->dossieLiberado($request),
         ];
 
         // Cada aba manda só o que mostra (US-FISIO-070): abrir o Programa não calcula o laudo.
@@ -187,6 +195,21 @@ class PacientesController extends Controller
                 'transcricao_ia' => app(TranscricaoDocumentos::class)->ligada($this->businessId($request)),
                 'documentos' => Inertia::defer(fn () => app(DocumentosDoPaciente::class)->daFicha($paciente), 'documentos'),
                 'medicamentos' => Inertia::defer(fn () => app(MedicamentosDoPaciente::class)->daFicha($paciente), 'documentos'),
+                // Documentos que a clínica emite (US-FISIO-085..090): tipos, categorias e variáveis são estáticos
+                // (vão junto); emitidos, modelos da clínica e sessões realizadas são query → defer.
+                'documento_clinica_opcoes' => [
+                    'tipos' => ModelosDeDocumento::TIPOS,
+                    'categorias' => ModelosDeDocumento::categoriasReceituario(),
+                    'variaveis' => ModelosDeDocumento::VARIAVEIS,
+                    'vias' => ModelosDeDocumento::VIAS,
+                    // A1 pessoal de quem está logado (US-FISIO-090): só titular e validade, nunca o arquivo.
+                    'meu_certificado' => app(\Modules\Fisio\Services\Documentos\CertificadosDosProfissionais::class)->situacao($this->businessId($request), (int) $request->user()->id),
+                ],
+                'documentos_clinica' => Inertia::defer(fn () => app(DocumentosDaClinica::class)->doPaciente($paciente), 'documentos_clinica'),
+                'modelos_documento' => Inertia::defer(fn () => array_values(app(ModelosDeDocumento::class)->daClinica($this->businessId($request), (int) $request->user()->id)), 'documentos_clinica'),
+                // Destinos, itens de receituário e exames que a clínica já usou (sugestão; sem paciente).
+                'sugestoes_documento' => Inertia::defer(fn () => app(DocumentosDaClinica::class)->sugestoes($this->businessId($request)), 'documentos_clinica'),
+                'sessoes_realizadas' => Inertia::defer(fn () => app(SessoesRealizadas::class)->doPaciente($paciente, now()->subDays(120)), 'documentos_clinica'),
             ],
             default => [
                 'prontuario' => Inertia::defer(fn () => $this->linhaDoTempo($paciente)),
@@ -209,7 +232,17 @@ class PacientesController extends Controller
         return Inertia::render('Fisio/Pacientes/Show', $props + $daAba);
     }
 
-public function update(Request $request, int $id): RedirectResponse
+    /**
+     * O Dossiê do paciente mora no LinhaCuidado (ADR 0466 lote N3). Sem dependência dura: sem o
+     * módulo instalado, ou sem o pacote e a permissão dele, a ficha não mostra o link.
+     */
+    private function dossieLiberado(Request $request): bool
+    {
+        return class_exists(LinhaCuidadoAcesso::class)
+            && app(LinhaCuidadoAcesso::class)->liberado($request->user(), $this->businessId($request));
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
     {
         $this->exigirEdicao($request);
         $paciente = $this->paciente($id);

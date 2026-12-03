@@ -106,6 +106,7 @@
     "pele-paralela:report": "node scripts/qa/cowork-pele-paralela.mjs --measure",
     "pele-paralela:baseline:write": "node scripts/qa/cowork-pele-paralela.mjs --update-baseline",
     "casos:check": "node scripts/casos-coverage-guard.mjs",
+    "pr:preflight": "node scripts/governance/pr-preflight.mjs",
     "casos:report": "node scripts/casos-coverage-guard.mjs --report",
     "casos:baseline:write": "node scripts/casos-coverage-guard.mjs --write-baseline",
     "casos:baseline:shrink-check": "node scripts/casos-coverage-guard.mjs --check-baseline-shrink",

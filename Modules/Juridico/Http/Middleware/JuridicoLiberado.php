@@ -21,7 +21,10 @@ class JuridicoLiberado
         $liberado = $acesso->liberado($user, $request->session()->get('user.business_id'));
         abort_unless($liberado, 403, __('juridico::juridico.sem_acesso'));
 
-        if ($papel === 'advogado') {
+        if ($papel === 'escritorio') {
+            // Rotas do AdvPerícia (US-JURIDICO-013): só com o pacote do escritório; o da associação não abre.
+            abort_unless($acesso->escritorioAtivo((int) $request->session()->get('user.business_id')), 403, __('juridico::juridico.sem_acesso'));
+        } elseif ($papel === 'advogado') {
             abort_unless($acesso->ehAdvogado($user), 403, __('juridico::juridico.sem_acesso'));
         } elseif ($papel === 'autorizar') {
             abort_unless($acesso->podeAutorizar($user), 403, __('juridico::juridico.sem_acesso'));

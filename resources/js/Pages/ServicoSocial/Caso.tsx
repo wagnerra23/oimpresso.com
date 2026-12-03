@@ -15,6 +15,7 @@ import { ArrowLeft, Lock, PenLine, Plus, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
+import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -107,6 +108,18 @@ export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, m
   const [assinando, setAssinando] = useState<DocumentoTela | null>(null);
   const modelo = (tipo: string) => modelos.find((m) => m.tipo === tipo);
   const assinados = documentos.filter((d) => d.assinado_em !== null).length;
+  // Etapas do caso (perfil `ss` do protótipo saude/Dossie.dc.html), derivadas só do compartimento e dos
+  // documentos que a tela já recebe; o pedido em Direitos ainda não é lido aqui.
+  const tem = (tipo: string) => documentos.some((d) => d.tipo === tipo);
+  const passos = [
+    { titulo: 'Entrevista social', feito: sigilosos.length > 0 },
+    { titulo: 'Estudo social', feito: tem('estudo_social') },
+    { titulo: 'Parecer social', feito: tem('parecer_social') },
+    { titulo: 'Assinatura ICP-Brasil', feito: documentos.length > 0 && assinados === documentos.length },
+    { titulo: 'Pedido em Direitos', feito: false },
+  ];
+  const proxima = passos.findIndex((p) => !p.feito);
+  const etapas = passos.map((p, i): EtapaDossie => ({ titulo: p.titulo, estado: p.feito ? 'feito' : i === proxima ? 'agora' : 'depois' }));
 
   return (
     <div data-screen-label="Caso do serviço social">
@@ -122,6 +135,14 @@ export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, m
             <KpiCard label="Documentos" value={documentos.length} icon="file-text" />
             <KpiCard label="Assinados" value={assinados} icon="shield-check" />
           </KpiGrid>
+          <DossieFaixa titulo="Como funciona:">
+            o assistente social guarda aqui o que é sigiloso do caso e escreve o estudo e o parecer social; assinados, eles alimentam o laudo biopsicossocial e os pedidos em Direitos.
+          </DossieFaixa>
+          <DossieTrilha
+            titulo="Caso social e direitos"
+            meta={proxima === -1 ? 'todas as etapas feitas' : `etapa ${proxima + 1} de ${etapas.length} · próximo passo: ${etapas[proxima]?.titulo.toLowerCase() ?? ''}`}
+            etapas={etapas}
+          />
           <Stack gap={3} className={CARTAO} data-contract="ss-sigiloso" aria-labelledby="ss-sig-titulo" asChild>
             <section>
               <Inline gap={2} align="center" wrap>
@@ -189,6 +210,16 @@ export default function Caso({ plano, perfil, pode_escrever, tipos, sigilosos, m
               ))}
             </section>
           </Stack>
+          <DossieCartao
+            id="ss-regras"
+            titulo="O que este dossiê guarda"
+            meta="regras"
+            linhas={[
+              { titulo: 'Compartimento sigiloso', sub: 'Só assistentes sociais; toda abertura fica registrada', selo: 'CFESS 556/2009', variante: 'neutral' },
+              { titulo: 'Estudo e parecer', sub: 'No modelo CFESS; assinatura digital', selo: 'ICP-Brasil', variante: 'success' },
+              { titulo: 'Responsável', sub: 'Muda só por transferência registrada, sem leitura do gestor', selo: 'transferência', variante: 'neutral' },
+            ]}
+          />
         </Stack>
       </Grid>
       {assinando?.documento && (

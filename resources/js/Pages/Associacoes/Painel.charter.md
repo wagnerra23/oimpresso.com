@@ -13,6 +13,7 @@ alcance:
   pacote: associacoes_module              # superadmin_package
 tier: B
 charter_version: 2
+related_us: [US-ASSOC-024]
 ---
 
 # Page Charter — Associacoes/Painel (DRAFT · carimbado do PT-04)
@@ -23,16 +24,20 @@ charter_version: 2
 
 ## Mission
 
-Dar à diretoria da Uniafibro-SC (e ao representante de cada associação) a foto da rede em uma
-tela: quantas associações, cidades e associadas ativas, e o que falta de documentação
-(ADR 0451 onda 5 · US-ASSOC-004).
+Dar à associação a foto dela em uma tela (associadas ativas, planos, o que falta de documentação) e à
+plataforma (superadmin, ADR 0469) a foto de todas as associações só em números — sem nome de pessoa e sem
+dado clínico (ADR 0451 onda 5 · US-ASSOC-004 · US-ASSOC-026).
 
 ## Goals — Features (faz)
 
 - Associações por situação (ativa · em adesão · desligada), cidades e associadas ativas (total e por associação)
 - Pendências de documentação: sem estatuto, sem ata da diretoria, certidão vencida, diretoria
   que mudou sem ata nova (no prazo × atrasada após `associacoes.prazo_ata_diretoria_dias`, D7)
-- Alcance pela regra D4: com `associacoes.rede` vê a rede; sem ela, só as associações em que é representante
+- Dois alcances (ADR 0469): `/associacoes` = a própria empresa (na da plataforma, o representante só a dele);
+  `/associacoes/plataforma` = só superadmin fora da empresa de uma associação, com plano associacao/premium,
+  módulos ligados na assinatura e pendências por associação
+- Cada associação é uma empresa (ADR 0464): associadas ativas e planos de cuidado ativos por associação chegam pelo
+  `AgregadoDaPlataforma`, o único leitor entre empresas; associação sem empresa própria aparece marcada
 - Prontidão por associação ([W] 2026-11-30): o que já pode pedir, o que falta e a partir de quando
   cumpre o tempo de CNPJ (Lei 13.019/2014, arts. 33 e 34), lendo o catálogo único
   `resources/uniafibro/oportunidades.php` — a mesma fonte da página pública /oportunidades
@@ -41,7 +46,10 @@ tela: quantas associações, cidades e associadas ativas, e o que falta de docum
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Mostrar dado pessoal de associada (nome, telefone, contato) — só números e nomes de associação (ADR 0451 D5)
+- ❌ Mostrar dado pessoal de associada (nome, telefone, contato) — só números e nomes de associação (ADR 0451 D5).
+  Sem exceção desde a ADR 0469: não há mais lista de nomes "da rede" nem aceite `visivel_rede`
+- ❌ Deixar usuário de associação (mesmo o Admin) abrir o painel da plataforma — só superadmin (ADR 0469 D1/D4)
+- ❌ Ler dado clínico de qualquer associação — do plano de cuidado, só a contagem (ADR 0464 D4)
 - ❌ Bloquear a associação com ata atrasada — o atraso avisa, não bloqueia (ADR 0451 D7)
 - ❌ Cadastrar ou editar associação/documento — isso é a tela da onda 3
 - ❌ Publicar a prontidão no site ou comparar associações em ranking — a prontidão é só do painel
@@ -53,6 +61,6 @@ tela: quantas associações, cidades e associadas ativas, e o que falta de docum
 ## Refs
 
 - Casos: [Painel.casos.md](Painel.casos.md) · RUNBOOK: [RUNBOOK-painel.md](../../../../memory/requisitos/Associacoes/RUNBOOK-painel.md)
-- ADR 0451 (D4, D5, D7) · SPEC US-ASSOC-004
+- ADR 0451 (D4, D5, D7) · ADR 0464 · ADR 0469 · SPEC US-ASSOC-004 · US-ASSOC-026
 - Padrão de Tela: PT-04 Dashboard (KpiGrid + KpiCard)
 - Constituição UI v2: UI-0013

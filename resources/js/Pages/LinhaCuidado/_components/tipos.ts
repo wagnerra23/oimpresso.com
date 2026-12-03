@@ -44,12 +44,15 @@ export const ACOES_LOG: Record<string, string> = {
   coordenador_definido: 'definiu o coordenador do caso',
   meta_criada: 'incluiu uma meta',
   meta_alterada: 'alterou uma meta',
+  dossie_visto: 'abriu o dossiê do paciente',
 };
 
 export interface LinhaPlano {
   id: number;
   titulo: string;
   paciente: string;
+  /** PR U1: abre a ficha única do associado no espaço da associação. */
+  paciente_id?: number;
   linha: string;
   situacao: string;
   inicio: string;

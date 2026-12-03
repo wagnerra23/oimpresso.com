@@ -5,9 +5,9 @@ irmaos: Prontuario.charter.md (lei) · Prontuario.tsx (tela)
 tecnica: Caso de uso = narrativa do nutricionista da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: prontuário apagado ou alterado fere a Res. CFN 594/2017; prescrição por quem não tem CRN é exercício ilegal; outra profissão lendo o prontuário é quebra de sigilo; IMC digitado à mão diverge do peso.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar NutricaoProntuarioContratoTest."
-related_us: [US-NUT-001, US-NUT-002, US-NUT-005]
+related_us: [US-NUT-001, US-NUT-002, US-NUT-005, US-LC-017, US-LC-018]
 ---
 
 # Casos de Uso & Aceite — Prontuário nutricional (`/nutricao/planos/{id}`)
@@ -25,6 +25,8 @@ related_us: [US-NUT-001, US-NUT-002, US-NUT-005]
 | UC-NUTP-03 | corrigir é retificar: o original fica; retificar registro de outro prontuário é recusado | must | `NutricaoProntuarioContratoTest` |
 | UC-NUTP-04 | só nutricionista com CRN completo escreve e prescreve; sem CRN lê e recebe 403 ao gravar | must | `NutricaoProntuarioContratoTest` |
 | UC-NUTP-05 | antropometria: IMC calculado, data futura e peso fora da faixa recusados, série por data na tela | must | `NutricaoProntuarioContratoTest` |
+| UC-NUTP-06 | o autor assina o registro com ICP-Brasil; o documento é o texto exato; quem não escreveu não assina | must | `ProfissionalFluxoCompletoContratoTest` (C3-07) |
+| UC-NUTP-07 | na associação com linha de cuidado, CRN sem conferência, suspenso ou vencido lê e não escreve | must | `ConselhoConferidoContratoTest` (C3-03) |
 
 ---
 
@@ -54,6 +56,17 @@ related_us: [US-NUT-001, US-NUT-002, US-NUT-005]
 - **Teste:** `NutricaoProntuarioContratoTest` — `UC-NUTP-05`.
 - **Status: 🧪**
 
+## UC-NUTP-06 · Assinar o registro com ICP-Brasil · `must`
+- **Persona:** nutricionista que atende pela associação e quer dispensar o papel (Res. CFM 1.821/2007, ADR 0472).
+- **Aceite:** Dado um registro que ela escreveu · Quando baixa o documento, assina no assinador A1/A3 e envia o .p7s · Então o registro mostra "assinado ICP-Brasil · v1" e só o hash do documento fica guardado. Se o texto mudar depois, a assinatura fica invalidada e só uma nova versão assinada vale. Quem não escreveu o registro não baixa o documento para assinar (403).
+- **Teste:** `ProfissionalFluxoCompletoContratoTest` — `C3-07 · UC-NUTP-06`.
+- **Status: 🧪**
+
+## UC-NUTP-07 · CRN conferido para escrever · `must`
+- **Aceite:** Dado a associação com a linha de cuidado · Quando o CRN da nutricionista não foi conferido, está suspenso ou a conferência venceu · Então o prontuário abre, `pode_escrever` vem falso e gravar responde 403. Conferido ativo, grava.
+- **Teste:** `ConselhoConferidoContratoTest` — `C3-03 · UC-NUTP-07`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -62,3 +75,4 @@ related_us: [US-NUT-001, US-NUT-002, US-NUT-005]
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] criado com a US-NUT-001/002/005 (lote 4 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-02 · [CC] UC-NUTP-06 (assinatura ICP-Brasil do registro) e UC-NUTP-07 (CRN conferido) — lote C3 do VivaFibro, ADR 0472.

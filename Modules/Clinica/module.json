@@ -1,0 +1,11 @@
+{
+    "name": "Clinica",
+    "alias": "clinica",
+    "description": "Clínica do profissional, indicada pelo paciente (PR C4 · ADR 0474): cada clínica é uma empresa, nasce no plano Grátis, níveis de acesso por pessoa e compartilhamento autorizado pelo paciente pelo NucleoPaciente. Nasce desligado.",
+    "keywords": ["clinica", "profissional", "indicacao", "vivafibro"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Clinica\\Providers\\ClinicaServiceProvider"
+    ],
+    "files": []
+}

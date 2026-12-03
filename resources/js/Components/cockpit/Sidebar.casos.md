@@ -4,7 +4,7 @@ irmaos: Sidebar.charter.md (lei) · ../../Layouts/AppShellV2.casos.md (largura/a
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a sidebar aparece em TODA tela — regressão aqui atinge o ERP inteiro de uma vez.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-03"
 ---
 
 # Casos de Uso & Aceite — `Sidebar`
@@ -81,6 +81,14 @@ last_run: "2026-12-01"
 - **Aceite:** o botão se nomeia pela empresa atual, `aria-expanded` alterna, cada empresa é
   `menuitemradio`, e só a ativa fica `aria-checked`.
 - **Teste:** `tests/sidebarMenuSemantics.spec.tsx` (bloco "seletor de empresa", 7 casos).
+
+### UC-SB-21 · Profissional em várias associações troca de empresa pelo seletor 🧪
+- **Aceite:** Dado um profissional vinculado a outra associação (ADR 0472 · US-LC-016) · Quando abre o
+  seletor de empresa · Então vê a associação dele e as que o convidaram; escolher outra faz POST na
+  troca dela (`trocaUrl`) e a empresa ativa passa a decidir tudo. A ativa só fecha o menu. Item sem
+  `trocaUrl` (superadmin) segue com o aviso da Fase 4.
+- **Teste:** `tests/sidebarTrocaEmpresaProfissional.spec.tsx` (caso `UC-SB-21`); o servidor em
+  `Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php` (C3-01).
 
 ## Rodapé (menu da conta)
 
@@ -174,10 +182,10 @@ last_run: "2026-12-01"
   regras injetadas em 2026-11-19: ativo `oklch(0.34 0.05 295)` com barra `oklch(0.62 0.15 295)`,
   demais `oklch(0.28 0.035 295 / 0.35)`.
 
-### UC-SB-18 · SAÚDE e REDE só aparecem com o pacote do módulo ativo 🧪
-- **Aceite:** Dado uma empresa sem nenhum pacote de Saúde/Rede · Então os cabeçalhos SAÚDE e REDE
+### UC-SB-18 · SAÚDE e ASSOCIAÇÃO só aparecem com o pacote do módulo ativo 🧪
+- **Aceite:** Dado uma empresa sem nenhum pacote de Saúde/Rede · Então os cabeçalhos SAÚDE e ASSOCIAÇÃO (chave `rede`; rótulo ASSOCIAÇÃO desde a ADR 0469)
   não aparecem. Dado o pacote do Fisio (ou Associações/Captação) ativo e a permissão do usuário ·
-  Então o item é publicado e o grupo aparece **logo após COMERCIAL**, na ordem SAÚDE → REDE.
+  Então o item é publicado e o grupo aparece **logo após COMERCIAL**, na ordem SAÚDE → ASSOCIAÇÃO.
 - **Origem:** lote S1, [W] 2026-12-01 (prévia aprovada) · ADR 0462 (emenda à ADR 0180), ADR 0461.
 - **Teste:** `tests/Feature/Sidebar/GruposSaudeRedeSidebarTest.php` (Pest, lane sqlite: roda o
   `modifyAdminMenu` real com a regra de acesso real do módulo) e `tests/js/sidebar-saude-rede.test.tsx`
@@ -190,8 +198,20 @@ last_run: "2026-12-01"
 - **Teste:** os mesmos dois arquivos do UC-SB-18 (casos `UC-SB-19`).
 
 ### UC-SB-20 · O grupo vem do DataController, não do React 🧪
+- **Rótulo (ADR 0469, [W] 2026-12-02):** o grupo de key `rede` aparece como **ASSOCIAÇÃO** — não
+  existe mais papel de "rede"; a key segue `rede` para não mexer nos DataControllers. Nos UC-SB-18 e
+  UC-SB-19 acima, onde se lê REDE, leia ASSOCIAÇÃO.
 - **Aceite:** Fisio declara `'group' => 'saude'` (saiu de COMERCIAL); Associações e Captação declaram
   `'group' => 'rede'` no dropdown. O `SIDEBAR_GROUPS` só tem cabeçalho, ordem e fallback por rótulo:
   "Linha de cuidado" (PR #11706, ainda sem `group`) já cai em SAÚDE, antes do Fisio.
 - **Teste:** `tests/Feature/Sidebar/DepartamentoDoModuloSidebarTest.php`,
   `tests/Feature/Sidebar/GruposSaudeRedeSidebarTest.php` e `tests/js/sidebar-saude-rede.test.tsx`.
+
+### UC-SB-21 · Dois itens do mesmo grupo nunca ficam ativos juntos ⬜
+  - **Aceite:** Dado um grupo com `/linha-cuidado` e `/linha-cuidado/profissionais` · Quando a tela
+    aberta é `/linha-cuidado/profissionais` · Então só **Profissionais** fica ativo; **Linha de cuidado**
+    volta ao normal. Entre irmãos que casam por prefixo, vence o caminho mais longo (`hrefMaisEspecifico`),
+    como já acontecia entre filhos e sub-telas (UC-SB-17).
+  - **Origem:** revisão da esteira em produção 2026-12-03 (PR #11838, C3): os dois itens de SAÚDE
+    apareciam marcados na tela Profissionais.
+  - **Teste:** ⬜ sem spec; conferir na tela em produção depois do deploy.

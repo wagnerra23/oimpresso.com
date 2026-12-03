@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
+use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 use Modules\ServicoSocial\Entities\Perfil;
 
 /**
@@ -96,6 +97,16 @@ class ServicoSocialAcesso
     {
         return $this->perfilAtivo($user, (int) $plano->business_id) !== null
             && $this->membroComPapel($plano, $user, self::PAPEL_AS) !== null;
+    }
+
+    /**
+     * Escreve no caso (compartimento sigiloso e documentos sociais): assistente social do caso com o
+     * CRESS conferido na consulta pública (ADR 0472 · US-LC-017). Ler continua pela regra de sempre.
+     */
+    public function podeEscreverNoCaso(Plano $plano, Authenticatable $user): bool
+    {
+        return $this->ehAssistenteSocialDoCaso($plano, $user)
+            && app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, 'servicosocial', (int) $plano->business_id);
     }
 
     /** Pode iniciar o laudo conjunto: gestor do Serviço Social, assistente social ou coordenador do caso. */

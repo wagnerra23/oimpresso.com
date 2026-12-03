@@ -28,6 +28,9 @@ class JuridicoAcesso
 {
     public const PACOTE = 'juridico_module';
 
+    /** Modo escritório (AdvPerícia · US-JURIDICO-013 · ADR 0468 D1): o escritório e os próprios clientes, sem LinhaCuidado. */
+    public const PACOTE_ESCRITORIO = 'juridico_escritorio';
+
     public const PERMISSAO = 'juridico.access';
 
     public const PERMISSAO_AUTORIZAR = 'juridico.autorizar';
@@ -39,11 +42,42 @@ class JuridicoAcesso
         if ($user === null || empty($businessId)) {
             return false;
         }
+        if ($this->escritorioAtivo((int) $businessId)) {
+            return $this->ehAdvogado($user);
+        }
         if (! $this->pacoteAtivo((int) $businessId) || ! $this->linha->pacoteAtivo((int) $businessId)) {
             return false;
         }
 
         return $this->ehAdvogado($user) || $this->podeAutorizar($user);
+    }
+
+    /**
+     * A empresa usa o modo escritório. Os dois modos nunca convivem na mesma empresa (ADR 0468 D3): com o pacote
+     * do escritório, a caixa é a do escritório e não há registro de autorização da associação.
+     */
+    public function escritorioAtivo(int $businessId): bool
+    {
+        return (bool) app(ModuleUtil::class)->hasThePermissionInSubscription($businessId, self::PACOTE_ESCRITORIO, 'superadmin_package');
+    }
+
+    /**
+     * Casos do escritório da empresa da sessão (o escopo global de business_id já filtra a empresa). A divisão por
+     * responsável e os papéis da equipe vêm na US-JURIDICO-021.
+     *
+     * @return Builder<Caso>
+     */
+    public function casosDoEscritorio(): Builder
+    {
+        $query = Caso::query();
+
+        return $query->where($query->qualifyColumn('origem'), Caso::ORIGEM_ESCRITORIO);
+    }
+
+    /** Caso do escritório que o advogado abre, ou 404 (outra empresa ou caso da associação). */
+    public function casoDoEscritorioOuFalha(int $id): Caso
+    {
+        return $this->casosDoEscritorio()->whereKey($id)->firstOrFail();
     }
 
     public function pacoteAtivo(int $businessId): bool
@@ -76,6 +110,7 @@ class JuridicoAcesso
     public function casos(Authenticatable $user): Builder
     {
         $query = Caso::query();
+        $query->where($query->qualifyColumn('origem'), Caso::ORIGEM_ASSOCIACAO);
         $advogado = $this->advogadoDo($user);
         if ($advogado === null) {
             return $query->whereRaw('1 = 0');

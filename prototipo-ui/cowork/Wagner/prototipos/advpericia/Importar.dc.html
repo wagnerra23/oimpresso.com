@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>AdvPerícia — importar pacote do paciente</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{opacity:.85}
+main>*{flex-shrink:0}
+</style>
+</helmet>
+<div class="cockpit" style="width: 1440px; height: 1080px; display: flex; background: var(--bg); color: var(--text); font-family: var(--font-sans); overflow: hidden">
+  <div style="width: 256px; flex-shrink: 0; height: 1080px">
+    <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.AppSidebar" active="Importar pacote" businesses="{{ biz }}" extra-groups="{{ juridico }}" hint-size="256px,1080px"></x-import>
+  </div>
+
+  <main style="flex-grow: 1; min-width: 0; padding: 24px 32px; display: flex; flex-direction: column; gap: 18px; overflow: auto">
+    <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{ crumbs }}" hint-size="100%,20px"></x-import>
+    <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Importar pacote do paciente" context="JURÍDICO · ADVPERÍCIA" subtitle="O paciente gera o link na VivaFibro e envia ao advogado que escolheu" hint-size="100%,72px"></x-import>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="1. Link recebido do paciente">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Link do pacote" default-value="https://vivafibro.com.br/p/7Q2K-9XRM" help="Vale até 09/12 e abre uma única vez."></x-import>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-dim)"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.StatusBadge" kind="documento" value="aprovado" label="Link válido"></x-import><span>Assinatura conferida · expira em 7 dias · ainda não usado</span></div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" label="Importar para o caso" default-value="c1" options="{{ casos }}"></x-import>
+          </div>
+        </x-import>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiCard" label="Período coberto" value="6" unit=" meses" description="jun a nov de 2026"></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiCard" label="Registros funcionais" value="142" description="dor, sono, fadiga, faltas"></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiCard" label="Documentos" value="7" description="laudos e exames"></x-import>
+        </div>
+
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="2. Conteúdo que o paciente liberou" note="Só entra o que o paciente marcou no app" flush="{{ yes }}">
+          <div style="display: flex; flex-direction: column">
+            <sc-for list="{{ itens }}" as="i" hint-placeholder-count="5">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 13.5px">
+                <span style="display: flex; flex-direction: column; gap: 2px"><span>{{ i.label }}</span><span style="font-size: 12px; color: var(--text-mute)">{{ i.sub }}</span></span>
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.StatusBadge" kind="documento" value="{{ i.v }}" label="{{ i.l }}"></x-import>
+              </div>
+            </sc-for>
+          </div>
+        </x-import>
+
+        <sc-if value="{{ pending }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; gap: 10px; align-items: center">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary" on-click="{{ importar }}">Importar para o caso</x-import>
+            <a href="Caso.dc.html" style="display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); text-decoration: none; font-size: 13.5px; background: var(--surface)">Cancelar</a>
+          </div>
+        </sc-if>
+        <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="success" title="Pacote importado">142 registros e 7 documentos entraram no caso. O link foi encerrado e o acesso ficou no log de auditoria.</x-import>
+          <a href="Caso.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 8px; background: var(--accent); color: var(--accent-fg); text-decoration: none; font-size: 13.5px; font-weight: 600">Abrir o dossiê do caso</a>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Consentimento" tone="muted">
+          <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.55">
+            <div><strong>Titular:</strong> paciente do caso exemplo</div>
+            <div><strong>Aceite registrado:</strong> 28/11/2026, 14:02</div>
+            <div><strong>Finalidade:</strong> instruir pedido de benefício previdenciário</div>
+            <div style="color: var(--text-dim)">Depois de importado, o escritório é o controlador destes dados. Se o paciente revogar, novos envios param, e o que já entrou segue sob a responsabilidade do escritório.</div>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Depois da importação">
+          <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.5">
+            <div>1. O link é encerrado e não abre de novo.</div>
+            <div>2. Os registros entram no caso, ligados aos quesitos do CNJ.</div>
+            <div>3. O acesso fica no log de auditoria do escritório.</div>
+            <div>4. O paciente vê no app que o envio foi recebido.</div>
+          </div>
+        </x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { done: false }; }
+  renderVals() {
+    return {
+      yes: true,
+      crumbs: [{ label: 'Jurídico', href: '#' }, { label: 'AdvPerícia', href: '#' }, { label: 'Importar pacote' }],
+      juridico: [{ key: 'juridico', label: 'JURÍDICO', hue: 115, items: [{ label: 'Casos', count: '23' }, { label: 'Importar pacote' }, { label: 'Quesitos' }, { label: 'Prazos', count: '4' }, { label: 'Peças' }, { label: 'Escritório' }] }],
+      biz: [{ id: 1, nome: 'Escritório Exemplo', iniciais: 'EE', ativa: true }],
+      pending: !this.state.done,
+      done: this.state.done,
+      importar: () => this.setState({ done: true }),
+      casos: [{ value: 'novo', label: 'Novo caso' }, { value: 'c1', label: 'Caso exemplo · Aposentadoria PcD (LC 142)' }],
+      itens: [
+        { label: 'Diário de dor e função', sub: 'jun a nov · 142 registros', v: 'aprovado', l: 'Liberado', t: 'success' },
+        { label: 'Escalas (FIQR)', sub: '6 aplicações', v: 'aprovado', l: 'Liberado', t: 'success' },
+        { label: 'Laudos e exames', sub: '7 documentos', v: 'aprovado', l: 'Liberado', t: 'success' },
+        { label: 'Receitas', sub: '2 documentos', v: 'cancelado', l: 'Não liberado', t: 'neutral' },
+        { label: 'CPF', sub: 'Dado de identificação', v: 'cancelado', l: 'Não liberado', t: 'neutral' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

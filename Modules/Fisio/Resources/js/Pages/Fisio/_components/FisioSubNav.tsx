@@ -21,7 +21,8 @@ export type FisioAba =
   | 'fiscal'
   | 'configuracoes'
   | 'pesquisa'
-  | 'relatorio';
+  | 'relatorio'
+  | 'recepcao';
 
 interface ItemDoMenu {
   label?: string;

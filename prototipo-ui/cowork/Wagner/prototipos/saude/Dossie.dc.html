@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dossiê — componente</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F6F9}
+.dz a{color:#4B3A93}.dz a:hover{color:#2F2366}
+.card{background:#fff;border:1px solid #E6E5EE;border-radius:14px;padding:18px 20px;box-sizing:border-box}
+.ct{margin:0;font-size:16px;font-weight:700;color:#17162A}
+.b{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.g{background:#E2F3EA;color:#16683F}.a{background:#FCEFD3;color:#7A4E00}.r{background:#FBE4E4;color:#A3221B}.l{background:#ECE8F8;color:#47358C}.u{background:#E3EDFB;color:#1D529B}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #EEEDF3}
+.k{font-size:11px;font-weight:700;letter-spacing:.08em;color:#6B6880;text-transform:uppercase}
+.m{font-size:13px;color:#5E5B72;line-height:1.45}
+.dz a.tab{padding:10px 0 12px;font-size:14px;color:#5E5B72;text-decoration:none;white-space:nowrap}
+.fld{font:inherit;font-size:14px;color:#17162A;padding:9px 10px;border:1px solid #D9D6E6;border-radius:8px;background:#fff;width:100%;box-sizing:border-box}
+</style>
+</helmet>
+<main class="dz" style="box-sizing: border-box; width: 100%; padding: 24px 28px 40px; font-family: Inter, system-ui, sans-serif; color: #17162A; background: #F6F6F9">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: flex-start">
+  <div style="display: flex; gap: 16px; align-items: center">
+    <div aria-hidden="true" style="width: 56px; height: 56px; border-radius: 50%; background: #ECE8F8; color: #47358C; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 19px">MA</div>
+    <div>
+      <div style="font-size: 13px; color: #6B6880">{{ d.trilha }}</div>
+      <h1 style="margin: 2px 0 4px; font-size: 26px; font-weight: 700">Maria Aparecida Souza</h1>
+      <div style="font-size: 14px; color: #5E5B72">Mulher · 52 anos · Tubarão/SC · linha de cuidado da fibromialgia desde 06/2026</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">
+        <sc-for list="{{ d.chips }}" as="c" hint-placeholder-count="4"><span class="b {{ c.c }}">{{ c.t }}</span></sc-for>
+      </div>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #5E5B72; border: 1px dashed #D9D6E6; border-radius: 8px; padding: 6px 10px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7A4E00" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>{{ d.tranca }}</div>
+    <div style="font-size: 12.5px; color: #5E5B72">{{ d.resp }}</div>
+    <div style="display: flex; gap: 8px">
+      <a href="#" style="padding: 10px 16px; border: 1px solid #4B3A93; border-radius: 10px; color: #4B3A93; font-weight: 600; font-size: 14px; text-decoration: none; background: #fff">{{ d.b1 }}</a>
+      <a href="#" style="padding: 10px 16px; border-radius: 10px; background: #4B3A93; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none">{{ d.b2 }}</a>
+    </div>
+  </div>
+</div>
+
+<div role="tablist" style="display: flex; gap: 26px; border-bottom: 1px solid #E6E5EE; overflow-x: auto">
+  <sc-for list="{{ d.abas }}" as="a" hint-placeholder-count="6"><a class="tab" href="#" style="{{ a.s }}">{{ a.t }}</a></sc-for>
+</div>
+
+<div style="display: flex; align-items: flex-start; gap: 10px; background: #F4F2FB; border-radius: 12px; padding: 12px 16px">
+  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#47358C" stroke-width="2" stroke-linecap="round" style="flex-shrink: 0; margin-top: 2px"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+  <div style="font-size: 13.5px; color: #2F2366; line-height: 1.5; flex: 1"><b>{{ d.explicaT }}</b> {{ d.explica }}</div>
+</div>
+
+<section class="card" aria-label="{{ d.s1.titulo }}">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 14px"><h2 class="ct">{{ d.s1.titulo }}</h2><span class="m">{{ d.s1.meta }}</span></div>
+  <div style="display: flex; flex-wrap: wrap; gap: 22px">
+    <div style="flex: 1 1 260px; min-width: 0">
+      <div class="k" style="margin-bottom: 4px">Agenda</div>
+      <sc-for list="{{ d.s1.agenda }}" as="g" hint-placeholder-count="3">
+        <div class="row" style="{{ g.borda }}">
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div style="width: 44px; text-align: center; border-radius: 8px; padding: 5px 0; {{ g.tile }}"><div style="font-size: 16px; font-weight: 700; line-height: 1">{{ g.dia }}</div><div style="font-size: 10.5px; font-weight: 600">{{ g.mes }}</div></div>
+            <div><div style="font-size: 14px; font-weight: 600">{{ g.t }}</div><div class="m">{{ g.s }}</div></div>
+          </div>
+          <span class="b {{ g.bc }}">{{ g.bt }}</span>
+        </div>
+      </sc-for>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; background: #F4F2FB; border-radius: 10px; padding: 10px 12px"><span style="font-size: 13px; color: #5E5B72">{{ d.s1.destaqueL }}</span><span style="font-size: 15px; font-weight: 700; white-space: nowrap">{{ d.s1.destaqueV }}</span></div>
+      <div class="m" style="margin-top: 8px">{{ d.s1.nota }} · <a href="#" style="font-weight: 600; text-decoration: none">{{ d.s1.notaLink }}</a></div>
+    </div>
+
+    <div style="flex: 1 1 280px; min-width: 0">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><div class="k">{{ d.g.titulo }}</div><span style="font-size: 12.5px; font-weight: 600; color: {{ d.g.deltaCor }}; white-space: nowrap">{{ d.g.delta }}</span></div>
+      <div role="img" aria-label="{{ d.g.aria }}" style="display: flex; align-items: flex-end; gap: 8px; height: 150px; margin-top: 12px; border-bottom: 1px solid #DCDAE6; padding: 0 2px">
+        <sc-for list="{{ d.g.barras }}" as="b" hint-placeholder-count="8">
+          <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11.5px; font-weight: 600; color: {{ b.tc }}">{{ b.v }}</span><div style="width: 100%; height: {{ b.h }}px; background: {{ b.c }}; border-radius: 5px 5px 0 0"></div></div>
+        </sc-for>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: #6B6880; margin-top: 5px"><span>{{ d.g.de }}</span><span>{{ d.g.ate }}</span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: #5E5B72">
+        <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #4B3A93"></span>último</span>
+        <sc-if value="{{ d.g.temAlerta }}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #E8A9A5"></span>{{ d.g.alerta }}</span></sc-if>
+      </div>
+      <div class="m" style="margin-top: 6px">{{ d.g.ultimo }}</div>
+    </div>
+
+    <form style="flex: 1 1 240px; min-width: 0; background: #F8F7FC; border: 1px solid #ECEAF4; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div class="k">Registro rápido</div>
+      <sc-for list="{{ d.form.linhas }}" as="ln" hint-placeholder-count="3">
+        <div style="display: flex; gap: 10px">
+          <sc-for list="{{ ln.campos }}" as="f" hint-placeholder-count="1">
+            <label style="flex: 1; min-width: 0; font-size: 12.5px; color: #5E5B72; display: flex; flex-direction: column; gap: 4px">{{ f.l }}
+              <sc-if value="{{ f.sel }}" hint-placeholder-val="{{ true }}"><select class="fld"><sc-for list="{{ f.op }}" as="o" hint-placeholder-count="2"><option>{{ o }}</option></sc-for></select></sc-if>
+              <sc-if value="{{ f.inp }}" hint-placeholder-val="{{ false }}"><input class="fld" type="text" value="{{ f.v }}" placeholder="{{ f.ph }}"></sc-if>
+            </label>
+          </sc-for>
+        </div>
+      </sc-for>
+      <button type="button" style="font: inherit; font-size: 14px; font-weight: 600; color: #fff; background: #4B3A93; border: 0; border-radius: 10px; padding: 11px; cursor: pointer; min-height: 44px">{{ d.form.botao }}</button>
+    </form>
+  </div>
+</section>
+
+<section class="card" aria-label="{{ d.passos.titulo }}" style="padding: 18px 20px 20px">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 14px"><h2 class="ct">{{ d.passos.titulo }}</h2><span class="m">{{ d.passos.meta }}</span></div>
+  <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat({{ d.passos.n }}, minmax(0, 1fr)); gap: 8px">
+    <sc-for list="{{ d.passos.etapas }}" as="e" hint-placeholder-count="5">
+      <li style="border-top: 4px solid {{ e.cor }}; padding-top: 9px"><div style="font-size: 12px; font-weight: 700; color: {{ e.cn }}">{{ e.rot }}</div><div style="font-size: 13.5px; font-weight: 600; margin-top: 2px; color: {{ e.ct }}">{{ e.t }}</div></li>
+    </sc-for>
+  </ol>
+</section>
+
+<sc-if value="{{ d.temIa }}" hint-placeholder-val="{{ false }}">
+<section class="card" aria-label="O paciente como um todo">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 10px"><h2 class="ct">O paciente como um todo</h2><span class="m">o que cada um lançou · base da sugestão da IA</span></div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 12px; background: #F8F7FC; border-radius: 10px; margin-bottom: 14px; font-size: 12.5px; color: #5E5B72">
+    <span class="k" style="margin-right: 2px">Quem lançou</span>
+    <span><span class="b g">médico · CRM</span> registrado e assinado no sistema</span>
+    <span><span class="b l">equipe</span> profissional com conselho</span>
+    <span><span class="b u">paciente · app</span> autorrelato</span>
+    <span><span class="b a">manual</span> documento externo, não conferido</span>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 22px">
+    <div style="flex: 1 1 260px; min-width: 0">
+      <div class="k" style="margin-bottom: 2px">Lançado pela paciente</div>
+      <sc-for list="{{ d.ia.pac }}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{ r.t }}</div><div class="m">{{ r.s }}</div></div><span class="b {{ r.c }}">{{ r.b }}</span></div></sc-for>
+    </div>
+    <div style="flex: 1 1 280px; min-width: 0">
+      <div class="k" style="margin-bottom: 2px">Laudos e registros da equipe</div>
+      <sc-for list="{{ d.ia.equipe }}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{ r.t }}</div><div class="m">{{ r.s }}</div></div><span class="b {{ r.c }}">{{ r.b }}</span></div></sc-for>
+    </div>
+    <div style="flex: 1 1 260px; min-width: 0; background: #F4F2FB; border: 1px solid #E2DDF3; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><div class="k" style="color: #47358C">Apoio ao diagnóstico · IA</div><span class="b a">em pesquisa</span></div>
+      <div style="font-size: 15px; font-weight: 700; color: #2F2366">{{ d.ia.titulo }}</div>
+      <div class="m">{{ d.ia.texto }}</div>
+      <div style="display: flex; flex-direction: column; gap: 5px; margin-top: 2px">
+        <sc-for list="{{ d.ia.pros }}" as="p" hint-placeholder-count="2"><div style="display: flex; gap: 7px; font-size: 12.5px; color: #17162A; line-height: 1.4"><span aria-hidden="true" style="color: #16683F; font-weight: 700">✓</span><span>{{ p }}</span></div></sc-for>
+        <sc-for list="{{ d.ia.contra }}" as="p" hint-placeholder-count="2"><div style="display: flex; gap: 7px; font-size: 12.5px; color: #17162A; line-height: 1.4"><span aria-hidden="true" style="color: #A3221B; font-weight: 700">!</span><span>{{ p }}</span></div></sc-for>
+      </div>
+      <a href="#" style="margin-top: 4px; display: block; text-align: center; padding: 11px; border-radius: 10px; background: #4B3A93; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none">Imprimir para avaliação médica</a>
+      <div style="font-size: 11.5px; color: #6B6880; line-height: 1.4">Sugestão, não diagnóstico. Só vale depois que um médico avaliar e assinar (CFM 2.454/2026).</div>
+    </div>
+  </div>
+</section>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+  <div style="flex: 1.55 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+    <sc-for list="{{ d.esq }}" as="c" hint-placeholder-count="2">
+      <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px"><h2 class="ct">{{ c.t }}</h2><span class="m">{{ c.m }}</span></div>
+        <sc-for list="{{ c.l }}" as="r" hint-placeholder-count="3">
+          <div class="row"><div><div style="font-size: 14px; font-weight: 600">{{ r.t }}</div><div class="m">{{ r.s }}</div></div><span class="b {{ r.c }}">{{ r.b }}</span></div>
+        </sc-for>
+      </section>
+    </sc-for>
+  </div>
+  <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+    <sc-for list="{{ d.dir }}" as="c" hint-placeholder-count="2">
+      <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px"><h2 class="ct">{{ c.t }}</h2><span class="m">{{ c.m }}</span></div>
+        <sc-for list="{{ c.l }}" as="r" hint-placeholder-count="3">
+          <div class="row"><div><div style="font-size: 14px; font-weight: 600">{{ r.t }}</div><div class="m">{{ r.s }}</div></div><span class="b {{ r.c }}">{{ r.b }}</span></div>
+        </sc-for>
+        <sc-if value="{{ c.temRodape }}" hint-placeholder-val="{{ false }}"><a href="#" style="display: block; margin-top: 12px; text-align: center; padding: 10px; border: 1px solid #D9D6E6; border-radius: 10px; font-size: 13.5px; font-weight: 600; text-decoration: none">{{ c.rodape }}</a></sc-if>
+      </section>
+    </sc-for>
+  </div>
+</div>
+
+<div style="font-size: 12px; color: #6B6880; text-align: center">Nomes, datas e números de exemplo.</div>
+</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"perfil":{"editor":"enum","options":["paciente","medicina","psicologia","nutricao","ef","to","ss"],"default":"paciente"},"$preview":{"width":1184,"height":2380}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const R = (t, s, c, b) => ({ t, s, c, b });
+    const A = (dia, mes, t, s, bc, bt) => ({ dia, mes, t, s, bc, bt });
+    const sel = (l, op) => ({ l, sel: true, inp: false, op });
+    const txt = (l, v, ph) => ({ l, sel: false, inp: true, v: v || '', ph: ph || '' });
+    const lin = (...campos) => ({ campos });
+    const bom = '#16683F', neutro = '#5E5B72';
+    const D = {
+      paciente: {
+        trilha: 'Pacientes › Dossiê do paciente', tranca: 'Dossiê da equipe · cada um abre só a sua parte',
+        resp: 'Coordenação: Fisio Clínica (teste) · próxima reavaliação da equipe: 09/12', b1: 'Exportar PDF', b2: 'Novo plano de cuidado',
+        chips: [['g', 'linha de cuidado ativa'], ['l', 'CID M79.7'], ['a', 'laudo conjunto 3 de 5'], ['u', 'auxílio INSS ativo']],
+        abas: ['Visão geral', 'Linha de cuidado', 'Fisioterapia (18)', 'Medicina (3)', 'Psicologia', 'Nutrição (6)', 'Educação física', 'Documentos', 'Histórico'],
+        explicaT: 'O que é este dossiê:', explica: 'tudo o que a equipe fez por ela num lugar só. Cada profissional vê o resumo das outras profissões e abre o detalhe só da sua; o que é sigiloso não sai da aba de quem escreveu.',
+        s1: { titulo: 'Atendimentos da equipe', meta: '5 profissionais · 21 no trimestre', destaqueL: 'Presença no trimestre', destaqueV: '20 de 21 · 95%', nota: '1 falta justificada (06/11 · crise de dor)', notaLink: '+ Agendar',
+          agenda: [A('04', 'DEZ', 'Fisioterapia · 9h', 'Sessão · sala 2', 'g', 'confirmou'), A('05', 'DEZ', 'Psicologia · 14h', 'Sessão semanal', 'a', 'a confirmar'), A('12', 'DEZ', 'Nutrição · 10h', 'Retorno quinzenal', 'a', 'a confirmar')] },
+        g: { titulo: 'Impacto da fibromialgia (FIQR)', delta: '58 → 47 em 6 meses', deltaCor: bom, vals: [58, 56, 55, 57, 49, 47], alertaEm: 3, alerta: 'piora (set · crise)', de: 'jun', ate: 'nov', ultimo: 'Último: 14/11 · respondido no app. Meta da equipe: abaixo de 40.' },
+        form: { botao: 'Salvar na aba da profissão', linhas: [lin(sel('Atendimento', ['Fisioterapia · sessão 28/11', 'Medicina', 'Nutrição', 'Educação física']), sel('Quem lança', ['Profissional (conselho)', 'Médico (CRM)', 'Paciente pelo app', 'Manual · documento externo'])), lin(txt('Dor hoje (0–10)', '5'), sel('Presença', ['Compareceu', 'Faltou', 'Justificou'])), lin(txt('Observação', '', 'Ex.: piora à tarde, dormiu mal'))] },
+        passos: { titulo: 'Linha de cuidado da fibromialgia', meta: 'etapa 4 de 6 · próximo passo: laudo conjunto', etapas: [['feito', 'Acolhimento'], ['feito', 'Diagnóstico médico (CID)'], ['feito', 'Plano da equipe'], ['agora', 'Tratamento multiprofissional'], ['', 'Laudo conjunto'], ['', 'Reavaliação em 6 meses']] },
+
+        ia: { titulo: 'Compatível com fibromialgia (ACR 2016)', texto: 'WPI 11 e SSS 7 conferidos pelo médico, sintomas há mais de 3 meses e dor em 5 de 5 regiões.',
+          pros: ['Critério atendido com os dados que o médico conferiu', 'Autorrelato do app coerente com a consulta'],
+          contra: ['TSH foi digitado à mão: conferir o laudo do laboratório antes de descartar hipotireoidismo', 'Laudo do reumatologista (2024) lançado manualmente, sem conferência'],
+          pac: [R('Dor diária', '5 de 10 · média dos últimos 30 dias', 'u', 'paciente · app'), R('Mapa da dor', '13 regiões marcadas (o médico conferiu 11)', 'u', 'paciente · app'), R('Sono e cansaço', 'Acorda cansada 5 de 7 dias', 'u', 'paciente · app'), R('Questionário FIQR', '47 · respondido em 14/11', 'u', 'paciente · app')],
+          equipe: [R('Laudo médico · CID M79.7', '[MÉDICO] · CRM-SC · assinado no sistema em 21/11', 'g', 'médico · CRM'), R('WPI 11 · SSS 7', 'Conferidos item a item pelo médico em 21/11', 'g', 'médico · CRM'), R('Laudo de reumatologista (PDF)', 'Enviado pela paciente · 2024 · não conferido', 'a', 'manual'), R('TSH, VHS e PCR', 'Digitados pela recepção · sem o laudo do laboratório', 'a', 'manual')] },
+        esq: [
+          { t: 'Cada profissão', m: 'resumo do que cada uma registrou', l: [R('Fisioterapia', 'Programa ativo · 2× semana · 18 sessões', 'g', 'em dia'), R('Medicina', 'Pregabalina ajustada em 21/11 · 1 alergia', 'u', 'retorno 19/12'), R('Psicologia', 'Acompanhamento semanal · conteúdo sigiloso', 'l', 'sigiloso'), R('Nutrição', 'Peso 78,4 kg · diário 5 de 7 dias', 'g', 'em dia'), R('Educação física', 'Treino de 35 min · 2 restrições da fisio', 'a', 'carga nova'), R('Terapia ocupacional', 'WHODAS 34 · adaptação do trabalho', 'g', 'em dia'), R('Serviço social', 'Laudo conjunto e auxílio no INSS', 'a', 'perícia 10/12')] },
+          { t: 'Últimos registros', m: 'da equipe e do app', l: [R('28/11 · Fisioterapia', 'Piora da dor depois da carga nova do treino', 'a', 'atenção'), R('21/11 · Medicina', 'Pregabalina ajustada; retorno em 30 dias', 'u', 'consulta'), R('14/11 · Paciente (app)', 'Questionário FIQR respondido: 47', 'g', 'melhorou')] },
+        ],
+        dir: [
+          { t: 'Indicadores da linha', m: 'desde 03/06', l: [R('Impacto (FIQR)', '58 → 47 · meta abaixo de 40', 'g', '−11'), R('Dor média', '7 → 5 de 10 · check-in do app', 'g', '−2'), R('Adesão aos exercícios', '64% → 72% do prescrito', 'g', '+8 p.p.')] },
+          { t: 'Pendências', m: '3 de 9 · 6 ok', temRodape: true, rodape: 'Cobrar a equipe pelo WhatsApp', l: [R('Parte médica do laudo', 'Trava o pedido de aposentadoria PcD', 'r', 'urgente'), R('Parte psicológica do laudo', 'Precisa de autorização dela', 'a', 'autorizar'), R('Questionário FSQ do semestre', 'Mandar pelo app', 'a', 'pedir')] },
+          { t: 'Quem vê', m: 'LGPD', l: [R('Equipe do plano', 'Cada um abre só a aba da sua profissão', 'g', '5 pessoas'), R('Consentimento', 'Assinado em 03/06/2026 · equipe e app', 'g', 'ativo'), R('Outra clínica', 'Só com convite do NucleoPaciente', 'l', 'convite')] },
+        ],
+      },
+      medicina: {
+        trilha: 'Equipe clínica › Medicina › Dossiê médico', tranca: 'Prontuário médico · só médicos da equipe',
+        resp: 'Médico: [MÉDICO] · CRM-SC [NÚMERO]', b1: 'Prescrever (Memed)', b2: 'Nova consulta',
+        chips: [['l', 'CID M79.7'], ['r', 'alergia: dipirona'], ['g', '3 medicamentos em uso'], ['u', 'retorno 19/12']],
+        abas: ['Visão geral', 'Consultas (3)', 'Medicamentos (3)', 'Alergias (1)', 'Escores', 'Documentos'],
+        explicaT: 'Antes da consulta:', explica: 'o que ela toma, a que é alérgica, como os escores evoluíram e o que a equipe registrou desde a última vez. O texto da consulta só os médicos leem.',
+        s1: { titulo: 'Consultas', meta: '3 desde junho', destaqueL: 'Medicamentos em uso', destaqueV: '3 · 1 ajustado', nota: 'Alergia a dipirona aparece em toda prescrição', notaLink: '+ Nova consulta',
+          agenda: [A('19', 'DEZ', 'Retorno · 10h', '30 dias depois do ajuste', 'a', 'a confirmar'), A('21', 'NOV', 'Consulta', 'Pregabalina ajustada', 'g', 'feita'), A('22', 'OUT', 'Consulta', 'Escore ACR 2016 aplicado', 'g', 'feita')] },
+        g: { titulo: 'Dor generalizada (WPI, 0 a 19)', delta: '15 → 11 em 6 meses', deltaCor: bom, vals: [15, 14, 14, 13, 12, 11], alertaEm: -1, alerta: '', de: 'jun', ate: 'nov', ultimo: 'Último: 21/11 · gravidade dos sintomas (SSS) 7 de 12.' },
+        form: { botao: 'Salvar consulta', linhas: [lin(sel('Tipo', ['Consulta', 'Adendo à consulta de 21/11'])), lin(txt('WPI (0–19)', '11'), txt('SSS (0–12)', '7')), lin(txt('Conduta', '', 'Ex.: manter dose, retorno em 30 dias'))] },
+        passos: { titulo: 'Acompanhamento médico', meta: 'etapa 4 de 5 · próximo passo: parte médica do laudo', etapas: [['feito', 'Anamnese'], ['feito', 'CID e ACR 2016'], ['feito', 'Prescrição'], ['agora', 'Parte médica do laudo'], ['', 'Reavaliação']] },
+
+        ia: { titulo: 'Compatível com fibromialgia (ACR 2016)', texto: 'WPI 11 e SSS 7 conferidos pelo médico, sintomas há mais de 3 meses e dor em 5 de 5 regiões.',
+          pros: ['Critério atendido com os dados que você conferiu', 'Autorrelato do app coerente com a consulta'],
+          contra: ['TSH foi digitado à mão: conferir o laudo do laboratório antes de descartar hipotireoidismo', 'Laudo do reumatologista (2024) lançado manualmente, sem conferência'],
+          pac: [R('Dor diária', '5 de 10 · média dos últimos 30 dias', 'u', 'paciente · app'), R('Mapa da dor', '13 regiões marcadas (o médico conferiu 11)', 'u', 'paciente · app'), R('Sono e cansaço', 'Acorda cansada 5 de 7 dias', 'u', 'paciente · app'), R('Questionário FIQR', '47 · respondido em 14/11', 'u', 'paciente · app')],
+          equipe: [R('Laudo médico · CID M79.7', '[MÉDICO] · CRM-SC · assinado no sistema em 21/11', 'g', 'médico · CRM'), R('WPI 11 · SSS 7', 'Conferidos item a item pelo médico em 21/11', 'g', 'médico · CRM'), R('Laudo de reumatologista (PDF)', 'Enviado pela paciente · 2024 · não conferido', 'a', 'manual'), R('TSH, VHS e PCR', 'Digitados pela recepção · sem o laudo do laboratório', 'a', 'manual')] },
+        esq: [
+          { t: 'Medicamentos em uso', m: 'receitas pela Memed', l: [R('Pregabalina 75 mg', '1 cápsula à noite · ajustada em 21/11', 'u', 'ajustado'), R('Amitriptilina 25 mg', '1 comprimido à noite · desde junho', 'g', 'em uso'), R('Paracetamol 750 mg', 'Se dor, até 3 vezes ao dia', 'g', 'se precisar')] },
+          { t: 'Alergias e alertas', m: 'aparecem em toda prescrição', l: [R('Dipirona', 'Moderada · urticária em 2019', 'r', 'moderada'), R('Nota de psiquiatria', 'Só médicos leem; a equipe vê que existe', 'l', 'restrita'), R('Fisioterapia · 28/11', 'Piora da dor depois da carga nova do treino', 'a', 'ver')] },
+          { t: 'Laudos e exames', m: 'separados por quem lançou', l: [R('Laudo médico · CID M79.7', 'Seu, assinado no sistema em 21/11', 'g', 'médico · CRM'), R('Laudo de reumatologista (PDF)', 'Enviado pela paciente · 2024', 'a', 'manual'), R('TSH, VHS e PCR', 'Digitados pela recepção · conferir o laudo', 'a', 'manual')] },
+        ],
+        dir: [
+          { t: 'Da equipe, para você', m: 'resumo das outras abas', l: [R('Impacto (FIQR)', '47 · respondido no app em 14/11', 'g', '−11'), R('Dor média', '5 de 10 · check-in do app', 'g', '−2'), R('Peso', '78,4 kg · nutrição em 28/11', 'g', '−3,1 kg')] },
+          { t: 'O que este dossiê guarda', m: 'regras', l: [R('Consultas e adendos', 'Corrigir cria um adendo; o original nunca some', 'l', 'CFM 1.821/2007'), R('Guarda', 'O prontuário fica guardado por 20 anos', 'l', '20 anos'), R('Assinatura', 'Cada registro leva o CRM do autor', 'g', 'CRM')] },
+          { t: 'Pendências', m: '2 abertas', l: [R('Parte médica do laudo conjunto', 'Serviço social pediu em 25/11', 'r', 'urgente'), R('Escore do semestre', 'ACR 2016 · na consulta de 19/12', 'a', 'agendado')] },
+        ],
+      },
+      psicologia: {
+        trilha: 'Equipe clínica › Psicologia › Dossiê psicológico', tranca: 'Sigiloso · só o psicólogo responsável',
+        resp: 'Psicólogo: [PSICÓLOGO] · CRP 12/[NÚMERO]', b1: 'Encaminhar', b2: 'Registrar sessão',
+        chips: [['l', 'acompanhamento semanal'], ['g', 'autorização ativa'], ['a', 'parte do laudo pendente']],
+        abas: ['Visão geral', 'Sessões (9)', 'Autorizações (1)', 'Documentos'],
+        explicaT: 'Sigilo:', explica: 'só você abre este dossiê. A equipe vê apenas que existe acompanhamento e quando é a próxima sessão — nunca o conteúdo. O que ela autorizar compartilhar aparece em Autorizações.',
+        s1: { titulo: 'Sessões', meta: 'semanal · 9 desde junho', destaqueL: 'Presença', destaqueV: '9 de 10 · 90%', nota: '1 falta (06/11 · crise de dor)', notaLink: '+ Agendar',
+          agenda: [A('05', 'DEZ', 'Sessão · 14h', 'Quinta · online', 'a', 'a confirmar'), A('28', 'NOV', 'Sessão', 'Evolução registrada', 'g', 'feita'), A('21', 'NOV', 'Sessão', 'Evolução registrada', 'g', 'feita')] },
+        g: { titulo: 'Sessões por mês', delta: 'regular desde julho', deltaCor: neutro, vals: [2, 4, 4, 3, 4, 3], alertaEm: 5, alerta: 'falta (06/11)', de: 'jun', ate: 'nov', ultimo: 'Última: 28/11 · o conteúdo fica cifrado e só você lê.' },
+        form: { botao: 'Salvar sessão', linhas: [lin(sel('Registro', ['Evolução', 'Demanda', 'Encaminhamento', 'Encerramento'])), lin(sel('Presença', ['Compareceu', 'Faltou', 'Justificou']), txt('Duração (min)', '50')), lin(txt('Evolução', '', 'Fica cifrada; só você lê'))] },
+        passos: { titulo: 'Acompanhamento psicológico', meta: 'etapa 3 de 5 · próximo passo: parte psicológica do laudo', etapas: [['feito', 'Demanda'], ['feito', 'Avaliação'], ['agora', 'Acompanhamento'], ['', 'Parte do laudo'], ['', 'Encerramento ou encaminhamento']] },
+        esq: [
+          { t: 'Autorizações dela', m: 'o que ela deixou compartilhar', l: [R('Resumo para a equipe', 'Até 06/2027 · assinado no app', 'g', 'ativa'), R('Parte psicológica do laudo', 'O Serviço social só lê com autorização', 'a', 'pedir'), R('Outra clínica', 'Só com convite do NucleoPaciente', 'l', 'convite')] },
+          { t: 'O que a equipe vê', m: 'e o que nunca sai daqui', l: [R('Que existe acompanhamento', 'Sem nenhum detalhe do conteúdo', 'g', 'visível'), R('Próxima sessão', 'Entra na agenda da equipe', 'g', 'visível'), R('Conteúdo das sessões', 'Nunca sai deste dossiê', 'r', 'nunca')] },
+        ],
+        dir: [
+          { t: 'O que este dossiê guarda', m: 'regras', l: [R('Demanda e evoluções', 'Cifradas com a chave da empresa', 'l', 'CFP 001/2009'), R('Correção', 'Cria um registro novo; o original fica', 'l', 'versão'), R('Guarda', 'Mínimo de 5 anos', 'l', '5 anos')] },
+          { t: 'Pendências', m: '2 abertas', l: [R('Parte psicológica do laudo', 'Serviço social pediu em 25/11', 'r', 'urgente'), R('Autorização para o laudo', 'Pedir na sessão de 05/12', 'a', 'pedir')] },
+        ],
+      },
+      nutricao: {
+        trilha: 'Equipe clínica › Nutrição › Dossiê nutricional', tranca: 'Prontuário nutricional · nutricionistas da equipe',
+        resp: 'Nutricionista: [NUTRICIONISTA] · CRN-10 [NÚMERO]', b1: 'Nova antropometria', b2: 'Registrar consulta',
+        chips: [['l', 'IMC 28,1'], ['g', 'diário 5 de 7 dias'], ['u', 'retorno 12/12']],
+        abas: ['Visão geral', 'Consultas (6)', 'Antropometria (6)', 'Diário do app (23)', 'Documentos'],
+        explicaT: 'Lado a lado:', explica: 'antropometria, conduta e o diário alimentar que ela preenche no mesmo app da fisio — sem digitar de novo. Os medicamentos vêm da Medicina para a conduta não conflitar.',
+        s1: { titulo: 'Consultas e diário', meta: 'quinzenal · 6 desde junho', destaqueL: 'Diário no app nesta semana', destaqueV: '5 de 7 dias', nota: 'Medicamento novo da Medicina (21/11) conferido', notaLink: '+ Agendar',
+          agenda: [A('12', 'DEZ', 'Retorno · 10h', 'Quinzenal', 'a', 'a confirmar'), A('28', 'NOV', 'Consulta', 'Conduta ajustada', 'g', 'feita'), A('27', 'NOV', 'Diário no app', '3 refeições registradas', 'g', 'ok')] },
+        g: { titulo: 'Peso (kg)', delta: '81,5 → 78,4 em 6 meses', deltaCor: bom, vals: [81.5, 80.9, 80.2, 79.6, 79.0, 78.4], alertaEm: -1, alerta: '', de: 'jun', ate: 'nov', ultimo: 'Última medida: 28/11 · meta da conduta: 75 kg.' },
+        form: { botao: 'Salvar consulta', linhas: [lin(sel('Registro', ['Evolução', 'Anamnese', 'Diagnóstico', 'Conduta'])), lin(txt('Peso (kg)', '78,4'), txt('Cintura (cm)', '92')), lin(txt('Conduta', '', 'Ex.: menos ultraprocessados à noite'))] },
+        passos: { titulo: 'Acompanhamento nutricional', meta: 'etapa 3 de 5 · próximo passo: rever o plano alimentar', etapas: [['feito', 'Anamnese'], ['feito', 'Antropometria'], ['agora', 'Conduta e diário'], ['', 'Rever o plano'], ['', 'Alta ou manutenção']] },
+        esq: [
+          { t: 'Diário alimentar do app', m: 'ela preenche no app da fisio', l: [R('27/11', 'Café, almoço e jantar', 'g', '3 refeições'), R('26/11', 'Almoço e jantar · fome à noite', 'a', 'atenção'), R('25/11', 'Sem registro', 'l', 'vazio')] },
+          { t: 'Da equipe', m: 'o que pesa na conduta', l: [R('Medicina', 'Pregabalina ajustada em 21/11', 'u', 'conferido'), R('Fisioterapia', 'Dor 5 de 10 · treino 2× semana', 'g', 'em dia'), R('Educação física', '35 min por sessão, 2× semana', 'g', 'em dia')] },
+        ],
+        dir: [
+          { t: 'O que este dossiê guarda', m: 'regras', l: [R('Consultas', 'Anamnese, diagnóstico, conduta e evolução', 'l', 'CFN 594/2017'), R('Antropometria', 'Peso, medidas e IMC calculado', 'l', '6 medidas'), R('Assinatura', 'Cada registro leva o CRN do autor', 'g', 'CRN')] },
+          { t: 'Pendências', m: '2 abertas', l: [R('Rever o plano alimentar', 'Gerar o PDF para ela', 'a', 'fazer'), R('Circunferências', 'Medir no retorno de 12/12', 'a', 'agendado')] },
+        ],
+      },
+      ef: {
+        trilha: 'Equipe clínica › Educação física › Dossiê de treino', tranca: 'Plano de treino · educação física e fisio',
+        resp: 'Educador físico: [EDUCADOR] · CREF [NÚMERO]-G/SC', b1: 'Ajustar carga', b2: 'Registrar treino',
+        chips: [['a', '2 restrições da fisio'], ['g', 'plano ativo'], ['u', 'presencial e app']],
+        abas: ['Visão geral', 'Plano individual', 'Ajustes (2)', 'Passagens (1)', 'Documentos'],
+        explicaT: 'De onde vem o plano:', explica: 'da avaliação da fisio, com as restrições dela. Aqui ficam a carga, a dor antes e depois de cada treino e quando a fisio passou ou pediu o paciente de volta.',
+        s1: { titulo: 'Treinos', meta: '2× semana · 8 no mês', destaqueL: 'Presença no mês', destaqueV: '8 de 9 · 89%', nota: 'A fisioterapia registrou piora depois da carga nova (28/11)', notaLink: 'ver passagem',
+          agenda: [A('04', 'DEZ', 'Treino · 8h', 'Presencial · 35 min', 'g', 'confirmou'), A('06', 'DEZ', 'Treino no app', 'A distância · 30 min', 'a', 'liberar'), A('27', 'NOV', 'Treino', 'Carga 30 → 35 min', 'g', 'feito')] },
+        g: { titulo: 'Dor antes do treino (0 a 10)', delta: '6 → 4 em 3 meses', deltaCor: bom, vals: [6, 6, 5, 5, 6, 5, 4, 4], alertaEm: 4, alerta: 'piora (carga nova)', de: '04/09', ate: '27/11', ultimo: 'Último: 27/11 · dor depois do treino 5 de 10.' },
+        form: { botao: 'Salvar treino', linhas: [lin(sel('Treino', ['Presencial · 27/11', 'App · a distância'])), lin(txt('Dor antes', '4'), txt('Dor depois', '5'), txt('Minutos', '35')), lin(txt('Observação', '', 'Ex.: cansou no fim, sem dor no ombro'))] },
+        passos: { titulo: 'Plano individual', meta: 'etapa 3 de 5 · próximo passo: treino a distância', etapas: [['feito', 'Passagem da fisio'], ['feito', 'Plano individual'], ['agora', 'Progressão de carga'], ['', 'Treino a distância'], ['', 'Reavaliação com a fisio']] },
+        esq: [
+          { t: 'Restrições da fisio', m: 'passagem de 02/09', l: [R('Sem impacto', 'Saltos e corrida', 'r', 'proibido'), R('Sem carga acima da cabeça', 'Ombro direito', 'r', 'proibido'), R('Dor acima de 7', 'Parar e avisar a fisio', 'a', 'regra')] },
+          { t: 'Ajustes de carga', m: 'cada um com o motivo', l: [R('27/11 · 30 → 35 min', 'Dor depois do treino subiu para 5', 'a', 'piora'), R('02/10 · 25 → 30 min', 'Tolerou bem por 4 semanas', 'g', 'tolerou')] },
+        ],
+        dir: [
+          { t: 'O que este dossiê guarda', m: 'regras', l: [R('Plano individual', 'Modalidade, minutos e restrições', 'l', 'CONFEF'), R('A distância', 'Até 30 dias seguidos sem presencial', 'l', 'Res. 542/2024'), R('Assinatura', 'Cada registro leva o CREF do autor', 'g', 'CREF')] },
+          { t: 'Pendências', m: '2 abertas', l: [R('Avaliar a piora com a fisio', 'Antes do próximo aumento', 'r', 'urgente'), R('Liberar o treino no app', 'Sessão de 06/12', 'a', 'decidir')] },
+        ],
+      },
+      to: {
+        trilha: 'Equipe clínica › Terapia ocupacional › Dossiê de TO', tranca: 'Prontuário de TO · terapeutas da equipe',
+        resp: 'Terapeuta ocupacional: [TERAPEUTA] · CREFITO-10 [NÚMERO]-TO', b1: 'Aplicar instrumento', b2: 'Registrar atendimento',
+        chips: [['l', 'WHODAS 34'], ['g', 'Barthel 95'], ['a', 'adaptação do trabalho']],
+        abas: ['Visão geral', 'Atendimentos (7)', 'Instrumentos (6)', 'Documentos'],
+        explicaT: 'O dia a dia dela:', explica: 'como a fibromialgia pesa no trabalho, na casa e no autocuidado, medido por instrumentos padronizados. O WHODAS entra direto no laudo conjunto do Serviço social.',
+        s1: { titulo: 'Atendimentos', meta: 'quinzenal · 7 desde julho', destaqueL: 'Instrumentos aplicados', destaqueV: '6 · último em 26/11', nota: 'WHODAS vai para o laudo conjunto', notaLink: '+ Agendar',
+          agenda: [A('10', 'DEZ', 'Atendimento · 15h', 'Visita ao posto de trabalho', 'a', 'a confirmar'), A('26', 'NOV', 'WHODAS 12', 'Aplicado: 34', 'g', 'feito'), A('19', 'NOV', 'Atendimento', 'Adaptação do posto', 'g', 'feito')] },
+        g: { titulo: 'WHODAS 2.0 (0 a 100)', delta: '44 → 34 desde julho', deltaCor: bom, vals: [44, 42, 40, 38, 36, 34], alertaEm: -1, alerta: '', de: 'jul', ate: 'nov', ultimo: 'Último: 26/11 · menor é melhor.' },
+        form: { botao: 'Salvar e assinar', linhas: [lin(sel('Registro', ['Evolução', 'Perfil ocupacional', 'Diagnóstico', 'Prognóstico'])), lin(sel('Instrumento', ['Nenhum', 'WHODAS 12', 'Barthel', 'Lawton']), txt('Escore', '34')), lin(txt('Evolução', '', 'Ex.: cozinhou sem crise usando pausas'))] },
+        passos: { titulo: 'Acompanhamento de TO', meta: 'etapa 3 de 5 · próximo passo: parte da TO no laudo', etapas: [['feito', 'Perfil ocupacional'], ['feito', 'Instrumentos de base'], ['agora', 'Intervenção'], ['', 'Parte no laudo'], ['', 'Reavaliação']] },
+        esq: [
+          { t: 'Instrumentos', m: 'histórico das aplicações', l: [R('WHODAS 2.0 (12 itens)', '34 · era 44 em julho', 'g', 'melhorou'), R('Barthel', '95 de 100 · autocuidado', 'g', 'independente'), R('Lawton', '21 de 27 · atividades da casa', 'a', 'ajuda parcial')] },
+          { t: 'Metas ocupacionais', m: 'combinadas com ela', l: [R('Voltar a trabalhar 6 h por dia', 'Adaptação do posto em curso', 'a', 'em curso'), R('Cozinhar sem crise', 'Técnicas de economia de energia', 'g', 'atingida')] },
+        ],
+        dir: [
+          { t: 'O que este dossiê guarda', m: 'regras', l: [R('Registros', 'Perfil, diagnóstico, prognóstico e evolução', 'l', 'COFFITO 415/2012'), R('Assinatura', 'Texto assinado; qualquer mudança aparece', 'g', 'assinado'), R('Guarda', 'Mínimo de 5 anos', 'l', '5 anos')] },
+          { t: 'Pendências', m: '2 abertas', l: [R('Parte da TO no laudo conjunto', 'Mandar o WHODAS assinado', 'a', 'enviar'), R('Lawton do semestre', 'Aplicar em 10/12', 'a', 'agendado')] },
+        ],
+      },
+      ss: {
+        trilha: 'Equipe clínica › Serviço social › Dossiê social', tranca: 'Caso social · sigiloso, assistente responsável',
+        resp: 'Assistente social: [ASSISTENTE SOCIAL] · CRESS 12ª Região', b1: 'Registrar contato', b2: 'Fechar laudo',
+        chips: [['a', 'laudo conjunto 3 de 5'], ['u', 'auxílio INSS ativo'], ['r', 'perícia 10/12']],
+        abas: ['Visão geral', 'Caso (6)', 'Laudos (1)', 'Documentos', 'Assinaturas'],
+        explicaT: 'Como funciona:', explica: 'cada profissão assina a sua parte do laudo biopsicossocial; você fecha o laudo e ele alimenta os pedidos em Direitos. As anotações sigilosas do caso ficam cifradas.',
+        s1: { titulo: 'Caso social', meta: '6 contatos desde agosto', destaqueL: 'Laudo conjunto', destaqueV: '3 de 5 partes', nota: 'Faltam Medicina e Psicologia', notaLink: 'cobrar a equipe',
+          agenda: [A('10', 'DEZ', 'Perícia INSS · 9h', 'Agência de Tubarão', 'r', 'prazo'), A('03', 'DEZ', 'Ligação', 'Lembrar os documentos da perícia', 'a', 'amanhã'), A('18', 'NOV', 'Visita domiciliar', 'Registrada como sigilosa', 'g', 'feita')] },
+        g: { titulo: 'Contatos no caso por mês', delta: 'regular desde setembro', deltaCor: neutro, vals: [0, 0, 1, 2, 1, 2], alertaEm: -1, alerta: '', de: 'jun', ate: 'nov', ultimo: 'Último: 25/11 · perícia marcada para 10/12.' },
+        form: { botao: 'Salvar no caso', linhas: [lin(sel('Tipo', ['Contato', 'Entrevista', 'Visita', 'Anotação'])), lin(sel('Sigiloso', ['Não', 'Sim · cifrar']), txt('Data', '02/12')), lin(txt('Registro', '', 'Ex.: confirmou ida à perícia com a filha'))] },
+        passos: { titulo: 'Laudo biopsicossocial e direitos', meta: 'etapa 2 de 5 · faltam 2 partes do laudo', etapas: [['feito', 'Entrevista social'], ['agora', 'Partes da equipe'], ['', 'Fechar e assinar (ICP-Brasil)'], ['', 'Pedido no INSS'], ['', 'Perícia e decisão']] },
+        esq: [
+          { t: 'Partes do laudo conjunto', m: '3 de 5 assinadas', l: [R('Fisioterapia', 'Assinada em 27/11', 'g', 'ok'), R('Terapia ocupacional', 'WHODAS 34 · assinada em 26/11', 'g', 'ok'), R('Serviço social', 'Parecer social · assinado', 'g', 'ok'), R('Medicina', 'Pedida em 25/11', 'r', 'falta'), R('Psicologia', 'Depende da autorização dela', 'a', 'autorizar')] },
+          { t: 'Pedidos de direitos', m: 'acompanhados em Direitos', l: [R('Auxílio por incapacidade', 'Perícia em 10/12 · agência de Tubarão', 'u', 'ativo'), R('Aposentadoria PcD (LC 142/2013)', 'Depois do laudo conjunto', 'l', 'depois')] },
+        ],
+        dir: [
+          { t: 'O que este dossiê guarda', m: 'regras', l: [R('Caso social', 'Anotações, entrevistas, visitas e contatos', 'l', 'cifrado'), R('Laudo', 'Uma seção por profissão; assinatura ICP-Brasil', 'g', 'ICP-Brasil'), R('Responsável', 'Muda só por transferência registrada', 'l', 'transferência')] },
+          { t: 'Pendências', m: '3 abertas', temRodape: true, rodape: 'Enviar lista por WhatsApp', l: [R('Parte médica do laudo', 'Trava o pedido de aposentadoria', 'r', 'urgente'), R('Autorização da psicologia', 'Para ler a parte dela no laudo', 'a', 'pedir'), R('Documentos da perícia', 'RG, CNIS e laudos', 'a', 'conferir')] },
+        ],
+      },
+    };
+    const d = D[this.props.perfil ?? 'paciente'] || D.paciente;
+    const on = 'color: #4B3A93; font-weight: 600; border-bottom: 2px solid #4B3A93;';
+    const vals = d.g.vals, lo = Math.min(...vals) * 0.6, hi = Math.max(...vals), dec = vals.some(x => !Number.isInteger(x));
+    const barras = vals.map((v, i) => {
+      const ult = i === vals.length - 1, al = i === d.g.alertaEm;
+      return { v: (dec ? v.toFixed(1) : String(v)).replace('.', ','), h: Math.round(16 + ((v - lo) / ((hi - lo) || 1)) * 96),
+        c: ult ? '#4B3A93' : al ? '#E8A9A5' : '#C9BEEB', tc: ult ? '#2F2366' : al ? '#A3221B' : '#5E5B72' };
+    });
+    const est = { feito: ['#2E9A62', '#16683F', '#17162A'], agora: ['#4B3A93', '#47358C', '#17162A'], '': ['#DCDAE6', '#6B6880', '#5E5B72'] };
+    const etapas = d.passos.etapas.map((e, i) => ({ t: e[1], rot: (i + 1) + (e[0] ? ' · ' + e[0] : ''), cor: est[e[0]][0], cn: est[e[0]][1], ct: est[e[0]][2] }));
+    return { d: { ...d,
+      chips: d.chips.map(c => ({ c: c[0], t: c[1] })),
+      abas: d.abas.map((t, i) => ({ t, s: i === 0 ? on : '' })),
+      s1: { ...d.s1, agenda: d.s1.agenda.map((g, i) => ({ ...g, borda: i === 0 ? 'border-top: 0' : '', tile: i === 0 ? 'background: #ECE8F8; color: #47358C' : 'background: #F3F2F7; color: #17162A' })) },
+      g: { ...d.g, barras, temAlerta: d.g.alertaEm >= 0, aria: d.g.titulo + ': ' + vals.join(', ') },
+      passos: { ...d.passos, etapas, n: etapas.length },
+      dir: d.dir.map(c => ({ ...c, temRodape: !!c.temRodape })),
+      temIa: !!d.ia, ia: d.ia || { pac: [], equipe: [], pros: [], contra: [] },
+    } };
+  }
+}
+</script>
+</body>
+</html>

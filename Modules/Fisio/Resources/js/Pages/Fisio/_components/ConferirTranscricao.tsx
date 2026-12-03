@@ -1,5 +1,5 @@
 // Conferência da transcrição sugerida pela IA (US-FISIO-063, parte 3). Protótipo: ExamesReceitas.dc.html (bloco 3).
-// Casos: memory/requisitos/Fisio/_telas/exames-e-receitas.casos.md (UC-FER-12..16).
+// Casos: memory/requisitos/Fisio/_telas/exames-e-receitas.casos.md (UC-FER-12..16, UC-FER-22, UC-FER-24).
 // A IA só copiou o que está escrito; cada campo é sugestão (destacado) até o profissional confirmar ou
 // corrigir. Não há campo de interpretação: o sistema não diz se um resultado é normal nem sugere conduta
 // (ADR 0437 §5). Quem confirma fica registrado no servidor.
@@ -9,6 +9,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { mandar } from './salvarSecao';
+import { semNulo } from './semNulo';
 
 export interface MedicamentoTranscrito { nome: string; dose: string | null; frequencia: string | null }
 export interface CamposTranscricao {
@@ -35,6 +36,7 @@ export interface Transcricao {
 // com o token aplicam). Mesmo mecanismo da lápide §5 2026-10-14.
 const SUGESTAO = { backgroundColor: 'color-mix(in oklch, var(--color-warning) 16%, transparent)', outline: '1px solid var(--color-warning)', outlineOffset: '-1px' };
 
+
 function Campo({ id, rotulo, valor, sugerido, tipo = 'text', onChange }: {
   id: string; rotulo: string; valor: string; sugerido: string; tipo?: string; onChange: (v: string) => void;
 }) {
@@ -48,7 +50,12 @@ function Campo({ id, rotulo, valor, sugerido, tipo = 'text', onChange }: {
 }
 
 export default function ConferirTranscricao({ t, receita }: { t: Transcricao; receita: boolean }) {
-  const s = t.sugestao;
+  const bruta = t.sugestao;
+  const s: CamposTranscricao = {
+    data: semNulo(bruta.data) || null, medico: semNulo(bruta.medico) || null, crm: semNulo(bruta.crm) || null,
+    tipo_exame: semNulo(bruta.tipo_exame) || null, conclusao: semNulo(bruta.conclusao) || null,
+    medicamentos: (bruta.medicamentos ?? []).map((m) => ({ nome: semNulo(m.nome), dose: semNulo(m.dose) || null, frequencia: semNulo(m.frequencia) || null })),
+  };
   const [f, setF] = useState({
     data: s.data ?? '', medico: s.medico ?? '', crm: s.crm ?? '', tipo_exame: s.tipo_exame ?? '', conclusao: s.conclusao ?? '',
   });
@@ -123,9 +130,9 @@ export function TranscricaoConferida({ t, receita }: { t: Transcricao; receita: 
   return (
     <div className="flex flex-col gap-1 text-sm" data-contract="fisio-transcricao-conferida">
       {receita ? (
-        <span>{[c.medico, c.crm].filter(Boolean).join(', ') || 'Receita'} · {(c.medicamentos ?? []).length} medicamento(s) na lista</span>
+        <span>{[semNulo(c.medico), semNulo(c.crm)].filter(Boolean).join(', ') || 'Receita'} · {(c.medicamentos ?? []).length} medicamento(s) na lista</span>
       ) : (
-        <span>{c.tipo_exame ? `${c.tipo_exame}: ` : ''}{c.conclusao ? `"${c.conclusao}"` : 'sem conclusão transcrita'}</span>
+        <span>{semNulo(c.tipo_exame) ? `${semNulo(c.tipo_exame)}: ` : ''}{semNulo(c.conclusao) ? `"${semNulo(c.conclusao)}"` : 'sem conclusão transcrita'}</span>
       )}
       <span className="text-xs text-muted-foreground">Transcrição conferida{t.conferido_por ? ` por ${t.conferido_por}` : ''}{quando ? ` em ${quando}` : ''}{t.corrigidos.length ? ` · ${t.corrigidos.length} campo(s) corrigido(s)` : ''}</span>
     </div>

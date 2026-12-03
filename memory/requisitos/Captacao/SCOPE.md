@@ -15,6 +15,8 @@ contains:
   - "EmendasController + Emenda/EmendaPendencia — emendas parlamentares até o pagamento: deputado, indicação, beneficiária em texto, valores, situação, cadastro e pendências no SIGEF/SC Transferências (captacao_emendas, captacao_emenda_pendencias) — US-CAPT-006"
   - "PrestacaoController + PrestacaoDeContas/DespesasDoProjeto/RelatorioPrestacaoPdf + PlanoItem — prestação de contas pelo MROSC: plano de trabalho (captacao_plano_itens), despesa com nota, comprovante e item do plano, prazo com alerta (D6) e relatórios de execução do objeto e financeira em PDF (onda 4) — US-CAPT-004"
   - "AporteLancado + AporteViraTitulo — aporte em dinheiro vira título a receber no Financeiro pela porta CriaTituloAReceber, atrás de flag (onda 5) — US-CAPT-005"
+  - "GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia — gestão do projeto: página /captacao/projetos/{id}, cronograma (captacao_projeto_etapas), checklist das exigências do edital com documento no Arquivos (captacao_projeto_exigencias), progresso e próximo prazo; chamamento público MROSC com instrumento e número do termo — ADR 0470, US-CAPT-009"
+  - "DeclaracaoArt39 — modelo da declaração do art. 39 da Lei 13.019 em PDF (DomPDF) que atende a exigência do edital — ADR 0470, US-CAPT-009"
 not_contains:
   - "Título a receber e despesa no caixa → Modules/Financeiro: o Captação só PEDE o título do aporte pela porta pública CriaTituloAReceber (US-CAPT-005); despesa a pagar fica fora até o Financeiro ter porta para isso"
   - "Presença ligada à meta e painel do gabinete → Modules/Associacoes (US-ASSOC-011); a prestação de contas do recurso é daqui"

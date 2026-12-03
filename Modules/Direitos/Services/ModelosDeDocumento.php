@@ -11,7 +11,9 @@ namespace Modules\Direitos\Services;
  * peça judicial é do advogado. Os modelos oficiais do órgão, quando existem, prevalecem [a conferir: o
  * requerimento da CIPF segue o formulário da FCEE vigente].
  *
- * Prefill: `paciente.nome` vem do cadastro (pelo LinhaCuidado); `hoje` é a data do dia.
+ * Prefill (pelo LinhaCuidado, do cadastro do paciente): `paciente.nome`, `paciente.cpf`, `paciente.nascimento`,
+ * `paciente.municipio`, `paciente.queixa`, `paciente.tratamentos` (remédios em uso), `paciente.provas` (documentos do prontuário com data) e `plano.beneficio` (pedidos ao INSS do plano). `hoje` é "Cidade, data" com a
+ * cidade do cadastro. Campo que o cadastro não tem vem vazio: a pessoa preenche.
  */
 class ModelosDeDocumento
 {
@@ -28,7 +30,7 @@ class ModelosDeDocumento
     {
         $nome = self::campo('nome', 'Nome completo', 'texto', true, 'paciente.nome',
             'Escreva como está no documento de identidade, sem abreviar.', 'Maria Aparecida dos Santos Souza', 'Maria A. S. Souza');
-        $cpf = self::campo('cpf', 'CPF', 'texto', true, null,
+        $cpf = self::campo('cpf', 'CPF', 'texto', true, 'paciente.cpf',
             'Os 11 números do seu CPF, copiados do documento, sem pular nenhum.', 'Os 11 números do CPF da própria pessoa, iguais aos do documento', 'o mesmo do meu marido');
         $limitacoes = self::campo('limitacoes', 'Limitações no dia a dia', 'textarea', true, null,
             'Descreva o que você NÃO consegue fazer ou faz com ajuda, com tempo e frequência. O diagnóstico sozinho não basta: a lei e o TJSC exigem mostrar o impedimento no caso concreto.',
@@ -63,8 +65,8 @@ class ModelosDeDocumento
                 'onde_entregar' => 'FCEE, pelo canal indicado no site da Fundação. Se a FCEE tiver formulário próprio, use o dela e copie daqui as respostas.',
                 'campos' => [
                     $nome, $cpf,
-                    self::campo('nascimento', 'Data de nascimento', 'data', true, null, 'Dia, mês e ano.', '15/03/1978', '1978'),
-                    self::campo('municipio', 'Município onde mora', 'texto', true, null, 'O município do comprovante de residência.', 'Laguna', 'Sul de SC'),
+                    self::campo('nascimento', 'Data de nascimento', 'data', true, 'paciente.nascimento', 'Dia, mês e ano.', '15/03/1978', '1978'),
+                    self::campo('municipio', 'Município onde mora', 'texto', true, 'paciente.municipio', 'O município do comprovante de residência.', 'Laguna', 'Sul de SC'),
                     self::campo('avaliacao', 'Avaliação biopsicossocial', 'textarea', true, null,
                         'Quem fez, quando e onde. Cite os profissionais da equipe.',
                         'Avaliação feita em 10/11/2026 na UBS Centro de Laguna por médica (CRM 12345/SC) e fisioterapeuta (CREFITO 6789-F).',
@@ -137,6 +139,45 @@ class ModelosDeDocumento
                     ."Pedido:\n{pedido}\n\n"
                     ."{local_data}\n\n______________________________\n{nome}",
             ],
+            'relatorio_segurado_pericia' => [
+                'titulo' => 'Relatório do segurado à perícia',
+                'para_que' => 'Entregar ao perito, por escrito, o que você pede, o resumo do quadro, as provas com data e as limitações. O perito lê antes de examinar e o relatório fica no processo.',
+                'quem_assina' => 'O próprio segurado.',
+                'onde_entregar' => 'Na perícia do INSS, junto dos laudos e exames originais. Leve uma cópia e peça para juntar ao processo.',
+                'campos' => [
+                    $nome, $cpf,
+                    self::campo('beneficio', 'Benefício que recebe ou pede', 'texto', true, 'plano.beneficio',
+                        'Diga o benefício e desde quando. O número (NB) está na carta do INSS.',
+                        'Auxílio por incapacidade temporária desde 13/11/2025, quarto afastamento desde dez/2023',
+                        'auxílio'),
+                    self::campo('pedido', 'O que você pede ao perito', 'textarea', true, null,
+                        'Diga a conclusão que você pede, com a lei. Se o perito entender diferente, peça a manutenção do benefício atual.',
+                        'Peço que a perícia avalie se a incapacidade é total e permanente (art. 42 da Lei 8.213/1991) e, sendo o caso, indique a aposentadoria por incapacidade permanente. Se não, peço a manutenção do auxílio.',
+                        'Quero me aposentar.'),
+                    self::campo('quadro', 'Resumo do quadro', 'textarea', true, 'paciente.queixa',
+                        'Diagnósticos com CID, desde quando e o que mudou. Use as palavras dos laudos.',
+                        'Lúpus (M32) com miocardite em dez/2023 e fibrose no coração confirmada por ressonância em jan/2024; fibromialgia (M79.7); hipertensão instável.',
+                        'Tenho várias doenças.'),
+                    self::campo('provas', 'Provas, com data', 'textarea', true, 'paciente.provas',
+                        'Um documento por linha: data, qual é e o que ele mostra. Do mais forte para o mais fraco.',
+                        "jan/2024 · RM do coração · fibrose miocárdica inflamatória\nset/2026 · teste ergométrico · aptidão baixa, 7,12 METs, parou por dor",
+                        'Tenho vários exames.'),
+                    self::campo('tratamentos', 'Tratamentos que faz e fez', 'textarea', true, 'paciente.tratamentos',
+                        'Remédios, fisioterapia, psicologia, exercício: desde quando e o resultado.',
+                        'Duloxetina desde 2024, fisioterapia 2 vezes por semana desde março de 2026, com melhora pequena da dor nas pernas.',
+                        'Faço tratamento.'),
+                    $limitacoes, $cidadeData,
+                ],
+                'anexos' => ['Documento com foto', 'Laudos e exames citados, originais e cópias', 'Receitas recentes', 'Carta de concessão do benefício'],
+                'texto' => "RELATÓRIO DO SEGURADO À PERÍCIA MÉDICA FEDERAL\n\n"
+                    ."Segurado: {nome} · CPF {cpf}\nBenefício: {beneficio}\n\n"
+                    ."1. O que peço\n{pedido}\n\n"
+                    ."2. Resumo do quadro\n{quadro}\n\n"
+                    ."3. Provas\n{provas}\n\n"
+                    ."4. Tratamentos\n{tratamentos}\n\n"
+                    ."5. Limitações no dia a dia\n{limitacoes}\n\n"
+                    ."{local_data}\n\n______________________________\n{nome}",
+            ],
             'roteiro_pericia' => [
                 'titulo' => 'Roteiro para a perícia',
                 'para_que' => 'Organizar o que contar na perícia do INSS. Não é entregue ao perito: é a sua cola, para não esquecer nada.',
@@ -144,7 +185,7 @@ class ModelosDeDocumento
                 'onde_entregar' => 'Leve impresso no dia da perícia, com os laudos e exames originais.',
                 'campos' => [
                     $nome, $limitacoes,
-                    self::campo('tratamentos', 'Tratamentos que faz e fez', 'textarea', true, null,
+                    self::campo('tratamentos', 'Tratamentos que faz e fez', 'textarea', true, 'paciente.tratamentos',
                         'Remédios, fisioterapia, psicologia, exercício: desde quando e o resultado.',
                         'Duloxetina desde 2024, fisioterapia 2 vezes por semana desde março de 2026, com melhora pequena da dor nas pernas.',
                         'Faço tratamento.'),

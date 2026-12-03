@@ -81,6 +81,7 @@
             <directory>./Modules/Medicina/Tests/Unit</directory>
             <directory>./Modules/TerapiaOcupacional/Tests/Feature</directory>
             <directory>./Modules/Juridico/Tests/Feature</directory>
+            <directory>./Modules/Clinica/Tests/Feature</directory>
         </testsuite>
     </testsuites>
     <source>
@@ -105,5 +106,8 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="SCOUT_DRIVER" value="null"/>
+        <!-- ADR 0472: registro do conselho conferido. Produção nasce com a regra LIGADA; os testes
+             antigos dos módulos de profissão rodam sem ela e os testes C3-0x a ligam e a provam. -->
+        <env name="LC_CONSELHO_EXIGE_CONFERENCIA" value="false"/>
     </php>
 </phpunit>

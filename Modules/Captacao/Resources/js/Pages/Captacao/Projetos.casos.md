@@ -7,7 +7,7 @@ por_que: o grupo de fibromialgia ainda sem CNPJ precisa começar o projeto mesmo
 owner: wagner
 last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 2. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoFontesProjetosContratoTest."
-related_us: [US-CAPT-002, US-CAPT-008]
+related_us: [US-CAPT-002, US-CAPT-008, US-CAPT-009]
 ---
 
 # Casos de Uso & Aceite — Captação · Projetos (`/captacao/projetos`)
@@ -30,6 +30,8 @@ related_us: [US-CAPT-002, US-CAPT-008]
 | UC-CAPTP-07 | valor volta como número e negativo é recusado | must | `CaptacaoFontesProjetosContratoTest` |
 | UC-CAPTP-08 | projeto ligado a uma fonte da mesma empresa; filtro por fonte | must | `CaptacaoFontesProjetosContratoTest` |
 | UC-CAPTP-09 | a lista mostra aportes e emendas ligados ao projeto | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTP-10 | chamamento público (MROSC): instrumento obrigatório; outro tipo limpa o termo | must | `CaptacaoGestaoProjetoContratoTest` |
+| UC-CAPTP-11 | progresso e próximo prazo na lista, urgente até 7 dias | must | `CaptacaoGestaoProjetoContratoTest` |
 
 ---
 
@@ -105,11 +107,26 @@ related_us: [US-CAPT-002, US-CAPT-008]
 
 ---
 
+## UC-CAPTP-10 · Chamamento público (MROSC) com instrumento `[T0]` · `must`
+- **Persona:** diretoria inscrevendo a associação num chamamento público da prefeitura (Lei 13.019/2014).
+- **Aceite:** Dado o tipo "Chamamento público (MROSC)" · Quando cadastra sem instrumento, ou com instrumento fora de termo de fomento / termo de colaboração / acordo de cooperação · Então o servidor recusa no campo. Com instrumento e número do termo, grava e a lista devolve os dois. Trocar para outro tipo limpa instrumento e número.
+- **Regressão que defende:** parceria MROSC sem o instrumento que a lei exige; termo pendurado em projeto que não é MROSC.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php`
+- **Status: 🧪**
+
+## UC-CAPTP-11 · Progresso e próximo prazo na lista · `must`
+- **Persona:** quem acompanha vários projetos e precisa saber qual aperta primeiro.
+- **Aceite:** Dado um projeto com etapas e exigências · Quando a lista carrega · Então cada linha traz o progresso (etapas concluídas + exigências atendidas sobre o total; sem nenhuma, vazio) e o próximo prazo (inscrição no edital antes de inscrito, etapa aberta, prestação de contas não entregue), marcado urgente quando faltam 7 dias ou menos, ou já venceu.
+- **Regressão que defende:** prazo de edital perdido por não aparecer na lista.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php`
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Alerta de prestação de contas vencendo ou vencida (ADR 0452 D6) — onda 4.
 - **[BACKLOG]** Mostrar na lista de projetos o total captado contra o aprovado (hoje só na tela `/captacao/aportes`, US-CAPT-003).
 
 ## Trilha do tempo
+- 2026-12-02 · [CC] ADR 0470: chamamento público (MROSC) e gestão do projeto — UC-CAPTP-10..11.
 - 2026-12-01 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 2 da ADR 0452 (US-CAPT-002).
 - 2026-12-02 · [CC] US-CAPT-008: tela ligada às outras da Captação (links e filtros por projeto/fonte).

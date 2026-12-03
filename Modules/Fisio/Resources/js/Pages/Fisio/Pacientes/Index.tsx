@@ -13,6 +13,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Search } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
+import LinkDoPaciente from '@/Components/shared/LinkDoPaciente';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -43,6 +44,8 @@ interface Props {
   profissionais?: Profissional[];
   /** US-FISIO-025: uso do plano grátis; null fora dele. */
   plano_gratis?: { limite: number; ativos: number } | null;
+  /** Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3) liberado para este usuário. */
+  dossie?: boolean;
 }
 
 // Colunas do PT-01 (Lista): a tabela do DS (`shared/DataTable`), não uma `<ul>` montada à mão.
@@ -54,9 +57,9 @@ const COLUNAS: ColumnDef<Paciente, unknown>[] = [
     header: 'Paciente',
     cell: ({ row: { original: p } }) => (
       <>
-        <Link href={`/fisio/pacientes/${p.id}`} className="block font-medium hover:underline">
+        <LinkDoPaciente id={p.id} padrao={`/fisio/pacientes/${p.id}`} className="block font-medium hover:underline">
           {p.nome ?? 'Contato sem nome'}
-        </Link>
+        </LinkDoPaciente>
         <span className="block truncate text-xs text-muted-foreground">{p.main_complaint || 'Sem queixa registrada'}</span>
       </>
     ),
@@ -88,11 +91,23 @@ const COLUNAS: ColumnDef<Paciente, unknown>[] = [
   },
 ];
 
-function Lista({ pacientes, q }: { pacientes: Paciente[]; q: string }) {
+// Coluna do Dossiê do paciente (ADR 0466 lote N3): só quando o LinhaCuidado está liberado.
+const COLUNA_DOSSIE: ColumnDef<Paciente, unknown> = {
+  id: 'dossie',
+  header: 'Dossiê',
+  enableSorting: false,
+  cell: ({ row: { original: p } }) => (
+    <Link href={`/linha-cuidado/pacientes/${p.id}`} className="text-sm font-medium text-primary hover:underline" data-contract="fisio-paciente-dossie">
+      Dossiê
+    </Link>
+  ),
+};
+
+function Lista({ pacientes, q, dossie }: { pacientes: Paciente[]; q: string; dossie: boolean }) {
   return (
     <div data-contract="fisio-pacientes-lista">
       <DataTable<Paciente>
-        columns={COLUNAS}
+        columns={dossie ? [...COLUNAS, COLUNA_DOSSIE] : COLUNAS}
         data={pacientes}
         caption="Pacientes"
         rowKey={(p) => p.id}
@@ -169,7 +184,7 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-export default function PacientesIndex({ filtros, condicoes, pode_editar, pacientes, profissionais, plano_gratis }: Props) {
+export default function PacientesIndex({ filtros, condicoes, pode_editar, pacientes, profissionais, plano_gratis, dossie }: Props) {
   const noLimite = plano_gratis != null && plano_gratis.ativos >= plano_gratis.limite;
   const [q, setQ] = useState(filtros.q);
   // ?novo=1 vem do atalho "Novo paciente" do menu do Fisio (primary do DataController).
@@ -202,7 +217,7 @@ export default function PacientesIndex({ filtros, condicoes, pode_editar, pacien
           <FiltroResponsavel valor={filtros.responsavel} profissionais={profissionais ?? []} onChange={(v) => visitar(filtros.q, v)} />
         </Deferred>
         <Deferred data="pacientes" fallback={<Skeleton className="h-40 w-full" />}>
-          <Lista pacientes={pacientes ?? []} q={filtros.q} />
+          <Lista pacientes={pacientes ?? []} q={filtros.q} dossie={dossie ?? false} />
         </Deferred>
       </div>
       {criando && <NovoPaciente condicoes={condicoes} onClose={() => setCriando(false)} />}

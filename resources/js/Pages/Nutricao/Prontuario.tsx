@@ -10,12 +10,13 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, Pencil, Plus } from 'lucide-react';
+import { ArrowLeft, FileSignature, Pencil, Plus } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import Chart from '@/Components/shared/Chart';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
+import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -76,6 +77,57 @@ function Gaveta({ titulo, descricao, onClose, children }: { titulo: string; desc
         {children}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** Lê o .p7s do assinador como base64 (o servidor confere o CMS com o documento exato). */
+function lerBase64(arquivo: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolve(String(leitor.result).replace(/^data:[^,]*,/, ''));
+    leitor.onerror = () => reject(leitor.error);
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+// Assinatura ICP-Brasil do registro (ADR 0472 · US-LC-018 · Res. CFM 1.821): baixa o documento
+// exato, assina no assinador A1/A3 e envia o .p7s. Alterar o registro depois invalida a assinatura.
+function AssinarRegistro({ plano, registro, onClose }: { plano: PlanoNutricao; registro: RegistroProntuario; onClose: () => void }) {
+  const form = useForm({ assinatura: '' });
+  const url = `/assinaturas/nutricao-registro/${registro.id}`;
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    form.post(url, { ...OPCOES, onSuccess: onClose });
+  };
+  return (
+    <Gaveta
+      titulo="Assinar registro com ICP-Brasil"
+      descricao={`Registro de ${quandoBR(registro.em)} do prontuário de ${plano.paciente}. A assinatura vale para este texto exato; se ele mudar, será preciso assinar uma nova versão.`}
+      onClose={onClose}
+    >
+      <Stack gap={4} className="px-4" asChild>
+        <form onSubmit={enviar}>
+          <Stack gap={1}>
+            <span className="text-sm font-medium">1. Baixe o documento</span>
+            <a className="text-sm text-primary underline" href={`${url}/documento`} download>Baixar o documento a assinar</a>
+          </Stack>
+          <Campo id="nut-p7s" rotulo="2. Envie a assinatura (.p7s) do seu assinador A1/A3" erro={form.errors.assinatura}>
+            <Input
+              id="nut-p7s"
+              type="file"
+              accept=".p7s,.txt,application/pkcs7-signature"
+              onChange={(e) => {
+                const arquivo = e.target.files?.[0];
+                if (arquivo) void lerBase64(arquivo).then((b64) => form.setData('assinatura', b64));
+              }}
+            />
+          </Campo>
+          <Inline justify="end">
+            <Button type="submit" disabled={form.processing || form.data.assinatura === ''}>Assinar</Button>
+          </Inline>
+        </form>
+      </Stack>
+    </Gaveta>
   );
 }
 
@@ -168,6 +220,7 @@ function Cabecalho({ titulo, id, children }: { titulo: string; id: string; child
 export default function Prontuario({ plano, perfil, tipos, registros, medidas }: Props) {
   const [aberto, setAberto] = useState<'registro' | 'medida' | null>(null);
   const [retifica, setRetifica] = useState<RegistroProntuario | null>(null);
+  const [assinando, setAssinando] = useState<RegistroProntuario | null>(null);
   const [filtro, setFiltro] = useState<string>('todos');
   const ultima = medidas.length > 0 ? medidas[medidas.length - 1] ?? null : null;
   const rotulo = (tipo: string) => tipos.find((t) => t.tipo === tipo)?.rotulo ?? tipo;
@@ -181,6 +234,19 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
     setAberto(null);
     setRetifica(null);
   };
+
+  // Etapas do acompanhamento nutricional (perfil `nutricao` do protótipo saude/Dossie.dc.html), derivadas só
+  // das partes do prontuário e das medidas que a tela já recebe; o diário do app ainda não chega aqui.
+  const tem = (tipo: string) => registros.some((r) => r.tipo === tipo);
+  const passos = [
+    { titulo: 'Anamnese', feito: tem('anamnese') },
+    { titulo: 'Antropometria', feito: medidas.length > 0 },
+    { titulo: 'Diagnóstico nutricional', feito: tem('diagnostico') },
+    { titulo: 'Conduta', feito: tem('conduta') },
+    { titulo: 'Evolução', feito: tem('evolucao') },
+  ];
+  const proxima = passos.findIndex((p) => !p.feito);
+  const etapas = passos.map((p, i): EtapaDossie => ({ titulo: p.titulo, estado: p.feito ? 'feito' : i === proxima ? 'agora' : 'depois' }));
 
   return (
     <div data-screen-label="Prontuário nutricional">
@@ -207,6 +273,16 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
             <KpiCard label="Cintura (cm)" value={decimal1(ultima?.cintura_cm)} icon="ruler" />
             <KpiCard label="Registros" value={registros.length} icon="file-text" />
           </KpiGrid>
+
+          <DossieFaixa titulo="Lado a lado:">
+            antropometria, diagnóstico, conduta e evolução do paciente, sem apagar nada: corrigir é retificar. Só os nutricionistas da equipe leem.
+          </DossieFaixa>
+
+          <DossieTrilha
+            titulo="Acompanhamento nutricional"
+            meta={proxima === -1 ? 'todas as etapas feitas' : `etapa ${proxima + 1} de ${etapas.length} · próximo passo: ${etapas[proxima]?.titulo.toLowerCase() ?? ''}`}
+            etapas={etapas}
+          />
 
           <Stack gap={3} className={CARTAO} data-contract="nut-antropometria" aria-labelledby="nut-antro-titulo" asChild>
             <section>
@@ -277,14 +353,23 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
                             <Inline gap={2} align="center" wrap>
                               <Badge variant={VARIANTE_TIPO[r.tipo] ?? 'neutral'}>{rotulo(r.tipo)}</Badge>
                               {r.retifica_id !== null && <Badge variant="warning">retificação</Badge>}
+                              {r.assinatura.situacao === 'valida' && <Badge variant="success">assinado ICP-Brasil · v{r.assinatura.versao}</Badge>}
+                              {r.assinatura.situacao === 'invalidada' && <Badge variant="danger">assinatura invalidada · assine nova versão</Badge>}
                               <span className="text-xs text-muted-foreground">
                                 {r.autor} · <span className="font-mono tabular-nums">{r.crn}</span> · {quandoBR(r.em)}
                               </span>
                             </Inline>
                             {perfil.pode_escrever && (
-                              <Button size="sm" variant="ghost" onClick={() => { setRetifica(r); setAberto('registro'); }}>
-                                <Pencil className="size-4" aria-hidden="true" /> Retificar
-                              </Button>
+                              <Inline gap={1}>
+                                {r.meu && r.assinatura.situacao !== 'valida' && (
+                                  <Button size="sm" variant="ghost" onClick={() => setAssinando(r)}>
+                                    <FileSignature className="size-4" aria-hidden="true" /> Assinar
+                                  </Button>
+                                )}
+                                <Button size="sm" variant="ghost" onClick={() => { setRetifica(r); setAberto('registro'); }}>
+                                  <Pencil className="size-4" aria-hidden="true" /> Retificar
+                                </Button>
+                              </Inline>
                             )}
                           </Inline>
                           {r.retifica_id !== null && (
@@ -323,9 +408,20 @@ export default function Prontuario({ plano, perfil, tipos, registros, medidas }:
               </p>
             </section>
           </Stack>
+          <DossieCartao
+            id="nut-regras"
+            titulo="O que este dossiê guarda"
+            meta="regras"
+            linhas={[
+              { titulo: 'Prontuário', sub: 'Anamnese, diagnóstico, conduta e evolução; corrigir cria uma retificação', selo: 'CFN 594/2017', variante: 'neutral' },
+              { titulo: 'Antropometria', sub: 'Peso, altura e cintura por data; o IMC é calculado', selo: `${medidas.length} ${medidas.length === 1 ? 'medida' : 'medidas'}`, variante: 'neutral' },
+              { titulo: 'Assinatura', sub: 'Cada registro leva o CRN de quem escreveu', selo: 'CRN', variante: 'success' },
+            ]}
+          />
         </Stack>
       </Grid>
       {aberto === 'registro' && <NovoRegistro plano={plano} tipos={tipos} retifica={retifica} onClose={fechar} />}
+      {assinando && <AssinarRegistro plano={plano} registro={assinando} onClose={() => setAssinando(null)} />}
       {aberto === 'medida' && <NovaMedida plano={plano} ultima={ultima} onClose={fechar} />}
     </div>
   );

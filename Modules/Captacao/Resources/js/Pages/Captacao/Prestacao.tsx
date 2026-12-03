@@ -14,7 +14,8 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { FileText, Plus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import { PageHeader } from '@/Components/PageHeader';
+import CaptacaoHeader from './_components/CaptacaoHeader';
+import { trilhaCaptacao } from './_components/trilhaCaptacao';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { FormGrid, FormSection } from '@/Components/ui/form-section';
@@ -494,7 +495,8 @@ export default function Prestacao({ filtros, pode_editar, projetos, alertas, pre
   return (
     <div data-screen-label="Captação · Prestação de contas">
       <div data-contract="cabecalho">
-        <PageHeader
+        <CaptacaoHeader
+          active="prestacao"
           title="Prestação de contas"
           subtitle="Plano de trabalho, despesas com nota e comprovante, resultado das metas e os relatórios do MROSC"
           actions={id ? (
@@ -600,4 +602,4 @@ export default function Prestacao({ filtros, pode_editar, projetos, alertas, pre
   );
 }
 
-Prestacao.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+Prestacao.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaCaptacao('Prestação de contas')}>{page}</AppShellV2>;

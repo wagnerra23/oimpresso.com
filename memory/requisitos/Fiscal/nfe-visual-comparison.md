@@ -248,3 +248,37 @@ Mesma sonda (computed style) nos dois lados: protótipo `prototipo-ui/cowork/Wag
 com fundo `oklch(0.945 0.045 295)` e sem contorno; cursor = `.fx-row-focus` com contorno sólido de 2px no `<tr>`
 e células sem fundo; ícone da busca = `lucide-search`. A caixa "Todos os tipos" ainda mede 2233px: a correção
 dela (#11768) não estava mergeada no momento da conferência.
+
+## Medição 2026-12-02 — tema escuro (as 7 abas)
+
+Produção em dark (`.dark` + `data-theme` no `html` e no `.cockpit`), cada aba aberta de verdade e lida duas vezes
+(só vale leitura estável: em iframe invisível a transição de cor não termina e a leitura sai errada).
+
+- **Superfície clara no escuro:** zero nas 7 abas (Notas fiscais, NF-e · NFC-e, NFS-e, Eventos, Manifesto DF-e,
+  Certificado, SPED e livros). Controle positivo: um bloco branco injetado na tela foi acusado.
+- **Chip de filtro ativo:** no escuro ficava com o MESMO fundo do inativo (`oklab(0.34 … / 0.3)`), só o texto roxo
+  marcava a seleção — a variante `outline` do Button escreve `dark:bg-input/30` e `dark:border-input`. O protótipo
+  pinta o ativo com `--accent-soft` nos dois temas. **Corrigido** em `_lib/chip-filtro.ts` com variantes `dark:`;
+  conferido com `tailwind-merge` que as classes de escuro do `outline` saem do chip ativo.
+- **Protótipo no escuro: não medido.** O navegador do painel ficou oculto e o Chrome não alcança o servidor local;
+  a comparação desta rodada é contra a regra do protótipo (`fiscal-page.css`), não contra o render dele.
+
+## Medição 2026-12-02 — protótipo no escuro (painel visível) × produção
+
+Agora com o protótipo renderizado no escuro, a mesma sonda nos dois lados mostrou que o roxo do Fiscal
+**não clareava no escuro** (`--fis` ficava em `0.55`), enquanto o protótipo e o resto do sistema
+(`--cw-accent` dark, [W] 2026-11-23) usam `0.70` com tinta escura por cima. E a barra de ações em lote
+divergia nos dois temas.
+
+| Escuro | Protótipo | Produção antes | Depois (injetado na produção, leitura estável) |
+|---|---|---|---|
+| Botão "Emitir" | fundo `0.70` · texto `0.14 0.02 295` | fundo `0.55` · texto branco | fundo `0.70` · texto `0.14 0.02 295` |
+| Sublinhado da aba ativa | `0.70` | `0.55` | `0.70` |
+| Texto do chip ativo | `0.70` | `0.55` | `0.70` |
+| Barra de lote | fundo roxo suave `0.33 0.09 295`, texto `0.94` | fundo `0.94` com texto **branco** (ilegível) | fundo `0.32 0.06 295`, texto `0.94` |
+
+No claro, a barra de lote também passa à forma do protótipo (`.fx-bulk`): fundo `--fis-soft`, borda roxa a 35%,
+texto normal — antes era barra escura com texto branco.
+
+Diferença que fica, declarada: o fundo suave usa `0.32 0.06 295` (o `--cw-accent-soft` do sistema) contra
+`0.33 0.09 295` do protótipo. Igualar esse token é mudança do sistema inteiro, não do Fiscal.

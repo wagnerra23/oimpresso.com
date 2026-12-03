@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>VivaFibro — pedido do advogado</title>
+<script src="../../../../design-system/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B3FC4}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAF9FC; color: #1E1B2E; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <div style="padding: 20px 20px 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #E6E2EF; background: #FFFFFF">
+    <a href="Paciente.dc.html" aria-label="Voltar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: #1E1B2E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #6B6680">VivaFibro</span><span style="font-size: 18px; font-weight: 700">Pedido do seu advogado</span></div>
+  </div>
+  <div style="flex-grow: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 14px; padding: 14px">
+      <span style="width: 40px; height: 40px; border-radius: 12px; background: #EDE8FA; color: #5B3FC4; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">EE</span>
+      <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Escritório Exemplo</span><span style="font-size: 13px; color: #6B6680">Dra. Helena M. · você escolheu este escritório em 28/11</span></div>
+    </div>
+    <div style="font-size: 14px; line-height: 1.55; color: #4A4560">Para a perícia de <b style="color: #1E1B2E">14/01</b>, seu advogado pediu mais duas coisas. Você decide o que enviar.</div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 700">14 dias de diário sobre o trabalho</span><span style="font-size: 12px; font-weight: 600; color: #5B3FC4; background: #EDE8FA; border-radius: 999px; padding: 3px 9px">até 13/12</span></div>
+      <span style="font-size: 13.5px; line-height: 1.5; color: #4A4560">Conte o que a dor atrapalhou no trabalho: tempo sentada, pausas, tarefas que precisou deixar.</span>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: 13px"><span>{{ dias }} de 14 dias</span><span style="color: #6B6680">faltam {{ faltam }}</span></div>
+        <div style="height: 8px; border-radius: 999px; background: #EDE8FA; overflow: hidden"><div style="height: 100%; width: {{ pct }}%; background: #5B3FC4; border-radius: 999px"></div></div></div>
+      <button type="button" onClick="{{ registrar }}" style="height: 48px; border: 0; border-radius: 12px; background: #5B3FC4; color: #FFFFFF; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">{{ botao }}</button>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 700">Relatório da fisioterapia</span><span style="font-size: 12px; font-weight: 600; color: #8A5A00; background: #FBF0DA; border-radius: 999px; padding: 3px 9px">opcional</span></div>
+      <span style="font-size: 13.5px; line-height: 1.5; color: #4A4560">Peça à sua fisioterapeuta um relatório sobre o que você consegue ou não fazer. Depois, envie a foto ou o PDF aqui.</span>
+      <button type="button" style="height: 46px; border: 1px solid #CFC9DD; border-radius: 12px; background: #FFFFFF; color: #1E1B2E; font-size: 15px; font-weight: 500; font-family: inherit; cursor: pointer">Enviar documento</button>
+    </div>
+
+    <div style="font-size: 12px; line-height: 1.5; color: #4A4560; background: #F1EEF8; border-radius: 12px; padding: 12px 14px">Só vai para o escritório o que você enviar neste pedido. Você pode cancelar o compartilhamento quando quiser, em Privacidade.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dias: 6, hoje: false }; }
+  renderVals() {
+    const dias = this.state.dias;
+    return {
+      dias, faltam: 14 - dias, pct: Math.round(dias / 14 * 100),
+      botao: this.state.hoje ? 'Registro de hoje enviado' : 'Registrar o dia de hoje',
+      registrar: () => { if (!this.state.hoje) this.setState({ dias: dias + 1, hoje: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

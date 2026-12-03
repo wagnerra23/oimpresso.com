@@ -28,12 +28,18 @@ import { Skeleton } from '@/Components/ui/skeleton';
 
 type Situacao = 'pending' | 'triaged' | 'closed';
 
+const TIPO_ROTULO: Record<string, string> = { problema: 'Problema', sugestao: 'Sugestão', elogio: 'Elogio' };
+
 interface Sinal {
   id: number;
   quando: string | null;
   autor: string | null;
   texto: string;
   onde: string | null;
+  /** `data-screen-label` da tela, enviado pelo botão "Reclamar ou sugerir" (UC-VOZ-14). */
+  tela?: string | null;
+  /** problema | sugestao | elogio — nulo nos relatos anteriores ao botão. */
+  tipo?: string | null;
   severidade: number | null;
   status: Situacao;
   us: string | null;
@@ -109,14 +115,31 @@ export default function VozDoClienteCaixa({ filtro, limiar_alta, contagem, sinai
       meta: { width: 140 },
       cell: ({ row }) => row.original.autor || <span className="text-muted-foreground">—</span>,
     },
-    { id: 'disse', header: 'O que disse', meta: { width: 320 }, cell: ({ row }) => row.original.texto },
+    {
+      id: 'disse',
+      header: 'O que disse',
+      meta: { width: 320 },
+      cell: ({ row }) => (
+        <span>
+          {row.original.tipo && row.original.tipo !== 'problema' && (
+            <Badge variant="outline" className="mr-2">{TIPO_ROTULO[row.original.tipo] ?? row.original.tipo}</Badge>
+          )}
+          {row.original.texto}
+        </span>
+      ),
+    },
     {
       id: 'onde',
       header: 'Onde',
       meta: { width: 180 },
       cell: ({ row }) =>
-        row.original.onde ? (
-          <code className="break-all text-xs text-muted-foreground">{row.original.onde}</code>
+        row.original.onde || row.original.tela ? (
+          <Stack gap={0} asChild>
+            <span>
+              {row.original.tela && <span className="text-xs font-medium">{row.original.tela}</span>}
+              {row.original.onde && <code className="break-all text-xs text-muted-foreground">{row.original.onde}</code>}
+            </span>
+          </Stack>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),

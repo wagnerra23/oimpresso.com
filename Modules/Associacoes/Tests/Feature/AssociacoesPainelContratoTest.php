@@ -20,7 +20,7 @@ use Modules\Associacoes\Services\ProntidaoDaRede;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Painel da rede (ADR 0451 onda 5 · US-ASSOC-004) — contrato em
+ * Painel da associação e da plataforma (ADR 0451 onda 5 · US-ASSOC-004 · ADR 0469) — contrato em
  * resources/js/Pages/Associacoes/Painel.casos.md.
  *
  * Tenant 98 contra 99 (ADR 0358). A base do CT 100 persiste entre runs, então os asserts da
@@ -98,11 +98,11 @@ function assocPainelLer(User $user): array
     return (array) data_get($r->json(), 'props');
 }
 
-it('UC-PAINEL-01 · a diretoria vê a rede da empresa dela e nada da outra empresa', function () {
-    $diretoria = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE], $this->seededTenant());
+it('UC-PAINEL-01 · a equipe da associação vê os números da empresa dela e nada da outra empresa', function () {
+    $diretoria = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededTenant());
     $a = assocPainelAssociacao($this->b98, 'Associação Painel A', 'Cidade Painel A');
     assocPainelAssociadas($a, $diretoria->id, 2);
-    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE], $this->seededSupportClientTenant());
+    $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededSupportClientTenant());
     $x = assocPainelAssociacao($this->b99, 'Associação Painel Outra Empresa', 'Cidade Outra Empresa');
     assocPainelAssociadas($x, $u99->id, 3);
 
@@ -116,8 +116,9 @@ it('UC-PAINEL-01 · a diretoria vê a rede da empresa dela e nada da outra empre
     expect($linhas->has($x->id))->toBeFalse();
     expect(collect($props['pendencias'] ?? [])->pluck('associacao_id')->all())->not->toContain($x->id);
     expect((int) data_get($props, 'kpis.associadasAtivas'))->toBeGreaterThanOrEqual(2);
-    // Nenhum dado pessoal: as linhas só carregam id, nome, cidade e total.
-    expect(array_keys($linhas[$a->id]))->toBe(['id', 'nome', 'cidade', 'ativas']);
+    // Nenhum dado pessoal: as linhas só carregam id, nome, cidade, plano, vínculo, totais e módulos (ADR 0469).
+    expect(array_keys($linhas[$a->id]))->toBe(['id', 'nome', 'cidade', 'plano', 'vinculada', 'ativas', 'planosAtivos', 'modulos', 'pendencias']);
+    expect($props)->not->toHaveKey('associadasVisiveis');
 });
 
 it('UC-PAINEL-02 · o representante vê só os números da associação dele', function () {
@@ -252,8 +253,11 @@ it('UC-PAINEL-00 · a tela tem entrada no menu "Associações", com a mesma regr
     $metodo = substr($codigo, (int) strpos($codigo, 'function modifyAdminMenu'));
 
     expect($metodo)->toContain('Menu::modify')
-        ->and($metodo)->toContain("dropdown('Associações'")
-        ->and($metodo)->toContain("url('/associacoes')")
+        // ADR 0470 D6: um link "Associação" com as abas em `ghosts`; o Painel é a aba /associacoes.
+        ->and($metodo)->toContain("'Associação'")
+        ->and($metodo)->toContain("'href' => '/associacoes',")
+        ->and($metodo)->toContain("'href' => '/associacoes/plataforma',")
         ->and($metodo)->toContain('AssociacoesAcesso::class)->liberado(');
-    expect(route('associacoes.painel', [], false))->toBe('/associacoes');
+    expect(route('associacoes.painel', [], false))->toBe('/associacoes')
+        ->and(route('associacoes.plataforma', [], false))->toBe('/associacoes/plataforma');
 });

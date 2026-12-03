@@ -33,7 +33,9 @@ class FolhaProgramaController extends Controller
         $biz = (int) $request->session()->get('user.business_id');
         $programa = Program::query()->where('business_id', $biz)->findOrFail($id);
 
-        $dados = $this->folha->montar($programa, $biz);
+        // Folha de acompanhamento anexa (US-FISIO-089): `?semanas=0..4` (padrão 2; 0 = sem a folha).
+        $semanas = $request->validate(['semanas' => ['nullable', 'integer', 'between:0,4']])['semanas'] ?? 2;
+        $dados = $this->folha->montar($programa, $biz, (int) $semanas * 7);
 
         $pdf = $this->impresso->gerar('fisio::pdf.folha-programa', $dados);
 

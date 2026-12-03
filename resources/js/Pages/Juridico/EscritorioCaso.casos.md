@@ -1,0 +1,41 @@
+---
+id: pages-juridico-escritoriocaso-casos
+casos: Jurídico · /juridico/escritorio/casos/{id}
+irmaos: EscritorioCaso.charter.md (lei) · EscritorioCaso.tsx (tela)
+tecnica: Caso de uso = narrativa do advogado do escritório + critério de aceite verificável (Dado/Quando/Então)
+por_que: caso do escritório aparecendo para outra empresa, ou o modo associação mudando de comportamento, quebra sigilo profissional e LGPD.
+owner: wagner
+last_run: "2026-12-02"
+last_run_ci: "pendente — lane do Juridico (MySQL) do PR do lote J2"
+related_us: [US-JURIDICO-013, US-JURIDICO-014]
+---
+
+# Casos de Uso & Aceite — Jurídico · /juridico/escritorio/casos/{id}
+
+> **Âncora:** ADR 0468, SPEC US-JURIDICO-013/014, Lei 8.906/94 art. 1º II. Os UCs não derivam do `.tsx`.
+>
+> **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
+
+## UC-ESCAS-00 · O caso abre com as seis abas · `must`
+- **Aceite:** Dado o caso do escritório na 98 · Quando o advogado abre `/juridico/escritorio/casos/{id}` · Então vê o cliente, o benefício e as abas Visão geral, Provas, Matriz, Lacunas, Linha do tempo e Dossiê; `?aba=matriz` abre a Matriz e aba desconhecida cai na Visão geral.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-00`.
+- **Status: 🧪**
+
+## UC-ESCAS-01 · Outra empresa ou caso da associação → 404 · `must`
+- **Aceite:** Dado o caso do escritório na 99 e um caso da associação na 98 · Quando o advogado da 98 tenta abrir cada um · Então 404 nos dois.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-01`.
+- **Status: 🧪**
+
+## UC-ESCAS-02 · Caso do escritório não mistura com o da associação · `must`
+- **Aceite:** Dado um caso do escritório sem cliente, ou com autorização da associação · Quando é gravado · Então recusa; e o caso da associação sem autorização, plano ou paciente também recusa.
+- **Teste:** `JuridicoEscritorioContratoTest` — `UC-ESCAS-02`.
+- **Status: 🧪**
+
+---
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Conteúdo das abas, uma por onda do lote J2 (US-JURIDICO-015 a 019).
+
+## Trilha do tempo
+- 2026-12-02 · [CC] criado com a US-JURIDICO-013 (fundação do lote J2, ADR 0468). Refs: UI-0013 · ADR 0264 G-1/G-2.

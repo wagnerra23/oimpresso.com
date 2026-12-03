@@ -5,13 +5,16 @@ migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
   - "Prontuário de TO (perfil ocupacional, diagnóstico e prognóstico terapêutico-ocupacional) — ProntuarioController"
   - "Instrumentos funcionais: WHODAS 2.0 (12 e 36 itens), Barthel, Lawton"
-  - "Diário de pacing"
+  - "Diário de pacing (app do paciente) — PortalPacienteController"
+  - "TelessaudePacingController — lado da TO do termo de telessaúde e da cota de pacing (US-TO-004/005)"
+  - "Termo de telessaúde da Res. COFFITO 619/2025"
   - "Mapeamento CIF para a seção funcional do laudo"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"
+  - "TelessaudePacingController — termo de telessaúde (Res. COFFITO 619/2025) e diário de pacing no app (US-TO-004/005 · ADR 0461)"
 not_contains:
   - "IFBr-M oficial e cálculo da deficiência (só subsídio à equipe) → ServicoSocial"
   - "COPM e MIF copiadas sem licença"
-  - "App do paciente → Modules/Fisio"
+  - "App do paciente (portal, PIN, consentimento, WhatsApp) → Modules/Fisio; a TO só põe o cartão e a tela dela"
   - "Laudo conjunto → ServicoSocial (a seção funcional é lida pelo Model deste módulo)"
 depends_on:
   - "LinhaCuidado"
@@ -35,7 +38,8 @@ sua documentação.
 
 - Prontuário de TO (perfil ocupacional, diagnóstico e prognóstico terapêutico-ocupacional) — ProntuarioController
 - Instrumentos funcionais: WHODAS 2.0 (12 e 36 itens), Barthel, Lawton
-- Diário de pacing
+- Diário de pacing (app do paciente) — PortalPacienteController, TelessaudePacingController
+- Termo de telessaúde da Res. COFFITO 619/2025
 - Mapeamento CIF para a seção funcional do laudo
 - Instalação 1-clique, pacote e menu — InstallController, DataController
 
@@ -43,7 +47,7 @@ sua documentação.
 
 - IFBr-M oficial e cálculo da deficiência (só subsídio à equipe) → ServicoSocial
 - COPM e MIF copiadas sem licença
-- App do paciente → Modules/Fisio
+- App do paciente (portal, PIN, consentimento, WhatsApp) → Modules/Fisio; a TO só põe o cartão e a tela dela
 - Laudo conjunto → ServicoSocial (a seção funcional é lida pelo Model deste módulo)
 
 ## Fronteira
@@ -62,6 +66,10 @@ Só estes, e só para ler (nenhuma escrita em tabela alheia):
 | LinhaCuidado | `Modules\LinhaCuidado\Entities\Membro` | quem é terapeuta ocupacional ativo na equipe e o CREFITO dele (registro e UF) |
 | LinhaCuidado | `Modules\LinhaCuidado\Services\LinhaCuidadoAcesso::pacoteAtivo` | o TerapiaOcupacional só abre com o pacote do LinhaCuidado ativo |
 | LinhaCuidado | `Modules\LinhaCuidado\Services\PacientesDaLinha` | nome do paciente (o LinhaCuidado lê pelo Model do Fisio, dono do cadastro) |
+| Fisio | `Modules\Fisio\Contracts\CartaoDoPortal` (implementado por `CartaoDiarioDePacing`, registrado em `fisio.portal_extensoes`) | o cartão do diário no app do paciente (US-TO-004) |
+| Fisio | `Modules\Fisio\Services\PortalTokenService`, `SessaoDoPortal`, `Consentimentos` e `Modules\Fisio\Entities\Patient` | os mesmos portões do app (token, PIN, consentimento de teleatendimento) e o paciente do link |
+| Fisio | `Modules\Fisio\Services\Whatsapp\EnvioWhatsappFisio` | dia da clínica e as regras de WhatsApp do app (canal, autorização, telefone, ritmo de envio) para o aviso de pico seguido de queda |
+| Whatsapp | `Modules\Whatsapp\Jobs\SendWhatsappMessageJob` | enfileirar o aviso ao paciente (o mesmo job que o Fisio usa) |
 
 As tabelas `to_*` guardam `plano_id` e `paciente_id` sem FK para `lc_planos` nem para o paciente (ADR 0461 D5).
 

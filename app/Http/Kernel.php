@@ -52,6 +52,9 @@ class Kernel extends HttpKernel
             // ligado pela thread cliente/04 (D1/D3 [W]) para aposentar o dual-render da lista
             // /contacts → /cliente. Só a lista: o ramo do Show foi retirado do middleware.
             \App\Http\Middleware\RedirectLegacyContacts::class,
+            // ADR 0475 (U1-01): empresa num espaço (ex.: associação) não abre Vendas, Fiscal, Estoque
+            // nem Produção pelo endereço; /home leva ao início do espaço. Regra em config/espacos.php.
+            \App\Http\Middleware\RespeitaEspacoDaEmpresa::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             // Gate L2 (estados isolados do VRT): le a flag `_visreg_state` (gravada pela
             // rota env-guarded /_visreg-state) e forca dark/loading EM MEMORIA. No-op em

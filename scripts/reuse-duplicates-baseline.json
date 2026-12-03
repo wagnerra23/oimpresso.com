@@ -1,7 +1,7 @@
 {
-  "measured_against_sha": "093c7756b5",
+  "measured_against_sha": "b7a6896e6e",
   "generated_by": "reuse-index.mjs --write-baseline",
-  "count": 21,
+  "count": 23,
   "keys": [
     "component:Avatar",
     "component:Caixa",
@@ -9,6 +9,7 @@
     "component:ConfiguracoesIndex",
     "component:Dashboard",
     "component:DashboardIndex",
+    "component:Dossie",
     "component:Field",
     "component:KpiCard",
     "component:Login",
@@ -18,6 +19,7 @@
     "component:StatusBadge",
     "util:LS",
     "util:MOCK_NODES",
+    "util:ORIGENS",
     "util:brl",
     "util:cn",
     "util:dataBR",

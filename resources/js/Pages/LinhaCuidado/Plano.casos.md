@@ -5,7 +5,7 @@ irmaos: Plano.charter.md (lei) · Plano.tsx (tela)
 tecnica: Caso de uso = narrativa da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: profissional fora da equipe abrindo o caso é quebra de sigilo; conselho digitado à mão desliga o papel do registro profissional; meta sem dono não é cobrada por ninguém; apagar quem saiu da equipe perde a trilha do caso.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoEquipeMetasContratoTest."
 related_us: [US-LC-002, US-LC-004]
 ---

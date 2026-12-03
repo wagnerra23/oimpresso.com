@@ -28,7 +28,14 @@ class Consentimentos
 
     public const WHATSAPP = 'whatsapp';
 
-    public const VISIVEL_REDE = 'visivel_rede';
+    /*
+     * `visivel_rede` ("aparecer para a diretoria da rede") saiu da lista na ADR 0469: não existe
+     * mais rede. Os aceites já gravados ficam na tabela (append-only, são prova), mas a finalidade
+     * não é mais pedida, não aparece no portal e não tem efeito em consulta nenhuma.
+     */
+
+    /** Dossiê do paciente em duas camadas (US-ASSOC-020): CID, dor e laudo só com este aceite. */
+    public const DOSSIE_SAUDE = 'dossie_saude';
 
     /** @return list<string> */
     public function finalidades(): array
@@ -112,6 +119,18 @@ class Consentimentos
             ]);
 
         return ['consentimento' => $novo, 'criado' => true];
+    }
+
+    /** Data (Y-m-d) do aceite vigente da finalidade; null sem aceite. */
+    public function concedidoEm(Associada $associada, string $finalidade): ?string
+    {
+        $versao = $this->versaoVigente($finalidade);
+        if ($versao === null) {
+            return null;
+        }
+        $c = $this->ativos($associada, $finalidade)->where('versao', $versao)->orderByDesc('concedido_em')->first();
+
+        return $c?->concedido_em !== null ? substr((string) $c->concedido_em, 0, 10) : null;
     }
 
     /** Revoga todo aceite ativo da finalidade (qualquer versão). Devolve quantos revogou. */

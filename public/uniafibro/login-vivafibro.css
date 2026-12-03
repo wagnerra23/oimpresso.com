@@ -1,0 +1,53 @@
+/* Entrada VivaFibro (US-ASSOC-017 · [W] 2026-12-02) — idêntico à prévia aprovada, escopado em .vfl. */
+@font-face{font-family:'Plus Jakarta Sans';src:url('/uniafibro/fontes/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');font-weight:200 800;font-display:swap}
+.vfl{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#1B1530;background:#fff}
+.vfl *{box-sizing:border-box}
+.vfl-arte{position:relative;overflow:hidden;background:linear-gradient(155deg,#2D2450 0%,#42307D 58%,#5B3FA6 100%);color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between}
+.vfl-arte::before{content:'';position:absolute;width:560px;height:560px;right:-240px;bottom:-300px;border-radius:50%;border:56px solid rgba(185,169,242,.12)}
+.vfl-arte::after{content:'';position:absolute;width:300px;height:300px;left:-110px;bottom:-120px;border-radius:50%;background:radial-gradient(circle,rgba(61,214,181,.28),rgba(61,214,181,0) 70%)}
+.vfl-logo{position:relative;height:40px;width:auto;display:block;align-self:flex-start}
+.vfl-msg{position:relative;max-width:500px}
+.vfl-msg h2{margin:0 0 16px;font-size:2.375rem;line-height:1.15;font-weight:700;letter-spacing:-.025em}
+.vfl-msg p{margin:0;font-size:1.125rem;line-height:1.6;color:#E4DFF0}
+.vfl-lista{position:relative;list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
+.vfl-lista li{display:flex;gap:12px;align-items:flex-start;font-size:1rem;line-height:1.5;color:#F3F0FA}
+.vfl-lista i{flex:none;width:22px;height:22px;border-radius:50%;background:rgba(61,214,181,.18);display:grid;place-items:center;margin-top:1px}
+.vfl-lista i::after{content:'';width:8px;height:8px;border-radius:50%;background:#3DD6B5}
+.vfl-rodape{position:relative;font-size:.875rem;color:#C9BFEA}
+.vfl-form{display:flex;align-items:center;justify-content:center;padding:48px 24px;background:#F7F5FB}
+.vfl-caixa{width:100%;max-width:400px}
+.vfl-topo{display:none}
+.vfl-caixa h1{margin:0;font-size:1.875rem;font-weight:700;letter-spacing:-.02em;color:#1B1530}
+.vfl-sub{margin:8px 0 32px;font-size:1rem;color:#5A536E}
+.vfl-campo{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.vfl-campo label{font-size:.9375rem;font-weight:600;color:#1B1530}
+.vfl-input{position:relative}
+.vfl-input input{width:100%;height:52px;border-radius:12px;border:1.5px solid #D9D2EA;background:#fff;padding:0 16px;font:inherit;font-size:1rem;color:#1B1530;outline:none;transition:border-color .15s,box-shadow .15s}
+.vfl-input input:focus{border-color:#42307D;box-shadow:0 0 0 4px rgba(66,48,125,.14)}
+.vfl-input input[aria-invalid=true]{border-color:#C2410C}
+.vfl-olho{position:absolute;right:6px;top:6px;height:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#42307D;font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
+.vfl-olho:hover{background:#EEEAF7}
+.vfl-erro{margin:0;font-size:.875rem;color:#C2410C}
+.vfl-alerta{margin:0 0 20px;padding:12px 14px;border-radius:12px;background:#FFF1EA;border:1px solid #F5C8AE;color:#9A3412;font-size:.9375rem}
+.vfl-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 28px}
+.vfl-lembrar{display:flex;align-items:center;gap:10px;font-size:.9375rem;color:#1B1530;cursor:pointer}
+.vfl-lembrar .vfl-check{width:18px;height:18px;border-radius:5px;border:1.5px solid #B9B2CC;background:#fff;margin:0}
+.vfl-lembrar .vfl-check[data-state=checked]{background:#42307D;border-color:#42307D;color:#fff}
+.vfl-lembrar .vfl-check:focus-visible{outline:2px solid #42307D;outline-offset:2px}
+.vfl-link{font-size:.9375rem;font-weight:600;color:#42307D;text-decoration:none}
+.vfl-link:hover{text-decoration:underline}
+.vfl-botao{width:100%;height:56px;border:0;border-radius:14px;background:#42307D;color:#fff;font:inherit;font-size:1.0625rem;font-weight:700;cursor:pointer;transition:background .15s,transform .05s}
+.vfl-botao:hover{background:#372868}
+.vfl-botao:active{transform:translateY(1px)}
+.vfl-botao:disabled{opacity:.7;cursor:progress}
+.vfl-ajuda{margin:28px 0 0;padding-top:24px;border-top:1px solid #E4DFF0;font-size:.9375rem;color:#5A536E;text-align:center}
+.vfl-ajuda a{color:#0E7C6A;font-weight:600;text-decoration:none}
+.vfl-ajuda a:hover{text-decoration:underline}
+@media (max-width:900px){
+  .vfl{grid-template-columns:1fr}
+  .vfl-arte{display:none}
+  .vfl-form{align-items:flex-start;padding:28px 20px 40px}
+  .vfl-topo{display:flex;align-items:center;justify-content:space-between;margin:0 0 36px}
+  .vfl-topo img{height:34px}
+  .vfl-topo a{font-size:.9375rem;font-weight:600;color:#42307D;text-decoration:none}
+}

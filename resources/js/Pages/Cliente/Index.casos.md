@@ -309,6 +309,54 @@ last_run: "2026-12-02"
 - **Teste:** `tests/js/cliente-endereco-principal-cartao.test.tsx` (Vitest, job Frontend) — `UC-CIDX-29 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-30 · Aba Identificação no desenho do protótipo, com Inscrição municipal `[should]`
+- **Persona:** quem cadastra ou confere a identificação do cliente na gaveta (balcão, financeiro).
+- **Como usa:** aba Identificação da gaveta do cliente.
+- **Aceite:** Dado a aba aberta · Então o seletor mostra "Pessoa jurídica" e depois "Pessoa física", ocupando a largura toda · E na pessoa física aparecem "Como é conhecido", "Contato principal" e "Cargo do contato" (antes só na jurídica) · E na pessoa jurídica aparece "Inscrição municipal", com o valor do cadastro, que grava ao sair do campo · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdIdentificacao`) · itens G-06 a G-09 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` · coluna `contacts.inscricao_municipal` (migration 2026_05_21_140000) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `tests/js/cliente-identificacao-prototipo.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteDrawerCadastroAutosaveTest.php` — `UC-CIDX-30 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-31 · Aba Contato no desenho do protótipo `[should]`
+- **Persona:** quem cadastra ou confere telefones e e-mails do cliente na gaveta (balcão, financeiro).
+- **Como usa:** aba Contato da gaveta do cliente.
+- **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Telefone principal, Telefone alternativo, Telefone 3, Canal preferido, E-mail, E-mail comercial, E-mail NF-e, Site · E "Canal preferido" é uma lista (WhatsApp, E-mail, Telefone, Presencial), não mais botões, e mostra o canal gravado · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo. Nada muda no que é gravado nem em como.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdContato`) · itens G-07 e G-11 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md`. O campo WhatsApp do protótipo (G-10) fica de fora: não há coluna própria, decisão do [W].
+- **Teste:** `tests/js/cliente-contato-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-31 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-34 · Formulários da aba Endereço no desenho do protótipo `[should]`
+- **Persona:** quem cadastra ou corrige endereços do cliente na gaveta (balcão, financeiro).
+- **Como usa:** aba Endereço — lápis do cartão "Principal" e "Adicionar" da lista.
+- **Aceite:** Dado o formulário do endereço do cadastro aberto · Então os campos vêm aos pares: CEP · Logradouro e Número · Complemento e Bairro · Cidade e UF · E no "Adicionar" da lista o Rótulo fica ao lado do CEP, seguido da mesma ordem · E os rótulos vêm em caixa alta, pequenos (9.5px/600). Mesmos campos e mesmo jeito de gravar de antes.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/clientes-page.jsx` (`CliEnderecoSection`, `.cli-addr-form`) · itens G-07 e G-12 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` (o cartão Principal já veio no #11644).
+- **Teste:** `tests/js/cliente-endereco-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-34 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-32 · Aba Classificação: Segmento em lista e rótulos como o protótipo `[should]`
+- **Persona:** quem classifica o cliente na gaveta (balcão, gestor).
+- **Como usa:** aba Classificação da gaveta do cliente.
+- **Aceite:** Dado a aba aberta · Então a ordem é Papéis, Segmento, Status, Tags, VIP e Bloqueio comercial · E "Segmento" é uma lista de largura toda (não mais 6 botões), que mostra o segmento gravado e grava igual · E os rótulos vêm em caixa alta, com "clique pra alternar" sem parênteses.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdClassificacao`) · itens G-07, G-14 e G-15 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` (a ordem, G-14, e o Status em lista já vieram no #11644).
+- **Teste:** `tests/js/cliente-classificacao-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-32 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-33 · Aba Comercial na ordem e na forma do protótipo `[should]`
+- **Persona:** quem define condições comerciais do cliente na gaveta (balcão, financeiro).
+- **Como usa:** aba Comercial da gaveta do cliente.
+- **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Limite de crédito, Prazo padrão (dias), Tabela de preço, Forma de pagamento preferida, depois Tabela própria do cliente, Desconto no boleto e Sinal mínimo, e no fim Mensagem para a venda e Observações comerciais · E os rótulos vêm em caixa alta, com a dica embaixo do campo ("Em reais · vazio = sem limite", "Grupo de cliente do ERP", "Aparece como alerta ao vendedor no PDV…") · E sem tabela cadastrada a dica avisa "Nenhuma tabela de preço cadastrada neste negócio." Nada muda no que é gravado nem em como.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdComercial`) · item G-07 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md` (G-13, Tabela de preço em lista, já estava feito). Os três campos só da produção vêm de D-02 (produção à frente).
+- **Teste:** `tests/js/cliente-comercial-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-33 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-35 · Operações com sub-abas na horizontal, como o protótipo `[should]`
+- **Persona:** quem consulta extrato, vendas, pagamentos e documentos do cliente na gaveta.
+- **Como usa:** aba Operações da gaveta do cliente.
+- **Aceite:** Dado a aba Operações aberta · Então as 8 sub-abas (Extrato, Vendas, Pagamentos, Documentos, Pessoas, Assinaturas, Pontos, Auditoria) ficam numa barra horizontal abaixo das abas do cadastro, sem ícone, e o conteúdo usa a largura toda da gaveta · E clicar numa sub-aba a marca como ativa e avisa o topo da gaveta (o atalho "anexos" continua caindo em Documentos).
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdOperacoes`, `CliTabs size="sm" wrap`) · item G-16 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md`. O conteúdo de cada sub-aba (G-17 a G-20) fica para decisão do [W].
+- **Teste:** `tests/js/cliente-operacoes-subabas-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-35 …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.

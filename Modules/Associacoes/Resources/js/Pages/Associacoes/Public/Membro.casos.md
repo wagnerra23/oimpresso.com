@@ -5,9 +5,9 @@ irmaos: Membro.charter.md (lei) · Membro.tsx (tela) · precedente Modules/Fisio
 tecnica: Caso de uso = narrativa da associada + critério de aceite verificável (Dado/Quando/Então)
 por_que: a rota é pública na internet e a associada é pessoa com fibromialgia (dado sensível, LGPD art. 11). Sem PIN e trava é força bruta; sem token assinado é vazamento entre empresas.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-03"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-ASSOC-005]
+related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 ---
 
 # Casos de Uso & Aceite — Associacoes · Área da associada (`/associacoes/m/{token}`)
@@ -27,6 +27,9 @@ related_us: [US-ASSOC-005]
 | UC-AMB-05 | retirar autorização grava a data e não apaga; `associada` só pela associação | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-06 | gerar e revogar o link: só quem edita e alcança, nunca de outra empresa | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-07 | o link abre no site da Uniafibro e o PIN funciona lá; o site segue igual | must | `AssociacoesPortalMembroContratoTest` |
+| UC-AMB-08 | a associada vê as 6 etapas da carteirinha, a atual e o recado | must | `PedidoDeCarteirinhaTest` |
+| UC-AMB-09 | a associada autoriza pela área dela o que é opcional (ex.: mostrar a saúde à associação); a filiação não | must | `DossieDoPacienteTest` |
+| UC-AMB-17 | vazios do portal | must | `AssociacoesGestaoCompletaContratoTest` |
 
 ---
 
@@ -47,12 +50,12 @@ related_us: [US-ASSOC-005]
 - **Status: 🧪**
 
 ## UC-AMB-04 · Meus dados · `must`
-- **Aceite:** Dado o PIN certo · Então a tela mostra nome, associação, situação, data de entrada e cada autorização (autorizada ou não), e marca `associada` como não revogável.
+- **Aceite:** Dado o PIN certo · Então a tela mostra nome, associação, situação, data de entrada e cada autorização (autorizada ou não), e marca `associada` como não revogável. Desde a ADR 0469 as autorizações são só `associada` e `whatsapp`: "nome visível para a rede" não é mais oferecido.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
 ## UC-AMB-05 · Retirar autorização · `must`
-- **Aceite:** Sem PIN, retirar responde 403 · Com PIN, retirar `whatsapp` grava `revoked_at` e a linha continua no banco · Retirar `associada` responde 422 e nada muda · Finalidade desconhecida responde 404.
+- **Aceite:** Sem PIN, retirar responde 403 · Com PIN, retirar `whatsapp` grava `revoked_at` e a linha continua no banco · Retirar `associada` responde 422 e nada muda · Finalidade desconhecida responde 404. Um aceite `visivel_rede` gravado antes da ADR 0469 fica na tabela (é prova), não aparece e não se retira pelo portal (404).
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
@@ -78,3 +81,71 @@ related_us: [US-ASSOC-005]
 - 2026-11-13 · [CC] criado com a onda 6 da ADR 0451 (US-ASSOC-005).
 - 2026-11-15 · [W+C] UC-AMB-07: a área abre também em `uniafibro.com.br` (emenda D6 da ADR 0451).
 - 2026-12-01 · [CC] lote A2: o botão "Área" da tela de associadas gera e revoga o link (UC-ASSOCI-09 em `Associadas.casos.md`); US-ASSOC-005 fechada.
+- 2026-12-02 · [CC] PR C2 (US-ASSOC-027): UC-AMB-10..16 — carteirinha digital com QR conferível, laudo da equipe, direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite. UCs 01..09 revalidados: nenhum muda.
+
+## UC-AMB-08 · Acompanho a minha carteirinha · `must`
+- **Aceite:** Dado o PIN certo e um pedido na etapa 4 · Quando abro a minha área · Então vejo "Etapa 4 de 6", as três primeiras feitas com a data, a 4 marcada "agora" com a dica e o recado da associação.
+- **Teste:** `PedidoDeCarteirinhaTest` — `UC-AMB-08`.
+- **Status: 🧪**
+
+## UC-AMB-09 · Autorizo pela minha área · `must`
+- **Aceite:** Dado o PIN certo e "Mostrar minha saúde à associação" não autorizado · Quando toco em Autorizar · Então aparece "Autorizado em" com a data de hoje e o botão "Retirar autorização"; "Fazer parte da associação" não tem botão de autorizar nem de retirar.
+- **Teste:** `DossieDoPacienteTest` — `UC-AMB-09`.
+- **Status: 🧪**
+
+## UC-AMB-17 · vazios do portal · `must`
+- **Aceite:** Sem mensalidade lançada e sem assembleia no portal · Então a associada vê os dois blocos dizendo por que estão vazios e o que aparece depois.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-AMB-17` (US-ASSOC-032).
+- **Status: 🧪**
+
+> **2026-12-03 · PR C4 (ADR 0474):** a área ganhou o atalho "Meus profissionais" (`data-contract=assoc-membro-profissionais`), que leva à tela irmã `MeusProfissionais` — casos em [MeusProfissionais.casos.md](MeusProfissionais.casos.md) (UC-AMPROF-01..06). Nenhum UC desta tela mudou.
+
+## C2 · Portal do associado (US-ASSOC-027)
+
+> Lista fechada C2-01..C2-07 da aba "Comercialização" do plano. Cada teste cita o C2 e o UC no nome.
+
+| UC | C2 | O que defende | Peso | Teste |
+|---|---|---|---|---|
+| UC-AMB-10 | C2-01 | link + PIN; 5 erros travam 30 min e a trava acaba sozinha | must | `AssociadoPortalC2ContratoTest` |
+| UC-AMB-11 | C2-02 | carteirinha só com os dados dele; QR confere na associação | must | `AssociadoPortalC2ContratoTest` |
+| UC-AMB-12 | C2-03 | laudo nas 6 etapas reflete a equipe, sem nota privada | must | `AssociadoPortalC2ContratoTest` |
+| UC-AMB-13 | C2-04 | retirar autorização tira o acesso na hora | must | `AssociadoPortalC2ContratoTest` |
+| UC-AMB-14 | C2-05 | WhatsApp só com aceite, pelo Modules/Whatsapp | must | `AssociadoPortalC2ContratoTest` |
+| UC-AMB-15 | C2-06 | link de um não abre o de outro nem de outra empresa | must | `AssociadoPortalC2ContratoTest` |
+| UC-AMB-16 | C2-07 | E2E no celular: carteirinha, etapa e revogar | must | `e2e/portal-associada/associado-c2.spec.ts` |
+
+## UC-AMB-10 · Entro com link e PIN, e a trava protege · `must`
+- **Persona:** associado com o link e o PIN que a associação mandou.
+- **Aceite:** Sem PIN, a área não traz nenhum bloco · 4 PINs errados dizem quantas tentativas restam · o 5º trava por 30 minutos e nem o PIN certo entra · passados os 30 minutos, o PIN certo abre a área.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` — `C2-01 · UC-AMB-10`.
+- **Status: 🧪**
+
+## UC-AMB-11 · Mostro a carteirinha no celular e a associação confere · `must`
+- **Aceite:** Depois do PIN, "Carteirinha digital" mostra nome, associação, número, desde quando e o QR, só do próprio associado · o QR abre `/associacoes/carteirinha/{codigo}`: de fora diz "Carteirinha confere" com a associação e as iniciais, sem o nome completo; logada na empresa da associação, mostra o nome e "Conferida pela associação" · código adulterado ou associado desligado: 404 "não confere".
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` — `C2-02 · UC-AMB-11`.
+- **Status: 🧪**
+
+## UC-AMB-12 · Acompanho o laudo sem ver o que é da equipe · `must`
+- **Aceite:** A associação marca a etapa 4 com recado · Então a área mostra as 6 etapas, a 4 com a data e o recado, e os documentos como entregues · com um laudo conjunto em andamento, "Laudo da equipe" mostra a situação e quais profissões assinaram · nenhum texto de seção, conclusão, `dados_modulo` ou nota privada de profissão sai do servidor.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` — `C2-03 · UC-AMB-12`.
+- **Status: 🧪**
+
+## UC-AMB-13 · Retiro a autorização e vale na hora · `must`
+- **Aceite:** Com "Mostrar minha saúde à associação" autorizado, o dossiê da associação traz o bloco de saúde · o associado retira pela área · no request seguinte o dossiê da associação vem com `saude` nulo e sem as chaves `cid`, `dor` e `laudo` · autorizado de novo, volta na hora.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` — `C2-04 · UC-AMB-13`.
+- **Status: 🧪**
+
+## UC-AMB-14 · Recebo avisos no WhatsApp só se eu aceitar · `must`
+- **Aceite:** Sem o aceite `whatsapp`, etapa nova, consulta e prazo do Direitos não chamam o WhatsApp · com o aceite, a etapa nova sai uma vez pelo contrato do Modules/Whatsapp, para o contato dele na empresa dele; repetir a etapa não repete o aviso · nenhum texto promete cura ou resultado · com `associacoes.avisos.ligado` falso nada sai.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` — `C2-05 · UC-AMB-14`.
+- **Status: 🧪**
+
+## UC-AMB-15 · O meu link é só meu · `must`
+- **Aceite:** Entrar com o PIN de A não abre o link de B (pede o PIN de B; retirar autorização de B dá 403) · a área de A não traz o nome de B · token forjado apontando B com a assinatura de A: link inválido · link e carteirinha de outra empresa (sem o pacote) não abrem nem conferem · carteirinha de A com o id trocado para B não confere.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` — `C2-06 · UC-AMB-15`.
+- **Status: 🧪**
+
+## UC-AMB-16 · Faço tudo pelo celular · `must`
+- **Aceite:** No celular (Pixel 5), o associado digita o PIN, vê "Carteirinha digital" com o QR e "Etapa 3 de 6" com o recado, sem rolagem lateral; retira "Mostrar minha saúde à associação", vê "Não autorizado" e só essa linha fica com `revoked_at` no banco; o código do QR confere.
+- **Teste:** `e2e/portal-associada/associado-c2.spec.ts` — `C2-07 · UC-AMB-16`.
+- **Status: 🧪**

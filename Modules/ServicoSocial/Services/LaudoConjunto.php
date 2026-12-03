@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Plano;
+use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 use Modules\ServicoSocial\Entities\Assinatura;
 use Modules\ServicoSocial\Entities\Laudo;
 use Modules\ServicoSocial\Entities\Secao;
@@ -73,6 +74,7 @@ class LaudoConjunto
     public function salvarSecao(Plano $plano, Laudo $laudo, Secao $secao, Authenticatable $user, string $texto): Secao
     {
         abort_if($this->membroDaSecao($plano, $secao, $user) === null, 403, 'Só o profissional desta seção a escreve.');
+        $this->exigirConselhoConferido($plano, $secao, $user);
         if ($secao->assinada()) {
             throw ValidationException::withMessages(['texto' => 'Esta seção já foi assinada e não muda mais.']);
         }
@@ -85,6 +87,17 @@ class LaudoConjunto
         $this->auditar->registrar((int) $plano->business_id, $user, 'secao_salva', (int) $plano->id, 'secao', (int) $secao->id, ['profissao' => $secao->profissao]);
 
         return $secao;
+    }
+
+    /** Seção do laudo só é escrita e assinada com o registro do conselho do papel conferido (ADR 0472). */
+    private function exigirConselhoConferido(Plano $plano, Secao $secao, Authenticatable $user): void
+    {
+        $papel = (string) (Secao::config($secao->profissao)['papel'] ?? $secao->profissao);
+        abort_unless(
+            app(ConferenciaDoConselho::class)->podeEscreverNoPapel($user, $papel, (int) $plano->business_id),
+            403,
+            'Seu registro no conselho desta profissão não está conferido: você lê o laudo, mas não escreve nem assina.',
+        );
     }
 
     /** O documento exato que o profissional assina: texto da seção, dados do módulo e o registro dele. */
@@ -106,6 +119,7 @@ class LaudoConjunto
     {
         $membro = $this->membroDaSecao($plano, $secao, $user);
         abort_if($membro === null, 403, 'Só o profissional desta seção a assina.');
+        $this->exigirConselhoConferido($plano, $secao, $user);
         if ($secao->assinada()) {
             throw ValidationException::withMessages(['assinatura' => 'Esta seção já foi assinada.']);
         }
@@ -145,7 +159,11 @@ class LaudoConjunto
     public function salvarConclusao(Plano $plano, Laudo $laudo, Authenticatable $user, array $respostas, string $texto): Laudo
     {
         $laudo->loadMissing('secoes');
-        abort_if($this->profissaoDoUsuario($plano, $laudo, $user) === null, 403, 'Só a equipe do laudo escreve a conclusão.');
+        $minha = $this->profissaoDoUsuario($plano, $laudo, $user);
+        abort_if($minha === null, 403, 'Só a equipe do laudo escreve a conclusão.');
+        /** @var Secao $secaoMinha */
+        $secaoMinha = $laudo->secoes->firstWhere('profissao', $minha);
+        $this->exigirConselhoConferido($plano, $secaoMinha, $user);
         if ($laudo->situacao() === 'em_secoes') {
             throw ValidationException::withMessages(['conclusao' => 'A conclusão conjunta abre quando todas as seções estiverem assinadas.']);
         }
@@ -209,6 +227,7 @@ class LaudoConjunto
         }
         /** @var Secao $secao */
         $secao = $laudo->secoes->firstWhere('profissao', $profissao);
+        $this->exigirConselhoConferido($plano, $secao, $user);
         $membro = $this->membroDaSecao($plano, $secao, $user);
         $documento = $this->documentoDaConclusao($laudo);
         $cert = $this->conferir($plano, $user, 'conclusao', (int) $laudo->id, $documento, $cms);

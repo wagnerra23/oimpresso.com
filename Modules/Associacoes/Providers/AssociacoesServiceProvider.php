@@ -10,14 +10,35 @@ class AssociacoesServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__ . '/../Config/config.php', 'associacoes');
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'associacoes');
+        // ADR 0470: a ata da assembleia em PDF (DomPDF) usa a view associacoes::pdf.ata-assembleia.
+        $this->loadViewsFrom(__DIR__ . '/../Resources/views', 'associacoes');
         // ADR 0451 onda 2: tabelas assoc_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         // Seed da rede inicial (RUNBOOK-data-readiness-uniafibro): simulação por padrão.
-        $this->commands([\Modules\Associacoes\Console\SemearRedeCommand::class]);
+        // Demonstração do lote T1 (ADR 0464): federação + 2 associações fictícias; recusa em produção.
+        $this->commands([
+            \Modules\Associacoes\Console\SemearRedeCommand::class,
+            \Modules\Associacoes\Console\ImportarDocumentosCommand::class,
+            \Modules\Associacoes\Console\DemoRedeCommand::class,
+            // Pesquisa das entidades da plataforma (ADR 0477 D6): dry-run por padrão.
+            \Modules\Associacoes\Console\ImportarPesquisaScCommand::class,
+            \Modules\Associacoes\Console\AvisosDoAssociadoCommand::class,
+            // Dados do Gerente para os dossiês (ADR 0477): simulação por padrão, idempotente.
+            \Modules\Associacoes\Console\CompletarDossiesCommand::class,
+        ]);
+        // C2 (US-ASSOC-027): avisos do dia ao associado. O comando roda, mas só envia com
+        // `associacoes.avisos.ligado` e o aceite `whatsapp` de cada associado.
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+            $schedule->command('associacoes:avisos-whatsapp')->dailyAt('09:10')->environments(['live'])->withoutOverlapping();
+        });
     }
 
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+        // ADR 0474 D4: o associado libera ao profissional dele etapas e documentos, pelo NucleoPaciente.
+        if (interface_exists(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class)) {
+            $this->app->bind(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class, \Modules\Associacoes\Services\FonteDoAssociado::class);
+        }
     }
 }
