@@ -88,18 +88,18 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Lotes, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">SKU</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Produto</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Lote</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Validade</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Estoque</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Vendido</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Ajustado</th>
-                {podeRastrear && <th scope="col" className="px-3 py-2"><span className="sr-only">Ações</span></th>}
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">SKU</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Produto</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Lote</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Validade</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Estoque</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Vendido</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Ajustado</th>
+                {podeRastrear && <th scope="col" className="px-[10px] py-[7px]"><span className="sr-only">Ações</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -107,17 +107,17 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
                 <tr><td colSpan={podeRastrear ? 8 : 7} className="px-3 py-6 text-center text-muted-foreground">Nenhum lote.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.lote}-${i}`} className="border-t">
-                  <td className="px-3 py-2 font-mono text-xs">{l.sku}</td>
-                  <td className="px-3 py-2">{l.produto}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.lote}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
+                  <td className="px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.lote}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">
                     {l.validade || '--'}{l.vencido && <span className="ml-2 rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">vencido</span>}
                   </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{qtd(l.estoque, l.unidade)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{qtd(l.vendido, l.unidade)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{qtd(l.ajustado, l.unidade)}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.estoque, l.unidade)}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.vendido, l.unidade)}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.ajustado, l.unidade)}</td>
                   {podeRastrear && (
-                    <td className="px-3 py-2 text-right">
+                    <td className="px-[10px] py-[5px] text-right">
                       <Button type="button" variant="link" size="xs"
                         aria-label={`Rastrear o lote ${l.lote}`}
                         onClick={() => setRastreio({ ids: l.lote_ids, lote: l.lote, produto: l.produto, unidade: l.unidade })}>
@@ -130,10 +130,10 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={4} className="px-3 py-2 text-left">Total desta página</th>
-                <td className="px-3 py-2 text-right font-mono tabular-nums" data-testid="lt-rodape-estoque">{porUnidade('estoque')}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{porUnidade('vendido')}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{porUnidade('ajustado')}</td>
+                <th scope="row" colSpan={4} className="px-[10px] py-[7px] text-left">Total desta página</th>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums" data-testid="lt-rodape-estoque">{porUnidade('estoque')}</td>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums">{porUnidade('vendido')}</td>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums">{porUnidade('ajustado')}</td>
                 {podeRastrear && <td />}
               </tr>
             </tfoot>

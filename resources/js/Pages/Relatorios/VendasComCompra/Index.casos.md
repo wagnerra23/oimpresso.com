@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela diz de qual compra saiu cada item vendido; quantidade diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-10-07"
+last_run: "2026-12-02"
 ---
 
 # Casos de Uso & Aceite — Vendas por produto, Detalhado com compra

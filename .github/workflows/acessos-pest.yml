@@ -103,6 +103,9 @@ on:
       - 'tests/Feature/Roles/**'
       - 'tests/Feature/Users/**'
       - 'tests/Feature/Relatorios/**'
+      # As páginas de Relatórios: os testes acima conferem a página Inertia de cada relatório; sem
+      # esta linha, mudar só a página não rodava os casos de uso dela (2026-12-02, PR do DataGrid).
+      - 'resources/js/Pages/Relatorios/**'
       - 'tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php'
       - 'app/Http/Controllers/Support/**'
       - 'app/Services/Support/**'
@@ -234,6 +237,7 @@ jobs:
               - 'tests/Feature/Roles/**'
               - 'tests/Feature/Users/**'
               - 'tests/Feature/Relatorios/**'
+              - 'resources/js/Pages/Relatorios/**'
               - 'tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php'
               - 'app/Http/Controllers/Support/**'
               - 'app/Services/Support/**'
