@@ -48,6 +48,7 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   container,
+  overlayClassName,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
@@ -59,10 +60,12 @@ function SheetContent({
    * em vez de redefinir token num CSS à parte (ADR UI-0013 · foundation-guard).
    */
   container?: HTMLElement | null
+  /** Classe extra do véu atrás do painel (padrão: preto a 50%). Sem ele, nada muda. */
+  overlayClassName?: string
 }) {
   return (
     <SheetPortal container={container ?? undefined}>
-      <SheetOverlay />
+      <SheetOverlay className={overlayClassName} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(

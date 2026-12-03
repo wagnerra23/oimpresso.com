@@ -1,7 +1,7 @@
-# Conteúdo de /direitos (uniafibro.com.br)
+# Conteúdo de /direitos (vivafibro.com.br)
 
-Cada arquivo `<slug>.md` desta pasta vira a página `https://uniafibro.com.br/direitos/<slug>`
-e o PDF `https://uniafibro.com.br/direitos/<slug>.pdf`. Arquivo começado por `_` (como este)
+Cada arquivo `<slug>.md` desta pasta vira a página `https://vivafibro.com.br/direitos/<slug>`
+e o PDF `https://vivafibro.com.br/direitos/<slug>.pdf`. Arquivo começado por `_` (como este)
 nunca vira página. O slug aceita só letras minúsculas, números e hífen.
 
 Frontmatter obrigatório:

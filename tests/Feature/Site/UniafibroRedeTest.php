@@ -165,3 +165,35 @@ it('mostra o diretório nacional por estado e os serviços públicos em /rede', 
     expect($html)->toContain(e($dir['servicos'][0]['nome']));
     expect($html)->not->toContain('<script');
 });
+
+it('a história de cada associação fica na página dela, com fonte em cada marco', function () {
+    $agfesc = $this->get('http://uniafibro.com.br/rede/agfesc')->assertOk()->getContent();
+    expect($agfesc)->toContain('Nossa história');
+    expect($agfesc)->toContain('Fundação formal da AGFESC');
+    expect($agfesc)->toContain('class="linha-tempo"');
+
+    foreach (UniafibroRedeController::dados()['associacoes'] as $a) {
+        foreach ($a['linha_do_tempo'] ?? [] as $marco) {
+            expect($marco['ano'])->not->toBe('');
+            expect($marco['texto'])->not->toBe('');
+            expect($marco['fonte'])->not->toBe('');
+        }
+    }
+});
+
+it('a AREFI mostra o álbum de fotos e as fotos da linha do tempo; associação sem fotos não mostra álbum', function () {
+    $arefi = $this->get('http://uniafibro.com.br/rede/arefi')->assertOk()->getContent();
+    $fotos = UniafibroRedeController::dados()['associacoes']['arefi']['fotos'];
+    expect($arefi)->toContain('<h2>Álbum</h2>');
+    expect(substr_count($arefi, '<div class="album">'))->toBe(1);
+    expect(substr_count($arefi, '<figure>'))->toBe(count($fotos));
+    expect($arefi)->toContain('/uniafibro/rede/arefi/daniel.jpg');
+    expect($arefi)->toContain('class="com-foto"');
+    expect($arefi)->not->toContain('<script');
+    foreach ($fotos as $f) {
+        expect(file_exists(public_path('uniafibro/rede/arefi/'.$f['arquivo'])))->toBeTrue();
+    }
+
+    $agfesc = $this->get('http://uniafibro.com.br/rede/agfesc')->assertOk()->getContent();
+    expect($agfesc)->not->toContain('<h2>Álbum</h2>');
+});

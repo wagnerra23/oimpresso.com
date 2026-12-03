@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Fisio\Http\Controllers;
 
 use App\Contact;
+use App\Support\Busca\FiltroDePessoa;
+use App\Support\Busca\LimiteDeBusca;
 use App\Utils\ContactUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +22,9 @@ use Modules\Fisio\Entities\Questionnaire;
 use Modules\Fisio\Entities\Record;
 use Modules\Fisio\Entities\DocumentoPaciente;
 use Modules\Fisio\Services\DocumentosDoPaciente;
+use Modules\Fisio\Services\Documentos\DocumentosDaClinica;
+use Modules\Fisio\Services\Documentos\ModelosDeDocumento;
+use Modules\Fisio\Services\Documentos\SessoesRealizadas;
 use Modules\Fisio\Services\ColunaDoPaciente;
 use Modules\Fisio\Services\EditorProgramaPayload;
 use Modules\Fisio\Services\FisioAcesso;
@@ -27,12 +32,16 @@ use Modules\Fisio\Services\MedicamentosDoPaciente;
 use Modules\Fisio\Services\Laudo\LaudoBiopsicossocialDocumento;
 use Modules\Fisio\Services\Laudo\MatrizIfbrm;
 use Modules\Fisio\Services\PainelFisio;
+use Modules\Fisio\Services\Fibromialgia\KitAvaliacao;
+use Modules\Fisio\Services\Fibromialgia\ProgressaoDoPaciente;
+use Modules\Fisio\Services\Prontuario\CifDorGeneralizada;
 use Modules\Fisio\Services\Questionarios\CatalogoQuestionarios;
 use Modules\Fisio\Services\Questionarios\PedidosDeQuestionario;
 use Modules\Fisio\Services\Questionarios\QuestionariosDaClinica;
 use Modules\Fisio\Services\ResponsavelPaciente;
 use Modules\Fisio\Services\TranscricaoDocumentos;
 use Modules\Fisio\Services\Social\DadosSociais;
+use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
 
 /**
  * Pacientes do Fisio (US-FISIO-005). O paciente É um contact (ADR 0437 §4): aqui mora só o
@@ -64,6 +73,8 @@ class PacientesController extends Controller
             'pode_editar' => $this->podeEditar($request),
             // US-FISIO-025: uso do plano grátis (null fora dele).
             'plano_gratis' => $this->usoDoPlano($biz),
+            // Link para o Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3), só com o módulo liberado.
+            'dossie' => $this->dossieLiberado($request),
             'pacientes' => Inertia::defer(fn () => $this->listarPacientes($q, $respId)),
             'profissionais' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->profissionais($biz)->all()),
         ]);
@@ -76,9 +87,11 @@ class PacientesController extends Controller
     public function contatos(Request $request): JsonResponse
     {
         $this->exigirEdicao($request);
+        $q = trim((string) $request->query('q', ''));
+        LimiteDeBusca::exigir($request->user(), $q);
 
         return response()->json([
-            'contatos' => $this->buscarContatosSemFicha($this->businessId($request), trim((string) $request->query('q', ''))),
+            'contatos' => $this->buscarContatosSemFicha($this->businessId($request), $q),
         ]);
     }
 
@@ -148,6 +161,8 @@ class PacientesController extends Controller
             'transferencias' => Inertia::defer(fn () => app(ResponsavelPaciente::class)->historico($paciente), 'responsavel'),
             'condicoes' => Patient::CONDITION_FLAGS,
             'pode_editar' => $this->podeEditar($request),
+            // Link para o Dossiê do paciente (LinhaCuidado · ADR 0466 lote N3), só com o módulo liberado.
+            'dossie' => $this->dossieLiberado($request),
         ];
 
         // Cada aba manda só o que mostra (US-FISIO-070): abrir o Programa não calcula o laudo.
@@ -158,8 +173,12 @@ class PacientesController extends Controller
                 'protocolos' => Inertia::defer(fn () => app(EditorProgramaPayload::class)->protocolos(), 'programa'),
                 // Coluna do paciente (US-FISIO-073): avaliação, pacote e histórico — query → defer.
                 'coluna' => Inertia::defer(fn () => app(ColunaDoPaciente::class)->montar($paciente), 'coluna'),
+                // Progressão pela regra de dor (US-FISIO-082): sugestão e decisões — query → defer.
+                'progressao' => Inertia::defer(fn () => app(ProgressaoDoPaciente::class)->daFicha($paciente), 'progressao'),
             ],
             'avaliacao' => [
+                // Kit de fibromialgia nos marcos T0, T4 e T12 (US-FISIO-080) — query → defer.
+                'kit_fibromialgia' => Inertia::defer(fn () => app(KitAvaliacao::class)->doPaciente($paciente), 'kit_fibromialgia'),
                 // Catálogo com a escolha e o texto da clínica (uma leitura de fisio_settings): vai junto.
                 // O histórico é query → defer (US-FISIO-011).
                 'instrumentos' => array_values(CatalogoQuestionarios::disponiveis(app(QuestionariosDaClinica::class)->doBusiness($this->businessId($request)))),
@@ -180,9 +199,26 @@ class PacientesController extends Controller
                 'transcricao_ia' => app(TranscricaoDocumentos::class)->ligada($this->businessId($request)),
                 'documentos' => Inertia::defer(fn () => app(DocumentosDoPaciente::class)->daFicha($paciente), 'documentos'),
                 'medicamentos' => Inertia::defer(fn () => app(MedicamentosDoPaciente::class)->daFicha($paciente), 'documentos'),
+                // Documentos que a clínica emite (US-FISIO-085..090): tipos, categorias e variáveis são estáticos
+                // (vão junto); emitidos, modelos da clínica e sessões realizadas são query → defer.
+                'documento_clinica_opcoes' => [
+                    'tipos' => ModelosDeDocumento::TIPOS,
+                    'categorias' => ModelosDeDocumento::categoriasReceituario(),
+                    'variaveis' => ModelosDeDocumento::VARIAVEIS,
+                    'vias' => ModelosDeDocumento::VIAS,
+                    // A1 pessoal de quem está logado (US-FISIO-090): só titular e validade, nunca o arquivo.
+                    'meu_certificado' => app(\Modules\Fisio\Services\Documentos\CertificadosDosProfissionais::class)->situacao($this->businessId($request), (int) $request->user()->id),
+                ],
+                'documentos_clinica' => Inertia::defer(fn () => app(DocumentosDaClinica::class)->doPaciente($paciente), 'documentos_clinica'),
+                'modelos_documento' => Inertia::defer(fn () => array_values(app(ModelosDeDocumento::class)->daClinica($this->businessId($request), (int) $request->user()->id)), 'documentos_clinica'),
+                // Destinos, itens de receituário e exames que a clínica já usou (sugestão; sem paciente).
+                'sugestoes_documento' => Inertia::defer(fn () => app(DocumentosDaClinica::class)->sugestoes($this->businessId($request)), 'documentos_clinica'),
+                'sessoes_realizadas' => Inertia::defer(fn () => app(SessoesRealizadas::class)->doPaciente($paciente, now()->subDays(120)), 'documentos_clinica'),
             ],
             default => [
                 'prontuario' => Inertia::defer(fn () => $this->linhaDoTempo($paciente)),
+                // Qualificadores CIF da avaliação (US-FISIO-081): lista fechada e estática, vai junto.
+                'cif_catalogo' => CifDorGeneralizada::catalogo(),
                 // Aba Evolução (US-FISIO-010): série de dor e adesão, só na visão do profissional
                 // (ADR 0437 §5; o portal não recebe `serie_dor` — UC-FPP-20). Um cálculo só para as duas.
                 'evolucao' => Inertia::defer(function () use (&$evolucao, $paciente) {
@@ -200,7 +236,17 @@ class PacientesController extends Controller
         return Inertia::render('Fisio/Pacientes/Show', $props + $daAba);
     }
 
-public function update(Request $request, int $id): RedirectResponse
+    /**
+     * O Dossiê do paciente mora no LinhaCuidado (ADR 0466 lote N3). Sem dependência dura: sem o
+     * módulo instalado, ou sem o pacote e a permissão dele, a ficha não mostra o link.
+     */
+    private function dossieLiberado(Request $request): bool
+    {
+        return class_exists(LinhaCuidadoAcesso::class)
+            && app(LinhaCuidadoAcesso::class)->liberado($request->user(), $this->businessId($request));
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
     {
         $this->exigirEdicao($request);
         $paciente = $this->paciente($id);
@@ -383,28 +429,26 @@ public function update(Request $request, int $id): RedirectResponse
         return (int) $contact->id;
     }
 
-    /** @return list<array{id: int, nome: string, telefone: string}> */
+    /**
+     * Seguimento U2 (refutação r3): o número compara como na busca global ({@see FiltroDePessoa}) — só
+     * os 4 últimos exatos, o celular completo ou o CPF completo, nunca trecho do meio; a busca por
+     * número conta no limite por minuto ({@see LimiteDeBusca}, em contatos()); o celular volta mascarado.
+     *
+     * @return list<array{id: int, nome: string, telefone: string}>
+     */
     private function buscarContatosSemFicha(int $biz, string $q): array
     {
-        $termo = '%'.addcslashes($q, '%_\\').'%';
-        $numero = preg_replace('/\D/', '', $q) ?? '';
-
         return Contact::query()
             ->where('contacts.business_id', $biz)
             ->whereIn('contacts.type', ['customer', 'both'])
             ->whereNotExists(fn ($s) => $s->from('fisio_patients')
                 ->whereColumn('fisio_patients.contact_id', 'contacts.id')
                 ->where('fisio_patients.business_id', $biz))
-            ->when($q !== '', fn ($w) => $w->where(function ($o) use ($termo, $numero) {
-                $o->where('contacts.name', 'like', $termo)->orWhere('contacts.mobile', 'like', $termo);
-                if (strlen($numero) >= 3) {
-                    $o->orWhere('contacts.mobile', 'like', '%'.$numero.'%');
-                }
-            }))
+            ->when($q !== '', fn ($w) => FiltroDePessoa::aplicar($w, $q))
             ->orderBy('contacts.name')
             ->limit(20)
             ->get(['contacts.id', 'contacts.name', 'contacts.mobile'])
-            ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name, 'telefone' => (string) $c->mobile])
+            ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name, 'telefone' => ($f = FiltroDePessoa::final((string) $c->mobile, 4)) !== null ? 'final '.$f : ''])
             ->all();
     }
 

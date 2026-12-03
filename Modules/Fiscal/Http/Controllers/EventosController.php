@@ -3,11 +3,14 @@
 namespace Modules\Fiscal\Http\Controllers;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\NfeBrasil\Models\NfeEvento;
+use Modules\NfeBrasil\Models\NfeInutilizacao;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -23,13 +26,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * + CONFAZ SINIEF 07/2005 Art. 14). Mutações em sub-página NF-e (botão
  * "Cancelar" / "CC-e" em PR de ações).
  *
- * FRONTEIRA DECLARADA — inutilização de faixa NÃO é evento desta tela, e por
- * isso `$inutTipos` está vazio em `computeCounts()`. O protótipo Cowork oferece
- * um chip "Inutilização (102)" no lugar do EPEC; ele está errado para esta tela.
- * A prova estrutural (FK `emissao_id` NOT NULL · tabela `nfe_inutilizacoes`
- * própria · 102 é cStat, não tpEvento) está na tabela de
- * `Eventos.casos.md` §"Divergência protótipo × produção" — dono do tema, não
- * repetida aqui. Já era Non-Goal no charter e fronteira do UC-FEVT-03.
+ * INUTILIZAÇÃO (UC-FEVT-12, decisão [W] 2026-12-03) — a faixa inutilizada não é um
+ * NfeEvento: não tem nota (`emissao_id`), vive em `nfe_inutilizacoes` e o 102 é cStat,
+ * não tpEvento. Por isso ela NÃO entra pelo filtro de `tipo`: a timeline é a união de
+ * duas fontes (`linhasQuery`), cada uma com o próprio global scope de empresa. O chip
+ * "Inutilização (102)" do protótipo passou a existir ao lado do EPEC, que é evento real
+ * e fica. Até 2026-12-02 isto era fronteira declarada; a história está no casos.md.
  */
 class EventosController extends Controller
 {
@@ -43,6 +45,9 @@ class EventosController extends Controller
         '210220' => ['kind' => 'manifest', 'label' => 'Manifesto · Desconhecimento'],
         '210240' => ['kind' => 'manifest', 'label' => 'Manifesto · Não realizada'],
     ];
+
+    /** Kind do chip das faixas inutilizadas — não é tpEvento, vem de `nfe_inutilizacoes`. */
+    public const KIND_INUTILIZACAO = 'inutilizacao';
 
     /** Janelas que a UI oferece. O export clampa nelas — ver `parseDias()`. */
     public const DIAS_PERMITIDOS = [7, 30, 90];
@@ -111,16 +116,18 @@ class EventosController extends Controller
             $escritas = 0;
             $truncou  = false;
 
-            $this->eventosQuery($filters)
-                ->with(['emissao:id,numero,modelo'])
+            $this->linhasQuery($filters)
                 ->chunk(self::EXPORT_CHUNK, function ($lote) use ($out, &$escritas, &$truncou) {
-                    foreach ($lote as $evento) {
+                    foreach ($this->hidratar($lote) as $item) {
                         if ($escritas >= self::EXPORT_MAX_LINHAS) {
                             $truncou = true;
 
                             return false; // interrompe o streaming
                         }
-                        fputcsv($out, $this->mapLinhaCsv($evento), ';', '"', '\\');
+                        $linha = $item instanceof NfeInutilizacao
+                            ? $this->mapLinhaCsvInutilizacao($item)
+                            : $this->mapLinhaCsv($item);
+                        fputcsv($out, $linha, ';', '"', '\\');
                         $escritas++;
                     }
 
@@ -211,6 +218,83 @@ class EventosController extends Controller
         return $query;
     }
 
+    /**
+     * Linhas da timeline como (fonte, id, created_at), já ordenadas — a união de
+     * `nfe_eventos` (filtrado por `eventosQuery`) com `nfe_inutilizacoes`.
+     *
+     * Só três colunas sobem na união: o resto vem de `hidratar()`, com o Model de cada
+     * fonte. Cada lado passa pelo `toBase()` do próprio Model, que aplica o global scope
+     * de empresa (ADR 0093) — sem isso a união viraria uma varredura das duas tabelas.
+     *
+     * Filtro: `todos` traz as duas; `inutilizacao` só as faixas; qualquer outro kind,
+     * só os eventos (como antes).
+     */
+    protected function linhasQuery(array $filters): QueryBuilder
+    {
+        $kind  = $filters['kind'] ?? 'todos';
+        $lados = [];
+
+        if ($kind !== self::KIND_INUTILIZACAO) {
+            $lados[] = $this->eventosQuery($filters)
+                ->reorder()
+                ->select([DB::raw("'evento' as fonte"), 'nfe_eventos.id', 'nfe_eventos.created_at'])
+                ->toBase();
+        }
+
+        if ($kind === 'todos' || $kind === self::KIND_INUTILIZACAO) {
+            $lados[] = $this->inutilizacoesQuery($filters)
+                ->select([DB::raw("'inutilizacao' as fonte"), 'nfe_inutilizacoes.id', 'nfe_inutilizacoes.created_at'])
+                ->toBase();
+        }
+
+        $uniao = array_shift($lados);
+        foreach ($lados as $lado) {
+            $uniao->unionAll($lado);
+        }
+
+        return DB::query()
+            ->fromSub($uniao, 'linhas')
+            ->orderByDesc('created_at')
+            ->orderBy('fonte')
+            ->orderByDesc('id'); // ordem total — `chunk` e `paginate` dependem dela
+    }
+
+    /** @return Builder<NfeInutilizacao> */
+    protected function inutilizacoesQuery(array $filters): Builder
+    {
+        return NfeInutilizacao::query()
+            ->where('created_at', '>=', now()->subDays(max(1, $filters['dias'])));
+    }
+
+    /**
+     * Troca as linhas (fonte, id) pelos Models, mantendo a ordem da união.
+     * Duas consultas por lote, mais uma para as notas dos eventos (eager).
+     *
+     * @param  iterable<object>  $linhas
+     * @return list<NfeEvento|NfeInutilizacao>
+     */
+    protected function hidratar(iterable $linhas): array
+    {
+        $linhas = collect($linhas);
+        $ids    = fn (string $fonte) => $linhas->where('fonte', $fonte)->pluck('id')->all();
+
+        $eventos = NfeEvento::query()
+            ->with(['emissao:id,numero,modelo,chave_44'])
+            ->whereIn('id', $ids('evento') ?: [0])
+            ->get()
+            ->keyBy('id');
+        $faixas = NfeInutilizacao::query()
+            ->whereIn('id', $ids('inutilizacao') ?: [0])
+            ->get()
+            ->keyBy('id');
+
+        return $linhas
+            ->map(fn ($l) => $l->fonte === 'evento' ? $eventos->get($l->id) : $faixas->get($l->id))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
     protected function computeCounts(array $filters): array
     {
         $cutoff = now()->subDays(max(1, $filters['dias']));
@@ -219,28 +303,37 @@ class EventosController extends Controller
 
         $cceTipos      = ['110110'];
         $cancelTipos   = ['110111'];
-        $inutTipos     = []; // inutilização não vive em NfeEvento — vive em NfeInutilizacao (sub-página separada)
         $epecTipos     = ['110140'];
         $manifestTipos = ['210200', '210210', '210220', '210240'];
 
+        // Faixas inutilizadas vêm de outra tabela (UC-FEVT-12) e entram no total.
+        $faixas = $this->inutilizacoesQuery($filters);
+        $inut   = (clone $faixas)->count();
+
         return [
-            'total'     => (clone $base)->count(),
-            'cce'       => (clone $base)->whereIn('tipo', $cceTipos)->count(),
-            'cancel'    => (clone $base)->whereIn('tipo', $cancelTipos)->count(),
-            'epec'      => (clone $base)->whereIn('tipo', $epecTipos)->count(),
-            'manifest'  => (clone $base)->whereIn('tipo', $manifestTipos)->count(),
-            'autorizados' => (clone $base)->where('status', 'autorizado')->count(),
+            'total'        => (clone $base)->count() + $inut,
+            'cce'          => (clone $base)->whereIn('tipo', $cceTipos)->count(),
+            'cancel'       => (clone $base)->whereIn('tipo', $cancelTipos)->count(),
+            'epec'         => (clone $base)->whereIn('tipo', $epecTipos)->count(),
+            'manifest'     => (clone $base)->whereIn('tipo', $manifestTipos)->count(),
+            'inutilizacao' => $inut,
+            'autorizados'  => (clone $base)->where('status', 'autorizado')->count()
+                + (clone $faixas)->where('status', 'autorizado')->count(),
         ];
     }
 
     protected function buildRowsPayload(array $filters): array
     {
-        $paginator = $this->eventosQuery($filters)
-            ->with(['emissao:id,numero,modelo,chave_44'])
-            ->paginate(50);
+        $paginator = $this->linhasQuery($filters)->paginate(50);
+
+        $data = collect($this->hidratar($paginator->getCollection()))
+            ->map(fn ($item) => $item instanceof NfeInutilizacao
+                ? $this->mapRowInutilizacao($item)
+                : $this->mapRow($item))
+            ->all();
 
         return [
-            'data' => $paginator->getCollection()->map(fn (NfeEvento $e) => $this->mapRow($e))->all(),
+            'data' => $data,
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page'    => $paginator->lastPage(),
@@ -315,6 +408,49 @@ class EventosController extends Controller
                 'modelo' => (int) $e->emissao->modelo,
                 'chave'  => $e->emissao->chave_44,
             ] : null,
+        ];
+    }
+
+    /**
+     * Linha da faixa inutilizada (UC-FEVT-12). O `id` leva prefixo para não colidir
+     * com o id de um NfeEvento na mesma lista. `emissao` é null: não há nota.
+     */
+    protected function mapRowInutilizacao(NfeInutilizacao $i): array
+    {
+        return [
+            'id'            => 'inut-' . $i->id,
+            'tipo'          => self::KIND_INUTILIZACAO,
+            'kind'          => self::KIND_INUTILIZACAO,
+            'label'         => 'Inutilização',
+            'status'        => $i->status,
+            'cstatEvento'   => (int) ($i->cstat ?? 0),
+            'justificativa' => mb_substr((string) ($i->justificativa ?? ''), 0, 200),
+            'createdAtIso'  => $i->created_at?->toIso8601String(),
+            'when'          => $i->created_at?->format('d/m H:i'),
+            'emissao'       => null,
+            'faixa'         => [
+                'modelo' => (int) $i->modelo,
+                'serie'  => (string) $i->serie,
+                'de'     => (int) $i->numero_de,
+                'ate'    => (int) $i->numero_ate,
+            ],
+        ];
+    }
+
+    /** A mesma faixa no CSV — mesmas 7 colunas; o Documento descreve a faixa. */
+    protected function mapLinhaCsvInutilizacao(NfeInutilizacao $i): array
+    {
+        $doc = ((int) $i->modelo === 65 ? 'NFC-e' : 'NF-e')
+            . ' série ' . $i->serie . ' · ' . $i->numero_de . ' a ' . $i->numero_ate;
+
+        return [
+            (string) $i->created_at?->format('d/m/Y H:i'),
+            'Inutilização',
+            '—',
+            $doc,
+            mb_substr((string) ($i->justificativa ?? ''), 0, 200),
+            '—',
+            (string) ($i->cstat ?? '—'),
         ];
     }
 }

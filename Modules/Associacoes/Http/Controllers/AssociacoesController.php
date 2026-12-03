@@ -23,12 +23,14 @@ use Modules\Associacoes\Services\PendenciaDiretoria;
 /**
  * Associações da rede (US-ASSOC-002 · ADR 0451 D3/D4/D7).
  *
- * Alcance: toda consulta passa por {@see AssociacoesAcesso::restringir()} — a diretoria
- * (`associacoes.rede`) vê a rede; o representante vê só a dele. Associação fora do alcance,
- * de outra empresa ou de outra associação, responde 404 antes de validar qualquer coisa.
+ * Alcance: toda consulta passa por {@see AssociacoesAcesso::restringir()} — na empresa de uma
+ * associação, a própria associação; na empresa da plataforma, o superadmin vê as fichas e o
+ * representante só a dele. Associação fora do alcance, de outra empresa ou de outra associação,
+ * responde 404 antes de validar qualquer coisa.
  *
- * Gravar exige `associacoes.editar`. Criar associação e trocar os representantes exige também
- * `associacoes.rede`: senão o representante poderia dar acesso à associação dele a quem quisesse.
+ * Gravar exige `associacoes.editar`. Criar associação e trocar os representantes é só da
+ * plataforma (superadmin, ADR 0469 — não existe mais `associacoes.rede`): senão o representante
+ * poderia dar acesso à associação dele a quem quisesse.
  */
 class AssociacoesController extends Controller
 {
@@ -47,7 +49,8 @@ class AssociacoesController extends Controller
         return Inertia::render('Associacoes/Index', [
             'filtros' => ['q' => $q],
             'pode_editar' => $this->podeEditar($request),
-            'pode_rede' => $this->acesso->veARede($user),
+            'pode_gerir' => $this->acesso->vePlataforma($user),
+            'pode_dossie' => (bool) $user?->can('superadmin'),
             'prazo_dias' => PendenciaDiretoria::prazoDias(),
             'associacoes' => Inertia::defer(fn () => $this->listar($request, $q)),
             'ficha' => Inertia::optional(fn () => $verId !== null ? $this->ficha($request, $verId) : null),
@@ -57,7 +60,7 @@ class AssociacoesController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $this->exigirEdicao($request);
-        abort_unless($this->acesso->veARede($request->user()), 403);
+        abort_unless($this->acesso->vePlataforma($request->user()), 403);
         $dados = $request->validate($this->regras($request, null), $this->mensagens());
 
         $associacao = DB::transaction(function () use ($request, $dados) {
@@ -74,12 +77,12 @@ class AssociacoesController extends Controller
     {
         $associacao = $this->alcancada($request, $id);
         $this->exigirEdicao($request);
-        $rede = $this->acesso->veARede($request->user());
+        $gerir = $this->acesso->vePlataforma($request->user());
         $dados = $request->validate($this->regras($request, $associacao), $this->mensagens());
 
-        DB::transaction(function () use ($associacao, $dados, $rede) {
+        DB::transaction(function () use ($associacao, $dados, $gerir) {
             $associacao->fill($this->campos($dados))->save();
-            if ($rede && array_key_exists('representantes', $dados)) {
+            if ($gerir && array_key_exists('representantes', $dados)) {
                 $this->sincronizarRepresentantes($associacao, $dados['representantes'] ?? []);
             }
         });
@@ -133,7 +136,7 @@ class AssociacoesController extends Controller
     private function ficha(Request $request, int $id): array
     {
         $a = $this->alcancada($request, $id);
-        $rede = $this->acesso->veARede($request->user());
+        $gerir = $this->acesso->vePlataforma($request->user());
 
         return [
             'id' => (int) $a->id,
@@ -147,8 +150,18 @@ class AssociacoesController extends Controller
             'diretoria_atualizada_em' => $a->diretoria_atualizada_em?->toDateString(),
             'pendencia' => $this->pendencia->situacao($a),
             'representantes' => Representante::query()->where('associacao_id', $a->id)->pluck('user_id')->map('intval')->values()->all(),
-            'usuarios' => $rede ? $this->usuariosDaEmpresa($this->empresa($request)) : [],
+            'usuarios' => $gerir ? $this->usuariosDaEmpresa($this->empresa($request)) : [],
             'documentos' => $this->documentos->daFicha($a),
+            // Dossiê: administrador do sistema ou associação Premium ([W] 2026-12-02).
+            'dossie' => (bool) $request->user()?->can('superadmin') || $a->getAttribute('plano') === 'premium',
+            // ADR 0470: mensalidade combinada e os caminhos da ficha (assembleias, documentos, mensalidades).
+            'mensalidade_valor' => $a->mensalidade_valor !== null ? (float) $a->mensalidade_valor : null,
+            'mensalidade_dia' => $a->mensalidade_dia !== null ? (int) $a->mensalidade_dia : null,
+            'links' => [
+                'assembleias' => '/associacoes/assembleias',
+                'documentos' => "/associacoes/lista?ver={$a->id}#documentos",
+                'mensalidades' => '/associacoes/associadas?mensalidade=inadimplentes',
+            ],
         ];
     }
 
@@ -179,6 +192,9 @@ class AssociacoesController extends Controller
             'situacao' => ['required', Rule::in(Associacao::SITUACOES)],
             'representante_contact_id' => ['nullable', 'integer',
                 Rule::exists('contacts', 'id')->where('business_id', $biz)->whereNull('deleted_at')],
+            // ADR 0470: mensalidade das associadas. Dia até 28 para existir em todo mês.
+            'mensalidade_valor' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999'],
+            'mensalidade_dia' => ['sometimes', 'nullable', 'integer', 'between:1,28', 'required_with:mensalidade_valor'],
             'representantes' => ['sometimes', 'array', 'max:20'],
             'representantes.*' => ['integer', 'distinct',
                 Rule::exists('users', 'id')->where('business_id', $biz)->where('user_type', 'user')],
@@ -196,13 +212,19 @@ class AssociacoesController extends Controller
             'fundada_em.before_or_equal' => 'A data de fundação não pode ser no futuro.',
             'situacao.in' => 'Escolha a situação.',
             'representantes.*.exists' => 'Representante precisa ser usuário desta empresa.',
+            'mensalidade_valor.min' => 'A mensalidade não pode ser negativa.',
+            'mensalidade_dia.between' => 'O dia do vencimento vai de 1 a 28.',
+            'mensalidade_dia.required_with' => 'Informe o dia do vencimento da mensalidade.',
         ];
     }
 
     /** @param array<string, mixed> $dados @return array<string, mixed> */
     private function campos(array $dados): array
     {
-        return array_intersect_key($dados, array_flip(['nome', 'sigla', 'cidade', 'regiao', 'cnpj', 'fundada_em', 'situacao', 'representante_contact_id']));
+        return array_intersect_key($dados, array_flip([
+            'nome', 'sigla', 'cidade', 'regiao', 'cnpj', 'fundada_em', 'situacao', 'representante_contact_id',
+            'mensalidade_valor', 'mensalidade_dia',
+        ]));
     }
 
     /** @param list<int> $userIds */

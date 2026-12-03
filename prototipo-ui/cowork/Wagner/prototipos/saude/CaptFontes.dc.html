@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Captação — fontes de recurso</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1020px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1020px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="capt" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Fontes de recurso" context="ASSOCIAÇÃO · CAPTAÇÃO DE RECURSOS" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; align-items: center">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Nova fonte</x-import>
+          <a href="CaptNovoProjeto.dc.html" style="text-decoration: none"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Criar projeto</x-import></a>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="fontes" rotulo="Captação" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="warn" title="Um documento trava 5 fontes">Falta a certidão negativa municipal. Sem ela a AGFESC não se inscreve em chamamento, emenda nem edital público. <a href="AssocDocumentos.dc.html">Enviar em Documentos e diretoria</a></x-import>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiFilterCard" label="{{k.label}}" value="{{k.value}}" sub="{{k.sub}}" tone="{{k.tone}}" selected="{{k.sel}}"></x-import></sc-for>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{9}}" total-label="fontes" max-height="{{560}}"></x-import>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Prontidão vem dos Documentos da associação, com a validade de lá. Valores e prazos entre colchetes ainda precisam ser conferidos no edital de cada fonte.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1020}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const lk = (href, t) => h('a', { href }, t);
+    const CND = 'Certidão negativa municipal';
+    const F = [
+      ['Fundo Municipal de Saúde · Criciúma', 'Chamamento MROSC · termo de fomento', 'Inscrição até 05/12/2026', 'R$ 48 mil (pedido atual)', 'trava', CND, lk('CaptProjeto.dc.html', 'Oficinas de movimento'), true],
+      ['Estado de SC · Secretaria da Saúde', 'Chamamento MROSC estadual', '[data do edital]', '[valor típico]', 'trava', CND, lk('CaptNovoProjeto.dc.html', 'Criar projeto'), false],
+      ['Lei de incentivo', 'Incentivo fiscal · captação com empresas', 'Resultado em 15/12/2026', '[valor típico]', 'apta', '—', 'Cartilha da fibromialgia', false],
+      ['Lei Paulo Gustavo', 'Edital cultural', 'Prestação até 08/12/2026', '[valor típico]', 'apta', '—', lk('CaptPrestacao.dc.html', 'Feira de artesanato'), true],
+      ['Emenda parlamentar estadual', 'Indicação de deputado estadual', 'Aguardando empenho', '[valor]', 'trava', CND, lk('CaptEmendas.dc.html', 'Ver emenda'), false],
+      ['Emenda parlamentar municipal', 'Indicação de vereador · Criciúma', 'Em negociação', '[valor]', 'trava', CND, lk('CaptEmendas.dc.html', 'Ver emenda'), false],
+      ['Fundações privadas', 'Edital de saúde e inclusão', '[data do edital]', '[valor típico]', 'falta', 'Carta de apoio de parceiro', lk('CaptNovoProjeto.dc.html', 'Criar projeto'), false],
+      ['Empresas da região', 'Patrocínio ou doação direta', 'Fluxo contínuo', '[valor típico]', 'apta', '—', lk('CaptNovoProjeto.dc.html', 'Criar projeto'), false],
+      ['Edital nacional', 'Ministério ou fundação nacional', '[data do edital]', '[valor típico]', 'trava', CND, lk('CaptNovoProjeto.dc.html', 'Criar projeto'), false],
+    ];
+    const pront = (s) => s === 'apta' ? b('aprovado', 'Apta') : s === 'trava' ? b('pendente', 'Falta 1 documento', 'danger') : b('pendente', 'Falta 1 item', 'warning');
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Captação', href: 'CaptProjetos.dc.html' }, { label: 'Fontes' }],
+      stats: [{ value: '9', label: 'fontes' }, { value: '3', label: 'aptas' }, { value: '5', label: 'travadas por 1 documento', tone: 'danger' }],
+      tabs: [{ key: 'projetos', label: 'Projetos', count: 6 , href: 'CaptProjetos.dc.html' }, { key: 'fontes', label: 'Fontes', count: 9 , href: 'CaptFontes.dc.html' }, { key: 'emendas', label: 'Emendas', count: 2 , href: 'CaptEmendas.dc.html' }, { key: 'aportes', label: 'Aportes', count: 4 , href: 'CaptAportes.dc.html' }, { key: 'prestacao', label: 'Prestação de contas', count: 1 , href: 'CaptPrestacao.dc.html' }],
+      kpis: [
+        { label: 'Fontes mapeadas', value: '9', sub: 'públicas e privadas', tone: 'primary', sel: false },
+        { label: 'Aptas hoje', value: '3', sub: 'documentação em dia', tone: 'emerald', sel: false },
+        { label: 'Travadas', value: '5', sub: 'falta certidão municipal', tone: 'rose', sel: true },
+        { label: 'Com prazo na semana', value: '2', sub: 'FMS 05/12 · LPG 08/12', tone: 'amber', sel: false },
+      ],
+      cols: [
+        { key: 'f', label: 'Fonte' }, { key: 'p', label: 'Prazo', width: '170px' }, { key: 'v', label: 'Valor típico', align: 'right', mono: true, width: '160px' },
+        { key: 'r', label: 'Prontidão', width: '160px' }, { key: 'x', label: 'O que falta', width: '210px' }, { key: 'a', label: 'Projeto', width: '170px' },
+      ],
+      rows: F.map((f, i) => ({ id: i + 1, state: f[7] ? 'urgent' : undefined, cells: { f: { primary: f[0], sub: f[1] }, p: f[2], v: f[3], r: pront(f[4]), x: f[5], a: f[6] } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

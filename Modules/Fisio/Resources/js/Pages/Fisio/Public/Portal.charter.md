@@ -3,12 +3,12 @@ id: modules-fisio-pages-fisio-public-portal-charter
 page: /fisio/p/{token}
 component: Modules/Fisio/Resources/js/Pages/Fisio/Public/Portal.tsx
 related_prototype: "prototipo-ui/cowork/Wagner/prototipos/fisio/PacienteHoje.dc.html (e PacienteAcesso, PacienteCheckin, PacienteCrise, PacienteNota, PacienteProgresso, PacienteJornada, PacienteConsultas na mesma pasta)"
-related_us: [US-FISIO-007a, US-FISIO-007b, US-FISIO-074]
+related_us: [US-FISIO-007a, US-FISIO-007b, US-FISIO-074, US-FISIO-100]
 owner: wagner
 status: draft
 last_validated: "2026-12-01"
 parent_module: Fisio
-related_adrs: [93, 358, 437]
+related_adrs: [93, 358, 437, 478]
 alcance:
   rota: /fisio/p/{token}
   rota_nome: fisio.portal.show
@@ -48,6 +48,7 @@ Deixar o paciente abrir, pelo link que a clínica gerou e com o PIN que a fisiot
 - Pré-anamnese antes da primeira consulta: onde dói, há quanto tempo, dor, o que piora/melhora e sinais de alerta da lista do check-in; sinal avisa o profissional (protótipo `PacientePreAnamnese.dc.html`) — UC-FPP-52 a UC-FPP-55.
 - Padrão premium do protótipo nas abas Hoje · Progresso · Jornada · Consultas, no Check-in e na Crise (US-FISIO-074): selo do nível, semana dia a dia, próximo exercício em destaque, dias cumpridos por semana contra a meta, trilha de níveis — só constância, nunca dor — UC-FPP-68, UC-FPP-69.
 - Responder o questionário que a clínica pediu, uma frase por vez, com o texto da versão brasileira conferido; a pontuação é do servidor e não volta para o paciente — UC-FPP-65..67 (protótipo `PacienteQuestionario.dc.html`).
+- Agendar em 3 toques ("Agendar nova" → horário de "Mais cedo" → "Agendar"): os próximos horários de qualquer profissional da equipe, quem acompanha primeiro; o tipo da última sessão já vem escolhido (sem histórico e com vários tipos, 4 toques) — UC-FPP-71 (ADR 0478 · US-FISIO-100).
 
 ## Non-Goals — Features (NÃO faz)
 

@@ -4,7 +4,9 @@ use Illuminate\Support\Facades\Route;
 use Modules\Captacao\Http\Controllers\AportesController;
 use Modules\Captacao\Http\Controllers\EmendasController;
 use Modules\Captacao\Http\Controllers\FontesController;
+use Modules\Captacao\Http\Controllers\GestaoDoProjetoController;
 use Modules\Captacao\Http\Controllers\InstallController;
+use Modules\Captacao\Http\Controllers\PrestacaoController;
 use Modules\Captacao\Http\Controllers\ProjetosController;
 use Modules\Captacao\Http\Middleware\CaptacaoLiberado;
 
@@ -39,6 +41,20 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('projetos/{id}', [ProjetosController::class, 'update'])->whereNumber('id')->name('projetos.update');
         Route::post('projetos/{id}/situacao', [ProjetosController::class, 'situacao'])->whereNumber('id')->name('projetos.situacao');
 
+        // ── gestão do projeto: página, cronograma e exigências do edital (ADR 0470) ──
+        Route::get('projetos/{id}', [GestaoDoProjetoController::class, 'show'])->whereNumber('id')->name('projetos.show');
+        Route::post('projetos/{id}/etapas', [GestaoDoProjetoController::class, 'etapaStore'])->whereNumber('id')->name('projetos.etapas.store');
+        Route::post('projetos/{id}/etapas/ordem', [GestaoDoProjetoController::class, 'etapaOrdem'])->whereNumber('id')->name('projetos.etapas.ordem');
+        Route::put('projetos/{id}/etapas/{etapa}', [GestaoDoProjetoController::class, 'etapaUpdate'])->whereNumber(['id', 'etapa'])->name('projetos.etapas.update');
+        Route::post('projetos/{id}/etapas/{etapa}/concluir', [GestaoDoProjetoController::class, 'etapaConcluir'])->whereNumber(['id', 'etapa'])->name('projetos.etapas.concluir');
+        Route::post('projetos/{id}/exigencias', [GestaoDoProjetoController::class, 'exigenciaStore'])->whereNumber('id')->name('projetos.exigencias.store');
+        Route::put('projetos/{id}/exigencias/{exigencia}', [GestaoDoProjetoController::class, 'exigenciaUpdate'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.update');
+        Route::post('projetos/{id}/exigencias/{exigencia}/atender', [GestaoDoProjetoController::class, 'exigenciaAtender'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.atender');
+        Route::post('projetos/{id}/exigencias/{exigencia}/documento', [GestaoDoProjetoController::class, 'exigenciaDocumento'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.documento.store');
+        Route::get('projetos/{id}/exigencias/{exigencia}/documento', [GestaoDoProjetoController::class, 'exigenciaArquivo'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.documento');
+        Route::post('projetos/{id}/exigencias/{exigencia}/art39', [GestaoDoProjetoController::class, 'exigenciaArt39'])->whereNumber(['id', 'exigencia'])->name('projetos.exigencias.art39');
+        Route::get('projetos/{id}/declaracao-art39.pdf', [GestaoDoProjetoController::class, 'declaracaoArt39'])->whereNumber('id')->name('projetos.art39');
+
         // ── onda 3 · aportes (US-CAPT-003) ──
         Route::get('aportes', [AportesController::class, 'index'])->name('aportes');
         Route::post('aportes', [AportesController::class, 'store'])->name('aportes.store');
@@ -52,5 +68,29 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('emendas/{id}/pendencias', [EmendasController::class, 'pendencia'])->whereNumber('id')->name('emendas.pendencias.store');
         Route::post('emendas/{id}/pendencias/{pendencia}/resolver', [EmendasController::class, 'resolver'])->whereNumber(['id', 'pendencia'])->name('emendas.pendencias.resolver');
 
-        // ── onda 4 · comprovantes e prestação de contas ──
+        // ── onda 4 · comprovantes e prestação de contas (US-CAPT-004) ──
+        Route::get('prestacao', [PrestacaoController::class, 'index'])->name('prestacao');
+        Route::post('prestacao/projetos/{id}/plano', [PrestacaoController::class, 'planoStore'])->whereNumber('id')->name('prestacao.plano.store');
+        Route::post('prestacao/plano/{item}/resultado', [PrestacaoController::class, 'planoResultado'])->whereNumber('item')->name('prestacao.plano.resultado');
+        Route::post('prestacao/plano/{item}/remover', [PrestacaoController::class, 'planoRemover'])->whereNumber('item')->name('prestacao.plano.remover');
+        Route::post('prestacao/projetos/{id}/despesas', [PrestacaoController::class, 'despesaStore'])->whereNumber('id')->name('prestacao.despesas.store');
+        Route::post('prestacao/despesas/{despesa}/remover', [PrestacaoController::class, 'despesaRemover'])->whereNumber('despesa')->name('prestacao.despesas.remover');
+        Route::get('prestacao/despesas/{despesa}/comprovante', [PrestacaoController::class, 'despesaComprovante'])->whereNumber('despesa')->name('prestacao.despesas.comprovante');
+        Route::post('prestacao/projetos/{id}/entregue', [PrestacaoController::class, 'entregue'])->whereNumber('id')->name('prestacao.entregue');
+        Route::get('prestacao/projetos/{id}/relatorio-objeto.pdf', [PrestacaoController::class, 'relatorioObjeto'])->whereNumber('id')->name('prestacao.relatorio.objeto');
+        Route::get('prestacao/projetos/{id}/relatorio-financeiro.pdf', [PrestacaoController::class, 'relatorioFinanceiro'])->whereNumber('id')->name('prestacao.relatorio.financeiro');
+    });
+
+/*
+ * ── E1-08 · modo "pago pelo edital" (ADR 0478) ──
+ * A associação orça o plano de tecnologia como rubrica do plano de trabalho do projeto. Mesmo portão
+ * das telas; incluir exige `captacao.editar`. O valor sai só da tabela aprovada (nunca do corpo).
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', CaptacaoLiberado::class])
+    ->prefix('captacao')
+    ->name('captacao.')
+    ->group(function () {
+        Route::get('projetos/{id}/rubrica-tecnologia', [\Modules\Captacao\Http\Controllers\RubricaTecnologiaController::class, 'previa'])->whereNumber('id')->name('projetos.rubrica.previa');
+        Route::post('projetos/{id}/rubrica-tecnologia', [\Modules\Captacao\Http\Controllers\RubricaTecnologiaController::class, 'incluir'])->whereNumber('id')->name('projetos.rubrica.incluir');
+        Route::get('projetos/{id}/proposta-tecnologia.pdf', [\Modules\Captacao\Http\Controllers\RubricaTecnologiaController::class, 'proposta'])->whereNumber('id')->name('projetos.rubrica.proposta');
     });

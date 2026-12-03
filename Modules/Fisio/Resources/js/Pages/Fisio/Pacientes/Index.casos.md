@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do fisioterapeuta + critério de aceite verificável (Dado/Quando/Então)
 por_que: paciente é um contact — duplicar cadastro parte o histórico em dois; meta semanal inválida quebra a adesão; paciente de outra clínica na lista é vazamento Tier 0.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce com a suíte TDD da F1 (antes do código). O veredito entra quando a lane MySQL rodar FisioPacienteCrudTest, FisioMultiTenantTest e FisioModuloVisibilidadeTest."
 related_us: []
 ---
@@ -18,6 +18,8 @@ related_us: []
 > semana. Dados, busca, filtro e cadastro são os mesmos; o UC-FPI-20 continua valendo (o responsável agora é coluna).
 
 > **Âncora:** ADR 0437 §4 (paciente é contact) e handoff F1 (T-02, T-05). Padrão de tela PT-01 Lista. Os UCs não derivam do `.tsx`.
+>
+> **PR U1 (2026-12-03, UC-PAC-06):** no espaço da associação (`shell.espaco = associacao`) o nome do paciente abre a ficha única do associado (`/associacoes/associados/do-paciente/{id}`). Fora do espaço, o nome segue abrindo a ficha do Fisio.
 >
 > **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
 
@@ -72,7 +74,7 @@ related_us: []
 
 ## UC-FPI-06 · Buscar o contato no servidor `[T0]` · `must`
 - **Persona:** fisioterapeuta numa clínica com milhares de contatos.
-- **Aceite:** `GET /fisio/pacientes/contatos?q=` procura no nome ou no celular e devolve no máximo 20 contatos · só da empresa da sessão · só `customer`/`both` · só quem ainda não tem ficha Fisio · nunca contato apagado · exige `fisio.editar`. A tela não carrega mais a lista inteira de contatos.
+- **Aceite:** `GET /fisio/pacientes/contatos?q=` procura no nome ou no celular e devolve no máximo 20 contatos · só da empresa da sessão · só `customer`/`both` · só quem ainda não tem ficha Fisio · nunca contato apagado · exige `fisio.editar`. A tela não carrega mais a lista inteira de contatos. O número compara como na busca global (`FiltroDePessoa`, ADR 0479 · ADR 0481): só os 4 últimos exatos, o celular completo ou o CPF completo — trecho do meio não acha ninguém —, a busca por número conta no limite por minuto (`LimiteDeBusca`) e o celular volta só com o final ("final 1234").
 - **Regressão que defende:** select com os primeiros 300 contatos — o contato 301 nunca podia virar paciente; contato de outra clínica na busca é vazamento Tier 0.
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPacienteContatoTest.php`
 - **Status: 🧪**
@@ -119,3 +121,4 @@ related_us: []
 - 2026-10-18 · melhoria "novo contato na hora" — UC-FPI-05 (contato apagado recusado), UC-FPI-06 (busca de contato no servidor) e UC-FPI-07 (contato criado no cadastro). Veredito: lane Verticais.
 - 2026-10-18 · US-FISIO-005 — a tela `.tsx` nasce (#9546) para os casos UC-FPI-01/03; os UCs não mudaram e seguem derivados do HANDOFF F1, não do `.tsx`. Veredito: lane Verticais.
 - 2026-11-04 · Lote 1 (canvas Prescreve Pro, ADR 0438) — ajuste só de forma: cadastro agrupado em blocos numerados. Campos e validação iguais; UCs inalterados.
+- 2026-12-02 · Lote N3 da ADR 0466 — link "Dossiê" para /linha-cuidado/pacientes/{id}, só quando o LinhaCuidado está liberado (prop `dossie`). Só navegação: UCs revalidados sem mudança de regra.

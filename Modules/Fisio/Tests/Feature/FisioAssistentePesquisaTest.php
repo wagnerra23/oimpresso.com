@@ -64,6 +64,11 @@ it('UC-FES-16 · desligado por padrão; só quem atende liga; desligado, o model
 
     expect(app(AssistentePesquisa::class)->ligado($this->b98))->toBeTrue()
         ->and(app(AssistentePesquisa::class)->ligado($this->b99))->toBeFalse();
+
+    // ligado, mas com provedor fora da lista dos que não treinam com o conteúdo: recusa e o modelo nem é chamado
+    config(['fisio.pesquisa.assistente.provider' => 'provedor-fixture-que-treina']);
+    $this->postJson("/fisio/pesquisa/estudos/{$this->estudo->id}/sugestoes")->assertStatus(422);
+    expect(DB::table('fisio_study_ai_suggestions')->count())->toBe(0);
 });
 
 it('UC-FES-17 · o modelo recebe só o dado sem identificação', function () {

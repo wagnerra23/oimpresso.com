@@ -198,17 +198,18 @@ it('thread 06 · instalar/desinstalar/atualizar aceitam POST — a acao so roda 
     expect($rotas)->not->toContain("Route::get('install/update'");
 })->group('arquivos');
 
-it('thread 06 · o GET de install/uninstall/update so confirma — nao chama o parent', function () {
-    $caminho = base_path('Modules/Arquivos/Http/Controllers/InstallController.php');
+it('thread 06 · o GET de install/uninstall/update nao executa — guarda do trait InstalacaoSoPorPost', function () {
+    // 2026-12-02: a guarda inline (com tela Blade propria) virou o trait compartilhado — o GET
+    // redireciona pro /modulos e so o POST chega no parent (UC-MOD-21). O comportamento da
+    // guarda e provado em tests/Feature/Install/InstalacaoSoPorPostTest.php.
+    $classe = \Modules\Arquivos\Http\Controllers\InstallController::class;
+
+    expect(class_uses_recursive($classe))->toContain(\App\Http\Controllers\Concerns\InstalacaoSoPorPost::class);
 
     foreach (['index', 'uninstall', 'update'] as $metodo) {
-        $corpo = arquivosCorpoDoMetodo($caminho, $metodo);
-        $guarda = strpos($corpo, "isMethod('post')");
-        $acao = strpos($corpo, 'parent::' . $metodo . '(');
-
-        expect($guarda)->not->toBeFalse();
-        expect($acao)->not->toBeFalse();
-        expect($guarda)->toBeLessThan($acao);
+        // Nenhum override no proprio controller: o metodo que responde e o do trait.
+        $ref = new ReflectionMethod($classe, $metodo);
+        expect($ref->getFileName())->toEndWith('InstalacaoSoPorPost.php');
     }
 })->group('arquivos');
 

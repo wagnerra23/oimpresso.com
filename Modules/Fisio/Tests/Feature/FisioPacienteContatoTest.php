@@ -102,20 +102,42 @@ it('UC-FPI-06 · busca por nome e por celular, só da empresa, só sem ficha, nu
     $ids = collect(fctBusca($this, $marca))->pluck('id')->all();
     expect($ids)->toBe([$livre]);
 
-    // Pelo celular (só dígitos, parte do número).
-    $porCelular = collect(fctBusca($this, substr($cel, -7)))->pluck('id')->all();
-    expect($porCelular)->toContain($livre)
-        ->not->toContain($alheio);
+    // Pelo celular: os 4 últimos exatos ou o número completo (FiltroDePessoa · seguimento U2 r3).
+    foreach ([substr($cel, -4), $cel] as $numero) {
+        $porCelular = collect(fctBusca($this, $numero))->pluck('id')->all();
+        expect($porCelular)->toContain($livre)
+            ->not->toContain($alheio);
+    }
+    // Trecho do meio ou final de outro tamanho não acha (ninguém reconstrói o número por tentativas).
+    foreach ([substr($cel, -7), substr($cel, 2, 5), substr($cel, -3)] as $trecho) {
+        expect(collect(fctBusca($this, $trecho))->pluck('id')->all())->not->toContain($livre);
+    }
 
-    // Formato da resposta: só o que a tela usa.
+    // Formato da resposta: só o que a tela usa, e o celular só com o final.
     $item = fctBusca($this, $marca)[0];
     expect(array_keys($item))->toBe(['id', 'nome', 'telefone'])
-        ->and($item['id'])->toBe($livre);
+        ->and($item['id'])->toBe($livre)
+        ->and($item['telefone'])->toBe('final '.substr($cel, -4))
+        ->and($item['telefone'])->not->toContain(substr($cel, 0, 6));
 
     // Discriminante 98 × 99: a mesma busca na 99 devolve o contato dela e não o da 98.
     F::como($this, $this->u99);
     $ids99 = collect(fctBusca($this, $marca))->pluck('id')->all();
     expect($ids99)->toBe([$alheio]);
+});
+
+it('UC-FPI-06 · busca por número tem limite por minuto: a 3ª busca por número completo no minuto leva 429', function () {
+    $cel = fctCelular();
+    F::contato($this->b98, $this->u98->id, 'Limite '.uniqid(), $cel);
+    \Illuminate\Support\Facades\RateLimiter::clear(\App\Support\Busca\LimiteDeBusca::chave($this->u98));
+    config(['busca.por_minuto_com_numero' => 2]);
+    $this->getJson('/fisio/pacientes/contatos?q='.$cel)->assertOk();
+    $this->getJson('/fisio/pacientes/contatos?q='.$cel)->assertOk();
+    expect($this->getJson('/fisio/pacientes/contatos?q='.$cel)->assertStatus(429)->json('message'))
+        ->toBe(\App\Support\Busca\LimiteDeBusca::MENSAGEM);
+    // Busca por nome não conta no limite.
+    $this->getJson('/fisio/pacientes/contatos?q=Limite')->assertOk();
+    \Illuminate\Support\Facades\RateLimiter::clear(\App\Support\Busca\LimiteDeBusca::chave($this->u98));
 });
 
 it('UC-FPI-06 · devolve no máximo 20 contatos', function () {

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dossiê médico</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F6F6F9}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 2380px; background: #F6F6F9">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 2380px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="proposta" ativo="med" hint-size="256px,900px"></dc-import></div>
+  <div style="flex: 999 1 560px; min-width: 0">
+    <dc-import name="Dossie" perfil="medicina" hint-size="100%,2380px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2380}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

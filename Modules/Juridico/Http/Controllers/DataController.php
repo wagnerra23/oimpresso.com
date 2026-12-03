@@ -1,0 +1,110 @@
+<?php
+
+namespace Modules\Juridico\Http\Controllers;
+
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Route;
+use Menu;
+use Modules\Juridico\Services\JuridicoAcesso;
+
+/**
+ * DataController — Modules/Juridico (ADR 0461 · lote J1).
+ *
+ * Habilitação é SEMPRE por UI (pacote do superadmin + permissão do papel), nunca por if de
+ * business no código ({@see memory/proibicoes.md}). Pacote desligado por padrão.
+ */
+class DataController extends Controller
+{
+    public const PACOTE = JuridicoAcesso::PACOTE;
+
+    public function superadmin_package(): array
+    {
+        return [
+            ['name' => self::PACOTE, 'label' => 'Modulo Juridico (caixa de casos autorizados pelo associado, CNIS, procuracao e prazos do advogado da associacao)', 'default' => false],
+            ['name' => JuridicoAcesso::PACOTE_ESCRITORIO, 'label' => 'AdvPericia (Juridico para escritorios: casos dos proprios clientes, provas, matriz de quesitos e dossie)', 'default' => false],
+        ];
+    }
+
+    public function user_permissions(): array
+    {
+        return [
+            ['value' => 'juridico.access', 'label' => 'Juridico: advogado da associacao (ve so os casos que o associado autorizou para ele)', 'default' => false],
+            ['value' => 'juridico.autorizar', 'label' => 'Juridico: registrar e revogar a autorizacao que o associado deu ao advogado escolhido', 'default' => false],
+        ];
+    }
+
+    /**
+     * Item "Jurídico" no grupo REDE (ADR 0180 · ADR 0462). O advogado cai na caixa de casos; quem só registra
+     * a escolha do associado cai nas autorizações. A mesma regra do middleware ({@see JuridicoAcesso::liberado}).
+     */
+    public function modifyAdminMenu(): void
+    {
+        $acesso = app(JuridicoAcesso::class);
+        $user = auth()->user();
+        $biz = session()->get('user.business_id');
+        if (! $acesso->liberado($user, $biz)) {
+            return;
+        }
+        if ($acesso->escritorioAtivo((int) $biz)) {
+            $this->menuDoEscritorio();
+
+            return;
+        }
+        $url = $acesso->ehAdvogado($user) ? '/juridico' : '/juridico/autorizacoes';
+
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($url) {
+            $menu->url(url($url), 'Jurídico', [
+                'icon' => 'fa fa-gavel',
+                'active' => request()->segment(1) === 'juridico',
+                'group' => 'rede',
+            ]);
+        });
+    }
+
+    /**
+     * Modo escritório (US-JURIDICO-013 · ADR 0468 D3): grupo JURÍDICO próprio, logo após COMERCIAL. Cada onda do
+     * lote J2 registra a sua rota; o item só aparece quando a rota existe (Route::has), para o menu nunca levar
+     * a 404 enquanto o lote é construído.
+     */
+    private function menuDoEscritorio(): void
+    {
+        $itens = [
+            'juridico.escritorio.casos.index' => ['Casos', 'fa fa-briefcase'],
+            'juridico.escritorio.recebimento.index' => ['Receber histórico', 'fa fa-inbox'],
+            'juridico.escritorio.quesitos.index' => ['Quesitos', 'fa fa-list-ol'],
+            'juridico.escritorio.prazos.index' => ['Prazos', 'fa fa-clock-o'],
+        ];
+
+        // Gestão do escritório (US-JURIDICO-020/021 · protótipo Sidebar, bloco ESCRITÓRIO). Não há grupo ESCRITÓRIO
+        // no SidebarGroup: os três vão para SISTEMA, cada um só para quem tem a permissão da própria tela.
+        $user = auth()->user();
+        $gestao = [
+            'juridico.escritorio.gestao.plano' => ['Plano e cobrança', 'fa fa-credit-card', 'superadmin.access_package_subscriptions'],
+            'juridico.escritorio.gestao.equipe' => ['Equipe e acessos', 'fa fa-users', 'user.view'],
+            'juridico.escritorio.gestao.auditoria' => ['Auditoria', 'fa fa-shield', 'user.view'],
+        ];
+
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($itens, $gestao, $user) {
+            foreach ($itens as $rota => [$titulo, $icone]) {
+                if (! Route::has($rota)) {
+                    continue;
+                }
+                $menu->url(route($rota), $titulo, [
+                    'icon' => $icone,
+                    'active' => request()->routeIs($rota.'*'),
+                    'group' => 'juridico',
+                ]);
+            }
+            foreach ($gestao as $rota => [$titulo, $icone, $permissao]) {
+                if (! Route::has($rota) || ! $user?->can($permissao)) {
+                    continue;
+                }
+                $menu->url(route($rota), $titulo, [
+                    'icon' => $icone,
+                    'active' => request()->routeIs($rota.'*'),
+                    'group' => 'sistema',
+                ]);
+            }
+        });
+    }
+}

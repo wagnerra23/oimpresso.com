@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /captacao/emendas
 //   module: Captacao
-//   stories: US-CAPT-006 (UC-CAPTE-00..06)
+//   stories: US-CAPT-006 (UC-CAPTE-00..06) · US-CAPT-008 (UC-CAPTE-07)
 //   permissao: captacao.access · cadastrar, editar, mudar situação e registrar pendência exigem captacao.editar
 //
 // Emendas parlamentares até o pagamento (PT-01 Lista · ADR 0452, recorte do lote C2). Deputado,
@@ -9,12 +9,13 @@
 // indicação à prestação de contas, cadastro no SIGEF/SC Transferências e as pendências que o órgão
 // aponta, com prazo. O envio ao SIGEF continua no sistema do Estado. Valores formatados em runtime.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import { PageHeader } from '@/Components/PageHeader';
+import CaptacaoHeader from './_components/CaptacaoHeader';
+import { trilhaCaptacao } from './_components/trilhaCaptacao';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { DocumentInput } from '@/Components/ui/document-input';
@@ -54,7 +55,7 @@ interface Emenda {
 }
 interface Opcao { id: number; nome: string }
 interface Props {
-  filtros: { q: string; situacao: string };
+  filtros: { q: string; situacao: string; projeto: number | null; fonte: number | null };
   pode_editar: boolean;
   situacoes: string[];
   beneficiarias: string[];
@@ -138,7 +139,10 @@ function colunas(podeEditar: boolean, acoes: { editar: (e: Emenda) => void; situ
       cell: ({ row: { original: e } }) => (
         <div className="flex flex-col">
           <span>{e.beneficiaria_nome}</span>
-          <span className="text-xs text-muted-foreground">{ROTULO_BENEFICIARIA[e.beneficiaria_tipo] ?? e.beneficiaria_tipo}{e.beneficiaria_cnpj ? ` · ${e.beneficiaria_cnpj}` : ''}{e.projeto ? ` · projeto ${e.projeto}` : ''}</span>
+          <span className="text-xs text-muted-foreground">{ROTULO_BENEFICIARIA[e.beneficiaria_tipo] ?? e.beneficiaria_tipo}{e.beneficiaria_cnpj ? ` · ${e.beneficiaria_cnpj}` : ''}</span>
+          {e.projeto && (
+            <Link href={`/captacao/projetos?q=${encodeURIComponent(e.projeto)}`} className="text-xs text-primary underline-offset-4 hover:underline">Projeto: {e.projeto}</Link>
+          )}
         </div>
       ),
     },
@@ -505,7 +509,7 @@ export default function Emendas({ filtros, pode_editar, situacoes, beneficiarias
   const [pendenciasDe, setPendenciasDe] = useState<number | null>(null);
   const [busca, setBusca] = useState(filtros.q);
   const primeira = useRef(true);
-  const filtrar = (f: { q: string; situacao: string }) => {
+  const filtrar = (f: Props['filtros']) => {
     router.get('/captacao/emendas', Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });
   };
   useEffect(() => {
@@ -515,14 +519,17 @@ export default function Emendas({ filtros, pode_editar, situacoes, beneficiarias
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busca]);
 
-  const filtrado = Boolean(filtros.q || filtros.situacao);
+  const filtrado = Boolean(filtros.q || filtros.situacao || filtros.projeto || filtros.fonte);
+  const projetoFiltrado = filtros.projeto ? projetos.find((p) => p.id === filtros.projeto) : undefined;
+  const fonteFiltrada = filtros.fonte ? fontes.find((f) => f.id === filtros.fonte) : undefined;
   // A lista recarrega depois de registrar ou resolver: o painel lê a emenda da lista atual.
   const emPendencias = pendenciasDe !== null ? (emendas ?? []).find((e) => e.id === pendenciasDe) ?? null : null;
 
   return (
     <div data-screen-label="Captação · Emendas parlamentares">
       <div data-contract="cabecalho">
-        <PageHeader
+        <CaptacaoHeader
+          active="emendas"
           title="Emendas parlamentares"
           subtitle="Da indicação do deputado ao pagamento e à prestação de contas, com o cadastro e as pendências no SIGEF/SC Transferências"
           actions={pode_editar ? <Button onClick={() => setEditando('nova')}><Plus className="size-4" aria-hidden="true" /> Nova emenda</Button> : undefined}
@@ -547,6 +554,18 @@ export default function Emendas({ filtros, pode_editar, situacoes, beneficiarias
               </SelectContent>
             </Select>
           </div>
+          {projetoFiltrado && (
+            <Badge variant="info" className="mb-1.5 gap-1.5">
+              Projeto: {projetoFiltrado.nome}
+              <button type="button" aria-label="Tirar o filtro de projeto" onClick={() => filtrar({ ...filtros, projeto: null })}><X className="size-3" aria-hidden="true" /></button>
+            </Badge>
+          )}
+          {fonteFiltrada && (
+            <Badge variant="info" className="mb-1.5 gap-1.5">
+              Fonte: {fonteFiltrada.nome}
+              <button type="button" aria-label="Tirar o filtro de fonte" onClick={() => filtrar({ ...filtros, fonte: null })}><X className="size-3" aria-hidden="true" /></button>
+            </Badge>
+          )}
         </div>
         <div data-contract="lista">
           <Deferred data="emendas" fallback={<Skeleton className="h-40 w-full" />}>
@@ -567,4 +586,4 @@ export default function Emendas({ filtros, pode_editar, situacoes, beneficiarias
   );
 }
 
-Emendas.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+Emendas.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaCaptacao('Emendas')}>{page}</AppShellV2>;

@@ -11,6 +11,7 @@ use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Jobs\DespacharMensagemDoSistemaJob;
+use Modules\Whatsapp\Jobs\DespacharMensagemSigilosaJob;
 
 /**
  * Aviso automático ao cliente por WhatsApp, pela API, sem clique humano (US-WA-319).
@@ -58,6 +59,21 @@ class NotificadorClienteWhatsapp
      */
     public function notificar(int $businessId, int $contactId, string $evento, string $texto, array $anexos = [], ?\DateTimeInterface $quando = null): ResultadoNotificacao
     {
+        return $this->enfileirar($businessId, $contactId, $evento, $texto, $anexos, $quando, null);
+    }
+
+    /**
+     * Igual ao {@see notificar()}, mas o texto leva um segredo (PIN): `messages.body` guarda `$gravado`
+     * (mascarado) e o texto real vai só no job cifrado ({@see DespacharMensagemSigilosaJob}). E1 · ADR 0478.
+     */
+    public function notificarSigiloso(int $businessId, int $contactId, string $evento, string $texto, string $gravado): ResultadoNotificacao
+    {
+        return $this->enfileirar($businessId, $contactId, $evento, $texto, [], null, $gravado);
+    }
+
+    /** @param  list<array{url: string, type?: string, caption?: string|null}>  $anexos */
+    private function enfileirar(int $businessId, int $contactId, string $evento, string $texto, array $anexos, ?\DateTimeInterface $quando, ?string $gravado): ResultadoNotificacao
+    {
         if (! in_array($evento, self::EVENTOS, true)) {
             throw new \InvalidArgumentException("Evento '{$evento}' inválido. Use: ".implode('|', self::EVENTOS).'.');
         }
@@ -90,7 +106,7 @@ class NotificadorClienteWhatsapp
         }
 
         $conversa = $this->conversaDoCliente($businessId, $canal, $contato, $numero);
-        $corpo = $this->comAnexos($texto, $anexos);
+        $corpo = $this->comAnexos($gravado ?? $texto, $anexos);
         $mensagem = Message::query()->create([
             'business_id' => $businessId,
             'conversation_id' => $conversa->id,
@@ -104,12 +120,76 @@ class NotificadorClienteWhatsapp
         ]);
         $conversa->forceFill(['last_outbound_at' => now(), 'last_message_at' => now()])->save();
 
-        $job = DespacharMensagemDoSistemaJob::dispatch($businessId, (int) $mensagem->id);
+        $job = $gravado === null
+            ? DespacharMensagemDoSistemaJob::dispatch($businessId, (int) $mensagem->id)
+            : DespacharMensagemSigilosaJob::dispatch($businessId, (int) $mensagem->id, $this->comAnexos($texto, $anexos));
         if ($quando !== null) {
             $job->delay($quando);
         }
 
         return ResultadoNotificacao::Enviado;
+    }
+
+    /**
+     * Aviso para um NÚMERO sem contato na empresa (ADR 0474 D2 · convite do paciente ao profissional).
+     * Mesmas travas de canal e celular; sem a de contato (não há) e sem a de opt-out (o número não é
+     * cliente; quem o deu foi o paciente). A conversa fica sem `contact_id`, pelo número.
+     */
+    public function notificarNumero(int $businessId, string $celular, string $nome, string $texto, ?string $gravado = null): ResultadoNotificacao
+    {
+        $ctx = ['business_id' => $businessId, 'evento' => 'convite'];
+        $canal = $this->resolverCanal($businessId, 'outbound_default');
+        if ($canal === null) {
+            Log::info('[whatsapp.notificador] sem canal ativo para o convite — skip', $ctx);
+
+            return ResultadoNotificacao::SemNumeroConfigurado;
+        }
+        $numero = self::numeroE164($celular);
+        if ($numero === null) {
+            Log::info('[whatsapp.notificador] convite sem celular válido — skip', $ctx);
+
+            return ResultadoNotificacao::SemCelular;
+        }
+
+        // SUPERADMIN: idem — conversa da empresa e do canal resolvidos acima, pelo número.
+        $conversa = Conversation::query()->withoutGlobalScope(ScopeByBusiness::class)
+            ->where('business_id', $businessId)->where('channel_id', $canal->id)
+            ->where('customer_external_id', $numero)->first()
+            ?? Conversation::query()->withoutGlobalScope(ScopeByBusiness::class)->create([
+                'business_id' => $businessId,
+                'channel_id' => $canal->id,
+                'contact_id' => null,
+                'customer_external_id' => $numero,
+                // Com segredo (cadastro pelo link, E1): quem pediu ainda não provou ser a dona do número —
+                // a conversa não leva o nome digitado nem o número em claro no rótulo até a confirmação.
+                'contact_name' => mb_substr($gravado !== null ? self::rotuloPendente($numero) : ($nome !== '' ? $nome : $numero), 0, 120),
+                'status' => 'open',
+                'last_message_at' => now(),
+            ]);
+        $mensagem = Message::query()->create([
+            'business_id' => $businessId,
+            'conversation_id' => $conversa->id,
+            'direction' => Message::DIRECTION_OUTBOUND,
+            'provider' => $canal->type,
+            'type' => 'text',
+            'body' => $gravado ?? $texto,
+            'status' => 'queued',
+            'sender_kind' => 'system',
+            'is_internal_note' => false,
+        ]);
+        $conversa->forceFill(['last_outbound_at' => now(), 'last_message_at' => now()])->save();
+        // Com segredo (PIN): a mensagem gravada é a mascarada; o texto real só no job cifrado (E1).
+        $gravado === null
+            ? DespacharMensagemDoSistemaJob::dispatch($businessId, (int) $mensagem->id)
+            : DespacharMensagemSigilosaJob::dispatch($businessId, (int) $mensagem->id, $texto);
+
+        return ResultadoNotificacao::Enviado;
+    }
+
+    /** Rótulo neutro da conversa de um número que ainda não confirmou (só os 4 últimos dígitos). */
+    public static function rotuloPendente(string $numero): string
+    {
+        return 'Cadastro pendente · ••••'.substr($numero, -4);
     }
 
     /** Celular brasileiro sem DDI ganha 55; o resultado é o `customer_external_id` canônico ("+55…"). */

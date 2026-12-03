@@ -23,7 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 import '../../../css/fiscal-cockpit.css';
 
-type EventKind = 'cce' | 'cancel' | 'epec' | 'manifest';
+type EventKind = 'cce' | 'cancel' | 'epec' | 'manifest' | 'inutilizacao';
 
 interface TipoMeta { kind: EventKind; label: string; }
 type TiposMap = Record<string, TipoMeta>;
@@ -39,11 +39,13 @@ interface Counts {
   cancel: number;
   epec: number;
   manifest: number;
+  inutilizacao: number;
   autorizados: number;
 }
 
 interface EventoRow {
-  id: number;
+  /** Evento: id do NfeEvento. Faixa inutilizada: `inut-<id>` (outra tabela, não colide). */
+  id: number | string;
   tipo: string;
   kind: EventKind;
   label: string;
@@ -53,6 +55,8 @@ interface EventoRow {
   createdAtIso: string | null;
   when: string | null;
   emissao: { id: number; numero: number; modelo: number; chave: string } | null;
+  /** Só na faixa inutilizada (UC-FEVT-12): não há nota, há uma faixa de números. */
+  faixa?: { modelo: number; serie: string; de: number; ate: number };
 }
 
 interface RowsPayload {
@@ -94,7 +98,7 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
       <FxShell
         route="fiscal_eventos"
         title="Eventos fiscais"
-        crumb={`Últimos ${filters.dias}d · ${counts.total} eventos · ${counts.autorizados} autorizados SEFAZ`}
+        crumb={`Últimos ${filters.dias} dias · ${counts.total} eventos · ${counts.autorizados} autorizados SEFAZ`}
         env="append-only log"
         envTone="ok"
         cheats={[
@@ -111,9 +115,9 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="7">Últimos 7d</SelectItem>
-                <SelectItem value="30">Últimos 30d</SelectItem>
-                <SelectItem value="90">Últimos 90d</SelectItem>
+                <SelectItem value="7">7 dias</SelectItem>
+                <SelectItem value="30">30 dias</SelectItem>
+                <SelectItem value="90">90 dias</SelectItem>
               </SelectContent>
             </Select>
             <Button asChild {...btnProps('ghost')}>
@@ -153,6 +157,14 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
           </Button>
           <Button
             type="button"
+            {...chipProps(filters.kind === 'inutilizacao', 'warn')}
+            aria-pressed={filters.kind === 'inutilizacao'}
+            onClick={() => apply({ kind: 'inutilizacao' })}
+          >
+            Inutilização (102) <span className={chipCount(filters.kind === 'inutilizacao')}>{counts.inutilizacao}</span>
+          </Button>
+          <Button
+            type="button"
             {...chipProps(filters.kind === 'epec', 'warn')}
             aria-pressed={filters.kind === 'epec'}
             onClick={() => apply({ kind: 'epec' })}
@@ -180,18 +192,18 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
             <div className="fx-empty">
               <Activity size={20} />
               <b>Nenhum evento no período</b>
-              <small>Eventos aparecem após cancelamento, CC-e, EPEC ou manifestação.</small>
+              <small>Eventos aparecem após cancelamento, CC-e, EPEC, manifestação ou inutilização de faixa.</small>
             </div>
           ) : (
             // Forma do protótipo (FxEventosPage, fiscal-subpages.jsx, medida em 2026-11-24): cartão
             // "Eventos aplicados" com quando · ponto · descrição · cStat. Os rótulos dos chips levam o
-            // código do evento; o EPEC fica no lugar da Inutilização do protótipo (decisão registrada
-            // no Eventos.casos.md — FK emissao_id NOT NULL).
+            // código do evento. A Inutilização do protótipo entrou em 2026-12-03 (UC-FEVT-12) e o
+            // EPEC, que é evento real, ficou ao lado dela.
             <div className="fx-card" data-contract="fiscal-eventos-timeline">
               <div className="fx-card-h"><span>Eventos aplicados</span><span>{dataRows.length}</span></div>
               <div className="fx-tl">
                 {dataRows.map((ev) => (
-                  <div key={ev.id} className="fx-tl-i" data-kind={ev.kind}>
+                  <div key={String(ev.id)} className="fx-tl-i" data-kind={ev.kind}>
                     <span className="fx-tl-when">{ev.when ?? '—'}</span>
                     <span className="fx-tl-dot"><i /></span>
                     <span className="fx-tl-b">
@@ -207,6 +219,13 @@ export default function Eventos({ filters: initialFilters, counts, rows }: Event
                             >
                               {ev.emissao.modelo === 65 ? 'NFC-e' : 'NF-e'} {ev.emissao.numero}
                             </a>
+                          </>
+                        )}
+                        {ev.faixa && (
+                          <>
+                            {' · '}
+                            {ev.faixa.modelo === 65 ? 'NFC-e' : 'NF-e'} série {ev.faixa.serie} · nº{' '}
+                            {ev.faixa.de === ev.faixa.ate ? ev.faixa.de : `${ev.faixa.de} a ${ev.faixa.ate}`}
                           </>
                         )}
                       </b>

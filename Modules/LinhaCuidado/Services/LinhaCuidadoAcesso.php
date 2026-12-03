@@ -36,6 +36,9 @@ class LinhaCuidadoAcesso
 
     public const PERMISSAO_CARTEIRA = 'linhacuidado.carteira';
 
+    /** Convidar profissional de outra associação e conferir registro de conselho (ADR 0472). */
+    public const PERMISSAO_PROFISSIONAIS = 'linhacuidado.profissionais';
+
     public function liberado(?Authenticatable $user, $businessId): bool
     {
         if ($user === null || empty($businessId)) {

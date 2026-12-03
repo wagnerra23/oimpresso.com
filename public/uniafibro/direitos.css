@@ -279,6 +279,12 @@ html:has(#tema-escuro:checked) .botao { color: #15111b; }
 .fatos li strong { color: var(--texto); font-weight: 600; }
 .assoc section { margin-top: 36px; }
 .assoc section h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: 1.45rem; margin: 0 0 14px; }
+.assoc .linha-tempo { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--borda); }
+.assoc .linha-tempo li { position: relative; padding: 0 0 20px 14px; }
+.assoc .linha-tempo li::before { content: ""; position: absolute; left: -25px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--roxo); }
+.assoc .linha-tempo .ano { font-family: "Inter", system-ui, sans-serif; font-weight: 700; color: var(--roxo); font-size: 0.9rem; }
+.assoc .linha-tempo p { margin: 2px 0 4px; line-height: 1.6; max-width: 64ch; }
+.assoc .linha-tempo .fonte { font-size: 0.85rem; opacity: 0.8; }
 .assoc .historia { font-size: 1.08rem; line-height: 1.7; max-width: 64ch; }
 .lateral { margin-top: 36px; }
 @media (min-width: 980px) { .lateral { position: sticky; top: 92px; align-self: start; } }
@@ -362,3 +368,12 @@ html:has(#tema-escuro:checked) .cal span { color: #15111b; }
 .cal { display: flex; flex-direction: column; }
 .cal b { order: 2; }
 @media (min-width: 980px) { .duas.agenda-larga { grid-template-columns: 1fr 1.6fr; } }
+
+/* Linha do tempo com foto e álbum da associação (AREFI, 2026-12-03) */
+.assoc .linha-tempo li.com-foto { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 14px; align-items: start; }
+.assoc .linha-tempo .marco-foto img { width: 132px; height: 110px; object-fit: cover; border-radius: 10px; display: block; }
+.assoc .album { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.assoc .album figure { margin: 0; background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; }
+.assoc .album img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
+.assoc .album figcaption { padding: 8px 10px 10px; font-size: 0.85rem; line-height: 1.35; }
+@media (max-width: 720px) { .assoc .album { grid-template-columns: repeat(2, minmax(0, 1fr)); } .assoc .linha-tempo li.com-foto { grid-template-columns: 1fr; } .assoc .linha-tempo .marco-foto img { width: 100%; height: 180px; } }

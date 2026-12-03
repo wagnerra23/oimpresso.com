@@ -369,6 +369,18 @@ corta. Republicar com:
 |---|---|---|
 | 2026-11-17 | 👁 [Portal de OS — protótipo (PR #11089)](https://claude.ai/artifact/XT5vPPFSxAjZrFeo3yb4jd) | **viva** (retrato do commit `26152f19cd`) |
 
+**Recorte da Movimentação do Estoque** (tema `prototipo-est-movimentacao`). O mesmo protótipo inteiro,
+aberto na rota `est-movimentacao` (aba Movimentação do Estoque, `estoque-movimentacao-page.jsx`, porte
+da tela do [L]), gerado do branch `feat/estoque-movimentacao-no-shell`. Medida antes de publicar em
+1280 e 1440 px: a página não rola para o lado; a tabela rola dentro do próprio quadro. Republicar com:
+`node scripts/design/build-artefato-prototipo.mjs --out <pasta> --rota-inicial est-movimentacao --titulo "Estoque · Movimentação — protótipo Wagner"`.
+Nesta primeira publicação o build rodou numa cópia fora do checkout, então o `fonte.json` diz commit
+`desconhecido`; a fonte é o commit `2c6a45f05f`.
+
+| Data | Vista | Estado |
+|---|---|---|
+| 2026-12-03 | 👁 [Estoque · Movimentação — protótipo Wagner](https://claude.ai/artifact/LvJSpuPYbFFGsUSsnREDsC) | **viva** (retrato do commit `2c6a45f05f`) |
+
 > Até 2026-10-22 esta página era um recorte montado à mão, com os `.jsx` crus e só os módulos da
 > Produção. Em 2026-10-28 ela estava atrás do git: faltavam a aba Postos e cadastros e as decisões de
 > 20 a 27/10, e foi refeita pelo build.

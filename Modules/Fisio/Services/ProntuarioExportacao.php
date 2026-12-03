@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Modules\Fisio\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Fisio\Entities\DocumentoEmitido;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Record;
+use Modules\Fisio\Services\Documentos\ModelosDeDocumento;
+use Modules\Fisio\Services\Prontuario\CifDorGeneralizada;
 
 /**
  * Monta o conteúdo do prontuário exportado em PDF (UC-FPS-19; Res. COFFITO 414/2012).
@@ -30,6 +33,9 @@ class ProntuarioExportacao
         'historia_doenca' => 'História da doença',
         'exame_fisico' => 'Exame físico',
         'diagnostico_cinesiologico' => 'Diagnóstico cinesiológico-funcional',
+        'prognostico_cinesiologico' => 'Prognóstico cinesiológico-funcional',
+        'cif' => 'Qualificadores CIF (Brief ICF Core Set de dor generalizada)',
+        'cif_versao' => 'Versão da lista CIF',
         'objetivos' => 'Objetivos',
         'plano_tratamento' => 'Plano de tratamento',
         'conduta' => 'Conduta',
@@ -96,10 +102,31 @@ class ProntuarioExportacao
                 'bloqueado' => $paciente->estaBloqueado(),
             ],
             'registros' => $registros,
+            // Documentos que a clínica emitiu (US-FISIO-085..079): fazem parte do prontuário (Res.
+            // COFFITO 414/2012). Na exportação, a linha de cada um com o código de conferência.
+            'documentos_emitidos' => $this->documentosEmitidos($paciente),
             'empresa' => (string) DB::table('business')->where('id', $businessId)->value('name'),
             'clinica' => $this->identidade->montar($businessId),
             'emitido_em' => now()->format(self::FORMATO),
         ];
+    }
+
+    /** @return list<array{id: int, titulo: string, emitido_em: string, por: string, crefito: ?string, hash: string}> */
+    private function documentosEmitidos(Patient $paciente): array
+    {
+        return DocumentoEmitido::query()
+            ->where('patient_id', $paciente->id)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (DocumentoEmitido $d) => [
+                'id' => (int) $d->id,
+                'titulo' => ModelosDeDocumento::TIPOS[$d->kind] ?? $d->kind,
+                'emitido_em' => (string) $d->created_at?->format(self::FORMATO),
+                'por' => (string) ($d->conteudo['profissional'] ?? ''),
+                'crefito' => $d->issued_crefito,
+                'hash' => substr((string) $d->hash, 0, 16),
+            ])
+            ->all();
     }
 
     /** @return list<array{rotulo: string, valor: string}> */
@@ -109,7 +136,12 @@ class ProntuarioExportacao
         foreach ($body as $chave => $valor) {
             $saida[] = [
                 'rotulo' => self::ROTULO_CAMPO[$chave] ?? (string) $chave,
-                'valor' => is_array($valor) ? implode('; ', array_map('strval', $valor)) : (string) ($valor ?? ''),
+                'valor' => match (true) {
+                    // Qualificadores CIF (US-FISIO-081): lista de {codigo, qualificador}.
+                    $chave === 'cif' && is_array($valor) => CifDorGeneralizada::legivel($valor),
+                    is_array($valor) => implode('; ', array_map(fn ($v) => is_array($v) ? (string) json_encode($v, JSON_UNESCAPED_UNICODE) : (string) $v, $valor)),
+                    default => (string) ($valor ?? ''),
+                },
             ];
         }
 

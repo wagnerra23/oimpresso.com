@@ -3,6 +3,9 @@ module: NucleoPaciente
 purpose: "Núcleo do paciente (ADR 0457 D2): transferência do histórico por ordem do titular, entre empresas, em pacote HL7 FHIR R4, com aceite no destino, revogação e auditoria só de inclusão (ADR 0459). Nome provisório; o final é de [W] (D1)."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "ProntuarioPortatil — exportar FHIR/PDF com autoria e assinatura e importar como chegou (US-NP-012 · ADR 0478)"
+  - "FonteDeAutoria — contrato de autoria por recurso exportado (US-NP-012)"
+  - "Importacao — np_importacoes, arquivo de outro sistema guardado como chegou (US-NP-012)"
   - "DataController"
   - "InstallController"
   - "ConviteController"
@@ -16,9 +19,12 @@ contains:
   - "TransferenciaPorConsentimento + Envio (np_envios) + Recebimento (np_recebimentos) — único ponto que escreve em duas empresas: relê consentimento e convite, envia o Bundle, recebimento pendente no destino, auditoria nas duas — US-NP-007"
   - "RevogacaoConsentimento — quem recebeu os dados do paciente e revogação (D6): preenche revoked_at e cancela no destino só os pacotes pendentes daquele consentimento; lê do destino só a situação dos próprios pacotes — US-NP-009"
   - "CaixaEntrada + RecebimentoController + RecursoFhir (np_recursos_fhir) — caixa de entrada do destino: aceitar vinculando a paciente local (confere o sha256) e materializar com Provenance, ou recusar — US-NP-008"
+  - "ConviteProfissional (np_convites_profissional) + ConvitesProfissionais — o PACIENTE convida o profissional: link de 48 caracteres, só o hash no banco, uso único, 7 dias, por WhatsApp (contrato EnviaConviteWhatsapp) ou e-mail — US-NP-011 · ADR 0474 D2"
+  - "Compartilhamento (np_compartilhamentos) + Compartilhamentos — autorização por profissional com 4 permissões, muda e revoga na hora, auditoria nas duas pontas; Contribuicao (np_contribuicoes) — o fato do atendimento escrito no plano — US-NP-011 · ADR 0474 D3/D5"
+  - "LeituraCompartilhada + FonteDoPaciente — único ponto em que a clínica lê dado da empresa do paciente, na hora, em FHIR, só a seção liberada — US-NP-011 · ADR 0474 D4"
 not_contains:
   - "Adaptadores reais (Fisio → Patient, Observation; Encounter na US-NP-003) e a rota do portal → no módulo dono do dado, Modules/Fisio (ADR 0459 D4)"
-  - "Leitura de tabela de outro módulo ou de outra empresa → proibida (ADR 0093; ADR 0459 D1/D3)"
+  - "Leitura de tabela de outro módulo ou de outra empresa → proibida (ADR 0093; ADR 0459 D1/D3), exceto a leitura autorizada pelo paciente por LeituraCompartilhada + FonteDoPaciente (ADR 0474 D4)"
   - "Interpretação de dado (escore, alerta, sugestão) → dispositivo, ADR 0450/0458"
 owner: wagner
 status: em construção
@@ -44,3 +50,8 @@ núcleo não depende deles.
 
 - [SPEC](SPEC.md) · [BRIEFING](BRIEFING.md)
 - [ADR 0459](../../decisions/0459-transferencia-historico-por-consentimento-modelo-fhir.md) · [ADR 0457](../../decisions/0457-plataforma-dor-cronica-associacao-associado-integracoes.md) · [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md)
+
+## E1 · Encantar e vender (ADR 0478 · PR E1)
+
+- Dentro: o que a US do PR E1 deste módulo descreve no SPEC — prontuário que vai e volta (FHIR/PDF) com a autoria e a assinatura de quem escreveu.
+- Fora: preço digitado, IA que conclua ou assine, qualquer dado real nos testes e telas.

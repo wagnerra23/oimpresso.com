@@ -476,7 +476,20 @@ export function subLinhaProduto(l: LinhaProduto): string {
 }
 
 export const CHAVE_COLUNAS = 'oimpresso.produto.lista.colunas';
-export const CHAVE_DENSIDADE = 'oimpresso.produto.lista.densa';
+/**
+ * Densidade da tabela. A lista abre em Compacto, como o protótipo (decisão do dono, 2026-12-02).
+ * A chave ganhou `.v2` porque a anterior já guardava `false` para quem abriu a tela uma vez: o
+ * `useEffect` grava a escolha no primeiro render, então só trocar o padrão não mudava ninguém.
+ */
+export const CHAVE_DENSIDADE = 'oimpresso.produto.lista.densa.v2';
+
+/**
+ * Botões da toolbar da lista (Colunas, Cadastro rápido) no `os-btn sm` do protótipo
+ * (`styles.css`): 26px de altura, 10px de lado, letra 11,5px, ícone de 12px, fundo `--surface`
+ * e `--border-2` ao passar o mouse. O `sm` do DS dava 32px, letra 14px e ícone forçado a 16px.
+ */
+export const BOTAO_TOOLBAR =
+  "h-[26px] px-2.5 has-[>svg]:px-2.5 text-[11.5px] gap-1.5 bg-[var(--surface)] hover:bg-[var(--border-2)] dark:bg-[var(--surface)] dark:hover:bg-[var(--border-2)] [&_svg:not([class*='size-'])]:size-3";
 /**
  * Larguras que a pessoa arrastou, por id de coluna — UC-PIDX-16. Lembradas no navegador, como a
  * escolha de colunas e a densidade: a ROTA LIVRE refazia o ajuste a cada visita (2026-10-17).

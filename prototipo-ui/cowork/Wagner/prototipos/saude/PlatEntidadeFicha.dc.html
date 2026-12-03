@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ficha da entidade</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1000px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1000px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="plataforma" ativo="ent" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="AFIBROVACO" context="ENTIDADE · CORONEL FABRICIANO/MG · NÃO É CLIENTE" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Baixar Dossiê (PDF)</x-import></div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="dados" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Dados" note="Do levantamento (Receita/BrasilAPI) · editável" actions="{{editar}}" pad="{{16}}"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px">
+            <div><div class="eyebrow">CNPJ</div><div class="num" style="font-size: 13.5px">53.371.998/0001-05</div></div>
+            <div><div class="eyebrow">Abertura</div><div class="num" style="font-size: 13.5px">04/01/2024 · confirmada</div></div>
+            <div><div class="eyebrow">Cidade</div><div style="font-size: 13.5px">Coronel Fabriciano/MG · Vale do Aço</div></div>
+            <div><div class="eyebrow">Liderança</div><div style="font-size: 13.5px">Maria Aparecida de Lana (presidente)</div></div>
+            <div><div class="eyebrow">Tipo</div><div style="font-size: 13.5px">Associação formal</div></div>
+            <div><div class="eyebrow">Fonte</div><div style="font-size: 13.5px">Receita Federal · confirmada</div></div>
+          </div></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Último contato e próximo passo" pad="{{16}}"><div style="display: flex; flex-direction: column; gap: 10px">
+            <div style="font-size: 13.5px">30/11/2026 · WhatsApp · <strong>respondeu</strong> por áudio. Propôs reunião para maridos e homens com fibromialgia e convidou para chamada de vídeo.</div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Próximo passo">Marcar a reunião por vídeo com os homens.</x-import>
+            <div style="display: flex; gap: 8px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary" size="sm">Registrar contato</x-import><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost" size="sm">Criar tarefa</x-import></div>
+          </div></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Histórico" pad="{{16}}"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Timeline" entries="{{hist}}" dense="{{ true }}"></x-import></x-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Prioridade" note="A conta, item por item" pad="{{16}}"><div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px"><span class="num" style="font-size: 34px; font-weight: 700">10</span><span style="font-size: 13px; color: var(--text-dim)">pontos · 1º de 117</span></div><sc-for list="{{pontos}}" as="p" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: minmax(0,1fr) 40px; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)"><span style="font-size: 13px">{{p.t}}</span><span class="num" style="font-size: 13px; text-align: right; font-weight: 600">{{p.v}}</span></div></sc-for></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Ativação" tone="accent" pad="{{16}}"><div style="display: flex; flex-direction: column; gap: 10px">
+            <div style="font-size: 13px; color: var(--text-dim)">Ainda não é cliente. Ao ativar, o sistema cria a empresa dela já preenchida com estes dados, documentos e pesquisa, liga os módulos da Associação e convida a presidente.</div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Ativar como cliente</x-import>
+          </div></x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    return {
+      biz: [{ id: 1, nome: 'WR2 Sistemas · Superadmin', iniciais: 'WR', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Superadmin', href: 'PlatEntidades.dc.html' }, { label: 'Entidades', href: 'PlatEntidades.dc.html' }, { label: 'AFIBROVACO' }],
+      stats: [{ value: '10 pontos', label: '1ª da lista' }, { value: 'respondeu', label: 'em 30/11', tone: 'warn' }],
+      tabs: [{ key: 'dados', label: 'Dados' , href: 'PlatEntidadeFicha.dc.html' }, { key: 'pesq', label: 'Pesquisa de nível' , href: 'PlatEntidadePesquisa.dc.html' }, { key: 'dossie', label: 'Dossiê' , href: 'PlatEntidadeDossie.dc.html' }, { key: 'docs', label: 'Documentos', count: 3  }, { key: 'contatos', label: 'Contatos', count: 4  }, { key: 'ativ', label: 'Ativação' , href: 'PlatEntidadeAtivar.dc.html' }],
+      editar: btn('Editar'),
+      pontos: [{ t: 'Já respondeu ao contato', v: '+4' }, { t: 'Tem CNPJ', v: '+2' }, { t: 'CNPJ com 1 ano ou mais', v: '+1' }, { t: 'Liderança conhecida', v: '+1' }, { t: 'Tem homens no grupo', v: '+1' }, { t: 'Dados confirmados na Receita', v: '+1' }, { t: 'Região (fora do Sul)', v: '0' }],
+      hist: [
+        { id: 1, time: '30/11/2026', actor: 'Wagner', action: 'Respondeu por áudio: propôs reunião com os homens', tone: 'success' },
+        { id: 2, time: '29/11/2026', actor: 'Wagner', action: 'Mensagem enviada por WhatsApp', tone: 'accent' },
+        { id: 3, time: '29/11/2026', actor: 'Levantamento', action: 'Importada da Receita Federal (CNPJ ativo)', tone: 'default' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

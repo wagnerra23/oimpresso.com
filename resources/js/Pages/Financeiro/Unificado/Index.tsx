@@ -1603,8 +1603,9 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                 type="button"
                 className="os-btn primary inline-flex items-center gap-1.5 h-8 px-3 rounded-md border text-[12.5px] font-medium whitespace-nowrap shrink-0"
                 style={{
-                  backgroundColor: 'oklch(0.55 0.15 295)',
-                  borderColor: 'oklch(0.45 0.15 295)',
+                  // Decisão [W] 2026-12-03: mesma conta do PageHeaderPrimary — claro 0,55, escuro 0,70.
+                  backgroundColor: 'var(--accent, oklch(0.55 0.15 295))',
+                  borderColor: 'color-mix(in oklch, var(--accent, oklch(0.55 0.15 295)) 82%, black)',
                   color: 'oklch(0.99 0 0)',
                 }}
               >

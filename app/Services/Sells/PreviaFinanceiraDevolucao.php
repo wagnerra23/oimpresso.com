@@ -54,6 +54,18 @@ class PreviaFinanceiraDevolucao
         );
         $total = $totais === false ? 0.0 : (float) $totais['final_total'];
 
+        return $this->paraTotal($businessId, $vendaId, $total);
+    }
+
+    /**
+     * A mesma prévia a partir do total que a devolução da venda vai ter depois de salvar. Usada pelo
+     * registro de ocorrências (ADR 0465, onda 1, passo 4), que calcula o total da ocorrência pelo
+     * serviço OcorrenciaDevolucaoVenda e soma ao que a venda já devolveu.
+     *
+     * @return array{total:float, ja_pago_ao_cliente:float, devido_ao_cliente:float, financeiro:?array{tem_titulo:bool, em_aberto_na_venda:float, ja_abatido:float, abate:float, credito:float}}
+     */
+    public function paraTotal(int $businessId, int $vendaId, float $total): array
+    {
         $devolucaoId = (int) Transaction::where('business_id', $businessId)->where('type', 'sell_return')
             ->where('return_parent_id', $vendaId)->value('id');
         $pagoAoCliente = $devolucaoId === 0 ? 0.0 : (float) DB::table('transaction_payments')

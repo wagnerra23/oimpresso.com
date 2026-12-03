@@ -19,6 +19,10 @@
       "reason": "Log de acesso das maquinas Delphi, com o business_id da empresa do cliente. Sem superadmin, LicencaLogController filtra pela empresa da sessao; o superadmin da operadora ve todas. Gravado tambem pelo middleware log.delphi antes de existir sessao.",
       "decision": "memory/requisitos/Officeimpresso/adr/tech/0001-licencas-sem-escopo-automatico-visao-superadmin.md",
       "approved": "[W] 2026-11-19 (\"Sim, registrar\" / \"isso é superadmin\")"
+    },
+    "Modules/Juridico/Entities/Quesito.php": {
+      "reason": "Catálogo global e versionado dos quesitos da perícia (CNJ e complementares): texto de referência igual para todos os escritórios, sem dado de cliente. O que é de cada escritório (prova, ligação prova x quesito, dossiê) fica em tabelas com business_id e escopo.",
+      "decision": "memory/decisions/0468-advpericia-juridico-para-escritorios-emenda-0461.md"
     }
   }
 }

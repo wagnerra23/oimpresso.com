@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
  * UC-SRETVT-01..05 · US-VEST-021 — vale-troca: o valor da devolução vira saldo de Adiantamento
  * do cliente (decisão [W] 2026-10-26), o saldo que o caixa já aceita como forma de pagamento.
  *
- * Âncora: resources/js/Pages/SellReturn/Index.casos.md (UC-SRETVT-*), derivado da US-VEST-021.
+ * Âncora: UC-SRETVT-* (derivado da US-VEST-021); a lista antiga SellReturn/Index saiu na onda 1, passo 4 da ADR 0465, e o vale pela tela nova é o UC-DVOC-14 (Ocorrencias/Index.casos.md).
  *
  * Números feitos à mão (cliente começa com saldo 20,00):
  *   devolução de 150,00 → vale de 150,00 → saldo 170,00, devolução paga

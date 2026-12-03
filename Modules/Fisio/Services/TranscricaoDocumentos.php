@@ -36,6 +36,13 @@ final class TranscricaoDocumentos
 
     public const LOG = 'fisio';
 
+    /**
+     * Textos que a IA às vezes devolve no lugar do null do JSON (visto em produção em 2026-12-02:
+     * dose e frequência gravadas como a string "null" e mostradas assim na tela). Comparação sem
+     * caixa, depois de aparar. Viram null antes de gravar `suggested`.
+     */
+    public const VAZIOS = ['null', 'none', 'nil', 'undefined', 'n/a', 'n.a.', 'na', '-', '--', '—', '–', '?'];
+
     /** Tipo do documento → modo do agente. "Outro" não tem campos a transcrever. */
     private const MODOS = [
         'receita' => TranscricaoDocumentoAgent::RECEITA,
@@ -180,8 +187,10 @@ final class TranscricaoDocumentos
     }
 
     /**
-     * Normaliza para o formato do modo: só as chaves do schema, texto aparado, vazio vira nulo,
-     * data inválida vira nula, até 20 medicamentos. Chave fora do schema não passa.
+     * Normaliza para o formato do modo: só as chaves do schema, texto aparado, vazio vira nulo
+     * (inclusive o texto "null", "None", "N/A" ou "-" que a IA às vezes devolve — {@see VAZIOS}),
+     * data aceita em AAAA-MM-DD, dd/mm/aaaa ou dd/mm/aaaa hh:mm (vira AAAA-MM-DD), data inválida
+     * vira nula, até 20 medicamentos. Chave fora do schema não passa.
      *
      * @param  array<string, mixed>  $bruto
      * @return array<string, mixed>
@@ -193,13 +202,13 @@ final class TranscricaoDocumentos
                 return null;
             }
             $s = trim((string) $v);
+            if ($s === '' || in_array(mb_strtolower($s), self::VAZIOS, true)) {
+                return null;
+            }
 
-            return $s === '' ? null : mb_substr($s, 0, $max);
+            return mb_substr($s, 0, $max);
         };
-        $data = $txt($bruto['data'] ?? null, 10);
-        if ($data !== null && (preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) !== 1 || ! checkdate((int) substr($data, 5, 2), (int) substr($data, 8, 2), (int) substr($data, 0, 4)))) {
-            $data = null;
-        }
+        $data = self::data($txt($bruto['data'] ?? null, 40));
 
         if ($modo === TranscricaoDocumentoAgent::RECEITA) {
             $meds = [];
@@ -215,6 +224,26 @@ final class TranscricaoDocumentos
         }
 
         return ['data' => $data, 'tipo_exame' => $txt($bruto['tipo_exame'] ?? null, 120), 'conclusao' => $txt($bruto['conclusao'] ?? null, 5000)];
+    }
+
+    /**
+     * Data do papel → AAAA-MM-DD, ou null. Aceita "2023-12-21", "21/12/2023", "21/12/2023 12:46",
+     * "21/12/2023 - 12:46:12" e "21.12.2023" (a hora é descartada). Dia/mês/ano inexistente → null.
+     */
+    public static function data(?string $s): ?string
+    {
+        if ($s === null) {
+            return null;
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/', $s, $m) === 1) {
+            [$a, $mes, $d] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } elseif (preg_match('/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?:\s*(?:-|às|as)?\s*\d{1,2}:\d{2}(?::\d{2})?)?$/u', $s, $m) === 1) {
+            [$d, $mes, $a] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } else {
+            return null;
+        }
+
+        return checkdate($mes, $d, $a) ? sprintf('%04d-%02d-%02d', $a, $mes, $d) : null;
     }
 
     /**

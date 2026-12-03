@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-ASSOC-005
+// @covers-us US-ASSOC-026
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -35,7 +36,7 @@ beforeEach(function () {
         ->andReturnUsing(fn ($biz, $perm) => $perm === AssociacoesAcesso::PACOTE && (int) $biz === $this->b98);
     app()->instance(ModuleUtil::class, $fake);
 
-    $this->u98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE, AssociacoesAcesso::PERMISSAO_EDITAR], $this->seededTenant());
+    $this->u98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->seededTenant());
     $this->a98 = assocMembroAssociada($this->b98, (int) $this->u98->id);
     $this->servico = app(PortalAssociadaService::class);
 });
@@ -145,8 +146,10 @@ it('UC-AMB-04 · PIN certo abre Meus dados e os consentimentos', function () {
         ->and($props['dados']['situacao'])->toBe('ativa')
         ->and($props['dados']['entrou_em'])->toBe($this->a98->entrou_em->toDateString())
         ->and(collect($props['consentimentos'])->firstWhere('finalidade', 'whatsapp')['vigente'])->toBeTrue()
-        ->and(collect($props['consentimentos'])->firstWhere('finalidade', 'visivel_rede')['vigente'])->toBeFalse()
-        ->and(collect($props['consentimentos'])->firstWhere('finalidade', 'associada')['revogavel'])->toBeFalse();
+        ->and(collect($props['consentimentos'])->firstWhere('finalidade', 'associada')['revogavel'])->toBeFalse()
+        // ADR 0469: não existe mais rede; o aceite `visivel_rede` não é oferecido no portal.
+        // US-ASSOC-020: `dossie_saude` (mostrar a saúde à associação) é finalidade oferecida desde então.
+        ->and(collect($props['consentimentos'])->pluck('finalidade')->all())->toBe(['associada', 'whatsapp', 'dossie_saude']);
 });
 
 it('UC-AMB-05 · revogar grava revoked_at e não apaga; o consentimento associada não se revoga aqui', function () {
@@ -168,6 +171,19 @@ it('UC-AMB-05 · revogar grava revoked_at e não apaga; o consentimento associad
     $this->deleteJson('/associacoes/m/'.$g['token'].'/consentimentos/associada')->assertStatus(422)->assertJsonPath('erro', 'so_pela_associacao');
     $this->deleteJson('/associacoes/m/'.$g['token'].'/consentimentos/inventada')->assertNotFound();
     expect($linhas->fresh()->firstWhere('finalidade', 'associada')->revoked_at)->toBeNull();
+
+    // ADR 0469: um aceite `visivel_rede` gravado antes continua na tabela (é prova), mas a
+    // finalidade não existe mais — não aparece, não se revoga pelo portal e não tem efeito.
+    // SUPERADMIN: fixture do aceite antigo.
+    ConsentimentoAssociada::withoutGlobalScopes()->create([
+        'business_id' => $this->b98, 'associada_id' => $this->a98->id, 'finalidade' => 'visivel_rede',
+        'versao' => '1', 'concedido_em' => now()->subMonth(), 'canal' => 'cadastro',
+    ]);
+    $this->deleteJson('/associacoes/m/'.$g['token'].'/consentimentos/visivel_rede')->assertNotFound();
+    // SUPERADMIN: leitura da linha da fixture.
+    $antigo = ConsentimentoAssociada::withoutGlobalScopes()->where('associada_id', $this->a98->id)->where('finalidade', 'visivel_rede')->firstOrFail();
+    expect($antigo->revoked_at)->toBeNull();
+    expect(collect(assocMembroProps($this, $g['token'])['consentimentos'])->pluck('finalidade')->all())->not->toContain('visivel_rede');
 });
 
 it('UC-AMB-06 · gerar e revogar o link: só quem edita e alcança a associada, nunca de outra empresa', function () {
@@ -183,7 +199,7 @@ it('UC-AMB-06 · gerar e revogar o link: só quem edita e alcança a associada, 
     $this->postJson('/associacoes/associadas/'.$a99->id.'/portal')->assertNotFound();
 
     // Sem associacoes.editar: 403.
-    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_REDE], $this->seededTenant());
+    $leitor = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededTenant());
     $this->actingAs($leitor);
     $this->postJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertForbidden();
     // Âncora positiva: a recusa não emitiu nada (segue 1 link vivo, o primeiro).
@@ -199,19 +215,19 @@ it('UC-AMB-06 · gerar e revogar o link: só quem edita e alcança a associada, 
 });
 
 it('UC-AMB-07 · o link abre no site da Uniafibro, o PIN funciona lá, e o site segue igual', function () {
-    config(['associacoes.portal.url_base' => 'https://uniafibro.com.br']);
+    config(['associacoes.portal.url_base' => 'https://vivafibro.com.br']);
     $this->actingAs($this->u98);
     session(['user.business_id' => $this->b98]);
     $r = $this->postJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertCreated();
-    expect($r->json('link'))->toStartWith('https://uniafibro.com.br/associacoes/m/');
+    expect($r->json('link'))->toStartWith('https://vivafibro.com.br/associacoes/m/');
     auth()->logout();
 
     // O link de UMA associada: o mesmo PIN vale no domínio do site.
     $g = $this->servico->emitir($this->a98);
-    $this->get('https://uniafibro.com.br/associacoes/m/'.$g['token'])->assertOk();
-    $this->postJson('https://uniafibro.com.br/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $this->get('https://vivafibro.com.br/associacoes/m/'.$g['token'])->assertOk();
+    $this->postJson('https://vivafibro.com.br/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 
     // Âncora negativa: a rota nova não abre o caminho genérico do site para o ERP.
-    $this->get('https://uniafibro.com.br/associacoes/lista')->assertRedirect('https://uniafibro.com.br');
-    $this->get('https://uniafibro.com.br/')->assertOk();
+    $this->get('https://vivafibro.com.br/associacoes/lista')->assertRedirect('https://vivafibro.com.br');
+    $this->get('https://vivafibro.com.br/')->assertOk();
 });

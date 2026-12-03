@@ -25,29 +25,29 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 44,
-    "nodes": 1141,
-    "edges": 1543,
+    "modules": 52,
+    "nodes": 1311,
+    "edges": 1756,
     "by_node_type": {
-      "module": 50,
-      "table": 154,
-      "adr": 160,
-      "component": 670,
-      "api": 107
+      "module": 62,
+      "table": 156,
+      "adr": 166,
+      "component": 804,
+      "api": 123
     },
     "by_edge_type": {
-      "ownsTable": 128,
+      "ownsTable": 129,
       "ownsLegacyView": 13,
-      "consumesTable": 27,
-      "providesApi": 111,
+      "consumesTable": 28,
+      "providesApi": 127,
       "charteredByAdr": 30,
-      "governedByAdr": 92,
-      "hasComponent": 670,
-      "dependsOn": 178,
-      "delegatesTo": 154,
+      "governedByAdr": 102,
+      "hasComponent": 806,
+      "dependsOn": 211,
+      "delegatesTo": 167,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 81,
+      "supersedesPartially": 84,
       "supersededBy": 31
     },
     "dangling": 0
@@ -741,6 +741,13 @@
       "exists": true
     },
     {
+      "id": "adr:0291",
+      "type": "adr",
+      "num": "0291",
+      "slug": "0291-distiller-modulo-verdade-contrato-emenda-0270-f3",
+      "exists": true
+    },
+    {
       "id": "adr:0301",
       "type": "adr",
       "num": "0301",
@@ -1168,10 +1175,45 @@
       "exists": true
     },
     {
+      "id": "adr:0462",
+      "type": "adr",
+      "num": "0462",
+      "slug": "0462-sidebar-grupos-saude-e-rede-emenda-0180",
+      "exists": true
+    },
+    {
       "id": "adr:0463",
       "type": "adr",
       "num": "0463",
       "slug": "0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos",
+      "exists": true
+    },
+    {
+      "id": "adr:0464",
+      "type": "adr",
+      "num": "0464",
+      "slug": "0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado",
+      "exists": true
+    },
+    {
+      "id": "adr:0469",
+      "type": "adr",
+      "num": "0469",
+      "slug": "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464",
+      "exists": true
+    },
+    {
+      "id": "adr:0472",
+      "type": "adr",
+      "num": "0472",
+      "slug": "0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp",
+      "exists": true
+    },
+    {
+      "id": "adr:0480",
+      "type": "adr",
+      "num": "0480",
+      "slug": "0480-revoga-trava-10-arquivos-requisitos-ledger-gt-g5",
       "exists": true
     },
     {
@@ -1337,6 +1379,46 @@
       ]
     },
     {
+      "id": "api:/associacoes/associados/{id}",
+      "type": "api",
+      "prefix": "/associacoes/associados/{id}",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
+      "id": "api:/associacoes/associados/importar",
+      "type": "api",
+      "prefix": "/associacoes/associados/importar",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
+      "id": "api:/associacoes/carteirinha/{codigo}",
+      "type": "api",
+      "prefix": "/associacoes/carteirinha/{codigo}",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
+      "id": "api:/associacoes/empresas",
+      "type": "api",
+      "prefix": "/associacoes/empresas",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
+      "id": "api:/associacoes/inicio",
+      "type": "api",
+      "prefix": "/associacoes/inicio",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
       "id": "api:/associacoes/install",
       "type": "api",
       "prefix": "/associacoes/install",
@@ -1356,6 +1438,14 @@
       "id": "api:/associacoes/m/{token}",
       "type": "api",
       "prefix": "/associacoes/m/{token}",
+      "providers": [
+        "Associacoes"
+      ]
+    },
+    {
+      "id": "api:/associacoes/plataforma",
+      "type": "api",
+      "prefix": "/associacoes/plataforma",
       "providers": [
         "Associacoes"
       ]
@@ -1382,6 +1472,22 @@
       "prefix": "/c/*",
       "providers": [
         "Cms"
+      ]
+    },
+    {
+      "id": "api:/cadastro/profissional",
+      "type": "api",
+      "prefix": "/cadastro/profissional",
+      "providers": [
+        "Clinica"
+      ]
+    },
+    {
+      "id": "api:/cadastro/vivafibro",
+      "type": "api",
+      "prefix": "/cadastro/vivafibro",
+      "providers": [
+        "Associacoes"
       ]
     },
     {
@@ -1417,6 +1523,14 @@
       ]
     },
     {
+      "id": "api:/captacao/prestacao",
+      "type": "api",
+      "prefix": "/captacao/prestacao",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
       "id": "api:/captacao/projetos",
       "type": "api",
       "prefix": "/captacao/projetos",
@@ -1438,6 +1552,22 @@
       "prefix": "/cliente/*",
       "providers": [
         "Crm"
+      ]
+    },
+    {
+      "id": "api:/clinica",
+      "type": "api",
+      "prefix": "/clinica",
+      "providers": [
+        "Clinica"
+      ]
+    },
+    {
+      "id": "api:/clinica-plataforma/indicacoes",
+      "type": "api",
+      "prefix": "/clinica-plataforma/indicacoes",
+      "providers": [
+        "Clinica"
       ]
     },
     {
@@ -1494,6 +1624,14 @@
       "prefix": "/contact/*",
       "providers": [
         "Crm"
+      ]
+    },
+    {
+      "id": "api:/convite/profissional/{token}",
+      "type": "api",
+      "prefix": "/convite/profissional/{token}",
+      "providers": [
+        "Clinica"
       ]
     },
     {
@@ -1569,9 +1707,33 @@
       ]
     },
     {
+      "id": "api:/fisio/conferir/*",
+      "type": "api",
+      "prefix": "/fisio/conferir/*",
+      "providers": [
+        "Fisio"
+      ]
+    },
+    {
       "id": "api:/fisio/consulta/{consulta}/*",
       "type": "api",
       "prefix": "/fisio/consulta/{consulta}/*",
+      "providers": [
+        "Fisio"
+      ]
+    },
+    {
+      "id": "api:/fisio/documentos-clinica/*",
+      "type": "api",
+      "prefix": "/fisio/documentos-clinica/*",
+      "providers": [
+        "Fisio"
+      ]
+    },
+    {
+      "id": "api:/fisio/meu-certificado",
+      "type": "api",
+      "prefix": "/fisio/meu-certificado",
       "providers": [
         "Fisio"
       ]
@@ -1604,6 +1766,14 @@
       "id": "api:/fisio/protocolos/*",
       "type": "api",
       "prefix": "/fisio/protocolos/*",
+      "providers": [
+        "Fisio"
+      ]
+    },
+    {
+      "id": "api:/fisio/recepcao/*",
+      "type": "api",
+      "prefix": "/fisio/recepcao/*",
       "providers": [
         "Fisio"
       ]
@@ -2168,6 +2338,20 @@
       "desc": ""
     },
     {
+      "id": "component:Associacoes/AgregadoDaPlataforma",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AgregadoDaPlataforma",
+      "desc": "ÚNICO leitor entre empresas, só para o superadmin: associadas ativas, contagem de planos ativos, plano e módulos ligados por associação; nenhum nome de pessoa, nada clínico — ADR 0464 D4 · ADR 0469"
+    },
+    {
+      "id": "component:Associacoes/AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia",
+      "desc": "assembleias da empresa em /associacoes/assembleias (assoc_assembleias, assoc_assembleia_presencas): convocar, presença das associadas ativas, quórum, realizada e ata em PDF guardada como documento ata_assembleia — ADR 0470, US-ASSOC-025"
+    },
+    {
       "id": "component:Associacoes/Associações-membro",
       "type": "component",
       "module": "Associacoes",
@@ -2179,7 +2363,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "AssociacoesAcesso + AssociacoesLiberado",
-      "desc": "regra única de acesso: pacote, associacoes.access e alcance por associação (rede inteira com associacoes.rede; senão só onde é representante em assoc_representantes) — ADR 0451 D4"
+      "desc": "regra única de acesso: pacote, associacoes.access e alcance por associação (empresa da associação: ela inteira; empresa da plataforma: superadmin vê todas, os demais só onde são representantes em assoc_representantes) — ADR 0451 D4 · ADR 0469"
     },
     {
       "id": "component:Associacoes/AssociacoesController",
@@ -2203,6 +2387,55 @@
       "desc": "lista de associadas com celular mascarado, cadastro pelo contato do núcleo, desligamento e retirar autorização opcional (onda 4) — US-ASSOC-003"
     },
     {
+      "id": "component:Associacoes/AssociadosNaBusca",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AssociadosNaBusca",
+      "desc": "fonte da busca global de pessoas no espaço da associação (nome, CPF ou telefone; leva à ficha única; mesmo portão e alcance da lista) — PR U2, ADR 0479"
+    },
+    {
+      "id": "component:Associacoes/AtividadesController + AtividadesDaAssociacao + Atividade",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AtividadesController + AtividadesDaAssociacao + Atividade",
+      "desc": "atividades realizadas em /associacoes/atividades (assoc_atividades): registrar, lista de presença como documento lista_presenca e relatório de atividades em PDF A4 guardado como relatorio_anual — US-ASSOC-035"
+    },
+    {
+      "id": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "AvisosDoAssociado + AvisosDoAssociadoCommand",
+      "desc": "avisos por WhatsApp (prazos do Direitos, consultas, etapa do laudo) só com o aceite whatsapp, pelo contrato AvisaClienteWhatsapp; desligado por padrão — C2, US-ASSOC-027"
+    },
+    {
+      "id": "component:Associacoes/CadastroPeloLinkController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CadastroPeloLinkController",
+      "desc": "cadastro em 30 s pelo link/QR da associação e o cartaz com QR (E1-01 · ADR 0478)"
+    },
+    {
+      "id": "component:Associacoes/CadastroVivaFibro + CadastroVivaFibroController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CadastroVivaFibro + CadastroVivaFibroController",
+      "desc": "a associação cria a conta sozinha em /cadastro/vivafibro: ficha na empresa vendedora, empresa pelo EmpresaDaAssociacao, aceites versionados (vivafibro_aceites) e assinatura em teste — ADR 0476, US-ASSOC-033"
+    },
+    {
+      "id": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CarteirinhaController + PedidoDeCarteirinha",
+      "desc": "a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite — US-ASSOC-019, US-ASSOC-027"
+    },
+    {
+      "id": "component:Associacoes/CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
+      "desc": "fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\\\Services\\\\VivaFibro\\\\Planos — ADR 0476"
+    },
+    {
       "id": "component:Associacoes/Consentimentos",
       "type": "component",
       "module": "Associacoes",
@@ -2217,11 +2450,81 @@
       "desc": ""
     },
     {
+      "id": "component:Associacoes/DemoRedeCommand",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "DemoRedeCommand",
+      "desc": "plataforma + 2 associações fictícias, cada uma uma empresa; recusa em produção — lotes T1/T2"
+    },
+    {
       "id": "component:Associacoes/DocumentosAssociacaoController + DocumentosDaAssociacao",
       "type": "component",
       "module": "Associacoes",
       "name": "DocumentosAssociacaoController + DocumentosDaAssociacao",
       "desc": "documentos com arquivo no Arquivos, tirar da lista com motivo (US-ASSOC-002)"
+    },
+    {
+      "id": "component:Associacoes/DossieController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "DossieController",
+      "desc": "dossiê da associação (leis, verbas, documentos, projetos e a parte interna) — US-ASSOC-015/016"
+    },
+    {
+      "id": "component:Associacoes/EmitirNfseDaMensalidadeVivaFibro",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "EmitirNfseDaMensalidadeVivaFibro",
+      "desc": "InvoicePaid de assinatura VivaFibro despacha a NFS-e (uma por fatura) — ADR 0476"
+    },
+    {
+      "id": "component:Associacoes/EmpresaDaAssociacao",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "EmpresaDaAssociacao",
+      "desc": "único caminho para criar a empresa da associação (dossiê e demonstração), termina no VinculoDaAssociacao — #11766, ADR 0463 D1 / 0464 D3"
+    },
+    {
+      "id": "component:Associacoes/EntidadeDossieController + DossieDaEntidade",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "EntidadeDossieController + DossieDaEntidade",
+      "desc": "dossiê de uma entidade do mapeamento (assoc_mapa) que ainda não é cliente, na tela e em PDF A4; só o superadmin, só a linha da empresa da sessão (US-ASSOC-031)"
+    },
+    {
+      "id": "component:Associacoes/FichaDoAssociado",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "FichaDoAssociado",
+      "desc": "ficha única do associado (/associacoes/associados/{id}): Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações, cada aba pela porta do módulo dono (LinhaCuidado, Direitos, Juridico), com a autorização da pessoa; Pacientes e Linha de cuidado abrem a ficha pelo mesmo contato — PR U1, US-ASSOC-028"
+    },
+    {
+      "id": "component:Associacoes/FonteDoAssociado",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "FonteDoAssociado",
+      "desc": "entrega ao NucleoPaciente, em FHIR, as etapas do pedido da carteirinha e a lista de documentos que o associado libera (ADR 0474 D4)"
+    },
+    {
+      "id": "component:Associacoes/GestaoDaAssociacaoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "GestaoDaAssociacaoController",
+      "desc": "Documentos e diretoria, regra da mensalidade, lembretes e entrada do Dossiê da associação (ADR 0470)"
+    },
+    {
+      "id": "component:Associacoes/ImportarAssociados + ImportarAssociadosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ImportarAssociados + ImportarAssociadosController",
+      "desc": "importar associados de planilha (.xlsx/.csv, modelo pronto) e de lista colada do WhatsApp, com prévia, deduplicação pelo celular e aceite pendente; nada de arquivo guardado — PR U1, US-ASSOC-028"
+    },
+    {
+      "id": "component:Associacoes/InicioDaAssociacao + InicioController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "InicioDaAssociacao + InicioController",
+      "desc": "Início da associação em /associacoes/inicio: associados ativos, laudos por etapa, prazos de direitos da semana, pendências da diretoria e próximos encontros, cada número levando à lista filtrada, e o primeiro uso em 4 passos que marcam sozinhos — PR U1, US-ASSOC-028 · ADR 0475"
     },
     {
       "id": "component:Associacoes/InstallController",
@@ -2231,11 +2534,32 @@
       "desc": ""
     },
     {
-      "id": "component:Associacoes/PainelDaRedeController + PendenciasDaRede",
+      "id": "component:Associacoes/MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia",
       "type": "component",
       "module": "Associacoes",
-      "name": "PainelDaRedeController + PendenciasDaRede",
-      "desc": "painel da rede em /associacoes: números por situação, cidades, associadas ativas e pendências de documentação, no alcance D4 — US-ASSOC-004"
+      "name": "MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia",
+      "desc": "telas da gestão da associação: /associacoes/mensalidades (KPIs, lote, CSV), lembretes (assoc_lembretes, só config), documentos e diretoria, regra da mensalidade, confirmação de presença no portal (assoc_assembleia_confirmacoes) — ADR 0470, US-ASSOC-024/025"
+    },
+    {
+      "id": "component:Associacoes/MensalidadesDaAssociada",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "MensalidadesDaAssociada",
+      "desc": "mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
+    },
+    {
+      "id": "component:Associacoes/PacienteDossieController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PacienteDossieController",
+      "desc": "página da associada / ficha única do associado (/associacoes/associados/{id}) e o atalho do paciente da Saúde para a ficha — US-ASSOC-020 · US-ASSOC-028"
+    },
+    {
+      "id": "component:Associacoes/PainelController + PendenciasDaRede",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PainelController + PendenciasDaRede",
+      "desc": "painel da associação em /associacoes e painel da plataforma em /associacoes/plataforma (só superadmin): números por situação, cidades, associadas ativas, planos, plano associacao/premium, módulos ligados e pendências de documentação — US-ASSOC-004 · US-ASSOC-026"
     },
     {
       "id": "component:Associacoes/PendenciaDiretoria",
@@ -2252,11 +2576,53 @@
       "desc": "área da associada por link + PIN, no site uniafibro.com.br e no endereço do app: ver os dados e revogar consentimento — ADR 0451 D6, US-ASSOC-005"
     },
     {
+      "id": "component:Associacoes/PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController",
+      "desc": "na área do associado: carteirinha digital com QR conferível em /associacoes/carteirinha/{codigo}, laudo da equipe (só situação e profissões que assinaram), guia de direitos e documentos — C2, US-ASSOC-027"
+    },
+    {
       "id": "component:Associacoes/PortalLinkController + PortalAssociadaService",
       "type": "component",
       "module": "Associacoes",
       "name": "PortalLinkController + PortalAssociadaService",
       "desc": "a diretoria gera e revoga o link + PIN da área da associada (só os hashes ficam no banco) — US-ASSOC-005"
+    },
+    {
+      "id": "component:Associacoes/PortalProfissionaisController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalProfissionaisController",
+      "desc": "\\\"Meus profissionais\\\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
+    },
+    {
+      "id": "component:Associacoes/ProfissionaisDoAssociadoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ProfissionaisDoAssociadoController",
+      "desc": "a ficha da associação vê os profissionais indicados e só o fato do que escreveram no plano (ADR 0474 D5)"
+    },
+    {
+      "id": "component:Associacoes/RedePrivadaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "RedePrivadaController",
+      "desc": "biblioteca de leis, mapeamento e tarefas da administração do sistema (só superadmin) — US-ASSOC-015"
+    },
+    {
+      "id": "component:Associacoes/RelatoriosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "RelatoriosController",
+      "desc": "/associacoes/relatorios: só contagens e os caminhos para os relatórios que cada tela já gera, sem valor nem nome — US-ASSOC-036"
+    },
+    {
+      "id": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "VinculoDaAssociacao + EmpresasDaRedeController",
+      "desc": "ficha da plataforma aponta a empresa da associação (empresa_id, único; só este serviço grava); só o superadmin vincula (a adesão por código saiu na ADR 0469); tela /associacoes/empresas — ADR 0464, US-ASSOC-006 · US-ASSOC-026"
     },
     {
       "id": "component:Auditoria/AuditEntryService",
@@ -2350,6 +2716,13 @@
       "desc": "whitelist do que NUNCA reverte (append-only legal/fiscal)"
     },
     {
+      "id": "component:Captacao/AporteLancado + AporteViraTitulo",
+      "type": "component",
+      "module": "Captacao",
+      "name": "AporteLancado + AporteViraTitulo",
+      "desc": "aporte em dinheiro vira título a receber no Financeiro pela porta CriaTituloAReceber, atrás de flag (onda 5) — US-CAPT-005"
+    },
+    {
       "id": "component:Captacao/Aportes de dinheiro, bens, serviços ou horas de voluntário",
       "type": "component",
       "module": "Captacao",
@@ -2378,6 +2751,13 @@
       "desc": ""
     },
     {
+      "id": "component:Captacao/DeclaracaoArt39",
+      "type": "component",
+      "module": "Captacao",
+      "name": "DeclaracaoArt39",
+      "desc": "modelo da declaração do art. 39 da Lei 13.019 em PDF (DomPDF) que atende a exigência do edital — ADR 0470, US-CAPT-009"
+    },
+    {
       "id": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
       "type": "component",
       "module": "Captacao",
@@ -2399,6 +2779,13 @@
       "desc": "lista PT-01 e cadastro das fontes de recurso, inclusive emenda parlamentar; desativa, não apaga (onda 2) — US-CAPT-002"
     },
     {
+      "id": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
+      "type": "component",
+      "module": "Captacao",
+      "name": "GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
+      "desc": "gestão do projeto: página /captacao/projetos/{id}, cronograma (captacao_projeto_etapas), checklist das exigências do edital com documento no Arquivos (captacao_projeto_exigencias), progresso e próximo prazo; chamamento público MROSC com instrumento e número do termo — ADR 0470, US-CAPT-009"
+    },
+    {
       "id": "component:Captacao/InstallController",
       "type": "component",
       "module": "Captacao",
@@ -2406,11 +2793,116 @@
       "desc": ""
     },
     {
+      "id": "component:Captacao/Ligações entre as telas",
+      "type": "component",
+      "module": "Captacao",
+      "name": "Ligações entre as telas",
+      "desc": ""
+    },
+    {
+      "id": "component:Captacao/PrestacaoController + PrestacaoDeContas/DespesasDoProjeto/RelatorioPrestacaoPdf + PlanoItem",
+      "type": "component",
+      "module": "Captacao",
+      "name": "PrestacaoController + PrestacaoDeContas/DespesasDoProjeto/RelatorioPrestacaoPdf + PlanoItem",
+      "desc": "prestação de contas pelo MROSC: plano de trabalho (captacao_plano_itens), despesa com nota, comprovante e item do plano, prazo com alerta (D6) e relatórios de execução do objeto e financeira em PDF (onda 4) — US-CAPT-004"
+    },
+    {
       "id": "component:Captacao/ProjetosController",
       "type": "component",
       "module": "Captacao",
       "name": "ProjetosController",
       "desc": "lista PT-01 e cadastro dos projetos com proponente em texto, líder do núcleo da mesma empresa e mudança de situação do D5 (onda 2) — US-CAPT-002"
+    },
+    {
+      "id": "component:Captacao/RubricaTecnologiaController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "RubricaTecnologiaController",
+      "desc": "rubrica de tecnologia pela tabela de preços aprovada e proposta em PDF (E1-08 · ADR 0478)"
+    },
+    {
+      "id": "component:Clinica/CadastroProfissionalController + CriarClinica",
+      "type": "component",
+      "module": "Clinica",
+      "name": "CadastroProfissionalController + CriarClinica",
+      "desc": "\\\"Sou profissional\\\" e aceite do convite: empresa por NovaEmpresa (o mesmo caminho da associação), ficha da clínica, níveis, conselho pelo C3, paciente e compartilhamento — US-CLIN-001"
+    },
+    {
+      "id": "component:Clinica/ClinicaAcesso",
+      "type": "component",
+      "module": "Clinica",
+      "name": "ClinicaAcesso",
+      "desc": "detector do espaço `clinica` (config/espacos.php); PacientesNaBusca — fonte da busca de pessoas (config/busca.php) — ADR 0479"
+    },
+    {
+      "id": "component:Clinica/ClinicaController + Atendimentos",
+      "type": "component",
+      "module": "Clinica",
+      "name": "ClinicaController + Atendimentos",
+      "desc": "Hoje, ficha do paciente, registrar e aceitar atendimento; nota privada só do autor; supervisionado pendente — US-CLIN-002/003"
+    },
+    {
+      "id": "component:Clinica/ConsultasController + AgendaDaClinica + Consulta",
+      "type": "component",
+      "module": "Clinica",
+      "name": "ConsultasController + AgendaDaClinica + Consulta",
+      "desc": "agenda da recepção: marcar, cancelar com Desfazer — US-CLIN-007 (PR U2)"
+    },
+    {
+      "id": "component:Clinica/DataController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "DataController",
+      "desc": "pacote clinica_module e as permissões dos 5 níveis; itens Hoje, Agenda e Equipe no grupo SAÚDE"
+    },
+    {
+      "id": "component:Clinica/EquipeController + NiveisDaClinica + Membro",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EquipeController + NiveisDaClinica + Membro",
+      "desc": "equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
+    },
+    {
+      "id": "component:Clinica/InstallController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "InstallController",
+      "desc": "instalação 1-clique"
+    },
+    {
+      "id": "component:Clinica/PacientesController + PacientesDaClinica",
+      "type": "component",
+      "module": "Clinica",
+      "name": "PacientesController + PacientesDaClinica",
+      "desc": "lista de pacientes com busca por nome, CPF ou telefone; só cadastro e agenda — US-CLIN-007 (PR U2)"
+    },
+    {
+      "id": "component:Clinica/PlanosController + Interesse",
+      "type": "component",
+      "module": "Clinica",
+      "name": "PlanosController + Interesse",
+      "desc": "recursos do plano de gestão \\\"em breve\\\" e lista de interesse, sem preço — US-CLIN-005"
+    },
+    {
+      "id": "component:Clinica/PlataformaController + IndicacoesDaPlataforma",
+      "type": "component",
+      "module": "Clinica",
+      "name": "PlataformaController + IndicacoesDaPlataforma",
+      "desc": "convites, aceites e clínicas ativas, só números — US-CLIN-006"
+    },
+    {
+      "id": "component:Clinica/RascunhosDeAtendimento + Rascunho",
+      "type": "component",
+      "module": "Clinica",
+      "name": "RascunhosDeAtendimento + Rascunho",
+      "desc": "rascunho do atendimento salvo sozinho, cifrado, só do autor — US-CLIN-007 (PR U2)"
+    },
+    {
+      "id": "component:Clinica/RegistroProfissional + RegistroPeloConselho",
+      "type": "component",
+      "module": "Clinica",
+      "name": "RegistroProfissional + RegistroPeloConselho",
+      "desc": "porta para o conselho conferido do C3 (ConferenciaDoConselho); sem o C3, ninguém escreve"
     },
     {
       "id": "component:Cms/CmsController",
@@ -3351,6 +3843,83 @@
       "desc": "US-DFIB-004"
     },
     {
+      "id": "component:Direitos/Dossiê do paciente",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Dossiê do paciente",
+      "desc": "DossieController, LaudosDoDossie"
+    },
+    {
+      "id": "component:Direitos/Gerador de documentos com instrução campo a campo",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Gerador de documentos com instrução campo a campo",
+      "desc": "DocumentosController, ModelosDeDocumento"
+    },
+    {
+      "id": "component:Direitos/Guia e checklist gratuitos",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Guia e checklist gratuitos",
+      "desc": "GuiaController, GuiaDireitos, ChecklistDireitos"
+    },
+    {
+      "id": "component:Direitos/Instalação 1-clique, pacote e menu",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Instalação 1-clique, pacote e menu",
+      "desc": "InstallController, DataController"
+    },
+    {
+      "id": "component:Direitos/Pedidos e prazos com aviso pelo WhatsApp",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Pedidos e prazos com aviso pelo WhatsApp",
+      "desc": "PedidosController, AcompanhamentoDePedido"
+    },
+    {
+      "id": "component:Direitos/Simulador de tempo da LC 142",
+      "type": "component",
+      "module": "Direitos",
+      "name": "Simulador de tempo da LC 142",
+      "desc": "SimuladorController, SimuladorLc142"
+    },
+    {
+      "id": "component:EducacaoFisica/Bateria de testes",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Bateria de testes",
+      "desc": ""
+    },
+    {
+      "id": "component:EducacaoFisica/Motor de dose por regra explícita",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Motor de dose por regra explícita",
+      "desc": "MotorDose"
+    },
+    {
+      "id": "component:EducacaoFisica/Passagem do paciente da fisio para o educador físico",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Passagem do paciente da fisio para o educador físico",
+      "desc": "AcompanhamentoController"
+    },
+    {
+      "id": "component:EducacaoFisica/Perfil CREF e plano individual assinado",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Perfil CREF e plano individual assinado",
+      "desc": "AcompanhamentoController"
+    },
+    {
+      "id": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "type": "component",
+      "module": "EducacaoFisica",
+      "name": "Turmas com check-in por QR Code e lista de espera",
+      "desc": ""
+    },
+    {
       "id": "component:Essentials/AttendanceController",
       "type": "component",
       "module": "Essentials",
@@ -3883,6 +4452,13 @@
       "desc": "agenda da clínica: semana, marcar, status, desmarcar, bloqueio de horário, lista de espera e liberar o app (US-FISIO-014/015)"
     },
     {
+      "id": "component:Fisio/Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada",
+      "desc": "US-FISIO-081"
+    },
+    {
       "id": "component:Fisio/Biblioteca de exercícios, protocolos-modelo e programa por paciente",
       "type": "component",
       "module": "Fisio",
@@ -3925,6 +4501,20 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/Cartões de outros módulos da linha de cuidado no portal",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Cartões de outros módulos da linha de cuidado no portal",
+      "desc": "Contracts/CartaoDoPortal + Services/ExtensoesDoPortal (o Fisio mostra o link; o dado é do outro módulo · US-TO-004)"
+    },
+    {
+      "id": "component:Fisio/ConferenciaDocumentoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "ConferenciaDocumentoController",
+      "desc": "página pública do QR: confere tipo, número, data e quem emitiu, sem o paciente (US-FISIO-090)"
+    },
+    {
       "id": "component:Fisio/ConfigAgendamentoController",
       "type": "component",
       "module": "Fisio",
@@ -3960,6 +4550,20 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/Documentos que a clínica emite",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Documentos que a clínica emite",
+      "desc": ""
+    },
+    {
+      "id": "component:Fisio/DocumentosClinicaController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "DocumentosClinicaController",
+      "desc": "emitir, reimprimir, avisar pelo WhatsApp (EnviarDocumentoWhatsappJob) e editar os modelos de documento (principal e com nome) na aba Documentos (US-FISIO-085..090)"
+    },
+    {
       "id": "component:Fisio/DocumentosPacienteController",
       "type": "component",
       "module": "Fisio",
@@ -3979,6 +4583,13 @@
       "module": "Fisio",
       "name": "EnvioWhatsappController",
       "desc": "envio do link do portal pelo módulo Whatsapp (fila) ou wa.me manual sem canal ativo (US-FISIO-009)"
+    },
+    {
+      "id": "component:Fisio/EscalasPreConsultaController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "EscalasPreConsultaController",
+      "desc": "\\\"Como você está?\\\" antes da consulta, link assinado (E1-03 · ADR 0478)"
     },
     {
       "id": "component:Fisio/Estudo de pesquisa",
@@ -4044,6 +4655,13 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/Kit de avaliação de fibromialgia: TSK",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Kit de avaliação de fibromialgia: TSK",
+      "desc": "US-FISIO-080, ADR 0461); o FIQR é o comum da linha e passa a ser lido do LinhaCuidado pelo Model do dono quando a US-LC-003 publicar"
+    },
+    {
       "id": "component:Fisio/Laudo de avaliação biopsicossocial no modelo SES-SC",
       "type": "component",
       "module": "Fisio",
@@ -4063,6 +4681,13 @@
       "module": "Fisio",
       "name": "MedicamentosPacienteController",
       "desc": "medicamentos em uso estruturados (fisio_patient_medications): incluir, alterar com antes/depois no activity_log e tirar da lista com motivo (US-FISIO-063)"
+    },
+    {
+      "id": "component:Fisio/MeuCertificadoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "MeuCertificadoController",
+      "desc": "o fisioterapeuta guarda ou remove o próprio e-CPF A1 para assinar o que emite (US-FISIO-090)"
     },
     {
       "id": "component:Fisio/OnboardingController",
@@ -4135,11 +4760,25 @@
       "desc": "agenda do paciente no portal: horários livres, marcar, remarcar, cancelar, confirmar, Cheguei, nota e lista de espera (US-FISIO-016)"
     },
     {
+      "id": "component:Fisio/PortalAgendaRapidaController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PortalAgendaRapidaController",
+      "desc": "próximos horários com qualquer profissional, agendar em 3 toques (E1-06)"
+    },
+    {
       "id": "component:Fisio/PortalController",
       "type": "component",
       "module": "Fisio",
       "name": "PortalController",
       "desc": "portal público do paciente: PIN com trava, consentimentos separados, lista do dia (US-FISIO-007a)"
+    },
+    {
+      "id": "component:Fisio/PortalDocumentoEmitidoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PortalDocumentoEmitidoController",
+      "desc": "paciente baixa pelo portal o documento que a clínica emitiu para ele, com PIN e teleatendimento (US-FISIO-090)"
     },
     {
       "id": "component:Fisio/PortalDocumentosController",
@@ -4184,6 +4823,13 @@
       "desc": "paciente responde pelo portal o questionário que a clínica pediu (só com o texto da versão brasileira conferido); a pontuação é do servidor e não volta para ele (US-FISIO-011, UC-FPP-65..67)"
     },
     {
+      "id": "component:Fisio/PreparoDaConsultaController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "PreparoDaConsultaController",
+      "desc": "preparo da consulta: escalas, o que mudou e linha do tempo (E1-03/E1-07)"
+    },
+    {
       "id": "component:Fisio/ProgramasController",
       "type": "component",
       "module": "Fisio",
@@ -4191,11 +4837,25 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/ProgressaoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "ProgressaoController",
+      "desc": "progressão pela regra de dor (RegraProgressao): sugere reduzir carga ou +10% de duração e o fisio aprova ou recusa, com a decisão em fisio_progression_decisions, sem UPDATE nem DELETE (US-FISIO-082)"
+    },
+    {
       "id": "component:Fisio/ProntuarioPdfController",
       "type": "component",
       "module": "Fisio",
       "name": "ProntuarioPdfController",
       "desc": ""
+    },
+    {
+      "id": "component:Fisio/ProntuarioPortatilController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "ProntuarioPortatilController",
+      "desc": "prontuário FHIR/PDF que vai e volta com autoria e assinatura (E1-09)"
     },
     {
       "id": "component:Fisio/ProtocolosController",
@@ -4217,6 +4877,13 @@
       "module": "Fisio",
       "name": "QuestionariosController",
       "desc": ""
+    },
+    {
+      "id": "component:Fisio/RecepcaoController",
+      "type": "component",
+      "module": "Fisio",
+      "name": "RecepcaoController",
+      "desc": "tela /fisio/recepcao: a recepção (permissão fisio.recepcao, sem fisio.access) emite e reimprime só a declaração de comparecimento, vendo só nome, data e horário (US-FISIO-085)"
     },
     {
       "id": "component:Fisio/RegistrosController",
@@ -4688,6 +5355,90 @@
       "desc": "superadmin package"
     },
     {
+      "id": "component:Juridico/Autorização do associado",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Autorização do associado",
+      "desc": "AutorizacoesController, Autorizacoes, RegistroDeAcesso"
+    },
+    {
+      "id": "component:Juridico/Caixa de casos do advogado e perfil OAB",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Caixa de casos do advogado e perfil OAB",
+      "desc": "CasosController"
+    },
+    {
+      "id": "component:Juridico/EscritorioDossieController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioDossieController",
+      "desc": "prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
+    },
+    {
+      "id": "component:Juridico/EscritorioGestaoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioGestaoController",
+      "desc": "plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
+    },
+    {
+      "id": "component:Juridico/EscritorioProvasController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioProvasController",
+      "desc": "provas do caso do escritório: envio com sha256 e download com registro de acesso (US-JURIDICO-016)"
+    },
+    {
+      "id": "component:Juridico/EscritorioQuesitosController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioQuesitosController",
+      "desc": "catálogo de quesitos, sugestão da IA na matriz e pedidos das lacunas (US-JURIDICO-017/018)"
+    },
+    {
+      "id": "component:Juridico/EscritorioRecebimentoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "EscritorioRecebimentoController",
+      "desc": "importar pacote: convite e recebimento aceito do NucleoPaciente (US-JURIDICO-015)"
+    },
+    {
+      "id": "component:Juridico/Instalação 1-clique, pacote e menu",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Instalação 1-clique, pacote e menu",
+      "desc": "InstallController, DataController"
+    },
+    {
+      "id": "component:Juridico/Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
+      "desc": "CnisController, LeitorCnis, ExportacaoParaCalculo"
+    },
+    {
+      "id": "component:Juridico/Modo escritório",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Modo escritório",
+      "desc": "EscritorioController, ADR 0468"
+    },
+    {
+      "id": "component:Juridico/Prazos processuais e administrativos",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Prazos processuais e administrativos",
+      "desc": "PrazosController, CalculadoraDePrazo"
+    },
+    {
+      "id": "component:Juridico/Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "desc": "DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
+    },
+    {
       "id": "component:KB/Admin/GraphController",
       "type": "component",
       "module": "KB",
@@ -4779,6 +5530,20 @@
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
     },
     {
+      "id": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Assinatura ICP-Brasil de documento clínico",
+      "desc": "serviço único AssinaturaDeDocumento (AssinaturasController), contrato AssinadorIcpBrasil por fornecedor, hash e versão, nunca o texto clínico (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/AssinaturasController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "AssinaturasController",
+      "desc": "documento a assinar, assinatura e situação por alvo (ADR 0472)"
+    },
+    {
       "id": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
       "type": "component",
       "module": "LinhaCuidado",
@@ -4786,11 +5551,25 @@
       "desc": ""
     },
     {
-      "id": "component:LinhaCuidado/EquipeCuidado",
+      "id": "component:LinhaCuidado/DossieController",
       "type": "component",
       "module": "LinhaCuidado",
-      "name": "EquipeCuidado",
-      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam)"
+      "name": "DossieController",
+      "desc": "Dossiê do paciente em /linha-cuidado/pacientes/{id} (ADR 0471)"
+    },
+    {
+      "id": "component:LinhaCuidado/DossieController + DossieDoPaciente",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "DossieController + DossieDoPaciente",
+      "desc": "dossiê do paciente em /linha-cuidado/pacientes/{id}: plano, documentos, remédios e pedidos de direitos com a origem de cada dado (ADR 0466 lote N3 · ADR 0471)"
+    },
+    {
+      "id": "component:LinhaCuidado/EmpresasDoProfissionalController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "EmpresasDoProfissionalController",
+      "desc": "seletor de empresa do profissional: lista e entrada na associação (ADR 0472)"
     },
     {
       "id": "component:LinhaCuidado/Evolução publicada",
@@ -4807,18 +5586,25 @@
       "desc": "triagem ACR 2016 (WPI e SSS), FIQR, FSQ, PGIC, EVA nos marcos basal, 4, 8 e 12 semanas"
     },
     {
-      "id": "component:LinhaCuidado/LinhaCuidado",
+      "id": "component:LinhaCuidado/Linha",
       "type": "component",
       "module": "LinhaCuidado",
-      "name": "LinhaCuidado",
+      "name": "Linha",
       "desc": "a linha (fibromialgia é a 1ª), modelo FHIR CarePlan"
+    },
+    {
+      "id": "component:LinhaCuidado/Membro",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Membro",
+      "desc": "equipe com papéis por conselho (CRM, CREFITO, CRP, CRN, CREF, CRESS) e coordenador do caso; paciente e cuidador fazem parte da equipe (FHIR CareTeam) — EquipeController"
     },
     {
       "id": "component:LinhaCuidado/Meta",
       "type": "component",
       "module": "LinhaCuidado",
       "name": "Meta",
-      "desc": "meta com dono e prazo (FHIR Goal)"
+      "desc": "meta com dono e prazo (FHIR Goal) — MetasController"
     },
     {
       "id": "component:LinhaCuidado/Mural de discussão de caso",
@@ -4835,11 +5621,32 @@
       "desc": ""
     },
     {
-      "id": "component:LinhaCuidado/PlanoCuidado",
+      "id": "component:LinhaCuidado/Plano",
       "type": "component",
       "module": "LinhaCuidado",
-      "name": "PlanoCuidado",
-      "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan)"
+      "name": "Plano",
+      "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
+    },
+    {
+      "id": "component:LinhaCuidado/ProfissionaisController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "ProfissionaisController",
+      "desc": "tela /linha-cuidado/profissionais: convite de profissional e registro de conselho conferido (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/Profissional em várias associações",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Profissional em várias associações",
+      "desc": "convite (VinculoProfissional · ProfissionaisController), seletor de empresa (EmpresasDoProfissional · EmpresasDoProfissionalController) e corte imediato do vínculo removido (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/Registro do conselho conferido",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Registro do conselho conferido",
+      "desc": "serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -4994,6 +5801,76 @@
       "module": "Marketplaces",
       "name": "Renovação do token do vendedor sob demanda e de hora em hora",
       "desc": ""
+    },
+    {
+      "id": "component:Medicina/AlergiasMedicamentosController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "AlergiasMedicamentosController",
+      "desc": "alergias e medicamentos em uso (inativar/suspender, nunca apagar)"
+    },
+    {
+      "id": "component:Medicina/Contracts/PrescricaoEletronica",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Contracts/PrescricaoEletronica",
+      "desc": "ponto de integração da receita pela Memed (desligado, US-MED-002)"
+    },
+    {
+      "id": "component:Medicina/DataController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "DataController",
+      "desc": "pacote medicina_module, permissões e menu no grupo SAÚDE"
+    },
+    {
+      "id": "component:Medicina/EscoresController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "EscoresController",
+      "desc": "escores calculados PHQ-9, GAD-7 e ISI"
+    },
+    {
+      "id": "component:Medicina/InstallController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "InstallController",
+      "desc": "instalação 1-clique"
+    },
+    {
+      "id": "component:Medicina/MedicinaController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "MedicinaController",
+      "desc": "pacientes da linha de cuidado no alcance do usuário (alcance do LinhaCuidado)"
+    },
+    {
+      "id": "component:Medicina/MedicosController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "MedicosController",
+      "desc": "perfil do médico com CRM, UF, especialidade e RQE, cadastrado pela gestão"
+    },
+    {
+      "id": "component:Medicina/ProntuarioController",
+      "type": "component",
+      "module": "Medicina",
+      "name": "ProntuarioController",
+      "desc": "prontuário SOAP com CID-10 (M79.7 favorito), adendo, sigilo da nota de psiquiatria e log de acesso"
+    },
+    {
+      "id": "component:Medicina/Services/AvaliacaoAcrAssinada",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Services/AvaliacaoAcrAssinada",
+      "desc": "WPI e SSS da avaliação ACR 2016 assinada no DiagnosticoFibro (contrato do núcleo)"
+    },
+    {
+      "id": "component:Medicina/Services/MedicinaAcesso",
+      "type": "component",
+      "module": "Medicina",
+      "name": "Services/MedicinaAcesso",
+      "desc": "regra única de acesso: só o médico da equipe com CRM escreve; psiquiatria só para médico"
     },
     {
       "id": "component:NfeBrasil/CertificadoController",
@@ -5234,6 +6111,13 @@
       "desc": "caixa de entrada do destino: aceitar vinculando a paciente local (confere o sha256) e materializar com Provenance, ou recusar — US-NP-008"
     },
     {
+      "id": "component:NucleoPaciente/Compartilhamento",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Compartilhamento",
+      "desc": "autorização por profissional com 4 permissões, muda e revoga na hora, auditoria nas duas pontas; Contribuicao (np_contribuicoes) — o fato do atendimento escrito no plano — US-NP-011 · ADR 0474 D3/D5"
+    },
+    {
       "id": "component:NucleoPaciente/Consentimento",
       "type": "component",
       "module": "NucleoPaciente",
@@ -5255,11 +6139,25 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/ConviteProfissional",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "ConviteProfissional",
+      "desc": "o PACIENTE convida o profissional: link de 48 caracteres, só o hash no banco, uso único, 7 dias, por WhatsApp (contrato EnviaConviteWhatsapp) ou e-mail — US-NP-011 · ADR 0474 D2"
+    },
+    {
       "id": "component:NucleoPaciente/DataController",
       "type": "component",
       "module": "NucleoPaciente",
       "name": "DataController",
       "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/FonteDeAutoria",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "FonteDeAutoria",
+      "desc": "contrato de autoria por recurso exportado (US-NP-012)"
     },
     {
       "id": "component:NucleoPaciente/HistoricoLegivel",
@@ -5269,6 +6167,13 @@
       "desc": "linhas legíveis do mesmo Bundle, uma por recurso, para a cópia em PDF (D7) — US-NP-010"
     },
     {
+      "id": "component:NucleoPaciente/Importacao",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Importacao",
+      "desc": "np_importacoes, arquivo de outro sistema guardado como chegou (US-NP-012)"
+    },
+    {
       "id": "component:NucleoPaciente/InstallController",
       "type": "component",
       "module": "NucleoPaciente",
@@ -5276,11 +6181,25 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/LeituraCompartilhada + FonteDoPaciente",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "LeituraCompartilhada + FonteDoPaciente",
+      "desc": "único ponto em que a clínica lê dado da empresa do paciente, na hora, em FHIR, só a seção liberada — US-NP-011 · ADR 0474 D4"
+    },
+    {
       "id": "component:NucleoPaciente/MontadorBundle",
       "type": "component",
       "module": "NucleoPaciente",
       "name": "MontadorBundle",
       "desc": "monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+    },
+    {
+      "id": "component:NucleoPaciente/ProntuarioPortatil",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "ProntuarioPortatil",
+      "desc": "exportar FHIR/PDF com autoria e assinatura e importar como chegou (US-NP-012 · ADR 0478)"
     },
     {
       "id": "component:NucleoPaciente/RecebimentoController",
@@ -6088,6 +7007,76 @@
       "desc": ""
     },
     {
+      "id": "component:Psicologia/Autorização do autor para outro psicólogo ler os registros dele de um paciente",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Autorização do autor para outro psicólogo ler os registros dele de um paciente",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Documentos da Res. CFP 06/2019",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Evolução para a equipe, escrita e publicada pelo psicólogo",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Evolução para a equipe, escrita e publicada pelo psicólogo",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Exportação do prontuário ao paciente",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Exportação do prontuário ao paciente",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Grupos terapêuticos com registro individual",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Grupos terapêuticos com registro individual",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Log de todo acesso ao prontuário psicológico, inclusive tentativa negada",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Log de todo acesso ao prontuário psicológico, inclusive tentativa negada",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Perfil CRP do psicólogo e painel dos casos dele",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Perfil CRP do psicólogo e painel dos casos dele",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Prontuário do paciente com os dois níveis de sigilo",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Prontuário do paciente com os dois níveis de sigilo",
+      "desc": ""
+    },
+    {
+      "id": "component:Psicologia/Registro privado",
+      "type": "component",
+      "module": "Psicologia",
+      "name": "Registro privado",
+      "desc": ""
+    },
+    {
       "id": "component:RecurringBilling/AsaasWebhookController",
       "type": "component",
       "module": "RecurringBilling",
@@ -6242,6 +7231,76 @@
       "desc": ""
     },
     {
+      "id": "component:ServicoSocial/CasoController",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "CasoController",
+      "desc": "caso do assistente social: compartimento sigiloso, estudo social e parecer social"
+    },
+    {
+      "id": "component:ServicoSocial/Checklist de direitos",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "Checklist de direitos",
+      "desc": ""
+    },
+    {
+      "id": "component:ServicoSocial/Encaminhamentos à rede com status",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "Encaminhamentos à rede com status",
+      "desc": ""
+    },
+    {
+      "id": "component:ServicoSocial/Estudo social e parecer social no modelo CFESS, assinados com ICP-Brasil",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "Estudo social e parecer social no modelo CFESS, assinados com ICP-Brasil",
+      "desc": ""
+    },
+    {
+      "id": "component:ServicoSocial/Ficha socioeconômica",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "Ficha socioeconômica",
+      "desc": ""
+    },
+    {
+      "id": "component:ServicoSocial/Laudo conjunto em seções",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "Laudo conjunto em seções",
+      "desc": ""
+    },
+    {
+      "id": "component:ServicoSocial/LaudosController",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "LaudosController",
+      "desc": "laudo conjunto em seções: lista, iniciar, seções, conclusão e assinaturas"
+    },
+    {
+      "id": "component:ServicoSocial/Perfil CRESS do assistente social e compartimento sigiloso",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "Perfil CRESS do assistente social e compartimento sigiloso",
+      "desc": ""
+    },
+    {
+      "id": "component:ServicoSocial/PerfisController",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "PerfisController",
+      "desc": "perfil CRESS e desligamento com transferência formal"
+    },
+    {
+      "id": "component:ServicoSocial/RascunhoJanaController",
+      "type": "component",
+      "module": "ServicoSocial",
+      "name": "RascunhoJanaController",
+      "desc": "rascunho da Jana na seção do laudo, com revisão obrigatória (E1-04 · ADR 0478)"
+    },
+    {
       "id": "component:Spreadsheet/DataController",
       "type": "component",
       "module": "Spreadsheet",
@@ -6358,6 +7417,55 @@
       "type": "component",
       "module": "Superadmin",
       "name": "Usuario360Controller",
+      "desc": ""
+    },
+    {
+      "id": "component:TerapiaOcupacional/Diário de pacing",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Diário de pacing",
+      "desc": "PortalPacienteController"
+    },
+    {
+      "id": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Instalação 1-clique, pacote e menu",
+      "desc": "InstallController, DataController"
+    },
+    {
+      "id": "component:TerapiaOcupacional/Instrumentos funcionais: WHODAS 2.0",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Instrumentos funcionais: WHODAS 2.0",
+      "desc": ""
+    },
+    {
+      "id": "component:TerapiaOcupacional/Mapeamento CIF para a seção funcional do laudo",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Mapeamento CIF para a seção funcional do laudo",
+      "desc": ""
+    },
+    {
+      "id": "component:TerapiaOcupacional/Prontuário de TO",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Prontuário de TO",
+      "desc": "ProntuarioController"
+    },
+    {
+      "id": "component:TerapiaOcupacional/TelessaudePacingController",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "TelessaudePacingController",
+      "desc": "lado da TO do termo de telessaúde e da cota de pacing (US-TO-004/005)"
+    },
+    {
+      "id": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "Termo de telessaúde da Res. COFFITO 619/2025",
       "desc": ""
     },
     {
@@ -6793,7 +7901,7 @@
       "id": "module:Associacoes",
       "type": "module",
       "module": "Associacoes",
-      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e visão consolidada da rede. A rede inteira é uma empresa. Decidido pela ADR 0451 em 2026-11-13.",
+      "purpose": "Rede de associações (primeira: Uniafibro-SC, associações de pessoas com fibromialgia de SC): cadastro das associações-membro e da documentação delas, das associadas com consentimento LGPD por finalidade, e o painel da plataforma. Desde a ADR 0464 (2026-12-02) cada associação é uma empresa própria; desde a ADR 0469 (mesmo dia) não existe papel de rede: só a plataforma (superadmin) vê o agregado, sem nome de pessoa nem dado clínico, e o detalhe só entrando na empresa da associação, com registro de acesso.",
       "trust": "",
       "owner": "wagner",
       "permission_prefix": "",
@@ -6839,6 +7947,19 @@
       "charter_adr": "",
       "path": "memory/requisitos/Cliente/SUPERFICIE.md",
       "catalog_kind": "core-class-b",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Clinica",
+      "type": "module",
+      "module": "Clinica",
+      "purpose": "Clínica do profissional, indicada pelo paciente (PR C4 · ADR 0474): cada clínica é uma empresa que nasce no plano Grátis, pelo convite do paciente ou pelo \\\"Sou profissional\\\" do site; prontuário próprio com nota privada e registro do supervisionado; níveis de acesso por pessoa (papéis do Spatie); planos pagos de gestão \\\"em breve\\\", sem preço; painel de indicações da plataforma só com números.",
+      "trust": "",
+      "owner": "wagner",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Clinica/SCOPE.md",
+      "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
     {
@@ -6933,6 +8054,32 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:Direitos",
+      "type": "module",
+      "module": "Direitos",
+      "purpose": "Ensina a pessoa com fibromialgia a buscar os próprios direitos e gera os documentos, com instrução de preenchimento campo a campo. O guia e o checklist são gratuitos e públicos; o premium (dossiê, gerador, simulador LC 142, prazos e avisos) é um pacote por empresa, desligado por padrão. Planejado pela ADR 0461; lote D1 em Modules/Direitos.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Direitos/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:EducacaoFisica",
+      "type": "module",
+      "module": "EducacaoFisica",
+      "purpose": "O exercício para a vida toda depois da alta da fisio: dose controlada pelo sintoma e turmas em grupo. Não concorre com EVO e Tecnofit em gestão de academia. Planejado pela ADR 0461; lote 7 em construção em Modules/EducacaoFisica.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/EducacaoFisica/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
       "id": "module:Essentials",
       "type": "module",
       "module": "Essentials",
@@ -6983,6 +8130,45 @@
       "path": "memory/requisitos/Fisio/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Fisio (app)",
+      "type": "module",
+      "module": "Fisio (app)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
+    },
+    {
+      "id": "module:Fisio (biblioteca de exercícios e app)",
+      "type": "module",
+      "module": "Fisio (biblioteca de exercícios e app)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
+    },
+    {
+      "id": "module:Fisio (Documentos e assinatura, lote G)",
+      "type": "module",
+      "module": "Fisio (Documentos e assinatura, lote G)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
     },
     {
       "id": "module:Fisio (portal e app do paciente)",
@@ -7037,6 +8223,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:Juridico",
+      "type": "module",
+      "module": "Juridico",
+      "purpose": "Ferramenta do advogado da associação na linha de cuidado da fibromialgia: caixa de casos que o próprio associado autorizou (consentimento LGPD revogável, com registro de acesso), procuração e contrato de honorários com assinatura ICP-Brasil, leitura do CNIS, exportação para a ferramenta de cálculo do advogado e prazos. Não aproxima advogado e cliente e não promete resultado. Planejado pela ADR 0461; lote J1 em Modules/Juridico.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Juridico/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
       "id": "module:KB",
       "type": "module",
       "module": "KB",
@@ -7085,6 +8284,19 @@
       "permission_prefix": "",
       "charter_adr": "",
       "path": "memory/requisitos/Marketplaces/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Medicina",
+      "type": "module",
+      "module": "Medicina",
+      "purpose": "Prontuário do médico (reumatologista, médico da dor, clínico/MFC, psiquiatra), com receita pela Memed e o laudo médico da Lei 15.176/2025. Planejado pela ADR 0461; lote 2 em construção em Modules/Medicina.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Medicina/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -7245,6 +8457,19 @@
       "catalog_status": "referenced-only"
     },
     {
+      "id": "module:Psicologia",
+      "type": "module",
+      "module": "Psicologia",
+      "purpose": "Prontuário psicológico com sigilo em dois níveis: um registro privado que só o psicólogo autor (e quem ele autorizar) lê, mais uma evolução para a equipe que ele mesmo publica. Planejado pela ADR 0461; lote 3 em construção em Modules/Psicologia.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Psicologia/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
       "id": "module:RecurringBilling",
       "type": "module",
       "module": "RecurringBilling",
@@ -7284,6 +8509,32 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:ServicoSocial",
+      "type": "module",
+      "module": "ServicoSocial",
+      "purpose": "Serviço social mais o laudo biopsicossocial conjunto, em que cada profissional assina só a sua seção. É o módulo que fecha a equiparação a PcD da Lei 15.176/2025 e a carteira da FCEE. Planejado pela ADR 0461; lote 5 em construção em Modules/ServicoSocial.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/ServicoSocial/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:ServicoSocial (laudo conjunto)",
+      "type": "module",
+      "module": "ServicoSocial (laudo conjunto)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
+    },
+    {
       "id": "module:Spreadsheet",
       "type": "module",
       "module": "Spreadsheet",
@@ -7319,6 +8570,19 @@
       "permission_prefix": "superadmin.*",
       "charter_adr": "0080",
       "path": "memory/requisitos/Superadmin/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:TerapiaOcupacional",
+      "type": "module",
+      "module": "TerapiaOcupacional",
+      "purpose": "Mede o que a Lei 15.176/2025 exige comprovar: trabalho, locomoção e autocuidado. Alimenta a parte funcional do laudo conjunto com série histórica, não com uma foto única. Planejado pela ADR 0461; lote 8 em construção em Modules/TerapiaOcupacional.",
+      "trust": "",
+      "owner": "W",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/TerapiaOcupacional/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
@@ -7373,6 +8637,17 @@
       "path": "memory/requisitos/Woocommerce/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
+    },
+    {
+      "id": "table:arquivos",
+      "type": "table",
+      "name": "arquivos",
+      "owners": [],
+      "consumers": [
+        "Captacao"
+      ],
+      "legacy_views": [],
+      "ownership_mode": "unowned"
     },
     {
       "id": "table:business",
@@ -7444,6 +8719,17 @@
       "id": "table:captacao_fontes",
       "type": "table",
       "name": "captacao_fontes",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_plano_itens",
+      "type": "table",
+      "name": "captacao_plano_itens",
       "owners": [
         "Captacao"
       ],
@@ -9931,6 +11217,24 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0464",
+      "to": "adr:0451",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0469",
+      "to": "adr:0464",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0480",
+      "to": "adr:0291",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -10182,6 +11486,13 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:NFSe",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Emissão da NFS-e"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:Arquivos",
       "type": "dependsOn",
       "source": "depends_on"
@@ -10195,10 +11506,47 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Prontuário, laudo e programa de exercícios"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:NFSe",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:NFSe",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Emissão da NFS-e"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:RecurringBilling",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/AgregadoDaPlataforma",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/AssembleiasController + AssembleiasDaAssociacao + Assembleia/PresencaAssembleia",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Associacoes",
@@ -10232,6 +11580,48 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/AssociadosNaBusca",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/AtividadesController + AtividadesDaAssociacao + Atividade",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/AvisosDoAssociado + AvisosDoAssociadoCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/CadastroPeloLinkController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/CadastroVivaFibro + CadastroVivaFibroController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/CarteirinhaController + PedidoDeCarteirinha",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/Consentimentos",
       "type": "hasComponent",
       "source": "contains"
@@ -10244,7 +11634,67 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/DemoRedeCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/DocumentosAssociacaoController + DocumentosDaAssociacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/DossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/EmitirNfseDaMensalidadeVivaFibro",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/EmpresaDaAssociacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/EntidadeDossieController + DossieDaEntidade",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/FichaDoAssociado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/FonteDoAssociado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/GestaoDaAssociacaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ImportarAssociados + ImportarAssociadosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/InicioDaAssociacao + InicioController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -10256,7 +11706,25 @@
     },
     {
       "from": "module:Associacoes",
-      "to": "component:Associacoes/PainelDaRedeController + PendenciasDaRede",
+      "to": "component:Associacoes/MensalidadesController + GestaoDaAssociacaoController + Lembrete/ConfirmacaoAssembleia",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/MensalidadesDaAssociada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PacienteDossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PainelController + PendenciasDaRede",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -10274,13 +11742,79 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/PortalLinkController + PortalAssociadaService",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ProfissionaisDoAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/RedePrivadaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/RelatoriosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "api:/associacoes/associadas",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/associados/{id}",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/associados/importar",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/carteirinha/{codigo}",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/empresas",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/associacoes/inicio",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -10304,7 +11838,19 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "api:/associacoes/plataforma",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "api:/associacoes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "api:/cadastro/vivafibro",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -10474,6 +12020,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "table:arquivos",
+      "type": "consumesTable",
+      "source": "db_tables_consumed"
+    },
+    {
+      "from": "module:Captacao",
       "to": "table:contacts",
       "type": "consumesTable",
       "source": "db_tables_consumed"
@@ -10491,6 +12043,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Cadastro da rede de associações e das associadas"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "module:Associacoes",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Presença ligada à meta e painel do gabinete"
     },
     {
       "from": "module:Captacao",
@@ -10521,10 +12080,29 @@
     },
     {
       "from": "module:Captacao",
+      "to": "module:Associacoes",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Presença ligada à meta e painel do gabinete"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Captacao",
       "to": "module:Financeiro",
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Título a receber e despesa no caixa"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "component:Captacao/AporteLancado + AporteViraTitulo",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Captacao",
@@ -10552,6 +12130,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/DeclaracaoArt39",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/EmendasController + Emenda/EmendaPendencia",
       "type": "hasComponent",
       "source": "contains"
@@ -10570,13 +12154,37 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/InstallController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/Ligações entre as telas",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "component:Captacao/PrestacaoController + PrestacaoDeContas/DespesasDoProjeto/RelatorioPrestacaoPdf + PlanoItem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/ProjetosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "component:Captacao/RubricaTecnologiaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -10612,6 +12220,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "table:captacao_plano_itens",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
       "to": "table:captacao_projetos",
       "type": "ownsTable",
       "source": "db_tables_owned"
@@ -10642,7 +12256,151 @@
     },
     {
       "from": "module:Captacao",
+      "to": "api:/captacao/prestacao",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
       "to": "api:/captacao/projetos",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:Associacoes",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Tela \\\"Meus profissionais\\\" do paciente"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Regra do conselho"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Convite, compartilhamento, leitura do dado do paciente e escrita no plano"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:Associacoes",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Tela \\\"Meus profissionais\\\" do paciente"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Regra do conselho"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Convite, compartilhamento, leitura do dado do paciente e escrita no plano"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/CadastroProfissionalController + CriarClinica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/ClinicaAcesso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/ClinicaController + Atendimentos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/ConsultasController + AgendaDaClinica + Consulta",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/EquipeController + NiveisDaClinica + Membro",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/PacientesController + PacientesDaClinica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/PlanosController + Interesse",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/PlataformaController + IndicacoesDaPlataforma",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/RascunhosDeAtendimento + Rascunho",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/RegistroProfissional + RegistroPeloConselho",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "api:/cadastro/profissional",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "api:/clinica-plataforma/indicacoes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "api:/clinica",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "api:/convite/profissional/{token}",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -11985,6 +13743,148 @@
       "source": "url_prefixes"
     },
     {
+      "from": "module:Direitos",
+      "to": "module:Whatsapp",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Envio de WhatsApp"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:ServicoSocial",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:Whatsapp",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:Whatsapp",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Envio de WhatsApp"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "adr:0462",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Dossiê do paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Gerador de documentos com instrução campo a campo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Guia e checklist gratuitos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Instalação 1-clique, pacote e menu",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Pedidos e prazos com aviso pelo WhatsApp",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "component:Direitos/Simulador de tempo da LC 142",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Biblioteca de exercícios e app do paciente"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "module:Fisio (biblioteca de exercícios e app)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Biblioteca de exercícios e app do paciente"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Bateria de testes",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Motor de dose por regra explícita",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Passagem do paciente da fisio para o educador físico",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Perfil CREF e plano individual assinado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:EducacaoFisica",
+      "to": "component:EducacaoFisica/Turmas com check-in por QR Code e lista de espera",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
       "from": "module:Essentials",
       "to": "adr:0080",
       "type": "charteredByAdr",
@@ -12724,6 +14624,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:NfeBrasil",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Certificado digital A1 da empresa"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:NFSe",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -12793,6 +14700,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:NfeBrasil",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Certificado digital A1 da empresa"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:NFSe",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -12840,6 +14754,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Avaliação da Res. COFFITO 414/2012 com prognóstico cinesiológico-funcional e qualificadores CIF do Brief ICF Core Set de dor generalizada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/Biblioteca de exercícios, protocolos-modelo e programa por paciente",
       "type": "hasComponent",
       "source": "contains"
@@ -12876,6 +14796,18 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Cartões de outros módulos da linha de cuidado no portal",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/ConferenciaDocumentoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/ConfigAgendamentoController",
       "type": "hasComponent",
       "source": "contains"
@@ -12906,6 +14838,18 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Documentos que a clínica emite",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/DocumentosClinicaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/DocumentosPacienteController",
       "type": "hasComponent",
       "source": "contains"
@@ -12919,6 +14863,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/EnvioWhatsappController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/EscalasPreConsultaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -12978,6 +14928,12 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/Kit de avaliação de fibromialgia: TSK",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/Laudo de avaliação biopsicossocial no modelo SES-SC",
       "type": "hasComponent",
       "source": "contains"
@@ -12991,6 +14947,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/MedicamentosPacienteController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/MeuCertificadoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13056,7 +15018,19 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/PortalAgendaRapidaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/PortalController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/PortalDocumentoEmitidoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13098,13 +15072,31 @@
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/PreparoDaConsultaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/ProgramasController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Fisio",
+      "to": "component:Fisio/ProgressaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
       "to": "component:Fisio/ProntuarioPdfController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/ProntuarioPortatilController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13123,6 +15115,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/QuestionariosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/RecepcaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -13164,7 +15162,25 @@
     },
     {
       "from": "module:Fisio",
+      "to": "api:/fisio/conferir/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Fisio",
       "to": "api:/fisio/consulta/{consulta}/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "api:/fisio/documentos-clinica/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "api:/fisio/meu-certificado",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -13189,6 +15205,12 @@
     {
       "from": "module:Fisio",
       "to": "api:/fisio/protocolos/*",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "api:/fisio/recepcao/*",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -14672,6 +16694,108 @@
       "source": "url_prefixes"
     },
     {
+      "from": "module:Juridico",
+      "to": "module:Direitos",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:ServicoSocial",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Autorização do associado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Caixa de casos do advogado e perfil OAB",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioDossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioGestaoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioProvasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioQuesitosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/EscritorioRecebimentoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Instalação 1-clique, pacote e menu",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Modo escritório",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Prazos processuais e administrativos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
       "from": "module:KB",
       "to": "adr:0080",
       "type": "charteredByAdr",
@@ -15015,13 +17139,55 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "adr:0464",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "adr:0472",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/AssinaturasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:LinhaCuidado",
-      "to": "component:LinhaCuidado/EquipeCuidado",
+      "to": "component:LinhaCuidado/DossieController + DossieDoPaciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/DossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/DossieController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/EmpresasDoProfissionalController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15039,7 +17205,13 @@
     },
     {
       "from": "module:LinhaCuidado",
-      "to": "component:LinhaCuidado/LinhaCuidado",
+      "to": "component:LinhaCuidado/Linha",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Membro",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15063,7 +17235,25 @@
     },
     {
       "from": "module:LinhaCuidado",
-      "to": "component:LinhaCuidado/PlanoCuidado",
+      "to": "component:LinhaCuidado/Plano",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/ProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Profissional em várias associações",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Registro do conselho conferido",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -15446,6 +17636,98 @@
       "to": "api:/webhook/marketplaces/mercado-livre",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Prontuário de outras profissões"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "module:Fisio (Documentos e assinatura, lote G)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Prontuário de outras profissões"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/AlergiasMedicamentosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Contracts/PrescricaoEletronica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/EscoresController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/MedicinaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/MedicosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/ProntuarioController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Services/AvaliacaoAcrAssinada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Medicina",
+      "to": "component:Medicina/Services/MedicinaAcesso",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:NfeBrasil",
@@ -16050,6 +18332,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Compartilhamento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Consentimento",
       "type": "hasComponent",
       "source": "contains"
@@ -16068,7 +18356,19 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/ConviteProfissional",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/FonteDeAutoria",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16080,13 +18380,31 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Importacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/InstallController",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/LeituraCompartilhada + FonteDoPaciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/ProntuarioPortatil",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17389,6 +19707,78 @@
       "source": "url_prefixes"
     },
     {
+      "from": "module:Psicologia",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Autorização do autor para outro psicólogo ler os registros dele de um paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Documentos da Res. CFP 06/2019",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Escalas: PHQ-9, GAD-7, catastrofização da dor, HADS",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Evolução para a equipe, escrita e publicada pelo psicólogo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Exportação do prontuário ao paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Grupos terapêuticos com registro individual",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Log de todo acesso ao prontuário psicológico, inclusive tentativa negada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Perfil CRP do psicólogo e painel dos casos dele",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Prontuário do paciente com os dois níveis de sigilo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Psicologia",
+      "to": "component:Psicologia/Registro privado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
       "from": "module:RecurringBilling",
       "to": "adr:0080",
       "type": "charteredByAdr",
@@ -17701,6 +20091,120 @@
       "to": "api:/repair/*",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Laudo SES-SC já emitido"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Seção funcional"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "module:TerapiaOcupacional",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Evidência funcional da seção da TO (série dos instrumentos e códigos CIF)"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Laudo SES-SC já emitido"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Seção funcional"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "module:TerapiaOcupacional",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Evidência funcional da seção da TO (série dos instrumentos e códigos CIF)"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/CasoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/Checklist de direitos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/Encaminhamentos à rede com status",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/Estudo social e parecer social no modelo CFESS, assinados com ICP-Brasil",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/Ficha socioeconômica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/Laudo conjunto em seções",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/LaudosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/Perfil CRESS do assistente social e compartimento sigiloso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/PerfisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ServicoSocial",
+      "to": "component:ServicoSocial/RascunhoJanaController",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Spreadsheet",
@@ -18063,6 +20567,92 @@
       "to": "api:/superadmin/*",
       "type": "providesApi",
       "source": "url_prefixes"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:Fisio",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:Fisio (app)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:Fisio",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:ServicoSocial (laudo conjunto)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "adr:0461",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Diário de pacing",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Instalação 1-clique, pacote e menu",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Instrumentos funcionais: WHODAS 2.0",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Mapeamento CIF para a seção funcional do laudo",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Prontuário de TO",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/TelessaudePacingController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/TelessaudePacingController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:Vestuario",
@@ -18690,11 +21280,27 @@
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {
+        "module": "Fisio (app)",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
+        "module": "Fisio (biblioteca de exercícios e app)",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
+        "module": "Fisio (Documentos e assinatura, lote G)",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
         "module": "Fisio (portal e app do paciente)",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {
         "module": "Project",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
+        "module": "ServicoSocial (laudo conjunto)",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {
@@ -18713,6 +21319,12 @@
       }
     ],
     "consumed_tables_without_catalog_owner": [
+      {
+        "table": "arquivos",
+        "consumers": [
+          "Captacao"
+        ]
+      },
       {
         "table": "business_locations",
         "consumers": [

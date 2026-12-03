@@ -1441,6 +1441,7 @@ return [
     'one_year' => 'Um ano',
     'is_commission_agent_required' => 'Comissionado obrigatório?',
     'mobile_already_registered' => ':mobile já cadastrado para :contacts',
+    'mobile_already_registered_sem_nomes' => ':mobile já está cadastrado em outro contato.',
     'automatic' => 'Automático',
     'payment_reminder_help' => 'Se habilitado, a notificação de lembrete de pagamento será enviada automaticamente ao cliente quando a fatura estiver vencida',
     'new_sale_notification_help' => 'Se habilitado, a notificação de venda será enviada automaticamente ao cliente ao criar uma nova venda para ele',

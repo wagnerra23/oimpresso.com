@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1216 tarefas abertas** em **70 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1225 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -14,7 +14,7 @@
 | [`Financeiro`](#financeiro) | 57 | 6 | 1 | 0 | 50 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
-| [`Fisio`](#fisio) | 39 | 0 | 0 | 0 | 39 |
+| [`Fisio`](#fisio) | 41 | 0 | 0 | 0 | 41 |
 | [`OficinaAuto`](#oficinaauto) | 37 | 0 | 0 | 0 | 36 |
 | [`NfeBrasil`](#nfebrasil) | 35 | 0 | 0 | 6 | 29 |
 | [`Producao`](#producao) | 34 | 2 | 0 | 0 | 32 |
@@ -31,51 +31,53 @@
 | [`Forja`](#forja) | 19 | 0 | 1 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
+| [`Associacoes`](#associacoes) | 18 | 0 | 6 | 0 | 2 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
-| [`Medicina`](#medicina) | 13 | 0 | 0 | 0 | 13 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
+| [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
-| [`EducacaoFisica`](#educacaofisica) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
-| [`Psicologia`](#psicologia) | 10 | 0 | 0 | 0 | 10 |
-| [`TerapiaOcupacional`](#terapiaocupacional) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
-| [`Associacoes`](#associacoes) | 9 | 0 | 0 | 0 | 2 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
-| [`ServicoSocial`](#servicosocial) | 9 | 0 | 0 | 0 | 9 |
 | [`TaskRegistry`](#taskregistry) | 9 | 0 | 0 | 0 | 9 |
 | [`KB`](#kb) | 8 | 0 | 0 | 0 | 8 |
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
+| [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
+| [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
+| [`Juridico`](#juridico) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
+| [`Relatorios`](#relatorios) | 6 | 1 | 0 | 0 | 5 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
+| [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
+| [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
+| [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
+| [`TerapiaOcupacional`](#terapiaocupacional) | 5 | 0 | 0 | 0 | 5 |
 | [`Auditoria`](#auditoria) | 4 | 0 | 0 | 0 | 4 |
 | [`ConsultaOs`](#consultaos) | 4 | 0 | 0 | 0 | 4 |
-| [`Estoque`](#estoque) | 4 | 1 | 0 | 0 | 3 |
-| [`Captacao`](#captacao) | 3 | 0 | 0 | 0 | 2 |
 | [`Dashboard`](#dashboard) | 3 | 0 | 0 | 0 | 3 |
 | [`VozDoCliente`](#vozdocliente) | 3 | 0 | 0 | 0 | 3 |
 | [`ADS`](#ads) | 2 | 0 | 0 | 0 | 2 |
 | [`AssetManagement`](#assetmanagement) | 2 | 0 | 0 | 0 | 2 |
 | [`Documentacao`](#documentacao) | 2 | 0 | 0 | 0 | 2 |
 | [`MemoriaAutonoma`](#memoriaautonoma) | 2 | 0 | 0 | 0 | 2 |
-| [`Relatorios`](#relatorios) | 2 | 1 | 0 | 0 | 1 |
 | [`Admin`](#admin) | 1 | 0 | 0 | 0 | 1 |
 | [`Backup`](#backup) | 1 | 0 | 0 | 0 | 1 |
+| [`Captacao`](#captacao) | 1 | 0 | 0 | 0 | 0 |
 | [`Mcp`](#mcp) | 1 | 0 | 0 | 0 | 1 |
 | [`ProductCatalogue`](#productcatalogue) | 1 | 0 | 0 | 0 | 1 |
 
@@ -563,11 +565,13 @@
 - **US-FISIO-072** — Telas da clínica no padrão premium do protótipo (Painel, Agenda, Biblioteca, Protocolos) — **P1**
 - **US-FISIO-073** — Ficha do paciente: abas Evolução e Programa no padrão premium do protótipo — **P1**
 - **US-FISIO-074** — Portal do paciente no padrão premium do protótipo (Hoje, Check-in, Progresso, Jornada, Consultas, Crise) — **P1**
-- **US-FISIO-080** — Kit de avaliação de fibromialgia com gráfico T0, T4 e T12 — **P0**
-- **US-FISIO-081** — Prontuário da Res. COFFITO 414/2012 com diagnóstico cinesiológico e CIF — **P0**
-- **US-FISIO-082** — Progressão por regra de dor, aprovada pelo fisio — **P0**
-- **US-FISIO-083** — Trocar as referências à Res. COFFITO 516/2020 pela 619/2025 — **P1**
 - **US-FISIO-084** — Laudo biopsicossocial migra para o ServicoSocial — **P1**
+- **US-FISIO-085** — Declaração de comparecimento, também pela recepção — **P1**
+- **US-FISIO-086** — Receituário fisioterapêutico (com medicamento) — **P1**
+- **US-FISIO-087** — Atestado, solicitação de exames e encaminhamento — **P1**
+- **US-FISIO-088** — Modelos de documento editáveis pela clínica — **P2**
+- **US-FISIO-089** — Folha de acompanhamento anexada ao programa impresso — **P2**
+- **US-FISIO-090** — Documento da clínica assinado com o A1 ICP-Brasil e enviado pelo WhatsApp — **P1**
 
 ## OficinaAuto
 
@@ -1110,6 +1114,36 @@
 - **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
 - **US-PONTO-013** — Consertar as duas telas que nao persistem
 
+## Associacoes
+
+
+### review
+
+- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-027** — Portal do associado no app e no navegador (C2 · Comercialização) — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
+
+### todo
+
+- **US-ASSOC-001** — Camada de dados da rede — **P0**
+- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
+
+### planned
+
+- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
+
 ## DiagnosticoFibro
 
 
@@ -1246,25 +1280,6 @@
 - **US-PG-012** — Extrato/saldo bancário unificado + conciliação contábil
 - **US-PG-013** — Split de pagamento (múltiplos recebedores) — feature-wish até sinal de cliente
 
-## Medicina
-
-
-### todo
-
-- **US-MED-001** — Prontuário SOAP com CID-10, alergias e medicamentos em uso — **P0**
-- **US-MED-002** — Receita pela Memed embutida — **P0**
-- **US-MED-003** — Escores calculados com gráfico — **P0**
-- **US-MED-004** — Laudo médico da Lei 15.176 com ICP-Brasil — **P0**
-- **US-MED-005** — Permissões: só CRM escreve e nota de psiquiatria restrita — **P0**
-- **US-MED-006** — Kit de exames de diagnóstico diferencial e encaminhamento interno — **P1**
-- **US-MED-007** — Atestado e documentos com QR do ITI — **P1**
-- **US-MED-008** — Painel longitudinal da equipe — **P2**
-- **US-MED-009** — Telemedicina — **P2**
-- **US-MED-010** — Nota escrita por IA como rascunho — **P2**
-- **US-MED-011** — Alerta de baixa adesão ao exercício — **P2**
-- **US-MED-012** — Relatório de desfechos para operadoras — **P2**
-- **US-MED-013** — Integração RNDS/FHIR — **P2**
-
 ## NFSe
 
 
@@ -1362,6 +1377,23 @@
 - **US-SUPER-010** — Usuario 360 (visão consolidada do cliente)
 - **US-SUPER-011** — Visão geral da plataforma (`/superadmin`)
 
+## Medicina
+
+
+### todo
+
+- **US-MED-002** — Receita pela Memed embutida — **P0**
+- **US-MED-004** — Laudo médico da Lei 15.176 com ICP-Brasil — **P0**
+- **US-MED-006** — Kit de exames de diagnóstico diferencial e encaminhamento interno — **P1**
+- **US-MED-007** — Atestado e documentos com QR do ITI — **P1**
+- **US-MED-008** — Painel longitudinal da equipe — **P2**
+- **US-MED-009** — Telemedicina — **P2**
+- **US-MED-010** — Nota escrita por IA como rascunho — **P2**
+- **US-MED-011** — Alerta de baixa adesão ao exercício — **P2**
+- **US-MED-012** — Relatório de desfechos para operadoras — **P2**
+- **US-MED-013** — Integração RNDS/FHIR — **P2**
+- **US-MED-014** — Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
+
 ## Cms
 
 
@@ -1378,22 +1410,6 @@
 - **US-CMS-009** — Importer WordPress (XML/REST API)
 - **US-CMS-010** — Editor visual drag-drop (page builder)
 
-## EducacaoFisica
-
-
-### todo
-
-- **US-EF-001** — Perfil CREF, plano assinado e termo da Res. CONFEF 542/2024 — **P0**
-- **US-EF-002** — Passagem da fisio para o educador físico — **P0**
-- **US-EF-003** — Motor de dose por regra explícita — **P0**
-- **US-EF-004** — Bateria de testes com reavaliação — **P1**
-- **US-EF-005** — Turmas com check-in por QR Code e lista de espera — **P1**
-- **US-EF-006** — Wearables — **P2**
-- **US-EF-007** — Painel de adesão por turma e alerta de abandono — **P2**
-- **US-EF-008** — Aula ao vivo — **P2**
-- **US-EF-009** — Câmera com IA só para contar repetições — **P2**
-- **US-EF-010** — Modo rede de estúdios com Wellhub e TotalPass — **P2**
-
 ## NucleoPaciente
 
 
@@ -1409,38 +1425,6 @@
 - **US-NP-008** — Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
 - **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
 - **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
-
-## Psicologia
-
-
-### todo
-
-- **US-PSI-001** — Registro privado só do psicólogo — **P0**
-- **US-PSI-002** — Evolução para a equipe publicada pelo psicólogo — **P0**
-- **US-PSI-003** — Prontuário no formato da Res. CFP 001/2009 — **P0**
-- **US-PSI-004** — Escalas com gráfico e alerta restrito — **P0**
-- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
-- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
-- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
-- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
-- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
-- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
-
-## TerapiaOcupacional
-
-
-### todo
-
-- **US-TO-001** — Prontuário de TO da Res. COFFITO 415/2012 — **P0**
-- **US-TO-002** — WHODAS, Barthel e Lawton com gráfico — **P0**
-- **US-TO-003** — Mapa CIF que pré-preenche a seção funcional do laudo — **P0**
-- **US-TO-004** — Diário de pacing no app — **P1**
-- **US-TO-005** — Termo de telessaúde da Res. COFFITO 619/2025 — **P1**
-- **US-TO-006** — COPM por parceria — **P2**
-- **US-TO-007** — Ergonomia do posto com fotos e carta ao empregador — **P2**
-- **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
-- **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
-- **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
 
 ## Vestuario
 
@@ -1460,24 +1444,6 @@
 - **US-VEST-027** — Provador / fila / pré-venda (separação reserva 24h) `p3` _(`p3`)_
 - **US-VEST-028** — Vendas externas (sacoleira / venda direta) `p3` _(`p3`)_
 - **US-VEST-030** — Ecommerce (loja virtual / WhatsApp catálogo) `p3` _(`p3`)_
-
-## Associacoes
-
-
-### todo
-
-- **US-ASSOC-001** — Camada de dados da rede — **P0**
-- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
-
-### planned
-
-- **US-ASSOC-006** — Cada associação uma empresa, com migração da empresa Uniafibro — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
 
 ## Cliente
 
@@ -1511,21 +1477,6 @@
 - **US-NUT-010** — Importação de bioimpedância — **P2**
 - **US-NUT-011** — Painel com FIQR, peso, vitamina D e dor — **P2**
 - **US-NUT-012** — IA sugerindo cardápio validado pelo nutricionista — **P2**
-
-## ServicoSocial
-
-
-### todo
-
-- **US-SS-001** — Compartimento sigiloso do assistente social — **P0**
-- **US-SS-002** — Estudo social e parecer social no padrão CFESS — **P0**
-- **US-SS-003** — Laudo biopsicossocial conjunto em seções — **P0**
-- **US-SS-004** — Checklist de direitos com encaminhamentos — **P1**
-- **US-SS-005** — Ficha socioeconômica compatível com o CadÚnico — **P1**
-- **US-SS-006** — IFBr-M digital com dois avaliadores — **P2**
-- **US-SS-007** — Simulador do grau da LC 142 — **P2**
-- **US-SS-008** — Dossiê para FCEE, INSS e Defensoria — **P2**
-- **US-SS-009** — Painel anônimo de funcionalidade para a associação — **P2**
 
 ## TaskRegistry
 
@@ -1573,6 +1524,19 @@
 - **US-WOO-005** — Webhook: pedido criado na Woo → venda no oimpresso
 - **US-WOO-006** — Webhook: pedido atualizado na Woo → atualizar no oimpresso
 
+## EducacaoFisica
+
+
+### todo
+
+- **US-EF-004** — Bateria de testes com reavaliação — **P1**
+- **US-EF-005** — Turmas com check-in por QR Code e lista de espera — **P1**
+- **US-EF-006** — Wearables — **P2**
+- **US-EF-007** — Painel de adesão por turma e alerta de abandono — **P2**
+- **US-EF-008** — Aula ao vivo — **P2**
+- **US-EF-009** — Câmera com IA só para contar repetições — **P2**
+- **US-EF-010** — Modo rede de estúdios com Wellhub e TotalPass — **P2**
+
 ## EvolutionAgent
 
 
@@ -1585,6 +1549,19 @@
 - **US-EVOL-005** — Subagent CC `evolucao.md`
 - **US-EVOL-006** — Tier-2 autonomia: comentar PR
 - **US-EVOL-007** — Tier-3 autonomia: PR-draft autônomo
+
+## Psicologia
+
+
+### todo
+
+- **US-PSI-004** — Escalas com gráfico e alerta restrito — **P0**
+- **US-PSI-005** — Documentos da Res. CFP 06/2019 com ICP-Brasil — **P1**
+- **US-PSI-006** — Grupos de TCC e ACT com registro individual — **P2**
+- **US-PSI-007** — Diário de humor e sono ao lado da dor — **P2**
+- **US-PSI-008** — Bloco psicológico do laudo biopsicossocial — **P2**
+- **US-PSI-009** — Teleconsulta conforme a Res. CFP 09/2024 — **P2**
+- **US-PSI-010** — Resumo de sessão por IA com consentimento — **P2**
 
 ## TeamMcp
 
@@ -1599,6 +1576,21 @@
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
 
+## Juridico
+
+
+### todo
+
+- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
+- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
+- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
+
+### backlog
+
+- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
+- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
+- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
+
 ## NotificationTemplate
 
 
@@ -1610,6 +1602,21 @@
 - **US-NOTIF-004** — Edição e prévia por canal F3
 - **US-NOTIF-005** — QA F4
 - **US-NOTIF-006** — Cutover F5
+
+## Relatorios
+
+
+### doing
+
+- **US-REL-002** — Os relatórios prontos do núcleo abrem em React pelo menu _(`p2` · @wagner)_
+
+### todo
+
+- **US-REL-003** — Lucro por OS no grupo Gráfica _(`p1` · @wagner)_
+- **US-REL-004** — Retrabalho no grupo Gráfica _(`p1` · @wagner)_
+- **US-REL-001** — Relatório montável pelo usuário, salvo e enviado por agenda _(`p2`)_
+- **US-REL-005** — Sobra de bobina por lote no grupo Gráfica _(`p2` · @wagner)_
+- **US-REL-006** — m² produzido vs vendido no grupo Gráfica _(`p2` · @wagner)_
 
 ## Repair
 
@@ -1623,6 +1630,18 @@
 - **US-REPA-004** — Listar e filtrar as ordens de serviço abertas _(`p3`)_
 - **US-REPA-001** — [TODO — título]
 
+## ServicoSocial
+
+
+### todo
+
+- **US-SS-004** — Checklist de direitos com encaminhamentos — **P1**
+- **US-SS-005** — Ficha socioeconômica compatível com o CadÚnico — **P1**
+- **US-SS-006** — IFBr-M digital com dois avaliadores — **P2**
+- **US-SS-007** — Simulador do grau da LC 142 — **P2**
+- **US-SS-008** — Dossiê para FCEE, INSS e Defensoria — **P2**
+- **US-SS-009** — Painel anônimo de funcionalidade para a associação — **P2**
+
 ## SRS
 
 
@@ -1634,6 +1653,31 @@
 - **US-SRS-004** — Search hybrid (FULLTEXT + chat)
 - **US-SRS-005** — Audit log SRS (validation runs)
 - **US-SRS-006** — Memcofre legacy prefix (compat layer)
+
+## Direitos
+
+
+### todo
+
+- **US-DIREITOS-008** — Lembretes agendados de perícia e prazo — **P1**
+- **US-DIREITOS-009** — Exportar o dossiê com consentimento — **P1**
+- **US-DIREITOS-010** — Leis por cidade e onde ser atendido — **P2**
+- **US-DIREITOS-011** — Documentos da Medicina no gerador — **P2**
+- **US-DIREITOS-012** — Diário de dor para a perícia — **P2**
+
+## Estoque
+
+
+### doing
+
+- **US-ESTOQUE-002** — Contagem de inventário: abrir, contar com coletor, ver divergência e aprovar o ajuste _(`p0` · @wagner)_
+
+### todo
+
+- **US-ESTOQUE-004** — Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivada _(`p1` · @wagner)_
+- **US-ESTOQUE-005** — Tela de Movimentação de estoque: pendências, empenhos e reservas, movimentos — o saldo só muda depois da aprovação _(`p1` · @wagner)_
+- **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
+- **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
 
 ## LaravelAI
 
@@ -1657,6 +1701,17 @@
 - **US-SHEET-004** — Post-share (revogar / listar shares ativos)
 - **US-SHEET-005** — Embed view (iframe-friendly)
 
+## TerapiaOcupacional
+
+
+### todo
+
+- **US-TO-006** — COPM por parceria — **P2**
+- **US-TO-007** — Ergonomia do posto com fotos e carta ao empregador — **P2**
+- **US-TO-008** — Catálogo de tecnologia assistiva — **P2**
+- **US-TO-009** — Rotina semanal com cotas sugeridas pela IA — **P2**
+- **US-TO-010** — Painel TO, fisio e psicologia sobre os domínios CIF — **P2**
+
 ## Auditoria
 
 
@@ -1676,31 +1731,6 @@
 - **US-CONSULTA-002** — Canary 7d em ROTA LIVRE `pendente`
 - **US-CONSULTA-003** — Criar BRIEFING.md após migração real `pendente`
 - **US-CONSULTA-004** — Cliente acompanha o status: aviso a cada mudança + portal atualizado `parcial`
-
-## Estoque
-
-
-### doing
-
-- **US-ESTOQUE-002** — Contagem de inventário: abrir, contar com coletor, ver divergência e aprovar o ajuste _(`p0` · @wagner)_
-
-### todo
-
-- **US-ESTOQUE-004** — Reserva da venda sem mexer na tela de Venda, encerrada quando a saída é efetivada _(`p1` · @wagner)_
-- **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
-- **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
-
-## Captacao
-
-
-### todo
-
-- **US-CAPT-004** — Comprovantes e prestação de contas — **P1**
-- **US-CAPT-005** — Integração com o Financeiro — **P2**
-
-### planejada
-
-- **US-CAPT-007** — Emendas — histórico, gabinete e emenda paga virando aporte — **P2** _(`p2`)_
 
 ## Dashboard
 
@@ -1752,17 +1782,6 @@
 - **US-MEMORIAAUTONOMA-001** — MEM-MIGRACAO Auto-mem → git/MCP (22 candidatos pós-consolidação 2026-05-10) _(`p2` · @wagner)_
 - **US-MEMORIAAUTONOMA-002** — MEM-VERIFICAR 8 pendências stale detectadas pós-consolidação 2026-05-10 _(`p3` · @wagner)_
 
-## Relatorios
-
-
-### doing
-
-- **US-REL-002** — Os relatórios prontos do núcleo abrem em React pelo menu _(`p2` · @wagner)_
-
-### todo
-
-- **US-REL-001** — Relatório montável pelo usuário, salvo e enviado por agenda _(`p2`)_
-
 ## Admin
 
 
@@ -1776,6 +1795,13 @@
 ### todo
 
 - **US-BKP-001** — A empresa exporta os próprios dados num arquivo _(`p2`)_
+
+## Captacao
+
+
+### planejada
+
+- **US-CAPT-007** — Emendas — histórico, gabinete e emenda paga virando aporte — **P2** _(`p2`)_
 
 ## Mcp
 

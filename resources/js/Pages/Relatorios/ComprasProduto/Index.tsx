@@ -73,19 +73,19 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Compras por produto, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Produto</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">SKU</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Fornecedor</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Ref.</th>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Data</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Qtd.</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Ajustado</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold whitespace-nowrap">Preço unit.</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Subtotal</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Produto</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">SKU</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Fornecedor</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Ref.</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Data</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Qtd.</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Ajustado</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap">Preço unit.</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Subtotal</th>
               </tr>
             </thead>
             <tbody>
@@ -93,25 +93,25 @@ function ComprasProdutoIndex({ linhas, rodape, paginacao, filtros, fornecedores,
                 <tr><td colSpan={9} className="px-3 py-6 text-center text-muted-foreground">Nenhuma compra no período.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.compra}-${l.sku}-${i}`} className="border-t">
-                  <td className="px-3 py-2">{l.produto}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.sku}</td>
-                  <td className="px-3 py-2">{l.fornecedor}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.compra}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{l.data}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{qtd(l.quantidade, l.unidade)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{qtd(l.ajustado, l.unidade)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{dinheiro(l.preco_unitario)}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{dinheiro(l.subtotal)}</td>
+                  <td className="px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
+                  <td className="px-[10px] py-[5px]">{l.fornecedor}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.compra}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.quantidade, l.unidade)}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.ajustado, l.unidade)}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.preco_unitario)}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.subtotal)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={5} className="px-3 py-2 text-left">Total desta página</th>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{porUnidade('quantidade')}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{porUnidade('ajustado')}</td>
+                <th scope="row" colSpan={5} className="px-[10px] py-[7px] text-left">Total desta página</th>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums">{porUnidade('quantidade')}</td>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums">{porUnidade('ajustado')}</td>
                 <td />
-                <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap" data-testid="cpr-rodape-subtotal">{dinheiro(rodape.subtotal)}</td>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap" data-testid="cpr-rodape-subtotal">{dinheiro(rodape.subtotal)}</td>
               </tr>
             </tfoot>
           </table>

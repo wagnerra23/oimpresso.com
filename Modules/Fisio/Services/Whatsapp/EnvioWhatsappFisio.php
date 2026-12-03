@@ -48,6 +48,9 @@ class EnvioWhatsappFisio
     /** Confirmação da consulta (etapa 04 A6): uma por atendimento, não por dia. */
     public const CONFIRMACAO = 'confirmacao';
 
+    /** Documento da clínica (US-FISIO-090): um por documento e dia; reenvio no dia seguinte ou pelo `wa.me`. */
+    public const DOCUMENTO = 'documento';
+
     /** Saúde em que o módulo Whatsapp não consegue entregar nem pelo fallback. */
     private const CAIDO = ['disconnected', 'banned'];
 
@@ -194,6 +197,12 @@ class EnvioWhatsappFisio
         return $this->jaEnviado($paciente, self::descricao($tipo, $this->hoje((int) $paciente->business_id)));
     }
 
+    /** O envio de `$tipo` com a chave de idempotência `$chave` já saiu? (mesma chave da reserva) */
+    public function jaEnviadoComChave(Patient $paciente, string $tipo, string $chave): bool
+    {
+        return $this->jaEnviado($paciente, self::descricao($tipo, $chave));
+    }
+
     public static function descricao(string $tipo, string $dia): string
     {
         return "fisio.whatsapp.{$tipo} {$dia}";
@@ -216,7 +225,7 @@ class EnvioWhatsappFisio
         $agendados = Activity::query()
             ->where('log_name', self::LOG)
             ->where('business_id', $businessId)
-            ->whereIn('event', ['whatsapp_'.self::PROGRAMA, 'whatsapp_'.self::LEMBRETE, 'whatsapp_'.self::AVALIACAO_ESTUDO, 'whatsapp_'.self::CONFIRMACAO])
+            ->whereIn('event', ['whatsapp_'.self::PROGRAMA, 'whatsapp_'.self::LEMBRETE, 'whatsapp_'.self::AVALIACAO_ESTUDO, 'whatsapp_'.self::CONFIRMACAO, 'whatsapp_'.self::DOCUMENTO])
             ->where('created_at', '>=', $agora->copy()->subDay())
             ->pluck('properties')
             ->map(function ($p) {

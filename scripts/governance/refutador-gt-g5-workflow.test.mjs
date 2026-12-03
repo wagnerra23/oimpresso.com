@@ -106,7 +106,7 @@ console.log('\n[3] APROVADO registra: resume lê as caudas, entry com trajetóri
   const escrivao = (prompt) => {
     const m = prompt.match(/```json\n([\s\S]*?)\n```/)
     entryRecebida = JSON.parse(m[1])
-    return { gravou: true, ultima_entry_json: JSON.stringify(entryRecebida), ledger_check_saida: '✓ ledger-check: PR-de-lote #6897 (16 arquivos) com entry valida no ledger — refutacao adversarial registrada.', ledger_check_rc: 0, diff_stat: '1 file changed' }
+    return { gravou: true, ultima_entry_json: JSON.stringify(entryRecebida), ledger_check_saida: '✓ ledger-check: PR #6897 com entry valida no ledger — refutacao adversarial registrada.', ledger_check_rc: 0, diff_stat: '1 file changed' }
   }
   const r = await rodar({ pr: 6897, resume: true, gerador: 'claude-opus-5 (Anthropic) — sessão que autorou o lote' }, { esc: escopo({ evid }), ref: refutacao(3, 74, 1), escrivao })
   ok(r.out.ok === true && r.out.veredito === 'aprovado' && r.out.rodada === 3, 'resume: próxima rodada = r3, aprovada')
@@ -117,8 +117,8 @@ console.log('\n[3] APROVADO registra: resume lê as caudas, entry com trajetóri
   ok(r.out.entry.gerador.startsWith('claude-opus-5'), 'gerador = o declarado em args')
   ok(entryRecebida && JSON.stringify(entryRecebida) === JSON.stringify(r.out.entry), 'escrivão recebe a entry MONTADA byte-a-byte')
   ok(r.out.entry_gravada_identica === true, 'entry gravada conferida contra a montada (entryIgual)')
-  ok(r.out.ledger_check.rc === 0 && /refutacao adversarial registrada/.test(r.out.ledger_check.saida), 'saída do ledger-check --enforce colada no resultado')
-  ok(/ledger-check\.mjs --pr 6897 --base origin\/main --head HEAD --enforce/.test(r.prompt('escrivao:')), 'escrivão manda rodar o ledger-check com --enforce')
+  ok(r.out.ledger_check.rc === 0 && /refutacao adversarial registrada/.test(r.out.ledger_check.saida), 'saída do ledger-check colada no resultado')
+  ok(/ledger-check\.mjs --pr 6897 ; echo rc/.test(r.prompt('escrivao:')) && !/--enforce/.test(r.prompt('escrivao:')), 'escrivão manda rodar o ledger-check (sem --enforce — trava revogada em 2026-12-03)')
   ok(!/R\$\s?\d/.test(JSON.stringify(r.out)), 'sem valor em reais no resultado')
 }
 

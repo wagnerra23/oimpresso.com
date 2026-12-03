@@ -67,6 +67,17 @@ class LoginController extends Controller
     }
 
     /**
+     * Entrada com a marca VivaFibro (US-ASSOC-017). Guarda a marca na sessão para o título das telas
+     * seguirem VivaFibro depois do login; a autenticação é a mesma do /login.
+     */
+    public function showLoginVivaFibro(\Illuminate\Http\Request $request)
+    {
+        $request->session()->put('marca', 'vivafibro');
+
+        return Inertia::render('Site/LoginVivaFibro');
+    }
+
+    /**
      * Change authentication from email to username
      *
      * @return void

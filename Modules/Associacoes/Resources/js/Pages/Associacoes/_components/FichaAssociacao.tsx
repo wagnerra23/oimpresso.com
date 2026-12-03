@@ -1,5 +1,5 @@
 // Ficha da associação em drawer (US-ASSOC-002 · UC-ASSOC-02..06). Cadastrar e editar os dados,
-// os usuários representantes (só a diretoria da rede troca), a mudança de diretoria (D7) e os
+// os usuários representantes (só o superadmin da plataforma troca), a mudança de diretoria (D7) e os
 // documentos. Documento não se apaga: "Tirar da lista" pede o motivo.
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { router, useForm } from '@inertiajs/react';
@@ -17,7 +17,8 @@ import { SITUACOES, TIPOS_DOCUMENTO, VARIANTE_PENDENCIA, dataBR, rotuloPendencia
 interface Props {
   ficha: Ficha | null; // null = associação nova
   podeEditar: boolean;
-  podeRede: boolean;
+  podeGerir: boolean;
+  podeDossie?: boolean;
   onClose: () => void;
   onCriada?: () => void;
 }
@@ -39,7 +40,7 @@ function Erro({ msg }: { msg?: string }) {
   return msg ? <p className="text-xs text-destructive">{msg}</p> : null;
 }
 
-function Dados({ ficha, podeEditar, podeRede, onCriada }: Props) {
+function Dados({ ficha, podeEditar, podeGerir, onCriada }: Props) {
   const form = useForm({
     nome: ficha?.nome ?? '',
     sigla: ficha?.sigla ?? '',
@@ -53,7 +54,7 @@ function Dados({ ficha, podeEditar, podeRede, onCriada }: Props) {
   const travado = !podeEditar;
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    form.transform((d) => (podeRede ? d : { ...d, representantes: undefined }));
+    form.transform((d) => (podeGerir ? d : { ...d, representantes: undefined }));
     if (ficha) form.put(`/associacoes/${ficha.id}`, OPCOES);
     else form.post('/associacoes/lista', { ...OPCOES, onSuccess: onCriada });
   };
@@ -103,7 +104,7 @@ function Dados({ ficha, podeEditar, podeRede, onCriada }: Props) {
           <Erro msg={form.errors.situacao} />
         </div>
       </Secao>
-      {podeRede && ficha && (
+      {podeGerir && ficha && (
         <Secao titulo="Representantes no sistema">
           <p className="text-xs text-muted-foreground">Quem marcar aqui entra no sistema e vê só esta associação.</p>
           <div className="flex max-h-48 flex-col gap-2 overflow-y-auto">
@@ -213,7 +214,7 @@ function Documentos({ ficha, podeEditar }: { ficha: Ficha; podeEditar: boolean }
 }
 
 export default function FichaAssociacao(props: Props) {
-  const { ficha, podeEditar, onClose } = props;
+  const { ficha, podeEditar, podeDossie, onClose } = props;
   return (
     <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-xl" data-contract="assoc-ficha">
@@ -222,6 +223,11 @@ export default function FichaAssociacao(props: Props) {
           <SheetDescription>
             {ficha ? `${ficha.cidade}${ficha.regiao ? ` · ${ficha.regiao}` : ''}` : 'A associação entra na rede como linha desta empresa.'}
           </SheetDescription>
+          {ficha && (podeDossie || ficha.dossie) && (
+            <a href={`/associacoes/${ficha.id}/dossie`} className="text-sm font-medium text-primary hover:underline">
+              Abrir dossiê: leis, verbas, documentos e projetos →
+            </a>
+          )}
         </SheetHeader>
         <div className="flex flex-col gap-4 pb-6">
           <Dados key={ficha?.id ?? 'nova'} {...props} />

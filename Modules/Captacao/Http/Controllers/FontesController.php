@@ -61,7 +61,10 @@ class FontesController extends Controller
     /** @return list<array<string, mixed>> */
     private function listar(string $q, string $tipo): array
     {
-        $query = Fonte::query()->orderByDesc('ativa')->orderBy('nome');
+        // Ligações da fonte (US-CAPT-008): projetos que concorrem a ela, aportes na lista e emendas.
+        $query = Fonte::query()
+            ->withCount(['projetos', 'aportes as aportes_na_lista' => fn ($a) => $a->whereNull('removido_em'), 'emendas'])
+            ->orderByDesc('ativa')->orderBy('nome');
         if ($tipo !== '') {
             $query->where('tipo', $tipo);
         }
@@ -79,6 +82,9 @@ class FontesController extends Controller
             'inscricao_ate' => $f->inscricao_ate?->toDateString(),
             'observacao' => $f->observacao,
             'ativa' => (bool) $f->ativa,
+            'projetos' => (int) $f->getAttribute('projetos_count'),
+            'aportes' => (int) $f->getAttribute('aportes_na_lista'),
+            'emendas' => (int) $f->getAttribute('emendas_count'),
         ])->values()->all();
     }
 

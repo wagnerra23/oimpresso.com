@@ -1,0 +1,36 @@
+{
+  "_nota": "Contrato de tela no molde do criar-tela.mjs (PT-01 Lista) para Captacao/Prestacao (2026-12-01). Roda em `node scripts/contrato-de-tela.mjs --contract <este-arquivo>`, no mesmo job que já varre todos os *.contract.json. As seções são as do ARQUÉTIPO e as âncoras data-contract correspondentes estão no .tsx. A COPY não: veja _pendente_w.",
+  "tela": "Captacao/Prestacao",
+  "fonte": "Modules/Captacao/Resources/js/Pages/Captacao/Prestacao.tsx",
+  "_nota_fonte": "`fonte` aponta pra própria tela porque esta não tem protótipo Cowork: a estrutura vem do arquétipo PT-01 materializado no .tsx. Mesma situação do captacao-aportes.contract.json.",
+  "alvo": [
+    "Modules/Captacao/Resources/js/Pages/Captacao/Prestacao.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Prestação de contas",
+        "Plano de trabalho, despesas com nota e comprovante, resultado das metas e os relatórios do MROSC"
+      ]
+    },
+    {
+      "id": "filtros",
+      "copy": [
+        "Projeto"
+      ]
+    },
+    {
+      "id": "lista",
+      "copy": [
+        "Despesas"
+      ]
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "filtros",
+    "lista"
+  ],
+  "_aprovado": "Copy aprovada por [W] em 2026-12-02 junto com a tela (render prod 2026-12-02). Estados (vazio/carregando/erro) seguem fora do contrato."
+}

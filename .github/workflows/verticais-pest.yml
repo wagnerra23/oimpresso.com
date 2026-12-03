@@ -190,13 +190,35 @@ on:
       - 'Modules/Marketplaces/**'
       # US-ASSOC-001 — fundo do Associacoes (FK, escopo 98×99 e trigger de consentimento exigem MySQL).
       - 'Modules/Associacoes/**'
-      # US-ASSOC-004 — painel da rede (a tela mora no núcleo).
+      # PR C1 (vivafibro) — cifra do texto clínico, só leitura sem pagamento, acesso do superadmin.
+      - 'tests/Feature/VivaFibro/**'
+      - 'tests/Feature/Site/VivaFibroEntradaTest.php'
+      - 'app/Casts/**'
+      - 'app/Services/VivaFibro/**'
+      - 'app/Support/Clinico/**'
+      - 'app/Http/Middleware/SomenteLeituraSemAssinatura.php'
+      - 'config/vivafibro.php'
+      # US-ASSOC-004 — painel da associação/plataforma (a tela mora no núcleo).
       - 'resources/js/Pages/Associacoes/**'
+      # US-ASSOC-026 — marca de acesso da plataforma nos registros clínicos (ADR 0469).
+      - 'app/Support/Plataforma/**'
       # US-CAPT-001 — fundo do Captacao (FK e escopo 98×99 exigem MySQL).
       - 'Modules/Captacao/**'
       # US-LC-001/002/004 — LinhaCuidado (FK, escopo 98×99 e trigger só-inclusão do log exigem MySQL).
       - 'Modules/LinhaCuidado/**'
       - 'resources/js/Pages/LinhaCuidado/**'
+      # US-PSI-001/002/003 — Psicologia (sigilo do registro privado, escopo 98×99 e triggers só-inclusão exigem MySQL).
+      - 'Modules/Psicologia/**'
+      - 'resources/js/Pages/Psicologia/**'
+      # US-SS-001/002/003 — ServicoSocial (FK, escopo 98×99, sigilo CFESS e triggers só-inclusão exigem MySQL).
+      - 'Modules/ServicoSocial/**'
+      - 'resources/js/Pages/ServicoSocial/**'
+      # US-MED-001/003/005 — Medicina (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
+      - 'Modules/Medicina/**'
+      - 'resources/js/Pages/Medicina/**'
+      # US-DIREITOS-003..007 — Direitos (FK, escopo 98×99 e triggers só-inclusão exigem MySQL).
+      - 'Modules/Direitos/**'
+      - 'resources/js/Pages/Direitos/**'
       # US-DFIB-003/004 — fundo do DiagnosticoFibro (FK, escopo 98×99 e trigger só-inclusão exigem MySQL);
       # US-DFIB-006/007 — núcleo regulado e casos de referência (Tests/Unit, puro).
       # US-DFIB-010/013 — confirmação item a item e registro só-inclusão (trigger exige MySQL).
@@ -218,9 +240,20 @@ on:
       - 'resources/js/Lib/utils.ts'
       # US-NP-001 — fundo do NucleoPaciente (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
       - 'Modules/NucleoPaciente/**'
+      # PR C4 — Clinica: clínica nasce como empresa, compartilhamento entre empresas e triggers exigem MySQL.
+      - 'Modules/Clinica/**'
       # US-NUT-001/002/005 — Nutricao (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
       - 'Modules/Nutricao/**'
       - 'resources/js/Pages/Nutricao/**'
+      # US-EF-001/002/003 — EducacaoFisica (FK, escopo 98×99 e trigger só-inclusão exigem MySQL).
+      - 'Modules/EducacaoFisica/**'
+      - 'resources/js/Pages/EducacaoFisica/**'
+      # US-TO-001/002/003 — TerapiaOcupacional (FK, escopo 98×99 e trigger só-inclusão do prontuário exigem MySQL).
+      - 'Modules/TerapiaOcupacional/**'
+      - 'resources/js/Pages/TerapiaOcupacional/**'
+      # US-JURIDICO-001..005 — Juridico (FK, escopo 98×99 e triggers só-inclusão do consentimento e do caso exigem MySQL).
+      - 'Modules/Juridico/**'
+      - 'resources/js/Pages/Juridico/**'
       # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
       - 'public/sw-fisio-portal.js'
       # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -392,13 +425,35 @@ jobs:
               - 'Modules/Marketplaces/**'
               # US-ASSOC-001 — fundo do Associacoes.
               - 'Modules/Associacoes/**'
-              # US-ASSOC-004 — painel da rede.
+              # PR C1 (vivafibro) — cifra, só leitura sem pagamento, acesso do superadmin.
+              - 'tests/Feature/VivaFibro/**'
+              - 'tests/Feature/Site/VivaFibroEntradaTest.php'
+              - 'app/Casts/**'
+              - 'app/Services/VivaFibro/**'
+              - 'app/Support/Clinico/**'
+              - 'app/Http/Middleware/SomenteLeituraSemAssinatura.php'
+              - 'config/vivafibro.php'
+              # US-ASSOC-004 — painel da associação/plataforma.
               - 'resources/js/Pages/Associacoes/**'
+              # US-ASSOC-026 — marca de acesso da plataforma (ADR 0469).
+              - 'app/Support/Plataforma/**'
               # US-CAPT-001 — fundo do Captacao.
               - 'Modules/Captacao/**'
               # US-LC-001/002/004 — LinhaCuidado.
               - 'Modules/LinhaCuidado/**'
               - 'resources/js/Pages/LinhaCuidado/**'
+              # US-PSI-001/002/003 — Psicologia.
+              - 'Modules/Psicologia/**'
+              - 'resources/js/Pages/Psicologia/**'
+              # US-SS-001/002/003 — ServicoSocial.
+              - 'Modules/ServicoSocial/**'
+              - 'resources/js/Pages/ServicoSocial/**'
+              # US-MED-001/003/005 — Medicina.
+              - 'Modules/Medicina/**'
+              - 'resources/js/Pages/Medicina/**'
+              # US-DIREITOS-003..007 — Direitos.
+              - 'Modules/Direitos/**'
+              - 'resources/js/Pages/Direitos/**'
               # US-DFIB-003/004/006/007 — fundo e núcleo do DiagnosticoFibro.
               - 'Modules/DiagnosticoFibro/**'
               # US-DFIB-012 — contrato do prontuário que recebe a avaliação assinada.
@@ -414,9 +469,20 @@ jobs:
               - 'resources/js/Lib/utils.ts'
               # US-NP-001 — fundo do NucleoPaciente.
               - 'Modules/NucleoPaciente/**'
+              # PR C4 — Clinica.
+              - 'Modules/Clinica/**'
               # US-NUT-001/002/005 — Nutricao.
               - 'Modules/Nutricao/**'
               - 'resources/js/Pages/Nutricao/**'
+              # US-EF-001/002/003 — EducacaoFisica.
+              - 'Modules/EducacaoFisica/**'
+              - 'resources/js/Pages/EducacaoFisica/**'
+              # US-TO-001/002/003 — TerapiaOcupacional.
+              - 'Modules/TerapiaOcupacional/**'
+              - 'resources/js/Pages/TerapiaOcupacional/**'
+              # US-JURIDICO-001..005 — Juridico.
+              - 'Modules/Juridico/**'
+              - 'resources/js/Pages/Juridico/**'
               # Etapa 02 T-13 — service worker do portal do paciente (FisioPortalAppTest lê o arquivo).
               - 'public/sw-fisio-portal.js'
               # Thread Producao/04 — o apontamento lê a saída do ponto (D-PONTO).
@@ -593,6 +659,10 @@ jobs:
         # `hasThePermissionInSubscription` devolve `true` no `return` final
         # (ModuleUtil.php:179) sem consultar subscription alguma.
         #
+        # ENTRAM 2026-12-03 — PR E1 (ADR 0478): CadastroPeloLinkE1ContratoTest (E1-01/02/07),
+        # FisioJornadaE1ContratoTest (E1-03/06/07/09), LaudoQueSeMontaE1ContratoTest (E1-04/05) e
+        # RubricaTecnologiaE1ContratoTest (E1-08). WhatsApp e IA com driver falso; nenhum dado real.
+        #
         # ENTRA 2026-10-18 — Fisio/FisioEsquemaContratoTest (US-FISIO-003): o contrato da camada
         # de dados do Modules/Fisio — 11 tabelas com business_id, escopo dos models entre 98 e 99,
         # triggers append-only de fisio_records (assinado) e fisio_game_ledger, únicos. Os outros
@@ -679,6 +749,14 @@ jobs:
         # CNS com dígito, 403/404/bloqueado e nada no portal nem na exportação da pesquisa.
         # ENTRA 2026-11-11 — Fisio/FisioRelatorioAssociacaoTest (US-FISIO-062, UC-FRA-01..05): relatório agregado,
         # "<5" por grupo, 403 sem fisio.relatorio, 99 fora da conta da 98, PDF com rastro sem paciente.
+        #
+        # ENTRAM 2026-12-01 — Fisio/FisioDocumentosClinicaTest, Fisio/FisioRecepcaoComparecimentoTest e
+        # Fisio/AssinaturaPdfTest (lote G, US-FISIO-085..090): documentos da clínica (UC-FDC-01..11) — declaração
+        # só de sessão realizada, receituário com medicamento e posologia, append-only, 98 contra 99, envio sem dizer o
+        # documento, PDF assinado com CMS que confere; recepção sem fisio.access (UC-FRC-01..05).
+        # ENTRA 2026-12-02 — Fisio/ModelosDeDocumentoCamposTest + UC-FDC-12..14: campos do modelo, QR com
+        # conferência pública sem o paciente, medicamento estruturado e e-CPF do fisioterapeuta assinando.
+        # + UC-FDC-15..17: acompanhante, CID autorizado, TUSS, modelos com nome e sugestões; recepção avisa pelo WhatsApp.
         #
         # ENTRA 2026-11-04 — Fisio/FisioLaudoEvolucaoTest (Lote 2): laudo de evolução em PDF só com o que está
         # assinado, uma linha no activity_log sem PII, 404 entre 98 e 99 e 403 sem fisio.access (UC-FLD-01..03).
@@ -859,6 +937,56 @@ jobs:
         # ENTRA 2026-11-21 — ComunicacaoVisual/TipoInstalacaoContratoTest (US-COMVIS-007 · UC-PCV-25,
         # UC-CVTIPO-01..05): cadastro dos tipos de instalação com os itens de verificação; 99 → 404; sem permissão 403.
         #
+        # ENTRA 2026-12-03 — PR C4 (clínica do profissional indicada pelo paciente): Clinica/Clinica*ContratoTest,
+        # lista fechada C4-01..C4-13 (convite de uso único, clínica no Grátis, compartilhamento por profissional com as 4
+        # permissões e revogação na hora, matriz nível × ação como dataset, supervisionado, planos em breve, painel só com números).
+        #
+        # ENTRA 2026-12-02 — lote T1 (ADR 0464, cada associação é uma empresa): Associacoes/AssociacoesEmpresasContratoTest
+        # (US-ASSOC-006 · UC-ASSOCE-00..05: adesão por código, `associacoes.rede` só na federação),
+        # Associacoes/AgregadoDaRedeContratoTest (UC-PAINEL-06..08: a rede vê só número e nome com aceite; nada clínico)
+        # e LinhaCuidado/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest (todo Model dos 11 módulos: 98 não vê 99).
+        #
+        # ENTRA 2026-12-03 — PR C1 (vivafibro): VivaFibro/DadoClinicoCifradoContratoTest (C1-09: texto
+        # clínico cifrado no banco, legado legível), VivaFibro/AcessoDaPlataformaContratoTest (C1-10: entrar
+        # como usuário de outra empresa fica no painel de acessos), VivaFibro/SomenteLeituraRotasContratoTest
+        # (teste-trava: todo nome/padrão liberado no só leitura casa com rota registrada) e
+        # Associacoes/VivaFibroVendaContratoTest (C1-01..08, C1-06b NFS-e pendente reemitida pelo vivafibro:ciclo,
+        # C1-07b escrita clínica e agenda passam em só leitura, C1-11: cadastro, faixa, webhook Pix/boleto, NFS-e,
+        # só leitura, aceites, isolamento).
+        #
+        # 2026-12-02 — lote T2 (ADR 0469, sem papel de rede): o AgregadoDaRedeContratoTest virou
+        # Associacoes/AgregadoDaPlataformaContratoTest (UC-PAINEL-06..09: só o superadmin vê o agregado,
+        # sem nome nem tabela clínica; Admin de associação 403; registro de acesso marca a plataforma).
+        # ENTRA 2026-12-02 — ADR 0470 (gestão da rede): Associacoes/AssociacoesMensalidadeContratoTest (US-ASSOC-024 ·
+        # UC-ASSOCI-11..18: mensalidade pela Cobrança Recorrente, título no Financeiro da própria empresa, 99 → 404),
+        # Associacoes/AssociacoesGestaoTelasContratoTest (UC-ASSOCM-00..06, UC-ASSOCL-00..02, UC-ASSOCD-00..04, UC-ASSOCG-09..10),
+        # Associacoes/AssociacoesAssembleiasContratoTest (US-ASSOC-025 · UC-ASSOCG-00..07: presença, quórum, ata em PDF)
+        # e Captacao/CaptacaoGestaoProjetoContratoTest (US-CAPT-009 · MROSC, etapas, exigências; 99 → 404).
+        # ENTRA 2026-12-03 — lote 2B: Associacoes/AssociacoesDossieDaEntidadeContratoTest (US-ASSOC-031 ·
+        # UC-ENTDOS-00..07: dossiê da entidade do mapeamento só para o superadmin, 99 → 404, MROSC, PDF A4).
+        # ENTRA 2026-12-03 — US-ASSOC-032: Associacoes/AssociacoesGestaoCompletaContratoTest (UC-ASSOCX-00..02 dossiê
+        # e MROSC 1/2/3/3, UC-ASSOCD-05..06, UC-ASSOCM-07..08 conta que recebe, UC-ASSOCI-19..20 gerar para novas,
+        # UC-ASSOCG-11..13 WhatsApp sem envio e portal, UC-ASSOCL-03, UC-AMB-17 vazios do portal).
+        #
+        # ENTRA 2026-12-03 — ADR 0477 (Plataforma · Entidades): Associacoes/EntidadesDaPlataformaContratoTest
+        # (US-ASSOC-030 · UC-ENT-00..07, UC-MAPA-04..06: só superadmin, prioridade, pesquisa de nível, ativar
+        # como cliente idempotente, import da pesquisa em dry-run; 99 → 404) e Associacoes/PrioridadeDaEntidadeTest
+        # (UC-MAPA-02..03, UC-ENT-04: pesos, fora da fila, MROSC 1/2/3 anos — puro).
+        # ENTRA 2026-12-02 — PR C2 (US-ASSOC-027): Associacoes/AssociadoPortalC2ContratoTest (C2-01..C2-06 ·
+        # UC-AMB-10..15): portal do associado — PIN e trava, carteirinha com QR conferível, laudo sem nota privada,
+        # revogar na hora, WhatsApp só com aceite (dublê) e link de um não abre o de outro.
+        # ENTRA 2026-12-03 — lote 2D (ADR 0477 D8): Associacoes/CompletarDossiesContratoTest (UC-ENT-08..12:
+        # interno do Gerente no formato novo sem apagar o legado, ligação ficha↔mapa, leis, simulação por padrão;
+        # UC-ASSOCX-03..04: dados do Gerente no dossiê, associação sem obs/contatos/prioridade).
+        #
+        # ENTRA 2026-12-04 — PR U2 (usabilidade do associado, da clínica e da plataforma): Clinica/UsabilidadeU2ContratoTest
+        # (U2-01 menu por público e por nível, até 6 itens; U2-02 busca por nome/CPF/telefone só no que se pode ver,
+        # 98 × 99; U2-04 agenda da recepção com Desfazer; U2-05 rascunho cifrado só do autor; U2-06 erro sem nome de campo).
+        #
+        # ENTRA 2026-12-03 — PR U1 (espaço da associação): Associacoes/EspacoDaAssociacaoU1ContratoTest (U1-01..04, U1-06,
+        # U1-07: espaço da associação no menu e na URL, Início com 5 blocos, 4 passos que marcam sozinhos,
+        # importar 200 associados < 1 min com duplicados na prévia, ficha única com 6 abas; 98 × 99).
+        #
         # ENTRA 2026-11-16 — Superadmin/SubscriptionConfirmContratoTest (UC-SACF-01..07): o confirm
         # só cria assinatura com gateway configurado; GET → 405; offline nasce `waiting`; pacote
         # privado ou inexistente não assina; sem permissão 403.
@@ -878,17 +1006,44 @@ jobs:
           rc_painel=0
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-verticais-junit.xml \
+            Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesAtividadesContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesEsquemaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesFichaDocumentosContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesMensalidadeContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
+            Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
+            Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
+            Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
+            Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
+            Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php \
             Modules/Associacoes/Tests/Feature/SemearRedeCommandTest.php \
+            Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoAportesContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEmendasContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEsquemaContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoPrestacaoContratoTest.php \
+            Modules/Captacao/Tests/Feature/RubricaTecnologiaE1ContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaComercialContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaFluxoIndicacaoContratoTest.php \
+            Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php \
+            Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
@@ -976,6 +1131,14 @@ jobs:
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoContratoTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibNucleoPurezaTest.php \
             Modules/DiagnosticoFibro/Tests/Unit/DfibQmsEsqueletoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosDossieTelaContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosEsquemaContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosGuiaChecklistContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosPedidosContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
+            Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaEsquemaTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaRegrasTest.php \
             Modules/Fisio/Tests/Feature/FisioAgendaTelaTest.php \
@@ -990,6 +1153,7 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioConfirmacaoConsultaTest.php \
             Modules/Fisio/Tests/Feature/FisioConsentimentoPesquisaTest.php \
             Modules/Fisio/Tests/Feature/FisioDadosSociaisTest.php \
+            Modules/Fisio/Tests/Feature/FisioDocumentosClinicaTest.php \
             Modules/Fisio/Tests/Feature/FisioDocumentosPacienteTest.php \
             Modules/Fisio/Tests/Feature/FisioEsquemaContratoTest.php \
             Modules/Fisio/Tests/Feature/FisioEstudoTest.php \
@@ -1002,6 +1166,8 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioJogoConstanciaTest.php \
             Modules/Fisio/Tests/Feature/FisioJogoServicoTest.php \
             Modules/Fisio/Tests/Feature/FisioJogoTest.php \
+            Modules/Fisio/Tests/Feature/FisioJornadaE1ContratoTest.php \
+            Modules/Fisio/Tests/Feature/FisioKitFibromialgiaTest.php \
             Modules/Fisio/Tests/Feature/FisioLaudoBpsApoioTest.php \
             Modules/Fisio/Tests/Feature/FisioLaudoBpsEscritaTest.php \
             Modules/Fisio/Tests/Feature/FisioLaudoBpsEsquemaTest.php \
@@ -1040,32 +1206,58 @@ jobs:
             Modules/Fisio/Tests/Feature/FisioPreAnamneseTest.php \
             Modules/Fisio/Tests/Feature/FisioPremiumVisualTest.php \
             Modules/Fisio/Tests/Feature/FisioProgramaEditorTest.php \
+            Modules/Fisio/Tests/Feature/FisioProgressaoDorTest.php \
+            Modules/Fisio/Tests/Feature/FisioProntuarioCifTest.php \
             Modules/Fisio/Tests/Feature/FisioProntuarioPdfTest.php \
             Modules/Fisio/Tests/Feature/FisioProntuarioTest.php \
             Modules/Fisio/Tests/Feature/FisioProtocolosTelaTest.php \
             Modules/Fisio/Tests/Feature/FisioQuestionarioTest.php \
+            Modules/Fisio/Tests/Feature/FisioRecepcaoComparecimentoTest.php \
             Modules/Fisio/Tests/Feature/FisioRelatorioAssociacaoTest.php \
             Modules/Fisio/Tests/Feature/FisioSemVereditoAcrTest.php \
             Modules/Fisio/Tests/Feature/FisioTranscricaoDocumentoTest.php \
             Modules/Fisio/Tests/Feature/FisioWhatsappJobTest.php \
             Modules/Fisio/Tests/Unit/AdesaoCalculatorTest.php \
             Modules/Fisio/Tests/Unit/AgendaDeEnvioTest.php \
+            Modules/Fisio/Tests/Unit/AssinaturaPdfTest.php \
             Modules/Fisio/Tests/Unit/AtencaoDetectorTest.php \
             Modules/Fisio/Tests/Unit/BibliotecaL0Test.php \
             Modules/Fisio/Tests/Unit/BuscaDoSeuJeitoTest.php \
             Modules/Fisio/Tests/Unit/CalculoBordasTest.php \
+            Modules/Fisio/Tests/Unit/CifDorGeneralizadaTest.php \
             Modules/Fisio/Tests/Unit/CompatibilidadeEsperaTest.php \
+            Modules/Fisio/Tests/Unit/KitFibromialgiaTest.php \
             Modules/Fisio/Tests/Unit/LimiarDorCalculatorTest.php \
             Modules/Fisio/Tests/Unit/MatrizIfbrmTest.php \
             Modules/Fisio/Tests/Unit/MedalhasCalculatorTest.php \
             Modules/Fisio/Tests/Unit/MissoesCalculatorTest.php \
+            Modules/Fisio/Tests/Unit/ModelosDeDocumentoCamposTest.php \
             Modules/Fisio/Tests/Unit/NivelCalculatorTest.php \
             Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php \
+            Modules/Fisio/Tests/Unit/RegraProgressaoTest.php \
+            Modules/Fisio/Tests/Unit/Resolucao619Test.php \
             Modules/Fisio/Tests/Unit/SequenciaCalculatorTest.php \
             Modules/Fisio/Tests/Unit/XpDoDiaCalculatorTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
+            Modules/Juridico/Tests/Feature/Escritorio/DossieContratoTest.php \
+            Modules/Juridico/Tests/Feature/Escritorio/GestaoContratoTest.php \
+            Modules/Juridico/Tests/Feature/Escritorio/LacunasContratoTest.php \
+            Modules/Juridico/Tests/Feature/Escritorio/ProvasOcrContratoTest.php \
+            Modules/Juridico/Tests/Feature/Escritorio/QuesitosContratoTest.php \
+            Modules/Juridico/Tests/Feature/Escritorio/RecebimentoHistoricoContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPlanosTelaContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/NotaPrivadaContinuaIlegivelContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/ProfissionalFluxoCompletoContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesDestinatarioContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesEsquemaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNfePedidoContratoTest.php \
@@ -1077,6 +1269,10 @@ jobs:
             Modules/Marketplaces/Tests/Feature/MarketplacesPedidosTelaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesPipelineFsmContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesRenovacaoTokenContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaEsquemaContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaIndexTelaContratoTest.php \
+            Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php \
+            Modules/Medicina/Tests/Unit/MedicinaQuestionariosTest.php \
             Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php \
@@ -1125,6 +1321,8 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoSituacaoDaOrdemContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoVendaExigeOsProntaContratoTest.php \
+            Modules/Psicologia/Tests/Feature/PsicologiaProntuarioContratoTest.php \
+            Modules/Psicologia/Tests/Feature/PsicologiaSigiloContratoTest.php \
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsInertiaSmokeTest.php \
@@ -1141,6 +1339,11 @@ jobs:
             Modules/Repair/Tests/Feature/RepairSettingsContratoTest.php \
             Modules/Repair/Tests/Feature/RepairShowContratoTest.php \
             Modules/Repair/Tests/Feature/RepairStatusContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/LaudoQueSeMontaE1ContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialEsquemaContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialIndexTelaContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialLaudoConjuntoContratoTest.php \
+            Modules/ServicoSocial/Tests/Feature/ServicoSocialSigilosoContratoTest.php \
             Modules/Superadmin/Tests/Feature/AssinaturaAtivaDeterministaTest.php \
             Modules/Superadmin/Tests/Feature/CrossTenantSuperadminTest.php \
             Modules/Superadmin/Tests/Feature/OnCobrancaPagaUpdateSubscriptionTest.php \
@@ -1167,6 +1370,13 @@ jobs:
             Modules/Superadmin/Tests/Feature/SuperadminRotasDestrutivasContratoTest.php \
             Modules/Superadmin/Tests/Feature/Usuario360ContratoTest.php \
             Modules/Superadmin/Tests/Feature/Wave26SaturationTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalAppPacienteContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalEsquemaContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalInstrumentosContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalLaudoConjuntoContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalPacingDetectorContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalPontuacaoContratoTest.php \
+            Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalProntuarioContratoTest.php \
             Modules/Vestuario/Tests/Feature/CurvaDeCompraContratoTest.php \
             Modules/Vestuario/Tests/Feature/RemarcacaoContratoTest.php \
             Modules/Vestuario/Tests/Feature/RemarcacaoTelaContratoTest.php \
@@ -1175,6 +1385,10 @@ jobs:
             Modules/Vestuario/Tests/Feature/VestuarioPacoteGateTest.php \
             Modules/Vestuario/Tests/Feature/VestuarioSettingsIsolamentoContratoTest.php \
             tests/Feature/Site/SiteAuthContratoTest.php \
+            tests/Feature/Site/VivaFibroEntradaTest.php \
+            tests/Feature/VivaFibro/AcessoDaPlataformaContratoTest.php \
+            tests/Feature/VivaFibro/DadoClinicoCifradoContratoTest.php \
+            tests/Feature/VivaFibro/SomenteLeituraRotasContratoTest.php \
             --colors=always || rc_principal=$?
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-verticais-junit-fisio-painel.xml \

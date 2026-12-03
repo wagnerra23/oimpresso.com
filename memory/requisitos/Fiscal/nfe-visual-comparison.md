@@ -217,3 +217,103 @@ a primeira linha da lista era autorizada, e o botão só aparece em nota rejeita
 ⚠️ **Ao reabrir:** o D0 desta tela tem contrato (`governance/design/contracts/`), então a medição
 volta a valer assim que o lado prod renderizar. Alinhar o tema com `--tema` — nesta rodada o
 espelho veio `dark` e o alvo `light`, e comparar temas diferentes fabrica divergência falsa.
+
+## Medição 2026-12-01 — grupo A (abas, fontes, checkbox, linhas) · tema claro
+
+Mesma sonda (computed style) nos dois lados: protótipo `prototipo-ui/cowork/Wagner/fiscal-page.jsx`
+(1568×900, tema claro) × `https://oimpresso.com/fiscal/nfe` (biz=1). Tema escuro **não medido** nesta rodada.
+
+| Item | Protótipo | Produção | Veredito |
+|---|---|---|---|
+| Barra de abas do módulo (fonte, tamanho, padding, altura, sublinhado) | 13px/500 · ativo 600 · 36px · `0 14px` | idêntico | **igual** |
+| Barra de abas do módulo — quantas | 9 (inclui MDF-e · CT-e e Tributação) | 7 | **diferente** — 2 telas não existem na produção |
+| Fileira de filas NF-e (55) · NFC-e (65) · Entrada (XML) | não existe (o protótipo filtra por "Todos os tipos" + chips) | `.fx-subtabs` | **corrigido** — decidido em 2026-12-01: fileira removida, caixa "Todos os tipos · N / NF-e / NFC-e" no lugar, padrão = todos |
+| Chips de filtro (Todas, Autorizadas…) | 28px · 12,5px/400 · ativo roxo-claro · tom só no contador mono 10,5/700 | 24px · 12px/500 · ativo roxo sólido · tom no chip inteiro · contador 10px/600 | **diferente** → corrigido em `_lib/chip-filtro.ts` (NF-e, NFS-e, Eventos, DF-e, SPED) |
+| Blocos de aviso (Alert) | título 13/600 · texto 12,5 | 14 / 14 · `<small>` 10,8–11,2 | **diferente** → corrigido em `fiscal-cockpit.css`, escopo `.fx-page` (conferido injetando a regra na produção: 13 / 12,5 / 11,5) |
+| Checkbox do grid | nativo 13×13 | DS 16×16, raio 6 | **diferente, aceito** — decidido em 2026-12-01: segue o DS (16px) por enquanto, apesar de visualmente pior; reabrir quando o DS revisar o Checkbox |
+| Altura da linha do grid | padding `10px 14px`, line-height 18,125 | idêntico | **igual** no estilo; a altura varia só pelo conteúdo (motivo de rejeição em 2 linhas) |
+| Fonte das células e do cabeçalho | IBM Plex Sans 12,5 / th 10,5/600 caixa-alta | idêntico | **igual** |
+| Botões da aba Certificado | `fx-btn` 12,5px | `Button` 14px | **diferente** — não corrigido nesta rodada |
+
+## Medição 2026-12-02 — grupo B (linha clicada e lupa da busca) · tema claro
+
+| Item | Protótipo | Produção antes | Veredito |
+|---|---|---|---|
+| Linha sob o cursor (J/K) | `tr.cursor`: um contorno de 2px na linha inteira, sem fundo | `.fx-row-focus td`: fundo roxo-claro **e** contorno de 2px em cada célula (grade roxa) | **corrigido** — contorno único no `<tr>`; conferido injetando a regra na produção |
+| Nota aberta (clicada) | `tr.sel`: só fundo `--accent-soft` | mesma classe do cursor (fundo + grade) | **corrigido** — NF-e e Cockpit ganham `.sel` na nota aberta (fundo `--fis-soft`) |
+| Ícone do campo de busca | lupa (`search`) | `FileSearch` (documento com lupa) | **corrigido** — `Search` do lucide |
+| Altura da linha | — | — | **igual** (medido no grupo A) |
+
+**Conferido em produção em 2026-12-02** (`/fiscal/nfe`, biz=1, depois do deploy do #11770): nota aberta = `.sel`
+com fundo `oklch(0.945 0.045 295)` e sem contorno; cursor = `.fx-row-focus` com contorno sólido de 2px no `<tr>`
+e células sem fundo; ícone da busca = `lucide-search`. A caixa "Todos os tipos" ainda mede 2233px: a correção
+dela (#11768) não estava mergeada no momento da conferência.
+
+## Medição 2026-12-02 — tema escuro (as 7 abas)
+
+Produção em dark (`.dark` + `data-theme` no `html` e no `.cockpit`), cada aba aberta de verdade e lida duas vezes
+(só vale leitura estável: em iframe invisível a transição de cor não termina e a leitura sai errada).
+
+- **Superfície clara no escuro:** zero nas 7 abas (Notas fiscais, NF-e · NFC-e, NFS-e, Eventos, Manifesto DF-e,
+  Certificado, SPED e livros). Controle positivo: um bloco branco injetado na tela foi acusado.
+- **Chip de filtro ativo:** no escuro ficava com o MESMO fundo do inativo (`oklab(0.34 … / 0.3)`), só o texto roxo
+  marcava a seleção — a variante `outline` do Button escreve `dark:bg-input/30` e `dark:border-input`. O protótipo
+  pinta o ativo com `--accent-soft` nos dois temas. **Corrigido** em `_lib/chip-filtro.ts` com variantes `dark:`;
+  conferido com `tailwind-merge` que as classes de escuro do `outline` saem do chip ativo.
+- **Protótipo no escuro: não medido.** O navegador do painel ficou oculto e o Chrome não alcança o servidor local;
+  a comparação desta rodada é contra a regra do protótipo (`fiscal-page.css`), não contra o render dele.
+
+## Medição 2026-12-02 — protótipo no escuro (painel visível) × produção
+
+Agora com o protótipo renderizado no escuro, a mesma sonda nos dois lados mostrou que o roxo do Fiscal
+**não clareava no escuro** (`--fis` ficava em `0.55`), enquanto o protótipo e o resto do sistema
+(`--cw-accent` dark, [W] 2026-11-23) usam `0.70` com tinta escura por cima. E a barra de ações em lote
+divergia nos dois temas.
+
+| Escuro | Protótipo | Produção antes | Depois (injetado na produção, leitura estável) |
+|---|---|---|---|
+| Botão "Emitir" | fundo `0.70` · texto `0.14 0.02 295` | fundo `0.55` · texto branco | fundo `0.70` · texto `0.14 0.02 295` |
+| Sublinhado da aba ativa | `0.70` | `0.55` | `0.70` |
+| Texto do chip ativo | `0.70` | `0.55` | `0.70` |
+| Barra de lote | fundo roxo suave `0.33 0.09 295`, texto `0.94` | fundo `0.94` com texto **branco** (ilegível) | fundo `0.32 0.06 295`, texto `0.94` |
+
+No claro, a barra de lote também passa à forma do protótipo (`.fx-bulk`): fundo `--fis-soft`, borda roxa a 35%,
+texto normal — antes era barra escura com texto branco.
+
+Diferença que fica, declarada: o fundo suave usa `0.32 0.06 295` (o `--cw-accent-soft` do sistema) contra
+`0.33 0.09 295` do protótipo. Igualar esse token é mudança do sistema inteiro, não do Fiscal.
+
+## Medição 2026-12-02 — depois do deploy do #11801 · produção · claro × escuro
+
+`/fiscal/nfe`, biz=1. Tema trocado em `.cockpit[data-theme]` (é onde o app liga o escuro; trocar só o
+`<html>` deixa o tema pela metade e mede errado). Transições desligadas só durante a leitura, porque
+com a aba em segundo plano a cor fica parada no meio da animação. Duas leituras iguais por tema.
+
+| Item | claro | escuro |
+|---|---|---|
+| Botão "Emitir" (fundo · tinta · contraste) | `0.55` · branco · 5,17 | `0.70` · `0.14 0.02 295` · 7,08 |
+| Sublinhado da aba ativa | `0.55` | `0.70` |
+| Barra de lote: texto sobre o fundo | 14,48 | 10,89 |
+| Barra de lote: botões | 5,95 | 5,56 |
+
+### Texto claro sobre fundo colorido (pendência do tema escuro)
+
+Das seis regras de `fiscal-cockpit.css` com texto branco, **quatro não têm uso**: nenhum `.tsx` monta
+`.fx-btn.danger`, `.fx-btn.warn`, `.fx-chip.danger.active` nem `.fx-chip-action.primary` (os botões
+viraram `<Button>` via `btnProps`, e os chips usam `--fis-soft`). `.fx-dfe-act:hover` não pinta fundo.
+Medido o que aparece de fato:
+
+| Elemento vivo | claro antes → depois | escuro antes → depois |
+|---|---|---|
+| `btnProps('warn')` (branco → `text-warning-foreground`) | 2,72 → 6,62 | 2,32 → 7,75 |
+| `.fx-action-flash` (branco → `--fx-surface`) | 17,14 → 17,14 | 1,18 → 11,47 |
+| `btnProps('danger')` (`destructive` do DS, sem mudança) | 4,74 | 8,60 |
+
+Diferença de forma declarada, sem ação: no protótipo o botão de perigo é contornado (texto vermelho),
+na produção é o `destructive` sólido do DS.
+
+## Diferença declarada 2026-12-03 — sem "Emitir" no topo
+
+O protótipo mantém o primário "Emitir". A produção tira o botão (que estava desabilitado à espera de um
+EmitirSheet): NF-e e NFC-e são emitidas **só pelas vendas** (decisão do dono, a mesma da NFS-e). A linha
+D6 acima ("presente, desabilitado") é fato datado. "Inutilizar faixa" continua no topo: não emite nota.

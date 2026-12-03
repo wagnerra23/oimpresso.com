@@ -614,7 +614,7 @@ hr { border: 0; border-top: 1px solid var(--color-border); margin: 1.5rem 0; }
 }
 
 </style>
-<style id="devolucao-v3">
+<style id="base-tela">
 /* Layout: mesma grade de sells/create-v3 — trabalho à esquerda (nota → regime → itens → texto),
    fechamento fiscal à direita com o finalizador sempre visível. Nenhuma cor nova:
    tudo vem dos tokens .cockpit do DS v6. Cores de tributo usam os matizes de domínio. */
@@ -923,7 +923,7 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 .efeito span { display: block; font: 11.5px/1.4 var(--font-sans); color: var(--text-dim); margin-top: 2px; }
 </style>
 <style id="tributos">
-/* Tributação padrão por natureza de operação. Mesma grade e componentes da Devolução V3.
+/* Tributação padrão por natureza de operação. Mesma grade e componentes da Devolução V3.2.
    Cadastro em passo a passo: natureza → (em branco | importar XML) → CFOP → ICMS → IPI → PIS/COFINS → IBS/CBS → revisão.
    Sem valores: a tela guarda códigos e a origem de cada alíquota; o cálculo acontece no lançamento. */
 :root {
@@ -1026,7 +1026,7 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 </style>
 
 <div class="dv-bar">
-  <div class="dv-id"><span class="dv-pill">Protótipo</span><span class="dv-rota">/configuracoes/fiscal/naturezas</span><span class="dv-nota">Tributação padrão por natureza de operação · mesmo DS da Devolução V3</span></div>
+  <div class="dv-id"><span class="dv-pill">Protótipo</span><span class="dv-rota">/configuracoes/fiscal/naturezas</span><span class="dv-nota">Tributação padrão por natureza de operação · mesmo DS da Devolução V3.2</span></div>
   <span class="reg-l" id="regL">Regime da empresa</span>
   <div class="seg" id="segReg" role="group" aria-labelledby="regL"></div>
 </div>
@@ -1050,7 +1050,7 @@ textarea.infcpl { font: 12px/1.6 var(--font-mono); min-height: 150px; resize: ve
 (function () {
 'use strict';
 
-/* ---------- utilitários (mesmos da Devolução V3) ---------- */
+/* ---------- utilitários (mesmos da Devolução V3.2) ---------- */
 function pc(v) { return (v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 }) + '%'; }
 function nIn(v) { return (v == null || v === '' || v === 0) ? '' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 4, useGrouping: false }); }
 function parseBR(s) { s = String(s == null ? '' : s).trim(); if (!s) return 0; s = s.replace(/\./g, '').replace(',', '.'); var n = parseFloat(s); return isNaN(n) ? 0 : n; }

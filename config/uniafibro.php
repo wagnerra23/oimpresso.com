@@ -12,6 +12,23 @@
  * entidades, sem nome de dirigente — tests/Feature/Site/UniafibroSiteTest.php).
  */
 return [
+    // Dois sites no mesmo app (decisão [W] 2026-12-01): uniafibro.com.br é o institucional (a rede)
+    // e vivafibro.com.br o comercial (plataforma da WR Sistemas). Domínio => marca; a marca decide
+    // nome, logo, cores e folha de estilo (App\Support\Uniafibro\Marca).
+    'sites' => [
+        'vivafibro.com.br' => 'vivafibro',
+        'uniafibro.com.br' => 'uniafibro',
+    ],
+    // Fora de uma requisição (fila, console), vale este domínio.
+    'dominio' => env('SITE_DOMINIO', 'vivafibro.com.br'),
+    // www => domínio sem www, com 301 para o mesmo caminho.
+    'redirecionar' => [
+        'www.vivafibro.com.br' => 'vivafibro.com.br',
+        'www.uniafibro.com.br' => 'uniafibro.com.br',
+    ],
+    // Empresa dona da biblioteca de leis central, que alimenta /direitos/leis e o dossiê das
+    // associações. 0 = a única empresa com leis cadastradas (BibliotecaDeLeis::empresaCentral).
+    'business_leis' => (int) env('ASSOC_BUSINESS_SITE', 0),
     'contatos' => [
         'wagner' => [
             'whatsapp' => env('UNIAFIBRO_WAGNER_WHATSAPP', ''),

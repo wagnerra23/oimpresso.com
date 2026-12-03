@@ -426,10 +426,13 @@ class AdminSidebarMenu
                         }
 
                         if (auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return')) {
+                            // ADR 0465, onda 1 passo 4: a lista é a das ocorrências (/vendas/devolucoes),
+                            // aberta sem recarregar (prefixo em LegacyMenuAdapter::isInertiaRoute).
                             $sub->url(
-                                action([\App\Http\Controllers\SellReturnController::class, 'index']),
+                                route('vendas.devolucoes.index'),
                                 __('lang_v1.list_sell_return'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'sell-return' && request()->segment(2) == null]
+                                ['icon' => '', 'active' => (request()->segment(1) == 'vendas' && request()->segment(2) == 'devolucoes')
+                                    || request()->segment(1) == 'sell-return']
                             );
                         }
 
@@ -995,6 +998,16 @@ class AdminSidebarMenu
                     <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"></path>
                   </svg>', 'id' => 'tour_step3']
                 )->order(85);
+            }
+
+            // PR U2: hub da PLATAFORMA (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte),
+            // só agregados. Mesmo gate da rota (`can('superadmin')`).
+            if (auth()->user()->can('superadmin')) {
+                $menu->url(url('/plataforma'), 'Plataforma', [
+                    'icon' => 'fa fa-globe',
+                    'active' => request()->segment(1) == 'plataforma',
+                    'group' => 'plataforma',
+                ])->order(89);
             }
 
             // Modo Suporte (ADR 0305/0309) — single-link pra empresas-cliente.

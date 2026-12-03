@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Associada — dados e autorizações</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1000px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1000px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="assoc" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Maria Aparecida Souza" context="ASSOCIADA Nº 0412 · DESDE 03/2025" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Carteirinha</x-import></div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="dados" rotulo="Seções" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Dados" note="Contato do cadastro geral" actions="{{salvar}}" pad="{{16}}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Nome" default-value="Maria Aparecida Souza"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Celular (WhatsApp)" default-value="(48) 9 ····-1237"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="E-mail" default-value="maria@[provedor]"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Cidade" default-value="Tubarão · SC"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Select" label="Situação" options="{{situacoes}}" default-value="ativa"></x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Input" label="Associada desde" default-value="10/03/2025"></x-import>
+          </div>
+          <p style="margin: 12px 0 0; font-size: 12.5px; color: var(--text-dim)">O CPF não é pedido aqui: a associada é um contato do cadastro geral, e o que é de saúde fica no Dossiê do paciente.</p></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Histórico das autorizações" note="Prova do consentimento (LGPD): não pode ser apagada" pad="{{16}}"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Timeline" entries="{{hist}}" dense="{{ true }}"></x-import></x-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="O que ela autoriza" note="Cada mudança fica registrada com data e quem mudou" pad="{{16}}"><div style="display: flex; flex-direction: column; gap: 14px"><sc-for list="{{aut}}" as="a" hint-placeholder-count="4"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Switch" label="{{a.l}}" sublabel="{{a.s}}" checked="{{a.on}}" on-change="{{a.t}}"></x-import></sc-for></div></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Acesso ao portal" pad="{{16}}"><div style="display: flex; flex-direction: column; gap: 10px">
+            <div style="font-size: 13px">Último acesso: <strong>28/11/2026</strong></div>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Copiar link do portal</x-import>
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Gerar novo PIN</x-import>
+          </div></x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Associadas', href: 'AssocAssociadas.dc.html' }, { label: 'Maria Aparecida Souza' }],
+      stats: [{ value: '3', label: 'mensalidades vencidas', tone: 'danger' }, { value: '3 de 4', label: 'autorizações' }],
+      tabs: [{ key: 'geral', label: 'Visão geral' , href: 'DossieAssociacao.dc.html' }, { key: 'mensalidade', label: 'Mensalidade', count: 3 , href: 'AssocAssociada.dc.html' }, { key: 'consent', label: 'Autorizações' , href: 'AssocAutorizacoes.dc.html' }, { key: 'portal', label: 'Portal da associada' , href: 'AssocPortal.dc.html' }, { key: 'docs', label: 'Documentos', count: 2 , href: 'AssocAssociadaDocs.dc.html' }, { key: 'dados', label: 'Dados' , href: 'AssocAssociadaDados.dc.html' }],
+      salvar: btn('Salvar', 'primary'),
+      situacoes: [{ value: 'ativa', label: 'Ativa' }, { value: 'afastada', label: 'Afastada' }, { value: 'desligada', label: 'Desligada' }],
+      aut: [
+        ['Mostrar o nome à diretoria', 'Sem isso, a diretoria vê "nome reservado"', 'dir'],
+        ['Mensagens por WhatsApp', 'Lembretes de mensalidade e convocações', 'zap'],
+        ['Portal da associada', 'Ver mensalidade, assembleias e carteirinha', 'portal'],
+        ['Participar de pesquisas', 'Questionários anônimos da associação', 'pesq'],
+      ].map((a) => ({ l: a[0], s: a[1], on: (this.state[a[2]] ?? a[2] !== 'pesq'), t: (v) => this.setState({ [a[2]]: v }) })),
+      hist: [
+        { id: 1, time: '28/11/2026', actor: 'Maria (portal)', action: 'Autorizou WhatsApp e portal', tone: 'success' },
+        { id: 2, time: '10/03/2025', actor: 'Secretaria', action: 'Cadastro com autorização de nome à diretoria', tone: 'accent' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

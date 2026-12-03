@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\ShellMenuBuilder;
+use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -62,6 +63,9 @@ class HandleInertiaRequests extends Middleware
         }
 
         return array_merge(parent::share($request), [
+            // Marca da pele (US-ASSOC-017): 'vivafibro' depois da entrada VivaFibro; senão a do sistema.
+            // Preguiçosa: a entrada VivaFibro grava a marca na sessão no próprio controller.
+            'marca' => fn () => $request->hasSession() && $request->session()->get('marca') === 'vivafibro' ? 'vivafibro' : 'oimpresso',
             'auth' => [
                 'user' => $user ? [
                     'id'                    => $user->id,
@@ -154,7 +158,17 @@ class HandleInertiaRequests extends Middleware
                 // shortcut some do topo. Lazy: só computa quando a página
                 // pede `shell.shortcuts`. Espelha padrão Cockpit do
                 // `prototipo-ui/_cowork-export-2026-05-15/data.jsx`.
-                'shortcuts' => fn () => $user && $businessId ? $this->sidebarShortcuts((int) $businessId) : null,
+                // ADR 0475 (U1): no espaço da associação os atalhos de ERP não aparecem — decidido pelo
+                // usuário (a empresa dele), porque no 1º pedido depois do login a sessão ainda não tem empresa.
+                'shortcuts' => fn () => $user && app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user) !== null
+                    ? ['ia' => false, 'tarefas' => false, 'atendimento' => false]
+                    : ($user && $businessId ? $this->sidebarShortcuts((int) $businessId) : null),
+                // Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Só aparece quando a
+                // empresa tem o VozDoCliente e o usuário pode relatar — ver vozDoClienteAtivo().
+                'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
+                // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
+                // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
+                'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
             ],
             // Tier da Jana (`jana.pro`) — lazy, só computa quando a Page pede.
             //
@@ -233,6 +247,10 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
         if (in_array($user->user_type, ['superadmin', 'user_oimpresso'], true)) {
+            return null;
+        }
+        // PR C1: empresa com dado de saúde (associação, clínica, VivaFibro) nunca carrega Clarity.
+        if (\App\Support\Saude\AnaliseDeTerceiros::bloqueada((int) $user->business_id)) {
             return null;
         }
         if (! $this->consentAnalyticsAccepted($request)) {
@@ -332,18 +350,39 @@ class HandleInertiaRequests extends Middleware
         $isSuper = $user && ($user->user_type === 'superadmin' || $user->user_type === 'user_oimpresso');
 
         // Businesses disponíveis pro CompanyPicker:
-        // - Superadmin/admin oimpresso: TODAS (limit 50)
-        // - Outros: apenas a current
-        $businessesQuery = $isSuper
-            ? \App\Business::orderBy('name')->limit(50)
-            : \App\Business::where('id', $businessId);
-
-        $businesses = $businessesQuery->get(['id', 'name'])->map(fn ($b) => [
-            'id'       => $b->id,
-            'nome'     => $b->name,
-            'iniciais' => $this->iniciais($b->name),
-            'ativa'    => $b->id === (int) $businessId,
-        ])->values()->all();
+        // - Superadmin/admin oimpresso: TODAS (limit 50) — troca ainda pela Fase 4 do cockpit
+        // - Outros: a current + as associações em que o profissional atende por vínculo
+        //   (ADR 0472 · US-LC-016); `trocaUrl` entra com o usuário dele naquela empresa.
+        if ($isSuper) {
+            $businesses = \App\Business::orderBy('name')->limit(50)->get(['id', 'name'])->map(fn ($b) => [
+                'id'       => $b->id,
+                'nome'     => $b->name,
+                'iniciais' => $this->iniciais($b->name),
+                'ativa'    => $b->id === (int) $businessId,
+                'trocaUrl' => null,
+            ])->values()->all();
+        } else {
+            $empresas = [];
+            if (class_exists(\Modules\LinhaCuidado\Services\Profissional\EmpresasDoProfissional::class)) {
+                try {
+                    $empresas = app(\Modules\LinhaCuidado\Services\Profissional\EmpresasDoProfissional::class)->disponiveis($request);
+                } catch (\Illuminate\Database\QueryException $e) {
+                    // Base sem as tabelas do LinhaCuidado (lane sem a migration do módulo): só a empresa atual.
+                    $empresas = [];
+                }
+            }
+            if ($empresas === []) {
+                $empresas = \App\Business::where('id', $businessId)->get(['id', 'name'])
+                    ->map(fn ($b) => ['business_id' => (int) $b->id, 'nome' => (string) $b->name, 'ativa' => true])->all();
+            }
+            $businesses = array_map(fn (array $e) => [
+                'id'       => $e['business_id'],
+                'nome'     => $e['nome'],
+                'iniciais' => $this->iniciais($e['nome']),
+                'ativa'    => $e['ativa'],
+                'trocaUrl' => $e['ativa'] ? null : '/profissional/empresas/'.$e['business_id'].'/entrar',
+            ], $empresas);
+        }
 
         $userNome = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->username ?? 'Usuário');
 
@@ -495,6 +534,7 @@ class HandleInertiaRequests extends Middleware
     {
         $shortcuts = ['ia' => true, 'tarefas' => true, 'atendimento' => true];
 
+
         $moduleUtil = new \App\Utils\ModuleUtil();
 
         try {
@@ -537,6 +577,44 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $shortcuts;
+    }
+
+    /**
+     * O botão "Reclamar ou sugerir" aparece para este usuário nesta empresa?
+     *
+     * Três portões, todos no servidor (o cliente só recebe o booleano):
+     *  1. a rota de gravação existe — módulo VozDoCliente instalado e ativo;
+     *  2. a empresa tem `vozdocliente_module` no pacote (a MESMA chave do
+     *     `Modules\VozDoCliente\...\DataController`; superadmin passa, como lá);
+     *  3. o usuário pode relatar (`vozdocliente.reportar` ou superadmin) — o
+     *     mesmo critério do `StoreSinalRequest::authorize()`.
+     *
+     * Falha técnica esconde o botão (false): é funcionalidade nova, e botão que
+     * leva a 403 é pior do que botão ausente.
+     */
+    public function vozDoClienteAtivo(int $businessId, $user): bool
+    {
+        if (! $user instanceof \Illuminate\Contracts\Auth\Access\Authorizable) {
+            return false;
+        }
+
+        try {
+            if (! \Route::has('voz-do-cliente.sinal.store')) {
+                return false;
+            }
+
+            if (! ($user->can('superadmin') || $user->can('vozdocliente.reportar'))) {
+                return false;
+            }
+
+            return (bool) app(ModuleUtil::class)->hasThePermissionInSubscription(
+                $businessId,
+                'vozdocliente_module',
+                'superadmin_package'
+            );
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dossiê da entidade (antes de ser cliente)</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F6F9}
+.dz a{color:oklch(0.50 0.15 295)}.dz a:hover{color:oklch(0.40 0.15 295)}
+.card{background:#fff;border:1px solid #E6E5EE;border-radius:14px;padding:18px 20px;box-sizing:border-box}
+.ct{margin:0;font-size:16px;font-weight:700;color:#17162A}
+.b{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.g{background:#E2F3EA;color:#16683F}.a{background:#FCEFD3;color:#7A4E00}.r{background:#FBE4E4;color:#A3221B}.l{background:#ECE8F8;color:#47358C}.u{background:#E3EDFB;color:#1D529B}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #EEEDF3}
+.k{font-size:11px;font-weight:700;letter-spacing:.08em;color:#6B6880;text-transform:uppercase}
+.m{font-size:13px;color:#5E5B72;line-height:1.45}
+.o{font-size:11px;color:#8A879C;border:1px dashed #D9D6E6;border-radius:6px;padding:1px 6px;white-space:nowrap}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1500px; background: var(--bg)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1500px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="plataforma" ativo="ent" hint-size="256px,900px"></dc-import></div>
+  <main class="dz" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; font-family: var(--font-sans); color: var(--text)">
+  <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px"><div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="AFIBROVACO" context="ENTIDADE MAPEADA · AINDA NÃO É CLIENTE" subtitle="Coronel Fabriciano/MG · CNPJ 53.371.998/0001-05"></x-import></div><div style="display: flex; gap: 8px; padding-bottom: 6px"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Levar para a conversa</x-import><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Baixar PDF (A4)</x-import></div></div></div>
+  <dc-import name="Abas" tabs="{{tabs}}" active="dossie" rotulo="Seções" hint-size="100%,37px"></dc-import>
+  <div style="padding: 20px 28px 40px; box-sizing: border-box">
+  <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><span class="b {{c.c}}">{{c.t}}</span></sc-for></div>
+    <div style="display: flex; align-items: flex-start; gap: 10px; background: #F4F2FB; border-radius: 12px; padding: 12px 16px"><div style="font-size: 13.5px; color: oklch(0.40 0.15 295); line-height: 1.5"><b>Antes de ser cliente.</b> Mesmo Dossiê das associações, montado com o que você levantou: dados da Receita, documentos que conseguiu, sua pesquisa de nível e as leis da cidade. É o argumento da conversa: o que ela já pode pedir e o que falta. Na ativação, tudo vai para a empresa dela.</div></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 18px">
+      <section class="card" aria-label="Prontidão" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Prontidão</h2><span class="m">2 de 8 oportunidades prontas</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: documentos anexados na ficha</span></div>
+  <sc-for list="{{pront}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+      <section class="card" aria-label="Documentos e diretoria" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Documentos e liderança</h2><span class="m">3 anexados</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: ficha da entidade</span></div>
+  <sc-for list="{{docs}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 18px">
+      <section class="card" aria-label="Projetos e emendas" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Oportunidades mapeadas</h2><span class="m">4 anotadas por você</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: suas anotações</span></div>
+  <sc-for list="{{proj}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+      <section class="card" aria-label="Finanças da associação" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Pesquisa de nível</h2><span class="m">02/12/2026</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: sua pesquisa</span></div>
+  <sc-for list="{{fin}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 18px">
+      <section class="card" aria-label="Assembleias" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Contatos</h2><span class="m">último em 30/11</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: histórico de contatos</span></div>
+  <sc-for list="{{ass}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+      <section class="card" aria-label="Leis que se aplicam" style="flex: 1 1 420px; min-width: 0">
+  <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px"><h2 class="ct">Leis que se aplicam</h2><span class="m">federal e Minas Gerais</span></div>
+  <div style="margin-bottom: 6px"><span class="o">origem: Biblioteca de leis</span></div>
+  <sc-for list="{{leis}}" as="r" hint-placeholder-count="4"><div class="row"><div><div style="font-size: 14px; font-weight: 600">{{r.t}}</div><div class="m">{{r.s}}</div></div><span class="b {{r.c}}">{{r.b}}</span></div></sc-for>
+</section>
+    </div>
+  </div>
+  </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      crumbs: [{ label: 'Superadmin', href: 'PlatEntidades.dc.html' }, { label: 'Entidades', href: 'PlatEntidades.dc.html' }, { label: 'AFIBROVACO', href: 'PlatEntidadeFicha.dc.html' }, { label: 'Dossiê' }],
+      tabs: [{ key: 'dados', label: 'Dados', href: 'PlatEntidadeFicha.dc.html' }, { key: 'pesq', label: 'Pesquisa de nível', href: 'PlatEntidadePesquisa.dc.html' }, { key: 'dossie', label: 'Dossiê', href: 'PlatEntidadeDossie.dc.html' }, { key: 'docs', label: 'Documentos', count: 3 }, { key: 'contatos', label: 'Contatos', count: 4 }, { key: 'ativ', label: 'Ativação', href: 'PlatEntidadeAtivar.dc.html' }],
+      biz: [{ id: 1, nome: 'WR2 Sistemas · Superadmin', iniciais: 'WR', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      chips: [{ t: 'Ativa', c: 'g' }, { t: 'CNPJ desde 01/2024', c: 'l' }, { t: 'Respondeu em 30/11', c: 'g' }, { t: 'Não é cliente', c: 'a' }],
+      pront: [
+        { t: 'Acordo de cooperação · conselhos', s: 'Estatuto e ata anexados', b: 'pronta', c: 'g' },
+        { t: 'Parceria com a prefeitura', s: 'Faltam certidões e cadastro estadual', b: 'falta 3', c: 'a' },
+        { t: 'Emenda estadual ou federal', s: 'CNPJ completa 3 anos em 04/01/2027', b: 'a partir de 2027', c: 'u' },
+        { t: 'Editais de fundações e empresas', s: 'Falta relatório de atividades', b: 'falta 1', c: 'a' },
+      ],
+      docs: [
+        { t: 'Estatuto e ata', s: 'Anexados por você em 02/12', b: 'ok', c: 'g' },
+        { t: 'Cartão CNPJ', s: 'Receita Federal · ativo', b: 'ok', c: 'g' },
+        { t: 'Certidões negativas', s: 'Não levantadas', b: 'falta', c: 'r' },
+        { t: 'Liderança', s: 'Maria Aparecida de Lana (presidente)', b: 'conhecida', c: 'l' },
+      ],
+      proj: [
+        { t: 'Emenda estadual (deputado da região)', s: 'Possível a partir de 01/2027', b: 'mapeada', c: 'u' },
+        { t: 'Fundo municipal de saúde', s: 'Precisa de certidões', b: 'mapeada', c: 'u' },
+        { t: 'Grupo de homens (parceria)', s: 'Reunião por vídeo proposta por ela', b: 'em conversa', c: 'g' },
+        { t: 'Lei 15.176 (palestra no aniversário)', s: 'Ela já trabalha o tema', b: 'gancho', c: 'l' },
+      ],
+      fin: [
+        { t: 'Nível 1 · apoio (MROSC)', s: '5 de 9 itens', b: 'em andamento', c: 'a' },
+        { t: 'Nível 2 · SUS (CNES)', s: '0 de 5 itens', b: 'não iniciado', c: 'r' },
+        { t: 'Utilidade pública', s: 'Não tem', b: 'não', c: 'r' },
+        { t: 'Tem homens no grupo', s: '2 inscritos, 1 muito ativo', b: 'sim', c: 'g' },
+      ],
+      ass: [
+        { t: '30/11/2026 · WhatsApp', s: 'Respondeu por áudio; propôs reunião com os homens', b: 'respondeu', c: 'g' },
+        { t: '29/11/2026 · WhatsApp', s: 'Primeira mensagem enviada', b: 'enviada', c: 'u' },
+        { t: 'Próximo passo', s: 'Marcar a reunião por vídeo', b: 'a fazer', c: 'a' },
+        { t: 'Prioridade', s: '10 pontos · 1ª de 117', b: '1ª', c: 'l' },
+      ],
+      leis: [
+        { t: 'Lei federal 15.176/2025', s: 'Fibromialgia (lei federal)', b: 'federal', c: 'l' },
+        { t: 'Leis de Minas Gerais', s: 'A levantar na biblioteca', b: 'estadual', c: 'a' },
+        { t: 'Leis de Coronel Fabriciano', s: 'A levantar na biblioteca', b: 'municipal', c: 'a' },
+        { t: 'Lei 13.019 (MROSC)', s: 'Prazos de CNPJ por esfera', b: 'federal', c: 'l' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Dados da rede no site uniafibro.com.br: associações, biblioteca de leis, notícias e agenda.
+ * Dados da rede no site vivafibro.com.br: associações, biblioteca de leis, notícias e agenda.
  *
  * Por enquanto o conteúdo fica aqui, versionado. Depois as associações enviam pelo painel e a
  * Uniafibro aprova antes de publicar ([W] 2026-11-30: "o conteúdo vai vir depois com os usuários").
@@ -15,6 +15,8 @@
  *   sempre, com "ainda não informado" quando vazios; os outros só aparecem quando preenchidos.
  * - As cidades atendidas vêm de 'cidades' (cada cidade aponta a associação que a atende).
  * - Notícia e evento: só com aprovação [W], sem nome nem foto de pessoa sem autorização assinada.
+ * - Fotos da associação ('fotos' e 'foto' de cada marco): arquivos em public/uniafibro/rede/{slug}/, só
+ *   com autorização da associação para o uso das imagens.
  * - Os textos explicativos de cada lei continuam nas páginas de Direitos (campo 'guia').
  */
 
@@ -28,6 +30,24 @@ return [
             'desde' => '2020',
             'instagram' => 'assgirassoisfibromialgicossc',
             'historia' => 'Em 2020, em plena pandemia, um grupo de mulheres com fibromialgia se reuniu em Criciúma. Levou a demanda à Prefeitura, à Câmara e à Unesc, e a universidade criou o AMASF, ambulatório gratuito pelo SUS. Hoje tem 14 núcleos no Sul, grupos com a Unisul em Tubarão e já levou a causa a uma audiência pública em Brasília.',
+            'linha_do_tempo' => [
+                ['ano' => '2019', 'texto' => 'Em Criciúma começa a luta por atendimento à fibromialgia, com dinheiro próprio das próprias pacientes.', 'fonte' => 'relato da associação', 'url' => ''],
+                ['ano' => 'ago. 2020', 'texto' => 'Em plena pandemia, sem apoio na saúde pública, um grupo de mulheres com fibromialgia se reúne para acolhimento: o começo dos Girassóis.', 'fonte' => 'Histórico da associação, Eu Voluntário', 'url' => 'https://euvoluntario.sesisenai.org.br/detalhes-instituicao/associacao-girassois-fibromialgicos-extremo-sul-catarinense-das-regioes-da-amres-amesc-e-amurel-237'],
+                ['ano' => 'out. 2020', 'texto' => 'O grupo leva a demanda à Prefeitura, à Câmara e à reitoria da Unesc, e a universidade cria o AMASF, ambulatório de fibromialgia gratuito pelo SUS. Começa a atender em 1º de outubro.', 'fonte' => 'Unesc', 'url' => 'https://www.unesc.net/noticias/categoria/geral/amasf-unesc-um-refugio-em-meio-as-dores-da-fibromialgia'],
+                ['ano' => 'set. 2021', 'texto' => 'O AMASF é credenciado ao consórcio de saúde da região (Cisamrec) e passa a atender 27 municípios. Até abril de 2022, segundo o 4oito, tinha atendido quase 5 mil pessoas.', 'fonte' => '4oito, 12/05/2022', 'url' => 'https://www.4oito.com.br/noticia/fibromialgia-o-atendimento-que-oportuniza-a-chance-de-uma-vida-sem-dor-57396'],
+                ['ano' => 'mai. 2022', 'texto' => 'A equipe do AMASF leva palestras à associação de Cocal do Sul, e Indaial busca recursos para replicar o modelo do ambulatório.', 'fonte' => '4oito, 12/05/2022', 'url' => 'https://www.4oito.com.br/noticia/fibromialgia-o-atendimento-que-oportuniza-a-chance-de-uma-vida-sem-dor-57396'],
+                ['ano' => 'mai. 2023', 'texto' => '2º Encontro das Pessoas com Fibromialgia, na Praça Nereu Ramos, organizado pela associação com o AMASF, a Unesc, a Câmara e a Prefeitura.', 'fonte' => 'Engeplus, 08/05/2023', 'url' => 'https://engeplus.com.br/noticia/encontro-das-pessoas-com-fibromialgia-tera-segunda-edicao-no-proximo-sabado-188449'],
+                ['ano' => 'jul. 2023', 'texto' => 'Criciúma aprova a Lei 8.394/2023, que reconhece a pessoa com fibromialgia como pessoa com deficiência no município: "um divisor de águas", segundo a associação.', 'fonte' => 'Portal Litoral Sul, 22/07/2023', 'url' => 'https://portallitoralsul.com.br/noticia/35628/camara-de-criciuma-aprova-projeto-que-passa-a-considerar-pessoas-com-fibromialgia-como-pcd'],
+                ['ano' => 'set. 2023', 'texto' => 'Fundação formal da AGFESC, em 5 de setembro, em Criciúma.', 'fonte' => 'ata de fundação da associação', 'url' => ''],
+                ['ano' => 'nov. 2023', 'texto' => 'A Unesc conta a história do AMASF: 547 pessoas em tratamento (97% mulheres), mais de 6 mil atendimentos em três anos e 467 associadas aos Girassóis.', 'fonte' => 'Unesc, 01/11/2023', 'url' => 'https://www.unesc.net/noticias/categoria/geral/amasf-unesc-um-refugio-em-meio-as-dores-da-fibromialgia'],
+                ['ano' => '2024', 'texto' => 'A AGFESC ganha CNPJ (março). Em maio, a Assembleia Legislativa do Rio de Janeiro faz audiência pública sobre fibromialgia com palestrante de Criciúma.', 'fonte' => 'Folha NIT, 30/04/2024', 'url' => 'https://www.folhanit.com.br/?p=10141'],
+                ['ano' => 'out. 2024', 'texto' => 'O AMASF completa quatro anos, com cerca de 10 mil atendimentos no período. A associação comemora o cartão do fibromiálgico e a gratuidade nas passagens de ônibus.', 'fonte' => 'Unesc, 01/10/2024', 'url' => 'https://www.unesc.net/noticias/categoria/geral/amasf-da-unesc-completa-quatro-anos-de-atendimento-as-pessoas-portadoras-de-fibromialgia'],
+                ['ano' => 'abr. 2025', 'texto' => 'Sem verba pública, a associação faz um café solidário para bancar a campanha Maio Roxo e o fórum nacional.', 'fonte' => 'TN Sul, 01/04/2025', 'url' => 'https://tnsul.com/2025/04/01/associacao-girassois-fibromialgicos-promove-cafe-solidario-para-maio-roxo/'],
+                ['ano' => 'mai. 2025', 'texto' => '1º Fórum Nacional de Fibromialgia, na Unesc, em Criciúma, reunindo associações de todo o país.', 'fonte' => 'Página do fórum (Even3)', 'url' => 'https://www.even3.com.br/1-forum-nacional-de-fibromialgia-547530/'],
+                ['ano' => 'nov. 2025', 'texto' => 'A Associação Girassóis participa, em Brasília, de audiência pública com deputados sobre os direitos das pessoas com fibromialgia.', 'fonte' => 'Instagram dos Girassóis', 'url' => 'https://www.instagram.com/assgirassoisfibromialgicossc/'],
+                ['ano' => 'fev. 2026', 'texto' => '1ª Caminhada da Fibromialgia, organizada pela Associação Girassóis. A Unesc informa que o AMASF passa de 10 mil atendimentos e completa seis anos.', 'fonte' => 'Unesc, fev. 2026', 'url' => 'https://www.unesc.net/noticias/categoria/extensao/fevereiro-roxo-amplia-alerta-e-reforca-importancia-do-diagnostico-clinico-da-fibromialgia'],
+                ['ano' => 'ago. 2026', 'texto' => 'A Secretaria de Saúde de Tubarão anuncia o Programa de Fibromialgia com a Unisul, pelo SUS; enquanto a pessoa não tem a carteirinha, vale um voucher assinado pela liderança dos Girassóis.', 'fonte' => 'CNT Tubarão, 28/07/2026', 'url' => 'https://www.cnttubarao.com.br/2026/07/28/programa-fibromialgia-tubarao-unisul/'],
+            ],
             'encontros' => '',
             'como_entrar' => '',
             'mensalidade' => '',
@@ -61,6 +81,13 @@ return [
             'desde' => '2021',
             'instagram' => 'aficor2021',
             'historia' => 'A primeira a nascer no Oeste. Já fez cinco congressos regionais sobre fibromialgia em Concórdia, o último em novembro de 2026.',
+            'linha_do_tempo' => [
+                ['ano' => '2021', 'texto' => 'Nasce em Concórdia a AFICOR, associação de fibromiálgicos do Alto Uruguai Catarinense: a luta ganha força no Oeste.', 'fonte' => 'NSC Total', 'url' => 'https://www.nsctotal.com.br/?p=7177089'],
+                ['ano' => 'jul. 2024', 'texto' => 'A AFICOR é declarada de utilidade pública estadual pela Lei 19.025, de 24/07/2024.', 'fonte' => 'Alesc, Lei 19.025/2024', 'url' => 'https://leis.alesc.sc.gov.br/ato-normativo/22526'],
+                ['ano' => 'nov. 2025', 'texto' => 'Congresso sobre fibromialgia em Concórdia, feito pela Alesc com a AFICOR.', 'fonte' => 'Agenda da Alesc', 'url' => 'https://portalelegis.alesc.sc.gov.br/comissoes-permanentes/agenda/anexo/6b19a732-21d8-4dca-aeeb-d5958cf1f362'],
+                ['ano' => 'mai. 2026', 'texto' => '2ª Caminhada da Fibromialgia em Concórdia: "Unindo forças para fazer a diferença".', 'fonte' => 'Instagram da AFICOR', 'url' => 'https://www.instagram.com/aficor2021/'],
+                ['ano' => 'nov. 2026', 'texto' => 'V Congresso Regional em Atenção à Pessoa com Fibromialgia, em Concórdia.', 'fonte' => 'Instagram da AFICOR', 'url' => 'https://www.instagram.com/aficor2021/'],
+            ],
             'encontros' => '',
             'como_entrar' => '',
             'mensalidade' => '',
@@ -89,9 +116,65 @@ return [
             'nome' => 'Associação dos Fibromiálgicos de Indaial e Região',
             'cidade' => 'Indaial',
             'regiao' => 'Vale do Itajaí',
-            'desde' => '',
+            'desde' => '2023',
             'instagram' => 'arefi_regional_fibromialgia',
-            'historia' => 'Grupo de voluntários que atende Indaial e região na busca de direitos e garantias para uma vida mais leve.',
+            'historia' => 'A AREFI, conhecida como Associação Renascer Fibro, nasceu em 22 de setembro de 2023 na casa da presidente Clair Nascimento, a Cleia, no bairro Tapajós, em Indaial. Antes disso, Cleia já levava a causa às unidades de saúde como integrante da Anfibro, a associação nacional fundada por Daniel Lenz Corrêa (1983–2021), que formou núcleos em vários estados e levou aos municípios pedidos de atendimento prioritário e vagas de estacionamento. Hoje a AREFI alcança mais de 20 municípios do Vale do Itajaí. Daniel, um homem com fibromialgia, foi um dos pioneiros da luta nacional. Operário, torneiro mecânico, ajudou a escrever a lei gaúcha que depois levou o nome dele. Ele ensinou que a fibromialgia não é doença só de mulher. No Facebook ele usava um apelido ligado aos seus cachorros, e mais de uma vez foi tirado de grupos de fibromialgia quando descobriam que era homem: sofria o preconceito da doença e mais o preconceito dentro dos grupos que deveriam acolhê-lo. Por isso, até hoje, quem aprendeu com ele nunca deixa os homens de fora. Ele falava muito da dificuldade do homem em assumir a fibromialgia, vista como “doença de mulher” e como sinal de fragilidade para quem a sociedade cobra o papel de provedor. Esse legado continua: quem aprendeu com ele cobra que as pesquisas clínicas incluam homens, e os pesquisadores respondem que precisam de um número mínimo de participantes, porque os homens são minoria entre os pacientes e aderem menos aos estudos. Ou seja, para que a ciência ajude os homens, eles precisam participar.',
+            'linha_do_tempo' => [
+                ['ano' => '2014', 'texto' => 'Depois de um acidente, Cleia passa a sentir dores sem explicação e recebe o diagnóstico de fibromialgia. A demora vira motivação para ajudar outras pessoas.', 'fonte' => 'Jornal Metas, 31/07/2026', 'url' => 'https://www.jornalmetas.com.br/geral/2026/07/2607820-fibromialgia-ganha-visibilidade-e-mobiliza-associacao-em-santa-catarina.html'],
+                ['ano' => 'set. 2018', 'texto' => 'Pacientes que se conheceram pelas redes sociais criam a Anfibro. Seis deles foram juntos a uma reunião no Ministério Público Federal; ouviram que os direitos que pediam ainda não tinham lei e decidiram se organizar. As 20 assinaturas de fundadores rodaram o país pelo correio, de estado em estado. Em abril de 2019, Daniel Lenz Corrêa registra a associação e passa a presidi-la; a rede forma núcleos em vários estados, e Cleia é uma das integrantes em Indaial.', 'fonte' => 'PUC Minas (Colab)', 'url' => 'https://blogfca.pucminas.br/colab/os-desafios-de-pessoas-com-fibromialgia-no-brasil/'],
+                ['ano' => 'mai. 2019', 'texto' => 'O deputado federal Dr. Leonardo (MT) apresenta o PL 3.010/2019, que cria a política nacional de proteção às pessoas com fibromialgia. A AFIBROMT-DL, que leva o nome do Daniel, trata o projeto como parte do legado dele.', 'fonte' => 'Câmara dos Deputados', 'url' => 'https://www.congressonacional.leg.br/materias/materias-bicamerais/-/ver/pl-3010-2019'],
+                ['ano' => 'mar. 2021', 'texto' => 'Daniel Lenz morre em 22 de março, vítima da Covid-19. Internado e já sem esperança, ainda mandou mensagem à médica que era a maior parceira da Anfibro: "Doutora, a luta não pode parar, porque muitos ainda vão precisar." No dia seguinte, a Assembleia gaúcha aprova a política estadual de proteção às pessoas com fibromialgia com o nome Lei Daniel Lenz.', 'fonte' => 'Câmara de Esteio, 24/03/2021', 'url' => 'https://www.esteio.rs.leg.br/institucional/noticias/vereadores-lamentam-morte-de-daniel-lenz'],
+                ['ano' => 'mar. 2021', 'texto' => 'Indaial aprova a Lei Municipal nº 5.871, de 23 de março: Dia da Fibromialgia, vagas de estacionamento e fila preferencial.', 'fonte' => 'folheto da AREFI com a Prefeitura de Indaial', 'url' => '', 'foto' => 'f009.jpg'],
+                ['ano' => 'fev. 2023', 'texto' => 'Como integrante da Anfibro, Cleia organiza com a Secretaria de Saúde de Indaial um dia de conscientização do Fevereiro Roxo.', 'fonte' => 'Timbó Net', 'url' => 'https://timbonet.com.br/noticia/anfibro-e-secretaria-de-saude-de-indaial-realizam-evento-sobre-a-conscientizacao-da-sindrome-da-fibromialgia'],
+                ['ano' => 'set. 2023', 'texto' => 'Em 22 de setembro, mais de 15 pessoas fundam a AREFI na casa da Cleia, no bairro Tapajós. Registro em cartório em 11 de outubro.', 'fonte' => 'Timbó Net, 28/09/2023', 'url' => 'https://www.timbonet.com.br/associacao-renascer-fibro-de-indaial-e-regiao-arefi-e-instituida-nesta-ultima-sexta-feira-em-indaial/'],
+                ['ano' => '2024', 'texto' => 'Com o vereador Elton Possamai, a UNESC e a Anfibro, a AREFI leva as necessidades dos pacientes à Secretaria de Estado da Saúde.', 'fonte' => 'Jornal do Médio Vale', 'url' => 'https://jornaldomediovale.com.br/colunas/colunas-bastidores/farmacia-solidaria/'],
+                ['ano' => 'mai. 2024', 'texto' => 'Em 24 de maio, a AREFI organiza no auditório da ACIDI o 1º Seminário Estadual de Fibromialgia, com a Secretaria de Saúde de Indaial, FURB, UNESC e Viacredi.', 'fonte' => 'Jornal Café Impresso, 16/05/2024', 'url' => 'https://www.jornalcafeimpresso.com.br/noticia/10405/indaial-recebe-1-ordm-seminario-estadual-de-fibromialgia-no-dia-24.html', 'foto' => 'f058.jpg'],
+                ['ano' => 'fev. 2025', 'texto' => 'AREFI e AFABLU promovem a Caminhada Silenciosa no Parque Ramiro Ruediger, em Blumenau.', 'fonte' => 'Vale Europeu Notícias', 'url' => 'https://www.valeeuropeunoticias.com.br/noticia/arefi-e-afablu-promovem-caminhada-silenciosa-em-prol-da-fibromialgia-no-dia-16-de-fevereiro-em-blumenau'],
+                ['ano' => 'mai. 2025', 'texto' => 'A AREFI apoia o Dia Municipal de Conscientização sobre a Fibromialgia, da Prefeitura de Indaial.', 'fonte' => 'Vale Europeu Notícias, 08/05/2025', 'url' => 'https://www.valeeuropeunoticias.com.br/noticia/prefeitura-de-indaial-promove-evento-alusivo-ao-dia-municipal-de-conscientizacao-sobre-a-fibromialgia'],
+                ['ano' => 'mai. 2025', 'texto' => 'A AREFI participa do Seminário Estadual de Fibromialgia na Alesc, em Florianópolis.', 'fonte' => 'Alesc', 'url' => 'https://portalelegis.alesc.sc.gov.br/comissoes-permanentes/agenda/anexo/a771cdc1-6b6f-4c0c-8805-a5506f067659', 'foto' => 'alesc.jpg'],
+                ['ano' => 'out. 2025', 'texto' => 'Seminários regionais sobre fibromialgia em Blumenau e em Lages.', 'fonte' => 'Instagram da AREFI', 'url' => 'https://www.instagram.com/arefi_regional_fibromialgia/', 'foto' => 'f016.jpg'],
+                ['ano' => 'mar. 2026', 'texto' => 'Março Lilás "Todos por Elas": jornada de cuidado para mulheres com fibromialgia, com encerramento no Parque Jorge Hardt e participação no desfile de aniversário de Indaial.', 'fonte' => 'convite da AREFI', 'url' => '', 'foto' => 'f008.jpg'],
+                ['ano' => 'jul. 2025', 'texto' => 'O PL 3.010/2019 vira a Lei federal 15.176, sancionada em 23 de julho: a fibromialgia pode ser equiparada à deficiência em todo o país.', 'fonte' => 'Câmara dos Deputados', 'url' => 'https://www.camara.leg.br/noticias/1183213-nova-lei-reconhece-fibromialgia-como-deficiencia-para-efeitos-legais/'],
+                ['ano' => 'mai. 2026', 'texto' => '2º Seminário Municipal de Conscientização, no auditório da Policlínica Dr. Jorge de Oliveira Cruz.', 'fonte' => 'Jornal Café Impresso', 'url' => 'https://www.jornalcafeimpresso.com.br/noticia/12098/'],
+                ['ano' => 'jul. 2026', 'texto' => 'Em entrevista, a presidente conta que a AREFI já alcança mais de 20 municípios da região, com assessoria jurídica voluntária.', 'fonte' => 'Jornal Metas, 31/07/2026', 'url' => 'https://www.jornalmetas.com.br/geral/2026/07/2607820-fibromialgia-ganha-visibilidade-e-mobiliza-associacao-em-santa-catarina.html'],
+                ['ano' => 'dez. 2026', 'texto' => 'Encerramento de mais um ciclo de terapias integrativas com a FURB, em Blumenau.', 'fonte' => 'relato da associação', 'url' => '', 'foto' => 'f028.jpg'],
+            ],
+            'fotos' => [
+                ['arquivo' => 'daniel.jpg', 'legenda' => 'Daniel Lenz Corrêa (1983–2021), fundador da Anfibro, onde a AREFI nasceu'],
+                ['arquivo' => 'f016.jpg', 'legenda' => 'AREFI e parceiros em seminário regional'],
+                ['arquivo' => 'f058.jpg', 'legenda' => 'Abertura do 1º Seminário Estadual, na ACIDI'],
+                ['arquivo' => 'f061.jpg', 'legenda' => 'Palestra no 1º Seminário Estadual'],
+                ['arquivo' => 'alesc.jpg', 'legenda' => 'Seminário Estadual de Fibromialgia na Alesc'],
+                ['arquivo' => 'f074.jpg', 'legenda' => 'Laço roxo gigante em campanha de rua'],
+                ['arquivo' => 'f080.jpg', 'legenda' => 'Campanha com apoio do Demuttin'],
+                ['arquivo' => 'f087.jpg', 'legenda' => 'Agentes de trânsito apoiam a causa'],
+                ['arquivo' => 'f078.jpg', 'legenda' => 'Campanha de conscientização na praça'],
+                ['arquivo' => 'f081.jpg', 'legenda' => 'Ação de rua com autoridades locais'],
+                ['arquivo' => 'marco-lilas.jpg', 'legenda' => 'Convite do Março Lilás da AREFI'],
+                ['arquivo' => 'f007.jpg', 'legenda' => 'Março Lilás: Todos por Elas'],
+                ['arquivo' => 'f008.jpg', 'legenda' => 'Março Lilás no Parque Jorge Hardt'],
+                ['arquivo' => 'f010.jpg', 'legenda' => 'Tenda de acolhimento da AREFI'],
+                ['arquivo' => 'f028.jpg', 'legenda' => 'Terapia integrativa com a FURB'],
+                ['arquivo' => 'f029.jpg', 'legenda' => 'Atendimento de terapia manual'],
+                ['arquivo' => 'f032.jpg', 'legenda' => 'Atendimento na clínica-escola'],
+                ['arquivo' => 'f033.jpg', 'legenda' => 'Acolhimento e avaliação de pacientes'],
+                ['arquivo' => 'f075.jpg', 'legenda' => 'Visita à FURB'],
+                ['arquivo' => 'furb-palco.jpg', 'legenda' => 'Encerramento de ciclo de terapias com a FURB'],
+                ['arquivo' => 'f069.jpg', 'legenda' => 'Grupo em atividade física'],
+                ['arquivo' => 'f071.jpg', 'legenda' => 'Encontro de associadas'],
+                ['arquivo' => 'f076.jpg', 'legenda' => 'Reunião de associadas'],
+                ['arquivo' => 'f048.jpg', 'legenda' => 'Equipe AREFI com camisetas da associação'],
+                ['arquivo' => 'f030.jpg', 'legenda' => 'Diretoria e apoiadoras da AREFI'],
+                ['arquivo' => 'f082.jpg', 'legenda' => 'Seminário na Universidade do Contestado'],
+                ['arquivo' => 'f086.jpg', 'legenda' => 'Presença em evento na UNESC'],
+                ['arquivo' => 'f002.jpg', 'legenda' => 'Mobilização com autoridades e associações'],
+                ['arquivo' => 'f001.jpg', 'legenda' => 'Evento na AMPE'],
+                ['arquivo' => 'f044.jpg', 'legenda' => 'Entrevista da presidente à TV regional'],
+                ['arquivo' => 'f073.jpg', 'legenda' => 'Entrevista na Rádio Clube'],
+                ['arquivo' => 'f093.jpg', 'legenda' => 'Reunião com o poder público'],
+                ['arquivo' => 'f021.jpg', 'legenda' => 'Encontro com parceiras da causa'],
+                ['arquivo' => 'f009.jpg', 'legenda' => 'Folheto da AREFI com a Prefeitura de Indaial'],
+            ],
             'encontros' => '',
             'como_entrar' => '',
             'mensalidade' => '',
@@ -102,6 +185,8 @@ return [
             'email' => '',
             'parceiros' => [
                 'AFABLU — Associação de Fibromiálgicos de Blumenau',
+                'Anfibro — Associação Nacional de Fibromiálgicos e Doenças Correlacionadas',
+                'FURB',
             ],
             'cnpj' => '',
             'utilidade_publica' => '',
@@ -121,6 +206,10 @@ return [
             'desde' => '',
             'instagram' => 'afibromar2025',
             'historia' => 'Grupo para pessoas com fibromialgia de Maravilha e região, no Oeste de Santa Catarina.',
+            'linha_do_tempo' => [
+                ['ano' => 'fev. 2026', 'texto' => 'Em Maravilha, no Extremo Oeste, a AFIBROMAR se organiza.', 'fonte' => 'relato da associação', 'url' => ''],
+                ['ano' => 'set. 2026', 'texto' => 'Abre o núcleo de Cunha Porã; em novembro, Flor do Sertão começa o seu.', 'fonte' => 'Instagram da AFIBROMAR', 'url' => 'https://www.instagram.com/afibromar2025/'],
+            ],
             'encontros' => '',
             'como_entrar' => '',
             'mensalidade' => '',
@@ -152,6 +241,9 @@ return [
             'desde' => '',
             'instagram' => 'associacaofibromialgiaamigossj',
             'historia' => 'Associação de Fibromialgia e Amigos de São José: acolhimento, união e luta pelos direitos das pessoas com fibromialgia.',
+            'linha_do_tempo' => [
+                ['ano' => 'nov. 2026', 'texto' => 'A AFASJ visita os postos de saúde de São José para falar de fibromialgia e de direitos.', 'fonte' => 'Instagram da AFASJ', 'url' => 'https://www.instagram.com/associacaofibromialgiaamigossj/'],
+            ],
             'encontros' => 'Um encontro por mês.',
             'como_entrar' => 'Leve laudo médico, documento com foto e comprovante de residência.',
             'mensalidade' => '',
@@ -178,6 +270,9 @@ return [
             'desde' => '',
             'instagram' => 'afagas2026',
             'historia' => 'Um grupo de pessoas dispostas a batalhar por seus direitos e por um atendimento digno e com respeito. O lema: "Não é eu, não é você, e sim nós".',
+            'linha_do_tempo' => [
+                ['ano' => 'abr. 2026', 'texto' => 'Nasce em Gaspar a AFAGAS, associação de fibromialgia do município.', 'fonte' => 'Instagram da AFAGAS', 'url' => 'https://www.instagram.com/afagas2026/'],
+            ],
             'encontros' => '',
             'como_entrar' => '',
             'mensalidade' => '',

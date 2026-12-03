@@ -6,9 +6,12 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Fisio\Console\LembretesCommand;
+use Modules\Fisio\Contracts\CertificadoDaEmpresa;
+use Modules\Fisio\Contracts\CertificadoDoProfissional;
 use Modules\Fisio\Contracts\LinkDoPortal;
 use Modules\Fisio\Events\CheckinRegistrado;
 use Modules\Fisio\Listeners\LancarXpDoCheckin;
+use Modules\Fisio\Services\Documentos\CertificadoDoNfeBrasil;
 use Modules\Fisio\Services\Whatsapp\LinkDoPortalPorToken;
 
 class FisioServiceProvider extends ServiceProvider
@@ -29,6 +32,8 @@ class FisioServiceProvider extends ServiceProvider
         \App\Transaction::observe(\Modules\Fisio\Observers\VendaDoPacoteObserver::class);
         // US-FISIO-022: venda finalizada que veio do "Renovar pacote" liga ao pacote e soma as sessões.
         Event::listen(\App\Events\SellCreatedOrModified::class, [\Modules\Fisio\Listeners\LigarVendaAoPacote::class, 'handle']);
+        // E1-07 (ADR 0478): consulta realizada entra na linha do tempo e avança a etapa do laudo (contrato EtapaDoLaudo).
+        Event::listen(\Modules\Fisio\Events\ConsultaRealizada::class, [\Modules\Fisio\Listeners\AvancarJornadaDaConsulta::class, 'handle']);
 
         // US-FISIO-009: lembrete diário por WhatsApp (pelo módulo Whatsapp). Um job por empresa com o pacote;
         // o job é idempotente (1 lembrete por paciente por dia) e respeita o horário de silêncio.
@@ -47,6 +52,10 @@ class FisioServiceProvider extends ServiceProvider
         $this->app->register(RouteServiceProvider::class);
         // Ponto de integração com o portal do paciente (US-FISIO-007a): emite token + PIN e devolve a URL.
         $this->app->bind(LinkDoPortal::class, LinkDoPortalPorToken::class);
+        // US-FISIO-090: o A1 da empresa vem do dono (Modules/NfeBrasil); os testes trocam por um falso.
+        $this->app->bind(CertificadoDaEmpresa::class, CertificadoDoNfeBrasil::class);
+        // US-FISIO-090: o e-CPF que o próprio fisioterapeuta guardou assina o que ele emite.
+        $this->app->bind(CertificadoDoProfissional::class, \Modules\Fisio\Services\Documentos\CertificadosDosProfissionais::class);
     }
 
     protected function registerConfig(): void

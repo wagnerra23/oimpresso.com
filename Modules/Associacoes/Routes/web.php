@@ -1,11 +1,23 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Associacoes\Http\Controllers\AssembleiasController;
+use Modules\Associacoes\Http\Controllers\GestaoDaAssociacaoController;
+use Modules\Associacoes\Http\Controllers\MensalidadesController;
 use Modules\Associacoes\Http\Controllers\AssociacoesController;
 use Modules\Associacoes\Http\Controllers\DocumentosAssociacaoController;
+use Modules\Associacoes\Http\Controllers\DossieController;
+use Modules\Associacoes\Http\Controllers\EntidadeDossieController;
+use Modules\Associacoes\Http\Controllers\RedePrivadaController;
+use Modules\Associacoes\Http\Controllers\EmpresasDaRedeController;
 use Modules\Associacoes\Http\Controllers\AssociadasController;
+use Modules\Associacoes\Http\Controllers\CarteirinhaController;
+use Modules\Associacoes\Http\Controllers\ConferirCarteirinhaController;
+use Modules\Associacoes\Http\Controllers\ImportarAssociadosController;
+use Modules\Associacoes\Http\Controllers\InicioController;
 use Modules\Associacoes\Http\Controllers\InstallController;
-use Modules\Associacoes\Http\Controllers\PainelDaRedeController;
+use Modules\Associacoes\Http\Controllers\PacienteDossieController;
+use Modules\Associacoes\Http\Controllers\PainelController;
 use Modules\Associacoes\Http\Controllers\PortalAssociadaController;
 use Modules\Associacoes\Http\Controllers\PortalLinkController;
 use Modules\Associacoes\Http\Middleware\AssociacoesLiberado;
@@ -49,8 +61,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('associadas/{id}/consentimentos/{finalidade}/revogar', [AssociadasController::class, 'revogarConsentimento'])
             ->whereNumber('id')->where('finalidade', '[a-z_]{1,40}')->name('associadas.consentimentos.revogar');
 
-        // ── onda 5 · painel da rede (US-ASSOC-004) ──
-        Route::get('/', [PainelDaRedeController::class, 'index'])->name('painel');
+        // ── onda 5 · painel da associação (US-ASSOC-004) e da plataforma (ADR 0469 · US-ASSOC-026) ──
+        Route::get('/', [PainelController::class, 'index'])->name('painel');
+        Route::get('plataforma', [PainelController::class, 'plataforma'])->name('plataforma');
     });
 
 /*
@@ -81,6 +94,208 @@ Route::middleware(['web', 'throttle:60,1'])
     ->group(function () {
         Route::get('/', [PortalAssociadaController::class, 'show'])->name('show');
         Route::post('pin', [PortalAssociadaController::class, 'pin'])->name('pin');
+        // ADR 0470: "Vou participar" da próxima assembleia.
+        Route::post('assembleias/{assembleia}/confirmar', [PortalAssociadaController::class, 'confirmarAssembleia'])->whereNumber('assembleia')->name('assembleias.confirmar');
+        Route::post('consentimentos/{finalidade}', [PortalAssociadaController::class, 'aceitarConsentimento'])
+            ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.store');
         Route::delete('consentimentos/{finalidade}', [PortalAssociadaController::class, 'revogarConsentimento'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.destroy');
+        // PR C4 · ADR 0474: "Meus profissionais" — convidar, permissões por profissional, revogar.
+        Route::get('profissionais', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'show'])->name('profissionais.show');
+        Route::post('profissionais/convites', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'convidar'])
+            ->middleware('throttle:10,60')->name('profissionais.convidar');
+        Route::delete('profissionais/convites/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'cancelarConvite'])->whereNumber('id')->name('profissionais.convites.destroy');
+        Route::patch('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'alterar'])->whereNumber('id')->name('profissionais.alterar');
+        Route::delete('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'revogar'])->whereNumber('id')->name('profissionais.revogar');
+    });
+
+/*
+ * PR C4 · ADR 0474 D5: a associação vê, na ficha, os profissionais indicados e o que escreveram no plano.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::get('associadas/{id}/profissionais', \Modules\Associacoes\Http\Controllers\ProfissionaisDoAssociadoController::class)
+            ->whereNumber('id')->name('associadas.profissionais');
+    });
+
+/*
+ * ── dossiê privado da rede ([W] 2026-12-02) ──
+ * Dossiê por associação (administrador do sistema ou associação Premium, só a dela), biblioteca de
+ * leis, mapeamento nacional e tarefas (só o administrador: RedePrivadaController::exigirRede).
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::get('{id}/dossie', [DossieController::class, 'show'])->whereNumber('id')->name('dossie');
+        Route::post('associadas/{id}/carteirinha', [CarteirinhaController::class, 'salvar'])->whereNumber('id')->name('associadas.carteirinha');
+        Route::get('associadas/{id}/dossie', [PacienteDossieController::class, 'show'])->whereNumber('id')->name('associadas.dossie');
+        Route::post('{id}/dossie/notas', [DossieController::class, 'notas'])->whereNumber('id')->name('dossie.notas');
+        Route::post('{id}/plano', [DossieController::class, 'plano'])->whereNumber('id')->name('plano');
+        Route::post('{id}/empresa', [DossieController::class, 'criarEmpresa'])->whereNumber('id')->name('empresa');
+        Route::post('{id}/assinatura', [DossieController::class, 'assinar'])->whereNumber('id')->name('assinatura');
+
+        Route::get('leis', [RedePrivadaController::class, 'leis'])->name('leis');
+        Route::post('leis', [RedePrivadaController::class, 'salvarLei'])->name('leis.store');
+        Route::post('leis/importar-site', [RedePrivadaController::class, 'importarLeisDoSite'])->name('leis.importar');
+        Route::put('leis/{id}', [RedePrivadaController::class, 'salvarLei'])->whereNumber('id')->name('leis.update');
+        Route::delete('leis/{id}', [RedePrivadaController::class, 'apagarLei'])->whereNumber('id')->name('leis.destroy');
+
+        Route::get('mapa', [RedePrivadaController::class, 'mapa'])->name('mapa');
+        Route::post('mapa/importar', [RedePrivadaController::class, 'importar'])->name('mapa.importar');
+        // Dossiê da entidade mapeada, antes de ser cliente (US-ASSOC-031): só o superadmin; tela e PDF A4.
+        Route::get('mapa/{id}/dossie', [EntidadeDossieController::class, 'show'])->whereNumber('id')->name('mapa.dossie');
+        Route::get('mapa/{id}/dossie.pdf', [EntidadeDossieController::class, 'pdf'])->whereNumber('id')->name('mapa.dossie.pdf');
+        // Plataforma · Entidades (ADR 0477 · US-ASSOC-030): ficha, pesquisa de nível e ativação. Só superadmin.
+        Route::post('mapa', [RedePrivadaController::class, 'novaEntidade'])->name('mapa.store');
+        Route::get('mapa/{id}', [RedePrivadaController::class, 'entidade'])->whereNumber('id')->name('mapa.entidade');
+        Route::get('mapa/{id}/{aba}', [RedePrivadaController::class, 'entidade'])->whereNumber('id')
+            ->where('aba', 'pesquisa|documentos|contatos|ativar')->name('mapa.entidade.aba');
+        Route::put('mapa/{id}', [RedePrivadaController::class, 'salvarEntidade'])->whereNumber('id')->name('mapa.update');
+        Route::post('mapa/{id}/proximo-passo', [RedePrivadaController::class, 'proximoPasso'])->whereNumber('id')->name('mapa.proximo-passo');
+        Route::post('mapa/{id}/oportunidades', [RedePrivadaController::class, 'oportunidade'])->whereNumber('id')->name('mapa.oportunidades.store');
+        Route::delete('mapa/{id}/oportunidades/{op}', [RedePrivadaController::class, 'tirarOportunidade'])->whereNumber('id')
+            ->where('op', '[a-z0-9]{1,20}')->name('mapa.oportunidades.destroy');
+        Route::post('mapa/{id}/contatos', [RedePrivadaController::class, 'contato'])->whereNumber('id')->name('mapa.contatos.store');
+        Route::post('mapa/{id}/documentos', [RedePrivadaController::class, 'documento'])->whereNumber('id')->name('mapa.documentos.store');
+        Route::delete('mapa/{id}/documentos/{doc}', [RedePrivadaController::class, 'tirarDocumento'])->whereNumber('id')
+            ->where('doc', '[a-z0-9]{1,20}')->name('mapa.documentos.destroy');
+        Route::post('mapa/{id}/pesquisa', [RedePrivadaController::class, 'pesquisa'])->whereNumber('id')->name('mapa.pesquisa');
+        Route::post('mapa/{id}/decisao', [RedePrivadaController::class, 'decisao'])->whereNumber('id')->name('mapa.decisao');
+        Route::post('mapa/{id}/tarefas', [RedePrivadaController::class, 'tarefaDaEntidade'])->whereNumber('id')->name('mapa.tarefas.store');
+        Route::post('mapa/{id}/ativar', [RedePrivadaController::class, 'ativar'])->whereNumber('id')->name('mapa.ativar');
+        Route::post('tarefas/{id}', [RedePrivadaController::class, 'tarefa'])->whereNumber('id')->name('tarefas.feito');
+    });
+
+/*
+ * ── gestão da rede: mensalidade das associadas e assembleias (ADR 0470) ──
+ * Mesmo portão das telas (pacote + `associacoes.access`); o alcance D4 é aplicado no controller,
+ * e gravar exige `associacoes.editar`.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        // Telas da associação (canvas aprovado, ADR 0470 D6): mensalidades, lembretes, documentos e dossiê.
+        Route::get('mensalidades', [MensalidadesController::class, 'index'])->name('mensalidades');
+        Route::post('mensalidades/gerar', [MensalidadesController::class, 'gerarMes'])->name('mensalidades.gerar');
+        Route::post('mensalidades/lote', [MensalidadesController::class, 'lote'])->name('mensalidades.lote');
+        Route::get('mensalidades/exportar', [MensalidadesController::class, 'exportar'])->name('mensalidades.exportar');
+        Route::get('mensalidades/lembretes', [GestaoDaAssociacaoController::class, 'lembretes'])->name('mensalidades.lembretes');
+        Route::post('mensalidades/lembretes/{chave}', [GestaoDaAssociacaoController::class, 'salvarLembrete'])->where('chave', '[a-z0-9_]{1,30}')->name('mensalidades.lembretes.salvar');
+        Route::get('documentos', [GestaoDaAssociacaoController::class, 'documentos'])->name('documentos');
+        Route::get('dossie', [GestaoDaAssociacaoController::class, 'dossie'])->name('dossie.da-empresa');
+        Route::post('{id}/diretoria/membros', [GestaoDaAssociacaoController::class, 'diretoria'])->whereNumber('id')->name('diretoria.membros');
+        Route::post('{id}/mensalidade-regra', [GestaoDaAssociacaoController::class, 'regraMensalidade'])->whereNumber('id')->name('mensalidade.regra');
+
+        Route::get('associadas/{id}/mensalidade', [AssociadasController::class, 'mensalidade'])->whereNumber('id')->name('associadas.mensalidade');
+        Route::post('associadas/{id}/mensalidade', [AssociadasController::class, 'gerarMensalidade'])->whereNumber('id')->name('associadas.mensalidade.gerar');
+
+        // Cada associação é uma empresa (ADR 0470 D0): a lista e o convocar são da empresa, sem id.
+        Route::get('assembleias', [AssembleiasController::class, 'indexDaEmpresa'])->name('assembleias');
+        Route::post('assembleias', [AssembleiasController::class, 'storeDaEmpresa'])->name('assembleias.store');
+        // Uso interno: a ficha da associação filtra pela dela (empresa legada com várias fichas).
+        Route::get('{id}/assembleias', [AssembleiasController::class, 'index'])->whereNumber('id')->name('assembleias.da-ficha');
+        Route::post('{id}/assembleias', [AssembleiasController::class, 'store'])->whereNumber('id')->name('assembleias.da-ficha.store');
+        Route::post('assembleias/{assembleia}/presencas', [AssembleiasController::class, 'presencas'])->whereNumber('assembleia')->name('assembleias.presencas');
+        Route::post('assembleias/{assembleia}/deliberacoes', [AssembleiasController::class, 'deliberacoes'])->whereNumber('assembleia')->name('assembleias.deliberacoes');
+        Route::post('assembleias/{assembleia}/realizada', [AssembleiasController::class, 'realizada'])->whereNumber('assembleia')->name('assembleias.realizada');
+        Route::post('assembleias/{assembleia}/cancelar', [AssembleiasController::class, 'cancelar'])->whereNumber('assembleia')->name('assembleias.cancelar');
+        Route::post('assembleias/{assembleia}/ata', [AssembleiasController::class, 'ata'])->whereNumber('assembleia')->name('assembleias.ata');
+    });
+
+/*
+ * ── T1 · cada associação é uma empresa (ADR 0464 · US-ASSOC-006) ──
+ *
+ * Mesmo portão das telas (pacote + `associacoes.access`). Desde a ADR 0469 (sem papel de rede) a
+ * tela e o vínculo são só do superadmin na empresa da plataforma; a adesão por código saiu.
+ * Criar a empresa da associação continua no dossiê (DossieController::criarEmpresa).
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes/empresas')
+    ->name('associacoes.empresas.')
+    ->group(function () {
+        Route::get('/', [EmpresasDaRedeController::class, 'index'])->name('index');
+        Route::post('{id}/vinculo', [EmpresasDaRedeController::class, 'vincular'])->whereNumber('id')->name('vincular');
+        Route::delete('{id}/vinculo', [EmpresasDaRedeController::class, 'desvincular'])->whereNumber('id')->name('desvincular');
+    });
+
+/*
+ * ── C2 · carteirinha digital conferível (US-ASSOC-027) ──
+ * O QR da carteirinha do associado abre aqui. Pública (quem confere pode não ter login); o business
+ * vem assinado no código (CarteirinhaConferivel). De fora mostra só iniciais; a associação logada vê
+ * o nome. Throttle por IP, como a conferência de documento do Fisio.
+ */
+Route::middleware(['web', 'throttle:30,1'])
+    ->get('associacoes/carteirinha/{codigo}', [ConferirCarteirinhaController::class, 'show'])
+    ->where('codigo', '[A-Za-z0-9_\-]{1,120}\.[a-f0-9]{32}')
+    ->name('associacoes.carteirinha.conferir');
+
+/*
+ * ── E1-01 · cadastro em 30 segundos pelo link e QR da associação (ADR 0478) ──
+ *
+ * Público: sem auth e sem SetSessionData; a empresa vem da linha do código (CadastroPeloLink).
+ * Throttle por IP. Código ruim, associação parada ou pacote desligado = o mesmo estado vazio.
+ */
+Route::middleware(['web', 'throttle:20,1'])
+    ->prefix('associacoes/entrar/{codigo}')
+    ->name('associacoes.entrar.')
+    ->where(['codigo' => '[a-z0-9]{1,32}'])
+    ->group(function () {
+        Route::get('/', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'show'])->name('show');
+        Route::post('/', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'store'])->name('store');
+    });
+
+// E1-02 · a ficha que já existia confirma pelo link do WhatsApp + PIN (prova de posse). Público, throttle por IP.
+Route::middleware(['web', 'throttle:20,1'])
+    ->prefix('associacoes/confirmar/{token}')
+    ->name('associacoes.confirmar.')
+    ->where(['token' => '[A-Za-z0-9]{1,64}'])
+    ->group(function () {
+        Route::get('/', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'confirmarShow'])->name('show');
+        Route::post('/', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'confirmarStore'])->name('store');
+    });
+
+
+/*
+ * ── PR U1 · espaço da associação (ADR 0475) ──
+ * Início, importar associados e a ficha única. Mesmo portão das telas (pacote + `associacoes.access`);
+ * prévia e gravação da importação exigem `associacoes.editar` no controller.
+ */
+// (E1) O cartaz com o QR e a troca do código ficam no mesmo grupo: `associacoes.editar` + alcance no controller.
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::get('inicio', [InicioController::class, 'index'])->name('inicio');
+        Route::get('associados/importar', [ImportarAssociadosController::class, 'index'])->name('associados.importar');
+        Route::post('associados/importar/previa', [ImportarAssociadosController::class, 'previa'])->name('associados.importar.previa');
+        Route::post('associados/importar', [ImportarAssociadosController::class, 'gravar'])->name('associados.importar.gravar');
+        Route::get('associados/importar/modelo.{formato}', [ImportarAssociadosController::class, 'modelo'])
+            ->where('formato', 'xlsx|csv')->name('associados.importar.modelo');
+        Route::get('associados/{id}', [PacienteDossieController::class, 'show'])->whereNumber('id')->name('associados.ficha');
+        Route::get('associados/do-paciente/{paciente}', [PacienteDossieController::class, 'doPaciente'])->whereNumber('paciente')->name('associados.do-paciente');
+        // E1-01 (ADR 0478): cartaz com o QR do cadastro pelo link e troca do código.
+        Route::get('{id}/cadastro-pelo-link', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'cartaz'])->whereNumber('id')->name('cadastro-link');
+        Route::post('{id}/cadastro-pelo-link/trocar', [\Modules\Associacoes\Http\Controllers\CadastroPeloLinkController::class, 'trocar'])->whereNumber('id')->name('cadastro-link.trocar');
+    });
+
+/*
+ * ── atividades e relatórios da associação (US-ASSOC-035 · US-ASSOC-036) ──
+ * Canvas AssocAtividades, AssocRelatorioAtividades e AssocRelatorios. Mesmo portão das telas (pacote +
+ * `associacoes.access`); o alcance D4 é aplicado no controller e gravar exige `associacoes.editar`.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::get('atividades', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'index'])->name('atividades');
+        Route::post('atividades', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'store'])->name('atividades.store');
+        Route::get('atividades/relatorio', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'relatorio'])->name('atividades.relatorio');
+        Route::post('atividades/relatorio', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'guardarRelatorio'])->name('atividades.relatorio.guardar');
+        Route::put('atividades/{atividade}', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'update'])->whereNumber('atividade')->name('atividades.update');
+        Route::post('atividades/{atividade}/lista', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'lista'])->whereNumber('atividade')->name('atividades.lista');
+        Route::get('relatorios', [\Modules\Associacoes\Http\Controllers\RelatoriosController::class, 'index'])->name('relatorios');
     });

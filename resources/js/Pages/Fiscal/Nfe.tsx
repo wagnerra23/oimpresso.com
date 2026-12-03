@@ -18,9 +18,10 @@ import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Eraser, FileSearch, Plus, RefreshCw } from 'lucide-react';
+import { Eraser, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -46,7 +47,7 @@ import '../../../css/fiscal-cockpit.css';
 interface Filters {
   search: string;
   status: 'todas' | 'autorizadas' | 'rejeitadas' | 'processando' | 'canceladas' | 'cancelaveis';
-  tab: 'saida_nfe' | 'saida_nfce' | 'entrada';
+  tab: 'todos' | 'saida_nfe' | 'saida_nfce';
   focus?: string;
 }
 
@@ -192,48 +193,11 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
             >
               <Eraser size={12} aria-hidden="true"/> Inutilizar faixa
             </Button>
-            <Button variant="cowork-primary" disabled title="PR seguinte">
-              <Plus size={12} aria-hidden="true"/> Emitir <kbd className="fx-kbd-inline">E</kbd>
-            </Button>
+            {/* Sem "Emitir": NF-e e NFC-e são emitidas só pelas vendas (decisão do dono, 2026-12-03). */}
           </>
         }
       >
-        {/* Tabs internas: modelo */}
-        <div className="fx-subtabs">
-          <button
-            type="button"
-            className={`fx-subtab${filters.tab === 'saida_nfe' ? ' active' : ''}`}
-            onClick={() => applyFilters({ tab: 'saida_nfe' })}
-          >
-            NF-e (55) <span className="n">{counts.nfe}</span>
-          </button>
-          <button
-            type="button"
-            className={`fx-subtab${filters.tab === 'saida_nfce' ? ' active' : ''}`}
-            onClick={() => applyFilters({ tab: 'saida_nfce' })}
-          >
-            NFC-e (65) <span className="n">{counts.nfce}</span>
-          </button>
-          <button
-            type="button"
-            className={`fx-subtab${filters.tab === 'entrada' ? ' active' : ''}`}
-            onClick={() => applyFilters({ tab: 'entrada' })}
-          >
-            Entrada (XML) <span className="n">0</span>
-          </button>
-        </div>
-
-        {filters.tab === 'entrada' ? (
-          <div className="fx-empty">
-            <b>Importação de XML de fornecedor</b>
-            <p>
-              Arraste um XML aqui para vincular a um pedido em <a href="/purchases" className="fx-link">Compras</a>,
-              baixar estoque e gerar título a pagar.
-            </p>
-            <small>Backlog F2 · depende de Modules/NfeBrasil expor o endpoint de importação.</small>
-          </div>
-        ) : (
-          <>
+        <>
             {/* Filtros chip-row */}
             <Inline gap={2} align="center" wrap className="mb-3" data-contract="fiscal-nfe-filters">
               {/* Busca na primitiva <Input> do DS. O espaço da lupa vem da utilitária
@@ -242,7 +206,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
                   Jana/Memoria.tsx e Cliente/Index.tsx. `InputGroup` não serve — ele é
                   addon em caixa AO LADO, não ícone DENTRO do campo. */}
               <div className="relative min-w-[240px] flex-1">
-                <FileSearch
+                <Search
                   size={13}
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
@@ -259,6 +223,19 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
                   }}
                 />
               </div>
+              {/* Tipo de nota numa caixa, como no protótipo (fiscal-page.jsx "Todos os tipos · N").
+                  Substitui a fileira NF-e (55) · NFC-e (65) · Entrada (XML), que o protótipo não tem
+                  — decisão do dono em 2026-12-01. "Todos" não filtra por modelo no Controller. */}
+              <Select value={filters.tab} onValueChange={(v) => applyFilters({ tab: v as Filters['tab'] })}>
+                <SelectTrigger size="sm" className="fx-select w-auto" aria-label="Filtrar por tipo">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos os tipos · {counts.total}</SelectItem>
+                  <SelectItem value="saida_nfe">NF-e · {counts.nfe}</SelectItem>
+                  <SelectItem value="saida_nfce">NFC-e · {counts.nfce}</SelectItem>
+                </SelectContent>
+              </Select>
               <Button
                 type="button"
                 {...chipProps(filters.status === 'todas')}
@@ -354,7 +331,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
                         return (
                           <tr
                             key={n.id}
-                            className={isFocus ? 'fx-row-focus' : ''}
+                            className={[isFocus ? 'fx-row-focus' : '', opened?.id === n.id ? 'sel' : ''].filter(Boolean).join(' ')}
                             tabIndex={0}
                             aria-label={`Abrir ${n.modelo === 65 ? 'NFC-e' : 'NF-e'} ${n.num} · ${n.dest || '—'}`}
                             onClick={() => setOpened(n)}
@@ -440,7 +417,6 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows 
               )}
             </Deferred>
           </>
-        )}
       </FxShell>
 
       <NotaDrawer nota={opened} sefazCodes={sefazCodes} onClose={() => setOpened(null)} />

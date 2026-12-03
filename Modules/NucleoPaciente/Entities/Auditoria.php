@@ -29,6 +29,11 @@ class Auditoria extends Model
     public const EVENTOS = [
         'convite_criado', 'convite_usado', 'convite_revogado', 'consentimento_dado', 'consentimento_revogado', 'envio',
         'envio_bloqueado', 'recebimento', 'aceite', 'recusa', 'download', 'leitura_paciente',
+        // ADR 0474 (C4): convite ao profissional, compartilhamento por profissional, leitura e escrita no plano.
+        'convite_profissional_enviado', 'convite_profissional_aceito', 'convite_profissional_revogado',
+        'compartilhamento_alterado', 'compartilhamento_revogado', 'leitura_compartilhada', 'contribuicao',
+        // E1-09 (ADR 0478): prontuário FHIR ou PDF trazido de outro sistema pelo profissional.
+        'importacao',
     ];
 
     public const ATORES = ['paciente', 'usuario', 'sistema'];

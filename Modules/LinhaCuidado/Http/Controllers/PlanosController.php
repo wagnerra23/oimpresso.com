@@ -230,6 +230,8 @@ class PlanosController extends Controller
                     'id' => $p->id,
                     'titulo' => $p->titulo,
                     'paciente' => $nomes[$p->paciente_id] ?? 'Paciente #'.$p->paciente_id,
+                    // PR U1 (U1-06): no espaço da associação, o nome abre a ficha única do associado.
+                    'paciente_id' => (int) $p->paciente_id,
                     'linha' => $p->linha->nome,
                     'situacao' => $p->situacao,
                     'inicio' => $p->inicio->toDateString(),

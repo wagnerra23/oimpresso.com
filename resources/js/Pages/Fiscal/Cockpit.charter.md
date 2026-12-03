@@ -39,6 +39,7 @@ Dar à pessoa fiscal (Eliana contadora + Wagner operador) **visão consolidada d
 - ❌ Export PDF/Excel do cockpit (PR futuro)
 - ❌ Alertas push (Whatsapp/email) — só visual no cockpit
 - ❌ ⌘K palette (PR #3 do roadmap)
+- ❌ Emissão de nota a partir do cockpit — NF-e, NFC-e e NFS-e são emitidas **só pelas vendas** (decisão do dono, 2026-12-02 para a NFS-e e 2026-12-03 para NF-e e NFC-e). O popmenu "+ Emitir" e o atalho anunciado `N emitir` saíram em 2026-12-03; o atalho nunca teve tecla tratada.
 - ❌ Sub-páginas 4 (DF-e), 6 (Config), 7 (SPED) — apenas placeholders disabled
 
 ## Contrato da fila de alertas (Onda 1 Cowork · 2026-09-03)

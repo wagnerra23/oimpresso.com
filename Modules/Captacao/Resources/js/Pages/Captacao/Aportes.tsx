@@ -9,12 +9,13 @@
 // numa conta só, feita no servidor. Aporte não se apaga: sai da lista com motivo. Valores chegam
 // como número e são formatados aqui, em runtime, com Intl (nunca texto fixo de moeda).
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router, useForm } from '@inertiajs/react';
+import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
-import { PageHeader } from '@/Components/PageHeader';
+import CaptacaoHeader from './_components/CaptacaoHeader';
+import { trilhaCaptacao } from './_components/trilhaCaptacao';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/Components/ui/command';
@@ -118,7 +119,7 @@ function colunas(podeEditar: boolean, onRemover: (a: Aporte) => void): ColumnDef
       header: 'Projeto',
       cell: ({ row: { original: a } }) => (
         <div className="flex flex-col">
-          <span className="font-medium">{a.projeto}</span>
+          <Link href={`/captacao/projetos?q=${encodeURIComponent(a.projeto)}`} className="font-medium text-primary underline-offset-4 hover:underline">{a.projeto}</Link>
           {a.descricao && <span className="text-xs text-muted-foreground">{a.descricao}</span>}
         </div>
       ),
@@ -363,7 +364,8 @@ export default function Aportes({ filtros, pode_editar, naturezas, projetos, fon
   return (
     <div data-screen-label="Captação · Aportes">
       <div data-contract="cabecalho">
-        <PageHeader
+        <CaptacaoHeader
+          active="aportes"
           title="Aportes"
           subtitle="O que já entrou em cada projeto (dinheiro, bens, serviços e horas de voluntário) contra o valor aprovado"
           actions={pode_editar && !semProjeto ? <Button onClick={() => setLancando(true)}><Plus className="size-4" aria-hidden="true" /> Lançar aporte</Button> : undefined}
@@ -417,4 +419,4 @@ export default function Aportes({ filtros, pode_editar, naturezas, projetos, fon
   );
 }
 
-Aportes.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+Aportes.layout = (page: ReactNode) => <AppShellV2 breadcrumbItems={trilhaCaptacao('Aportes')}>{page}</AppShellV2>;

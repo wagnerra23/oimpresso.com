@@ -23,6 +23,10 @@ use Spatie\Permission\Models\Permission;
  *   (d) com `X-Inertia` (flag desligada) → React, como hoje.
  * E mais: AJAX sem `X-Inertia` (DataTable / fetch da tela) segue em JSON com a flag ligada.
  *
+ * Devoluções saíram desta lista na onda 1, passo 4 da ADR 0465 (decisão 8: "troca tudo, sem
+ * flag"): /sell-return e /sell-return/add/{venda} redirecionam para as telas das ocorrências,
+ * e as chaves vendas_sell_return_* não existem mais. O último caso deste arquivo prova isso.
+ *
  * Os Blades são trocados por stubs de uma linha: o que está sob teste é QUAL ramo o controller
  * escolhe, não o layout AdminLTE (que tem contrato próprio nos testes de cada tela).
  *
@@ -36,7 +40,6 @@ function vmcTelas(): array
     return [
         'pos' => ['vendas_pos_index', '/pos', 'Sells/Pos/Index', 'sale_pos.index'],
         'remessas' => ['vendas_shipments_index', '/shipments', 'Sells/Shipments/Index', 'sell.shipments'],
-        'devolucoes' => ['vendas_sell_return_index', '/sell-return', 'SellReturn/Index', 'sell_return.index'],
         'descontos' => ['vendas_discount_index', '/discount', 'Discount/Index', 'discount.index'],
         'importacao' => ['vendas_import_sales', '/import-sales', 'ImportSales/Index', 'import_sales.index'],
         'pedidos' => ['vendas_sales_order_index', '/sales-order', 'SalesOrder/Index', 'sales_order.index'],
@@ -64,9 +67,8 @@ function vmcInertiaHeaders(): array
 function vmcStubsBlade(): void
 {
     $dir = sys_get_temp_dir().'/vmc-blade-stubs';
-    $views = ['sale_pos.index', 'sell.shipments', 'sell_return.index', 'discount.index',
-        'import_sales.index', 'import_sales.preview', 'sales_order.index', 'sale_pos.quotations',
-        'sell_return.add'];
+    $views = ['sale_pos.index', 'sell.shipments', 'discount.index',
+        'import_sales.index', 'import_sales.preview', 'sales_order.index', 'sale_pos.quotations'];
     foreach ($views as $view) {
         $arquivo = $dir.'/'.str_replace('.', '/', $view).'.blade.php';
         if (! is_dir(dirname($arquivo))) {
@@ -167,7 +169,6 @@ it('AJAX sem X-Inertia segue no JSON do DataTable mesmo com a flag ligada', func
     expect($res->headers->has('X-Inertia'))->toBeFalse();
     expect($res->json('data'))->toBeArray();
 })->with([
-    'devolucoes' => ['vendas_sell_return_index', '/sell-return'],
     'descontos' => ['vendas_discount_index', '/discount'],
 ]);
 
@@ -202,12 +203,13 @@ it('prévia da importação: flag desligada no Blade, ligada na Page React, X-In
 // ── C1 · Descontos, Importação e Pedido de venda ligados só para biz=1 ─────────────────────
 // Cutover [W] 2026-10-13 ("pode ligar tudo"), thread C1 do venda-menu/playbook/02: sem env, as
 // três chaves vêm LIGADAS com a lista de empresas = [1].
-// C2 [W] 2026-10-14 ("faça então e termine"): Lista de POS, Remessas e Devoluções também vêm
-// LIGADAS só para biz=1. Empresa que não é a 1 segue no Blade nas seis.
+// C2 [W] 2026-10-14 ("faça então e termine"): Lista de POS e Remessas também vêm LIGADAS só
+// para biz=1 (Devoluções também vinha; saiu no passo 4 da ADR 0465). Empresa que não é a 1 segue
+// no Blade nas cinco.
 
-it('C1+C2 sem env as seis chaves de Vendas vêm ligadas só para biz=1', function () {
+it('C1+C2 sem env as cinco chaves de Vendas vêm ligadas só para biz=1', function () {
     $c1 = ['vendas_discount_index', 'vendas_import_sales', 'vendas_sales_order_index'];
-    $c2 = ['vendas_pos_index', 'vendas_shipments_index', 'vendas_sell_return_index'];
+    $c2 = ['vendas_pos_index', 'vendas_shipments_index'];
 
     // Precondição: o ambiente de teste não fixa a env; senão o default nem é exercitado.
     foreach (array_merge($c1, $c2) as $chave) {
@@ -229,11 +231,10 @@ it('C1+C2 sem env as seis chaves de Vendas vêm ligadas só para biz=1', functio
     config(['mwart.vendas_discount_index' => $padrao['vendas_discount_index']]);
     $this->get('/discount')->assertOk()->assertViewIs('discount.index');
 
-    // Idem para as três do C2.
+    // Idem para as duas do C2.
     foreach ([
         'vendas_pos_index' => ['/pos', 'sale_pos.index'],
         'vendas_shipments_index' => ['/shipments', 'sell.shipments'],
-        'vendas_sell_return_index' => ['/sell-return', 'sell_return.index'],
     ] as $chave => [$url, $view]) {
         config(["mwart.{$chave}" => $padrao[$chave]]);
         $this->get($url)->assertOk()->assertViewIs($view);
@@ -290,40 +291,26 @@ it('Q2 com X-Inertia a cotação é React mesmo com a chave desligada', function
 });
 
 /*
- * Registro de devolução (`/sell-return/add/{venda}` → SellReturn/Add) — virada F5 da tela que
- * grava valor e estoque. A flag `vendas_sell_return_add` NASCE DESLIGADA (decisão [W] por
- * empresa). Mesmas quatro situações das telas acima, numa venda real do tenant.
+ * Devoluções sem flag (ADR 0465, onda 1 passo 4, decisão 8 do Wagner): a lista e o registro
+ * antigos levam às telas das ocorrências em qualquer empresa, com ou sem X-Inertia, e as chaves
+ * vendas_sell_return_* saíram de config/mwart.php.
  */
-it('registro de devolução: desligada no Blade, ligada para a empresa no React, outra empresa no Blade, X-Inertia no React', function () {
+it('devoluções: /sell-return e /sell-return/add levam às ocorrências, sem flag', function () {
     if (! Schema::hasTable('transaction_sell_lines')) {
         $this->markTestSkipped('Schema UltimatePOS ausente — roda na lane MySQL / CT 100.');
     }
+    $padrao = require base_path('config/mwart.php');
+    expect($padrao)->not->toHaveKey('vendas_sell_return_index');
+    expect($padrao)->not->toHaveKey('vendas_sell_return_add');
+
     $loc = \Tests\Support\EstoqueFixture::locationId($this->bizId);
     $produto = \Tests\Support\EstoqueFixture::singleProduct($this->bizId);
     $venda = \Tests\Support\EstoqueFixture::saleWithLine($produto, 0, $loc, 1.0, 10.0);
-    $url = "/sell-return/add/{$venda['transaction_id']}";
-    vmcFlag('vendas_sell_return_add', false, []);
-    // O ramo Blade formata quantidade com Util::num_f, que lê a moeda e a precisão da sessão
-    // (o SetSessionData monta isso em produção).
-    session([
-        'business' => ['id' => $this->bizId, 'quantity_precision' => 2, 'currency_precision' => 2, 'date_format' => 'd/m/Y', 'time_format' => 24],
-        'currency' => ['thousand_separator' => '.', 'decimal_separator' => ',', 'symbol' => 'R$', 'code' => 'BRL'],
-    ]);
+    $id = (int) $venda['transaction_id'];
 
-    // (a) desligada → Blade
-    $this->get($url)->assertOk()->assertViewIs('sell_return.add');
-
-    // (c) ligada só para outra empresa → Blade
-    vmcFlag('vendas_sell_return_add', true, [$this->outraEmpresa]);
-    $this->get($url)->assertOk()->assertViewIs('sell_return.add');
-
-    // (b) ligada para a empresa → React no GET comum
-    vmcFlag('vendas_sell_return_add', true, [$this->bizId]);
-    $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('SellReturn/Add'));
-
-    // (d) desligada + X-Inertia → React, como hoje
-    vmcFlag('vendas_sell_return_add', false, []);
-    $res = $this->withHeaders(vmcInertiaHeaders())->get($url);
-    $res->assertOk();
-    expect(json_decode($res->getContent(), true)['component'] ?? null)->toBe('SellReturn/Add');
+    $this->get('/sell-return')->assertRedirect(route('vendas.devolucoes.index'));
+    $this->withHeaders(vmcInertiaHeaders())->get('/sell-return')->assertRedirect(route('vendas.devolucoes.index'));
+    $this->get("/sell-return/add/{$id}")->assertRedirect(route('vendas.devolucoes.registrar', ['venda' => $id]));
+    $this->get("/sell-return/add/{$id}?fila=7,8")
+        ->assertRedirect(route('vendas.devolucoes.registrar', ['venda' => $id, 'fila' => '7,8']));
 });

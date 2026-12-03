@@ -49,6 +49,10 @@ related_us: [US-FISIO-063]
 | UC-FER-19 | a clínica aceita (pode acertar tipo e data) ou recusa com motivo; nada entra sozinho e nada se apaga | must | US-FISIO-063 | `FisioPortalDocumentosTest` |
 | UC-FER-20 | sem `fisio.editar` 403; outra empresa 404 em aceitar, recusar e abrir; o portal de outro paciente não vê os envios | must | US-FISIO-063 | `FisioPortalDocumentosTest` |
 | UC-FER-21 | atestado médico é tipo da lista na ficha e no portal, não é transcrito, e o termo `documentos` que passou a nomeá-lo pede aceite de novo | must | US-FISIO-063 | `FisioPortalDocumentosTest` |
+| UC-FER-22 | o texto "null", "None", "N/A" ou "-" que a IA devolve vira null antes de gravar a sugestão; a tela nunca mostra "null" | must | US-FISIO-063 | `TranscricaoNormalizacaoTest` · `FisioTranscricaoDocumentoTest` · `fisio-exames-receitas-conferencia.test.tsx` |
+| UC-FER-23 | data lida em "Emissão", "Data" e rodapé, aceita como dd/mm/aaaa ou dd/mm/aaaa hh:mm e gravada AAAA-MM-DD; dose = quantidade e unidade, frequência = quando e como | must | US-FISIO-063 | `TranscricaoNormalizacaoTest` · `FisioTranscricaoDocumentoTest` |
+| UC-FER-24 | aviso "N receitas para conferir" no topo; cada conferência recolhida, uma aberta por vez, com a miniatura do documento ao lado | must | US-FISIO-063 | `fisio-exames-receitas-conferencia.test.tsx` |
+| UC-FER-25 | medicamentos em uso: ações num menu "⋯" por linha; origem "Conferido" ou "Lançado pela clínica/paciente (não conferido)" | must | US-FISIO-063 | `FisioTranscricaoDocumentoTest` · `fisio-exames-receitas-conferencia.test.tsx` |
 
 - [BACKLOG] transcrição do atestado (data, médico/CRM, dias de afastamento): o agente hoje só tem os campos de receita e exame; entra quando o [W] pedir.
 - [BACKLOG] conferência em staging com print do anexo, da sugestão conferida e do envio pelo portal.
@@ -196,5 +200,44 @@ related_us: [US-FISIO-063]
   aceitou a anterior precisa aceitar de novo antes do próximo envio (403 `consentimento_documentos`).
 - **Status:** 🧪
 
+## UC-FER-22 · A IA não escreve "null" na tela `[must]`
+- **Origem:** produção, 2026-12-02 — dose e frequência apareceram como o texto "null" na conferência.
+- **Aceite:** Dada a resposta da IA com "null", "None", "N/A", "-" ou texto vazio em qualquer campo ·
+  Quando a sugestão é gravada · Então o campo fica null de verdade (`TranscricaoDocumentos::VAZIOS`), e
+  medicamento cujo nome é um desses textos sai da lista · E na tela, mesmo para sugestão gravada antes
+  da correção, o campo aparece vazio, nunca "null". Valor real ("1 cp", "Nalgésico") não muda.
+- **Status:** 🧪
+
+## UC-FER-23 · Data da receita e dose separada da frequência `[must]`
+- **Origem:** produção, 2026-12-02 — receita com "Emissão: 21/12/2023 - 12:46:12" ficou sem data; dose
+  e frequência vieram trocadas ("1 comprimido via oral ao dia" / "Uso contínuo").
+- **Aceite:** As instruções e o schema do agente mandam procurar a data em "Emissão", "Data", cabeçalho,
+  assinatura e rodapé, e devolver só a data em AAAA-MM-DD · O serviço aceita AAAA-MM-DD, dd/mm/aaaa e
+  dd/mm/aaaa hh:mm(:ss) (inclusive "dd/mm/aaaa - hh:mm:ss") e grava AAAA-MM-DD; dia inexistente vira null
+  · As instruções definem dose = quantidade e unidade ("50 mg", "1 cp") e frequência = quando e como
+  toma ("de 8 em 8 horas", "uso contínuo"), com exemplo. A troca de campos continua conferida pelo profissional.
+- **Status:** 🧪
+
+## UC-FER-24 · Conferências recolhidas, uma por vez `[must]`
+- **Origem:** produção, 2026-12-02 — várias conferências abertas ao mesmo tempo empurravam a lista.
+- **Aceite:** Dado mais de um documento com transcrição pendente e quem pode editar · Então o topo do
+  bloco mostra "N receitas para conferir" (ou "documentos", se houver exame) com "Conferir a primeira" ·
+  E cada conferência fica recolhida atrás de "Conferir transcrição da receita" · Quando abro uma ·
+  Então só ela fica aberta, com a miniatura do documento (foto, ou ícone do PDF) ao lado e o link de abrir
+  em outra aba · Quando abro outra · Então a anterior fecha.
+- **Status:** 🧪
+
+## UC-FER-25 · Medicamentos em uso: menu por linha e origem honesta `[must]`
+- **Aceite:** Dada a lista de medicamentos · Então "Encerrar hoje" e "Tirar da lista…" ficam num menu "⋯"
+  por linha, não repetidos como botões · E a origem diz "Lançado pela clínica/paciente (não conferido)"
+  quando ninguém conferiu (`confirmed_by` nulo) e "Conferido" (com "Receita de dd/mm/aaaa" e quem
+  conferiu, quando houver) quando houve conferência · A ficha recebe `conferido` (booleano) junto de
+  `conferido_por`.
+- **Status:** 🧪
+
 ## Trilha do tempo
+- 2026-12-02 · Lote L1 (usabilidade 5,5 do [W]) — UC-FER-22..25: "null" da IA vira null, data em "Emissão"
+  e dd/mm/aaaa hh:mm, dose ≠ frequência nas instruções, conferências recolhidas com miniatura, menu "⋯"
+  nos medicamentos e origem "Conferido" / "não conferido" (antes "Digitado"). UC-FER-11 e UC-FER-14 seguem
+  valendo: só a forma da tela mudou.
 - 2026-12-01 · Lote D — forma do protótipo `ExamesReceitas.dc.html`: envios do portal num bloco à parte, lista "Documentos" abaixo, botão "Recusar" (antes "Não aceitar") e a origem do medicamento transcrito como "Receita de dd/mm/aaaa". UCs revalidados: nenhum muda de comportamento; UC-FER-19 só ganha onde o pendente aparece.

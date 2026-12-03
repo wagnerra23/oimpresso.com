@@ -7,10 +7,10 @@ Specs em `e2e/publico/**` rodam nos projetos `publico-desktop` (1280x800) e `pub
 
 | Contexto | Alvo | Como |
 |---|---|---|
-| PR (`e2e-gate.yml`) | `php artisan serve` local, pelo nome `uniafibro.com.br` | o Chromium mapeia o domínio para 127.0.0.1 |
-| Noturno | `https://uniafibro.com.br` real | `UNIAFIBRO_BASE_URL` + `E2E_SKIP_LOGIN=1`, só specs de leitura |
+| PR (`e2e-gate.yml`) | `php artisan serve` local, pelo nome `vivafibro.com.br` | o Chromium mapeia o domínio para 127.0.0.1 |
+| Noturno | `https://vivafibro.com.br` real | `UNIAFIBRO_BASE_URL` + `E2E_SKIP_LOGIN=1`, só specs de leitura |
 
-Com o mapa ativo, um redirect para `https://uniafibro.com.br/` cai em 127.0.0.1:443 e falha:
+Com o mapa ativo, um redirect para `https://vivafibro.com.br/` cai em 127.0.0.1:443 e falha:
 o CI nunca alcança o site real por acidente.
 
 ## Regras

@@ -19,6 +19,8 @@ Vertical de fisioterapia dentro do oimpresso: o profissional monta o programa de
 
 ## Estado atual
 
+- **Cifra em repouso (PR C1 · [ADR 0473](../../decisions/0473-campos-clinicos-cifrados-em-repouso.md)):** queixa principal do paciente grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
+
 Medido em 2026-11-23 sobre `main` `ed8598c` (SPEC, telas e lane `Pest (Verticais · MySQL)`, run 44962970620). Decisão: [ADR 0437](../../decisions/0437-modulo-fisio-vertical-fisioterapia.md). Responsável técnica do conteúdo clínico: a fisioterapeuta responsável técnica.
 
 O que está no ar, por bloco (detalhe e âncoras no [`SPEC.md`](SPEC.md)):
@@ -36,6 +38,7 @@ O que falta:
 - **Decisão de [W]:** renovar pacote pela venda do núcleo (US-FISIO-022, mexe em valor), planos do Fisio no Superadmin (US-FISIO-025).
 - **Bloqueado fora do Fisio:** lote do Receita Saúde sem o layout oficial (US-FISIO-024); NFS-e sem IBS/CBS, tela de venda sem contato e produto pré-preenchidos, e mensalidade do RecurringBilling que não vira título no Financeiro (lacunas do núcleo no SPEC).
 - **Etapas não iniciadas:** câmera no aparelho ([F2](etapas/03-f2-camera.md)), IA de documentação e mais questionários ([F4](etapas/05-f4-ia-questionarios.md)) e lançamento com piloto ([etapa 06](etapas/06-lancamento.md)).
+- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** na empresa com a linha de cuidado (associação), gravar no prontuário exige o CREFITO conferido na consulta pública (`RegistrosController::store`); clínica sem a linha de cuidado não muda (US-FISIO-005). Laudo BPS, programas e medicamentos ainda seguem o CREFITO do perfil (próximo lote).
 
 ## Portas canônicas
 
@@ -67,3 +70,7 @@ O que falta:
 2. Mudou um tema: altere um único `topicos/<slug>.md` e ajuste só a linha-resumo deste índice.
 3. Conteúdo clínico (biblioteca, protocolos, contraindicações, sinais de alerta, textos ao paciente) só muda com revisão da responsável técnica anotada no PR.
 4. Componente/layout/template compartilhado não é copiado para o módulo: consulte `_Geral`.
+
+## Atualização 2026-12-03 · PR E1 (ADR 0478)
+
+Entrou a parte "Encantar e vender": cadastro em 30 s pelo QR da associação, escalas no app antes da consulta, rascunho da Jana sempre marcado até revisão e assinatura, laudo conjunto com estado por seção e aviso "seu laudo ficou pronto", agenda em 3 toques com remarcar de um toque, rubrica de tecnologia do edital pela tabela aprovada e prontuário FHIR/PDF que vai e volta. Depende de C1–C4/U1 só por contratos (`EtapaDoLaudo`, `AvisaClienteWhatsapp`, `TabelaDePrecosAprovada`).

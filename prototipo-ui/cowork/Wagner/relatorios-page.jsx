@@ -9,36 +9,33 @@
 // Catálogo e apuração ficam em relatorios-data.jsx (window.RELD).
 // Expõe window.RelatoriosPage.
 (() => {
-const { useState, useMemo, useEffect, useRef } = React;
+const { useState, useMemo, useEffect } = React;
 const DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
 const Ic = ({ name, size = 14 }) => { const F = (window.I || {})[name]; return F ? <F size={size} /> : null; };
 const ICONE_GRUPO = { Financeiro: "cash", Comercial: "chart", Estoque: "archive", Fiscal: "receipt", Gráfica: "scissor", Sistema: "audit" };
 const PAGINA = 10;
 const irPara = (rota) => { if (rota && window.__selectRoute) window.__selectRoute(rota); };
+// Todo botão do módulo é o Button do DS (sm = a altura das barras de relatório). primary → variant.
+const Btn = ({ primary, ...props }) => { const { Button } = DS(); return Button ? <Button size="sm" variant={primary ? "primary" : "ghost"} {...props} /> : null; };
 
 // ─────────── Índice (o menu "Relatórios" da sidebar Blade, agrupado) ───────────
 function Indice({ onAbrir, grupo }) {
   const { REPORTS, FORA } = window.RELD;
   const ORDEM = grupo ? [grupo] : window.RELD.GRUPOS_ORDEM;
   const [busca, setBusca] = useState("");
-  const campo = useRef(null);
-  useEffect(() => {
-    const k = (e) => { if (e.key === "/" && document.activeElement !== campo.current) { e.preventDefault(); campo.current && campo.current.focus(); } };
-    document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k);
-  }, []);
   const filtrados = useMemo(() => {
     const b = busca.trim().toLowerCase();
     if (!b) return REPORTS;
     return REPORTS.filter((r) => ((r.label + " " + (r.legado || "") + " " + (r.blade || "") + " " + r.desc).toLowerCase().indexOf(b) >= 0));
   }, [busca, REPORTS]);
-  const { EmptyState } = DS();
+  // Busca = SearchInput do DS (lupa + atalho "/" via focusKey); etiquetas = TagChip do DS.
+  const { EmptyState, SearchInput, TagChip } = DS();
   return (
     <>
-      <div className="rel-busca">
-        <Ic name="search" size={14} />
-        <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar relatório — nome, blade ou o que ele responde" aria-label="Buscar relatório" />
-        <kbd className="rel-kbd">/</kbd>
-      </div>
+      {SearchInput &&
+        <div className="rel-busca">
+          <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar relatório — nome, blade ou o que ele responde" />
+        </div>}
       {filtrados.length === 0 && EmptyState &&
         <EmptyState variant="no-results" title="Nenhum relatório com esse termo" description="Tente pelo nome do blade (ex: stock_report) ou pelo nome do menu antigo." />}
       {ORDEM.map((g) => {
@@ -56,8 +53,8 @@ function Indice({ onAbrir, grupo }) {
                   </span>
                   <span className="rel-card-d">{r.desc}</span>
                   <span className="rel-card-b">
-                    <span className="rel-tag">{r.blade || "sem blade — tela nova"}</span>
-                    {r.modulo && <span className="rel-tag">módulo {r.modulo}</span>}
+                    {TagChip && <TagChip label={r.blade || "sem blade — tela nova"} />}
+                    {TagChip && r.modulo && <TagChip label={"módulo " + r.modulo} />}
                     {r.legado ? <span>menu antigo: {r.legado}</span> : <span>não existe no vivo</span>}
                   </span>
                 </button>)}
@@ -83,7 +80,7 @@ function Filtros({ rep, valores, setValor, periodo, setPeriodo, periodo2, setPer
     <div className="rel-filtros">
       <div className="rel-filtros-h">
         <span>Filtros{rep.filtroNota && <span className="rel-filtros-nota"> — {rep.filtroNota}</span>}</span>
-        <button className="rel-btn" data-primary onClick={onAplicar}><Ic name="filter" size={12} /> Aplicar filtros</button>
+        <Btn primary onClick={onAplicar}><Ic name="filter" size={12} /> Aplicar filtros</Btn>
       </div>
       {PeriodBar && <PeriodBar value={periodo} onChange={setPeriodo} label={periodos[0]} />}
       {PeriodBar && periodos[1] && <PeriodBar value={periodo2} onChange={setPeriodo2} label={periodos[1]} />}
@@ -97,53 +94,48 @@ function Filtros({ rep, valores, setValor, periodo, setPeriodo, periodo2, setPer
     </div>);
 }
 
-// ─────────── Menu de colunas (o colvis do DataTable do vivo) ───────────
-function Colunas({ cols, ocultas, setOcultas }) {
+// ─────────── Colunas (o colvis do DataTable do vivo) — ColumnManager do DS num Modal ───────────
+// Mesmo padrão da lista de Vendas (vendas-page.jsx): botão "Colunas n/m" abre o Modal com o
+// ColumnManager, que liga/desliga e reordena. As colunas opcionais (custom field) ficam no grupo
+// "Opcionais" e entram desligadas, como no vivo.
+const GRUPOS_COL = [{ key: "rel", label: "Do relatório" }, { key: "opt", label: "Opcionais (campo personalizado)" }];
+function Colunas({ defs, ativas, setAtivas, chave }) {
+  const { Modal, ColumnManager } = DS();
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const fora = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", fora); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", fora); document.removeEventListener("keydown", esc); };
-  }, [open]);
-  const visiveis = cols.filter((c) => !ocultas[c.k]).length;
   return (
-    <span className="rel-colvis" ref={ref}>
-      <button className="rel-btn" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}>
-        <Ic name="layers" size={12} /> Colunas <span className="rel-colvis-n">{visiveis}/{cols.length}</span>
-      </button>
-      {open &&
-        <div className="rel-colvis-menu" role="menu">
-          {cols.map((c) =>
-            <label className="rel-colvis-item" key={c.k}>
-              <input type="checkbox" checked={!ocultas[c.k]} onChange={() => setOcultas((o) => ({ ...o, [c.k]: !o[c.k] }))} />
-              <span>{c.l}</span>
-              {c.opt && <span className="rel-colvis-tag">opcional</span>}
-            </label>)}
-        </div>}
-    </span>);
+    <>
+      <Btn onClick={() => setOpen(true)}><Ic name="layers" size={12} /> Colunas <span className="rel-colvis-n">{ativas.length}/{defs.length}</span></Btn>
+      {open && Modal && ColumnManager &&
+        <Modal open={open} onClose={() => setOpen(false)} width={720} title="Colunas do relatório"
+          footer={<Btn primary onClick={() => setOpen(false)}>Fechar</Btn>}>
+          <ColumnManager columns={defs} groups={GRUPOS_COL} active={ativas} onChange={setAtivas} storageKey={chave}
+            labelActive="Na tabela — de cima para baixo é a ordem das colunas" />
+        </Modal>}
+    </>);
 }
 
 // ─────────── Tabela + ações + seleção + paginação + rodapé de totais ───────────
 function Tabela({ rep, cols, acoes, nota, apurado, todas, carregando, onLimpar, onAviso, onDetalhe, onValidade }) {
   const { DataTablePro, Pagination, BulkBar, DropdownMenu, EmptyState, Skeleton } = DS();
   const { totais } = window.RELD;
-  const chave = "oimpresso.rel.cols." + rep.id + "." + cols.map((c) => c.k).join("");
-  const [ocultas, setOcultas] = useState(() => { const o = {}; cols.forEach((c) => { if (c.opt) o[c.k] = true; }); try { const j = localStorage.getItem(chave); if (j) return JSON.parse(j); } catch (e) {} return o; });
+  const { ColumnPrefs } = DS();
+  // v2: a preferência passou a ser a LISTA ordenada de colunas ativas (formato do ColumnManager).
+  const chave = "oimpresso.rel.cols.v2." + rep.id + "." + cols.map((c) => c.k).join("");
+  const defs = useMemo(() => cols.map((c) => ({ key: c.k, label: c.l, group: c.opt ? "opt" : "rel", default: !c.opt })), [cols]);
+  const carregar = () => ColumnPrefs ? ColumnPrefs.load(defs, chave) : defs.filter((d) => d.default).map((d) => d.key);
+  const [ativas, setAtivas] = useState(carregar);
+  useEffect(() => { setAtivas(carregar()); }, [chave]);
   const [pagina, setPagina] = useState(1);
   const [sel, setSel] = useState([]);
   const [densidade, setDensidade] = useState(() => { try { return localStorage.getItem("oimpresso.rel.densidade") || "compact"; } catch (e) { return "compact"; } });
   useEffect(() => { try { localStorage.setItem("oimpresso.rel.densidade", densidade); } catch (e) {} }, [densidade]);
-  useEffect(() => { try { localStorage.setItem(chave, JSON.stringify(ocultas)); } catch (e) {} }, [chave, ocultas]);
   useEffect(() => { setPagina(1); setSel([]); }, [rep.id, cols, apurado]);
-  const visiveis = useMemo(() => cols.filter((c) => !ocultas[c.k]), [cols, ocultas]);
+  const visiveis = useMemo(() => ativas.map((k) => cols.find((c) => c.k === k)).filter(Boolean), [cols, ativas]);
   const tot = useMemo(() => totais(visiveis, todas), [visiveis, todas]);
   const pageCount = Math.max(1, Math.ceil(todas.length / PAGINA));
   const fatia = todas.slice((pagina - 1) * PAGINA, pagina * PAGINA);
   const { StatusBadge } = DS();
-  const colunas = visiveis.map((c) => ({ key: c.k, label: c.l, sortable: true, align: c.t === "m" || c.t === "q" || c.t === "p" ? "right" : undefined, width: c.t === "m" || c.t === "q" || c.t === "p" ? 148 : undefined }));
+  const colunas = visiveis.map((c) => ({ key: c.k, label: c.l, mono: !!c.mono, sortable: true, align: c.t === "m" || c.t === "q" || c.t === "p" ? "right" : undefined, width: c.t === "m" || c.t === "q" || c.t === "p" ? 148 : undefined }));
   if ((acoes || []).length) colunas.push({ key: "__acao", label: "Ação", width: 84, sortable: false, resizable: false });
   const linhas = fatia.map((r) => {
     const cells = {};
@@ -168,10 +160,10 @@ function Tabela({ rep, cols, acoes, nota, apurado, todas, carregando, onLimpar, 
         <span className="rel-acoes">
           <window.CliSeg ariaLabel="Densidade" size="sm" value={densidade} onChange={setDensidade}
             options={[{ key: "comfortable", label: "Confortável" }, { key: "compact", label: "Compacto" }]} />
-          <Colunas cols={cols} ocultas={ocultas} setOcultas={setOcultas} />
-          <button className="rel-btn" onClick={() => onAviso("CSV gerado — o download real sai no Inertia (F3).")}><Ic name="sheet" size={12} /> CSV</button>
-          <button className="rel-btn" onClick={() => onAviso("PDF gerado — o download real sai no Inertia (F3).")}><Ic name="doc" size={12} /> PDF</button>
-          <button className="rel-btn" onClick={() => window.print()}><Ic name="printer" size={12} /> Imprimir</button>
+          <Colunas defs={defs} ativas={ativas} setAtivas={setAtivas} chave={chave} />
+          <Btn onClick={() => onAviso("CSV gerado — o download real sai no Inertia (F3).")}><Ic name="sheet" size={12} /> CSV</Btn>
+          <Btn onClick={() => onAviso("PDF gerado — o download real sai no Inertia (F3).")}><Ic name="doc" size={12} /> PDF</Btn>
+          <Btn onClick={() => window.print()}><Ic name="printer" size={12} /> Imprimir</Btn>
         </span>
       </div>
       {carregando && Skeleton && <div className="rel-skel"><Skeleton variant="row" count={6} /></div>}
@@ -179,7 +171,7 @@ function Tabela({ rep, cols, acoes, nota, apurado, todas, carregando, onLimpar, 
         <div className="rel-vazio">
           <EmptyState variant="filtered" title="Nenhuma linha nesse recorte"
             description="Os filtros aplicados não encontraram movimento no período. Amplie o período ou limpe um filtro pra ver o que existe."
-            action={<button className="rel-btn" data-primary onClick={onLimpar}>Limpar filtros</button>} />
+            action={<Btn primary onClick={onLimpar}>Limpar filtros</Btn>} />
         </div>}
       {!carregando && todas.length > 0 &&
         <DataTablePro columns={colunas} rows={linhas} height={Math.min(520, 92 + fatia.length * (densidade === "compact" ? 41 : 49))} density={densidade}
@@ -239,7 +231,7 @@ const fmtFecho = (label, v, unidade) => unidade ? window.RELD.QTD(v) + " " + uni
 
 // ─────────── Tela de um relatório ───────────
 function Relatorio({ rep, onVoltar }) {
-  const { TabBar, KpiCard, Chart, Drawer, DrawerSection, Modal, Toast, Alert, Input } = DS();
+  const { TabBar, KpiCard, Chart, Drawer, DrawerSection, Modal, Toast, Alert, Input, FilterChip } = DS();
   const { gerar, hoje, menos } = window.RELD;
   const [valores, setValores] = useState({});
   const [periodo, setPeriodo] = useState({ from: menos(29), to: hoje(), preset: "Mês" });
@@ -274,12 +266,12 @@ function Relatorio({ rep, onVoltar }) {
     <>
       <div className="rel-barra">
         <span className="rel-barra-l">
-          <button className="rel-voltar" onClick={onVoltar}><Ic name="chev" size={12} /> Relatórios</button>
+          <span className="rel-voltar"><Btn onClick={onVoltar}><Ic name="chev" size={12} /> Relatórios</Btn></span>
           <strong>{rep.label}</strong>
           <span className="rel-nota">{rep.blade || "tela nova — sem blade de origem"}</span>
         </span>
         <span className="rel-acoes">
-          <button className="rel-btn" onClick={() => reapurar("Reapurado com os filtros atuais.")}><Ic name="refresh" size={12} /> Reapurar</button>
+          <Btn onClick={() => reapurar("Reapurado com os filtros atuais.")}><Ic name="refresh" size={12} /> Reapurar</Btn>
         </span>
       </div>
 
@@ -290,15 +282,17 @@ function Relatorio({ rep, onVoltar }) {
 
       <Filtros rep={rep} valores={valores} setValor={setValor} periodo={periodo} setPeriodo={setPeriodo} periodo2={periodo2} setPeriodo2={setPeriodo2} onAplicar={() => reapurar("Filtros aplicados.", valores)} />
 
-      {fichas.length > 0 &&
+      {fichas.length > 0 && FilterChip &&
         <div className="rel-chips">
           <span className="rel-chips-l">Filtrando por</span>
+          {/* FilterChip do DS. O DS não tem estado "sem efeito": o filtro que só recorta no servidor
+              ganha o aviso no próprio valor, em vez da borda tracejada que o chip à parte tinha. */}
           {fichas.map((f) =>
-            <span className={"rel-chip" + (f.inerte ? " inerte" : "")} key={f.id} title={f.inerte ? "Filtro do blade que não estreita coluna nesta tabela — no vivo ele recorta no servidor" : null}>
-              {f.label}: <strong>{f.valor}</strong>
-              <button aria-label={"Remover filtro " + f.label} onClick={() => { const v = { ...valores }; delete v[f.id]; setValores(v); reapurar("Filtro removido.", v); }}><Ic name="x" size={10} /></button>
+            <span key={f.id} title={f.inerte ? "Filtro do blade que não estreita coluna nesta tabela — no vivo ele recorta no servidor" : undefined}>
+              <FilterChip label={f.label} value={f.inerte ? f.valor + " · só no servidor" : f.valor}
+                onRemove={() => { const v = { ...valores }; delete v[f.id]; setValores(v); reapurar("Filtro removido.", v); }} />
             </span>)}
-          <button className="rel-chips-x" onClick={() => { setValores({}); reapurar("Filtros limpos.", {}); }}>Limpar tudo</button>
+          <span className="rel-chips-x"><Btn onClick={() => { setValores({}); reapurar("Filtros limpos.", {}); }}>Limpar tudo</Btn></span>
         </div>}
 
       {kpis && KpiCard &&
@@ -328,8 +322,8 @@ function Relatorio({ rep, onVoltar }) {
       {Drawer && DrawerSection &&
         <Drawer open={!!detalhe} onClose={() => setDetalhe(null)} badge={rep.grupo} title={rep.label} subtitle={detalhe ? "Linha apurada · " + (rep.blade || "tela nova") : ""}
           footer={<>
-            <button className="rel-btn" onClick={() => setDetalhe(null)}>Fechar</button>
-            {acoes[0] && <button className="rel-btn" data-primary onClick={() => { setDetalhe(null); irPara(acoes[0].rota); }}>{acoes[0].label}</button>}
+            <Btn onClick={() => setDetalhe(null)}>Fechar</Btn>
+            {acoes[0] && <Btn primary onClick={() => { setDetalhe(null); irPara(acoes[0].rota); }}>{acoes[0].label}</Btn>}
           </>}>
           {detalhe &&
             <DrawerSection title="Valores da linha">
@@ -345,8 +339,8 @@ function Relatorio({ rep, onVoltar }) {
       {Modal &&
         <Modal open={!!validade} onClose={() => setValidade(null)} title="Editar validade do lote"
           footer={<>
-            <button className="rel-btn" onClick={() => setValidade(null)}>Cancelar</button>
-            <button className="rel-btn" data-primary onClick={() => { setValidade(null); setAviso("Validade atualizada no lote."); }}>Salvar</button>
+            <Btn onClick={() => setValidade(null)}>Cancelar</Btn>
+            <Btn primary onClick={() => { setValidade(null); setAviso("Validade atualizada no lote."); }}>Salvar</Btn>
           </>}>
           {validade && Input &&
             <>

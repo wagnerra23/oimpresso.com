@@ -14,7 +14,7 @@ module: NucleoPaciente
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NucleoPaciente/**` + `resources/js/Pages/NucleoPaciente/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 46 arquivos em 12 papéis.
+**Total mapeado:** 59 arquivos em 12 papéis.
 
 ## Controllers — 4
 
@@ -23,12 +23,16 @@ module: NucleoPaciente
 - [InstallController.php](../../../Modules/NucleoPaciente/Http/Controllers/InstallController.php)
 - [RecebimentoController.php](../../../Modules/NucleoPaciente/Http/Controllers/RecebimentoController.php)
 
-## Models / Entities — 6
+## Models / Entities — 10
 
 - [Auditoria.php](../../../Modules/NucleoPaciente/Entities/Auditoria.php)
+- [Compartilhamento.php](../../../Modules/NucleoPaciente/Entities/Compartilhamento.php)
 - [Consentimento.php](../../../Modules/NucleoPaciente/Entities/Consentimento.php)
+- [Contribuicao.php](../../../Modules/NucleoPaciente/Entities/Contribuicao.php)
 - [Convite.php](../../../Modules/NucleoPaciente/Entities/Convite.php)
+- [ConviteProfissional.php](../../../Modules/NucleoPaciente/Entities/ConviteProfissional.php)
 - [Envio.php](../../../Modules/NucleoPaciente/Entities/Envio.php)
+- [Importacao.php](../../../Modules/NucleoPaciente/Entities/Importacao.php)
 - [Recebimento.php](../../../Modules/NucleoPaciente/Entities/Recebimento.php)
 - [RecursoFhir.php](../../../Modules/NucleoPaciente/Entities/RecursoFhir.php)
 
@@ -45,7 +49,7 @@ module: NucleoPaciente
 
 - [web.php](../../../Modules/NucleoPaciente/Routes/web.php)
 
-## Migrations (schema) — 6
+## Migrations (schema) — 8
 
 - [2026_11_28_000001_create_np_auditoria.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_28_000001_create_np_auditoria.php)
 - [2026_11_29_000001_create_np_convites.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_29_000001_create_np_convites.php)
@@ -53,6 +57,8 @@ module: NucleoPaciente
 - [2026_11_29_400001_create_np_envios.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_29_400001_create_np_envios.php)
 - [2026_11_29_400002_create_np_recebimentos.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_29_400002_create_np_recebimentos.php)
 - [2026_11_30_100001_create_np_recursos_fhir.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_30_100001_create_np_recursos_fhir.php)
+- [2026_12_03_100001_create_np_importacoes.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_03_100001_create_np_importacoes.php)
+- [2026_12_03_500001_create_np_compartilhamentos.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_03_500001_create_np_compartilhamentos.php)
 
 ## Config — 1
 
@@ -75,16 +81,23 @@ module: NucleoPaciente
 - 9 em [Modules/NucleoPaciente/Tests/Feature/](../../../Modules/NucleoPaciente/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 13
+## Demais arquivos (manifestos, docs, assets e misc) — 20
 
 - [AdaptadorFhir.php](../../../Modules/NucleoPaciente/Contracts/AdaptadorFhir.php)
+- [FonteDeAutoria.php](../../../Modules/NucleoPaciente/Contracts/FonteDeAutoria.php)
+- [FonteDoPaciente.php](../../../Modules/NucleoPaciente/Contracts/FonteDoPaciente.php)
+- [ConviteProfissionalMail.php](../../../Modules/NucleoPaciente/Mail/ConviteProfissionalMail.php)
 - [nucleopaciente.php](../../../Modules/NucleoPaciente/Resources/lang/pt-BR/nucleopaciente.php)
 - [CaixaEntrada.php](../../../Modules/NucleoPaciente/Support/CaixaEntrada.php)
+- [Compartilhamentos.php](../../../Modules/NucleoPaciente/Support/Compartilhamentos.php)
 - [ConferenciaRecurso.php](../../../Modules/NucleoPaciente/Support/ConferenciaRecurso.php)
 - [ConsentimentosEnvio.php](../../../Modules/NucleoPaciente/Support/ConsentimentosEnvio.php)
 - [Convites.php](../../../Modules/NucleoPaciente/Support/Convites.php)
+- [ConvitesProfissionais.php](../../../Modules/NucleoPaciente/Support/ConvitesProfissionais.php)
 - [HistoricoLegivel.php](../../../Modules/NucleoPaciente/Support/HistoricoLegivel.php)
+- [LeituraCompartilhada.php](../../../Modules/NucleoPaciente/Support/LeituraCompartilhada.php)
 - [MontadorBundle.php](../../../Modules/NucleoPaciente/Support/MontadorBundle.php)
+- [ProntuarioPortatil.php](../../../Modules/NucleoPaciente/Support/ProntuarioPortatil.php)
 - [RevogacaoConsentimento.php](../../../Modules/NucleoPaciente/Support/RevogacaoConsentimento.php)
 - [historico-fisio-exemplo.json](../../../Modules/NucleoPaciente/Tests/Fixtures/historico-fisio-exemplo.json)
 - [composer.json](../../../Modules/NucleoPaciente/composer.json)

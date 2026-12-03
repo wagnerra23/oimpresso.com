@@ -586,7 +586,7 @@ const CATRACAS = [
     run: (kind) => {
       const fx = join(FIX, 'ledger-check');
       return runNode(script('ledger-check', 'scripts/governance/ledger-check.mjs'),
-        ['--pr', '9999', '--files-from', join(fx, 'files.txt'), '--ledger', join(fx, kind, 'ledger.json'), '--enforce'], ROOT);
+        ['--pr', '9999', '--ledger', join(fx, kind, 'ledger.json')], ROOT);
     },
     expect: { good: /entry valida no ledger/, bad: /FAIL ledger-check/ },
   },

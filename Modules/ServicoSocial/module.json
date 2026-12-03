@@ -1,0 +1,11 @@
+{
+    "name": "ServicoSocial",
+    "alias": "servicosocial",
+    "description": "Serviço social da linha de cuidado da fibromialgia: laudo biopsicossocial conjunto em seções (Res. CFESS 557/2009), compartimento sigiloso (Res. CFESS 556/2009), estudo social e parecer social (ADR 0461).",
+    "keywords": ["servico-social", "laudo-biopsicossocial", "fibromialgia", "cfess", "icp-brasil"],
+    "priority": 0,
+    "providers": [
+        "Modules\\ServicoSocial\\Providers\\ServicoSocialServiceProvider"
+    ],
+    "files": []
+}

@@ -1,12 +1,18 @@
 #!/usr/bin/env node
-// ledger-check.mjs — enforcement do PROTOCOLO-REFUTADOR-BACKFILL (frente GT-G5,
-// plano-mãe SDD 2026-06-12 §1 "regra de ouro do backfill").
+// ledger-check.mjs — validador do FORMATO das entries do PROTOCOLO-REFUTADOR-BACKFILL
+// (frente GT-G5, plano-mãe SDD 2026-06-12).
 //
-// O QUE FAZ: detecta PR-de-lote de backfill IA (>10 arquivos em memory/requisitos/**
-// no diff) e exige entry válida em governance/sdd-verification-ledger.json — prova
-// de que um agente refutador em sessão fresca tentou provar que o lote está ERRADO
-// e o error_rate ficou <2%. Sem entry válida = lote não-verificado = aviso (advisory)
-// ou exit 1 (--enforce). Protocolo: memory/requisitos/Governance/PROTOCOLO-REFUTADOR-BACKFILL.md
+// REVOGAÇÃO (2026-12-03, ordem do dono [W]): a trava "PR-de-lote = >10 arquivos em
+// memory/requisitos/** exige entry no ledger" deixou de valer — cada regra agora fica em
+// arquivo próprio, então qualquer PR passa de 10 arquivos e a contagem perdeu o sentido.
+// A refutação adversarial passa a ser decisão do gerente/revisor, não trava automática do CI:
+// o passo `--enforce` saiu do Governance Gate e não há mais gatilho por contagem.
+//
+// O QUE FAZ AGORA: quando alguém registra VOLUNTARIAMENTE uma refutação no ledger
+// (governance/sdd-verification-ledger.json), `--pr N` valida a entry mais recente desse PR
+// (veredito, sessão fresca, error_rate < 2%, PII, tier do refutador, amostra): entry válida
+// → exit 0; entry com problema → exit 1. Sem entry para o PR → nada a validar, exit 0.
+// Protocolo (como fazer uma refutação): memory/requisitos/Governance/PROTOCOLO-REFUTADOR-BACKFILL.md
 //
 // ── DECONFLITO do tipo `juiz` (1 fato = 1 lugar — inventário antes de somar régua) ──
 //   • pr-critic/precisao.mjs = PROXY comportamental do pr-critic ("o arquivo apontado
@@ -27,16 +33,12 @@
 // A calibração é MEDIÇÃO, não portão — o report sai 0 sempre.
 //
 // Uso:
-//   node scripts/governance/ledger-check.mjs --pr 1234 [--base origin/main] [--head HEAD]
-//        [--ledger <path>] [--files-from <txt>] [--threshold 10] [--enforce] [--json]
+//   node scripts/governance/ledger-check.mjs --pr 1234 [--ledger <path>] [--json]
 //   node scripts/governance/ledger-check.mjs --juiz-report [--ledger <path>] [--json]
 //
-// Nasce ADVISORY (sem --enforce sempre exit 0). Fase 2: plugar no workflow do
-// scorecard SDD com --pr ${{ github.event.pull_request.number }}.
-// Node puro (fs + git via execSync). Sem deps, sem DB, sem PHP.
+// Fora do CI (não é required nem passo do Governance Gate). Node puro (fs). Sem deps, sem DB, sem PHP.
 
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
-import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 // Importável pra teste sem rodar o gate (idiom da casa — espelha sdd-scorecard.mjs).
@@ -52,13 +54,8 @@ const opt = (name, def) => {
   return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : def;
 };
 
-const BASE = opt('--base', 'origin/main');
-const HEAD = opt('--head', 'HEAD');
 const PR = opt('--pr', null);
 const LEDGER = opt('--ledger', 'governance/sdd-verification-ledger.json');
-const FILES_FROM = opt('--files-from', null);
-const THRESHOLD = parseInt(opt('--threshold', '10'), 10);
-const ENFORCE = flag('--enforce');
 const JSON_OUT = flag('--json');
 const JUIZ_REPORT = flag('--juiz-report');
 
@@ -116,15 +113,6 @@ const EXTERNAL_RE = /codex|gpt-?[0-9]|chatgpt|o[0-9]-(mini|preview)|gemini|llama
 const isExternal = (s) => EXTERNAL_RE.test(String(s || '').toLowerCase());
 const MIN_RANK_VS_EXTERNAL = MODEL_RANK.opus;
 
-function changedFiles() {
-  if (FILES_FROM) {
-    return readFileSync(FILES_FROM, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean);
-  }
-  const out = execSync(`git diff --name-only --diff-filter=ACMR ${BASE}...${HEAD}`, {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).toString();
-  return out.split('\n').map((l) => l.trim()).filter(Boolean);
-}
 
 function validateEntry(e) {
   const v = [];
@@ -291,35 +279,24 @@ if (isMain && JUIZ_REPORT) {
 }
 
 if (isMain) {
-  const result = { lote: false, files_requisitos: 0, threshold: THRESHOLD, pr: PR, violations: [] };
+  const result = { pr: PR, entry: false, so_juiz: false, violations: [] };
 
   try {
-    const reqFiles = changedFiles().filter((f) => f.replace(/\\/g, '/').startsWith('memory/requisitos/'));
-    result.files_requisitos = reqFiles.length;
-    result.lote = reqFiles.length > THRESHOLD;
-
-    if (result.lote) {
-      if (!existsSync(LEDGER)) {
-        result.violations.push(`ledger nao encontrado: ${LEDGER}`);
-      } else {
-        const ledger = JSON.parse(readFileSync(LEDGER, 'utf8'));
-        const entries = Array.isArray(ledger.entries) ? ledger.entries : [];
-        if (!PR) {
-          result.violations.push('PR-de-lote detectado mas --pr nao informado — impossivel casar entry no ledger');
-        } else {
-          // Entry `juiz` (calibração) NÃO é refutação de lote — não satisfaz o gate.
-          const mine = entries.filter((e) => String(e.pr) === String(PR) && e.tipo !== JUIZ_TIPO);
-          if (mine.length === 0) {
-            const soJuiz = entries.some((e) => String(e.pr) === String(PR) && e.tipo === JUIZ_TIPO);
-            result.violations.push(soJuiz
-              ? `PR #${PR} tem entry tipo="juiz" (calibracao) mas NENHUMA refutacao de lote (anchors|prosa) — calibrar o juiz nao substitui refutar o lote (protocolo GT-G5 §2)`
-              : `nenhuma entry no ledger para PR #${PR} — lote IA sem refutacao adversarial (protocolo GT-G5)`);
-          } else {
-            // Append-only: a entry mais RECENTE (ultima do array) decide.
-            const entryViolations = validateEntry(mine[mine.length - 1]);
-            result.violations.push(...entryViolations.map((m) => `entry PR #${PR}: ${m}`));
-          }
-        }
+    if (!PR) {
+      result.violations.push('--pr nao informado — diga de qual PR e a entry a validar (ou use --juiz-report)');
+    } else if (!existsSync(LEDGER)) {
+      result.violations.push(`ledger nao encontrado: ${LEDGER}`);
+    } else {
+      const ledger = JSON.parse(readFileSync(LEDGER, 'utf8'));
+      const entries = Array.isArray(ledger.entries) ? ledger.entries : [];
+      // Entry `juiz` (calibração) NÃO é refutação de lote — fica fora da validação de lote.
+      const mine = entries.filter((e) => e && String(e.pr) === String(PR) && e.tipo !== JUIZ_TIPO);
+      result.so_juiz = mine.length === 0 && entries.some((e) => e && String(e.pr) === String(PR) && e.tipo === JUIZ_TIPO);
+      if (mine.length > 0) {
+        result.entry = true;
+        // Append-only: a entry mais RECENTE (ultima do array) decide.
+        const entryViolations = validateEntry(mine[mine.length - 1]);
+        result.violations.push(...entryViolations.map((m) => `entry PR #${PR}: ${m}`));
       }
     }
   } catch (err) {
@@ -328,20 +305,20 @@ if (isMain) {
 
   const ok = result.violations.length === 0;
   result.ok = ok;
-  result.mode = ENFORCE ? 'enforce' : 'advisory';
 
   if (JSON_OUT) {
     console.log(JSON.stringify(result, null, 2));
-  } else if (!result.lote) {
-    console.log(`✓ ledger-check: nao e PR-de-lote (${result.files_requisitos} arquivo(s) em memory/requisitos/ <= ${THRESHOLD}) — nada a exigir.`);
+  } else if (ok && !result.entry) {
+    console.log(result.so_juiz
+      ? `✓ ledger-check: PR #${PR} tem so entry tipo="juiz" (calibracao) — calibrar o juiz nao substitui refutar o lote; nenhuma refutacao a validar.`
+      : `✓ ledger-check: nenhuma entry no ledger para PR #${PR} — nada a validar (a trava de >10 arquivos foi revogada em 2026-12-03 [W]; refutar e decisao do gerente/revisor).`);
   } else if (ok) {
-    console.log(`✓ ledger-check: PR-de-lote #${PR} (${result.files_requisitos} arquivos) com entry valida no ledger — refutacao adversarial registrada.`);
+    console.log(`✓ ledger-check: PR #${PR} com entry valida no ledger — refutacao adversarial registrada.`);
   } else {
-    const tag = ENFORCE ? 'FAIL' : 'ADVISORY';
-    console.log(`${tag} ledger-check: PR-de-lote (${result.files_requisitos} arquivos em memory/requisitos/ > ${THRESHOLD}) com pendencia(s):`);
+    console.log(`FAIL ledger-check: entry do PR #${PR} com problema(s):`);
     for (const v of result.violations) console.log(`  ✗ ${v}`);
     console.log(`  → protocolo: memory/requisitos/Governance/PROTOCOLO-REFUTADOR-BACKFILL.md`);
   }
 
-  process.exit(ok || !ENFORCE ? 0 : 1);
+  process.exit(ok ? 0 : 1);
 }

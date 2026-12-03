@@ -1,0 +1,71 @@
+---
+id: pages-educacaofisica-acompanhamento-casos
+casos: Acompanhamento de educação física · /educacao-fisica/planos/{id}
+irmaos: Acompanhamento.charter.md (lei) · Acompanhamento.tsx (tela)
+tecnica: Caso de uso = narrativa do educador físico da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
+por_que: prescrição sem encaminhamento ou sem o conselho do autor fere a Res. CONFEF 542/2024; plano a distância sem prazo também; dose ajustada por IA ou sem registro da decisão tira o controle do profissional; outra profissão lendo o acompanhamento é quebra de sigilo.
+owner: wagner
+last_run: "2026-12-02"
+last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar EducacaoFisicaAcompanhamentoContratoTest."
+related_us: [US-EF-001, US-EF-002, US-EF-003]
+---
+
+# Casos de Uso & Aceite — Acompanhamento de educação física (`/educacao-fisica/planos/{id}`)
+
+> **Âncora:** ADR 0461 D4/D5, Res. CONFEF 542/2024, TRF-1 2026 (pilates também da fisio) e SPEC US-EF-001, US-EF-002 e US-EF-003. Padrão de tela PT-03 Detalhe. Os UCs não derivam do `.tsx`.
+>
+> **Status:** ✅ passa (manifesto) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou. **O veredito é da lane** (G-7).
+
+## Rastreabilidade
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-EFA-01 | só o profissional do plano abre; nutricionista da equipe, carteira do LinhaCuidado e 99 → 404, inclusive ao gravar | must | `EducacaoFisicaAcompanhamentoContratoTest` |
+| UC-EFA-02 | passagem guarda resumo de alta, restrições e o encaminhamento; sem anexo recusa; resumo pré-preenchido da fisio; arquivo só para quem acompanha | must | `EducacaoFisicaAcompanhamentoContratoTest` |
+| UC-EFA-03 | sem passagem não há prescrição; plano assinado com o CREF e o termo aceito; a distância vale 30 dias; plano novo substitui o anterior | must | `EducacaoFisicaAcompanhamentoContratoTest` |
+| UC-EFA-04 | CREFITO só prescreve pilates; sem número no conselho lê, mas recebe 403 ao gravar | must | `EducacaoFisicaAcompanhamentoContratoTest` |
+| UC-EFA-05 | motor de dose: prévia sem gravar; aprovar sobe 10%; piorou volta um nível; recusa registrada e dose mantida | must | `EducacaoFisicaAcompanhamentoContratoTest` |
+| UC-EFA-06 | a dor do app do Fisio (hoje ou ontem) é sugerida como dor de 24 h; check-in velho não | should | `EducacaoFisicaAcompanhamentoContratoTest` |
+
+---
+
+## UC-EFA-01 · Só quem prescreve o exercício abre · `must`
+- **Aceite:** Dado um plano com educador físico, fisioterapeuta e nutricionista na equipe · Quando o educador físico abre · Então vê o acompanhamento e pode prescrever. O nutricionista (mesmo com `educacaofisica.access`), quem tem a carteira do LinhaCuidado e o educador físico da 99 recebem 404, inclusive ao registrar passagem ou plano; nada é gravado.
+- **Teste:** `EducacaoFisicaAcompanhamentoContratoTest` — `UC-EFA-01`.
+- **Status: 🧪**
+
+## UC-EFA-02 · Passagem da fisio com o encaminhamento · `must`
+- **Aceite:** Dado a última avaliação assinada da fisio com diagnóstico e CREFITO 1234-F · Quando o educador físico abre · Então o resumo vem pré-preenchido com o diagnóstico e o CREFITO, lido pelo Model do Fisio. Sem o anexo · Então recusado. Com resumo, duas restrições e o PDF · Então a passagem fica com as restrições, o paciente e a empresa do plano, a data da avaliação da fisio e o hash do arquivo; o arquivo abre para quem acompanha e dá 404 para a 99.
+- **Teste:** `EducacaoFisicaAcompanhamentoContratoTest` — `UC-EFA-02`.
+- **Status: 🧪**
+
+## UC-EFA-03 · Plano assinado e termo da Res. CONFEF 542/2024 · `must`
+- **Aceite:** Dado nenhuma passagem · Quando o educador físico assina o plano · Então recusado ("sem encaminhamento guardado não há prescrição"). Com passagem · termo não aceito e Borg máximo abaixo do mínimo são recusados; o plano presencial grava CREF 012345-G/SC, a versão do termo e o hash que confere. O plano a distância assinado em 01/12/2026 vale até 31/12/2026, substitui o anterior e aparece vencido em 01/01/2027.
+- **Teste:** `EducacaoFisicaAcompanhamentoContratoTest` — `UC-EFA-03`.
+- **Status: 🧪**
+
+## UC-EFA-04 · Conselho certo para a modalidade · `must`
+- **Persona:** fisioterapeuta que dá pilates; educador físico recém-incluído, sem o número do CREF.
+- **Aceite:** Dado a fisioterapeuta com CREFITO · Quando abre · Então só o pilates é oferecido; caminhada é recusada e pilates é assinado com CREFITO. O educador físico sem número · lê com `pode_prescrever` falso e recebe 403 ao registrar passagem, plano ou ajuste.
+- **Teste:** `EducacaoFisicaAcompanhamentoContratoTest` — `UC-EFA-04`.
+- **Status: 🧪**
+
+## UC-EFA-05 · Dose por regra explícita · `must`
+- **Aceite:** Dado o plano com 20 min, nível 1, dor de base 4 e Borg alvo 3 a 5 · Quando o profissional informa dor 24 h 5 e Borg 4 · Então a prévia sugere +10% (20 → 22 min) sem gravar nada. Aprovada · a dose vai a 22 min, nível 2. Recusada com nota · fica registrada e a dose continua 22. Dor 24 h 8 (acima de 6) aprovada · volta um nível (22 → 20 min, nível 1), com a versão da regra e o CREF gravados.
+- **Teste:** `EducacaoFisicaAcompanhamentoContratoTest` — `UC-EFA-05` (e os limites da regra em `EducacaoFisicaEsquemaContratoTest`).
+- **Status: 🧪**
+
+## UC-EFA-06 · Dor do app como ponto de partida · `should`
+- **Aceite:** Dado o paciente sem check-in recente · Então nenhuma dor é sugerida. Com check-in de 25/11 (velho) · nada. Com check-in de 30/11 com dor 6, olhando em 01/12 · Então a dor 6 de 30/11 é sugerida para o profissional confirmar.
+- **Teste:** `EducacaoFisicaAcompanhamentoContratoTest` — `UC-EFA-06`.
+- **Status: 🧪**
+
+---
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Bateria de testes TC6, sentar-levantar 30 s e TUG com gráfico e aviso de reavaliação de 6 a 12 semanas; FIQR do LinhaCuidado (US-EF-004).
+- **[BACKLOG]** Turmas com grade, vagas, check-in por QR Code, lista de espera e retomada pelo WhatsApp depois de faltas; treino e check-in no app do Fisio (US-EF-005).
+
+## Trilha do tempo
+- 2026-12-01 · [CC] criado com a US-EF-001/002/003 (lote 7 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.

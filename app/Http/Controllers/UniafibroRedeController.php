@@ -28,7 +28,15 @@ class UniafibroRedeController extends Controller
     /** @return array<string, mixed> */
     public static function dados(): array
     {
-        return require resource_path('uniafibro/rede.php');
+        $d = require resource_path('uniafibro/rede.php');
+        // Biblioteca de leis do painel ([W] 2026-12-02): com leis marcadas "publicar no site", o site
+        // passa a ler de lá; enquanto vazia, continua no arquivo.
+        $leis = \Modules\Associacoes\Services\BibliotecaDeLeis::doSite();
+        if ($leis !== null) {
+            $d['leis'] = $leis;
+        }
+
+        return $d;
     }
 
     public function leis(): Response
@@ -68,7 +76,7 @@ class UniafibroRedeController extends Controller
         $d = self::dados();
         $c = $d['cidades'][$slug] ?? null;
         if ($c === null) {
-            return redirect('https://uniafibro.com.br/direitos/leis');
+            return redirect(\App\Support\Uniafibro\Layout::base().'/direitos/leis');
         }
         $a = $d['associacoes'][$c['associacao']] ?? null;
         $leis = self::leisDaCidade($slug);
@@ -176,7 +184,7 @@ class UniafibroRedeController extends Controller
         $d = self::dados();
         $a = $d['associacoes'][$slug] ?? null;
         if ($a === null) {
-            return redirect('https://uniafibro.com.br/rede');
+            return redirect(\App\Support\Uniafibro\Layout::base().'/rede');
         }
         $sigla = e($a['sigla']);
         $cidade = e($a['cidade']);
@@ -231,6 +239,8 @@ class UniafibroRedeController extends Controller
         $secao = fn (string $titulo, string $corpo) => '<section><h2>'.$titulo.'</h2>'.$corpo.'</section>';
 
         $principal = ($a['historia'] !== '' ? $secao('Quem somos', '<p class="historia">'.e($a['historia']).'</p>') : '')
+            .(($a['linha_do_tempo'] ?? []) === [] ? '' : $secao('Nossa história', self::linhaDoTempo($a['linha_do_tempo'], $slug)))
+            .(($a['fotos'] ?? []) === [] ? '' : $secao('Álbum', self::album($a['fotos'], $slug)))
             .$secao('Como participar', $participar)
             .$secao('O que oferece', $oferece)
             .$secao('Próximos encontros', $eventos === []
@@ -465,5 +475,40 @@ class UniafibroRedeController extends Controller
         $corpo = Layout::nav($ativo).$miolo.Layout::rodape();
 
         return response(Layout::documento($titulo, $descricao, $caminho, $corpo), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    /** Linha do tempo da associação: cada marco com o ano, o texto e a fonte (link ou relato). */
+    private static function linhaDoTempo(array $itens, string $slug = ''): string
+    {
+        $li = '';
+        foreach ($itens as $i) {
+            $fonte = ($i['url'] ?? '') !== ''
+                ? '<a class="fonte" href="'.e($i['url']).'" rel="noopener noreferrer">'.e($i['fonte']).'</a>'
+                : '<span class="fonte relato">'.e($i['fonte']).'</span>';
+            $foto = ($i['foto'] ?? '') !== '' && $slug !== ''
+                ? '<a class="marco-foto" href="'.self::fotoUrl($slug, $i['foto']).'"><img src="'.self::fotoUrl($slug, $i['foto']).'" alt="" loading="lazy"></a>'
+                : '';
+            $li .= '<li'.($foto !== '' ? ' class="com-foto"' : '').'><div><span class="ano">'.e($i['ano']).'</span><p>'.e($i['texto']).'</p>'.$fonte.'</div>'.$foto.'</li>';
+        }
+
+        return '<ol class="linha-tempo">'.$li.'</ol>';
+    }
+
+    /** Álbum da associação: fotos com legenda; clique abre a foto inteira (sem script). */
+    private static function album(array $fotos, string $slug): string
+    {
+        $fig = '';
+        foreach ($fotos as $f) {
+            $url = self::fotoUrl($slug, $f['arquivo']);
+            $fig .= '<figure><a href="'.$url.'"><img src="'.$url.'" alt="'.e($f['legenda']).'" loading="lazy"></a><figcaption>'.e($f['legenda']).'</figcaption></figure>';
+        }
+
+        return '<div class="album">'.$fig.'</div>';
+    }
+
+    /** Foto da associação em public/uniafibro/rede/{slug}/ — só nome de arquivo simples, nunca caminho. */
+    private static function fotoUrl(string $slug, string $arquivo): string
+    {
+        return '/uniafibro/rede/'.rawurlencode($slug).'/'.rawurlencode(basename($arquivo));
     }
 }

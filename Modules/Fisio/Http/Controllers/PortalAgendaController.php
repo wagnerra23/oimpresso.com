@@ -52,6 +52,11 @@ class PortalAgendaController extends Controller
             ];
             // SUPERADMIN: idem.
             $espera = WaitlistEntry::withoutGlobalScopes()->where('business_id', $biz)->where('patient_id', $p->id)->where('status', 'ativo')->latest('id')->first();
+            $tipos = $this->agenda->tipos($biz);
+            // E1-06 · ADR 0478: o tipo da última sessão do paciente (se ainda se marca pelo app) já vem
+            // escolhido — "Marcar → horário de 'Mais cedo' → Agendar" fica em 3 toques mesmo com vários tipos.
+            $ultima = $todos->reject(fn (Appointment $a) => $a->status === 'cancelado')->sortBy('starts_at')->last();
+            $tipoRecente = $ultima !== null && collect($tipos)->contains(fn ($t) => (int) $t['id'] === (int) $ultima->type_id) ? (int) $ultima->type_id : null;
 
             return response()->json([
                 'impedimento' => $this->agenda->impedimento($p),
@@ -61,7 +66,8 @@ class PortalAgendaController extends Controller
                 'historico' => $todos->filter(fn ($a) => ! $a->ends_at->isFuture() || in_array($a->status, ['faltou', 'realizado'], true))
                     ->sortByDesc('starts_at')->take(20)->map($linha)->values(),
                 'espera' => $espera ? ['id' => (int) $espera->id, 'preferencia' => AgendaDaSemana::preferencia($espera->preferences)] : null,
-                'tipos' => $this->agenda->tipos($biz),
+                'tipos' => $tipos,
+                'tipo_recente' => $tipoRecente,
                 'profissionais' => $profissionais->profissionais($biz)->map(fn ($x) => $x + ['acompanha' => (int) $x['id'] === (int) $p->responsible_user_id])->sortByDesc('acompanha')->values(),
             ]);
         });

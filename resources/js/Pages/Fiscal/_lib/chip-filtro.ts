@@ -30,51 +30,41 @@ import { cn } from '@/Lib/utils';
 export type ChipTone = 'danger' | 'warn';
 
 /**
- * Props de `<Button>` que reproduzem a caixa do antigo `.fx-chip`.
+ * Props de `<Button>` que reproduzem o `.fx-chip` do PROTÓTIPO (fiscal-page.css · eixo FORMA,
+ * ADR UI-0029). Medido em 2026-12-01 contra o protótipo: pílula de 28px, texto 12,5px peso 400,
+ * padding 4px 11px; ATIVO = fundo `--fis-soft`, borda roxa a 40% e texto roxo (não roxo sólido
+ * com texto branco); o TOM (danger/warn) pinta SÓ o contador, o rótulo segue neutro.
  *
- * `size="xs"` (h-6 · text-xs) + `rounded-full` dá a mesma pílula. O tom sai SEMPRE de
- * token semântico (`primary` / `destructive` / `warning`) — nunca de paleta crua do
- * Tailwind, que a regra `ds/no-raw-palette-color` proíbe nas telas.
- *
- * O tom "warn" usa `variant="outline"` + classes de token em vez de uma variante
- * própria: o `Button` do DS não tem variante `warning`, e criar uma é decisão [W].
+ * O tom vai em `data-tone` e o contador lê com `group-data-[tone=…]`, assim as telas não
+ * precisam passar o tom duas vezes.
  */
 export function chipProps(active: boolean, tone?: ChipTone) {
-  const size = 'xs' as const;
-
-  if (!active) {
-    return {
-      variant: 'outline' as const,
-      size,
-      className: cn(
-        'rounded-full font-medium',
-        tone === 'danger' ? 'text-destructive-fg border-destructive/30'
-          : tone === 'warn' ? 'text-warning-fg border-warning/30'
-            : 'text-muted-foreground',
-      ),
-    };
-  }
-
-  if (tone === 'danger') {
-    return { variant: 'destructive' as const, size, className: 'rounded-full font-medium' };
-  }
-  if (tone === 'warn') {
-    return {
-      variant: 'outline' as const,
-      size,
-      className: 'rounded-full font-medium bg-warning text-white border-warning hover:bg-warning/90',
-    };
-  }
-  return { variant: 'default' as const, size, className: 'rounded-full font-medium' };
+  return {
+    variant: 'outline' as const,
+    size: 'xs' as const,
+    'data-tone': tone,
+    className: cn(
+      'group h-7 rounded-full px-[11px] text-[12.5px] font-normal shadow-none',
+      // `dark:` repetido de propósito: a variante `outline` do Button escreve `dark:bg-input/30` e
+      // `dark:border-input`, que vencem o fundo e a borda acima no tema escuro. Medido 2026-12-02 em
+      // /fiscal/nfe: no escuro o chip ativo ficava com o MESMO fundo do inativo. O protótipo pinta o
+      // ativo com --accent-soft nos dois temas.
+      active
+        ? 'border-[color-mix(in_oklch,var(--fis)_40%,var(--border))] bg-[var(--fis-soft)] text-[var(--fis)] hover:bg-[var(--fis-soft)] hover:text-[var(--fis)] dark:border-[color-mix(in_oklch,var(--fis)_40%,var(--border))] dark:bg-[var(--fis-soft)] dark:hover:bg-[var(--fis-soft)]'
+        : 'bg-[var(--fx-surface)] text-muted-foreground hover:bg-[var(--fx-surface)] hover:text-foreground dark:bg-[var(--fx-surface)] dark:hover:bg-[var(--fx-surface)]',
+    ),
+  };
 }
 
 /**
- * Classe do contador dentro do chip — era `.fx-chip span`, que hard-codava
- * `rgba(0,0,0,.08)` / `rgba(255,255,255,.25)` no CSS.
+ * Classe do contador dentro do chip — no protótipo é `.fx-chip b`: fonte mono 10,5px negrito,
+ * sem pílula de fundo; roxo quando o chip está ativo, cor do tom quando há tom.
  */
 export function chipCount(active: boolean) {
   return cn(
-    'ml-0.5 rounded-full px-1.5 text-[10px] font-semibold',
-    active ? 'bg-white/25' : 'bg-foreground/10',
+    'ml-0.5 font-mono text-[10.5px] font-bold',
+    active
+      ? 'text-[var(--fis)]'
+      : 'text-muted-foreground group-data-[tone=danger]:text-[var(--bad)] group-data-[tone=warn]:text-[var(--warn)]',
   );
 }

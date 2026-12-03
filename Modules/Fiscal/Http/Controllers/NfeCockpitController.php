@@ -43,7 +43,7 @@ class NfeCockpitController extends Controller
         $filters = [
             'search' => (string) $request->input('search', ''),
             'status' => (string) $request->input('status', 'todas'),
-            'tab'    => (string) $request->input('tab', 'saida_nfe'),
+            'tab'    => (string) $request->input('tab', 'todos'), // 'todos' = sem filtro de modelo (protótipo: "Todos os tipos")
             'focus'  => (string) $request->input('focus', ''),
         ];
 

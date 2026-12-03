@@ -5,9 +5,9 @@ irmaos: Portal.charter.md (lei) · Portal.tsx (tela) + _components/Entrada.tsx, 
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o portal é público na internet e mostra dado de saúde. Sem PIN/lockout é força bruta; sem consentimento é LGPD; sem telemonitoramento o check-in não vale como prontuário (Res. COFFITO 619/2025); conduta calculada pelo software vira dispositivo médico (Anvisa/SaMD); XP que premia exceder o prescrito incentiva lesão.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — a US-FISIO-007b põe FisioCheckinTest, FisioJogoTest, FisioPortalSegurancaClinicaTest e FisioPortalAparelhoTest na lane Verticais (MySQL); o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074]
+related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090, US-FISIO-100]
 ---
 
 # Casos de Uso & Aceite — Fisio · Portal do paciente (`/fisio/p/{token}`)
@@ -74,6 +74,8 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074]
 | UC-FPP-67 | portões do portal; pedido de outro paciente, cancelado ou já respondido não grava | must | `FisioQuestionarioPedidoTest` |
 | UC-FPP-68 | ritmo da semana e das últimas 7 semanas: só dias cumpridos do paciente do link, nunca dor | must | `FisioPortalRitmoTest`, `tests/js/fisio-portal-premium.test.tsx` |
 | UC-FPP-69 | no dia de pausa o ritmo não vem | must | `FisioPortalRitmoTest` |
+| UC-FPP-70 | cartão de outro módulo da linha de cuidado (diário da TO) só para o paciente com aquele cuidado e o pacote ligado | must | `TerapiaOcupacionalAppPacienteContratoTest` |
+| UC-FPP-71 | agendar em 3 toques com qualquer profissional da equipe (tipo da última sessão já escolhido) | must | `FisioJornadaE1ContratoTest`, `e2e/vivafibro-e1-encantar.spec.ts` |
 
 > **Laudo biopsicossocial (US-FISIO-060, 2026-11-12):** o cartão "Seu laudo biopsicossocial" na tela Hoje e o download
 > do PDF têm o caso em `memory/requisitos/Fisio/_telas/laudo-biopsicossocial.casos.md` (UC-FBP-16, testado em
@@ -402,7 +404,14 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074]
 - **Teste:** `Modules/Fisio/Tests/Feature/FisioPortalRitmoTest.php`
 - **Status: 🧪**
 
+## UC-FPP-70 · Cartão de outro cuidado da equipe · `must`
+- **Aceite:** Dado o paciente com plano ativo e terapeuta ocupacional na equipe, e a empresa com o pacote da TO · Quando abre o portal · Então a prop `extensoes` traz o cartão `to-pacing` com o link da tela da TO (também no dia de pausa). Paciente sem TO na equipe, ou sem o pacote · Então `extensoes` vazia. O Fisio só mostra o link (contrato `CartaoDoPortal`, US-TO-004); o dado é do outro módulo.
+- **Teste:** `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalAppPacienteContratoTest.php` — `UC-TOD-01 · UC-FPP-70`.
+- **Status: 🧪**
+
 ## Trilha do tempo
+- 2026-12-02 · US-TO-004 — cartões de outros módulos da linha de cuidado no Hoje e na pausa (`_components/OutrosCuidados.tsx`, prop `extensoes`), UC-FPP-70. Demais casos sem mudança de comportamento.
+- 2026-12-01 · US-FISIO-090 (lote G) — aba Progresso (`_components/Progresso.tsx`) ganha "Documentos da clínica" (só título e data) e o PDF por `/fisio/p/{token}/documentos-clinica/{id}/pdf`, com os mesmos portões do laudo (PIN + teleatendimento). Contrato em `memory/requisitos/Fisio/_telas/documentos-da-clinica.casos.md` (UC-FDC-10). UCs do portal revalidados: nenhum muda.
 - 2026-12-01 · Onda 2, lote F (US-FISIO-074) — portal no padrão premium do protótipo: Hoje (selo do nível, semana, próximo exercício em destaque), Progresso (dias cumpridos por semana), Jornada (cabeçalho do nível, missões, trilha, medalhas), Consultas, Check-in e Crise; prop `ritmo` (`JogoService::ritmo`), UC-FPP-68..69. Barra inferior, `?tela=` e os `data-contract` preservados; o questionário (lote B) não mudou. Demais casos revalidados sem mudança de comportamento.
 - 2026-12-01 · Onda 1, lote B (US-FISIO-011) — questionário pedido pela clínica: convite no Hoje e tela de uma frase por vez (`_components/Questionario.tsx`, rota `fisio.portal.questionarios.store`), UC-FPP-65..67. Demais casos revalidados sem mudança.- 2026-11-30 · US-FISIO-070 — tela no padrão de navegação do Fisio (cabeçalho com as abas do módulo ou da ficha, ADR 0418). Casos revalidados: nenhum UC muda de comportamento.
 - 2026-11-29 · US-NP-010 — "Baixar em PDF" ao lado do JSON no cartão "Seu histórico" (UC-FPP-64); `Condition` e `DocumentReference` no pacote.
@@ -418,3 +427,10 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074]
 - 2026-10-19 · US-FISIO-007b — check-in grava o dia, telemonitoramento/adendo, sinal de alerta notifica, modo pausa só com a instrução do profissional; tela desenhada (Entrada, Hoje, Check-in, Crise) a partir do canvas Prescreve Pro; "lembrar este aparelho" (`fisio_portal_devices`). UC-FPP-22..25 entram com `FisioPortalAparelhoTest`.
 - 2026-10-18 · US-FISIO-007a — a tela nasce mínima (`Portal.tsx` + `Portal.charter.md`): link, PIN, consentimentos e lista do dia; check-in, jogo e modo pausa ficam com a US-FISIO-007b/008. UC-FPP-21 (consentimentos opcionais) entra com teste.
 - 2026-10-17 · suíte TDD da F1 — casos nascem antes da tela e do código; consentimentos, telemonitoramento, jogo, sinais de alerta e modo pausa entram pela atualização de escopo do mesmo dia.
+
+## UC-FPP-71 · Agendar em 3 toques · `must`
+
+- **Dado** o app aberto em "Minhas consultas", com um tipo de sessão só ou com sessão anterior (o tipo da última sessão já vem escolhido, mesmo com vários tipos),
+- **Quando** o paciente toca "Agendar nova", escolhe um dos próximos horários de "Mais cedo" (de qualquer profissional da equipe, quem acompanha primeiro) e toca "Agendar",
+- **Então** a sessão é marcada em 3 toques (o e2e conta os toques); sem sessão anterior e com vários tipos, escolher o tipo é um 4º toque; o caminho "com quem e quando" continua igual.
+- **Status:** 🧪

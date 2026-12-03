@@ -35,10 +35,11 @@ Saber, projeto a projeto, o que já entrou — dinheiro, bens, serviços e horas
 - Retirar com motivo em vez de apagar — UC-CAPTA-05.
 - Projeto, fonte e doador só da empresa da sessão — UC-CAPTA-03.
 - Ver exige `captacao.access`; lançar e retirar exigem `captacao.editar` — UC-CAPTA-04.
+- Com `captacao.titulo_no_financeiro` ligado (ligado por [W] em 2026-12-02), aporte em dinheiro vira título a receber pela porta do Financeiro — UC-CAPTA-07, UC-CAPTA-08 (US-CAPT-005).
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Virar título ou entrada de caixa no Financeiro — US-CAPT-005, atrás de flag (D7).
+- ❌ Escrever ou ler tabela do Financeiro: o título nasce só pela porta `CriaTituloAReceber` (D7).
 - ❌ Recibo de doação dedutível (ADR 0452, fora da decisão).
 - ❌ Cadastro do voluntário como pessoa (D8): o aporte guarda só horas e descrição.
 - ❌ Apagar aporte.

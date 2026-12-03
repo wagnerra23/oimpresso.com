@@ -122,7 +122,7 @@ function UsuariosIndex({ usuarios: usuariosProp, pode, abrir }: Props) {
     setMudandoSituacao(false);
     if (!r.dados?.success) { setAviso(r.dados?.msg || 'Não foi possível mudar a situação.'); return; }
     setDetalhe((d) => (d && d.id === u.id ? { ...d, ativo: !u.ativo } : d));
-    setAviso(u.ativo ? `${u.nome} foi desativado.` : `${u.nome} foi ativado.`);
+    setAviso(u.ativo ? `Usuário desativado: ${u.nome}.` : `Usuário ativado: ${u.nome}.`);
     router.reload({ only: ['usuarios'] });
   };
 

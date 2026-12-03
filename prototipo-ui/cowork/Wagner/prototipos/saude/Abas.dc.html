@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Componente: abas de navegação</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ab-tab:hover{color:var(--text)}
+</style>
+</helmet>
+<nav class="cockpit" aria-label="{{ rotulo }}" style="box-sizing: border-box; width: 100%; min-height: 37px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--border); background: transparent; font-family: var(--font-sans)">
+  <sc-for list="{{ itens }}" as="t" hint-placeholder-count="5">
+    <sc-if value="{{ t.link }}" hint-placeholder-val="{{ true }}">
+      <a href="{{ t.href }}" class="ab-tab" aria-current="{{ t.atual }}" style="{{ t.estilo }}">
+        <span>{{ t.label }}</span>
+        <sc-if value="{{ t.temCount }}" hint-placeholder-val="{{ false }}">
+          <span style="{{ t.badge }}">{{ t.count }}</span>
+        </sc-if>
+      </a>
+    </sc-if>
+    <sc-if value="{{ t.semLink }}" hint-placeholder-val="{{ false }}">
+      <span title="Tela ainda não desenhada" style="{{ t.estilo }} opacity: 0.55; cursor: default">
+        <span>{{ t.label }}</span>
+        <sc-if value="{{ t.temCount }}" hint-placeholder-val="{{ false }}">
+          <span style="{{ t.badge }}">{{ t.count }}</span>
+        </sc-if>
+      </span>
+    </sc-if>
+  </sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tabs":{"editor":null},"active":{"editor":"text","default":"painel"},"rotulo":{"editor":"text","default":"Seções"},"$preview":{"width":1184,"height":37}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tabs = this.props.tabs ?? [
+      { key: 'painel', label: 'Painel', href: 'AssocFicha.dc.html' },
+      { key: 'associadas', label: 'Associadas', count: 92, href: 'AssocAssociadas.dc.html' },
+      { key: 'mensalidades', label: 'Mensalidades', count: 9, href: 'AssocMensalidades.dc.html' },
+    ];
+    const active = this.props.active ?? 'painel';
+    const base = 'display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; margin-bottom: -1px; font-size: 13.5px; text-decoration: none; white-space: nowrap; border-bottom: 2px solid ';
+    return {
+      rotulo: this.props.rotulo ?? 'Seções',
+      itens: tabs.map((t) => {
+        const on = t.key === active;
+        const temCount = t.count !== undefined && t.count !== null && t.count !== '';
+        return {
+          label: t.label,
+          href: t.href || '#',
+          link: !!t.href || on,
+          semLink: !t.href && !on,
+          atual: on ? 'page' : 'false',
+          temCount,
+          count: temCount ? String(t.count) : '',
+          estilo: base + (on ? 'var(--accent); color: var(--text); font-weight: 600;' : 'transparent; color: var(--text-dim);'),
+          badge: 'font-family: var(--font-mono); font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 999px; ' + (on ? 'background: var(--accent-soft); color: var(--accent);' : 'background: var(--bg-2); color: var(--text-mute);'),
+        };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

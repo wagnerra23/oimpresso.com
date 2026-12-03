@@ -79,6 +79,123 @@ Com a coluna deslocada, o `--compare` pareia `col1` da prod (Cliente) com `col1`
 - **Altura da linha:** 55,56px, sem mudança.
 - **O que segue divergindo** (10 `DIVERGE (bug)`, fora da decisão desta thread): Tipo, Documento e Cidade em mono no protótipo; pílulas/dot de Frescor e Tags; alinhamento das colunas ★ e ⋮ (center no protótipo). Candidatos a uma próxima thread.
 
+## Medição 2026-12-01 — lista no tema claro (prod × protótipo)
+
+Pedido de [M] (triagem de 11 itens). Mesma função de medição (`getComputedStyle` por papel) nos dois lados, 2560px,
+tema claro: produção `https://oimpresso.com/cliente` (sessão logada, só leitura) × protótipo `clientes-page.jsx`
+(rota `clientes` do `oimpresso.com.html`). Os itens "fundo das linhas mais escuro" e "fundo atrás da gaveta" eram
+o protótipo no tema **escuro** (padrão dele) contra a produção no **claro**: no claro, linhas transparentes nos dois.
+
+| Item | Produção (antes) | Protótipo | Corrigido para |
+|---|---|---|---|
+| Cantos da tabela | 0px | 8px | `rounded-lg` (8px) |
+| Filtro inativo | borda transparente, 26px | borda `--border`, 29px, texto `--text-dim` | borda e texto do protótipo, `py-[5px] leading-[1.4]` |
+| Busca | fundo branco, 30px, cantos 5px | fundo `--bg-2`, 39px, cantos 6px | igual ao protótipo (style inline, vence `.cw-input`) |
+| Nome do cliente | 14px/500 | 13px/600 | 13px/600 |
+| Cabeçalho da tabela | 11px · 0,55px | 10,5px · 0,63px | 10,5px · 0,06em |
+| Folga das células | 16px | 12px | 12px |
+| Cartão de KPI | cantos 6px, sem sombra, padding 12px | cantos 10px, sombra leve, 12/13px | igual ao protótipo |
+| Fontes do KPI | rótulo e número iguais; apoio 10px | apoio 10,5px | sem mudança (diferença de 0,5px fica registrada) |
+| Largura mínima da tabela | 1.385px (coluna Cliente 458px: fantasia sem quebra) | 1.160px | bloco do nome até 296px + folga 12px |
+
+**Ações a 1280px:** o sidebar vai para 56px em ≤1280 (`AppShellV2.charter.md`), sobrando ~1.160px; com 1.385px a
+coluna de ações ficava fora da tela. Estimado com a janela em 2560px (o Chrome não aceitou reduzir): **conferir no
+deploy a 1280px**. Não medido nesta rodada: a gaveta (fundo, topo, abas — ver G-01, G-03, G-04) e a produção no escuro.
+
+**Re-medição pós-deploy do #11745 (2026-12-01, produção, tema claro):** filtro (borda `--border`, 28,8px), busca
+(`--bg-2`, 39px, cantos 6px), KPI (cantos 10px + sombra), nome 13px/600, cabeçalho 10,5px/0,63px e células 12px
+iguais ao protótipo. Dois desvios corrigidos no PR seguinte: cantos da tabela saíram 12px (`rounded-lg` vale 12px
+nesta base → `rounded-[8px]`) e a largura mínima ficou 1.178px (coluna Cliente 320px) → bloco do nome até 260px.
+
+**Re-medição pós-deploy do #11748 (2026-12-02, produção):** cantos da tabela 8px. Com a caixa da tabela em 1.161px
+(o que sobra a 1280px com o sidebar em 56px), a tabela ocupa 1.159px, sem rolagem lateral, e o botão de ações fica
+dentro da caixa (borda direita do botão em 1.436px, da caixa em 1.445px). Simulado pela largura da caixa: a janela
+do Chrome não aceitou ser reduzida.
+
+## Medição 2026-12-02 — gaveta de 760px no tema claro (prod × protótipo)
+
+Mesma função de medição nos dois lados, 1440px (protótipo) × 2560px (produção), gaveta aberta no 1º contato da lista.
+Corrige o registro de 2026-12-01: o "fundo atrás da gaveta" **não** era só tema — o véu difere de verdade.
+
+| Item | Produção (antes) | Protótipo | Corrigido para |
+|---|---|---|---|
+| Véu atrás da gaveta | preto a 50% | preto a 18% (`.os-drawer-back`) | 18% |
+| Sombra do painel | nenhuma | `0 18px 50px -18px` + `0 4px 14px -6px` (roxo escuro) | igual ao protótipo |
+| Fundo do painel | `--bg` 0,985 | `--bg` 0,985 | igual (sem mudança) |
+| Nome no topo | 18px/600 | 15px/600 (`.cd-head-n`) | 15px/600 |
+| Abas | 14px/500, 42px, ativa em roxo | 12px/500, 30px, ativa 12px/600 escura com sublinhado roxo, inativa `--text-dim` | igual ao protótipo |
+
+Fica para depois (conteúdo, não forma): linha do documento/cidade e selos no topo (G-01) e os botões de topo (G-02).
+
+**Re-medição pós-deploy do #11769 (2026-12-02, produção):** véu 18%, sombra do `.cd-drawer`, nome 15px/600, abas 12px com
+30px (ativa 600 escura, inativa `--text-dim`) — iguais ao protótipo.
+
+**G-01/G-02 (2026-12-02, PR seguinte):** topo refeito no desenho do `.cd-head`/`.cd-chipsrow`. O chip **Risco** do protótipo
+ficou de fora: em produção o risco mora dentro da aba IA, e um botão próprio depende da decisão B-06 ([W]).
+
+**Re-medição pós-deploy do #11778 (2026-12-02, produção):** linha 1 nome 15px + selo do cadastro; linha 2 PJ ·
+cadastrado há; Imprimir e Jana à direita; faixa de atalhos com fundo `--bg-2` e a dica 1–6. Achado: o `SheetContent`
+põe `gap-4` (16px) entre cabeçalho, atalhos, abas e conteúdo (G-04) — no protótipo os blocos são colados, só com a
+linha. Corrigido no PR seguinte (`gap-0`) e as abas passam a margem de 18px do topo.
+
+## Medição 2026-12-02 — lista e gaveta no tema escuro (prod × protótipo)
+
+Mesma função de `getComputedStyle` por papel nos dois lados. Protótipo: `oimpresso.com.html`, rota `clientes`,
+tema escuro pelo `__setTweak('theme','dark')`. Produção: `https://oimpresso.com/cliente`, conta no tema claro e o
+escuro **forçado só na aba** (classe `dark` + `data-theme="dark"` no `<html>` e no `.cockpit`), sem salvar
+preferência — decisão de [M]. Gaveta aberta no 1º contato da lista. Canário: o roxo do botão principal
+(0,55 × 0,70, B-03) apareceu nos dois lados como diferença conhecida.
+
+Achado de raiz: os textos usavam `text-foreground`/`text-muted-foreground` (L 0,965 e 0,74, matiz 240), que no
+escuro **não são** os tokens do protótipo (`--text` 0,94 e `--text-mute` 0,67, matiz 90). No claro os dois
+coincidem, por isso as medições anteriores não pegaram.
+
+| Item | Produção (antes) | Protótipo | Veredito |
+|---|---|---|---|
+| Fundo da página, faixa de abas, busca, filtro inativo | `--bg` · `--bg-2` · `--border` | iguais | igual |
+| Título `h1` | 0,965 0,004 240 | `--text` 0,94 | corrigido (`--text`) |
+| Subtítulo | 0,74 0,008 240 | `--text-mute` 0,67 | corrigido |
+| Aba ativa da página | fundo roxo `--accent-soft` 50% | sem fundo, só sublinhado | corrigido (`activeFill={false}`) |
+| Aba inativa da página | peso 400, cor 0,74 | peso 500, `--text-dim` 0,72 | peso corrigido (`density="compact"`). Cor: em 2026-12-02 ficou 0,74 × 0,72 (o `tone="prototype"` trocaria o contador para `--border-2`); **corrigida em 2026-12-03 no componente ([#11886](https://github.com/wagnerra23/oimpresso.com/pull/11886))** — ver "Medição 2026-12-03" |
+| Cartão de KPI (fundo, borda, cantos, sombra) | `--surface` · 10px | iguais | igual |
+| Quadrado do ícone do KPI | cores iguais, cantos 6px | cantos 9px | corrigido |
+| Rótulo / número / apoio do KPI | 0,74 / 0,965 / 0,74 | `--text-mute` / `--text` / `--text-mute` | corrigido |
+| Caixa da tabela | `--bg` 0,26 | `--surface` 0,30 | corrigido (vale também no claro: branco) |
+| Cabeçalho da tabela | fundo `muted/50`, texto 0,74 | fundo `--bg`, texto `--text-mute` | corrigido |
+| Linha da tabela | borda `--border` | borda `--border` a 70% | corrigido |
+| Botão "Novo cliente" | 0,55 0,15 295 | 0,70 0,15 295 | fora de escopo: B-03, decisão [W] |
+| Véu atrás da gaveta | preto a 18% | 18% no claro, **45% no escuro** | corrigido (`dark:bg-black/[0.45]`) |
+| Fundo da gaveta | `--cw-bg-2` 0,19 | `--bg` 0,26 | corrigido (em `style`, o `.cw-sheet` vence utilitário) |
+| Linha do topo da gaveta | 0,31 | `--border` 0,34 | corrigido |
+| Nome no topo e aba ativa da gaveta | 0,965 | `--text` 0,94 | corrigido |
+| Faixa de atalhos | `--bg-2` | `--bg-2` | igual |
+| Chips da faixa | fundo `--bg` 0,26, contador 0,235 | fundo `--surface`, contador `--border` 55% | corrigido |
+| Imprimir ficha / Cancelar | fundo `--surface`, texto `--text`, 12,5px/500 | transparente, `--text-dim`, 12px/400, cantos 8px | corrigido |
+| Falar com a Jana / Salvar | 12,5px, cantos 5px | 12px, cantos 8px | corrigido |
+| Rodapé da gaveta | sem fundo, folga 24px | `--bg-2`, folga 18px | corrigido |
+| Conteúdo das abas (rótulos, campos) | — | — | fora de escopo: outra sessão cuida de `_drawer/*Tab.tsx` |
+
+Chip **Risco** segue fora (B-06). Conferência em produção depois do deploy: registrar abaixo.
+
+**Re-medição pós-deploy do #11802 (2026-12-02, produção, escuro forçado só na aba, mesma função):**
+
+- **Lista:**
+  - **Textos:** título e número do KPI em `--text` (0,94); subtítulo, rótulo do KPI e cabeçalho da tabela em `--text-mute` (0,67).
+  - **Aba ativa:** sem fundo.
+  - **Aba inativa:** peso 500.
+  - **Tabela:** caixa em `--surface` (0,30), cabeçalho em `--bg` (0,26), linha em `--border` a 70%.
+  - **Ícone do KPI:** cantos de 9px.
+- **Gaveta:**
+  - **Véu e painel:** véu 45%, painel em `--bg` (0,26).
+  - **Topo:** linha do topo em `--border` (0,34); nome e aba ativa em `--text`.
+  - **Faixa de atalhos:** chips em `--surface`, contador em `--border` a 55%.
+  - **Rodapé:** `--bg-2`, com folga de 18px.
+  - **Botões:** Imprimir e Cancelar transparentes, em `--text-dim`, 12px/400, cantos de 8px; Jana e Salvar em 12px, cantos de 8px.
+
+Resultado: **todos iguais ao protótipo**. Segue diferente só o que já estava declarado fora de escopo (cor da aba inativa 0,74 × 0,72, botão "Novo cliente" B-03, chip Risco B-06).
+
+No claro, sem regressão: véu a 18%, painel em `--bg` (0,985) depois da transição de 0,5s, caixa da tabela branca como no protótipo, título 0,22.
+
 ## Medição 2026-11-25 — todas as pendências de Contatos (prod × protótipo), lista de execução
 
 > Escrita para o Claude que vai resolver: cada item diz onde está, o que a produção faz hoje, o que deve
@@ -333,6 +450,34 @@ Com a coluna deslocada, o `--compare` pareia `col1` da prod (Cliente) com `col1`
   km na entrada, última OS) e a nota "Somente leitura — o cadastro do veículo vive na Oficina…". Prod: "Placas do
   cliente (0 veículos)" (o contato medido não tinha veículo: conferir com um que tenha).
 
+#### Vereditos G-06 a G-22 — conteúdo das abas da gaveta (2026-12-03, re-medido em produção)
+
+Medido com a mesma função de `getComputedStyle` no protótipo (`cliente-drawer760.jsx` e `clientes-page.jsx`, tema
+claro) e em `https://oimpresso.com/cliente` depois do deploy, gaveta aberta no 1º contato da lista, só leitura.
+
+| Item | Veredito | Onde | Medido em produção |
+|---|---|---|---|
+| G-06 Seletor PF/PJ | **feito** | #11803 | "Pessoa jurídica \| Pessoa física", largura toda, 36px (protótipo 36px) |
+| G-07 Rótulos (todas as abas cadastrais) | **feito** | #11803 #11805 #11806 #11808 #11809 | campo 10.5px/400 caixa alta `.06em` (= protótipo); formulário de endereço 9.5px/600 `.04em` (= protótipo); dica embaixo do campo |
+| G-08 Identificação PF | **feito, exceto "Buscar" no CPF** | #11803 | Como é conhecido · Contato principal · Cargo também na PF. O "Buscar" do CPF no protótipo só valida o dígito, o que o campo já faz ao sair dele: não foi copiado |
+| G-09 Inscrição municipal | **feito** | #11803 | campo presente na PJ; grava em `contacts.inscricao_municipal` (UC-CIDX-30, Pest) |
+| G-10 WhatsApp | **pendente — decisão [W]** | — | não há coluna própria; separar do celular é decisão de produto |
+| G-11 Contato: ordem e canal | **feito** | #11805 | Telefone principal · alternativo · Telefone 3 · Canal preferido (lista) · E-mail · comercial · NF-e · Site |
+| G-12 Endereço | **feito** | #11644 + #11809 | cartão Principal (#11644); formulário CEP · Logradouro + Número · Complemento + Bairro · Cidade + UF |
+| G-13 Tabela de preço em lista | **já estava feito** | — | já era lista antes desta rodada |
+| G-14 Classificação: ordem | **já estava feito** | #11644 | Papéis · Segmento · Status · Tags · VIP · Bloqueio |
+| G-15 Segmento e Status em lista | **feito** | #11806 (Status: #11644) | `#cl-segmento` é combobox; os 6 botões saíram |
+| G-16 Operações: sub-abas | **feito** | #11811 | barra horizontal, 8 sub-abas sem ícone, ativa 12px/600, 30px, 14px de lado, sublinhado 2px roxo (= protótipo) |
+| G-17 Extrato | **pendente — decisão [W]** | — | resumo com 4 números + "Abrir extrato completo" troca o formulário atual por outra tela: muda comportamento |
+| G-18 Vendas | **pendente — decisão [W]** | — | trocar os filtros pela tabela simples muda comportamento; conferir com contato que tenha venda |
+| G-19 Documentos | **pendente — decisão [W]** | — | área de arrastar arquivos + anotações no lugar das abas Notas/Anexos muda comportamento |
+| G-20 Pessoas | **pendente — decisão [W]** | — | depende do A-02 |
+| G-21 IA | **pendente — decisão [W] (B-06)** | — | 3 cartões no protótipo × 4 com endpoints vivos |
+| G-22 Risco | **pendente — decisão [W] (B-06)** | — | botão próprio no protótipo; em produção o score mora dentro da IA |
+
+Comercial (#11808): a ordem do protótipo vale para os campos que os dois lados têm; os três campos só da produção
+(tabela própria, desconto no boleto, sinal mínimo — D-02) ficam entre os dois grupos. Nenhum cálculo de valor mudou.
+
 ### D · Protótipo atrasado (a produção está à frente; quem anda é o protótipo)
 
 - **D-01 —** Filtro Status › "Excluídos", selo "Excluído em" e "Restaurar" (#10945).
@@ -377,3 +522,22 @@ Tema claro · 1280px (Larissa) e celular · ⌘K · página "Novo cliente" (rota
 paginação da prod em detalhe · KPI clicado (estado ativo, ver A-10) · gaveta de Fornecedor e Funcionário (o protótipo
 não abre gaveta nessas abas) · seletor PF→PJ na prod (trocar grava) · chips de filtro ativo e "Limpar" · menu ⋮ e
 "Excluir" num contato com OS.
+
+## Medição 2026-12-03 — cor da aba inativa da página, pós-deploy do #11886
+
+O `PageHeaderTabs` passou a usar `var(--text-dim)` na aba sem seleção para todas as telas (as âncoras
+medidas pedem isso: `TabBar` do DS, `.cli-moduletopnav-tab`, `.gov-tab`, `.fin-subnav-tab`). O
+contador da aba inativa segue com fundo `--bg-2` (DS); `tone="prototype"` não foi ligado.
+
+Produção, deploy do merge `b7f486f5d6`, `getComputedStyle` em todas as abas inativas da barra
+"Visão da página", tema trocado em `.cockpit[data-theme]`, transição de cor desligada na aba e duas
+leituras com 700ms entre elas (a primeira tentativa sem isso leu um valor de meio de transição):
+
+| Tela | Abas inativas | Claro | Escuro |
+|---|---|---|---|
+| `/cliente` | 5 | oklch(0.5 0.01 80) | oklch(0.72 0.005 90) |
+| `/financeiro/unificado` | 7 | oklch(0.5 0.01 80) | oklch(0.72 0.005 90) |
+
+Controle: no mesmo tema, `text-muted-foreground` resolve para oklch(0.55 0.012 90) no claro e
+oklch(0.74 0.008 240) no escuro — a sonda distingue as duas cores. Resultado: **igual ao protótipo**
+(`--text-dim`). Pendência C-04 (cor) fechada.

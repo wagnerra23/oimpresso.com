@@ -766,7 +766,7 @@ export default function Config({
                   </small>
                 )}
                 <div>
-                  <Button type="submit" size="sm" disabled={contadorForm.processing}>
+                  <Button type="submit" variant="cowork-primary" disabled={contadorForm.processing}>
                     {contador ? 'Salvar contador' : 'Cadastrar contador'}
                   </Button>
                 </div>
@@ -814,7 +814,7 @@ export default function Config({
                   ))}
                   {envioDocumentos.temConfig ? (
                     <div>
-                      <Button type="submit" size="sm" disabled={envioForm.processing || !envioForm.isDirty}>
+                      <Button type="submit" variant="cowork-primary" disabled={envioForm.processing || !envioForm.isDirty}>
                         Salvar envio
                       </Button>
                     </div>

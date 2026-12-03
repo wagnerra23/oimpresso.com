@@ -5,7 +5,7 @@ owner: wagner
 status: draft
 last_validated: "2026-11-24"
 parent_module: Sells
-related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3.html
+related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 runbook: memory/requisitos/Sells/RUNBOOK-sell-return-create.md
 alcance:
   rota: /sell-return/create
@@ -19,8 +19,9 @@ related_us: [US-SELL-066]
 
 # Charter — Nova devolução · origem (`/sell-return/create`)
 
-> Etapa 1 do protótipo Devolução V3 ("Origem da devolução", modo venda). O registro da
-> devolução segue em `SellReturn/Add` ([Add.charter.md](Add.charter.md)).
+> Etapa 1 do protótipo Devolução V3.2 ("Origem da devolução", modo venda). O registro da
+> devolução segue no registro das ocorrências, `SellReturn/Ocorrencias/Registrar`
+> ([Registrar.charter.md](Ocorrencias/Registrar.charter.md)), desde o passo 4 da ADR 0465.
 
 **Permissão:** `access_sell_return · access_own_sell_return` · **Casos:** [Create.casos.md](Create.casos.md)
 
@@ -33,8 +34,8 @@ Escolher a venda finalizada que está voltando, sem sair da área de devoluçõe
 - G1 Lista as vendas finalizadas da empresa, nos locais permitidos ao usuário, a mais recente primeiro.
 - G2 Filtra por nota: Todas · Com NF-e · Sem nota.
 - G3 Busca por cliente, número da venda ou número da nota.
-- G4 "Usar esta venda" abre o registro `/sell-return/add/{venda}` por visita Inertia; venda que já
-  tem devolução mostra "Abrir devolução".
+- G4 "Usar esta venda" abre o registro das ocorrências `/vendas/devolucoes/venda/{venda}` por visita
+  Inertia; venda que já tem devolução também pode ser escolhida (ADR 0465, onda 1 passo 4).
 - G5 Um clique na linha escolhe a venda e soma o valor dela no totalizador "Fechamento fiscal"; dá
   para escolher várias vendas do MESMO cliente (pedido [W] 2026-11-24). Cada venda vira uma
   devolução própria: o registro abre uma de cada vez, pela `?fila=`. O total mostrado é a soma das

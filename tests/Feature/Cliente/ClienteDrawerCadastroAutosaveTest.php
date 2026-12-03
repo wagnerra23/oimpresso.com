@@ -95,6 +95,35 @@ test('PATCH /cliente/{id}/identificacao -- payload valido retorna 200 + persiste
     ]);
 });
 
+// UC-CIDX-30 (Index.casos.md) — Inscrição municipal da PJ, campo que o protótipo tem e o drawer não gravava.
+test('UC-CIDX-30 · PATCH /cliente/{id}/identificacao -- inscricao_municipal persiste e volta na response', function () {
+    if (! Schema::hasColumn('contacts', 'inscricao_municipal')) {
+        $this->markTestSkipped('Migration 2026_05_21_140000 (canon BR) ainda nao rodou neste ambiente.');
+    }
+
+    $this->patchJson("/cliente/{$this->contactId}/identificacao", ['inscricao_municipal' => '4321-0'])
+        ->assertStatus(200)
+        ->assertJsonPath('contact.inscricao_municipal', '4321-0');
+
+    $this->assertDatabaseHas('contacts', [
+        'id' => $this->contactId,
+        'business_id' => $this->business->id,
+        'inscricao_municipal' => '4321-0',
+    ]);
+});
+
+test('UC-CIDX-30 · PATCH inscricao_municipal acima de 30 caracteres retorna 422 e nao grava', function () {
+    if (! Schema::hasColumn('contacts', 'inscricao_municipal')) {
+        $this->markTestSkipped('Migration 2026_05_21_140000 (canon BR) ainda nao rodou neste ambiente.');
+    }
+
+    $this->patchJson("/cliente/{$this->contactId}/identificacao", ['inscricao_municipal' => str_repeat('9', 31)])
+        ->assertStatus(422)
+        ->assertJsonStructure(['errors' => ['inscricao_municipal']]);
+
+    expect(DB::table('contacts')->where('id', $this->contactId)->value('inscricao_municipal'))->toBeNull();
+});
+
 test('PATCH /cliente/{id}/identificacao -- tax_number mod 11 invalido retorna 422', function () {
     $response = $this->patchJson("/cliente/{$this->contactId}/identificacao", [
         'tax_number' => '111.111.111-11', // sequencia trivial CPF -- rejeita # pii-allowlist

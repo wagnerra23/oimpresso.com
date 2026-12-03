@@ -5,8 +5,23 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-24"
+last_run: "2026-12-03"
 ---
+
+> **Revalidação `last_run` 2026-12-03 — saiu o botão "Emitir" do topo:** NF-e e NFC-e são emitidas só
+> pelas vendas (decisão do dono, a mesma da NFS-e). O botão estava desabilitado e nenhum UC o cita;
+> "Inutilizar faixa" e os demais UC seguem os mesmos.
+
+> **Revalidação `last_run` 2026-12-02 — caixa "Todos os tipos" com a largura do conteúdo (#11768):** só
+> a classe `fx-select` entrou no `SelectTrigger`; nenhum UC cita largura ou classe da caixa de tipo, e o
+> UC-FNFE-66 (filtro por tipo) segue o mesmo, porque o valor e as opções não mudaram.
+
+> **Revalidação `last_run` 2026-12-02 — o que foi conferido (linha clicada e lupa da busca, #11770):**
+> o cursor J/K segue marcado por `.fx-row-focus` (agora contorno único no `<tr>`, sem fundo), a nota
+> aberta ganha `.sel` (fundo `--fis-soft`) e o ícone da busca virou a lupa `Search`. O UC-FNFE-10 lê a
+> classe `.fx-row-focus`, não a cor, e continua verde na lane "Fiscal · teclado na lista de notas";
+> nenhum outro UC cita contorno, fundo de linha ou ícone da busca. As 4 lanes vitest do Fiscal ficaram
+> verdes neste PR.
 
 # Casos de Uso & Aceite — Notas NF-e / NFC-e
 
@@ -746,8 +761,9 @@ Status: 🧪
 ## UC-FNFE-66 · A lista deferida filtra por aba, situação e busca · `must` `[T0]`
 
 **Dado** NF-e e NFC-e da empresa, uma delas rejeitada com motivo, e uma NF-e da vizinha **Quando** a lista
-deferida é montada **Então** a aba NF-e traz só modelo 55, da mais nova para a mais antiga, e a aba NFC-e
-só o 65; os chips "rejeitadas" e "autorizadas" separam as situações; a busca acha pelo número e pelo motivo
+deferida é montada **Então** o tipo NF-e traz só modelo 55, da mais nova para a mais antiga, o tipo NFC-e
+só o 65, e "Todos os tipos" (o padrão desde 2026-12-01, quando a fileira de abas virou a caixa de tipo do
+protótipo) traz os dois juntos; os chips "rejeitadas" e "autorizadas" separam as situações; a busca acha pelo número e pelo motivo
 da rejeição; a nota da vizinha nunca aparece; e a página tem 50 linhas. Âncora: CU-FISC-01 · CU-FISC-12.
 Teste: `NfeCockpitMultiTenantTest`.
 
@@ -755,10 +771,10 @@ Status: 🧪
 
 ---
 
-## A NF-e de devolução sai da devolução de venda registrada (onda 1 do protótipo Devolução V3)
+## A NF-e de devolução sai da devolução de venda registrada (onda 1 do protótipo Devolução V3.2)
 
 > **Âncora:** [RUNBOOK-sell-return-add §6.2](../../../../memory/requisitos/Sells/RUNBOOK-sell-return-add.md)
-> onda 1 (protótipo `prototipo-ui/cowork/Wagner/devolucao-v3.html`) · R-NFE-026/027 do SPEC do NfeBrasil
+> onda 1 (protótipo `prototipo-ui/cowork/Wagner/devolucao-v3-2.html`) · R-NFE-026/027 do SPEC do NfeBrasil
 > (a base e as alíquotas vêm da nota de origem) · CU-DEV-03 de `memory/requisitos/Sells/CASOS-USO-DEVOLUCAO.md`
 > (a segunda devolução substitui a primeira — por isso a NF-e é ação própria e declara só o saldo).
 > Rota `POST /fiscal/acoes/venda-devolucao/{sellReturn}/nfe`, atrás de `nfebrasil.devolucao_pela_venda`

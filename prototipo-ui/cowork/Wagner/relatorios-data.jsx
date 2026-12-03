@@ -67,15 +67,17 @@ const rng = (seed) => { let a = 0; for (const ch of String(seed)) a = (a * 31 + 
 
 // ─────────── Colunas ───────────
 // opt: coluna OPCIONAL (colvis) — no vivo é o custom field / coluna condicional do módulo.
+// mono: IBM Plex Mono 12px no DataGrid do DS — números, SKU e códigos (MANUAL-IDENTIDADE §tipografia).
+//       Texto e data ficam em Plex Sans, como nas 17 telas de relatório já em produção.
 const t = (k, l, o) => ({ k, l, t: "t", opt: o });
-const kk = (k, l, o) => ({ k, l, t: "k", opt: o });
+const kk = (k, l, o) => ({ k, l, t: "k", mono: 1, opt: o });
 const d = (k, l, o) => ({ k, l, t: "d", opt: o });
-const m = (k, l, b, o) => ({ k, l, t: "m", b: b || 2400, opt: o });
-const q = (k, l, b, o) => ({ k, l, t: "q", b: b || 90, opt: o });
+const m = (k, l, b, o) => ({ k, l, t: "m", mono: 1, b: b || 2400, opt: o });
+const q = (k, l, b, o) => ({ k, l, t: "q", mono: 1, b: b || 90, opt: o });
 // mu/qu = unitário ou dimensional — entra na tabela, fica fora do rodapé de total
-const mu = (k, l, b) => ({ k, l, t: "m", b: b || 2400, noTotal: 1 });
-const qu = (k, l, b) => ({ k, l, t: "q", b: b || 90, noTotal: 1 });
-const p = (k, l, b, o) => ({ k, l, t: "p", b: b || 20, opt: o });
+const mu = (k, l, b) => ({ k, l, t: "m", mono: 1, b: b || 2400, noTotal: 1 });
+const qu = (k, l, b) => ({ k, l, t: "q", mono: 1, b: b || 90, noTotal: 1 });
+const p = (k, l, b, o) => ({ k, l, t: "p", mono: 1, b: b || 20, opt: o });
 const s = (k, l) => ({ k, l, t: "s" });
 // Os 4 custom fields do produto + estoque de manufatura (colunas condicionais do vivo).
 const CUSTOM_PROD = [t("cf1", "Campo personalizado 1", 1), t("cf2", "Campo personalizado 2", 1), t("cf3", "Campo personalizado 3", 1), t("cf4", "Campo personalizado 4", 1)];

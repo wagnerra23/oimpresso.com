@@ -214,6 +214,7 @@ class BoletoPago { public BoletoRemessa $remessa; }  // via webhook
 | `App\Events\TransactionPaymentCreated` (interno UPos) | Core | `SincronizaBaixaTitulo` (se `transaction.id` aponta título) |
 | `Modules\NfeBrasil\Events\NfeAutorizada` | NfeBrasil | `AnexarChaveNfeAoTitulo` |
 | `Modules\RecurringBilling\Events\RecurringInvoiceGenerated` | RecurringBilling | `CriaTituloAReceber` |
+| `Modules\Captacao\Events\AporteLancado` (aporte em dinheiro, atrás de `captacao.titulo_no_financeiro`) | Captacao | `CriaTituloAReceber` — chamado pelo listener do próprio Captação (US-CAPT-005) |
 | `Modules\Ponto\Events\FolhaFechada` | PontoWr2 | `CriaTitulosAPagarFolha` (1 por colaborador) |
 
 ### 5.5 Serviços externos

@@ -34,6 +34,7 @@ export interface DocumentoFicha {
 
 export interface Ficha {
   id: number;
+  dossie?: boolean;
   nome: string;
   sigla: string | null;
   cidade: string;
@@ -64,6 +65,8 @@ export const TIPOS_DOCUMENTO: Record<string, string> = {
   relatorio_anual: 'Relatório de atividades',
   utilidade_publica_municipal: 'Utilidade pública municipal',
   utilidade_publica_estadual: 'Utilidade pública estadual',
+  ata_assembleia: 'Ata de assembleia',
+  lista_presenca: 'Lista de presença de atividade',
   outro: 'Outro',
 };
 

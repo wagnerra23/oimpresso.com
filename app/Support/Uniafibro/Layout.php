@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Uniafibro;
 
 /**
- * Moldura HTML das páginas de direitos da Uniafibro: HTML + CSS, sem JavaScript, sem rastreador.
+ * Moldura HTML das páginas de direitos da Uniafibro (e da VivaFibro, via Marca): HTML + CSS, sem JavaScript, sem rastreador.
  * Não é Blade de propósito (catraca da migração Blade→React, ADR 0277). Todo texto vindo do
  * frontmatter passa por e(); o corpo vem do CommonMark com html_input=strip.
  *
@@ -19,11 +19,23 @@ final class Layout
         .'Antes de pedir um benefício ou entrar na Justiça, fale com um advogado ou com a Defensoria Pública (do Estado; para o INSS, a da União). '
         .'Sobre a sua saúde, fale com o seu médico.';
 
+    /** Endereço do site desta requisição, sem barra final (uniafibro.com.br ou vivafibro.com.br). */
+    public static function base(): string
+    {
+        return Marca::base();
+    }
+
+    /** Página completa, já com a marca do domínio (Marca::aplicar). */
     public static function documento(string $titulo, string $descricao, string $caminho, string $miolo): string
+    {
+        return Marca::aplicar(self::moldura($titulo, $descricao, $caminho, $miolo));
+    }
+
+    private static function moldura(string $titulo, string $descricao, string $caminho, string $miolo): string
     {
         $t = e($titulo);
         $d = e($descricao);
-        $url = e('https://uniafibro.com.br'.$caminho);
+        $url = e(self::base().$caminho);
 
         return <<<HTML
         <!DOCTYPE html>
@@ -36,7 +48,7 @@ final class Layout
             <meta name="theme-color" content="#6b3fa0">
             <link rel="canonical" href="{$url}">
             <link rel="icon" type="image/png" href="/uniafibro/favicon.png">
-            <link rel="stylesheet" href="/uniafibro/direitos.css?v=2026-12-01b">
+            <link rel="stylesheet" href="/uniafibro/direitos.css?v=2026-12-03a">
         </head>
         <body>
             <a class="pular" href="#conteudo">Pular para o conteúdo</a>

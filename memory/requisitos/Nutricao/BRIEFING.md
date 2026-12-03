@@ -17,11 +17,14 @@ Prontuário do nutricionista com plano alimentar calculado e diário no app, cru
 
 ## Estado
 
+- **Cifra em repouso (PR C1 · [ADR 0473](../../decisions/0473-campos-clinicos-cifrados-em-repouso.md)):** texto do registro grava cifrado (`App\Casts\CifradoEmRepouso`); o legado em texto puro segue legível e é cifrado por `clinico:cifrar-legado` onde o trigger deixa.
+
 - **Decisão:** [ADR 0461](../../decisions/0461-linha-cuidado-fibromialgia-modulos-multiprofissionais.md) — linha de cuidado multiprofissional da fibromialgia em módulos separados.
 - **Especificação:** [SPEC](SPEC.md), US-NUT-001 a US-NUT-012: 6 do MVP (`todo`) e 6 do Premium (`backlog`).
 - **Fronteira:** [SCOPE](SCOPE.md). Acesso a dado de outro módulo só pelo Model do módulo dono.
 - **Código:** `Modules/Nutricao` (pacote `nutricao_module`, desligado por padrão; depende do pacote do LinhaCuidado) com prontuário da Res. CFN 594/2017 sem exclusão, antropometria com IMC calculado e gráfico, e escrita só para nutricionista da equipe com CRN (US-NUT-001, 002, 005). Telas `/nutricao` e `/nutricao/planos/{id}`, menu no grupo SAÚDE. Próximo: recordatório 24h e plano alimentar (US-NUT-003, depende dos termos da TACO), diário no app cruzado com a dor (US-NUT-004) e termo de telenutrição com suplementos ICP-Brasil (US-NUT-006).
 - **Roadmap:** lote 4, fase 1. Depende de: LinhaCuidado, Fisio (portal e app do paciente).
+- **Lote C3 ([ADR 0472](../../decisions/0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp.md)):** na associação com linha de cuidado, só escreve o nutricionista com CRN conferido na consulta pública (`NutricaoAcesso::podeEscrever`); o autor assina o registro com ICP-Brasil (`nutricao-registro`, UC-NUTP-06/07).
 
 ## Critério de pronto do MVP
 

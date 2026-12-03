@@ -1,8 +1,8 @@
 ---
 id: requisitos-superadmin-spec
 module: Superadmin
-version: "1.1"
-last_updated: "2026-11-16"
+version: "1.2"
+last_updated: "2026-12-03"
 owner: wagner
 status: ativo
 na_justified:
@@ -19,6 +19,7 @@ related_adrs:
   - 0155-module-grade-v3-sub-dimensoes-gate-ci
   - 0170-onda5-simplificada
   - 0399-aposentar-rubrica-module-grade-gate-e-baseline
+  - 0479-usabilidade-tres-publicos-espaco-clinica-busca-plataforma
 ---
 
 # SPEC — Modules/Superadmin
@@ -143,6 +144,14 @@ Origem: levantamento de lacunas 2026-10-25 (P2 Plataforma — onboarding guiado 
 - Some quando todos os passos estão feitos ou o usuário dispensa (por empresa).
 - Link de ajuda contextual por tela apontando para a documentação existente.
 
+### US-SUPER-013 · Hub da plataforma: 6 abas, só agregados (PR U2)
+
+> owner: wagner · priority: p1 · status: done · type: story · ADR 0479 (proposta) · ADR 0469 · U2-01, U2-07, U2-08
+
+**Implementado em:** `app/Http/Controllers/Plataforma/PlataformaController.php` · `app/Services/Plataforma/PainelDaPlataforma.php` · `resources/js/Pages/Plataforma/Painel.tsx` · `resources/js/Pages/Plataforma/Clientes.tsx` · `resources/js/Components/shared/AbasDaPlataforma.tsx` · `app/Http/Middleware/AdminSidebarMenu.php` (item "Plataforma" no grupo PLATAFORMA) · verificado@aa90e15 (2026-12-03)
+**Testado em:** `Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php` · `e2e/u2/usabilidade-u2.spec.ts`
+**Aceite:** só o superadmin abre `/plataforma` e `/plataforma/clientes` (403 por URL para os outros) · 6 abas na ordem Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte (UC-PLAHUB-01) · o painel só conta — nenhuma coluna de pessoa, contato ou dado clínico (UC-PLAHUB-02) · Clientes mostra o nome da empresa, o tipo e QUANTAS pessoas ela cuida, nunca quem (UC-PLACLI-01) · entrar na empresa é pelo Suporte, com motivo e registro (ADR 0305) · axe sem violação séria nos dois temas (UC-PLAHUB-03). O código mora no core (`app/`), não no módulo: a plataforma junta Associações, Clínica e Suporte.
+
 ## Anti-padrões (NÃO fazer)
 
 - ❌ Expor rota do Superadmin sem middleware `is_superadmin`
@@ -155,3 +164,8 @@ Origem: levantamento de lacunas 2026-10-25 (P2 Plataforma — onboarding guiado 
 Medido em 2026-11-16 (`git ls-files Modules/Superadmin/Tests`): 28 arquivos em `Modules/Superadmin/Tests/Feature/`. Os que declaram `@covers-us` estão nas linhas `**Testado em:**` de cada US. A lista "Wave B" que ficava aqui (`MultiTenantIsolationTest`, `ScaffoldTest`) citava arquivos que não existem mais.
 
 Quais desses arquivos rodam numa lane de PR é pergunta para `node scripts/governance/test-lane-coverage.mjs --json`, não para este SPEC. A auditoria de 2026-11-05 contou 15 de 27 fora de lane; depois do lote L1 (#11056 e #11057), a mesma medição em 2026-11-17 dá 5 de 32.
+
+## Histórico
+
+- 2026-12-03 · v1.1 — US-SUPER-013 (PR U2, ADR 0479 proposta): hub da plataforma `/plataforma` com 6 abas (Painel · Clientes · Indicações · Leis e mapa · Acessos · Suporte), só agregados; a empresa operadora fica fora de Clientes.
+- 2026-12-03 · v1.2 — seguimento do U2 (refutação r3): `related_adrs` passa a citar a ADR 0479, que rege a US-SUPER-013.

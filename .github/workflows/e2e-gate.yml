@@ -168,6 +168,14 @@ jobs:
           BCRYPT_ROUNDS=4
           TELESCOPE_ENABLED=false
           VIEW_COMPILED_PATH=storage/framework/views
+          # C3-07 (ADR 0472): consulta do conselho e assinatura ICP-Brasil pelos drivers de teste
+          # (nunca rodam em produção; nenhum site de conselho, nenhum certificado real).
+          LC_CONSELHO_DRIVER=teste
+          LC_ASSINATURA_DRIVER=teste
+          # PR U2: só o usuário fictício da plataforma (VisregUsabilidadeU2Seeder) é superadmin nesta lane.
+          # O visreg_admin NÃO entra (as baselines de pixel do visual-regression não mudam).
+          ADMINISTRATOR_USERNAMES=visreg_u2_plataforma
+          VIVAFIBRO_EMPRESA_VENDEDORA=1
           EOF
           php artisan key:generate --force
           php artisan package:discover --ansi
@@ -182,11 +190,30 @@ jobs:
           # seeder do Ponto: acrescenta associacoes_module à MESMA assinatura ativa. Sem a área no
           # código (antes do #10880) não grava nada e o spec se pula.
           php artisan db:seed --class=Database\\Seeders\\VisregAssociacoesPortalSeeder --force
+          # PR U1 (espaço da associação): duas associações fictícias (97 com dados, 96 vazia) no espaço da associação,
+          # para e2e/associacao (celular 390 px, cronômetro do cadastro e da importação, axe e a grade de telas).
+          php artisan db:seed --class=Database\\Seeders\\VisregEspacoAssociacaoSeeder --force
+          # PR C4: associado que convida o profissional + plano Grátis da clínica (e2e/c4-clinica-indicada).
+          # Depois do seeder acima. Sem o C3 no main, a fixture marca c3=false e o spec se pula.
+          php artisan db:seed --class=Database\\Seeders\\VisregClinicaC4Seeder --force
+          # PR U2: clínicas fictícias (vitrine com os 5 níveis, agenda, registro), associado com área e o
+          # usuário da plataforma. Depois do C4 (usa o plano Grátis da clínica). Sem o U2, não grava nada.
+          php artisan db:seed --class=Database\\Seeders\\VisregUsabilidadeU2Seeder --force
+          # PR E1 · ADR 0478: código da associação (cadastro pelo QR, E1-01) e link do lembrete de uma
+          # consulta (remarcar de um toque, E1-06) para e2e/vivafibro-e1-encantar.spec.ts. Depois do
+          # seeder acima: acrescenta fisio_module à mesma assinatura ativa. Sem o código, o spec se pula.
+          php artisan db:seed --class=Database\\Seeders\\VisregEncantarE1Seeder --force
+          # C1-12 (PR C1 · vivafibro): cadastro VivaFibro precisa do pacote Associações e das permissões
+          # do papel Caixa; a empresa vendedora do E2E é o biz=1 (VIVAFIBRO_EMPRESA_VENDEDORA no .env).
+          php artisan db:seed --class=Database\\Seeders\\VisregVivaFibroCadastroSeeder --force
           # FSM da Oficina (oficina_mecanica_os) é per-business e o biz=1 nasce SÓ no
           # VisregTenantSeeder (acima) — sem este re-run, /fsm/start-pipeline responde 422
           # "Processo não cadastrado" e o UC-11 trava no gate (run 27275766546). Seeder
           # idempotente (firstOrCreate) — roda por último, cobre o tenant recém-criado.
           php artisan db:seed --class=Modules\\OficinaAuto\\Database\\Seeders\\OficinaAutoFsmSeeder --force
+          # C3-07 (ADR 0472): profissional da empresa 1 convidada por uma 2ª associação, com plano e
+          # CRN conferido lá (e2e/c3-profissional-associacoes.spec.ts). Sem as tabelas lc_*, nada.
+          php artisan db:seed --class=Database\\Seeders\\VisregProfissionaisC3Seeder --force
           # SEM vínculo manual de roles mecanico#1/gerente#1 (hack removido — ADR 0265
           # fio usável): a permission module-level oficinaauto.service_order.update
           # (coberta pelo Gate::before do Admin#1) destrava as transições FSM via
@@ -224,6 +251,33 @@ jobs:
         with:
           name: casos-test-results
           path: scripts/casos-test-results.json
+          retention-days: 14
+
+      # PR U1 (U1-10): a grade de telas da associação (desktop e celular) que o spec grava a cada run.
+      - name: Upload grade de telas da associação (U1-10)
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: u1-grade-telas
+          path: test-results/u1-grade/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # PR U2 (U2-08): a grade de telas do associado, da clínica e da plataforma (desktop e celular).
+      - name: Upload grade de telas dos três públicos (U2-08)
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: u2-grade-telas
+          path: test-results/u2-grade/
+      # PR E1 (E1-10): a grade de telas do "Encantar e vender" (celular e computador) que o spec grava a cada run.
+      - name: Upload grade de telas do E1 (E1-10)
+        if: ${{ !cancelled() && steps.decide.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-grade-telas
+          path: test-results/e1-grade/
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Upload trace/report + serve log on failure

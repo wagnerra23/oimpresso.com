@@ -18,7 +18,7 @@ uses(DatabaseTransactions::class);
  * `UC-EST-03` (EstoqueDevolucaoVendaTest) e `UC-EST-04` (EstoqueDevolucaoVestuarioTest).
  * Este arquivo cobre SÓ o delta: a forma de upsert, o cálculo do valor e a exclusão.
  *
- *   CU-DEV-03 `[E0]` — 2ª devolução SUBSTITUI a 1ª (caracterização do comportamento atual)
+ *   CU-DEV-03 `[E0]` — 2ª devolução pelo total SOMA numa ocorrência nova; diminuir é recusado (ADR 0465)
  *   CU-DEV-04 `[V0]` — valor da devolução não infla com desconto percentual (vetor num_uf)
  *   CU-DEV-05 `[E0]` — excluir a devolução devolve o estoque ao estado anterior
  *
@@ -30,11 +30,9 @@ uses(DatabaseTransactions::class);
  * sem saldo, devolução que nem gravou). Aqui o "antes" é medido, não assumido.
  * (proibicoes.md §5 2026-07-24 — "verde por não-execução")
  *
- * ⚠️ CU-DEV-03 é CARACTERIZAÇÃO, não endosso. Ele trava o comportamento ATUAL —
- * `$sell_line->quantity_returned = $quantity` (atribuição, TransactionUtil.php:6181) e
- * upsert por `return_parent_id` (6102). Se [W] decidir que devolução deve ACUMULAR, este
- * teste é o que vai ficar vermelho — e aí a mudança é REGRA MESTRE (eixo ESTOQUE:
- * dois caminhos + tabela antes→depois + OK [W]), nunca de carona.
+ * CU-DEV-03 mudou com a ADR 0465 (onda 1, passo 2), aprovada pelo [W] em 2026-12-02 (REGRA MESTRE:
+ * três caminhos comparados + tabela antes→depois na própria ADR). Antes, a 2ª devolução atribuía a
+ * quantidade e substituía a 1ª; agora cada aumento vira uma ocorrência e o acumulado é a soma.
  *
  * @see app/Utils/TransactionUtil.php::addSellReturn (6081-6192)
  * @see memory/requisitos/Sells/CASOS-USO-DEVOLUCAO.md
@@ -69,32 +67,50 @@ beforeEach(function () {
         ->count();
 });
 
-it('CU-DEV-03 · segunda devolução SUBSTITUI a primeira (upsert por return_parent_id, quantidade atribuída)', function () {
+/*
+ * CU-DEV-03, depois da ADR 0465 (onda 1, passo 2): o caminho "total por linha" não substitui mais.
+ *
+ *   venda 5 un · estoque pós-venda 5
+ *   1ª chamada, total 3  → quantity_returned 3 · estoque 8 · 1 sell_return · 1 ocorrência (3)
+ *   2ª chamada, total 2  → RECUSADA (diminuir é cancelar a ocorrência) · nada muda (3 · 8)
+ *   3ª chamada, total 5  → +2 numa ocorrência nova · quantity_returned 5 · estoque 10 · 1 sell_return
+ *   Antes, a 2ª chamada atribuía 2 e o estoque caía para 7: a primeira devolução sumia.
+ */
+it('CU-DEV-03 · segunda devolução pelo total: aumentar soma numa ocorrência nova, diminuir é recusado', function () {
     $loc = EstoqueFixture::locationId($this->biz);
     $produto = EstoqueFixture::singleProduct($this->biz);
     EstoqueFixture::setStock($produto, 0, $loc, 5.0); // saldo pós-venda de 5
     $venda = EstoqueFixture::saleWithLine($produto, 0, $loc, 5.0);
+    $ocorrencias = fn () => DB::table('devolucao_ocorrencias')
+        ->where('business_id', $this->biz)
+        ->where('origem_transaction_id', $venda['transaction_id'])
+        ->whereNull('cancelada_em')
+        ->count();
+    $devolvido = fn () => (float) DB::table('transaction_sell_lines')->where('id', $venda['sell_line_id'])->value('quantity_returned');
 
     // ANTES — medido, não assumido.
     expect(($this->contarDevolucoes)($venda['transaction_id']))->toBe(0);
 
-    // 1ª devolução: 3 de 5.
+    // 1ª: total 3.
     ($this->devolver)($venda, 3.0);
     expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(8.0)
-        ->and(($this->contarDevolucoes)($venda['transaction_id']))->toBe(1);
+        ->and($devolvido())->toBe(3.0)
+        ->and(($this->contarDevolucoes)($venda['transaction_id']))->toBe(1)
+        ->and($ocorrencias())->toBe(1);
 
-    // 2ª devolução: 2. NÃO acumula — substitui.
-    ($this->devolver)($venda, 2.0);
+    // 2ª: total 2 — diminuir é recusado e nada muda.
+    expect(fn () => ($this->devolver)($venda, 2.0))
+        ->toThrow(\App\Exceptions\SellReturnExceedsSold::class, 'não pode diminuir');
+    expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(8.0)
+        ->and($devolvido())->toBe(3.0)
+        ->and($ocorrencias())->toBe(1);
 
-    expect(($this->contarDevolucoes)($venda['transaction_id']))
-        ->toBe(1, 'upsert: a 2a devolucao atualiza o mesmo sell_return, nao cria outro');
-
-    $linha = DB::table('transaction_sell_lines')->find($venda['sell_line_id']);
-    expect((float) $linha->quantity_returned)
-        ->toBe(2.0, 'quantity_returned e ATRIBUIDO (=2), nao somado (nao vira 5)');
-
-    // Estoque reflete 2 devolvidos sobre a base 5, não 3+2.
-    expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(7.0);
+    // 3ª: total 5 — soma mais 2 numa ocorrência nova; o sell_return continua um só.
+    ($this->devolver)($venda, 5.0);
+    expect(EstoqueFixture::currentStock($produto, 0, $loc))->toBe(10.0)
+        ->and($devolvido())->toBe(5.0)
+        ->and(($this->contarDevolucoes)($venda['transaction_id']))->toBe(1)
+        ->and($ocorrencias())->toBe(2);
 });
 
 it('CU-DEV-04 · valor da devolução não infla com desconto percentual (num_uf, vetor do incidente 2026-06-05)', function () {

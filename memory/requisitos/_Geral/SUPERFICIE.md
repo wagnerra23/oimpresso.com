@@ -14,9 +14,9 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 136 arquivos em 6 papéis.
+**Total mapeado:** 142 arquivos em 6 papéis.
 
-## Componentes compartilhados (React) — 92
+## Componentes compartilhados (React) — 97
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
@@ -55,14 +55,18 @@ module: _Geral
 - [inline.tsx](../../../resources/js/Components/layout/inline.tsx)
 - [stack.tsx](../../../resources/js/Components/layout/stack.tsx)
 - [text.tsx](../../../resources/js/Components/layout/text.tsx)
+- [AbasDaPlataforma.tsx](../../../resources/js/Components/shared/AbasDaPlataforma.tsx)
 - [BulkActionBar.tsx](../../../resources/js/Components/shared/BulkActionBar.tsx)
+- [BuscaPessoas.tsx](../../../resources/js/Components/shared/BuscaPessoas.tsx)
 - [Chart.tsx](../../../resources/js/Components/shared/Chart.tsx)
 - [ConsentBanner.tsx](../../../resources/js/Components/shared/ConsentBanner.tsx)
 - [DataTable.tsx](../../../resources/js/Components/shared/DataTable.tsx)
+- [Dossie.tsx](../../../resources/js/Components/shared/Dossie.tsx)
 - [EmptyState.tsx](../../../resources/js/Components/shared/EmptyState.tsx)
 - [KanbanDndProvider.tsx](../../../resources/js/Components/shared/KanbanDndProvider.tsx)
 - [KpiCard.tsx](../../../resources/js/Components/shared/KpiCard.tsx)
 - [KpiGrid.tsx](../../../resources/js/Components/shared/KpiGrid.tsx)
+- [LinkDoPaciente.tsx](../../../resources/js/Components/shared/LinkDoPaciente.tsx)
 - [MercosulPlate.tsx](../../../resources/js/Components/shared/MercosulPlate.tsx)
 - [ModuleTabs.tsx](../../../resources/js/Components/shared/ModuleTabs.tsx)
 - [PageFilters.tsx](../../../resources/js/Components/shared/PageFilters.tsx)
@@ -72,6 +76,7 @@ module: _Geral
 - [PeriodBar.tsx](../../../resources/js/Components/shared/PeriodBar.tsx)
 - [PwaInstallBanner.tsx](../../../resources/js/Components/shared/PwaInstallBanner.tsx)
 - [QuadroAssinatura.tsx](../../../resources/js/Components/shared/QuadroAssinatura.tsx)
+- [ReclamarOuSugerir.tsx](../../../resources/js/Components/shared/ReclamarOuSugerir.tsx)
 - [StatusBadge.tsx](../../../resources/js/Components/shared/StatusBadge.tsx)
 - [SubNav.tsx](../../../resources/js/Components/shared/SubNav.tsx)
 - [TaskBadges.tsx](../../../resources/js/Components/shared/TaskBadges.tsx)
@@ -163,9 +168,10 @@ module: _Geral
 - [PageHeader-LEARNINGS.md](../../../memory/requisitos/_DesignSystem/templates/PageHeader-LEARNINGS.md)
 - [PageHeader-canon-v3-1.md](../../../memory/requisitos/_DesignSystem/templates/PageHeader-canon-v3-1.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 4
+## Demais arquivos (manifestos, docs, assets e misc) — 5
 
 - [Sidebar.casos.md](../../../resources/js/Components/cockpit/Sidebar.casos.md)
 - [Sidebar.charter.md](../../../resources/js/Components/cockpit/Sidebar.charter.md)
+- [BuscaPessoas.casos.md](../../../resources/js/Components/shared/BuscaPessoas.casos.md)
 - [AppShellV2.casos.md](../../../resources/js/Layouts/AppShellV2.casos.md)
 - [AppShellV2.charter.md](../../../resources/js/Layouts/AppShellV2.charter.md)

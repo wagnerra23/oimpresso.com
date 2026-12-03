@@ -133,3 +133,23 @@ Wagner aprovou Wave 3 final 2026-05-20 — placeholder consciente, notice claro 
 ⚠️ **Ao reabrir:** o D0 desta tela tem contrato (`governance/design/contracts/`), então a medição
 volta a valer assim que o lado prod renderizar. Alinhar o tema com `--tema` — nesta rodada o
 espelho veio `dark` e o alvo `light`, e comparar temas diferentes fabrica divergência falsa.
+
+## Medição 2026-12-02 — régua da competência (bloco de erro em vermelho)
+
+Protótipo `fiscal-subpages.jsx` (`.fx-validacao`) × `/fiscal/sped` (biz=1). Em biz=1 a 11/2026 estava
+**liberada** no dia; o estado bloqueado foi medido simulando, na própria tela, as classes que a variante
+`destructive` aplica.
+
+| Item | Protótipo | Produção bloqueada (antes) | Depois |
+|---|---|---|---|
+| Título | `--text` | vermelho `oklch(0.58 0.2 18)` | `oklch(0.22 0.01 80)` (texto) |
+| Itens da régua | `--text-dim`, com ✓/✕ | vermelho a 90% | `oklch(0.55 0.012 90)` (dim) |
+| Fundo | `--bg-2` | branco | `--fx-bg-2` |
+| Borda quando bloqueada | laranja a 28% sobre a borda | borda neutra | laranja a 28% (`--warn`) |
+
+Vale para a barra da página e para a régua repetida na gaveta da competência.
+
+**Conferido em produção em 2026-12-02** (`/fiscal/sped`, biz=1, depois do deploy do #11771), agora com bloqueio
+REAL: 12/2026 ("geração bloqueada", mês em aberto) mede título `oklch(0.22 0.01 80)`, itens `oklch(0.55 0.012 90)`,
+fundo `oklch(0.965 0.004 90)` e borda laranja `oklch(0.8244 0.04768 83.84)`; 11/2026 (liberada) mantém a borda
+neutra. Nenhum texto em vermelho.

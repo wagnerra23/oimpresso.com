@@ -5,9 +5,9 @@ irmaos: Fontes.charter.md (lei) · Fontes.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: a associação perde edital e emenda por não saber o que está aberto e até quando; e fonte de uma empresa aparecendo em outra é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-02"
 last_run_ci: "_pendente_ — o trio nasce junto com o código da onda 2. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoFontesProjetosContratoTest."
-related_us: [US-CAPT-002]
+related_us: [US-CAPT-002, US-CAPT-008, US-CAPT-009]
 ---
 
 # Casos de Uso & Aceite — Captação · Fontes de recurso (`/captacao/fontes`)
@@ -25,6 +25,8 @@ related_us: [US-CAPT-002]
 | UC-CAPTF-02 | empresa 99 não vê nem edita fonte da 98; nome único por empresa | must | `CaptacaoFontesProjetosContratoTest` |
 | UC-CAPTF-03 | gravar exige `captacao.editar` | must | `CaptacaoFontesProjetosContratoTest` |
 | UC-CAPTF-04 | tipo fora da lista recusado; desativar não apaga | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTF-05 | a fonte mostra projetos, aportes e emendas ligados a ela | must | `CaptacaoFontesProjetosContratoTest` |
+| UC-CAPTF-06 | fonte do tipo chamamento público (MROSC) | must | `CaptacaoGestaoProjetoContratoTest` |
 
 ---
 
@@ -63,7 +65,21 @@ related_us: [US-CAPT-002]
 - **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
 - **Status: 🧪**
 
+## UC-CAPTF-05 · O que está ligado à fonte · `must`
+- **Persona:** diretoria conferindo o que saiu de cada edital ou emenda.
+- **Aceite:** Dado uma fonte com um projeto, um aporte na lista, um aporte retirado e duas emendas · Quando a lista carrega · Então a fonte mostra 1 projeto, 1 aporte e 2 emendas, com link para os projetos e as emendas daquela fonte.
+- **Regressão que defende:** fonte que não diz para que serviu; contar aporte retirado.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
 ---
+
+## UC-CAPTF-06 · Fonte do tipo chamamento público (MROSC) · `must`
+- **Persona:** quem cadastra o edital de chamamento público da prefeitura.
+- **Aceite:** Dado o tipo "Chamamento público (MROSC)" · Quando cadastra a fonte · Então grava com esse tipo.
+- **Regressão que defende:** chamamento cadastrado como "outro" e sumindo dos filtros.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php`
+- **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
@@ -71,4 +87,6 @@ related_us: [US-CAPT-002]
 - **[BACKLOG]** Aviso de prazo de inscrição perto do fim também no painel, não só na lista.
 
 ## Trilha do tempo
+- 2026-12-02 · [CC] ADR 0470: tipo chamamento público (MROSC) — UC-CAPTF-06.
 - 2026-12-01 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 2 da ADR 0452 (US-CAPT-002).
+- 2026-12-02 · [CC] US-CAPT-008: tela ligada às outras da Captação (links e filtros por projeto/fonte).

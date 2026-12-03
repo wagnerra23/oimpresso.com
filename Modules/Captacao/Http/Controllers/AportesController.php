@@ -15,6 +15,7 @@ use Inertia\Response;
 use Modules\Captacao\Entities\Aporte;
 use Modules\Captacao\Entities\Fonte;
 use Modules\Captacao\Entities\Projeto;
+use Modules\Captacao\Events\AporteLancado;
 use Modules\Captacao\Services\CaptacaoAcesso;
 
 /**
@@ -56,7 +57,7 @@ class AportesController extends Controller
         $dados = $request->validate($this->regras($request), $this->mensagens());
         $horas = $dados['natureza'] === 'horas_voluntarias';
 
-        Aporte::query()->create([
+        $aporte = Aporte::query()->create([
             'business_id' => $this->empresa($request),
             'projeto_id' => (int) $dados['projeto_id'],
             'fonte_id' => $dados['fonte_id'] ?? null,
@@ -67,6 +68,8 @@ class AportesController extends Controller
             'horas' => $horas ? $dados['horas'] : null,
             'recebido_em' => $dados['recebido_em'],
         ]);
+        // US-CAPT-005: quem escuta (título no Financeiro, atrás de flag) relê o aporte pela empresa.
+        AporteLancado::dispatch((int) $aporte->business_id, (int) $aporte->id, (int) $request->user()->id);
 
         return redirect()->to('/captacao/aportes?projeto='.(int) $dados['projeto_id'])->with('success', 'Aporte lançado.');
     }

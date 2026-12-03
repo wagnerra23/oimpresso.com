@@ -1,10 +1,10 @@
 /**
- * Sidebar — grupos SAÚDE e REDE (lote S1, [W] 2026-12-01 · ADR 0462, emenda à ADR 0180).
+ * Sidebar — grupos SAÚDE e ASSOCIAÇÃO (key `rede`; rótulo da ADR 0469) (lote S1, [W] 2026-12-01 · ADR 0462, emenda à ADR 0180).
  *
  * UC-SB-18 · o grupo só aparece quando chega item dele (pacote ativo + permissão — quem decide é
  *            o `modifyAdminMenu` do módulo; sem isso o item nem vem no `shell.menu`).
  * UC-SB-19 · cada profissional vê só o item que recebeu: o React não inventa entrada.
- * UC-SB-20 · o grupo vem do `group` que o DataController declara; SAÚDE e REDE ficam logo após
+ * UC-SB-20 · o grupo vem do `group` que o DataController declara; SAÚDE e ASSOCIAÇÃO ficam logo após
  *            COMERCIAL, e o Fisio não aparece mais em COMERCIAL.
  *
  * Medido no RENDER (não na constante), como `sidebar-plataforma-forja.test.tsx`: grupo declarado,
@@ -32,7 +32,7 @@ const BASE: ShellMenuItem[] = [
 ];
 
 /** O que os DataControllers publicam com pacote ativo e permissão. */
-const FISIO: ShellMenuItem = { label: 'Fisio', href: '/fisio', group: 'saude' };
+const FISIO: ShellMenuItem = { label: 'Fisioterapia', href: '/fisio', group: 'saude' };
 const ASSOCIACOES: ShellMenuItem = {
   label: 'Associações', group: 'rede',
   children: [{ label: 'Associações', href: '/associacoes/lista' }, { label: 'Painel', href: '/associacoes' }],
@@ -56,21 +56,21 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-describe('Sidebar · grupos SAÚDE e REDE (ADR 0462)', () => {
+describe('Sidebar · grupos SAÚDE e ASSOCIAÇÃO (ADR 0462 · ADR 0469)', () => {
   it('UC-SB-18 · sem pacote de Saúde/Rede, os grupos não aparecem', () => {
     render(<SidebarMenu items={BASE} />);
     expect(cabecalhos()).not.toContain('SAÚDE');
-    expect(cabecalhos()).not.toContain('REDE');
+    expect(cabecalhos()).not.toContain('ASSOCIAÇÃO');
     // Controle positivo: os grupos da empresa seguem lá.
     expect(cabecalhos()).toContain('COMERCIAL');
   });
 
-  it('UC-SB-18 · UC-SB-20 · com os pacotes, SAÚDE e REDE vêm logo após COMERCIAL', () => {
+  it('UC-SB-18 · UC-SB-20 · com os pacotes, SAÚDE e ASSOCIAÇÃO vêm logo após COMERCIAL', () => {
     render(<SidebarMenu items={[...BASE, FISIO, ASSOCIACOES, CAPTACAO]} />);
     const g = cabecalhos();
     const i = g.indexOf('COMERCIAL');
     expect(i).toBeGreaterThanOrEqual(0);
-    expect(g.slice(i, i + 4)).toEqual(['COMERCIAL', 'SAÚDE', 'REDE', 'FINANÇAS']);
+    expect(g.slice(i, i + 4)).toEqual(['COMERCIAL', 'SAÚDE', 'ASSOCIAÇÃO', 'FINANÇAS']);
   });
 
   it('UC-SB-20 · o Fisio mora em SAÚDE e saiu de COMERCIAL', () => {
@@ -79,18 +79,18 @@ describe('Sidebar · grupos SAÚDE e REDE (ADR 0462)', () => {
     expect(blocoDoGrupo('COMERCIAL')?.textContent).not.toContain('Fisio');
   });
 
-  it('UC-SB-20 · Associações e Captação moram em REDE', () => {
+  it('UC-SB-20 · Associações e Captação moram em ASSOCIAÇÃO (key rede)', () => {
     render(<SidebarMenu items={[...BASE, ASSOCIACOES, CAPTACAO]} />);
-    const rede = blocoDoGrupo('REDE')?.textContent ?? '';
+    const rede = blocoDoGrupo('ASSOCIAÇÃO')?.textContent ?? '';
     expect(rede).toContain('Associações');
     expect(rede).toContain('Captação');
     expect(cabecalhos()).not.toContain('SAÚDE');
   });
 
-  it('UC-SB-19 · profissional só com o Fisio liberado não vê REDE nem itens de outros módulos', () => {
+  it('UC-SB-19 · profissional só com o Fisio liberado não vê ASSOCIAÇÃO nem itens de outros módulos', () => {
     render(<SidebarMenu items={[...BASE, FISIO]} />);
     expect(cabecalhos()).toContain('SAÚDE');
-    expect(cabecalhos()).not.toContain('REDE');
+    expect(cabecalhos()).not.toContain('ASSOCIAÇÃO');
     expect(document.body.textContent).not.toContain('Captação');
   });
 
@@ -99,6 +99,6 @@ describe('Sidebar · grupos SAÚDE e REDE (ADR 0462)', () => {
     const saude = blocoDoGrupo('SAÚDE')!;
     const rotulos = Array.from(saude.querySelectorAll('a')).map((a) => a.textContent?.trim());
     expect(rotulos.indexOf('Linha de cuidado')).toBeGreaterThanOrEqual(0);
-    expect(rotulos.indexOf('Linha de cuidado')).toBeLessThan(rotulos.indexOf('Fisio'));
+    expect(rotulos.indexOf('Linha de cuidado')).toBeLessThan(rotulos.indexOf('Fisioterapia'));
   });
 });

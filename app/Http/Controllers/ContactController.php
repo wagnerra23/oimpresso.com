@@ -852,6 +852,7 @@ class ContactController extends Controller
         if ($hasCanonBrCols) {
             $selectCols[] = 'contacts.cpf_cnpj';
             $selectCols[] = 'contacts.inscricao_estadual';
+            $selectCols[] = 'contacts.inscricao_municipal';
             $selectCols[] = 'contacts.rg';
         }
         // Wave drawer 2026-05-22 — campos cadastrais drawer (nascimento + cargo +
@@ -1203,6 +1204,8 @@ class ContactController extends Controller
             $payload['ie'] = ($hasDrawerCols ? ($contact->ie ?? null) : null)
                 ?? ($hasCanonBrCols ? ($contact->inscricao_estadual ?? null) : null);
             $payload['rg'] = $hasCanonBrCols ? ($contact->rg ?? null) : null;
+            // G-09 (2026-12-02) — Inscrição municipal (PJ), editável na aba Identificação.
+            $payload['inscricao_municipal'] = $hasCanonBrCols ? ($contact->inscricao_municipal ?? null) : null;
 
             // Wave drawer 2026-05-22 — campos cadastrais drawer.
             $payload['nascimento'] = $hasDrawerCols ? ($contact->nascimento ?? null) : null;
@@ -2843,8 +2846,22 @@ class ContactController extends Controller
      * @param  string  $q
      * @return JSON
      */
+    /**
+     * Quem pode usar a busca de cliente (`/contacts/customers`): quem vê clientes ou quem precisa escolher um
+     * cliente para vender, consertar ou ligar a um usuário (venda/POS, pedido, OS de reparo, cadastro de
+     * usuário). Vazamento herdado apontado nas refutações do U2 e do E1: a rota devolvia celular inteiro
+     * e endereço de todo cliente a QUALQUER usuário logado (ex.: só `associacoes.access`).
+     */
+    private const PODE_BUSCAR_CLIENTE = [
+        'customer.view', 'customer.view_own', 'sell.create', 'sell.update', 'direct_sell.access',
+        'so.create', 'so.update', 'repair.create', 'job_sheet.create', 'job_sheet.edit', 'user.create', 'user.update',
+    ];
+
     public function getCustomers()
     {
+        $usuario = auth()->user();
+        abort_unless($usuario !== null && collect(self::PODE_BUSCAR_CLIENTE)->contains(fn (string $p) => $usuario->can($p)), 403);
+
         if ($this->isLegacyAjax()) {
             $term = request()->input('q', '');
 
@@ -2867,8 +2884,12 @@ class ContactController extends Controller
                 });
             }
 
+            // Só "ver os próprios" (sem customer.view): só os clientes que ele cadastrou ou que lhe foram dados.
+            // O onlyCustomers() já faz esse recorte; com all_contact (sem ele), o recorte vem do onlyOwnContact().
             if (! request()->has('all_contact')) {
                 $contacts->onlyCustomers();
+            } elseif (! $usuario->can('customer.view') && $usuario->can('customer.view_own')) {
+                $contacts->onlyOwnContact();
             }
 
             // Cada palavra digitada casa em separado (E entre palavras, OU entre colunas).
@@ -3773,28 +3794,55 @@ class ContactController extends Controller
         }
     }
 
+    /**
+     * Quem cadastra ou edita contato (a tela que chama /check-mobile antes de salvar). Seguimento r1:
+     * inclui quem só vê os próprios (`*.view_own`) — esses também cadastram; os nomes continuam só
+     * para `customer.view`/`supplier.view`. A tela trata erro (403/429/rede) como "segue o envio".
+     */
+    public const PODE_CONFERIR_CELULAR = ['customer.create', 'customer.update', 'supplier.create', 'supplier.update', 'customer.view_own', 'supplier.view_own'];
+
+    /**
+     * "Celular já cadastrado?" do cadastro de contato (public/js/app.js, pos.js, purchase.js).
+     *
+     * PR U2 seguimento (refutação r3): antes bastava estar logado, comparava por SUFIXO de qualquer
+     * tamanho e devolvia os nomes — dava para reconstruir o celular de cada pessoa por tentativas.
+     * Agora: só quem cadastra/edita contato; só o número COMPLETO (10 a 13 dígitos, igual depois de
+     * tirar a pontuação — {@see FiltroDePessoa::aplicarCelularCompleto}); conta no limite por minuto
+     * ({@see LimiteDeBusca}); os nomes só para quem já vê os contatos (customer.view/supplier.view) —
+     * os demais recebem só o aviso de que o número existe. Nos espaços (clínica, associação) a rota
+     * responde 404 (config/espacos.php, grupo `contatos`).
+     */
     public function checkMobile(Request $request)
     {
-        $business_id = $request->session()->get('user.business_id');
+        $usuario = $request->user();
+        abort_unless($usuario !== null && collect(self::PODE_CONFERIR_CELULAR)->contains(fn (string $p) => $usuario->can($p)), 403);
 
+        $business_id = (int) $request->session()->get('user.business_id');
         $mobile_number = trim((string) $request->input('mobile_number'));
+        $naoAchou = ['is_mobile_exists' => false, 'msg' => ''];
 
-        if ($mobile_number === '') {
-            return ['is_mobile_exists' => false, 'msg' => ''];
+        $query = Contact::where('contacts.business_id', $business_id);
+        if (! \App\Support\Busca\FiltroDePessoa::aplicarCelularCompleto($query, $mobile_number)) {
+            return $naoAchou;
         }
-
-        $query = Contact::where('business_id', $business_id)
-                        ->where('mobile', 'like', "%{$mobile_number}");
+        \App\Support\Busca\LimiteDeBusca::exigir($usuario, $mobile_number);
 
         if (! empty($request->input('contact_id'))) {
-            $query->where('id', '!=', $request->input('contact_id'));
+            $query->where('contacts.id', '!=', (int) $request->input('contact_id'));
         }
 
-        $contacts = $query->pluck('name')->toArray();
+        $contacts = $query->orderBy('contacts.name')->limit(5)->pluck('contacts.name')->toArray();
+        if (empty($contacts)) {
+            return $naoAchou;
+        }
+
+        $veNomes = $usuario->can('customer.view') || $usuario->can('supplier.view');
 
         return [
-            'is_mobile_exists' => ! empty($contacts),
-            'msg' => __('lang_v1.mobile_already_registered', ['contacts' => implode(', ', $contacts), 'mobile' => $mobile_number]),
+            'is_mobile_exists' => true,
+            'msg' => $veNomes
+                ? __('lang_v1.mobile_already_registered', ['contacts' => implode(', ', $contacts), 'mobile' => $mobile_number])
+                : __('lang_v1.mobile_already_registered_sem_nomes', ['mobile' => $mobile_number]),
         ];
     }
 }

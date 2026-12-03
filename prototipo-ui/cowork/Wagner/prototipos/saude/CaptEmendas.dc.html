@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Captação — emendas parlamentares</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 980px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 980px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="capt" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Emendas parlamentares" context="ASSOCIAÇÃO · CAPTAÇÃO DE RECURSOS" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; align-items: center">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Exportar ofício</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Registrar nova indicação</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="emendas" rotulo="Captação" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="O plano de trabalho pede certidões em dia">Quando a emenda for empenhada, o órgão pede o plano de trabalho com as certidões da AGFESC. Falta a certidão negativa municipal. <a href="AssocDocumentos.dc.html">Enviar em Documentos e diretoria</a></x-import>
+      <sc-for list="{{emendas}}" as="e" hint-placeholder-count="2">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="{{e.titulo}}" note="{{e.nota}}" badge="{{e.badge}}" actions="{{e.acao}}" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px">
+              <div><div class="eyebrow">Parlamentar</div><div style="font-size: 13.5px">{{e.parl}}</div></div>
+              <div><div class="eyebrow">Esfera</div><div style="font-size: 13.5px">{{e.esfera}}</div></div>
+              <div><div class="eyebrow">Valor indicado</div><div class="num" style="font-size: 13.5px">{{e.valor}}</div></div>
+              <div><div class="eyebrow">Objeto</div><div style="font-size: 13.5px">{{e.objeto}}</div></div>
+              <div><div class="eyebrow">Conta de recebimento</div><div style="font-size: 13.5px">Conta da AGFESC</div></div>
+            </div>
+            <div>{{e.passos}}</div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px">
+              <div style="flex: 1 1 360px; min-width: 0"><div class="eyebrow">Próximo passo</div><div style="font-size: 13.5px; font-weight: 500">{{e.proximo}}</div></div>
+              <span style="flex: 0 0 auto; font-size: 13px; color: var(--text-dim)">{{e.resp}}</span>
+              <span class="mono" style="flex: 0 0 auto; font-size: 12.5px">{{e.quando}}</span>
+            </div>
+          </div>
+        </x-import>
+      </sc-for>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Etapas da emenda: indicação, empenho, plano de trabalho, recebimento e prestação de contas. O dinheiro entra na Conta da AGFESC e vira aporte. Valores entre colchetes ainda não foram informados pelo gabinete.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const btn = (t) => DS.Button ? h(DS.Button, { variant: 'ghost', size: 'sm' }, t) : null;
+    const ETAPAS = ['Indicação', 'Empenho', 'Plano de trabalho', 'Recebimento', 'Prestação de contas'];
+    const passos = (atual, datas) => h('div', { style: { display: 'flex', gap: 8 } }, ETAPAS.map((rot, i) => {
+      const est = i < atual ? 'ok' : i === atual ? 'atual' : 'todo';
+      const cor = est === 'ok' ? 'var(--color-success)' : est === 'atual' ? 'oklch(0.55 0.15 295)' : 'var(--border)';
+      return h('div', { key: rot, style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 } },
+        h('div', { style: { height: 4, borderRadius: 2, background: cor } }),
+        h('div', { style: { fontSize: 12.5, fontWeight: est === 'atual' ? 600 : 500, color: est === 'todo' ? 'var(--text-dim)' : 'var(--text)' } }, (i + 1) + '. ' + rot),
+        h('div', { className: 'mono', style: { fontSize: 11.5, color: 'var(--text-dim)' } }, datas[i] || (est === 'atual' ? 'em andamento' : '—')));
+    }));
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Captação', href: 'CaptProjetos.dc.html' }, { label: 'Emendas' }],
+      stats: [{ value: '2', label: 'emendas' }, { value: '1', label: 'aguardando empenho', tone: 'warn' }, { value: '1', label: 'em negociação' }],
+      tabs: [{ key: 'projetos', label: 'Projetos', count: 6 , href: 'CaptProjetos.dc.html' }, { key: 'fontes', label: 'Fontes', count: 9 , href: 'CaptFontes.dc.html' }, { key: 'emendas', label: 'Emendas', count: 2 , href: 'CaptEmendas.dc.html' }, { key: 'aportes', label: 'Aportes', count: 4 , href: 'CaptAportes.dc.html' }, { key: 'prestacao', label: 'Prestação de contas', count: 1 , href: 'CaptPrestacao.dc.html' }],
+      emendas: [
+        {
+          titulo: 'Emenda estadual', nota: 'Indicada pelo gabinete · acompanhar o empenho no portal da transparência de SC',
+          badge: b('pendente', 'Aguardando empenho', 'warning'), acao: btn('Registrar empenho'),
+          parl: '[deputado estadual]', esfera: 'Estadual · ALESC', valor: '[valor]', objeto: '[objeto da emenda]',
+          passos: passos(1, ['[data da indicação]']),
+          proximo: 'Conferir o empenho no portal e pedir o modelo do plano de trabalho ao gabinete', resp: 'Secretaria AGFESC', quando: 'toda segunda',
+        },
+        {
+          titulo: 'Emenda municipal', nota: 'Conversa com vereador de Criciúma · ainda sem indicação formal',
+          badge: b('pendente', 'Em negociação', 'neutral'), acao: btn('Registrar indicação'),
+          parl: 'Vereador [nome]', esfera: 'Municipal · Câmara de Criciúma', valor: '[valor]', objeto: '[a definir na reunião]',
+          passos: passos(0, []),
+          proximo: 'Reunião com o vereador [nome] para definir objeto e valor; levar a ficha da associação', resp: '[presidente]', quando: '[data da reunião]',
+        },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

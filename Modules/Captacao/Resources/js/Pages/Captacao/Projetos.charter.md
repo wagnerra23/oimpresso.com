@@ -4,8 +4,9 @@ page: /captacao/projetos
 component: Modules/Captacao/Resources/js/Pages/Captacao/Projetos.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-01"
+last_validated: "2026-12-02"
 parent_module: Captacao
+related_us: [US-CAPT-009]
 related_prototype: "n/a (herda PT-01 Lista; não há canvas Cowork da captação — gerada ancorada no Design System)"
 related_adrs: [93, 358, 452]
 alcance:
@@ -35,6 +36,10 @@ Saber, para cada projeto de captação, quem propõe, quanto pede, quanto foi ap
 - Mudança de situação pela lista do ADR 0452 D5, com a data registrada — UC-CAPTP-04.
 - Valores formatados em runtime a partir de número — UC-CAPTP-07.
 - Lista só da empresa da sessão — UC-CAPTP-05. Gravar exige `captacao.editar` — UC-CAPTP-06.
+- Projeto ligado à fonte (edital, lei, emenda), com filtro por fonte — UC-CAPTP-08.
+- Cada projeto leva às telas dele: aportes, emendas e prestação de contas, já filtradas — UC-CAPTP-09.
+- Chamamento público (MROSC) com instrumento e nº do termo no formulário — UC-CAPTP-10.
+- Visões Quadro (por situação), Lista e Prazos; coluna "Próximo prazo" e alerta dos prazos em até 7 dias; progresso por projeto; o título leva à página do projeto — UC-CAPTP-11 (canvas CaptProjetos, ADR 0470).
 
 ## Non-Goals — Features (NÃO faz)
 

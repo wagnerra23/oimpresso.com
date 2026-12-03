@@ -4,13 +4,21 @@ irmaos: Create.charter.md (lei) · Create.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela decide QUAIS vendas a pessoa pode devolver — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-11-30"
-last_run_ci: "revalidado em 2026-11-30 (pesos da tabela: nome do cliente e botão em 600, como `.tb .prod b` e `.btn` do protótipo; nenhum UC muda). Veredito dos UCs segue o da lane PHP / Pest (Sells · MySQL)"
+last_run: "2026-12-03"
+last_run_ci: "revalidado em 2026-12-03 (passo 4 da ADR 0465: a escolha leva sempre ao registro das ocorrências, sem o parâmetro `para`; nenhum UC muda). Veredito dos UCs segue o da lane PHP / Pest (Sells · MySQL)"
 ---
 
 # Casos de Uso & Aceite — Nova devolução · origem
 
-> **Fonte:** etapa 1 "Origem da devolução" do protótipo `prototipo-ui/cowork/Wagner/devolucao-v3.html`
+<!-- REVALIDAÇÃO 2026-12-03 (G-6, passo 4): o registro antigo (`/sell-return/add`, SellReturn/Add) saiu. "Usar
+esta venda" e a fila levam sempre a `/vendas/devolucoes/venda/{id}`, e a venda que já tem devolução também
+pode ser escolhida. O parâmetro `para` deixou de existir. UC-SRCRE-01..09 intactos. -->
+<!-- REVALIDAÇÃO 2026-12-03 (G-6): `?para=ocorrencia` (ADR 0465, onda 1, passo 3) — "Usar esta venda" e a
+fila levam a `/vendas/devolucoes/venda/{id}`, e a venda que já tem devolução também pode ser escolhida
+(o registro das ocorrências aceita várias por venda). Sem o parâmetro, a tela segue igual; UC-SRCRE-01..08
+intactos. O parâmetro volta em `filtros.para` e é coberto por UC-DVREG-* (registro das ocorrências). -->
+
+> **Fonte:** etapa 1 "Origem da devolução" do protótipo `prototipo-ui/cowork/Wagner/devolucao-v3-2.html`
 > (modo venda) + o escopo do caminho Blade que acha a venda pelo número
 > (`SellReturnController@validateInvoiceToReturn`).
 >

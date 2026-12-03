@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Jurídico</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1120px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1120px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="jur" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border)">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Jurídico" context="ASSOCIAÇÃO · ASSESSORIA JURÍDICA" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Exportar casos</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Novo caso</x-import>
+        </div>
+      </div>
+    </div>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Próximos prazos" note="Prazos dos casos abertos · o responsável recebe lembrete 2 dias antes" tone="warning" badge="{{badgePrazos}}" pad="{{4}}">
+        <sc-for list="{{prazos}}" as="z" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 70px minmax(0, 1fr) 240px 200px 130px; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)">
+            <div><div class="num" style="font-size: 18px; font-weight: 600">{{z.data}}</div><div style="font-size: 11.5px; color: var(--text-dim)">{{z.dia}}</div></div>
+            <span style="font-size: 13.5px; font-weight: 500">{{z.o}}</span>
+            <span style="font-size: 13px; color: var(--text-dim)">{{z.caso}}</span>
+            <span style="font-size: 13px">{{z.resp}}</span>
+            <span>{{z.falta}}</span>
+          </div>
+        </sc-for>
+      </x-import>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+        <div style="flex: 1 1 320px; max-width: 420px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.SearchInput" placeholder="Buscar caso ou associada"></x-import>
+        </div>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Segmented" options="{{visoes}}" value="{{visao}}" on-change="{{trocar}}" size="sm" aria-label="Casos"></x-import>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{8}}" total-label="casos" max-height="{{420}}" empty-label="Nenhum caso encerrado em 2026"></x-import>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Assessoria" note="Quem atende os casos da associação" pad="{{16}}">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px">
+            <div><div class="eyebrow">Advogado voluntário</div><div style="font-size: 13.5px">[advogado voluntário]</div></div>
+            <div><div class="eyebrow">OAB</div><div class="num" style="font-size: 13.5px">[OAB/SC nº]</div></div>
+            <div><div class="eyebrow">Termo de voluntariado</div><div style="font-size: 13.5px">{{termo}}</div></div>
+            <div><div class="eyebrow">Casos com ele</div><div style="font-size: 13.5px">2 abertos</div></div>
+            <div style="grid-column: span 2"><div class="eyebrow">Contato pela associação</div><div style="font-size: 13.5px">[presidente] · Secretaria AGFESC</div></div>
+          </div>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Dados de saúde nos casos" note="Só aparece se a associada autorizou" pad="{{16}}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <p style="margin: 0; font-size: 13px; color: var(--text-dim)">Aqui o caso mostra só se há autorização. Laudo e CID ficam no dossiê da associada e só abrem para o papel Saúde e para o advogado do caso, com o aceite dela.</p>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border)">
+              <span style="font-size: 12.5px; color: var(--text-dim)">1 caso precisa de autorização</span>
+              <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost" size="sm">Pedir autorização</x-import>
+            </div>
+          </div>
+        </x-import>
+      </div>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Casos individuais nascem de um pedido em <a href="EmpDireitos.dc.html">Direitos</a>. Casos da própria associação (estatuto, contratos) ficam ligados à ata ou ao documento.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const lk = (href, t) => h('a', { href }, t);
+    const saude = {
+      sim: b('aprovado', 'Autorizado', 'success'),
+      nao: b('pendente', 'Não autorizado', 'danger'),
+      na: b('rascunho', 'Não se aplica', 'outline'),
+    };
+    const casos = [
+      { c: 'Recurso de perícia do INSS', id: 'JUR-04 · auxílio por incapacidade', a: 'Ana Paula Martins', st: b('pendente', 'Prazo correndo', 'danger'), prazo: '18/12/2026', resp: '[advogado voluntário]', s: 'sim', aberto: true, urg: true },
+      { c: 'Mandado de segurança · CIPF negada', id: 'JUR-03 · contra a decisão da FCEE', a: 'Luciana Prates', st: b('pendente', 'Petição em elaboração', 'warning'), prazo: '09/01/2027', resp: '[advogado voluntário]', s: 'nao', aberto: true },
+      { c: 'Estatuto consolidado após a reforma', id: 'JUR-02 · consulta', a: lk('AssocAssembleias.dc.html', 'AGE de 18/09/2026'), st: b('pendente', 'Averbar no cartório', 'info'), prazo: '[data]', resp: '[secretária]', s: 'na', aberto: true },
+      { c: 'Parceria com advogado voluntário', id: 'JUR-01 · termo de voluntariado', a: 'AGFESC Girassóis', st: b('pendente', 'Termo para assinar', 'warning'), prazo: '10/12/2026', resp: '[presidente]', s: 'na', aberto: true },
+    ];
+    const visao = this.state.visao || 'abertos';
+    const rows = casos
+      .filter((r) => (visao === 'abertos') === r.aberto)
+      .map((r, i) => ({
+        id: i + 1,
+        state: r.urg ? 'urgent' : undefined,
+        cells: { c: { primary: r.c, sub: r.id }, a: r.a, st: r.st, prazo: r.prazo, resp: r.resp, s: saude[r.s] },
+      }));
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Jurídico' }],
+      stats: [{ value: '4', label: 'casos abertos' }, { value: '2', label: 'prazos em 15 dias', tone: 'danger' }, { value: '1', label: 'sem autorização', tone: 'warn' }],
+      badgePrazos: b('pendente', '2 em 15 dias', 'danger'),
+      prazos: [
+        { data: '07/12', dia: 'seg', o: 'Juntar laudos ao recurso', caso: 'Recurso de perícia do INSS', resp: '[advogado voluntário]', falta: b('pendente', '5 dias', 'warning') },
+        { data: '10/12', dia: 'qui', o: 'Assinar o termo de voluntariado', caso: 'Parceria com advogado voluntário', resp: '[presidente]', falta: b('pendente', '8 dias', 'warning') },
+        { data: '18/12', dia: 'sex', o: 'Último dia para protocolar o recurso', caso: 'Recurso de perícia do INSS', resp: '[advogado voluntário]', falta: b('pendente', '16 dias', 'danger') },
+        { data: '09/01', dia: 'sáb', o: 'Prazo final do mandado de segurança', caso: 'CIPF negada · Luciana Prates', resp: '[advogado voluntário]', falta: b('pendente', '38 dias', 'neutral') },
+      ],
+      visoes: [{ value: 'abertos', label: 'Abertos' }, { value: 'encerrados', label: 'Encerrados' }],
+      visao,
+      trocar: (v) => this.setState({ visao: v }),
+      termo: b('pendente', 'Para assinar', 'warning'),
+      cols: [
+        { key: 'c', label: 'Caso' }, { key: 'a', label: 'Associada ou origem', width: '190px' }, { key: 'st', label: 'Situação', width: '180px' },
+        { key: 'prazo', label: 'Prazo', mono: true, width: '120px' }, { key: 'resp', label: 'Responsável', width: '180px' }, { key: 's', label: 'Dados de saúde', width: '150px' },
+      ],
+      rows,
+    };
+  }
+}
+</script>
+</body>
+</html>

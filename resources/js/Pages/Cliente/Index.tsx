@@ -15,7 +15,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   Briefcase,
-  Car,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -34,12 +33,10 @@ import {
   Loader2,
   MapPin,
   MoreVertical,
-  Paperclip,
   Phone,
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
   Star,
   Trash2,
   Truck,
@@ -64,11 +61,13 @@ import {
 } from '@/Components/ui/dropdown-menu';
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
 } from '@/Components/ui/sheet';
+import { Inline } from '@/Components/layout';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1010,10 +1009,10 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             {/* H1 22px peso 600 — o do protótipo (`clientes-page.jsx`, cabeçalho `.os-page-h`),
                 medido nos dois lados em 2026-11-21. Até essa data era 700 (canon v3.2 de 2026-05-25,
                 que espelhava /sells). */}
-            <h1 className="text-[22px] font-semibold tracking-tight text-foreground leading-snug">
+            <h1 className="text-[22px] font-semibold tracking-tight text-[color:var(--text)] leading-snug">
               {ROLE_TITLE[activeType].title}
             </h1>
-            <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+            <p className="text-xs text-[color:var(--text-mute)] mt-0.5 tabular-nums">
               {(kpis?.total ?? 0).toLocaleString('pt-BR')} {ROLE_TITLE[activeType].collective}
               {' · '}
               {(kpis?.com_os_aberta ?? 0).toLocaleString('pt-BR')} {(kpis?.com_os_aberta ?? 0) === 1 ? 'ativo' : 'ativos'}
@@ -1125,6 +1124,10 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             ghosts={contactGhosts}
             activeGhostKey={activeType}
             maxVisible={6}
+            // Tema escuro 2026-12-02: aba ativa só com o sublinhado, sem fundo, e inativas em peso 500,
+            // como o `TabBar` do protótipo (`clientes-page.jsx`). O fundo roxo vinha do default `activeFill`.
+            density="compact"
+            activeFill={false}
           />
         </div>
       </header>
@@ -1172,7 +1175,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Buscar nome, CNPJ/CPF, contato, telefone, cidade..."
                 className="cw-input-icon-left cw-input-icon-right"
-                style={{ borderColor: 'var(--border)', ...(searchInput ? {} : { paddingRight: 190 }) }}
+                style={{ borderColor: 'var(--border)', background: 'var(--bg-2)', height: 39, borderRadius: 6, ...(searchInput ? {} : { paddingRight: 190 }) }}
                 aria-label="Buscar contato"
               />
               {searchInput ? (
@@ -1312,20 +1315,20 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         </div>
 
         <Deferred data="customers" fallback={<TableSkeleton />}>
-          {/* canon v3.6 (Wagner 2026-05-25): tabela FLAT — `rounded-lg` removido pra
+          {/* 2026-12-01: cantos de 8px de volta (`rounded-[8px]`: aqui `rounded-lg` vale 12px) (protótipo `.cli-table-v2`, UI-0029). Histórico: canon v3.6 (Wagner 2026-05-25): tabela FLAT — `rounded-lg` removido pra
               parar com aparencia de card. Lista usa borders retas igual /sells.
               canon v3.7 (Wagner 2026-05-25): `mt-1` (4px) gap entre toolbar e tabela
               pra evitar borders coladas.
               canon v3.9 (Wagner 2026-05-25 polish #5): `mt-0` — lista COLADA na
               linha separadora da toolbar (Wagner: "remova o espaço entre lista
               e a linha, cole nela"). 0px gap · borders compartilham · cleaner. */}
-          <div className="border border-border bg-background overflow-hidden" data-contract="tabela-linhas">
+          <div className="rounded-[8px] border border-border bg-[var(--surface)] overflow-hidden" data-contract="tabela-linhas">
             <div className="overflow-x-auto">
               {/* Wave G — Tabela turbinada (paridade Cowork blueprint score 9,4/10).
                   Colunas: Avatar HSL · Cliente+sub · Tipo · Documento · Cidade/UF ·
                   Frescor · Saldo (vermelho devedor) · OS · Tags+Star · Ações. */}
               <table className="w-full text-sm">
-                <thead className="bg-muted/50">
+                <thead className="bg-[var(--bg)]">
                   <tr className="border-b border-border">
                     <SortableTh sortKey="name" current={sortKey} dir={sortDir} onSort={handleSort}>Cliente</SortableTh>
                     <Th className="w-14">Tipo</Th>
@@ -1361,7 +1364,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                         <tr
                           key={row.id}
                           className={
-                            'border-b border-border cursor-pointer transition-colors ' +
+                            'border-b border-[color-mix(in_oklch,var(--border)_70%,transparent)] cursor-pointer transition-colors ' +
                             (isOpen
                               ? 'bg-primary/10'
                               : isFocused
@@ -1375,10 +1378,10 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                             if (!row.excluido_em) openDrawer(row.id);
                           }}
                         >
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             {/* Thread cliente/02 — foto dentro da célula Cliente, como no protótipo
                                 (clientes-page.jsx `.cli-name`: avatar 32px + bloco, gap 10px). */}
-                            <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px]">
                             {/* Wave G — Avatar HSL hash determinístico (Pages/Cliente/_components/Avatar.tsx). */}
                             <ClienteAvatar
                               name={nomeDeExibicao(row)}
@@ -1386,7 +1389,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                               seed={row.avatar_hash_seed ?? row.name}
                             />
                             <div className="min-w-0">
-                            <div className="text-foreground font-medium leading-tight flex items-center gap-1.5">
+                            <div className="text-foreground text-[13px] font-semibold leading-tight flex items-center gap-1.5">
                               {nomeDeExibicao(row) || (
                                 // Cadastro sem nome nem fantasia (dado de migração): antes a linha
                                 // ficava em branco com avatar "?" (medição 2026-11-25, A-12).
@@ -1430,25 +1433,25 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                             </div>
                             </div>
                           </td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             <TipoPill tipo={row.tipo ?? null} />
                           </td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             <span className="font-mono text-[11.5px] tracking-[-0.01em] text-muted-foreground tabular-nums whitespace-nowrap">
                               {row.tax_number_masked ?? '—'}
                             </span>
                           </td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             <CidadeUf cidade={row.cidade ?? row.city} uf={row.uf ?? row.state} />
                           </td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5">
                             <FrescorPill lastPurchaseAt={row.last_purchase_at ?? row.last_os_at ?? null} />
                           </td>
-                          <td className="px-4 py-2.5 text-right">
+                          <td className="px-3 py-2.5 text-right">
                             <SaldoCell valor={saldoExibir} />
                           </td>
-                          <td className="px-4 py-2.5 text-right tabular-nums text-foreground">{row.total_os}</td>
-                          <td className="px-4 py-2.5">
+                          <td className="px-3 py-2.5 text-right tabular-nums text-foreground">{row.total_os}</td>
+                          <td className="px-3 py-2.5">
                             {tags.length === 0 ? (
                               <span className="text-xs text-muted-foreground/50">—</span>
                             ) : (
@@ -1469,7 +1472,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                           </td>
                           {/* Thread cliente/02 — "Última OS" do protótipo: nº da venda mais recente,
                               mono 11.5px semibold, leva à venda sem abrir o drawer da linha. */}
-                          <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
+                          <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                             {row.last_os ? (
                               <a
                                 href={`/sells/${row.last_os.id}`}
@@ -1724,14 +1727,15 @@ function FilterDropdown({ label, value, options, onChange, multi = false }: Filt
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        // canon v3.6 (Wagner 2026-05-25): FILTRO INATIVO ghost/flat — `border-transparent
+        // 2026-12-01: filtro inativo com borda cinza, como `.cli-fdrop-btn` do protótipo (UI-0029).
+        // Histórico: canon v3.6 (Wagner 2026-05-25): FILTRO INATIVO ghost/flat — `border-transparent
         // bg-transparent` (zero peso visual, herda fundo cream do toolbar). FILTRO ATIVO
         // mantido como antes — border-blue + bg-blue + text-blue (estado claro de selecionado).
         className={
-          'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ' +
+          'inline-flex items-center gap-1 rounded-md border px-2.5 py-[5px] text-xs leading-[1.4] font-medium transition-colors ' +
           (hasSel
             ? 'border-primary/40 bg-primary/10 text-primary'
-            : 'border-transparent bg-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground')
+            : 'border-[color:var(--border)] bg-transparent text-[color:var(--text-dim)] hover:bg-muted/50 hover:text-foreground')
         }
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -1899,7 +1903,7 @@ function Th({ children, className = '' }: { children: ReactNode; className?: str
   return (
     <th
       className={
-        'text-left px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground ' +
+        'text-left px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[color:var(--text-mute)] ' +
         className
       }
     >
@@ -1932,7 +1936,7 @@ function SortableTh({
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={
         (align === 'right' ? 'text-right ' : 'text-left ') +
-        'px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground ' +
+        'px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[color:var(--text-mute)] ' +
         className
       }
     >
@@ -2242,11 +2246,18 @@ function ClienteSheet({
         data-contract="drawer-de-detalhe"
         side="right"
         container={cockpit}
+        showCloseButton={false}
         // 760px conforme ADR 0179 + Cowork blueprint. Larissa biz=4 1280x1024:
         // 760 + AppShellV2 sidebar 240 + main padding ~= 1024px (cabe sem
         // scroll horizontal). Pest Wave B asserta `w-[760px]` no HTML.
         // cw-sheet (ADR UI-0015): bg --cw-bg sutil — destaca seções brancas dentro
-        className="cw-sheet w-[760px] sm:max-w-[760px] p-0 flex flex-col"
+        className="cw-sheet w-[760px] sm:max-w-[760px] p-0 flex flex-col gap-0"
+        // Tema escuro 2026-12-02: o `.cw-sheet` pinta `--cw-bg-2` (L 0,19) no escuro; o protótipo usa
+        // `--bg` (L 0,26) nos dois temas. Em `style` porque o bundle vence utilitário.
+        // 2026-12-01: véu e sombra do protótipo (`.os-drawer-back` preto a 18% · `.cd-drawer`).
+        // Medido em produção: véu a 50% e painel sem sombra.
+        overlayClassName="bg-black/[0.18] dark:bg-black/[0.45]"
+        style={{ background: 'var(--bg)', boxShadow: '0 18px 50px -18px oklch(0.2 0.02 282 / 0.3), 0 4px 14px -6px oklch(0.2 0.02 282 / 0.16)' }}
         // Fix Wagner 2026-05-27 — ESC dentro do drawer (ex: dispensar erro
         // "CEP não encontrado" após Buscar CEP, ou limpar focus de um input)
         // fechava o Sheet inteiro perdendo todo o trabalho não-salvo. Drawer
@@ -2255,134 +2266,168 @@ function ClienteSheet({
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         {/* ─── Header rico ─────────────────────────────────────────────── */}
-        <SheetHeader className="cw-sheet-header px-6 py-4 space-y-3">
-          <div className="flex items-start gap-4">
-            {/* Z-2.1: drawer header avatar 40px round gradient oklch (alinhado ao protótipo Cowork). */}
-            <ClienteAvatar
-              name={contact?.name ?? '?'}
-              seed={contact?.avatar_hash_seed ?? String(contact?.id ?? 0)}
-              size={40}
-            />
+        {/* Topo no desenho do protótipo (`cliente-drawer760.jsx` `.cd-head`, 2026-12-02):
+            linha 1 = nome + selo do CADASTRO (Ativo/Inativo/Bloqueado) + VIP; linha 2 = PF/PJ ·
+            documento · cidade/UF · cadastrado há; à direita Imprimir, Jana e o fechar. Antes o
+            selo era a situação de OS ("Sem OS"/"Ativo") e os botões ficavam numa 2ª linha. */}
+        <SheetHeader
+          className="cw-sheet-header px-[18px] pt-[14px] pb-[10px] gap-0"
+          style={{ background: 'transparent', borderBottomColor: 'var(--border)' }}
+        >
+          <Inline wrap align="start" className="gap-[14px] gap-y-2">
+            <Inline className="gap-[11px] flex-[1_1_260px] min-w-0">
+              <ClienteAvatar
+                name={contact?.name ?? '?'}
+                seed={contact?.avatar_hash_seed ?? String(contact?.id ?? 0)}
+                size={40}
+              />
+              <div className="min-w-0">
+                <Inline className="min-w-0">
+                  <SheetTitle className="text-[15px] font-semibold leading-tight truncate text-[color:var(--text)]">
+                    {contact?.name ?? 'Cliente'}
+                  </SheetTitle>
+                  {/* Wagner 2026-06-12 — badge status movido pra ESTA linha de identidade (longe do
+                      fechar). 2026-12-02: o selo passa a ser o do cadastro, como no protótipo. */}
+                  <span
+                    className={
+                      'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-[10.5px] ' +
+                      (contact?.bloqueado
+                        ? 'bg-destructive-soft text-destructive-fg border-transparent'
+                        : (contact?.contact_status ?? 'active') === 'inactive'
+                          ? 'bg-muted text-muted-foreground border-border'
+                          : 'bg-success/10 text-success border-success/30')
+                    }
+                  >
+                    {contact?.bloqueado
+                      ? 'Bloqueado'
+                      : (contact?.contact_status ?? 'active') === 'inactive'
+                        ? 'Inativo'
+                        : 'Ativo'}
+                  </span>
+                  {contact?.vip && (
+                    <span className="inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-[10.5px] bg-warning/10 text-warning border-warning/30">
+                      VIP
+                    </span>
+                  )}
+                </Inline>
+                <SheetDescription className="mt-0.5 flex flex-wrap items-center gap-[7px] text-[11.5px] text-[color:var(--text-dim)]">
+                  <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-[7px] font-mono text-[10.5px] text-primary">
+                    {tipo}
+                  </span>
+                  {contact?.tax_number_masked && (
+                    <span className="font-mono tabular-nums">{contact.tax_number_masked}</span>
+                  )}
+                  {(contact?.city || contact?.cidade || contact?.uf || contact?.state) && (
+                    <span className="before:mr-[7px] before:opacity-60 before:content-['·']">
+                      {[contact?.city ?? contact?.cidade, contact?.uf ?? contact?.state].filter(Boolean).join('/')}
+                    </span>
+                  )}
+                  {/* Z-2.1: ContactController::index payload inclui created_at. */}
+                  <span className="before:mr-[7px] before:opacity-60 before:content-['·']">
+                    cadastrado {relativeDate(contact?.created_at ?? null)}
+                  </span>
+                </SheetDescription>
+              </div>
+            </Inline>
 
-            <div className="flex-1 min-w-0">
-              {/* Wagner UX: toggle PF/PJ duplicado removido (toggle REAL fica na
-                  IdentificacaoTab com autosave). Aqui só identidade informativa. */}
-              <SheetTitle className="text-lg font-semibold leading-tight truncate">
-                {contact?.name ?? 'Cliente'}
-              </SheetTitle>
-
-              {/* Wagner 2026-06-12 — badge status (Sem OS/Ativo) movido pra ESTA linha
-                  de identidade. Antes ficava no canto direito ENCAVALADO com o X de
-                  fechar do Sheet; agora o topo-direito tem só o X. Inline-flex (não
-                  cria flex container novo) + cor tokenizada (era stone/emerald cru). */}
-              <SheetDescription className="mt-0.5 text-xs">
-                {tipo === 'PJ' ? 'Pessoa jurídica' : 'Pessoa física'}
-                {' · cadastrado '}
-                {/* Z-2.1: ContactController::index payload inclui created_at. */}
-                {relativeDate(contact?.created_at ?? null)}
-                <span
-                  className={
-                    'ml-1.5 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium align-middle ' +
-                    (contact?.status === 'idle'
-                      ? 'bg-muted text-muted-foreground border-border'
-                      : 'bg-success/10 text-success border-success/30')
-                  }
+            {/* Botoes acao -- Imprimir + Jana + fechar, à direita como no protótipo. ADR UI-0015. */}
+            <Inline className="flex-none gap-[7px]">
+              <Button
+                variant="cowork-ghost"
+                // Botões do `.cd-btn` do protótipo: ghost transparente em `--text-dim`, 12px, cantos 8px.
+                style={{ background: 'transparent', color: 'var(--text-dim)', fontSize: 12, fontWeight: 400, borderRadius: 8 }}
+                onClick={() => {
+                  if (typeof window !== 'undefined') window.print();
+                }}
+              >
+                Imprimir ficha
+              </Button>
+              <Button asChild variant="cowork-primary" style={{ fontSize: 12, borderRadius: 8 }}>
+                <a
+                  href={contact ? `/ia/chat?context=cliente:${contact.id}` : '#'}
+                  title="Abre a Jana com o contexto deste cliente"
                 >
-                  {contact?.status === 'idle' ? 'Sem OS' : 'Ativo'}
-                </span>
-              </SheetDescription>
-            </div>
-          </div>
-
-          {/* Botoes acao -- Imprimir + Copiloto. ADR UI-0015 (cowork canon). */}
-          <div className="flex items-center gap-2 pt-1">
-            <Button
-              variant="cowork-ghost"
-              onClick={() => {
-                // Placeholder Wave B -- window.print() abre dialogo print do navegador.
-                // Wave G implementa CSS @media print + layout dedicado.
-                if (typeof window !== 'undefined') window.print();
-              }}
-            >
-              Imprimir ficha
-            </Button>
-            <Button asChild variant="cowork-primary">
-              <a
-                href={contact ? `/ia/chat?context=cliente:${contact.id}` : '#'}
-                title="Abre a Jana com o contexto deste cliente"
+                  Falar com a Jana →
+                </a>
+              </Button>
+              <SheetClose
+                className="inline-flex size-[30px] items-center justify-center rounded-[8px] border border-border text-[color:var(--text-dim)] transition-colors hover:text-foreground"
+                aria-label="Fechar"
               >
-                Falar com a Jana →
-              </a>
-            </Button>
-          </div>
-
-          {/* Wagner 2026-05-27 iteracao 2 (Proposta F) -- Botoes header pra
-              entidades secundarias: Placas (gate OficinaAuto, contador) + IA.
-              Acesso 1-clique sem poluir tab bar (6 tabs principais focadas em
-              cadastro/operacoes editaveis). Auditoria saiu daqui 2026-06-13 →
-              virou sub-aba de Operações (rail). */}
-          <div className="flex items-center gap-1 pt-1 flex-wrap" role="toolbar" aria-label="Atalhos do drawer">
-            {oficinaAutoEnabled && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('placas')}
-                className={
-                  'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ' +
-                  (activeTab === 'placas'
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-input bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40')
-                }
-                aria-pressed={activeTab === 'placas'}
-                title="Ver veiculos cadastrados pra este cliente"
-              >
-                <Car size={11} aria-hidden />
-                <span>{contact?.vehicles_count ?? 0}</span>
-                <span>placas</span>
-              </button>
-            )}
-            {/* Wagner 2026-06-01 — chip "anexos" ao lado de placas: acesso 1-clique
-                aos documentos (abre Operações → Documentos). Universal (sem gate):
-                anexos valem pra todo cliente, não só OficinaAuto. */}
-            <button
-              type="button"
-              onClick={() => {
-                setOpsSubTab('documents');
-                setActiveTab('operacoes');
-              }}
-              className={
-                'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ' +
-                (activeTab === 'operacoes' && opsSubTab === 'documents'
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-input bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40')
-              }
-              aria-pressed={activeTab === 'operacoes' && opsSubTab === 'documents'}
-              title="Ver anexos do cliente (comprovantes, contratos, fotos)"
-            >
-              <Paperclip size={11} aria-hidden />
-              <span>{liveAnexosCount ?? contact?.documents_count ?? 0}</span>
-              <span>anexos</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('ia')}
-              className={
-                'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ' +
-                (activeTab === 'ia'
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-input bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40')
-              }
-              aria-pressed={activeTab === 'ia'}
-              title="Cards de inteligencia (perfil/risco)"
-            >
-              <Sparkles size={11} aria-hidden />
-              <span>IA</span>
-            </button>
-          </div>
+                <X size={16} aria-hidden />
+              </SheetClose>
+            </Inline>
+          </Inline>
         </SheetHeader>
+
+        {/* Atalhos da gaveta (Placas · IA · anexos) numa faixa própria, como `.cd-chipsrow` do protótipo.
+            Wagner 2026-05-27 (Proposta F): entidades secundárias a 1 clique sem poluir as abas.
+            Auditoria saiu daqui 2026-06-13 → virou sub-aba de Operações (rail). */}
+        <Inline
+          wrap
+          className="gap-[7px] border-b border-border bg-[var(--bg-2)] px-[18px] py-[9px]"
+          role="toolbar"
+          aria-label="Atalhos do drawer"
+        >
+          {oficinaAutoEnabled && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('placas')}
+              className={
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
+                (activeTab === 'placas'
+                  ? 'border-primary/50 bg-primary/10 text-primary'
+                  : 'border-border bg-[var(--surface)] text-[color:var(--text-dim)] hover:text-foreground')
+              }
+              aria-pressed={activeTab === 'placas'}
+              title="Ver veiculos cadastrados pra este cliente"
+            >
+              <span className="rounded-full bg-[color-mix(in_oklch,var(--border)_55%,transparent)] px-[5px] font-mono text-[10.5px]">{contact?.vehicles_count ?? 0}</span>
+              <span>placas</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setActiveTab('ia')}
+            className={
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
+              (activeTab === 'ia'
+                ? 'border-primary/50 bg-primary/10 text-primary'
+                : 'border-border bg-[var(--surface)] text-[color:var(--text-dim)] hover:text-foreground')
+            }
+            aria-pressed={activeTab === 'ia'}
+            title="Cards de inteligencia (perfil/risco)"
+          >
+            <span>IA</span>
+          </button>
+          {/* Wagner 2026-06-01 — chip "anexos": abre Operações → Documentos. Universal (sem gate). */}
+          <button
+            type="button"
+            onClick={() => {
+              setOpsSubTab('documents');
+              setActiveTab('operacoes');
+            }}
+            className={
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors ' +
+              (activeTab === 'operacoes' && opsSubTab === 'documents'
+                ? 'border-primary/50 bg-primary/10 text-primary'
+                : 'border-border bg-[var(--surface)] text-[color:var(--text-dim)] hover:text-foreground')
+            }
+            aria-pressed={activeTab === 'operacoes' && opsSubTab === 'documents'}
+            title="Ver anexos do cliente (comprovantes, contratos, fotos)"
+          >
+            <span className="rounded-full bg-[color-mix(in_oklch,var(--border)_55%,transparent)] px-[5px] font-mono text-[10.5px]">{liveAnexosCount ?? contact?.documents_count ?? 0}</span>
+            <span>anexos</span>
+          </button>
+          <span className="ml-auto text-[10.5px] text-[color:var(--text-dim)]">
+            <kbd className="rounded-[5px] border border-border px-[5px] font-mono text-[10.5px]">1</kbd>–
+            <kbd className="rounded-[5px] border border-border px-[5px] font-mono text-[10.5px]">6</kbd> troca de aba
+          </span>
+        </Inline>
 
         {/* ─── 8 Tabs (pattern Show.tsx canon -- border-b-2 + overflow-x-auto) */}
         <nav
-          className="border-b border-border px-6 flex gap-1 overflow-x-auto"
+          className="border-b border-border px-[18px] flex gap-1 overflow-x-auto"
           role="tablist"
           aria-label="Tabs do cliente"
         >
@@ -2401,10 +2446,12 @@ function ClienteSheet({
                   if (t.key === 'operacoes') setOpsSubTab('ledger');
                 }}
                 className={
-                  'inline-flex items-center gap-2 px-3 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px whitespace-nowrap ' +
+                  // 2026-12-01: abas no tamanho do protótipo (12px, 30px de altura; ativa em texto escuro
+                  // e peso 600 com sublinhado roxo). Antes 14px, 42px e texto roxo.
+                  'inline-flex items-center gap-2 h-[30px] px-[14px] text-[12px] font-medium border-b-2 transition-colors -mb-px whitespace-nowrap ' +
                   (isActive
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-muted-foreground hover:text-foreground')
+                    ? 'border-primary text-[color:var(--text)] font-semibold'
+                    : 'border-transparent text-[color:var(--text-dim)] hover:text-foreground')
                 }
               >
                 {t.label}
@@ -2486,7 +2533,7 @@ function ClienteSheet({
         </div>
 
         {/* ─── Footer ──────────────────────────────────────────────────── */}
-        <div className="border-t border-border px-6 py-3 flex items-center justify-between">
+        <div className="border-t border-border bg-[var(--bg-2)] px-[18px] py-3 flex items-center justify-between">
           <div className="text-xs text-muted-foreground">
             {/* Placeholder pendencias -- Wave G calcula contagem real. */}
             <span className="inline-flex items-center gap-1.5">
@@ -2497,12 +2544,14 @@ function ClienteSheet({
           <div className="flex items-center gap-2">
             <Button
               variant="cowork-ghost"
+              style={{ background: 'transparent', color: 'var(--text-dim)', fontSize: 12, fontWeight: 400, borderRadius: 8 }}
               onClick={() => onOpenChange(false)}
             >
               Cancelar
             </Button>
             <Button
               variant="cowork-primary"
+              style={{ fontSize: 12, borderRadius: 8 }}
               onClick={() => {
                 // Placeholder Wave B -- Wave C dispara PATCH autosave on blur.
                 // router.reload only:['contact'] refresca payload sem rerender total.

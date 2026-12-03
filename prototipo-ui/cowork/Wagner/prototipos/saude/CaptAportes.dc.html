@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Captação — aportes recebidos</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 900px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 900px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="capt" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Aportes recebidos" context="ASSOCIAÇÃO · CAPTAÇÃO · 2026" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; align-items: center">
+          <a href="EmpFinanceiro.dc.html" style="text-decoration: none"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Abrir Financeiro</x-import></a>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Registrar aporte</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="aportes" rotulo="Captação" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="warn" title="1 aporte ainda não conciliado">O último repasse da Sede acessível entrou na Conta da AGFESC e ainda não foi baixado no Financeiro. <a href="EmpFinanceiro.dc.html">Conciliar no Financeiro</a></x-import>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiFilterCard" label="{{k.label}}" value="{{k.value}}" sub="{{k.sub}}" tone="{{k.tone}}" selected="{{k.sel}}"></x-import></sc-for>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{10}}" total-label="aportes" max-height="{{420}}"></x-import>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Cada aporte é um lançamento de entrada no Financeiro, na Conta da AGFESC, marcado com o projeto de origem. É ele que comprova o recebimento na prestação de contas. Data e valor de cada parcela entre colchetes: conferir no extrato.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const lk = (href, t) => h('a', { href }, t);
+    const A = [
+      ['Feira de artesanato', 'parcela 1 de 2', 'Lei Paulo Gustavo', '[data]', '[valor]', true],
+      ['Feira de artesanato', 'parcela 2 de 2', 'Lei Paulo Gustavo', '[data]', '[valor]', true],
+      ['Sede acessível', 'parcela 1', 'Edital estadual SC', '[data]', '[valor]', true],
+      ['Sede acessível', 'parcela 2', 'Edital estadual SC', '[data]', '[valor]', false],
+    ];
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Captação', href: 'CaptProjetos.dc.html' }, { label: 'Aportes' }],
+      stats: [{ value: 'R$ 18 mil', label: 'recebidos em 2026' }, { value: '4', label: 'aportes' }, { value: '1', label: 'sem conciliar', tone: 'warn' }],
+      tabs: [{ key: 'projetos', label: 'Projetos', count: 6 , href: 'CaptProjetos.dc.html' }, { key: 'fontes', label: 'Fontes', count: 9 , href: 'CaptFontes.dc.html' }, { key: 'emendas', label: 'Emendas', count: 2 , href: 'CaptEmendas.dc.html' }, { key: 'aportes', label: 'Aportes', count: 4 , href: 'CaptAportes.dc.html' }, { key: 'prestacao', label: 'Prestação de contas', count: 1 , href: 'CaptPrestacao.dc.html' }],
+      kpis: [
+        { label: 'Recebido em 2026', value: 'R$ 18 mil', sub: '4 aportes de projetos', tone: 'primary', sel: false },
+        { label: 'Projetos com repasse', value: '2', sub: 'Feira · Sede acessível', tone: 'emerald', sel: false },
+        { label: 'Conciliados', value: '3 de 4', sub: 'baixados no Financeiro', tone: 'emerald', sel: false },
+        { label: 'Sem conciliar', value: '1', sub: 'Sede acessível · parcela 2', tone: 'amber', sel: true },
+      ],
+      cols: [
+        { key: 'p', label: 'Projeto' }, { key: 'f', label: 'Fonte', width: '170px' }, { key: 'd', label: 'Data', mono: true, width: '110px' },
+        { key: 'v', label: 'Valor', align: 'right', mono: true, width: '130px' }, { key: 'c', label: 'Conta', width: '160px' },
+        { key: 's', label: 'Conciliado', width: '150px' }, { key: 'a', label: 'Financeiro', width: '150px' },
+      ],
+      rows: A.map((a, i) => ({ id: i + 1, state: a[5] ? undefined : 'urgent', cells: {
+        p: { primary: a[0], sub: a[1] }, f: a[2], d: a[3], v: a[4], c: 'Conta da AGFESC',
+        s: a[5] ? b('aprovado', 'Conciliado') : b('pendente', 'Não conciliado', 'warning'),
+        a: lk('EmpFinanceiro.dc.html', a[5] ? 'Ver lançamento' : 'Conciliar'),
+      } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

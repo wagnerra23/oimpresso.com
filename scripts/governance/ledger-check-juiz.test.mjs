@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // ledger-check-juiz.test.mjs — contrato do tipo `juiz` (chip C10 · calibração do juiz).
 //
-// POR QUE ESTE TESTE EXISTE: o `ledger-check --enforce` roda dentro do job umbrella
-// REQUIRED (promovido 2026-07-04). Somar um tipo de entry ali é mexer em gate que morde:
-// os dois modos de falha são (a) a calibração passar a satisfazer um PR-de-lote — gate
-// afrouxado, anti-gaming furado; (b) a calibração fabricar um número sem rótulo humano.
+// POR QUE ESTE TESTE EXISTE: o `ledger-check` valida a entry de refutação registrada no
+// ledger (o passo --enforce do job umbrella foi removido em 2026-12-03 — trava de >10
+// arquivos revogada por [W]). Os dois modos de falha seguem: (a) a calibração passar por
+// refutação de lote — anti-gaming furado; (b) a calibração fabricar um número sem rótulo humano.
 // Cada `deve` abaixo é um desses vetores, com o par bite/release (release sozinho não
 // prova nada — provaria que o teste é frouxo).
 //
@@ -35,9 +35,6 @@ const inclui = (hay, needle, m) => {
 const tmp = mkdtempSync(join(tmpdir(), 'ledger-juiz-'));
 const escreve = (nome, obj) => { const p = join(tmp, nome); writeFileSync(p, JSON.stringify(obj, null, 2)); return p; };
 
-// 11 arquivos > threshold 10 → é PR-de-lote (mesma forma da fixture do gate-selftest)
-const FILES = join(tmp, 'files.txt');
-writeFileSync(FILES, Array.from({ length: 11 }, (_, i) => `memory/requisitos/DemoMod/doc-${i}.md`).join('\n'));
 
 const rodadaValida = {
   tipo: 'juiz', lote_id: 'JUIZ-CAL-teste-r1', data: '2026-07-17', pr: 9999,
@@ -52,16 +49,17 @@ const loteValido = {
   pii_scan: true, pii_hits: 0, evidencia: 'x.md', veredito: 'aprovado',
 };
 const runGate = (ledgerPath) => spawnSync(process.execPath,
-  [SCRIPT, '--pr', '9999', '--files-from', FILES, '--ledger', ledgerPath, '--enforce'],
+  [SCRIPT, '--pr', '9999', '--ledger', ledgerPath],
   { encoding: 'utf8' });
 
 try {
   console.log('\n── vetor A: calibração NÃO pode liberar merge de lote (anti-gaming) ──');
 
-  deve('MORDE: PR-de-lote com SÓ entry juiz falha (juiz não é refutação)', () => {
+  deve('MORDE: PR com SÓ entry juiz não conta como refutação registrada (juiz não é refutação)', () => {
     const r = runGate(escreve('so-juiz.json', { entries: [rodadaValida] }));
-    eq(r.status, 1, 'exit code:');
+    eq(r.status, 0, 'exit code (nada a validar):');
     inclui(r.stdout, 'nao substitui refutar o lote');
+    if (r.stdout.includes('refutacao adversarial registrada')) throw new Error('calibração passou por refutação registrada');
   });
 
   deve('MORDE: entry juiz DEPOIS de um lote válido não mascara o lote reprovado', () => {

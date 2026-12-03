@@ -1,0 +1,58 @@
+---
+page: /vendas/devolucoes
+component: resources/js/Pages/SellReturn/Ocorrencias/Index.tsx
+owner: wagner
+status: draft
+last_validated: "2026-12-03"
+parent_module: Sells
+related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
+alcance:
+  rota: /vendas/devolucoes
+  rota_nome: vendas.devolucoes.index
+  permission: access_sell_return · access_own_sell_return (só as que criou)
+  menu_hook: AdminSidebarMenu › Vendas › Devoluções (lang_v1.list_sell_return) · sem recarregar (LegacyMenuAdapter::isInertiaRoute)
+tier: B
+charter_version: 2
+related_us: [US-SELL-066]
+---
+
+# Charter — Ocorrências de devolução de venda · lista (`/vendas/devolucoes`)
+
+> ADR 0465 (`memory/decisions/0465-devolucao-varias-ocorrencias-por-venda-acumulado-unico.md`), onda 1,
+> passo 3: cada devolução de venda é uma **ocorrência** (DV-0001…), e o acumulado continua no
+> `quantity_returned` e no `sell_return` da venda. Toda gravação passa pelo serviço
+> `App\Domain\Devolucao\Services\OcorrenciaDevolucaoVenda` (REGRA MESTRE).
+
+**Permissão:** access_sell_return · access_own_sell_return (só as que criou) · **Casos:** [Index.casos.md](Index.casos.md)
+
+## Mission
+
+Ver as devoluções de venda por estado e agir em cada uma sem sair da lista.
+
+## Goals — Features (faz)
+
+- G1 Abas "Todas" + os estados com registro (rascunho, aguardando recebimento, nota autorizada, financeiro pendente, em produção, concluída, cancelada), com contador.
+- G2 KPIs informativos: registradas no mês, em andamento, valor devolvido no mês (só o efetivado) e vendas com devolução a pagar ao cliente.
+- G3 Busca por número da ocorrência, número da venda ou cliente; paginação no servidor.
+- G4 A linha inteira abre a gaveta (`?ver=`): itens com motivo → destino, valores e linha do tempo.
+- G5 Ações da gaveta conforme o estado: continuar/excluir rascunho, receber mercadoria, cancelar (com motivo).
+- G6 "Motivo → depósito" (com business_settings.access) e "Nova devolução de venda".
+- G7 Situação do pagamento ao cliente (Pago, Parcial, A pagar) na linha e, na gaveta, a devolução da venda: total, já pago e a pagar (passo 4; vinha da lista antiga `/sell-return`).
+- G8 Vale-troca pela gaveta (US-VEST-021): o que falta pagar vira saldo do cliente; não para o Cliente padrão (passo 4).
+- G9 Imprimir a devolução da venda (`/sell-return/print/{id}`) e emitir a NF-e de devolução da venda quando a empresa tem `NFEBRASIL_DEVOLUCAO_PELA_VENDA` e o usuário `fiscal.nfe.acoes` (passo 4; vinham das telas antigas).
+- PT-BR em todo label/placeholder/mensagem
+
+## Non-Goals — Features (NÃO faz)
+
+- ❌ Não calcula valor nem mexe em estoque: o servidor faz tudo.
+- ❌ Não emite NF-e de devolução por ocorrência (onda 2): a NF-e da gaveta é a da devolução da venda inteira, como era na tela antiga.
+- ❌ Não lança pagamento em dinheiro ao cliente: só mostra a situação e dá o vale-troca.
+
+## UX Targets
+
+- Cabe em 1280px sem scroll horizontal
+
+## Refs
+
+- Protótipo: `prototipo-ui/cowork/Wagner/devolucao-v3-2.html` (modo venda)
+- ADR 0465 (ocorrências) · ADR 0093 (multi-tenant)

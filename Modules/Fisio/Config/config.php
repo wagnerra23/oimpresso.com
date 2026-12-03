@@ -65,11 +65,11 @@ return [
      * na ficha e só aceita resposta se o código estiver nesta lista. Ligado em local, staging e
      * testes (para testar antes de levar à Anvisa) e vazio em qualquer outro ambiente — produção
      * é `live`. A lista é de quem LIGA: ambiente desconhecido fica desligado. O FIQR exige
-     * licença da Mapi Research Trust para uso comercial. Liberar em produção = PR nesta chave,
+     * licença da Mapi Research Trust para uso comercial; a TSK, licença a conferir. Liberar em produção = PR nesta chave,
      * depois de a licença ser confirmada (P-01).
      */
     'instrumentos_liberados' => in_array(config('app.env'), ['local', 'staging', 'testing'], true)
-        ? ['acr2016', 'fiqr', 'pgic', 'sentar_levantar_30s']
+        ? ['acr2016', 'fiqr', 'pgic', 'sentar_levantar_30s', 'tsk'] // TSK: licença a conferir (US-FISIO-080)
         : [],
 
     /*
@@ -89,6 +89,9 @@ return [
         // pelo CEP daquele estudo (`fisio_studies.tcle_version`, etapa 07 P-02). A antiga
         // `pesquisa_ia` saiu da lista: os aceites antigos ficam no banco e não valem para nada.
         'treino_ia' => 'v1',
+        // E1-04 (ADR 0478): a Jana prepara o RASCUNHO do laudo com o que já foi registrado; o profissional
+        // revisa e assina. Opcional e desligado até o paciente ligar no app. Sem ele, nada vai para a IA.
+        'rascunho_ia' => 'v1',
         // Enviar foto de exame, receita ou atestado pelo portal (US-FISIO-063, parte 4). Separado do
         // teleatendimento: sem ele o portal não recebe o envio. v2 (2026-11-12): o termo passou a
         // nomear o atestado médico (UC-FER-21); quem aceitou a v1 aceita de novo antes do próximo envio.
@@ -259,4 +262,25 @@ return [
      * US-FISIO-025: pacientes ativos no plano grátis (pacote com `fisio_plano_gratis`).
      */
     'limite_plano_gratis' => 5,
+
+    /*
+     * Receituário fisioterapêutico (US-FISIO-086). Categorias: órteses, próteses, tecnologia
+     * assistiva, recursos terapêuticos e orientações (Res. COFFITO 565/2022, art. 4º, parágrafo
+     * único, "d") e MEDICAMENTO — ligado por decisão do [W] em 2026-12-02 ("ligue o medicamento").
+     * Base do fisioterapeuta: Acórdão COFFITO nº 735/2024 (reconhece a competência para prescrever,
+     * administrar e adquirir medicamentos). Contestado pelo CFM (Lei 12.842/2013) e objeto do
+     * PL 3206/26: o risco jurídico é da clínica que prescreve; o software registra quem prescreveu.
+     * Medicamento exige posologia no item. Desligar = `false` aqui (sem `env()`: o Larastan acusa
+     * `env()` fora de `config/`, ver o bloco da IA acima).
+     */
+    'receituario' => [
+        'medicamentos' => true,
+    ],
+
+    /*
+     * Cartões de outros módulos da linha de cuidado no portal do paciente (ADR 0461 D5 · US-TO-004):
+     * classes que implementam Modules\Fisio\Contracts\CartaoDoPortal. Cada módulo se registra pelo
+     * próprio ServiceProvider; aqui fica vazio.
+     */
+    'portal_extensoes' => [],
 ];

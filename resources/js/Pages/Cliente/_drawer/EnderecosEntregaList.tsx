@@ -23,6 +23,7 @@ import { Loader2, Search, Plus, Pencil, Trash2, MapPin, Truck } from 'lucide-rea
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
+import { Grid, Inline } from '@/Components/layout';
 import { Checkbox } from '@/Components/ui/checkbox';
 import {
   Select,
@@ -121,6 +122,8 @@ const JSON_HEADERS = () => ({
 });
 
 export default function EnderecosEntregaList({ contactId, disabled = false, principal }: EnderecosEntregaListProps) {
+  // Rótulo do formulário de endereço do protótipo (`.cli-addr-f span`, medido: 9.5px/600, caixa alta, .04em).
+  const rotulo = 'mb-[3px] text-[9.5px] font-semibold uppercase tracking-[.04em] leading-normal text-[var(--text-mute)]';
   const [addresses, setAddresses] = useState<ContactAddress[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [editingId, setEditingId] = useState<number | 'new' | null>(null);
@@ -390,19 +393,12 @@ export default function EnderecosEntregaList({ contactId, disabled = false, prin
 
       {editingId !== null && (
         <div className="rounded-md border border-border p-4 space-y-3 bg-muted/30">
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <Label htmlFor="ea-label" className="cw-label">Rótulo</Label>
-              <Input
-                id="ea-label"
-                placeholder="Ex: Matriz, Filial Centro, Obra"
-                value={form.label}
-                onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
-              />
-            </div>
+          {/* G-07 (2026-12-02) — mesmo formulário do protótipo (`clientes-page.jsx` · `.cli-addr-form`): rótulo 9.5px/600
+              em caixa alta e os campos aos pares CEP + Rótulo · Logradouro + Número · Complemento + Bairro · Cidade + UF. */}
+          <Grid gap={3} className="md:grid-cols-2">
             <div>
-              <Label htmlFor="ea-cep" className="cw-label">CEP</Label>
-              <div className="flex gap-2">
+              <Label variant="shadcn" htmlFor="ea-cep" className={rotulo}>CEP</Label>
+              <Inline gap={2}>
                 <Input
                   id="ea-cep"
                   value={form.zip_code}
@@ -413,52 +409,67 @@ export default function EnderecosEntregaList({ contactId, disabled = false, prin
                 <Button type="button" variant="outline" size="sm" onClick={lookupCep} disabled={cepLoading}>
                   {cepLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                 </Button>
-              </div>
+              </Inline>
             </div>
             <div>
-              <Label htmlFor="ea-numero" className="cw-label">Número</Label>
+              <Label variant="shadcn" htmlFor="ea-label" className={rotulo}>Rótulo</Label>
               <Input
-                id="ea-numero"
-                value={form.numero}
-                onChange={(e) => setForm((f) => ({ ...f, numero: e.target.value }))}
+                variant="cowork"
+                id="ea-label"
+                placeholder="Ex: Matriz, Filial Centro, Obra"
+                value={form.label}
+                onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
               />
             </div>
-            <div className="md:col-span-2">
-              <Label htmlFor="ea-logradouro" className="cw-label">Logradouro</Label>
+            <div>
+              <Label variant="shadcn" htmlFor="ea-logradouro" className={rotulo}>Logradouro</Label>
               <Input
+                variant="cowork"
                 id="ea-logradouro"
                 value={form.address_line_1}
                 onChange={(e) => setForm((f) => ({ ...f, address_line_1: e.target.value }))}
               />
             </div>
-            <div className="md:col-span-2">
-              <Label htmlFor="ea-complemento" className="cw-label">Complemento</Label>
+            <div>
+              <Label variant="shadcn" htmlFor="ea-numero" className={rotulo}>Número</Label>
               <Input
+                variant="cowork"
+                id="ea-numero"
+                value={form.numero}
+                onChange={(e) => setForm((f) => ({ ...f, numero: e.target.value }))}
+              />
+            </div>
+            <div>
+              <Label variant="shadcn" htmlFor="ea-complemento" className={rotulo}>Complemento</Label>
+              <Input
+                variant="cowork"
                 id="ea-complemento"
                 value={form.address_line_2}
                 onChange={(e) => setForm((f) => ({ ...f, address_line_2: e.target.value }))}
               />
             </div>
             <div>
-              <Label htmlFor="ea-bairro" className="cw-label">Bairro</Label>
+              <Label variant="shadcn" htmlFor="ea-bairro" className={rotulo}>Bairro</Label>
               <Input
+                variant="cowork"
                 id="ea-bairro"
                 value={form.neighborhood}
                 onChange={(e) => setForm((f) => ({ ...f, neighborhood: e.target.value }))}
               />
             </div>
             <div>
-              <Label htmlFor="ea-cidade" className="cw-label">Cidade</Label>
+              <Label variant="shadcn" htmlFor="ea-cidade" className={rotulo}>Cidade</Label>
               <Input
+                variant="cowork"
                 id="ea-cidade"
                 value={form.city}
                 onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
               />
             </div>
             <div>
-              <Label htmlFor="ea-uf" className="cw-label">UF</Label>
+              <Label variant="shadcn" htmlFor="ea-uf" className={rotulo}>UF</Label>
               <Select value={form.state} onValueChange={(v) => setForm((f) => ({ ...f, state: v }))}>
-                <SelectTrigger id="ea-uf">
+                <SelectTrigger id="ea-uf" variant="cowork" className="w-full">
                   <SelectValue placeholder="UF" />
                 </SelectTrigger>
                 <SelectContent>
@@ -478,7 +489,7 @@ export default function EnderecosEntregaList({ contactId, disabled = false, prin
                 Usar como endereço de entrega (nota fiscal)
               </Label>
             </div>
-          </div>
+          </Grid>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 

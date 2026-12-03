@@ -5,9 +5,9 @@ irmaos: Emendas.charter.md (lei) · Emendas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem acompanha a emenda + critério de aceite verificável (Dado/Quando/Então)
 por_que: a associação perde emenda indicada por não acompanhar o cadastro e as pendências no SIGEF/SC Transferências dentro do prazo; e emenda de uma empresa aparecendo em outra é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-01"
+last_run: 2026-12-03
 last_run_ci: "_pendente_ — o trio nasce junto com o código do lote C2. O veredito entra quando a lane verticais-pest (MySQL) rodar CaptacaoEmendasContratoTest."
-related_us: [US-CAPT-006]
+related_us: [US-CAPT-006, US-CAPT-008]
 ---
 
 # Casos de Uso & Aceite — Captação · Emendas parlamentares (`/captacao/emendas`)
@@ -27,6 +27,7 @@ related_us: [US-CAPT-006]
 | UC-CAPTE-04 | pendências do SIGEF com prazo, resolvidas sem apagar | must | `CaptacaoEmendasContratoTest` |
 | UC-CAPTE-05 | 99 não vê nem mexe em emenda ou pendência da 98 | must | `CaptacaoEmendasContratoTest` |
 | UC-CAPTE-06 | gravar exige `captacao.editar` | must | `CaptacaoEmendasContratoTest` |
+| UC-CAPTE-07 | filtro por projeto e por fonte, só da empresa da sessão | must | `CaptacaoFontesProjetosContratoTest` |
 
 ---
 
@@ -79,6 +80,13 @@ related_us: [US-CAPT-006]
 - **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoEmendasContratoTest.php`
 - **Status: 🧪**
 
+## UC-CAPTE-07 · Emendas do projeto e da fonte `[T0]` · `must`
+- **Persona:** quem chega pelo link do projeto ou da fonte.
+- **Aceite:** Dado emendas ligadas a dois projetos · Quando abre `/captacao/emendas?projeto=` ou `?fonte=` · Então vê só as daquele projeto ou fonte, com o filtro visível e removível. Id de outra empresa não filtra nada.
+- **Regressão que defende:** link do projeto abrindo a lista inteira; filtro revelando dado de outra empresa.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php`
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -90,3 +98,4 @@ related_us: [US-CAPT-006]
 
 ## Trilha do tempo
 - 2026-12-01 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com o recorte da US-CAPT-006 (lote C2).
+- 2026-12-02 · [CC] US-CAPT-008: tela ligada às outras da Captação (links e filtros por projeto/fonte).

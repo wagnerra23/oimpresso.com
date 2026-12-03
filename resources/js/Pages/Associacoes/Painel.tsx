@@ -1,6 +1,9 @@
-// Associacoes/Painel — painel da rede (ADR 0451 onda 5 · US-ASSOC-004). Carimbado do PT-04
-// Dashboard por criar-tela.mjs (UI-0013): a estrutura vem do arquétipo, o módulo põe o conteúdo.
-// Só números e nomes de associação — nenhum dado pessoal de associada (ADR 0451 D5).
+// Associacoes/Painel — painel da associação e da plataforma (ADR 0451 onda 5 · US-ASSOC-004 ·
+// ADR 0469 · US-ASSOC-026). Carimbado do PT-04 Dashboard por criar-tela.mjs (UI-0013): a estrutura
+// vem do arquétipo, o módulo põe o conteúdo.
+// Só números e nomes de associação — nenhum dado pessoal de associada, nenhum dado clínico. Não
+// existe mais "rede" nem nome com aceite: o alcance `plataforma` (só superadmin) vê número, plano e
+// módulos ligados por associação, pelo AgregadoDaPlataforma; o detalhe só entrando na empresa dela.
 import { Deferred } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -10,17 +13,37 @@ import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Grid, Inline } from '@/Components/layout';
+import PainelDaAssociacao, { type FichaPainel } from '../../../../Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PainelDaAssociacao';
+
+/** "1 plano de cuidado ativo" / "3 planos de cuidado ativos" — sem o "(s)". */
+const planosDeCuidado = (n: number): string =>
+  n === 1 ? '1 plano de cuidado ativo' : `${n} planos de cuidado ativos`;
 
 interface Kpis {
   associacoes: number;
   porSituacao: { em_adesao: number; ativa: number; desligada: number };
   cidades: number;
   associadasAtivas: number;
+  planosAtivos: number;
+  vinculadas: number;
+  premium: number;
   pendencias: number;
   atrasadas: number;
 }
 
-interface LinhaAssociacao { id: number; nome: string; cidade: string; ativas: number }
+interface LinhaAssociacao {
+  id: number;
+  nome: string;
+  cidade: string;
+  plano: string | null;
+  vinculada: boolean;
+  ativas: number;
+  planosAtivos: number | null;
+  modulos: string[];
+  pendencias: number;
+}
+
+const ROTULO_PLANO: Record<string, string> = { associacao: 'Associação', premium: 'Premium' };
 
 interface Pendencia {
   associacao_id: number;
@@ -35,7 +58,9 @@ interface OportunidadeProntidao { chave: string; titulo: string; pode: boolean; 
 interface Prontidao { associacao_id: number; associacao: string; tem: string[]; oportunidades: OportunidadeProntidao[] }
 
 interface Props {
-  alcance: 'rede' | 'associacao';
+  alcance: 'plataforma' | 'associacao';
+  ficha?: FichaPainel | null;
+  pode_editar?: boolean;
   prontidao?: Prontidao[];
   documentosProntidao: Record<string, string>;
   prazoAtaDias: number;
@@ -102,9 +127,19 @@ function CartaoProntidao({ p, docs }: { p: Prontidao; docs: Record<string, strin
   );
 }
 
-export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias, prontidao, documentosProntidao }: Props) {
-  const subtitulo = alcance === 'rede'
-    ? 'Números da rede inteira e pendências de documentação'
+export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, associadasPorAssociacao, pendencias, prontidao, documentosProntidao, ficha, pode_editar }: Props) {
+  const plataforma = alcance === 'plataforma';
+  // ADR 0470: cada associação é uma empresa — o painel dela é o do canvas AssocFicha.
+  if (!plataforma) {
+    return (
+      <AppShellV2 breadcrumbItems={[{ label: 'Associação', href: '/associacoes' }, { label: 'Painel' }]}>
+        <PainelDaAssociacao ficha={ficha} podeEditar={Boolean(pode_editar)} prontidao={prontidao} documentosProntidao={documentosProntidao} />
+      </AppShellV2>
+    );
+  }
+  const titulo = plataforma ? 'Painel da plataforma' : 'Painel da associação';
+  const subtitulo = plataforma
+    ? 'Números de cada associação, sem nome de pessoa nem dado de saúde. O detalhe se vê entrando na empresa dela.'
     : 'Números da sua associação e pendências de documentação';
 
   return (
@@ -112,7 +147,7 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
       {/* `data-contract` = âncora do contrato de tela (governance/design/contracts/). NÃO remova o
           atributo sem tirar a seção do .contract.json — o gate contrato-de-tela cobra os dois. */}
       <div data-contract="cabecalho">
-        <PageHeader title="Painel da rede" subtitle={subtitulo} />
+        <PageHeader title={titulo} subtitle={subtitulo} />
       </div>
       <div data-contract="kpis">
         <Deferred data="kpis" fallback={<Skeleton className="h-28 w-full rounded-lg" />}>
@@ -124,13 +159,21 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
               description={`${kpis?.porSituacao.ativa ?? 0} ativas · ${kpis?.porSituacao.em_adesao ?? 0} em adesão · ${kpis?.porSituacao.desligada ?? 0} desligadas`}
             />
             <KpiCard label="Cidades" value={kpis?.cidades ?? 0} icon="map-pin" />
-            <KpiCard label="Associadas ativas" value={kpis?.associadasAtivas ?? 0} icon="users" tone="success" />
+            <KpiCard
+              label="Associadas ativas"
+              value={kpis?.associadasAtivas ?? 0}
+              icon="users"
+              tone="success"
+              description={plataforma
+                ? `${planosDeCuidado(kpis?.planosAtivos ?? 0)} · ${kpis?.vinculadas ?? 0} com empresa própria · ${kpis?.premium ?? 0} Premium`
+                : planosDeCuidado(kpis?.planosAtivos ?? 0)}
+            />
             <KpiCard
               label="Pendências de documentação"
               value={kpis?.pendencias ?? 0}
               icon="file-warning"
               tone={(kpis?.atrasadas ?? 0) > 0 ? 'danger' : (kpis?.pendencias ?? 0) > 0 ? 'warning' : 'default'}
-              description={`${kpis?.atrasadas ?? 0} atrasada(s)`}
+              description={(kpis?.atrasadas ?? 0) === 1 ? '1 atrasada' : `${kpis?.atrasadas ?? 0} atrasadas`}
             />
           </KpiGrid>
         </Deferred>
@@ -150,14 +193,27 @@ export default function PainelDaRede({ alcance, prazoAtaDias, kpis, associadasPo
                       <th className="py-2 font-medium">Associação</th>
                       <th className="py-2 font-medium">Cidade</th>
                       <th className="py-2 text-right font-medium">Ativas</th>
+                      <th className="py-2 pr-4 text-right font-medium">Planos ativos</th>
+                      {plataforma && <th className="py-2 pl-4 pr-4 font-medium">Plano</th>}
+                      {plataforma && <th className="py-2 font-medium">Módulos ligados</th>}
+                      {plataforma && <th className="py-2 text-right font-medium">Pendências</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {(associadasPorAssociacao ?? []).map((a) => (
                       <tr key={a.id} className="border-t border-border">
-                        <td className="py-2">{a.nome}</td>
+                        <td className="py-2">
+                          <Inline gap={2}>
+                            <span>{a.nome}</span>
+                            {!a.vinculada && <Badge variant="neutral">Sem empresa própria</Badge>}
+                          </Inline>
+                        </td>
                         <td className="py-2 text-muted-foreground">{a.cidade}</td>
                         <td className="py-2 text-right tabular-nums">{a.ativas}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{a.planosAtivos ?? <span className="text-muted-foreground">—</span>}</td>
+                        {plataforma && <td className="py-2 pl-4 pr-4">{a.plano ? ROTULO_PLANO[a.plano] ?? a.plano : <span className="text-muted-foreground">—</span>}</td>}
+                        {plataforma && <td className="py-2 text-muted-foreground">{a.modulos.length > 0 ? a.modulos.join(' · ') : '—'}</td>}
+                        {plataforma && <td className="py-2 text-right tabular-nums">{a.pendencias}</td>}
                       </tr>
                     ))}
                   </tbody>

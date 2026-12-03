@@ -1,0 +1,15 @@
+{
+    "name": "oimpresso/servicosocial",
+    "description": "Serviço social e laudo biopsicossocial conjunto (ADR 0461)",
+    "authors": [{"name": "Wagner"}],
+    "extra": {
+        "laravel": {
+            "providers": ["Modules\\ServicoSocial\\Providers\\ServicoSocialServiceProvider"]
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\ServicoSocial\\": ""
+        }
+    }
+}

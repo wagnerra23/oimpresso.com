@@ -21,7 +21,7 @@ import { Deferred, Head, router } from '@inertiajs/react';
 import { modoDeNavegar } from './_components/lista/navegacao';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Download, FileSpreadsheet, Package, Plus, RefreshCw, Search, Tag } from 'lucide-react';
+import { Download, FileSpreadsheet, Package, Plus, Search, Tag } from 'lucide-react';
 import { toast } from 'sonner';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -31,7 +31,6 @@ import BulkActionBar from '@/Components/shared/BulkActionBar';
 import { FilterChip } from '@/Components/shared/PageFilters';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
-import { Segmented } from '@/Components/ui/segmented';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import {
@@ -73,6 +72,7 @@ import MenuColunas from './_components/lista/MenuColunas';
 import {
   CHAVE_COLUNAS,
   CHAVE_DENSIDADE,
+  BOTAO_TOOLBAR,
   CHAVE_IMPOSTO_DESLIGADO,
   POR_PAGINA,
   chipsDosFiltros,
@@ -203,7 +203,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
     ...visibilidadePadrao(opcionais),
     ...colunasGuardadas(lerLocal<Record<string, boolean>>(CHAVE_COLUNAS, {}), lerLocal<boolean>(CHAVE_IMPOSTO_DESLIGADO, false)),
   }));
-  const [densa, setDensa] = useState<boolean>(() => lerLocal<boolean>(CHAVE_DENSIDADE, false));
+  const [densa, setDensa] = useState<boolean>(() => lerLocal<boolean>(CHAVE_DENSIDADE, true));
   // Com a chave `useV2ProdutoCadastro` ligada, as telas React prontas abrem por visita Inertia
   // (por GET de página inteira o servidor serve o Blade). Desligada, tudo segue em página inteira.
   const telasReact = contexto.telas_react === true;
@@ -499,7 +499,16 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
       <Head title="Produtos" />
       <div className="pb-root" data-screen-label="Produto · Catálogo">
         <PageHeader
-          leading={<Package size={18} aria-hidden />}
+          // Placa do `Header` do protótipo (`modulo-padrao.css` `.mp-glyph`): 40px, cantos 8px, fundo
+          // roxo a 12%, borda `--accent-line` e ícone roxo de 20px.
+          leading={
+            <span
+              aria-hidden
+              className="mr-2 inline-grid size-10 shrink-0 place-items-center rounded-[8px] border border-[var(--accent-line,var(--border))] bg-[color-mix(in_oklch,var(--accent)_12%,transparent)] align-middle text-[var(--accent)]"
+            >
+              <Package size={20} />
+            </span>
+          }
           title="Produtos"
           suffix=" · Catálogo"
           subtitle={<span className="font-mono text-[11px] tracking-[.02em]">{contextoLinha}</span>}
@@ -508,11 +517,13 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
               <button
                 type="button"
                 onClick={recarregar}
-                className="inline-flex items-center gap-1.5 text-[11.5px] text-[var(--text-dim)] hover:text-[var(--text)]"
+                // Pílula do "frescor" do protótipo (`cowork/Wagner/cli-pagehead.jsx`, pedido do dono em
+                // 2026-12-02): letra 11px, 2px × 8px, cantos 99px, borda `--border`, fundo `--bg-2` e a
+                // bolinha de 5px. O protótipo não tem o ícone de recarregar; o clique continua recarregando.
+                className="inline-flex items-center gap-[5px] rounded-full border border-[var(--border)] bg-[var(--bg-2)] px-2 py-0.5 text-[11px] text-[var(--text-dim)] hover:text-[var(--text)]"
                 title="Atualizar a lista"
               >
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--pos)]" /> Atualizado {hora}
-                <RefreshCw size={11} aria-hidden />
+                <span aria-hidden className="size-[5px] rounded-full bg-[var(--pos)]" /> Atualizado {hora}
               </button>
               <Button variant="outline" size="sm" onClick={() => irPara('/products/download-excel')}>
                 <FileSpreadsheet size={13} aria-hidden /> Baixar Excel
@@ -569,8 +580,14 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
 
             {permissions.stock_report === true && (
               <div data-contract="produto-abas" className="px-3">
+                {/* `TabBar` do protótipo (medido renderizado em 2026-12-02, mesma sonda nos dois lados):
+                    linha de 1px `--border` na largura toda embaixo das abas, e texto `--text` na ativa,
+                    `--text-dim` nas inativas (`tone="prototype"`). Sem isso a produção não tinha a linha e
+                    o texto saía num cinza azulado. */}
                 <PageHeaderTabs
                   density="compact"
+                  tone="prototype"
+                  className="border-b border-[var(--border)]"
                   activeGhostKey={filtros.aba}
                   onGhostChange={(k) => ir({ aba: k === 'estoque' ? 'estoque' : 'lista' })}
                   ghosts={[
@@ -600,14 +617,17 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
                 <kbd>/</kbd>
               </div>
               <div className="sp" />
-              <Segmented
-                value={densa ? 'compacto' : 'confortavel'}
-                onValueChange={(v) => setDensa(v === 'compacto')}
-                options={[
-                  { value: 'confortavel', label: 'Confortável' },
-                  { value: 'compacto', label: 'Compacto' },
-                ]}
-              />
+              {/* `.pb-seg` do protótipo (já no `cowork-produto-bundle.css`): 26px, letra 11px, o marcado em
+                  roxo claro com texto roxo. O `Segmented` do DS dava 24px, letra 12px e o marcado cinza, e o
+                  CSS dele (`.cw-segmented`, fora de camada) não deixa o Tailwind mudar o tamanho. */}
+              <div className="pb-seg" role="group" aria-label="Densidade da tabela">
+                <button type="button" className={densa ? '' : 'on'} aria-pressed={!densa} onClick={() => setDensa(false)}>
+                  Confortável
+                </button>
+                <button type="button" className={densa ? 'on' : ''} aria-pressed={densa} onClick={() => setDensa(true)}>
+                  Compacto
+                </button>
+              </div>
               <MenuColunas
                 colunas={opcionais}
                 visiveis={visiveis}
@@ -617,7 +637,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
                 container={cockpit}
               />
               {permissions.create === true && (
-                <Button variant="outline" size="sm" onClick={() => setRapido(true)}>
+                <Button variant="outline" size="sm" className={BOTAO_TOOLBAR} onClick={() => setRapido(true)}>
                   <Plus size={12} aria-hidden /> Cadastro rápido
                 </Button>
               )}

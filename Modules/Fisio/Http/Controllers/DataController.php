@@ -93,6 +93,13 @@ class DataController extends Controller
                 'label'   => 'Fisio: relatorio agregado da associacao',
                 'default' => false,
             ],
+            [
+                // US-FISIO-085: recepção emite e reimprime a declaração de comparecimento (data e
+                // horário das sessões). Não abre ficha, prontuário nem programa — não precisa de fisio.access.
+                'value'   => FisioAcesso::PERMISSAO_RECEPCAO,
+                'label'   => 'Fisio: recepcao (declaracao de comparecimento)',
+                'default' => false,
+            ],
         ];
     }
 
@@ -104,15 +111,32 @@ class DataController extends Controller
      */
     public function modifyAdminMenu(): void
     {
-        $liberado = app(FisioAcesso::class)->liberado(auth()->user(), session()->get('user.business_id'));
+        $acesso = app(FisioAcesso::class);
+        $liberado = $acesso->liberado(auth()->user(), session()->get('user.business_id'));
 
         if (! $liberado) {
+            // US-FISIO-085: quem é só da recepção vê o Fisio com uma aba só — Recepção.
+            if ($acesso->recepcaoLiberada(auth()->user(), session()->get('user.business_id'))) {
+                $ativo = request()->segment(1) === 'fisio';
+                Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo) {
+                    // Mesmo rótulo do acesso completo: 'Fisioterapia' (ordem e Equipe clínica casam pelo rótulo).
+                    $menu->url(url('/fisio/recepcao'), 'Fisioterapia', [
+                        'icon' => 'fa fa-heartbeat',
+                        'active' => $ativo,
+                        // Mesmo grupo do Fisio da clínica (lote S1 · ADR 0462): SAÚDE, não COMERCIAL.
+                        'group' => 'saude',
+                        'ghosts' => [['key' => 'recepcao', 'label' => 'Recepção', 'href' => '/fisio/recepcao', 'icon' => 'clipboard-check']],
+                    ]);
+                });
+            }
+
             return;
         }
 
         $segmento_ativo = request()->segment(1) === 'fisio';
+        $em_pacientes = $segmento_ativo && request()->segment(2) === 'pacientes';
 
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo) {
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo, $em_pacientes) {
             // Navegação padronizada (ADR 0182 · ADR 0418, mesmo molde do Ponto): o Fisio é UM
             // link para o Painel + `ghosts`. As abas de toda tela da clínica (`FisioSubNav`,
             // dentro do `FisioAreaHeader`) são montadas a partir desta lista — menu e abas
@@ -132,12 +156,13 @@ class DataController extends Controller
             $abas = [
                 ['key' => 'painel',        'label' => 'Painel',        'href' => '/fisio',                         'icon' => 'layout-dashboard'],
                 ['key' => 'agenda',        'label' => 'Agenda',        'href' => '/fisio/agenda',                  'icon' => 'calendar'],
-                ['key' => 'pacientes',     'label' => 'Pacientes',     'href' => '/fisio/pacientes',               'icon' => 'users'],
                 ['key' => 'biblioteca',    'label' => 'Biblioteca',    'href' => '/fisio/biblioteca',              'icon' => 'book-open'],
                 ['key' => 'protocolos',    'label' => 'Protocolos',    'href' => '/fisio/protocolos',              'icon' => 'list-ordered'],
                 ['key' => 'fiscal',        'label' => 'Fila fiscal',   'href' => '/fisio/fiscal',                  'icon' => 'receipt'],
                 ['key' => 'pesquisa',      'label' => 'Pesquisa',      'href' => '/fisio/pesquisa',                'icon' => 'flask-conical', 'perm' => 'fisio.pesquisa'],
                 ['key' => 'relatorio',     'label' => 'Relatório da associação', 'href' => '/fisio/relatorio-associacao', 'icon' => 'chart-column', 'perm' => 'fisio.relatorio'],
+                // Recepção: quem tem fisio.access também abre (US-FISIO-085, decisão [W] 2026-12-02 "tudo ligado").
+                ['key' => 'recepcao',      'label' => 'Recepção',      'href' => '/fisio/recepcao',                'icon' => 'clipboard-check'],
                 ['key' => 'configuracoes', 'label' => 'Configurações', 'href' => '/fisio/configuracoes/whatsapp',  'icon' => 'settings'],
             ];
             $ghosts = array_values(array_map(
@@ -145,9 +170,18 @@ class DataController extends Controller
                 array_filter($abas, fn (array $a) => ! isset($a['perm']) || (bool) $usuario?->can($a['perm']))
             ));
 
-            $menu->url(url('/fisio'), 'Fisio', [
+            // Lote N1 (ADR 0462 · [W] 2026-12-02): Pacientes é o cadastro da SAÚDE, não uma aba do Fisio.
+            // Por enquanto abre a lista do Fisio; passa para o NucleoPaciente no lote N2 (cadastro único).
+            $menu->url(url('/fisio/pacientes'), 'Pacientes', [
+                'icon' => 'fa fa-id-card',
+                'active' => $em_pacientes,
+                'group' => 'saude',
+            ]);
+
+            // [W] 2026-12-02: rótulo 'Fisioterapia' na tela, na Equipe clínica, na ordem da linha de cuidado.
+            $menu->url(url('/fisio'), 'Fisioterapia', [
                 'icon' => 'fa fa-heartbeat',
-                'active' => $segmento_ativo,
+                'active' => $segmento_ativo && ! $em_pacientes,
                 // [W] 2026-12-01 (lote S1 · ADR 0462): Fisio sai de COMERCIAL e vai para o grupo
                 // SAÚDE, ao lado da Linha de cuidado. Antes ([W] 2026-10-19) era 'comercial'.
                 'group' => 'saude',

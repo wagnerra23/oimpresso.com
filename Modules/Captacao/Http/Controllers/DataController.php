@@ -11,7 +11,7 @@ use Modules\Captacao\Services\CaptacaoAcesso;
  *
  * Habilitação é SEMPRE por UI (pacote do superadmin + permissão do papel), nunca por if de
  * business no código ({@see memory/proibicoes.md}). O dropdown "Captação" nasce na onda 2 com
- * projetos e fontes; aportes (onda 3) e emendas (US-CAPT-006) entram nele, e a onda 4 acrescenta uma linha.
+ * projetos e fontes; aportes (onda 3) e emendas (US-CAPT-006) entram nele, e a prestação de contas (onda 4) fecha a lista.
  */
 class DataController extends Controller
 {
@@ -45,30 +45,22 @@ class DataController extends Controller
         $ativo = request()->segment(1) === 'captacao';
 
         Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo) {
-            $menu->dropdown('Captação', function ($sub) {
-                // onda 2 · US-CAPT-002
-                $sub->url(url('/captacao/projetos'), 'Projetos', [
-                    'icon' => 'fa fa-folder-open',
-                    'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'projetos',
-                ]);
-                $sub->url(url('/captacao/fontes'), 'Fontes de recurso', [
-                    'icon' => 'fa fa-landmark',
-                    'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'fontes',
-                ]);                // onda 3 · US-CAPT-003
-                $sub->url(url('/captacao/aportes'), 'Aportes', [
-                    'icon' => 'fa fa-donate',
-                    'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'aportes',
-                ]);
-                // US-CAPT-006
-                $sub->url(url('/captacao/emendas'), 'Emendas parlamentares', [
-                    'icon' => 'fa fa-file-signature',
-                    'active' => request()->segment(1) === 'captacao' && request()->segment(2) === 'emendas',
-                ]);
-            }, [
+            // ADR 0470 ([W] 2026-12-02): Captação é UM link + `ghosts`, no molde do Fisio (ADR 0182 ·
+            // 0418). As abas de toda tela da Captação (`CaptacaoHeader` → `ModuleTabs`) saem desta
+            // lista: menu e abas têm uma fonte só. Ordem do protótipo aprovado (CaptProjetos.dc.html).
+            $menu->url(url('/captacao/projetos'), 'Captação', [
                 'icon' => 'fa fa-hand-holding-usd',
                 'active' => $ativo,
-                // [W] 2026-12-01 (lote S1 · ADR 0462): grupo REDE do sidebar.
+                // [W] 2026-12-01 (lote S1 · ADR 0462): grupo do sidebar (rótulo ASSOCIAÇÃO desde a ADR 0470).
                 'group' => 'rede',
+                'primary' => ['label' => 'Novo projeto', 'href' => '/captacao/projetos?novo=1', 'acao' => 'criar'],
+                'ghosts' => [
+                    ['key' => 'projetos',  'label' => 'Projetos',            'href' => '/captacao/projetos',  'icon' => 'folder-open'],
+                    ['key' => 'fontes',    'label' => 'Fontes',              'href' => '/captacao/fontes',    'icon' => 'landmark'],
+                    ['key' => 'emendas',   'label' => 'Emendas',             'href' => '/captacao/emendas',   'icon' => 'file-signature'],
+                    ['key' => 'aportes',   'label' => 'Aportes',             'href' => '/captacao/aportes',   'icon' => 'hand-coins'],
+                    ['key' => 'prestacao', 'label' => 'Prestação de contas', 'href' => '/captacao/prestacao', 'icon' => 'file-check'],
+                ],
             ]);
         });
     }

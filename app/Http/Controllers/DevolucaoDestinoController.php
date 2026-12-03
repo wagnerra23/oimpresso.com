@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
+use App\Domain\Devolucao\Services\DestinoDaDevolucao;
+use App\Exceptions\SellReturnExceedsSold;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+
+/**
+ * Configuração "motivo → depósito" da devolução de venda, por empresa (ADR 0465 decisão 6;
+ * onda 1, passo 3). Cada motivo do item aponta para um depósito (um local da empresa) ou para
+ * Perdas. Sem configuração, vale o padrão de DevolucaoOcorrenciaItem::MOTIVOS (o local da venda;
+ * "personalizado" vai para Perdas).
+ *
+ *   GET /vendas/devolucoes/configuracao  → SellReturn/Ocorrencias/Destinos
+ *   PUT /vendas/devolucoes/configuracao  grava pelo DestinoDaDevolucao::definirPadrao
+ *
+ * Só configuração: não mexe em estoque nem em valor. Vale para as devoluções registradas daqui em
+ * diante; as já gravadas guardam o destino de cada item.
+ *
+ * Permissão: access_sell_return E business_settings.access (muda o destino da mercadoria de
+ * todos). Tier 0: business_id da sessão, explícito ao serviço; local de outra empresa é recusado
+ * pelo serviço (conferirLocal).
+ */
+class DevolucaoDestinoController extends Controller
+{
+    public function __construct(private readonly DestinoDaDevolucao $destinos)
+    {
+    }
+
+    public function edit(Request $request): InertiaResponse
+    {
+        $this->exigirPermissao();
+        $businessId = (int) $request->session()->get('user.business_id');
+
+        return Inertia::render('SellReturn/Ocorrencias/Destinos', [
+            'motivos' => DevolucaoVendaController::motivosDaEmpresa($businessId),
+            'locais' => DB::table('business_locations')
+                ->where('business_id', $businessId)
+                ->where('is_active', 1)
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(fn ($l) => ['id' => (int) $l->id, 'nome' => (string) $l->name])
+                ->all(),
+        ]);
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $this->exigirPermissao();
+        $businessId = (int) $request->session()->get('user.business_id');
+
+        $v = $request->validate([
+            'regras' => ['required', 'array', 'min:1'],
+            'regras.*.motivo' => ['required', 'string', 'in:' . implode(',', array_keys(DevolucaoOcorrenciaItem::MOTIVOS))],
+            'regras.*.destino_tipo' => ['required', 'string', 'in:' . DevolucaoOcorrenciaItem::DESTINO_ESTOQUE . ',' . DevolucaoOcorrenciaItem::DESTINO_PERDA],
+            'regras.*.destino_location_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        try {
+            DB::transaction(function () use ($businessId, $v) {
+                foreach ($v['regras'] as $regra) {
+                    $this->destinos->definirPadrao(
+                        $businessId,
+                        (string) $regra['motivo'],
+                        (string) $regra['destino_tipo'],
+                        empty($regra['destino_location_id']) ? null : (int) $regra['destino_location_id'],
+                    );
+                }
+            });
+        } catch (SellReturnExceedsSold $e) {
+            return response()->json(['mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'mensagem' => 'Destinos salvos.',
+            'motivos' => DevolucaoVendaController::motivosDaEmpresa($businessId),
+        ]);
+    }
+
+    private function exigirPermissao(): void
+    {
+        $user = auth()->user();
+        if (! $user->can('access_sell_return') || ! $user->can('business_settings.access')) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+}

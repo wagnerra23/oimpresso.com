@@ -358,6 +358,9 @@ class AppServiceProvider extends ServiceProvider
         // Área `atendimento` do Início do app (tela 41): o Whatsapp registra a implementação real;
         // sem ele, a área não aparece.
         $this->app->bindIf(\App\Contracts\Atendimento\AtendimentoDoApp::class, \App\Contracts\Atendimento\Nulo\SemAtendimentoDoApp::class);
+        // Etapa do laudo (E1 · ADR 0478): o Associacoes registra a implementação real; sem ele,
+        // nada avança. Quem chama (Fisio, ServicoSocial) resolve sempre, sem `bound()`.
+        $this->app->bindIf(\App\Contracts\Saude\EtapaDoLaudo::class, \App\Contracts\Saude\Nulo\SemEtapaDoLaudo::class);
     }
 
     /**

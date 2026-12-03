@@ -65,7 +65,7 @@ class UniafibroConteudoController extends Controller
     public function pagina(string $slug): Response|RedirectResponse
     {
         if (! Conteudo::existe($slug)) {
-            return redirect('https://uniafibro.com.br/direitos');
+            return redirect(\App\Support\Uniafibro\Layout::base().'/direitos');
         }
         $p = Conteudo::pagina($slug);
         $m = $p['meta'];
@@ -114,14 +114,14 @@ class UniafibroConteudoController extends Controller
     public function pdf(string $slug): \Symfony\Component\HttpFoundation\Response
     {
         if (! Conteudo::existe($slug)) {
-            return redirect('https://uniafibro.com.br/direitos');
+            return redirect(\App\Support\Uniafibro\Layout::base().'/direitos');
         }
         // Guia diagramado (PDF estático) tem prioridade sobre o PDF gerado do markdown.
         $estatico = public_path("uniafibro/guias/{$slug}.pdf");
         if (is_file($estatico)) {
             return response()->file($estatico, [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="uniafibro-'.$slug.'.pdf"',
+                'Content-Disposition' => 'inline; filename="'.\App\Support\Uniafibro\Marca::chave().'-'.$slug.'.pdf"',
             ]);
         }
         $p = Conteudo::pagina($slug);
@@ -131,11 +131,12 @@ class UniafibroConteudoController extends Controller
             .'h1{color:#4b2477;font-size:20pt}h2{color:#4b2477;font-size:15pt;margin-top:18pt}'
             .'.aviso{border:1pt solid #6b3fa0;padding:8pt;background:#f3eefa}a{color:#4b2477}'
             .'table{border-collapse:collapse}td,th{border:1pt solid #999;padding:4pt}</style></head><body>'
-            .'<p>Uniafibro-SC · uniafibro.com.br/direitos/'.e($slug).'</p>'
+            .'<p>'.e(\App\Support\Uniafibro\Marca::dominio()).'/direitos/'.e($slug).'</p>'
             .'<h1>'.e((string) $m['title']).'</h1><p>Revisado em '.Layout::data($m['updated_at'] ?? '').'</p>'
             .Layout::aviso().$p['html'].Layout::fontes((array) ($m['fontes'] ?? [])).'</body></html>';
 
-        return Pdf::loadHTML($html)->setPaper('a4', 'portrait')->download("uniafibro-{$slug}.pdf");
+        return Pdf::loadHTML(\App\Support\Uniafibro\Marca::aplicar($html))->setPaper('a4', 'portrait')
+            ->download(\App\Support\Uniafibro\Marca::chave()."-{$slug}.pdf");
     }
 
     private function html(string $html): Response

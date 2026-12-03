@@ -81,6 +81,9 @@ it('CU-DEV-07 · quem só tem access_own_sell_return recebe NEGATIVA (não erro 
         'surname' => 'Sr', 'first_name' => 'Alheio', 'email' => 'alheio.dev'.substr((string) microtime(true), -6).'@teste.local',
         'password' => bcrypt('secret-de-teste'), 'username' => 'alheio'.substr((string) microtime(true), -6),
         'business_id' => $this->biz, 'status' => 'active',
+        // Usuário de verdade: sem estes dois o CheckUserLogin do grupo web devolve 403 antes do
+        // controller (era o 403 do "controle positivo" que mantinha este arquivo em quarentena).
+        'user_type' => 'user', 'allow_login' => 1,
     ]);
     \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'access_own_sell_return', 'guard_name' => 'web']);
     $alheio->givePermissionTo('access_own_sell_return');
@@ -96,12 +99,13 @@ it('CU-DEV-07 · quem só tem access_own_sell_return recebe NEGATIVA (não erro 
         'currency' => ['thousand_separator' => '.', 'decimal_separator' => ',', 'symbol' => 'R$', 'code' => 'BRL'],
     ];
 
-    // CONTROLE POSITIVO — index() usa a variável certa; tem de responder sem estourar.
+    // CONTROLE POSITIVO — com a permissão "own", index() passa da checagem e leva à lista das
+    // ocorrências (ADR 0465, onda 1 passo 4: /sell-return só redireciona), sem estourar.
     $this->actingAs($alheio)
         ->withSession($sessao)
         ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
         ->get('/sell-return')
-        ->assertSuccessful();
+        ->assertRedirect(route('vendas.devolucoes.index'));
 
     // CONTRATO — show() da devolução alheia: negativa explícita, nunca 500.
     $this->actingAs($alheio)

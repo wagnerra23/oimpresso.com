@@ -1,6 +1,18 @@
 <?php
 
-$include = [public_path('uploads'), base_path('.env')];
+// O .env (segredos e APP_KEY) NÃO entra no zip: a APP_KEY e os segredos moram no Vaultwarden
+// (RUNBOOK-backup-restauracao §2); zip vazado não pode levar a chave que abre o texto cifrado.
+// Anexos de paciente/associação: os disks locais do Arquivos (documentos, fotos, PDFs), o vault
+// (sensíveis) e o fiscal (XML/PDF de nota). Mesma raiz que config/filesystems.php (o config/ é
+// carregado em ordem alfabética, então o env é lido aqui com o mesmo padrão). O nfe_certs (A1 +
+// senha) fica fora como o .env: segredo mora no Vaultwarden.
+$include = [
+    public_path('uploads'),
+    env('ARQUIVOS_DISK_ROOT', storage_path('app/arquivos')),
+    env('ARQUIVOS_VAULT_ROOT', storage_path('app/vault')),
+    storage_path('app/nfe-fiscal'),
+    storage_path('app/public'),
+];
 
 if (file_exists(base_path('custom_views'))) {
     $include[] = base_path('custom_views');

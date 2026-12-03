@@ -462,14 +462,22 @@ if (app()->environment(['local', 'testing', 'staging'])) {
 // sem banco. Fica ANTES do `/` sem domínio: o roteador devolve a 1ª rota registrada que casa.
 // O portal do paciente continua em oimpresso.com/fisio — nada do Fisio vem para cá.
 // Ver memory/requisitos/Site/RUNBOOK-uniafibro.md.
-Route::domain('www.uniafibro.com.br')->group(function () {
-    Route::permanentRedirect('/{caminho?}', 'https://uniafibro.com.br/')
-        ->where('caminho', '.*')
-        ->name('uniafibro.www');
-});
-Route::domain('uniafibro.com.br')->middleware('throttle:60,1')->group(function () {
+// Dois sites, as mesmas páginas (decisão [W] 2026-12-01): uniafibro.com.br (institucional) e
+// vivafibro.com.br (comercial). A marca de cada um vem do domínio (App\Support\Uniafibro\Marca);
+// os nomes de rota levam o prefixo da marca (uniafibro.* e vivafibro.*). O www responde 301.
+foreach ((array) config('uniafibro.redirecionar', []) as $deDominio => $paraDominio) {
+    Route::domain((string) $deDominio)->group(function () use ($deDominio, $paraDominio) {
+        Route::get('/{caminho?}', function (?string $caminho = null) use ($paraDominio) {
+            $q = request()->getQueryString();
+
+            return redirect()->away('https://'.$paraDominio.'/'.ltrim((string) $caminho, '/').($q ? '?'.$q : ''), 301);
+        })->where('caminho', '.*')->name('site.redirecionar.'.str_replace('.', '-', (string) $deDominio));
+    });
+}
+foreach ((array) config('uniafibro.sites', ['vivafibro.com.br' => 'vivafibro', 'uniafibro.com.br' => 'uniafibro']) as $siteDominio => $siteMarca) {
+Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMarca.'.')->group(function () use ($siteDominio) {
     Route::get('/', [\App\Http\Controllers\UniafibroSiteController::class, 'home'])
-        ->name('uniafibro.home');
+        ->name('home');
     // Área da associada (ADR 0451 D6 · US-ASSOC-005): o link + PIN abre aqui, no site da rede.
     // Mesmo caminho e mesmo controller da rota do módulo (que o app segue usando), então a tela
     // não muda. Fica ANTES do caminho genérico abaixo, senão ele captura o link.
@@ -477,46 +485,71 @@ Route::domain('uniafibro.com.br')->middleware('throttle:60,1')->group(function (
         ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
         ->group(function () {
             Route::get('/', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'show'])
-                ->name('uniafibro.membro.show');
+                ->name('membro.show');
             Route::post('pin', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'pin'])
-                ->name('uniafibro.membro.pin');
+                ->name('membro.pin');
             Route::delete('consentimentos/{finalidade}', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'revogarConsentimento'])
                 ->where('finalidade', '[a-z_]{1,40}')
-                ->name('uniafibro.membro.consentimentos.destroy');
+                ->name('membro.consentimentos.destroy');
+            // C2 (US-ASSOC-027): o associado também DÁ a autorização pelo site, não só retira.
+            Route::post('consentimentos/{finalidade}', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'aceitarConsentimento'])
+                ->where('finalidade', '[a-z_]{1,40}')
+                ->name('membro.consentimentos.store');
+            // PR C4 · ADR 0474: "Meus profissionais" (mesmo controller da rota do módulo).
+            Route::get('profissionais', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'show'])
+                ->name('membro.profissionais.show');
+            Route::post('profissionais/convites', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'convidar'])
+                ->middleware('throttle:10,60')->name('membro.profissionais.convidar');
+            Route::delete('profissionais/convites/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'cancelarConvite'])
+                ->whereNumber('id')->name('membro.profissionais.convites.destroy');
+            Route::patch('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'alterar'])
+                ->whereNumber('id')->name('membro.profissionais.alterar');
+            Route::delete('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'revogar'])
+                ->whereNumber('id')->name('membro.profissionais.revogar');
         });
+    // C2 (US-ASSOC-027): o QR da carteirinha digital abre no site da rede, como o link do portal.
+    Route::get('associacoes/carteirinha/{codigo}', [\Modules\Associacoes\Http\Controllers\ConferirCarteirinhaController::class, 'show'])
+        ->where('codigo', '[A-Za-z0-9_\-]{1,120}\.[a-f0-9]{32}')
+        ->middleware('throttle:30,1')
+        ->name('carteirinha.conferir');
     // Seus Direitos + Guias Práticos: páginas geradas de resources/uniafibro/direitos/*.md.
     // O slug só aceita [a-z0-9-]; slug sem arquivo volta para /direitos (RUNBOOK §6).
     Route::get('/direitos', [\App\Http\Controllers\UniafibroConteudoController::class, 'indice'])
-        ->name('uniafibro.direitos');
+        ->name('direitos');
     // Biblioteca de leis, páginas das associações e notícias/agenda (RUNBOOK §7). Antes de
     // /direitos/{slug}, senão "leis" cairia como slug sem arquivo.
     Route::get('/direitos/leis', [\App\Http\Controllers\UniafibroRedeController::class, 'leis'])
-        ->name('uniafibro.leis');
+        ->name('leis');
     Route::get('/direitos/leis/{cidade}', [\App\Http\Controllers\UniafibroRedeController::class, 'cidade'])
         ->where('cidade', \App\Http\Controllers\UniafibroRedeController::SLUG)
-        ->name('uniafibro.leis.cidade');
+        ->name('leis.cidade');
     Route::get('/rede', [\App\Http\Controllers\UniafibroRedeController::class, 'rede'])
-        ->name('uniafibro.rede');
+        ->name('rede');
     Route::get('/rede/{associacao}', [\App\Http\Controllers\UniafibroRedeController::class, 'associacao'])
         ->where('associacao', \App\Http\Controllers\UniafibroRedeController::SLUG)
-        ->name('uniafibro.rede.associacao');
+        ->name('rede.associacao');
     Route::get('/noticias', [\App\Http\Controllers\UniafibroRedeController::class, 'noticias'])
-        ->name('uniafibro.noticias');
+        ->name('noticias');
     Route::get('/oportunidades', [\App\Http\Controllers\UniafibroRedeController::class, 'oportunidades'])
-        ->name('uniafibro.oportunidades');
+        ->name('oportunidades');
     Route::get('/direitos/{slug}.pdf', [\App\Http\Controllers\UniafibroConteudoController::class, 'pdf'])
         ->where('slug', \App\Support\Uniafibro\Conteudo::SLUG)
         ->middleware('throttle:10,1')
-        ->name('uniafibro.direitos.pdf');
+        ->name('direitos.pdf');
     Route::get('/direitos/{slug}', [\App\Http\Controllers\UniafibroConteudoController::class, 'pagina'])
         ->where('slug', \App\Support\Uniafibro\Conteudo::SLUG)
-        ->name('uniafibro.direitos.pagina');
+        ->name('direitos.pagina');
+    // PR C1 (ADR 0476 D4 · C1-08): termos, privacidade, contrato de operador e RIPD publicados.
+    Route::get('/documentos/{documento}', [\App\Http\Controllers\VivaFibroDocumentosController::class, 'mostrar'])
+        ->where('documento', \App\Http\Controllers\VivaFibroDocumentosController::SLUG)
+        ->name('documentos');
     // Qualquer outro caminho no domínio da associação volta para a página inicial, em vez de
     // cair numa tela do ERP.
-    Route::redirect('/{caminho}', 'https://uniafibro.com.br/')
+    Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
         ->where('caminho', '.*')
-        ->name('uniafibro.outros');
+        ->name('outros');
 });
+}
 
 // Política de privacidade PÚBLICA do app oimpresso (ERP + ponto) — sem login. As lojas
 // (Google Play / App Store) exigem URL estável. Só texto: não lê banco nem sessão.
@@ -538,6 +571,21 @@ Route::middleware(['setData'])->group(function () {
     });
 
     Auth::routes();
+
+    // Entrada com a marca VivaFibro (US-ASSOC-017 · [W] 2026-12-02): mesma autenticação, pele da
+    // associação. O "Entrar" do vivafibro.com.br aponta para cá.
+    Route::get('/entrar/vivafibro', [\App\Http\Controllers\Auth\LoginController::class, 'showLoginVivaFibro'])
+        ->middleware('guest')
+        ->name('login.vivafibro');
+
+    // PR C1 (ADR 0476 · C1-01/02/08): a associação se cadastra sozinha, com teste grátis (prazo em
+    // config/vivafibro.php) e sem cartão. Mesmo caminho de criação de empresa do superadmin (EmpresaDaAssociacao).
+    Route::get('/cadastro/vivafibro', [\Modules\Associacoes\Http\Controllers\CadastroVivaFibroController::class, 'create'])
+        ->middleware('guest')
+        ->name('vivafibro.cadastro');
+    Route::post('/cadastro/vivafibro', [\Modules\Associacoes\Http\Controllers\CadastroVivaFibroController::class, 'store'])
+        ->middleware(['guest', 'throttle:5,10'])
+        ->name('vivafibro.cadastro.store');
 
     // PR3: login social via Socialite (Google + Microsoft).
     // throttle:10,1 — anti-bruteforce no callback OAuth (state token guessing).
@@ -1143,6 +1191,26 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::post('/sell-return/vale-troca-da-venda/{vendaId}', [SellReturnController::class, 'valeTrocaDaVenda'])->whereNumber('vendaId');
     Route::post('/sell-return/previa-financeira/{vendaId}', [SellReturnController::class, 'previaFinanceira'])->whereNumber('vendaId');
 
+    // Ocorrências de devolução de venda (ADR 0465, onda 1, passo 3): lista com abas por estado,
+    // registro com saldo por linha, rascunho no servidor, motivo e depósito por item, e a
+    // configuração "motivo → depósito". Permissão checada no controller (access_sell_return /
+    // access_own_sell_return; a configuração exige também business_settings.access).
+    Route::prefix('vendas/devolucoes')->name('vendas.devolucoes.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\DevolucaoVendaController::class, 'index'])->name('index');
+        Route::get('/configuracao', [\App\Http\Controllers\DevolucaoDestinoController::class, 'edit'])->name('configuracao');
+        Route::put('/configuracao', [\App\Http\Controllers\DevolucaoDestinoController::class, 'update'])->name('configuracao.salvar');
+        Route::get('/venda/{venda}', [\App\Http\Controllers\DevolucaoVendaController::class, 'registrar'])->whereNumber('venda')->name('registrar');
+        Route::post('/venda/{venda}/rascunho', [\App\Http\Controllers\DevolucaoVendaController::class, 'salvarRascunho'])->whereNumber('venda')->name('rascunho');
+        Route::post('/venda/{venda}/concluir', [\App\Http\Controllers\DevolucaoVendaController::class, 'concluir'])->whereNumber('venda')->name('concluir');
+        // Passo 4: prévia financeira do registro e vale-troca pela gaveta (vinham das telas antigas).
+        Route::post('/venda/{venda}/previa', [\App\Http\Controllers\DevolucaoVendaController::class, 'previa'])->whereNumber('venda')->name('previa');
+        Route::post('/{ocorrencia}/vale-troca', [\App\Http\Controllers\DevolucaoVendaController::class, 'valeTroca'])->whereNumber('ocorrencia')->name('vale_troca');
+        Route::post('/{ocorrencia}/confirmar', [\App\Http\Controllers\DevolucaoVendaController::class, 'confirmar'])->whereNumber('ocorrencia')->name('confirmar');
+        Route::post('/{ocorrencia}/receber', [\App\Http\Controllers\DevolucaoVendaController::class, 'receber'])->whereNumber('ocorrencia')->name('receber');
+        Route::post('/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoVendaController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
+        Route::delete('/{ocorrencia}', [\App\Http\Controllers\DevolucaoVendaController::class, 'excluir'])->whereNumber('ocorrencia')->name('excluir');
+    });
+
     //Backup
     Route::get('backup/download/{file_name}', [BackUpController::class, 'download']);
     Route::get('backup/{id}/delete', [BackUpController::class, 'delete'])->name('delete_backup');
@@ -1451,6 +1519,16 @@ Route::middleware(['auth', 'SetSessionData', 'language', 'timezone', 'AdminSideb
             ->whereNumber(['business', 'user'])
             ->name('suporte.empresas.acessar-como');
     });
+
+// PR U2 — busca global de pessoas (nome, CPF ou telefone) do espaço da empresa e o hub da
+// PLATAFORMA (só o superadmin, só agregados: Painel · Clientes; Indicações, Leis e mapa, Acessos e
+// Suporte são as telas que já existem, ligadas pelas abas).
+Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])->group(function () {
+    Route::get('busca/pessoas', \App\Http\Controllers\Busca\BuscaPessoasController::class)
+        ->middleware('throttle:60,1')->name('busca.pessoas');
+    Route::get('plataforma', [\App\Http\Controllers\Plataforma\PlataformaController::class, 'painel'])->name('plataforma.painel');
+    Route::get('plataforma/clientes', [\App\Http\Controllers\Plataforma\PlataformaController::class, 'clientes'])->name('plataforma.clientes');
+});
 
 /*
 |--------------------------------------------------------------------------

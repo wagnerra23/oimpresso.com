@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Http\Controllers\Api;
 
+use Modules\Whatsapp\Services\Notify\EcoSigiloso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -466,6 +467,14 @@ class ChannelBaileysWebhookController extends Controller
             ], 200);
         }
 
+        // E1 · ADR 0478: eco "enviado por mim" de mensagem sigilosa (PIN) do sistema — grava o
+        // corpo mascarado e não guarda o payload bruto.
+        $payloadGravado = $data;
+        if ($fromMe && ($mascarado = EcoSigiloso::mascarar((int) $channel->business_id, $body)) !== null) {
+            $body = $mascarado;
+            $payloadGravado = ['eco_sigiloso' => true];
+        }
+
         // US-WA-066: drop inbound de conv blocked ANTES do firstOrCreate de Message.
         // Verificação ANTES do firstOrCreate da Conversation pra NÃO criar conv
         // nova com is_blocked. Se a conv não existe, deixa criar normalmente
@@ -561,7 +570,7 @@ class ChannelBaileysWebhookController extends Controller
                     'provider' => $channel->type,
                     'type' => $type,
                     'body' => $body,
-                    'payload' => $data,
+                    'payload' => $payloadGravado,
                     'status' => $fromMe ? 'sent' : 'received',
                     'sender_kind' => $fromMe ? 'human' : null,
                     // US-WA-072 + Hotfix B1 (2026-05-12) — preserva meta vinda

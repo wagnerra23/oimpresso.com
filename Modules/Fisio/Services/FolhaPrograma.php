@@ -44,8 +44,16 @@ final class FolhaPrograma
         private readonly IdentidadeClinica $identidade,
     ) {}
 
-    /** @return array<string, mixed> */
-    public function montar(Program $programa, int $businessId): array
+    /** Dias da folha de acompanhamento (US-FISIO-089): 1 a 4 semanas; padrão 2. */
+    public const DIAS_ACOMPANHAMENTO = 14;
+
+    private const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+    /**
+     * @param  int  $diasAcompanhamento  0 = sem a folha de acompanhamento
+     * @return array<string, mixed>
+     */
+    public function montar(Program $programa, int $businessId, int $diasAcompanhamento = self::DIAS_ACOMPANHAMENTO): array
     {
         $programa->loadMissing('patient.contact:id,name');
 
@@ -82,7 +90,23 @@ final class FolhaPrograma
             'empresa' => (string) DB::table('business')->where('id', $businessId)->value('name'),
             'clinica' => $this->identidade->montar($businessId),
             'emitido_em' => now()->format('d/m/Y'),
+            // Folha de acompanhamento (US-FISIO-089, padrão Physitrack): dias × exercícios para o
+            // paciente marcar à mão, a partir de hoje. Só datas — o papel não leva dado clínico.
+            'acompanhamento' => $this->diasDaFolha($diasAcompanhamento),
         ];
+    }
+
+    /** @return list<array{dia: string, semana: string}> */
+    private function diasDaFolha(int $dias): array
+    {
+        $dias = max(0, min(28, $dias));
+        $saida = [];
+        for ($i = 0; $i < $dias; $i++) {
+            $d = now()->startOfDay()->addDays($i);
+            $saida[] = ['dia' => $d->format('d/m'), 'semana' => self::SEMANA[(int) $d->dayOfWeek]];
+        }
+
+        return $saida;
     }
 
     /** "3 séries × 12 repetições · segure 5 s · 2 vezes ao dia" — por extenso, para o papel. */

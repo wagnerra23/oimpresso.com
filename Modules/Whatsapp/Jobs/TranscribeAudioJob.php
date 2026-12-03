@@ -52,8 +52,20 @@ class TranscribeAudioJob implements ShouldQueue
         public int $messageId,
     ) {}
 
+    /**
+     * PR C1 (ADR 0476): empresa com dado de saúde (associação, clínica, Fisio, VivaFibro) não manda
+     * áudio a provedor de IA — nem despacha, nem transcreve se um job antigo chegar.
+     */
+    public static function permitida(int $businessId): bool
+    {
+        return ! \App\Support\Saude\AnaliseDeTerceiros::bloqueada($businessId);
+    }
+
     public function handle(AudioTranscriber $transcriber): void
     {
+        if (! self::permitida($this->businessId)) {
+            return; // job antigo na fila de empresa que passou a guardar dado de saúde
+        }
         $message = Message::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $this->businessId)
             ->where('id', $this->messageId)

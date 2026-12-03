@@ -1,0 +1,15 @@
+{
+    "name": "oimpresso/juridico",
+    "description": "Juridico — ferramenta do advogado da associação na linha de cuidado da fibromialgia (ADR 0461)",
+    "authors": [{"name": "Wagner"}],
+    "extra": {
+        "laravel": {
+            "providers": ["Modules\\Juridico\\Providers\\JuridicoServiceProvider"]
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Juridico\\": ""
+        }
+    }
+}

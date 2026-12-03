@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>VivaFibro — Dossiê da Perícia</title>
+<script src="../../../../design-system/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B3FC4}a:hover{color:#45309A}
+input[type=checkbox]{width:20px;height:20px;accent-color:#5B3FC4;margin:0;flex-shrink:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FAF9FC; color: #1E1B2E; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <div style="padding: 20px 20px 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #E6E2EF; background: #FFFFFF">
+    <a href="#" aria-label="Voltar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: #1E1B2E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #6B6680">VivaFibro</span><span style="font-size: 18px; font-weight: 700">Dossiê da Perícia</span></div>
+  </div>
+
+  <sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}">
+  <div style="flex-grow: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px">
+    <div style="font-size: 14px; line-height: 1.5; color: #4A4560">Junte o que mostra a sua dor para levar à perícia ou enviar ao advogado que você escolher.</div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 14px; padding: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center">
+      <div><div style="font-size: 22px; font-weight: 700">6</div><div style="font-size: 12px; color: #6B6680">meses de diário</div></div>
+      <div><div style="font-size: 22px; font-weight: 700">142</div><div style="font-size: 12px; color: #6B6680">registros</div></div>
+      <div><div style="font-size: 22px; font-weight: 700">9</div><div style="font-size: 12px; color: #6B6680">documentos</div></div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 14px; font-weight: 600">O que enviar</div>
+      <sc-for list="{{ items }}" as="item" hint-placeholder-count="5">
+        <label style="background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; cursor: pointer">
+          <input type="checkbox" checked="{{ item.on }}" onChange="{{ item.toggle }}">
+          <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{ item.label }}</span><span style="font-size: 12px; color: #6B6680">{{ item.sub }}</span></span>
+        </label>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="email-adv" style="font-size: 14px; font-weight: 600">E-mail do advogado que você escolheu</label>
+      <input id="email-adv" type="email" placeholder="nome@escritorio.com.br" style="height: 46px; border: 1px solid #CFC9DD; border-radius: 12px; padding: 0 14px; font-size: 15px; font-family: inherit; background: #FFFFFF; color: #1E1B2E">
+    </div>
+
+    <div style="font-size: 12px; line-height: 1.5; color: #4A4560; background: #F1EEF8; border-radius: 12px; padding: 12px 14px">A VivaFibro não indica advogados. O link vale 7 dias, abre uma única vez e você pode cancelar quando quiser.</div>
+  </div>
+  <div style="padding: 14px 20px 22px; display: flex; flex-direction: column; gap: 10px; background: #FFFFFF; border-top: 1px solid #E6E2EF">
+    <button type="button" onClick="{{ send }}" style="height: 50px; border: 0; border-radius: 12px; background: #5B3FC4; color: #FFFFFF; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">Gerar link para o advogado</button>
+    <button type="button" style="height: 46px; border: 1px solid #CFC9DD; border-radius: 12px; background: #FFFFFF; color: #1E1B2E; font-size: 15px; font-weight: 500; font-family: inherit; cursor: pointer">Baixar PDF para levar à perícia</button>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}">
+  <div style="flex-grow: 1; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+    <div style="width: 64px; height: 64px; border-radius: 32px; background: #E7F6EF; display: flex; align-items: center; justify-content: center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0B7A62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
+    <div style="font-size: 20px; font-weight: 700">Link enviado</div>
+    <div style="font-size: 14px; line-height: 1.55; color: #4A4560">Seu advogado recebeu o link por e-mail. Ele vale até 09/12 e abre uma única vez.</div>
+    <div style="width: 100%; background: #FFFFFF; border: 1px solid #E6E2EF; border-radius: 12px; padding: 12px 14px; font-size: 13px; text-align: left; line-height: 1.6"><strong>Enviado:</strong> {{ countLabel }}<br><strong>Não enviado:</strong> {{ notSentLabel }}</div>
+    <button type="button" onClick="{{ cancel }}" style="margin-top: 8px; height: 46px; width: 100%; border: 1px solid #E2B7AF; border-radius: 12px; background: #FFFFFF; color: #A33A2C; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer">Cancelar envio</button>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { sent: false, on: { diario: true, escalas: true, laudos: true, receitas: false, cpf: false } };
+  }
+  renderVals() {
+    const base = [
+      { id: 'diario', label: 'Diário de dor e função', sub: 'jun a nov, 142 registros' },
+      { id: 'escalas', label: 'Escalas (FIQR)', sub: '6 aplicações mensais' },
+      { id: 'laudos', label: 'Laudos e exames', sub: '7 documentos' },
+      { id: 'receitas', label: 'Receitas', sub: '2 documentos' },
+      { id: 'cpf', label: 'CPF', sub: 'Só vai se você marcar' }
+    ];
+    const on = this.state.on;
+    const items = base.map((b) => ({ ...b, on: !!on[b.id], toggle: () => this.setState({ on: { ...on, [b.id]: !on[b.id] } }) }));
+    const count = items.filter((i) => i.on).map((i) => i.label.toLowerCase()).join(', ');
+    const off = items.filter((i) => !i.on).map((i) => i.label.toLowerCase()).join(', ') || 'nada';
+    return {
+      items,
+      notSentLabel: off,
+      editing: !this.state.sent,
+      sent: this.state.sent,
+      countLabel: count,
+      send: () => this.setState({ sent: true }),
+      cancel: () => this.setState({ sent: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

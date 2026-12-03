@@ -858,6 +858,7 @@ try { (() => {
  * Pass `active` (an item label, case-insensitive) to highlight the current screen.
  */
 function AppSidebar({
+  extraGroups = [],
   active = 'Clientes',
   company = 'Office Impresso',
   businesses = [{
@@ -923,7 +924,7 @@ function AppSidebar({
     hue: 30,
     badge: '6'
   }];
-  const GROUPS = [{
+  const GROUPS_CANON = [{
     key: 'cadastro',
     label: 'CADASTRO',
     hue: 202,
@@ -1027,6 +1028,7 @@ function AppSidebar({
       label: 'Planilha'
     }]
   }];
+  const GROUPS = (() => { const g = GROUPS_CANON; const extra = Array.isArray(extraGroups) ? extraGroups : []; return extra.concat(g); })();
   const isActive = label => label.toLowerCase() === String(active).toLowerCase();
 
   // ── state ─────────────────────────────────────────────────────────────

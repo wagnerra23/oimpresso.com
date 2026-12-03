@@ -15,6 +15,7 @@
  * Dependency-free (global React + tokens). Group hues mirror SIDEBAR_GROUP_HUE.
  *
  * Pass `active` (an item label, case-insensitive) to highlight the current screen.
+ * Pass `extraGroups` to add module groups (e.g. JURÍDICO) — shown first, above CADASTRO.
  */
 export function AppSidebar({
   active = 'Clientes',
@@ -24,6 +25,7 @@ export function AppSidebar({
     { id: 4, nome: 'Gráfica Central', iniciais: 'GC' },
     { id: 7, nome: 'Martinho Caçambas', iniciais: 'MC' },
   ],
+  extraGroups = [],
   user = { nome: 'Wagner Ramos', nomeCurto: 'Wagner', email: 'wagner@officeimpresso.com', cargo: 'Administrador', iniciais: 'WR' },
 }) {
   const h = React.createElement;
@@ -57,7 +59,7 @@ export function AppSidebar({
     { key: 'forja', label: 'Forja', hue: 275 },
     { key: 'atendimento', label: 'Atendimento', hue: 30, badge: '6' },
   ];
-  const GROUPS = [
+  const GROUPS_CANON = [
     { key: 'cadastro', label: 'CADASTRO', hue: 202, items: [
       { label: 'Contatos' }, { label: 'Clientes', count: '15' }, { label: 'Produtos' }, { label: 'Catálogo' } ] },
     { key: 'comercial', label: 'COMERCIAL', hue: 55, items: [
@@ -76,6 +78,7 @@ export function AppSidebar({
       { label: 'Auditoria' }, { label: 'Relatórios' }, { label: 'Modelos de notificação' }, { label: 'Planilha' } ] },
   ];
 
+  const GROUPS = (() => { const g = GROUPS_CANON; const extra = Array.isArray(extraGroups) ? extraGroups : []; return extra.concat(g); })();
   const isActive = (label) => label.toLowerCase() === String(active).toLowerCase();
 
   // ── state ─────────────────────────────────────────────────────────────

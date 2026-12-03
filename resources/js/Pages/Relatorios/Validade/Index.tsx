@@ -54,7 +54,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
     </div>
   );
 
-  const th = 'px-3 py-2 text-left font-semibold';
+  const th = 'px-[10px] py-[7px] text-left font-semibold';
 
   return (
     <>
@@ -80,14 +80,14 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Validade de estoque, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className={th}>Produto</th>
                 <th scope="col" className={th}>SKU</th>
                 <th scope="col" className={th}>Local</th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">Saldo</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Saldo</th>
                 <th scope="col" className={th}>Lote</th>
                 <th scope="col" className={th}>Validade</th>
                 <th scope="col" className={th}>Fabricação</th>
@@ -98,20 +98,20 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
                 <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">Nenhum lote com saldo.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.lote}-${l.validade}-${i}`} className="border-t">
-                  <td className="px-3 py-2">{l.produto}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.sku}</td>
-                  <td className="px-3 py-2">{l.local}</td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{qtd(l.saldo, l.unidade)}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.lote}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{l.validade}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{l.fabricacao}</td>
+                  <td className="px-[10px] py-[5px]">{l.produto}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.sku}</td>
+                  <td className="px-[10px] py-[5px]">{l.local}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{qtd(l.saldo, l.unidade)}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.lote}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.validade}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.fabricacao}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={3} className="px-3 py-2 text-left">Total desta página</th>
-                <td className="px-3 py-2 text-right font-mono tabular-nums" data-testid="rvl-rodape-saldo">
+                <th scope="row" colSpan={3} className="px-[10px] py-[7px] text-left">Total desta página</th>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums" data-testid="rvl-rodape-saldo">
                   {rodape.por_unidade.map(r => qtd(r.saldo, r.unidade)).join(', ') || '0'}
                 </td>
                 <td colSpan={3} />

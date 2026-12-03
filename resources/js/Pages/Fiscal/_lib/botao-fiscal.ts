@@ -46,7 +46,9 @@ export function btnProps(kind: BotaoKind = 'default') {
       return {
         variant: 'outline' as const,
         size: 'cowork' as const,
-        className: 'border-warning bg-warning text-white hover:bg-warning/90',
+        // Tinta escura do DS sobre o amarelo (medido 2026-12-02 em /fiscal/nfe): o texto branco
+        // dava contraste 2,72 no claro e 2,32 no escuro; com --color-warning-foreground, 6,62 e 7,75.
+        className: 'border-warning bg-warning text-warning-foreground hover:bg-warning/90',
       };
     default:
       // `fx-btn` sem sufixo era sólido neutro (`background: var(--fx-text)`),
