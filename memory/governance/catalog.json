@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1280,
-    "edges": 1722,
+    "nodes": 1283,
+    "edges": 1725,
     "by_node_type": {
       "module": 62,
       "table": 156,
       "adr": 164,
-      "component": 776,
+      "component": 779,
       "api": 122
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 126,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 777,
+      "hasComponent": 780,
       "dependsOn": 209,
       "delegatesTo": 166,
       "migratesTo": 1,
@@ -2421,6 +2421,13 @@
       "desc": "único caminho para criar a empresa da associação (dossiê e demonstração), termina no VinculoDaAssociacao — #11766, ADR 0463 D1 / 0464 D3"
     },
     {
+      "id": "component:Associacoes/EntidadeDossieController + DossieDaEntidade",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "EntidadeDossieController + DossieDaEntidade",
+      "desc": "dossiê de uma entidade do mapeamento (assoc_mapa) que ainda não é cliente, na tela e em PDF A4; só o superadmin, só a linha da empresa da sessão (US-ASSOC-031)"
+    },
+    {
       "id": "component:Associacoes/FichaDoAssociado",
       "type": "component",
       "module": "Associacoes",
@@ -2433,6 +2440,13 @@
       "module": "Associacoes",
       "name": "FonteDoAssociado",
       "desc": "entrega ao NucleoPaciente, em FHIR, as etapas do pedido da carteirinha e a lista de documentos que o associado libera (ADR 0474 D4)"
+    },
+    {
+      "id": "component:Associacoes/GestaoDaAssociacaoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "GestaoDaAssociacaoController",
+      "desc": "Documentos e diretoria, regra da mensalidade, lembretes e entrada do Dossiê da associação (ADR 0470)"
     },
     {
       "id": "component:Associacoes/ImportarAssociados + ImportarAssociadosController",
@@ -5366,6 +5380,13 @@
       "module": "LinhaCuidado",
       "name": "Consentimento LGPD da linha de cuidado e log de todo acesso",
       "desc": ""
+    },
+    {
+      "id": "component:LinhaCuidado/DossieController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "DossieController",
+      "desc": "Dossiê do paciente: tudo o que a equipe sabe, com a origem de cada dado, lido pela porta PacientesDaLinha (ADR 0466 D5 · ADR 0467 D1)"
     },
     {
       "id": "component:LinhaCuidado/DossieController + DossieDoPaciente",
@@ -11384,6 +11405,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/EntidadeDossieController + DossieDaEntidade",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/FichaDoAssociado",
       "type": "hasComponent",
       "source": "contains"
@@ -11391,6 +11418,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/FonteDoAssociado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/GestaoDaAssociacaoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16782,6 +16815,12 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/DossieController + DossieDoPaciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/DossieController",
       "type": "hasComponent",
       "source": "contains"
     },
