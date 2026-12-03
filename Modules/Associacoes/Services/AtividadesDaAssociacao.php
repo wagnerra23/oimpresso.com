@@ -233,7 +233,7 @@ class AtividadesDaAssociacao
      */
     private function campos(Associacao $associacao, array $dados): array
     {
-        $projeto = isset($dados['captacao_projeto_id']) && $dados['captacao_projeto_id'] !== null ? (int) $dados['captacao_projeto_id'] : null;
+        $projeto = isset($dados['captacao_projeto_id']) ? (int) $dados['captacao_projeto_id'] : null;
         // Projeto de outra empresa (ou inexistente) não liga: fica recurso próprio.
         if ($projeto !== null && ! array_key_exists($projeto, $this->projetosDaEmpresa((int) $associacao->business_id))) {
             throw \Illuminate\Validation\ValidationException::withMessages(['captacao_projeto_id' => 'Escolha um projeto da Captação desta associação.']);

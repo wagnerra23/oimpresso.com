@@ -56,7 +56,7 @@ final class DossieDoPaciente
         $entregue = $etapa !== null && $etapa >= 2;
         $out = [];
         foreach (self::DOCUMENTOS_CARTEIRINHA as $chave => $titulo) {
-            $out[] = ['chave' => $chave, 'titulo' => $titulo, 'entregue' => $entregue, 'validade' => self::VALIDADE_CARTEIRINHA[$chave] ?? '—'];
+            $out[] = ['chave' => $chave, 'titulo' => $titulo, 'entregue' => $entregue, 'validade' => self::VALIDADE_CARTEIRINHA[$chave]];
         }
 
         return $out;

@@ -10,7 +10,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Stack } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -97,14 +97,14 @@ function VisaoGeral({ caso, painel }: { caso: Caso; painel: Painel }) {
         title="Caso aberto, sem provas ainda"
         description="Receba o histórico do cliente pelo app ou envie os documentos do caso para montar a matriz."
         action={
-          <div className="flex flex-wrap justify-center gap-2">
+          <Inline wrap justify="center" gap={2}>
             <Button asChild>
               <Link href={aba('provas')}>Ir para Provas</Link>
             </Button>
             <Button variant="outline" asChild>
               <Link href={`/juridico/escritorio/casos/${caso.id}/importar`}>Importar pacote</Link>
             </Button>
-          </div>
+          </Inline>
         }
       />
     );
@@ -178,11 +178,11 @@ export default function JuridicoEscritorioCaso(props: Props) {
             </Stack>
           ) : atual?.chave === 'provas' && props.provas_do_caso ? (
             <Stack gap={3}>
-              <div className="flex justify-end">
+              <Inline justify="end">
                 <Button variant="outline" size="sm" asChild>
                   <Link href={`/juridico/escritorio/casos/${caso.id}/importar`}>Importar pacote</Link>
                 </Button>
-              </div>
+              </Inline>
               <Provas casoId={caso.id} provas={props.provas_do_caso} tipos={props.tipos_prova ?? []} />
             </Stack>
           ) : atual?.chave === 'tempo' && props.linha_do_tempo ? (

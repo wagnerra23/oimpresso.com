@@ -1,7 +1,8 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-CAPT-009 US-CAPT-011
+// @covers-us US-CAPT-009
+// @covers-us US-CAPT-011
 // Cobre UC-CAPTP-10..11 (Projetos.casos.md), UC-CAPTF-06 (Fontes.casos.md) e UC-CAPTG-00..10
 // (Projeto.casos.md) e UC-CAPTG-14 (US-CAPT-011), em Modules/Captacao/Resources/js/Pages/Captacao/. ADR 0470.
 

@@ -1,7 +1,8 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-ASSOC-035 US-ASSOC-036
+// @covers-us US-ASSOC-035
+// @covers-us US-ASSOC-036
 // Cobre UC-ASSOCA-00..07 (Atividades.casos.md) e UC-ASSOCR-00..04 (Relatorios.casos.md), em
 // Modules/Associacoes/Resources/js/Pages/Associacoes/.
 

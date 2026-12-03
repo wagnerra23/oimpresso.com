@@ -177,13 +177,13 @@ function Revisao({ casoId, revisao, lacunas }: { casoId: number; revisao: ItemDa
           <form onSubmit={enviar}>
             <Stack gap={3}>
               {revisao.map((r) => (
-                <label key={r.chave} className="flex items-start gap-2 text-sm">
+                <Inline asChild key={r.chave} align="start" gap={2} className="text-sm"><label>
                   <Checkbox checked={form.data[r.chave]} onCheckedChange={(c) => form.setData(r.chave, c === true)} aria-label={r.rotulo} />
                   <span>
                     {r.rotulo}
                     {form.errors[r.chave] && <span className="block text-xs text-destructive">{form.errors[r.chave]}</span>}
                   </span>
-                </label>
+                </label></Inline>
               ))}
               <Button type="submit" disabled={form.processing || faltam > 0}>
                 {faltam > 0 ? `Gerar PDF · ${faltam === 1 ? 'falta 1 item' : `faltam ${faltam} itens`}` : form.processing ? 'Gerando…' : 'Gerar PDF'}

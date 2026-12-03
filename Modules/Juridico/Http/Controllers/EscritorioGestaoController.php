@@ -207,7 +207,7 @@ class EscritorioGestaoController extends Controller
     /** @return array{usuarios: int, limite: int|null, pacote: string|null} */
     private function limiteDeUsuarios(int $biz): array
     {
-        $detalhes = (array) (Subscription::active_subscription($biz)?->package_details ?? []);
+        $detalhes = (array) data_get(Subscription::active_subscription($biz), 'package_details', []);
         $limite = isset($detalhes['user_count']) ? (int) $detalhes['user_count'] : null;
 
         return [

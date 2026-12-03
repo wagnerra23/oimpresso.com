@@ -10,7 +10,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import EmptyState from '@/Components/shared/EmptyState';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
@@ -65,7 +65,7 @@ function Convite({ casoId, podeConvidar, convite }: { casoId: number; podeConvid
   const gerar = () => router.post(`/juridico/escritorio/casos/${casoId}/importar/convite`, {}, { preserveScroll: true, onStart: () => setGerando(true), onFinish: () => setGerando(false) });
 
   return (
-    <div className="flex flex-col gap-2" data-contract="convite">
+    <Stack gap={2} data-contract="convite">
       {convite ? (
         <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
           <span className="block text-xs text-muted-foreground">Código do convite (aparece só agora)</span>
@@ -80,7 +80,7 @@ function Convite({ casoId, podeConvidar, convite }: { casoId: number; podeConvid
           Gerar convite para o cliente
         </Button>
       )}
-    </div>
+    </Stack>
   );
 }
 
@@ -140,13 +140,13 @@ function Pacotes({ props, pacotes }: { props: Props; pacotes: Pacote[] }) {
             </CardHeader>
             <CardContent className="px-0">
               {atual.resumo.itens.map((i) => (
-                <div key={i.rotulo} className="flex items-center justify-between gap-3 border-b px-6 py-3 text-sm last:border-b-0">
-                  <span className="flex flex-col gap-0.5">
+                <Inline key={i.rotulo} justify="between" gap={3} className="border-b px-6 py-3 text-sm last:border-b-0">
+                  <Stack asChild gap={0} className="gap-0.5"><span>
                     <span>{i.rotulo}</span>
                     <span className="text-xs text-muted-foreground">{i.sub}</span>
-                  </span>
+                  </span></Stack>
                   <Badge variant={i.liberado ? 'success' : 'secondary'}>{i.liberado ? 'Liberado' : 'Não liberado'}</Badge>
-                </div>
+                </Inline>
               ))}
             </CardContent>
           </Card>
@@ -157,7 +157,7 @@ function Pacotes({ props, pacotes }: { props: Props; pacotes: Pacote[] }) {
               <AlertDescription>Este pacote foi aceito no NucleoPaciente para outro cliente e não entra neste caso.</AlertDescription>
             </Alert>
           ) : props.pode_decidir ? (
-            <div className="flex items-center gap-2.5" data-contract="acoes">
+            <Inline gap={2} className="gap-2.5" data-contract="acoes">
               <Button onClick={() => acao(`${base}/importar`)} disabled={enviando}>
                 Importar para o caso
               </Button>
@@ -169,7 +169,7 @@ function Pacotes({ props, pacotes }: { props: Props; pacotes: Pacote[] }) {
               <Button variant="ghost" asChild>
                 <Link href={base}>Cancelar</Link>
               </Button>
-            </div>
+            </Inline>
           ) : (
             <p className="text-sm text-muted-foreground">Aceitar ou recusar pacotes pede a permissão do NucleoPaciente para decidir recebimentos.</p>
           )}
@@ -188,7 +188,7 @@ export default function JuridicoEscritorioImportar(props: Props) {
       <div data-contract="cabecalho">
         <PageHeader title="Importar pacote do paciente" subtitle="O paciente gera o envio na VivaFibro e manda ao advogado que escolheu" />
       </div>
-      <div className="grid grid-cols-1 items-start gap-4 p-4 lg:grid-cols-3">
+      <Grid cols={1} gap={4} className="items-start p-4 lg:grid-cols-3">
         <Stack gap={4} className="lg:col-span-2">
           <Card data-contract="link">
             <CardHeader>
@@ -239,26 +239,26 @@ export default function JuridicoEscritorioImportar(props: Props) {
             <CardHeader>
               <CardTitle>Consentimento</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-2.5 text-sm leading-relaxed">
+            <CardContent className="text-sm leading-relaxed"><Stack gap={2} className="gap-2.5">
               <div className="text-muted-foreground">
                 Depois de importado, o escritório é o controlador destes dados. Se o paciente revogar, novos envios param, e o que já entrou segue sob a
                 responsabilidade do escritório.
               </div>
-            </CardContent>
+            </Stack></CardContent>
           </Card>
           <Card data-contract="depois">
             <CardHeader>
               <CardTitle>Depois da importação</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-2.5 text-sm leading-normal">
+            <CardContent className="text-sm leading-normal"><Stack gap={2} className="gap-2.5">
               <div>1. O convite é de uso único e não abre de novo.</div>
               <div>2. Os registros entram no caso como provas e na linha do tempo, para ligar aos quesitos do CNJ.</div>
               <div>3. O acesso fica no log de auditoria do escritório.</div>
               <div>4. O paciente vê no app que o envio foi recebido.</div>
-            </CardContent>
+            </Stack></CardContent>
           </Card>
         </Stack>
-      </div>
+      </Grid>
     </div>
   );
 }

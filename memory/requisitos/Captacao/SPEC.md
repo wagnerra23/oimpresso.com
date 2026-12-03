@@ -170,7 +170,7 @@ Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). 
 
 ### US-CAPT-011 · Anexar documento à exigência pelo painel próprio — **P2**
 
-> owner: claude · priority: p2 · status: review · type: story · canvas CaptAnexar + CaptExigencias
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-03 · type: story · canvas CaptAnexar + CaptExigencias
 
 **Implementado em:** `Modules/Captacao/Resources/js/Pages/Captacao/Projeto.tsx` (`AnexarExigencia`)
 

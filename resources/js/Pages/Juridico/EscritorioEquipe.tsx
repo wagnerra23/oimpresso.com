@@ -20,7 +20,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { fmtDataHoraBr } from '@/Lib/datetime-br';
-import { ABAS_DA_GESTAO } from './EscritorioPlano';
+import { ABAS_DA_GESTAO } from './_components/gestao';
 
 interface Pessoa {
   id: number;

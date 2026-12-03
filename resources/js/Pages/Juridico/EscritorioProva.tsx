@@ -12,7 +12,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, Download, RefreshCw } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -215,7 +215,7 @@ export default function JuridicoEscritorioProva({ aviso, caso, prova, tipos, ocr
           </div>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <Grid gap={4} className="lg:grid-cols-[minmax(0,1fr)_22rem]">
           <section data-contract="documento" aria-label="Texto do documento" className="rounded-lg border border-border bg-card p-4">
             {prova.texto ? (
               <TextoMarcado texto={prova.texto} trechos={rascunho || prova.leitura === 'conferida' ? (sug?.trechos ?? []) : []} />
@@ -240,7 +240,7 @@ export default function JuridicoEscritorioProva({ aviso, caso, prova, tipos, ocr
                     {sug.trechos.length} {sug.trechos.length === 1 ? 'trecho marcado' : 'trechos marcados'}
                     {sug.paginas ? ` · ${sug.paginas} ${sug.paginas === 1 ? 'página' : 'páginas'}` : ''}
                   </p>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                  <Grid asChild cols={2} gap={2} className="mt-3 gap-x-3 text-sm"><dl>
                     <dt className="text-muted-foreground">Tipo</dt>
                     <dd>{sug.tipo_rotulo ?? '—'}</dd>
                     <dt className="text-muted-foreground">Data</dt>
@@ -249,7 +249,7 @@ export default function JuridicoEscritorioProva({ aviso, caso, prova, tipos, ocr
                     <dd>{sug.especialidade ?? '—'}</dd>
                     <dt className="text-muted-foreground">CID</dt>
                     <dd className="font-mono">{sug.cid ?? '—'}</dd>
-                  </dl>
+                  </dl></Grid>
                   {sug.trechos.length > 0 && (
                     <ol className="mt-3 space-y-2" aria-label="Trechos marcados">
                       {sug.trechos.map((t) => (
@@ -290,7 +290,7 @@ export default function JuridicoEscritorioProva({ aviso, caso, prova, tipos, ocr
               {prova.sha256 && <p className="break-all font-mono text-[11px] text-muted-foreground">sha256 {prova.sha256}</p>}
             </aside>
           </Stack>
-        </div>
+        </Grid>
         <p className="text-xs text-muted-foreground">Sugestões automáticas são rascunho até a revisão do advogado.</p>
       </Stack>
     </div>

@@ -277,7 +277,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-015 · Receber o histórico do cliente pelo NucleoPaciente — **P0**
 
-> owner: — · sprint: J2 · priority: p0 · estimate: 10h · status: todo · type: story · fase: J2 · lote: J2-A · onda: 2 · ADR 0468, 0459
+> owner: — · sprint: J2 · priority: p0 · estimate: 10h · status: done · done_at: 2026-12-03 · type: story · fase: J2 · lote: J2-A · onda: 2 · ADR 0468, 0459
 > blocked_by: US-JURIDICO-013
 
 **Implementado em:** `Modules/Juridico/Services/Recebimento/MaterializadorDoRecebimento.php` · `Modules/Juridico/Services/Recebimento/RecebimentosDoCaso.php` · `Modules/Juridico/Services/Recebimento/ResumoDoPacote.php` · `Modules/Juridico/Listeners/MaterializarRecebimentoAceito.php` · `Modules/Juridico/Http/Controllers/EscritorioRecebimentoController.php` · `resources/js/Pages/Juridico/EscritorioImportar.tsx`
@@ -296,7 +296,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-016 · Provas do escritório: upload, leitura por OCR e linha do tempo — **P0**
 
-> owner: — · sprint: J2 · priority: p0 · estimate: 10h · status: todo · type: story · fase: J2 · lote: J2-A · onda: 3 · ADR 0468
+> owner: — · sprint: J2 · priority: p0 · estimate: 10h · status: done · done_at: 2026-12-03 · type: story · fase: J2 · lote: J2-A · onda: 3 · ADR 0468
 > blocked_by: US-JURIDICO-013
 
 **Implementado em:** `Modules/Juridico/Services/Provas/LeituraDaProva.php` · `Modules/Juridico/Services/Provas/LeitorDeProvaAgent.php` · `Modules/Juridico/Jobs/LerProvaPorOcr.php` · `Modules/Juridico/Http/Controllers/EscritorioProvasController.php` · `resources/js/Pages/Juridico/EscritorioProva.tsx` · `resources/js/Pages/Juridico/_components/LinhaDoTempo.tsx`
@@ -314,7 +314,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-017 · Matriz prova × quesito da perícia — **P0**
 
-> owner: — · sprint: J2 · priority: p0 · estimate: 10h · status: todo · type: story · fase: J2 · lote: J2-A · onda: 4 · ADR 0468
+> owner: — · sprint: J2 · priority: p0 · estimate: 10h · status: done · done_at: 2026-12-03 · type: story · fase: J2 · lote: J2-A · onda: 4 · ADR 0468
 > blocked_by: US-JURIDICO-013
 
 **Implementado em:** `Modules/Juridico/Services/Quesitos/SugestoesDaMatriz.php` · `Modules/Juridico/Services/Quesitos/CompletudePorBeneficio.php` · `Modules/Juridico/Services/Quesitos/CatalogoDeQuesitos.php` · `Modules/Juridico/Http/Controllers/EscritorioQuesitosController.php` · `resources/js/Pages/Juridico/EscritorioQuesitos.tsx` · `resources/js/Pages/Juridico/_components/MatrizDoCaso.tsx`
@@ -332,7 +332,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-018 · Lacunas e próximas ações — **P1**
 
-> owner: — · sprint: J2 · priority: p1 · estimate: 6h · status: todo · type: story · fase: J2 · lote: J2-B · onda: 5 · ADR 0468
+> owner: — · sprint: J2 · priority: p1 · estimate: 6h · status: done · done_at: 2026-12-03 · type: story · fase: J2 · lote: J2-B · onda: 5 · ADR 0468
 > blocked_by: US-JURIDICO-017
 
 **Implementado em:** `Modules/Juridico/Services/Lacunas/LacunasDoCaso.php` · `Modules/Juridico/Services/Lacunas/ModelosDeSolicitacao.php` · `Modules/Juridico/Services/Lacunas/PedidoDaLacuna.php` · `resources/js/Pages/Juridico/_components/LacunasDoCaso.tsx`
@@ -349,7 +349,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-019 · Dossiê da perícia em PDF — **P0**
 
-> owner: — · sprint: J2 · priority: p0 · estimate: 8h · status: todo · type: story · fase: J2 · lote: J2-B · onda: 6 · ADR 0468
+> owner: — · sprint: J2 · priority: p0 · estimate: 8h · status: done · done_at: 2026-12-03 · type: story · fase: J2 · lote: J2-B · onda: 6 · ADR 0468
 > blocked_by: US-JURIDICO-016, US-JURIDICO-017
 
 **Implementado em:** `Modules/Juridico/Services/Dossie/MontadorDoDossie.php` · `Modules/Juridico/Services/Dossie/GeradorDoDossie.php` · `Modules/Juridico/Http/Controllers/EscritorioDossieController.php` · `Modules/Juridico/Resources/views/pdf/dossie.blade.php` · `resources/js/Pages/Juridico/EscritorioDossie.tsx`
@@ -365,7 +365,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-020 · Assinatura AdvPerícia: plano, 30 dias grátis e cobrança — **P1**
 
-> owner: — · sprint: J2 · priority: p1 · estimate: 6h · status: todo · type: story · fase: J2 · lote: J2-B · onda: 7 · ADR 0468
+> owner: — · sprint: J2 · priority: p1 · estimate: 6h · status: done · done_at: 2026-12-03 · type: story · fase: J2 · lote: J2-B · onda: 7 · ADR 0468
 > blocked_by: US-JURIDICO-013
 
 **Implementado em:** `Modules/Juridico/Http/Controllers/EscritorioGestaoController.php` · `resources/js/Pages/Juridico/EscritorioPlano.tsx` · `resources/js/Pages/Juridico/EscritorioEquipe.tsx` (parcial — ver casos.md da tela)
@@ -381,7 +381,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-021 · Isolamento, auditoria e encerramento do caso do escritório — **P0**
 
-> owner: — · sprint: J2 · priority: p0 · estimate: 6h · status: todo · type: story · fase: J2 · lote: J2-C · ADR 0468, 0093
+> owner: — · sprint: J2 · priority: p0 · estimate: 6h · status: done · done_at: 2026-12-03 · type: story · fase: J2 · lote: J2-C · ADR 0468, 0093
 > blocked_by: US-JURIDICO-014, US-JURIDICO-015, US-JURIDICO-016, US-JURIDICO-017, US-JURIDICO-019
 
 **Implementado em:** `Modules/Juridico/Http/Controllers/EscritorioGestaoController.php` · `resources/js/Pages/Juridico/EscritorioAuditoria.tsx` (parcial — ver casos.md da tela)

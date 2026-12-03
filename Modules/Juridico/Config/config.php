@@ -153,9 +153,9 @@ return [
      * e só vai a provedor listado em `provedores_sem_treino`. Ligar é decisão [W].
      */
     'ocr' => [
-        'ligado' => env('JURIDICO_OCR_LIGADO', false),
-        'provider' => env('JURIDICO_OCR_PROVIDER'),
-        'model' => env('JURIDICO_OCR_MODEL'),
+        'ligado' => false,
+        'provider' => null,
+        'model' => null,
         'provedores_sem_treino' => [],
         'max_paginas' => 10,
     ],
@@ -164,8 +164,8 @@ return [
      * Sugestão da IA na matriz prova × quesito (US-JURIDICO-017): rascunho até o advogado aceitar.
      * Ligada por decisão [W] em 2026-12-03; a IA recebe só título, tipo e data das provas.
      */
-    'ia_sugestao_matriz' => env('JURIDICO_IA_SUGESTAO_MATRIZ', true),
+    'ia_sugestao_matriz' => true,
     // Envia também o texto lido da prova (dado de saúde), só de prova que o advogado já conferiu. Ligado por decisão [W]
     // em 2026-12-03.
-    'ia_sugestao_envia_texto' => env('JURIDICO_IA_SUGESTAO_TEXTO', true),
+    'ia_sugestao_envia_texto' => true,
 ];

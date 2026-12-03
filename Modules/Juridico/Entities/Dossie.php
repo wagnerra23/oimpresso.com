@@ -17,6 +17,7 @@ use Modules\Juridico\Entities\Concerns\SoInclusao;
  * @property int    $paginas
  * @property string $hash
  * @property int    $gerado_por
+ * @property \Illuminate\Support\Carbon|null $created_at
  */
 class Dossie extends Model
 {

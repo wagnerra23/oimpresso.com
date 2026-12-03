@@ -14,7 +14,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import EmptyState from '@/Components/shared/EmptyState';
 import { PageHeader } from '@/Components/PageHeader';
-import { Inline, Stack } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { cn } from '@/Lib/utils';
 
@@ -80,7 +80,7 @@ export default function JuridicoEscritorioQuesitos({ aviso, modelos }: Props) {
         {modelos.length === 0 ? (
           <EmptyState title="Catálogo vazio" description="Os quesitos-guia entram pela migration do catálogo." />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+          <Grid gap={4} className="lg:grid-cols-[18rem_1fr]">
             <div data-contract="modelos">
               <p className="mb-2 text-sm font-medium">Modelos · {modelos.length}</p>
               <Stack gap={2} asChild>
@@ -116,7 +116,7 @@ export default function JuridicoEscritorioQuesitos({ aviso, modelos }: Props) {
                 <p className="text-xs text-muted-foreground">{AVISO_GUIA}</p>
               </Stack>
             )}
-          </div>
+          </Grid>
         )}
       </Stack>
     </div>

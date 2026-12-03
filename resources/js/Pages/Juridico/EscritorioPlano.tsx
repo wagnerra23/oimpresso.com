@@ -22,13 +22,8 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { fmtDataBr } from '@/Lib/datetime-br';
+import { ABAS_DA_GESTAO } from './_components/gestao';
 
-/** Abas da gestão do escritório (protótipo: Plano e cobrança · Equipe e acessos · Auditoria). */
-export const ABAS_DA_GESTAO = [
-  { key: 'plano', label: 'Plano e cobrança', href: '/juridico/escritorio/plano' },
-  { key: 'equipe', label: 'Equipe e acessos', href: '/juridico/escritorio/equipe' },
-  { key: 'auditoria', label: 'Auditoria', href: '/juridico/escritorio/auditoria' },
-];
 
 interface Pacote {
   id: number;

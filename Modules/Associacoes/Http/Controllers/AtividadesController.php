@@ -140,8 +140,8 @@ class AtividadesController extends Controller
         ];
     }
 
-    /** @return Collection<int, Associacao> */
-    private function fichas(Request $request): Collection
+    /** @return \Illuminate\Database\Eloquent\Collection<int, Associacao> */
+    private function fichas(Request $request): \Illuminate\Database\Eloquent\Collection
     {
         return $this->acesso->restringir(Associacao::query(), $request->user(), 'id')
             ->where('business_id', $this->empresa($request))->orderBy('nome')->get(['id', 'nome', 'sigla', 'business_id']);

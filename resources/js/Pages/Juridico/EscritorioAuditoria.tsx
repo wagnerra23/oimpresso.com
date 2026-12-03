@@ -18,7 +18,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { fmtDataHoraBr } from '@/Lib/datetime-br';
-import { ABAS_DA_GESTAO } from './EscritorioPlano';
+import { ABAS_DA_GESTAO } from './_components/gestao';
 
 interface Registro {
   id: number;

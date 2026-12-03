@@ -404,7 +404,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-035 · Atividades da associação e relatório de atividades em PDF — **P1**
 
-> owner: claude · priority: p1 · status: review · type: story · canvas AssocAtividades + AssocRelatorioAtividades
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-03 · type: story · canvas AssocAtividades + AssocRelatorioAtividades
 
 **Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_03_200001_create_assoc_atividades_table.php` · `Modules/Associacoes/Entities/Atividade.php` · `Modules/Associacoes/Services/AtividadesDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/AtividadesController.php` · `Modules/Associacoes/Resources/views/pdf/relatorio-atividades.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Atividades.tsx` · `Modules/Associacoes/Http/Controllers/DataController.php` (aba Atividades)
 
@@ -414,7 +414,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-036 · Relatórios da associação — **P2**
 
-> owner: claude · priority: p2 · status: review · type: story · canvas AssocRelatorios
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-03 · type: story · canvas AssocRelatorios
 
 **Implementado em:** `Modules/Associacoes/Http/Controllers/RelatoriosController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.tsx` · `Modules/Associacoes/Http/Controllers/DataController.php` (aba Relatórios)
 
@@ -424,7 +424,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-037 · Ficha da associada: documentos da carteirinha e mensalidade na forma do canvas — **P2**
 
-> owner: claude · priority: p2 · status: review · type: story · canvas AssocAssociadaDocs + AssocAssociada
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-03 · type: story · canvas AssocAssociadaDocs + AssocAssociada
 
 **Implementado em:** `Modules/Associacoes/Services/DossieDoPaciente.php` (validade + `pedidoDeDocumentos`) · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx`
 

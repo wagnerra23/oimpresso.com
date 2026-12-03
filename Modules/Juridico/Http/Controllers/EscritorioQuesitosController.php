@@ -16,7 +16,6 @@ use Modules\Juridico\Services\Lacunas\ModelosDeSolicitacao;
 use Modules\Juridico\Services\Quesitos\CatalogoDeQuesitos;
 use Modules\Juridico\Services\Quesitos\SugestaoDaMatriz;
 use Modules\Juridico\Services\Quesitos\SugestoesDaMatriz;
-use Modules\Juridico\Services\RegistroDeAcesso;
 
 /**
  * Quesitos, sugestão da IA na matriz e pedidos das lacunas — modo escritório (AdvPerícia · US-JURIDICO-017/018 ·
@@ -37,7 +36,6 @@ class EscritorioQuesitosController extends Controller
         private readonly SugestoesDaMatriz $sugestoes,
         private readonly LacunasDoCaso $lacunas,
         private readonly ModelosDeSolicitacao $modelos,
-        private readonly RegistroDeAcesso $registro,
     ) {}
 
     public function index(CatalogoDeQuesitos $catalogo): Response
@@ -61,7 +59,7 @@ class EscritorioQuesitosController extends Controller
     public function aceitar(Request $request, int $id, int $sugestao): RedirectResponse
     {
         $caso = $this->acesso->casoDoEscritorioOuFalha($id);
-        $this->sugestoes->aceitar($caso, SugestaoDaMatriz::query()->findOrFail($sugestao), $request->user());
+        $this->sugestoes->aceitar($caso, SugestaoDaMatriz::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($sugestao), $request->user());
 
         return back()->with('status', ['success' => true, 'msg' => 'Sugestão aceita e ligada na matriz.']);
     }
@@ -69,7 +67,7 @@ class EscritorioQuesitosController extends Controller
     public function descartar(Request $request, int $id, int $sugestao): RedirectResponse
     {
         $caso = $this->acesso->casoDoEscritorioOuFalha($id);
-        $this->sugestoes->descartar($caso, SugestaoDaMatriz::query()->findOrFail($sugestao), $request->user());
+        $this->sugestoes->descartar($caso, SugestaoDaMatriz::query()->where('business_id', $caso->business_id)->where('caso_id', $caso->id)->findOrFail($sugestao), $request->user());
 
         return back()->with('status', ['success' => true, 'msg' => 'Sugestão descartada.']);
     }
