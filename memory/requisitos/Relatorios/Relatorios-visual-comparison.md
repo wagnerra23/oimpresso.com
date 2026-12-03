@@ -90,6 +90,13 @@ concordam**, e a diferença é só da produção.
 | | forma | Anterior / Próxima + "Página 1 de 5 · 106 registros" | números de página + "1 – 10 de 24" |
 | Totais | tamanho | 13,5 px Mono | 13,5 px Mono — igual |
 
+> **Corrigido em 2026-12-03 nas 8 telas do grupo Estoque** ([#11827](https://github.com/wagnerra23/oimpresso.com/pull/11827)):
+> Estoque, Lotes, Vencimento, Compras por produto, Vendas por produto (as 3 leituras) e Produtos em
+> tendência. Medido em produção depois do deploy, nos dois temas: cabeçalho 10 px · 600 · 0,5 px ·
+> padding 7/10; célula 12,5 px · padding 5/10; números e SKU em Mono 12 px. Agora **igual** ao DS
+> nessas linhas. A fonte dos números segue Mono (Manual). Campo de filtro, período, paginação e as
+> peças ausentes continuam como na tabela acima. As outras telas de relatório ainda estão no padrão antigo.
+
 > **Fonte dos números: protótipo × DS divergem.** O Manual de Identidade
 > (`memory/requisitos/_DesignSystem/MANUAL-IDENTIDADE.md:53`) manda IBM Plex **Mono** em números,
 > SKU e códigos. O `DataGrid` do DS (o `DataTablePro` é apelido dele) oferece isso por coluna
