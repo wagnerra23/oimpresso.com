@@ -25,7 +25,7 @@ interface Props {
 const PASSOS = [
   'A pessoa aponta a câmera do celular para o QR.',
   'Escreve nome, celular e cidade e marca os aceites.',
-  'Entra na hora e recebe o PIN da área dela.',
+  'Recebe no WhatsApp o link e o PIN para confirmar; só então entra na associação.',
 ];
 
 export default function CadastroPeloLink({ associacao, url, pode_receber }: Props) {
