@@ -667,6 +667,13 @@
   --fin-text-mute: oklch(0.58 0.005 90);
   --fin-line:      oklch(0.34 0.008 240);
   --fin-bg-soft:   oklch(0.30 0.008 240);
+  /* Decisão [W] 2026-12-03: no escuro o botão principal clareia para 0,70. O bloco claro
+     acima trava --accent em 0,55 e este par não o redefinia, então "Comentar" seguia 0,55.
+     Valores = tokens/_generated-cockpit-dark.css, os mesmos que a página recebe. */
+  --accent:      oklch(0.70 0.15 295);
+  --accent-2:    oklch(0.76 0.15 295);
+  --accent-soft: oklch(0.33 0.09 295);
+  --accent-fg:   oklch(0.14 0.02 295);
   border-left-color: var(--border);
 }
 
