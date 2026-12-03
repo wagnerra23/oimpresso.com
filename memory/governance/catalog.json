@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1257,
-    "edges": 1698,
+    "nodes": 1269,
+    "edges": 1710,
     "by_node_type": {
       "module": 62,
       "table": 156,
-      "adr": 163,
-      "component": 759,
+      "adr": 164,
+      "component": 770,
       "api": 117
     },
     "by_edge_type": {
@@ -41,8 +41,8 @@
       "consumesTable": 28,
       "providesApi": 121,
       "charteredByAdr": 30,
-      "governedByAdr": 101,
-      "hasComponent": 759,
+      "governedByAdr": 102,
+      "hasComponent": 770,
       "dependsOn": 209,
       "delegatesTo": 166,
       "migratesTo": 1,
@@ -1196,6 +1196,13 @@
       "exists": true
     },
     {
+      "id": "adr:0472",
+      "type": "adr",
+      "num": "0472",
+      "slug": "0472-profissional-varias-associacoes-conselho-conferido-assinatura-icp",
+      "exists": true
+    },
+    {
       "id": "api:/.well-known/assetlinks.json",
       "type": "api",
       "prefix": "/.well-known/assetlinks.json",
@@ -2318,6 +2325,13 @@
       "desc": "lista de associadas com celular mascarado, cadastro pelo contato do núcleo, desligamento e retirar autorização opcional (onda 4) — US-ASSOC-003"
     },
     {
+      "id": "component:Associacoes/CarteirinhaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "CarteirinhaController",
+      "desc": "carteirinha digital da associada"
+    },
+    {
       "id": "component:Associacoes/Consentimentos",
       "type": "component",
       "module": "Associacoes",
@@ -2344,6 +2358,13 @@
       "module": "Associacoes",
       "name": "DocumentosAssociacaoController + DocumentosDaAssociacao",
       "desc": "documentos com arquivo no Arquivos, tirar da lista com motivo (US-ASSOC-002)"
+    },
+    {
+      "id": "component:Associacoes/DossieController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "DossieController",
+      "desc": "dossiê privado da rede (ADR 0464 D4)"
     },
     {
       "id": "component:Associacoes/EmpresaDaAssociacao",
@@ -2379,6 +2400,13 @@
       "module": "Associacoes",
       "name": "MensalidadesDaAssociada",
       "desc": "mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
+    },
+    {
+      "id": "component:Associacoes/PacienteDossieController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PacienteDossieController",
+      "desc": "dossiê do paciente da associação"
     },
     {
       "id": "component:Associacoes/PainelController + PendenciasDaRede",
@@ -2421,6 +2449,13 @@
       "module": "Associacoes",
       "name": "ProfissionaisDoAssociadoController",
       "desc": "a ficha da associação vê os profissionais indicados e só o fato do que escreveram no plano (ADR 0474 D5)"
+    },
+    {
+      "id": "component:Associacoes/RedePrivadaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "RedePrivadaController",
+      "desc": "área privada da rede"
     },
     {
       "id": "component:Associacoes/VinculoDaAssociacao + EmpresasDaRedeController",
@@ -5237,11 +5272,32 @@
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
     },
     {
+      "id": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Assinatura ICP-Brasil de documento clínico",
+      "desc": "serviço único AssinaturaDeDocumento (AssinaturasController), contrato AssinadorIcpBrasil por fornecedor, hash e versão, nunca o texto clínico (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/AssinaturasController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "AssinaturasController",
+      "desc": "documento a assinar, assinatura e situação por alvo (ADR 0472)"
+    },
+    {
       "id": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
       "type": "component",
       "module": "LinhaCuidado",
       "name": "Consentimento LGPD da linha de cuidado e log de todo acesso",
       "desc": ""
+    },
+    {
+      "id": "component:LinhaCuidado/EmpresasDoProfissionalController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "EmpresasDoProfissionalController",
+      "desc": "seletor de empresa do profissional: lista e entrada na associação (ADR 0472)"
     },
     {
       "id": "component:LinhaCuidado/Evolução publicada",
@@ -5298,6 +5354,27 @@
       "module": "LinhaCuidado",
       "name": "Plano",
       "desc": "plano compartilhado com metas e responsáveis (FHIR CarePlan) — PlanosController"
+    },
+    {
+      "id": "component:LinhaCuidado/ProfissionaisController",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "ProfissionaisController",
+      "desc": "tela /linha-cuidado/profissionais: convite de profissional e registro de conselho conferido (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/Profissional em várias associações",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Profissional em várias associações",
+      "desc": "convite (VinculoProfissional · ProfissionaisController), seletor de empresa (EmpresasDoProfissional · EmpresasDoProfissionalController) e corte imediato do vínculo removido (ADR 0472)"
+    },
+    {
+      "id": "component:LinhaCuidado/Registro do conselho conferido",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "Registro do conselho conferido",
+      "desc": "serviço único ConferenciaDoConselho usado pelos 7 módulos de profissão, com driver de consulta (ADR 0472)"
     },
     {
       "id": "component:Manufacturing/DataController",
@@ -7076,6 +7153,13 @@
       "module": "TerapiaOcupacional",
       "name": "Prontuário de TO",
       "desc": "ProntuarioController"
+    },
+    {
+      "id": "component:TerapiaOcupacional/TelessaudePacingController",
+      "type": "component",
+      "module": "TerapiaOcupacional",
+      "name": "TelessaudePacingController",
+      "desc": "termo de telessaúde e cota de pacing combinada pelo terapeuta"
     },
     {
       "id": "component:TerapiaOcupacional/Termo de telessaúde da Res. COFFITO 619/2025",
@@ -11170,6 +11254,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/CarteirinhaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/Consentimentos",
       "type": "hasComponent",
       "source": "contains"
@@ -11189,6 +11279,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/DocumentosAssociacaoController + DocumentosDaAssociacao",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/DossieController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11219,6 +11315,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/MensalidadesDaAssociada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PacienteDossieController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11255,6 +11357,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/ProfissionaisDoAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/RedePrivadaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16507,7 +16615,31 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "adr:0472",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/AssinaturasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Consentimento LGPD da linha de cuidado e log de todo acesso",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/EmpresasDoProfissionalController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16556,6 +16688,24 @@
     {
       "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Plano",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/ProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Profissional em várias associações",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/Registro do conselho conferido",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19911,6 +20061,12 @@
     {
       "from": "module:TerapiaOcupacional",
       "to": "component:TerapiaOcupacional/Prontuário de TO",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "component:TerapiaOcupacional/TelessaudePacingController",
       "type": "hasComponent",
       "source": "contains"
     },

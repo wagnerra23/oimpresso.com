@@ -29,6 +29,7 @@ class DataController extends Controller
             ['value' => LinhaCuidadoAcesso::PERMISSAO, 'label' => 'Linha de cuidado: acessar o modulo', 'default' => false],
             ['value' => LinhaCuidadoAcesso::PERMISSAO_EDITAR, 'label' => 'Linha de cuidado: criar planos e montar equipes', 'default' => false],
             ['value' => LinhaCuidadoAcesso::PERMISSAO_CARTEIRA, 'label' => 'Linha de cuidado: ver todos os planos da empresa', 'default' => false],
+            ['value' => LinhaCuidadoAcesso::PERMISSAO_PROFISSIONAIS, 'label' => 'Linha de cuidado: convidar profissionais e conferir registro de conselho', 'default' => false],
         ];
     }
 
@@ -44,6 +45,18 @@ class DataController extends Controller
                 'icon' => 'fa fa-heartbeat',
                 'active' => request()->segment(1) === 'linha-cuidado',
                 // Grupo SAÚDE (ADR 0462), primeiro item do grupo.
+                'group' => 'saude',
+            ]);
+        });
+
+        // Profissionais da associação (ADR 0472 · US-LC-016/017): só quem cuida dos profissionais.
+        if (! (bool) auth()->user()?->can(LinhaCuidadoAcesso::PERMISSAO_PROFISSIONAIS)) {
+            return;
+        }
+        Menu::modify('admin-sidebar-menu', function ($menu) {
+            $menu->url(url('/linha-cuidado/profissionais'), 'Profissionais', [
+                'icon' => 'fa fa-id-card',
+                'active' => request()->segment(1) === 'linha-cuidado' && request()->segment(2) === 'profissionais',
                 'group' => 'saude',
             ]);
         });

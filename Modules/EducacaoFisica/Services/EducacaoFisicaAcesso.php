@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Plano;
 use Modules\LinhaCuidado\Services\LinhaCuidadoAcesso;
+use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 
 /**
  * Regra única de acesso do EducacaoFisica (ADR 0461 · US-EF-001). Usada pelo middleware, pelo menu e
@@ -113,7 +114,15 @@ class EducacaoFisicaAcesso
 
     public function podePrescrever(Plano $plano, Authenticatable $user): bool
     {
-        return $this->temConselho($this->membro($plano, $user));
+        $membro = $this->membro($plano, $user);
+        if (! $this->temConselho($membro)) {
+            return false;
+        }
+        // Conselho do papel conferido na consulta pública (ADR 0472 · US-LC-017): CREF para o
+        // educador físico; CREFITO para o fisioterapeuta no pilates. Sem isso, lê e não prescreve.
+        $profissao = $membro->conselho === 'CREFITO' ? 'fisio' : 'educacaofisica';
+
+        return app(ConferenciaDoConselho::class)->podeEscreverNaProfissao($user, $profissao, (int) $plano->business_id, (string) $membro->registro, (string) $membro->uf);
     }
 
     /** Modalidades que o conselho do usuário prescreve (CREFITO: só pilates). @return list<string> */

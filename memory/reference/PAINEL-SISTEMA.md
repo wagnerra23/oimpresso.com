@@ -27,7 +27,6 @@ lente: [construir]
 | Associacoes | [BRIEFING](../requisitos/Associacoes/BRIEFING.md) | 2026-12-03 |
 | Auditoria | [BRIEFING](../requisitos/Auditoria/BRIEFING.md) | 2026-11-16 |
 | Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-02 |
-| Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | — |
 | Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-09-15 |
 | Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-11-09 |
 | ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-11-11 |
@@ -36,11 +35,11 @@ lente: [construir]
 | Crm | [BRIEFING](../requisitos/Crm/BRIEFING.md) | 2026-10-27 |
 | DiagnosticoFibro | [BRIEFING](../requisitos/DiagnosticoFibro/BRIEFING.md) | 2026-11-29 |
 | Direitos | [BRIEFING](../requisitos/Direitos/BRIEFING.md) | 2026-12-01 |
-| EducacaoFisica | [BRIEFING](../requisitos/EducacaoFisica/BRIEFING.md) | 2026-12-01 |
+| EducacaoFisica | [BRIEFING](../requisitos/EducacaoFisica/BRIEFING.md) | 2026-12-02 |
 | Essentials | [BRIEFING](../requisitos/Essentials/BRIEFING.md) | 2026-09-29 |
 | Financeiro | [BRIEFING](../requisitos/Financeiro/BRIEFING.md) | 2026-10-28 |
 | Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-11-24 |
-| Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-11-30 |
+| Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-02 |
 | Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-09-15 |
 | Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-09-15 |
 | Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-10-14 |
@@ -49,21 +48,21 @@ lente: [construir]
 | LinhaCuidado | [BRIEFING](../requisitos/LinhaCuidado/BRIEFING.md) | 2026-12-02 |
 | Manufacturing | [BRIEFING](../requisitos/Manufacturing/BRIEFING.md) | 2026-10-26 |
 | Marketplaces | [BRIEFING](../requisitos/Marketplaces/BRIEFING.md) | 2026-10-27 |
-| Medicina | [BRIEFING](../requisitos/Medicina/BRIEFING.md) | 2026-12-01 |
+| Medicina | [BRIEFING](../requisitos/Medicina/BRIEFING.md) | 2026-12-02 |
 | NfeBrasil | [BRIEFING](../requisitos/NfeBrasil/BRIEFING.md) | 2026-11-23 |
 | NFSe | [BRIEFING](../requisitos/NFSe/BRIEFING.md) | 2026-11-18 |
 | NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-11-29 |
-| Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-01 |
+| Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-02 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-11-19 |
 | OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-11-05 |
 | PaymentGateway | [BRIEFING](../requisitos/PaymentGateway/BRIEFING.md) | 2026-09-07 |
 | Ponto | [BRIEFING](../requisitos/Ponto/BRIEFING.md) | 2026-10-27 |
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-11-16 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
-| Psicologia | [BRIEFING](../requisitos/Psicologia/BRIEFING.md) | 2026-12-01 |
+| Psicologia | [BRIEFING](../requisitos/Psicologia/BRIEFING.md) | 2026-12-02 |
 | RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-11-24 |
 | Repair | [BRIEFING](../requisitos/Repair/BRIEFING.md) | 2026-10-27 |
-| ServicoSocial | [BRIEFING](../requisitos/ServicoSocial/BRIEFING.md) | 2026-12-01 |
+| ServicoSocial | [BRIEFING](../requisitos/ServicoSocial/BRIEFING.md) | 2026-12-02 |
 | Spreadsheet | [BRIEFING](../requisitos/Spreadsheet/BRIEFING.md) | 2026-10-13 |
 | Superadmin | [BRIEFING](../requisitos/Superadmin/BRIEFING.md) | 2026-11-18 |
 | TerapiaOcupacional | [BRIEFING](../requisitos/TerapiaOcupacional/BRIEFING.md) | 2026-12-02 |
@@ -164,7 +163,7 @@ lente: [construir]
 ## Decisões (ADRs)
 
 - **477** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
-- Por status: aceito: 404 · proposto: 31 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
+- Por status: aceito: 405 · proposto: 30 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
 - **6** reversões de rota (ADR com `supersedes:`).
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)
@@ -445,14 +444,14 @@ lente: [construir]
 
 ## Rastro
 
-- **639** handoffs · **828** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **639** handoffs · **829** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
+  - `2026-12-03-refutacao-gt-g5-lote-11838-r4`
   - `2026-12-02-refutacao-gt-g5-lote-11824-r1`
   - `2026-12-01-refutacao-gt-g5-lote-11692-r2`
   - `2026-12-01-refutacao-gt-g5-lote-11692-r1`
   - `2026-11-28-rede-credenciada-selo`
   - `2026-11-28-onda5-pedidos-integracao`
-  - `2026-11-28-onda4-pesquisa-registro`
 
 ---
 _Gerado por `scripts/governance/system-map.mjs` · 2026-12-03 · deriva das fontes canônicas, não as substitui._

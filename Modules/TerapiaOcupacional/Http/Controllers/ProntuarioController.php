@@ -106,7 +106,7 @@ class ProntuarioController extends Controller
                 'conselho' => $eu?->conselho,
                 'registro' => $eu?->registro,
                 'uf' => $eu?->uf,
-                'pode_escrever' => $this->acesso->temCrefito($eu),
+                'pode_escrever' => $this->acesso->podeEscrever($plano, $user),
             ],
             'tipos' => collect((array) config('terapiaocupacional.tipos_registro'))->map(fn ($r, $k) => ['tipo' => $k, 'rotulo' => $r])->values()->all(),
             'registros' => $registros->map(fn (Registro $r) => [

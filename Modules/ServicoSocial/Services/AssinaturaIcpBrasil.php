@@ -3,7 +3,7 @@
 namespace Modules\ServicoSocial\Services;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Validation\ValidationException;
+use Modules\LinhaCuidado\Services\Assinatura\Drivers\CmsDestacadoIcpBrasil;
 use Modules\ServicoSocial\Entities\Assinatura;
 
 /**
@@ -19,8 +19,6 @@ use Modules\ServicoSocial\Entities\Assinatura;
  */
 class AssinaturaIcpBrasil
 {
-    private const LIMITE_BYTES = 65536;
-
     /**
      * @param  array{conselho: string, registro: ?string, uf: ?string}  $profissional
      */
@@ -58,73 +56,18 @@ class AssinaturaIcpBrasil
     }
 
     /**
+     * Conferência do CMS com o documento: a de toda a linha de cuidado
+     * ({@see CmsDestacadoIcpBrasil}, ADR 0472), com a cadeia e o emissor configurados no Serviço Social.
+     *
      * @return array{titular: string, emissor: string, serial: string, sha256: string, validade: \Illuminate\Support\Carbon, cadeia_verificada: bool}
      */
     public function verificar(string $documento, string $cmsBase64): array
     {
-        $der = base64_decode(preg_replace('/\s+/', '', $cmsBase64) ?? '', true);
-        if ($der === false || $der === '' || strlen($der) > self::LIMITE_BYTES) {
-            $this->recusar('Envie o arquivo de assinatura (.p7s) gerado pelo seu assinador ICP-Brasil.');
-        }
-
-        $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'ss-icp-'.bin2hex(random_bytes(8));
-        @mkdir($dir, 0700, true);
-        $doc = $dir.DIRECTORY_SEPARATOR.'documento';
-        $sig = $dir.DIRECTORY_SEPARATOR.'assinatura.p7s';
-        $signatario = $dir.DIRECTORY_SEPARATOR.'signatario.pem';
-        file_put_contents($doc, $documento);
-        file_put_contents($sig, $der);
-
-        try {
-            $cadeia = (string) config('servicosocial.icp.cadeia', '');
-            $temCadeia = $cadeia !== '' && is_file($cadeia);
-            $flags = OPENSSL_CMS_BINARY | OPENSSL_CMS_DETACHED | ($temCadeia ? 0 : OPENSSL_CMS_NOVERIFY);
-            $ok = @openssl_cms_verify($doc, $flags, $signatario, $temCadeia ? [$cadeia] : [], null, null, null, $sig, OPENSSL_ENCODING_DER);
-            while (openssl_error_string() !== false) {
-                // esvazia a fila de erros do OpenSSL para não vazar para a próxima chamada
-            }
-            if ($ok !== true || ! is_file($signatario)) {
-                $this->recusar($temCadeia
-                    ? 'A assinatura não confere com este documento ou o certificado não pertence à cadeia ICP-Brasil.'
-                    : 'A assinatura não confere com este documento. Baixe o documento de novo e assine sem alterar.');
-            }
-            $pem = (string) file_get_contents($signatario);
-        } finally {
-            foreach ([$doc, $sig, $signatario] as $f) {
-                if (is_file($f)) {
-                    @unlink($f);
-                }
-            }
-            @rmdir($dir);
-        }
-
-        $dados = openssl_x509_parse($pem);
-        if (! is_array($dados)) {
-            $this->recusar('Não foi possível ler o certificado do signatário.');
-        }
-        $emissor = (array) ($dados['issuer'] ?? []);
-        $orgEmissor = implode(' ', array_map('strval', (array) ($emissor['O'] ?? [])));
-        if (! str_contains(mb_strtolower($orgEmissor), mb_strtolower((string) config('servicosocial.icp.emissor', 'ICP-Brasil')))) {
-            $this->recusar('O certificado não foi emitido na ICP-Brasil.');
-        }
-        $agora = time();
-        if (($dados['validFrom_time_t'] ?? PHP_INT_MAX) > $agora || ($dados['validTo_time_t'] ?? 0) < $agora) {
-            $this->recusar('O certificado está fora da validade.');
-        }
-        $titular = (array) ($dados['subject'] ?? []);
-
-        return [
-            'titular' => mb_substr(implode(' ', array_map('strval', (array) ($titular['CN'] ?? ['sem nome']))), 0, 191),
-            'emissor' => mb_substr(implode(' ', array_map('strval', (array) ($emissor['CN'] ?? $emissor['O'] ?? []))), 0, 191),
-            'serial' => mb_substr((string) ($dados['serialNumberHex'] ?? $dados['serialNumber'] ?? ''), 0, 80),
-            'sha256' => (string) openssl_x509_fingerprint($pem, 'sha256'),
-            'validade' => \Illuminate\Support\Carbon::createFromTimestamp((int) $dados['validTo_time_t']),
-            'cadeia_verificada' => $temCadeia,
-        ];
-    }
-
-    private function recusar(string $msg): never
-    {
-        throw ValidationException::withMessages(['assinatura' => $msg]);
+        return app(CmsDestacadoIcpBrasil::class)->verificarCom(
+            $documento,
+            $cmsBase64,
+            (string) config('servicosocial.icp.cadeia', ''),
+            (string) config('servicosocial.icp.emissor', 'ICP-Brasil'),
+        );
     }
 }

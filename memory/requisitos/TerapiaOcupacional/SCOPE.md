@@ -6,6 +6,7 @@ contains:
   - "Prontuário de TO (perfil ocupacional, diagnóstico e prognóstico terapêutico-ocupacional) — ProntuarioController"
   - "Instrumentos funcionais: WHODAS 2.0 (12 e 36 itens), Barthel, Lawton"
   - "Diário de pacing (app do paciente) — PortalPacienteController, TelessaudePacingController"
+  - "TelessaudePacingController — termo de telessaúde e cota de pacing combinada pelo terapeuta"
   - "Termo de telessaúde da Res. COFFITO 619/2025"
   - "Mapeamento CIF para a seção funcional do laudo"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"

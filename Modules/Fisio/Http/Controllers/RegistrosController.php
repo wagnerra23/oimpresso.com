@@ -11,6 +11,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\Fisio\Entities\Patient;
+use Modules\LinhaCuidado\Services\Profissional\ConferenciaDoConselho;
 use Modules\Fisio\Entities\Record;
 use Modules\Fisio\Services\ConfiguracaoClinica;
 use Modules\Fisio\Services\Prontuario\CifDorGeneralizada;
@@ -45,6 +46,12 @@ class RegistrosController extends Controller
         $paciente = Patient::daSessaoOuFalha($id);
         abort_unless((bool) $request->user()?->can('fisio.editar'), 403);
         $biz = (int) $request->session()->get('user.business_id');
+        // Na associação com linha de cuidado, o CREFITO precisa estar conferido na consulta pública
+        // (ADR 0472 · US-LC-017). Clínica sem a linha de cuidado não muda (US-FISIO-005).
+        $conselho = app(ConferenciaDoConselho::class);
+        if (! $conselho->podeEscreverNaProfissao($request->user(), 'fisio', $biz)) {
+            abort(403, $conselho->motivo($request->user(), 'fisio', $biz));
+        }
 
         $dados = $request->validate($this->regras((string) $request->input('kind'), $paciente, $biz), [
             'amends_id.exists' => 'O adendo precisa apontar um registro deste paciente.',

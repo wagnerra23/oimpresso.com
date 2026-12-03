@@ -34,6 +34,8 @@ nutricional, conduta e evolução da Res. CFN 594/2017, sem exclusão, e a antro
 - Registro sem exclusão nem alteração: corrigir é retificar, e o original fica
 - Antropometria por data (peso, altura, cintura); IMC calculado no servidor com a faixa da OMS; gráfico do peso
 - Só nutricionista da equipe com perfil CRN completo escreve; sem CRN, só lê
+- Na associação com linha de cuidado, o CRN precisa estar conferido na consulta pública (ADR 0472 · US-LC-017); sem conferência, só lê
+- Assinar o registro com ICP-Brasil (ADR 0472 · US-LC-018): só o autor; baixa o documento exato, envia o .p7s do assinador A1/A3; selo de assinado (versão) ou de assinatura invalidada por registro
 - Cartões no padrão premium do Fisio (rótulo caixa-alta 12px/600, borda e raio do DS, números mono tabulares)
 - PT-BR em todo label/placeholder/mensagem
 
@@ -51,4 +53,4 @@ nutricional, conduta e evolução da Res. CFN 594/2017, sem exclusão, e a antro
 ## Refs
 
 - Casos: [Prontuario.casos.md](Prontuario.casos.md) · Lista: [Index.charter.md](Index.charter.md)
-- ADR 0461 (D4, D5) · Res. CFN 594/2017 · SPEC US-NUT-001, US-NUT-002, US-NUT-005
+- ADR 0461 (D4, D5) · ADR 0472 (D4, D7) · Res. CFN 594/2017 · Res. CFM 1.821/2007 · SPEC US-NUT-001, US-NUT-002, US-NUT-005, US-LC-017, US-LC-018
