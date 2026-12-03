@@ -450,6 +450,34 @@ No claro, sem regressão: véu a 18%, painel em `--bg` (0,985) depois da transi�
   km na entrada, última OS) e a nota "Somente leitura — o cadastro do veículo vive na Oficina…". Prod: "Placas do
   cliente (0 veículos)" (o contato medido não tinha veículo: conferir com um que tenha).
 
+#### Vereditos G-06 a G-22 — conteúdo das abas da gaveta (2026-12-03, re-medido em produção)
+
+Medido com a mesma função de `getComputedStyle` no protótipo (`cliente-drawer760.jsx` e `clientes-page.jsx`, tema
+claro) e em `https://oimpresso.com/cliente` depois do deploy, gaveta aberta no 1º contato da lista, só leitura.
+
+| Item | Veredito | Onde | Medido em produção |
+|---|---|---|---|
+| G-06 Seletor PF/PJ | **feito** | #11803 | "Pessoa jurídica \| Pessoa física", largura toda, 36px (protótipo 36px) |
+| G-07 Rótulos (todas as abas cadastrais) | **feito** | #11803 #11805 #11806 #11808 #11809 | campo 10.5px/400 caixa alta `.06em` (= protótipo); formulário de endereço 9.5px/600 `.04em` (= protótipo); dica embaixo do campo |
+| G-08 Identificação PF | **feito, exceto "Buscar" no CPF** | #11803 | Como é conhecido · Contato principal · Cargo também na PF. O "Buscar" do CPF no protótipo só valida o dígito, o que o campo já faz ao sair dele: não foi copiado |
+| G-09 Inscrição municipal | **feito** | #11803 | campo presente na PJ; grava em `contacts.inscricao_municipal` (UC-CIDX-30, Pest) |
+| G-10 WhatsApp | **pendente — decisão [W]** | — | não há coluna própria; separar do celular é decisão de produto |
+| G-11 Contato: ordem e canal | **feito** | #11805 | Telefone principal · alternativo · Telefone 3 · Canal preferido (lista) · E-mail · comercial · NF-e · Site |
+| G-12 Endereço | **feito** | #11644 + #11809 | cartão Principal (#11644); formulário CEP · Logradouro + Número · Complemento + Bairro · Cidade + UF |
+| G-13 Tabela de preço em lista | **já estava feito** | — | já era lista antes desta rodada |
+| G-14 Classificação: ordem | **já estava feito** | #11644 | Papéis · Segmento · Status · Tags · VIP · Bloqueio |
+| G-15 Segmento e Status em lista | **feito** | #11806 (Status: #11644) | `#cl-segmento` é combobox; os 6 botões saíram |
+| G-16 Operações: sub-abas | **feito** | #11811 | barra horizontal, 8 sub-abas sem ícone, ativa 12px/600, 30px, 14px de lado, sublinhado 2px roxo (= protótipo) |
+| G-17 Extrato | **pendente — decisão [W]** | — | resumo com 4 números + "Abrir extrato completo" troca o formulário atual por outra tela: muda comportamento |
+| G-18 Vendas | **pendente — decisão [W]** | — | trocar os filtros pela tabela simples muda comportamento; conferir com contato que tenha venda |
+| G-19 Documentos | **pendente — decisão [W]** | — | área de arrastar arquivos + anotações no lugar das abas Notas/Anexos muda comportamento |
+| G-20 Pessoas | **pendente — decisão [W]** | — | depende do A-02 |
+| G-21 IA | **pendente — decisão [W] (B-06)** | — | 3 cartões no protótipo × 4 com endpoints vivos |
+| G-22 Risco | **pendente — decisão [W] (B-06)** | — | botão próprio no protótipo; em produção o score mora dentro da IA |
+
+Comercial (#11808): a ordem do protótipo vale para os campos que os dois lados têm; os três campos só da produção
+(tabela própria, desconto no boleto, sinal mínimo — D-02) ficam entre os dois grupos. Nenhum cálculo de valor mudou.
+
 ### D · Protótipo atrasado (a produção está à frente; quem anda é o protótipo)
 
 - **D-01 —** Filtro Status › "Excluídos", selo "Excluído em" e "Restaurar" (#10945).
