@@ -18,6 +18,7 @@ import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { fmtDataBr } from '@/Lib/datetime-br';
 import {
+  ROTULO_ESCOPO_CURTO,
   type CasoJuridico,
   type DocumentoJuridico,
   type ModeloJuridico,
@@ -143,7 +144,14 @@ export default function JuridicoCaso(props: Props) {
         <p data-contract="aviso-oab" className="text-xs text-muted-foreground">{aviso}</p>
 
         <SecaoJuridica titulo="Autorização do associado" id="autorizacao">
-          <p className="text-sm">{caso.finalidade}</p>
+          <Grid gap={2} className="grid-cols-[max-content_1fr] text-sm" asChild>
+            <dl>
+              <dt className="text-muted-foreground">Finalidade</dt>
+              <dd>{caso.finalidade}</dd>
+              <dt className="text-muted-foreground">Partes liberadas</dt>
+              <dd>{caso.escopo.map((e) => ROTULO_ESCOPO_CURTO[e] ?? e).join(', ')}</dd>
+            </dl>
+          </Grid>
           <SituacaoDoCaso caso={caso} tipos={props.tipos} situacoes={props.situacoes} />
         </SecaoJuridica>
 
