@@ -16,6 +16,7 @@ alcance:
   pacote: fisio_module
 tier: B
 charter_version: 1
+related_us: [US-FISIO-050]
 ---
 
 # Page Charter — /fisio/onboarding (DRAFT · primeira configuração da clínica)

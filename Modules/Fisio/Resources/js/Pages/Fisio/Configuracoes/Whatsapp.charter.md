@@ -16,6 +16,7 @@ alcance:
   pacote: fisio_module
 tier: B
 charter_version: 1
+related_us: [US-FISIO-009]
 ---
 
 # Page Charter — /fisio/configuracoes/whatsapp (DRAFT · canal do WhatsApp da clínica)

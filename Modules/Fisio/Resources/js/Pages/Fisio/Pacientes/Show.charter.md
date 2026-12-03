@@ -16,6 +16,7 @@ alcance:
   pacote: fisio_module
 tier: B
 charter_version: 1
+related_us: [US-FISIO-073]
 ---
 
 # Page Charter — /fisio/pacientes/{id} (DRAFT · perfil clínico, prontuário e programa)

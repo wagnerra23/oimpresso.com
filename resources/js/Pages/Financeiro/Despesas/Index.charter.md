@@ -14,6 +14,7 @@ alcance:
   pacote: expenses                   # enabled_modules do business
 tier: B
 charter_version: 1
+related_us: [US-MWART-015]
 ---
 
 # Page Charter — Financeiro/Despesas/Index (DRAFT · PT-01 Lista)
