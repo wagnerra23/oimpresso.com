@@ -240,7 +240,7 @@ it('[V0][E0] linha 4 · rascunho não mexe em nada; confirmado reserva o saldo; 
     $rascunho = odvServico()->criarRascunho(
         $this->bizId,
         $this->venda['transaction_id'],
-        [['sell_line_id' => $this->venda['sell_line_id'], 'quantidade' => 2, 'motivo' => 'Defeito']],
+        [['sell_line_id' => $this->venda['sell_line_id'], 'quantidade' => 2, 'motivo' => 'defeito']],
         ['created_by' => $this->userId, 'motivo_geral' => 'Cliente voltou com 2']
     );
     expect($rascunho->estado)->toBe(DevolucaoOcorrencia::ESTADO_RASCUNHO)
