@@ -95,7 +95,16 @@ concordam**, e a diferença é só da produção.
 > tendência. Medido em produção depois do deploy, nos dois temas: cabeçalho 10 px · 600 · 0,5 px ·
 > padding 7/10; célula 12,5 px · padding 5/10; números e SKU em Mono 12 px. Agora **igual** ao DS
 > nessas linhas. A fonte dos números segue Mono (Manual). Campo de filtro, período, paginação e as
-> peças ausentes continuam como na tabela acima. As outras telas de relatório ainda estão no padrão antigo.
+> peças ausentes continuam como na tabela acima.
+>
+> **Corrigido em 2026-12-03 nas outras 9 telas** ([#11877](https://github.com/wagnerra23/oimpresso.com/pull/11877)):
+> Clientes e fornecedores, Despesas, Grupos de clientes, Fiscal, Atendentes, Mesas, Pagamentos de compra,
+> Pagamentos de venda e Lucros por aba. Medido em produção depois do deploy, nos dois temas: cabeçalho
+> 10 px · padding 7/10 nas 9. Célula com dado 12,5 px · padding 5/10 e números em Mono 12 px em Clientes
+> e fornecedores, Grupos de clientes, Lucros por aba e nos dois Pagamentos. Em Despesas, Fiscal,
+> Atendentes e Mesas a empresa medida não tinha linhas no período, então só o cabeçalho foi medido
+> (a célula com dado ficou **não medida**). Com isso, todas as telas de relatório com tabela estão na
+> medida do DS, menos o Caixa (comparação própria em `Sells/`).
 
 > **Fonte dos números: protótipo × DS divergem.** O Manual de Identidade
 > (`memory/requisitos/_DesignSystem/MANUAL-IDENTIDADE.md:53`) manda IBM Plex **Mono** em números,
