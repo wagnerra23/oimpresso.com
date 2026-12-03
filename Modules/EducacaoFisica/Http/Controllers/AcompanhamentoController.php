@@ -115,7 +115,7 @@ class AcompanhamentoController extends Controller
                 'conselho' => $eu?->conselho,
                 'registro' => $eu?->registro,
                 'uf' => $eu?->uf,
-                'pode_prescrever' => $this->acesso->temConselho($eu),
+                'pode_prescrever' => $this->acesso->podePrescrever($plano, $user),
                 'modalidades' => $this->acesso->modalidadesDo($eu),
             ],
             'modalidades' => $this->rotulosModalidades(),
@@ -231,7 +231,7 @@ class AcompanhamentoController extends Controller
         $user = $request->user();
         $plano = $this->acesso->planoOuFalha($id, $user);
         $eu = $this->acesso->membro($plano, $user);
-        abort_unless($this->acesso->temConselho($eu), 403, 'Só profissional com CREF (ou CREFITO no pilates) cadastrado na equipe prescreve.');
+        abort_unless($this->acesso->podePrescrever($plano, $user), 403, 'Só profissional com CREF (ou CREFITO no pilates) cadastrado e conferido na equipe prescreve.');
 
         $passagem = Passagem::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderByDesc('id')->first();
         if ($passagem === null) {
@@ -298,7 +298,7 @@ class AcompanhamentoController extends Controller
         $user = $request->user();
         $plano = $this->acesso->planoOuFalha($id, $user);
         $eu = $this->acesso->membro($plano, $user);
-        abort_unless($this->acesso->temConselho($eu), 403, 'Só profissional com conselho cadastrado na equipe decide o ajuste de dose.');
+        abort_unless($this->acesso->podePrescrever($plano, $user), 403, 'Só profissional com conselho cadastrado e conferido na equipe decide o ajuste de dose.');
         $vigente = PlanoIndividual::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderByDesc('id')->first();
         if ($vigente === null) {
             throw ValidationException::withMessages(['plano' => 'Assine o plano individual antes de ajustar a dose.']);
