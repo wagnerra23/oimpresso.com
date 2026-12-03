@@ -29,7 +29,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/Components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/Components/ui/tooltip';
 import { dataBR, ondeFica, rotuloContato, rotuloNivel, varianteContato, type EntidadeLinha } from './_components/entidades';
 
 interface Tarefa { id: number; destino: string | null; titulo: string; detalhe: string | null; feito: boolean }
@@ -208,7 +208,7 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
                 {visiveis.map((e) => (
                   <tr key={e.id} className="cursor-pointer border-b border-border align-top hover:bg-muted/40" onClick={() => router.visit(`/associacoes/mapa/${e.id}`)}>
                     <td className="p-3">
-                      <Tooltip>
+                      <TooltipProvider delayDuration={150}><Tooltip>
                         <TooltipTrigger asChild>
                           <span>
                             {e.prioridade.na_fila
@@ -219,7 +219,7 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
                         <TooltipContent>
                           {e.posicao ? `${e.posicao}º da fila · ` : ''}{e.prioridade.itens.filter((i) => i.v > 0).map((i) => `${i.t} +${i.v}`).join(' · ') || 'sem pontos'}
                         </TooltipContent>
-                      </Tooltip>
+                      </Tooltip></TooltipProvider>
                     </td>
                     <td className="p-3">
                       <Stack gap={0}>
