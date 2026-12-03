@@ -37,8 +37,13 @@ const LC_ISOLAMENTO_MODULOS = [
 function lcIsolamentoModels(): array
 {
     $models = [];
+    // Model global declarado no contrato do Tier 0 (com razão e ADR) não tem business_id por desenho: fica fora.
+    $globais = array_keys((array) (json_decode((string) file_get_contents(base_path('governance/multi-tenant-global-model-contract.json')), true)['models'] ?? []));
     foreach (LC_ISOLAMENTO_MODULOS as $modulo) {
         foreach (glob(base_path("Modules/{$modulo}/Entities/*.php")) ?: [] as $arquivo) {
+            if (in_array("Modules/{$modulo}/Entities/".basename($arquivo), $globais, true)) {
+                continue;
+            }
             $classe = "Modules\\{$modulo}\\Entities\\".basename($arquivo, '.php');
             if (class_exists($classe) && is_subclass_of($classe, Model::class) && ! (new ReflectionClass($classe))->isAbstract()) {
                 $models[] = $classe;

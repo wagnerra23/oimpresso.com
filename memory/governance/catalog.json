@@ -5028,7 +5028,7 @@
       "type": "component",
       "module": "Juridico",
       "name": "Modo escritório",
-      "desc": "ADR 0468"
+      "desc": "EscritorioController, ADR 0468"
     },
     {
       "id": "component:Juridico/Prazos processuais e administrativos",

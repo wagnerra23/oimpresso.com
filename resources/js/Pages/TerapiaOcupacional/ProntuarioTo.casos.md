@@ -5,7 +5,7 @@ irmaos: ProntuarioTo.charter.md (lei) · ProntuarioTo.tsx (tela)
 tecnica: Caso de uso = narrativa da terapeuta ocupacional da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: prontuário apagado, alterado ou sem assinatura fere a Res. COFFITO 415/2012; escore digitado à mão diverge das respostas; laudo com foto única em vez de série não comprova o que a Lei 15.176/2025 pede; TO calculando a deficiência invade a conclusão da equipe.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "2026-12-01 — lane verticais-pest (MySQL), run 46760095585: os 5 arquivos de teste do TerapiaOcupacional passaram (a única falha do run é a FisioQuestionarioTest UC-FPS-39, que já falha no main)."
 related_us: [US-TO-001, US-TO-002, US-TO-003, US-TO-011]
 ---

@@ -1141,7 +1141,6 @@ jobs:
             Modules/Fisio/Tests/Unit/AdesaoCalculatorTest.php \
             Modules/Fisio/Tests/Unit/AgendaDeEnvioTest.php \
             Modules/Fisio/Tests/Unit/AssinaturaPdfTest.php \
-            Modules/Fisio/Tests/Unit/ModelosDeDocumentoCamposTest.php \
             Modules/Fisio/Tests/Unit/AtencaoDetectorTest.php \
             Modules/Fisio/Tests/Unit/BibliotecaL0Test.php \
             Modules/Fisio/Tests/Unit/BuscaDoSeuJeitoTest.php \
@@ -1153,6 +1152,7 @@ jobs:
             Modules/Fisio/Tests/Unit/MatrizIfbrmTest.php \
             Modules/Fisio/Tests/Unit/MedalhasCalculatorTest.php \
             Modules/Fisio/Tests/Unit/MissoesCalculatorTest.php \
+            Modules/Fisio/Tests/Unit/ModelosDeDocumentoCamposTest.php \
             Modules/Fisio/Tests/Unit/NivelCalculatorTest.php \
             Modules/Fisio/Tests/Unit/PontuacaoQuestionarioTest.php \
             Modules/Fisio/Tests/Unit/RegraProgressaoTest.php \
@@ -1162,8 +1162,8 @@ jobs:
             Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
-            Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php \
