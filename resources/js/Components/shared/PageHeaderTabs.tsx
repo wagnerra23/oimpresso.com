@@ -156,9 +156,11 @@ interface Props {
   scrollable?: boolean;
   /**
    * OPT-IN (painel de detalhe do produto, [F] 2026-10-14): cores do `.cli-moduletopnav-tab` do
-   * protótipo de TELA em vez das do DS — texto da aba ativa `var(--text)`, das inativas e do hover
-   * `var(--text-dim)`/`var(--text)`, e fundo do contador inativo `var(--border-2)` (o DS usa
-   * `--bg-2`; ver o comentário do contador abaixo). Sem a prop nada muda: `'default'` é o de sempre.
+   * protótipo de TELA em vez das do DS — texto da aba ativa `var(--text)`, hover `var(--text)`, e
+   * fundo do contador inativo `var(--border-2)` (o DS usa `--bg-2`; ver o comentário do contador
+   * abaixo). Sem a prop nada muda: `'default'` é o de sempre. ⚠️ Desde 2026-12-03 a cor da aba
+   * INATIVA (`--text-dim`) é a mesma com e sem `tone` — ela saiu deste opt-in e foi para o
+   * `TAB_DENSITY`, porque todas as âncoras a pedem; não ligue `tone` só para ganhar essa cor.
    */
   tone?: 'default' | 'prototype';
   /**
@@ -176,10 +178,19 @@ interface Props {
  */
 const TAB_BOX = 'inline-flex items-center h-9 leading-none';
 
-/** Métrica por densidade (tamanho de fonte, padding e peso da INATIVA). */
+/**
+ * Métrica por densidade (tamanho de fonte, padding e peso da INATIVA).
+ *
+ * Cor da aba INATIVA = `var(--text-dim)` nas duas densidades (2026-12-03). É o que todas as
+ * âncoras medidas pedem: o `TabBar` do DS (`color: on ? --text : --text-dim`, que o `CliTabs` de
+ * Patrimônio/Arquivos embrulha), o `.cli-moduletopnav-tab` de `clientes-page.css` (Clientes, Jana,
+ * Produto) e as abas de módulo `.gov-tab`/`.fin-subnav-tab`. Até 2026-12-03 era
+ * `text-muted-foreground` — registro datado, não apagado: claro oklch(0.55 0.012 90) → 0.50 0.01 80,
+ * escuro 0.74 0.008 240 → 0.72 0.005 90 (tokens gerados de `resources/css/tokens/`).
+ */
 const TAB_DENSITY: Record<'default' | 'compact', { base: string; inactive: string }> = {
-  default: { base: 'px-[14px] text-[13px]', inactive: 'text-muted-foreground' },
-  compact: { base: 'px-[14px] text-[13px]', inactive: 'text-muted-foreground font-medium' },
+  default: { base: 'px-[14px] text-[13px]', inactive: 'text-[var(--text-dim)]' },
+  compact: { base: 'px-[14px] text-[13px]', inactive: 'text-[var(--text-dim)] font-medium' },
 };
 
 export default function PageHeaderTabs({
@@ -343,7 +354,7 @@ export default function PageHeaderTabs({
                   // header). `hue` segue só pro botão primary colorido (out of scope).
                   isActive
                     ? cn('text-foreground font-semibold', tomPrototipo && 'text-[var(--text)]')
-                    : cn(TAB_DENSITY[density].inactive, tomPrototipo && 'text-[var(--text-dim)]'),
+                    : TAB_DENSITY[density].inactive,
                 )}
                 style={
                   isActive
