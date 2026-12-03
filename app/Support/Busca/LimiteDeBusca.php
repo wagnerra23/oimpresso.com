@@ -8,9 +8,11 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * Limite de buscas por NÚMERO (telefone/CPF) por pessoa por minuto (PR U2 · U2-02). A busca mostra só
- * o final do número, mas, sem limite, alguém poderia acertar o número inteiro por tentativas (trocando
- * um dígito por vez). Busca só por nome não conta. A busca global e a lista de pacientes dividem o
+ * Limite de buscas por NÚMERO por pessoa por minuto (PR U2 · U2-02). A busca mostra só o final do
+ * número e só compara os 4 últimos do celular, o celular completo ou o CPF/CNPJ completo
+ * ({@see FiltroDePessoa}); o limite segura quem tentaria acertar números inteiros por tentativas. Conta
+ * só a busca com número que compara — o debounce da busca não gasta a cota a cada tecla, e número de
+ * outro tamanho (que não compara) também não conta. Busca só por nome não conta. A busca global e a lista de pacientes dividem o
  * mesmo limite (`config/busca.php` · `por_minuto_com_numero`). É no código, não no middleware, para
  * não depender da ordem das rotas.
  */

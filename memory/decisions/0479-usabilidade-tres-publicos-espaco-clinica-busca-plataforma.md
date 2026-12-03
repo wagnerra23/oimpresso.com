@@ -20,7 +20,7 @@ related:
   - 0474-clinica-do-profissional-indicada-pelo-paciente
   - 0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464
   - 0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado
-  - 0305-modo-suporte-read-only-cliente
+  - 0305-modo-suporte-cross-tenant-exceto-operador
   - 0093-multi-tenant-isolation-tier-0
 pii: false
 review_triggers:
@@ -46,10 +46,10 @@ espaço — entra como outra chave em config/espacos.php, sem código novo".
 
 1. **A clínica é um espaço** (`config/espacos.php` → `clinica`). Quem diz que a empresa é uma clínica é o módulo
    dono (`ClinicaAcesso::ehClinica`: tem a ficha em `clinica_clinicas`, que só nasce pelo cadastro da clínica).
-   Menu: Hoje · Pacientes · Agenda · Equipe · Financeiro; Vendas, Fiscal, Estoque e Produção ficam fora, também
+   Menu: Hoje · Pacientes · Agenda · Equipe (Financeiro e Mensagens ficam fora até existirem); Vendas, Fiscal, Estoque e Produção ficam fora, também
    por URL (o mesmo `RespeitaEspacoDaEmpresa`, com o aviso dizendo o espaço certo).
 2. **Item de espaço pode exigir permissão** (`permissao`, basta uma). É assim que o menu muda pelo **nível** da
-   pessoa sem `if` de nível no código: Recepção vê Agenda e Financeiro e nunca dado clínico; Equipe só o
+   pessoa sem `if` de nível no código: Recepção vê Agenda e nunca dado clínico; Equipe só o
    Responsável técnico. A rota de cada tela confere a mesma permissão — o menu só esconde o que a URL já barra.
 3. **No máximo 6 itens em todo espaço.** A associação passa de 8 para 6: Documentos, diretoria e financeiro
    simples moram em "Associação" (as abas do módulo); o Jurídico entra por "Direitos" (para quem só tem o
@@ -57,8 +57,11 @@ espaço — entra como outra chave em config/espacos.php, sem código novo".
 4. **Busca de pessoas** (`/busca/pessoas`, contrato `App\Contracts\Busca\FonteDePessoas`, fontes em
    `config/busca.php`): nome, CPF ou telefone (números comparados sem pontuação), só dentro da empresa da sessão
    e só do que o usuário pode ver — a fonte mora no módulo dono e usa o portão dele (pacote + permissão, o mesmo
-   das telas). Para ninguém reconstruir um número por tentativas: telefone a partir de 4 dígitos, CPF só
-   completo, e buscas com número têm limite por minuto por pessoa (`busca.por_minuto_com_numero`). A resposta traz só nome, o
+   das telas). O número compara só de três formas: os 4 últimos dígitos do celular
+   (exatamente 4), o celular completo (10 a 13 dígitos, igual sem pontuação) ou o CPF/CNPJ completo (11 ou 14,
+   igual); nenhum tamanho intermediário compara. Só essas buscas contam no limite por minuto por pessoa
+   (`busca.por_minuto_com_numero`), para ninguém reconstruir um número por tentativas. As listas e buscas de
+   contatos do ERP (`/contacts`, `/cliente`…) ficam fora dos espaços (404, também por XHR). A resposta traz só nome, o
    **final** do celular ou do CPF e para onde ir (a Recepção vai à agenda, nunca à ficha). No espaço, a barra do
    topo e o Ctrl/⌘+K abrem a busca; fora de espaço, nada muda.
 5. **App do associado**: depois do PIN, começa pelo "Hoje" (o que fazer agora) e tem a **barra inferior** com

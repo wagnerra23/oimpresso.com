@@ -26,7 +26,7 @@ Abrir a clínica pelo que fazer agora: pacientes, registros esperando aceite e o
 - Registros do supervisionado esperando o aceite de quem supervisiona, com "Aceitar"
 - Plano Grátis e os recursos de gestão "em breve"; Equipe para o Responsável técnico
 - PR U2: começa pelo que fazer agora — "Ficou pela metade" (rascunhos do próprio autor, sem o texto) e "Consultas de hoje" com "Marcar consulta"
-- PR U2: menu do espaço da clínica pelo nível (Hoje · Pacientes · Agenda · Equipe · Financeiro), até 6 itens; busca de pessoas no topo
+- PR U2: menu do espaço da clínica pelo nível (Hoje · Pacientes · Agenda · Equipe; Financeiro só "em breve" no Hoje até existir), até 6 itens; busca de pessoas no topo
 
 ## Non-Goals — Features (NÃO faz)
 

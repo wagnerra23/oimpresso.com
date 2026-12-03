@@ -35,6 +35,10 @@ $foraDoErp = [
         'variation-templates', 'units', 'brands', 'warranties', 'estoque',
     ],
     'producao' => ['producao', 'production', 'manufacturing', 'producao-oficina'],
+    // PR U2 (refutação r2): as listas e buscas de contatos do ERP devolvem celular inteiro e endereço de
+    // todo contato a qualquer usuário logado. No espaço, pessoa se acha pela busca do espaço (fonte do
+    // módulo dono, com o portão dele); estas rotas respondem 404, também por XHR/JSON.
+    'contatos' => ['contacts', 'cliente', 'customer-group', 'get-contact-due', 'ledger-discount'],
 ];
 
 return [
@@ -82,9 +86,10 @@ return [
      * "Sou profissional" ou pelo convite do paciente. O módulo dono (Clinica) responde se a empresa
      * é uma clínica — tem a ficha em `clinica_clinicas` —, sem `if` de empresa no código.
      *
-     * O menu muda pelo NÍVEL da pessoa (`permissao`): a Recepção vê Agenda e Financeiro, nunca dado
-     * clínico; Equipe só o Responsável técnico. "Mensagens" do padrão fica de fora até existir a
-     * caixa da clínica (nenhum item que leve a tela vazia de ferramenta).
+     * O menu muda pelo NÍVEL da pessoa (`permissao`): a Recepção vê Agenda, nunca dado clínico;
+     * Equipe só o Responsável técnico. "Mensagens" e "Financeiro" do padrão ficam de fora até existirem
+     * (nenhum item que leve a tela vazia de ferramenta); o financeiro "em breve" aparece no Hoje, só
+     * para quem tem `clinica.financeiro`.
      */
     'clinica' => [
         'rotulo' => 'Clínica',
@@ -97,7 +102,6 @@ return [
             ['rotulo' => 'Pacientes', 'href' => '/clinica/pacientes', 'icone' => 'Users', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.pacientes.ver']],
             ['rotulo' => 'Agenda', 'href' => '/clinica/consultas', 'icone' => 'CalendarDays', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.agenda']],
             ['rotulo' => 'Equipe', 'href' => '/clinica/equipe', 'icone' => 'UsersRound', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.equipe']],
-            ['rotulo' => 'Financeiro', 'href' => '/clinica/financeiro', 'icone' => 'Wallet', 'prefixos' => ['/clinica'], 'permissao' => ['clinica.financeiro']],
         ],
         'abas_de' => [],
         'fora' => $foraDoErp,

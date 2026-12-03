@@ -1,9 +1,9 @@
-// PR U2 · UC-CLICON-01 — a hora sugerida ao marcar consulta. Depois das 23:30 a próxima meia hora
+// PR U2 · U2-04 · UC-CLICON-05 — a hora sugerida ao marcar consulta. Depois das 23:30 a próxima meia hora
 // cheia é 00:00 do dia SEGUINTE: o dia sugerido acompanha (antes ficava "hoje 00:00", já passado).
 import { describe, expect, it } from 'vitest';
 import { diaIso, proximoHorario } from '../../Modules/Clinica/Resources/js/Pages/Clinica/_components/celular';
 
-describe('proximoHorario (agenda da clínica)', () => {
+describe('U2-04 · UC-CLICON-05 · hora sugerida ao marcar', () => {
   it('antes da meia hora sugere :30 do mesmo dia', () => {
     expect(proximoHorario(new Date(2026, 11, 3, 14, 10, 45))).toEqual({ dia: '2026-12-03', hora: '14:30' });
   });

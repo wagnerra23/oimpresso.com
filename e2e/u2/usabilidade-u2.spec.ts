@@ -148,10 +148,10 @@ test('U2-01 · UC-CLIHOJ-05 · cada nível da clínica vê o seu menu (até 6 it
   await page.setViewportSize(DESKTOP);
   const u = fixture!.vitrine.usuarios;
   const esperado: [number, string[]][] = [
-    [u.responsavel_tecnico, ['Hoje', 'Pacientes', 'Agenda', 'Equipe', 'Financeiro']],
+    [u.responsavel_tecnico, ['Hoje', 'Pacientes', 'Agenda', 'Equipe']],
     [u.profissional, ['Hoje', 'Pacientes', 'Agenda']],
     [u.supervisionado, ['Hoje', 'Pacientes']],
-    [u.recepcao, ['Hoje', 'Pacientes', 'Agenda', 'Financeiro']],
+    [u.recepcao, ['Hoje', 'Pacientes', 'Agenda']],
     [u.leitura, ['Hoje', 'Pacientes']],
   ];
   for (const [id, itens] of esperado) {
@@ -197,10 +197,11 @@ test('U2-01 · UC-PLAHUB-01 · a plataforma tem 6 abas, só números; o link Pla
 test('U2-02 · UC-BUSCA-01 · a busca global acha o paciente por nome, CPF ou telefone e abre a ficha (celular)', async ({ page }) => {
   await page.setViewportSize(CELULAR);
   await entrar(page, fixture!.vitrine.usuarios.responsavel_tecnico, '/clinica');
-  // Nome, o CPF COMPLETO (000.000.xxx-01, sem pontuação) e parte do celular (48 9000…). CPF pela metade não acha:
-  // a busca só compara o CPF inteiro, para ninguém reconstruí-lo por tentativas.
+  // Nome, o CPF COMPLETO (000.000.xxx-01, sem pontuação) e os 4 últimos do celular (489000 + 5 dígitos). Número
+  // pela metade não acha: a busca só compara os 4 últimos, o celular completo ou o CPF completo.
   const cpf = `000000${String(fixture!.vitrine.biz % 1000).padStart(3, '0')}01`;
-  for (const termo of ['Pessoa Fictícia U2 01', cpf, '489000']) {
+  const final4 = String(20000 + fixture!.vitrine.biz * 10 + 1).slice(-4);
+  for (const termo of ['Pessoa Fictícia U2 01', cpf, final4]) {
     await page.getByRole('button', { name: /Buscar pessoa por nome, CPF ou telefone/ }).click();
     const caixa = page.getByRole('dialog');
     await caixa.getByRole('combobox', { name: 'Nome, CPF ou telefone' }).fill(termo);
@@ -321,6 +322,8 @@ test('U2-07 · UC-CLIHOJ-08 · celular: letra ≥ 16 px, toque ≥ 44 px e sem r
     [v.usuarios.responsavel_tecnico, `/clinica/pacientes/${v.paciente}`],
     [v.usuarios.recepcao, '/clinica'],
     [v.usuarios.supervisionado, '/clinica'],
+    [v.usuarios.responsavel_tecnico, '/clinica/equipe'],
+    [v.usuarios.recepcao, '/clinica/financeiro'],
   ];
   let atual = 0;
   for (const [id, url] of telas) {

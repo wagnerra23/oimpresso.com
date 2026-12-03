@@ -2,8 +2,9 @@
 // telefone. Aparece só no espaço de uma empresa (associação ou clínica) — o AppShellV2 decide — e
 // devolve só o que o servidor deixou este usuário ver (`/busca/pessoas`, fonte do módulo dono). Cada
 // resultado leva aonde a pessoa pode ir: a ficha única, a ficha da clínica ou, para a Recepção, a
-// agenda já com o paciente. Nada clínico na resposta, só o final do celular ou do CPF. Número: CPF
-// completo ou pelo menos 4 dígitos do celular, com limite por minuto (o servidor responde 429).
+// agenda já com o paciente. Nada clínico na resposta, só o final do celular ou do CPF. Número: os 4
+// últimos do celular, o celular completo com DDD ou o CPF completo; número de outro tamanho nem vai ao
+// servidor (não compara e não gasta o limite por minuto — o servidor responde 429 quando passa).
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Search, UserRound } from 'lucide-react';
@@ -12,6 +13,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Inline, Stack } from '@/Components/layout';
 
 interface Resultado { id: number; nome: string; detalhe: string; href: string }
+
+/** Só número (sem letra): compara se forem os 4 últimos do celular, o celular completo (10 a 13) ou o CPF/CNPJ (11 ou 14). */
+function numeroIncompleto(q: string): boolean {
+  if (/\p{L}/u.test(q)) return false;
+  const n = q.replace(/\D/g, '').length;
+  return !(n === 4 || (n >= 10 && n <= 14));
+}
 
 export function BotaoBuscaPessoas({ onAbrir }: { onAbrir: () => void }) {
   return (
@@ -42,7 +50,7 @@ export default function BuscaPessoas({ open, onOpenChange }: { open: boolean; on
 
   useEffect(() => {
     const q = texto.trim();
-    if (q.length < 2) { setResultados([]); setAviso(null); setCarregando(false); return; }
+    if (q.length < 2 || numeroIncompleto(q)) { setResultados([]); setAviso(null); setCarregando(false); return; }
     setCarregando(true);
     const t = window.setTimeout(() => {
       pedido.current?.abort();
@@ -62,7 +70,7 @@ export default function BuscaPessoas({ open, onOpenChange }: { open: boolean; on
   }, [texto]);
 
   const abrir = (r: Resultado) => { onOpenChange(false); router.visit(r.href); };
-  const curto = texto.trim().length < 2;
+  const curto = texto.trim().length < 2 || numeroIncompleto(texto.trim());
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -84,7 +92,7 @@ export default function BuscaPessoas({ open, onOpenChange }: { open: boolean; on
               <Inline gap={2} justify="center" className="py-4 text-base text-muted-foreground"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> Buscando…</Inline>
             )}
             {!carregando && curto && (
-              <p className="px-4 py-6 text-center text-base text-muted-foreground">Digite pelo menos 2 letras do nome, o CPF completo ou pelo menos 4 números do celular.</p>
+              <p className="px-4 py-6 text-center text-base text-muted-foreground">Digite pelo menos 2 letras do nome, os 4 últimos números do celular, o celular completo com DDD ou o CPF completo.</p>
             )}
             {!carregando && !curto && aviso && (
               <p role="status" className="px-4 py-6 text-center text-base">{aviso}</p>

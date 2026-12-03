@@ -159,7 +159,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   associados: Users,
   'saúde': HeartPulse, saude: HeartPulse,
   documentos: FolderOpen,
-  // Espaço da clínica (PR U2 · ADR 0474): Hoje · Pacientes · Agenda · Equipe · Financeiro.
+  // Espaço da clínica (PR U2 · ADR 0474): Hoje · Pacientes · Agenda · Equipe.
   hoje: Home,
   agenda: Calendar,
   equipe: UsersRound,

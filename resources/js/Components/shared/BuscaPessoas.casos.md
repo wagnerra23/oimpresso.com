@@ -24,11 +24,11 @@ related_us: [US-CLIN-007, US-ASSOC-028]
 ---
 
 ## UC-BUSCA-01 · acha por nome, CPF ou telefone e abre a ficha · `must`
-- **Aceite:** Dado um paciente com CPF e celular · Quando o profissional busca pelo nome, pelo CPF completo ou por pelo menos 4 números do celular · Então o paciente aparece e leva à ficha, com só o final dos números. CPF pela metade ou menos de 4 números não acha ninguém, e buscas com número têm limite por minuto (a busca e a lista de pacientes dividem o limite), para ninguém reconstruir um número por tentativas.
+- **Aceite:** Dado um paciente com CPF e celular · Quando o profissional busca pelo nome, pelos 4 últimos dígitos do celular (exatamente 4), pelo celular completo (10 a 13 dígitos) ou pelo CPF completo · Então o paciente aparece e leva à ficha, com só o final dos números. Nenhum tamanho intermediário compara (5 a 9 dígitos, CPF pela metade), e só as buscas com número que compara contam no limite por minuto (a busca e a lista de pacientes dividem o limite) — ninguém reconstrói um número por tentativas, e digitar não gasta a cota.
 - **Status: 🧪**
 
 ## UC-BUSCA-02 · a Recepção vai à agenda, nunca à ficha · `must`
-- **Aceite:** Dado a Recepção · Quando acha o paciente · Então abre a agenda com ele escolhido; a ficha segue 403. Sem o pacote da clínica (o mesmo portão das telas), a busca não acha ninguém.
+- **Aceite:** Dado a Recepção · Quando acha o paciente · Então abre a agenda com ele escolhido; a ficha segue 403. Sem o pacote da clínica (o mesmo portão das telas), a busca não acha ninguém; e as listas de contatos do ERP (`/contacts`, `/cliente`…) respondem 404 no espaço, também por XHR.
 - **Status: 🧪**
 
 ## UC-BUSCA-03 · não atravessa empresa · `must`

@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /clinica
 //   module: Clinica
-//   stories: US-CLIN-002 (UC-CLIHOJ-01..09) · PR C4 (C4-07, C4-09, C4-10) · PR U2 (U2-01, U2-05, U2-06, U2-07)
+//   stories: US-CLIN-002 (UC-CLIHOJ-01..03, 05..09) · PR C4 (C4-07, C4-09, C4-10) · PR U2 (U2-01, U2-05, U2-06, U2-07)
 //   permissao: clinica.acesso + clinica.pacientes.ver; o resto muda pelo nível
 //
 // "Hoje" da clínica: começa pelo que fazer agora (princípio 1). O que ficou pela metade, as consultas

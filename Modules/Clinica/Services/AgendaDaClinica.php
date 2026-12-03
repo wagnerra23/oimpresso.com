@@ -33,7 +33,7 @@ final class AgendaDaClinica
             throw ValidationException::withMessages(['hora' => 'Escolha o dia e a hora da consulta.']);
         }
         if ($inicio->lt(now()->subMinutes(5))) {
-            throw ValidationException::withMessages(['hora' => 'Esse horário já passou. Escolha um horário a partir de agora.']);
+            throw ValidationException::withMessages(['hora' => 'Escolha um horário a partir de agora: esse já passou.']);
         }
         $duracao = (int) ($d['duracao_min'] ?? 50);
 
@@ -43,7 +43,7 @@ final class AgendaDaClinica
             throw ValidationException::withMessages(['profissional_user_id' => 'Escolha quem vai atender na lista da equipe.']);
         }
         if ($prof !== null && $this->ocupado($businessId, $prof, $inicio, $duracao)) {
-            throw ValidationException::withMessages(['hora' => 'Esse horário já está ocupado para essa pessoa. Escolha outro horário.']);
+            throw ValidationException::withMessages(['hora' => 'Escolha outro horário: esse já está ocupado para essa pessoa.']);
         }
 
         return DB::transaction(function () use ($quem, $businessId, $d, $prof, $inicio, $duracao) {
@@ -81,7 +81,7 @@ final class AgendaDaClinica
         $c = Consulta::query()->where('business_id', $businessId)->findOrFail($id);
         if ($c->situacao === Consulta::CANCELADA) {
             if ($c->profissional_user_id !== null && $this->ocupado($businessId, (int) $c->profissional_user_id, Carbon::parse($c->inicio), (int) $c->duracao_min, (int) $c->id)) {
-                throw ValidationException::withMessages(['hora' => 'Outra consulta já ocupou esse horário. Marque de novo em outro horário.']);
+                throw ValidationException::withMessages(['hora' => 'Marque de novo em outro horário: outra consulta já ocupou esse.']);
             }
             $c->update(['situacao' => Consulta::MARCADA, 'cancelada_em' => null]);
         }

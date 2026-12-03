@@ -85,7 +85,7 @@ class EquipeController extends Controller
         [$biz, $rt] = $this->exigir($request);
         $d = $request->validate(['nivel' => ['required', 'in:'.implode(',', array_keys(NiveisDaClinica::niveis()))]]);
         $alvo = User::query()->where('business_id', $biz)->findOrFail($userId);
-        abort_if((int) $alvo->id === (int) $rt->id && $d['nivel'] !== 'responsavel_tecnico', 422, 'O responsável técnico não tira o próprio nível.');
+        abort_if((int) $alvo->id === (int) $rt->id && $d['nivel'] !== 'responsavel_tecnico', 422, 'Mantenha o nível de responsável técnico: ele não tira o próprio nível.');
         $this->niveis->definir($alvo, $d['nivel'], $biz);
 
         return response()->json(['membros' => $this->membros($biz)]);

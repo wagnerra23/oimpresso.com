@@ -40,7 +40,7 @@ related_us: [US-CLIN-002, US-CLIN-007]
 - **Status: 🧪**
 
 ## UC-CLIHOJ-05 · Cada nível vê o seu menu · `must`
-- **Aceite:** Dado as 5 pessoas da clínica (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) · Quando cada uma abre a clínica · Então vê só o seu menu (no máximo 6 itens): Equipe só o Responsável técnico, Agenda quem marca, Financeiro quem cuida do caixa; nada de Vendas nem Produtos. No Hoje, cada recurso "em breve" do plano pago só aparece para quem tem a permissão dele (Agenda online e Lembretes: agenda; Financeiro e NFS-e: financeiro); sem nenhum, nem o título do plano pago aparece.
+- **Aceite:** Dado as 5 pessoas da clínica (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) · Quando cada uma abre a clínica · Então vê só o seu menu (no máximo 6 itens): Equipe só o Responsável técnico, Agenda quem marca; Financeiro fica fora do menu até existir (nenhum item leva a tela vazia); nada de Vendas nem Produtos. No Hoje, cada recurso "em breve" do plano pago só aparece para quem tem a permissão dele (Agenda online e Lembretes: agenda; Financeiro e NFS-e: financeiro); sem nenhum, nem o título do plano pago aparece.
 - **Status: 🧪**
 
 ## UC-CLIHOJ-06 · A clínica não é um ERP · `must`

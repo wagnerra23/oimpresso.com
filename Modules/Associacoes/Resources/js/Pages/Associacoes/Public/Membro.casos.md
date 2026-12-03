@@ -113,8 +113,8 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 | UC-AMB-14 | C2-05 | WhatsApp só com aceite, pelo Modules/Whatsapp | must | `AssociadoPortalC2ContratoTest` |
 | UC-AMB-15 | C2-06 | link de um não abre o de outro nem de outra empresa | must | `AssociadoPortalC2ContratoTest` |
 | UC-AMB-16 | C2-07 | E2E no celular: carteirinha, etapa e revogar | must | `e2e/portal-associada/associado-c2.spec.ts` |
-| UC-AMB-18 | só a barra do app: 5 destinos | must | `e2e/u2/usabilidade-u2.spec.ts` (U2-01) |
-| UC-AMB-19 | carteirinha em 1 toque, laudo em até 2 | must | `e2e/u2/usabilidade-u2.spec.ts` (U2-03) |
+| UC-AMB-18 | U2-01 | só a barra do app: 5 destinos | must | `e2e/u2/usabilidade-u2.spec.ts` |
+| UC-AMB-19 | U2-03 | carteirinha em 1 toque, laudo em até 2 | must | `e2e/u2/usabilidade-u2.spec.ts` |
 
 ## UC-AMB-10 · Entro com link e PIN, e a trava protege · `must`
 - **Persona:** associado com o link e o PIN que a associação mandou.

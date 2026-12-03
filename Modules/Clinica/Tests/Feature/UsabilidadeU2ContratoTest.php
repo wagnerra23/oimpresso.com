@@ -115,10 +115,10 @@ function u2Assinatura(int $biz, array $detalhes): void
 // ─── U2-01 · cada público vê só o seu menu, no máximo 6 itens; cada nível da clínica, o menu certo ───
 
 dataset('u2_menu_por_nivel', [
-    'Responsável técnico' => ['responsavel_tecnico', ['Hoje', 'Pacientes', 'Agenda', 'Equipe', 'Financeiro']],
+    'Responsável técnico' => ['responsavel_tecnico', ['Hoje', 'Pacientes', 'Agenda', 'Equipe']],
     'Profissional' => ['profissional', ['Hoje', 'Pacientes', 'Agenda']],
     'Supervisionado' => ['supervisionado', ['Hoje', 'Pacientes']],
-    'Recepção' => ['recepcao', ['Hoje', 'Pacientes', 'Agenda', 'Financeiro']],
+    'Recepção' => ['recepcao', ['Hoje', 'Pacientes', 'Agenda']],
     'Leitura' => ['leitura', ['Hoje', 'Pacientes']],
 ]);
 
@@ -233,7 +233,7 @@ it('U2-02 · UC-BUSCA-01 · na clínica acha o paciente por nome, CPF ou telefon
     DB::table('contacts')->where('id', $this->c['contato'])->update(['tax_number' => '000.111.222-33', 'mobile' => '(48) 9 9123-4567']); // número fictício de teste # pii-allowlist
     F::como($this, $this->rt, $biz);
 
-    foreach (['Maria Fixture U2', '00011122233', '000.111.222-33', '91234567', '4567', '(48) 99123'] as $q) { // CPF fictício de teste # pii-allowlist
+    foreach (['Maria Fixture U2', '00011122233', '000.111.222-33', '4567', '(48) 9 9123-4567', '48991234567'] as $q) { // CPF fictício de teste # pii-allowlist
         $r = $this->getJson('/busca/pessoas?q='.rawurlencode($q))->assertOk();
         expect($r->json('disponivel'))->toBeTrue()
             ->and(array_column((array) $r->json('resultados'), 'id'))->toContain($this->c['contato']); // busca "$q" (Pest: todo argumento de toContain é agulha — sem mensagem)
@@ -243,8 +243,9 @@ it('U2-02 · UC-BUSCA-01 · na clínica acha o paciente por nome, CPF ou telefon
         // Só o final do número, nunca o número inteiro.
         ->and($um['detalhe'])->toContain('4567')->not->toContain('99123')->not->toContain('000111');
 
-    // Número curto ou CPF pela metade não acha ninguém: só CPF completo e pelo menos 4 dígitos do celular.
-    foreach (['111.222', '000111222', '567', '22233'] as $q) {
+    // Só compara: os 4 últimos do celular (exatamente 4), o celular completo ou o CPF completo. Tamanho
+    // intermediário (5 a 9 dígitos), final de 5 ("X4567" = 34567) ou CPF pela metade não acham ninguém.
+    foreach (['111.222', '000111222', '567', '22233', '34567', '91234567', '(48) 99123'] as $q) {
         $ids = array_column((array) $this->getJson('/busca/pessoas?q='.rawurlencode($q))->assertOk()->json('resultados'), 'id');
         expect($ids)->not->toContain($this->c['contato']); // busca "$q"
     }
@@ -299,7 +300,7 @@ it('U2-02 · UC-BUSCA-03 · a busca não atravessa empresa: pessoa da 98 ou da 9
     $de99 = u2Contato($this->b99, 'Fixture Isolamento Noventa e Nove', '48900001111');
     $de98 = u2Contato($this->b98, 'Fixture Isolamento Noventa e Oito', '48900001199');
     F::como($this, $this->rt, $biz);
-    foreach (['Fixture Isolamento', 'Noventa', '48900001', 'Maria Fixture U2'] as $q) {
+    foreach (['Fixture Isolamento', 'Noventa', '48900001111', '1199', 'Maria Fixture U2'] as $q) {
         $ids = array_column((array) $this->getJson('/busca/pessoas?q='.rawurlencode($q))->assertOk()->json('resultados'), 'id');
         expect($ids)->not->toContain($de99)->not->toContain($de98); // busca "$q"
         u2SoDaEmpresa($ids, $biz);
@@ -313,6 +314,34 @@ it('U2-02 · UC-BUSCA-03 · a busca não atravessa empresa: pessoa da 98 ou da 9
     session(['user.business_id' => $this->b99]);
     $r = $this->getJson('/busca/pessoas?q=Maria')->assertOk();
     expect($r->json('disponivel'))->toBeFalse()->and($r->json('resultados'))->toBe([]);
+});
+
+it('U2-02 · UC-BUSCA-02 · as listas de contatos do ERP (/contacts, /cliente…) ficam fora dos espaços: 404 na clínica e na associação, também por XHR', function () {
+    $urls = ['/contacts/customers?q=Maria', '/contacts?type=customer', '/cliente', '/customer-group', '/get-contact-due/'.$this->c['contato']];
+    $xhr = ['X-Requested-With' => 'XMLHttpRequest'];
+
+    // Clínica: a Recepção (e qualquer nível) não chega ao celular inteiro nem ao endereço pelo ERP.
+    $biz = $this->c['biz'];
+    F::como($this, F::membro($biz, 'recepcao'), $biz);
+    foreach ($urls as $url) {
+        $this->getJson($url, $xhr)->assertNotFound();
+    }
+
+    // Associação: o mesmo recorte.
+    u2Assinatura($this->b98, [AssociacoesAcesso::PACOTE => '1', 'espaco_associacao' => '1']);
+    $diretoria = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->t98);
+    $this->actingAs($diretoria);
+    session(['user.business_id' => $this->b98]);
+    expect(app(EspacoDaEmpresa::class)->chave($this->b98))->toBe('associacao');
+    foreach ($urls as $url) {
+        $this->getJson($url, $xhr)->assertNotFound();
+    }
+
+    // Controle: fora de espaço (ERP 99) a rota existe — o 404 é do espaço, não da rota.
+    $u99 = $this->usuarioComPermissoes([], $this->t99);
+    $this->actingAs($u99);
+    session(['user.business_id' => $this->b99]);
+    expect($this->getJson('/contacts/customers?q=Maria', $xhr)->status())->not->toBe(404);
 });
 
 it('U2-02 · UC-BUSCA-04 · na associação acha o associado e leva à ficha única; quem não tem acesso não acha ninguém', function () {
@@ -349,7 +378,7 @@ it('U2-04 · UC-CLICON-01 · a recepção marca consulta para um paciente novo (
     // Mesmo horário para a mesma pessoa: erro de gente, sem nome de campo.
     $choque = $this->postJson('/clinica/consultas', ['paciente_id' => $this->c['contato'], 'profissional_user_id' => $prof->id, 'dia' => $amanha, 'hora' => '15:00'])
         ->assertUnprocessable();
-    expect(u2Mensagens($choque))->toContain('Esse horário já está ocupado para essa pessoa. Escolha outro horário.');
+    expect(u2Mensagens($choque))->toContain('Escolha outro horário: esse já está ocupado para essa pessoa.');
 });
 
 it('U2-04 · UC-CLICON-02 · cancelar não pergunta: tem Desfazer, e a consulta volta', function () {

@@ -48,12 +48,12 @@ export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes }:
   return (
     <div data-screen-label="Clínica · Equipe">
       <PageHeader title="Equipe" subtitle="Quem atende, quem recebe e o que cada um vê" />
-      <Stack gap={4} className="mx-auto w-full max-w-2xl p-4">
-        {msg && <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">{msg}</p>}
+      <Stack gap={4} className="mx-auto w-full max-w-2xl p-4 text-base" data-u2-corpo="">
+        {msg && <p role="status" className="rounded-lg border border-border bg-muted p-3 text-base">{msg}</p>}
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border" data-contract="membros">
           {membros.map((m) => (
             <li key={m.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 py-2">
-              <span className="text-base">{m.nome}<span className="block text-xs text-muted-foreground">{rotulo(profissoes, m.profissao)}</span></span>
+              <span className="text-base">{m.nome}<span className="block text-base text-muted-foreground">{rotulo(profissoes, m.profissao)}</span></span>
               <Escolha id={`nivel-${m.id}`} rotulo={`Nível de ${m.nome}`} className="max-w-56" valor={m.nivel ?? ''} opcoes={niveis} aoMudar={(v) => void mudarNivel(m.id, v)} />
             </li>
           ))}
@@ -62,34 +62,34 @@ export default function ClinicaEquipe({ membros: iniciais, niveis, profissoes }:
           <h2 className="text-base font-semibold">Adicionar pessoa</h2>
           {(['nome', 'email', 'usuario', 'senha'] as const).map((k) => (
             <div key={k}>
-              <Label htmlFor={`eq-${k}`}>{ROTULOS[k]}</Label>
-              <Input id={`eq-${k}`} type={k === 'senha' ? 'password' : k === 'email' ? 'email' : 'text'} className="min-h-11 text-base" value={f[k]} onChange={(e) => set(k, e.target.value)} />
+              <Label variant="shadcn" className="text-base" htmlFor={`eq-${k}`}>{ROTULOS[k]}</Label>
+              <Input variant="shadcn" id={`eq-${k}`} type={k === 'senha' ? 'password' : k === 'email' ? 'email' : 'text'} className="h-11 min-h-11 text-base md:text-base" value={f[k]} onChange={(e) => set(k, e.target.value)} />
             </div>
           ))}
           <div>
-            <Label htmlFor="eq-nivel">Nível</Label>
+            <Label variant="shadcn" className="text-base" htmlFor="eq-nivel">Nível</Label>
             <Escolha id="eq-nivel" valor={f.nivel} opcoes={niveis} aoMudar={(v) => set('nivel', v)} />
           </div>
           {f.nivel !== 'recepcao' && (
             <>
               <div>
-                <Label htmlFor="eq-prof">Profissão</Label>
+                <Label variant="shadcn" className="text-base" htmlFor="eq-prof">Profissão</Label>
                 <Escolha id="eq-prof" valor={f.profissao} opcoes={profissoes} aoMudar={(v) => set('profissao', v)} />
               </div>
               <div>
-                <Label htmlFor="eq-num">Número no conselho</Label>
-                <Input id="eq-num" className="min-h-11 text-base" value={f.numero} onChange={(e) => set('numero', e.target.value)} />
+                <Label variant="shadcn" className="text-base" htmlFor="eq-num">Número no conselho</Label>
+                <Input variant="shadcn" id="eq-num" className="h-11 min-h-11 text-base md:text-base" value={f.numero} onChange={(e) => set('numero', e.target.value)} />
               </div>
             </>
           )}
           {f.nivel === 'supervisionado' && (
             <div>
-              <Label htmlFor="eq-sup">Supervisor</Label>
+              <Label variant="shadcn" className="text-base" htmlFor="eq-sup">Supervisor</Label>
               <Escolha id="eq-sup" valor={f.supervisor_user_id} vazio="Escolha o supervisor" aoMudar={(v) => set('supervisor_user_id', v)}
                 opcoes={membros.filter((m) => m.nivel === 'profissional' || m.nivel === 'responsavel_tecnico').map((m) => ({ chave: String(m.id), rotulo: m.nome }))} />
             </div>
           )}
-          <Button type="submit" className="min-h-11"><UserPlus className="size-4" aria-hidden="true" /> Adicionar</Button>
+          <Button type="submit" className="min-h-11 text-base"><UserPlus className="size-4" aria-hidden="true" /> Adicionar</Button>
         </form>
       </Stack>
     </div>
