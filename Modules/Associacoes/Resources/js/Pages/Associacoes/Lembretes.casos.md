@@ -5,9 +5,9 @@ irmaos: Lembretes.charter.md (lei) · Lembretes.tsx (tela)
 tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável (Dado/Quando/Então)
 por_que: lembrete configurado como ligado sem canal enganaria a diretoria; config de outra empresa não pode vazar.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
-related_us: [US-ASSOC-024]
+related_us: [US-ASSOC-024, US-ASSOC-032]
 ---
 
 # Casos de Uso & Aceite — Associações · Lembretes (`/associacoes/mensalidades/lembretes`)
@@ -23,6 +23,7 @@ related_us: [US-ASSOC-024]
 | UC-ASSOCL-00 | 4 lembretes padrão e aviso de envio | must | `AssociacoesGestaoTelasContratoTest` |
 | UC-ASSOCL-01 | salvar na empresa da sessão | must | `AssociacoesGestaoTelasContratoTest` |
 | UC-ASSOCL-02 | permissão | must | `AssociacoesGestaoTelasContratoTest` |
+| UC-ASSOCL-03 | sem permissão: área da diretoria | must | `AssociacoesGestaoCompletaContratoTest` |
 
 ---
 
@@ -37,6 +38,11 @@ related_us: [US-ASSOC-024]
 - **Status: 🧪**
 
 ## UC-ASSOCL-02 · permissão · `must`
-- **Aceite:** Quem só tem acesso vê; salvar responde 403.
+- **Aceite:** Quem só tem acesso abre a tela (que mostra "Esta área é da diretoria", UC-ASSOCL-03); salvar responde 403.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoTelasContratoTest.php`
+- **Status: 🧪**
+
+## UC-ASSOCL-03 · sem permissão: área da diretoria · `must`
+- **Aceite:** Dado quem só tem `associacoes.access` · Quando abre os lembretes · Então vê "Esta área é da diretoria" e a quem pedir o acesso; quem edita vê os quatro lembretes.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCL-03` (US-ASSOC-032).
 - **Status: 🧪**

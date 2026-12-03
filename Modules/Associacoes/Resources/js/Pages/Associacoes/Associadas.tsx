@@ -16,7 +16,6 @@ import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
 import { Grid } from '@/Components/layout';
 import KpiCard from '@/Components/shared/KpiCard';
-import EmptyState from '@/Components/shared/EmptyState';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { MensalidadeBadge } from './_components/mensalidade';
@@ -34,6 +33,7 @@ import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
 
 interface Associada {
   id: number;
@@ -573,15 +573,16 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
       <KpiCard label={rotulo} value={valor} tone={tom} selected={(filtros.mensalidade ?? '') === chave} />
     </button>
   );
-  // PR U1 (U1-07): lista vazia sempre diz o próximo passo e tem o botão para dar o passo.
+  // PR U1 (U1-07) + US-ASSOC-032 (canvas AssocVazios): primeira vez × filtro sem resultado, e a
+  // lista vazia sempre diz o próximo passo e tem o botão para dar o passo.
   const vazio = comFiltro ? (
-    <EmptyState icon="search-x" variant="search" title="Ninguém com estes filtros" description="Tire um filtro para ver mais gente." action={<Button variant="outline" className="min-h-11" onClick={limpar}>Ver todos os associados</Button>} />
+    <VazioSemResultado titulo="Ninguém com estes filtros" descricao="Tire um filtro para ver mais gente." rotulo="Ver todos os associados" onLimpar={limpar} />
   ) : (
-    <EmptyState
-      icon="users"
-      title="Nenhum associado ainda"
-      description="Traga a lista da associação de uma planilha ou do WhatsApp, ou cadastre uma pessoa agora."
-      action={pode_editar ? (
+    <VazioPrimeiraVez
+      icone="users"
+      titulo="Nenhum associado ainda"
+      descricao="Traga a lista da associação de uma planilha ou do WhatsApp, ou cadastre uma pessoa agora."
+      acao={pode_editar ? (
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button asChild className="min-h-11"><Link href="/associacoes/associados/importar"><Upload className="size-4" aria-hidden="true" /> Importar associados</Link></Button>
           <Button variant="outline" className="min-h-11" onClick={() => setCriando(true)} disabled={!opcoes}><Plus className="size-4" aria-hidden="true" /> Cadastrar um associado</Button>

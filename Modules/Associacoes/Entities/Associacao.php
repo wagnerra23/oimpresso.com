@@ -33,6 +33,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $vinculada_em
  * @property string|null $mensalidade_valor
  * @property int|null $mensalidade_dia
+ * @property int|null $mensalidade_conta_id
+ * @property bool $mensalidade_auto
  * @property array<int, array{cargo: string, nome: string}>|null $diretoria
  */
 class Associacao extends Model
@@ -49,6 +51,8 @@ class Associacao extends Model
         'empresa_id', 'adesao_codigo_hash', 'adesao_expira_em', 'vinculada_em',
         // ADR 0470: mensalidade combinada para as associadas (a cobrança mora na Cobrança Recorrente).
         'mensalidade_valor', 'mensalidade_dia',
+        // US-ASSOC-032: conta do Financeiro que recebe e "Gerar para novas associadas".
+        'mensalidade_conta_id', 'mensalidade_auto',
     ];
 
     /** O hash do código de adesão nunca sai em JSON/Inertia. */
@@ -63,6 +67,8 @@ class Associacao extends Model
         'empresa_id' => 'integer',
         'mensalidade_valor' => 'decimal:4',
         'mensalidade_dia' => 'integer',
+        'mensalidade_conta_id' => 'integer',
+        'mensalidade_auto' => 'boolean',
         // ADR 0470: diretoria vigente [{cargo, nome}], confirmada pela ata (forceFill, não é fillable).
         'diretoria' => 'array',
     ];

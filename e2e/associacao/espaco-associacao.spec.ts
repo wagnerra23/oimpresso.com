@@ -163,7 +163,7 @@ test('U1-03 · UC-INICIO-02 · os 4 passos marcam sozinhos: trazer associados ma
   await expect(passo.getByRole('link', { name: 'Importar associados' })).toBeVisible();
 });
 
-test('U1-05 · UC-ASSOCI-19 · cadastrar um associado à mão em até 3 telas e 60 segundos (celular)', async ({ page }) => {
+test('U1-05 · UC-ASSOCI-21 · cadastrar um associado à mão em até 3 telas e 60 segundos (celular)', async ({ page }) => {
   await page.setViewportSize(CELULAR);
   await entrar(page, fixture!.vazia.user_id, '/associacoes/associadas');
   const telas = new Set<string>([new URL(page.url()).pathname]);

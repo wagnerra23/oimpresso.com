@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-ASSOC-032
 
 use Carbon\CarbonImmutable;
 use Modules\Associacoes\Http\Controllers\DossieController;
@@ -30,11 +31,13 @@ it('UC-LEIS-02 lei municipal vai para o site com o slug da cidade', function () 
     expect(BibliotecaDeLeis::paraSite(['nivel' => 'federal', 'numero' => 'Lei 1', 'titulo' => 'T']))->not->toHaveKey('cidade');
 });
 
-it('UC-DOSSIE-01 calcula os prazos do MROSC (1, 2 e 3 anos de CNPJ)', function () {
+it('UC-DOSSIE-01 calcula os prazos do MROSC (Município 1, DF 2, Estado e União 3 anos de CNPJ)', function () {
     $m = DossieController::mrosc(CarbonImmutable::parse('2024-03-12'), CarbonImmutable::parse('2026-12-02'));
-    expect(array_column($m, 'pode'))->toBe([true, true, false])
+    expect(array_column($m, 'ente'))->toBe(['Município', 'Distrito Federal', 'Estado', 'União'])
+        ->and(array_column($m, 'anos'))->toBe([1, 2, 3, 3])
+        ->and(array_column($m, 'pode'))->toBe([true, true, false, false])
         ->and($m[2]['a_partir_de'])->toBe('2027-03-12');
-    expect(array_column(DossieController::mrosc(null), 'pode'))->toBe([false, false, false]);
+    expect(array_column(DossieController::mrosc(null), 'pode'))->toBe([false, false, false, false]);
 });
 
 it('UC-MAPA-01 entidade do Gerente: dado interno fica separado e a abertura sai da Receita', function () {

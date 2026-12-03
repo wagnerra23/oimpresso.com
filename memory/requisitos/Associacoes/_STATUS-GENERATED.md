@@ -16,19 +16,18 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 28 |
+| US no SPEC | 31 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 15 |
-| Telas com `casos.md` | 15 |
-| UC declarados | 114 |
-| UC com teste que os cita | 114 |
+| Telas (.tsx) | 17 |
+| Telas com `casos.md` | 17 |
+| UC declarados | 155 |
+| UC com teste que os cita | 155 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
 | Lacuna | O que falta escrever |
 |---|---|
 | `US-ASSOC-004` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Painel da associação — **P1** |
-| `US-ASSOC-015` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro —  |
 | `US-ASSOC-016` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Associação como empresa própria: dossiê só dela — **P1** |
 | `US-ASSOC-017` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Entrada com a marca VivaFibro — **P1** |
 | `US-ASSOC-018` **entregue sem contrato** (`status: review`) | UC que prove o que foi entregue — Cobrança dos planos VivaFibro — **P1** |
@@ -77,6 +76,7 @@ authority: generated
 | UC-AMB-14 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-AMB-15 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-AMB-16 | Public/Membro | 🧪 aguarda veredito da lane |
+| UC-AMB-17 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-ASSOC-00 | Index | 🧪 aguarda veredito da lane |
 | UC-ASSOC-01 | Index | 🧪 aguarda veredito da lane |
 | UC-ASSOC-02 | Index | 🧪 aguarda veredito da lane |
@@ -91,6 +91,8 @@ authority: generated
 | UC-ASSOCD-02 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-03 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCD-04 | Documentos | 🧪 aguarda veredito da lane |
+| UC-ASSOCD-05 | Documentos | 🧪 aguarda veredito da lane |
+| UC-ASSOCD-06 | Documentos | 🧪 aguarda veredito da lane |
 | UC-ASSOCE-00 | Empresas | 🧪 aguarda veredito da lane |
 | UC-ASSOCE-01 | Empresas | 🧪 aguarda veredito da lane |
 | UC-ASSOCE-02 | Empresas | 🧪 aguarda veredito da lane |
@@ -110,6 +112,9 @@ authority: generated
 | UC-ASSOCG-08 | Assembleias | 🧪 aguarda veredito da lane |
 | UC-ASSOCG-09 | Assembleias | 🧪 aguarda veredito da lane |
 | UC-ASSOCG-10 | Assembleias | 🧪 aguarda veredito da lane |
+| UC-ASSOCG-11 | Assembleias | 🧪 aguarda veredito da lane |
+| UC-ASSOCG-12 | Assembleias | 🧪 aguarda veredito da lane |
+| UC-ASSOCG-13 | Assembleias | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-00 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-01 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-02 | Associadas | 🧪 aguarda veredito da lane |
@@ -131,9 +136,11 @@ authority: generated
 | UC-ASSOCI-18 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-19 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCI-20 | Associadas | 🧪 aguarda veredito da lane |
+| UC-ASSOCI-21 | Associadas | 🧪 aguarda veredito da lane |
 | UC-ASSOCL-00 | Lembretes | 🧪 aguarda veredito da lane |
 | UC-ASSOCL-01 | Lembretes | 🧪 aguarda veredito da lane |
 | UC-ASSOCL-02 | Lembretes | 🧪 aguarda veredito da lane |
+| UC-ASSOCL-03 | Lembretes | 🧪 aguarda veredito da lane |
 | UC-ASSOCM-00 | Mensalidades | 🧪 aguarda veredito da lane |
 | UC-ASSOCM-01 | Mensalidades | 🧪 aguarda veredito da lane |
 | UC-ASSOCM-02 | Mensalidades | 🧪 aguarda veredito da lane |
@@ -141,8 +148,36 @@ authority: generated
 | UC-ASSOCM-04 | Mensalidades | 🧪 aguarda veredito da lane |
 | UC-ASSOCM-05 | Mensalidades | 🧪 aguarda veredito da lane |
 | UC-ASSOCM-06 | Mensalidades | 🧪 aguarda veredito da lane |
+| UC-ASSOCM-07 | Mensalidades | 🧪 aguarda veredito da lane |
+| UC-ASSOCM-08 | Mensalidades | 🧪 aguarda veredito da lane |
+| UC-ASSOCX-00 | Dossie | 🧪 aguarda veredito da lane |
+| UC-ASSOCX-01 | Dossie | 🧪 aguarda veredito da lane |
+| UC-ASSOCX-02 | Dossie | 🧪 aguarda veredito da lane |
+| UC-ASSOCX-03 | Dossie | 🧪 aguarda veredito da lane |
+| UC-ASSOCX-04 | Dossie | 🧪 aguarda veredito da lane |
 | UC-DOSSIE-01 | Dossie | 🧪 aguarda veredito da lane |
 | UC-DOSSIE-02 | Dossie | 🧪 aguarda veredito da lane |
+| UC-ENT-00 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-01 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-02 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-03 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-04 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-05 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-06 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-07 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-08 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-09 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-10 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-11 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-12 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENTDOS-00 | EntidadeDossie | 🧪 aguarda veredito da lane |
+| UC-ENTDOS-01 | EntidadeDossie | 🧪 aguarda veredito da lane |
+| UC-ENTDOS-02 | EntidadeDossie | 🧪 aguarda veredito da lane |
+| UC-ENTDOS-03 | EntidadeDossie | 🧪 aguarda veredito da lane |
+| UC-ENTDOS-04 | EntidadeDossie | 🧪 aguarda veredito da lane |
+| UC-ENTDOS-05 | EntidadeDossie | 🧪 aguarda veredito da lane |
+| UC-ENTDOS-06 | EntidadeDossie | 🧪 aguarda veredito da lane |
+| UC-ENTDOS-07 | EntidadeDossie | 🧪 aguarda veredito da lane |
 | UC-FPP-01 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-FPP-22 | Public/Membro | 🧪 aguarda veredito da lane |
 | UC-IMPORT-01 | Importar | 🧪 aguarda veredito da lane |
@@ -159,6 +194,11 @@ authority: generated
 | UC-LEIS-01 | Leis | 🧪 aguarda veredito da lane |
 | UC-LEIS-02 | Leis | 🧪 aguarda veredito da lane |
 | UC-MAPA-01 | Mapa | 🧪 aguarda veredito da lane |
+| UC-MAPA-02 | Mapa | 🧪 aguarda veredito da lane |
+| UC-MAPA-03 | Mapa | 🧪 aguarda veredito da lane |
+| UC-MAPA-04 | Mapa | 🧪 aguarda veredito da lane |
+| UC-MAPA-05 | Mapa | 🧪 aguarda veredito da lane |
+| UC-MAPA-06 | Mapa | 🧪 aguarda veredito da lane |
 | UC-PAC-01 | Paciente | 🧪 aguarda veredito da lane |
 | UC-PAC-02 | Paciente | 🧪 aguarda veredito da lane |
 | UC-PAC-03 | Paciente | 🧪 aguarda veredito da lane |

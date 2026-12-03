@@ -385,11 +385,13 @@ final class MensalidadesDaAssociada
         if ($abertos->isEmpty()) {
             return ['titulos' => 0, 'valor' => 0.0];
         }
-        $conta = \Modules\Financeiro\Models\ContaBancaria::query()->where('business_id', $biz)
-            ->orderByDesc('ativo_para_boleto')->orderBy('id')->first();
-        if ($conta === null) {
+        // US-ASSOC-032: a baixa cai na "Conta que recebe" da regra da mensalidade; sem ela, a regra
+        // antiga (a primeira conta da empresa, a de boleto antes).
+        $contaId = $this->contaQueRecebe($biz, (int) $associada->associacao_id);
+        if ($contaId === null) {
             throw new DomainException('Cadastre uma conta bancária no Financeiro para registrar o recebimento.');
         }
+        $conta = (object) ['id' => $contaId];
         $meio = in_array($meio, Titulo::FORMAS_PAGAMENTO, true) ? $meio : 'pix';
         $total = 0.0;
         DB::transaction(function () use ($abertos, $biz, $conta, $meio, $autor, &$total) {
@@ -417,6 +419,71 @@ final class MensalidadesDaAssociada
         });
 
         return ['titulos' => $abertos->count(), 'valor' => round($total, 2)];
+    }
+
+    /**
+     * Contas bancárias do Financeiro desta empresa, para a "Conta que recebe" (US-ASSOC-032).
+     * Nome da conta vem do núcleo (`accounts.name`), com banco e agência para diferenciar.
+     *
+     * @return list<array{id: int, nome: string}>
+     */
+    public function contasDoFinanceiro(int $businessId): array
+    {
+        if (! DB::getSchemaBuilder()->hasTable('fin_contas_bancarias')) {
+            return [];
+        }
+        $temContas = DB::getSchemaBuilder()->hasTable('accounts');
+
+        return DB::table('fin_contas_bancarias as c')
+            ->when($temContas, fn ($q) => $q->leftJoin('accounts as a', function ($j) {
+                $j->on('a.id', '=', 'c.account_id')->on('a.business_id', '=', 'c.business_id');
+            }))
+            ->where('c.business_id', $businessId)->whereNull('c.deleted_at')
+            ->orderByDesc('c.ativo_para_boleto')->orderBy('c.id')
+            ->get($temContas ? ['c.id', 'c.banco_codigo', 'c.agencia', 'a.name as nome'] : ['c.id', 'c.banco_codigo', 'c.agencia'])
+            ->map(function ($c) {
+                $nome = trim((string) ($c->nome ?? ''));
+                $extra = trim(implode(' · ', array_filter([$c->banco_codigo ? 'banco '.$c->banco_codigo : null, $c->agencia ? 'ag. '.$c->agencia : null])));
+
+                return ['id' => (int) $c->id, 'nome' => trim(($nome !== '' ? $nome : 'Conta #'.$c->id).($extra !== '' ? ' · '.$extra : ''))];
+            })->values()->all();
+    }
+
+    /**
+     * A conta que recebe a mensalidade da associação: a escolhida na regra, se ainda for desta empresa
+     * e não estiver apagada; senão a primeira conta da empresa (regra anterior). Null = sem conta.
+     */
+    public function contaQueRecebe(int $businessId, int $associacaoId): ?int
+    {
+        $contas = $this->contasDoFinanceiro($businessId);
+        if ($contas === []) {
+            return null;
+        }
+        $escolhida = (int) (Associacao::query()->where('business_id', $businessId)->whereKey($associacaoId)->value('mensalidade_conta_id') ?? 0);
+        foreach ($contas as $c) {
+            if ($c['id'] === $escolhida) {
+                return $escolhida;
+            }
+        }
+
+        return $contas[0]['id'];
+    }
+
+    /**
+     * "Gerar para novas associadas" (US-ASSOC-032): com a chave ligada e valor na regra, a associada
+     * ativa ganha a assinatura da mensalidade na hora. Desligada (ou sem valor), não faz nada (null).
+     * Regra recusada (sem Financeiro etc.) sobe como DomainException para quem chamou avisar.
+     *
+     * @return array{assinatura_id: int, vencimento: string, titulos: int}|null
+     */
+    public function gerarSeAutomatica(Associada $associada): ?array
+    {
+        $associacao = Associacao::query()->where('business_id', (int) $associada->business_id)->find((int) $associada->associacao_id);
+        if ($associacao === null || ! $associacao->mensalidade_auto || (float) ($associacao->mensalidade_valor ?? 0) <= 0 || $associada->situacao !== 'ativa') {
+            return null;
+        }
+
+        return $this->gerar($associada);
     }
 
     /** "Suspender": pausa a assinatura de mensalidade na Cobrança Recorrente (não gera mais fatura). */
