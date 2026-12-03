@@ -14,8 +14,8 @@ import { Plus } from 'lucide-react';
  * aplica mais ao primary das telas.
  *
  * Token canon ADR 0189 v3.1 + ADR 0190:
- *   bg:     oklch(0.55 0.15 295)  roxo médio
- *   border: oklch(0.45 0.15 295)  roxo escuro
+ *   bg:     var(--accent) → claro oklch(0.55 0.15 295) · escuro oklch(0.70 0.15 295) ([W] 2026-12-03)
+ *   border: o accent 18% mais escuro
  *   text:   oklch(0.99 0 0)       branco
  *   height: 32px (h-8) density compact
  *   radius: 6px (rounded-md)
@@ -66,10 +66,14 @@ export function PageHeaderPrimary({
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ' +
     'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 disabled:hover:opacity-50';
 
+  // Cor = `--accent` do tema (decisão [W] 2026-12-03): no claro segue o roxo médio 0,55 da ADR 0190;
+  // no escuro clareia para 0,70, como o botão principal do protótipo (`.os-btn.primary`). Antes era o
+  // literal 0,55 nos dois temas, e a mesma tela mostrava dois roxos no escuro (cabeçalho 0,55 × "Salvar"
+  // da gaveta 0,70). A borda é o próprio accent 18% mais escuro (no claro dá ~0,45, como antes).
+  const accent = 'var(--accent, oklch(0.55 0.15 295))';
   const style: React.CSSProperties = {
-    backgroundColor: 'oklch(0.55 0.15 295)',
-    borderColor: 'oklch(0.45 0.15 295)',
-    border: '1px solid oklch(0.45 0.15 295)',
+    backgroundColor: accent,
+    border: `1px solid color-mix(in oklch, ${accent} 82%, black)`,
     color: 'oklch(0.99 0 0)',
     fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
   };
