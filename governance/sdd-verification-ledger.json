@@ -2374,6 +2374,25 @@
       "veredito": "aprovado",
       "evidencia": "memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r3.md (rodada aprovada); anteriores: memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r1.md, memory/sessions/2026-12-03-refutacao-gt-g5-lote-11852-r2.md",
       "trajetoria": "3 rodadas: 3,85% (r1, 2/52) → 2,53% (r2, 2/79) → 1,19% (r3, 1/84); o refutado da r3 (Objetivo da US-CAPT-010) foi corrigido no mesmo PR"
+    },
+    {
+      "pr": 11839,
+      "lote_id": "gt-g5-lote-11839",
+      "data": "2026-12-03",
+      "tipo": "prosa",
+      "pii_scan": true,
+      "marcador_absorcao": "n/a — lote não afrouxa baseline nenhum",
+      "gerador": "claude-opus-5-5 (Anthropic) — sessões que autoraram o C1 (commits 6cfa30ba99 e 2b9fdfee29)",
+      "refutador": "claude-fable-5-2 (Anthropic) — subagente refutador em sessão fresca, só leitura; r1",
+      "sessao_fresca": true,
+      "amostra_pct": 100,
+      "itens_verificados": 91,
+      "erros_confirmados": 1,
+      "error_rate_pct": 1.1,
+      "pii_hits": 0,
+      "veredito": "aprovado",
+      "evidencia": "memory/sessions/2026-12-03-refutacao-gt-g5-lote-11839-r1.md (1 erro parcial corrigido no PR: Associacoes/SPEC.md US-ASSOC-033, 403 só fora do Inertia)",
+      "trajetoria": "1 rodada: 1,1% (r1, 1/91), PII 0"
     }
   ]
 }
