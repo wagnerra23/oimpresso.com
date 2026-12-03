@@ -30,6 +30,7 @@ body{margin:0}
 .aa-av{width:44px;height:44px;border-radius:50%;background:color-mix(in oklch,var(--accent-fg) 18%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in oklch,var(--accent-fg) 60%,transparent);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;color:var(--accent-fg);text-decoration:none;flex:0 0 auto}
 .aa-corpo{flex:1 1 auto;overflow:auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:16px}
 .aa-corpo>*{flex-shrink:0}
+.aa-corpo:has(.aa-teclas){justify-content:center}
 .aa-card{padding:20px;background:var(--surface);border-radius:16px;box-shadow:var(--aa-sombra);display:flex;flex-direction:column;gap:12px}
 .aa-card h2,.aa-feito h2{text-wrap:pretty}
 .aa-card h2{margin:0;font-size:18px;line-height:1.3;font-weight:600;color:var(--text)}
@@ -44,16 +45,18 @@ body{margin:0}
 .aa-bt.p{background:var(--aa-acc);color:var(--accent-fg);box-shadow:0 4px 14px color-mix(in oklch,var(--aa-acc) 30%,transparent)}
 .aa-bt.t{text-align:center;background:none;color:var(--aa-ink);box-shadow:none}
 .aa-bt.w{width:100%}
-.aa-bt[disabled],.aa-bt[aria-disabled="true"]{background:none;color:var(--text-mute);box-shadow:none;border:1.5px dashed var(--border);cursor:not-allowed;font-weight:500}
+.aa-bt[disabled],.aa-bt[aria-disabled="true"]{background:none;color:var(--text-mute);box-shadow:inset 0 0 0 1.5px var(--border-2);cursor:not-allowed;font-weight:500}
 .aa-chip{min-height:44px;padding:0 16px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--text)}
-.aa-crise{min-height:64px;border-radius:16px;border:0;background:var(--neg-soft);color:var(--text);font:inherit;font-weight:600;font-size:17px;display:flex;align-items:center;gap:14px;padding:12px 18px;text-align:left;cursor:pointer;box-shadow:var(--aa-sombra)}
+.aa-crise{min-height:56px;border-radius:16px;border:0;background:var(--neg-soft);color:var(--text);font:inherit;font-weight:600;font-size:17px;display:flex;align-items:center;gap:14px;padding:10px 18px;text-align:left;cursor:pointer;box-shadow:var(--aa-sombra)}
 .aa-crise .ic{width:44px;height:44px;border-radius:50%;background:var(--surface);color:var(--neg);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .aa-crise span.t{font-weight:400;font-size:15px;color:var(--text-dim);display:block}
 .aa-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
 .aa-lin+.aa-lin{border-top:1px solid var(--border-2)}
 .aa-aut{display:grid;grid-template-columns:1fr auto 20px;column-gap:12px;align-items:center;min-height:60px;color:inherit;text-decoration:none}
-.aa-aut .aa-tag{min-width:112px;justify-content:center}
-.aa-tag.mute{background:none;color:var(--text-dim);font-weight:500}
+.aa-st{font-size:15px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.aa-st.pos{color:var(--pos)}
+.aa-st.pos::before{content:"✓";font-weight:700}
+.aa-st.mute{color:var(--text-dim);font-weight:500}
 .aa-ok{color:var(--pos);font-weight:600}
 .aa-alerta{color:var(--neg);font-weight:600}
 .aa-link{min-height:72px;padding:12px 16px 12px 20px;background:var(--surface);border-radius:16px;box-shadow:var(--aa-sombra);display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text);text-decoration:none;font-weight:500}
@@ -143,7 +146,8 @@ body{margin:0}
 .aa-acoes>*{flex:1;white-space:nowrap}
 .aa-duo>*{white-space:nowrap}
 .aa-row strong{text-wrap:pretty}
-.aa-corpo>.aa-seg{background:color-mix(in oklch,var(--text) 7%,var(--bg-2))}
+.aa-corpo>.aa-seg{background:color-mix(in oklch,var(--text) 5%,var(--bg-2))}
+.aa-corpo>.aa-seg button[aria-pressed="true"]{box-shadow:0 1px 2px color-mix(in oklch,var(--text) 8%,transparent)}
 .aa-fixa{position:sticky;bottom:-32px;margin:8px -16px -32px;padding:14px 16px 18px;background:var(--surface);border-radius:0;box-shadow:0 -1px 0 var(--border-2);z-index:1}
 .aa-pedido{box-shadow:var(--aa-sombra),inset 4px 0 0 var(--warn)}
 .aa-sep{border-top:1px solid var(--border-2);padding-top:12px;margin-top:4px}
@@ -175,7 +179,7 @@ body{margin:0}
     <!-- ── HOJE: o diário. Dia de crise = 1 toque. Dor 0–10 é a única pergunta obrigatória. ── -->
     <sc-if value="{{ v.hoje }}" hint-placeholder-val="{{ true }}">
       <button type="button" class="aa-crise"><span class="ic">{{ ic.heart }}</span><span>Hoje é dia de crise<span class="t">Um toque grava só isso. Mais nada é preciso.</span></span></button>
-      <div class="aa-card" style="gap:16px">
+      <div class="aa-card" style="gap:12px">
         <h2>Quanta dor você sente agora?</h2>
         <div class="aa-escala" role="group" aria-label="Dor de 0 a 10">
           <sc-for list="{{ escala }}" as="n" hint-placeholder-count="11"><button type="button" aria-pressed="{{ n.sel }}" aria-label="{{ n.aria }}">{{ n.r }}</button></sc-for>
@@ -234,8 +238,8 @@ body{margin:0}
             <div class="aa-evento"><span class="d">{{ e.data }}</span><div><strong>{{ e.titulo }}</strong><div class="aa-dim">{{ e.det }}</div></div></div>
           </div>
         </sc-for>
+        <span class="aa-dim" style="border-top:1px solid var(--border-2);padding-top:12px">Aqui aparece só o que você registrou ou enviou. Consultas das clínicas entram depois, se você autorizar.</span>
       </div>
-      <p class="aa-nota-rod">Aqui aparece só o que você registrou ou enviou. Consultas das clínicas entram depois, se você autorizar.</p>
     </sc-if>
 
     <!-- ── DOCUMENTOS: enviar foto ou PDF; tirar da lista pede motivo, nada se apaga ── -->
@@ -264,7 +268,7 @@ body{margin:0}
           <div class="aa-lin"><span class="aa-row"><span class="aa-ico">{{ d.ic }}</span><span><span style="display:block;font-weight:600">{{ d.titulo }}</span><span class="aa-dim">{{ d.det }}</span></span></span><span class="aa-chev" aria-hidden="true"></span></div>
         </sc-for>
       </div>
-      <a class="aa-link" href="#"><span class="aa-row"><span class="aa-ico" style="background:var(--warn-soft);color:var(--warn)">{{ ic.file }}</span><span><strong style="display:block">A associação pediu</strong><span class="aa-dim" style="font-weight:400">Comprovante de residência</span></span></span><span class="aa-tag neg">Enviar</span></a>
+      <a class="aa-link" href="#"><span class="aa-row"><span class="aa-ico" style="background:var(--warn-soft);color:var(--warn)">{{ ic.file }}</span><span><strong style="display:block">Falta enviar 1 documento</strong><span class="aa-dim" style="font-weight:400">Comprovante de residência</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
       <p class="aa-nota-rod">Só você vê os seus documentos. Para tirar um da lista, o app pede o motivo; nada é apagado.</p>
     </sc-if>
 
@@ -279,7 +283,7 @@ body{margin:0}
           </tbody>
         </table>
         <a class="aa-bt p w" href="#">{{ ic.download }}Gerar o PDF</a>
-        <span class="aa-dim">O PDF traz a tabela dia a dia, os remédios, as consultas e os documentos do período. Ele não tira conclusão: quem interpreta é o profissional.</span>
+        <span class="aa-dim">Traz dia a dia, remédios, consultas e documentos. Quem interpreta é o profissional.</span>
       </div>
       <div class="aa-card">
         <h2>Meu histórico completo</h2>
@@ -315,7 +319,7 @@ body{margin:0}
         <span class="aa-dim">Já está incluída na sua mensalidade da associação. Câmera ligada só se você quiser.</span>
         <a class="aa-link plano" href="#grupos">Ver todas as aulas e grupos<span class="aa-chev" aria-hidden="true"></span></a>
       </div>
-      <p class="aa-nota-rod">Programa montado por [FISIOTERAPEUTA] · CREFITO [Nº]. Sentiu dor forte, tontura ou falta de ar? Pare e <a href="#">avise o fisioterapeuta</a>.</p>
+      <div class="aa-intro">{{ ic.info }}<span>Sentiu dor forte, tontura ou falta de ar? Pare e <a href="#">avise o fisioterapeuta</a>. Programa de [FISIOTERAPEUTA] · CREFITO [Nº].</span></div>
     </sc-if>
 
     <!-- ── AULAS E GRUPOS (plano Associação Premium): só aparece se a associação tem o Premium; no plano base
@@ -407,7 +411,7 @@ body{margin:0}
       <p class="aa-sec">Minhas autorizações</p>
       <div class="aa-card" style="padding:8px 20px">
         <sc-for list="{{ autorizacoes }}" as="a" hint-placeholder-count="4">
-          <a class="aa-lin aa-aut" href="#"><span>{{ a.titulo }}</span><span class="aa-tag {{ a.tom }}">{{ a.rot }}</span><span class="aa-chev" aria-hidden="true"></span></a>
+          <a class="aa-lin aa-aut" href="#"><span>{{ a.titulo }}</span><span class="aa-st {{ a.tom }}">{{ a.rot }}</span><span class="aa-chev" aria-hidden="true"></span></a>
         </sc-for>
       </div>
       <p class="aa-nota-rod">Toque numa autorização para ver o que ela permite e para retirar. Retirar vale na hora.</p>
