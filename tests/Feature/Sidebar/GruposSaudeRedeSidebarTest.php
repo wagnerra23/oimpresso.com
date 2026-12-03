@@ -25,7 +25,8 @@ use Modules\Captacao\Http\Controllers\DataController as CaptacaoData;
 use Modules\Fisio\Http\Controllers\DataController as FisioData;
 
 dataset('modulos_saude_rede', [
-    'Fisio → SAÚDE'        => [FisioData::class, 'fisio_module', 'fisio.access', 'Fisio', 'saude'],
+    // [W] 2026-12-02: o item da clínica se chama "Fisioterapia" (a recepção-só segue "Fisio").
+    'Fisioterapia → SAÚDE' => [FisioData::class, 'fisio_module', 'fisio.access', 'Fisioterapia', 'saude'],
     // ADR 0470 D6: o item passou a se chamar "Associação" (link + abas).
     'Associação → REDE'    => [AssociacoesData::class, 'associacoes_module', 'associacoes.access', 'Associação', 'rede'],
     'Captação → REDE'      => [CaptacaoData::class, 'captacao_module', 'captacao.access', 'Captação', 'rede'],
