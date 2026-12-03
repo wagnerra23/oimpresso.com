@@ -43,7 +43,7 @@ export function CarteirinhaNoCelular({ c }: { c: CarteirinhaDigital }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="assoc-carteirinha-digital" data-contract="assoc-membro-carteirinha-digital">
       <h2 id="assoc-carteirinha-digital" className="flex items-center gap-2 text-lg font-semibold"><IdCard className="size-5" aria-hidden="true" />Carteirinha digital</h2>
-      <div className="flex flex-col gap-4 rounded-lg border bg-card p-4">
+      <div className="flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-md shadow-primary/5">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-base">
           <dt className="text-muted-foreground">Nome</dt><dd className="font-semibold">{c.nome || '—'}</dd>
           <dt className="text-muted-foreground">Associação</dt><dd className="font-medium">{c.associacao || '—'}</dd>
@@ -68,7 +68,7 @@ export function LaudoEquipe({ l }: { l: LaudoDaEquipe }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="assoc-laudo-equipe" data-contract="assoc-membro-laudo-equipe">
       <h2 id="assoc-laudo-equipe" className="flex items-center gap-2 text-lg font-semibold"><ClipboardList className="size-5" aria-hidden="true" />Laudo da equipe</h2>
-      <div className="rounded-lg border bg-card p-4">
+      <div className="rounded-2xl bg-card p-5 shadow-md shadow-primary/5">
         <p className={cn('text-base font-semibold', l.situacao === 'concluido' && 'text-success-fg')}>{l.rotulo}</p>
         {l.concluido_em && <p className="mt-1 text-base text-muted-foreground">Concluído em {dataBr(l.concluido_em)}</p>}
         {l.profissoes.length > 0 && (
@@ -96,7 +96,7 @@ export function GuiaDeDireitos({ d }: { d: AreaDoAssociadoProps['direitos'] }) {
       <h2 id="assoc-direitos" className="flex items-center gap-2 text-lg font-semibold"><BookOpen className="size-5" aria-hidden="true" />Meus direitos</h2>
       <div className="flex flex-col gap-2">
         {d.guia.map((s) => (
-          <details key={s.chave} className="rounded-lg border bg-card p-4">
+          <details key={s.chave} className="rounded-2xl bg-card p-5 shadow-md shadow-primary/5">
             <summary className="min-h-11 cursor-pointer py-2 font-medium">{s.titulo}</summary>
             <p className="mt-2 text-base">{s.resumo}</p>
             {s.pontos.length > 0 && (
@@ -109,7 +109,7 @@ export function GuiaDeDireitos({ d }: { d: AreaDoAssociadoProps['direitos'] }) {
         ))}
       </div>
       {d.leis.length > 0 && (
-        <ul className="flex flex-col gap-1.5 rounded-lg border bg-card p-4 text-base">
+        <ul className="flex flex-col gap-1.5 rounded-2xl bg-card p-5 shadow-md shadow-primary/5 text-base">
           {d.leis.map((l) => (
             <li key={`${l.nivel}-${l.numero}`}><span className="text-muted-foreground">{NIVEL[l.nivel] ?? l.nivel} · </span>{l.numero} — {l.titulo}</li>
           ))}
@@ -124,7 +124,7 @@ export function MeusDocumentos({ docs }: { docs: AreaDoAssociadoProps['documento
   return (
     <section className="flex flex-col gap-3" aria-labelledby="assoc-documentos" data-contract="assoc-membro-documentos">
       <h2 id="assoc-documentos" className="flex items-center gap-2 text-lg font-semibold"><FileText className="size-5" aria-hidden="true" />Meus documentos</h2>
-      <ul className="flex flex-col gap-1.5 rounded-lg border bg-card p-4 text-base">
+      <ul className="flex flex-col gap-1.5 rounded-2xl bg-card p-5 shadow-md shadow-primary/5 text-base">
         {docs.map((d) => (
           <li key={d.chave} className="flex items-center justify-between gap-3">
             <span>{d.titulo}</span>
