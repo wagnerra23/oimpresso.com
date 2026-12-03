@@ -16,9 +16,9 @@ import { Input } from '@/Components/ui/input';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Head, router } from '@inertiajs/react';
 import {
-  Archive, FileText, Plus, Receipt, RefreshCw, Scale,
+  Archive, RefreshCw, Scale,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import AlertasFiscais, { type AlertaFiscal } from './_components/AlertasFiscais';
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -346,17 +346,8 @@ export default function Cockpit({
     else setSelected(new Set(rows.map((r) => r.id)));
   };
 
-  // Popmenu "+ Emitir" (preservado do visual anterior — Wagner 2026-05-25).
-  const [emitirOpen, setEmitirOpen] = useState(false);
-  const emitirRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!emitirOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (emitirRef.current && !emitirRef.current.contains(e.target as Node)) setEmitirOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [emitirOpen]);
+  // O popmenu "+ Emitir" saiu em 2026-12-03: a emissão de NF-e, NFC-e e NFS-e é feita só pelas
+  // vendas (decisão do dono). Os três itens levavam às listas, não a uma emissão.
 
   const totalRej = kpis.rejeitadas + (alerts.filter((a) => a.level === 'crit').length);
   // O período ainda é literal (vem assim desde a Onda 1). Uma constante só, para o crumb e o
@@ -401,7 +392,6 @@ export default function Cockpit({
         }}
         cheats={[
           { keys: ['⌘', 'K'], label: 'buscar' },
-          { keys: ['N'], label: 'emitir' },
           { keys: ['J', 'K'], label: 'navegar' },
           { keys: ['?'], label: 'mais atalhos' },
         ]}
@@ -434,30 +424,6 @@ export default function Cockpit({
               <Archive size={12} /> Enviar p/ contabilidade
               <SeloProcedencia mapa={procedencia} chave="contabil" />
             </Button>
-            <div ref={emitirRef} className="fx-popmenu-wrap">
-              <Button
-                type="button"
-                variant="cowork-primary"
-                onClick={() => setEmitirOpen((v) => !v)}
-                aria-haspopup="menu"
-                aria-expanded={emitirOpen}
-              >
-                <Plus size={12} /> Emitir
-              </Button>
-              {emitirOpen && (
-                <div role="menu" className="fx-popmenu">
-                  <button role="menuitem" className="fx-popmenu-item" onClick={() => { setEmitirOpen(false); goto('/fiscal/nfe'); }}>
-                    <Receipt size={13} /> NF-e
-                  </button>
-                  <button role="menuitem" className="fx-popmenu-item" onClick={() => { setEmitirOpen(false); goto('/fiscal/nfe?modelo=65'); }}>
-                    <Receipt size={13} /> NFC-e
-                  </button>
-                  <button role="menuitem" className="fx-popmenu-item" onClick={() => { setEmitirOpen(false); goto('/nfse'); }}>
-                    <FileText size={13} /> NFS-e
-                  </button>
-                </div>
-              )}
-            </div>
           </>
         }
       >

@@ -5,8 +5,12 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 ---
+
+> **Revalidação `last_run` 2026-12-03 — saiu o botão "Emitir" do topo:** NF-e e NFC-e são emitidas só
+> pelas vendas (decisão do dono, a mesma da NFS-e). O botão estava desabilitado e nenhum UC o cita;
+> "Inutilizar faixa" e os demais UC seguem os mesmos.
 
 > **Revalidação `last_run` 2026-12-02 — caixa "Todos os tipos" com a largura do conteúdo (#11768):** só
 > a classe `fx-select` entrou no `SelectTrigger`; nenhum UC cita largura ou classe da caixa de tipo, e o
