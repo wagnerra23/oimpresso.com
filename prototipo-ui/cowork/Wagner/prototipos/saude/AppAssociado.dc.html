@@ -31,7 +31,7 @@ body{margin:0}
 .aa-corpo{flex:1 1 auto;overflow:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px}
 .aa-corpo>*{flex-shrink:0}
 .aa-card{padding:20px;background:var(--surface);border-radius:16px;box-shadow:var(--aa-sombra);display:flex;flex-direction:column;gap:12px}
-.aa-card h2,.aa-feito h2{text-wrap:balance}
+.aa-card h2,.aa-feito h2{text-wrap:pretty}
 .aa-card h2{margin:0;font-size:18px;line-height:1.3;font-weight:600;color:var(--text)}
 .aa-sec{font-size:14px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-dim);margin:8px 4px -4px}
 .aa-dim{color:var(--text-dim)}
@@ -44,7 +44,7 @@ body{margin:0}
 .aa-bt.p{background:var(--aa-acc);color:var(--accent-fg);box-shadow:0 4px 14px color-mix(in oklch,var(--aa-acc) 30%,transparent)}
 .aa-bt.t{text-align:center;background:none;color:var(--aa-ink);box-shadow:none}
 .aa-bt.w{width:100%}
-.aa-bt[disabled],.aa-bt[aria-disabled="true"]{background:transparent;color:var(--text-mute);box-shadow:inset 0 0 0 1.5px var(--border);cursor:not-allowed}
+.aa-bt[disabled],.aa-bt[aria-disabled="true"]{background:var(--surface);color:var(--text-mute);box-shadow:inset 0 0 0 1.5px var(--border);cursor:not-allowed;font-weight:500}
 .aa-chip{min-height:44px;padding:0 16px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--text)}
 .aa-crise{min-height:64px;border-radius:16px;border:0;background:var(--neg-soft);color:var(--text);font:inherit;font-weight:600;font-size:17px;display:flex;align-items:center;gap:14px;padding:12px 18px;text-align:left;cursor:pointer;box-shadow:var(--aa-sombra)}
 .aa-crise .ic{width:44px;height:44px;border-radius:50%;background:var(--surface);color:var(--neg);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
@@ -67,9 +67,8 @@ body{margin:0}
 .aa-barra a[aria-current]{color:var(--aa-ink);font-weight:600}
 .aa-barra a[aria-current] svg{background:var(--aa-soft);color:var(--aa-acc)}
 /* Escala de dor: 0–5 e 6–10 em duas linhas centradas, alvo 48. */
-.aa-escala{display:grid;grid-template-columns:repeat(12,22px);column-gap:4px;row-gap:8px;justify-content:center}
-.aa-escala button{grid-column:span 2}
-.aa-escala button:nth-child(7){grid-column:2 / span 2}
+.aa-escala{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:312px;margin:0 auto}
+.aa-escala button{flex:0 0 46px}
 .aa-escala button{width:100%;height:52px;border-radius:12px;border:0;background:var(--bg-2);color:var(--text);font:inherit;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;transition:transform .12s,background .12s}
 .aa-escala button[aria-pressed="true"]{background:var(--aa-acc);color:var(--accent-fg);box-shadow:0 4px 12px color-mix(in oklch,var(--aa-acc) 35%,transparent)}
 .aa-pontas{display:flex;justify-content:space-between;color:var(--text-dim);font-size:15px}
@@ -80,7 +79,7 @@ body{margin:0}
 .aa-passo{display:flex;gap:6px}
 .aa-passo i{flex:1;height:6px;border-radius:99px;background:var(--aa-soft)}
 .aa-passo i.f{background:var(--aa-acc)}
-.aa-nota{min-height:96px;border-radius:12px;padding:14px 16px;color:var(--text-dim);background:var(--bg-2);display:flex;gap:10px;align-items:flex-start;cursor:text}
+.aa-nota{min-height:96px;border-radius:12px;padding:14px 16px;color:var(--text-dim);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--border);display:flex;gap:10px;align-items:flex-start;cursor:text}
 .aa-nota svg{color:var(--text-mute);margin-top:1px}
 .aa-semana{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .aa-semana div{border-radius:12px;background:var(--aa-soft);color:var(--aa-ink);padding:12px 6px;font-size:15px;line-height:1.25}
@@ -107,24 +106,25 @@ body{margin:0}
 .aa-dl dd{margin:0;font-weight:500}
 /* Carteirinha: cartão de verdade (proporção ID-1), não formulário. */
 .aa-cartao{position:relative;overflow:hidden;border-radius:20px;padding:20px;color:var(--accent-fg);background:linear-gradient(135deg,var(--aa-acc),var(--aa-deep));box-shadow:0 12px 32px color-mix(in oklch,var(--aa-deep) 35%,transparent);display:flex;flex-direction:column;gap:14px}
-.aa-cartao::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:color-mix(in oklch,var(--accent-fg) 10%,transparent)}
+.aa-cartao::after{content:"";position:absolute;right:-90px;bottom:-110px;width:200px;height:200px;border-radius:50%;background:color-mix(in oklch,var(--accent-fg) 10%,transparent)}
 .aa-cartao .topo{display:flex;justify-content:space-between;align-items:center;font-size:15px;opacity:.9;position:relative}
 .aa-cartao .nome{font-size:22px;font-weight:600;line-height:1.2;position:relative}
 .aa-cartao .meio{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;position:relative}
 .aa-cartao .dados{display:flex;flex-direction:column;gap:2px;font-size:15px}
-.aa-cartao .dados b{font-size:17px;font-family:var(--font-mono);letter-spacing:.04em}
+.aa-cartao .dados b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
 .aa-cartao .situ{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:color-mix(in oklch,var(--accent-fg) 18%,transparent);font-weight:600;font-size:14px;align-self:flex-start}
 .aa-cartao .situ::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pos-soft)}
 .aa-qr{width:120px;height:120px;background:#fff;border-radius:16px;padding:10px;flex:0 0 auto}
 .aa-cod{font-family:var(--font-mono);font-size:14px;opacity:.85;letter-spacing:.06em;position:relative}
-.aa-pin-bolas{display:flex;justify-content:center;gap:20px;padding:8px 0}
+.aa-pin-bolas{display:flex;justify-content:center;gap:20px;padding:0}
 .aa-pin-bolas span{width:20px;height:20px;border-radius:50%;background:var(--bg-2);box-shadow:inset 0 0 0 2px var(--aa-acc)}
 .aa-pin-bolas span.c{background:var(--aa-acc)}
 .aa-teclas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .aa-teclas button{height:60px;border-radius:14px;border:0;background:var(--bg-2);color:var(--text);font:inherit;font-size:24px;font-weight:500;cursor:pointer}
 .aa-check{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:500}
 .aa-check span.cx{width:26px;height:26px;border-radius:8px;background:var(--aa-acc);color:var(--accent-fg);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.aa-feito{align-items:center;text-align:center;gap:14px;padding:32px 22px}
+.aa-feito{align-items:center;text-align:center;gap:16px;padding:32px 22px}
+.aa-feito .aa-bt.t{margin-top:4px}
 .aa-feito .sel{width:88px;height:88px;border-radius:50%;background:var(--neg-soft);color:var(--neg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px color-mix(in oklch,var(--neg-soft) 50%,transparent)}
 .aa-thumb{width:56px;height:56px;border-radius:12px;flex:0 0 auto;position:relative;background:linear-gradient(140deg,var(--aa-soft),color-mix(in oklch,var(--aa-acc) 30%,var(--aa-soft)));display:flex;align-items:center;justify-content:center;color:var(--aa-ink)}
 .aa-thumb .play{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:var(--aa-acc);color:var(--accent-fg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--surface)}
@@ -139,9 +139,9 @@ body{margin:0}
 .aa-acoes{display:flex;gap:8px}
 .aa-acoes>*{flex:1;white-space:nowrap}
 .aa-duo>*{white-space:nowrap}
-.aa-row strong{text-wrap:balance}
+.aa-row strong{text-wrap:pretty}
 .aa-corpo>.aa-seg{background:color-mix(in oklch,var(--text) 7%,var(--bg-2))}
-.aa-fixa{position:sticky;bottom:-24px;margin:0 -16px -24px;padding:20px 16px 24px;background:linear-gradient(transparent,var(--bg-2) 35%);z-index:1}
+.aa-fixa{position:sticky;bottom:-24px;margin:8px -16px -24px;padding:14px 16px 18px;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:0 -8px 24px color-mix(in oklch,var(--text) 8%,transparent);z-index:1}
 .aa-pedido{box-shadow:var(--aa-sombra),inset 4px 0 0 var(--warn)}
 .aa-sep{border-top:1px solid var(--border-2);padding-top:12px;margin-top:4px}
 </style>
@@ -225,14 +225,13 @@ body{margin:0}
         </div>
       </div>
       <div class="aa-card">
-        <h2>Novembro</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Novembro</h2><a class="aa-bt" href="#" style="min-height:44px;padding:0 14px">{{ ic.plus }}Consulta</a></div>
         <sc-for list="{{ eventos }}" as="e" hint-placeholder-count="4">
           <div class="aa-lin" style="align-items:flex-start;padding:10px 0">
             <div class="aa-evento"><span class="d">{{ e.data }}</span><div><strong>{{ e.titulo }}</strong><div class="aa-dim">{{ e.det }}</div></div></div>
           </div>
         </sc-for>
       </div>
-      <a class="aa-bt w" href="#">{{ ic.plus }}Lançar uma consulta</a>
       <p class="aa-nota-rod">Aqui aparece só o que você registrou ou enviou. Consultas das clínicas entram depois, se você autorizar.</p>
     </sc-if>
 
@@ -262,7 +261,7 @@ body{margin:0}
           <div class="aa-lin"><span class="aa-row"><span class="aa-ico">{{ d.ic }}</span><span><span style="display:block;font-weight:600">{{ d.titulo }}</span><span class="aa-dim">{{ d.det }}</span></span></span><span class="aa-chev" aria-hidden="true"></span></div>
         </sc-for>
       </div>
-      <div class="aa-card aa-pedido">
+      <div class="aa-card">
         <strong>A associação pediu</strong>
         <div class="aa-lin"><span>Comprovante de residência</span><span class="aa-tag neg">Falta</span></div>
       </div>
@@ -302,7 +301,7 @@ body{margin:0}
         </sc-for>
         <a class="aa-bt p w" href="#">{{ ic.playL }}Começar</a>
         <a class="aa-bt w" href="#">Hoje prefiro a versão leve · 8 min</a>
-        <a class="aa-link plano" href="#">Contar as repetições com a câmera (opcional)<span class="aa-chev" aria-hidden="true"></span></a>
+        <a class="aa-link plano" href="#"><span class="aa-row" style="gap:8px">{{ ic.camera }}Contar com a câmera<span class="aa-tag acc" style="font-weight:500">opcional</span></span><span class="aa-chev" aria-hidden="true"></span></a>
       </div>
       <div class="aa-card">
         <h2>Esta semana</h2>
@@ -345,7 +344,7 @@ body{margin:0}
         <a class="aa-bt p w" href="#">Quero participar</a>
         <span class="aa-dim">Não substitui o seu tratamento.</span>
       </div>
-      <a class="aa-link" href="#descontos"><span class="aa-row"><span class="aa-ico">{{ ic.flask }}</span><span><strong style="display:block">Coleta em grupo · sábado, 13/12</strong><span class="aa-dim" style="font-weight:400">Você está inscrita · 7h às 9h na sede</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
+      <a class="aa-link" href="#descontos"><span class="aa-row"><span class="aa-ico">{{ ic.flask }}</span><span><strong style="display:block">Coleta em grupo</strong><span class="aa-dim" style="font-weight:400">Sábado, 13/12 · 7h–9h · você está inscrita</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
     </sc-if>
 
     <!-- ── EXAMES COM DESCONTO (pela Carteirinha): parceiros que a associação negociou, coleta em grupo, caminho pelo SUS.
@@ -355,7 +354,7 @@ body{margin:0}
       <div class="aa-seg" role="group" aria-label="Tipo"><button type="button" aria-pressed="true">Exames de sangue</button><button type="button" aria-pressed="false">Imagem</button></div>
       <sc-for list="{{ parceiros }}" as="p" hint-placeholder-count="2">
         <div class="aa-card">
-          <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><span class="aa-row"><span class="aa-ico">{{ ic.flask }}</span><strong>{{ p.n }}</strong></span><span class="aa-tag acc" style="font-size:16px;min-height:32px">{{ p.desc }}</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><span class="aa-row"><span class="aa-ico">{{ ic.flask }}</span><strong>{{ p.n }}</strong></span><span class="aa-tag acc" style="font-size:16px;min-height:32px;align-self:flex-start">{{ p.desc }}</span></div>
           <span class="aa-dim">{{ p.d }}</span>
           <div class="aa-acoes"><a class="aa-bt" href="#">{{ ic.pin }}Mapa</a><a class="aa-bt" href="#">{{ ic.msg }}WhatsApp</a></div>
         </div>
@@ -406,15 +405,12 @@ body{margin:0}
         <span class="aa-dim">Se você já registrou o dia, o lembrete não vem. Responda PARAR para não receber mais.</span>
       </div>
       <p class="aa-sec">Minhas autorizações</p>
-      <sc-for list="{{ autorizacoes }}" as="a" hint-placeholder-count="4">
-        <div class="aa-card">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><strong>{{ a.titulo }}</strong><span class="aa-tag {{ a.tom }}" style="flex:0 0 auto">{{ a.rot }}</span></div>
-          <span class="aa-dim">{{ a.texto }}</span>
-          <span class="aa-dim" style="font-size:15px">{{ a.sit }}</span>
-          <sc-if value="{{ a.retirar }}" hint-placeholder-val="{{ false }}"><button type="button" class="aa-bt t" style="align-self:flex-start;padding:0 4px">Retirar autorização</button></sc-if>
-          <sc-if value="{{ a.autorizar }}" hint-placeholder-val="{{ false }}"><button type="button" class="aa-bt p" style="align-self:flex-start">Autorizar</button></sc-if>
-        </div>
-      </sc-for>
+      <div class="aa-card" style="padding:8px 20px">
+        <sc-for list="{{ autorizacoes }}" as="a" hint-placeholder-count="4">
+          <a class="aa-lin" href="#" style="color:inherit;text-decoration:none;min-height:60px"><span>{{ a.titulo }}</span><span class="aa-row" style="gap:6px"><span class="aa-tag {{ a.tom }}">{{ a.rot }}</span><span class="aa-chev" aria-hidden="true"></span></span></a>
+        </sc-for>
+      </div>
+      <p class="aa-nota-rod">Toque numa autorização para ver o que ela permite e para retirar. Retirar vale na hora.</p>
       <p class="aa-sec">Meus dados</p>
       <div class="aa-card">
         <dl class="aa-dl"><dt>Nome</dt><dd>Maria Aparecida Souza</dd><dt>Associada desde</dt><dd>14/03/2025</dd></dl>
@@ -442,7 +438,7 @@ body{margin:0}
         <h2>Trazer mais alguém</h2>
         <a class="aa-bt p w" href="#">{{ ic.userPlus }}Convidar profissional</a>
         <span class="aa-dim">Vai um link pelo WhatsApp ou e-mail. Ele vale por 7 dias e só uma vez.</span>
-        <a class="aa-bt w" href="#">{{ ic.send }}Enviar meu histórico para uma clínica</a>
+        <a class="aa-bt w" href="#">{{ ic.send }}Enviar meu histórico</a>
         <a class="aa-link plano" href="#">Quem recebeu meus dados<span class="aa-chev" aria-hidden="true"></span></a>
       </div>
     </sc-if>
@@ -480,8 +476,7 @@ body{margin:0}
         <div class="aa-opc" role="group" aria-label="Resposta">
           <sc-for list="{{ respostas }}" as="o" hint-placeholder-count="4"><button type="button" aria-pressed="{{ o.sel }}">{{ o.r }}</button></sc-for>
         </div>
-        <div class="aa-acoes"><a class="aa-bt t" href="#">Agora não</a><a class="aa-bt p" aria-disabled="true" style="flex:2">Próxima</a></div>
-        <span class="aa-dim" style="text-align:center;font-size:15px">Escolha uma resposta para seguir.</span>
+        <div class="aa-acoes"><a class="aa-bt t" href="#">Agora não</a><a class="aa-bt p" aria-disabled="true" style="flex:2">Escolha acima</a></div>
       </div>
       <p class="aa-nota-rod">A associação vê só o total das respostas, nunca a sua com o seu nome.</p>
     </sc-if>
@@ -581,15 +576,15 @@ class Component extends DCLogic {
       ].map((e) => ({ data: e[0], titulo: e[1], det: e[2] })),
       docs: [
         ['Receita', 'Foto · 28/11/2026'], ['Hemograma', 'PDF · 19/11/2026'], ['Laudo da equipe (Fisio)', 'PDF · 02/10/2026'],
-        ['Laudo médico com o CID M79.7', 'PDF · 15/08/2026'], ['Documento com foto', 'Foto · 15/08/2026'],
+        ['Laudo médico (CID M79.7)', 'PDF · 15/08/2026'], ['Documento com foto', 'Foto · 15/08/2026'],
       ].map((d) => ({ titulo: d[0], det: d[1], ic: /Foto/.test(d[1]) ? IC.camera : /Laudo/.test(d[0]) ? IC.steth : IC.file })),
       tipos: ['Exame', 'Receita', 'Laudo', 'Atestado', 'Outro'],
       // As 4 permissões da ADR 0474 D3 + "diário e remédios" (nova: o diário e a lista de remédios são do app do associado).
       permissoes: [['Ver meus documentos', true], ['Ver as etapas do laudo', true], ['Ver a evolução da equipe', true], ['Escrever no meu plano de cuidado', true], ['Ver meu diário e meus remédios', false]].map((p) => ({ r: p[0], on: p[1] ? 'true' : 'false' })),
-      equipe: [['[FISIOTERAPEUTA] · Fisioterapia', 'Clínica Movimento · vê documentos e diário'], ['[PSICÓLOGA] · Psicologia', 'Consultório próprio · vê só as etapas do laudo']].map((e, i) => ({ n: e[0], d: e[1], ic: [IC.act, IC.brain][i] })),
+      equipe: [['[FISIOTERAPEUTA]', 'Fisioterapia · vê documentos e diário'], ['[PSICÓLOGA]', 'Psicologia · vê as etapas do laudo']].map((e, i) => ({ n: e[0], d: e[1], ic: [IC.act, IC.brain][i] })),
       exercicios: [['Respiração com os braços', '2 min · sentada'], ['Ponte no solo', '2 séries de 8 · devagar'], ['Alongamento do pescoço', '30 segundos de cada lado'], ['Caminhada leve', '8 min · no seu ritmo']].map((x, i) => ({ n: x[0], d: x[1], ic: [IC.windL, IC.act, IC.user, IC.foot][i] })),
       aulas: [['Pilates adaptado', 'Terça, 19h · online', 'Inscrita'], ['Alongamento e respiração', 'Quinta, 10h · online', '4 vagas'], ['Caminhada em grupo', 'Sábado, 8h · praça central', '9 vagas']].map((a) => ({ n: a[0], d: a[1], s: a[2], tom: a[2] === 'Inscrita' ? 'pos' : 'acc' })),
-      parceiros: [['[LABORATÓRIO PARCEIRO 1]', 'até 30%', 'Hemograma, vitamina D, tireoide e outros · Centro · seg a sáb'], ['[LABORATÓRIO PARCEIRO 2]', '20%', 'Todos os exames de sangue · Bairro [X] · coleta em casa por taxa']].map((p) => ({ n: p[0], desc: p[1], d: p[2] })),
+      parceiros: [['[Laboratório parceiro 1]', 'até 30%', 'Hemograma, vitamina D, tireoide e outros · Centro · seg a sáb'], ['[Laboratório parceiro 2]', '20%', 'Todos os exames de sangue · Bairro [X] · coleta em casa por taxa']].map((p) => ({ n: p[0], desc: p[1], d: p[2] })),
       itensExame:[['Hemoglobina', '13,2 g/dL'], ['Ferritina', '45 ng/mL']].map((i) => ({ n: i[0], v: i[1] })),
       remedios: [['[REMÉDIO 1]', 'Desde 28/11 · da receita enviada'], ['[REMÉDIO 2]', 'Desde 10/08 · digitado por você']].map((r) => ({ n: r[0], d: r[1] })),
       resumo: [['Dias registrados', '22 de 30'], ['Dias com dor 7 ou mais', '9'], ['Dias de crise', '3'], ['Consultas lançadas', '2'], ['Documentos enviados', '3']].map((r) => ({ l: r[0], v: r[1] })),
@@ -597,8 +592,8 @@ class Component extends DCLogic {
       qr: h('svg', { viewBox: '0 0 21 21', width: '100%', height: '100%', shapeRendering: 'crispEdges', 'aria-hidden': 'true' }, cel),
       autorizacoes: [
         { titulo: 'Guardar meu diário', texto: 'O app guarda a dor e o que você anotar. Só você vê. A associação vê apenas quantas pessoas usam.', sit: 'Autorizado em 03/12/2026', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
-        { titulo: 'Guardar meus documentos de saúde', texto: 'Exames, receitas e laudos que você enviar. Só você vê.', sit: 'Autorizado em 03/12/2026', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
-        { titulo: 'Receber avisos e o lembrete pelo WhatsApp', texto: 'A associação manda avisos, e o app lembra do diário no horário que você escolher.', sit: 'Autorizado em 14/03/2025', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
+        { titulo: 'Guardar meus documentos', texto: 'Exames, receitas e laudos que você enviar. Só você vê.', sit: 'Autorizado em 03/12/2026', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
+        { titulo: 'Avisos e lembrete no WhatsApp', texto: 'A associação manda avisos, e o app lembra do diário no horário que você escolher.', sit: 'Autorizado em 14/03/2025', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
         { titulo: 'Mostrar minha saúde à associação', texto: 'A associação veria o seu CID, a dor de 0 a 10 e o laudo, para ajudar com a carteirinha e os direitos.', sit: 'Você decide se quer.', tom: 'acc', rot: 'Não autorizado', classe: 'aa-dim', retirar: false, autorizar: true },
       ],
       respostas: marcada(['Sim', 'Não', 'Estou esperando na fila', 'Prefiro não responder'], ''),
