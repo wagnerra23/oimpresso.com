@@ -58,7 +58,7 @@
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
-| [`Relatorios`](#relatorios) | 6 | 1 | 0 | 0 | 5 |
+| [`Relatorios`](#relatorios) | 6 | 2 | 0 | 0 | 4 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
@@ -1615,11 +1615,11 @@
 
 ### doing
 
+- **US-REL-003** — Lucro por OS no grupo Gráfica _(`p1` · @wagner)_
 - **US-REL-002** — Os relatórios prontos do núcleo abrem em React pelo menu _(`p2` · @wagner)_
 
 ### todo
 
-- **US-REL-003** — Lucro por OS no grupo Gráfica _(`p1` · @wagner)_
 - **US-REL-004** — Retrabalho no grupo Gráfica _(`p1` · @wagner)_
 - **US-REL-001** — Relatório montável pelo usuário, salvo e enviado por agenda _(`p2`)_
 - **US-REL-005** — Sobra de bobina por lote no grupo Gráfica _(`p2` · @wagner)_

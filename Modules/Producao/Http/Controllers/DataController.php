@@ -81,15 +81,25 @@ class DataController extends Controller
         }
 
         $segmento_ativo = request()->segment(1) === 'producao';
+        $no_relatorio = $segmento_ativo && request()->segment(2) === 'relatorios';
+        $ve_custo = auth()->user()->can('superadmin') || auth()->user()->can('producao.desempenho.ver');
 
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo) {
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($segmento_ativo, $no_relatorio, $ve_custo) {
             $menu->url(url('/producao/painel'), 'Painel de produção', [
                 'icon' => 'fa fa-industry',
-                'active' => $segmento_ativo,
+                'active' => $segmento_ativo && ! $no_relatorio,
                 // [W] 2026-10-19: Produção fica no grupo PRODUÇÃO do sidebar. Sem `group`
                 // o label 'Produção' casava a whitelist de CADASTRO (Sidebar.tsx).
                 'group' => 'producao',
             ]);
+            // US-REL-003 — relatório de custo: só para quem vê custo na Produção (D6, [W] 2026-12-03).
+            if ($ve_custo) {
+                $menu->url(url('/producao/relatorios/lucro-por-os'), 'Lucro por OS', [
+                    'icon' => 'fa fa-chart-line',
+                    'active' => $no_relatorio,
+                    'group' => 'producao',
+                ]);
+            }
         });
     }
 }

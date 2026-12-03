@@ -1,0 +1,47 @@
+---
+id: resources-js-pages-relatorios-lucroporos-index-charter
+page: /producao/relatorios/lucro-por-os
+component: resources/js/Pages/Relatorios/LucroPorOs/Index.tsx
+related_prototype: prototipo-ui/cowork/Wagner/relatorios-page.jsx
+owner: wagner
+status: draft
+last_validated: "2026-12-03"
+parent_module: Relatorios
+related_adrs: [93, 104, 358, 436]
+related_us: [US-REL-003]
+tier: A
+charter_version: 1
+mwart_pattern_reuse:
+  blueprint_cowork: "prototipo-ui/cowork/Wagner/relatorios-page.jsx"
+  blueprint_screenshot_approval: "pendente [W]"
+  derived_screens: [Relatorios/LucroPorOs]
+  divergence_from_blueprint: "coluna Hora de pessoa a mais (D7); sem os KPIs do período e sem a coluna m² — ver RUNBOOK §4"
+related_runbook: memory/requisitos/Relatorios/RUNBOOK-lucro-por-os.md
+---
+
+# Page Charter — /producao/relatorios/lucro-por-os (DRAFT)
+
+> Grupo Gráfica dos relatórios · US-REL-003 · casos: [`Index.casos.md`](./Index.casos.md).
+
+## Mission
+
+Mostrar, OS por OS, quanto entrou e quanto custou (material, máquina, pessoa, instalação), para achar onde o
+orçamento errou o preço.
+
+## Goals
+
+- Uma linha por OS do Produção, 25 por página, venda mais recente primeiro.
+- Os números são os da Ficha da OS (`PrevistoRealizadoDaOrdem`) e do custo real (`CustoRealService`).
+- Rodapé "Total desta página" de cada coluna de valor.
+- Filtros: local, cliente, etapa e período da venda.
+
+## Non-Goals
+
+- ❌ Calcular, somar ou arredondar valor na tela: tudo chega pronto do servidor.
+- ❌ Mostrar a página para quem não vê custo na Produção (`producao.desempenho.ver`).
+- ❌ OS cancelada na lista.
+
+## Regras
+
+- Números, venda e código da OS em IBM Plex Mono (`font-mono`, tabular).
+- Linha cujas colunas não somam o custo congelado mostra o aviso "não confere".

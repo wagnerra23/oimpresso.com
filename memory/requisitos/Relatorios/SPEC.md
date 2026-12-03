@@ -46,10 +46,10 @@ Origem: migração Blade → React do núcleo (ADR 0104), regra de cutover D1 [W
 
 ### US-REL-003 · Lucro por OS no grupo Gráfica
 
-> owner: wagner · priority: p1 · estimate: 8h · status: todo · type: story
-> blocked_by: decisões D4, D6 e D7 do SDD-relatorios-grafica-v1.0
+> owner: wagner · priority: p1 · estimate: 8h · status: doing · type: story
+> blocked_by: —
 
-**Implementado em:** _pendente_ — levantamento em [SDD-relatorios-grafica-v1.0.md](SDD-relatorios-grafica-v1.0.md) §2.3
+**Implementado em:** `Modules/Producao/Services/LucroPorOs.php`, `Modules/Producao/Http/Controllers/RelatorioLucroPorOsController.php`, `resources/js/Pages/Relatorios/LucroPorOs/Index.tsx` — decisões D4, D6 e D7 aprovadas em 2026-12-03; falta o smoke em produção
 
 Origem: [W] 2026-12-03, grupo Gráfica entra (protótipo `cv_lucro_os`).
 - Uma linha por OS do Produção: receita, material, hora de máquina, hora de pessoa, instalação, lucro e margem.

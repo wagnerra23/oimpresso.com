@@ -1304,6 +1304,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoPrevistoRealizadoContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoQuadroContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoRefugoContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoRelatorioLucroPorOsContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoReservaInsumoContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoRoloRastreioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoRomaneioContratoTest.php \
