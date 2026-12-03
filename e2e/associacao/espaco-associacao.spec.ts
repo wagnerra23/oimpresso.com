@@ -27,6 +27,13 @@ test.describe.configure({ mode: 'serial' });
 async function entrar(page: Page, userId: number, destino: string): Promise<void> {
   await page.goto(`/_visreg-login/${userId}?to=${encodeURIComponent(destino)}`);
   await page.waitForLoadState('networkidle');
+  // O aviso de cookies fica fixo no rodapé e, no celular, cobre o botão do fim do formulário
+  // ("Conferir antes de importar"). Quem usa fecha o aviso primeiro; o teste faz o mesmo.
+  const aviso = page.getByRole('region', { name: 'Aviso de cookies' });
+  if (await aviso.isVisible()) {
+    await aviso.getByRole('button', { name: 'Só essenciais' }).click();
+    await expect(aviso).toBeHidden();
+  }
 }
 
 /** Sem rolagem lateral: a página não passa da largura da janela (U1-08). */
