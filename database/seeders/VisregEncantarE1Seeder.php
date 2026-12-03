@@ -52,7 +52,10 @@ class VisregEncantarE1Seeder extends Seeder
             $modelo = self::ASSOCIACAO;
             // SUPERADMIN: fixture do CI no biz=1 do VisregTenantSeeder, fora de request.
             $associacao = $modelo::withoutGlobalScopes()->create(['business_id' => 1, 'nome' => 'Associação E2E Encantar', 'cidade' => 'Cidade Fixture']);
-            // O cartaz com o QR (tela da equipe) entra na grade do E1-10.
+            // O cartaz com o QR (tela da equipe) entra na grade do E1-10. No biz=1 (empresa da plataforma)
+            // o admin só alcança a associação de que é representante (AssociacoesAcesso::associacoesVisiveis).
+            // SUPERADMIN: fixture do CI no biz=1.
+            \Modules\Associacoes\Entities\Representante::withoutGlobalScopes()->firstOrCreate(['business_id' => 1, 'associacao_id' => $associacao->id, 'user_id' => 1]);
             $saida['cadastro'] = ['codigo' => app(self::CADASTRO)->codigo($associacao), 'cartaz' => '/associacoes/'.$associacao->id.'/cadastro-pelo-link'];
         }
 

@@ -90,9 +90,15 @@ test('E1-06 · UC-FCF-07 · do lembrete, remarcar em 1 toque e sem digitar nada'
 /** Entra no app do paciente com o PIN do seeder (o PIN não conta como toque do agendar). */
 async function entrarNoApp(page: Page): Promise<void> {
   await page.goto(fixture.portal!.link);
-  for (const n of fixture.portal!.pin) await page.getByRole('button', { name: `Número ${n}` }).click();
-  await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page.getByRole('navigation', { name: 'Seções do app' })).toBeVisible();
+  const app = page.getByRole('navigation', { name: 'Seções do app' });
+  const teclado = page.getByRole('button', { name: 'Número 0' });
+  // O aparelho já lembrado (segunda volta da grade) entra direto, sem o PIN.
+  await expect(app.or(teclado).first()).toBeVisible();
+  if (await teclado.isVisible()) {
+    for (const n of fixture.portal!.pin) await page.getByRole('button', { name: `Número ${n}` }).click();
+    await page.getByRole('button', { name: 'Entrar' }).click();
+  }
+  await expect(app).toBeVisible();
 }
 
 test('E1-06 · UC-FPP-71 · no app, agendar em 3 toques: "Agendar nova", um horário de "Mais cedo" e "Agendar"', async ({ page }) => {
