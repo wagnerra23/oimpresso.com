@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1232 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1225 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -38,7 +38,6 @@
 | [`Essentials`](#essentials) | 16 | 0 | 0 | 0 | 16 |
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
-| [`Juridico`](#juridico) | 13 | 0 | 0 | 0 | 13 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
 | [`LinhaCuidado`](#linhacuidado) | 12 | 0 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
@@ -57,6 +56,7 @@
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
+| [`Juridico`](#juridico) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Relatorios`](#relatorios) | 6 | 1 | 0 | 0 | 5 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
@@ -1280,28 +1280,6 @@
 - **US-PG-012** — Extrato/saldo bancário unificado + conciliação contábil
 - **US-PG-013** — Split de pagamento (múltiplos recebedores) — feature-wish até sinal de cliente
 
-## Juridico
-
-
-### todo
-
-- **US-JURIDICO-015** — Receber o histórico do cliente pelo NucleoPaciente — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-016** — Provas do escritório: upload, leitura por OCR e linha do tempo — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-017** — Matriz prova × quesito da perícia — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-019** — Dossiê da perícia em PDF — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-021** — Isolamento, auditoria e encerramento do caso do escritório — **P0** _(`p0` · sprint J2)_
-- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
-- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
-- **US-JURIDICO-018** — Lacunas e próximas ações — **P1** _(`p1` · sprint J2)_
-- **US-JURIDICO-020** — Assinatura AdvPerícia: plano, 30 dias grátis e cobrança — **P1** _(`p1` · sprint J2)_
-- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
-
-### backlog
-
-- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
-- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
-- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
-
 ## NFSe
 
 
@@ -1597,6 +1575,21 @@
 - **US-TEAM-005** — Permission per tool/módulo (gates execução)
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
+
+## Juridico
+
+
+### todo
+
+- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
+- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
+- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
+
+### backlog
+
+- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
+- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
+- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
 
 ## NotificationTemplate
 

@@ -7,7 +7,7 @@ por_que: edital perdido por prazo, documento exigido esquecido e etapa sem dono 
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce junto com o backend da ADR 0470. O veredito entra quando a lane MySQL rodar CaptacaoGestaoProjetoContratoTest."
-related_us: [US-CAPT-009, US-CAPT-010]
+related_us: [US-CAPT-009, US-CAPT-010, US-CAPT-011]
 ---
 
 # Casos de Uso & Aceite — Captação · Projeto (`/captacao/projetos/{id}`)
@@ -34,6 +34,7 @@ related_us: [US-CAPT-009, US-CAPT-010]
 | UC-CAPTG-11 | rubrica de tecnologia com o valor da tabela aprovada × meses | must | `RubricaTecnologiaE1ContratoTest` |
 | UC-CAPTG-12 | nenhum valor fora da tabela; plano e duração só da lista; rubrica marcada por coluna (item comum com a descrição dela → 422); proposta recalcula | must | `RubricaTecnologiaE1ContratoTest` |
 | UC-CAPTG-13 | só quem edita inclui e vê a prévia (403); outra empresa → 404 | must | `RubricaTecnologiaE1ContratoTest` |
+| UC-CAPTG-14 | painel "Anexar documento à exigência": trocar de exigência, gerar pelo modelo ou enviar arquivo, marcar atendida; anexo só na escolhida `[T0]` | must | `CaptacaoGestaoProjetoContratoTest` |
 
 ---
 
@@ -124,3 +125,8 @@ related_us: [US-CAPT-009, US-CAPT-010]
 - **Quando** tenta incluir ou ver a prévia,
 - **Então** recebe 403 (sem permissão) ou 404 (outra empresa).
 - **Status:** 🧪
+
+## UC-CAPTG-14 · Anexar documento à exigência `[T0]` · `must`
+- **Aceite:** Dado um edital com várias exigências · Quando a equipe abre "Anexar" numa delas · Então o painel (canvas CaptAnexar) lista todas com a situação e troca de exigência sem fechar; na declaração do art. 39 escolhe "Gerar pelo modelo" ou "Enviar arquivo pronto"; nas demais envia o arquivo; "Marcar como atendida" atende sem arquivo. O anexo vai só para a exigência escolhida (as outras não mudam) e a 99 recebe 404 ao anexar na exigência da 98.
+- **Teste:** `Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php` — `UC-CAPTG-14`.
+- **Status: 🧪**
