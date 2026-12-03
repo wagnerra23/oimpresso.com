@@ -15,14 +15,18 @@ import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Switch } from '@/Components/ui/switch';
 import AssociacaoHeader from './AssociacaoHeader';
+import { AvisoSemContaBancaria, VazioPrimeiraVez } from './VaziosDaGestao';
 import { moedaBR } from './mensalidade-formato';
 import { TIPOS_DOCUMENTO, dataBR } from './tipos';
 
 export interface FichaPainel {
   id: number; nome: string; sigla: string | null; cnpj: string | null; cidade: string; uf: string | null; fundada_em: string | null; situacao: string;
   diretoria: { cargo: string; nome: string }[];
-  regra: { valor: number | null; dia: number | null };
+  regra: { valor: number | null; dia: number | null; conta_id: number | null; auto: boolean };
+  /** Contas bancárias do Financeiro desta empresa (US-ASSOC-032 · "Conta que recebe"). */
+  contas: { id: number; nome: string }[];
   kpis: { ativas: number; recebido_mes: number; previsto_mes: number; em_aberto: number; inadimplentes: number; proxima_assembleia: { data: string; tipo: string } | null };
   documentos: { id: number; tipo: string; descricao: string | null; validade: string | null; vencido: boolean; url: string }[];
   atalhos: { assembleias: { nome: string; situacao: string; href: string }[]; projetos: { nome: string; situacao: string; href: string }[] };
@@ -36,11 +40,29 @@ const SITUACAO_ATALHO: Record<string, { texto: string; tom: 'info' | 'success' |
   captando: { texto: 'Captando', tom: 'info' }, execucao: { texto: 'Em execução', tom: 'warning' }, prestacao_contas: { texto: 'Prestação de contas', tom: 'warning' },
 };
 
+const SEM_CONTA = 'sem';
+
+/**
+ * Regra da mensalidade (canvas AssocFicha): valor, vencimento, "Conta que recebe" (conta do Financeiro
+ * desta empresa, usada pelo "Marcar como pago") e "Gerar para novas associadas" (US-ASSOC-032).
+ */
 function RegraMensalidade({ ficha, podeEditar }: { ficha: FichaPainel; podeEditar: boolean }) {
-  const form = useForm({ mensalidade_valor: ficha.regra.valor, mensalidade_dia: ficha.regra.dia ? String(ficha.regra.dia) : '' });
+  const contas = ficha.contas ?? [];
+  const contaInicial = ficha.regra.conta_id && contas.some((c) => c.id === ficha.regra.conta_id) ? String(ficha.regra.conta_id) : contas[0] ? String(contas[0].id) : SEM_CONTA;
+  const form = useForm({
+    mensalidade_valor: ficha.regra.valor,
+    mensalidade_dia: ficha.regra.dia ? String(ficha.regra.dia) : '',
+    mensalidade_conta_id: contaInicial,
+    mensalidade_auto: ficha.regra.auto,
+  });
   const salvar = (e: FormEvent) => {
     e.preventDefault();
-    form.transform((d) => ({ mensalidade_valor: d.mensalidade_valor && d.mensalidade_valor > 0 ? d.mensalidade_valor : null, mensalidade_dia: d.mensalidade_dia ? Number(d.mensalidade_dia) : null }));
+    form.transform((d) => ({
+      mensalidade_valor: d.mensalidade_valor && d.mensalidade_valor > 0 ? d.mensalidade_valor : null,
+      mensalidade_dia: d.mensalidade_dia ? Number(d.mensalidade_dia) : null,
+      mensalidade_conta_id: d.mensalidade_conta_id === SEM_CONTA ? null : Number(d.mensalidade_conta_id),
+      mensalidade_auto: d.mensalidade_auto,
+    }));
     form.post(`/associacoes/${ficha.id}/mensalidade-regra`, { preserveScroll: true });
   };
   return (
@@ -66,6 +88,25 @@ function RegraMensalidade({ ficha, podeEditar }: { ficha: FichaPainel; podeEdita
               {form.errors.mensalidade_dia && <Text size="xs" tone="destructive">{form.errors.mensalidade_dia}</Text>}
             </Stack>
           </Grid>
+          <Stack gap={1}>
+            <Label>Conta que recebe</Label>
+            <Select value={form.data.mensalidade_conta_id} onValueChange={(v) => form.setData('mensalidade_conta_id', v)} disabled={!podeEditar || contas.length === 0}>
+              <SelectTrigger aria-label="Conta que recebe a mensalidade"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {contas.map((c) => <SafeSelectItem key={c.id} value={String(c.id)}>{c.nome}</SafeSelectItem>)}
+                <SafeSelectItem value={SEM_CONTA}>Sem conta (só título)</SafeSelectItem>
+              </SelectContent>
+            </Select>
+            <Text size="xs" tone={form.errors.mensalidade_conta_id ? 'destructive' : 'muted'}>{form.errors.mensalidade_conta_id ?? 'Conta do Financeiro. É nela que o “Marcar como pago” registra o recebimento.'}</Text>
+          </Stack>
+          {contas.length === 0 && <AvisoSemContaBancaria podeEditar={podeEditar} />}
+          <Inline justify="between" align="start" gap={3} data-contract="mensalidade-auto">
+            <Stack gap={0}>
+              <Label htmlFor="painel-mens-auto">Gerar para novas associadas</Label>
+              <Text size="xs" tone="muted">Toda associada cadastrada já ganha a mensalidade</Text>
+            </Stack>
+            <Switch id="painel-mens-auto" checked={form.data.mensalidade_auto} disabled={!podeEditar} onCheckedChange={(v) => form.setData('mensalidade_auto', v)} />
+          </Inline>
           <Inline justify="between" gap={2} className="border-t border-border pt-3">
             <Text size="xs" tone="muted">Entra no <strong>Financeiro</strong> da associação</Text>
             {podeEditar && <Button type="submit" size="sm" disabled={form.processing || !form.isDirty}>Salvar</Button>}
@@ -106,7 +147,13 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
       </div>
       <Deferred data="ficha" fallback={<Skeleton className="m-4 h-64" />}>
         {!ficha ? (
-          <Card className="m-4 p-6"><Text size="sm" tone="muted">A ficha da associação ainda não existe nesta empresa.</Text></Card>
+          <Card className="m-4 p-0">
+            <VazioPrimeiraVez
+              icone="building-2"
+              titulo="A ficha da associação ainda não existe"
+              descricao="Sem a ficha não há onde guardar diretoria, mensalidade e documentos. Peça ao suporte VivaFibro para criar a ficha desta associação."
+            />
+          </Card>
         ) : (
           <Grid cols={3} gap={4} className="p-4">
             <Stack gap={4} className="col-span-3 lg:col-span-1">
@@ -167,7 +214,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
               <Grid cols={2} gap={4}>
                 <Card className="p-0" data-contract="documentos">
                   <Stack gap={0} className="border-b border-border p-4"><Text weight="semibold">Documentos</Text><Text size="xs" tone="muted">Com validade</Text></Stack>
-                  {ficha.documentos.length === 0 ? <Text size="sm" tone="muted" className="p-4">Nenhum documento enviado.</Text> : (
+                  {ficha.documentos.length === 0 ? <Text size="sm" tone="muted" className="p-4">Nenhum documento enviado. Comece pelo estatuto e pela ata de eleição, em <Link href="/associacoes/documentos" className="text-primary underline-offset-4 hover:underline">Documentos e diretoria</Link>.</Text> : (
                     <Stack gap={0} divider>
                       {ficha.documentos.slice(0, 6).map((d) => (
                         <Inline key={d.id} gap={2} className="px-4 py-2">
@@ -181,7 +228,7 @@ export default function PainelDaAssociacao({ ficha, podeEditar, prontidao }: { f
                 </Card>
                 <Card className="p-0" data-contract="atalhos">
                   <Stack gap={0} className="border-b border-border p-4"><Text weight="semibold">Assembleias e projetos</Text><Text size="xs" tone="muted">Atalhos desta associação</Text></Stack>
-                  {[...ficha.atalhos.assembleias, ...ficha.atalhos.projetos].length === 0 ? <Text size="sm" tone="muted" className="p-4">Nenhuma assembleia nem projeto ainda.</Text> : (
+                  {[...ficha.atalhos.assembleias, ...ficha.atalhos.projetos].length === 0 ? <Text size="sm" tone="muted" className="p-4">Nenhuma assembleia nem projeto ainda. <Link href="/associacoes/assembleias" className="text-primary underline-offset-4 hover:underline">Convocar a primeira assembleia</Link>.</Text> : (
                     <Stack gap={0} divider>
                       {[...ficha.atalhos.assembleias, ...ficha.atalhos.projetos].map((a) => (
                         <Link key={a.href} href={a.href} className="block px-4 py-2 hover:bg-muted/50">

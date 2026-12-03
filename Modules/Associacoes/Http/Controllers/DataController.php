@@ -75,7 +75,7 @@ class DataController extends Controller
                     ['key' => 'lista',      'label' => 'Associações',              'href' => '/associacoes/lista',      'icon' => 'network'],
                     ['key' => 'associadas', 'label' => 'Associadas',               'href' => '/associacoes/associadas', 'icon' => 'users'],
                     ['key' => 'leis',       'label' => 'Biblioteca de leis',       'href' => '/associacoes/leis',       'icon' => 'scale'],
-                    ['key' => 'mapa',       'label' => 'Mapeamento e tarefas',     'href' => '/associacoes/mapa',       'icon' => 'map'],
+                    ['key' => 'mapa',       'label' => 'Entidades',                'href' => '/associacoes/mapa',       'icon' => 'map'],
                     ['key' => 'empresas',   'label' => 'Empresas das associações', 'href' => '/associacoes/empresas',   'icon' => 'building'],
                 ];
             }

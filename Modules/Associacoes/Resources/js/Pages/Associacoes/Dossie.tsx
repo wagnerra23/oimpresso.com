@@ -1,17 +1,29 @@
-// Associacoes/Dossie — dossiê privado de uma associação ([W] 2026-12-02).
-// Leis que valem para ela (Brasil, UF e cidade), verbas possíveis pelo tempo de CNPJ (MROSC),
-// documentos e certidões, projetos e emendas da Captação e a parte interna (só a diretoria vê).
+// @memcofre
+//   tela: /associacoes/{id}/dossie
+//   module: Associacoes
+//   stories: US-ASSOC-032 (UC-ASSOCX-00..04, retrato no visual aprovado + dados do Gerente de Associações)
+//   permissao: associacoes.access · administrador do sistema ou associação Premium (só a dela)
+//
+// Associacoes/Dossie — dossiê de uma associação ([W] 2026-12-02 · canvas AssocDossie, US-ASSOC-032).
+// Aba "Retrato": cabeçalho com etiquetas, faixa "Para que serve" e seis blocos que dizem de onde
+// veio o dado (Prontidão, Documentos e diretoria, Projetos e emendas, Finanças, Assembleias e Leis),
+// montados com as peças do dossiê comum (`@/Components/shared/Dossie`, US-ASSOC-023) — nada paralelo.
+// As demais abas detalham leis, verbas possíveis (MROSC), documentos, Captação e a parte interna.
+// "Do Gerente de Associações": blocos da linha do mapeamento da plataforma ligada a esta ficha
+// (GerenteNoDossie). O servidor já filtra: a associação recebe só liderança, oportunidades e pesquisa;
+// contatos e anotações internas chegam só para o superadmin. A tela só pinta o que veio.
 import { useState, type ReactNode } from 'react';
 import { router, useForm, usePage } from '@inertiajs/react';
+import { Printer } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { PageHeader } from '@/Components/PageHeader';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
+import { DossieCabecalho, DossieCartao, DossieFaixa, type EtiquetaDossie, type LinhaDossie } from '@/Components/shared/Dossie';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Segmented } from '@/Components/ui/segmented';
 import { Textarea } from '@/Components/ui/textarea';
-import { Grid } from '@/Components/layout';
+import { Grid, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
@@ -26,6 +38,7 @@ interface Mrosc { ente: string; anos: number; a_partir_de: string | null; pode: 
 interface Oportunidade { chave: string; titulo: string; pode: boolean; falta: string[]; a_partir_de: string | null; com_quem: string; base: string }
 interface Documento { id: number; tipo: string; descricao: string | null; validade: string | null; vencido: boolean; enviado_em: string; url: string }
 interface ItemCaptacao { id: number; titulo: string; situacao: string; valor: number | null }
+interface BlocoGerente { chave: string; titulo: string; meta: string; origem: string; linhas: LinhaDossie[]; vazio: string; nota: string | null }
 interface Props {
   associacao: { id: number; nome: string; sigla: string | null; cidade: string; uf: string; regiao: string | null; cnpj: string | null; fundada_em: string | null; situacao: string; plano: string | null };
   leis: { federal: Lei[]; estadual: Lei[]; municipal: Lei[] };
@@ -45,6 +58,17 @@ interface Props {
     assinatura: { id: number; status: string; vence: string | null; plano: string } | null;
   } | null;
   podeEditar: boolean;
+  gestao: {
+    ativas: number;
+    diretoria: { cargo: string; nome: string }[];
+    diretoria_atualizada_em: string | null;
+    financas: { mes: string; previsto: number; recebido: number; em_aberto: number; inadimplentes: number; regra_valor: number | null; conta: string | null };
+    assembleias: { id: number; tipo: string; data: string; situacao: string; edital_publicado_em: string | null }[];
+    assembleias_no_ano: number;
+    proxima_assembleia: string | null;
+    atualizado_em: string;
+  };
+  gerente: { entidade_id: number | null; origem: string; completo: boolean; blocos: BlocoGerente[] } | null;
 }
 
 const SITUACAO_LEI: Record<string, { rotulo: string; variante: 'success' | 'warning' | 'info' }> = {
@@ -254,25 +278,6 @@ function Interno({ p }: { p: Props }) {
   );
 }
 
-function Checklist({ p }: { p: Props }) {
-  const chaves = Object.keys(p.catalogoDocumentos).filter((k) => k !== 'fundada_em');
-  return (
-    <Card>
-      <CardHeader><CardTitle>Documentos e certidões</CardTitle></CardHeader>
-      <CardContent>
-        <ul className="divide-y divide-border">
-          {chaves.map((k) => (
-            <li key={k} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span>{p.catalogoDocumentos[k]}</span>
-              <Badge variant={p.tem.includes(k) ? 'success' : 'warning'}>{p.tem.includes(k) ? 'ok' : 'falta'}</Badge>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
-  );
-}
-
 function ResumoInterno({ p }: { p: Props }) {
   const i = p.interno;
   if (!i) return null;
@@ -346,17 +351,157 @@ function PlanoECobranca({ p }: { p: Props }) {
   );
 }
 
-function VisaoGeral({ p }: { p: Props }) {
+// ── Retrato (canvas AssocDossie) ─────────────────────────────────────────────
+
+const DIA_MS = 86400000;
+const diasAte = (iso: string) => Math.round((new Date(`${iso.slice(0, 10)}T00:00:00`).getTime() - new Date(new Date().toDateString()).getTime()) / DIA_MS);
+const ddmm = (iso: string) => iso.slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+const rotuloMes = (m: string) => new Date(`${m}-01T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(' de ', '/');
+const SITUACAO_PROJETO: Record<string, string> = {
+  ideia: 'ideia', elaboracao: 'em elaboração', inscrito: 'inscrito', aprovado: 'aprovado', captando: 'captando',
+  execucao: 'em execução', prestacao_contas: 'prestação', encerrado: 'encerrado', reprovado: 'reprovado',
+};
+const TOM_PROJETO: Record<string, LinhaDossie['variante']> = {
+  inscrito: 'info', aprovado: 'success', captando: 'info', execucao: 'warning', prestacao_contas: 'warning', encerrado: 'neutral', reprovado: 'neutral',
+};
+
+/** Documentos que faltam e certidões vencidas ou a vencer (30 dias), lidos dos documentos da ficha. */
+function situacaoDocumentos(p: Props) {
+  const faltam = Object.keys(p.catalogoDocumentos).filter((k) => k !== 'fundada_em' && !p.tem.includes(k));
+  const vencidas = p.documentos.filter((d) => d.validade && d.vencido);
+  const aVencer = p.documentos.filter((d) => d.validade && !d.vencido && diasAte(d.validade) <= 30);
+  return { faltam, vencidas, aVencer };
+}
+
+function etiquetasDoRetrato(p: Props): EtiquetaDossie[] {
+  const a = p.associacao;
+  const { faltam, vencidas, aVencer } = situacaoDocumentos(p);
+  const e: EtiquetaDossie[] = [
+    a.situacao === 'ativa' ? { texto: 'Ativa', variante: 'success' } : a.situacao === 'em_adesao' ? { texto: 'Em adesão', variante: 'info' } : { texto: 'Desligada', variante: 'neutral' },
+  ];
+  if (a.fundada_em) e.push({ texto: `CNPJ desde ${a.fundada_em.slice(0, 4)}`, variante: 'info' });
+  if (faltam.length) e.push({ texto: `${faltam.length} documento${faltam.length === 1 ? '' : 's'} faltando`, variante: 'danger' });
+  if (vencidas.length) e.push({ texto: `${vencidas.length} certid${vencidas.length === 1 ? 'ão vencida' : 'ões vencidas'}`, variante: 'danger' });
+  if (aVencer.length) e.push({ texto: `${aVencer.length} certid${aVencer.length === 1 ? 'ão' : 'ões'} a vencer`, variante: 'warning' });
+  return e;
+}
+
+function linhasDoRetrato(p: Props, irPara: (aba: string) => void) {
+  const g = p.gestao;
+  const f = g.financas;
+
+  const ordenadas = [...p.oportunidades].sort((x, y) => Number(y.pode) - Number(x.pode));
+  const pront: LinhaDossie[] = ordenadas.slice(0, 4).map((o) => ({
+    titulo: o.titulo,
+    sub: o.pode ? 'Tudo pronto' : o.falta.length ? `Falta: ${o.falta.map((k) => p.catalogoDocumentos[k] ?? k).join('; ')}` : `A partir de ${dataBR(o.a_partir_de)}`,
+    selo: o.pode ? 'pronta' : o.falta.length ? `falta ${o.falta.length}` : 'aguarda prazo',
+    variante: o.pode ? 'success' : 'warning',
+  }));
+
+  const { faltam, vencidas, aVencer } = situacaoDocumentos(p);
+  const emDia = p.documentos.length - vencidas.length - aVencer.length;
+  const docs: LinhaDossie[] = [
+    ...faltam.map((k) => ({ titulo: p.catalogoDocumentos[k] ?? k, sub: 'Não enviado', selo: 'falta', variante: 'danger' as const })),
+    ...vencidas.map((d) => ({ titulo: d.descricao || p.catalogoDocumentos[d.tipo] || d.tipo, sub: `Venceu em ${dataBR(d.validade)}`, selo: 'vencida', variante: 'danger' as const })),
+    ...aVencer.map((d) => ({ titulo: d.descricao || p.catalogoDocumentos[d.tipo] || d.tipo, sub: `Vence em ${dataBR(d.validade)}`, selo: 'a vencer', variante: 'warning' as const })),
+  ].slice(0, 3);
+  if (docs.length < 3 && emDia > 0) docs.push({ titulo: 'Demais documentos', sub: `${emDia} em dia`, selo: 'ok', variante: 'success' });
+  docs.push(g.diretoria.length
+    ? { titulo: 'Diretoria', sub: g.diretoria.map((m) => `${m.nome} (${m.cargo})`).join(' · '), selo: `${g.diretoria.length} cargo${g.diretoria.length === 1 ? '' : 's'}`, variante: 'info' }
+    : { titulo: 'Diretoria', sub: 'Os nomes entram pela ata, em Documentos e diretoria', selo: 'falta', variante: 'warning' });
+
+  const proj: LinhaDossie[] = [
+    ...p.projetos.map((x) => ({ titulo: x.titulo, sub: real(x.valor), selo: SITUACAO_PROJETO[x.situacao] ?? x.situacao, variante: TOM_PROJETO[x.situacao] ?? 'warning' })),
+    ...p.emendas.map((x) => ({ titulo: `Emenda ${x.titulo}`, sub: `${x.situacao} · ${real(x.valor)}`, selo: 'emenda', variante: 'info' as const })),
+  ].slice(0, 4);
+
+  const pct = f.previsto > 0 ? Math.round((f.recebido / f.previsto) * 100) : null;
+  const fin: LinhaDossie[] = [
+    f.regra_valor === null
+      ? { titulo: 'Mensalidades', sub: 'Sem valor definido no Painel', selo: 'definir', variante: 'warning' }
+      : { titulo: 'Mensalidades recebidas', sub: `${real(f.recebido)} de ${real(f.previsto)} previstos`, selo: pct === null ? 'sem títulos' : `${pct}%`, variante: pct === null ? 'neutral' : pct >= 80 ? 'success' : 'warning' },
+    f.inadimplentes > 0
+      ? { titulo: 'Em aberto', sub: `${f.inadimplentes} associada${f.inadimplentes === 1 ? '' : 's'} · ${real(f.em_aberto)}`, selo: 'cobrar', variante: 'warning' }
+      : { titulo: 'Em aberto', sub: 'Nenhuma mensalidade vencida', selo: 'em dia', variante: 'success' },
+    f.conta
+      ? { titulo: 'Conta bancária', sub: `Recebe em ${f.conta}`, selo: 'ok', variante: 'success' }
+      : { titulo: 'Conta bancária', sub: 'Não cadastrada no Financeiro', selo: 'falta', variante: 'danger' },
+  ];
+
+  const ass: LinhaDossie[] = g.assembleias.map((x) => ({
+    titulo: `${x.tipo === 'extraordinaria' ? 'AGE' : 'AGO'} · ${dataBR(x.data.slice(0, 10))}`,
+    sub: x.situacao === 'convocada' ? (x.edital_publicado_em ? `Convocada · edital publicado em ${dataBR(x.edital_publicado_em)}` : 'Convocada')
+      : x.situacao === 'sem_ata' ? 'Ata não enviada' : x.situacao === 'realizada' ? 'Ata registrada' : 'Cancelada',
+    selo: x.situacao === 'convocada' ? 'convocada' : x.situacao === 'sem_ata' ? 'sem ata' : x.situacao === 'realizada' ? 'ata ok' : 'cancelada',
+    variante: x.situacao === 'convocada' ? 'info' : x.situacao === 'sem_ata' ? 'warning' : x.situacao === 'realizada' ? 'success' : 'neutral',
+  }));
+
+  const totalLeis = p.leis.federal.length + p.leis.estadual.length + p.leis.municipal.length;
+  const amostra: [Lei | undefined, string][] = [[p.leis.federal[0], 'federal'], [p.leis.estadual[0], 'estadual'], [p.leis.municipal[0], 'municipal']];
+  const leis: LinhaDossie[] = amostra.flatMap(([l, nivel]) => (l ? [{ titulo: l.numero, sub: l.titulo !== l.numero ? l.titulo : l.resumo, selo: nivel, variante: 'info' as const }] : []));
+  const restantes = totalLeis - leis.length;
+  if (restantes > 0) leis.push({ titulo: `+${restantes} lei${restantes === 1 ? '' : 's'}`, sub: 'Ver a lista completa', acao: <Button size="sm" variant="ghost" onClick={() => irPara('leis')}>ver</Button> });
+
+  return { pront, docs, proj, fin, ass, leis, totalLeis };
+}
+
+function Retrato({ p, irPara }: { p: Props; irPara: (aba: string) => void }) {
+  const g = p.gestao;
+  const l = linhasDoRetrato(p, irPara);
+  const prontas = p.oportunidades.filter((o) => o.pode).length;
+  const somaProjetos = p.projetos.reduce((s, x) => s + (x.valor ?? 0), 0);
+  const somaEmendas = p.emendas.reduce((s, x) => s + (x.valor ?? 0), 0);
+  const assMeta = `${g.assembleias_no_ano} em ${new Date().getFullYear()}${g.proxima_assembleia ? ` · próxima ${ddmm(g.proxima_assembleia)}` : ''}`;
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <Leis p={p} />
-      <div className="flex flex-col gap-6">
-        <PlanoECobranca p={p} />
-        <Verbas p={p} />
-        <Checklist p={p} />
-        <ResumoInterno p={p} />
+    <Stack gap={4}>
+      <div className="grid items-start gap-4 lg:grid-cols-2" data-contract="retrato">
+        <DossieCartao id="dossie-prontidao" titulo="Prontidão" origem="Documentos" meta={`${prontas} de ${p.oportunidades.length} oportunidades prontas`} linhas={l.pront}
+          vazio="O catálogo de oportunidades está vazio." cabecalho={p.oportunidades.length > 4 ? <Button size="sm" variant="ghost" onClick={() => irPara('verbas')}>ver todas</Button> : undefined} />
+        <DossieCartao id="dossie-documentos" titulo="Documentos e diretoria" origem="Documentos e diretoria" meta={g.diretoria_atualizada_em ? `diretoria de ${dataBR(g.diretoria_atualizada_em)}` : undefined} linhas={l.docs} />
+        <DossieCartao id="dossie-captacao" titulo="Projetos e emendas" origem="Captação" meta={l.proj.length ? `${real(somaProjetos)} em projetos · ${real(somaEmendas)} em emendas` : undefined} linhas={l.proj}
+          vazio="Nenhum projeto nem emenda com o CNPJ ou o nome desta associação. Comece pela ideia, na Captação." />
+        <DossieCartao id="dossie-financas" titulo="Finanças da associação" origem="Financeiro · mensalidades" meta={rotuloMes(g.financas.mes)} linhas={l.fin} />
+        <DossieCartao id="dossie-assembleias" titulo="Assembleias" origem="Assembleias" meta={assMeta} linhas={l.ass}
+          vazio="Nenhuma assembleia registrada. Convoque a primeira em Assembleias: o edital sai dos campos." />
+        <DossieCartao id="dossie-leis" titulo="Leis que se aplicam" origem="Biblioteca de leis" meta={`${l.totalLeis} lei${l.totalLeis === 1 ? '' : 's'} · ${p.associacao.cidade} e ${p.associacao.uf}`} linhas={l.leis}
+          vazio={`Nenhuma lei na biblioteca para ${p.associacao.cidade}/${p.associacao.uf}.`} />
       </div>
-    </div>
+      <DoGerente p={p} />
+      {p.podeEditar && (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <PlanoECobranca p={p} />
+          <ResumoInterno p={p} />
+        </div>
+      )}
+    </Stack>
+  );
+}
+
+/** Blocos do Gerente de Associações (plataforma), já filtrados pelo servidor conforme quem abre. */
+function DoGerente({ p }: { p: Props }) {
+  const g = p.gerente;
+  if (!g) return null;
+  return (
+    <Stack gap={3} data-contract="dossie-gerente">
+      <p className="text-sm font-semibold">
+        Do {g.origem}
+        {g.entidade_id !== null && (
+          <a href={`/associacoes/mapa/${g.entidade_id}`} className="ml-2 text-xs font-normal text-primary hover:underline">abrir a ficha da entidade</a>
+        )}
+      </p>
+      <Grid gap={4} className="items-start lg:grid-cols-2">
+        {g.blocos.map((b) => (
+          <DossieCartao key={b.chave} id={`dossie-gerente-${b.chave}`} titulo={b.titulo} meta={b.meta} origem={b.origem.replace(/^origem:\s*/, '')} linhas={b.linhas} vazio={b.vazio}>
+            {b.nota && <p className="mt-2 text-xs text-muted-foreground">{b.nota}</p>}
+          </DossieCartao>
+        ))}
+      </Grid>
+      <p className="text-xs text-muted-foreground">
+        {g.completo
+          ? 'Você vê também os contatos e as anotações internas; a associação vê só liderança, oportunidades e pesquisa. As leis estão no bloco Leis que se aplicam.'
+          : 'Levantado pela equipe VivaFibro. As leis estão no bloco Leis que se aplicam.'}
+      </p>
+    </Stack>
   );
 }
 
@@ -402,53 +547,65 @@ export default function Dossie(props: Props) {
   const [aba, setAba] = useState('geral');
   const [criando, setCriando] = useState(false);
   const abas = [
-    { value: 'geral', label: 'Visão geral' },
+    { value: 'geral', label: 'Retrato' },
     { value: 'leis', label: `Leis (${props.leis.federal.length + props.leis.estadual.length + props.leis.municipal.length})` },
     { value: 'verbas', label: `Verbas possíveis (${props.oportunidades.filter((o) => o.pode).length})` },
     { value: 'documentos', label: 'Documentos e certidões' },
     { value: 'captacao', label: 'Projetos e emendas' },
     ...(props.interno ? [{ value: 'interno', label: 'Interno' }] : []),
   ];
-  const sub = [a.sigla, `${a.cidade}/${a.uf}`, a.cnpj ? `CNPJ ${a.cnpj}` : 'sem CNPJ', a.fundada_em ? `desde ${dataBR(a.fundada_em)}` : null].filter(Boolean).join(' · ');
+  const linha = [a.sigla, `${a.cidade}/${a.uf}`, a.cnpj ? `CNPJ ${a.cnpj}` : 'sem CNPJ', `${props.gestao.ativas} associada${props.gestao.ativas === 1 ? '' : 's'} ativa${props.gestao.ativas === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
 
   return (
     <AppShellV2 breadcrumbItems={[{ label: 'Associação', href: '/associacoes' }, { label: 'Dossiê' }]}>
-      <PageHeader
-        title={`Dossiê · ${a.nome}`}
-        subtitle={sub}
-        // ADR 0470 D6: a aba "Dossiê" da Associação — as mesmas abas do módulo, da lista do menu.
-        below={<div className="px-6 pt-3"><ModuleTabs modulo={['Associação', 'Associações']} active="dossie" /></div>}
-        actions={
-          <div className="flex items-center gap-2">
-            {props.podeEditar ? (
-              <Segmented
-                value={a.plano ?? 'sem'}
-                onValueChange={(v) => router.post(`/associacoes/${a.id}/plano`, { plano: v === 'sem' ? null : v }, { preserveScroll: true })}
-                options={[{ value: 'sem', label: 'Sem plano' }, { value: 'associacao', label: 'Associação' }, { value: 'premium', label: 'Premium' }]}
-              />
-            ) : (
-              a.plano === 'premium' && <Badge variant="info">Plano Premium</Badge>
-            )}
-            {props.podeEditar && (props.empresa
-              ? <Badge variant="success" title={props.empresa.nome}>Empresa própria #{props.empresa.id}</Badge>
-              : <Button variant="outline" onClick={() => setCriando(true)}>Criar empresa</Button>)}
-            <Button variant="outline" onClick={() => router.visit(`/associacoes/lista?ver=${a.id}`)}>Ficha</Button>
-          </div>
-        }
-      />
-      <div className="flex flex-col gap-6 p-6">
-        <div className="overflow-x-auto"><Segmented value={aba} onValueChange={setAba} options={abas} /></div>
-        {aba === 'geral' && <VisaoGeral p={props} />}
-        {aba === 'leis' && <Leis p={props} />}
-        {aba === 'verbas' && <Verbas p={props} />}
-        {aba === 'documentos' && <Documentos p={props} />}
-        {aba === 'captacao' && (
-          <Grid fit="lg" gap={6}>
-            <ListaCaptacao titulo="Projetos" itens={props.projetos} vazio="Nenhum projeto com o CNPJ desta associação." href="/captacao/projetos" />
-            <ListaCaptacao titulo="Emendas" itens={props.emendas} vazio="Nenhuma emenda com o CNPJ desta associação." href="/captacao/emendas" />
-          </Grid>
-        )}
-        {aba === 'interno' && props.interno && <Interno p={props} />}
+      <div data-screen-label="Associação · Dossiê">
+        {/* ADR 0470 D6: a aba "Dossiê" da Associação — as mesmas abas do módulo, da lista do menu. */}
+        <div className="px-6 pt-3 print:hidden"><ModuleTabs modulo={['Associação', 'Associações']} active="dossie" /></div>
+        <Stack gap={6} className="p-6">
+          <DossieCabecalho
+            nome={a.nome}
+            trilha="Associação › Dossiê"
+            linha={linha}
+            etiquetas={etiquetasDoRetrato(props)}
+            responsavel={`Atualizado a partir do sistema em ${dataBR(props.gestao.atualizado_em)}`}
+            acoes={
+              <>
+                {props.podeEditar ? (
+                  <Segmented
+                    value={a.plano ?? 'sem'}
+                    onValueChange={(v) => router.post(`/associacoes/${a.id}/plano`, { plano: v === 'sem' ? null : v }, { preserveScroll: true })}
+                    options={[{ value: 'sem', label: 'Sem plano' }, { value: 'associacao', label: 'Associação' }, { value: 'premium', label: 'Premium' }]}
+                  />
+                ) : (
+                  a.plano === 'premium' && <Badge variant="info">Plano Premium</Badge>
+                )}
+                {props.podeEditar && (props.empresa
+                  ? <Badge variant="success" title={props.empresa.nome}>Empresa própria #{props.empresa.id}</Badge>
+                  : <Button variant="outline" onClick={() => setCriando(true)}>Criar empresa</Button>)}
+                {props.podeEditar && <Button variant="outline" onClick={() => router.visit(`/associacoes/lista?ver=${a.id}`)}>Ficha</Button>}
+                {/* PDF A4 pela impressão do navegador ("Salvar como PDF"): os mesmos blocos da tela. */}
+                <Button className="print:hidden" onClick={() => { setAba('geral'); window.setTimeout(() => window.print(), 50); }}>
+                  <Printer className="size-4" aria-hidden="true" /> Baixar PDF (A4)
+                </Button>
+              </>
+            }
+          />
+          <DossieFaixa titulo="Para que serve.">
+            É o retrato da associação para quem vai financiar: tudo sai do sistema, cada bloco diz de onde veio o dado, e o PDF tem os mesmos blocos.
+          </DossieFaixa>
+          <div className="overflow-x-auto print:hidden"><Segmented value={aba} onValueChange={setAba} options={abas} /></div>
+          {aba === 'geral' && <Retrato p={props} irPara={setAba} />}
+          {aba === 'leis' && <Leis p={props} />}
+          {aba === 'verbas' && <Verbas p={props} />}
+          {aba === 'documentos' && <Documentos p={props} />}
+          {aba === 'captacao' && (
+            <Grid fit="lg" gap={6}>
+              <ListaCaptacao titulo="Projetos" itens={props.projetos} vazio="Nenhum projeto com o CNPJ desta associação." href="/captacao/projetos" />
+              <ListaCaptacao titulo="Emendas" itens={props.emendas} vazio="Nenhuma emenda com o CNPJ desta associação." href="/captacao/emendas" />
+            </Grid>
+          )}
+          {aba === 'interno' && props.interno && <Interno p={props} />}
+        </Stack>
       </div>
       {criando && <CriarEmpresa p={props} onClose={() => setCriando(false)} />}
     </AppShellV2>

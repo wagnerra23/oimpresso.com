@@ -33,6 +33,7 @@ import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
 
 interface Associada {
   id: number;
@@ -571,13 +572,32 @@ export default function Associadas({ filtros, pode_editar, situacoes, termos, as
         </div>
         <div data-contract="lista">
           <Deferred data="associadas" fallback={<Skeleton className="h-40 w-full" />}>
-            <DataTable<Associada>
-              columns={colunas(pode_editar, termos, setDesligando, setAutorizando, setArea, setCarteirinha, variasAssociacoes)}
-              data={associadas ?? []}
-              caption="Associadas"
-              rowKey={(a) => a.id}
-              emptyMessage={filtros.associacao || filtros.situacao ? 'Nenhuma associada com estes filtros.' : 'Nenhuma associada cadastrada ainda.'}
-            />
+            {/* US-ASSOC-032 (canvas AssocVazios): primeira vez × filtro sem resultado. */}
+            {lista.length === 0 ? (
+              filtros.associacao || filtros.situacao || filtros.mensalidade ? (
+                <VazioSemResultado
+                  titulo="Nenhuma associada com estes filtros"
+                  descricao="Confira a situação e a mensalidade escolhidas, ou veja todas."
+                  rotulo="Limpar filtros"
+                  onLimpar={() => router.get('/associacoes/associadas', {}, { preserveState: true, replace: true })}
+                />
+              ) : (
+                <VazioPrimeiraVez
+                  icone="users"
+                  titulo="Nenhuma associada ainda"
+                  descricao="Cadastre a primeira. Cada associada vira um contato do cadastro geral, com os aceites guardados."
+                  acao={pode_editar && associacoes ? <Button onClick={() => setCriando(true)}><Plus className="size-4" aria-hidden="true" /> Nova associada</Button> : undefined}
+                />
+              )
+            ) : (
+              <DataTable<Associada>
+                columns={colunas(pode_editar, termos, setDesligando, setAutorizando, setArea, setCarteirinha, variasAssociacoes)}
+                data={lista}
+                caption="Associadas"
+                rowKey={(a) => a.id}
+                emptyMessage="Nenhuma associada."
+              />
+            )}
           </Deferred>
         </div>
       </div>

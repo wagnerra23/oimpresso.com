@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/assembleias
 //   module: Associacoes
-//   stories: US-ASSOC-025 (UC-ASSOCG-00..10)
+//   stories: US-ASSOC-025 (UC-ASSOCG-00..10) · US-ASSOC-032 (UC-ASSOCG-11..13, WhatsApp sem envio, portal e vazios)
 //   permissao: associacoes.access · convocar, presença, deliberações e ata exigem associacoes.editar
 //
 // Assembleias (ADR 0470 · canvas AssocAssembleias e AssocConvocar). À esquerda a lista; à direita a
@@ -11,7 +11,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router, useForm } from '@inertiajs/react';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { FileText, Plus, Printer, Search } from 'lucide-react';
+import { Copy, ExternalLink, FileText, Plus, Printer, Search } from 'lucide-react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Badge } from '@/Components/ui/badge';
@@ -24,7 +24,9 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Segmented } from '@/Components/ui/segmented';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import { Switch } from '@/Components/ui/switch';
 import { Textarea } from '@/Components/ui/textarea';
+import { AvisoSemQuorum, VazioPrimeiraVez } from './_components/VaziosDaGestao';
 import { cn } from '@/Lib/utils';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
@@ -32,6 +34,7 @@ import { trilhaAssociacao } from './_components/trilhaAssociacao';
 interface Linha {
   id: number; tipo: string; data: string; local: string; pauta: string; edital_publicado_em: string | null;
   situacao: 'convocada' | 'realizada' | 'cancelada'; ata_url: string | null; presentes?: number; associacao?: string | null;
+  avisar_whatsapp: boolean; mostrar_no_portal: boolean;
 }
 interface Presenca { contact_id: number; associada_id: number; nome: string; nome_visivel: boolean; presente: boolean }
 interface Deliberacao { item: string; favor: number | null; contra: number | null; abstencao: number | null; resultado: string }
@@ -40,6 +43,7 @@ interface Aberta extends Linha {
   associadas: Presenca[];
   confirmacoes: number;
   deliberacoes: Deliberacao[];
+  aviso_whatsapp: { mensagem: string; link: string } | null;
 }
 interface Props {
   associacao: { id: number; nome: string; sigla: string | null } | null;
@@ -48,6 +52,8 @@ interface Props {
   tipos: string[];
   resultados: string[];
   ativas: number;
+  /** Ativas que autorizaram WhatsApp: o aviso da convocação é só para elas. */
+  com_whatsapp: number;
   assembleias: Linha[];
   aberta: Aberta | null;
   resumo: { convocadas: number; realizadas_no_ano: number; sem_ata: number };
@@ -71,8 +77,12 @@ function BadgeSituacao({ a }: { a: Linha }) {
 /** Itens da pauta, um por linha, sem a numeração digitada. */
 const itensDaPauta = (pauta: string) => pauta.split(/\r?\n/).map((l) => l.replace(/^\s*\d+[.)-]\s*/, '').trim()).filter(Boolean);
 /** Convocar (canvas AssocConvocar): formulário em 2 passos e a prévia do edital ao lado. */
-function Convocar({ associacao, associacoes, ativas, onClose }: { associacao: Props['associacao']; associacoes: Props['associacoes']; ativas: number; onClose: () => void }) {
-  const form = useForm({ tipo: 'ordinaria', data: '', local: '', pauta: '', edital_publicado_em: new Date().toISOString().slice(0, 10), associacao_id: associacao?.id ?? (null as number | null) });
+function Convocar({ associacao, associacoes, ativas, comWhatsapp, onClose }: { associacao: Props['associacao']; associacoes: Props['associacoes']; ativas: number; comWhatsapp: number; onClose: () => void }) {
+  const form = useForm({
+    tipo: 'ordinaria', data: '', local: '', pauta: '', edital_publicado_em: new Date().toISOString().slice(0, 10), associacao_id: associacao?.id ?? (null as number | null),
+    // US-ASSOC-032 (canvas AssocConvocar): "3 · Edital e aviso".
+    avisar_whatsapp: true, mostrar_no_portal: true,
+  });
   const quorum = Math.floor(ativas / 2) + 1;
   const itens = itensDaPauta(form.data.pauta);
   const nome = associacao?.nome ?? associacoes.find((a) => a.id === form.data.associacao_id)?.nome ?? 'a associação';
@@ -127,6 +137,23 @@ function Convocar({ associacao, associacoes, ativas, onClose }: { associacao: Pr
                 {form.errors.pauta && <Text size="xs" tone="destructive">{form.errors.pauta}</Text>}
               </Stack>
               <Text size="xs" tone="muted">Quórum de 1ª chamada sugerido: {quorum} presentes (metade das {ativas} ativas + 1). Confira no estatuto.</Text>
+              <Stack gap={3} className="rounded-lg border border-border p-3" data-contract="edital-e-aviso">
+                <Label>3 · Edital e aviso</Label>
+                <Inline justify="between" align="start" gap={3}>
+                  <Stack gap={0}>
+                    <Label htmlFor="conv-zap">Avisar as associadas por WhatsApp</Label>
+                    <Text size="xs" tone="muted">Só as {comWhatsapp} que autorizaram WhatsApp. O sistema ainda não envia sozinho: depois de convocar, a mensagem fica pronta para copiar ou abrir no seu WhatsApp.</Text>
+                  </Stack>
+                  <Switch id="conv-zap" checked={form.data.avisar_whatsapp} onCheckedChange={(v) => form.setData('avisar_whatsapp', v)} />
+                </Inline>
+                <Inline justify="between" align="start" gap={3}>
+                  <Stack gap={0}>
+                    <Label htmlFor="conv-portal">Mostrar no portal da associada</Label>
+                    <Text size="xs" tone="muted">Aparece em “Próxima assembleia”, com o botão Vou participar.</Text>
+                  </Stack>
+                  <Switch id="conv-portal" checked={form.data.mostrar_no_portal} onCheckedChange={(v) => form.setData('mostrar_no_portal', v)} />
+                </Inline>
+              </Stack>
               {(form.errors as Record<string, string | undefined>).assembleia && <Text size="sm" tone="destructive">{(form.errors as Record<string, string | undefined>).assembleia}</Text>}
               <Inline justify="end" gap={2}>
                 <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -152,6 +179,43 @@ function Convocar({ associacao, associacoes, ativas, onClose }: { associacao: Pr
         </Grid>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * Aviso de WhatsApp da convocação (US-ASSOC-032). O envio automático NÃO existe: a tela mostra a
+ * mensagem pronta para copiar e o link wa.me para abrir no WhatsApp de quem convoca (lista de
+ * transmissão ou grupo das associadas que autorizaram).
+ */
+function AvisoWhatsApp({ aviso, comWhatsapp }: { aviso: NonNullable<Aberta['aviso_whatsapp']>; comWhatsapp: number }) {
+  const [copiado, setCopiado] = useState(false);
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(aviso.mensagem);
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      setCopiado(false);
+    }
+  };
+  return (
+    <Card className="p-4" data-contract="aviso-whatsapp">
+      <Stack gap={3}>
+        <Inline justify="between" wrap gap={2}>
+          <Stack gap={0}>
+            <Text weight="semibold">Aviso por WhatsApp</Text>
+            <Text size="sm" tone="muted">Mensagem pronta · {comWhatsapp} associada{comWhatsapp === 1 ? '' : 's'} autorizaram WhatsApp</Text>
+          </Stack>
+          <Badge variant="warning">Envio automático ainda não existe</Badge>
+        </Inline>
+        <Text size="sm" tone="muted">O sistema não manda a mensagem sozinho. Copie e envie na lista de transmissão ou no grupo das associadas que autorizaram, ou abra direto no seu WhatsApp.</Text>
+        <Textarea readOnly rows={6} aria-label="Mensagem da convocação" value={aviso.mensagem} />
+        <Inline gap={2} wrap>
+          <Button size="sm" variant="ghost" onClick={copiar}><Copy className="size-4" aria-hidden="true" /> {copiado ? 'Copiada' : 'Copiar mensagem'}</Button>
+          <Button size="sm" asChild><a href={aviso.link} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" aria-hidden="true" /> Abrir no WhatsApp</a></Button>
+        </Inline>
+      </Stack>
+    </Card>
   );
 }
 
@@ -251,6 +315,8 @@ function ListaDePresenca({ a, podeEditar }: { a: Aberta; podeEditar: boolean }) 
         </Stack>
       </Card>
       <Stack gap={4} className="col-span-3 lg:col-span-1">
+        {/* canvas AssocVazios · "sem quórum": presença salva abaixo do mínimo da 1ª chamada. */}
+        {a.situacao !== 'cancelada' && a.quorum.presentes > 0 && a.quorum.presentes < minimo && <AvisoSemQuorum presentes={a.quorum.presentes} minimo={minimo} />}
         <Card className="p-4" data-contract="quorum">
           <Stack gap={2}>
             <Text weight="semibold">Quórum</Text>
@@ -282,7 +348,7 @@ function ListaDePresenca({ a, podeEditar }: { a: Aberta; podeEditar: boolean }) 
   );
 }
 
-export default function Assembleias({ associacao, associacoes, pode_editar, resultados, ativas, assembleias, aberta, resumo }: Props) {
+export default function Assembleias({ associacao, associacoes, pode_editar, resultados, ativas, com_whatsapp, assembleias, aberta, resumo }: Props) {
   const [convocando, setConvocando] = useState(false);
   const abrir = (id: number) => router.get('/associacoes/assembleias', { ver: id }, { preserveScroll: true, preserveState: false });
 
@@ -300,7 +366,12 @@ export default function Assembleias({ associacao, associacoes, pode_editar, resu
       <Grid cols={3} gap={4} className="p-4">
         <Stack gap={2} className="col-span-3 lg:col-span-1" data-contract="lista">
           {assembleias.length === 0 ? (
-            <EmptyState icon="calendar" title="Nenhuma assembleia ainda" description="Convoque a primeira: o edital sai dos campos e a ata, da lista de presença e dos votos." />
+            <VazioPrimeiraVez
+              icone="calendar"
+              titulo="Nenhuma assembleia ainda"
+              descricao="Convoque a primeira: o edital sai dos campos e a ata, da lista de presença e dos votos."
+              acao={pode_editar ? <Button onClick={() => setConvocando(true)}><Plus className="size-4" aria-hidden="true" /> Convocar assembleia</Button> : undefined}
+            />
           ) : assembleias.map((x) => (
             <button
               key={x.id}
@@ -336,19 +407,24 @@ export default function Assembleias({ associacao, associacoes, pode_editar, resu
                     <Stack gap={0}><Text size="xs" tone="muted">Edital publicado</Text><Text size="sm" numeric="tabular">{dataBr(aberta.edital_publicado_em)}</Text></Stack>
                     <Stack gap={0}><Text size="xs" tone="muted">Tipo</Text><Text size="sm">{ROTULO_TIPO[aberta.tipo]}</Text></Stack>
                   </Grid>
+                  <Inline gap={2} wrap data-contract="chaves-convocacao">
+                    <Badge variant={aberta.mostrar_no_portal ? 'info' : 'neutral'}>{aberta.mostrar_no_portal ? 'No portal da associada' : 'Fora do portal'}</Badge>
+                    <Badge variant={aberta.avisar_whatsapp ? 'info' : 'neutral'}>{aberta.avisar_whatsapp ? 'Aviso por WhatsApp' : 'Sem aviso por WhatsApp'}</Badge>
+                  </Inline>
                   <Stack gap={1}>
                     <Text size="xs" tone="muted">Pauta</Text>
                     <ol className="list-decimal pl-5 text-sm">{itensDaPauta(aberta.pauta).map((i) => <li key={i}>{i}</li>)}</ol>
                   </Stack>
                 </Stack>
               </Card>
+              {aberta.aviso_whatsapp && <AvisoWhatsApp aviso={aberta.aviso_whatsapp} comWhatsapp={com_whatsapp} />}
               <Deliberacoes key={`d-${aberta.id}`} a={aberta} resultados={resultados} podeEditar={pode_editar} />
               <ListaDePresenca key={`p-${aberta.id}`} a={aberta} podeEditar={pode_editar} />
             </>
           )}
         </Stack>
       </Grid>
-      {convocando && <Convocar associacao={associacao} associacoes={associacoes} ativas={ativas} onClose={() => setConvocando(false)} />}
+      {convocando && <Convocar associacao={associacao} associacoes={associacoes} ativas={ativas} comWhatsapp={com_whatsapp} onClose={() => setConvocando(false)} />}
     </div>
   );
 }
