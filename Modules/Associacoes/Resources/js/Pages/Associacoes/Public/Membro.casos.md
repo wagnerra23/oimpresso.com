@@ -98,6 +98,8 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-AMB-17` (US-ASSOC-032).
 - **Status: 🧪**
 
+> **2026-12-03 · PR C4 (ADR 0474):** a área ganhou o atalho "Meus profissionais" (`data-contract=assoc-membro-profissionais`), que leva à tela irmã `MeusProfissionais` — casos em [MeusProfissionais.casos.md](MeusProfissionais.casos.md) (UC-AMPROF-01..06). Nenhum UC desta tela mudou.
+
 ## C2 · Portal do associado (US-ASSOC-027)
 
 > Lista fechada C2-01..C2-07 da aba "Comercialização" do plano. Cada teste cita o C2 e o UC no nome.

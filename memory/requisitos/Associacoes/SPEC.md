@@ -349,6 +349,22 @@ Pedido de [W] em 2026-12-02/03 (Lote 2, parte A). ADR 0477. Telas do canvas apro
 
 Pedido de [W] em 2026-12-02 (avaliação 6/10 → meta 9,75). Fica para depois (achados do cadastro real de 02/12): campo do "outro pedido" e situação inicial com número do benefício no Direitos, profissional externo na equipe do plano e mensagens de validação com rótulo humano em todo o sistema.
 
+### US-ASSOC-029 · Meus profissionais: o associado convida e decide o que cada um vê — **P0**
+
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0474 · PR C4 (C4-01, C4-04, C4-05, C4-08, C4-11)
+
+**Implementado em:** `Modules/Associacoes/Http/Controllers/PortalProfissionaisController.php` · `Modules/Associacoes/Http/Controllers/ProfissionaisDoAssociadoController.php` · `Modules/Associacoes/Services/FonteDoAssociado.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.tsx` · verificado@99cf2da (2026-12-03)
+
+**Testado em:** `Modules/Clinica/Tests/Feature/ClinicaConviteContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php` · `Modules/Clinica/Tests/Feature/ClinicaFluxoIndicacaoContratoTest.php`
+
+**Meta:** o associado indica o profissional que cuida dele, escolhe o que cada um vê e tira na hora.
+
+**DoD:** na área do associado (mesmo link + PIN), "Meus profissionais" convida por WhatsApp ou e-mail com as
+4 permissões, mostra a etapa de cada profissional, as chaves das permissões, "Retirar o acesso" e "Quem abriu
+o quê"; o Associacoes entrega ao NucleoPaciente só etapas e documentos (`FonteDoAssociado`, FHIR); a ficha da
+associação vê só o fato do que o profissional escreveu no plano. Casos:
+`Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.casos.md` (UC-AMPROF-01..06).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -369,6 +385,8 @@ Pedido de [W] em 2026-12-02 (avaliação 6/10 → meta 9,75). Fica para depois (
 - 2026-12-03 · v2.5 — ADR 0477: US-ASSOC-030 done — Plataforma · Entidades (prioridade de contato, ficha, pesquisa de nível com MROSC, ativar como cliente, import da pesquisa SC).
 - 2026-12-03 · v2.6 — lote 2 parte D: migração do Gerente para os dossiês (`associacoes:completar-dossies`, US-ASSOC-030) e dados do Gerente no dossiê da associação com exposição por papel (US-ASSOC-032).
 - 2026-12-03 · v2.7 — PR U1 (ADR 0475): US-ASSOC-028 done — espaço da associação por configuração do pacote, Início com 5 blocos, primeiro uso em 4 passos, importar associados (planilha e WhatsApp) e ficha única com 6 abas.
+
+- 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 
 ## Referências
 

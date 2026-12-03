@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 39 |
+| US no SPEC | 45 |
 | CU no SDD | 0 |
-| Telas (.tsx) | 17 |
-| Telas com `casos.md` | 21 |
-| UC declarados | 307 |
-| UC com teste que os cita | 307 |
+| Telas (.tsx) | 18 |
+| Telas com `casos.md` | 23 |
+| UC declarados | 335 |
+| UC com teste que os cita | 335 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -115,6 +115,23 @@ authority: generated
 | UC-FCW-04 | Configuracoes/Whatsapp | 🧪 aguarda veredito da lane |
 | UC-FCW-05 | Configuracoes/Whatsapp | 🧪 aguarda veredito da lane |
 | UC-FCW-06 | Configuracoes/Whatsapp | 🧪 aguarda veredito da lane |
+| UC-FDC-01 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-02 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-03 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-04 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-05 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-06 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-07 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-08 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-09 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-10 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-11 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-12 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-13 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-14 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-15 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-16 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
+| UC-FDC-17 | documentos-da-clinica (blade) | 🧪 aguarda veredito da lane |
 | UC-FEH-01 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
 | UC-FEH-02 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
 | UC-FEH-03 | Public/EnvioHistorico | 🧪 aguarda veredito da lane |
@@ -145,6 +162,10 @@ authority: generated
 | UC-FER-19 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
 | UC-FER-20 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
 | UC-FER-21 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
+| UC-FER-22 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
+| UC-FER-23 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
+| UC-FER-24 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
+| UC-FER-25 | exames-e-receitas (blade) | 🧪 aguarda veredito da lane |
 | UC-FES-01 | Pesquisa/Index | 🧪 aguarda veredito da lane |
 | UC-FES-02 | Pesquisa/Index | 🧪 aguarda veredito da lane |
 | UC-FES-03 | Pesquisa/Index | 🧪 aguarda veredito da lane |
@@ -293,6 +314,7 @@ authority: generated
 | UC-FPP-67 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-68 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPP-69 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-FPP-70 | Public/Portal | 🧪 aguarda veredito da lane |
 | UC-FPR-01 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-02 | Protocolos/Index | 🧪 aguarda veredito da lane |
 | UC-FPR-03 | Protocolos/Index | 🧪 aguarda veredito da lane |
@@ -355,12 +377,18 @@ authority: generated
 | UC-FRA-03 | Relatorio/Associacao | 🧪 aguarda veredito da lane |
 | UC-FRA-04 | Relatorio/Associacao | 🧪 aguarda veredito da lane |
 | UC-FRA-05 | Relatorio/Associacao | 🧪 aguarda veredito da lane |
+| UC-FRC-01 | Recepcao/Comparecimento | 🧪 aguarda veredito da lane |
+| UC-FRC-02 | Recepcao/Comparecimento | 🧪 aguarda veredito da lane |
+| UC-FRC-03 | Recepcao/Comparecimento | 🧪 aguarda veredito da lane |
+| UC-FRC-04 | Recepcao/Comparecimento | 🧪 aguarda veredito da lane |
+| UC-FRC-05 | Recepcao/Comparecimento | 🧪 aguarda veredito da lane |
 | UC-FSO-01 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FSO-02 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FSO-03 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FSO-04 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-FSO-05 | Pacientes/Show | 🧪 aguarda veredito da lane |
 | UC-OAP-01 | Public/Portal | 🧪 aguarda veredito da lane |
+| UC-TOD-01 | Public/Portal | 🧪 aguarda veredito da lane |
 
 ---
 

@@ -15,26 +15,26 @@
   "metrics": {
     "anchor_coverage": {
       "status": "measured",
-      "value": 92.6,
+      "value": 92.7,
       "unit": "%",
       "direction": "up",
       "target": 100,
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
-        "coverage_pct": 92.6,
+        "coverage_pct": 92.7,
         "specs_total": 70,
-        "us_total": 1454,
-        "anchor_coverage_pct": 92.6,
+        "us_total": 1457,
+        "anchor_coverage_pct": 92.7,
         "by_state": {
           "sem_campo": 97,
           "placeholder": 6,
           "pendente": 606,
           "parcial": 161,
-          "anchored_ok": 580,
+          "anchored_ok": 583,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1364,
+        "fields_total": 1367,
         "fields_placeholder": 6,
         "fields_grammar_ok": 1049,
         "orphan_fields": 7,

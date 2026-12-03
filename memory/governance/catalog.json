@@ -25,26 +25,26 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 51,
-    "nodes": 1261,
-    "edges": 1698,
+    "modules": 52,
+    "nodes": 1280,
+    "edges": 1722,
     "by_node_type": {
-      "module": 61,
+      "module": 62,
       "table": 156,
       "adr": 164,
-      "component": 762,
-      "api": 118
+      "component": 776,
+      "api": 122
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 122,
+      "providesApi": 126,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 763,
-      "dependsOn": 206,
-      "delegatesTo": 163,
+      "hasComponent": 777,
+      "dependsOn": 209,
+      "delegatesTo": 166,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 83,
@@ -1461,6 +1461,14 @@
       ]
     },
     {
+      "id": "api:/cadastro/profissional",
+      "type": "api",
+      "prefix": "/cadastro/profissional",
+      "providers": [
+        "Clinica"
+      ]
+    },
+    {
       "id": "api:/captacao/aportes",
       "type": "api",
       "prefix": "/captacao/aportes",
@@ -1525,6 +1533,22 @@
       ]
     },
     {
+      "id": "api:/clinica",
+      "type": "api",
+      "prefix": "/clinica",
+      "providers": [
+        "Clinica"
+      ]
+    },
+    {
+      "id": "api:/clinica-plataforma/indicacoes",
+      "type": "api",
+      "prefix": "/clinica-plataforma/indicacoes",
+      "providers": [
+        "Clinica"
+      ]
+    },
+    {
       "id": "api:/cms/*",
       "type": "api",
       "prefix": "/cms/*",
@@ -1578,6 +1602,14 @@
       "prefix": "/contact/*",
       "providers": [
         "Crm"
+      ]
+    },
+    {
+      "id": "api:/convite/profissional/{token}",
+      "type": "api",
+      "prefix": "/convite/profissional/{token}",
+      "providers": [
+        "Clinica"
       ]
     },
     {
@@ -2396,6 +2428,13 @@
       "desc": "ficha única do associado (/associacoes/associados/{id}): Dados · Saúde · Direitos · Jurídico · Documentos · Autorizações, cada aba pela porta do módulo dono (LinhaCuidado, Direitos, Juridico), com a autorização da pessoa; Pacientes e Linha de cuidado abrem a ficha pelo mesmo contato — PR U1, US-ASSOC-028"
     },
     {
+      "id": "component:Associacoes/FonteDoAssociado",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "FonteDoAssociado",
+      "desc": "entrega ao NucleoPaciente, em FHIR, as etapas do pedido da carteirinha e a lista de documentos que o associado libera (ADR 0474 D4)"
+    },
+    {
       "id": "component:Associacoes/ImportarAssociados + ImportarAssociadosController",
       "type": "component",
       "module": "Associacoes",
@@ -2471,6 +2510,20 @@
       "module": "Associacoes",
       "name": "PortalLinkController + PortalAssociadaService",
       "desc": "a diretoria gera e revoga o link + PIN da área da associada (só os hashes ficam no banco) — US-ASSOC-005"
+    },
+    {
+      "id": "component:Associacoes/PortalProfissionaisController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalProfissionaisController",
+      "desc": "\\\"Meus profissionais\\\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
+    },
+    {
+      "id": "component:Associacoes/ProfissionaisDoAssociadoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ProfissionaisDoAssociadoController",
+      "desc": "a ficha da associação vê os profissionais indicados e só o fato do que escreveram no plano (ADR 0474 D5)"
     },
     {
       "id": "component:Associacoes/RedePrivadaController",
@@ -2674,6 +2727,62 @@
       "module": "Captacao",
       "name": "ProjetosController",
       "desc": "lista PT-01 e cadastro dos projetos com proponente em texto, líder do núcleo da mesma empresa e mudança de situação do D5 (onda 2) — US-CAPT-002"
+    },
+    {
+      "id": "component:Clinica/CadastroProfissionalController + CriarClinica",
+      "type": "component",
+      "module": "Clinica",
+      "name": "CadastroProfissionalController + CriarClinica",
+      "desc": "\\\"Sou profissional\\\" e aceite do convite: empresa por NovaEmpresa (o mesmo caminho da associação), ficha da clínica, níveis, conselho pelo C3, paciente e compartilhamento — US-CLIN-001"
+    },
+    {
+      "id": "component:Clinica/ClinicaController + Atendimentos",
+      "type": "component",
+      "module": "Clinica",
+      "name": "ClinicaController + Atendimentos",
+      "desc": "Hoje, ficha do paciente, registrar e aceitar atendimento; nota privada só do autor; supervisionado pendente — US-CLIN-002/003"
+    },
+    {
+      "id": "component:Clinica/DataController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "DataController",
+      "desc": "pacote clinica_module e as permissões dos 5 níveis; itens Hoje, Agenda e Equipe no grupo SAÚDE"
+    },
+    {
+      "id": "component:Clinica/EquipeController + NiveisDaClinica + Membro",
+      "type": "component",
+      "module": "Clinica",
+      "name": "EquipeController + NiveisDaClinica + Membro",
+      "desc": "equipe e nível de cada pessoa (Responsável técnico, Profissional, Supervisionado, Recepção, Leitura) — US-CLIN-004"
+    },
+    {
+      "id": "component:Clinica/InstallController",
+      "type": "component",
+      "module": "Clinica",
+      "name": "InstallController",
+      "desc": "instalação 1-clique"
+    },
+    {
+      "id": "component:Clinica/PlanosController + Interesse",
+      "type": "component",
+      "module": "Clinica",
+      "name": "PlanosController + Interesse",
+      "desc": "recursos do plano de gestão \\\"em breve\\\" e lista de interesse, sem preço — US-CLIN-005"
+    },
+    {
+      "id": "component:Clinica/PlataformaController + IndicacoesDaPlataforma",
+      "type": "component",
+      "module": "Clinica",
+      "name": "PlataformaController + IndicacoesDaPlataforma",
+      "desc": "convites, aceites e clínicas ativas, só números — US-CLIN-006"
+    },
+    {
+      "id": "component:Clinica/RegistroProfissional + RegistroPeloConselho",
+      "type": "component",
+      "module": "Clinica",
+      "name": "RegistroProfissional + RegistroPeloConselho",
+      "desc": "porta para o conselho conferido do C3 (ConferenciaDoConselho); sem o C3, ninguém escreve"
     },
     {
       "id": "component:Cms/CmsController",
@@ -5812,6 +5921,13 @@
       "desc": "caixa de entrada do destino: aceitar vinculando a paciente local (confere o sha256) e materializar com Provenance, ou recusar — US-NP-008"
     },
     {
+      "id": "component:NucleoPaciente/Compartilhamento",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Compartilhamento",
+      "desc": "autorização por profissional com 4 permissões, muda e revoga na hora, auditoria nas duas pontas; Contribuicao (np_contribuicoes) — o fato do atendimento escrito no plano — US-NP-011 · ADR 0474 D3/D5"
+    },
+    {
       "id": "component:NucleoPaciente/Consentimento",
       "type": "component",
       "module": "NucleoPaciente",
@@ -5833,6 +5949,13 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/ConviteProfissional",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "ConviteProfissional",
+      "desc": "o PACIENTE convida o profissional: link de 48 caracteres, só o hash no banco, uso único, 7 dias, por WhatsApp (contrato EnviaConviteWhatsapp) ou e-mail — US-NP-011 · ADR 0474 D2"
+    },
+    {
       "id": "component:NucleoPaciente/DataController",
       "type": "component",
       "module": "NucleoPaciente",
@@ -5852,6 +5975,13 @@
       "module": "NucleoPaciente",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:NucleoPaciente/LeituraCompartilhada + FonteDoPaciente",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "LeituraCompartilhada + FonteDoPaciente",
+      "desc": "único ponto em que a clínica lê dado da empresa do paciente, na hora, em FHIR, só a seção liberada — US-NP-011 · ADR 0474 D4"
     },
     {
       "id": "component:NucleoPaciente/MontadorBundle",
@@ -7599,6 +7729,19 @@
       "charter_adr": "",
       "path": "memory/requisitos/Cliente/SUPERFICIE.md",
       "catalog_kind": "core-class-b",
+      "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:Clinica",
+      "type": "module",
+      "module": "Clinica",
+      "purpose": "Clínica do profissional, indicada pelo paciente (PR C4 · ADR 0474): cada clínica é uma empresa que nasce no plano Grátis, pelo convite do paciente ou pelo \\\"Sou profissional\\\" do site; prontuário próprio com nota privada e registro do supervisionado; níveis de acesso por pessoa (papéis do Spatie); planos pagos de gestão \\\"em breve\\\", sem preço; painel de indicações da plataforma só com números.",
+      "trust": "",
+      "owner": "wagner",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Clinica/SCOPE.md",
+      "catalog_kind": "scope",
       "catalog_status": "catalogued"
     },
     {
@@ -11247,6 +11390,12 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/FonteDoAssociado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/ImportarAssociados + ImportarAssociadosController",
       "type": "hasComponent",
       "source": "contains"
@@ -11308,6 +11457,18 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/PortalLinkController + PortalAssociadaService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ProfissionaisDoAssociadoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -11792,6 +11953,120 @@
     {
       "from": "module:Captacao",
       "to": "api:/captacao/projetos",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:Associacoes",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Tela \\\"Meus profissionais\\\" do paciente"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Regra do conselho"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Convite, compartilhamento, leitura do dado do paciente e escrita no plano"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:Associacoes",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Tela \\\"Meus profissionais\\\" do paciente"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Regra do conselho"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Convite, compartilhamento, leitura do dado do paciente e escrita no plano"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/CadastroProfissionalController + CriarClinica",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/ClinicaController + Atendimentos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/EquipeController + NiveisDaClinica + Membro",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/PlanosController + Interesse",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/PlataformaController + IndicacoesDaPlataforma",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "component:Clinica/RegistroProfissional + RegistroPeloConselho",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "api:/cadastro/profissional",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "api:/clinica-plataforma/indicacoes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "api:/clinica",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Clinica",
+      "to": "api:/convite/profissional/{token}",
       "type": "providesApi",
       "source": "url_prefixes"
     },
@@ -17657,6 +17932,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Compartilhamento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Consentimento",
       "type": "hasComponent",
       "source": "contains"
@@ -17675,6 +17956,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/ConviteProfissional",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -17688,6 +17975,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/LeituraCompartilhada + FonteDoPaciente",
       "type": "hasComponent",
       "source": "contains"
     },

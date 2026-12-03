@@ -495,6 +495,17 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
             Route::post('consentimentos/{finalidade}', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'aceitarConsentimento'])
                 ->where('finalidade', '[a-z_]{1,40}')
                 ->name('membro.consentimentos.store');
+            // PR C4 · ADR 0474: "Meus profissionais" (mesmo controller da rota do módulo).
+            Route::get('profissionais', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'show'])
+                ->name('membro.profissionais.show');
+            Route::post('profissionais/convites', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'convidar'])
+                ->middleware('throttle:10,60')->name('membro.profissionais.convidar');
+            Route::delete('profissionais/convites/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'cancelarConvite'])
+                ->whereNumber('id')->name('membro.profissionais.convites.destroy');
+            Route::patch('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'alterar'])
+                ->whereNumber('id')->name('membro.profissionais.alterar');
+            Route::delete('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'revogar'])
+                ->whereNumber('id')->name('membro.profissionais.revogar');
         });
     // C2 (US-ASSOC-027): o QR da carteirinha digital abre no site da rede, como o link do portal.
     Route::get('associacoes/carteirinha/{codigo}', [\Modules\Associacoes\Http\Controllers\ConferirCarteirinhaController::class, 'show'])
