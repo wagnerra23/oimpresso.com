@@ -233,7 +233,7 @@ it('U2-02 · UC-BUSCA-01 · na clínica acha o paciente por nome, CPF ou telefon
     DB::table('contacts')->where('id', $this->c['contato'])->update(['tax_number' => '000.111.222-33', 'mobile' => '(48) 9 9123-4567']); // número fictício de teste # pii-allowlist
     F::como($this, $this->rt, $biz);
 
-    foreach (['Maria Fixture U2', '00011122233', '000.111.222-33', '91234567', '4567', '(48) 99123'] as $q) {
+    foreach (['Maria Fixture U2', '00011122233', '000.111.222-33', '91234567', '4567', '(48) 99123'] as $q) { // CPF fictício de teste # pii-allowlist
         $r = $this->getJson('/busca/pessoas?q='.rawurlencode($q))->assertOk();
         expect($r->json('disponivel'))->toBeTrue()
             ->and(array_column((array) $r->json('resultados'), 'id'))->toContain($this->c['contato']); // busca "$q" (Pest: todo argumento de toContain é agulha — sem mensagem)
