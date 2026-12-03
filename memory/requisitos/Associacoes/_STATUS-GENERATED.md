@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 15 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 134 |
-| UC com teste que os cita | 134 |
+| UC declarados | 141 |
+| UC com teste que os cita | 141 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -152,6 +152,8 @@ authority: generated
 | UC-ASSOCX-00 | Dossie | 🧪 aguarda veredito da lane |
 | UC-ASSOCX-01 | Dossie | 🧪 aguarda veredito da lane |
 | UC-ASSOCX-02 | Dossie | 🧪 aguarda veredito da lane |
+| UC-ASSOCX-03 | Dossie | 🧪 aguarda veredito da lane |
+| UC-ASSOCX-04 | Dossie | 🧪 aguarda veredito da lane |
 | UC-DOSSIE-01 | Dossie | 🧪 aguarda veredito da lane |
 | UC-DOSSIE-02 | Dossie | 🧪 aguarda veredito da lane |
 | UC-ENT-00 | Entidade | 🧪 aguarda veredito da lane |
@@ -162,6 +164,11 @@ authority: generated
 | UC-ENT-05 | Entidade | 🧪 aguarda veredito da lane |
 | UC-ENT-06 | Entidade | 🧪 aguarda veredito da lane |
 | UC-ENT-07 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-08 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-09 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-10 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-11 | Entidade | 🧪 aguarda veredito da lane |
+| UC-ENT-12 | Entidade | 🧪 aguarda veredito da lane |
 | UC-ENTDOS-00 | EntidadeDossie | 🧪 aguarda veredito da lane |
 | UC-ENTDOS-01 | EntidadeDossie | 🧪 aguarda veredito da lane |
 | UC-ENTDOS-02 | EntidadeDossie | 🧪 aguarda veredito da lane |
