@@ -711,6 +711,24 @@
       "h": 844,
       "title": "App do associado · Exames com desconto (celular)",
       "page": "associacao"
+    },
+    "PortalAssociadaGrupos.dc.html": {
+      "x": 2820,
+      "y": 9114,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Aulas e grupos (celular)",
+      "page": "associacao"
+    },
+    "AssocPlano.dc.html": {
+      "x": 6080,
+      "y": 1720,
+      "w": 1440,
+      "h": 1240,
+      "title": "Associação › Plano da plataforma (Associação × Premium)",
+      "expand": "fill",
+      "is_interactive": true,
+      "page": "associacao"
     }
   },
   "order": [
@@ -734,6 +752,7 @@
     "AssocAssociada.dc.html",
     "AssocFicha.dc.html",
     "AssocAssembleias.dc.html",
+    "AssocPlano.dc.html",
     "AssocConvocar.dc.html",
     "CaptProjetos.dc.html",
     "CaptProjeto.dc.html",
@@ -752,6 +771,7 @@
     "PortalAssociadaMais.dc.html",
     "PortalAssociadaCrise.dc.html",
     "PortalAssociadaExercicios.dc.html",
+    "PortalAssociadaGrupos.dc.html",
     "PortalAssociadaLinha.dc.html",
     "PortalAssociadaDocumentos.dc.html",
     "PortalAssociadaExame.dc.html",
