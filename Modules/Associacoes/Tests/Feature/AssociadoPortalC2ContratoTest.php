@@ -46,6 +46,9 @@ beforeEach(function () {
 
     $this->u98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO, AssociacoesAcesso::PERMISSAO_EDITAR], $this->seededTenant());
     $this->a98 = c2Associada($this->b98, (int) $this->u98->id, ['associada', 'whatsapp']);
+    // O usuário representa a associação do associado (alcance D4): marca etapa e abre o dossiê dele.
+    // SUPERADMIN: fixture.
+    Representante::withoutGlobalScopes()->create(['business_id' => $this->b98, 'associacao_id' => $this->a98->associacao_id, 'user_id' => $this->u98->id]);
     $this->servico = app(PortalAssociadaService::class);
 
     // Dublê do Modules/Whatsapp: grava as chamadas, nunca envia.
@@ -221,12 +224,11 @@ it('C2-03 · UC-AMB-12 · laudo nas 6 etapas reflete o que a equipe registrou, s
 });
 
 it('C2-04 · UC-AMB-13 · revogar autorização tira o acesso na hora (CID, dor e laudo somem para a associação)', function () {
-    // SUPERADMIN: fixture — o associado autorizou a saúde no cadastro; o usuário representa a associação dele.
+    // SUPERADMIN: fixture — o associado autorizou a saúde no cadastro.
     ConsentimentoAssociada::withoutGlobalScopes()->create([
         'business_id' => $this->b98, 'associada_id' => $this->a98->id, 'finalidade' => 'dossie_saude',
         'versao' => (string) config('associacoes.consentimento_versoes.dossie_saude'), 'concedido_em' => now(), 'canal' => 'cadastro',
     ]);
-    Representante::withoutGlobalScopes()->create(['business_id' => $this->b98, 'associacao_id' => $this->a98->associacao_id, 'user_id' => $this->u98->id]);
 
     $dossie = function (): array {
         $this->actingAs($this->u98);
