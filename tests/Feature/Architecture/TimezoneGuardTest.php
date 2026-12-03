@@ -144,7 +144,7 @@ it('G3: o literal America/Sao_Paulo não se espalha por app/', function () {
         'app/Console/Kernel.php',                            // agendador: ~50 schedules
         'app/Http/Controllers/NfeController.php',
         'app/Http/Controllers/Auth/SocialAuthController.php', // default de cadastro de negócio
-        'app/Services/VivaFibro/NovaEmpresa.php',             // default de cadastro de negócio (VivaFibro, ADR 0474)
+        'app/Services/VivaFibro/NovaEmpresa.php',             // default de cadastro de negócio (VivaFibro, ADR 0474 · entrou no #11847)
     ];
 
     $ofensores = collect(fontesDeAppTz('app'))
