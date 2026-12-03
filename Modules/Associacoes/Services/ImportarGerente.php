@@ -39,6 +39,7 @@ class ImportarGerente
                 $d = (array) ($doc['data'] ?? []);
                 $interno = $priv[$id] ?? [];
                 $linha = self::entidade($id, $d, $interno);
+                $linha['interno'] = self::preservarPlataforma($businessId, $linha['chave'], $linha['interno']);
                 DB::table('assoc_mapa')->updateOrInsert(
                     ['business_id' => $businessId, 'chave' => $linha['chave']],
                     $linha + ['updated_at' => now(), 'created_at' => now()],
@@ -105,6 +106,26 @@ class ImportarGerente
             'publico' => json_encode($publico, JSON_UNESCAPED_UNICODE),
             'interno' => $interno === [] ? null : json_encode($interno, JSON_UNESCAPED_UNICODE),
         ];
+    }
+
+    /**
+     * O que a plataforma escreveu no `interno` (contatos, pesquisa, documentos… — ADR 0472) não vem no
+     * export do Gerente: um novo import mantém essas chaves em vez de apagá-las.
+     */
+    private static function preservarPlataforma(int $businessId, string $chave, ?string $interno): ?string
+    {
+        $atual = DB::table('assoc_mapa')->where('business_id', $businessId)->where('chave', $chave)->value('interno');
+        $antes = json_decode((string) ($atual ?? ''), true);
+        if (! is_array($antes)) {
+            return $interno;
+        }
+        $manter = array_intersect_key($antes, array_flip(EntidadesDaPlataforma::CHAVES_DA_PLATAFORMA));
+        if ($manter === []) {
+            return $interno;
+        }
+        $novo = json_decode((string) ($interno ?? ''), true);
+
+        return json_encode(array_merge(is_array($novo) ? $novo : [], $manter), JSON_UNESCAPED_UNICODE);
     }
 
     /**

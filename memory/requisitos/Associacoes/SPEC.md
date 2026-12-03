@@ -2,13 +2,14 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "2.1"
-last_updated: "2026-12-02"
+version: "2.2"
+last_updated: "2026-12-03"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
   - "0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado"
   - "0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464"
+  - "0472-entidades-da-plataforma-pesquisa-e-ativacao"
   - "0093-multi-tenant-isolation-tier-0"
   - "0358-doutrina-de-teste-tenant-98-supersede-0101"
 owner: [W]
@@ -280,6 +281,18 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocFicha, Ass
 
 Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleias, AssocConvocar, AssocAta, PortalAssociada) feitas: deliberações por item na ata, "Vou participar" no portal. Falta: ler os nomes da ata por IA (a diretoria é confirmada à mão) e o quórum mínimo por estatuto (a tela sugere metade + 1).
 
+### US-ASSOC-027 · Plataforma · Entidades: prioridade de contato, pesquisa de nível e ativação — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-03 · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_03_000101_add_ativacao_to_assoc_mapa.php` · `Modules/Associacoes/Services/PrioridadeDaEntidade.php` · `Modules/Associacoes/Services/AlcanceMrosc.php` · `Modules/Associacoes/Services/PesquisaDeNivel.php` · `Modules/Associacoes/Services/EntidadesDaPlataforma.php` · `Modules/Associacoes/Services/AtivarEntidade.php` · `Modules/Associacoes/Services/ImportarPesquisaSc.php` · `Modules/Associacoes/Services/ImportarGerente.php` · `Modules/Associacoes/Console/ImportarPesquisaScCommand.php` · `Modules/Associacoes/Http/Controllers/RedePrivadaController.php` · `Modules/Associacoes/Http/Controllers/DataController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Mapa.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Entidade.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/entidades.ts`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php` (UC-ENT-00..07, UC-MAPA-04..06) · `Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php` (UC-MAPA-02..03, UC-ENT-04)
+
+**DoD:** as 221 entidades de `assoc_mapa` (empresa da plataforma) em `/associacoes/mapa`, só superadmin, com coluna e ordenação por prioridade (SC +4, PR/RS +2; CNPJ +2; ≥ 1 ano +1, ≥ 3 anos +1; liderança +1; respondeu +4 ou enviada +1; homens +1; verificação +1) e fora da fila não-associações, núcleos, federação, as já na plataforma e as descartadas/"não contatar". Ficha `/associacoes/mapa/{id}` editável (dados, contatos e histórico, próximo passo, oportunidades, documentos por link), aba Pesquisa de nível (9 itens do nível 1, "Nível N · X de 9", data; MROSC art. 33 V a: 1 ano Município, 2 DF, 3 Estados e União, "pode pedir a partir de dd/mm/aaaa") e "Ativar como cliente" pelo `EmpresaDaAssociacao`, com confirmação e idempotente. Comando `associacoes:importar-pesquisa-sc {arquivo.csv}` (dry-run por padrão; grava com `--aplicar`). Tudo no `interno` no formato que o Dossiê da entidade lê; reimportar o Gerente não apaga.
+
+Pedido de [W] em 2026-12-02/03 (Lote 2, parte A). ADR 0472. Telas do canvas aprovado (PlatEntidades, PlatEntidadeFicha, PlatEntidadePesquisa, PlatEntidadeAtivar). Falta: pesos editáveis pela tela, upload de documento (hoje link) e envio do e-mail de convite (a presidente cria a senha pelo "Esqueci minha senha").
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -294,6 +307,7 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - 2026-12-02 · v1.9 — US-ASSOC-021 e 022 canceladas e juntadas na US-ASSOC-020, que passa a ler direitos e documentos da Direitos (US-DIREITOS-003/004), o simulador da LC 142 (US-DIREITOS-005) e a etapa da carteirinha (US-ASSOC-010/019); US-ASSOC-023 vira o componente base e a 020 depende dela. 62h → 40h.
 - 2026-12-02 · v2.0 — lote T2 (ADR 0469): sem papel de rede. US-ASSOC-026 done — painel da plataforma só superadmin (agregado sem nome nem dado clínico), `associacoes.rede`, adesão por código e `visivel_rede` retirados, marca de acesso da plataforma nos registros clínicos, grupo do sidebar ASSOCIAÇÃO. US-ASSOC-004 vira "Painel da associação"; US-ASSOC-006 ajustada.
 - 2026-12-02 · v2.1 — ADR 0470: US-ASSOC-024 (mensalidade) e 025 (assembleias) com as telas do canvas aprovado.
+- 2026-12-03 · v2.2 — ADR 0472: US-ASSOC-027 done — Plataforma · Entidades (prioridade de contato, ficha, pesquisa de nível com MROSC, ativar como cliente, import da pesquisa SC).
 
 ## Referências
 
@@ -301,6 +315,7 @@ Pedido de [W] em 2026-12-02. ADR 0470. Telas do canvas aprovado (AssocAssembleia
 - [ADR 0463 — cada associação uma empresa; documentos e processos](../../decisions/0463-associacoes-cada-associacao-uma-empresa-documentos-e-processos.md)
 - [ADR 0464 — cada associação uma empresa; a rede vê agregado](../../decisions/0464-associacoes-cada-associacao-uma-empresa-rede-ve-agregado.md)
 - [ADR 0469 — sem papel de rede; a plataforma vê só o agregado](../../decisions/0469-associacoes-sem-papel-de-rede-plataforma-ve-agregado-emenda-0464.md)
+- [ADR 0472 — Plataforma · Entidades: prioridade, pesquisa de nível e ativação](../../decisions/0472-entidades-da-plataforma-pesquisa-e-ativacao.md)
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)
