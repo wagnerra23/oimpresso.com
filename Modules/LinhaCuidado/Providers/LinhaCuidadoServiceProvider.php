@@ -20,12 +20,9 @@ class LinhaCuidadoServiceProvider extends ServiceProvider
         // Só age em sessão que entrou pelo seletor de empresa; nas demais é uma leitura de sessão.
         // Pelo Kernel HTTP (e não só pelo router): o Kernel reescreve os grupos do router quando é
         // construído, e nos testes ele nasce depois do boot — o push direto no router se perderia.
+        /** @var \App\Http\Kernel $kernel o singleton registrado em bootstrap/app.php */
         $kernel = $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
-        if ($kernel instanceof \Illuminate\Foundation\Http\Kernel) {
-            $kernel->appendMiddlewareToGroup('web', VinculoDoProfissionalVigente::class);
-        } else {
-            $this->app['router']->pushMiddlewareToGroup('web', VinculoDoProfissionalVigente::class);
-        }
+        $kernel->appendMiddlewareToGroup('web', VinculoDoProfissionalVigente::class);
     }
 
     public function register(): void
