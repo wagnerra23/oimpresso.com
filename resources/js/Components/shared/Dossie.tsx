@@ -63,7 +63,7 @@ export function DossieFaixa({ titulo, children }: { titulo: string; children: Re
   );
 }
 
-export interface EtapaDossie { titulo: string; estado: 'feito' | 'agora' | 'depois' }
+export interface EtapaDossie { titulo: string; estado: 'feito' | 'agora' | 'depois'; sub?: string | null }
 
 export function DossieTrilha({ titulo, meta, etapas }: { titulo: string; meta?: string; etapas: EtapaDossie[] }) {
   return (
@@ -83,6 +83,7 @@ export function DossieTrilha({ titulo, meta, etapas }: { titulo: string; meta?: 
                 </span>
               </Inline>
               <span className={cn('mt-0.5 block text-sm font-medium', e.estado === 'depois' && 'text-muted-foreground')}>{e.titulo}</span>
+              {e.sub && <span className="mt-0.5 block text-xs text-muted-foreground">{e.sub}</span>}
             </li>
           ))}
         </ol>
