@@ -194,7 +194,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
                       <th className="py-2 font-medium">Cidade</th>
                       <th className="py-2 text-right font-medium">Ativas</th>
                       <th className="py-2 pr-4 text-right font-medium">Planos ativos</th>
-                      {plataforma && <th className="py-2 pr-4 font-medium">Plano</th>}
+                      {plataforma && <th className="py-2 pl-4 pr-4 font-medium">Plano</th>}
                       {plataforma && <th className="py-2 font-medium">Módulos ligados</th>}
                       {plataforma && <th className="py-2 text-right font-medium">Pendências</th>}
                     </tr>
@@ -211,7 +211,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
                         <td className="py-2 text-muted-foreground">{a.cidade}</td>
                         <td className="py-2 text-right tabular-nums">{a.ativas}</td>
                         <td className="py-2 pr-4 text-right tabular-nums">{a.planosAtivos ?? <span className="text-muted-foreground">—</span>}</td>
-                        {plataforma && <td className="py-2 pr-4">{a.plano ? ROTULO_PLANO[a.plano] ?? a.plano : <span className="text-muted-foreground">—</span>}</td>}
+                        {plataforma && <td className="py-2 pl-4 pr-4">{a.plano ? ROTULO_PLANO[a.plano] ?? a.plano : <span className="text-muted-foreground">—</span>}</td>}
                         {plataforma && <td className="py-2 text-muted-foreground">{a.modulos.length > 0 ? a.modulos.join(' · ') : '—'}</td>}
                         {plataforma && <td className="py-2 text-right tabular-nums">{a.pendencias}</td>}
                       </tr>
