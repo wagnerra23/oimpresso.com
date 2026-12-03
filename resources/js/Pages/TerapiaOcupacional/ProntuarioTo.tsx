@@ -17,6 +17,7 @@ import Chart from '@/Components/shared/Chart';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import EmptyState from '@/Components/shared/EmptyState';
+import { DossieCartao, DossieFaixa, DossieTrilha, type EtapaDossie } from '@/Components/shared/Dossie';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -401,6 +402,17 @@ export default function ProntuarioTo({ plano, perfil, tipos, registros, instrume
     setAberto(null);
     setRetifica(null);
   };
+  // Etapas do acompanhamento de TO (perfil `to` do protótipo saude/Dossie.dc.html), derivadas só dos registros,
+  // das aplicações e da prévia da seção funcional que a tela já recebe.
+  const passos = [
+    { titulo: 'Perfil ocupacional', feito: registros.some((r) => r.tipo === 'perfil_ocupacional') },
+    { titulo: 'Instrumentos de base', feito: aplicacoes.length > 0 },
+    { titulo: 'Intervenção', feito: registros.some((r) => r.tipo === 'evolucao') },
+    { titulo: 'Parte no laudo', feito: secao !== null },
+    { titulo: 'Reavaliação', feito: porInstrumento.some(([, lista]) => lista.length > 1) },
+  ];
+  const proxima = passos.findIndex((p) => !p.feito);
+  const etapas = passos.map((p, i): EtapaDossie => ({ titulo: p.titulo, estado: p.feito ? 'feito' : i === proxima ? 'agora' : 'depois' }));
 
   return (
     <div data-screen-label="Prontuário de terapia ocupacional">
@@ -429,6 +441,16 @@ export default function ProntuarioTo({ plano, perfil, tipos, registros, instrume
             <KpiCard label="Lawton" value={lawton ? `${inteiro(lawton.escore)}/8` : '—'} icon="briefcase" description={lawton ? `em ${dataBR(lawton.aplicado_em)}` : undefined} />
             <KpiCard label="Registros" value={registros.length} icon="file-text" />
           </KpiGrid>
+
+          <DossieFaixa titulo="O dia a dia do paciente:">
+            como a fibromialgia pesa no trabalho, na casa e no autocuidado, medido por instrumentos padronizados. O WHODAS entra no laudo conjunto do Serviço social.
+          </DossieFaixa>
+
+          <DossieTrilha
+            titulo="Acompanhamento de TO"
+            meta={proxima === -1 ? 'todas as etapas feitas' : `etapa ${proxima + 1} de ${etapas.length} · próximo passo: ${etapas[proxima]?.titulo.toLowerCase() ?? ''}`}
+            etapas={etapas}
+          />
 
           <Stack gap={3} className={CARTAO} data-contract="to-instrumentos" aria-labelledby="to-inst-titulo" asChild>
             <section>
@@ -492,6 +514,16 @@ export default function ProntuarioTo({ plano, perfil, tipos, registros, instrume
               </p>
             </section>
           </Stack>
+          <DossieCartao
+            id="to-regras"
+            titulo="O que este dossiê guarda"
+            meta="regras"
+            linhas={[
+              { titulo: 'Registros', sub: 'Perfil, diagnóstico, prognóstico e evolução; corrigir cria uma retificação', selo: 'COFFITO 415/2012', variante: 'neutral' },
+              { titulo: 'Instrumentos', sub: 'WHODAS 2.0, Barthel e Lawton pontuados no servidor', selo: `${aplicacoes.length} ${aplicacoes.length === 1 ? 'aplicação' : 'aplicações'}`, variante: 'neutral' },
+              { titulo: 'Assinatura', sub: 'Cada registro leva o CREFITO de quem escreveu', selo: 'CREFITO', variante: 'success' },
+            ]}
+          />
         </Stack>
       </Grid>
       {aberto === 'registro' && <NovoRegistro plano={plano} tipos={tipos} modalidades={modalidades} retifica={retifica} onClose={fechar} />}

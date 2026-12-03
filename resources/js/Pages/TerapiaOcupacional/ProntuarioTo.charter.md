@@ -4,7 +4,7 @@ component: resources/js/Pages/TerapiaOcupacional/ProntuarioTo.tsx
 owner: wagner
 status: draft
 parent_module: TerapiaOcupacional
-related_prototype: n/a (herda PT-03 Detalhe; segue o Padrão de Tela)
+related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
   rota: /terapia-ocupacional/planos
   rota_nome: terapiaocupacional.prontuario        # name() da rota — é o que o guard procura
