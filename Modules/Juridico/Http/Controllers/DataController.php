@@ -75,7 +75,16 @@ class DataController extends Controller
             'juridico.escritorio.prazos.index' => ['Prazos', 'fa fa-clock-o'],
         ];
 
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($itens) {
+        // Gestão do escritório (US-JURIDICO-020/021 · protótipo Sidebar, bloco ESCRITÓRIO). Não há grupo ESCRITÓRIO
+        // no SidebarGroup: os três vão para SISTEMA, cada um só para quem tem a permissão da própria tela.
+        $user = auth()->user();
+        $gestao = [
+            'juridico.escritorio.gestao.plano' => ['Plano e cobrança', 'fa fa-credit-card', 'superadmin.access_package_subscriptions'],
+            'juridico.escritorio.gestao.equipe' => ['Equipe e acessos', 'fa fa-users', 'user.view'],
+            'juridico.escritorio.gestao.auditoria' => ['Auditoria', 'fa fa-shield', 'user.view'],
+        ];
+
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($itens, $gestao, $user) {
             foreach ($itens as $rota => [$titulo, $icone]) {
                 if (! Route::has($rota)) {
                     continue;
@@ -84,6 +93,16 @@ class DataController extends Controller
                     'icon' => $icone,
                     'active' => request()->routeIs($rota.'*'),
                     'group' => 'juridico',
+                ]);
+            }
+            foreach ($gestao as $rota => [$titulo, $icone, $permissao]) {
+                if (! Route::has($rota) || ! $user?->can($permissao)) {
+                    continue;
+                }
+                $menu->url(route($rota), $titulo, [
+                    'icon' => $icone,
+                    'active' => request()->routeIs($rota.'*'),
+                    'group' => 'sistema',
                 ]);
             }
         });
