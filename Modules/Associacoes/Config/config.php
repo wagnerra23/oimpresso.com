@@ -56,4 +56,14 @@ return [
         // (noEnvCallsOutsideOfConfig), e o endereço é decisão fixa da D6, não de ambiente.
         'url_base' => 'https://vivafibro.com.br',
     ],
+
+    // C2 (US-ASSOC-027): avisos ao associado pelo WhatsApp (prazos do Direitos, consultas e etapas
+    // do laudo), só com o aceite `whatsapp` dele. DESLIGADO por padrão: ligar manda mensagem a
+    // pessoas reais pelo Modules/Whatsapp. Literal, sem env() (Larastan noEnvCallsOutsideOfConfig):
+    // liga-se por decisão [W], trocando aqui.
+    'avisos' => [
+        'ligado' => false,
+        // Prazo de recurso que acaba em até N dias entra no aviso do dia.
+        'dias_prazo' => 5,
+    ],
 ];
