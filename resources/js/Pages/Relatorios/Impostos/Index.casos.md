@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra imposto por alíquota; valor diferente da Blade, ou transação de outro negócio, é incidente fiscal.
 owner: wagner
-last_run: "2026-10-08"
+last_run: "2026-12-03"
 ---
 
 # Casos de Uso & Aceite — Relatório de impostos (abas)

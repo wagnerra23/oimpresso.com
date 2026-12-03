@@ -77,17 +77,17 @@ function PagamentosVendaIndex({ linhas, total_pagina, paginacao, filtros, client
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Pagamentos de venda, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className="px-4 py-2 text-left font-semibold">Ref.</th>
-                <th scope="col" className="px-4 py-2 text-left font-semibold">Pago em</th>
-                <th scope="col" className="px-4 py-2 text-right font-semibold">Valor</th>
-                <th scope="col" className="px-4 py-2 text-left font-semibold">Cliente</th>
-                <th scope="col" className="px-4 py-2 text-left font-semibold">Grupo</th>
-                <th scope="col" className="px-4 py-2 text-left font-semibold">Forma</th>
-                <th scope="col" className="px-4 py-2 text-left font-semibold">Venda</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Ref.</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Pago em</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Valor</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Cliente</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Grupo</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Forma</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Venda</th>
               </tr>
             </thead>
             <tbody>
@@ -95,20 +95,20 @@ function PagamentosVendaIndex({ linhas, total_pagina, paginacao, filtros, client
                 <tr><td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">Nenhum pagamento no período.</td></tr>
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
-                  <td className="px-4 py-2 font-mono text-xs">{l.ref}</td>
-                  <td className="px-4 py-2 whitespace-nowrap">{dataHora(l.pago_em)}</td>
-                  <td className="px-4 py-2 text-right font-mono tabular-nums whitespace-nowrap">{dinheiro(l.valor)}</td>
-                  <td className="px-4 py-2">{l.cliente}</td>
-                  <td className="px-4 py-2">{l.grupo ?? ''}</td>
-                  <td className="px-4 py-2">{l.forma}{l.troco && <span className="text-xs text-muted-foreground"> (troco)</span>}</td>
-                  <td className="px-4 py-2 font-mono text-xs">{l.venda ?? ''}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.ref}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{dataHora(l.pago_em)}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.valor)}</td>
+                  <td className="px-[10px] py-[5px]">{l.cliente}</td>
+                  <td className="px-[10px] py-[5px]">{l.grupo ?? ''}</td>
+                  <td className="px-[10px] py-[5px]">{l.forma}{l.troco && <span className="text-xs text-muted-foreground"> (troco)</span>}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.venda ?? ''}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={2} className="px-4 py-2 text-left">Total desta página</th>
-                <td className="px-4 py-2 text-right font-mono tabular-nums whitespace-nowrap" data-testid="pv-total-pagina">{dinheiro(total_pagina)}</td>
+                <th scope="row" colSpan={2} className="px-[10px] py-[7px] text-left">Total desta página</th>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap" data-testid="pv-total-pagina">{dinheiro(total_pagina)}</td>
                 <td colSpan={4} />
               </tr>
             </tfoot>

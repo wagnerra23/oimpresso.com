@@ -60,12 +60,12 @@ function DespesasIndex({ linhas, total, filtros, locais, categorias, moeda }: Pr
         </Inline>
 
         <div data-contract="tabela" className="overflow-hidden rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Despesas por categoria no período</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className="px-4 py-2 text-left font-semibold">Categoria de despesa</th>
-                <th scope="col" className="px-4 py-2 text-right font-semibold">Total da despesa</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Categoria de despesa</th>
+                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total da despesa</th>
               </tr>
             </thead>
             <tbody>
@@ -73,15 +73,15 @@ function DespesasIndex({ linhas, total, filtros, locais, categorias, moeda }: Pr
                 <tr><td colSpan={2} className="px-4 py-6 text-center text-muted-foreground">Nenhuma despesa no período.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.categoria ?? 'outros'}-${i}`} className="border-t">
-                  <td className="px-4 py-2">{l.categoria || 'Outros'}</td>
-                  <td className="px-4 py-2 text-right font-mono tabular-nums">{dinheiro(l.total)}</td>
+                  <td className="px-[10px] py-[5px]">{l.categoria || 'Outros'}</td>
+                  <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums">{dinheiro(l.total)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" className="px-4 py-2 text-left">Total</th>
-                <td className="px-4 py-2 text-right font-mono tabular-nums" data-testid="desp-total">{dinheiro(total)}</td>
+                <th scope="row" className="px-[10px] py-[7px] text-left">Total</th>
+                <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums" data-testid="desp-total">{dinheiro(total)}</td>
               </tr>
             </tfoot>
           </table>

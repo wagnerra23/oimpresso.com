@@ -65,8 +65,8 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
     </div>
   );
 
-  const th = 'px-3 py-2 font-semibold';
-  const num = 'px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap';
+  const th = 'px-[10px] py-[7px] font-semibold';
+  const num = 'px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap';
   const colunasFixas = comContato ? 7 : 5;
 
   return (
@@ -98,9 +98,9 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
         </div>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">{aba.nome}, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className={`${th} text-left`}>Data</th>
                 <th scope="col" className={`${th} text-left`}>{aba.referencia}</th>
@@ -117,12 +117,12 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
                 <tr><td colSpan={colunasFixas + aliquotas.length} className="px-3 py-6 text-center text-muted-foreground">Nenhuma transação com imposto no período.</td></tr>
               ) : linhas.map((l, i) => (
                 <tr key={`${l.referencia}-${i}`} className="border-t">
-                  <td className="px-3 py-2 whitespace-nowrap">{l.data}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{l.referencia}</td>
-                  {comContato ? <td className="px-3 py-2">{l.contato}</td> : null}
-                  <td className="px-3 py-2 font-mono text-xs">{l.documento}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.referencia}</td>
+                  {comContato ? <td className="px-[10px] py-[5px]">{l.contato}</td> : null}
+                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.documento}</td>
                   <td className={num}>{dinheiro(l.total)}</td>
-                  <td className="px-3 py-2">{l.pagamento}</td>
+                  <td className="px-[10px] py-[5px]">{l.pagamento}</td>
                   {comContato ? <td className={num}>{desconto(l)}</td> : null}
                   {/* Como a Blade: célula vazia quando a alíquota não tem imposto na transação. */}
                   {aliquotas.map(a => <td key={a.id} className={num}>{(l.impostos[a.id] ?? 0) > 0 ? dinheiro(l.impostos[a.id] ?? 0) : ''}</td>)}
@@ -131,7 +131,7 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" colSpan={comContato ? 4 : 3} className="px-3 py-2 text-left">Total desta página</th>
+                <th scope="row" colSpan={comContato ? 4 : 3} className="px-[10px] py-[7px] text-left">Total desta página</th>
                 <td className={num} data-testid="rim-rodape-total">{dinheiro(rodape.total)}</td>
                 <td colSpan={comContato ? 2 : 1} />
                 {aliquotas.map(a => <td key={a.id} className={num}>{dinheiro(rodape.impostos[a.id] ?? 0)}</td>)}

@@ -73,12 +73,12 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full text-[12.5px]">
             <caption className="sr-only">Clientes e fornecedores, página {paginacao.atual}</caption>
-            <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">Contato</th>
-                {COLUNAS.map(([c, r]) => <th key={c} scope="col" className="px-3 py-2 text-right font-semibold whitespace-nowrap">{r}</th>)}
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Contato</th>
+                {COLUNAS.map(([c, r]) => <th key={c} scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap">{r}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -86,15 +86,15 @@ function ContatosIndex({ linhas, rodape, paginacao, filtros, grupos, locais, con
                 <tr><td colSpan={1 + COLUNAS.length} className="px-3 py-6 text-center text-muted-foreground">Nenhum contato com movimento no período.</td></tr>
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
-                  <td className="px-3 py-2">{l.nome}</td>
-                  {COLUNAS.map(([c]) => <td key={c} className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">{dinheiro(l[c])}</td>)}
+                  <td className="px-[10px] py-[5px]">{l.nome}</td>
+                  {COLUNAS.map(([c]) => <td key={c} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l[c])}</td>)}
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t bg-muted font-semibold">
               <tr>
-                <th scope="row" className="px-3 py-2 text-left">Total desta página</th>
-                {COLUNAS.map(([c]) => <td key={c} className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap" data-testid={`ct-rodape-${c}`}>{dinheiro(rodape[c] ?? 0)}</td>)}
+                <th scope="row" className="px-[10px] py-[7px] text-left">Total desta página</th>
+                {COLUNAS.map(([c]) => <td key={c} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap" data-testid={`ct-rodape-${c}`}>{dinheiro(rodape[c] ?? 0)}</td>)}
               </tr>
             </tfoot>
           </table>
