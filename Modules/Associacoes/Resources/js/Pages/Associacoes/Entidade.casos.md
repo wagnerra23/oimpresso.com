@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa de quem usa + critério de aceite verificável 
 por_que: dado interno de uma entidade aberto a quem não é superadmin; empresa criada duas vezes; prazo do MROSC prometido antes da hora.
 owner: wagner
 last_run: "2026-12-03"
-last_run_ci: "_pendente_ — veredito quando a lane verticais-pest (MySQL) rodar EntidadesDaPlataformaContratoTest e PrioridadeDaEntidadeTest."
+last_run_ci: "_pendente_ — veredito quando a lane verticais-pest (MySQL) rodar EntidadesDaPlataformaContratoTest, PrioridadeDaEntidadeTest e CompletarDossiesContratoTest."
 related_us: [US-ASSOC-030]
 ---
 
@@ -28,6 +28,11 @@ related_us: [US-ASSOC-030]
 | UC-ENT-05 | descartar / não contatar / voltar à fila | must | `EntidadesDaPlataformaContratoTest` |
 | UC-ENT-06 | ativar como cliente com confirmação, idempotente | must | `EntidadesDaPlataformaContratoTest` |
 | UC-ENT-07 | um caminho só para criar a empresa | must | `EntidadesDaPlataformaContratoTest` |
+| UC-ENT-08 | `interno` do Gerente no formato novo, sem apagar o legado, idempotente | must | `CompletarDossiesContratoTest` |
+| UC-ENT-09 | fichas de associação ligadas ao mapa por CNPJ ou sigla+UF | must | `CompletarDossiesContratoTest` |
+| UC-ENT-10 | relatório de leis por entidade e UFs/cidades sem lei | should | `CompletarDossiesContratoTest` |
+| UC-ENT-11 | comando simula por padrão e grava só com `--aplicar` | must | `CompletarDossiesContratoTest` |
+| UC-ENT-12 | import da pesquisa aceita próximo passo e presidente/contato | should | `CompletarDossiesContratoTest` |
 
 ---
 
@@ -69,4 +74,29 @@ related_us: [US-ASSOC-030]
 ## UC-ENT-07 · um caminho só para criar a empresa · `must`
 - **Aceite:** `AtivarEntidade` chama `EmpresaDaAssociacao::criar`, nunca `createNewBusiness`, e não grava `empresa_id` (só o `VinculoDaAssociacao` grava).
 - **Teste:** `Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php`
+- **Status: 🧪**
+
+## UC-ENT-08 · `interno` do Gerente no formato novo, sem apagar o legado · `must`
+- **Aceite:** Dado uma entidade com `dataContato`, `canal`, `obsContato`, `contato` = "respondeu", `recursos`, `utilPublica` = "municipal", `sigef` = "pré-cadastro" e `temHomens` · Quando `associacoes:completar-dossies --aplicar` roda · Então `contatos` ganha 1 item `{data ISO, canal whatsapp, resultado respondeu, por 'gerente (importado)'}`, `oportunidades` ganha "Recursos em andamento" (em_andamento), `pesquisa` ganha `utilidade_publica = mun` e `cadastro_estadual = pre` (sem itens: segue "a avaliar"), `publico.homens` = true, e todas as chaves legadas continuam lá. Rodar de novo não duplica nada. "A contatar" não vira histórico.
+- **Teste:** `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php` — `UC-ENT-08`
+- **Status: 🧪**
+
+## UC-ENT-09 · fichas ligadas ao mapa · `must`
+- **Aceite:** Ficha com CNPJ casa pelos dígitos; ficha sem CNPJ casa por sigla + UF entre as linhas sem CNPJ; ficha sem par é relatada ("sem CNPJ e a sigla+UF não está no mapa"); linha já ligada a outra ficha não é tocada (conflito). Só grava `associacao_id` vazio. Nada da empresa 99 é lido nem gravado.
+- **Teste:** `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php` — `UC-ENT-09`
+- **Status: 🧪**
+
+## UC-ENT-10 · relatório de leis · `should`
+- **Aceite:** Para cada entidade, conta as leis da Biblioteca: federais todas, estaduais da UF dela, municipais da cidade (pelo slug); sem UF não há estadual. Lista as UFs sem lei estadual e as cidades sem lei municipal, com quantas entidades cada.
+- **Teste:** `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php` — `UC-ENT-10`
+- **Status: 🧪**
+
+## UC-ENT-11 · simula por padrão · `must`
+- **Aceite:** `associacoes:completar-dossies --business=<plataforma>` sem `--aplicar` imprime o relatório e não grava; com `--aplicar` grava numa transação; em produção pede confirmação; a segunda rodada diz "Nada a gravar".
+- **Teste:** `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php` — `UC-ENT-11`
+- **Status: 🧪**
+
+## UC-ENT-12 · import da pesquisa: próximo passo e presidente/contato · `should`
+- **Aceite:** Cabeçalho "Próximo passo" (ou `proxPasso`) grava `interno.proxPasso`; "Presidente / contato" grava `interno.lider`; "Sobe no MROSC em" e "Alcance pelo MROSC" são ignorados (são calculados).
+- **Teste:** `Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php` — `UC-ENT-12`
 - **Status: 🧪**

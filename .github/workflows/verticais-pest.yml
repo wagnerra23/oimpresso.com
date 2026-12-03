@@ -936,6 +936,9 @@ jobs:
         # (US-ASSOC-030 · UC-ENT-00..07, UC-MAPA-04..06: só superadmin, prioridade, pesquisa de nível, ativar
         # como cliente idempotente, import da pesquisa em dry-run; 99 → 404) e Associacoes/PrioridadeDaEntidadeTest
         # (UC-MAPA-02..03, UC-ENT-04: pesos, fora da fila, MROSC 1/2/3 anos — puro).
+        # ENTRA 2026-12-03 — lote 2D (ADR 0477 D8): Associacoes/CompletarDossiesContratoTest (UC-ENT-08..12:
+        # interno do Gerente no formato novo sem apagar o legado, ligação ficha↔mapa, leis, simulação por padrão;
+        # UC-ASSOCX-03..04: dados do Gerente no dossiê, associação sem obs/contatos/prioridade).
         #
         # ENTRA 2026-11-16 — Superadmin/SubscriptionConfirmContratoTest (UC-SACF-01..07): o confirm
         # só cria assinatura com gateway configurado; GET → 405; offline nasce `waiting`; pacote
@@ -969,6 +972,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
             Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php \

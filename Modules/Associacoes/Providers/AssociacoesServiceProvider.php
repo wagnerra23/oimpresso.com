@@ -22,6 +22,8 @@ class AssociacoesServiceProvider extends ServiceProvider
             \Modules\Associacoes\Console\DemoRedeCommand::class,
             // Pesquisa das entidades da plataforma (ADR 0477 D6): dry-run por padrão.
             \Modules\Associacoes\Console\ImportarPesquisaScCommand::class,
+            // Dados do Gerente para os dossiês (ADR 0477): simulação por padrão, idempotente.
+            \Modules\Associacoes\Console\CompletarDossiesCommand::class,
         ]);
     }
 

@@ -34,19 +34,23 @@ class ImportarPesquisaSc
         'tipo' => ['tipo'],
         'status' => ['status', 'situacao', 'situacao_cnpj', 'situacao_cadastral'],
         'verificacao' => ['verificacao', 'verificado', 'fonte_verificacao'],
-        'lider' => ['lider', 'lideranca', 'presidente', 'presidenta', 'responsavel'],
+        'lider' => ['lider', 'lideranca', 'presidente', 'presidenta', 'responsavel', 'presidente_contato'],
         'telefone' => ['telefone', 'fone', 'whatsapp', 'celular'],
         'email' => ['email', 'e_mail'],
         'insta' => ['instagram', 'insta'],
         'homens' => ['homens', 'tem_homens', 'grupo_de_homens'],
         'contato' => ['contato', 'situacao_contato', 'situacao_do_contato'],
         'obs' => ['obs', 'observacao', 'observacoes'],
+        'proxPasso' => ['proximo_passo', 'proxpasso', 'prox_passo'],
         'utilidade_publica' => ['utilidade_publica'],
         'cadastro_estadual_situacao' => ['sigef', 'situacao_cadastro_estadual'],
         'recursos' => ['recursos', 'recursos_em_andamento'],
         'quem_respondeu' => ['quem_respondeu'],
         'data_pesquisa' => ['data_pesquisa', 'data_da_pesquisa'],
     ];
+
+    /** Colunas calculadas pelo sistema (a planilha exportada as traz): ignoradas, nunca gravadas. */
+    public const IGNORADAS = ['sobe_no_mrosc_em', 'alcance_pelo_mrosc'];
 
     public const COLUNAS = ['nome', 'sigla', 'uf', 'cidade', 'regiao', 'cnpj', 'abertura', 'tipo', 'status', 'verificacao'];
 
@@ -76,6 +80,9 @@ class ImportarPesquisaSc
         $itens = PesquisaDeNivel::chaves();
         foreach ($cab as $i => $h) {
             $k = trim((string) preg_replace('/[^a-z0-9]+/', '_', Str::lower(Str::ascii((string) $h))), '_');
+            if (in_array($k, self::IGNORADAS, true)) {
+                continue;
+            }
             foreach (self::APELIDOS as $canon => $apelidos) {
                 if (in_array($k, $apelidos, true)) {
                     $mapa[$i] = $canon;
@@ -242,7 +249,7 @@ class ImportarPesquisaSc
             $publico['fonte'] = 'pesquisa SC';
         }
         $interno = EntidadesDaPlataforma::json($alvo->interno ?? null);
-        foreach (['lider', 'telefone', 'email', 'contato'] as $c) {
+        foreach (['lider', 'telefone', 'email', 'contato', 'proxPasso'] as $c) {
             if (($r[$c] ?? '') !== '') {
                 $interno[$c] = $r[$c];
             }

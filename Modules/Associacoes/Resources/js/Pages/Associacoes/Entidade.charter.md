@@ -35,6 +35,7 @@ Dar ao administrador da plataforma tudo o que se sabe de uma entidade mapeada, r
 - Documentos por link (nome, tipo, validade) — UC-ENT-03.
 - Ativar como cliente: confirmação antes, empresa criada pelo `EmpresaDaAssociacao` (caminho único), ficha e anotações copiadas, idempotente — UC-ENT-06, UC-ENT-07.
 - Só o superadmin; entidade de outra empresa responde 404 — UC-ENT-00, UC-ENT-01.
+- Migração do Gerente (`associacoes:completar-dossies`, simulação por padrão): `interno` legado no formato da ficha sem apagar o legado, fichas de associação ligadas ao mapa, relatório de leis — UC-ENT-08, UC-ENT-09, UC-ENT-10, UC-ENT-11; import da pesquisa com próximo passo e presidente/contato — UC-ENT-12.
 
 ## Non-Goals — Features (NÃO faz)
 
@@ -50,5 +51,6 @@ Dar ao administrador da plataforma tudo o que se sabe de uma entidade mapeada, r
 ## Refs
 
 - `Modules/Associacoes/Http/Controllers/RedePrivadaController.php`
-- `Modules/Associacoes/Services/EntidadesDaPlataforma.php`, `PesquisaDeNivel.php`, `AlcanceMrosc.php`, `AtivarEntidade.php`, `EmpresaDaAssociacao.php`
+- `Modules/Associacoes/Services/EntidadesDaPlataforma.php`, `PesquisaDeNivel.php`, `AlcanceMrosc.php`, `AtivarEntidade.php`, `EmpresaDaAssociacao.php`, `CompletarDossies.php`
+- `Modules/Associacoes/Console/CompletarDossiesCommand.php`
 - ADR 0477 · ADR 0464 · ADR 0469

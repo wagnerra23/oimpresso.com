@@ -248,13 +248,15 @@ final class DossieDaEntidade
                 continue;
             }
             $situacao = trim((string) ($o['situacao'] ?? $o['status'] ?? '')) ?: 'mapeada';
+            // Chave gravada pela ficha (a_avaliar, em_andamento…) aparece com o rótulo.
+            $situacao = EntidadesDaPlataforma::SITUACOES_OPORTUNIDADE[$situacao] ?? $situacao;
             $s = mb_strtolower($situacao);
             $linhas[] = [
                 'titulo' => $titulo,
                 'sub' => trim((string) ($o['detalhe'] ?? $o['obs'] ?? $o['quando'] ?? '')) ?: null,
                 'selo' => $situacao,
                 'variante' => match (true) {
-                    str_contains($s, 'convers') || str_contains($s, 'aprovad') || str_contains($s, 'pront') => 'success',
+                    str_contains($s, 'convers') || str_contains($s, 'aprovad') || str_contains($s, 'pront') || str_contains($s, 'consegu') => 'success',
                     str_contains($s, 'mapead') => 'info',
                     str_contains($s, 'descart') || str_contains($s, 'perdid') => 'danger',
                     default => 'neutral',
@@ -280,8 +282,18 @@ final class DossieDaEntidade
     {
         $p = self::pesquisa($interno['pesquisa'] ?? null);
         if ($p === null) {
-            return self::bloco('pesquisa', 'Pesquisa de nível', 'sem pesquisa', 'sua pesquisa', [],
-                'Pesquisa de nível ainda não feita. Faça na aba Pesquisa de nível da ficha da entidade.');
+            // Sem rodada de pesquisa, mas com utilidade pública / cadastro estadual já sabidos (o Gerente
+            // trazia `utilPublica` e `sigef`; o associacoes:completar-dossies os põe em `pesquisa`).
+            $parcial = is_array($interno['pesquisa'] ?? null) ? $interno['pesquisa'] : [];
+            $sabidos = self::linhasDoCadastro($parcial, $interno, $publico);
+            // Só a marca de homens (que vem do público) não faz uma pesquisa.
+            if (array_filter($sabidos, fn ($l) => $l['titulo'] !== 'Tem homens no grupo') === []) {
+                return self::bloco('pesquisa', 'Pesquisa de nível', 'sem pesquisa', 'sua pesquisa', [],
+                    'Pesquisa de nível ainda não feita. Faça na aba Pesquisa de nível da ficha da entidade.');
+            }
+
+            return self::bloco('pesquisa', 'Pesquisa de nível', 'sem pesquisa', 'sua pesquisa',
+                [['titulo' => 'Pesquisa de nível', 'sub' => 'Ainda não feita', 'selo' => 'a fazer', 'variante' => 'warning'], ...$sabidos], '');
         }
         $linhas = [];
         foreach (self::niveis($p) as $n) {
@@ -292,6 +304,25 @@ final class DossieDaEntidade
             };
             $linhas[] = ['titulo' => $n['titulo'], 'sub' => $n['feitos'].' de '.$n['total'].' '.($n['total'] === 1 ? 'item' : 'itens'), 'selo' => $selo, 'variante' => $variante];
         }
+        $linhas = [...$linhas, ...self::linhasDoCadastro($p, $interno, $publico)];
+        $data = self::data($p['data'] ?? null);
+        $nivel = isset($p['nivel']) && $p['nivel'] !== '' ? 'nível '.$p['nivel'] : null;
+
+        return self::bloco('pesquisa', 'Pesquisa de nível', implode(' · ', array_filter([$data?->format('d/m/Y'), $nivel])) ?: 'pesquisa salva',
+            'sua pesquisa', $linhas, 'A pesquisa salva não tem itens marcados.');
+    }
+
+    /**
+     * Utilidade pública, cadastro estadual e homens no grupo (da pesquisa ou, sem ela, dos campos do Gerente).
+     *
+     * @param  array<string, mixed>  $p
+     * @param  array<string, mixed>  $interno
+     * @param  array<string, mixed>  $publico
+     * @return list<array<string, mixed>>
+     */
+    private static function linhasDoCadastro(array $p, array $interno, array $publico): array
+    {
+        $linhas = [];
         $up = $p['utilidade_publica'] ?? $interno['utilPublica'] ?? null;
         if ($up !== null && $up !== '') {
             $u = mb_strtolower(trim((string) $up));
@@ -299,16 +330,24 @@ final class DossieDaEntidade
             $nao = in_array($u, ['nao', 'não', 'false', '0'], true);
             $linhas[] = ['titulo' => 'Utilidade pública', 'sub' => $texto, 'selo' => $nao ? 'não' : 'sim', 'variante' => $nao ? 'danger' : 'success'];
         }
+        $ce = $p['cadastro_estadual'] ?? $interno['sigef'] ?? null;
+        if (is_scalar($ce) && (string) $ce !== '') {
+            $c = (string) $ce;
+            [$selo, $variante] = match ($c) {
+                'ok' => ['cadastrado', 'success'],
+                'pre', 'em' => ['em andamento', 'warning'],
+                'nao' => ['não', 'danger'],
+                default => ['conferir', 'neutral'],
+            };
+            $linhas[] = ['titulo' => 'Cadastro estadual', 'sub' => PesquisaDeNivel::CADASTRO_ESTADUAL[$c] ?? $c, 'selo' => $selo, 'variante' => $variante];
+        }
         $homens = $p['homens'] ?? $interno['temHomens'] ?? $publico['homens'] ?? null;
         if ($homens !== null && $homens !== '') {
             $sim = is_bool($homens) ? $homens : ! in_array(mb_strtolower(trim((string) $homens)), ['nao', 'não', 'false', '0', ''], true);
             $linhas[] = ['titulo' => 'Tem homens no grupo', 'sub' => is_bool($homens) ? ($sim ? 'Sim' : 'Não') : (string) $homens, 'selo' => $sim ? 'sim' : 'não', 'variante' => $sim ? 'success' : 'neutral'];
         }
-        $data = self::data($p['data'] ?? null);
-        $nivel = isset($p['nivel']) && $p['nivel'] !== '' ? 'nível '.$p['nivel'] : null;
 
-        return self::bloco('pesquisa', 'Pesquisa de nível', implode(' · ', array_filter([$data?->format('d/m/Y'), $nivel])) ?: 'pesquisa salva',
-            'sua pesquisa', $linhas, 'A pesquisa salva não tem itens marcados.');
+        return $linhas;
     }
 
     /**

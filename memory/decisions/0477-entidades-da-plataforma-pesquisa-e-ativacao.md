@@ -86,7 +86,28 @@ empresa dela no oimpresso (ADR 0463 D1 / 0464), criada pelo caminho único `Empr
    `--aplicar`; em produção pede confirmação. `--business` é a empresa da plataforma (padrão 1).
 7. **D7 — Acesso.** Só superadmin (`RedePrivadaController::exigirRede`), sempre na empresa da sessão; toda
    consulta filtra `business_id` explícito (ADR 0093); entidade de outra empresa responde 404. Nenhum
-   `withoutGlobalScopes` novo além da fixture de teste.
+   `withoutGlobalScopes` novo além da fixture de teste e da leitura restrita da D8.
+8. **D8 — Migração do Gerente para os dossiês (lote 2, parte D).** Pedido de [W] em 2026-12-03: "importe o
+   gerente de associações e as leis e todos os dados para o dossiê das associações". O comando
+   `associacoes:completar-dossies {--business=1} {--aplicar}` (serviço puro `CompletarDossies`; simulação por
+   padrão, transação com `--aplicar`, confirmação em produção, idempotente) (a) normaliza o `interno` legado
+   das 221 linhas para o formato da D1 **sem apagar as chaves legadas**: `dataContato`/`canal`/`obsContato`/
+   `contato` viram um item de `contatos` com `por: 'gerente (importado)'` (só quando houve contato; "a
+   contatar" não vira histórico), `recursos` vira a oportunidade "Recursos em andamento" (id fixo
+   `gerente-recursos`), `utilPublica` e `sigef` viram `pesquisa.utilidade_publica` e `pesquisa.cadastro_estadual`
+   (sem `itens`: a entidade segue "a avaliar"; texto que não diz a esfera fica só como aviso) e `temHomens`
+   completa `publico.homens`; (b) liga as 7 fichas de `assoc_associacoes` à linha do mapa (`associacao_id`) por
+   CNPJ e, sem CNPJ, por sigla + UF entre as linhas sem CNPJ, relatando as sem par e os conflitos sem tocá-los;
+   (c) relata, por entidade, quantas leis da Biblioteca valem (federal + UF + cidade) e as UFs/cidades sem lei.
+   No **Dossiê da associação**, a ficha ligada mostra os blocos do Gerente (`GerenteNoDossie`, reaproveitando o
+   `DossieDaEntidade`), cada um com "origem: Gerente de Associações (plataforma)". Regra de exposição: a
+   associação vê liderança, oportunidades e pesquisa de nível (a pesquisa some se a ativação recusou
+   compartilhar o diagnóstico, D5); contatos, pontos de prioridade, decisão e `obs`/`obsContato` só o superadmin
+   — o servidor nem os envia aos outros. Como o dossiê pode rodar na empresa da associação e a linha do mapa é
+   da plataforma, a leitura usa `withoutGlobalScopes` com `// SUPERADMIN:` restrita à ficha da plataforma cujo
+   `empresa_id` é a empresa da sessão (único, ADR 0464 D2) e à linha com o `associacao_id` dela — nunca outra.
+   As leis do Gerente já estão na Biblioteca (`importarDoGerente`); no dossiê aparecem no bloco "Leis que se
+   aplicam", sem bloco duplicado.
 
 ## Consequências
 
@@ -96,7 +117,10 @@ empresa dela no oimpresso (ADR 0463 D1 / 0464), criada pelo caminho único `Empr
   "Esqueci minha senha".
 - `DossieController::mrosc()` (#11766) usava 1/2/3 anos para Município/**Estado**/União; corrigido no mesmo lote (US-ASSOC-032): Município 1, DF 2, Estado e União 3, igual ao `AlcanceMrosc`.
 - Testes: `EntidadesDaPlataformaContratoTest` (MySQL, 98 plataforma × 99 outra) e `PrioridadeDaEntidadeTest`
-  (puro), na lane verticais-pest.
+  (puro), na lane verticais-pest; a D8 em `CompletarDossiesContratoTest` (98 plataforma × 99 empresa da
+  associação; nunca a empresa 1).
+- Ordem em produção depois do deploy: `php artisan associacoes:completar-dossies` (lê o relatório), depois
+  `php artisan associacoes:completar-dossies --aplicar` (confirma). Rodar de novo não muda nada.
 
 ## Alternativas recusadas
 

@@ -19,6 +19,7 @@ use Modules\Associacoes\Services\BibliotecaDeLeis;
 use Modules\Associacoes\Services\CobrancaVivaFibro;
 use Modules\Associacoes\Services\DocumentosDaAssociacao;
 use Modules\Associacoes\Services\EmpresaDaAssociacao;
+use Modules\Associacoes\Services\GerenteNoDossie;
 use Modules\Associacoes\Services\ProntidaoDaRede;
 
 /**
@@ -28,6 +29,11 @@ use Modules\Associacoes\Services\ProntidaoDaRede;
  *
  * Acesso ([W] 2026-12-02): o administrador do sistema abre todos; a associação pagante (plano
  * Premium) abre só o dela, pelo alcance D4. A aba Interno e as edições são só do administrador.
+ *
+ * Dados do Gerente de Associações (ADR 0477 · US-ASSOC-032): quando a ficha está ligada a uma linha do
+ * mapeamento da plataforma (`assoc_mapa.associacao_id`), o retrato ganha os blocos do Gerente
+ * ({@see GerenteNoDossie}). A associação vê liderança, oportunidades e pesquisa de nível; contatos,
+ * prioridade, decisão e observações internas (`obs`/`obsContato`) só o superadmin — nem saem do servidor.
  */
 class DossieController extends Controller
 {
@@ -38,6 +44,7 @@ class DossieController extends Controller
         private readonly ProntidaoDaRede $prontidao,
         private readonly EmpresaDaAssociacao $empresas,
         private readonly CobrancaVivaFibro $cobranca,
+        private readonly GerenteNoDossie $gerente,
     ) {}
 
     public const PLANOS = ['associacao', 'premium'];
@@ -86,7 +93,17 @@ class DossieController extends Controller
             // US-ASSOC-032 (canvas AssocDossie): o retrato da gestão — associadas, diretoria, dinheiro
             // da mensalidade e assembleias. Tudo lido do sistema, na empresa da sessão.
             'gestao' => $this->gestao($biz, $a),
+            // Blocos do Gerente de Associações (plataforma), filtrados pelo papel de quem abre.
+            'gerente' => $this->gerenteDaFicha($a, $rede),
         ]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function gerenteDaFicha(Associacao $a, bool $superadmin): ?array
+    {
+        $linha = $this->gerente->linhaDaAssociacao($a);
+
+        return $linha === null ? null : GerenteNoDossie::blocos((array) $linha, $superadmin);
     }
 
     /** @return array<string, mixed> */

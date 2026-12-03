@@ -404,7 +404,8 @@ class EntidadesDaPlataforma
             'ultimo_contato' => is_array($ultimo) ? ($ultimo['data'] ?? null) : null,
             'decisao' => $m->decisao ?? null,
             'cliente' => $entrada['cliente'],
-            'nivel' => $pesquisa === [] ? null : (int) ($pesquisa['nivel'] ?? PesquisaDeNivel::avaliar((array) ($pesquisa['itens'] ?? []))['nivel']),
+            // Só utilidade pública / cadastro estadual (vindos do Gerente) não é pesquisa feita: segue "a avaliar".
+            'nivel' => ! isset($pesquisa['itens']) && ! isset($pesquisa['nivel']) ? null : (int) ($pesquisa['nivel'] ?? PesquisaDeNivel::avaliar((array) ($pesquisa['itens'] ?? []))['nivel']),
             'alcance' => implode(', ', array_map(fn ($a) => $a['rotulo'], array_filter($mrosc['ambitos'], fn ($a) => $a['pode']))) ?: null,
             'mrosc' => $mrosc,
             'prioridade' => PrioridadeDaEntidade::calcular($entrada, $hoje),
