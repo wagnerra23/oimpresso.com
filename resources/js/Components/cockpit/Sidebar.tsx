@@ -320,7 +320,8 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
             'Terapia Ocupacional', 'Serviço Social'],
     // Lote N1 ([W] 2026-12-02): Pacientes no topo; as profissões vão juntas em Equipe clínica
     // (montada em SidebarMenu a partir de EQUIPE_CLINICA, só quando há duas ou mais).
-    ordem: ['Pacientes', 'Linha de cuidado', 'Equipe clínica', 'Fisioterapia'],
+    // "Profissionais" (da Linha de cuidado) logo abaixo dela, antes da Equipe clínica.
+    ordem: ['Pacientes', 'Linha de cuidado', 'Profissionais', 'Equipe clínica', 'Fisioterapia'],
   },
   {
     // Key `rede` mantida (DataControllers declaram `'group' => 'rede'`); o rótulo virou ASSOCIAÇÃO
