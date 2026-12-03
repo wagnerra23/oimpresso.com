@@ -2,7 +2,7 @@
 // @covers-us US-REL-003
 
 declare(strict_types=1);
-// Cobre UC-LOS-01..04 (resources/js/Pages/Relatorios/LucroPorOs/Index.casos.md) — CU-REL-GRAF-05, 06 e 09
+// Cobre UC-LOS-01..04 (Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.casos.md) — CU-REL-GRAF-05, 06 e 09
 // do SDD-relatorios-grafica-v1.0.
 
 use App\Domain\Fsm\Models\SaleProcessStage;
@@ -205,7 +205,7 @@ it('UC-LOS-04 · a tela é do gestor: sem custo 403; a empresa 99 não aparece; 
     $this->actingAs($this->op)->get('/producao/relatorios/lucro-por-os')->assertForbidden();
 
     $r = $this->actingAs($this->gestor)->get('/producao/relatorios/lucro-por-os')->assertOk()
-        ->assertInertia(fn (AssertableInertia $p) => $p->component('Relatorios/LucroPorOs/Index', false));
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Producao/LucroPorOs/Index', false));
     $props = $r->viewData('page')['props'];
     $ids = collect($props['linhas'])->pluck('id')->all();
 

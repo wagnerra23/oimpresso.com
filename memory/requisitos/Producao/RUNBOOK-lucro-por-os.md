@@ -2,8 +2,8 @@
 slug: relatorios-runbook-lucro-por-os
 title: "Relatórios — Runbook do relatório Lucro por OS (grupo Gráfica)"
 type: runbook
-module: Relatorios
-tela: Relatorios/LucroPorOs/Index
+module: Producao
+tela: Producao/LucroPorOs/Index
 owner: W
 status: ativo
 last_validated: "2026-12-03"
@@ -15,12 +15,12 @@ related_adrs:
 
 # RUNBOOK — Relatório Lucro por OS
 
-> US-REL-003 · levantamento e decisões em [SDD-relatorios-grafica-v1.0.md](SDD-relatorios-grafica-v1.0.md) ·
+> US-REL-003 · levantamento e decisões em [SDD-relatorios-grafica-v1.0.md](../Relatorios/SDD-relatorios-grafica-v1.0.md) ·
 > design `prototipo-ui/cowork/Wagner/relatorios-data.jsx` (`cv_lucro_os`). Relatório **novo**: não existe Blade.
 
 ## 1. Objetivo
 
-`GET /producao/relatorios/lucro-por-os` responde Inertia `Relatorios/LucroPorOs/Index`: uma linha por OS do
+`GET /producao/relatorios/lucro-por-os` responde Inertia `Producao/LucroPorOs/Index`: uma linha por OS do
 Produção (OS por item, ADR 0436), com receita, material, hora de máquina, hora de pessoa, instalação, custo,
 lucro e margem; 25 por página e o total **da página**, como os outros relatórios.
 

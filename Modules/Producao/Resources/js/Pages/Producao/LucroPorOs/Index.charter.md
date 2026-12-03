@@ -1,12 +1,12 @@
 ---
-id: resources-js-pages-relatorios-lucroporos-index-charter
+id: modules-producao-pages-producao-lucroporos-index-charter
 page: /producao/relatorios/lucro-por-os
-component: resources/js/Pages/Relatorios/LucroPorOs/Index.tsx
+component: Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/relatorios-page.jsx
 owner: wagner
 status: draft
 last_validated: "2026-12-03"
-parent_module: Relatorios
+parent_module: Producao
 related_adrs: [93, 104, 358, 436]
 related_us: [US-REL-003]
 tier: A
@@ -14,9 +14,9 @@ charter_version: 1
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/relatorios-page.jsx"
   blueprint_screenshot_approval: "pendente [W]"
-  derived_screens: [Relatorios/LucroPorOs]
+  derived_screens: [Producao/LucroPorOs]
   divergence_from_blueprint: "coluna Hora de pessoa a mais (D7); sem os KPIs do período e sem a coluna m² — ver RUNBOOK §4"
-related_runbook: memory/requisitos/Relatorios/RUNBOOK-lucro-por-os.md
+related_runbook: memory/requisitos/Producao/RUNBOOK-lucro-por-os.md
 ---
 
 # Page Charter — /producao/relatorios/lucro-por-os (DRAFT)

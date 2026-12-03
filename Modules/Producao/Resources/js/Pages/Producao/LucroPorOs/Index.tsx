@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
-import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { Paginacao, type PaginacaoInfo } from '@/Pages/Relatorios/_shared/Paginacao';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { location_id: string; contact_id: string; stage_id: string; start_date: string; end_date: string };

@@ -1,5 +1,5 @@
 ---
-id: resources-js-pages-relatorios-lucroporos-index-casos
+id: modules-producao-pages-producao-lucroporos-index-casos
 casos: Lucro por OS · /producao/relatorios/lucro-por-os
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)

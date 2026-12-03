@@ -45,7 +45,7 @@ class RelatorioLucroPorOsController extends Controller
         $pagina = $this->relatorio->pagina($biz, $filtros, $user->permitted_locations(), max(1, (int) $request->query('page', 1)));
         $linhas = collect($pagina->items())->values();
 
-        return Inertia::render('Relatorios/LucroPorOs/Index', [
+        return Inertia::render('Producao/LucroPorOs/Index', [
             'linhas' => $linhas,
             'total_pagina' => $this->totais($linhas->all()),
             'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total()],
