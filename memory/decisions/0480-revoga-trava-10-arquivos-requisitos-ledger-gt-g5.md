@@ -55,7 +55,7 @@ de "trabalho normal".
 - PR com muitos arquivos de requisitos não fica mais vermelho por falta de entry no ledger.
 - A métrica `backfill_error_rate` (ADR 0275, métrica 10) continua lendo as entries que existirem; sem
   refutações novas ela não se move.
-- A ADR 0291 citava o `ledger-check` como trava do distiller `--all`; ganhou nota apontando para esta ADR.
+- A ADR 0291 (D-E) cita o `ledger-check` como trava do distiller `--all`: nessa parte vale esta ADR. A 0291 não é editada (ADR é append-only); quem a lê chega aqui pelo índice (`related`).
 
 ## Verificação
 

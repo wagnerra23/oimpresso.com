@@ -42,7 +42,7 @@ lente: [construir]
 | Fiscal | [BRIEFING](../requisitos/Fiscal/BRIEFING.md) | 2026-11-24 |
 | Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-03 |
 | Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-09-15 |
-| Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-09-15 |
+| Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-12-03 |
 | Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-10-14 |
 | Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-02 |
 | KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-07-29 |
@@ -163,8 +163,8 @@ lente: [construir]
 
 ## Decisões (ADRs)
 
-- **482** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
-- Por status: aceito: 407 · proposto: 33 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
+- **483** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
+- Por status: aceito: 407 · proposto: 34 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
 - **6** reversões de rota (ADR com `supersedes:`).
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)

@@ -98,8 +98,6 @@ A métrica e o check leem os `distilled_at:` das portas. Espelham o padrão **ho
   enquanto nenhuma porta tiver `distilled_at` (anti-stale; não acende vermelho antes do 1º carimbo).
 
 ### D-E — Guardas Tier 0 (inegociáveis)
-
-> **Nota (2026-12-03 · [ADR 0480](0480-revoga-trava-10-arquivos-requisitos-ledger-gt-g5.md)):** a trava de >10 arquivos em `memory/requisitos/**` (ledger-check `--enforce` no Governance Gate) foi revogada pelo dono [W]; refutar lote IA passa a ser decisão do gerente/revisor. O texto abaixo fica como registro.
 - **Refutador G5 antes de qualquer merge** do output destilado (anti-envenenamento da memória canônica):
   um lote `--all` toca >10 arquivos em `memory/requisitos/**` → cai automaticamente no `ledger-check.mjs`,
   que exige entry válida em `governance/sdd-verification-ledger.json` (refutador em sessão fresca, modelo
