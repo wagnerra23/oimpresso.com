@@ -11,7 +11,7 @@ namespace App\Support\Busca;
  */
 final class FiltroDePessoa
 {
-    /** @param  \Illuminate\Database\Eloquent\Builder<\Illuminate\Database\Eloquent\Model>|\Illuminate\Database\Query\Builder  $q */
+    /** @param  \Illuminate\Database\Eloquent\Builder<*>|\Illuminate\Database\Query\Builder  $q */
     public static function aplicar($q, string $busca, string $tabela = 'contacts'): void
     {
         $busca = trim($busca);

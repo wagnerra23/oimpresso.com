@@ -174,7 +174,7 @@ it('U2-01 · UC-PLAT-02 · o painel da plataforma só conta: nenhuma coluna de p
 
 it('U2-02 · UC-BUSCA-01 · na clínica acha o paciente por nome, CPF ou telefone e leva à ficha', function () {
     $biz = $this->c['biz'];
-    DB::table('contacts')->where('id', $this->c['contato'])->update(['tax_number' => '000.111.222-33', 'mobile' => '(48) 9 9123-4567']);
+    DB::table('contacts')->where('id', $this->c['contato'])->update(['tax_number' => '000.111.222-33', 'mobile' => '(48) 9 9123-4567']); // número fictício de teste # pii-allowlist
     F::como($this, $this->rt, $biz);
 
     foreach (['Maria Fixture U2', '00011122233', '111.222', '91234567', '(48) 99123'] as $q) {

@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int         $contact_id
  * @property string|null $evolucao
  * @property string|null $nota_privada
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class Rascunho extends Model
 {

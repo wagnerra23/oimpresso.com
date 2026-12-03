@@ -37,7 +37,7 @@ final class AgendaDaClinica
         }
         $duracao = (int) ($d['duracao_min'] ?? 50);
 
-        $prof = isset($d['profissional_user_id']) && $d['profissional_user_id'] !== null ? (int) $d['profissional_user_id'] : null;
+        $prof = isset($d['profissional_user_id']) ? (int) $d['profissional_user_id'] : null;
         if ($prof !== null && ! Membro::query()->where('business_id', $businessId)->where('user_id', $prof)->whereNotNull('profissao')->exists()) {
             // Quem atende tem de ser da equipe DESTA clínica (Tier 0): id de outra empresa → erro de formulário.
             throw ValidationException::withMessages(['profissional_user_id' => 'Escolha quem vai atender na lista da equipe.']);
@@ -47,7 +47,7 @@ final class AgendaDaClinica
         }
 
         return DB::transaction(function () use ($quem, $businessId, $d, $prof, $inicio, $duracao) {
-            $pacienteId = isset($d['paciente_id']) && $d['paciente_id'] !== null ? (int) $d['paciente_id'] : null;
+            $pacienteId = isset($d['paciente_id']) ? (int) $d['paciente_id'] : null;
             if ($pacienteId !== null) {
                 if (! $this->pacientes->existe($businessId, $pacienteId)) {
                     throw ValidationException::withMessages(['paciente_id' => 'Escolha o paciente na lista ou escreva o nome de um paciente novo.']);

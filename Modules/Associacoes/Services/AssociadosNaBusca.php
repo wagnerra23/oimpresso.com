@@ -33,13 +33,13 @@ final class AssociadosNaBusca implements FonteDePessoas
             ->get(['assoc_associadas.id', 'assoc_associadas.situacao', 'contacts.name', 'contacts.mobile', 'contacts.tax_number'])
             ->map(function ($a) {
                 $detalhe = array_filter([
-                    ($f = FiltroDePessoa::final((string) $a->mobile, 4)) !== null ? 'celular final '.$f : null,
-                    ($c = FiltroDePessoa::final((string) $a->tax_number, 2)) !== null ? 'CPF final '.$c : null,
+                    ($f = FiltroDePessoa::final((string) $a->getAttribute('mobile'), 4)) !== null ? 'celular final '.$f : null,
+                    ($c = FiltroDePessoa::final((string) $a->getAttribute('tax_number'), 2)) !== null ? 'CPF final '.$c : null,
                 ]);
 
                 return [
                     'id' => (int) $a->id,
-                    'nome' => (string) $a->name,
+                    'nome' => (string) $a->getAttribute('name'),
                     'detalhe' => ($a->situacao === 'desligada' ? 'Associado desligado' : 'Associado').($detalhe === [] ? '' : ' · '.implode(' · ', $detalhe)),
                     'href' => '/associacoes/associados/'.(int) $a->id,
                 ];
