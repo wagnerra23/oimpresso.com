@@ -76,7 +76,7 @@ function Moldura({ children, associacao, avatar, barra }: { children: ReactNode;
       <Head title="Minha associação" />
       <main className={cn('flex w-full max-w-md flex-col gap-5 px-4', barra ? 'pb-28' : 'pb-4')}>
         {/* Faixa do topo no padrão premium do protótipo (PortalAssociada.dc.html): gradiente do token primário. */}
-        <div className="-mx-4 flex items-center justify-between gap-2 rounded-b-3xl bg-gradient-to-br from-primary to-primary/80 px-5 pb-5 pt-6 text-base text-primary-foreground shadow-lg shadow-primary/20">
+        <div className="-mx-4 flex items-center justify-between gap-2 rounded-b-lg bg-gradient-to-br from-primary to-primary/80 px-5 pb-5 pt-6 text-base text-primary-foreground shadow-lg shadow-primary/20">
           <span className="flex min-w-0 items-center gap-2">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15"><Users className="size-4" aria-hidden="true" /></span>
             <span className="truncate font-semibold">{associacao || 'Minha associação'}</span>
@@ -157,11 +157,11 @@ function OQueFazerAgora({ props }: { props: Props }) {
     <section aria-labelledby="assoc-hoje" className="flex flex-col gap-3" data-contract="assoc-membro-hoje">
       <h1 id="assoc-hoje" className="text-2xl font-semibold leading-tight">{nome ? `Olá, ${nome}` : 'Olá'}</h1>
       {itens.length === 0 ? (
-        <p className="rounded-2xl bg-card p-5 shadow-md shadow-primary/5 text-base">Tudo em dia por aqui. Quando a associação precisar de algo, aparece neste lugar.</p>
+        <p className="rounded-lg bg-card p-5 shadow-md shadow-primary/5 text-base">Tudo em dia por aqui. Quando a associação precisar de algo, aparece neste lugar.</p>
       ) : (
         <ul className="flex flex-col gap-2.5" aria-label="O que fazer agora">
           {itens.map((i) => (
-            <li key={i.texto} className="rounded-2xl bg-card p-5 shadow-md shadow-primary/5">
+            <li key={i.texto} className="rounded-lg bg-card p-5 shadow-md shadow-primary/5">
               <p className="text-base font-semibold">{i.texto}</p>
               {i.detalhe && <p className="mt-1 text-base text-muted-foreground">{i.detalhe}</p>}
               <Button type="button" variant="outline" className="mt-3 h-11 text-base" onClick={() => ir(i.destino)}>{i.botao} <ChevronRight className="size-4" aria-hidden="true" /></Button>
@@ -257,7 +257,7 @@ function EtapaPin({ token, restantes }: { token: string; restantes: number }) {
                 type="button"
                 onClick={() => tecla(t)}
                 aria-label={t === 'apagar' ? 'Apagar' : `Número ${t}`}
-                className="flex h-16 items-center justify-center rounded-xl bg-card text-2xl font-medium shadow-sm active:scale-95 active:bg-muted"
+                className="flex h-16 items-center justify-center rounded-lg bg-card text-2xl font-medium shadow-sm active:scale-95 active:bg-muted"
               >
                 {t === 'apagar' ? <Delete className="size-5" aria-hidden="true" /> : t}
               </button>
@@ -304,7 +304,7 @@ function MeusDados({ token, dados, iniciais }: { token: string; dados: NonNullab
     <div className="flex flex-1 flex-col gap-5" data-contract="assoc-membro-dados">
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold leading-tight">Meus dados</h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-2xl bg-card p-5 shadow-md shadow-primary/5 text-base">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg bg-card p-5 shadow-md shadow-primary/5 text-base">
           <dt className="text-muted-foreground">Nome</dt><dd className="font-medium">{dados.nome ?? '—'}</dd>
           <dt className="text-muted-foreground">Associação</dt><dd className="font-medium">{dados.associacao ?? '—'}</dd>
           <dt className="text-muted-foreground">Situação</dt><dd className="font-medium">{dados.situacao === 'ativa' ? 'Ativa' : 'Desligada'}</dd>
@@ -319,7 +319,7 @@ function MeusDados({ token, dados, iniciais }: { token: string; dados: NonNullab
           {consentimentos.map((c) => {
             const f = FINALIDADES[c.finalidade] ?? { titulo: c.finalidade, texto: '' };
             return (
-              <li key={c.finalidade} className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-md shadow-primary/5" data-finalidade={c.finalidade}>
+              <li key={c.finalidade} className="flex flex-col gap-2 rounded-lg bg-card p-5 shadow-md shadow-primary/5" data-finalidade={c.finalidade}>
                 <div className="flex items-start justify-between gap-3">
                   <span className="font-medium">{f.titulo}</span>
                   <span className={cn('shrink-0 text-base', c.vigente ? 'text-foreground' : 'text-muted-foreground')}>
@@ -353,7 +353,7 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="assoc-carteirinha" data-contract="assoc-membro-carteirinha">
       <h2 id="assoc-carteirinha" className="flex items-center gap-2 text-lg font-semibold"><IdCard className="size-5" aria-hidden="true" />Minha carteirinha</h2>
-      <div className="rounded-2xl bg-card p-5 shadow-md shadow-primary/5">
+      <div className="rounded-lg bg-card p-5 shadow-md shadow-primary/5">
         <div className="mb-3 flex items-center justify-between">
           <b className="text-base">Etapa {c.etapa} de 6</b>
           <span className={cn('rounded-full px-2.5 py-1 text-base font-semibold', c.etapa === 6 ? 'bg-success/15 text-success-fg' : 'bg-primary text-primary-foreground')}>
@@ -419,7 +419,7 @@ function MinhaMensalidade({ m }: { m: NonNullable<Props['mensalidade']> }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="assoc-mensalidade" data-contract="assoc-membro-mensalidade">
       <h2 id="assoc-mensalidade" className="text-lg font-semibold">Minha mensalidade</h2>
-      <div className={cn('rounded-2xl bg-card p-5 shadow-md shadow-primary/5', atrasada && 'border-destructive/40')}>
+      <div className={cn('rounded-lg bg-card p-5 shadow-md shadow-primary/5', atrasada && 'border-destructive/40')}>
         <p className={cn('text-base font-semibold', atrasada ? 'text-destructive' : 'text-success-fg')}>
           {atrasada ? `Em atraso · ${m.meses} ${m.meses === 1 ? 'mês' : 'meses'}` : 'Em dia'}
         </p>
@@ -446,7 +446,7 @@ function ProximaAssembleia({ token, a }: { token: string; a: NonNullable<Props['
   return (
     <section className="flex flex-col gap-3" aria-labelledby="assoc-assembleia" data-contract="assoc-membro-assembleia">
       <h2 id="assoc-assembleia" className="text-lg font-semibold">Próxima assembleia</h2>
-      <div className="rounded-2xl bg-card p-5 shadow-md shadow-primary/5">
+      <div className="rounded-lg bg-card p-5 shadow-md shadow-primary/5">
         <p className="text-base font-semibold">{a.tipo === 'extraordinaria' ? 'Assembleia extraordinária' : 'Assembleia ordinária'}</p>
         <p className="mt-1 text-base text-muted-foreground">{d.toLocaleDateString('pt-BR')} às {d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {a.local}</p>
         <p className="mt-2 whitespace-pre-line text-base">{a.pauta}</p>
@@ -491,7 +491,7 @@ function AppDoAssociado(props: Props) {
           ? <ProximaAssembleia token={props.token} a={props.assembleia} />
           : <BlocoVazio id="assoc-assembleia" titulo="Próxima assembleia" contrato="assoc-membro-assembleia-vazia" texto="Nenhuma assembleia convocada agora. Quando a diretoria convocar, data, local e pauta aparecem aqui, com o botão Vou participar." />}
         {/* PR C4 · ADR 0474: convidar o profissional e escolher o que cada um vê. */}
-        <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-2xl bg-card p-5 shadow-md shadow-primary/5 text-base font-medium" data-contract="assoc-membro-profissionais">
+        <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg bg-card p-5 shadow-md shadow-primary/5 text-base font-medium" data-contract="assoc-membro-profissionais">
           Meus profissionais <span className="text-muted-foreground">convidar e escolher o que cada um vê ›</span>
         </a>
       </Secao>
@@ -519,7 +519,7 @@ function AppDoAssociado(props: Props) {
       </Secao>
       <Secao id="conta" titulo="Minha conta">
         <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
-        <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-2xl bg-card p-5 shadow-md shadow-primary/5 text-base font-medium">
+        <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg bg-card p-5 shadow-md shadow-primary/5 text-base font-medium">
           Convidar meu profissional <span aria-hidden="true">›</span>
         </a>
       </Secao>
