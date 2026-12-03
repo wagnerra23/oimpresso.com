@@ -11,6 +11,13 @@ export const ESTADOS: Record<string, { rotulo: string; tom: 'outline' | 'warning
   cancelada: { rotulo: 'Cancelada', tom: 'outline' },
 };
 
+/** Situação do pagamento da devolução ao cliente (payment_status do sell_return), como na lista antiga. */
+export const SITUACAO_PAGAMENTO: Record<string, { rotulo: string; tom: 'success' | 'warning' | 'danger' }> = {
+  paid: { rotulo: 'Pago', tom: 'success' },
+  partial: { rotulo: 'Parcial', tom: 'warning' },
+  due: { rotulo: 'A pagar', tom: 'danger' },
+};
+
 export const fmtBRL = (n: number): string =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n || 0);
 
