@@ -111,7 +111,7 @@ it('UC-FRC-05 · quem é só da recepção vê o Fisio com a aba Recepção; a p
     F::como($this, $this->rec);
     \Menu::create('admin-sidebar-menu', fn ($menu) => $menu);
     (new DataController())->modifyAdminMenu();
-    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisio');
+    $fisio = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Fisioterapia');
 
     expect(collect($fisio['ghosts'] ?? [])->pluck('href', 'key')->all())->toBe(['recepcao' => '/fisio/recepcao']);
     // No grupo SAÚDE, como o Fisio da clínica (ADR 0462) — não em COMERCIAL.

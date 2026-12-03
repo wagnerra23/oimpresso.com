@@ -50,9 +50,10 @@ class PainelDoCaso
      */
     public function linhaDoTempo(Caso $caso): array
     {
-        $provas = Prova::query()->where('caso_id', $caso->id)->get(['id', 'tipo', 'titulo', 'origem', 'data_documento'])
+        $provas = Prova::query()->where('caso_id', $caso->id)->get(['id', 'tipo', 'titulo', 'origem', 'data_documento', 'leitura'])
             ->map(fn (Prova $p) => [
                 'data' => $p->data_documento?->toDateString(),
+                'leitura' => $p->leitura,
                 'tipo' => (string) (config('juridico.tipos_prova')[$p->tipo] ?? $p->tipo),
                 'titulo' => $p->titulo,
                 'origem' => $p->origem,

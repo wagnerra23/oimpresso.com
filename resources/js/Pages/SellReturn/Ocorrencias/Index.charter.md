@@ -10,9 +10,9 @@ alcance:
   rota: /vendas/devolucoes
   rota_nome: vendas.devolucoes.index
   permission: access_sell_return · access_own_sell_return (só as que criou)
-  menu_hook: n/a (o item de menu chega no passo 4 da onda 1; hoje abre pela lista de devoluções)
+  menu_hook: AdminSidebarMenu › Vendas › Devoluções (lang_v1.list_sell_return) · sem recarregar (LegacyMenuAdapter::isInertiaRoute)
 tier: B
-charter_version: 1
+charter_version: 2
 related_us: [US-SELL-066]
 ---
 
@@ -32,18 +32,21 @@ Ver as devoluções de venda por estado e agir em cada uma sem sair da lista.
 ## Goals — Features (faz)
 
 - G1 Abas "Todas" + os estados com registro (rascunho, aguardando recebimento, nota autorizada, financeiro pendente, em produção, concluída, cancelada), com contador.
-- G2 KPIs informativos: registradas no mês, em andamento, valor devolvido no mês (só o efetivado).
+- G2 KPIs informativos: registradas no mês, em andamento, valor devolvido no mês (só o efetivado) e vendas com devolução a pagar ao cliente.
 - G3 Busca por número da ocorrência, número da venda ou cliente; paginação no servidor.
 - G4 A linha inteira abre a gaveta (`?ver=`): itens com motivo → destino, valores e linha do tempo.
 - G5 Ações da gaveta conforme o estado: continuar/excluir rascunho, receber mercadoria, cancelar (com motivo).
 - G6 "Motivo → depósito" (com business_settings.access) e "Nova devolução de venda".
+- G7 Situação do pagamento ao cliente (Pago, Parcial, A pagar) na linha e, na gaveta, a devolução da venda: total, já pago e a pagar (passo 4; vinha da lista antiga `/sell-return`).
+- G8 Vale-troca pela gaveta (US-VEST-021): o que falta pagar vira saldo do cliente; não para o Cliente padrão (passo 4).
+- G9 Imprimir a devolução da venda (`/sell-return/print/{id}`) e emitir a NF-e de devolução da venda quando a empresa tem `NFEBRASIL_DEVOLUCAO_PELA_VENDA` e o usuário `fiscal.nfe.acoes` (passo 4; vinham das telas antigas).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não calcula valor nem mexe em estoque: o servidor faz tudo.
-- ❌ Não emite NF-e de devolução por ocorrência (onda 2).
-- ❌ Não substitui ainda a lista `/sell-return` nem o item de menu (passo 4).
+- ❌ Não emite NF-e de devolução por ocorrência (onda 2): a NF-e da gaveta é a da devolução da venda inteira, como era na tela antiga.
+- ❌ Não lança pagamento em dinheiro ao cliente: só mostra a situação e dá o vale-troca.
 
 ## UX Targets
 

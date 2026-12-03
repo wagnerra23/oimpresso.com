@@ -1,7 +1,7 @@
 // estoque-contagem.jsx — contagem cíclica / inventário (ESCOPO NOVO).
 // Não existe no Blade nem no React vivo: UC-EST-07 cobre só opening_stock. Proposta de tela —
 // a contagem não movimenta saldo sozinha; fechá-la manda a diferença para aprovação na aba
-// Pendências da Movimentação (estoque-movimentacao/estoque-movimentacao.html) — decisão [W] 2026-11-26 e 2026-12-03.
+// Pendências da Movimentação (estoque-movimentacao-page.jsx) — decisão [W] 2026-11-26 e 2026-12-03.
 // IIFE — expõe window.EstContagem. Domínio em estoque-data.jsx.
 (() => {
 const { useState, useMemo } = React;

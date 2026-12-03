@@ -761,3 +761,21 @@ it('U2-06 · UC-CLIHOJ-07 · UC-CLILIS-01 · toda tela nova da clínica e do app
     // E só o que a tela mostra: o final do CPF não vai nas props da lista.
     expect(array_key_exists('cpf_final', $lista[0]))->toBeFalse();
 });
+
+// Navegação SAÚDE: fora de uma clínica (ex.: a plataforma com o pacote ligado), os itens da Clinica
+// caíam no grupo SAÚDE e duplicavam "Pacientes" ao lado do Pacientes do Fisio.
+it('U2-01 · fora de uma clínica (pacote ligado, sem a ficha), a Clinica não publica Hoje nem Pacientes no menu', function () {
+    $biz = $this->c['biz'];
+    F::como($this, $this->rt, $biz);
+    app()->instance(\Modules\Clinica\Services\ClinicaAcesso::class, new class {
+        public function ehClinica(int $businessId): bool
+        {
+            return false;
+        }
+    });
+    Menu::create('admin-sidebar-menu', fn ($m) => $m);
+    app(DataController::class)->modifyAdminMenu();
+
+    $hrefs = array_column((new \App\Services\LegacyMenuAdapter())->build(), 'href');
+    expect(array_values(array_filter($hrefs, fn ($h) => str_contains((string) $h, '/clinica'))))->toBe([]);
+});

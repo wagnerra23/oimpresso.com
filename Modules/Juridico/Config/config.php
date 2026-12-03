@@ -146,4 +146,26 @@ return [
     'pasta_provas' => 'juridico/provas',
     'prova_max_kb' => 20480,
     'cnis_max_kb' => 5120,
+
+    /*
+     * Leitura das provas por OCR/IA (US-JURIDICO-016). O resultado é rascunho até o advogado conferir e nunca
+     * entra no dossiê sem conferência. Ligada por decisão [W] em 2026-12-03: o arquivo da prova (dado de saúde)
+     * só vai a provedor listado em `provedores_sem_treino` — mesma lista do Fisio e do ServicoSocial.
+     */
+    'ocr' => [
+        'ligado' => true,
+        'provider' => null,
+        'model' => null,
+        'provedores_sem_treino' => ['anthropic', 'openai'],
+        'max_paginas' => 10,
+    ],
+
+    /*
+     * Sugestão da IA na matriz prova × quesito (US-JURIDICO-017): rascunho até o advogado aceitar.
+     * Ligada por decisão [W] em 2026-12-03; a IA recebe só título, tipo e data das provas.
+     */
+    'ia_sugestao_matriz' => true,
+    // Envia também o texto lido da prova (dado de saúde), só de prova que o advogado já conferiu. Ligado por decisão [W]
+    // em 2026-12-03.
+    'ia_sugestao_envia_texto' => true,
 ];

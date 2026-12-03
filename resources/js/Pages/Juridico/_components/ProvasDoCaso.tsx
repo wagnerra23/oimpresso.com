@@ -1,6 +1,7 @@
 // Provas e linha do tempo do caso do escritório (US-JURIDICO-016 · ADR 0468). O arquivo fica em disco privado com
-// sha256; o texto lido fica pendente até a conferência do advogado. Todo download grava no registro de acesso.
-import { useForm } from '@inertiajs/react';
+// sha256; o texto lido pelo OCR é rascunho até a conferência do advogado, que abre a prova (EscritorioProva) pelo título.
+// Todo download e abertura grava no registro de acesso.
+import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { Download, Plus } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -26,14 +27,8 @@ export interface ProvaListada {
   tem_arquivo: boolean;
 }
 
-export interface ItemDaLinha {
-  data: string | null;
-  tipo: string;
-  titulo: string;
-  origem: string;
-  marco: boolean;
-  prova_id: number | null;
-}
+// A linha do tempo mora em LinhaDoTempo.tsx; reexportada aqui para quem já importa deste arquivo.
+export { LinhaDoTempo, type ItemDaLinha } from './LinhaDoTempo';
 
 interface TipoDeProva {
   valor: string;
@@ -42,7 +37,7 @@ interface TipoDeProva {
 
 const LEITURA: Record<string, { rotulo: string; variante: 'secondary' | 'success' | 'warning' | 'destructive' }> = {
   pendente: { rotulo: 'Leitura pendente', variante: 'secondary' },
-  lida: { rotulo: 'Lida, a conferir', variante: 'warning' },
+  lida: { rotulo: 'Lida pela IA · conferir', variante: 'warning' },
   conferida: { rotulo: 'Conferida', variante: 'success' },
   falhou: { rotulo: 'Leitura falhou', variante: 'destructive' },
 };
@@ -117,7 +112,9 @@ export function Provas({ casoId, provas, tipos }: { casoId: number; provas: Prov
       header: 'Prova',
       cell: ({ row: { original: p } }) => (
         <>
-          <span className="block font-medium">{p.titulo}</span>
+          <Link className="block font-medium hover:underline" href={`/juridico/escritorio/casos/${casoId}/provas/${p.id}`}>
+            {p.titulo}
+          </Link>
           <span className="block text-xs text-muted-foreground">
             {p.tipo} · {ORIGEM[p.origem] ?? p.origem}
           </span>
@@ -159,32 +156,6 @@ export function Provas({ casoId, provas, tipos }: { casoId: number; provas: Prov
         <DataTable<ProvaListada> columns={colunas} data={provas} caption="Provas do caso" rowKey={(p) => p.id} />
       )}
       {enviando && <EnviarProva casoId={casoId} tipos={tipos} onClose={() => setEnviando(false)} />}
-    </Stack>
-  );
-}
-
-export function LinhaDoTempo({ itens }: { itens: ItemDaLinha[] }) {
-  if (itens.length === 0) {
-    return <EmptyState title="Linha do tempo vazia" description="As provas e os registros do cliente entram aqui pela data." />;
-  }
-
-  return (
-    <Stack gap={2} asChild>
-      <ol aria-label="Linha do tempo do caso">
-        {itens.map((i, n) => (
-          <li key={`${i.origem}-${i.prova_id ?? 'e'}-${n}`} className="rounded-lg border border-border bg-card p-3">
-            <Inline gap={2} align="center" justify="between" wrap>
-              <span className="font-mono text-sm tabular-nums">{i.data ? fmtDataBr(i.data) : 'sem data'}</span>
-              <Inline gap={1}>
-                {i.marco && <Badge variant="warning">marco</Badge>}
-                <Badge variant="outline">{ORIGEM[i.origem] ?? i.origem}</Badge>
-              </Inline>
-            </Inline>
-            <p className="mt-1 text-sm">{i.titulo}</p>
-            <p className="text-xs text-muted-foreground">{i.tipo}</p>
-          </li>
-        ))}
-      </ol>
     </Stack>
   );
 }

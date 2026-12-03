@@ -5,10 +5,16 @@ irmaos: Eventos.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-03"
 last_run_ci: "revalidado em 2026-11-24 ao levar a tela à forma do protótipo: a timeline virou o cartão 'Eventos aplicados' (quando, ponto, descrição, cStat em pílula com borda), os chips levam o código do evento, o aviso de janelas legais saiu do topo e a nota de rodapé do protótipo entrou. A âncora fiscal-eventos-timeline segue no cartão (contrato-de-tela limpo); nenhum UC cita classe, rótulo de chip nem o aviso. Anterior: 0 UC executado nesta corrida — Pest roda no CT 100/CI, nunca local (ADR 0062); 3 UC nascem com teste novo no arquivo já listado na allowlist da lane required; veredito pendente das lanes"
 related_us: [US-FISCAL-007]
 ---
+
+> **Revalidação `last_run` 2026-12-03 — faixas inutilizadas entram na aba (UC-FEVT-12, decisão [W]):**
+> a timeline passou a ler duas fontes, `nfe_eventos` e `nfe_inutilizacoes`, e ganhou o chip
+> "Inutilização (102)" do protótipo; o EPEC ficou. Conferidos os UC 01–11: nenhum muda de
+> comportamento — os filtros por tipo de evento seguem iguais e só o `todos` passa a incluir as faixas.
+> Os testes que procuram linha por `id` continuam valendo porque a faixa tem id `inut-<n>`.
 
 > **Revalidação `last_run` 2026-12-02 — rótulos do período como no protótipo:** as opções viraram
 > "7 dias / 30 dias / 90 dias" (eram "Últimos 7d…") e o subtítulo diz "Últimos N dias". O valor enviado
@@ -65,6 +71,7 @@ related_us: [US-FISCAL-007]
 | UC-FEVT-09 | a justificativa exibida é cortada em 200 caracteres | `[must]` | CU-FISC-05 | `EventosCockpitMultiTenantTest` | 🧪 |
 | UC-FEVT-10 | filtro por categoria e por janela, 30 dias de padrão | `[must]` | CU-FISC-05 | `EventosCockpitMultiTenantTest` | 🧪 |
 | UC-FEVT-11 | a nota de origem vem numa consulta só | `[should]` | CU-FISC-05 | `EventosCockpitMultiTenantTest` | 🧪 |
+| UC-FEVT-12 | faixas inutilizadas na timeline, no chip e no CSV, só da própria empresa | `[must]` `[T0]` | CU-FISC-05 | `EventosCockpitMultiTenantTest` | 🧪 |
 
 > **Por que o `UC-FEVT-08` tem `—` na coluna CU:** os CU do SDD §6 descrevem o que a tela **faz
 > pelo usuário fiscal** (ler a timeline, exportar, manifestar). Este caso é de **transparência
@@ -105,7 +112,7 @@ related_us: [US-FISCAL-007]
 - **Regressão que defende:** tipo novo (ou renomeado) cair no rótulo genérico e sumir do filtro — a contadora deixa de ver a categoria inteira sem nenhum erro aparecer.
 - **Teste:** `EventosCockpitMultiTenantTest` — `it('UC-FEVT-03 · mapa de TIPOS cobre os 7 códigos SEFAZ canônicos esperados pelo cockpit')`
 - **Status:** 🧪 lane **required**; veredito pendente.
-- **Fronteira declarada:** inutilização de faixa **não** é evento desta timeline — vive em registro próprio. O código documenta isso explicitamente; não é lacuna.
+- **Fronteira declarada (até 2026-12-02):** inutilização de faixa **não** é evento desta timeline — vive em registro próprio. Continua fora deste UC (que fala de `tpEvento`); desde 2026-12-03 aparece na tela pelo UC-FEVT-12, lida da tabela dela.
 
 ## UC-FEVT-04 — A timeline e o CSV exigem `fiscal.nfe.view` `[must]` `[T0]`
 
@@ -165,7 +172,12 @@ O protótipo Cowork ([`fiscal-subpages.jsx:33`](../../../../prototipo-ui/cowork/
 | Lei | A inutilização é serviço SEFAZ próprio (`nfeInutilizacaoNF`), ancorado em **CONFAZ Ajuste SINIEF 07/2005 Art. 14** (docblock de `NfeInutilizacaoService`) — a mesma lei que sustenta o append-only do UC-FEVT-02. |
 | `110140` (EPEC) | `tpEvento` legítimo de NF-e, gravado em `nfe_eventos`. Permanece. |
 
-**Nada foi trocado**, e a decisão já era canon antes desta medição: o charter declara Non-Goal *"Inutilização (vive em NfeInutilizacao — Model separado, sub-página futura)"*, e o UC-FEVT-03 abaixo já registrava a fronteira. Esta seção acrescenta a **prova estrutural**, que faltava. Trocar o chip exigiria mudar o schema — decisão [W], não conserto de onda.
+> **Atualização 2026-12-03 (decisão [W]):** a tabela acima continua verdadeira e foi ela que
+> definiu COMO a inutilização entrou: não pelo filtro de `tpEvento` (seria o chip morto descrito
+> acima), e sim lendo `nfe_inutilizacoes` à parte e juntando as duas listas no servidor. Nenhum
+> schema mudou. O chip "Inutilização (102)" foi acrescentado e o EPEC continua. Ver UC-FEVT-12.
+
+**Nada foi trocado** (até 2026-12-02), e a decisão já era canon antes desta medição: o charter declara Non-Goal *"Inutilização (vive em NfeInutilizacao — Model separado, sub-página futura)"*, e o UC-FEVT-03 abaixo já registrava a fronteira. Esta seção acrescenta a **prova estrutural**, que faltava. Trocar o chip exigiria mudar o schema — decisão [W], não conserto de onda.
 
 ---
 
@@ -230,6 +242,17 @@ e cada item carrega a âncora (`Arquivo.casos.md:linha`) de onde saiu.
 - **Teste:** `tests/js/fiscal-debitos-conhecidos.test.tsx` — 5 casos citando `UC-FEVT-08`.
 - **Status:** 🧪 lane **advisory**; veredito pendente.
 
+## UC-FEVT-12 — Faixas inutilizadas aparecem na timeline, só as da própria empresa `[must]` `[T0]`
+
+**Dado** uma faixa de números inutilizada pela empresa ativa e outra de outra empresa, no período
+**Quando** a contadora abre a aba Eventos em "Todos" ou no chip "Inutilização (102)", ou exporta o CSV
+**Então** vê a faixa da própria empresa (modelo, série, números, justificativa e cStat 102), nunca a da outra; o chip conta só as dela e os filtros por tipo de evento não trazem faixa.
+
+- **Âncora de contrato:** decisão [W] 2026-12-03 (chip do protótipo `fiscal-subpages.jsx:33`); a prova estrutural de por que a faixa não é `NfeEvento` está na seção "Divergência protótipo × produção" acima.
+- **Regressão que defende:** vazamento Tier 0 por uma segunda tabela (cada lado da união passa pelo global scope do próprio Model, [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md)); e o chip que conta zero para sempre por filtrar `tpEvento` 102.
+- **Teste:** `EventosCockpitMultiTenantTest` — `it('UC-FEVT-12 · a faixa inutilizada aparece na timeline e no chip Inutilização, só da própria empresa')` e `it('UC-FEVT-12 · o CSV leva a faixa inutilizada da própria empresa e nunca a da vizinha')`. Têm controle de existência da faixa vizinha.
+- **Status:** 🧪 lane **required**; veredito pendente.
+
 ---
 
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
@@ -254,4 +277,5 @@ e cada item carrega a âncora (`Arquivo.casos.md:linha`) de onde saiu.
   é a dona do contrato por ser uma das duas onde o protótipo o desenha. **Nenhum bullet de
   `## Backlog` virou UC**: eles continuam sendo a FONTE do bloco, e promovê-los mudaria o
   denominador que o gerador lê.
+- 2026-12-03 · [C] **+1 UC** (`UC-FEVT-12`): faixas inutilizadas entram na timeline, no chip "Inutilização (102)" e no CSV, por decisão [W]. A fronteira declarada até 2026-12-02 fica registrada nos UC-FEVT-03 e na seção de divergência.
 - 2026-09-03 · [CC] Onda 7 (export CSV): **+3 UC** (05 cross-tenant do arquivo · 06 recorte filtrado · 07 clamp da janela). Os testes foram escritos **dentro do `EventosCockpitMultiTenantTest`**, não num arquivo novo: a allowlist da lane required lista os testes um a um, e arquivo novo nasceria sem execução. Registrada também a **divergência EPEC × Inutilização** do protótipo, resolvida a favor do vivo com prova estrutural (FK `emissao_id` NOT NULL) — nada trocado na tela.

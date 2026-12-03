@@ -50,7 +50,7 @@ Dar à pessoa fiscal (Eliana contadora + Wagner operador) a **lista navegável d
 - ❌ **Download de XML e DANFE** pelo drawer — botões seguem desabilitados ("PR seguinte").
 - ❌ **NFS-e** na mesma tela (sub-página 3 separada do design).
 - ❌ **Manifesto DF-e** (sub-página 4 separada — só o contrato da ação vive aqui).
-- ❌ **Emissão nova** (botão "Emitir" desabilitado — entra com EmitirSheet em PR próprio).
+- ❌ **Emissão nova** — NF-e e NFC-e são emitidas **só pelas vendas** (decisão do dono, 2026-12-03, a mesma da NFS-e em 2026-12-02). O botão "Emitir", que ficava desabilitado à espera de um EmitirSheet, saiu da tela, e o EmitirSheet não será feito. "Inutilizar faixa" fica: não emite nota, fecha buraco de numeração.
 - ❌ **Sparklines, alertas, KPIs** (são do Cockpit sub-página 1 — PR #2).
 - ❌ **Importar XML** entrada de fornecedor (depende endpoint NfeBrasil ainda não exposto).
 - ❌ **Dest_name/CNPJ via JOIN com transactions/contacts** — primeiro PR lê de `metadata` JSON; PR seguinte adiciona join (perf sob carga real).

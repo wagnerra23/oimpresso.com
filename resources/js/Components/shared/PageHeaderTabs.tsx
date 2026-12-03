@@ -222,6 +222,8 @@ export default function PageHeaderTabs({
     // Active está no overflow → move pra última posição visível (maxVisible-1)
     const reordered = [...ghosts];
     const [active] = reordered.splice(activeIdx, 1);
+    // `activeIdx >= 0` acima garante a aba; o guard só existe pro `noUncheckedIndexedAccess`.
+    if (!active) return ghosts;
     reordered.splice(maxVisible - 1, 0, active);
     return reordered;
   })();
@@ -243,7 +245,9 @@ export default function PageHeaderTabs({
       || ativa.offsetLeft + ativa.offsetWidth > lista.scrollLeft + lista.clientWidth;
     if (fora) lista.scrollLeft = ativa.offsetLeft - (lista.clientWidth - ativa.offsetWidth) / 2;
   }, [scrollable, activeGhostKey]);
-  const onKeyDownTab = (e: React.KeyboardEvent<HTMLAnchorElement>, idx: number) => {
+  // `HTMLElement`, não `HTMLAnchorElement`: o `<Link>` do Inertia tipa o evento como genérico
+  // (ele pode renderizar outro elemento). Aqui só se usa `e.key` e `preventDefault()`.
+  const onKeyDownTab = (e: React.KeyboardEvent<HTMLElement>, idx: number) => {
     const tabs = tablistRef.current?.querySelectorAll<HTMLAnchorElement>('[role="tab"]');
     if (!tabs?.length) return;
     let next = idx;
@@ -255,7 +259,7 @@ export default function PageHeaderTabs({
       default: return;
     }
     e.preventDefault();
-    tabs[next].focus();
+    tabs[next]?.focus();
   };
 
   const barra = (

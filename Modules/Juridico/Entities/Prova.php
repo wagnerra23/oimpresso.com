@@ -44,6 +44,8 @@ class Prova extends Model
         'caso_id' => 'integer',
         'data_documento' => 'date',
         'texto_lido' => 'encrypted',
+        'sugestao' => 'encrypted:array',
+        'lida_em' => 'datetime',
         'conferida_por' => 'integer',
         'conferida_em' => 'datetime',
     ];

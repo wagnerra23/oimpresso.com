@@ -27,7 +27,8 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
-import { ESTADOS, enviar, fmtBRL } from './_components/ocorrencia';
+import { printSaleReceipt } from '@/Lib/printSaleReceipt';
+import { ESTADOS, SITUACAO_PAGAMENTO, enviar, fmtBRL } from './_components/ocorrencia';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@index
@@ -51,6 +52,7 @@ interface Linha {
   itens: number;
   motivo: string | null;
   total: number;
+  situacao_pagamento: string | null; // paid | partial | due; null fora do acumulado
 }
 
 interface ItemDetalhe {
@@ -83,12 +85,41 @@ interface Detalhe {
   motivo_cancelamento: string | null;
   totais: { antes_imposto: number; imposto: number; desconto: number; total: number };
   itens: ItemDetalhe[];
-  acoes: { continuar: boolean; excluir: boolean; receber: boolean; cancelar: boolean };
+  devolucao_venda: DevolucaoVenda | null;
+  acoes: {
+    continuar: boolean;
+    excluir: boolean;
+    receber: boolean;
+    cancelar: boolean;
+    vale_troca: boolean;
+    imprimir: boolean;
+  };
+}
+
+/** O sell_return da venda: soma das ocorrências recebidas, com o pagamento ao cliente. */
+interface DevolucaoVenda {
+  id: number;
+  numero: string;
+  total: number;
+  pago: number;
+  a_pagar: number;
+  situacao: string;
+  cliente_aceita_vale: boolean;
+  nfe: NfeDevolucao | null;
+}
+
+/** O servidor responde com a mesma checagem da rota de emissão: a tela não promete o que ela recusa. */
+interface NfeDevolucao {
+  devolucao_id: number;
+  disponivel: boolean;
+  motivo: string | null;
+  itens: number;
+  nota_origem: string | null;
 }
 
 interface Props {
   abas: Aba[];
-  kpis: { registradas_mes: number; em_andamento: number; valor_mes: number };
+  kpis: { registradas_mes: number; em_andamento: number; valor_mes: number; a_pagar: number };
   ocorrencias: PaginatorShape<Linha>;
   detalhe: Detalhe | null;
   filtros: { estado: string; q: string };
@@ -102,6 +133,11 @@ const NAV_VENDAS = [
 ];
 
 const CANAL: Record<string, string> = { tela: 'Tela', api: 'API', legado: 'Anterior às ocorrências' };
+
+function SituacaoBadge({ situacao }: { situacao: string }) {
+  const s = SITUACAO_PAGAMENTO[situacao] ?? { rotulo: situacao, tom: 'outline' as const };
+  return <Badge variant={s.tom}>{s.rotulo}</Badge>;
+}
 
 function EstadoBadge({ estado }: { estado: string }) {
   const e = ESTADOS[estado] ?? { rotulo: estado, tom: 'outline' as const };
@@ -153,7 +189,70 @@ const colunas: ColumnDef<Linha>[] = [
     cell: ({ row }) => (row.original.total ? fmtBRL(row.original.total) : '—'),
   },
   { accessorKey: 'estado', header: 'Estado', cell: ({ row }) => <EstadoBadge estado={row.original.estado} /> },
+  {
+    accessorKey: 'situacao_pagamento',
+    header: 'Pagamento',
+    cell: ({ row }) =>
+      row.original.situacao_pagamento ? <SituacaoBadge situacao={row.original.situacao_pagamento} /> : <span className="text-muted-foreground">—</span>,
+  },
 ];
+
+// ──────────────────────────────────────────────────────────────
+// DEVOLUÇÃO DA VENDA (pagamento ao cliente e NF-e) — vinham da lista e do registro antigos
+// ──────────────────────────────────────────────────────────────
+function SecaoDevolucaoDaVenda({
+  dv,
+  enviando,
+  onEmitirNfe,
+}: {
+  dv: DevolucaoVenda;
+  enviando: boolean;
+  onEmitirNfe: (nfe: NfeDevolucao) => void;
+}) {
+  return (
+    <section aria-labelledby="gav-devolucao" data-contract="devolucao-venda">
+      <Inline justify="between" gap={2} className="mb-1">
+        <h3 id="gav-devolucao" className="text-xs font-semibold uppercase text-muted-foreground">
+          Devolução da venda · <span className="font-mono">#{dv.numero}</span>
+        </h3>
+        <SituacaoBadge situacao={dv.situacao} />
+      </Inline>
+      <Grid asChild gap={1} className="grid-cols-[1fr_auto] gap-x-4">
+        <dl>
+          <dt>Total devolvido na venda</dt>
+          <dd className="text-right font-mono">{fmtBRL(dv.total)}</dd>
+          <dt>Já pago ao cliente</dt>
+          <dd className="text-right font-mono">{fmtBRL(dv.pago)}</dd>
+          <dt className="font-semibold">A pagar ao cliente</dt>
+          <dd className="text-right font-mono font-semibold">{fmtBRL(dv.a_pagar)}</dd>
+        </dl>
+      </Grid>
+      {dv.a_pagar > 0 && !dv.cliente_aceita_vale && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Vale-troca indisponível: a venda é do Cliente padrão. Cadastre o cliente na venda para dar vale-troca.
+        </p>
+      )}
+      {dv.nfe && (
+        <Stack gap={1} className="mt-3" data-contract="nfe-devolucao">
+          <span className="text-xs font-semibold uppercase text-muted-foreground">NF-e de devolução</span>
+          {dv.nfe.disponivel ? (
+            <Inline justify="between" gap={3} wrap>
+              <p className="text-xs">
+                Declara {dv.nfe.itens} {dv.nfe.itens === 1 ? 'item' : 'itens'} da devolução
+                {dv.nfe.nota_origem ? `, referenciando a NF-e ${dv.nfe.nota_origem}` : ''}. Base e alíquotas vêm da nota de origem.
+              </p>
+              <Button size="sm" disabled={enviando} onClick={() => onEmitirNfe(dv.nfe!)}>
+                Emitir NF-e de devolução
+              </Button>
+            </Inline>
+          ) : (
+            <p className="text-xs text-muted-foreground">{dv.nfe.motivo}</p>
+          )}
+        </Stack>
+      )}
+    </section>
+  );
+}
 
 // ──────────────────────────────────────────────────────────────
 // GAVETA
@@ -167,6 +266,25 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
     setCancelando(false);
     setMotivoCancelamento('');
   }, [detalhe?.id]);
+
+  const imprimir = async (dv: DevolucaoVenda) => {
+    try {
+      await printSaleReceipt({ printUrl: `/sell-return/print/${dv.id}`, invoiceNo: dv.numero });
+    } catch (e) {
+      toast.error((e as Error)?.message || 'Não foi possível imprimir a devolução.');
+    }
+  };
+
+  const emitirNfe = (nfe: NfeDevolucao) => {
+    setEnviando(true);
+    router.post(`/fiscal/acoes/venda-devolucao/${nfe.devolucao_id}/nfe`, {}, {
+      preserveScroll: true,
+      onFinish: () => {
+        setEnviando(false);
+        router.reload({ only: ['detalhe'] });
+      },
+    });
+  };
 
   const agir = async (url: string, metodo: 'POST' | 'DELETE', corpo?: Record<string, unknown>) => {
     setEnviando(true);
@@ -248,6 +366,8 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 </Grid>
               </section>
 
+              {detalhe.devolucao_venda && <SecaoDevolucaoDaVenda dv={detalhe.devolucao_venda} enviando={enviando} onEmitirNfe={emitirNfe} />}
+
               <section aria-labelledby="gav-linha">
                 <h3 id="gav-linha" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Linha do tempo</h3>
                 <ul className="text-xs text-muted-foreground">
@@ -289,6 +409,21 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
               {detalhe.acoes.receber && (
                 <Button disabled={enviando} onClick={() => agir(`/vendas/devolucoes/${detalhe.id}/receber`, 'POST')}>
                   Receber mercadoria
+                </Button>
+              )}
+              {detalhe.acoes.vale_troca && (
+                <Button
+                  variant="outline"
+                  disabled={enviando}
+                  onClick={() => agir(`/vendas/devolucoes/${detalhe.id}/vale-troca`, 'POST')}
+                  title="O que falta pagar da devolução vira saldo do cliente, para usar no caixa como Adiantamento"
+                >
+                  Dar vale-troca
+                </Button>
+              )}
+              {detalhe.acoes.imprimir && detalhe.devolucao_venda && (
+                <Button variant="outline" onClick={() => imprimir(detalhe.devolucao_venda!)}>
+                  Imprimir devolução
                 </Button>
               )}
               {detalhe.acoes.excluir && (
@@ -362,7 +497,7 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
                 </Button>
               )}
               <Button asChild>
-                <Link href="/sell-return/create?para=ocorrencia" title="Escolha a venda finalizada que está voltando">
+                <Link href="/sell-return/create" title="Escolha a venda finalizada que está voltando">
                   Nova devolução de venda
                 </Link>
               </Button>
@@ -380,6 +515,7 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
           tone={kpis.em_andamento > 0 ? 'warning' : 'default'}
         />
         <KpiCard label="Valor devolvido" value={fmtBRL(kpis.valor_mes)} description="recebidas no mês" />
+        <KpiCard label="A pagar ao cliente" value={kpis.a_pagar} description="vendas com devolução não paga" />
       </Grid>
 
       <Inline asChild wrap gap={1} align="end" className="mt-6 border-b border-[var(--border)]">

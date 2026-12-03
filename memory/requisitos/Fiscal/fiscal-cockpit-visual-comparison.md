@@ -675,3 +675,11 @@ Bordas de largura 0 e propriedades de flex em elemento `block` foram omitidas (n
 | Botão rodapé | white-space | nowrap | normal | normal | ✅ igual |
 
 **O que fica diferente e por quê** — ver o corpo do PR.
+
+## Diferença declarada 2026-12-03 — sem "+ Emitir" no topo
+
+O protótipo (`fiscal-page.jsx`, `FxEmitir`) tem o botão primário "Emitir" com menu NF-e · NFC-e · NFS-e.
+A produção deixa de ter: a emissão das três notas é feita **só pelas vendas** (decisão do dono —
+2026-12-02 para a NFS-e, 2026-12-03 para NF-e e NFC-e). Saiu também o atalho anunciado `N emitir`, que
+nunca teve tecla tratada. As medições do botão Emitir acima (D6 e a tabela de propriedades) são fato
+datado do botão que existia; o papel `primary` desta tela deixa de ter alvo em produção.

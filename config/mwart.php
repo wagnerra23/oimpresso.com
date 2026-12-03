@@ -199,20 +199,10 @@ return [
         'business_ids' => $parseBizIds('MWART_VENDAS_SHIPMENTS_INDEX_BIZ', '1'),
     ],
 
-    // SellReturnController@index → SellReturn/Index
-    'vendas_sell_return_index' => [
-        'enabled'      => env('MWART_VENDAS_SELL_RETURN_INDEX', true),
-        'business_ids' => $parseBizIds('MWART_VENDAS_SELL_RETURN_INDEX_BIZ', '1'),
-    ],
-
-    // SellReturnController@add → SellReturn/Add (registro de devolução). NASCE DESLIGADA:
-    // grava valor e estoque, e o GET comum (recarregar a página, URL direta, link de tela Blade)
-    // ainda cai no Blade `sell_return.add`. Ligar por empresa é decisão [W] (MWART F5, ADR 0104).
-    // As telas React já abrem por visita Inertia, que serve o React com a flag desligada.
-    'vendas_sell_return_add' => [
-        'enabled'      => env('MWART_VENDAS_SELL_RETURN_ADD', false),
-        'business_ids' => $parseBizIds('MWART_VENDAS_SELL_RETURN_ADD_BIZ', ''),
-    ],
+    // vendas_sell_return_index e vendas_sell_return_add saíram na onda 1, passo 4 da ADR 0465
+    // (decisão 8 do Wagner, 03/12/2026: "troca tudo, sem flag"). /sell-return e
+    // /sell-return/add/{venda} redirecionam para as telas das ocorrências (/vendas/devolucoes),
+    // que só existem em React. Os MWART_VENDAS_SELL_RETURN_* do .env deixam de ter efeito.
 
     // C1 do cutover (venda-menu/playbook/02, thread C1): Descontos, Importação e Pedido de venda
     // LIGADAS só para biz=1 — decisão [W] 2026-10-13 ("pode ligar tudo"). O default do _BIZ é '1';

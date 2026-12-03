@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Captação — projetos</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 940px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 940px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="capt" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Projetos" context="ASSOCIAÇÃO · CAPTAÇÃO DE RECURSOS" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; align-items: center">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Segmented" options="{{visoes}}" value="{{visao}}" on-change="{{trocar}}" size="sm" aria-label="Visão"></x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Novo projeto</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="projetos" rotulo="Captação" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 16px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="warn" title="2 prazos nos próximos 7 dias">Inscrição do Chamamento FMS Criciúma vence em 05/12. Prestação de contas da Lei Paulo Gustavo vence em 08/12.</x-import>
+      <sc-if value="{{quadro}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; overflow-x: auto">
+          <sc-for list="{{colunas}}" as="c" hint-placeholder-count="5">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.BoardColumn" status="{{c.status}}" label="{{c.label}}">
+              <sc-for list="{{c.cards}}" as="t" hint-placeholder-count="2">
+                <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.TaskCard" task="{{t}}"></x-import>
+              </sc-for>
+            </x-import>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{lista}}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{10}}" total-label="projetos" max-height="{{520}}"></x-import>
+      </sc-if>
+      <sc-if value="{{agenda}}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Próximos prazos" note="Etapas, inscrições e prestações de todos os projetos · o responsável recebe lembrete 2 dias antes" pad="{{4}}">
+          <sc-for list="{{prazos}}" as="z" hint-placeholder-count="5">
+            <div style="display: grid; grid-template-columns: 70px minmax(0, 1fr) 220px 200px; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)">
+              <div><div class="num" style="font-size: 18px; font-weight: 600">{{z.data}}</div><div style="font-size: 11.5px; color: var(--text-dim)">{{z.dia}}</div></div>
+              <span style="font-size: 13.5px; font-weight: 500">{{z.o}}</span>
+              <span style="font-size: 13px; color: var(--text-dim)">{{z.proj}}</span>
+              <span style="font-size: 13px">{{z.resp}}</span>
+            </div>
+          </sc-for>
+        </x-import>
+      </sc-if>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Cartão: tipo de recurso, líder e próximo prazo (inscrição, etapa ou prestação). P1 e prazo em vermelho = vence em até 7 dias.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const prog = (v) => DS.Progress ? h(DS.Progress, { value: v, size: 6, showValue: true }) : v + '%';
+    const P = [
+      ['CAPT-14', 'Oficinas de movimento · R$ 48 mil', 'MROSC', 'MS', '05/12', true, 'todo', 'Em elaboração', 60],
+      ['CAPT-11', 'Grupo de apoio itinerante · R$ 120 mil', 'Emenda', 'WR', '20/01', false, 'backlog', 'Ideia', 0],
+      ['CAPT-12', 'Cartilha da fibromialgia · R$ 18 mil', 'Lei incentivo', 'AP', '15/12', false, 'doing', 'Inscrito', 100],
+      ['CAPT-09', 'Hidroterapia comunitária · R$ 96 mil', 'Convênio SUS', 'DC', '30/12', false, 'doing', 'Inscrito', 100],
+      ['CAPT-07', 'Sede acessível · R$ 82 mil', 'Edital estadual', 'WR', '10/02', false, 'review', 'Aprovado · execução', 45],
+      ['CAPT-05', 'Feira de artesanato · R$ 48 mil', 'Lei Paulo Gustavo', 'MS', '08/12', true, 'done', 'Prestação de contas', 80],
+    ];
+    const cols = [['backlog', 'Ideia'], ['todo', 'Em elaboração'], ['doing', 'Inscrito'], ['review', 'Aprovado · execução'], ['done', 'Prestação de contas']];
+    const LIG = ['fonte: FMS Criciúma', 'emenda estadual', 'lei de incentivo', 'convênio SUS', 'edital SC', 'Lei Paulo Gustavo'];
+    const visao = this.state.visao || 'quadro';
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Captação', href: 'CaptProjetos.dc.html' }, { label: 'Projetos' }],
+      stats: [{ value: '6', label: 'projetos' }, { value: 'R$ 412 mil', label: 'pedidos' }, { value: '2', label: 'prazos na semana', tone: 'danger' }],
+      tabs: [{ key: 'projetos', label: 'Projetos', count: 6 , href: 'CaptProjetos.dc.html' }, { key: 'fontes', label: 'Fontes', count: 9 , href: 'CaptFontes.dc.html' }, { key: 'emendas', label: 'Emendas', count: 2 , href: 'CaptEmendas.dc.html' }, { key: 'aportes', label: 'Aportes', count: 4 , href: 'CaptAportes.dc.html' }, { key: 'prestacao', label: 'Prestação de contas', count: 1 , href: 'CaptPrestacao.dc.html' }],
+      visoes: [{ value: 'quadro', label: 'Quadro' }, { value: 'lista', label: 'Lista' }, { value: 'agenda', label: 'Prazos' }],
+      visao,
+      trocar: (v) => this.setState({ visao: v }),
+      quadro: visao === 'quadro',
+      lista: visao === 'lista',
+      agenda: visao === 'agenda',
+      prazos: [
+        { data: '03/12', dia: 'qui', o: 'Aprovar o projeto na diretoria', proj: 'Oficinas de movimento', resp: 'Diretoria AGFESC', tom: 'danger' },
+        { data: '05/12', dia: 'sáb', o: 'Inscrição no portal da prefeitura', proj: 'Oficinas de movimento', resp: 'Marina Souza Lopes', tom: 'danger' },
+        { data: '08/12', dia: 'ter', o: 'Entregar prestação de contas final', proj: 'Feira de artesanato', resp: 'Marina Souza Lopes', tom: 'warn' },
+        { data: '15/12', dia: 'ter', o: 'Resultado da seleção', proj: 'Cartilha da fibromialgia', resp: 'Ana Paula Martins', tom: 'info' },
+        { data: '30/12', dia: 'qua', o: 'Resultado do convênio', proj: 'Hidroterapia comunitária', resp: 'Débora Coelho', tom: 'info' },
+      ],
+      colunas: cols.map(([status, label]) => ({
+        status, label,
+        cards: P.filter((p) => p[6] === status).map((p) => ({ displayId: p[0], title: p[1], priority: p[5] ? 'p1' : 'p2', module: p[2], owner: p[3], due: p[4], isOverdue: p[5] })),
+      })),
+      cols: [
+        { key: 'proj', label: 'Projeto' }, { key: 'tipo', label: 'Tipo', width: '150px' }, { key: 'sit', label: 'Situação', width: '180px' },
+        { key: 'valor', label: 'Pedido / aprovado', align: 'right', mono: true, width: '170px' }, { key: 'lig', label: 'Ligado a', width: '170px' }, { key: 'prazo', label: 'Próximo prazo', mono: true, width: '130px' }, { key: 'prog', label: 'Progresso', width: '160px' },
+      ],
+      rows: P.map((p, i) => ({ id: i + 1, state: p[5] ? 'urgent' : undefined, cells: { proj: { primary: p[1], sub: p[0] + ' · líder ' + p[3] }, tipo: p[2], sit: p[7], valor: p[1].split('R$')[1].trim() + (p[6] === 'review' || p[6] === 'done' ? ' / aprovado' : ' / —'), lig: LIG[i], prazo: p[4] + (p[4].slice(3) === '12' ? '/2026' : '/2027'), prog: prog(p[8]) } })),
+    };
+  }
+}
+</script>
+</body>
+</html>

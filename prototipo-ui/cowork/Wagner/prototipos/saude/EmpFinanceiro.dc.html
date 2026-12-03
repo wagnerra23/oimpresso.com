@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Financeiro</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1180px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1180px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="fin" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Financeiro" context="CAIXA DA ASSOCIAÇÃO · DEZEMBRO/2026" stats="{{stats}}"></x-import></div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px; flex-wrap: wrap; align-items: center">
+          <a href="EmpCobranca.dc.html" style="text-decoration: none"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Cobrança recorrente</x-import></a>
+          <a href="CaptPrestacao.dc.html" style="text-decoration: none"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Prestação de contas</x-import></a>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Novo lançamento</x-import>
+        </div>
+      </div>
+    </div>
+    <dc-import name="Abas" tabs="{{tabs}}" active="geral" rotulo="Financeiro" hint-size="100%,37px"></dc-import>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.KpiFilterCard" label="{{k.label}}" value="{{k.value}}" sub="{{k.sub}}" tone="{{k.tone}}" selected="{{k.sel}}"></x-import></sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Entradas e saídas de dezembro" note="Conta da AGFESC · até 02/12/2026" pad="{{0}}" flush="{{ true }}">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{fluxoCols}}" rows="{{fluxo}}" pagination="{{ false }}" zebra="{{ false }}" max-height="{{320}}" total-label="linhas"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Lançamentos recentes" note="Cada lançamento diz de onde veio o dinheiro" actions="{{verTodos}}" pad="{{0}}" flush="{{ true }}">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{lancCols}}" rows="{{lanc}}" page-size="{{8}}" max-height="{{360}}" total-label="lançamentos"></x-import>
+          </x-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Origem do dinheiro" note="Recurso de projeto não se mistura com o da associação" pad="{{16}}">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <sc-for list="{{origens}}" as="o" hint-placeholder-count="2">
+                <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 10px">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><strong style="font-size: 13px">{{o.t}}</strong>{{o.badge}}</div>
+                  <div style="font: 600 18px/1.2 var(--font-mono)">{{o.v}}</div>
+                  <div style="font-size: 12.5px; color: var(--text-dim)">{{o.s}}</div>
+                </div>
+              </sc-for>
+            </div>
+          </x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="warn" title="Prestação de contas até 08/12">Feira de artesanato (Lei Paulo Gustavo): cada gasto precisa estar lançado com origem "Projeto" e com o comprovante anexado.</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Atalhos" pad="{{16}}">
+            <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+              <div><a href="EmpCobranca.dc.html">Cobrança recorrente</a> <span style="color: var(--text-dim)">· plano da mensalidade e cobranças do mês</span></div>
+              <div><a href="AssocMensalidades.dc.html">Mensalidades</a> <span style="color: var(--text-dim)">· 9 associadas com valor em aberto</span></div>
+              <div><a href="CaptPrestacao.dc.html">Prestação de contas</a> <span style="color: var(--text-dim)">· gastos dos projetos com recurso público</span></div>
+            </div>
+          </x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone, kind) => DS.StatusBadge ? h(DS.StatusBadge, { kind: kind || 'documento', value, label, tone }) : label;
+    const btn = (t, v) => DS.Button ? h(DS.Button, { variant: v || 'ghost', size: 'sm' }, t) : null;
+    const pago = b('paid', 'Pago', undefined, 'payment');
+    const pend = b('pending', 'A pagar', undefined, 'payment');
+    const rec = b('paid', 'Recebido', undefined, 'payment');
+    const abr = b('due', 'Em aberto', undefined, 'payment');
+    const proprio = b('aplicado', 'Próprio', 'info');
+    const projeto = b('pendente', 'Projeto', 'warning');
+    return {
+      crumbs: [{ label: 'Financeiro' }, { label: 'Visão geral' }],
+      stats: [{ value: '[valor]', label: 'saldo na Conta da AGFESC' }, { value: 'R$ 2.490', label: 'mensalidades recebidas' }, { value: 'R$ 270,00', label: 'em aberto', tone: 'warn' }],
+      tabs: [{ key: 'geral', label: 'Visão geral', href: 'EmpFinanceiro.dc.html' }, { key: 'receber', label: 'Receber', href: '#' }, { key: 'pagar', label: 'Pagar', href: '#' }, { key: 'conta', label: 'Conta da AGFESC', href: '#' }],
+      kpis: [
+        { label: 'Saldo · Conta da AGFESC', value: '[valor]', sub: 'atualizado em 02/12/2026', tone: 'primary', sel: false },
+        { label: 'Entradas de dezembro', value: 'R$ 2.490', sub: 'de R$ 2.760 previstos', tone: 'emerald', sel: false },
+        { label: 'Saídas de dezembro', value: '[valor]', sub: 'aluguel, oficinas, contador', tone: 'rose', sel: false },
+        { label: 'Aportes de projetos', value: 'R$ 18 mil', sub: 'recebidos em 2026', tone: 'amber', sel: false },
+      ],
+      fluxoCols: [{ key: 'd', label: 'Lançamento' }, { key: 'o', label: 'Origem', width: '110px' }, { key: 'p', label: 'Previsto', align: 'right', mono: true, width: '120px' }, { key: 'r', label: 'Realizado', align: 'right', mono: true, width: '120px' }, { key: 's', label: 'Situação', width: '120px' }],
+      fluxo: [
+        { d: h('a', { href: 'AssocMensalidades.dc.html' }, 'Mensalidades · 83 pagas, 9 em aberto'), o: proprio, p: 'R$ 2.760,00', r: 'R$ 2.490,00', s: abr },
+        { d: 'Aportes de projetos', o: projeto, p: '[valor]', r: '[valor]', s: b('pending', 'Conforme edital', undefined, 'payment') },
+        { d: 'Aluguel da sala', o: proprio, p: '[valor]', r: '—', s: pend },
+        { d: 'Material das oficinas', o: projeto, p: '[valor]', r: '[valor]', s: pago },
+        { d: 'Contador', o: proprio, p: '[valor]', r: '—', s: pend },
+      ].map((r, i) => ({ id: i + 1, cells: r })),
+      verTodos: h('a', { href: '#' }, btn('Ver extrato')),
+      lancCols: [{ key: 'dt', label: 'Data', width: '96px', mono: true }, { key: 'desc', label: 'Descrição' }, { key: 'o', label: 'Origem', width: '170px' }, { key: 'v', label: 'Valor', align: 'right', mono: true, width: '120px' }, { key: 's', label: 'Situação', width: '110px' }],
+      lanc: [
+        ['02/12/2026', 'Mensalidade · Sandra Medeiros (PIX)', proprio, 'R$ 30,00', rec],
+        ['02/12/2026', 'Mensalidade · Ivone Bittencourt (boleto)', proprio, 'R$ 30,00', rec],
+        ['01/12/2026', 'Mensalidades de dezembro geradas (87)', proprio, 'R$ 2.610,00', b('aplicado', 'Gerado', 'info')],
+        ['30/11/2026', 'Material das oficinas · [fornecedor]', h('span', null, projeto, ' Feira de artesanato'), '- [valor]', pago],
+        ['28/11/2026', 'Contador · competência 11/2026', proprio, '- [valor]', pago],
+        ['10/11/2026', 'Aluguel da sala · novembro', proprio, '- [valor]', pago],
+        ['05/11/2026', 'Aporte · [projeto]', projeto, '[valor]', rec],
+      ].map((r, i) => ({ id: i + 1, cells: { dt: r[0], desc: r[1], o: r[2], v: r[3], s: r[4] } })),
+      origens: [
+        { t: 'Recurso próprio', badge: proprio, v: '[valor]', s: 'Mensalidades e doações. Paga aluguel, contador e despesas da sede.' },
+        { t: 'Recurso de projeto', badge: projeto, v: '[valor]', s: 'Aportes de editais e emendas. Só paga o que está no plano de trabalho do projeto.' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

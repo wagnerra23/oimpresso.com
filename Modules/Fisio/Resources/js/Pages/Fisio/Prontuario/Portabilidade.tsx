@@ -42,7 +42,7 @@ export default function Portabilidade({ paciente, pode_importar, importados }: P
 
   return (
     <div data-screen-label="Fisio · Prontuário que vai e volta">
-      <FisioAreaHeader active="pacientes" title={`Prontuário · ${paciente.nome}`} subtitle="Use junto com o sistema que você já tem, sem trocar"
+      <FisioAreaHeader title={`Prontuário · ${paciente.nome}`} subtitle="Use junto com o sistema que você já tem, sem trocar"
         actions={<Button variant="outline" asChild><Link href={`/fisio/pacientes/${paciente.id}`}><ArrowLeft className="size-4" aria-hidden="true" /> Ficha</Link></Button>} />
       <div className="grid gap-4 p-4 lg:grid-cols-2">
         <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" aria-labelledby="pp-exportar" data-contract="exportar">

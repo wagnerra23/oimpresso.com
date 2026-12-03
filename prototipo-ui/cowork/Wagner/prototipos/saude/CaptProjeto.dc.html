@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Projeto de captação — gestão</title>
+<script src="../../../../design-system/support.js"></script>
+<link rel="stylesheet" href="../../../../design-system/styles.css">
+<link rel="stylesheet" href="../../../../design-system/colors_and_type.css">
+<link rel="stylesheet" href="../../../../design-system/cockpit_domains.css">
+<script src="../../../../design-system/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 940px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 940px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="capt" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Oficinas de movimento" context="CAPT-14 · CHAMAMENTO PÚBLICO (MROSC)" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="ghost">Editar projeto</x-import>
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Marcar como inscrito</x-import>
+        </div>
+      </div>
+    </div>
+    <div style="padding: 16px 28px 0; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 16px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px">
+        <div><div class="eyebrow">Fonte</div><div style="font-size: 13.5px">Fundo Municipal de Saúde · Criciúma</div></div>
+        <div><div class="eyebrow">Instrumento</div><div style="font-size: 13.5px">Termo de fomento</div></div>
+        <div><div class="eyebrow">Nº do termo</div><div style="font-size: 13.5px; color: var(--text-dim)">Após aprovação</div></div>
+        <div><div class="eyebrow">Proponente</div><div style="font-size: 13.5px">AGFESC Girassóis · Criciúma</div></div>
+        <div><div class="eyebrow">Líder</div><div style="font-size: 13.5px">Marina Souza Lopes</div></div>
+        <div><div class="eyebrow">Execução prevista</div><div class="num" style="font-size: 13.5px">03 a 08/2027</div></div>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Progress" value="{{pct}}" tone="accent" label="{{rotuloPct}}" show-value="{{ true }}" size="{{8}}"></x-import>
+    </div>
+    <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.TabBar" tabs="{{tabs}}" active="{{aba}}" on-change="{{trocar}}" inset="{{28}}" aria-label="Projeto" style="margin-top: 12px"></x-import>
+    <div style="padding: 20px 28px 32px; display: flex; flex-direction: column; gap: 12px">
+      <sc-if value="{{verEtapas}}" hint-placeholder-val="{{ true }}">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Etapas e cronograma" note="Cada etapa tem um responsável, que recebe lembrete 2 dias antes do prazo" actions="{{novaEtapa}}" pad="{{4}}">
+          <sc-for list="{{etapas}}" as="e" hint-placeholder-count="5">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)">
+              <div style="flex: 1 1 320px; min-width: 0"><x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Checkbox" label="{{e.titulo}}" checked="{{e.ok}}" on-change="{{e.toggle}}"></x-import></div>
+              <span style="flex: 0 0 180px; font-size: 13px; color: var(--text-dim)">{{e.resp}}</span>
+              <span class="mono" style="flex: 0 0 100px; font-size: 12.5px">{{e.prazo}}</span>
+              <span style="flex: 0 0 150px">{{e.badge}}</span>
+            </div>
+          </sc-for>
+        </x-import>
+      </sc-if>
+      <sc-if value="{{verExig}}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Alert" tone="info" title="Documentos da associação entram sozinhos">Estatuto, ata, CNPJ e certidões vêm dos Documentos da associação, com a validade de lá. Atualizou em Documentos, atualiza aqui e na Prontidão. Nada é anexado duas vezes.</x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Dos documentos da associação" note="Somente leitura aqui · trocar em Associação › Documentos" badge="{{badgeFicha}}" pad="{{4}}">
+          <sc-for list="{{exigFicha}}" as="x" hint-placeholder-count="4">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)">
+              <span style="flex: 1 1 320px; min-width: 0; font-size: 13.5px">{{x.desc}}</span>
+              <span class="mono" style="flex: 0 0 150px; font-size: 12px; color: var(--text-dim)">{{x.val}}</span>
+              <span style="flex: 0 0 210px; font-size: 12.5px" class="mono">{{x.anexo}}</span>
+              <span style="flex: 0 0 140px">{{x.badge}}</span>
+            </div>
+          </sc-for>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Deste edital" note="Pedidos só deste chamamento · anexe aqui" actions="{{novaExig}}" badge="{{badgeEdital}}" pad="{{4}}">
+          <sc-for list="{{exigEdital}}" as="x" hint-placeholder-count="5">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border)">
+              <span style="flex: 1 1 320px; min-width: 0; font-size: 13.5px">{{x.desc}}</span>
+              <span style="flex: 0 0 150px; font-size: 12px; color: var(--text-dim)">{{x.obrig}}</span>
+              <span style="flex: 0 0 210px; font-size: 12.5px" class="mono">{{x.anexo}}</span>
+              <span style="flex: 0 0 140px">{{x.badge}}</span>
+            </div>
+          </sc-for>
+        </x-import>
+      </sc-if>
+      <sc-if value="{{verPrest}}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.EmptyState" variant="first" title="A prestação de contas começa na aprovação" description="Quando o projeto for aprovado, o plano de trabalho e as despesas com comprovante ficam aqui, e os relatórios do objeto e financeiro saem em PDF."></x-import>
+      </sc-if>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const DS = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+    const b = (value, label, tone) => DS.StatusBadge ? h(DS.StatusBadge, { kind: 'documento', value, label, tone }) : label;
+    const btn = (t) => DS.Button ? h(DS.Button, { variant: 'ghost', size: 'sm' }, t) : null;
+    const E = [
+      ['Ler o edital e conferir elegibilidade', 'Marina Souza Lopes', '10/11/2026'],
+      ['Montar o plano de trabalho e metas', 'Marina Souza Lopes', '24/11/2026'],
+      ['Orçamento detalhado com 3 cotações', 'Tesouraria AGFESC', '28/11/2026'],
+      ['Aprovar o projeto em reunião da diretoria', 'Diretoria AGFESC', '03/12/2026'],
+      ['Enviar inscrição no portal da prefeitura', 'Marina Souza Lopes', '05/12/2026'],
+    ];
+    const ok = this.state.ok || { 0: true, 1: true, 2: true };
+    const etapas = E.map((e, i) => ({
+      titulo: e[0], resp: e[1], prazo: e[2], ok: !!ok[i],
+      badge: ok[i] ? b('aprovado', 'Concluída') : (i >= 3 ? (i === 3 ? b('rejeitado', 'Vence amanhã') : b('pendente', 'Vence em 3 dias', 'warning')) : b('pendente', 'Em dia')),
+      toggle: (v) => this.setState({ ok: { ...ok, [i]: v } }),
+    }));
+    const X = [
+      ['Estatuto social registrado', 'Obrigatória', 'estatuto-agfesc.pdf', true],
+      ['Ata de eleição da diretoria atual', 'Obrigatória', 'ata-eleicao-2025.pdf', true],
+      ['Cartão CNPJ (mais de 1 ano)', 'Obrigatória', 'cnpj-agfesc.pdf', true],
+      ['Certidões negativas (federal, estadual, municipal, FGTS)', 'Obrigatória', '3 de 4 anexadas', false],
+      ['Plano de trabalho no modelo do edital', 'Obrigatória', 'plano-trabalho-v2.docx', true],
+      ['Declaração de não impedimento (art. 39 da Lei 13.019)', 'Obrigatória', '—', false],
+      ['Comprovante de experiência prévia', 'Obrigatória', 'relatorio-atividades-2025.pdf', true],
+      ['Cartas de apoio de parceiros', 'Desejável', '—', false],
+      ['Fotos de atividades anteriores', 'Desejável', '12 fotos', true],
+    ];
+    const exig = X.map((x) => ({ desc: x[0], obrig: x[1], anexo: x[2], badge: x[3] ? b('aprovado', 'Atendida') : b('pendente', 'Pendente', x[1] === 'Obrigatória' ? 'danger' : 'neutral') }));
+    const feitas = Object.values(ok).filter(Boolean).length;
+    const atend = X.filter((x) => x[3]).length;
+    const pct = Math.round(((feitas + atend) / (E.length + X.length)) * 100);
+    const aba = this.state.aba || 'etapas';
+    return {
+      biz: [{ id: 1, nome: 'AGFESC Girassóis', iniciais: 'AG', ativa: true }],
+      groups: [{ key: 'associacao', label: 'ASSOCIAÇÃO', hue: 160, items: [{ label: 'Associação' }, { label: 'Captação', count: '6' }, { label: 'Direitos' }, { label: 'Jurídico' }] }],
+      crumbs: [{ label: 'Captação', href: 'CaptProjetos.dc.html' }, { label: 'Projetos', href: 'CaptProjetos.dc.html' }, { label: 'Oficinas de movimento' }],
+      stats: [{ value: 'R$ 48.000,00', label: 'pedidos' }, { value: 'inscrição até 05/12', label: '', tone: 'danger' }, { value: pct + '%', label: 'pronto' }],
+      pct,
+      rotuloPct: feitas + ' de ' + E.length + ' etapas · ' + atend + ' de ' + X.length + ' exigências',
+      tabs: [{ key: 'etapas', label: 'Etapas', count: E.length }, { key: 'exig', label: 'Exigências do edital', count: X.length }, { key: 'prest', label: 'Prestação de contas' }, { key: 'docs', label: 'Documentos', count: 11 }],
+      aba,
+      trocar: (k) => this.setState({ aba: k }),
+      verEtapas: aba === 'etapas', verExig: aba === 'exig', verPrest: aba === 'prest' || aba === 'docs',
+      etapas, exig,
+      exigFicha: [
+        { desc: 'Estatuto social registrado', val: 'sem validade', anexo: 'estatuto-agfesc.pdf', badge: b('aprovado', 'Em Documentos') },
+        { desc: 'Ata de eleição da diretoria atual', val: 'mandato até 2027', anexo: 'ata-eleicao-2025.pdf', badge: b('aprovado', 'Em Documentos') },
+        { desc: 'Cartão CNPJ (mais de 1 ano)', val: 'sem validade', anexo: 'cnpj-agfesc.pdf', badge: b('aprovado', 'Em Documentos') },
+        { desc: 'Certidões negativas (federal, estadual, municipal, FGTS)', val: 'FGTS vence 14/12', anexo: 'falta a municipal', badge: b('pendente', 'Falta 1 em Documentos', 'danger') },
+      ],
+      exigEdital: [
+        { desc: 'Plano de trabalho no modelo do edital', obrig: 'Obrigatória', anexo: 'plano-trabalho-v2.docx', badge: b('aprovado', 'Atendida') },
+        { desc: 'Declaração de não impedimento (art. 39 da Lei 13.019)', obrig: 'Obrigatória', anexo: '—', badge: b('pendente', 'Pendente', 'danger') },
+        { desc: 'Comprovante de experiência prévia', obrig: 'Obrigatória', anexo: 'relatorio-atividades-2025.pdf', badge: b('aprovado', 'Atendida') },
+        { desc: 'Cartas de apoio de parceiros', obrig: 'Desejável', anexo: '—', badge: b('pendente', 'Pendente', 'neutral') },
+        { desc: 'Fotos de atividades anteriores', obrig: 'Desejável', anexo: '12 fotos', badge: b('aprovado', 'Atendida') },
+      ],
+      badgeFicha: b('pendente', '3 de 4', 'warning'), badgeEdital: b('pendente', '3 de 5', 'warning'),
+      novaEtapa: btn('Nova etapa'), novaExig: btn('Nova exigência'),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -426,10 +426,13 @@ class AdminSidebarMenu
                         }
 
                         if (auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return')) {
+                            // ADR 0465, onda 1 passo 4: a lista é a das ocorrências (/vendas/devolucoes),
+                            // aberta sem recarregar (prefixo em LegacyMenuAdapter::isInertiaRoute).
                             $sub->url(
-                                action([\App\Http\Controllers\SellReturnController::class, 'index']),
+                                route('vendas.devolucoes.index'),
                                 __('lang_v1.list_sell_return'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'sell-return' && request()->segment(2) == null]
+                                ['icon' => '', 'active' => (request()->segment(1) == 'vendas' && request()->segment(2) == 'devolucoes')
+                                    || request()->segment(1) == 'sell-return']
                             );
                         }
 
