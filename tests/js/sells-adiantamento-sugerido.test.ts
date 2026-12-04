@@ -3,7 +3,7 @@ import { adiantamentoSugerido, creditoDoCliente } from '@/Pages/Sells/_component
 
 // Venda nova: ao escolher a forma "Adiantamento", o valor já vem com o crédito do cliente
 // (vale-troca, adiantamento), limitado ao que falta receber. Vetores de teste, não de cliente.
-describe('adiantamentoSugerido', () => {
+describe('UC-SADI-01 · adiantamentoSugerido', () => {
   it('venda maior que o crédito: usa o crédito inteiro e o resto fica para outra forma', () => {
     expect(adiantamentoSugerido(60, 100, 0)).toBe(60);
   });
@@ -29,7 +29,7 @@ describe('adiantamentoSugerido', () => {
   });
 });
 
-describe('creditoDoCliente', () => {
+describe('UC-SADI-01 · creditoDoCliente', () => {
   it('lê o balance do servidor (string MySQL ou número)', () => {
     expect(creditoDoCliente('385.8000')).toBe(385.8);
     expect(creditoDoCliente(20)).toBe(20);

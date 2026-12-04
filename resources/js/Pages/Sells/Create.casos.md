@@ -5,8 +5,14 @@ irmaos: Create.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-01"
+last_run: "2026-12-04"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-04 (G-6: o .tsx mudou — pagamento "Adiantamento" com o crédito do cliente).
+     O form guarda o crédito do cliente escolhido (`creditoCliente`, de `contacts.balance`) e, só quando
+     um pagamento troca para a forma "Adiantamento", preenche o valor com `adiantamentoSugerido`. Sem
+     cliente com crédito, ou com outra forma, o pagamento segue igual. Nenhum outro UC muda de status.
+     UC-SADI-01 nasce ⬜. -->
 
 <!-- REVALIDAÇÃO 2026-12-01 (G-6: o .tsx mudou — US-SELL-080, venda aberta com cliente e produto do link).
      O form passa a nascer de `props.prefill` (cliente, itens e origem do link). Sem os parâmetros na URL
@@ -554,6 +560,13 @@ last_run: "2026-12-01"
 - **Regressão que defende:** O Fisio sem como achar a venda do pacote renovado.
 - **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
 
+## UC-SADI-01 · Escolher "Adiantamento" já traz o crédito do cliente `[V0]` `[must]`
+- **Persona:** Larissa (ROTA LIVRE), vendendo para um cliente que tem vale-troca.
+- **Aceite:** Dado um cliente com 60,00 de crédito (saldo de Adiantamento) · Quando escolho a forma "Adiantamento" num pagamento de uma venda de 100,00 · Então o valor vem 60,00 e faltam 40,00 em outra forma · Dado uma venda de 45,50 · Então vem 45,50 e sobram 14,50 de crédito · Dado 70,00 já pagos em outra forma · Então vem 30,00 · Dado o cliente padrão (sem crédito) · Então o valor não muda. Conta em centavos, 2 casas. O valor pode ser alterado; o servidor recusa o que passar do saldo. A busca de cliente mostra esse saldo como "de crédito", não como dívida. (ROTA LIVRE 2026-12-04; parte do backlog P-011.)
+- **Teste:** `tests/js/sells-adiantamento-sugerido.test.ts` — `UC-SADI-01`.
+- **Regressão que defende:** A loja digitando o crédito à mão, ou lendo o vale-troca como dívida.
+- **Status: ⬜** — não verificado: aguarda o primeiro run no CI.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens abaixo SEM token de UC de
@@ -589,7 +602,7 @@ last_run: "2026-12-01"
   - Pedido: P-011
   - Âncora: Protótipo do drawer do cliente · US-VEST-021
   - Fazer: Abater o saldo ao escolher o cliente, com o botão de recusar; nunca passar do saldo nem do total.
-  - Hoje: part | Em parte | Pagar com Adiantamento existe; a venda não oferece
+  - Hoje: part | Em parte | Desde 2026-12-04 (UC-SADI-01) escolher a forma "Adiantamento" já traz o crédito; abater sozinho ao escolher o cliente, com botão de recusar, ainda não
   - Comunicação visual: gray | Pouco | veio do vestuário
   - Clientes: NewPrint
   - Etiquetas: valor, part
@@ -915,3 +928,4 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-10-29 · [W+C] Pedido P-153 "O ICMS-ST de cada item sai certo para o supermercado em SP" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
 - 2026-10-29 · [W+C] Pedido P-154 "Bonificação sai como nota de bonificação, sem cobrança" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
 - 2026-10-29 · [W+C] **UC-SBON-01** (P-154, parte 1 de 3): a venda pode ser marcada como bonificação e grava `sub_type='bonificacao'`, com o mesmo valor e a mesma baixa de estoque da venda comum; o `store()` passou a aceitar só `repair` e `bonificacao` como tipo. Nota CFOP 5910 e Financeiro sem título seguem pendentes. Teste `SellsBonificacaoContratoTest.php`.
+- 2026-12-04 · [W+C] **UC-SADI-01**: escolher a forma "Adiantamento" preenche o valor com o crédito do cliente, limitado ao que falta receber; a busca de cliente mostra o saldo como "de crédito" em vez de "devedor". Revalidado (G-6): last_run 2026-12-01 → 2026-12-04.
