@@ -1,0 +1,8 @@
+/* CSS REAL do app Inertia (tokens DTCG + Tailwind 4), com as fontes de classe das telas medidas. */
+@import "./_inertia-gerado.css";
+@source "../../../Modules/NucleoPaciente/Resources/js";
+@source "../../../Modules/Associacoes/Resources/js/Pages/Associacoes";
+@source "../../../Modules/Fisio/Resources/js/Pages/Fisio/Public";
+@source "../../../resources/js/Components/ui";
+@source "../../../resources/js/Components/layout";
+@source "../../../resources/js/Components/shared";
