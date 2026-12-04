@@ -1,0 +1,5 @@
+.deps/node_modules/
+.deps/ancora.js
+dist/
+harness/_inertia-gerado.css
+screenshots/
