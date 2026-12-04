@@ -96,3 +96,8 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe U
 - **Aceite:** Dado o item "Devoluções" do menu de Vendas · Então ele aponta para `/vendas/devolucoes`, que está nas rotas Inertia do `LegacyMenuAdapter` (abre sem recarregar) · Quando alguém abre `/sell-return` ou `/sell-return/add/{venda}` (favorito, link antigo) · Então é levado à lista ou ao registro das ocorrências. (ADR 0465, decisão 8: sem flag.)
 - **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVOC-16`.
 - **Status: 🧪**
+
+## UC-DVOC-17 · Cancelar a devolução tira o vale-troca do saldo do cliente `[V0]` `[must]`
+- **Aceite:** Dado uma ocorrência recebida de 20,00 com vale-troca dado (saldo do cliente 20,00) · Quando cancela a ocorrência · Então a devolução da venda some, o pagamento do vale some e o saldo do cliente volta a 0,00 (não sobe para 40,00). (US-VEST-021; ROTA LIVRE 2026-12-04, cliente 6481: cancelar depois do vale somou o vale de novo.)
+- **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVOC-17`.
+- **Status: 🧪**
