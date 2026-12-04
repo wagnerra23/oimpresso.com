@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1317,
-    "edges": 1792,
+    "nodes": 1318,
+    "edges": 1797,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 806,
+      "component": 807,
       "api": 123
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 127,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 808,
-      "dependsOn": 228,
-      "delegatesTo": 182,
+      "hasComponent": 809,
+      "dependsOn": 230,
+      "delegatesTo": 184,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 86,
@@ -2567,6 +2567,13 @@
       "module": "Associacoes",
       "name": "MensalidadesDaAssociada",
       "desc": "mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
+    },
+    {
+      "id": "component:Associacoes/MinhaAposentadoria + PortalAposentadoriaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "MinhaAposentadoria + PortalAposentadoriaController",
+      "desc": "\\\"Minha aposentadoria\\\" na área do associado: extrato do CNIS em PDF lido no servidor (só os vínculos ficam, em assoc_aposentadoria), data da deficiência e quanto falta pela LC 142 como estimativa; só o associado vê e apaga — US-ASSOC-038 · ADR 0486 D3"
     },
     {
       "id": "component:Associacoes/PacienteDossieController",
@@ -11542,6 +11549,13 @@
       "to": "module:Direitos",
       "type": "delegatesTo",
       "source": "not_contains",
+      "note": "Leitura do CNIS e conta da LC 142"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:Direitos",
+      "type": "delegatesTo",
+      "source": "not_contains",
       "note": "Pedidos e guia de direitos do associado"
     },
     {
@@ -11557,6 +11571,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Caso e autorização do advogado"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:Juridico",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Leitura do CNIS e conta da LC 142"
     },
     {
       "from": "module:Associacoes",
@@ -11618,6 +11639,13 @@
       "to": "module:Direitos",
       "type": "dependsOn",
       "source": "delegatesTo",
+      "note": "Leitura do CNIS e conta da LC 142"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:Direitos",
+      "type": "dependsOn",
+      "source": "delegatesTo",
       "note": "Pedidos e guia de direitos do associado"
     },
     {
@@ -11639,6 +11667,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Caso e autorização do advogado"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:Juridico",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Leitura do CNIS e conta da LC 142"
     },
     {
       "from": "module:Associacoes",
@@ -11871,6 +11906,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/MensalidadesDaAssociada",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/MinhaAposentadoria + PortalAposentadoriaController",
       "type": "hasComponent",
       "source": "contains"
     },

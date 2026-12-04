@@ -432,6 +432,16 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **DoD:** a aba Documentos da ficha mostra os documentos da carteirinha que antes só apareciam no portal, em tabela com situação e validade, "N de 4 enviados" e "Pedir documentos que faltam" (mensagem e link wa.me prontos só com WhatsApp autorizado pela associada; o sistema não envia). O cartão da mensalidade ganhou a forma do canvas (tabela Vencimento · Valor · Situação, nota da baixa no Financeiro, Pedir 2ª via, Ver no Financeiro, Marcar como pago, Suspender) sem nenhum cálculo novo: a prop segue a do `MensalidadesDaAssociada`. Falta: a aba "Mensalidade" separada do canvas (a e2e `espaco-associacao.spec.ts` fixa 6 abas; mexer nela é fora deste lote) e as colunas Origem / Enviado em (o pedido da carteirinha não guarda data por documento).
 
+### US-ASSOC-038 · Minha aposentadoria: quanto tempo falta pela LC 142, sobre o extrato do CNIS — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (telas aposentadoria e aposSemCnis) · ADR 0486 D3
+
+**Implementado em:** `Modules/Associacoes/Services/MinhaAposentadoria.php` · `Modules/Associacoes/Http/Controllers/PortalAposentadoriaController.php` · `Modules/Associacoes/Entities/Aposentadoria.php` (assoc_aposentadoria) · `Modules/Juridico/Services/SimulacaoDoCaso.php` (`simularDesde`) · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MinhaAposentadoria.tsx` · atalho na Carteira de `Membro.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoAposentadoriaContratoTest.php` (UC-AMAPOS-01..06) · `Modules/Juridico/Tests/Feature/JuridicoSimulacaoDesdeContratoTest.php`
+
+**DoD:** na área do associado (link + PIN), "Minha aposentadoria" pede o extrato do CNIS em PDF com os 3 passos do Meu INSS, lê os vínculos no servidor (LeitorCnis do Juridico; o PDF não fica), pergunta mulher ou homem, nascimento e desde quando tem a deficiência (mês e ano), e mostra o tempo registrado, com e sem deficiência, e quanto falta nos 3 graus e pela idade, pela regra do SimuladorLc142, com o selo "Estimativa". Troca o extrato, altera a data e apaga tudo. A associação não vê. Fora: valor do benefício, grau, conversão entre graus (advogado) e o botão "Falar com o advogado" (a área ainda não tem o contato do advogado).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.

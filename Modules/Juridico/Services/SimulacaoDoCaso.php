@@ -42,6 +42,47 @@ class SimulacaoDoCaso
                 $com[] = $intervalo;
             }
         }
+
+        return $this->simularDias($todos, $com, $sexo, $idade);
+    }
+
+    /**
+     * Mesma conta, quando o que se sabe é DESDE QUANDO a pessoa tem a deficiência (app do associado ·
+     * ADR 0486 D3): cada vínculo é cortado nessa data; o que vem antes é tempo sem deficiência e o que vem
+     * depois é tempo com deficiência. Sem a data, todo o tempo conta como sem deficiência. Grau diferente em
+     * cada período fica com o advogado (grau preponderante, art. 70-E §1º).
+     *
+     * @param  list<array<string, mixed>>  $vinculos  como o LeitorCnis devolve
+     * @return array<string, mixed>
+     */
+    public function simularDesde(array $vinculos, ?string $deficienciaDesde, string $sexo, ?int $idade, string $referencia): array
+    {
+        $ref = CarbonImmutable::parse($referencia)->startOfDay();
+        $desde = $deficienciaDesde !== null ? CarbonImmutable::parse($deficienciaDesde)->startOfDay() : null;
+        $todos = [];
+        $com = [];
+        foreach ($vinculos as $v) {
+            if (! empty($v['beneficio'])) {
+                continue;
+            }
+            $inicio = CarbonImmutable::parse((string) $v['inicio']);
+            $fim = $v['fim'] !== null ? CarbonImmutable::parse((string) $v['fim']) : $ref;
+            $todos[] = [$inicio, $fim];
+            if ($desde !== null && $fim->greaterThanOrEqualTo($desde)) {
+                $com[] = [$inicio->greaterThan($desde) ? $inicio : $desde, $fim];
+            }
+        }
+
+        return $this->simularDias($todos, $com, $sexo, $idade);
+    }
+
+    /**
+     * @param  list<array{0: CarbonImmutable, 1: CarbonImmutable}>  $todos
+     * @param  list<array{0: CarbonImmutable, 1: CarbonImmutable}>  $com
+     * @return array<string, mixed>
+     */
+    private function simularDias(array $todos, array $com, string $sexo, ?int $idade): array
+    {
         $diasCom = $this->diasDaUniao($com);
         $diasSem = max(0, $this->diasDaUniao($todos) - $diasCom);
 
