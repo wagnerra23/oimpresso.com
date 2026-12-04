@@ -50,6 +50,9 @@ return [
         'validade_dias' => 30,
         'max_tentativas' => 5,
         'lockout_minutos' => 30,
+        // "Lembrar este aparelho" (UC-AMB-20): o mesmo prazo do app do paciente
+        // (nucleopaciente/fisio.portal.lembrar_aparelho_dias). O aparelho nunca vale mais que o link.
+        'lembrar_aparelho_dias' => 30,
         // Endereço em que o link abre (D6, emenda de 2026-11-14): o site da rede. A rota existe
         // também no endereço do app; aqui só se escolhe qual vai no link que a diretoria envia.
         // Literal, sem env(): o Larastan recusa env() fora de config/ da raiz

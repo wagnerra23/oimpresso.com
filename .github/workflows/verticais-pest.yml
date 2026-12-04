@@ -998,6 +998,10 @@ jobs:
         # U1-07: espaço da associação no menu e na URL, Início com 5 blocos, 4 passos que marcam sozinhos,
         # importar 200 associados < 1 min com duplicados na prévia, ficha única com 6 abas; 98 × 99).
         #
+        # ENTRA 2026-12-04 — Associacoes/PortalLembrarAparelhoContratoTest (UC-AMB-20/21): "lembrar este
+        # aparelho" na área da associada — cookie httpOnly cifrado, só o hash em assoc_portal_devices;
+        # revogar/trocar o link ou desligar a associada derruba; cookie de outra associada/empresa não abre.
+        #
         # ENTRA 2026-12-03 — ADR 0485 D5: Associacoes/RegistrosDaCobrancaRecorrenteEquivalenciaTest (US-ASSOC-018:
         # a cobrança VivaFibro lê/grava rb_* pelo RecurringBilling; mesmo resultado e mesmo SQL do DB::table antigo).
         #
@@ -1041,6 +1045,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
+            Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php \
             Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php \
             Modules/Associacoes/Tests/Feature/RegistrosDaCobrancaRecorrenteEquivalenciaTest.php \
             Modules/Associacoes/Tests/Feature/SemearRedeCommandTest.php \
