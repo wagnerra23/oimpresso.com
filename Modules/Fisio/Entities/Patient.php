@@ -86,7 +86,7 @@ class Patient extends Model
     protected static function booted(): void
     {
         static::creating(static function (self $ficha): void {
-            if (! static::comNucleo() || $ficha->getKey() !== null) {
+            if (! self::comNucleo() || $ficha->getKey() !== null) {
                 return;
             }
             $paciente = Paciente::garantir((int) $ficha->business_id, (int) $ficha->contact_id, [
@@ -99,7 +99,7 @@ class Patient extends Model
         });
 
         static::updated(static function (self $ficha): void {
-            if (! static::comNucleo() || ! $ficha->wasChanged(['status', 'responsible_user_id', 'blocked_at'])) {
+            if (! self::comNucleo() || ! $ficha->wasChanged(['status', 'responsible_user_id', 'blocked_at'])) {
                 return;
             }
             Paciente::withoutGlobalScopes() // SUPERADMIN: o paciente desta ficha, na empresa da ficha (explícita).
@@ -116,7 +116,7 @@ class Patient extends Model
 
     private static function comNucleo(): bool
     {
-        return static::$comNucleo ??= class_exists(Paciente::class)
+        return self::$comNucleo ??= class_exists(Paciente::class)
             && Schema::hasTable('np_pacientes')
             && Schema::hasColumn('fisio_patients', 'paciente_id');
     }
