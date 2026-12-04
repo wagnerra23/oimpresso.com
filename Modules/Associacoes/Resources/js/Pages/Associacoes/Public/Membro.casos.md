@@ -26,14 +26,16 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-038]
 | UC-AMB-04 | PIN certo abre Meus dados e autorizações | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-05 | retirar autorização grava a data e não apaga; `associada` só pela associação | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-06 | gerar e revogar o link: só quem edita e alcança, nunca de outra empresa | must | `AssociacoesPortalMembroContratoTest` |
-| UC-AMB-20 | a associação gera o link do app do paciente; o app abre direto, com o cartão da associação | must | `AssociadaPeloAppContratoTest` |
-| UC-AMB-21 | a área abre com o token do app: sem o PIN do app volta ao app | must | `AssociadaPeloAppContratoTest` |
-| UC-AMB-22 | o link antigo segue abrindo até o novo ser gerado | must | `AssociadaPeloAppContratoTest` |
-| UC-AMB-23 | Tier 0: token de outra empresa e quem não é associada não abrem a área | must | `AssociadaPeloAppContratoTest` |
+| UC-AMB-22 | a associação gera o link do app do paciente; o app abre direto, com o cartão da associação | must | `AssociadaPeloAppContratoTest` |
+| UC-AMB-23 | a área abre com o token do app: sem o PIN do app volta ao app | must | `AssociadaPeloAppContratoTest` |
+| UC-AMB-24 | o link antigo segue abrindo até o novo ser gerado | must | `AssociadaPeloAppContratoTest` |
+| UC-AMB-25 | Tier 0: token de outra empresa e quem não é associada não abrem a área | must | `AssociadaPeloAppContratoTest` |
 | UC-AMB-07 | o link abre no site da Uniafibro e o PIN funciona lá; o site segue igual | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-08 | a associada vê as 6 etapas da carteirinha, a atual e o recado | must | `PedidoDeCarteirinhaTest` |
 | UC-AMB-09 | a associada autoriza pela área dela o que é opcional (ex.: mostrar a saúde à associação); a filiação não | must | `DossieDoPacienteTest` |
 | UC-AMB-17 | vazios do portal | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-AMB-20 | "lembrar este aparelho" por 30 dias dispensa o PIN; só o hash no banco; sem marcar nada é gravado | must | `PortalLembrarAparelhoContratoTest` |
+| UC-AMB-21 | aparelho lembrado cai com link revogado ou trocado, associada desligada, prazo vencido; cookie de outra associada ou empresa não abre | must | `PortalLembrarAparelhoContratoTest` |
 
 ---
 
@@ -76,38 +78,39 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-038]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
-## UC-AMB-20 · Recebo um link só, o do app · `must`
+## UC-AMB-22 · Recebo um link só, o do app · `must`
 - **Persona:** associada que também é paciente da rede; diretoria que gera o acesso.
 - **Âncora:** ADR 0485 D4 (etapa 4) · US-ASSOC-038 · decisão [W] 2026-12-04.
 - **Aceite:** Quando a diretoria gera o acesso, Então o link é `/paciente/{token}` (do NucleoPaciente) e nenhum link antigo é emitido · Antes do PIN, nada aparece · Com o PIN, na empresa que só tem o pacote da associação, o início abre sem o termo de teleatendimento e mostra o cartão "Minha associação", que leva a `/associacoes/m/{mesmo token}` (UC-NPA-09).
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php`
 - **Status: 🧪**
 
-## UC-AMB-21 · A minha área abre pelo app · `must`
+## UC-AMB-23 · A minha área abre pelo app · `must`
 - **Aceite:** Dado o token do app, Quando abro `/associacoes/m/{token}` sem ter digitado o PIN do app, Então volto para `/paciente/{token}` · Depois do PIN do app, Então vejo Meus dados · O PIN da área antiga não vale para o token do app.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php`
 - **Status: 🧪**
 
-## UC-AMB-22 · O link antigo ainda funciona · `must`
+## UC-AMB-24 · O link antigo ainda funciona · `must`
 - **Aceite:** Um link antigo da associação, ainda vivo, abre com o PIN dele · Quando a diretoria gera o link novo, Então o antigo deixa de abrir (um link vivo por pessoa).
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php`
 - **Status: 🧪**
 
-## UC-AMB-23 · Só eu abro a minha área `[T0]` · `must`
+## UC-AMB-25 · Só eu abro a minha área `[T0]` · `must`
 - **Aceite:** O link do app da empresa 99 (sem o pacote) não abre o app nem a área · Paciente da 98 que não é associada abre o app sem o cartão, e `/associacoes/m/{token}` é link inválido · Associada desligada deixa de abrir a área com o mesmo token.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php`
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- [BACKLOG] "Lembrar este aparelho" por 30 dias (ADR 0451 D6, como UC-FPP-22/23 do Fisio).
+- _(o "Lembrar este aparelho" saiu do backlog em 2026-12-04: UC-AMB-20 e UC-AMB-21.)_
 
 ## Histórico
 
 - 2026-11-13 · [CC] criado com a onda 6 da ADR 0451 (US-ASSOC-005).
 - 2026-11-15 · [W+C] UC-AMB-07: a área abre também em `uniafibro.com.br` (emenda D6 da ADR 0451).
 - 2026-12-01 · [CC] lote A2: o botão "Área" da tela de associadas gera e revoga o link (UC-ASSOCI-09 em `Associadas.casos.md`); US-ASSOC-005 fechada.
-- 2026-12-04 · [CC] US-ASSOC-038 (ADR 0485 D4, etapa 4): UC-AMB-20..23 — um link só, o do app do paciente; UC-AMB-06 e 07 passam a dizer `/paciente/`. Demais revalidados.
+- 2026-12-04 · [CC] onda 1 de usabilidade: UC-AMB-20/21 — "lembrar este aparelho" (o backlog virou caso com teste). Textos da área: siglas por extenso na 1ª vez, "boleto" no lugar de "2ª via", "Reunião da associação" no lugar de "Assembleia ordinária". UCs 01..19 revalidados: nenhum muda.
+- 2026-12-04 · [CC] US-ASSOC-038 (ADR 0485 D4, etapa 4): UC-AMB-22..25 — um link só, o do app do paciente; UC-AMB-06 e 07 passam a dizer `/paciente/`. Demais revalidados.
 - 2026-12-02 · [CC] PR C2 (US-ASSOC-027): UC-AMB-10..16 — carteirinha digital com QR conferível, laudo da equipe, direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite. UCs 01..09 revalidados: nenhum muda.
 
 ## UC-AMB-08 · Acompanho a minha carteirinha · `must`
@@ -118,6 +121,17 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-038]
 ## UC-AMB-09 · Autorizo pela minha área · `must`
 - **Aceite:** Dado o PIN certo e "Mostrar minha saúde à associação" não autorizado · Quando toco em Autorizar · Então aparece "Autorizado em" com a data de hoje e o botão "Retirar autorização"; "Fazer parte da associação" não tem botão de autorizar nem de retirar.
 - **Teste:** `DossieDoPacienteTest` — `UC-AMB-09`.
+- **Status: 🧪**
+
+## UC-AMB-20 · Não preciso digitar o PIN toda vez · `must`
+- **Âncora:** ADR 0451 D6 (mesmo padrão do portal do paciente, UC-FPP-22) · auditoria de usabilidade 2026-12-04, problema 9.
+- **Aceite:** Dado o PIN certo com "Lembrar este aparelho" marcado · Então o servidor grava em `assoc_portal_devices` só o sha256 de um segredo aleatório, amarrado à linha do link e ao business do token, válido por `config('associacoes.portal.lembrar_aparelho_dias')` (30, o mesmo prazo do app do paciente), e devolve o segredo num cookie httpOnly cifrado. Num aparelho sem sessão, esse cookie abre direto a área. Sem cookie, com cookie forjado ou passado o prazo, o PIN volta. Sem marcar, nada é gravado.
+- **Teste:** `Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php` — `UC-AMB-20`.
+- **Status: 🧪**
+
+## UC-AMB-21 · O aparelho lembrado cai quando deve `[T0]` · `must`
+- **Aceite:** A associação revogar o link, ou gerar outro, revoga os aparelhos daquele link (`revoked_at`) e o link antigo cai no estado vazio. Desligar a associada revoga os aparelhos dela e o link não abre mais. O cookie de um link não abre o link de outra associada da mesma empresa, nem o de outra empresa.
+- **Teste:** `Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php` — `UC-AMB-21`.
 - **Status: 🧪**
 
 ## UC-AMB-17 · vazios do portal · `must`

@@ -15,6 +15,7 @@ use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\ConfirmacaoAssembleia;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
+use Modules\Associacoes\Services\AparelhosDaAssociada;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
 use Modules\Associacoes\Services\PortalDoAssociado;
@@ -67,6 +68,7 @@ class PortalAssociadaController extends Controller
                 'etapa' => 'pin',
                 'token' => $token,
                 'tentativas_restantes' => $acesso->linhaAntiga !== null ? $this->tokens->tentativasRestantes($acesso->linhaAntiga) : 0,
+                'lembrar_dias' => app(AparelhosDaAssociada::class)->dias(),
             ]);
         }
 
@@ -191,7 +193,26 @@ class PortalAssociadaController extends Controller
         $request->session()->migrate(true);
         $request->session()->put(PortalAssociadaService::chaveSessao($linha), true);
 
-        return response()->json(['ok' => true]);
+        $resposta = response()->json(['ok' => true]);
+        // "Lembrar este aparelho" (UC-AMB-20): mesmo mecanismo e prazo do app do paciente
+        // (AppDoPacienteController::pin) — segredo aleatório num cookie httpOnly cifrado, só o
+        // hash no banco, amarrado a ESTA linha de link e ao business do token.
+        $aparelhos = app(AparelhosDaAssociada::class);
+        if ($request->boolean('lembrar') && $aparelhos->disponivel()) {
+            $resposta->withCookie(cookie(
+                $aparelhos->nomeCookie($linha),
+                $aparelhos->lembrar($linha),
+                $aparelhos->dias() * 24 * 60,
+                '/associacoes/m',
+                null,
+                null,   // secure: segue config('session.secure')
+                true,   // httpOnly
+                false,
+                'lax',
+            ));
+        }
+
+        return $resposta;
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Services;
 
 use DomainException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Modules\Associacoes\Entities\Associada;
@@ -44,6 +45,27 @@ class PortalAssociadaService
     public static function chaveSessao(PortalAssociada $linha): string
     {
         return 'associacoes_portal.'.$linha->id;
+    }
+
+    /**
+     * O PIN DESTE link vale neste request? Vale se foi aceito nesta sessão, ou se o aparelho foi
+     * lembrado para esta mesma linha de link (cookie, UC-AMB-20) — e aí passa a valer para a sessão
+     * também. Fonte única para o portal e para as telas filhas ("Meus profissionais"). Quem chama já
+     * resolveu o link: revogado, trocado, vencido ou associada desligada nem chegam aqui (UC-AMB-21).
+     */
+    public function acessoLiberado(Request $request, PortalAssociada $linha): bool
+    {
+        if ($request->session()->get(self::chaveSessao($linha)) === true) {
+            return true;
+        }
+        $aparelhos = app(AparelhosDaAssociada::class);
+        if ($aparelhos->reconhece($linha, $request->cookie($aparelhos->nomeCookie($linha)))) {
+            $request->session()->put(self::chaveSessao($linha), true);
+
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -187,11 +209,14 @@ class PortalAssociadaService
 
     private function revogarAtivos(int $biz, int $associadaId): int
     {
-        return PortalAssociada::withoutGlobalScopes() // SUPERADMIN: revoga só os links da PRÓPRIA associada, no business dela.
+        $vivos = PortalAssociada::withoutGlobalScopes() // SUPERADMIN: só os links da PRÓPRIA associada, no business dela.
             ->where('business_id', $biz)
             ->where('associada_id', $associadaId)
-            ->whereNull('revogado_em')
-            ->update(['revogado_em' => now()]);
+            ->whereNull('revogado_em');
+        // Link revogado ou trocado derruba também os aparelhos lembrados dele (UC-AMB-21).
+        app(AparelhosDaAssociada::class)->revogarDosLinks($biz, (clone $vivos)->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        return $vivos->update(['revogado_em' => now()]);
     }
 
     private function montarToken(int $biz, int $associadaId): string

@@ -48,7 +48,7 @@ class AreaDaAssociada
             return new AcessoDaArea(
                 associada: $associada,
                 businessId: (int) $antigo->business_id,
-                pinAceito: $request->session()->get(PortalAssociadaService::chaveSessao($antigo)) === true,
+                pinAceito: $this->legado->acessoLiberado($request, $antigo), // sessão ou aparelho lembrado (UC-AMB-20)
                 doNucleo: false,
                 linhaAntiga: $antigo,
             );

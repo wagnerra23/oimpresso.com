@@ -21,7 +21,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * US-ASSOC-038 · ADR 0485 D4 (etapa 4): um link só para a pessoa. A associação manda o link do app
  * do paciente (`/paciente/{token}`); a área da associada é um cartão do app e abre com o MESMO token.
  *
- * Contrato: Membro.casos.md UC-AMB-20..23 e App.casos.md UC-NPA-09. Os links antigos da associação
+ * Contrato: Membro.casos.md UC-AMB-22..25 e App.casos.md UC-NPA-09. Os links antigos da associação
  * seguem abrindo (não há emissão nova por eles). Tenants 98 × 99 (ADR 0358): o pacote da associação
  * fica ligado só para a 98, e nenhum pacote clínico — é a empresa de uma associação.
  * ⚠️ SKIP em SQLite (LC-13: leia as assertions). A lane é verticais-pest (MySQL).
@@ -85,7 +85,7 @@ function assocAppAssociada(int $biz, int $userId, string $nome = 'Associada App 
     return Associada::withoutGlobalScopes()->findOrFail($a->id);
 }
 
-it('UC-AMB-20 · a associação gera o link do app; ele pede o PIN e não emite link antigo', function () {
+it('UC-AMB-22 · a associação gera o link do app; ele pede o PIN e não emite link antigo', function () {
     $g = ($this->gerar)($this->a98);
 
     expect($g['link'])->toStartWith(rtrim((string) config('associacoes.portal.url_base'), '/').'/paciente/')
@@ -102,7 +102,7 @@ it('UC-AMB-20 · a associação gera o link do app; ele pede o PIN e não emite 
     expect($p['etapa'])->toBe('pin')->and($p)->not->toHaveKey('cartoes');
 });
 
-it('UC-NPA-09 · UC-AMB-20 · empresa só da associação: início direto, sem termo de teleatendimento, com o cartão da associação', function () {
+it('UC-NPA-09 · UC-AMB-22 · empresa só da associação: início direto, sem termo de teleatendimento, com o cartão da associação', function () {
     $g = ($this->gerar)($this->a98);
     $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 
@@ -115,7 +115,7 @@ it('UC-NPA-09 · UC-AMB-20 · empresa só da associação: início direto, sem t
         ->and($cartoes->first()['titulo'])->toBe('Minha associação');
 });
 
-it('UC-AMB-21 · a área da associada abre com o token do app: sem o PIN do app volta ao app; com ele mostra Meus dados', function () {
+it('UC-AMB-23 · a área da associada abre com o token do app: sem o PIN do app volta ao app; com ele mostra Meus dados', function () {
     $g = ($this->gerar)($this->a98);
 
     // Antes do PIN: nenhum dado, e o caminho é o PIN do app.
@@ -133,7 +133,7 @@ it('UC-AMB-21 · a área da associada abre com o token do app: sem o PIN do app 
     $this->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertNotFound()->assertJsonPath('erro', 'link_invalido');
 });
 
-it('UC-AMB-22 · o link antigo da associação continua abrindo, com o PIN dele', function () {
+it('UC-AMB-24 · o link antigo da associação continua abrindo, com o PIN dele', function () {
     $antigo = app(PortalAssociadaService::class)->emitir($this->a98);
 
     $p = ($this->props)('/associacoes/m/'.$antigo['token'], 'Associacoes/Public/Membro');
@@ -146,7 +146,7 @@ it('UC-AMB-22 · o link antigo da associação continua abrindo, com o PIN dele'
     expect(($this->props)('/associacoes/m/'.$antigo['token'], 'Associacoes/Public/Membro')['erro'])->toBe('link_invalido');
 });
 
-it('UC-AMB-23 · Tier 0: o token da 99 não abre nada, e quem não é associada não vê a área', function () {
+it('UC-AMB-25 · Tier 0: o token da 99 não abre nada, e quem não é associada não vê a área', function () {
     // Empresa 99 sem o pacote: o link do app emitido para a associada dela não abre.
     $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededSupportClientTenant());
     $a99 = assocAppAssociada($this->b99, (int) $u99->id);

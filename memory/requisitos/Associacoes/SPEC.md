@@ -89,7 +89,7 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 - Rota pública `/associacoes/m/{token}` (sem login, throttle): PIN → "Meus dados" (nome, associação, situação, data de entrada) → autorizações com "Retirar". Retirar grava `revoked_at`; `associada` só a associação encerra.
 - Gerar/revogar: `POST|DELETE /associacoes/associadas/{id}/portal` (`associacoes.editar` + alcance D4). O botão "Área" fica na tela de associadas (UC-ASSOCI-09): mostra link e PIN uma vez, com copiar, e a lista diz só até quando o link vale.
-- Token HMAC com o business assinado, PIN de 4 dígitos com trava de 5 erros / 30 min, só hashes em `assoc_portal_tokens`. "Lembrar este aparelho" ainda não existe.
+- Token HMAC com o business assinado, PIN de 4 dígitos com trava de 5 erros / 30 min, só hashes em `assoc_portal_tokens`. "Lembrar este aparelho" entrou em 2026-12-04 (UC-AMB-20/21): cookie httpOnly cifrado, só o hash em `assoc_portal_devices`, 30 dias como no app do paciente; cai com link revogado/trocado ou associada desligada.
 - Abre dentro do app só depois de o TWA da Play aceitar `/associacoes/m/` no intent-filter (hoje só `/fisio/p/`); até lá abre no navegador.
 - Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-01..07) e `Associadas.casos.md` (UC-ASSOCI-09) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`.
 
@@ -438,7 +438,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Implementado em:** `Modules/Associacoes/Services/Portal/AreaDaAssociada.php` (abre pelo token do app ou pelo antigo; emite, revoga e diz até quando vale pelo núcleo) · `Modules/Associacoes/Services/Portal/AcessoDaArea.php` · `Modules/Associacoes/Services/Portal/CartaoDaAssociacao.php` · `Modules/Associacoes/Providers/AssociacoesServiceProvider.php` (cartão + pacote que liga o app sem teleatendimento) · `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php` · `Modules/Associacoes/Http/Controllers/PortalProfissionaisController.php` · `Modules/Associacoes/Http/Controllers/PortalLinkController.php` · `Modules/Associacoes/Services/CadastroPeloLink.php` · `Modules/NucleoPaciente/Services/Portal/AcessoDoPortal.php` (`exigeTeleatendimento`) · `routes/web.php` (`/paciente/{token}` no site da rede)
 
-**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php` (UC-AMB-20..23, UC-NPA-09)
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php` (UC-AMB-22..25, UC-NPA-09)
 
 **Objetivo:** a associada recebia um link e um PIN próprios da associação (`/associacoes/m/…`), e a mesma pessoa, como paciente, outro. Agora a associação manda o link do app do paciente, emitido pelo NucleoPaciente; a área da associada é um cartão do app e abre com o mesmo token e o mesmo PIN.
 

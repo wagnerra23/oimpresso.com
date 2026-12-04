@@ -12,6 +12,10 @@
 import { Head, router } from '@inertiajs/react';
 import { CalendarDays, ChevronRight, HeartPulse, ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { EtapaConsentimento, EtapaPin, type Termo } from '@/Components/shared/AppPacienteEntrada';
@@ -65,7 +69,7 @@ function Moldura({ titulo, clinica, children }: { titulo: string; clinica?: stri
       <Head title={titulo} />
       <main className="flex min-h-dvh w-full max-w-md flex-col gap-5 px-4 pt-6 pb-4">
         {clinica && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 text-base text-muted-foreground">
             <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground"><HeartPulse className="size-4" aria-hidden="true" /></span>
             <span className="font-medium">{clinica}</span>
           </div>
@@ -82,13 +86,13 @@ function MinhasConsultas({ consultas }: { consultas: Consulta[] }) {
       <h2 id="np-app-consultas" className="flex items-center gap-2 text-base font-semibold">
         <CalendarDays className="size-4 text-primary" aria-hidden="true" />Minhas consultas
       </h2>
-      {consultas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma consulta marcada.</p>}
+      {consultas.length === 0 && <p className="text-base text-muted-foreground">Nenhuma consulta marcada.</p>}
       {consultas.map((c) => {
         const corpo = (
           <>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="font-semibold capitalize">{quando(c.inicio)}</span>
-              <span className="text-sm text-muted-foreground">{c.titulo}{c.profissional ? ` · ${c.profissional}` : ''}</span>
+              <span className="text-base text-muted-foreground">{c.titulo}{c.profissional ? ` · ${c.profissional}` : ''}</span>
             </span>
             {c.href && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
           </>
@@ -106,10 +110,14 @@ function MinhasConsultas({ consultas }: { consultas: Consulta[] }) {
 function Autorizacoes({ token, itens }: { token: string; itens: Autorizacao[] }) {
   const [salvando, setSalvando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  // "Meu tratamento" desligado fecha o app: pede confirmação antes (auditoria de usabilidade 2026-12-04).
+  const [confirmarDesligar, setConfirmarDesligar] = useState(false);
 
   const mudar = async (purpose: string, ligar: boolean) => {
     setSalvando(purpose);
     setErro(null);
+    setAviso(null);
     const res = await fetch(ligar ? `/paciente/${token}/consentimentos` : `/paciente/${token}/consentimentos/${purpose}`, {
       method: ligar ? 'POST' : 'DELETE',
       credentials: 'same-origin',
@@ -118,7 +126,13 @@ function Autorizacoes({ token, itens }: { token: string; itens: Autorizacao[] })
     });
     setSalvando(null);
     if (!res.ok) return setErro('Não deu para salvar agora. Confira a internet e tente de novo.');
-    router.reload();
+    const titulo = NOME_DA_AUTORIZACAO[purpose]?.titulo ?? purpose;
+    router.reload({ onSuccess: () => setAviso(`Pronto: "${titulo}" ${ligar ? 'ligado' : 'desligado'}.`) });
+  };
+
+  const pedir = (purpose: string, ligar: boolean) => {
+    if (purpose === 'teleatendimento' && !ligar) return setConfirmarDesligar(true);
+    void mudar(purpose, ligar);
   };
 
   return (
@@ -131,21 +145,39 @@ function Autorizacoes({ token, itens }: { token: string; itens: Autorizacao[] })
 
         return (
           <div key={a.purpose} className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
-            <Label variant="shadcn" htmlFor={`np-aut-${a.purpose}`} className="flex flex-1 flex-col items-start gap-0.5 font-normal leading-snug">
+            <Label variant="shadcn" htmlFor={`np-aut-${a.purpose}`} className="flex flex-1 flex-col items-start gap-0.5 text-base font-normal leading-snug">
               <span className="font-semibold">{nome.titulo}</span>
-              {nome.detalhe && <span className="text-sm text-muted-foreground">{nome.detalhe}</span>}
+              {nome.detalhe && <span className="text-base text-muted-foreground">{nome.detalhe}</span>}
             </Label>
             <Switch
               id={`np-aut-${a.purpose}`}
               checked={a.ativo}
               disabled={salvando !== null}
-              onCheckedChange={(v) => void mudar(a.purpose, v)}
+              onCheckedChange={(v) => pedir(a.purpose, v)}
               className="mt-1"
             />
           </div>
         );
       })}
-      {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
+      {erro && <p className="text-base text-destructive" role="alert">{erro}</p>}
+      <p className="min-h-6 text-base font-medium text-success-fg" role="status" data-contract="np-app-autorizacao-salva">{aviso}</p>
+
+      <AlertDialog open={confirmarDesligar} onOpenChange={setConfirmarDesligar}>
+        <AlertDialogContent data-contract="np-app-confirmar-desligar">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl">Desligar &quot;Meu tratamento&quot;?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
+              Desligar fecha o app. Para ver seus exercícios de novo, você vai precisar autorizar.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-12 text-base">Manter ligado</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" className="h-12 text-base" onClick={() => void mudar('teleatendimento', false)}>
+              Desligar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }
@@ -196,7 +228,7 @@ export default function App(props: Props) {
       </div>
       <OutrosCuidados cartoes={props.cartoes ?? []} />
       {(props.cartoes ?? []).length === 0 && (
-        <p className="text-sm text-muted-foreground" data-contract="np-app-sem-cartoes">Sua equipe ainda não liberou nenhum cuidado por aqui.</p>
+        <p className="text-base text-muted-foreground" data-contract="np-app-sem-cartoes">Sua equipe ainda não liberou nenhum cuidado por aqui.</p>
       )}
       <MinhasConsultas consultas={props.consultas ?? []} />
       {(props.consentimentos ?? []).length > 0 && <Autorizacoes token={token} itens={props.consentimentos ?? []} />}
