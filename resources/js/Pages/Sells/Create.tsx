@@ -67,6 +67,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { toast } from 'sonner';
 import ResgatePontos, { type PontosFidelidadeConfig } from './_components/ResgatePontos';
+import { adiantamentoSugerido, creditoDoCliente } from './_components/adiantamentoSugerido';
 import {
   camposDeOrigem,
   itensIniciais,
@@ -528,8 +529,13 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // Paridade Blade `customer_id.on('change')` em public/js/pos.js.
   //
   // shipping_address vive em data.shipping.address (nested) — setData usa dot path.
+  // Saldo de Adiantamento do cliente escolhido (crédito, não dívida). 0 = cliente padrão/sem crédito.
+  const [creditoCliente, setCreditoCliente] = useState(0);
+
   const handleCustomerSelect = (c: CustomerSearchResult) => {
     setData('contact_id', c.id);
+    // Crédito do cliente (vale-troca, adiantamento): preenche a forma "Adiantamento".
+    setCreditoCliente(creditoDoCliente(c.balance));
     if (c.pay_term_number !== null && c.pay_term_number !== undefined && c.pay_term_number !== '') {
       setData('pay_term_number', String(c.pay_term_number));
     }
@@ -564,6 +570,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // R8 — reset ao limpar cliente. Volta pros defaults (walk-in + props default).
   const handleCustomerClear = () => {
     setData('contact_id', props.walkInCustomer.id);
+    setCreditoCliente(0);
     setData('pay_term_number', '');
     setData('pay_term_type', 'days');
     setData('sinal_minimo_pct', '');
@@ -621,6 +628,12 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   ) => {
     const next = [...data.payments];
     next[idx] = { ...next[idx], [field]: value } as Payment;
+    // Ao escolher "Adiantamento", o valor já vem com o crédito do cliente, limitado ao que
+    // falta receber sem contar esta linha. A pessoa pode alterar; o servidor confere o saldo.
+    if (field === 'method' && value === 'advance' && creditoCliente > 0) {
+      const pagoEmOutras = next.reduce((acc, p, i) => (i === idx ? acc : acc + (Number(p.amount) || 0)), 0);
+      next[idx] = { ...next[idx], amount: adiantamentoSugerido(creditoCliente, totalGeral, pagoEmOutras) };
+    }
     setData('payments', next);
   };
 

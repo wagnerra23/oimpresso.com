@@ -177,6 +177,9 @@ jobs:
       - name: Comportamento React — Vestuário, valor digitado na remarcação
         run: npx vitest run tests/js/vestuario-remarcacao-valor.test.tsx
 
+      - name: Comportamento React — Venda, Adiantamento já vem com o crédito do cliente
+        run: npx vitest run tests/js/sells-adiantamento-sugerido.test.ts
+
       - name: Comportamento React — Catálogo QR, copiar link
         run: npx vitest run tests/js/catalogue-qr-copiar.test.tsx
 
