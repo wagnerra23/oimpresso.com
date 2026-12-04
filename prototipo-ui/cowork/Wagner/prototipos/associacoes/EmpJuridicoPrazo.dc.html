@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Jurídico › Prazo com aviso ao associado</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/office-impresso/styles.css">
+<link rel="stylesheet" href="ds/office-impresso/colors_and_type.css">
+<link rel="stylesheet" href="ds/office-impresso/cockpit_domains.css">
+<script src="ds/office-impresso/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+input[type=checkbox],input[type=radio]{accent-color:oklch(0.45 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 960px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 960px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="jur" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="padding-bottom: 14px; border-bottom: 1px solid var(--border)">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Recurso de perícia do INSS" context="CASO JUR-04 · PRAZOS" stats="{{stats}}"></x-import>
+      </div>
+    </div>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Avisos pelo WhatsApp" note="Só a associada decide se quer receber" pad="{{16}}">
+          <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer">
+            <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">A associada pediu avisos de prazo</span><span style="font-size: 12.5px; color: var(--text-dim)">Registre só se ela pediu; fica no registro de acessos</span></span>
+            <input type="checkbox" checked="{{pediu}}" onChange="{{trocarPedido}}" style="width: 22px; height: 22px; margin: 0">
+          </label>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Novo prazo" note="O vencimento é calculado pela contagem do tipo" pad="{{16}}">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-dim)">Tipo<select style="height: 40px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; padding: 0 10px"><option>Administrativo (dias corridos)</option><option>Processual (dias úteis)</option></select></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-dim)">Descrição (fica só no caso)<input value="Perícia médica do recurso" style="height: 40px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; padding: 0 10px"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-dim)">Início<input value="04/12/2026" class="num" style="height: 40px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; padding: 0 10px"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-dim)">Dias<input value="14" class="num" style="height: 40px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; padding: 0 10px"></label>
+          </div>
+          <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); cursor: pointer; opacity: {{opAvisar}}">
+            <input type="checkbox" checked="{{avisar}}" disabled="{{semPedido}}" onChange="{{trocarAvisar}}" style="width: 20px; height: 20px; margin: 0">
+            <span style="font-size: 14px">Avisar a associada pelo WhatsApp</span>
+          </label>
+          <sc-if value="{{semPedido}}"><span style="font-size: 12.5px; color: var(--text-dim)">Ela ainda não pediu avisos.</span></sc-if>
+          <sc-if value="{{mostraLevar}}">
+            <label style="display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 12.5px; color: var(--text-dim)">O que levar (vai na mensagem)<input value="{{levar}}" onInput="{{digitar}}" maxlength="160" style="height: 40px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; padding: 0 10px"></label>
+          </sc-if>
+          <div style="display: flex; justify-content: flex-end; margin-top: 14px">
+            <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Salvar prazo</x-import>
+          </div>
+        </x-import>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="O que a associada recebe" note="Ao salvar e na véspera, uma vez cada" pad="{{16}}">
+        <div style="padding: 16px; border-radius: 14px; background: oklch(0.95 0.03 150); display: flex; flex-direction: column; gap: 10px">
+          <div style="align-self: flex-start; max-width: 92%; padding: 10px 12px; border-radius: 4px 12px 12px 12px; background: #fff; font-size: 13.5px; line-height: 1.5; color: oklch(0.25 0.01 270); box-shadow: 0 1px 1px oklch(0 0 0 / 0.08)">
+            <div>Olá, Ana. Aqui é a AGFESC Girassóis.</div>
+            <div>Você tem um compromisso no dia <b>18/12/2026</b>.</div>
+            <sc-if value="{{temLevar}}"><div>Leve: {{levar}}.</div></sc-if>
+            <div style="color: oklch(0.45 0.01 270)">Dúvidas, fale com o seu advogado.</div>
+          </div>
+        </div>
+        <ul style="margin: 12px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.7; color: var(--text-dim)">
+          <li>A descrição do prazo, o número do processo e as anotações do advogado nunca vão na mensagem.</li>
+          <li>Prazo cumprido não gera aviso.</li>
+          <li>Se o WhatsApp da associação estiver desligado, nada sai.</li>
+        </ul>
+      </x-import>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pediu: true, avisar: true, levar: 'documento com foto, laudos e exames recentes' }; }
+  renderVals() {
+    const { pediu, avisar, levar } = this.state;
+    return {
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Jurídico', href: 'EmpJuridico.dc.html' }, { label: 'JUR-04' }],
+      stats: [{ value: '2', label: 'prazos abertos' }, { value: pediu ? 'sim' : 'não', label: 'avisos pedidos' }],
+      pediu, semPedido: !pediu, avisar: pediu && avisar, opAvisar: pediu ? 1 : 0.55,
+      mostraLevar: pediu && avisar, levar, temLevar: levar.trim() !== '',
+      trocarPedido: () => this.setState({ pediu: !pediu }),
+      trocarAvisar: () => this.setState({ avisar: !avisar }),
+      digitar: (e) => this.setState({ levar: e.target.value }),
+    };
+  }
+}
+</script>
+</body>
+</html>

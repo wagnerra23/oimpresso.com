@@ -2,8 +2,8 @@
 id: requisitos-juridico-lote-j2
 module: Juridico
 type: plano-de-execucao
-version: "0.1.0"
-last_updated: "2026-12-02"
+version: "0.2.0"
+last_updated: "2026-12-04"
 owners: [W]
 status: planejado
 pii: false
@@ -170,3 +170,59 @@ esforco_estimado: "6h"
 ## J2-C — fechamento (sequencial)
 
 US-JURIDICO-021: varredura 98 × 99 em todo o J2, `jr_acessos` completo, encerramento do caso e checklist do piloto. 6h.
+
+## Próximas etapas — casos de uso e testes (2026-12-04)
+
+> Pedido de [W] em 2026-12-04: "quais casos de uso devem ser criados para validar as próximas etapas? quais testes?
+> procure e compare com os melhores". Parte do quadro "O que já foi aplicado" do canvas de protótipos (main `3700ee1`):
+> 9 telas parciais e 7 só no protótipo. Cada etapa abaixo diz os casos de uso (UC) que provam que ela está pronta e o
+> teste que defende cada um. Regra do projeto: o UC só ganha id quando tem teste que o cite; antes disso fica como
+> `[BACKLOG]` no `.casos.md` da tela.
+
+### Como os melhores validam o mesmo tipo de funcionalidade
+
+| Funcionalidade | Referência | O que eles garantem | O que vira caso de uso aqui |
+|---|---|---|---|
+| Aviso de prazo ao cliente | Clio Manage (lembretes de data por texto, mais de um lembrete, registro de quem mudou a data) | lembrete em mais de um momento; a data vem da regra, a pessoa confere | dois marcos (no registro e na véspera), cada um uma vez só; só data e o que levar |
+| Relatório agregado sem identificar ninguém | CMS e órgãos de saúde dos EUA (supressão de célula pequena, limite entre 5 e 11; supressão complementar) | nenhuma contagem pequena publicada; nenhuma célula deduzível por subtração | contagem de 1 a 4 vira "menos de 5" e a segunda menor da linha também some |
+| Consentimento dado e revogado pelo próprio titular | HL7 FHIR Consent Management e Flexpa (autosserviço, revogação imediata, auditoria de quem registrou) | o titular vê todas as autorizações e revoga sozinho; vale na hora; a auditoria diz se foi ele ou um intermediário | revogar pelo app corta o acesso na próxima requisição; o registro marca o paciente como autor |
+| Sugestão de IA em processo jurídico | Clio (eventos sugeridos pela IA ficam como rascunho até o advogado confirmar) | a IA não decide; cada sugestão mostra a fonte | saída de IA é rascunho, aponta a prova de origem e nunca entra no PDF sem aceite |
+
+Onde o oimpresso já está igual ou acima: isolamento entre empresas testado em toda tela (98 × 99), registro de
+acesso só-inclusão e regra da OAB (nenhuma vitrine ou ranking) presa em teste. Onde estava abaixo: não avisava o
+cliente, não tinha relatório agregado com supressão e o titular não revogava sozinho — é o lote J1 abaixo.
+
+### Lote J1 restante — feito nesta rodada (US-007, 008, 011)
+
+| Etapa | Casos de uso | Teste |
+|---|---|---|
+| US-JURIDICO-007 · aviso de prazo | UC-JURC-10 advogado marca "avisar" e "o que levar" · UC-JURC-11 sai pela porta única só com pedido do associado, sem texto jurídico, uma vez por marco · UC-JURC-12 sem pedido, desligado, prazo cumprido ou sem WhatsApp: nada sai · UC-JURC-13 véspera pelo comando, idempotente · UC-JURC-14 isolamento 98 × 99 | `JuridicoAvisoDePrazoContratoTest` |
+| US-JURIDICO-008 · relatório para a associação | UC-JURREL-00 menu e permissão · 01 contagens tipo × situação · 02 "menos de 5" e supressão complementar · 03 nenhum nome, dado de saúde ou texto do advogado na tela nem no CSV · 04 exportação registrada · 05 isolamento 98 × 99 | `JuridicoRelatorioContratoTest` |
+| US-JURIDICO-011 · autorização pelo app | UC-JURAPP-00 card só com pacote e advogado ativo · 01 lista alfabética, sem destaque · 02 conceder com a mesma regra da equipe · 03 revogar corta o acesso na hora · 04 registro com o paciente como autor · 05 só as próprias autorizações · 06 isolamento 98 × 99 | `JuridicoAutorizacaoPeloAppContratoTest` |
+
+### Parciais do J2 — casos que faltam para fechar
+
+| Etapa | Casos de uso a criar | Teste |
+|---|---|---|
+| US-JURIDICO-020 · plano e cobrança | planos cadastrados aparecem com preço fixo e nunca ligados a caso · 30 dias grátis contados do cadastro · fim do teste sem pagamento bloqueia criar caso e mantém leitura · cobrança só pelo RecurringBilling | estender `GestaoContratoTest` |
+| US-JURIDICO-021 · encerramento do caso | encerrar exige motivo e grava em `jr_acessos` · caso encerrado não aceita prova nova nem dossiê novo · histórico recebido fica legível pelo prazo de guarda · varredura 98 × 99 em todas as rotas do escritório | estender `GestaoContratoTest` + teste de rotas por nome |
+
+### Só no protótipo — US e casos a criar
+
+| Tela | US proposta | Casos de uso | Teste |
+|---|---|---|---|
+| Lote 4 · Caminhos (entrevista, doenças associadas, tese) | US-JURIDICO-022 | entrevista guiada grava respostas no caso · doença associada sugerida pela IA fica rascunho com a fonte · tese escolhida pelo advogado, nunca pela IA · nenhum texto promete resultado | `CaminhosContratoTest` |
+| Lote 4 · Pedido ao médico por objetivo | US-JURIDICO-023 | modelo por objetivo (descrição funcional, limitação, tempo) · advogado revisa antes de enviar · texto não orienta o médico sobre o que concluir · envio registrado | `PedidoAoMedicoContratoTest` (reusa o lint de texto das lacunas) |
+| Lote 4 · Leitura do laudo pericial | US-JURIDICO-024 | OCR do laudo vira rascunho · cada quesito respondido aponta o trecho · divergência com a prova do caso é sinalizada, nunca corrigida sozinha | `LaudoPericialContratoTest` |
+| App do paciente · pedido do advogado | US-JURIDICO-025 | pedido da lacuna (US-018) aparece no app do paciente certo · paciente responde com documento e ele entra como prova do caso · outro paciente nunca vê | `PedidoNoAppContratoTest` |
+| VivaFibro · Dossiê da perícia (paciente) | US-JURIDICO-026 | paciente monta e envia o histórico ao escritório escolhido por ele (NucleoPaciente, ADR 0459) · lista de escritórios sem ranking · envio revogável | teste no NucleoPaciente |
+| Landing page AdvPerícia | sem US (site comercial) | texto sem promessa de resultado e sem captação de cliente (OAB) | lint de texto no build do site |
+
+### Fora do Jurídico (dono de cada uma)
+
+| Tela | Dono | Caso de uso que fecha |
+|---|---|---|
+| Relatório para avaliação médica | LinhaCuidado (ADR 0467 etapa 2) | sugestão da IA impressa só depois do aceite do profissional; nenhum CID inferido sem fonte |
+| Jana da associação · Atendimento WhatsApp | Jana · Whatsapp | respostas só com dados da empresa da sessão; nenhum dado de saúde fora do consentimento |
+| Financeiro, Cobrança recorrente, Usuários, Configurações | núcleo | comparação de tela pelo protocolo D1–D8 (`comparar-design-prod`) com o protótipo |
+| Mensalidades no celular | Associacoes | E2E em 390 px: lote de cobrança aberto e confirmado sem rolagem horizontal |

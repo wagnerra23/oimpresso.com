@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Jurídico › Relatório para a associação</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/office-impresso/styles.css">
+<link rel="stylesheet" href="ds/office-impresso/colors_and_type.css">
+<link rel="stylesheet" href="ds/office-impresso/cockpit_domains.css">
+<script src="ds/office-impresso/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="display: flex; flex-wrap: wrap; min-height: 1000px; background: var(--bg); color: var(--text); font-family: var(--font-sans)">
+  <div style="flex: 0 0 256px; max-width: 100%; align-self: stretch; min-height: 1000px; background: oklch(0.205 0.008 270)"><dc-import name="Sidebar" modo="associacao" ativo="jur" hint-size="256px,900px"></dc-import></div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="padding: 20px 28px 0; display: flex; flex-direction: column; gap: 6px">
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Breadcrumb" items="{{crumbs}}"></x-import>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border)">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.PageHeader" title="Relatório para a associação" context="JURÍDICO · SÓ NÚMEROS, SEM IDENTIFICAR NINGUÉM" stats="{{stats}}"></x-import>
+        </div>
+        <div style="display: flex; gap: 8px; padding-bottom: 6px">
+          <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Button" variant="primary">Exportar CSV</x-import>
+        </div>
+      </div>
+    </div>
+    <div style="padding: 20px 28px 40px; max-width: 1240px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Segmented" options="{{anos}}" value="{{ano}}" on-change="{{trocar}}" size="sm" aria-label="Ano"></x-import>
+        <span style="font-size: 12.5px; color: var(--text-dim)">Casos abertos no ano, por tipo e resultado</span>
+      </div>
+      <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.DataGrid" columns="{{cols}}" rows="{{rows}}" page-size="{{10}}" total-label="tipos de caso" empty-label="Nenhum caso no ano"></x-import>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="Por que aparece &quot;&lt; 5&quot;" note="Mesma regra dos relatórios públicos de saúde" pad="{{16}}">
+          <p style="margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-dim)">Quando um número fica entre 1 e 4, aparece só &quot;&lt; 5&quot;: num grupo pequeno daria para adivinhar quem é a associada. Se isso esconder uma só célula da linha, a segunda menor também fica escondida, para ninguém chegar ao número pela soma.</p>
+        </x-import>
+        <x-import component-from-global-scope="OfficeImpressoPontoWR2DesignSystem_019dd0.Widget" title="O que nunca entra" note="Nem na tela, nem no CSV" pad="{{16}}">
+          <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: var(--text-dim)">
+            <li>nome, CPF, data de nascimento ou cidade</li>
+            <li>laudo, CID ou qualquer dado de saúde</li>
+            <li>o que o advogado escreve no caso</li>
+          </ul>
+        </x-import>
+      </div>
+      <p style="margin: 0; font-size: 12.5px; color: var(--text-dim)">Cada exportação fica no registro de acessos do <a href="EmpJuridico.dc.html">Jurídico</a>.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ano = this.state.ano || '2026';
+    const m = '<5';
+    const dados = {
+      '2026': [
+        ['Benefício por incapacidade', 14, 9, m, m, 31],
+        ['Aposentadoria da pessoa com deficiência (LC 142)', 8, m, m, 0, 13],
+        ['BPC/LOAS', 6, 5, m, m, 16],
+        ['Revisão de benefício', m, 0, m, 0, 5],
+        ['Outro', 0, 0, 0, 0, 0],
+      ],
+      '2025': [
+        ['Benefício por incapacidade', m, 12, 8, m, 27],
+        ['Aposentadoria da pessoa com deficiência (LC 142)', m, 6, m, 0, 9],
+        ['BPC/LOAS', m, 7, 5, m, 15],
+        ['Revisão de benefício', 0, 0, 0, 0, 0],
+        ['Outro', 0, 0, 0, 0, 0],
+      ],
+    };
+    const f = (v) => (v === m ? '< 5' : String(v));
+    const rows = dados[ano].map((r, i) => ({ id: i + 1, cells: { t: r[0], ab: f(r[1]), de: f(r[2]), ne: f(r[3]), se: f(r[4]), to: f(r[5]) } }));
+    return {
+      crumbs: [{ label: 'Associação', href: 'AssocFicha.dc.html' }, { label: 'Jurídico', href: 'EmpJuridico.dc.html' }, { label: 'Relatório' }],
+      stats: [{ value: ano === '2026' ? '65' : '51', label: 'casos no ano' }, { value: '0', label: 'dados identificáveis' }],
+      anos: [{ value: '2026', label: '2026' }, { value: '2025', label: '2025' }],
+      ano,
+      trocar: (v) => this.setState({ ano: v }),
+      cols: [
+        { key: 't', label: 'Tipo de caso' },
+        { key: 'ab', label: 'Abertos', mono: true, width: '120px' },
+        { key: 'de', label: 'Deferidos', mono: true, width: '120px' },
+        { key: 'ne', label: 'Negados', mono: true, width: '120px' },
+        { key: 'se', label: 'Encerrados sem resultado', mono: true, width: '200px' },
+        { key: 'to', label: 'Total', mono: true, width: '110px' },
+      ],
+      rows,
+    };
+  }
+}
+</script>
+</body>
+</html>

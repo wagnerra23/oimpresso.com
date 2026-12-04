@@ -1,15 +1,15 @@
 ---
 id: requisitos-juridico-spec
 module: Juridico
-version: "0.1.0"
-last_updated: "2026-12-02"
+version: "0.2.0"
+last_updated: "2026-12-04"
 owners: [W]
 status: ativo
 status_nota: "Lote J1 em construção: US-JURIDICO-001 a 006 entregues; 007, 008 e 011 planejadas (MVP todo); Premium backlog; lote J2 (AdvPerícia, escritórios) planejado: US-JURIDICO-013 a 021"
 type: spec
 scope: "Jurídico (ferramenta do advogado da associação)"
 pii: false
-us_count: 21
+us_count: 26
 us_list:
   - US-JURIDICO-001
   - US-JURIDICO-002
@@ -396,6 +396,68 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 - encerrar o caso: exporta o caso completo para o escritório e marca para descarte conforme o prazo de guarda que o escritório
   definir; o registro de acesso não se apaga;
 - checklist do piloto com 5 escritórios.
+
+### US-JURIDICO-022 · Caminhos: entrevista, doenças associadas e tese — **P1**
+
+> owner: — · priority: p1 · status: todo · type: story · fase: J2 · lote: J2-D · ADR 0468
+
+**Implementado em:** _pendente_
+
+**Objetivo:** o advogado conduz a entrevista do cliente e escolhe a tese; a IA só sugere doenças associadas, com a fonte.
+
+**DoD:**
+- respostas da entrevista gravadas no caso; sugestão da IA é rascunho com a prova de origem e só entra com aceite;
+- a tese é escolhida pelo advogado; nenhum texto promete resultado.
+
+**Protótipo:** `prototipo-ui/cowork/Wagner/prototipos/advpericia/Caminhos.dc.html`. **Casos e testes:** [LOTE-J2.md](LOTE-J2.md) §Próximas etapas.
+
+### US-JURIDICO-023 · Pedido ao médico por objetivo — **P1**
+
+> owner: — · priority: p1 · status: todo · type: story · fase: J2 · lote: J2-D · ADR 0468
+
+**Implementado em:** _pendente_
+
+**Objetivo:** gerar o pedido ao médico pelo objetivo da prova (descrição funcional, limitação, tempo), revisado pelo advogado.
+
+**DoD:**
+- o texto não orienta o médico sobre o que concluir (mesmo lint das lacunas, US-JURIDICO-018); envio registrado em `jr_acessos`.
+
+**Protótipo:** `prototipo-ui/cowork/Wagner/prototipos/advpericia/PedidoMedico.dc.html`.
+
+### US-JURIDICO-024 · Leitura do laudo pericial — **P1**
+
+> owner: — · priority: p1 · status: todo · type: story · fase: J2 · lote: J2-D · ADR 0468
+
+**Implementado em:** _pendente_
+
+**Objetivo:** ler o laudo da perícia, ligar cada resposta ao quesito e mostrar onde ela diverge da prova do caso.
+
+**DoD:**
+- OCR vira rascunho; cada resposta aponta o trecho do laudo; divergência é sinalizada e nunca corrigida sem o advogado.
+
+**Protótipo:** `prototipo-ui/cowork/Wagner/prototipos/advpericia/LaudoPericial.dc.html`.
+
+### US-JURIDICO-025 · Pedido do advogado no app do paciente — **P1**
+
+> owner: — · priority: p1 · status: todo · type: story · fase: J2 · lote: J2-D · ADR 0468, 0459
+
+**Implementado em:** _pendente_
+
+**Objetivo:** o pedido de uma lacuna (US-JURIDICO-018) chega ao app do paciente, que responde com o documento.
+
+**DoD:**
+- só o paciente do caso vê o pedido; o documento enviado entra como prova do caso e registra o acesso.
+
+### US-JURIDICO-026 · Dossiê da perícia montado pelo paciente — **P2**
+
+> owner: — · priority: p2 · status: todo · type: story · fase: J2 · lote: J2-D · ADR 0468, 0459
+
+**Implementado em:** _pendente_
+
+**Objetivo:** o paciente monta o histórico e envia ao escritório que ele escolheu, pelo NucleoPaciente.
+
+**DoD:**
+- escolha do escritório sem lista ranqueada; envio revogável; nenhuma leitura de outra empresa.
 
 ## 2. User stories — Premium
 
