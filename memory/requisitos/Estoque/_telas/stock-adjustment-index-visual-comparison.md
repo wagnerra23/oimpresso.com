@@ -39,3 +39,32 @@ Inertia: /stock-adjustments?v=2
 ## Limitações MVP1
 1. Sem update inline (legacy view modal). v0.2.
 2. Sem totais agregados footer.
+
+## Medição protótipo × produção — 2026-12-04
+
+Âncora: `prototipo-ui/cowork/Wagner/estoque-page.jsx`, aba Ajustes (rota `est-ajustes`). Contrato D0 casou nos dois lados.
+
+Veredito: **diferente**, 13 diferenças, as mesmas no claro e no escuro.
+
+| O quê | Produção | Protótipo |
+|---|---|---|
+| Nº de colunas | 9 | 11 |
+| Só na produção | Ref. Nº, Filial | — |
+| Só no protótipo | — | caixa de seleção, Ajuste, Local, Itens |
+| Largura das colunas (`table-layout`) | auto (o conteúdo decide) | fixed |
+| Data, valor ajustado, recuperado | fonte normal, 13px | mono, 12px |
+| Valor ajustado, peso | 500 | 400 |
+| Recuperado e "Lançado por", cor | cor própria | a da linha |
+| "Lançado por", tamanho | 12px | 12,5px |
+| Ações | alinhada à direita, só ícones | à esquerda, com texto |
+| Cabeçalho das colunas | peso 500, espaçamento 1px | peso 600, espaçamento 0,5px |
+
+Como foi medido: a mesma sonda (`node scripts/design/design-diff.mjs --probe --min`) nos dois lados, janela de 1280 px, temas claro e escuro.
+Protótipo: `node scripts/design/design-diff-lote.mjs --lado design --tema ambos --tela <Tela>`.
+Produção: oimpresso.com, empresa WR2 (biz=1), logado, sonda injetada num quadro de 1280 px.
+Comparação: `design-diff.mjs --compare prod.json design.json --check` (produção primeiro).
+Os retratos ficaram fora do git: o da produção traz nomes e valores da empresa.
+
+Fora desta tabela, nas 4 telas medidas: o protótipo mostra o menu lateral recolhido (55 px) e 48 px de margem lateral no conteúdo; a produção mostra o menu aberto (249 px) e 24 px. É do layout geral, não desta tela, e fica a classificar.
+
+Pela decisão [W] de 2026-12-03 (US-ESTOQUE-005), no protótipo esta aba virou consulta: o lançamento nasce pendente na Movimentação. Igualar só o visual deixaria a tela com cara nova e comportamento antigo.
