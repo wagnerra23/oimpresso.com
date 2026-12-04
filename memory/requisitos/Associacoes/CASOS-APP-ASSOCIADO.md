@@ -12,6 +12,7 @@ related_adrs:
   - "0484-app-associado-entender-a-dor-e-aviso-de-confianca"
   - "0486-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484"
   - "0487-app-associado-remedios-receita-pela-foto-e-anvisa-exercicios"
+  - "0485-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457"
   - "0093-multi-tenant-isolation-tier-0"
 ---
 
@@ -27,6 +28,30 @@ related_adrs:
 > Quando uma tela for construída, os casos dela saem deste arquivo e vão para o `.casos.md` da tela, com o
 > teste que os prova. Até lá, nenhum caso aqui conta como feito.
 
+## Atualização de 04/12: o que o app do paciente do núcleo já entrega
+
+A ADR 0485 D4 decidiu **um app do paciente só**, no NucleoPaciente, em que cada módulo põe o seu cartão, e
+"o portal da associada e o da TO viram cartões". As etapas 1, 2 e 3 entraram em 04/12 (#11932, #11937,
+#11939). Por isso as telas de saúde deste documento não são feitas de novo na área do associado: entram
+como cartões e telas desse app.
+
+| O que o app do associado precisa | Já existe no app do núcleo (`/paciente/{token}`) | Falta |
+|---|---|---|
+| Link, PIN, aparelho lembrado | ✅ US-NP-014 (UC-NPP-01..05) | Decidir qual link o associado recebe |
+| Consentimentos, liga e desliga | ✅ US-NP-015 (UC-NPA-03, 06) | Ligar as autorizações da associação (UC-AMB-05, 09) ao mesmo lugar |
+| Próximas consultas de todas as agendas | ✅ US-NP-015, só leitura | Usar na Linha do tempo (UC-AALIN-02) |
+| Cartões de cada módulo | ✅ Fisioterapia e diário de pacing da TO | Cartão da associação (Carteira, mensalidade, aposentadoria) |
+| Diário do dia e dia de crise | ⚠️ Check-in e "estou em crise" no cartão da Fisio, só para quem tem ficha; diário de energia e dor da TO | Diário do Hoje para todo associado (UC-AAHOJE, UC-AACRISE) |
+| Programa de exercícios | ⚠️ No cartão da Fisio, só com fisioterapeuta | Nada novo, só o caminho pelo app |
+| Baixar e enviar o histórico | ⚠️ No portal do Fisio (US-NP-002, 003, 009, 010) | No endereço novo: etapa 3 restante (US-NP-015 "Fora") |
+| App instalável | ⚠️ Só o portal do Fisio | No endereço novo: etapa 3 restante |
+
+**Decisão que trava o resto ([W]):** o associado hoje tem link e PIN próprios (`/associacoes/m/{token}`),
+separados do app do paciente. Sem decidir qual link ele recebe, as telas de saúde ficam em dois lugares.
+
+**Pode andar sem essa decisão** (só na área do associado): a barra e a Minha conta (US-ASSOC-047), Exames
+com desconto (044), Pesquisa da associação (045) e a tela do Plano da associação (parte de 046).
+
 ## Regras que valem para todas as telas
 
 - **Entrada:** só com link e PIN, ou aparelho lembrado por 30 dias (UC-AMB-01, 03, 20, 21). Sem isso, nada
@@ -34,10 +59,9 @@ related_adrs:
 - **Separação por associação:** um associado nunca vê dado de outra associação nem de outra pessoa
   (ADR 0093). Todo caso abaixo tem a variante "token de uma empresa com o associado de outra → link
   inválido".
-- **Reaproveitar o app do paciente da Fisio** quando a função já existe lá (diário, crise, programa de
-  exercícios, histórico, envio a outra clínica, pesquisa), como manda a ADR 0457 (item 2 do plano: o
-  associado usa o portal do Fisio por baixo). O dado de saúde mora no núcleo do paciente, não na
-  associação.
+- **As telas de saúde são do app do paciente do núcleo** (ADR 0485 D4), como cartões e telas dele, e
+  reaproveitam o que a Fisio já faz (diário, crise, programa de exercícios, histórico, envio a outra
+  clínica). O dado de saúde mora no núcleo do paciente, não na associação.
 - **A associação não vê saúde.** Diário, remédios, exames e relatório são da pessoa. A associação só vê o
   que a pessoa autorizar ("Saúde à associação" na Minha conta), e só somado na pesquisa.
 - **O app não interpreta.** Não diz se a dor melhorou, se a dose está certa, se o exame está alto ou baixo,
