@@ -937,6 +937,10 @@ jobs:
         # ENTRA 2026-11-21 — ComunicacaoVisual/TipoInstalacaoContratoTest (US-COMVIS-007 · UC-PCV-25,
         # UC-CVTIPO-01..05): cadastro dos tipos de instalação com os itens de verificação; 99 → 404; sem permissão 403.
         #
+        # ENTRA 2026-12-04 — ADR 0466 lote N2 · ADR 0485 D6 (paciente comum no núcleo): NucleoPaciente/
+        # PacienteComumN2ContratoTest (US-NP-013 · UC-NP2-01..05): ficha do Fisio com o id do paciente, bloqueio
+        # espelhado, cópia idempotente com contagem por empresa, clínica sem Fisio, isolamento 98 × 99.
+        #
         # ENTRA 2026-12-03 — PR C4 (clínica do profissional indicada pelo paciente): Clinica/Clinica*ContratoTest,
         # lista fechada C4-01..C4-13 (convite de uso único, clínica no Grátis, compartilhamento por profissional com as 4
         # permissões e revogação na hora, matriz nível × ação como dataset, supervisionado, planos em breve, painel só com números).
@@ -1284,6 +1288,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
+            Modules/NucleoPaciente/Tests/Feature/PacienteComumN2ContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \

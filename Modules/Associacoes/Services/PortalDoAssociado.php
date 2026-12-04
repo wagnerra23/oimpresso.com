@@ -7,7 +7,7 @@ namespace Modules\Associacoes\Services;
 use Illuminate\Support\Facades\Schema;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Direitos\Services\GuiaDireitos;
-use Modules\Fisio\Entities\Patient;
+use Modules\NucleoPaciente\Entities\Paciente;
 use Modules\ServicoSocial\Entities\Laudo;
 use Modules\ServicoSocial\Entities\Secao;
 
@@ -60,11 +60,11 @@ final class PortalDoAssociado
      */
     public function laudoDaEquipe(int $businessId, int $contactId): ?array
     {
-        if (! class_exists(Patient::class) || ! class_exists(Laudo::class) || ! class_exists(Secao::class) || ! Schema::hasTable('ss_laudos')) {
+        if (! class_exists(Paciente::class) || ! class_exists(Laudo::class) || ! class_exists(Secao::class) || ! Schema::hasTable('ss_laudos')) {
             return null;
         }
 
-        $pacientes = Patient::withoutGlobalScopes() // SUPERADMIN: rota pública; empresa do token explícita.
+        $pacientes = Paciente::withoutGlobalScopes() // SUPERADMIN: rota pública; empresa do token explícita.
             ->where('business_id', $businessId)
             ->where('contact_id', $contactId)
             ->whereNull('blocked_at')

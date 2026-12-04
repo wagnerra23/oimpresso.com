@@ -16,7 +16,7 @@ use Modules\Associacoes\Entities\DocumentoAssociacao;
 use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Direitos\Entities\Pedido;
 use Modules\Direitos\Services\DireitosAcesso;
-use Modules\Fisio\Entities\Patient;
+use Modules\NucleoPaciente\Entities\Paciente;
 
 /**
  * Início da associação (PR U1 · U1-02/U1-03): o que a diretoria precisa ver ao entrar.
@@ -209,10 +209,10 @@ final class InicioDaAssociacao
      */
     public function associadosDosPacientes(int $biz, array $pacientes): array
     {
-        if ($pacientes === [] || ! class_exists(Patient::class)) {
+        if ($pacientes === [] || ! class_exists(Paciente::class)) {
             return [];
         }
-        $contatos = Patient::query()->whereKey(array_values(array_unique($pacientes)))->pluck('contact_id', 'id');
+        $contatos = Paciente::query()->whereKey(array_values(array_unique($pacientes)))->pluck('contact_id', 'id');
         $associados = Associada::query()->where('assoc_associadas.business_id', $biz)
             ->whereIn('contact_id', $contatos->values()->all())->with('contato:id,name')->get()
             ->keyBy(static fn (Associada $a) => (int) $a->contact_id);

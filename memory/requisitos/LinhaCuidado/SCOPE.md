@@ -84,7 +84,8 @@ Nenhuma leitura de tabela de outro módulo. O que o LinhaCuidado usa de fora, e 
 
 | O quê | Dono | Por onde | Onde no código |
 |---|---|---|---|
-| Paciente comum (`paciente_id`, o mesmo id dos `np_*` do NucleoPaciente) | Modules/Fisio (o portal do Fisio é o app do paciente, ADR 0461 D5) | Model `Modules\Fisio\Entities\Patient` e a relação `contact` dele, com o escopo de empresa do próprio Model | `Modules/LinhaCuidado/Services/PacientesDaLinha.php` (porta única) |
+| Paciente comum (`paciente_id` = `np_pacientes.id`) | Modules/NucleoPaciente (ADR 0466, lote N2) | Model `Modules\NucleoPaciente\Entities\Paciente` e a relação `contact` dele, com o escopo de empresa do próprio Model | `Modules/LinhaCuidado/Services/PacientesDaLinha.php` (porta única) |
+| Ficha de fisioterapia (queixa, marcadores, documentos, remédios, check-in) | Modules/Fisio (mesmo id do paciente) | Models do Fisio, com o `business_id` da sessão explícito | `Modules/LinhaCuidado/Services/PacientesDaLinha.php` |
 | Usuário do profissional e nome no histórico | núcleo (`App\User`) | Model do núcleo, filtrado pela empresa da sessão | `Modules/LinhaCuidado/Http/Controllers/PlanosController.php` · `EquipeController.php` |
 | Pacote e permissão | núcleo (`App\Utils\ModuleUtil`) | serviço do núcleo | `Modules/LinhaCuidado/Services/LinhaCuidadoAcesso.php` |
 | Usuário do profissional em outra empresa (vínculo) | núcleo (`App\User`) | Model do núcleo, só os usuários dos vínculos do próprio login de origem; nunca dado clínico | `Modules/LinhaCuidado/Services/Profissional/EmpresasDoProfissional.php` |
