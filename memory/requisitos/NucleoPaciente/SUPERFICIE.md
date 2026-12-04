@@ -14,27 +14,31 @@ module: NucleoPaciente
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NucleoPaciente/**` + `resources/js/Pages/NucleoPaciente/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 70 arquivos em 13 papéis.
+**Total mapeado:** 79 arquivos em 13 papéis.
 
-## Controllers — 4
+## Controllers — 5
 
+- [AppDoPacienteController.php](../../../Modules/NucleoPaciente/Http/Controllers/App/AppDoPacienteController.php)
 - [ConviteController.php](../../../Modules/NucleoPaciente/Http/Controllers/ConviteController.php)
 - [DataController.php](../../../Modules/NucleoPaciente/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/NucleoPaciente/Http/Controllers/InstallController.php)
 - [RecebimentoController.php](../../../Modules/NucleoPaciente/Http/Controllers/RecebimentoController.php)
 
-## Services — 4
+## Services — 6
 
 - [AcessoDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/AcessoDoPortal.php)
+- [AgendaDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/AgendaDoApp.php)
 - [AparelhosDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/AparelhosDoPortal.php)
+- [ConsentimentosDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/ConsentimentosDoApp.php)
 - [ExtensoesDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/ExtensoesDoPortal.php)
 - [SessaoDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/SessaoDoPortal.php)
 
-## Models / Entities — 13
+## Models / Entities — 14
 
 - [Auditoria.php](../../../Modules/NucleoPaciente/Entities/Auditoria.php)
 - [Compartilhamento.php](../../../Modules/NucleoPaciente/Entities/Compartilhamento.php)
 - [Consentimento.php](../../../Modules/NucleoPaciente/Entities/Consentimento.php)
+- [ConsentimentoDoApp.php](../../../Modules/NucleoPaciente/Entities/ConsentimentoDoApp.php)
 - [Contribuicao.php](../../../Modules/NucleoPaciente/Entities/Contribuicao.php)
 - [Convite.php](../../../Modules/NucleoPaciente/Entities/Convite.php)
 - [ConviteProfissional.php](../../../Modules/NucleoPaciente/Entities/ConviteProfissional.php)
@@ -75,27 +79,31 @@ module: NucleoPaciente
 
 - [config.php](../../../Modules/NucleoPaciente/Config/config.php)
 
-## Telas (Inertia/React) — 1
+## Telas (Inertia/React) — 2
 
+- [App.tsx](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx)
 - [Index.tsx](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.tsx)
 
-## Charters (lei da tela) — 1
+## Charters (lei da tela) — 2
 
+- [App.charter.md](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.charter.md)
 - [Index.charter.md](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.charter.md)
 
-## Casos (contrato UC) — 1
+## Casos (contrato UC) — 2
 
+- [App.casos.md](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.casos.md)
 - [Index.casos.md](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.casos.md)
 
-## Testes (Pest) — 11
+## Testes (Pest) — 12
 
-- 11 em [Modules/NucleoPaciente/Tests/Feature/](../../../Modules/NucleoPaciente/Tests/Feature)
+- 12 em [Modules/NucleoPaciente/Tests/Feature/](../../../Modules/NucleoPaciente/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 21
+## Demais arquivos (manifestos, docs, assets e misc) — 22
 
 - [AdaptadorFhir.php](../../../Modules/NucleoPaciente/Contracts/AdaptadorFhir.php)
 - [CartaoDoPortal.php](../../../Modules/NucleoPaciente/Contracts/CartaoDoPortal.php)
+- [FonteDeAgendaDoPortal.php](../../../Modules/NucleoPaciente/Contracts/FonteDeAgendaDoPortal.php)
 - [FonteDeAutoria.php](../../../Modules/NucleoPaciente/Contracts/FonteDeAutoria.php)
 - [FonteDoPaciente.php](../../../Modules/NucleoPaciente/Contracts/FonteDoPaciente.php)
 - [ConviteProfissionalMail.php](../../../Modules/NucleoPaciente/Mail/ConviteProfissionalMail.php)

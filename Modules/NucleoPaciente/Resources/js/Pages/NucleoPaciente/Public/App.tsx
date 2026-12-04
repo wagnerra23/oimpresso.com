@@ -1,0 +1,205 @@
+// @memcofre
+//   tela: /paciente/{token}
+//   module: NucleoPaciente
+//   stories: US-NP-015 (app do paciente no núcleo, ADR 0485 D4 etapa 2 · UC-NPA-01..06)
+//   permissao: pública (sem login) — o business viaja assinado no token
+//
+// App do paciente, mobile-first, fora do AppShellV2 (o paciente não tem conta). O servidor decide a
+// etapa (AppDoPacienteController): PIN → consentimento de teleatendimento → início. Nada clínico
+// aparece antes dos dois. O início junta o que é de todos os módulos: próximas consultas de cada
+// agenda, os cartões de cada cuidado (Fisioterapia, TO…) e as autorizações, que o paciente liga e
+// desliga sozinho. O que é de uma profissão abre na tela dela, pelo cartão.
+import { Head, router } from '@inertiajs/react';
+import { CalendarDays, ChevronRight, HeartPulse, ShieldCheck } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Label } from '@/Components/ui/label';
+import { Switch } from '@/Components/ui/switch';
+import { EtapaConsentimento, EtapaPin, type Termo } from '@/Components/shared/AppPacienteEntrada';
+import { OutrosCuidados, type CartaoExtensao } from '@/Components/shared/AppPacienteCartoes';
+
+interface Consulta {
+  origem: string;
+  inicio: string;
+  titulo: string;
+  profissional: string | null;
+  situacao: string;
+  href: string | null;
+}
+
+interface Autorizacao extends Termo {
+  ativo: boolean;
+}
+
+interface Props {
+  erro: 'link_invalido' | null;
+  etapa: 'pin' | 'consentimento' | 'inicio' | null;
+  token: string;
+  clinica?: string | null;
+  tentativas_restantes?: number;
+  lembrar_dias?: number;
+  consentimento?: Termo;
+  opcionais?: Termo[];
+  primeiro_nome?: string | null;
+  consultas?: Consulta[];
+  cartoes?: CartaoExtensao[];
+  consentimentos?: Autorizacao[];
+}
+
+const NOME_DA_AUTORIZACAO: Record<string, { titulo: string; detalhe: string }> = {
+  teleatendimento: { titulo: 'Meu tratamento', detalhe: 'Necessária para usar o app. Desligar fecha o app até você autorizar de novo.' },
+  whatsapp: { titulo: 'Lembretes no WhatsApp', detalhe: 'Avisos de consulta e lembretes da sua equipe.' },
+  camera: { titulo: 'Câmera para contar repetições', detalhe: 'Liga só quando você escolher. A imagem fica no seu celular.' },
+  imagem: { titulo: 'Uso da minha imagem', detalhe: 'Fotos ou vídeos seus usados pela clínica.' },
+  marketing: { titulo: 'Novidades da clínica', detalhe: 'Mensagens sobre serviços e eventos.' },
+  treino_ia: { titulo: 'Treino de IA com meus dados', detalhe: 'Separado do seu tratamento. Pode ficar desligado.' },
+};
+
+const quando = (iso: string) =>
+  new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+
+const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+
+function Moldura({ titulo, clinica, children }: { titulo: string; clinica?: string | null; children: ReactNode }) {
+  return (
+    <div className="flex min-h-dvh justify-center bg-background text-foreground" data-screen-label="Núcleo · App do paciente">
+      <Head title={titulo} />
+      <main className="flex min-h-dvh w-full max-w-md flex-col gap-5 px-4 pt-6 pb-4">
+        {clinica && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground"><HeartPulse className="size-4" aria-hidden="true" /></span>
+            <span className="font-medium">{clinica}</span>
+          </div>
+        )}
+        {children}
+      </main>
+    </div>
+  );
+}
+
+function MinhasConsultas({ consultas }: { consultas: Consulta[] }) {
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="np-app-consultas" data-contract="np-app-consultas">
+      <h2 id="np-app-consultas" className="flex items-center gap-2 text-base font-semibold">
+        <CalendarDays className="size-4 text-primary" aria-hidden="true" />Minhas consultas
+      </h2>
+      {consultas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma consulta marcada.</p>}
+      {consultas.map((c) => {
+        const corpo = (
+          <>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="font-semibold capitalize">{quando(c.inicio)}</span>
+              <span className="text-sm text-muted-foreground">{c.titulo}{c.profissional ? ` · ${c.profissional}` : ''}</span>
+            </span>
+            {c.href && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+          </>
+        );
+        const classe = 'flex min-h-11 items-center gap-3 rounded-lg border border-border bg-card p-4';
+
+        return c.href
+          ? <a key={`${c.origem}-${c.inicio}`} href={c.href} className={classe}>{corpo}</a>
+          : <div key={`${c.origem}-${c.inicio}`} className={classe}>{corpo}</div>;
+      })}
+    </section>
+  );
+}
+
+function Autorizacoes({ token, itens }: { token: string; itens: Autorizacao[] }) {
+  const [salvando, setSalvando] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const mudar = async (purpose: string, ligar: boolean) => {
+    setSalvando(purpose);
+    setErro(null);
+    const res = await fetch(ligar ? `/paciente/${token}/consentimentos` : `/paciente/${token}/consentimentos/${purpose}`, {
+      method: ligar ? 'POST' : 'DELETE',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+      body: ligar ? JSON.stringify({ purpose, aceito: true }) : undefined,
+    });
+    setSalvando(null);
+    if (!res.ok) return setErro('Não deu para salvar agora. Confira a internet e tente de novo.');
+    router.reload();
+  };
+
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="np-app-autorizacoes" data-contract="np-app-autorizacoes">
+      <h2 id="np-app-autorizacoes" className="flex items-center gap-2 text-base font-semibold">
+        <ShieldCheck className="size-4 text-primary" aria-hidden="true" />Minhas autorizações
+      </h2>
+      {itens.map((a) => {
+        const nome = NOME_DA_AUTORIZACAO[a.purpose] ?? { titulo: a.purpose, detalhe: '' };
+
+        return (
+          <div key={a.purpose} className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
+            <Label variant="shadcn" htmlFor={`np-aut-${a.purpose}`} className="flex flex-1 flex-col items-start gap-0.5 font-normal leading-snug">
+              <span className="font-semibold">{nome.titulo}</span>
+              {nome.detalhe && <span className="text-sm text-muted-foreground">{nome.detalhe}</span>}
+            </Label>
+            <Switch
+              id={`np-aut-${a.purpose}`}
+              checked={a.ativo}
+              disabled={salvando !== null}
+              onCheckedChange={(v) => void mudar(a.purpose, v)}
+              className="mt-1"
+            />
+          </div>
+        );
+      })}
+      {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
+    </section>
+  );
+}
+
+export default function App(props: Props) {
+  const { erro, etapa, token, clinica } = props;
+  const base = `/paciente/${token}`;
+
+  if (erro === 'link_invalido' || etapa === null) {
+    return (
+      <Moldura titulo="Link inválido">
+        <div className="flex flex-col gap-3" data-contract="np-app-link-invalido">
+          <h1 className="text-2xl font-semibold">Link inválido</h1>
+          <p className="text-muted-foreground">Este link expirou ou não é válido. Peça um novo link à sua clínica.</p>
+        </div>
+      </Moldura>
+    );
+  }
+
+  if (etapa === 'pin') {
+    return (
+      <Moldura titulo="Seu app de saúde">
+        <EtapaPin base={base} restantes={props.tentativas_restantes ?? 0} lembrarDias={props.lembrar_dias ?? 30} quemPassou="a sua clínica" pecaNovo="à sua clínica" />
+      </Moldura>
+    );
+  }
+
+  if (etapa === 'consentimento') {
+    return (
+      <Moldura titulo="Antes de começar" clinica={clinica}>
+        <EtapaConsentimento
+          base={base}
+          clinica={clinica ?? null}
+          versao={props.consentimento?.version ?? null}
+          opcionais={props.opcionais ?? []}
+          notaOpcionais="Os lembretes são opcionais."
+          semAutorizacao="Sem a primeira autorização a sua equipe não consegue acompanhar o tratamento por aqui."
+        />
+      </Moldura>
+    );
+  }
+
+  return (
+    <Moldura titulo="Início" clinica={clinica}>
+      <div className="flex flex-col gap-1" data-contract="np-app-inicio">
+        <h1 className="text-2xl font-semibold leading-tight">{props.primeiro_nome ? `Olá, ${props.primeiro_nome}` : 'Olá'}</h1>
+        <p className="text-muted-foreground">Seus cuidados, suas consultas e suas autorizações num lugar só.</p>
+      </div>
+      <OutrosCuidados cartoes={props.cartoes ?? []} />
+      {(props.cartoes ?? []).length === 0 && (
+        <p className="text-sm text-muted-foreground" data-contract="np-app-sem-cartoes">Sua equipe ainda não liberou nenhum cuidado por aqui.</p>
+      )}
+      <MinhasConsultas consultas={props.consultas ?? []} />
+      <Autorizacoes token={token} itens={props.consentimentos ?? []} />
+    </Moldura>
+  );
+}

@@ -2,7 +2,9 @@
 
 namespace Modules\Fiscal\Http\Controllers;
 
+use App\Services\FeatureFlagService;
 use App\Utils\ModuleUtil;
+use Modules\Fiscal\Http\Controllers\DasController;
 use Illuminate\Routing\Controller;
 use Menu;
 
@@ -111,8 +113,14 @@ class DataController extends Controller
         $ver_dfe = $pode('fiscal.dfe.manage');
         $ver_config = $pode('fiscal.config.edit');
         $ver_tributacao = $pode('nfe.tributacao.manage');
+        //   /fiscal/das    → DasController::index → fiscal.access + flag da empresa (desligada → 404)
+        //     ([W] 2026-12-04: "DAS coloque sim"; até aqui só se chegava por URL)
+        $ver_das = (bool) app(FeatureFlagService::class)->isOn(
+            DasController::FLAG,
+            ['business_id' => (int) session('user.business_id')]
+        );
 
-        if (! $ver_notas && ! $ver_dfe && ! $ver_config && ! $ver_tributacao) {
+        if (! $ver_notas && ! $ver_dfe && ! $ver_config && ! $ver_tributacao && ! $ver_das) {
             return;
         }
 
@@ -131,7 +139,7 @@ class DataController extends Controller
         //
         // Ordering: Notas 95 · Manifestação 96 · Certificado 97.
         // Mantém afinidade visual antes do Financeiro (order 85).
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $is_fiscal, $ver_notas, $ver_dfe, $ver_config, $ver_tributacao) {
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $is_fiscal, $ver_notas, $ver_dfe, $ver_config, $ver_tributacao, $ver_das) {
             if ($ver_notas) {
                 // Entry 1 — Notas Fiscais (cockpit NF-e/NFC-e — sub-página 2)
                 // Active também quando segment(2) é null pra cobrir /fiscal raiz
@@ -195,6 +203,22 @@ class DataController extends Controller
                         'group'  => 'fiscal',
                     ]
                 )->order(98);
+            }
+
+            if ($ver_das) {
+                // Entry 5 — Apuração do DAS (Fiscal/Das.tsx · US-FISCAL-030). Mesmo gate da rota:
+                // fiscal.access (já exigido no topo) + a flag da empresa; sem a flag a rota dá 404,
+                // então o item também some.
+                $menu->url(
+                    url('/fiscal/das'),
+                    'Apuração do DAS',
+                    [
+                        'icon'   => 'fa fas fa-calculator',
+                        'style'  => 'background-color:' . $background_color,
+                        'active' => $is_fiscal && request()->segment(2) === 'das',
+                        'group'  => 'fiscal',
+                    ]
+                )->order(99);
             }
         });
     }

@@ -3,6 +3,7 @@ module: Clinica
 purpose: "Clínica do profissional, indicada pelo paciente (PR C4 · ADR 0474): cada clínica é uma empresa que nasce no plano Grátis, pelo convite do paciente ou pelo \"Sou profissional\" do site; prontuário próprio com nota privada e registro do supervisionado; níveis de acesso por pessoa (papéis do Spatie); planos pagos de gestão \"em breve\", sem preço; painel de indicações da plataforma só com números."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "AgendaDaClinicaNoApp — as consultas da recepção em \"Minhas consultas\" do app do paciente (contrato FonteDeAgendaDoPortal do NucleoPaciente · ADR 0485 D4 · US-NP-015)"
   - "DataController — pacote clinica_module e as permissões dos 5 níveis; itens Hoje, Agenda e Equipe no grupo SAÚDE"
   - "InstallController — instalação 1-clique"
   - "CadastroProfissionalController + CriarClinica — \"Sou profissional\" e aceite do convite: empresa por NovaEmpresa (o mesmo caminho da associação), ficha da clínica, níveis, conselho pelo C3, paciente e compartilhamento — US-CLIN-001"
