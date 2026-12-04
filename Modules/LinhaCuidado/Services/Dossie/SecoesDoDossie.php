@@ -10,7 +10,7 @@ use Throwable;
 /**
  * Seções que outros módulos põem no Dossiê do paciente (ADR 0485 D2). Lê a lista
  * `linhacuidado.dossie_secoes` (classes que implementam {@see SecaoDoDossie}, registradas pelo
- * ServiceProvider de cada módulo, mesmo idioma de `fisio.portal_extensoes`).
+ * ServiceProvider de cada módulo, mesmo idioma de `nucleopaciente.portal_extensoes`).
  */
 class SecoesDoDossie
 {

@@ -3,6 +3,7 @@ module: NucleoPaciente
 purpose: "Núcleo do paciente (ADR 0457 D2): transferência do histórico por ordem do titular, entre empresas, em pacote HL7 FHIR R4, com aceite no destino, revogação e auditoria só de inclusão (ADR 0459). Nome provisório; o final é de [W] (D1)."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "App do paciente, etapa 1 (Services/Portal/*: link + PIN, aparelhos, sessão, cartões; Contracts/CartaoDoPortal) — US-NP-014 · ADR 0485 D4. Tabelas fisio_portal_tokens/devices mantidas para os links já enviados"
   - "Paciente (np_pacientes) — o paciente comum da empresa, um por contato; a ficha de cada profissão fica no módulo dela com o mesmo id (US-NP-013 · ADR 0466 lote N2)"
   - "ProntuarioPortatil — exportar FHIR/PDF com autoria e assinatura e importar como chegou (US-NP-012 · ADR 0478)"
   - "FonteDeAutoria — contrato de autoria por recurso exportado (US-NP-012)"

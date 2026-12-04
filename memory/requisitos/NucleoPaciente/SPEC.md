@@ -1,7 +1,7 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.10.0"
+version: "0.11.0"
 last_updated: "2026-12-03"
 owners: [W]
 status: rascunho
@@ -10,7 +10,7 @@ type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
 anchor_format: "v1"
-us_count: 13
+us_count: 14
 us_list:
   - US-NP-001
   - US-NP-002
@@ -25,6 +25,7 @@ us_list:
   - US-NP-011
   - US-NP-012
   - US-NP-013
+  - US-NP-014
 related_adrs:
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
   - 0474-clinica-do-profissional-indicada-pelo-paciente
@@ -272,6 +273,22 @@ related_adrs:
 - Tier 0: a empresa 98 não vê paciente da 99 pelo núcleo nem pela porta do LinhaCuidado.
 - Fora: a casca do app do paciente (ADR 0485 D4) e a tela de Pacientes no núcleo (ADR 0466 item 5).
 
+### US-NP-014 · App do paciente, etapa 1: link + PIN, aparelhos, sessão e cartões no núcleo (ADR 0485 D4) — **P0**
+
+> owner: wagner · priority: p0 · status: in-progress · type: story · ADR 0485 D4 · depende da US-NP-013
+
+**Implementado em:** `Modules/NucleoPaciente/Services/Portal/AcessoDoPortal.php` · `Modules/NucleoPaciente/Services/Portal/AparelhosDoPortal.php` · `Modules/NucleoPaciente/Services/Portal/SessaoDoPortal.php` · `Modules/NucleoPaciente/Services/Portal/ExtensoesDoPortal.php` · `Modules/NucleoPaciente/Contracts/CartaoDoPortal.php` · `Modules/NucleoPaciente/Entities/PortalToken.php`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/AppDoPacienteD4ContratoTest.php` (UC-NPP-01..05)
+
+**Objetivo:** o motor do app do paciente passa a ser do núcleo: o link com PIN e trava, o "lembrar este aparelho", a sessão e o contrato dos cartões de outros módulos. O paciente do núcleo recebe link mesmo sem ficha do Fisio. O Fisio vira cliente desse motor, sem mudar o que o paciente vê: mesmos links, mesmas tabelas, mesma URL e o mesmo pacote liberando o app (`nucleopaciente.portal.pacotes`).
+
+**DoD (etapa 1):**
+- Link emitido pelo núcleo ou pelo Fisio é o mesmo link (um vivo por paciente); os links já enviados seguem valendo.
+- O cartão da terapia ocupacional entra pelo contrato do núcleo.
+- Tier 0: token de uma empresa não resolve paciente de outra.
+- **Etapa 2 (próximo PR):** rotas e telas do app no núcleo com endereço próprio e redirecionamento do `/fisio/p/{token}`, consentimentos e agenda. Por isso a US segue em andamento.
+
 ## 2. Fora desta especificação
 
 RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo, casamento automático de pacientes entre empresas e qualquer interpretação de dado (ADR 0459 "Fora desta decisão").
@@ -289,3 +306,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-12-03 · v0.8.0 — US-NP-011 (PR C4 · ADR 0474): convite do paciente ao profissional, compartilhamento por profissional com 4 permissões, leitura autorizada na hora e escrita do fato no plano.
 - 2026-12-03 · v0.9.0 — US-NP-012 (PR E1 · ADR 0478): prontuário portátil — exportar com Provenance e assinatura, importar FHIR/PDF como chegou (`np_importacoes`).
 - 2026-12-04 · v0.10.0 — US-NP-013 (lote N2 · ADR 0466 · ADR 0485 D6): `np_pacientes`, cópia de `fisio_patients` com o mesmo id e porta única pelo Model do núcleo.
+- 2026-12-04 · v0.11.0 — US-NP-014 (ADR 0485 D4, etapa 1): link + PIN, aparelhos, sessão e cartões do app do paciente passam ao núcleo; o Fisio vira cliente.

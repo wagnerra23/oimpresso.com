@@ -30,4 +30,18 @@ return [
 
     // Convite do PACIENTE ao profissional dele (ADR 0474 D2 · C4-01): link de uso único que vence em N dias.
     'convite_profissional_dias' => 7,
+
+    /*
+     * App do paciente (ADR 0485 D4): link + PIN com trava. O link vale `validade_dias` (gerar outro revoga o
+     * anterior); o PIN de 4 dígitos trava após `max_tentativas` erros por `lockout_minutos`. Sem chave aqui,
+     * vale o valor antigo de `fisio.portal.*`. `pacotes`: qualquer um destes pacotes do superadmin liga o app
+     * para a empresa (hoje só o do Fisio, que era o portão de antes).
+     */
+    'portal' => [
+        'pacotes' => ['fisio_module'],
+    ],
+
+    // Cartões de outros módulos no app do paciente: classes que implementam
+    // Modules\NucleoPaciente\Contracts\CartaoDoPortal. Cada módulo se registra pelo próprio ServiceProvider.
+    'portal_extensoes' => [],
 ];
