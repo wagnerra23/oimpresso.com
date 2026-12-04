@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Juridico\Http\Controllers\AutorizacoesController;
+use Modules\Juridico\Http\Controllers\CalculoController;
 use Modules\Juridico\Http\Controllers\CasosController;
 use Modules\Juridico\Http\Controllers\CnisController;
 use Modules\Juridico\Http\Controllers\DocumentosController;
@@ -40,6 +41,8 @@ Route::middleware([...$base, JuridicoLiberado::class.':advogado'])
 
         Route::post('casos/{id}/cnis', [CnisController::class, 'importar'])->whereNumber('id')->name('casos.cnis');
         Route::get('casos/{id}/exportar/{destino}', [CnisController::class, 'exportar'])->whereNumber('id')->whereIn('destino', ['calculo_juridico', 'previdenciarista'])->name('casos.exportar');
+        // US-JURIDICO-009 · cálculo previdenciário próprio (flag juridico.calculo.ligado; desligada por padrão).
+        Route::get('casos/{id}/calculo', [CalculoController::class, 'show'])->whereNumber('id')->name('casos.calculo');
 
         Route::post('casos/{id}/documentos', [DocumentosController::class, 'gerar'])->whereNumber('id')->name('casos.documentos.store');
         Route::get('casos/{id}/documentos/{doc}/texto', [DocumentosController::class, 'texto'])->whereNumber(['id', 'doc'])->name('casos.documentos.texto');
