@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1325,
-    "edges": 1801,
+    "edges": 1803,
     "by_node_type": {
       "module": 63,
       "table": 156,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 814,
-      "dependsOn": 228,
-      "delegatesTo": 182,
+      "dependsOn": 229,
+      "delegatesTo": 183,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 87,
@@ -16970,6 +16970,13 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:Jana",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Aviso de dado oficial do cálculo vencido"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:NucleoPaciente",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -16993,6 +17000,13 @@
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Aviso de dado oficial do cálculo vencido"
     },
     {
       "from": "module:Juridico",
