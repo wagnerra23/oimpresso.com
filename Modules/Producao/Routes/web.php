@@ -20,6 +20,7 @@ use Modules\Producao\Http\Controllers\PostosController;
 use Modules\Producao\Http\Controllers\PrevistoRealizadoController;
 use Modules\Producao\Http\Controllers\PrazoDaVendaController;
 use Modules\Producao\Http\Controllers\QuadroController;
+use Modules\Producao\Http\Controllers\RelatorioLucroPorOsController;
 use Modules\Producao\Http\Controllers\RomaneioController;
 use Modules\Producao\Http\Controllers\RoteirosController;
 
@@ -166,6 +167,14 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
     ->name('producao.')
     ->group(function () {
         Route::get('linha', [LinhaController::class, 'index'])->name('linha.index');
+    });
+
+// ── Grupo Gráfica dos relatórios · Lucro por OS (US-REL-003 · SDD-relatorios-grafica-v1.0) ──
+Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])
+    ->prefix('producao/relatorios')
+    ->name('producao.relatorios.')
+    ->group(function () {
+        Route::get('lucro-por-os', [RelatorioLucroPorOsController::class, 'index'])->name('lucro-por-os');
     });
 
 // ── Auditoria lote 2.2 · ações de tela da OS por item (JSON; a Ficha da OS é o lote 3) ──

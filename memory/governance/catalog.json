@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1319,
-    "edges": 1794,
+    "nodes": 1322,
+    "edges": 1797,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 807,
+      "component": 810,
       "api": 124
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 128,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 809,
+      "hasComponent": 812,
       "dependsOn": 228,
       "delegatesTo": 182,
       "migratesTo": 1,
@@ -2850,6 +2850,13 @@
       "desc": "rubrica de tecnologia pela tabela de preços aprovada e proposta em PDF (E1-08 · ADR 0478)"
     },
     {
+      "id": "component:Clinica/AgendaDaClinicaNoApp",
+      "type": "component",
+      "module": "Clinica",
+      "name": "AgendaDaClinicaNoApp",
+      "desc": "as consultas da recepção em \\\"Minhas consultas\\\" do app do paciente (contrato FonteDeAgendaDoPortal do NucleoPaciente · ADR 0485 D4 · US-NP-015)"
+    },
+    {
       "id": "component:Clinica/CadastroProfissionalController + CriarClinica",
       "type": "component",
       "module": "Clinica",
@@ -4936,6 +4943,13 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/Services/Portal/CartaoDaFisioterapia e AgendaDaFisioterapia",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Services/Portal/CartaoDaFisioterapia e AgendaDaFisioterapia",
+      "desc": "a Fisioterapia como cartão e como agenda no app do paciente do núcleo; consentimentos do app delegados ao NucleoPaciente (ADR 0485 D4 · US-NP-015)"
+    },
+    {
       "id": "component:Fisio/TranscricaoDocumentoController",
       "type": "component",
       "module": "Fisio",
@@ -6971,6 +6985,13 @@
       "module": "Producao",
       "name": "RefugoService",
       "desc": "refugo com motivo na etapa da OS por item (US-PCP-027 · UC-FLX-16): quantidade e motivo de refugo do posto em pcp_refugos, material reposto pelo ConsumoMaterialService e, com o papel de qualidade, a OS para Retrabalho pelo SituacaoDaOrdem::reprovar"
+    },
+    {
+      "id": "component:Producao/RelatorioLucroPorOsController + LucroPorOs",
+      "type": "component",
+      "module": "Producao",
+      "name": "RelatorioLucroPorOsController + LucroPorOs",
+      "desc": "relatório Lucro por OS do grupo Gráfica (US-REL-003 · SDD-relatorios-grafica-v1.0): /producao/relatorios/lucro-por-os, Inertia Producao/LucroPorOs/Index, uma linha por OS com receita, material, máquina, pessoa, instalação (horas em posto do setor Instalação, CustoRealService::instalacaoDaOs), custo, lucro e margem; reusa PrevistoRealizadoDaOrdem e CustoRealService; só leitura, pacote + producao.desempenho.ver"
     },
     {
       "id": "component:Producao/ReservaDeInsumoDaOs",
@@ -12483,6 +12504,12 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/AgendaDaClinicaNoApp",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/CadastroProfissionalController + CriarClinica",
       "type": "hasComponent",
       "source": "contains"
@@ -15354,6 +15381,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/ResponsavelController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/Services/Portal/CartaoDaFisioterapia e AgendaDaFisioterapia",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -19858,6 +19891,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/RefugoService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/RelatorioLucroPorOsController + LucroPorOs",
       "type": "hasComponent",
       "source": "contains"
     },
