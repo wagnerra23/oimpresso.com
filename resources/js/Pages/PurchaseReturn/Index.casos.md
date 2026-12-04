@@ -65,7 +65,7 @@ last_run: "2026-10-13"
   `final_total`/`tax_amount` do formulário. Vale também para `/purchase-return/update`.
 - **Teste:** `tests/Feature/Purchase/DevolucaoAvulsaServidorTest.php`
 - **Contrato:** ADR 0093 e regra mestre de valor. Onda 0 do roteiro "Devolução V3.2 em produção" (2026-12-02).
-- **Status: 🧪**
+- **Status: ✅** — veredito `pass` no manifesto G-7 (`scripts/casos-test-results.json`, gerado em 2026-12-04 a partir do JUnit da lane `PHP / Pest (Purchase · MySQL)`), 5 testes. Até 2026-12-04 dizia 🧪: o teste não estava na lista da lane (entrou no #11905).
 
 ## UC-DEVC-08 · A devolução de uma compra respeita o estoque e calcula o imposto no servidor · `[valor]` `[estoque]`
 - **Aceite:** Dado uma compra · Quando ainda não foi recebida · Então não pode ser devolvida (tela e gravação) · E cada
@@ -83,3 +83,4 @@ last_run: "2026-10-13"
 - 2026-10-13 · [CL] criado com a F3 da thread `compras/playbook/08`.
 - 2026-11-05 · [CL] UC-DEVC-06 (lote 0 da auditoria de Compras, PR 0.5).
 - 2026-12-02 · [F+C] UC-DEVC-07 e UC-DEVC-08 (onda 0 do roteiro "Devolução V3.2 em produção").
+- 2026-12-04 · [C] UC-DEVC-07 🧪 → ✅ (teste entrou na lane de Purchase no #11905; 5 pass no manifesto).
