@@ -63,7 +63,7 @@ final class CnisFixture
             'INSS',
             'CNIS - Cadastro Nacional de Informações Sociais',
             'Extrato Previdenciário',
-            "NIT:{$nit}{$t}CPF:000.000.000-00 Nome:ASSOCIADA FICTICIA DE TESTE",
+            "NIT:{$nit}{$t}Nome:ASSOCIADA FICTICIA DE TESTE",
             'Código Emp.'.$t.'Origem do Vínculo',
             'Tipo Filiado no',
             'Vínculo Data InícioData Fim Últ. Remun.Seq. NIT',

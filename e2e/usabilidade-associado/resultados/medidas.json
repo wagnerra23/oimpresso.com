@@ -1,0 +1,2561 @@
+{
+  "geradoEm": "2026-12-04T07:05:09.753Z",
+  "viewports": {
+    "360x740": {
+      "np-01-link-invalido": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 0,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Link inválido"
+        ],
+        "legibilidade": {
+          "palavras": 14,
+          "frases": 2,
+          "palavrasPorFrase": 7,
+          "silabasPorPalavra": 1.64,
+          "flesch": 102.7,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Link inválido | Este link expirou ou não é válido. Peça um novo link à sua clínica."
+      },
+      "np-02-pin": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 12,
+        "alvosAbaixo44": [
+          "16x16 button[checkbox] \"on\""
+        ],
+        "alvosAbaixo48": 1,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 55.4,
+        "pctTextoAbaixo14": 43.9,
+        "textosPequenos": [
+          "14px · Lembrar este aparelho por",
+          "14px · 30",
+          "14px · dias",
+          "12px · Não marque em celular emprestado ou compartilhado.",
+          "12px · Depois de 5 tentativas erradas o acesso fica travado por 30 "
+        ],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 44,
+          "frases": 6,
+          "palavrasPorFrase": 7.3,
+          "silabasPorPalavra": 1.98,
+          "flesch": 74.1,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Digite seu PIN | São os 4 números que a sua clínica passou na consulta. Sem app para instalar e sem senha para lembrar. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Lembrar este aparelho por 30 dias | Não marque em celular emprestado ou compartilhado. | Entrar | Depois de 5 tentativas erradas o acesso fica travado por 30 minutos."
+      },
+      "np-03-pin-errado": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 12,
+        "alvosAbaixo44": [
+          "16x16 button[checkbox] \"on\""
+        ],
+        "alvosAbaixo48": 1,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 60.8,
+        "pctTextoAbaixo14": 38.6,
+        "textosPequenos": [
+          "14px · Lembrar este aparelho por",
+          "14px · 30",
+          "14px · dias",
+          "12px · Não marque em celular emprestado ou compartilhado.",
+          "14px · PIN incorreto. Restam 3 tentativa(s).",
+          "12px · Depois de 5 tentativas erradas o acesso fica travado por 30 "
+        ],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 46,
+          "frases": 7,
+          "palavrasPorFrase": 6.6,
+          "silabasPorPalavra": 2.02,
+          "flesch": 71.1,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Digite seu PIN | São os 4 números que a sua clínica passou na consulta. Sem app para instalar e sem senha para lembrar. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Lembrar este aparelho por 30 dias | Não marque em celular emprestado ou compartilhado. | PIN incorreto. Restam 3 tentativa(s). | Entrar | Depois de 5 tentativas erradas o acesso fica travado por 30 minutos."
+      },
+      "np-04-pin-travado": {
+        "vw": "360x740",
+        "alturaPagina": 775,
+        "telas": 1.05,
+        "alvosTotal": 12,
+        "alvosAbaixo44": [
+          "16x16 button[checkbox] \"on\""
+        ],
+        "alvosAbaixo48": 1,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 67.5,
+        "pctTextoAbaixo14": 32,
+        "textosPequenos": [
+          "14px · Lembrar este aparelho por",
+          "14px · 30",
+          "14px · dias",
+          "12px · Não marque em celular emprestado ou compartilhado.",
+          "14px · Acesso travado por 30 minutos depois de 5 tentativas. Se esq",
+          "12px · Depois de 5 tentativas erradas o acesso fica travado por 30 "
+        ],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 61,
+          "frases": 8,
+          "palavrasPorFrase": 7.6,
+          "silabasPorPalavra": 1.97,
+          "flesch": 74.7,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Digite seu PIN | São os 4 números que a sua clínica passou na consulta. Sem app para instalar e sem senha para lembrar. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Lembrar este aparelho por 30 dias | Não marque em celular emprestado ou compartilhado. | Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua clínica. | Entrar | Depois de 5 tentativas erradas o acesso fica travado por 30 minutos."
+      },
+      "np-05-consentimento": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 4,
+        "alvosAbaixo44": [
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\""
+        ],
+        "alvosAbaixo48": 3,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 83.2,
+        "pctTextoAbaixo14": 17.3,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "14px · Meu tratamento",
+          "14px · Usar meus dados de saúde (dor, exercícios, recados) para Clí",
+          "14px · Lembretes no WhatsApp (opcional)",
+          "14px · Um lembrete por dia com o link dos exercícios.",
+          "14px · Câmera para contar repetições (opcional)",
+          "14px · Liga só quando você escolher. A imagem fica no seu celular; ",
+          "12px · Termo versão",
+          "12px · 2026.1",
+          "12px · · seus dados ficam com",
+          "12px · Clínica Viva Bem",
+          "12px · e não são vendidos nem usados para propaganda.",
+          "14px · Os lembretes são opcionais."
+        ],
+        "titulos": [
+          "H1: Antes de começar"
+        ],
+        "legibilidade": {
+          "palavras": 93,
+          "frases": 15,
+          "palavrasPorFrase": 6.2,
+          "silabasPorPalavra": 2.08,
+          "flesch": 67,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "Termo versão",
+          "opcional"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | Antes de começar | Cada autorização é separada. Você pode mudar qualquer uma depois. | Meu tratamento | Usar meus dados de saúde (dor, exercícios, recados) para Clínica Viva Bem acompanhar meu tratamento à distância. Necessário para usar. | Lembretes no WhatsApp (opcional) | Um lembrete por dia com o link dos exercícios. | Câmera para contar repetições (opcional) | Liga só quando você escolher. A imagem fica no seu celular; só a contagem sobe. | Termo versão 2026.1 · seus dados ficam com Clínica Viva Bem e não são vendidos nem usados para propaganda. | Concordo e começar | Os lembretes são opcionais."
+      },
+      "np-06-inicio": {
+        "vw": "360x740",
+        "alturaPagina": 1238,
+        "telas": 1.67,
+        "alvosTotal": 9,
+        "alvosAbaixo44": [
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\""
+        ],
+        "alvosAbaixo48": 6,
+        "alvosColados": [],
+        "fonteMin": 14,
+        "pctTextoAbaixo16": 77.2,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "14px · Seus exercícios de hoje e o registro do dia",
+          "14px · Nova orientação da sua terapeuta",
+          "14px · Sessão de fisioterapia",
+          "14px · · Dra. Ana",
+          "14px · Consulta de reumatologia",
+          "14px · · Dr. Paulo",
+          "14px · Meu tratamento",
+          "14px · Necessária para usar o app. Desligar fecha o app até você au",
+          "14px · Lembretes no WhatsApp",
+          "14px · Avisos de consulta e lembretes da sua equipe.",
+          "14px · Câmera para contar repetições",
+          "14px · Liga só quando você escolher. A imagem fica no seu celular.",
+          "14px · Uso da minha imagem",
+          "14px · Fotos ou vídeos seus usados pela clínica.",
+          "14px · Novidades da clínica",
+          "14px · Mensagens sobre serviços e eventos.",
+          "14px · Treino de IA com meus dados",
+          "14px · Separado do seu tratamento. Pode ficar desligado."
+        ],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minhas consultas",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 107,
+          "frases": 22,
+          "palavrasPorFrase": 4.9,
+          "silabasPorPalavra": 2.07,
+          "flesch": 69.2,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "IA",
+          "Treino de IA"
+        ],
+        "axe": [
+          {
+            "id": "color-contrast",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".text-warning — Element has insufficient color contrast of 2.73 (foreground color: #cd9130, background color: #ffffff, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | Olá, Maria | Seus cuidados, suas consultas e suas autorizações num lugar só. | Fisioterapia | Seus exercícios de hoje e o registro do dia | Terapia Ocupacional | Nova orientação da sua terapeuta | Minhas consultas | Sáb., 05/12, 14:30 | Sessão de fisioterapia · Dra. Ana | Qua., 09/12, 09:00 | Consulta de reumatologia · Dr. Paulo | Minhas autorizações | Meu tratamento | Necessária para usar o app. Desligar fecha o app até você autorizar de novo. | Lembretes no WhatsApp | Avisos de consulta e lembretes da sua equipe. | Câmera para contar repetições | Liga só quando você escolher. A imagem fica no seu celular. | Uso da minha imagem | Fotos ou vídeos seus usados pela clínica. | Novidades da clínica | Mensagens sobre serviços e eventos. | Treino de IA com meus dados | Separado do seu tratamento. Pode ficar desligado."
+      },
+      "np-07-autorizacao-erro": {
+        "vw": "360x740",
+        "alturaPagina": 1286,
+        "telas": 1.74,
+        "alvosTotal": 9,
+        "alvosAbaixo44": [
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\""
+        ],
+        "alvosAbaixo48": 6,
+        "alvosColados": [],
+        "fonteMin": 14,
+        "pctTextoAbaixo16": 78.9,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "14px · Seus exercícios de hoje e o registro do dia",
+          "14px · Nova orientação da sua terapeuta",
+          "14px · Sessão de fisioterapia",
+          "14px · · Dra. Ana",
+          "14px · Consulta de reumatologia",
+          "14px · · Dr. Paulo",
+          "14px · Meu tratamento",
+          "14px · Necessária para usar o app. Desligar fecha o app até você au",
+          "14px · Lembretes no WhatsApp",
+          "14px · Avisos de consulta e lembretes da sua equipe.",
+          "14px · Câmera para contar repetições",
+          "14px · Liga só quando você escolher. A imagem fica no seu celular.",
+          "14px · Uso da minha imagem",
+          "14px · Fotos ou vídeos seus usados pela clínica.",
+          "14px · Novidades da clínica",
+          "14px · Mensagens sobre serviços e eventos.",
+          "14px · Treino de IA com meus dados",
+          "14px · Separado do seu tratamento. Pode ficar desligado.",
+          "14px · Não deu para salvar agora. Confira a internet e tente de nov"
+        ],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minhas consultas",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 119,
+          "frases": 24,
+          "palavrasPorFrase": 5,
+          "silabasPorPalavra": 2.04,
+          "flesch": 71,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "IA",
+          "Treino de IA"
+        ],
+        "axe": [
+          {
+            "id": "color-contrast",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".text-warning — Element has insufficient color contrast of 2.73 (foreground color: #cd9130, background color: #ffffff, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | Olá, Maria | Seus cuidados, suas consultas e suas autorizações num lugar só. | Fisioterapia | Seus exercícios de hoje e o registro do dia | Terapia Ocupacional | Nova orientação da sua terapeuta | Minhas consultas | Sáb., 05/12, 14:30 | Sessão de fisioterapia · Dra. Ana | Qua., 09/12, 09:00 | Consulta de reumatologia · Dr. Paulo | Minhas autorizações | Meu tratamento | Necessária para usar o app. Desligar fecha o app até você autorizar de novo. | Lembretes no WhatsApp | Avisos de consulta e lembretes da sua equipe. | Câmera para contar repetições | Liga só quando você escolher. A imagem fica no seu celular. | Uso da minha imagem | Fotos ou vídeos seus usados pela clínica. | Novidades da clínica | Mensagens sobre serviços e eventos. | Treino de IA com meus dados | Separado do seu tratamento. Pode ficar desligado. | Não deu para salvar agora. Confira a internet e tente de novo."
+      },
+      "np-08-inicio-vazio": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 1,
+        "alvosAbaixo44": [
+          "32x18 button[switch] \"on\""
+        ],
+        "alvosAbaixo48": 1,
+        "alvosColados": [],
+        "fonteMin": 14,
+        "pctTextoAbaixo16": 63,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "14px · Sua equipe ainda não liberou nenhum cuidado por aqui.",
+          "14px · Nenhuma consulta marcada.",
+          "14px · Meu tratamento",
+          "14px · Necessária para usar o app. Desligar fecha o app até você au"
+        ],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minhas consultas",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 39,
+          "frases": 6,
+          "palavrasPorFrase": 6.5,
+          "silabasPorPalavra": 2.05,
+          "flesch": 68.7,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | Olá, Maria | Seus cuidados, suas consultas e suas autorizações num lugar só. | Sua equipe ainda não liberou nenhum cuidado por aqui. | Minhas consultas | Nenhuma consulta marcada. | Minhas autorizações | Meu tratamento | Necessária para usar o app. Desligar fecha o app até você autorizar de novo."
+      },
+      "assoc-01-link-invalido": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 0,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Este link não abre"
+        ],
+        "legibilidade": {
+          "palavras": 21,
+          "frases": 3,
+          "palavrasPorFrase": 7,
+          "silabasPorPalavra": 1.71,
+          "flesch": 96.7,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Minha associação | Este link não abre | Ele pode ter vencido ou sido trocado por um novo. Peça um link novo à sua associação."
+      },
+      "assoc-02-pin": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 11,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 15,
+          "frases": 2,
+          "palavrasPorFrase": 7.5,
+          "silabasPorPalavra": 1.67,
+          "flesch": 100.2,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Minha associação | Digite seu PIN | São os 4 números que a sua associação mandou junto com este link. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Entrar"
+      },
+      "assoc-03-pin-errado": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 11,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 17,
+          "frases": 3,
+          "palavrasPorFrase": 5.7,
+          "silabasPorPalavra": 1.82,
+          "flesch": 88.8,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Minha associação | Digite seu PIN | São os 4 números que a sua associação mandou junto com este link. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | PIN incorreto. Restam 3 tentativa(s). | Entrar"
+      },
+      "assoc-04-pin-travado": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 11,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 32,
+          "frases": 4,
+          "palavrasPorFrase": 8,
+          "silabasPorPalavra": 1.84,
+          "flesch": 84.7,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Minha associação | Digite seu PIN | São os 4 números que a sua associação mandou junto com este link. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua associação. | Entrar"
+      },
+      "assoc-05-hoje": {
+        "vw": "360x740",
+        "alturaPagina": 4935,
+        "telas": 6.67,
+        "alvosTotal": 16,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 9,
+        "alvosColados": [
+          "vão 0px \"Pagar ou ver a 2ª via\"",
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Meu laudo\"",
+          "vão 0px \"Meus direitos\"",
+          "vão 0px \"Documentos\"",
+          "vão 0px \"Carteirinha\""
+        ],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minha mensalidade",
+          "H2: Próxima assembleia",
+          "H2: Minha carteirinha",
+          "H2: Laudo da equipe",
+          "H2: Meus direitos",
+          "H2: Meus documentos",
+          "H2: Carteirinha digital",
+          "H2: Meus dados",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 283,
+          "frases": 53,
+          "palavrasPorFrase": 5.3,
+          "silabasPorPalavra": 2.11,
+          "flesch": 64.6,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": [
+            "A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os se"
+          ]
+        },
+        "jargao": [
+          "CID",
+          "CIPF",
+          "FCEE",
+          "QR",
+          "BPC",
+          "LOAS",
+          "biopsicossocial",
+          "assembleia",
+          "ordinária",
+          "2ª via",
+          "Defensoria",
+          "Situação"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".size-11 — Text inside the element is not included in the accessible name"
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impacto": "moderate",
+            "nos": 1,
+            "exemplo": [
+              "#secao-direitos — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "AGFESC — Associação Girassóis | MA | Olá, Maria | Seu laudo e carteirinha estão andando | Agora: Avaliação da equipe (passo 3 de 6). | Ver o andamento | Faltam entregar 2 documentos | Ver quais | Minha mensalidade | Em atraso · 1 mês | Próxima: R$ [redacted Tier 0] · vence em 10/12/2026 | Pagar ou ver a 2ª via | Próxima assembleia | Assembleia ordinária | 09/12/2026 às 09:00 · Salão da Igreja Matriz, Criciúma | 1. Prestação de contas | 2. Eleição da diretoria | Vou participar | Meus profissionais | convidar e escolher o que cada um vê › | Minha carteirinha | Etapa 3 de 6 | Em andamento | Pedido aberto | 02/11/2026 | Documentos conferidos | 10/11/2026 | 3 | Avaliação da equipe | agora | A equipe preenche o laudo biopsicossocial. | 4 | Laudo assinado | Cada profissional assina a sua parte. | 5 | Envio à FCEE | A associação manda o pedido da CIPF. | 6 | Carteirinha pronta | Você recebe a carteirinha. | Recado da associação: Traga o laudo do reumatologista na próxima reunião. | Laudo da equipe | Em preenchimento pela equipe | Fisioterapia | Parte assinada | Psicologia | Em andamento | Serviço social | Em andamento | O conteúdo do laudo fica com a equipe. Para receber uma cópia, peça à sua associação. | Meus direitos | Carteira de identificação (CIPF) | BPC/LOAS | Estadual · Lei 18.479/2022 — Fibromialgia como deficiência em SC | Federal · Lei 14.705/2023 — Diretrizes de atendimento à fibromialgia no SUS | Conteúdo informativo. Não substitui orientação de advogado ou da Defensoria Pública. | "
+      },
+      "assoc-06-revogado": {
+        "vw": "360x740",
+        "alturaPagina": 4891,
+        "telas": 6.61,
+        "alvosTotal": 16,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 9,
+        "alvosColados": [
+          "vão 0px \"Pagar ou ver a 2ª via\"",
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Meu laudo\"",
+          "vão 0px \"Meus direitos\"",
+          "vão 0px \"Documentos\"",
+          "vão 0px \"Carteirinha\""
+        ],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minha mensalidade",
+          "H2: Próxima assembleia",
+          "H2: Minha carteirinha",
+          "H2: Laudo da equipe",
+          "H2: Meus direitos",
+          "H2: Meus documentos",
+          "H2: Carteirinha digital",
+          "H2: Meus dados",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 281,
+          "frases": 52,
+          "palavrasPorFrase": 5.4,
+          "silabasPorPalavra": 2.11,
+          "flesch": 65.1,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": [
+            "A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os se"
+          ]
+        },
+        "jargao": [
+          "CID",
+          "CIPF",
+          "FCEE",
+          "QR",
+          "BPC",
+          "LOAS",
+          "biopsicossocial",
+          "assembleia",
+          "ordinária",
+          "2ª via",
+          "Defensoria",
+          "Situação"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".size-11 — Text inside the element is not included in the accessible name"
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impacto": "moderate",
+            "nos": 1,
+            "exemplo": [
+              "#secao-direitos — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "AGFESC — Associação Girassóis | MA | Olá, Maria | Seu laudo e carteirinha estão andando | Agora: Avaliação da equipe (passo 3 de 6). | Ver o andamento | Faltam entregar 2 documentos | Ver quais | Minha mensalidade | Em atraso · 1 mês | Próxima: R$ [redacted Tier 0] · vence em 10/12/2026 | Pagar ou ver a 2ª via | Próxima assembleia | Assembleia ordinária | 09/12/2026 às 09:00 · Salão da Igreja Matriz, Criciúma | 1. Prestação de contas | 2. Eleição da diretoria | Vou participar | Meus profissionais | convidar e escolher o que cada um vê › | Minha carteirinha | Etapa 3 de 6 | Em andamento | Pedido aberto | 02/11/2026 | Documentos conferidos | 10/11/2026 | 3 | Avaliação da equipe | agora | A equipe preenche o laudo biopsicossocial. | 4 | Laudo assinado | Cada profissional assina a sua parte. | 5 | Envio à FCEE | A associação manda o pedido da CIPF. | 6 | Carteirinha pronta | Você recebe a carteirinha. | Recado da associação: Traga o laudo do reumatologista na próxima reunião. | Laudo da equipe | Em preenchimento pela equipe | Fisioterapia | Parte assinada | Psicologia | Em andamento | Serviço social | Em andamento | O conteúdo do laudo fica com a equipe. Para receber uma cópia, peça à sua associação. | Meus direitos | Carteira de identificação (CIPF) | BPC/LOAS | Estadual · Lei 18.479/2022 — Fibromialgia como deficiência em SC | Federal · Lei 14.705/2023 — Diretrizes de atendimento à fibromialgia no SUS | Conteúdo informativo. Não substitui orientação de advogado ou da Defensoria Pública. | "
+      },
+      "assoc-07-revogar-erro": {
+        "vw": "360x740",
+        "alturaPagina": 4963,
+        "telas": 6.71,
+        "alvosTotal": 16,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 9,
+        "alvosColados": [
+          "vão 0px \"Pagar ou ver a 2ª via\"",
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Meu laudo\"",
+          "vão 0px \"Meus direitos\"",
+          "vão 0px \"Documentos\"",
+          "vão 0px \"Carteirinha\""
+        ],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minha mensalidade",
+          "H2: Próxima assembleia",
+          "H2: Minha carteirinha",
+          "H2: Laudo da equipe",
+          "H2: Meus direitos",
+          "H2: Meus documentos",
+          "H2: Carteirinha digital",
+          "H2: Meus dados",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 291,
+          "frases": 55,
+          "palavrasPorFrase": 5.3,
+          "silabasPorPalavra": 2.11,
+          "flesch": 65,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": [
+            "A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os se"
+          ]
+        },
+        "jargao": [
+          "CID",
+          "CIPF",
+          "FCEE",
+          "QR",
+          "BPC",
+          "LOAS",
+          "biopsicossocial",
+          "assembleia",
+          "ordinária",
+          "2ª via",
+          "Defensoria",
+          "Situação"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".size-11 — Text inside the element is not included in the accessible name"
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impacto": "moderate",
+            "nos": 1,
+            "exemplo": [
+              "#secao-direitos — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "AGFESC — Associação Girassóis | MA | Olá, Maria | Seu laudo e carteirinha estão andando | Agora: Avaliação da equipe (passo 3 de 6). | Ver o andamento | Faltam entregar 2 documentos | Ver quais | Minha mensalidade | Em atraso · 1 mês | Próxima: R$ [redacted Tier 0] · vence em 10/12/2026 | Pagar ou ver a 2ª via | Próxima assembleia | Assembleia ordinária | 09/12/2026 às 09:00 · Salão da Igreja Matriz, Criciúma | 1. Prestação de contas | 2. Eleição da diretoria | Vou participar | Meus profissionais | convidar e escolher o que cada um vê › | Minha carteirinha | Etapa 3 de 6 | Em andamento | Pedido aberto | 02/11/2026 | Documentos conferidos | 10/11/2026 | 3 | Avaliação da equipe | agora | A equipe preenche o laudo biopsicossocial. | 4 | Laudo assinado | Cada profissional assina a sua parte. | 5 | Envio à FCEE | A associação manda o pedido da CIPF. | 6 | Carteirinha pronta | Você recebe a carteirinha. | Recado da associação: Traga o laudo do reumatologista na próxima reunião. | Laudo da equipe | Em preenchimento pela equipe | Fisioterapia | Parte assinada | Psicologia | Em andamento | Serviço social | Em andamento | O conteúdo do laudo fica com a equipe. Para receber uma cópia, peça à sua associação. | Meus direitos | Carteira de identificação (CIPF) | BPC/LOAS | Estadual · Lei 18.479/2022 — Fibromialgia como deficiência em SC | Federal · Lei 14.705/2023 — Diretrizes de atendimento à fibromialgia no SUS | Conteúdo informativo. Não substitui orientação de advogado ou da Defensoria Pública. | "
+      },
+      "assoc-08-tudo-vazio": {
+        "vw": "360x740",
+        "alturaPagina": 3309,
+        "telas": 4.47,
+        "alvosTotal": 10,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 3,
+        "alvosColados": [
+          "vão 0px \"Meus profissionais convidar e escolher o que cad\"",
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Meu laudo\"",
+          "vão 0px \"Meus direitos\"",
+          "vão 0px \"Documentos\"",
+          "vão 0px \"Carteirinha\""
+        ],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minha mensalidade",
+          "H2: Próxima assembleia",
+          "H2: Meu laudo",
+          "H2: Meus direitos",
+          "H2: Meus documentos",
+          "H2: Carteirinha digital",
+          "H2: Meus dados",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 240,
+          "frases": 34,
+          "palavrasPorFrase": 7.1,
+          "silabasPorPalavra": 2.09,
+          "flesch": 64.7,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": [
+            "A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os se"
+          ]
+        },
+        "jargao": [
+          "CID",
+          "CIPF",
+          "FCEE",
+          "QR",
+          "assembleia",
+          "pauta",
+          "Situação"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".size-11 — Text inside the element is not included in the accessible name"
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impacto": "moderate",
+            "nos": 2,
+            "exemplo": [
+              "#secao-laudo — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable",
+              "#secao-direitos — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "AGFESC — Associação Girassóis | MA | Olá, Maria | Tudo em dia por aqui. Quando a associação precisar de algo, aparece neste lugar. | Minha mensalidade | A associação ainda não lançou a sua mensalidade. Quando lançar, o valor e o vencimento aparecem aqui. | Próxima assembleia | Nenhuma assembleia convocada agora. Quando a diretoria convocar, data, local e pauta aparecem aqui, com o botão Vou participar. | Meus profissionais | convidar e escolher o que cada um vê › | Meu laudo | Seu pedido ainda não começou. Quando a associação abrir o pedido do laudo e da carteirinha, cada etapa aparece aqui. | Meus direitos | O guia de direitos da sua cidade ainda não foi publicado. Enquanto isso, pergunte à sua associação. | Meus documentos | Nenhum documento pedido ainda. Quando a associação pedir um laudo ou exame, ele aparece aqui. | Carteirinha digital | Nome | Maria Aparecida da Silva | Associação | AGFESC | Número | 000123 | Desde | 10/03/2025 | Situação | Ativa | AGF-7Q2K-91XZ | Mostre este QR quando pedirem. Quem ler vê se a carteirinha confere; o seu nome completo só aparece para a sua associação. Esta carteirinha não substitui a CIPF emitida pela FCEE. | Meus dados | Nome | Maria Aparecida da Silva | Associação | AGFESC — Associação Girassóis | Situação | Ativa | Associada desde | 10/03/2025 | Algum dado errado? Fale com a sua associação. | Minhas autorizações | Fazer parte da associação | Autorizado em 10/03/2025 | É o que mantém você como associada. Para sair, fale com a sua asso"
+      },
+      "fisio-01-hoje": {
+        "vw": "360x740",
+        "alturaPagina": 990,
+        "telas": 1.34,
+        "alvosTotal": 16,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 10,
+        "alvosColados": [
+          "vão 0px \"Respiração diafragmática\"",
+          "vão 0px \"Uma vez a mais\"",
+          "vão 0px \"Marcar Caminhada leve\"",
+          "vão 0px \"Caminhada leve\"",
+          "vão 4px \"Como foi hoje?\"",
+          "vão 4px \"Hoje estou em crise\"",
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Progresso\"",
+          "vão 0px \"Jornada\"",
+          "vão 0px \"Consultas\""
+        ],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 53.8,
+        "pctTextoAbaixo14": 33.4,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "12px · Sexta-feira, 4 de dezembro",
+          "12px · faltam 80 XP",
+          "13px · 30",
+          "12px · Próximo ·",
+          "12px · de",
+          "14px · Como fazer",
+          "14px · Hoje ·",
+          "14px · de",
+          "14px · feitos",
+          "13px · 1×5 · segurar 15s",
+          "14px · Hoje estou em crise",
+          "12px · Hoje",
+          "12px · Progresso",
+          "12px · Jornada",
+          "12px · Consultas"
+        ],
+        "titulos": [
+          "H1: Hoje"
+        ],
+        "legibilidade": {
+          "palavras": 33,
+          "frases": 12,
+          "palavrasPorFrase": 2.8,
+          "silabasPorPalavra": 2.12,
+          "flesch": 66.6,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "XP"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".py-1\\.5 — Text inside the element is not included in the accessible name"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | SEXTA-FEIRA, 4 DE DEZEMBRO | Hoje | 2 | 3 | faltam 80 XP | 30 | S | cumprido | 1 | T | cumprido | 2 | Q | hoje | 3 | Q | a vir | 4 | S | a vir | 5 | S | a vir | 6 | D | a vir | PRÓXIMO · 1 DE 3 | Alongamento de pescoço | 1×5 · segurar 15s | Como fazer | Marcar como feito | Hoje · 0 de 3 feitos | Alongamento de pescoço | 1×5 · segurar 15s | Respiração diafragmática | 0/2 | Caminhada leve | Como foi hoje? | Hoje estou em crise | Hoje | Progresso | Jornada | Consultas"
+      },
+      "fisio-02-checkin": {
+        "vw": "360x740",
+        "alturaPagina": 743,
+        "telas": 1,
+        "alvosTotal": 18,
+        "alvosAbaixo44": [
+          "280x20 button \"Esforço e recado para a fisio (opcional)\""
+        ],
+        "alvosAbaixo48": 2,
+        "alvosColados": [
+          "vão 6px \"0\"",
+          "vão 5px \"1\"",
+          "vão 5px \"2\"",
+          "vão 6px \"3\"",
+          "vão 5px \"4\"",
+          "vão 5px \"5\"",
+          "vão 6px \"6\"",
+          "vão 5px \"7\"",
+          "vão 5px \"8\"",
+          "vão 6px \"9\"",
+          "vão 6px \"10\""
+        ],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 40.5,
+        "pctTextoAbaixo14": 15.4,
+        "textosPequenos": [
+          "14px · ← Voltar para hoje",
+          "13px · de",
+          "13px · exercícios feitos",
+          "14px · Hoje não consegui",
+          "12px · 0 sem dor",
+          "12px · 10 a pior possível",
+          "14px · Esforço e recado para a fisio (opcional)"
+        ],
+        "titulos": [
+          "H1: Como foi hoje?"
+        ],
+        "legibilidade": {
+          "palavras": 44,
+          "frases": 11,
+          "palavrasPorFrase": 4,
+          "silabasPorPalavra": 1.93,
+          "flesch": 81.3,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "opcional"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "← Voltar para hoje | 0 de 3 | exercícios feitos | Como foi hoje? | Leva poucos segundos e ajuda sua fisio a acompanhar você. | Exercícios | Fiz tudo | Fiz parte | Hoje não consegui | Dor agora | — | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 0 sem dor | 10 a pior possível | Notou algo diferente hoje? | Não, tudo igual | Sim | Esforço e recado para a fisio (opcional) | Enviar para a minha fisio"
+      },
+      "fisio-03-checkin-enviado": {
+        "vw": "360x740",
+        "alturaPagina": 740,
+        "telas": 1,
+        "alvosTotal": 1,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 16.7,
+        "pctTextoAbaixo14": 6,
+        "textosPequenos": [
+          "12px · Seu nível",
+          "14px · Voltar ao início"
+        ],
+        "titulos": [
+          "H1: 4 dias seguidos"
+        ],
+        "legibilidade": {
+          "palavras": 26,
+          "frases": 5,
+          "palavrasPorFrase": 5.2,
+          "silabasPorPalavra": 1.88,
+          "flesch": 84.1,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "XP",
+          "Nível"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "4 dias seguidos | +10 XP por registrar o dia. Sua fisio recebeu o registro e acompanha a sua evolução. | SEU NÍVEL | Nível 2 · faltam 70 XP para o próximo | Voltar ao início"
+      },
+      "fisio-04-checkin-erro": {
+        "vw": "360x740",
+        "alturaPagina": 807,
+        "telas": 1.09,
+        "alvosTotal": 19,
+        "alvosAbaixo44": [
+          "280x20 button \"Esforço e recado para a fisio (opcional)\""
+        ],
+        "alvosAbaixo48": 2,
+        "alvosColados": [
+          "vão 6px \"0\"",
+          "vão 5px \"1\"",
+          "vão 5px \"2\"",
+          "vão 6px \"3\"",
+          "vão 5px \"4\"",
+          "vão 5px \"5\"",
+          "vão 6px \"6\"",
+          "vão 5px \"7\"",
+          "vão 5px \"8\"",
+          "vão 6px \"9\"",
+          "vão 6px \"10\""
+        ],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 55.1,
+        "pctTextoAbaixo14": 11.6,
+        "textosPequenos": [
+          "14px · ← Voltar para hoje",
+          "13px · de",
+          "13px · exercícios feitos",
+          "14px · Hoje não consegui",
+          "12px · 0 sem dor",
+          "12px · 10 a pior possível",
+          "14px · Esforço e recado para a fisio (opcional)",
+          "14px · Não deu para enviar. Confira a internet e tente de novo — na"
+        ],
+        "titulos": [
+          "H1: Como foi hoje?"
+        ],
+        "legibilidade": {
+          "palavras": 62,
+          "frases": 13,
+          "palavrasPorFrase": 4.8,
+          "silabasPorPalavra": 1.89,
+          "flesch": 84.3,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "opcional"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "← Voltar para hoje | 3 de 3 | exercícios feitos | Como foi hoje? | Leva poucos segundos e ajuda sua fisio a acompanhar você. | Exercícios | Fiz tudo | Fiz parte | Hoje não consegui | Dor agora | — | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 0 sem dor | 10 a pior possível | Notou algo diferente hoje? | Não, tudo igual | Sim | Esforço e recado para a fisio (opcional) | Não deu para enviar. Confira a internet e tente de novo — nada se perde, você pode reenviar hoje. | Enviar para a minha fisio"
+      }
+    },
+    "390x844": {
+      "np-01-link-invalido": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 0,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Link inválido"
+        ],
+        "legibilidade": {
+          "palavras": 14,
+          "frases": 2,
+          "palavrasPorFrase": 7,
+          "silabasPorPalavra": 1.64,
+          "flesch": 102.7,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Link inválido | Este link expirou ou não é válido. Peça um novo link à sua clínica."
+      },
+      "np-02-pin": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 12,
+        "alvosAbaixo44": [
+          "16x16 button[checkbox] \"on\""
+        ],
+        "alvosAbaixo48": 1,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 55.4,
+        "pctTextoAbaixo14": 43.9,
+        "textosPequenos": [
+          "14px · Lembrar este aparelho por",
+          "14px · 30",
+          "14px · dias",
+          "12px · Não marque em celular emprestado ou compartilhado.",
+          "12px · Depois de 5 tentativas erradas o acesso fica travado por 30 "
+        ],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 44,
+          "frases": 6,
+          "palavrasPorFrase": 7.3,
+          "silabasPorPalavra": 1.98,
+          "flesch": 74.1,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Digite seu PIN | São os 4 números que a sua clínica passou na consulta. Sem app para instalar e sem senha para lembrar. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Lembrar este aparelho por 30 dias | Não marque em celular emprestado ou compartilhado. | Entrar | Depois de 5 tentativas erradas o acesso fica travado por 30 minutos."
+      },
+      "np-03-pin-errado": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 12,
+        "alvosAbaixo44": [
+          "16x16 button[checkbox] \"on\""
+        ],
+        "alvosAbaixo48": 1,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 60.8,
+        "pctTextoAbaixo14": 38.6,
+        "textosPequenos": [
+          "14px · Lembrar este aparelho por",
+          "14px · 30",
+          "14px · dias",
+          "12px · Não marque em celular emprestado ou compartilhado.",
+          "14px · PIN incorreto. Restam 3 tentativa(s).",
+          "12px · Depois de 5 tentativas erradas o acesso fica travado por 30 "
+        ],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 46,
+          "frases": 7,
+          "palavrasPorFrase": 6.6,
+          "silabasPorPalavra": 2.02,
+          "flesch": 71.1,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Digite seu PIN | São os 4 números que a sua clínica passou na consulta. Sem app para instalar e sem senha para lembrar. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Lembrar este aparelho por 30 dias | Não marque em celular emprestado ou compartilhado. | PIN incorreto. Restam 3 tentativa(s). | Entrar | Depois de 5 tentativas erradas o acesso fica travado por 30 minutos."
+      },
+      "np-04-pin-travado": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 12,
+        "alvosAbaixo44": [
+          "16x16 button[checkbox] \"on\""
+        ],
+        "alvosAbaixo48": 1,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 67.5,
+        "pctTextoAbaixo14": 32,
+        "textosPequenos": [
+          "14px · Lembrar este aparelho por",
+          "14px · 30",
+          "14px · dias",
+          "12px · Não marque em celular emprestado ou compartilhado.",
+          "14px · Acesso travado por 30 minutos depois de 5 tentativas. Se esq",
+          "12px · Depois de 5 tentativas erradas o acesso fica travado por 30 "
+        ],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 61,
+          "frases": 8,
+          "palavrasPorFrase": 7.6,
+          "silabasPorPalavra": 1.97,
+          "flesch": 74.7,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Digite seu PIN | São os 4 números que a sua clínica passou na consulta. Sem app para instalar e sem senha para lembrar. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Lembrar este aparelho por 30 dias | Não marque em celular emprestado ou compartilhado. | Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua clínica. | Entrar | Depois de 5 tentativas erradas o acesso fica travado por 30 minutos."
+      },
+      "np-05-consentimento": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 4,
+        "alvosAbaixo44": [
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\""
+        ],
+        "alvosAbaixo48": 3,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 83.2,
+        "pctTextoAbaixo14": 17.3,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "14px · Meu tratamento",
+          "14px · Usar meus dados de saúde (dor, exercícios, recados) para Clí",
+          "14px · Lembretes no WhatsApp (opcional)",
+          "14px · Um lembrete por dia com o link dos exercícios.",
+          "14px · Câmera para contar repetições (opcional)",
+          "14px · Liga só quando você escolher. A imagem fica no seu celular; ",
+          "12px · Termo versão",
+          "12px · 2026.1",
+          "12px · · seus dados ficam com",
+          "12px · Clínica Viva Bem",
+          "12px · e não são vendidos nem usados para propaganda.",
+          "14px · Os lembretes são opcionais."
+        ],
+        "titulos": [
+          "H1: Antes de começar"
+        ],
+        "legibilidade": {
+          "palavras": 93,
+          "frases": 15,
+          "palavrasPorFrase": 6.2,
+          "silabasPorPalavra": 2.08,
+          "flesch": 67,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "Termo versão",
+          "opcional"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | Antes de começar | Cada autorização é separada. Você pode mudar qualquer uma depois. | Meu tratamento | Usar meus dados de saúde (dor, exercícios, recados) para Clínica Viva Bem acompanhar meu tratamento à distância. Necessário para usar. | Lembretes no WhatsApp (opcional) | Um lembrete por dia com o link dos exercícios. | Câmera para contar repetições (opcional) | Liga só quando você escolher. A imagem fica no seu celular; só a contagem sobe. | Termo versão 2026.1 · seus dados ficam com Clínica Viva Bem e não são vendidos nem usados para propaganda. | Concordo e começar | Os lembretes são opcionais."
+      },
+      "np-06-inicio": {
+        "vw": "390x844",
+        "alturaPagina": 1178,
+        "telas": 1.4,
+        "alvosTotal": 9,
+        "alvosAbaixo44": [
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\""
+        ],
+        "alvosAbaixo48": 6,
+        "alvosColados": [],
+        "fonteMin": 14,
+        "pctTextoAbaixo16": 77.2,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "14px · Seus exercícios de hoje e o registro do dia",
+          "14px · Nova orientação da sua terapeuta",
+          "14px · Sessão de fisioterapia",
+          "14px · · Dra. Ana",
+          "14px · Consulta de reumatologia",
+          "14px · · Dr. Paulo",
+          "14px · Meu tratamento",
+          "14px · Necessária para usar o app. Desligar fecha o app até você au",
+          "14px · Lembretes no WhatsApp",
+          "14px · Avisos de consulta e lembretes da sua equipe.",
+          "14px · Câmera para contar repetições",
+          "14px · Liga só quando você escolher. A imagem fica no seu celular.",
+          "14px · Uso da minha imagem",
+          "14px · Fotos ou vídeos seus usados pela clínica.",
+          "14px · Novidades da clínica",
+          "14px · Mensagens sobre serviços e eventos.",
+          "14px · Treino de IA com meus dados",
+          "14px · Separado do seu tratamento. Pode ficar desligado."
+        ],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minhas consultas",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 107,
+          "frases": 22,
+          "palavrasPorFrase": 4.9,
+          "silabasPorPalavra": 2.07,
+          "flesch": 69.2,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "IA",
+          "Treino de IA"
+        ],
+        "axe": [
+          {
+            "id": "color-contrast",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".text-warning — Element has insufficient color contrast of 2.73 (foreground color: #cd9130, background color: #ffffff, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | Olá, Maria | Seus cuidados, suas consultas e suas autorizações num lugar só. | Fisioterapia | Seus exercícios de hoje e o registro do dia | Terapia Ocupacional | Nova orientação da sua terapeuta | Minhas consultas | Sáb., 05/12, 14:30 | Sessão de fisioterapia · Dra. Ana | Qua., 09/12, 09:00 | Consulta de reumatologia · Dr. Paulo | Minhas autorizações | Meu tratamento | Necessária para usar o app. Desligar fecha o app até você autorizar de novo. | Lembretes no WhatsApp | Avisos de consulta e lembretes da sua equipe. | Câmera para contar repetições | Liga só quando você escolher. A imagem fica no seu celular. | Uso da minha imagem | Fotos ou vídeos seus usados pela clínica. | Novidades da clínica | Mensagens sobre serviços e eventos. | Treino de IA com meus dados | Separado do seu tratamento. Pode ficar desligado."
+      },
+      "np-07-autorizacao-erro": {
+        "vw": "390x844",
+        "alturaPagina": 1226,
+        "telas": 1.45,
+        "alvosTotal": 9,
+        "alvosAbaixo44": [
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\"",
+          "32x18 button[switch] \"on\""
+        ],
+        "alvosAbaixo48": 6,
+        "alvosColados": [],
+        "fonteMin": 14,
+        "pctTextoAbaixo16": 78.9,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "14px · Seus exercícios de hoje e o registro do dia",
+          "14px · Nova orientação da sua terapeuta",
+          "14px · Sessão de fisioterapia",
+          "14px · · Dra. Ana",
+          "14px · Consulta de reumatologia",
+          "14px · · Dr. Paulo",
+          "14px · Meu tratamento",
+          "14px · Necessária para usar o app. Desligar fecha o app até você au",
+          "14px · Lembretes no WhatsApp",
+          "14px · Avisos de consulta e lembretes da sua equipe.",
+          "14px · Câmera para contar repetições",
+          "14px · Liga só quando você escolher. A imagem fica no seu celular.",
+          "14px · Uso da minha imagem",
+          "14px · Fotos ou vídeos seus usados pela clínica.",
+          "14px · Novidades da clínica",
+          "14px · Mensagens sobre serviços e eventos.",
+          "14px · Treino de IA com meus dados",
+          "14px · Separado do seu tratamento. Pode ficar desligado.",
+          "14px · Não deu para salvar agora. Confira a internet e tente de nov"
+        ],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minhas consultas",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 119,
+          "frases": 24,
+          "palavrasPorFrase": 5,
+          "silabasPorPalavra": 2.04,
+          "flesch": 71,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "IA",
+          "Treino de IA"
+        ],
+        "axe": [
+          {
+            "id": "color-contrast",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".text-warning — Element has insufficient color contrast of 2.73 (foreground color: #cd9130, background color: #ffffff, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | Olá, Maria | Seus cuidados, suas consultas e suas autorizações num lugar só. | Fisioterapia | Seus exercícios de hoje e o registro do dia | Terapia Ocupacional | Nova orientação da sua terapeuta | Minhas consultas | Sáb., 05/12, 14:30 | Sessão de fisioterapia · Dra. Ana | Qua., 09/12, 09:00 | Consulta de reumatologia · Dr. Paulo | Minhas autorizações | Meu tratamento | Necessária para usar o app. Desligar fecha o app até você autorizar de novo. | Lembretes no WhatsApp | Avisos de consulta e lembretes da sua equipe. | Câmera para contar repetições | Liga só quando você escolher. A imagem fica no seu celular. | Uso da minha imagem | Fotos ou vídeos seus usados pela clínica. | Novidades da clínica | Mensagens sobre serviços e eventos. | Treino de IA com meus dados | Separado do seu tratamento. Pode ficar desligado. | Não deu para salvar agora. Confira a internet e tente de novo."
+      },
+      "np-08-inicio-vazio": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 1,
+        "alvosAbaixo44": [
+          "32x18 button[switch] \"on\""
+        ],
+        "alvosAbaixo48": 1,
+        "alvosColados": [],
+        "fonteMin": 14,
+        "pctTextoAbaixo16": 63,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "14px · Sua equipe ainda não liberou nenhum cuidado por aqui.",
+          "14px · Nenhuma consulta marcada.",
+          "14px · Meu tratamento",
+          "14px · Necessária para usar o app. Desligar fecha o app até você au"
+        ],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minhas consultas",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 39,
+          "frases": 6,
+          "palavrasPorFrase": 6.5,
+          "silabasPorPalavra": 2.05,
+          "flesch": 68.7,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | Olá, Maria | Seus cuidados, suas consultas e suas autorizações num lugar só. | Sua equipe ainda não liberou nenhum cuidado por aqui. | Minhas consultas | Nenhuma consulta marcada. | Minhas autorizações | Meu tratamento | Necessária para usar o app. Desligar fecha o app até você autorizar de novo."
+      },
+      "assoc-01-link-invalido": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 0,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Este link não abre"
+        ],
+        "legibilidade": {
+          "palavras": 21,
+          "frases": 3,
+          "palavrasPorFrase": 7,
+          "silabasPorPalavra": 1.71,
+          "flesch": 96.7,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Minha associação | Este link não abre | Ele pode ter vencido ou sido trocado por um novo. Peça um link novo à sua associação."
+      },
+      "assoc-02-pin": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 11,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 15,
+          "frases": 2,
+          "palavrasPorFrase": 7.5,
+          "silabasPorPalavra": 1.67,
+          "flesch": 100.2,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Minha associação | Digite seu PIN | São os 4 números que a sua associação mandou junto com este link. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Entrar"
+      },
+      "assoc-03-pin-errado": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 11,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 17,
+          "frases": 3,
+          "palavrasPorFrase": 5.7,
+          "silabasPorPalavra": 1.82,
+          "flesch": 88.8,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Minha associação | Digite seu PIN | São os 4 números que a sua associação mandou junto com este link. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | PIN incorreto. Restam 3 tentativa(s). | Entrar"
+      },
+      "assoc-04-pin-travado": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 11,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Digite seu PIN"
+        ],
+        "legibilidade": {
+          "palavras": 32,
+          "frases": 4,
+          "palavrasPorFrase": 8,
+          "silabasPorPalavra": 1.84,
+          "flesch": 84.7,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "PIN"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "Minha associação | Digite seu PIN | São os 4 números que a sua associação mandou junto com este link. | PIN | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua associação. | Entrar"
+      },
+      "assoc-05-hoje": {
+        "vw": "390x844",
+        "alturaPagina": 4601,
+        "telas": 5.45,
+        "alvosTotal": 16,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 9,
+        "alvosColados": [
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Meu laudo\"",
+          "vão 0px \"Meus direitos\"",
+          "vão 0px \"Documentos\"",
+          "vão 0px \"Carteirinha\""
+        ],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minha mensalidade",
+          "H2: Próxima assembleia",
+          "H2: Minha carteirinha",
+          "H2: Laudo da equipe",
+          "H2: Meus direitos",
+          "H2: Meus documentos",
+          "H2: Carteirinha digital",
+          "H2: Meus dados",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 283,
+          "frases": 53,
+          "palavrasPorFrase": 5.3,
+          "silabasPorPalavra": 2.11,
+          "flesch": 64.6,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": [
+            "A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os se"
+          ]
+        },
+        "jargao": [
+          "CID",
+          "CIPF",
+          "FCEE",
+          "QR",
+          "BPC",
+          "LOAS",
+          "biopsicossocial",
+          "assembleia",
+          "ordinária",
+          "2ª via",
+          "Defensoria",
+          "Situação"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".size-11 — Text inside the element is not included in the accessible name"
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impacto": "moderate",
+            "nos": 1,
+            "exemplo": [
+              "#secao-direitos — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "AGFESC — Associação Girassóis | MA | Olá, Maria | Seu laudo e carteirinha estão andando | Agora: Avaliação da equipe (passo 3 de 6). | Ver o andamento | Faltam entregar 2 documentos | Ver quais | Minha mensalidade | Em atraso · 1 mês | Próxima: R$ [redacted Tier 0] · vence em 10/12/2026 | Pagar ou ver a 2ª via | Próxima assembleia | Assembleia ordinária | 09/12/2026 às 09:00 · Salão da Igreja Matriz, Criciúma | 1. Prestação de contas | 2. Eleição da diretoria | Vou participar | Meus profissionais | convidar e escolher o que cada um vê › | Minha carteirinha | Etapa 3 de 6 | Em andamento | Pedido aberto | 02/11/2026 | Documentos conferidos | 10/11/2026 | 3 | Avaliação da equipe | agora | A equipe preenche o laudo biopsicossocial. | 4 | Laudo assinado | Cada profissional assina a sua parte. | 5 | Envio à FCEE | A associação manda o pedido da CIPF. | 6 | Carteirinha pronta | Você recebe a carteirinha. | Recado da associação: Traga o laudo do reumatologista na próxima reunião. | Laudo da equipe | Em preenchimento pela equipe | Fisioterapia | Parte assinada | Psicologia | Em andamento | Serviço social | Em andamento | O conteúdo do laudo fica com a equipe. Para receber uma cópia, peça à sua associação. | Meus direitos | Carteira de identificação (CIPF) | BPC/LOAS | Estadual · Lei 18.479/2022 — Fibromialgia como deficiência em SC | Federal · Lei 14.705/2023 — Diretrizes de atendimento à fibromialgia no SUS | Conteúdo informativo. Não substitui orientação de advogado ou da Defensoria Pública. | "
+      },
+      "assoc-06-revogado": {
+        "vw": "390x844",
+        "alturaPagina": 4581,
+        "telas": 5.43,
+        "alvosTotal": 16,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 9,
+        "alvosColados": [
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Meu laudo\"",
+          "vão 0px \"Meus direitos\"",
+          "vão 0px \"Documentos\"",
+          "vão 0px \"Carteirinha\""
+        ],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minha mensalidade",
+          "H2: Próxima assembleia",
+          "H2: Minha carteirinha",
+          "H2: Laudo da equipe",
+          "H2: Meus direitos",
+          "H2: Meus documentos",
+          "H2: Carteirinha digital",
+          "H2: Meus dados",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 281,
+          "frases": 52,
+          "palavrasPorFrase": 5.4,
+          "silabasPorPalavra": 2.11,
+          "flesch": 65.1,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": [
+            "A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os se"
+          ]
+        },
+        "jargao": [
+          "CID",
+          "CIPF",
+          "FCEE",
+          "QR",
+          "BPC",
+          "LOAS",
+          "biopsicossocial",
+          "assembleia",
+          "ordinária",
+          "2ª via",
+          "Defensoria",
+          "Situação"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".size-11 — Text inside the element is not included in the accessible name"
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impacto": "moderate",
+            "nos": 1,
+            "exemplo": [
+              "#secao-direitos — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "AGFESC — Associação Girassóis | MA | Olá, Maria | Seu laudo e carteirinha estão andando | Agora: Avaliação da equipe (passo 3 de 6). | Ver o andamento | Faltam entregar 2 documentos | Ver quais | Minha mensalidade | Em atraso · 1 mês | Próxima: R$ [redacted Tier 0] · vence em 10/12/2026 | Pagar ou ver a 2ª via | Próxima assembleia | Assembleia ordinária | 09/12/2026 às 09:00 · Salão da Igreja Matriz, Criciúma | 1. Prestação de contas | 2. Eleição da diretoria | Vou participar | Meus profissionais | convidar e escolher o que cada um vê › | Minha carteirinha | Etapa 3 de 6 | Em andamento | Pedido aberto | 02/11/2026 | Documentos conferidos | 10/11/2026 | 3 | Avaliação da equipe | agora | A equipe preenche o laudo biopsicossocial. | 4 | Laudo assinado | Cada profissional assina a sua parte. | 5 | Envio à FCEE | A associação manda o pedido da CIPF. | 6 | Carteirinha pronta | Você recebe a carteirinha. | Recado da associação: Traga o laudo do reumatologista na próxima reunião. | Laudo da equipe | Em preenchimento pela equipe | Fisioterapia | Parte assinada | Psicologia | Em andamento | Serviço social | Em andamento | O conteúdo do laudo fica com a equipe. Para receber uma cópia, peça à sua associação. | Meus direitos | Carteira de identificação (CIPF) | BPC/LOAS | Estadual · Lei 18.479/2022 — Fibromialgia como deficiência em SC | Federal · Lei 14.705/2023 — Diretrizes de atendimento à fibromialgia no SUS | Conteúdo informativo. Não substitui orientação de advogado ou da Defensoria Pública. | "
+      },
+      "assoc-07-revogar-erro": {
+        "vw": "390x844",
+        "alturaPagina": 4605,
+        "telas": 5.46,
+        "alvosTotal": 16,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 9,
+        "alvosColados": [
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Meu laudo\"",
+          "vão 0px \"Meus direitos\"",
+          "vão 0px \"Documentos\"",
+          "vão 0px \"Carteirinha\""
+        ],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minha mensalidade",
+          "H2: Próxima assembleia",
+          "H2: Minha carteirinha",
+          "H2: Laudo da equipe",
+          "H2: Meus direitos",
+          "H2: Meus documentos",
+          "H2: Carteirinha digital",
+          "H2: Meus dados",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 291,
+          "frases": 55,
+          "palavrasPorFrase": 5.3,
+          "silabasPorPalavra": 2.11,
+          "flesch": 65,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": [
+            "A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os se"
+          ]
+        },
+        "jargao": [
+          "CID",
+          "CIPF",
+          "FCEE",
+          "QR",
+          "BPC",
+          "LOAS",
+          "biopsicossocial",
+          "assembleia",
+          "ordinária",
+          "2ª via",
+          "Defensoria",
+          "Situação"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".size-11 — Text inside the element is not included in the accessible name"
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impacto": "moderate",
+            "nos": 1,
+            "exemplo": [
+              "#secao-direitos — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "AGFESC — Associação Girassóis | MA | Olá, Maria | Seu laudo e carteirinha estão andando | Agora: Avaliação da equipe (passo 3 de 6). | Ver o andamento | Faltam entregar 2 documentos | Ver quais | Minha mensalidade | Em atraso · 1 mês | Próxima: R$ [redacted Tier 0] · vence em 10/12/2026 | Pagar ou ver a 2ª via | Próxima assembleia | Assembleia ordinária | 09/12/2026 às 09:00 · Salão da Igreja Matriz, Criciúma | 1. Prestação de contas | 2. Eleição da diretoria | Vou participar | Meus profissionais | convidar e escolher o que cada um vê › | Minha carteirinha | Etapa 3 de 6 | Em andamento | Pedido aberto | 02/11/2026 | Documentos conferidos | 10/11/2026 | 3 | Avaliação da equipe | agora | A equipe preenche o laudo biopsicossocial. | 4 | Laudo assinado | Cada profissional assina a sua parte. | 5 | Envio à FCEE | A associação manda o pedido da CIPF. | 6 | Carteirinha pronta | Você recebe a carteirinha. | Recado da associação: Traga o laudo do reumatologista na próxima reunião. | Laudo da equipe | Em preenchimento pela equipe | Fisioterapia | Parte assinada | Psicologia | Em andamento | Serviço social | Em andamento | O conteúdo do laudo fica com a equipe. Para receber uma cópia, peça à sua associação. | Meus direitos | Carteira de identificação (CIPF) | BPC/LOAS | Estadual · Lei 18.479/2022 — Fibromialgia como deficiência em SC | Federal · Lei 14.705/2023 — Diretrizes de atendimento à fibromialgia no SUS | Conteúdo informativo. Não substitui orientação de advogado ou da Defensoria Pública. | "
+      },
+      "assoc-08-tudo-vazio": {
+        "vw": "390x844",
+        "alturaPagina": 3117,
+        "telas": 3.69,
+        "alvosTotal": 10,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 3,
+        "alvosColados": [
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Meu laudo\"",
+          "vão 0px \"Meus direitos\"",
+          "vão 0px \"Documentos\"",
+          "vão 0px \"Carteirinha\""
+        ],
+        "fonteMin": 16,
+        "pctTextoAbaixo16": 0,
+        "pctTextoAbaixo14": 0,
+        "textosPequenos": [],
+        "titulos": [
+          "H1: Olá, Maria",
+          "H2: Minha mensalidade",
+          "H2: Próxima assembleia",
+          "H2: Meu laudo",
+          "H2: Meus direitos",
+          "H2: Meus documentos",
+          "H2: Carteirinha digital",
+          "H2: Meus dados",
+          "H2: Minhas autorizações"
+        ],
+        "legibilidade": {
+          "palavras": 240,
+          "frases": 34,
+          "palavrasPorFrase": 7.1,
+          "silabasPorPalavra": 2.09,
+          "flesch": 64.7,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": [
+            "A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os se"
+          ]
+        },
+        "jargao": [
+          "CID",
+          "CIPF",
+          "FCEE",
+          "QR",
+          "assembleia",
+          "pauta",
+          "Situação"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".size-11 — Text inside the element is not included in the accessible name"
+            ]
+          },
+          {
+            "id": "landmark-unique",
+            "impacto": "moderate",
+            "nos": 2,
+            "exemplo": [
+              "#secao-laudo — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable",
+              "#secao-direitos — The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "AGFESC — Associação Girassóis | MA | Olá, Maria | Tudo em dia por aqui. Quando a associação precisar de algo, aparece neste lugar. | Minha mensalidade | A associação ainda não lançou a sua mensalidade. Quando lançar, o valor e o vencimento aparecem aqui. | Próxima assembleia | Nenhuma assembleia convocada agora. Quando a diretoria convocar, data, local e pauta aparecem aqui, com o botão Vou participar. | Meus profissionais | convidar e escolher o que cada um vê › | Meu laudo | Seu pedido ainda não começou. Quando a associação abrir o pedido do laudo e da carteirinha, cada etapa aparece aqui. | Meus direitos | O guia de direitos da sua cidade ainda não foi publicado. Enquanto isso, pergunte à sua associação. | Meus documentos | Nenhum documento pedido ainda. Quando a associação pedir um laudo ou exame, ele aparece aqui. | Carteirinha digital | Nome | Maria Aparecida da Silva | Associação | AGFESC | Número | 000123 | Desde | 10/03/2025 | Situação | Ativa | AGF-7Q2K-91XZ | Mostre este QR quando pedirem. Quem ler vê se a carteirinha confere; o seu nome completo só aparece para a sua associação. Esta carteirinha não substitui a CIPF emitida pela FCEE. | Meus dados | Nome | Maria Aparecida da Silva | Associação | AGFESC — Associação Girassóis | Situação | Ativa | Associada desde | 10/03/2025 | Algum dado errado? Fale com a sua associação. | Minhas autorizações | Fazer parte da associação | Autorizado em 10/03/2025 | É o que mantém você como associada. Para sair, fale com a sua asso"
+      },
+      "fisio-01-hoje": {
+        "vw": "390x844",
+        "alturaPagina": 990,
+        "telas": 1.17,
+        "alvosTotal": 16,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 10,
+        "alvosColados": [
+          "vão 0px \"Como foi hoje?\"",
+          "vão 4px \"Hoje estou em crise\"",
+          "vão 0px \"Hoje\"",
+          "vão 0px \"Progresso\"",
+          "vão 0px \"Jornada\"",
+          "vão 0px \"Consultas\""
+        ],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 53.8,
+        "pctTextoAbaixo14": 33.4,
+        "textosPequenos": [
+          "14px · Clínica Viva Bem",
+          "12px · Sexta-feira, 4 de dezembro",
+          "12px · faltam 80 XP",
+          "13px · 30",
+          "12px · Próximo ·",
+          "12px · de",
+          "14px · Como fazer",
+          "14px · Hoje ·",
+          "14px · de",
+          "14px · feitos",
+          "13px · 1×5 · segurar 15s",
+          "14px · Hoje estou em crise",
+          "12px · Hoje",
+          "12px · Progresso",
+          "12px · Jornada",
+          "12px · Consultas"
+        ],
+        "titulos": [
+          "H1: Hoje"
+        ],
+        "legibilidade": {
+          "palavras": 33,
+          "frases": 12,
+          "palavrasPorFrase": 2.8,
+          "silabasPorPalavra": 2.12,
+          "flesch": 66.6,
+          "faixa": "fácil (6º–9º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "XP"
+        ],
+        "axe": [
+          {
+            "id": "label-content-name-mismatch",
+            "impacto": "serious",
+            "nos": 1,
+            "exemplo": [
+              ".py-1\\.5 — Text inside the element is not included in the accessible name"
+            ]
+          }
+        ],
+        "errosJs": [],
+        "textoVisivel": "Clínica Viva Bem | SEXTA-FEIRA, 4 DE DEZEMBRO | Hoje | 2 | 3 | faltam 80 XP | 30 | S | cumprido | 1 | T | cumprido | 2 | Q | hoje | 3 | Q | a vir | 4 | S | a vir | 5 | S | a vir | 6 | D | a vir | PRÓXIMO · 1 DE 3 | Alongamento de pescoço | 1×5 · segurar 15s | Como fazer | Marcar como feito | Hoje · 0 de 3 feitos | Alongamento de pescoço | 1×5 · segurar 15s | Respiração diafragmática | 0/2 | Caminhada leve | Como foi hoje? | Hoje estou em crise | Hoje | Progresso | Jornada | Consultas"
+      },
+      "fisio-02-checkin": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 18,
+        "alvosAbaixo44": [
+          "280x20 button \"Esforço e recado para a fisio (opcional)\""
+        ],
+        "alvosAbaixo48": 2,
+        "alvosColados": [
+          "vão 6px \"0\"",
+          "vão 5px \"1\"",
+          "vão 5px \"2\"",
+          "vão 6px \"3\"",
+          "vão 5px \"4\"",
+          "vão 5px \"5\"",
+          "vão 6px \"6\"",
+          "vão 5px \"7\"",
+          "vão 5px \"8\"",
+          "vão 6px \"9\"",
+          "vão 6px \"10\""
+        ],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 40.5,
+        "pctTextoAbaixo14": 15.4,
+        "textosPequenos": [
+          "14px · ← Voltar para hoje",
+          "13px · de",
+          "13px · exercícios feitos",
+          "14px · Hoje não consegui",
+          "12px · 0 sem dor",
+          "12px · 10 a pior possível",
+          "14px · Esforço e recado para a fisio (opcional)"
+        ],
+        "titulos": [
+          "H1: Como foi hoje?"
+        ],
+        "legibilidade": {
+          "palavras": 44,
+          "frases": 11,
+          "palavrasPorFrase": 4,
+          "silabasPorPalavra": 1.93,
+          "flesch": 81.3,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "opcional"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "← Voltar para hoje | 0 de 3 | exercícios feitos | Como foi hoje? | Leva poucos segundos e ajuda sua fisio a acompanhar você. | Exercícios | Fiz tudo | Fiz parte | Hoje não consegui | Dor agora | — | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 0 sem dor | 10 a pior possível | Notou algo diferente hoje? | Não, tudo igual | Sim | Esforço e recado para a fisio (opcional) | Enviar para a minha fisio"
+      },
+      "fisio-03-checkin-enviado": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 1,
+        "alvosAbaixo44": [],
+        "alvosAbaixo48": 0,
+        "alvosColados": [],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 16.7,
+        "pctTextoAbaixo14": 6,
+        "textosPequenos": [
+          "12px · Seu nível",
+          "14px · Voltar ao início"
+        ],
+        "titulos": [
+          "H1: 4 dias seguidos"
+        ],
+        "legibilidade": {
+          "palavras": 26,
+          "frases": 5,
+          "palavrasPorFrase": 5.2,
+          "silabasPorPalavra": 1.88,
+          "flesch": 84.1,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "XP",
+          "Nível"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "4 dias seguidos | +10 XP por registrar o dia. Sua fisio recebeu o registro e acompanha a sua evolução. | SEU NÍVEL | Nível 2 · faltam 70 XP para o próximo | Voltar ao início"
+      },
+      "fisio-04-checkin-erro": {
+        "vw": "390x844",
+        "alturaPagina": 844,
+        "telas": 1,
+        "alvosTotal": 19,
+        "alvosAbaixo44": [
+          "280x20 button \"Esforço e recado para a fisio (opcional)\""
+        ],
+        "alvosAbaixo48": 2,
+        "alvosColados": [
+          "vão 6px \"0\"",
+          "vão 5px \"1\"",
+          "vão 5px \"2\"",
+          "vão 6px \"3\"",
+          "vão 5px \"4\"",
+          "vão 5px \"5\"",
+          "vão 6px \"6\"",
+          "vão 5px \"7\"",
+          "vão 5px \"8\"",
+          "vão 6px \"9\"",
+          "vão 6px \"10\""
+        ],
+        "fonteMin": 12,
+        "pctTextoAbaixo16": 55.1,
+        "pctTextoAbaixo14": 11.6,
+        "textosPequenos": [
+          "14px · ← Voltar para hoje",
+          "13px · de",
+          "13px · exercícios feitos",
+          "14px · Hoje não consegui",
+          "12px · 0 sem dor",
+          "12px · 10 a pior possível",
+          "14px · Esforço e recado para a fisio (opcional)",
+          "14px · Não deu para enviar. Confira a internet e tente de novo — na"
+        ],
+        "titulos": [
+          "H1: Como foi hoje?"
+        ],
+        "legibilidade": {
+          "palavras": 62,
+          "frases": 13,
+          "palavrasPorFrase": 4.8,
+          "silabasPorPalavra": 1.89,
+          "flesch": 84.3,
+          "faixa": "muito fácil (≈ até 5º ano)",
+          "frasesLongas": []
+        },
+        "jargao": [
+          "opcional"
+        ],
+        "axe": [],
+        "errosJs": [],
+        "textoVisivel": "← Voltar para hoje | 3 de 3 | exercícios feitos | Como foi hoje? | Leva poucos segundos e ajuda sua fisio a acompanhar você. | Exercícios | Fiz tudo | Fiz parte | Hoje não consegui | Dor agora | — | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 0 sem dor | 10 a pior possível | Notou algo diferente hoje? | Não, tudo igual | Sim | Esforço e recado para a fisio (opcional) | Não deu para enviar. Confira a internet e tente de novo — nada se perde, você pode reenviar hoje. | Enviar para a minha fisio"
+      }
+    }
+  },
+  "tarefas": {
+    "360x740": {
+      "np · entrar com PIN (1ª vez)": {
+        "toques": 6,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "tecla 2",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "103x56"
+          },
+          {
+            "toque": 2,
+            "rotulo": "tecla 5",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "103x56"
+          },
+          {
+            "toque": 3,
+            "rotulo": "tecla 8",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "103x56"
+          },
+          {
+            "toque": 4,
+            "rotulo": "tecla 0",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "103x56"
+          },
+          {
+            "toque": 5,
+            "rotulo": "Entrar",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "328x56"
+          },
+          {
+            "toque": 6,
+            "rotulo": "Concordo e começar",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "328x56"
+          }
+        ],
+        "chegou": "início"
+      },
+      "assoc · entrar com PIN": {
+        "toques": 5,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "tecla 2",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "103x64"
+          },
+          {
+            "toque": 2,
+            "rotulo": "tecla 5",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "103x64"
+          },
+          {
+            "toque": 3,
+            "rotulo": "tecla 8",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "103x64"
+          },
+          {
+            "toque": 4,
+            "rotulo": "tecla 0",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "103x64"
+          },
+          {
+            "toque": 5,
+            "rotulo": "Entrar",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "328x48"
+          }
+        ],
+        "chegou": "Hoje"
+      },
+      "np→fisio · registrar check-in do dia (mínimo)": {
+        "toques": 5,
+        "toquesSoNaTelaDoCheckin": 3,
+        "rolagens": 1,
+        "palavrasLidasNoCaminho": 238,
+        "estimativaSegundosKLM": 151,
+        "enviarDesabilitadoAteResponder": true,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "cartão Fisioterapia",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "328x100"
+          },
+          {
+            "toque": 2,
+            "rotulo": "Como foi hoje?",
+            "precisouRolar": true,
+            "rolagemPx": 250,
+            "alvo": "328x56"
+          },
+          {
+            "toque": 3,
+            "rotulo": "Fiz tudo",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "104x48"
+          },
+          {
+            "toque": 4,
+            "rotulo": "Não, tudo igual",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "160x48"
+          },
+          {
+            "toque": 5,
+            "rotulo": "Enviar para a minha fisio",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "328x56"
+          }
+        ],
+        "ms_robo": 2031
+      },
+      "fisio · check-in com dor e \"fiz parte\"": {
+        "toques": 6,
+        "rolagens": 2,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "Como foi hoje?",
+            "precisouRolar": true,
+            "rolagemPx": 250,
+            "alvo": "328x56"
+          },
+          {
+            "toque": 2,
+            "rotulo": "Fiz parte",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "104x48"
+          },
+          {
+            "toque": 3,
+            "rotulo": "marca exercício 1",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "274x19"
+          },
+          {
+            "toque": 4,
+            "rotulo": "dor 6",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "50x48"
+          },
+          {
+            "toque": 5,
+            "rotulo": "Não, tudo igual",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "160x48"
+          },
+          {
+            "toque": 6,
+            "rotulo": "Enviar",
+            "precisouRolar": true,
+            "rolagemPx": 134,
+            "alvo": "328x56"
+          }
+        ],
+        "botaoEnviar": {
+          "x": 16,
+          "y": 802.25,
+          "width": 328,
+          "height": 56
+        }
+      },
+      "np · ver agenda (Minhas consultas)": {
+        "toques": 0,
+        "topoDaSecaoPx": 406,
+        "visivelSemRolar": true,
+        "rolagemNecessariaPx": 0
+      },
+      "assoc · ver agenda (próxima assembleia — única \"agenda\" da tela)": {
+        "toques": 0,
+        "topoDaSecaoPx": 728,
+        "visivelSemRolar": false,
+        "rolagemNecessariaPx": 108
+      },
+      "assoc · abrir documento": {
+        "toques": 1,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "barra › Documentos",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "72x70"
+          }
+        ],
+        "linksParaAbrirDocumento": 0,
+        "conclusao": "lista só mostra o status (Entregue / Falta entregar) — não há documento para abrir nem para enviar"
+      },
+      "assoc · revogar consentimento": {
+        "toques": 2,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "avatar (Minha conta)",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "44x44"
+          },
+          {
+            "toque": 2,
+            "rotulo": "Retirar autorização (WhatsApp)",
+            "precisouRolar": true,
+            "rolagemPx": 511,
+            "alvo": "179x44"
+          }
+        ],
+        "mensagem": "Autorização retirada.",
+        "pedeConfirmacao": false,
+        "desfazerNaMesmaTela": true
+      },
+      "np · revogar consentimento": {
+        "toques": 1,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "switch Lembretes no WhatsApp",
+            "precisouRolar": true,
+            "rolagemPx": 429,
+            "alvo": "32x18"
+          }
+        ],
+        "pedeConfirmacao": false,
+        "avisoDeSucesso": "nenhum (a página recarrega em silêncio)"
+      },
+      "np · desligar \"Meu tratamento\" (fecha o app)": {
+        "toques": 1,
+        "pedeConfirmacao": false,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "switch Meu tratamento (obrigatório)",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "32x18"
+          }
+        ]
+      }
+    },
+    "390x844": {
+      "np · entrar com PIN (1ª vez)": {
+        "toques": 6,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "tecla 2",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "113x56"
+          },
+          {
+            "toque": 2,
+            "rotulo": "tecla 5",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "113x56"
+          },
+          {
+            "toque": 3,
+            "rotulo": "tecla 8",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "113x56"
+          },
+          {
+            "toque": 4,
+            "rotulo": "tecla 0",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "113x56"
+          },
+          {
+            "toque": 5,
+            "rotulo": "Entrar",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "358x56"
+          },
+          {
+            "toque": 6,
+            "rotulo": "Concordo e começar",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "358x56"
+          }
+        ],
+        "chegou": "início"
+      },
+      "assoc · entrar com PIN": {
+        "toques": 5,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "tecla 2",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "113x64"
+          },
+          {
+            "toque": 2,
+            "rotulo": "tecla 5",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "113x64"
+          },
+          {
+            "toque": 3,
+            "rotulo": "tecla 8",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "113x64"
+          },
+          {
+            "toque": 4,
+            "rotulo": "tecla 0",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "113x64"
+          },
+          {
+            "toque": 5,
+            "rotulo": "Entrar",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "358x48"
+          }
+        ],
+        "chegou": "Hoje"
+      },
+      "np→fisio · registrar check-in do dia (mínimo)": {
+        "toques": 5,
+        "toquesSoNaTelaDoCheckin": 3,
+        "rolagens": 0,
+        "palavrasLidasNoCaminho": 238,
+        "estimativaSegundosKLM": 150,
+        "enviarDesabilitadoAteResponder": true,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "cartão Fisioterapia",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "358x100"
+          },
+          {
+            "toque": 2,
+            "rotulo": "Como foi hoje?",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "358x56"
+          },
+          {
+            "toque": 3,
+            "rotulo": "Fiz tudo",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "114x48"
+          },
+          {
+            "toque": 4,
+            "rotulo": "Não, tudo igual",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "175x48"
+          },
+          {
+            "toque": 5,
+            "rotulo": "Enviar para a minha fisio",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "358x56"
+          }
+        ],
+        "ms_robo": 2112
+      },
+      "fisio · check-in com dor e \"fiz parte\"": {
+        "toques": 6,
+        "rolagens": 1,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "Como foi hoje?",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "358x56"
+          },
+          {
+            "toque": 2,
+            "rotulo": "Fiz parte",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "114x48"
+          },
+          {
+            "toque": 3,
+            "rotulo": "marca exercício 1",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "304x19"
+          },
+          {
+            "toque": 4,
+            "rotulo": "dor 6",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "55x48"
+          },
+          {
+            "toque": 5,
+            "rotulo": "Não, tudo igual",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "175x48"
+          },
+          {
+            "toque": 6,
+            "rotulo": "Enviar",
+            "precisouRolar": true,
+            "rolagemPx": 14,
+            "alvo": "358x56"
+          }
+        ],
+        "botaoEnviar": {
+          "x": 16,
+          "y": 802.25,
+          "width": 358,
+          "height": 56
+        }
+      },
+      "np · ver agenda (Minhas consultas)": {
+        "toques": 0,
+        "topoDaSecaoPx": 386,
+        "visivelSemRolar": true,
+        "rolagemNecessariaPx": 0
+      },
+      "assoc · ver agenda (próxima assembleia — única \"agenda\" da tela)": {
+        "toques": 0,
+        "topoDaSecaoPx": 680,
+        "visivelSemRolar": true,
+        "rolagemNecessariaPx": 0
+      },
+      "assoc · abrir documento": {
+        "toques": 1,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "barra › Documentos",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "78x70"
+          }
+        ],
+        "linksParaAbrirDocumento": 0,
+        "conclusao": "lista só mostra o status (Entregue / Falta entregar) — não há documento para abrir nem para enviar"
+      },
+      "assoc · revogar consentimento": {
+        "toques": 2,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "avatar (Minha conta)",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "44x44"
+          },
+          {
+            "toque": 2,
+            "rotulo": "Retirar autorização (WhatsApp)",
+            "precisouRolar": false,
+            "rolagemPx": 63,
+            "alvo": "179x44"
+          }
+        ],
+        "mensagem": "Autorização retirada.",
+        "pedeConfirmacao": false,
+        "desfazerNaMesmaTela": true
+      },
+      "np · revogar consentimento": {
+        "toques": 1,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "switch Lembretes no WhatsApp",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "32x18"
+          }
+        ],
+        "pedeConfirmacao": false,
+        "avisoDeSucesso": "nenhum (a página recarrega em silêncio)"
+      },
+      "np · desligar \"Meu tratamento\" (fecha o app)": {
+        "toques": 1,
+        "pedeConfirmacao": false,
+        "passos": [
+          {
+            "toque": 1,
+            "rotulo": "switch Meu tratamento (obrigatório)",
+            "precisouRolar": false,
+            "rolagemPx": 0,
+            "alvo": "32x18"
+          }
+        ]
+      }
+    }
+  }
+}
