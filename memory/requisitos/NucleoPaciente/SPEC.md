@@ -1,8 +1,8 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.13.0"
-last_updated: "2026-12-03"
+version: "0.14.0"
+last_updated: "2026-12-04"
 owners: [W]
 status: rascunho
 status_nota: "US-NP-001 a 005 e 007 a 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference, caixa de entrada com np_recursos_fhir e Provenance, quem recebeu + revogar no portal); 006 a fazer"
@@ -28,6 +28,7 @@ us_list:
   - US-NP-014
   - US-NP-015
   - US-NP-016
+  - US-NP-017
 related_adrs:
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
   - 0474-clinica-do-profissional-indicada-pelo-paciente
@@ -324,6 +325,22 @@ related_adrs:
 - Portões iguais para quem tem ficha (UC-TOD-01..05 seguem verdes).
 - Fora: área da associada como cartão do app — ela tem link e PIN próprios (`/associacoes/m/{token}`), e juntar exige decidir qual link a associada recebe.
 
+### US-NP-017 · Lista "Pacientes" da SAÚDE: o cadastro único, de todas as profissões, com o alcance do Dossiê (ADR 0466 item 5) — **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story · ADR 0466 item 5 · ADR 0485 D1 · depende da US-NP-013
+
+**Implementado em:** `Modules/NucleoPaciente/Http/Controllers/PacientesController.php` · `Modules/NucleoPaciente/Contracts/AlcanceDosPacientes.php` · `Modules/LinhaCuidado/Services/AlcanceDaLinha.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Pacientes/Index.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/ListaDePacientesContratoTest.php` (UC-NPL-00..04)
+
+**Objetivo:** o item "Pacientes" da SAÚDE abria a lista do Fisio, que só mostra quem tem ficha de fisioterapia. Passa a abrir `/pacientes`, a lista do cadastro único (`np_pacientes`), em que cada linha abre o Dossiê.
+
+**DoD:**
+- Quem vê quem é a regra do Dossiê, entregue pelo contrato `AlcanceDosPacientes` (o LinhaCuidado implementa): com `linhacuidado.carteira` todos da empresa; sem ela, só os pacientes dos planos em que a pessoa está na equipe. Sem o contrato ou fora do alcance, 404.
+- Filtro por situação (ativos, bloqueados, todos) e busca pelo nome; lista deferida, 25 por página.
+- Sem a Linha de cuidado ligada, o menu segue abrindo a lista do Fisio.
+- Fora: cadastrar paciente (fica na lista de cada profissão) e busca por CPF ou celular.
+
 ## 2. Fora desta especificação
 
 RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo, casamento automático de pacientes entre empresas e qualquer interpretação de dado (ADR 0459 "Fora desta decisão").
@@ -344,3 +361,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-12-04 · v0.11.0 — US-NP-014 (ADR 0485 D4, etapa 1): link + PIN, aparelhos, sessão e cartões do app do paciente passam ao núcleo; o Fisio vira cliente.
 - 2026-12-04 · v0.12.0 — US-NP-015 (ADR 0485 D4, etapa 2): `/paciente/{token}` no núcleo, consentimentos e agenda pelo contrato; Fisioterapia vira cartão.
 - 2026-12-04 · v0.13.0 — US-NP-016 (ADR 0485 D4, etapa 3): tela da TO pelos portões do núcleo.
+- 2026-12-04 · v0.14.0 — US-NP-017 (ADR 0466 item 5): lista `/pacientes` do cadastro único, com o alcance do Dossiê pelo contrato `AlcanceDosPacientes`.

@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1323,
-    "edges": 1798,
+    "nodes": 1327,
+    "edges": 1802,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 811,
-      "api": 124
+      "component": 814,
+      "api": 125
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 128,
+      "providesApi": 129,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 813,
+      "hasComponent": 816,
       "dependsOn": 228,
       "delegatesTo": 182,
       "migratesTo": 1,
@@ -1955,6 +1955,14 @@
       "id": "api:/paciente/{token}",
       "type": "api",
       "prefix": "/paciente/{token}",
+      "providers": [
+        "NucleoPaciente"
+      ]
+    },
+    {
+      "id": "api:/pacientes",
+      "type": "api",
+      "prefix": "/pacientes",
       "providers": [
         "NucleoPaciente"
       ]
@@ -5573,6 +5581,13 @@
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
     },
     {
+      "id": "component:LinhaCuidado/AlcanceDaLinha",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "AlcanceDaLinha",
+      "desc": "implementa o contrato AlcanceDosPacientes do NucleoPaciente com a regra do Dossiê (carteira ou equipe) para a lista /pacientes (US-NP-017)"
+    },
+    {
       "id": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
       "type": "component",
       "module": "LinhaCuidado",
@@ -6252,6 +6267,13 @@
       "desc": "único ponto em que a clínica lê dado da empresa do paciente, na hora, em FHIR, só a seção liberada — US-NP-011 · ADR 0474 D4"
     },
     {
+      "id": "component:NucleoPaciente/Lista Pacientes da SAÚDE",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Lista Pacientes da SAÚDE",
+      "desc": "PacientesController (/pacientes) + contrato AlcanceDosPacientes (quem vê quem; o LinhaCuidado implementa) — US-NP-017 · ADR 0466 item 5"
+    },
+    {
       "id": "component:NucleoPaciente/MontadorBundle",
       "type": "component",
       "module": "NucleoPaciente",
@@ -6264,6 +6286,13 @@
       "module": "NucleoPaciente",
       "name": "Paciente",
       "desc": "o paciente comum da empresa, um por contato; a ficha de cada profissão fica no módulo dela com o mesmo id (US-NP-013 · ADR 0466 lote N2)"
+    },
+    {
+      "id": "component:NucleoPaciente/PacientesController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "PacientesController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/ProntuarioPortatil",
@@ -17448,6 +17477,12 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/AlcanceDaLinha",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
       "type": "hasComponent",
       "source": "contains"
@@ -18719,6 +18754,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Lista Pacientes da SAÚDE",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
       "type": "hasComponent",
       "source": "contains"
@@ -18726,6 +18767,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/PacientesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18762,6 +18809,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "api:/paciente/{token}",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "api:/pacientes",
       "type": "providesApi",
       "source": "url_prefixes"
     },
