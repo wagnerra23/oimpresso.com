@@ -7,7 +7,7 @@
 ## Resumo
 - **488** arquivos · **473** números únicos · máx **0485**
 - **ADRs ATIVOS (lifecycle ativo): 440** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 408 · proposto 38 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 409 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 440 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -526,4 +526,4 @@ _(nenhuma)_
 | 0480 | aceito | ativo | decision | Revoga a trava de >10 arquivos em memory/requisitos (ledger GT-G5): refutar lote |
 | 0481 | proposto | ativo | decision | /check-mobile fora dos espaços, só número completo e nomes só para quem vê conta |
 | 0482 | proposto | ativo | decision | Regras contábeis dos relatórios: cada valor lançado cai num lugar definido, e má |
-| 0485 | proposto | ativo | decision | Mapa dos módulos da plataforma de fibromialgia e dor crônica, um dono por concei |
+| 0485 | aceito | ativo | decision | Mapa dos módulos da plataforma de fibromialgia e dor crônica, um dono por concei |
