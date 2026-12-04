@@ -275,7 +275,7 @@ related_adrs:
 
 ### US-NP-014 · App do paciente, etapa 1: link + PIN, aparelhos, sessão e cartões no núcleo (ADR 0485 D4) — **P0**
 
-> owner: wagner · priority: p0 · status: in-progress · type: story · ADR 0485 D4 · depende da US-NP-013
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0485 D4 · depende da US-NP-013
 
 **Implementado em:** `Modules/NucleoPaciente/Services/Portal/AcessoDoPortal.php` · `Modules/NucleoPaciente/Services/Portal/AparelhosDoPortal.php` · `Modules/NucleoPaciente/Services/Portal/SessaoDoPortal.php` · `Modules/NucleoPaciente/Services/Portal/ExtensoesDoPortal.php` · `Modules/NucleoPaciente/Contracts/CartaoDoPortal.php` · `Modules/NucleoPaciente/Entities/PortalToken.php`
 
@@ -283,11 +283,11 @@ related_adrs:
 
 **Objetivo:** o motor do app do paciente passa a ser do núcleo: o link com PIN e trava, o "lembrar este aparelho", a sessão e o contrato dos cartões de outros módulos. O paciente do núcleo recebe link mesmo sem ficha do Fisio. O Fisio vira cliente desse motor, sem mudar o que o paciente vê: mesmos links, mesmas tabelas, mesma URL e o mesmo pacote liberando o app (`nucleopaciente.portal.pacotes`).
 
-**DoD (etapa 1):**
+**DoD:**
 - Link emitido pelo núcleo ou pelo Fisio é o mesmo link (um vivo por paciente); os links já enviados seguem valendo.
 - O cartão da terapia ocupacional entra pelo contrato do núcleo.
 - Tier 0: token de uma empresa não resolve paciente de outra.
-- **Etapa 2 (próximo PR):** rotas e telas do app no núcleo com endereço próprio e redirecionamento do `/fisio/p/{token}`, consentimentos e agenda. Por isso a US segue em andamento.
+- Fora (etapa 2, US própria no próximo PR): rotas e telas do app no núcleo com endereço próprio e redirecionamento do `/fisio/p/{token}`, consentimentos e agenda.
 
 ## 2. Fora desta especificação
 
