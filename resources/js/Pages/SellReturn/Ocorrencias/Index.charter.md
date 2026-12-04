@@ -39,14 +39,14 @@ Ver as devoluções de venda por estado e agir em cada uma sem sair da lista.
 - G6 "Motivo → depósito" (com business_settings.access) e "Nova devolução de venda".
 - G7 Situação do pagamento ao cliente (Pago, Parcial, A pagar) na linha e, na gaveta, a devolução da venda: total, já pago e a pagar (passo 4; vinha da lista antiga `/sell-return`).
 - G8 Vale-troca pela gaveta (US-VEST-021): o que falta pagar vira saldo do cliente; não para o Cliente padrão (passo 4).
-- G9 Imprimir a devolução da venda (`/sell-return/print/{id}`) e emitir a NF-e de devolução da venda quando a empresa tem `NFEBRASIL_DEVOLUCAO_PELA_VENDA` e o usuário `fiscal.nfe.acoes` (passo 4; vinham das telas antigas).
+- G9 Imprimir a devolução da venda (`/sell-return/print/{id}`) e, quando a empresa tem `NFEBRASIL_DEVOLUCAO_PELA_VENDA` e o usuário `fiscal.nfe.acoes`, a NF-e de devolução DA OCORRÊNCIA: prévia (itens, totais, texto complementar, XML), emitir (`POST /vendas/devolucoes/{id}/nfe`), avisos (menos de 24 h: cancele; mais de 30 dias) e a nota emitida ou a última recusa (onda 2).
 - G10 Aba "Anteriores": as devoluções gravadas antes das ocorrências (o `sell_return` sem ocorrência), lidas como estão no banco, sem recalcular, só para consulta e impressão. Não grava nada (decisão do [F], 2026-12-04).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não calcula valor nem mexe em estoque: o servidor faz tudo.
-- ❌ Não emite NF-e de devolução por ocorrência (onda 2): a NF-e da gaveta é a da devolução da venda inteira, como era na tela antiga.
+- ❌ Não emite NF-e para ocorrência sem recebimento, nem uma segunda nota para a mesma ocorrência; não decide imposto: a nota é montada no servidor a partir do XML da origem.
 - ❌ Não lança pagamento em dinheiro ao cliente: só mostra a situação e dá o vale-troca.
 
 ## UX Targets

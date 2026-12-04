@@ -45,7 +45,7 @@ Registrar o que volta de uma venda sem passar do saldo de cada item, com motivo 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não decide valor: a conta e a conferência do saldo são do servidor, com as linhas da venda travadas.
-- ❌ Resoluções refazer/abater/não entra (onda 4) ficam fora; a NF-e de devolução sai pela gaveta da lista.
+- ❌ Resoluções refazer/abater/não entra (onda 4) ficam fora; a NF-e de devolução sai ao concluir com a mercadoria (opção "Emitir a NF-e de devolução ao concluir") ou depois, pela gaveta; falha da nota não desfaz a devolução.
 
 ## UX Targets
 
