@@ -37,17 +37,19 @@ beforeEach(function () {
         ->andReturnUsing(fn ($biz, $perm) => $perm === AssociacoesAcesso::PACOTE && in_array((int) $biz, [$this->b98, $this->b99], true));
     app()->instance(ModuleUtil::class, $fake);
 
-    $this->a98 = aposAssociada($this->b98);
+    $this->u98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededTenant());
+    $this->u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededSupportClientTenant());
+    $this->a98 = aposAssociada($this->b98, (int) $this->u98->id);
     $this->servico = app(PortalAssociadaService::class);
 });
 
-function aposAssociada(int $biz): Associada
+function aposAssociada(int $biz, int $userId): Associada
 {
     // SUPERADMIN: fixture grava na empresa do teste; o isolamento é provado nos asserts.
     $assoc = (int) Associacao::withoutGlobalScopes()->create(['business_id' => $biz, 'nome' => 'Associação Apos '.uniqid(), 'cidade' => 'Cidade Fixture'])->id;
     $contato = (int) DB::table('contacts')->insertGetId([
         'business_id' => $biz, 'type' => 'customer', 'name' => 'Associada Ficticia '.uniqid(),
-        'mobile' => '48999990000', 'contact_status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+        'mobile' => '48999990000', 'contact_status' => 'active', 'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
     ]);
 
     // SUPERADMIN: idem.
@@ -144,7 +146,7 @@ it('UC-AMAPOS-05 · o associado apaga tudo o que enviou', function () {
 });
 
 it('UC-AMAPOS-06 · a conta de um associado não aparece para o de outra empresa (ADR 0093)', function () {
-    $a99 = aposAssociada($this->b99);
+    $a99 = aposAssociada($this->b99, (int) $this->u99->id);
     $g98 = $this->servico->emitir($this->a98);
     aposEntrar($this, $g98);
     $this->postJson('/associacoes/m/'.$g98['token'].'/aposentadoria/dados', ['sexo' => 'F', 'nascimento' => '1976-05-10'])->assertOk();
