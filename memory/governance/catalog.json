@@ -5446,13 +5446,6 @@
       "desc": "CnisController, LeitorCnis, ExportacaoParaCalculo"
     },
     {
-      "id": "component:Juridico/Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas",
-      "type": "component",
-      "module": "Juridico",
-      "name": "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas",
-      "desc": "PortalAssociadoController, PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
-    },
-    {
       "id": "component:Juridico/Modo escritório",
       "type": "component",
       "module": "Juridico",
@@ -5465,6 +5458,13 @@
       "module": "Juridico",
       "name": "Peças pré-preenchidas com o que o advogado pode ver",
       "desc": "PecasDoCaso, ModelosJuridicos (US-JURIDICO-010)"
+    },
+    {
+      "id": "component:Juridico/PortalAssociadoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "PortalAssociadoController",
+      "desc": "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas; PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
     },
     {
       "id": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
@@ -5488,11 +5488,11 @@
       "desc": "DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
     },
     {
-      "id": "component:Juridico/Relatório para a associação, só contagens e sem identificar ninguém",
+      "id": "component:Juridico/RelatorioController",
       "type": "component",
       "module": "Juridico",
-      "name": "Relatório para a associação, só contagens e sem identificar ninguém",
-      "desc": "RelatorioController, RelatorioDaAssociacao (US-JURIDICO-008)"
+      "name": "RelatorioController",
+      "desc": "relatório para a associação, só contagens e sem identificar ninguém; RelatorioDaAssociacao (US-JURIDICO-008)"
     },
     {
       "id": "component:KB/Admin/GraphController",
@@ -17055,12 +17055,6 @@
     },
     {
       "from": "module:Juridico",
-      "to": "component:Juridico/Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Juridico",
       "to": "component:Juridico/Modo escritório",
       "type": "hasComponent",
       "source": "contains"
@@ -17068,6 +17062,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Peças pré-preenchidas com o que o advogado pode ver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/PortalAssociadoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17091,7 +17091,7 @@
     },
     {
       "from": "module:Juridico",
-      "to": "component:Juridico/Relatório para a associação, só contagens e sem identificar ninguém",
+      "to": "component:Juridico/RelatorioController",
       "type": "hasComponent",
       "source": "contains"
     },
