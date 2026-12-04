@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Services;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Modules\Associacoes\Entities\Aposentadoria;
 use Modules\Associacoes\Entities\Associada;
@@ -137,7 +138,7 @@ class MinhaAposentadoria
             if ($nasc->greaterThan($hoje) || $nasc->lessThan($hoje->subYears(120))) {
                 throw new InvalidArgumentException('Confira a data de nascimento.');
             }
-            $linha->nascimento = $nasc;
+            $linha->nascimento = Carbon::instance($nasc);
         }
         if (array_key_exists('deficiencia_desde', $dados) && $dados['deficiencia_desde'] !== null) {
             $desde = CarbonImmutable::parse((string) $dados['deficiencia_desde'])->startOfMonth();
@@ -147,7 +148,7 @@ class MinhaAposentadoria
             if ($linha->nascimento !== null && $desde->lessThan(CarbonImmutable::parse($linha->nascimento)->startOfMonth())) {
                 throw new InvalidArgumentException('A data da deficiência não pode ser antes do nascimento.');
             }
-            $linha->deficiencia_desde = $desde;
+            $linha->deficiencia_desde = Carbon::instance($desde);
         }
         $linha->save();
 
