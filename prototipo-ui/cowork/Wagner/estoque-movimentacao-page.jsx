@@ -213,15 +213,15 @@ const Tipo = ({ t }) => { const { StatusBadge } = DS(); const x = TIPOS[t] || [t
 const Sit = ({ s }) => { const { StatusBadge } = DS(); const x = SIT[s] || [s, "neutral"]; return StatusBadge ? <StatusBadge kind="documento" value={s} label={x[0]} tone={x[1]} /> : <span>{x[0]}</span>; };
 
 function FaixaProduto({ st, sku, limpar }) {
-  const { Button } = DS();
+  const { Button, KpiCard } = DS();
   const p = E().acharProd(sku);
   const n = numeros(st, sku);
   const tot = Math.max(n.saldoTot, 0.0001);
   const pc = (v) => Math.max(0, Math.min(100, (v / tot) * 100)) + "%";
   const cartoes = [
-    ["Saldo", n.saldoTot, null], ["Reservado", n.reservado, "res"], ["Empenhado", n.empenhado, "emp"],
-    n.quarentena > 0 ? ["Avariados", n.quarentena, "neg"] : null, ["Livre (pode vender)", n.livre, "pos"],
-    ["A entrar", n.aEntrar, null], n.aSair > 0 ? ["A sair", -n.aSair, null] : null, n.doCliente > 0 ? ["Do cliente", n.doCliente, null] : null,
+    ["Saldo", n.saldoTot, "default"], ["Reservado", n.reservado, "info"], ["Empenhado", n.empenhado, "info"],
+    n.quarentena > 0 ? ["Avariados", n.quarentena, "danger"] : null, ["Livre (pode vender)", n.livre, "success"],
+    ["A entrar", n.aEntrar, "default"], n.aSair > 0 ? ["A sair", -n.aSair, "warning"] : null, n.doCliente > 0 ? ["Do cliente", n.doCliente, "default"] : null,
   ].filter(Boolean);
   return (
     <div className="estm-faixa" aria-label={"Números de " + p.nome}>
@@ -229,11 +229,12 @@ function FaixaProduto({ st, sku, limpar }) {
         <div><b>{p.nome}</b><small>{p.sku} · {n.porLocal.map(([k, v]) => nomeLocal(k) + " " + qtd(v, p.un)).join(" · ") || "sem saldo em nenhum local"}</small></div>
         {Button && <Button variant="ghost" size="sm" onClick={limpar}>Limpar filtro</Button>}
       </div>
-      <div className="estm-nums">
+      {/* KpiCard do DS (leitura). A barra abaixo continua feita à mão: o DS não tem barra de várias partes. */}
+      {KpiCard && <div className="estm-nums">
         {cartoes.map((c) => (
-          <div key={c[0]} className={"estm-num " + (c[2] || "")}><span>{c[0]}</span>
-            <b className="mono">{c[0] === "A entrar" ? (c[1] ? "+" + qtd(c[1], p.un) : "—") : c[1] < 0 ? "−" + qtd(-c[1], p.un) : qtd(c[1], p.un)}</b></div>))}
-      </div>
+          <KpiCard key={c[0]} label={c[0]} tone={c[2]}
+            value={c[0] === "A entrar" ? (c[1] ? "+" + qtd(c[1], p.un) : "—") : c[1] < 0 ? "−" + qtd(-c[1], p.un) : qtd(c[1], p.un)} />))}
+      </div>}
       <div className="estm-barra" role="img" aria-label={"Livre " + qtd(n.livre, p.un) + " de " + qtd(n.saldoTot, p.un)}>
         <span className="res" style={{ width: pc(n.reservado) }} /><span className="emp" style={{ width: pc(n.empenhado) }} />
         <span className="neg" style={{ width: pc(n.quarentena) }} /><span className="pos" style={{ width: pc(n.livre) }} />

@@ -92,12 +92,9 @@
 .est-root .est-colsel-item{display:flex;align-items:center;gap:7px;padding:5px 7px;font-size:12px;color:var(--text);border-radius:5px;cursor:pointer}
 .est-root .est-colsel-item:hover{background:var(--bg-2)}
 .est-root .est-colsel-item.req{opacity:.55;cursor:default}
-.est-root .est-sel-filtro{padding:5px 8px;font-size:12px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;cursor:pointer}
 .est-root .est-filtros{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding-bottom:8px}
 .est-root .est-filtros-l{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-mute)}
 .est-root .est-chip{font-size:11px;padding:2px 8px;border:1px solid var(--border);border-radius:999px;color:var(--text-dim)}
-.est-root .est-mini{padding:4px 9px;font-size:11.5px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);cursor:pointer}
-.est-root .est-mini:hover{border-color:var(--accent);color:var(--accent)}
 .est-root .est-tb-info code{font-family:var(--mono,"IBM Plex Mono",monospace);font-size:10.5px;padding:1px 4px;background:var(--bg-2);border-radius:3px}
 
 /* ─── lote nas linhas de item ─── */
@@ -162,10 +159,6 @@
 
 /* ─── período + busca na toolbar ─── */
 .est-root .est-periodo{padding:8px 0 2px}
-.est-root .est-busca-inline{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--border);border-radius:7px;background:var(--bg)}
-.est-root .est-busca-inline span{color:var(--text-mute);font-size:12px}
-.est-root .est-busca-inline input{width:210px;border:0;background:none;color:var(--text);font-size:12.5px;outline:none}
-.est-root .est-busca-inline:focus-within{border-color:var(--accent)}
 
 /* ─── efeito no saldo (delta por linha) ─── */
 .est-root .est-delta{display:flex;align-items:baseline;gap:6px;font-size:11px;color:var(--text-dim)}
@@ -216,12 +209,7 @@
 .estm .estm-faixa-t{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
 .estm .estm-faixa-t b{display:block;font-size:14px}
 .estm .estm-faixa-t small{display:block;font-size:11.5px;color:var(--text-mute)}
-.estm .estm-nums{display:flex;flex-wrap:wrap;gap:16px}
-.estm .estm-num{display:flex;flex-direction:column;gap:2px}
-.estm .estm-num span{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-mute)}
-.estm .estm-num b{font-size:14px}
-.estm .estm-num.pos b{color:var(--color-success)}
-.estm .estm-num.neg b{color:var(--color-destructive)}
+.estm .estm-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .estm .estm-barra{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg-2)}
 .estm .estm-barra .res{background:var(--accent)}
 .estm .estm-barra .emp{background:color-mix(in oklch,var(--accent) 45%,var(--bg))}
@@ -242,3 +230,16 @@
 .estm .estm-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .estm.estm-rod{display:flex;align-items:center;gap:8px;width:100%}
 .estm .estm-aviso{flex:1;font-size:11.5px;color:var(--text-mute);text-align:right}
+
+/* controles do DS nas listas (Ajustes/Transferências/Vencimentos) — só largura e alinhamento */
+.est-root .est-busca-ds{width:260px}
+.est-root .est-sel-ds{width:180px}
+.est-root .est-acoes-linha{display:inline-flex;gap:4px}
+.est-qtd-ds{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.est-qtd-ds>:first-child{width:96px}
+.est-qtd-ds>span{font-size:12px;color:var(--text-mute)}
+.est-sub-cel{display:block;font-size:10.5px;color:var(--text-mute)}
+.est-dica-ds{margin:0 0 8px;font-size:12.5px;color:var(--text-dim)}
+.est-links-ds{display:flex;flex-direction:column;gap:8px}
+.est-links-ds>div{display:flex;align-items:center;gap:10px}
+.est-links-ds small{font-size:12px;color:var(--text-mute)}
