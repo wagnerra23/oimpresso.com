@@ -1011,8 +1011,8 @@ jobs:
             --log-junit test-results/pest-verticais-junit.xml \
             Modules/Associacoes/Tests/Feature/AgregadoDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAcessoContratoTest.php \
-            Modules/Associacoes/Tests/Feature/AssociacoesAtividadesContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesAssembleiasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociacoesAtividadesContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesDossieDaEntidadeContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesEsquemaContratoTest.php \
@@ -1241,17 +1241,17 @@ jobs:
             Modules/Fisio/Tests/Unit/Resolucao619Test.php \
             Modules/Fisio/Tests/Unit/SequenciaCalculatorTest.php \
             Modules/Fisio/Tests/Unit/XpDoDiaCalculatorTest.php \
-            Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
-            Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
-            Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
-            Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php \
-            Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/DossieContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/GestaoContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/LacunasContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/ProvasOcrContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/QuesitosContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/RecebimentoHistoricoContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
