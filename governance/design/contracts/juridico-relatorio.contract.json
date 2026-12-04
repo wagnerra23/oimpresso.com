@@ -1,0 +1,47 @@
+{
+  "_nota": "Contrato de tela GERADO por criar-tela.mjs junto com o PT-01 Lista de Juridico/Relatorio (2026-12-04). Roda em `node scripts/contrato-de-tela.mjs --contract <este-arquivo>`, no mesmo job que já varre todos os *.contract.json. As seções são as do ARQUÉTIPO e as âncoras data-contract correspondentes já nascem no .tsx — âncora e ordem são wiring do agente. A COPY não: veja _pendente_w.",
+  "tela": "Juridico/Relatorio",
+  "fonte": "prototipo-ui/cowork/Wagner/prototipos/associacoes/EmpJuridicoRelatorio.dc.html",
+  "_nota_fonte": "Protótipo da tela desenhado no canvas (associacoes/EmpJuridicoRelatorio.dc.html). Divergências declaradas no charter: sem total geral no cabeçalho e célula complementar como \"oculto\".",
+  "alvo": [
+    "resources/js/Pages/Juridico/Relatorio.tsx"
+  ],
+  "secoes": [
+    {
+      "id": "cabecalho",
+      "copy": [
+        "Relatório para a associação",
+        "Exportar CSV"
+      ]
+    },
+    {
+      "id": "filtros",
+      "copy": [
+        "Casos abertos no ano, por tipo e resultado"
+      ]
+    },
+    {
+      "id": "lista",
+      "copy": []
+    },
+    {
+      "id": "explicacao",
+      "copy": [
+        "O que nunca entra",
+        "Nem na tela, nem no CSV",
+        "o que o advogado escreve no caso"
+      ]
+    }
+  ],
+  "ordem": [
+    "cabecalho",
+    "filtros",
+    "lista",
+    "explicacao"
+  ],
+  "_pendente_w": [
+    "COPY DE CADA SEÇÃO — hoje todas as `copy` estão vazias, e o gate passa sem exigir string nenhuma. A copy literal que o design exige é decisão [W] (how-trabalhar.md §Pedido de tela: \"`## Contrato visual` (copy literal + ordem)\"). Preencha seção a seção conforme os TODO do .tsx forem virando texto real — cada string vira match exato no alvo.",
+    "ESTADOS — `estados` foi omitido de propósito (empty/loading/erro dependem do domínio, não do arquétipo). Declare quando a tela tiver os estados de verdade.",
+    "COPY — cabeçalho, filtro e explicação seguem o protótipo; a da lista vem das colunas do servidor."
+  ]
+}

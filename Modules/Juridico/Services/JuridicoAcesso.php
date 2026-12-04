@@ -35,6 +35,9 @@ class JuridicoAcesso
 
     public const PERMISSAO_AUTORIZAR = 'juridico.autorizar';
 
+    /** Relatório agregado para a associação (US-JURIDICO-008): só contagens, nenhum caso aberto. */
+    public const PERMISSAO_RELATORIO = 'juridico.relatorio';
+
     public function __construct(private readonly LinhaCuidadoAcesso $linha) {}
 
     public function liberado(?Authenticatable $user, $businessId): bool
@@ -94,6 +97,20 @@ class JuridicoAcesso
     public function podeAutorizar(Authenticatable $user): bool
     {
         return $user->can(self::PERMISSAO_AUTORIZAR) || $user->can('superadmin');
+    }
+
+    /**
+     * Vê o relatório agregado da associação (US-JURIDICO-008): pacote do Juridico e do LinhaCuidado, fora do modo
+     * escritório, com `juridico.relatorio`. Não depende de ser advogado nem da equipe que autoriza.
+     */
+    public function podeVerRelatorio(?Authenticatable $user, $businessId): bool
+    {
+        if ($user === null || empty($businessId) || $this->escritorioAtivo((int) $businessId)) {
+            return false;
+        }
+
+        return $this->pacoteAtivo((int) $businessId) && $this->linha->pacoteAtivo((int) $businessId)
+            && $user->can(self::PERMISSAO_RELATORIO);
     }
 
     /** Perfil OAB ativo do usuário na empresa da sessão, ou null. */

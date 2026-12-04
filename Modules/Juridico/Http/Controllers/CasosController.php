@@ -99,6 +99,7 @@ class CasosController extends Controller
                 'associado' => $this->pacientes->nome($caso->paciente_id) ?? 'Associado #'.$caso->paciente_id,
                 'tipo' => $caso->tipo,
                 'situacao' => $caso->situacao,
+                'resultado' => $caso->resultado,
                 'autorizado_em' => $caso->autorizacao->concedida_em->toDateString(),
                 'meio' => (string) config("juridico.meios.{$caso->autorizacao->meio}", $caso->autorizacao->meio),
                 'finalidade' => $caso->autorizacao->finalidade,
@@ -107,6 +108,7 @@ class CasosController extends Controller
             'aviso' => (string) config('juridico.aviso_oab'),
             'tipos' => $this->opcoes('juridico.tipos_caso'),
             'situacoes' => $this->opcoes('juridico.situacoes_caso'),
+            'resultados' => $this->opcoes('juridico.resultados_caso'),
             'dossie' => $this->dossie->partes($caso),
             'pode_importar_cnis' => $caso->autorizacao->libera('cnis'),
             ...$this->acoes->props($request, $caso, $caso->autorizacao->libera('cnis')),
@@ -119,7 +121,10 @@ class CasosController extends Controller
         $dados = $request->validate([
             'tipo' => ['required', Rule::in(array_keys((array) config('juridico.tipos_caso')))],
             'situacao' => ['required', Rule::in(array_keys((array) config('juridico.situacoes_caso')))],
-        ]);
+            // Encerrar exige o resultado (US-JURIDICO-008); fora do encerramento ele não é gravado.
+            'resultado' => ['nullable', 'required_if:situacao,'.Caso::SITUACAO_ENCERRADO, Rule::in(array_keys((array) config('juridico.resultados_caso')))],
+        ], ['resultado.required_if' => 'Ao encerrar, informe o resultado: deferido, negado ou sem resultado.']);
+        $dados['resultado'] = $dados['situacao'] === Caso::SITUACAO_ENCERRADO ? ($dados['resultado'] ?? null) : null;
         $caso->fill($dados);
         $mudou = array_keys($caso->getDirty());
         $caso->save();

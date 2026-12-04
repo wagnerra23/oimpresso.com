@@ -7,6 +7,7 @@ use Modules\Juridico\Http\Controllers\CnisController;
 use Modules\Juridico\Http\Controllers\DocumentosController;
 use Modules\Juridico\Http\Controllers\InstallController;
 use Modules\Juridico\Http\Controllers\PrazosController;
+use Modules\Juridico\Http\Controllers\RelatorioController;
 use Modules\Juridico\Http\Middleware\JuridicoLiberado;
 
 /*
@@ -60,4 +61,15 @@ Route::middleware([...$base, JuridicoLiberado::class.':autorizar'])
         Route::get('/', [AutorizacoesController::class, 'index'])->name('index');
         Route::post('/', [AutorizacoesController::class, 'store'])->name('store');
         Route::post('{id}/revogar', [AutorizacoesController::class, 'revogar'])->whereNumber('id')->name('revogar');
+    });
+
+/*
+ * Relatório dos casos para a associação (US-JURIDICO-008). Pacote + `juridico.relatorio`; só contagens, nunca um caso.
+ */
+Route::middleware([...$base, JuridicoLiberado::class.':relatorio'])
+    ->prefix('juridico/relatorio')
+    ->name('juridico.')
+    ->group(function () {
+        Route::get('/', [RelatorioController::class, 'index'])->name('relatorio');
+        Route::get('csv', [RelatorioController::class, 'csv'])->name('relatorio.csv');
     });

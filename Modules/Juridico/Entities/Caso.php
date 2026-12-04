@@ -23,6 +23,7 @@ use InvalidArgumentException;
  * @property string|null                     $beneficio_alvo
  * @property string                          $tipo
  * @property string                          $situacao
+ * @property string|null                     $resultado
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Autorizacao                $autorizacao
@@ -39,10 +40,12 @@ class Caso extends Model
 
     public const ORIGEM_ASSOCIACAO = 'associacao';
 
+    public const SITUACAO_ENCERRADO = 'encerrado';
+
     /** Caso aberto pelo escritório para o próprio cliente (modo AdvPerícia, US-JURIDICO-013 · ADR 0468 D1). */
     public const ORIGEM_ESCRITORIO = 'escritorio';
 
-    protected $fillable = ['business_id', 'origem', 'autorizacao_id', 'advogado_id', 'plano_id', 'paciente_id', 'contact_id', 'tipo', 'beneficio_alvo', 'situacao'];
+    protected $fillable = ['business_id', 'origem', 'autorizacao_id', 'advogado_id', 'plano_id', 'paciente_id', 'contact_id', 'tipo', 'beneficio_alvo', 'situacao', 'resultado'];
 
     protected $attributes = ['origem' => self::ORIGEM_ASSOCIACAO];
 
@@ -62,6 +65,12 @@ class Caso extends Model
             }
             if (! array_key_exists($c->situacao, (array) config('juridico.situacoes_caso'))) {
                 throw new InvalidArgumentException("Situação de caso desconhecida: {$c->situacao}.");
+            }
+            // Resultado só no caso encerrado (US-JURIDICO-008): reabrir o caso apaga o resultado.
+            if ($c->situacao !== self::SITUACAO_ENCERRADO) {
+                $c->resultado = null;
+            } elseif ($c->resultado !== null && ! array_key_exists($c->resultado, (array) config('juridico.resultados_caso'))) {
+                throw new InvalidArgumentException("Resultado de caso desconhecido: {$c->resultado}.");
             }
             if (! in_array($c->origem, [self::ORIGEM_ASSOCIACAO, self::ORIGEM_ESCRITORIO], true)) {
                 throw new InvalidArgumentException("Origem de caso desconhecida: {$c->origem}.");
