@@ -1,7 +1,7 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.11.0"
+version: "0.13.0"
 last_updated: "2026-12-03"
 owners: [W]
 status: rascunho
@@ -10,7 +10,7 @@ type: spec
 scope: transferência do histórico do paciente por consentimento, em HL7 FHIR R4
 pii: false
 anchor_format: "v1"
-us_count: 14
+us_count: 16
 us_list:
   - US-NP-001
   - US-NP-002
@@ -26,6 +26,8 @@ us_list:
   - US-NP-012
   - US-NP-013
   - US-NP-014
+  - US-NP-015
+  - US-NP-016
 related_adrs:
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
   - 0474-clinica-do-profissional-indicada-pelo-paciente
@@ -289,6 +291,39 @@ related_adrs:
 - Tier 0: token de uma empresa não resolve paciente de outra.
 - Fora (etapa 2, US própria no próximo PR): rotas e telas do app no núcleo com endereço próprio e redirecionamento do `/fisio/p/{token}`, consentimentos e agenda.
 
+### US-NP-015 · App do paciente, etapa 2: endereço próprio `/paciente/{token}`, consentimentos e agenda no núcleo (ADR 0485 D4) — **P0**
+
+> owner: wagner · priority: p0 · status: done · type: story · ADR 0485 D4 · depende da US-NP-014
+
+**Implementado em:** `Modules/NucleoPaciente/Http/Controllers/App/AppDoPacienteController.php` · `Modules/NucleoPaciente/Services/Portal/ConsentimentosDoApp.php` · `Modules/NucleoPaciente/Services/Portal/AgendaDoApp.php` · `Modules/NucleoPaciente/Contracts/FonteDeAgendaDoPortal.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/AppDoPacienteContratoTest.php` (UC-NPA-01..08)
+
+**Objetivo:** o app do paciente ganha endereço no núcleo, `/paciente/{token}`, para qualquer paciente, com ou sem ficha no Fisio. Entra com o mesmo link e PIN; o consentimento de teleatendimento é do núcleo (mesma tabela, os aceites já dados seguem valendo); o início junta os cartões de cada módulo (a Fisioterapia vira cartão), as próximas consultas de todas as agendas (Fisio e recepção da Clínica, pelo contrato `FonteDeAgendaDoPortal`) e as autorizações do paciente. `/fisio/p/{token}` de quem não tem ficha leva para o app do núcleo.
+
+**DoD:**
+- Nada do paciente antes do PIN e do consentimento de teleatendimento (decidido no servidor).
+- Consentimento dado no app vale no Fisio e vice-versa; revogar desliga nos dois.
+- Consultas só leitura; marcar e cancelar seguem na agenda do módulo dono.
+- Tier 0: token de uma empresa não abre paciente de outra; PIN de um link não destrava outro.
+- Fora (etapa 3): portal da associada e tela da TO como cartões do app; histórico (baixar/enviar) e app instalável no endereço novo; o paciente com ficha no Fisio continua entrando por `/fisio/p/{token}`.
+
+### US-NP-016 · App do paciente, etapa 3: a tela da TO pelos portões do núcleo, para quem não tem ficha no Fisio (ADR 0485 D4) — **P1**
+
+> owner: wagner · priority: p1 · status: done · type: story · ADR 0485 D4 · depende da US-NP-015
+
+**Implementado em:** `Modules/TerapiaOcupacional/Services/Portal/PortalDaTo.php` · `Modules/TerapiaOcupacional/Services/Pacing/DiarioDePacing.php` · `Modules/TerapiaOcupacional/Http/Controllers/PortalPacienteController.php`
+
+**Testado em:** `Modules/TerapiaOcupacional/Tests/Feature/TerapiaOcupacionalAppPacienteContratoTest.php` (UC-TOD-06)
+
+**Objetivo:** depois da etapa 2, o cartão do diário de pacing aparecia no app do núcleo também para paciente sem ficha no Fisio, mas a tela da TO conferia o link pelo Fisio e respondia "link inválido". A tela da TO passa a usar os portões do núcleo (link, PIN, consentimento de teleatendimento) e o "voltar" leva ao início do app.
+
+**DoD:**
+- Paciente só da TO entra pelo app do núcleo, vê o cartão e abre o diário.
+- Sem ficha no Fisio, o aviso de pico seguido de queda fica registrado como `sem_ficha` (o envio do WhatsApp é do Fisio).
+- Portões iguais para quem tem ficha (UC-TOD-01..05 seguem verdes).
+- Fora: área da associada como cartão do app — ela tem link e PIN próprios (`/associacoes/m/{token}`), e juntar exige decidir qual link a associada recebe.
+
 ## 2. Fora desta especificação
 
 RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo, casamento automático de pacientes entre empresas e qualquer interpretação de dado (ADR 0459 "Fora desta decisão").
@@ -307,3 +342,5 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-12-03 · v0.9.0 — US-NP-012 (PR E1 · ADR 0478): prontuário portátil — exportar com Provenance e assinatura, importar FHIR/PDF como chegou (`np_importacoes`).
 - 2026-12-04 · v0.10.0 — US-NP-013 (lote N2 · ADR 0466 · ADR 0485 D6): `np_pacientes`, cópia de `fisio_patients` com o mesmo id e porta única pelo Model do núcleo.
 - 2026-12-04 · v0.11.0 — US-NP-014 (ADR 0485 D4, etapa 1): link + PIN, aparelhos, sessão e cartões do app do paciente passam ao núcleo; o Fisio vira cliente.
+- 2026-12-04 · v0.12.0 — US-NP-015 (ADR 0485 D4, etapa 2): `/paciente/{token}` no núcleo, consentimentos e agenda pelo contrato; Fisioterapia vira cartão.
+- 2026-12-04 · v0.13.0 — US-NP-016 (ADR 0485 D4, etapa 3): tela da TO pelos portões do núcleo.

@@ -25,6 +25,14 @@ class ExtensoesDoPortal
             ->whereKey((int) $ficha->id)
             ->first();
 
-        return $paciente === null ? [] : $this->nucleo->cartoes($paciente, $token);
+        if ($paciente === null) {
+            return [];
+        }
+
+        // Dentro do portal do Fisio, o cartão que leva ao próprio Fisio não aparece.
+        return array_values(array_filter(
+            $this->nucleo->cartoes($paciente, $token),
+            fn (array $c) => $c['chave'] !== \Modules\Fisio\Services\Portal\CartaoDaFisioterapia::CHAVE,
+        ));
     }
 }

@@ -12,6 +12,13 @@ class ClinicaServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../Config/config.php', 'clinica');
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+        // ADR 0485 D4 (etapa 2): as consultas da recepção aparecem em "Minhas consultas" do app do paciente.
+        $this->app->booted(static function () {
+            $lista = (array) config('nucleopaciente.portal_agendas', []);
+            if (! in_array(\Modules\Clinica\Services\AgendaDaClinicaNoApp::class, $lista, true)) {
+                config(['nucleopaciente.portal_agendas' => array_merge($lista, [\Modules\Clinica\Services\AgendaDaClinicaNoApp::class])]);
+            }
+        });
     }
 
     public function register(): void

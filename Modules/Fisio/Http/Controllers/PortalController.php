@@ -76,6 +76,11 @@ class PortalController extends Controller
     {
         $linha = $this->tokens->resolver($token);
         if ($linha === null) {
+            // ADR 0485 D4 (etapa 2): link válido de paciente sem ficha no Fisio é do app do núcleo.
+            if (app(\Modules\NucleoPaciente\Services\Portal\AcessoDoPortal::class)->paciente($token) !== null) {
+                return redirect('/paciente/'.$token);
+            }
+
             return Inertia::render('Fisio/Public/Portal', ['erro' => 'link_invalido', 'etapa' => null, 'token' => $token]);
         }
 

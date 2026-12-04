@@ -1,0 +1,207 @@
+// Entrada do app do paciente (ADR 0485 D4 · US-FISIO-007a/007b · US-NP-015): PIN em teclado numérico
+// grande, "lembrar este aparelho" e as autorizações separadas. O servidor decide a etapa; aqui só
+// coleta e recarrega. Usada pelo app do núcleo e pelo portal do Fisio: `base` diz para onde vão os
+// POSTs, e os textos que citam a profissão vêm por prop (o padrão é o do Fisio, sem mudança de copy).
+import { router } from '@inertiajs/react';
+import { Check, Delete } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
+import { Label } from '@/Components/ui/label';
+import { Switch } from '@/Components/ui/switch';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import { cn } from '@/Lib/utils';
+
+/** Uma finalidade de consentimento e a versão vigente do termo (o servidor manda). */
+export interface Termo { purpose: string; version: string | null }
+
+const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+
+async function enviar(url: string, corpo: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
+  const res = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+    body: JSON.stringify(corpo),
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  return { status: res.status, json };
+}
+
+const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'apagar'] as const;
+
+export function EtapaPin({ base, restantes, lembrarDias, quemPassou = 'a sua fisio', pecaNovo = 'à sua fisio' }: {
+  base: string; restantes: number; lembrarDias: number; quemPassou?: string; pecaNovo?: string;
+}) {
+  const TRAVADO = `Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo ${pecaNovo}.`;
+  const [pin, setPin] = useState('');
+  const [lembrar, setLembrar] = useState(true);
+  const [msg, setMsg] = useState<string | null>(restantes === 0 ? TRAVADO : null);
+  const [enviando, setEnviando] = useState(false);
+  const completo = pin.length === 4;
+
+  const tecla = (t: (typeof TECLAS)[number]) => {
+    if (t === 'apagar') return setPin((p) => p.slice(0, -1));
+    if (t !== '') setPin((p) => (p.length < 4 ? p + t : p));
+  };
+
+  const entrar = async () => {
+    if (!completo || enviando) return;
+    setEnviando(true);
+    const r = await enviar(`${base}/pin`, { pin, lembrar });
+    setEnviando(false);
+    setPin('');
+    if (r.status === 200) return router.reload();
+    if (r.status === 423) return setMsg(TRAVADO);
+    if (r.status === 422) return setMsg(`PIN incorreto. Restam ${String(r.json.tentativas_restantes ?? 0)} tentativa(s).`);
+    router.reload();
+  };
+
+  return (
+    <Stack gap={5} className="flex-1" asChild>
+    <form
+      data-contract="fisio-portal-pin"
+      onSubmit={(e) => { e.preventDefault(); void entrar(); }}
+    >
+      <Stack gap={2}>
+        <h1 className="text-2xl font-semibold leading-tight">Digite seu PIN</h1>
+        <p className="text-muted-foreground">São os 4 números que {quemPassou} passou na consulta. Sem app para instalar e sem senha para lembrar.</p>
+      </Stack>
+
+      <Inline gap={3} justify="center" className="py-1" role="status" aria-label={`${pin.length} de 4 números digitados`}>
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className={cn('size-4 rounded-full border-2 border-primary', i < pin.length ? 'bg-primary' : 'bg-transparent')} />
+        ))}
+      </Inline>
+
+      {/* Campo real para teclado físico e leitor de tela; o teclado grande é atalho de toque. */}
+      <Label htmlFor="portal-pin" className="sr-only">PIN</Label>
+      <input
+        id="portal-pin"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={4}
+        value={pin}
+        onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+        className="sr-only"
+        aria-describedby="portal-pin-msg"
+      />
+      <Grid cols={3} className="gap-2.5" aria-hidden="false">
+        {TECLAS.map((t, i) => (
+          t === ''
+            ? <span key={i} />
+            : (
+              <button
+                key={i}
+                type="button"
+                onClick={() => tecla(t)}
+                aria-label={t === 'apagar' ? 'Apagar' : `Número ${t}`}
+                className={cn(
+                  'flex h-14 items-center justify-center rounded-lg font-mono text-2xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  t === 'apagar' ? 'text-muted-foreground' : 'border border-border bg-card active:bg-muted',
+                )}
+              >
+                {t === 'apagar' ? <Delete className="size-6" aria-hidden="true" /> : t}
+              </button>
+            )
+        ))}
+      </Grid>
+
+      <Inline gap={3} align="start" className="rounded-lg border border-border bg-card p-3">
+        <Checkbox id="portal-lembrar" checked={lembrar} onCheckedChange={(v) => setLembrar(v === true)} className="mt-0.5" />
+        <Stack gap={0} align="start" className="gap-0.5" asChild><Label variant="shadcn" htmlFor="portal-lembrar" className="font-normal leading-snug">
+          <span className="font-medium">Lembrar este aparelho por {lembrarDias} dias</span>
+          <span className="text-xs text-muted-foreground">Não marque em celular emprestado ou compartilhado.</span>
+        </Label></Stack>
+      </Inline>
+
+      {msg && <p id="portal-pin-msg" className="text-sm text-destructive" role="alert">{msg}</p>}
+
+      <Button type="submit" size="lg" className="mt-auto h-14 rounded-lg text-base" disabled={!completo || enviando}>Entrar</Button>
+      <p className="text-center text-xs text-muted-foreground">Depois de 5 tentativas erradas o acesso fica travado por 30 minutos.</p>
+    </form>
+    </Stack>
+  );
+}
+
+const TEXTO_OPCIONAL: Record<string, { titulo: string; detalhe: string }> = {
+  whatsapp: { titulo: 'Lembretes no WhatsApp', detalhe: 'Um lembrete por dia com o link dos exercícios.' },
+  camera: { titulo: 'Câmera para contar repetições', detalhe: 'Liga só quando você escolher. A imagem fica no seu celular; só a contagem sobe.' },
+};
+
+function LinhaAutorizacao({ id, titulo, detalhe, ligado, onChange }: { id: string; titulo: string; detalhe: string; ligado: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Inline gap={3} align="start" className="rounded-lg border border-border bg-card p-3">
+      <Stack gap={0} align="start" className="flex-1 gap-0.5" asChild><Label variant="shadcn" htmlFor={id} className="font-normal leading-snug">
+        <span className="font-semibold">{titulo}</span>
+        <span className="text-sm text-muted-foreground">{detalhe}</span>
+      </Label></Stack>
+      <Switch id={id} checked={ligado} onCheckedChange={onChange} className="mt-1" />
+    </Inline>
+  );
+}
+
+export function EtapaConsentimento({
+  base, clinica, versao, opcionais,
+  notaOpcionais = 'Lembretes e câmera são opcionais.',
+  semAutorizacao = 'Sem a primeira autorização a sua fisio não consegue acompanhar o tratamento por aqui.',
+}: { base: string; clinica: string | null; versao: string | null; opcionais: Termo[]; notaOpcionais?: string; semAutorizacao?: string }) {
+  const [aceito, setAceito] = useState(true);
+  const [extras, setExtras] = useState<Record<string, boolean>>({});
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const confirmar = async () => {
+    if (!aceito || enviando) return;
+    setEnviando(true);
+    setErro(null);
+    const r = await enviar(`${base}/consentimentos`, { purpose: 'teleatendimento', aceito: true });
+    if (r.status !== 200 && r.status !== 201) {
+      setEnviando(false);
+      return setErro('Não deu para registrar agora. Confira a internet e tente de novo.');
+    }
+    for (const t of opcionais) {
+      if (extras[t.purpose]) await enviar(`${base}/consentimentos`, { purpose: t.purpose, aceito: true });
+    }
+    setEnviando(false);
+    router.reload();
+  };
+
+  return (
+    <Stack gap={4} className="flex-1" asChild>
+    <form data-contract="fisio-portal-consentimento" onSubmit={(e) => { e.preventDefault(); void confirmar(); }}>
+      <Stack gap={2}>
+        <h1 className="text-2xl font-semibold leading-tight">Antes de começar</h1>
+        <p className="text-muted-foreground">Cada autorização é separada. Você pode mudar qualquer uma depois.</p>
+      </Stack>
+      <LinhaAutorizacao
+        id="consent-teleatendimento"
+        titulo="Meu tratamento"
+        detalhe={`Usar meus dados de saúde (dor, exercícios, recados) para ${clinica ?? 'a clínica'} acompanhar meu tratamento à distância. Necessário para usar.`}
+        ligado={aceito}
+        onChange={setAceito}
+      />
+      {opcionais.map((t) => (
+        <LinhaAutorizacao
+          key={t.purpose}
+          id={`consent-${t.purpose}`}
+          titulo={`${TEXTO_OPCIONAL[t.purpose]?.titulo ?? t.purpose} (opcional)`}
+          detalhe={TEXTO_OPCIONAL[t.purpose]?.detalhe ?? ''}
+          ligado={!!extras[t.purpose]}
+          onChange={(v) => setExtras({ ...extras, [t.purpose]: v })}
+        />
+      ))}
+      <p className="text-xs text-muted-foreground">
+        Termo versão {versao ?? '—'} · seus dados ficam com {clinica ?? 'a clínica'} e não são vendidos nem usados para propaganda.
+      </p>
+      {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
+      <Button type="submit" size="lg" className="mt-auto h-14 rounded-lg text-base" disabled={!aceito || enviando}>
+        <Check aria-hidden="true" />Concordo e começar
+      </Button>
+      <p className="text-center text-sm text-muted-foreground">
+        {aceito ? notaOpcionais : semAutorizacao}
+      </p>
+    </form>
+    </Stack>
+  );
+}
