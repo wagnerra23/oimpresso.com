@@ -5,9 +5,9 @@ irmaos: Membro.charter.md (lei) · Membro.tsx (tela) · precedente Modules/Fisio
 tecnica: Caso de uso = narrativa da associada + critério de aceite verificável (Dado/Quando/Então)
 por_que: a rota é pública na internet e a associada é pessoa com fibromialgia (dado sensível, LGPD art. 11). Sem PIN e trava é força bruta; sem token assinado é vazamento entre empresas.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-04"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
+related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-038]
 ---
 
 # Casos de Uso & Aceite — Associacoes · Área da associada (`/associacoes/m/{token}`)
@@ -26,6 +26,10 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 | UC-AMB-04 | PIN certo abre Meus dados e autorizações | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-05 | retirar autorização grava a data e não apaga; `associada` só pela associação | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-06 | gerar e revogar o link: só quem edita e alcança, nunca de outra empresa | must | `AssociacoesPortalMembroContratoTest` |
+| UC-AMB-20 | a associação gera o link do app do paciente; o app abre direto, com o cartão da associação | must | `AssociadaPeloAppContratoTest` |
+| UC-AMB-21 | a área abre com o token do app: sem o PIN do app volta ao app | must | `AssociadaPeloAppContratoTest` |
+| UC-AMB-22 | o link antigo segue abrindo até o novo ser gerado | must | `AssociadaPeloAppContratoTest` |
+| UC-AMB-23 | Tier 0: token de outra empresa e quem não é associada não abrem a área | must | `AssociadaPeloAppContratoTest` |
 | UC-AMB-07 | o link abre no site da Uniafibro e o PIN funciona lá; o site segue igual | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-08 | a associada vê as 6 etapas da carteirinha, a atual e o recado | must | `PedidoDeCarteirinhaTest` |
 | UC-AMB-09 | a associada autoriza pela área dela o que é opcional (ex.: mostrar a saúde à associação); a filiação não | must | `DossieDoPacienteTest` |
@@ -61,15 +65,37 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 
 ## UC-AMB-06 · A associação gera e revoga o link · `must`
 - **Persona:** diretoria ou representante com `associacoes.editar`.
-- **Aceite:** Quem edita e alcança a associada recebe link e PIN uma vez · Associada de outra empresa responde 404 · Sem `associacoes.editar` responde 403 e nada é emitido · Revogar preenche `revogado_em` e não apaga.
+- **Aceite:** Quem edita e alcança a associada recebe link (o do app do paciente, `/paciente/…`, desde a US-ASSOC-038) e PIN uma vez · Associada de outra empresa responde 404 · Sem `associacoes.editar` responde 403 e nada é emitido · Revogar preenche `revogado_em` e não apaga.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
 ## UC-AMB-07 · O link abre no site da Uniafibro · `must`
 - **Persona:** associada que recebe o link pelo WhatsApp e abre no celular.
 - **Âncora:** ADR 0451 D6 (emenda de 2026-11-14 — [W]: *"Eu quero no site uniafibro.com.br"*).
-- **Aceite:** O link gerado começa por `https://uniafibro.com.br/associacoes/m/` · Dado o link, Quando aberto em `uniafibro.com.br`, Então pede o PIN, e o PIN certo abre Meus dados · Outro caminho do site continua voltando ao início (a tela do ERP não abre no domínio da rede) · A página inicial do site segue respondendo.
+- **Aceite:** O link gerado começa por `https://uniafibro.com.br/paciente/` (desde a US-ASSOC-038; os antigos `/associacoes/m/` seguem abrindo) · Dado o link, Quando aberto em `uniafibro.com.br`, Então pede o PIN, e o PIN certo abre Meus dados · Outro caminho do site continua voltando ao início (a tela do ERP não abre no domínio da rede) · A página inicial do site segue respondendo.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
+- **Status: 🧪**
+
+## UC-AMB-20 · Recebo um link só, o do app · `must`
+- **Persona:** associada que também é paciente da rede; diretoria que gera o acesso.
+- **Âncora:** ADR 0485 D4 (etapa 4) · US-ASSOC-038 · decisão [W] 2026-12-04.
+- **Aceite:** Quando a diretoria gera o acesso, Então o link é `/paciente/{token}` (do NucleoPaciente) e nenhum link antigo é emitido · Antes do PIN, nada aparece · Com o PIN, na empresa que só tem o pacote da associação, o início abre sem o termo de teleatendimento e mostra o cartão "Minha associação", que leva a `/associacoes/m/{mesmo token}` (UC-NPA-09).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php`
+- **Status: 🧪**
+
+## UC-AMB-21 · A minha área abre pelo app · `must`
+- **Aceite:** Dado o token do app, Quando abro `/associacoes/m/{token}` sem ter digitado o PIN do app, Então volto para `/paciente/{token}` · Depois do PIN do app, Então vejo Meus dados · O PIN da área antiga não vale para o token do app.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php`
+- **Status: 🧪**
+
+## UC-AMB-22 · O link antigo ainda funciona · `must`
+- **Aceite:** Um link antigo da associação, ainda vivo, abre com o PIN dele · Quando a diretoria gera o link novo, Então o antigo deixa de abrir (um link vivo por pessoa).
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php`
+- **Status: 🧪**
+
+## UC-AMB-23 · Só eu abro a minha área `[T0]` · `must`
+- **Aceite:** O link do app da empresa 99 (sem o pacote) não abre o app nem a área · Paciente da 98 que não é associada abre o app sem o cartão, e `/associacoes/m/{token}` é link inválido · Associada desligada deixa de abrir a área com o mesmo token.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php`
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -81,6 +107,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - 2026-11-13 · [CC] criado com a onda 6 da ADR 0451 (US-ASSOC-005).
 - 2026-11-15 · [W+C] UC-AMB-07: a área abre também em `uniafibro.com.br` (emenda D6 da ADR 0451).
 - 2026-12-01 · [CC] lote A2: o botão "Área" da tela de associadas gera e revoga o link (UC-ASSOCI-09 em `Associadas.casos.md`); US-ASSOC-005 fechada.
+- 2026-12-04 · [CC] US-ASSOC-038 (ADR 0485 D4, etapa 4): UC-AMB-20..23 — um link só, o do app do paciente; UC-AMB-06 e 07 passam a dizer `/paciente/`. Demais revalidados.
 - 2026-12-02 · [CC] PR C2 (US-ASSOC-027): UC-AMB-10..16 — carteirinha digital com QR conferível, laudo da equipe, direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite. UCs 01..09 revalidados: nenhum muda.
 
 ## UC-AMB-08 · Acompanho a minha carteirinha · `must`

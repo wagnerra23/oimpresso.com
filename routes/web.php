@@ -507,6 +507,19 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
             Route::delete('profissionais/{id}', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'revogar'])
                 ->whereNumber('id')->name('membro.profissionais.revogar');
         });
+    // ADR 0485 D4, etapa 4 (US-ASSOC-038): o link que a associação manda é o do app do paciente, e
+    // ele abre no site da rede como o da área da associada (UC-AMB-07). Mesmo controller do núcleo.
+    if (class_exists(\Modules\NucleoPaciente\Http\Controllers\App\AppDoPacienteController::class)) {
+        Route::prefix('paciente/{token}')
+            ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
+            ->group(function () {
+                Route::get('/', [\Modules\NucleoPaciente\Http\Controllers\App\AppDoPacienteController::class, 'show'])->name('app.show');
+                Route::post('pin', [\Modules\NucleoPaciente\Http\Controllers\App\AppDoPacienteController::class, 'pin'])->name('app.pin');
+                Route::post('consentimentos', [\Modules\NucleoPaciente\Http\Controllers\App\AppDoPacienteController::class, 'consentir'])->name('app.consentimentos.store');
+                Route::delete('consentimentos/{purpose}', [\Modules\NucleoPaciente\Http\Controllers\App\AppDoPacienteController::class, 'revogar'])
+                    ->where('purpose', '[a-z_]{1,40}')->name('app.consentimentos.destroy');
+            });
+    }
     // C2 (US-ASSOC-027): o QR da carteirinha digital abre no site da rede, como o link do portal.
     Route::get('associacoes/carteirinha/{codigo}', [\Modules\Associacoes\Http\Controllers\ConferirCarteirinhaController::class, 'show'])
         ->where('codigo', '[A-Za-z0-9_\-]{1,120}\.[a-f0-9]{32}')

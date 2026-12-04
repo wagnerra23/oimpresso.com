@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Associacoes\Entities\Associada;
-use Modules\Associacoes\Entities\PortalAssociada;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\Portal\AcessoDaArea;
+use Modules\Associacoes\Services\Portal\AreaDaAssociada;
 use Modules\NucleoPaciente\Entities\Compartilhamento;
 use Modules\NucleoPaciente\Entities\ConviteProfissional;
 use Modules\NucleoPaciente\Support\Compartilhamentos;
@@ -24,7 +24,7 @@ use Modules\NucleoPaciente\Support\ConvitesProfissionais;
  *
  * O associado convida o profissional dele (link único por WhatsApp ou e-mail), escolhe as 4
  * permissões de cada um, muda e revoga na hora, e vê quem abriu o quê. Mesmo link + PIN da área
- * (`PortalAssociadaService`): sem PIN, nada sai — volta para a tela do PIN. A empresa e o paciente
+ * (`AreaDaAssociada`: link antigo da associação ou o do app do paciente): sem PIN, nada sai — volta para a tela do PIN. A empresa e o paciente
  * vêm SEMPRE da linha do token; nenhum id de outra empresa entra por parâmetro. Todo o resto é do
  * NucleoPaciente (porta única do compartilhamento).
  */
@@ -33,7 +33,7 @@ class PortalProfissionaisController extends Controller
     public const PAGINA = 'Associacoes/Public/MeusProfissionais';
 
     public function __construct(
-        private readonly PortalAssociadaService $tokens,
+        private readonly AreaDaAssociada $area,
         private readonly Compartilhamentos $compartilhamentos,
         private readonly ConvitesProfissionais $convites,
     ) {}
@@ -114,7 +114,7 @@ class PortalProfissionaisController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function estado(PortalAssociada $linha): array
+    private function estado(AcessoDaArea $linha): array
     {
         $a = $this->associada($linha);
         $biz = (int) $a->business_id;
@@ -157,26 +157,24 @@ class PortalProfissionaisController extends Controller
     }
 
 
-    private function dele(PortalAssociada $linha, int $id): ?Compartilhamento
+    private function dele(AcessoDaArea $linha, int $id): ?Compartilhamento
     {
         $a = $this->associada($linha);
 
         return $this->compartilhamentos->doPacientePorId((int) $a->business_id, (int) $a->contact_id, $id);
     }
 
-    private function linhaComPin(Request $request, string $token): ?PortalAssociada
+    /** Acesso com PIN aceito (link antigo ou do app), ou null. */
+    private function linhaComPin(Request $request, string $token): ?AcessoDaArea
     {
-        $linha = $this->tokens->resolver($token);
+        $acesso = $this->area->abrir($request, $token);
 
-        return $linha !== null && $request->session()->get(PortalAssociadaService::chaveSessao($linha)) === true ? $linha : null;
+        return $acesso !== null && $acesso->pinAceito ? $acesso : null;
     }
 
-    private function associada(PortalAssociada $linha): Associada
+    private function associada(AcessoDaArea $linha): Associada
     {
-        /** @var Associada $a */
-        $a = $linha->getRelation('associada');
-
-        return $a;
+        return $linha->associada;
     }
 
     /** Nome do próprio associado (contato da empresa do token): vai no convite para a clínica abrir a ficha dele. */

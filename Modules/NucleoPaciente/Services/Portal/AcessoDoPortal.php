@@ -204,6 +204,26 @@ class AcessoDoPortal
         return false;
     }
 
+    /**
+     * O início do app exige o consentimento de teleatendimento? Só quando algum pacote CLÍNICO liga o
+     * app na empresa. Pacotes que abrem o app sem cuidado clínico (a associação, ADR 0485 D4 etapa 4)
+     * ficam em `nucleopaciente.portal.pacotes_sem_teleatendimento`; na empresa que só tem esses, a
+     * pessoa vê o início direto e os consentimentos dela são os da própria área.
+     */
+    public function exigeTeleatendimento(int $businessId): bool
+    {
+        $util = app(ModuleUtil::class);
+        $sem = (array) config('nucleopaciente.portal.pacotes_sem_teleatendimento', []);
+        foreach ((array) config('nucleopaciente.portal.pacotes', ['fisio_module']) as $pacote) {
+            if (is_string($pacote) && ! in_array($pacote, $sem, true)
+                && $util->hasThePermissionInSubscription($businessId, $pacote, 'superadmin_package')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Parâmetro do app: `nucleopaciente.portal.*`, com o valor antigo `fisio.portal.*` como reserva. */
     protected function parametro(string $chave, int $padrao): int
     {

@@ -15,12 +15,13 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Jobs\ProcessarCadastroPeloLink;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\CadastroPeloLink;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\NucleoPaciente\Entities\Paciente;
+use Modules\NucleoPaciente\Entities\PortalToken;
+use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -155,13 +156,14 @@ it('E1-01 · UC-ACAD-02 · número novo: nenhum contato antes do PIN; contato, a
     // …e o acesso à área chega no WhatsApp do contato; a conversa gravada leva "PIN ••••".
     expect($this->whats->avisos)->toHaveCount(2)
         ->and($this->whats->avisos[1][1])->toBe((int) $a->contact_id)
-        ->and(preg_match('#/associacoes/m/([^\s]+) · PIN (\d{4})#', $this->whats->avisos[1][2], $m))->toBe(1)
+        // ADR 0485 D4, etapa 4: o link é o do app do paciente (um link só para a pessoa).
+        ->and(preg_match('#/paciente/([^\s]+) · PIN (\d{4})#', $this->whats->avisos[1][2], $m))->toBe(1)
         ->and($this->whats->avisos[1][3])->toContain('PIN ••••')->not->toContain('PIN '.$m[2]);
-    $linha = app(PortalAssociadaService::class)->resolver($m[1]);
+    $linha = app(AcessoDoPortal::class)->resolver($m[1]);
     expect($linha)->not->toBeNull()
-        ->and(app(PortalAssociadaService::class)->conferirPin($linha, $m[2])['resultado'])->toBe(PortalAssociadaService::PIN_OK);
+        ->and(app(AcessoDoPortal::class)->conferirPin($linha, $m[2])['resultado'])->toBe(AcessoDoPortal::PIN_OK);
     $props = e1CadastroProps($this, $this->codigo);
-    expect(json_encode($props))->not->toContain($m[1])->not->toContain('/associacoes/m/');
+    expect(json_encode($props))->not->toContain($m[1])->not->toContain('/paciente/');
 });
 
 it('E1-02 · UC-ACAD-05 · duas chamadas juntas para o mesmo número não criam dois pedidos (nem contato)', function () {
@@ -322,8 +324,10 @@ it('E1-02 · UC-ACAD-05 · celular de associada antiga ou de ficha que já exist
     // 4) Sem canal de WhatsApp: a mesma resposta, e nenhum link novo é emitido (a associação entrega pelo botão "Área").
     $this->travel(11)->minutes();
     $this->whats->ok = false;
-    // SUPERADMIN: links vivos da associada da 98.
-    $vivos = fn () => PortalAssociada::withoutGlobalScopes()->where('business_id', $this->b98)->where('associada_id', $maria->id)->whereNull('revogado_em')->pluck('id')->all();
+    // SUPERADMIN: links vivos da associada da 98 (o do app do paciente, ADR 0485 D4 etapa 4).
+    $vivos = fn () => PortalToken::withoutGlobalScopes()->where('business_id', $this->b98)
+        ->whereIn('patient_id', Paciente::withoutGlobalScopes()->where('business_id', $this->b98)->where('contact_id', (int) $maria->contact_id)->select('id'))
+        ->whereNull('revoked_at')->pluck('id')->all();
     $antes = $vivos();
     expect($resposta(($this->dados)(['celular' => '48998760001'])))->toBe($novo)
         ->and($vivos())->toBe($antes);
@@ -336,7 +340,7 @@ it('E1-02 · UC-ACAD-05 · o POST só valida e enfileira: o mesmo job para celul
     DB::table('contacts')->insert(['business_id' => $this->b98, 'type' => 'customer', 'name' => 'Ana Fictícia Original', 'mobile' => '48998760003',
         'contact_status' => 'active', 'created_by' => $this->u98->id, 'created_at' => now(), 'updated_at' => now()]);
     $conta = fn () => [DB::table('contacts')->where('business_id', $this->b98)->count(), DB::table('assoc_associadas')->where('business_id', $this->b98)->count(),
-        DB::table('assoc_portal_tokens')->where('business_id', $this->b98)->count(), DB::table('assoc_cadastros_pendentes')->where('business_id', $this->b98)->count()];
+        DB::table('fisio_portal_tokens')->where('business_id', $this->b98)->count(), DB::table('assoc_cadastros_pendentes')->where('business_id', $this->b98)->count()];
     $antes = $conta();
     $this->whats->avisos = [];
 
@@ -409,7 +413,7 @@ it('E1-02 · UC-ACAD-06 · a ficha que já existe só vira associada quando a do
         ->and($aceites->pluck('canal')->unique()->values()->all())->toBe(['link'])
         // Depois de confirmar, o acesso à área vai pelo WhatsApp da ficha; o link de confirmar não vale mais.
         ->and(array_map(fn ($x) => $x[1], $this->whats->avisos))->toBe([$contato, $contato])
-        ->and($this->whats->avisos[1][2])->toContain('/associacoes/m/');
+        ->and($this->whats->avisos[1][2])->toContain('/paciente/');
     $this->post($url, ['pin' => $m[2], 'aceites' => ['associada' => true]])->assertNotFound();
 
     // A ficha não foi mexida pelo cadastro de terceiros: nome e CPF ficaram, cidade digitada não entrou.

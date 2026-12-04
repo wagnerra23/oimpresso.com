@@ -32,6 +32,23 @@ class AssociacoesServiceProvider extends ServiceProvider
         $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $schedule) {
             $schedule->command('associacoes:avisos-whatsapp')->dailyAt('09:10')->environments(['live'])->withoutOverlapping();
         });
+        // ADR 0485 D4, etapa 4 (US-ASSOC-038): a área da associada é um cartão do app do paciente, e o
+        // pacote da associação liga o app para a empresa dela (o link enviado é o do núcleo).
+        $this->app->booted(static function () {
+            if (! interface_exists(\Modules\NucleoPaciente\Contracts\CartaoDoPortal::class)) {
+                return;
+            }
+            foreach ([
+                'nucleopaciente.portal_extensoes' => \Modules\Associacoes\Services\Portal\CartaoDaAssociacao::class,
+                'nucleopaciente.portal.pacotes' => \Modules\Associacoes\Services\AssociacoesAcesso::PACOTE,
+                'nucleopaciente.portal.pacotes_sem_teleatendimento' => \Modules\Associacoes\Services\AssociacoesAcesso::PACOTE,
+            ] as $chave => $valor) {
+                $lista = (array) config($chave, []);
+                if (! in_array($valor, $lista, true)) {
+                    config([$chave => array_merge($lista, [$valor])]);
+                }
+            }
+        });
         // PR C1 (ADR 0476 D2): mensalidade VivaFibro paga -> NFS-e; fim do teste e faixa antes de faturar.
         \Illuminate\Support\Facades\Event::listen(
             \Modules\RecurringBilling\Events\InvoicePaid::class,

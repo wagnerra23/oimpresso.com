@@ -62,7 +62,8 @@ class AppDoPacienteController extends Controller
         $paciente = $this->pacienteDe($linha);
         $base = ['erro' => null, 'token' => $token, 'clinica' => $this->nomeClinica($paciente)];
 
-        if (! $this->consentimentos->vigente($paciente, ConsentimentosDoApp::TELEATENDIMENTO)) {
+        $clinico = $this->acesso->exigeTeleatendimento((int) $paciente->business_id);
+        if ($clinico && ! $this->consentimentos->vigente($paciente, ConsentimentosDoApp::TELEATENDIMENTO)) {
             return Inertia::render('NucleoPaciente/Public/App', $base + [
                 'etapa' => 'consentimento',
                 'consentimento' => $this->termo(ConsentimentosDoApp::TELEATENDIMENTO),
@@ -75,10 +76,12 @@ class AppDoPacienteController extends Controller
             'primeiro_nome' => $this->primeiroNome($paciente),
             'consultas' => app(AgendaDoApp::class)->proximas($paciente, $token),
             'cartoes' => app(ExtensoesDoPortal::class)->cartoes($paciente, $token),
-            'consentimentos' => array_map(
+            // Sem pacote clínico, os termos do app (teleatendimento e cia.) não se aplicam: a pessoa
+            // cuida das autorizações dela na área de cada módulo (ex.: a da associação).
+            'consentimentos' => $clinico ? array_map(
                 fn (string $f) => $this->termo($f) + ['ativo' => $this->consentimentos->vigente($paciente, $f)],
                 $this->consentimentos->finalidades(),
-            ),
+            ) : [],
         ]);
     }
 

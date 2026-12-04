@@ -39,6 +39,9 @@ return [
      */
     'portal' => [
         'pacotes' => ['fisio_module'],
+        // Pacotes que ligam o app SEM cuidado clínico: não exigem o consentimento de teleatendimento
+        // no início (ADR 0485 D4, etapa 4). Cada módulo se registra sozinho.
+        'pacotes_sem_teleatendimento' => [],
     ],
 
     // Cartões de outros módulos no app do paciente: classes que implementam

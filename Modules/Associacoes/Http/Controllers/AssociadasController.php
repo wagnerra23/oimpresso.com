@@ -19,7 +19,6 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
@@ -328,14 +327,8 @@ class AssociadasController extends Controller
         }
         // Área da associada (US-ASSOC-005): só a data até quando o link vale. Token e PIN nunca
         // saem na lista; o banco só tem os hashes. Uma consulta para a página inteira.
-        $areaAte = PortalAssociada::query()
-            ->where('business_id', $this->businessId($request))
-            ->whereIn('associada_id', $ids)
-            ->whereNull('revogado_em')
-            ->where('expires_at', '>', now())
-            ->selectRaw('associada_id, MAX(expires_at) as ate')
-            ->groupBy('associada_id')
-            ->pluck('ate', 'associada_id');
+        $areaAte = collect(app(\Modules\Associacoes\Services\Portal\AreaDaAssociada::class)
+            ->ateQuando($this->businessId($request), array_map('intval', $ids)));
 
         // Etapa da carteirinha (US-ASSOC-019): uma consulta para a página.
         $carteirinhas = app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->etapas($this->businessId($request), $ids);

@@ -2,8 +2,8 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "3.0"
-last_updated: "2026-12-03"
+version: "3.1"
+last_updated: "2026-12-04"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
@@ -432,6 +432,23 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **DoD:** a aba Documentos da ficha mostra os documentos da carteirinha que antes só apareciam no portal, em tabela com situação e validade, "N de 4 enviados" e "Pedir documentos que faltam" (mensagem e link wa.me prontos só com WhatsApp autorizado pela associada; o sistema não envia). O cartão da mensalidade ganhou a forma do canvas (tabela Vencimento · Valor · Situação, nota da baixa no Financeiro, Pedir 2ª via, Ver no Financeiro, Marcar como pago, Suspender) sem nenhum cálculo novo: a prop segue a do `MensalidadesDaAssociada`. Falta: a aba "Mensalidade" separada do canvas (a e2e `espaco-associacao.spec.ts` fixa 6 abas; mexer nela é fora deste lote) e as colunas Origem / Enviado em (o pedido da carteirinha não guarda data por documento).
 
+### US-ASSOC-038 · Um link só para a associada: o do app do paciente, com a área dela como cartão (ADR 0485 D4, etapa 4) — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-04 · type: story · ADR 0485 D4 · decisão [W] 2026-12-04 ("pode deixar o 1 link")
+
+**Implementado em:** `Modules/Associacoes/Services/Portal/AreaDaAssociada.php` (abre pelo token do app ou pelo antigo; emite, revoga e diz até quando vale pelo núcleo) · `Modules/Associacoes/Services/Portal/AcessoDaArea.php` · `Modules/Associacoes/Services/Portal/CartaoDaAssociacao.php` · `Modules/Associacoes/Providers/AssociacoesServiceProvider.php` (cartão + pacote que liga o app sem teleatendimento) · `Modules/Associacoes/Http/Controllers/PortalAssociadaController.php` · `Modules/Associacoes/Http/Controllers/PortalProfissionaisController.php` · `Modules/Associacoes/Http/Controllers/PortalLinkController.php` · `Modules/Associacoes/Services/CadastroPeloLink.php` · `Modules/NucleoPaciente/Services/Portal/AcessoDoPortal.php` (`exigeTeleatendimento`) · `routes/web.php` (`/paciente/{token}` no site da rede)
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadaPeloAppContratoTest.php` (UC-AMB-20..23, UC-NPA-09)
+
+**Objetivo:** a associada recebia um link e um PIN próprios da associação (`/associacoes/m/…`), e a mesma pessoa, como paciente, outro. Agora a associação manda o link do app do paciente, emitido pelo NucleoPaciente; a área da associada é um cartão do app e abre com o mesmo token e o mesmo PIN.
+
+**DoD:**
+- "Gerar link e PIN" (tela de associadas) e o acesso pelo cadastro pelo link entregam `/paciente/{token}` no site da rede; nenhum link antigo é emitido.
+- Na empresa que só tem o pacote da associação, o app abre o início sem o termo de teleatendimento e mostra o cartão "Minha associação".
+- `/associacoes/m/{token do app}` abre a área depois do PIN do app; antes dele volta ao app.
+- Links antigos seguem abrindo até vencer; gerar o novo derruba o antigo.
+- Tier 0: token de outra empresa não abre; paciente que não é associada não vê o cartão nem a área.
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -457,6 +474,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 - 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 - 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
+- 2026-12-04 · v3.1 — US-ASSOC-038 done (ADR 0485 D4, etapa 4): um link só para a associada, o do app do paciente; a área dela vira cartão do app.
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
 
 ## Referências

@@ -15,6 +15,9 @@ use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\PortalAssociadaService;
 
+use Modules\NucleoPaciente\Entities\Paciente;
+use Modules\NucleoPaciente\Entities\PortalToken;
+
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
@@ -190,8 +193,9 @@ it('UC-AMB-06 · gerar e revogar o link: só quem edita e alcança a associada, 
     $this->actingAs($this->u98);
     session(['user.business_id' => $this->b98]);
 
+    // ADR 0485 D4, etapa 4: o link gerado é o do app do paciente.
     $r = $this->postJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertCreated();
-    expect($r->json('link'))->toContain('/associacoes/m/')->and($r->json('pin'))->toMatch('/^\d{4}$/');
+    expect($r->json('link'))->toContain('/paciente/')->and($r->json('pin'))->toMatch('/^\d{4}$/');
 
     // Associada da 99 não existe para a 98.
     $u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededSupportClientTenant());
@@ -204,14 +208,17 @@ it('UC-AMB-06 · gerar e revogar o link: só quem edita e alcança a associada, 
     $this->postJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertForbidden();
     // Âncora positiva: a recusa não emitiu nada (segue 1 link vivo, o primeiro).
     // SUPERADMIN: leitura das linhas da fixture.
-    expect(PortalAssociada::withoutGlobalScopes()->where('associada_id', $this->a98->id)->whereNull('revogado_em')->count())->toBe(1);
+    expect(PortalToken::withoutGlobalScopes()->where('business_id', $this->b98)
+        ->whereIn('patient_id', Paciente::withoutGlobalScopes()->where('business_id', $this->b98)->where('contact_id', (int) $this->a98->contact_id)->select('id'))
+        ->whereNull('revoked_at')->count())->toBe(1);
 
-    // Revogar marca revogado_em e não apaga.
+    // Revogar marca revoked_at e não apaga.
     $this->actingAs($this->u98);
     $this->deleteJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertOk()->assertJsonPath('revogados', 1);
     // SUPERADMIN: leitura da linha da fixture.
-    $linha = PortalAssociada::withoutGlobalScopes()->where('associada_id', $this->a98->id)->firstOrFail();
-    expect($linha->revogado_em)->not->toBeNull();
+    $linha = PortalToken::withoutGlobalScopes()->where('business_id', $this->b98)
+        ->whereIn('patient_id', Paciente::withoutGlobalScopes()->where('business_id', $this->b98)->where('contact_id', (int) $this->a98->contact_id)->select('id'))->firstOrFail();
+    expect($linha->revoked_at)->not->toBeNull();
 });
 
 it('UC-AMB-07 · o link abre no site da Uniafibro, o PIN funciona lá, e o site segue igual', function () {

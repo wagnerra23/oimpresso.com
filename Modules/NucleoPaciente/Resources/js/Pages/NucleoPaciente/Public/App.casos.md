@@ -7,7 +7,7 @@ por_que: a página é pública e reúne dado de saúde de várias profissões. S
 owner: wagner
 last_run: "2026-12-04"
 last_run_ci: "_pendente_ — AppDoPacienteContratoTest entra na lane Verticais (MySQL) neste PR; o veredito por UC vem do manifesto da lane."
-related_us: [US-NP-015]
+related_us: [US-NP-015, US-ASSOC-038]
 ---
 
 # Casos de Uso & Aceite — NucleoPaciente · App do paciente (`/paciente/{token}`)
@@ -28,6 +28,7 @@ related_us: [US-NP-015]
 | UC-NPA-06 | consentimento do app vale no Fisio; revogar desliga nos dois | must | `AppDoPacienteContratoTest` |
 | UC-NPA-07 | `/fisio/p/{token}` sem ficha leva ao app do núcleo | must | `AppDoPacienteContratoTest` |
 | UC-NPA-08 | Tier 0: token de uma empresa não abre paciente de outra | must | `AppDoPacienteContratoTest` |
+| UC-NPA-09 | empresa só da associação: início sem termo de teleatendimento, com o cartão da associação | must | `AssociadaPeloAppContratoTest` |
 
 ## Casos
 
@@ -39,3 +40,4 @@ related_us: [US-NP-015]
 - **UC-NPA-06** — Dado o consentimento dado no app, quando a fisio consulta, então vale também no Fisio; revogado pelo app, deixa de valer nos dois e o app volta a pedir o termo. Status: 🧪 sem veredito.
 - **UC-NPA-07** — Dado um link de paciente sem ficha no Fisio, quando ele abre `/fisio/p/{token}`, então vai para `/paciente/{token}`; com ficha, continua no portal do Fisio. Status: 🧪 sem veredito.
 - **UC-NPA-08** — Dado um token assinado da empresa 99 com o paciente trocado para um da 98, quando abre, então é link inválido; e o PIN aceito no link de uma empresa não destrava o da outra. Status: 🧪 sem veredito.
+- **UC-NPA-09** — Dada uma associada ativa numa empresa que só tem o pacote da associação, quando entra pelo link do app e digita o PIN, então vê o início direto (sem o termo de teleatendimento e sem o bloco "Minhas autorizações") e o cartão "Minha associação", que leva à área dela com o mesmo token. Status: 🧪 sem veredito.

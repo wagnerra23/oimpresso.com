@@ -199,7 +199,7 @@ export default function App(props: Props) {
         <p className="text-sm text-muted-foreground" data-contract="np-app-sem-cartoes">Sua equipe ainda não liberou nenhum cuidado por aqui.</p>
       )}
       <MinhasConsultas consultas={props.consultas ?? []} />
-      <Autorizacoes token={token} itens={props.consentimentos ?? []} />
+      {(props.consentimentos ?? []).length > 0 && <Autorizacoes token={token} itens={props.consentimentos ?? []} />}
     </Moldura>
   );
 }

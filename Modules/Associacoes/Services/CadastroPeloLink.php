@@ -19,7 +19,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Jobs\ProcessarCadastroPeloLink;
 
 /**
@@ -93,7 +92,6 @@ final class CadastroPeloLink
 
     public function __construct(
         private readonly Consentimentos $consentimentos,
-        private readonly PortalAssociadaService $portal,
         private readonly AssociacoesAcesso $acesso,
         private readonly CelularDoContato $celulares,
         private readonly ContactUtil $contatos,
@@ -130,11 +128,6 @@ final class CadastroPeloLink
     public function url(string $codigo): string
     {
         return $this->base().'/associacoes/entrar/'.$codigo;
-    }
-
-    public function area(string $token): string
-    {
-        return $this->base().'/associacoes/m/'.$token;
     }
 
     public function urlConfirmar(string $token): string
@@ -483,8 +476,7 @@ final class CadastroPeloLink
             return false;
         }
         // SUPERADMIN: links da associada, na empresa dela.
-        $recente = PortalAssociada::withoutGlobalScopes()->where('business_id', (int) $associada->business_id)->where('associada_id', (int) $associada->id)
-            ->whereNull('revogado_em')->where('expires_at', '>', now())->where('created_at', '>=', now()->subMinutes(self::JANELA_MINUTOS))->exists();
+        $recente = app(\Modules\Associacoes\Services\Portal\AreaDaAssociada::class)->emitidoHaPouco($associada, self::JANELA_MINUTOS);
         if ($recente) {
             return false;
         }
@@ -494,9 +486,10 @@ final class CadastroPeloLink
         $daAssociada = Associacao::withoutGlobalScopes()->where('business_id', (int) $associada->business_id)->whereKey((int) $associada->associacao_id)->first() ?? $a;
 
         return $this->enviarComPin((int) $associada->business_id, (int) $associada->contact_id, function () use ($daAssociada, $associada): array {
-            $link = $this->portal->emitir($associada);
+            // ADR 0485 D4, etapa 4: o link enviado é o do app do paciente (um link só para a pessoa).
+            $link = app(\Modules\Associacoes\Services\Portal\AreaDaAssociada::class)->emitir($associada);
 
-            return [self::TEXTO_ACESSO, $this->nomeCurto($daAssociada), $this->area($link['token']), $link['pin']];
+            return [self::TEXTO_ACESSO, $this->nomeCurto($daAssociada), $link['link'], $link['pin']];
         });
     }
 

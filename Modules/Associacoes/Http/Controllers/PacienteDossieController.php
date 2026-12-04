@@ -69,8 +69,7 @@ class PacienteDossieController extends Controller
         // ADR 0470 D6: esta é a página da associada — abas Dados · Mensalidade · Autorizações · Portal ·
         // Documentos · Saúde. Mensalidade lida do Financeiro; o portal só diz até quando o link vale.
         $mensalidades = app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class);
-        $portalAte = \Modules\Associacoes\Entities\PortalAssociada::query()->where('business_id', $biz)
-            ->where('associada_id', (int) $a->id)->whereNull('revogado_em')->where('expires_at', '>', now())->max('expires_at');
+        $portalAte = app(\Modules\Associacoes\Services\Portal\AreaDaAssociada::class)->ateQuando($biz, [(int) $a->id])[(int) $a->id] ?? null;
         $pode = (bool) ($u->can(AssociacoesAcesso::PERMISSAO_EDITAR) || $u->can('superadmin'));
 
         return Inertia::render('Associacoes/Paciente', [

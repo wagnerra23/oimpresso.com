@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\Portal\AreaDaAssociada;
 
 /**
  * Gerar e revogar o link da área da associada (ADR 0451 D6 · US-ASSOC-005). Endpoint JSON chamado
@@ -25,7 +25,7 @@ use Modules\Associacoes\Services\PortalAssociadaService;
 class PortalLinkController extends Controller
 {
     public function __construct(
-        private readonly PortalAssociadaService $tokens,
+        private readonly AreaDaAssociada $area,
         private readonly AssociacoesAcesso $acesso,
     ) {}
 
@@ -34,13 +34,14 @@ class PortalLinkController extends Controller
         $associada = $this->associadaAlcancavel($request, $id);
 
         try {
-            $r = $this->tokens->emitir($associada, (int) $request->user()->id);
+            // ADR 0485 D4, etapa 4: um link só — o do app do paciente, emitido pelo núcleo.
+            $r = $this->area->emitir($associada);
         } catch (DomainException) {
             return response()->json(['erro' => 'associada_desligada'], 422);
         }
 
         return response()->json([
-            'link' => rtrim((string) config('associacoes.portal.url_base', url('/')), '/').'/associacoes/m/'.$r['token'],
+            'link' => $r['link'],
             'pin' => $r['pin'],
             'expira_em' => $r['expires_at']->toDateString(),
         ], 201);
@@ -50,7 +51,7 @@ class PortalLinkController extends Controller
     {
         $associada = $this->associadaAlcancavel($request, $id);
 
-        return response()->json(['revogados' => $this->tokens->revogar($associada)]);
+        return response()->json(['revogados' => $this->area->revogar($associada)]);
     }
 
     private function associadaAlcancavel(Request $request, int $id): Associada

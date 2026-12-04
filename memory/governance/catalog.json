@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1323,
-    "edges": 1798,
+    "edges": 1801,
     "by_node_type": {
       "module": 63,
       "table": 156,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 102,
       "hasComponent": 813,
-      "dependsOn": 228,
-      "delegatesTo": 182,
+      "dependsOn": 230,
+      "delegatesTo": 183,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 86,
@@ -11631,6 +11631,13 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Link e PIN do app do paciente"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:ServicoSocial",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -11714,8 +11721,21 @@
       "from": "module:Associacoes",
       "to": "module:NucleoPaciente",
       "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Compartilhamento com profissional, convite e fonte do paciente"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Link e PIN do app do paciente"
     },
     {
       "from": "module:Associacoes",
