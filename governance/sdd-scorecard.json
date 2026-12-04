@@ -23,18 +23,18 @@
       "detail": {
         "coverage_pct": 92.8,
         "specs_total": 71,
-        "us_total": 1483,
+        "us_total": 1484,
         "anchor_coverage_pct": 92.8,
         "by_state": {
           "sem_campo": 97,
           "placeholder": 6,
           "pendente": 603,
           "parcial": 161,
-          "anchored_ok": 612,
+          "anchored_ok": 613,
           "anchored_dead": 4,
           "anchored_zombie": 0
         },
-        "fields_total": 1393,
+        "fields_total": 1394,
         "fields_placeholder": 6,
         "fields_grammar_ok": 1055,
         "orphan_fields": 7,
@@ -62,7 +62,7 @@
           "covers": 0
         },
         "v1_files": 10,
-        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
+        "v1_violations": "0[object Object][object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]"
       },
       "stream": "SA"
     },
