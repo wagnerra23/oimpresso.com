@@ -426,7 +426,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 > owner: claude · priority: p2 · status: done · done_at: 2026-12-03 · type: story · canvas AssocAssociadaDocs + AssocAssociada
 
-**Implementado em:** `Modules/Associacoes/Services/DossieDoPaciente.php` (validade + `pedidoDeDocumentos`) · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx`
+**Implementado em:** `Modules/Associacoes/Services/PedidoDeCarteirinha.php` (validade + `pedidoDeDocumentos`; vieram do antigo DossieDoPaciente do Associacoes, apagado pela ADR 0485 D2) · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Paciente.tsx`
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesFichaDocumentosContratoTest.php` (UC-PACDOC-01..03, UC-PACMEN-01)
 

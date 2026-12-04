@@ -13,7 +13,7 @@ not_contains:
   - "Parecer jurídico, petição, recurso pronto e valor de benefício → advogado (Juridico)"
   - "Laudo biopsicossocial conjunto → ServicoSocial (lido pelo Model do dono)"
   - "Laudo médico, atestado PcD e relatório para a CNH → Medicina"
-  - "Plano de cuidado, equipe e paciente → LinhaCuidado"
+  - "Plano de cuidado, equipe, paciente e o Dossiê do paciente → Modules/LinhaCuidado (os pedidos e prazos entram no dossiê como seção, pelo contrato SecaoDoDossie implementado em SecaoDireitosDoDossie — ADR 0485 D2)"
   - "Envio de WhatsApp → Modules/Whatsapp (contrato AvisaClienteWhatsapp)"
   - "Páginas públicas do site da Uniafibro (/direitos) → routes/web.php (UniafibroConteudoController)"
 depends_on:

@@ -4,11 +4,11 @@ namespace Modules\LinhaCuidado\Services;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Str;
-use Modules\Direitos\Entities\Pedido;
-use Modules\Direitos\Services\DireitosAcesso;
 use Modules\LinhaCuidado\Entities\Membro;
 use Modules\LinhaCuidado\Entities\Meta;
 use Modules\LinhaCuidado\Entities\Plano;
+use Modules\LinhaCuidado\Services\Dossie\SecoesDoDossie;
+use Throwable;
 
 /**
  * Monta o Dossiê do paciente (lote N3 · ADR 0466 D5 · ADR 0467 D1).
@@ -19,10 +19,17 @@ use Modules\LinhaCuidado\Entities\Plano;
  *  - `paciente_app` autorrelato no app (check-in de dor);
  *  - `manual`       documento externo anexado ou digitado e não conferido.
  *
- * O paciente vem só pela porta {@see PacientesDaLinha} (Models do Fisio). O Direitos é opcional:
- * lido só se a classe existir e o módulo estiver liberado para o usuário na empresa — sem
- * dependência dura (mesmo idioma do PacientesDaLinha com o Fisio). Registro de psicologia NUNCA
- * entra aqui (ADR 0461 D4): o dossiê só mostra que o psicólogo faz parte da equipe.
+ * O paciente vem só pela porta {@see PacientesDaLinha} (Models do Fisio). Os pedidos e prazos do
+ * Direitos entram como SEÇÃO pelo contrato {@see \Modules\LinhaCuidado\Contracts\SecaoDoDossie}
+ * (ADR 0485 D2): o LinhaCuidado não importa o Direitos; sem a seção registrada ou liberada, ela
+ * volta null. Registro de psicologia NUNCA entra aqui (ADR 0461 D4): o dossiê só mostra que o
+ * psicólogo faz parte da equipe.
+ *
+ * Duas camadas do MESMO dossiê (ADR 0485 D2):
+ *  - completa ({@see montar}): a equipe do plano, na tela `LinhaCuidado/Dossie`;
+ *  - da associação ({@see camadaDaAssociacao}, {@see saudeDaAssociacao}): a ficha do associado no
+ *    Associacoes. Sem o aceite `dossie_saude` do próprio associado, CID, dor e laudo não saem do
+ *    servidor (ADR 0463 D6); a seção de Direitos continua, com a regra de acesso do Direitos.
  *
  * Nada é inventado: o que não tem fonte volta vazio, e a tela diz o próximo passo.
  */
@@ -48,9 +55,20 @@ class DossieDoPaciente
 
     public const ENVIADO_PELO_APP = 'enviado pela paciente pelo app';
 
+    /** Motivos de uma aba da camada da associação fechada (a tela explica cada um). */
+    public const SEM_MODULO = 'sem_modulo';
+
+    public const SEM_PERMISSAO = 'sem_permissao';
+
+    public const SEM_PACIENTE = 'sem_paciente';
+
+    public const SEM_AUTORIZACAO = 'sem_autorizacao';
+
     public function __construct(
         private readonly LinhaCuidadoAcesso $acesso,
         private readonly PacientesDaLinha $pacientes,
+        private readonly SecoesDoDossie $secoes,
+        private readonly RegistroDeAcesso $registro,
     ) {}
 
     /** Plano deste paciente no alcance do usuário: o aberto mais recente, senão o último. */
@@ -183,37 +201,168 @@ class DossieDoPaciente
     }
 
     /**
-     * Pedidos de direitos do paciente, se o Direitos estiver liberado. Null = módulo fora.
+     * Seção de Direitos na camada completa: pedidos do paciente, se a seção estiver registrada e
+     * liberada. Null = módulo fora.
      *
      * @return array{pedidos: list<array<string, mixed>>}|null
      */
     private function direitos(int $pacienteId, Authenticatable $user, int $biz): ?array
     {
-        if (! class_exists(DireitosAcesso::class) || ! class_exists(Pedido::class)) {
+        $secao = $this->secaoDoPaciente('direitos', $pacienteId, $user, $biz);
+        if ($secao === null) {
             return null;
         }
-        $acesso = app(DireitosAcesso::class);
-        if (! $acesso->liberado($user, $biz)) {
+
+        return ['pedidos' => array_map(static fn (array $p) => [
+            'id' => $p['id'],
+            'tipo' => $p['tipo'],
+            'orgao' => $p['orgao'],
+            'situacao' => $p['situacao'],
+            'situacao_rotulo' => $p['situacao_rotulo'],
+            'pericia_em' => $p['pericia_em'],
+            'plano_id' => $p['plano_id'],
+            'url' => $p['url'],
+        ], $secao['itens'])];
+    }
+
+    /**
+     * Seção de outro módulo para o paciente. Null = seção não registrada ou não liberada.
+     *
+     * @return array{planos: list<int>, itens: list<array<string, mixed>>}|null
+     */
+    private function secaoDoPaciente(string $chave, int $pacienteId, Authenticatable $user, int $biz): ?array
+    {
+        $secao = $this->secoes->secao($chave);
+        if ($secao === null || ! $secao->liberada($user, $biz)) {
             return null;
         }
-        $planos = $acesso->planos($user)->where('paciente_id', $pacienteId)->pluck('id')->map(static fn ($v) => (int) $v)->all();
-        if ($planos === []) {
-            return ['pedidos' => []];
+
+        return $secao->doPaciente($pacienteId, $user, $biz);
+    }
+
+    /**
+     * Camada da associação (ADR 0485 D2 · ADR 0463 D6): as abas Saúde, Documentos e Direitos da
+     * ficha do associado. Saúde e Documentos só com o LinhaCuidado liberado para o usuário, o
+     * paciente no alcance dele E o aceite `dossie_saude` do próprio associado; sem um dos três, a aba
+     * diz qual falta e nada clínico sai do servidor. Direitos segue a regra do Direitos, sem depender
+     * do aceite de saúde (pedido de direito não é dado clínico).
+     *
+     * @return array{saude: array<string, mixed>, documentos: array<string, mixed>, direitos: array<string, mixed>}
+     */
+    public function camadaDaAssociacao(?int $pacienteId, Authenticatable $user, int $biz, bool $aceiteDossieSaude): array
+    {
+        $dossie = $this->dossieDaAssociacao($pacienteId, $user, $biz, $aceiteDossieSaude);
+
+        return [
+            'saude' => $dossie['motivo'] === null
+                ? ['liberado' => true, 'motivo' => null, 'plano' => $dossie['dados']['plano'] ?? null, 'agora' => $dossie['dados']['agora'] ?? [], 'href' => "/linha-cuidado/pacientes/{$pacienteId}"]
+                : ['liberado' => false, 'motivo' => $dossie['motivo'], 'plano' => null, 'agora' => [], 'href' => null],
+            'documentos' => $dossie['motivo'] === null
+                ? ['liberado' => true, 'motivo' => null, 'itens' => array_slice((array) ($dossie['dados']['documentos'] ?? []), 0, 30), 'href' => "/fisio/pacientes/{$pacienteId}/documentos"]
+                : ['liberado' => false, 'motivo' => $dossie['motivo'], 'itens' => [], 'href' => null],
+            'direitos' => $this->direitosDaAssociacao($pacienteId, $user, $biz),
+        ];
+    }
+
+    /**
+     * Bloco de saúde da camada da associação. `null` sem o aceite `dossie_saude`: nenhuma chave
+     * clínica (CID, dor, laudo) vai para a tela nem para a API (ADR 0463 D6). Com o aceite, a
+     * estrutura existe e os valores chegam com os atendimentos (US-ASSOC-021) e o laudo (US-ASSOC-010).
+     *
+     * @return array{desde: string|null, cid: string|null, dor: list<array{data: string, nota: int}>, laudo: string|null}|null
+     */
+    public static function saudeDaAssociacao(bool $aceiteDossieSaude, ?string $desde): ?array
+    {
+        if (! $aceiteDossieSaude) {
+            return null;
         }
 
-        $pedidos = Pedido::query()->where('business_id', $biz)->whereIn('plano_id', $planos)->latest('id')->limit(20)->get()
-            ->map(static fn (Pedido $p) => [
-                'id' => (int) $p->id,
-                'tipo' => Pedido::rotuloDoTipo((string) $p->tipo),
-                'orgao' => $p->orgao,
-                'situacao' => (string) $p->situacao,
-                'situacao_rotulo' => Pedido::rotuloDaSituacao((string) $p->situacao),
-                'pericia_em' => $p->pericia_em?->toDateString(),
-                'plano_id' => (int) $p->plano_id,
-                'url' => "/meus-direitos/planos/{$p->plano_id}",
-            ])->values()->all();
+        return ['desde' => $desde, 'cid' => null, 'dor' => [], 'laudo' => null];
+    }
 
-        return ['pedidos' => $pedidos];
+    /** @return array{motivo: string|null, dados: array<string, mixed>} */
+    private function dossieDaAssociacao(?int $pacienteId, Authenticatable $user, int $biz, bool $aceite): array
+    {
+        if (! $this->acesso->liberado($user, $biz)) {
+            return ['motivo' => self::SEM_PERMISSAO, 'dados' => []];
+        }
+        if ($pacienteId === null) {
+            return ['motivo' => self::SEM_PACIENTE, 'dados' => []];
+        }
+        if (! $aceite) {
+            return ['motivo' => self::SEM_AUTORIZACAO, 'dados' => []];
+        }
+        if (! $this->podeVer($pacienteId, $user)) {
+            return ['motivo' => self::SEM_PERMISSAO, 'dados' => []];
+        }
+        try {
+            $ficha = $this->pacientes->ficha($pacienteId);
+            if ($ficha === null) {
+                return ['motivo' => self::SEM_PACIENTE, 'dados' => []];
+            }
+            $plano = $this->planoDoPaciente($pacienteId, $user);
+            // Mesmo registro de acesso da camada completa: abrir a ficha com saúde fica no log do plano.
+            if ($plano !== null) {
+                $this->registro->registrar($plano, $user, 'dossie_visto', ['origem' => 'ficha_do_associado']);
+            }
+
+            return ['motivo' => null, 'dados' => $this->montar($ficha, $plano, $user, $biz)];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['motivo' => self::SEM_MODULO, 'dados' => []];
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function direitosDaAssociacao(?int $pacienteId, Authenticatable $user, int $biz): array
+    {
+        $secao = $this->secoes->secao('direitos');
+        if ($secao === null) {
+            return ['liberado' => false, 'motivo' => self::SEM_MODULO, 'pedidos' => []];
+        }
+        if (! $secao->liberada($user, $biz)) {
+            return ['liberado' => false, 'motivo' => self::SEM_PERMISSAO, 'pedidos' => []];
+        }
+        if ($pacienteId === null) {
+            return ['liberado' => true, 'motivo' => self::SEM_PACIENTE, 'pedidos' => []];
+        }
+        $dados = $secao->doPaciente($pacienteId, $user, $biz);
+        $planos = $dados['planos'];
+
+        return [
+            'liberado' => true,
+            'motivo' => null,
+            'pedidos' => array_map(static fn (array $p) => [
+                'id' => $p['id'],
+                'tipo' => $p['tipo'],
+                'situacao' => $p['situacao'],
+                'situacao_rotulo' => $p['situacao_rotulo'],
+                'pericia_em' => $p['pericia_em'],
+                'prazo_recurso_ate' => $p['prazo_recurso_ate'],
+                'href' => $p['url'],
+            ], $dados['itens']),
+            'novo_href' => $planos === [] ? '/meus-direitos' : "/meus-direitos/planos/{$planos[0]}",
+        ];
+    }
+
+    /**
+     * Cabeçalho de um plano para a tela de outro módulo que abre o caso pelo plano (o dossiê de
+     * direitos, `/meus-direitos/planos/{id}`): o paciente vem pela mesma porta do dossiê.
+     *
+     * @return array{id: int, titulo: string|null, linha: string, paciente: string, situacao: string|null}
+     */
+    public function resumoDoPlano(Plano $plano): array
+    {
+        $plano->loadMissing('linha');
+
+        return [
+            'id' => (int) $plano->id,
+            'titulo' => $plano->titulo,
+            'linha' => $plano->linha->nome ?? '',
+            'paciente' => $this->pacientes->nome((int) $plano->paciente_id) ?? 'Paciente #'.$plano->paciente_id,
+            'situacao' => $plano->situacao,
+        ];
     }
 
     /** @return array<string, mixed> */
