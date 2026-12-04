@@ -11,6 +11,7 @@ use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NFSe\Services\NfseEmissaoService;
 use Modules\RecurringBilling\Events\InvoicePaid;
+use Modules\RecurringBilling\Services\RegistrosDaCobrancaRecorrente;
 use Throwable;
 
 /**
@@ -33,7 +34,10 @@ use Throwable;
  */
 class EmitirNfseDaMensalidadeVivaFibro
 {
-    public function __construct(private readonly NfseEmissaoService $nfse) {}
+    public function __construct(
+        private readonly NfseEmissaoService $nfse,
+        private readonly RegistrosDaCobrancaRecorrente $rb,
+    ) {}
 
     /**
      * Nova tentativa das notas pendentes: fatura paga de assinatura VivaFibro sem a marca. Cada uma passa
@@ -46,20 +50,15 @@ class EmitirNfseDaMensalidadeVivaFibro
         if ($vendedora <= 0 || $vendedora !== (int) config('vivafibro.empresa_vendedora')) {
             return 0;
         }
-        $assinaturas = DB::table('rb_subscriptions')->where('business_id', $vendedora)->get(['id', 'metadata'])
+        $assinaturas = $this->rb->assinaturasDaEmpresa($vendedora, ['id', 'metadata'])
             ->filter(fn ($s) => ((json_decode((string) ($s->metadata ?? '{}'), true) ?: [])['origem'] ?? null) === 'vivafibro')
             ->pluck('id')->all();
         if ($assinaturas === []) {
             return 0;
         }
-        $pendentes = DB::table('rb_invoices')->where('business_id', $vendedora)->where('status', 'paid')
-            ->whereIn('subscription_id', $assinaturas)
-            ->where(fn ($q) => $q->whereNull('metadata')->orWhere('metadata', 'not like', '%nfse_despachada_em%'))
-            ->orderBy('id')->get(['numero_documento', 'valor', 'pago_em']);
+        $pendentes = $this->rb->faturasPagasSemTermoNoMetadata($vendedora, $assinaturas, 'nfse_despachada_em', ['numero_documento', 'valor', 'pago_em']);
         // marcadas cujo job falhou de vez: tira a marca e entram de novo
-        $marcadas = DB::table('rb_invoices')->where('business_id', $vendedora)->where('status', 'paid')
-            ->whereIn('subscription_id', $assinaturas)->where('metadata', 'like', '%nfse_idempotency%')
-            ->get(['id', 'numero_documento', 'valor', 'pago_em', 'metadata']);
+        $marcadas = $this->rb->faturasPagasComTermoNoMetadata($vendedora, $assinaturas, 'nfse_idempotency', ['id', 'numero_documento', 'valor', 'pago_em', 'metadata']);
         $chaves = [];
         foreach ($marcadas as $f) {
             $chave = (string) ((json_decode((string) $f->metadata, true) ?: [])['nfse_idempotency'] ?? '');
@@ -74,7 +73,7 @@ class EmitirNfseDaMensalidadeVivaFibro
             $f = $chaves[$chave];
             $meta = json_decode((string) $f->metadata, true) ?: [];
             unset($meta['nfse_despachada_em'], $meta['nfse_idempotency']);
-            DB::table('rb_invoices')->where('id', $f->id)->update(['metadata' => json_encode($meta), 'updated_at' => now()]);
+            $this->rb->gravarMetadataDaFatura((int) $f->id, json_encode($meta));
             $pendentes->push($f);
         }
 
@@ -93,8 +92,7 @@ class EmitirNfseDaMensalidadeVivaFibro
         }
 
         DB::transaction(function () use ($e, $vendedora): void {
-            $fatura = DB::table('rb_invoices')->where('business_id', $e->businessId)
-                ->where('numero_documento', $e->invoiceRef)->lockForUpdate()->first();
+            $fatura = $this->rb->faturaPorNumeroComTrava($e->businessId, $e->invoiceRef);
             if ($fatura === null || $fatura->status !== 'paid' || empty($fatura->subscription_id)) {
                 return;
             }
@@ -102,7 +100,7 @@ class EmitirNfseDaMensalidadeVivaFibro
             if (! empty($meta['nfse_despachada_em'])) {
                 return; // C1-06: webhook repetido não emite a segunda nota
             }
-            $sub = DB::table('rb_subscriptions')->where('business_id', $e->businessId)->where('id', (int) $fatura->subscription_id)->first(['metadata']);
+            $sub = $this->rb->assinatura($e->businessId, (int) $fatura->subscription_id, ['metadata']);
             $subMeta = json_decode((string) ($sub->metadata ?? '{}'), true) ?: [];
             if (($subMeta['origem'] ?? null) !== 'vivafibro') {
                 return;
@@ -144,7 +142,7 @@ class EmitirNfseDaMensalidadeVivaFibro
             // despachou: só agora a fatura fica marcada (uma NFS-e por fatura)
             $meta['nfse_despachada_em'] = now()->toIso8601String();
             $meta['nfse_idempotency'] = $payload->idempotencyKey();
-            DB::table('rb_invoices')->where('id', $fatura->id)->update(['metadata' => json_encode($meta), 'updated_at' => now()]);
+            $this->rb->gravarMetadataDaFatura((int) $fatura->id, json_encode($meta));
         });
     }
 }
