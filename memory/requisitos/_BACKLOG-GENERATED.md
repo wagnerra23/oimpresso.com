@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1224 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1229 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -43,6 +43,7 @@
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
+| [`Juridico`](#juridico) | 11 | 0 | 0 | 0 | 11 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
@@ -56,7 +57,6 @@
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
-| [`Juridico`](#juridico) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
@@ -1377,6 +1377,26 @@
 - **US-SUPER-010** — Usuario 360 (visão consolidada do cliente)
 - **US-SUPER-011** — Visão geral da plataforma (`/superadmin`)
 
+## Juridico
+
+
+### todo
+
+- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
+- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
+- **US-JURIDICO-022** — Caminhos: entrevista, doenças associadas e tese — **P1** _(`p1`)_
+- **US-JURIDICO-023** — Pedido ao médico por objetivo — **P1** _(`p1`)_
+- **US-JURIDICO-024** — Leitura do laudo pericial — **P1** _(`p1`)_
+- **US-JURIDICO-025** — Pedido do advogado no app do paciente — **P1** _(`p1`)_
+- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
+- **US-JURIDICO-026** — Dossiê da perícia montado pelo paciente — **P2** _(`p2`)_
+
+### backlog
+
+- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
+- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
+- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
+
 ## Medicina
 
 
@@ -1575,21 +1595,6 @@
 - **US-TEAM-005** — Permission per tool/módulo (gates execução)
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
-
-## Juridico
-
-
-### todo
-
-- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
-- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
-- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
-
-### backlog
-
-- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
-- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
-- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
 
 ## NotificationTemplate
 
