@@ -2577,13 +2577,6 @@
       "desc": "mensalidade das associadas no financeiro único: plano + assinatura na RecurringBilling, título no Financeiro pela porta CriaTituloAReceber (origem recurring:<fatura>), no Financeiro da própria empresa (cada associação é uma empresa), situação em dia/atrasada/sem — ADR 0470, US-ASSOC-024"
     },
     {
-      "id": "component:Associacoes/MinhaAposentadoria + PortalAposentadoriaController",
-      "type": "component",
-      "module": "Associacoes",
-      "name": "MinhaAposentadoria + PortalAposentadoriaController",
-      "desc": "\\\"Minha aposentadoria\\\" na área do associado: extrato do CNIS em PDF lido no servidor (só os vínculos ficam, em assoc_aposentadoria), data da deficiência e quanto falta pela LC 142 como estimativa; só o associado vê e apaga — US-ASSOC-038 · ADR 0486 D3"
-    },
-    {
       "id": "component:Associacoes/PacienteDossieController",
       "type": "component",
       "module": "Associacoes",
@@ -2603,6 +2596,13 @@
       "module": "Associacoes",
       "name": "PendenciaDiretoria",
       "desc": "cálculo único da pendência de ata da diretoria (em dia, pendente, atrasada) — ADR 0451 D7"
+    },
+    {
+      "id": "component:Associacoes/PortalAposentadoriaController + MinhaAposentadoria",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalAposentadoriaController + MinhaAposentadoria",
+      "desc": "\\\"Minha aposentadoria\\\" na área do associado: extrato do CNIS em PDF lido no servidor (só os vínculos ficam, em assoc_aposentadoria), data da deficiência e quanto falta pela LC 142 como estimativa; só o associado vê e apaga — US-ASSOC-038 · ADR 0486 D3"
     },
     {
       "id": "component:Associacoes/PortalAssociadaController",
@@ -11954,12 +11954,6 @@
     },
     {
       "from": "module:Associacoes",
-      "to": "component:Associacoes/MinhaAposentadoria + PortalAposentadoriaController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Associacoes",
       "to": "component:Associacoes/PacienteDossieController",
       "type": "hasComponent",
       "source": "contains"
@@ -11973,6 +11967,12 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/PendenciaDiretoria",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalAposentadoriaController + MinhaAposentadoria",
       "type": "hasComponent",
       "source": "contains"
     },
