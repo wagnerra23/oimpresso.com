@@ -32,7 +32,7 @@ class ExtensoesDoPortal
         // Dentro do portal do Fisio, o cartão que leva ao próprio Fisio não aparece.
         return array_values(array_filter(
             $this->nucleo->cartoes($paciente, $token),
-            fn (array $c) => ($c['chave'] ?? null) !== \Modules\Fisio\Services\Portal\CartaoDaFisioterapia::CHAVE,
+            fn (array $c) => $c['chave'] !== \Modules\Fisio\Services\Portal\CartaoDaFisioterapia::CHAVE,
         ));
     }
 }

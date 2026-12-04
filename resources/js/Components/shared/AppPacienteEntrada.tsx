@@ -9,6 +9,7 @@ import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { cn } from '@/Lib/utils';
 
 /** Uma finalidade de consentimento e a versão vigente do termo (o servidor manda). */
@@ -57,21 +58,21 @@ export function EtapaPin({ base, restantes, lembrarDias, quemPassou = 'a sua fis
   };
 
   return (
+    <Stack gap={5} className="flex-1" asChild>
     <form
-      className="flex flex-1 flex-col gap-5"
       data-contract="fisio-portal-pin"
       onSubmit={(e) => { e.preventDefault(); void entrar(); }}
     >
-      <div className="flex flex-col gap-2">
+      <Stack gap={2}>
         <h1 className="text-2xl font-semibold leading-tight">Digite seu PIN</h1>
         <p className="text-muted-foreground">São os 4 números que {quemPassou} passou na consulta. Sem app para instalar e sem senha para lembrar.</p>
-      </div>
+      </Stack>
 
-      <div className="flex justify-center gap-3 py-1" role="status" aria-label={`${pin.length} de 4 números digitados`}>
+      <Inline gap={3} justify="center" className="py-1" role="status" aria-label={`${pin.length} de 4 números digitados`}>
         {[0, 1, 2, 3].map((i) => (
           <span key={i} className={cn('size-4 rounded-full border-2 border-primary', i < pin.length ? 'bg-primary' : 'bg-transparent')} />
         ))}
-      </div>
+      </Inline>
 
       {/* Campo real para teclado físico e leitor de tela; o teclado grande é atalho de toque. */}
       <Label htmlFor="portal-pin" className="sr-only">PIN</Label>
@@ -85,7 +86,7 @@ export function EtapaPin({ base, restantes, lembrarDias, quemPassou = 'a sua fis
         className="sr-only"
         aria-describedby="portal-pin-msg"
       />
-      <div className="grid grid-cols-3 gap-2.5" aria-hidden="false">
+      <Grid cols={3} className="gap-2.5" aria-hidden="false">
         {TECLAS.map((t, i) => (
           t === ''
             ? <span key={i} />
@@ -104,21 +105,22 @@ export function EtapaPin({ base, restantes, lembrarDias, quemPassou = 'a sua fis
               </button>
             )
         ))}
-      </div>
+      </Grid>
 
-      <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
+      <Inline gap={3} align="start" className="rounded-lg border border-border bg-card p-3">
         <Checkbox id="portal-lembrar" checked={lembrar} onCheckedChange={(v) => setLembrar(v === true)} className="mt-0.5" />
-        <Label variant="shadcn" htmlFor="portal-lembrar" className="flex flex-col items-start gap-0.5 font-normal leading-snug">
+        <Stack gap={0} align="start" className="gap-0.5" asChild><Label variant="shadcn" htmlFor="portal-lembrar" className="font-normal leading-snug">
           <span className="font-medium">Lembrar este aparelho por {lembrarDias} dias</span>
           <span className="text-xs text-muted-foreground">Não marque em celular emprestado ou compartilhado.</span>
-        </Label>
-      </div>
+        </Label></Stack>
+      </Inline>
 
       {msg && <p id="portal-pin-msg" className="text-sm text-destructive" role="alert">{msg}</p>}
 
       <Button type="submit" size="lg" className="mt-auto h-14 rounded-lg text-base" disabled={!completo || enviando}>Entrar</Button>
       <p className="text-center text-xs text-muted-foreground">Depois de 5 tentativas erradas o acesso fica travado por 30 minutos.</p>
     </form>
+    </Stack>
   );
 }
 
@@ -129,13 +131,13 @@ const TEXTO_OPCIONAL: Record<string, { titulo: string; detalhe: string }> = {
 
 function LinhaAutorizacao({ id, titulo, detalhe, ligado, onChange }: { id: string; titulo: string; detalhe: string; ligado: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
-      <Label variant="shadcn" htmlFor={id} className="flex flex-1 flex-col items-start gap-0.5 font-normal leading-snug">
+    <Inline gap={3} align="start" className="rounded-lg border border-border bg-card p-3">
+      <Stack gap={0} align="start" className="flex-1 gap-0.5" asChild><Label variant="shadcn" htmlFor={id} className="font-normal leading-snug">
         <span className="font-semibold">{titulo}</span>
         <span className="text-sm text-muted-foreground">{detalhe}</span>
-      </Label>
+      </Label></Stack>
       <Switch id={id} checked={ligado} onCheckedChange={onChange} className="mt-1" />
-    </div>
+    </Inline>
   );
 }
 
@@ -166,11 +168,12 @@ export function EtapaConsentimento({
   };
 
   return (
-    <form className="flex flex-1 flex-col gap-4" data-contract="fisio-portal-consentimento" onSubmit={(e) => { e.preventDefault(); void confirmar(); }}>
-      <div className="flex flex-col gap-2">
+    <Stack gap={4} className="flex-1" asChild>
+    <form data-contract="fisio-portal-consentimento" onSubmit={(e) => { e.preventDefault(); void confirmar(); }}>
+      <Stack gap={2}>
         <h1 className="text-2xl font-semibold leading-tight">Antes de começar</h1>
         <p className="text-muted-foreground">Cada autorização é separada. Você pode mudar qualquer uma depois.</p>
-      </div>
+      </Stack>
       <LinhaAutorizacao
         id="consent-teleatendimento"
         titulo="Meu tratamento"
@@ -199,5 +202,6 @@ export function EtapaConsentimento({
         {aceito ? notaOpcionais : semAutorizacao}
       </p>
     </form>
+    </Stack>
   );
 }
