@@ -9,6 +9,8 @@ export const ESTADOS: Record<string, { rotulo: string; tom: 'outline' | 'warning
   em_producao: { rotulo: 'Em produção', tom: 'warning' },
   concluida: { rotulo: 'Concluída', tom: 'success' },
   cancelada: { rotulo: 'Cancelada', tom: 'outline' },
+  // Devolução gravada antes das ocorrências (aba "Anteriores"): só consulta.
+  anterior: { rotulo: 'Anterior', tom: 'outline' },
 };
 
 /** Situação do pagamento da devolução ao cliente (payment_status do sell_return), como na lista antiga. */
