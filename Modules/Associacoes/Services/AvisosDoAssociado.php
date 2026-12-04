@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use Modules\Associacoes\Entities\Associada;
+use Modules\Direitos\Entities\Pedido;
+use Modules\Fisio\Entities\Appointment;
+use Modules\Fisio\Entities\Patient;
 
 /**
  * Avisos ao associado pelo WhatsApp (C2 · US-ASSOC-027): prazos do Direitos, consultas e etapas do
@@ -147,12 +150,14 @@ final class AvisosDoAssociado
         if ($pacientes !== []) {
             $amanha = $hoje->copy()->addDay();
             if (Schema::hasTable('fisio_appointments')) {
-                DB::table('fisio_appointments')
+                // Dono é o Fisio: lido pelo Model dele (D5 · ADR 0485), linhas cruas como antes.
+                Appointment::withoutGlobalScopes() // SUPERADMIN: empresa explícita logo abaixo; roda fora de sessão (rotina).
                     ->where('business_id', $businessId)
                     ->whereIn('patient_id', array_keys($pacientes))
                     ->whereBetween('starts_at', [$amanha->copy()->startOfDay(), $amanha->copy()->endOfDay()])
                     ->whereNotIn('status', ['cancelado', 'faltou'])
                     ->orderBy('starts_at')
+                    ->toBase()
                     ->get(['id', 'patient_id', 'starts_at'])
                     ->each(function ($c) use ($associadas, $pacientes, $conta): void {
                         $conta($this->consulta($associadas[$pacientes[(int) $c->patient_id]], (int) $c->id, Carbon::parse((string) $c->starts_at)));
@@ -160,13 +165,15 @@ final class AvisosDoAssociado
             }
             if (Schema::hasTable('dr_pedidos')) {
                 $ate = $hoje->copy()->addDays(max(1, (int) config('associacoes.avisos.dias_prazo', 5)));
-                DB::table('dr_pedidos')
+                // Dono é o Direitos: lido pelo Model dele (D5 · ADR 0485), linhas cruas como antes.
+                Pedido::withoutGlobalScopes() // SUPERADMIN: empresa explícita logo abaixo; roda fora de sessão (rotina).
                     ->where('business_id', $businessId)
                     ->whereIn('paciente_id', array_keys($pacientes))
                     ->where(static function ($q) use ($amanha, $hoje, $ate): void {
                         $q->where(static fn ($p) => $p->where('situacao', 'pericia_marcada')->whereBetween('pericia_em', [$amanha->copy()->startOfDay(), $amanha->copy()->endOfDay()]))
                             ->orWhere(static fn ($p) => $p->where('situacao', 'decidido')->where('resultado', 'indeferido')->whereBetween('prazo_recurso_ate', [$hoje->toDateString(), $ate->toDateString()]));
                     })
+                    ->toBase()
                     ->get(['id', 'paciente_id', 'situacao', 'pericia_em', 'prazo_recurso_ate'])
                     ->each(function ($p) use ($associadas, $pacientes, $conta): void {
                         $a = $associadas[$pacientes[(int) $p->paciente_id]];
@@ -192,10 +199,12 @@ final class AvisosDoAssociado
             return [];
         }
 
-        return DB::table('fisio_patients')
+        // Dono é o Fisio: lido pelo Model dele (D5 · ADR 0485).
+        return Patient::withoutGlobalScopes() // SUPERADMIN: empresa explícita logo abaixo; roda fora de sessão (rotina).
             ->where('business_id', $businessId)
             ->whereIn('contact_id', $contatos)
             ->whereNull('blocked_at')
+            ->toBase()
             ->pluck('contact_id', 'id')
             ->mapWithKeys(static fn ($contato, $id) => [(int) $id => (int) $contato])
             ->all();

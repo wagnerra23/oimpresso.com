@@ -10,10 +10,10 @@ parent_module: Associacoes
 related_us: [US-ASSOC-020, US-ASSOC-024, US-ASSOC-028]
 related_adrs: [93, 451, 459, 461, 463, 475]
 alcance:
-  rota: /associacoes/associados/{id} (e o endereço antigo /associacoes/associadas/{id}/dossie)
+  rota: /associacoes/associados/{id}
   rota_nome: associacoes.associados.ficha
-  permission: associacoes.access + na empresa da associação, a equipe dela; na empresa da plataforma, só quem representa a associação (ADR 0469)
-  menu_hook: Modules/Associacoes/Http/Controllers/DataController.php::modifyAdminMenu
+  permission: associacoes.access
+  menu_hook: n/a (abre pela lista de Associados — o id vai na URL)
   pacote: associacoes_module
 tier: B
 charter_version: 2
@@ -55,4 +55,10 @@ Mostrar numa tela a associada vista pela associação dela: atendimentos, o cami
 ## Refs
 
 - `Modules/Associacoes/Http/Controllers/PacienteDossieController.php`
-- `Modules/Associacoes/Services/DossieDoPaciente.php`, `Consentimentos.php`, `PedidoDeCarteirinha.php`
+- `Modules/Associacoes/Services/Consentimentos.php`, `PedidoDeCarteirinha.php`, `FichaDoAssociado.php`
+- Camada da associação do Dossiê do paciente: `Modules/LinhaCuidado/Services/DossieDoPaciente.php` (`camadaDaAssociacao`, `saudeDaAssociacao` — ADR 0485 D2)
+
+## Alcance — notas
+
+- Permissão: associacoes.access no AssociacoesLiberado; no PacienteDossieController, na empresa da associação abre para a equipe dela e, na empresa da plataforma, só para quem representa a associação (ADR 0469).
+- Endereço antigo: /associacoes/associadas/{id}/dossie (associacoes.associadas.dossie) abre a mesma tela.

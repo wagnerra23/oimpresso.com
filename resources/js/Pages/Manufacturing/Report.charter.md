@@ -15,7 +15,7 @@ alcance:
   rota: /manufacturing/report
   rota_nome: manufacturing.report.index   # canônico desde o cutover 2026-09-04; /manufacturing/v2/report virou 301
   permission: manufacturing.access_production   # desde 2026-11-16 (lote 2.1, decisão B3 do [W] 2026-11-09); antes era só o pacote — UC-REPORT-06, tela + AJAX + ?legacy=1
-  menu_hook: null  # sem item próprio: ghost "Relatório" do item Fabricação no menu lateral (DataController::modifyAdminMenu) e aba "Relatório" do módulo
+  menu_hook: Modules/Manufacturing/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: manufacturing_module
 tier: B
 charter_version: 1

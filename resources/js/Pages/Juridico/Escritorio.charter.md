@@ -9,7 +9,7 @@ alcance:
   rota: /juridico/escritorio
   rota_nome: juridico.escritorio.casos.index        # name() da rota — é o que o guard procura
   permission: juridico.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/Juridico/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: Modules/Juridico/Http/Controllers/DataController.php::menuDoEscritorio
   pacote: juridico_escritorio              # superadmin_package
 tier: B
 related_us: [US-JURIDICO-013, US-JURIDICO-014]

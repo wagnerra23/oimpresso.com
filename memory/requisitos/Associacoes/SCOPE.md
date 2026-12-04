@@ -32,7 +32,7 @@ contains:
   - "DossieController — dossiê da associação (leis, verbas, documentos, projetos e a parte interna) — US-ASSOC-015/016"
   - "RedePrivadaController — biblioteca de leis, mapeamento e tarefas da administração do sistema (só superadmin) — US-ASSOC-015"
   - "PacienteDossieController — página da associada / ficha única do associado (/associacoes/associados/{id}) e o atalho do paciente da Saúde para a ficha — US-ASSOC-020 · US-ASSOC-028"
-  - "CarteirinhaController + PedidoDeCarteirinha — a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite — US-ASSOC-019, US-ASSOC-027"
+  - "CarteirinhaController + PedidoDeCarteirinha — a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite; os documentos da carteirinha e a mensagem \"Pedir documentos que faltam\" moram aqui desde a ADR 0485 D2 — US-ASSOC-019, US-ASSOC-027, US-ASSOC-037"
   - "PortalDoAssociado + CarteirinhaConferivel + ConferirCarteirinhaController — na área do associado: carteirinha digital com QR conferível em /associacoes/carteirinha/{codigo}, laudo da equipe (só situação e profissões que assinaram), guia de direitos e documentos — C2, US-ASSOC-027"
   - "AvisosDoAssociado + AvisosDoAssociadoCommand (associacoes:avisos-whatsapp) — avisos por WhatsApp (prazos do Direitos, consultas, etapa do laudo) só com o aceite whatsapp, pelo contrato AvisaClienteWhatsapp; desligado por padrão — C2, US-ASSOC-027"
   - "GestaoDaAssociacaoController — Documentos e diretoria, regra da mensalidade, lembretes e entrada do Dossiê da associação (ADR 0470)"
@@ -49,8 +49,16 @@ not_contains:
   - "Empresa que não é de associação (plataforma, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"
   - "Site público uniafibro.com.br → resources/uniafibro + routes/web.php (HTML estático, sem banco); só a área da associada (/associacoes/m/{token}) é rota do módulo nesse domínio"
   - "Arquivo do documento (estatuto, ata, certidão) → Modules/Arquivos (chamado, não duplicado)"
+  - "Dossiê do paciente → Modules/LinhaCuidado (ADR 0485 D2): a ficha do associado lê a camada da associação (Saúde, Documentos e a seção de Direitos) por DossieDoPaciente::camadaDaAssociacao e o bloco de saúde por saudeDaAssociacao; sem o aceite dossie_saude, CID, dor e laudo não saem do servidor (ADR 0463 D6). O Associacoes não monta dossiê do paciente próprio"
   - "Emissão da NFS-e → Modules/NFSe; o listener só monta o payload e despacha (EmitirNfseDaMensalidadeVivaFibro, ADR 0476 D2)"
   - "Razão financeiro próprio, repasse de dinheiro e votação eletrônica → fora (ADR 0451 §Fora; a mensalidade entrou pela ADR 0470 SEM tabela financeira nova: cobrança na RecurringBilling, título no Financeiro)"
+  - "Pedidos e guia de direitos do associado → Modules/Direitos (a ficha e o Início leem o Model Pedido e usam DireitosAcesso e GuiaDireitos do dono; os avisos de prazo leem dr_pedidos pelo mesmo Model — D5 · ADR 0485)"
+  - "Caso e autorização do advogado → Modules/Juridico (a ficha do associado lê Caso e Autorizacao pelo Model do dono, com JuridicoAcesso)"
+  - "Dossiê, plano e acesso da linha de cuidado → Modules/LinhaCuidado (a ficha usa DossieDoPaciente, PacientesDaLinha, LinhaCuidadoAcesso e RegistroDeAcesso do dono; dossiê único na ADR 0485 D2)"
+  - "Compartilhamento com profissional, convite e fonte do paciente → Modules/NucleoPaciente (Models Compartilhamento e ConviteProfissional e apoio Compartilhamentos e ConvitesProfissionais do dono; o Associacoes implementa o contrato FonteDoPaciente)"
+  - "Laudo conjunto → Modules/ServicoSocial (o portal da associada lê Laudo e Secao pelo Model do dono)"
+  - "Pacote da associação → Modules/Superadmin (EmpresaDaAssociacao lê o Package pelo Model do dono)"
+  - "Projetos e emendas da Captação → lidos pelo contrato do núcleo App\\Contracts\\Rede\\ProjetosDaCaptacao, sem depender do módulo da Captação: a dependência entre os dois fica num sentido só (D5 · ADR 0485)"
 depends_on:
   - Arquivos
   - RecurringBilling

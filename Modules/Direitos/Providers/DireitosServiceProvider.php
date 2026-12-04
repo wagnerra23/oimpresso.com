@@ -3,6 +3,7 @@
 namespace Modules\Direitos\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Modules\Direitos\Services\SecaoDireitosDoDossie;
 
 class DireitosServiceProvider extends ServiceProvider
 {
@@ -13,6 +14,13 @@ class DireitosServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__ . '/../Resources/views', 'direitos');
         // ADR 0461 lote D1: tabelas dr_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
+        // ADR 0485 D2: os pedidos e prazos entram como seção do Dossiê do paciente (contrato do LinhaCuidado).
+        $this->app->booted(static function () {
+            $lista = (array) config('linhacuidado.dossie_secoes', []);
+            if (! in_array(SecaoDireitosDoDossie::class, $lista, true)) {
+                config(['linhacuidado.dossie_secoes' => array_merge($lista, [SecaoDireitosDoDossie::class])]);
+            }
+        });
     }
 
     public function register(): void

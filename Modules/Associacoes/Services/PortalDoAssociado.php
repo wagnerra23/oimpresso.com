@@ -21,7 +21,7 @@ use Modules\ServicoSocial\Entities\Secao;
  *    qualquer nota privada de profissão (registro do psicólogo, sigiloso do serviço social) — a
  *    seção só diz "assinada" ou "em andamento";
  *  - guia de direitos do Modules/Direitos (`GuiaDireitos`, o mesmo do site) e as leis da cidade;
- *  - documentos que ele leva para o pedido da carteirinha ({@see DossieDoPaciente::documentos()}).
+ *  - documentos que ele leva para o pedido da carteirinha ({@see PedidoDeCarteirinha::documentos()}).
  *
  * O laudo é achado pelo contato: associada.contact_id → paciente do Fisio (dono do paciente) na
  * MESMA empresa → laudo do ServicoSocial nessa empresa. O business vem do token (ADR 0093).
@@ -126,7 +126,7 @@ final class PortalDoAssociado
         }
 
         $leis = [];
-        foreach (DossieDoPaciente::direitos($this->leis->daAssociacao(BibliotecaDeLeis::empresaCentral() ?? $businessId, $cidade, $uf)) as $lei) {
+        foreach (BibliotecaDeLeis::emOrdem($this->leis->daAssociacao(BibliotecaDeLeis::empresaCentral() ?? $businessId, $cidade, $uf)) as $lei) {
             $leis[] = ['nivel' => (string) $lei['nivel'], 'numero' => (string) ($lei['numero'] ?? ''), 'titulo' => (string) ($lei['titulo'] ?? '')];
         }
 
@@ -136,6 +136,6 @@ final class PortalDoAssociado
     /** @return list<array{chave: string, titulo: string, entregue: bool}> */
     public function documentos(?int $etapaDaCarteirinha): array
     {
-        return DossieDoPaciente::documentos($etapaDaCarteirinha);
+        return PedidoDeCarteirinha::documentos($etapaDaCarteirinha);
     }
 }

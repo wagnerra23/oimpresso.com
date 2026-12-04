@@ -12,7 +12,7 @@ related_adrs: [93, 478]
 alcance:
   rota: /associacoes/{id}/cadastro-pelo-link
   rota_nome: associacoes.cadastro-link
-  permission: associacoes.access + associacoes.editar + alcance sobre a associação
+  permission: associacoes.access
   pacote: associacoes_module
 tier: B
 charter_version: 2
@@ -43,3 +43,7 @@ Quem cuida da associação imprime o cartaz com o QR (ou copia o link) e as pess
 ## Refs
 
 - ADR 0478 · `Modules/Associacoes/Http/Controllers/CadastroPeloLinkController.php`
+
+## Alcance — notas
+
+- Permissão: a rota passa pelo AssociacoesLiberado (pacote + associacoes.access); trocar o link exige associacoes.editar (ou superadmin), checado no CadastroPeloLinkController; a tela só abre a associação que está no alcance de quem pede.

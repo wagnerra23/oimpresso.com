@@ -9,9 +9,9 @@ runbook: memory/requisitos/Manufacturing/RUNBOOK-ingredientes-editor.md
 related_us: [US-MANU-006]
 alcance:
   rota: /manufacturing/add-ingredient
-  rota_nome: null                     # rota sem name(); desde o cutover de 2026-10-27 só serve esta tela (?tela=nova é ignorado)
+  rota_nome: n/a (rota sem ->name() em Modules/Manufacturing/Routes/web.php)
   permission: manufacturing.access_recipe   # abrir (leitura); gravar = manufacturing.add_recipe no store()
-  menu_hook: null                     # não tem item de menu: chega-se pelo "Editar ingredientes" da lista de Receitas
+  menu_hook: n/a (sem item próprio — chega-se pelo Editar ingredientes da lista de Receitas)
   pacote: manufacturing_module
 tier: B
 charter_version: 1

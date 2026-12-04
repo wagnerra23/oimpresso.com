@@ -72,4 +72,11 @@ return [
         'exigir_cadeia' => (bool) env('LC_ICP_EXIGE_CADEIA', true),
         'emissor' => env('LC_ICP_EMISSOR', 'ICP-Brasil'),
     ],
+
+    /*
+     * Seções de outros módulos no Dossiê do paciente (ADR 0485 D2): classes que implementam
+     * Modules\LinhaCuidado\Contracts\SecaoDoDossie. Cada módulo se registra pelo próprio
+     * ServiceProvider; aqui fica vazio.
+     */
+    'dossie_secoes' => [],
 ];

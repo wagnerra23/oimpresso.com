@@ -12,9 +12,9 @@ related_us: [US-ESS-011]
 runbook: RUNBOOK-metas.md
 alcance:
   rota: /hrm/sales-target
-  rota_nome: (sem name — a rota é anônima em Modules/Essentials/Routes/web.php:99)
+  rota_nome: n/a (rota sem ->name() em Modules/Essentials/Routes/web.php)
   permission: essentials.access_sales_target
-  menu_hook: Modules/Essentials/Resources/views/layouts/nav_hrm.blade.php
+  menu_hook: Modules/Essentials/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: essentials_module
 tier: B
 charter_version: 1

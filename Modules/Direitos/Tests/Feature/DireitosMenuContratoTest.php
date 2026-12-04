@@ -59,7 +59,9 @@ it('UC-DR-00 · com o premium (Direitos + LinhaCuidado) e a permissão: "Direito
     expect($itens)->toHaveCount(1)
         ->and($itens[0]['titulo'])->toBe('Direitos')
         ->and($itens[0]['attrs']['group'])->toBe('rede')
-        ->and(parse_url($itens[0]['url'], PHP_URL_PATH))->toBe('/meus-direitos');
+        ->and(parse_url($itens[0]['url'], PHP_URL_PATH))->toBe('/meus-direitos')
+        // [W] 2026-12-03: as telas do premium e o guia são as abas do item.
+        ->and(array_column($itens[0]['attrs']['ghosts'], 'href'))->toBe(['/meus-direitos', '/meus-direitos/simulador', '/meus-direitos/guia']);
 });
 
 // O Menu::shouldReceive guarda a 1ª expectativa: um cenário por teste (dataset), nunca dois no mesmo.
@@ -73,7 +75,9 @@ it('UC-DR-00 · empresa da rede sem o premium (ou sem a permissão): o menu leva
     $itens = drMenuPublicado($pacotes, $perms);
     expect($itens)->toHaveCount(1)
         ->and($itens[0]['attrs']['group'])->toBe('rede')
-        ->and(parse_url($itens[0]['url'], PHP_URL_PATH))->toBe('/meus-direitos/guia');
+        ->and(parse_url($itens[0]['url'], PHP_URL_PATH))->toBe('/meus-direitos/guia')
+        // sem o premium, a única aba é o guia gratuito — dossiê e simulador não aparecem.
+        ->and(array_column($itens[0]['attrs']['ghosts'], 'href'))->toBe(['/meus-direitos/guia']);
 })->with('dr_menu_guia');
 
 dataset('dr_menu_fora', [

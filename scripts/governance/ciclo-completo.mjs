@@ -199,6 +199,45 @@ function parseAlcance(charterTxt) {
 }
 
 /**
+ * Constantes de classe PHP: `namespace` + `class` + `const NOME = 'valor'` ⇒ { fqcn, consts }.
+ * Medido 2026-12-03: 40 de 63 elos `permission_declarada` quebrados eram FALSOS — o módulo
+ * declara `'value' => FisioAcesso::PERMISSAO` (constante) e o gate mora no middleware
+ * `<Mod>Liberado` → `<Mod>Acesso::liberado()` → `can(self::PERMISSAO)`. Ler só o literal
+ * `'value' => '...'` dava "permission não declarada" pra permission que existe. PURO.
+ */
+function constantesDaClasse(src) {
+  const txt = String(src || '');
+  const ns = (txt.match(/^\s*namespace\s+([\w\\]+)\s*;/m) || [])[1] || '';
+  const cls = (txt.match(/^\s*(?:final\s+|abstract\s+)?class\s+(\w+)/m) || [])[1];
+  if (!cls) return null;
+  const consts = new Map();
+  for (const m of txt.matchAll(/\bconst\s+([A-Z_][A-Z0-9_]*)\s*=\s*'([^']*)'\s*;/g)) consts.set(m[1], m[2]);
+  return { fqcn: ns ? `${ns}\\${cls}` : cls, consts };
+}
+
+/**
+ * Troca `Classe::NOME` (resolvida pelos `use` do arquivo, ou pelo namespace dele) e
+ * `self::NOME` / `static::NOME` pelo literal `'valor'`. Constante que não resolve fica como
+ * está — nunca vira verde por chute. PURO: `mapa` é FQCN → Map(NOME → valor).
+ */
+function resolverConstantes(src, mapa) {
+  const txt = String(src || '');
+  const proprio = constantesDaClasse(txt);
+  const ns = (txt.match(/^\s*namespace\s+([\w\\]+)\s*;/m) || [])[1] || '';
+  const uses = new Map();
+  for (const m of txt.matchAll(/^\s*use\s+([\w\\]+?)(?:\s+as\s+(\w+))?\s*;/gm)) {
+    uses.set(m[2] || m[1].split('\\').pop(), m[1].replace(/^\\/, ''));
+  }
+  return txt.replace(/\b(self|static|[A-Z]\w*)::([A-Z_][A-Z0-9_]*)\b/g, (todo, cls, nome) => {
+    let consts;
+    if (cls === 'self' || cls === 'static') consts = proprio?.consts;
+    else consts = mapa.get(uses.get(cls) || (ns ? `${ns}\\${cls}` : cls));
+    const v = consts?.get(nome);
+    return v === undefined ? todo : `'${v}'`;
+  });
+}
+
+/**
  * Corpo executável de um método PHP, por balanceamento de chaves. '' quando não existe.
  * É o que separa MENU REAL de FACHADA: o corpo do `modifyAdminMenu` do `/arquivos` era `{}`
  * com um docblock por cima, e "o método existe" (presence-gate · LC-11) dava verde nisso.
@@ -228,6 +267,69 @@ function corpoEhFachada(corpo) {
 }
 
 /**
+ * Nomes de rota COMPLETOS, resolvendo o prefixo de nome dos grupos (`->name('x.')->group(...)`,
+ * `Route::name('x.')`, `'as' => 'x.'`) e os nomes que `Route::resource('a', C)` gera.
+ * Medido em 2026-12-03: a busca literal `->name('<rota_nome>')` dava "rota não registrada" em
+ * 94 de 111 rotas que existem — o nome curto mora dentro de um grupo com prefixo. PURO.
+ */
+function nomesDeRotas(src) {
+  const nomes = new Set();
+  // tira comentários pra não contar rota comentada (o presence-gate de novo);
+  // comentário só no começo da linha: `/*` e `//` aparecem DENTRO de string de rota ('api/*', 'https://')
+  const txt = src.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/^[ \t]*(?:\/\/|#)[^\n]*/gm, '');
+  // 1. grupos: cabeça (do fim do statement anterior até `group(`) + corpo `{...}` casado
+  const grupos = [];
+  const reGrupo = /group\s*\(/g;
+  let m;
+  while ((m = reGrupo.exec(txt))) {
+    // só grupo com closure: `group(function` ou `group([...], function)`. `->group(__DIR__.'/x.php')`
+    // não abre corpo aqui — sem este teste, o `{` seguinte seria de outro statement.
+    const ab = txt.slice(m.index).match(/^group\s*\(\s*(?:\[[^\]]*\]\s*,\s*)?(?:static\s+)?function\b[^{;]*\{/);
+    if (!ab) continue;
+    const abre = m.index + ab[0].length - 1;
+    let ini = m.index;
+    const fimDeLinha = (k) => /^[ \t]*(?:\/\/[^\n]*)?(?:\n|$)/.test(txt.slice(k + 1, k + 200));
+    while (ini > 0 && !(txt[ini - 1] === ';' || ('{}'.includes(txt[ini - 1]) && fimDeLinha(ini - 1)))) ini--;
+    const cabeca = txt.slice(ini, abre);
+    const pref = (cabeca.match(/(?:->|::)(?:name|as)\(\s*['"]([^'"]*)['"]\s*\)/) || cabeca.match(/['"]as['"]\s*=>\s*['"]([^'"]*)['"]/) || [])[1] || '';
+    let d = 0, fim = abre;
+    for (let i = abre; i < txt.length; i++) {
+      if (txt[i] === '{') d++;
+      else if (txt[i] === '}') { d--; if (d === 0) { fim = i; break; } }
+    }
+    grupos.push({ ini, cabecaFim: abre, abre, fim, pref });
+  }
+  const prefixoEm = (pos) => grupos.filter((g) => g.abre < pos && pos < g.fim).sort((a, b) => a.abre - b.abre).map((g) => g.pref).join('');
+  const emCabeca = (pos) => grupos.some((g) => g.ini <= pos && pos < g.cabecaFim);
+  for (const r of txt.matchAll(/->name\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    if (emCabeca(r.index)) continue;
+    nomes.add(prefixoEm(r.index) + r[1]);
+    nomes.add(r[1]); // o literal continua valendo (comportamento anterior)
+  }
+  for (const r of txt.matchAll(/Route::(?:resource|apiResource)\(\s*['"]([^'"]+)['"]/g)) {
+    // `Route::resource('/recipe')` e `Route::resource('a/b')`: o Laravel (ResourceRegistrar::prefixedResource)
+    // vira o trecho antes da última `/` em PREFIXO DE URL, e o nome fica só com o último segmento.
+    // Medido 2026-12-03: `'/recipe'` virava `.recipe.index` e a rota real `recipe.index` dava "não registrada".
+    const base = prefixoEm(r.index) + r[1].replace(/^\/+|\/+$/g, '').split('/').pop();
+    for (const a of ['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']) nomes.add(`${base}.${a}`);
+  }
+  return nomes;
+}
+
+/**
+ * Prefixo de nome que um arquivo de rotas herda de QUEM O INCLUI: `->name('x.')->group(__DIR__.'/../Routes/web.php')`
+ * ou um grupo com `->name('x.')` cujo corpo faz `require __DIR__.'/../Routes/<pasta>/…'` (Juridico/escritorio).
+ * Devolve [{ alvo: caminho absoluto (arquivo ou pasta com '/'), pref }]. PURO no texto; `dir` resolve o __DIR__.
+ */
+function prefixosDeInclusao(txt, dir) {
+  const out = [];
+  const absol = (lit) => { const a = join(dir, lit.replace(/^\//, '')).replace(/\\/g, '/'); return lit.endsWith('/') && !a.endsWith('/') ? `${a}/` : a; };
+  for (const m of txt.matchAll(/->name\(\s*['"]([^'"]+\.)['"]\s*\)[\s\S]{0,400}?->group\(\s*__DIR__\s*\.\s*['"]([^'"]+)['"]/g)) out.push({ alvo: absol(m[2]), pref: m[1] });
+  for (const m of txt.matchAll(/->name\(\s*['"]([^'"]+\.)['"]\s*\)[\s\S]{0,400}?->group\(\s*function[\s\S]{0,600}?require(?:_once)?\s*__DIR__\s*\.\s*['"]([^'"]+)['"]/g)) out.push({ alvo: absol(m[2]), pref: m[1] });
+  return out;
+}
+
+/**
  * Os 6 elos do alcance. PURO: recebe o corpus já carregado (injetável no selftest, não shella).
  * Devolve um elo por linha com `ok`/`pulado`/`detalhe` — o relatório NOMEIA qual quebrou.
  */
@@ -244,8 +346,8 @@ function verificarAlcance(alcance, pageCharter, corpus) {
 
   // 1. rota existe — `->name('<rota_nome>')` em Modules/*/Routes/ ou routes/
   if (!nomeRota || naComRazao(nomeRota)) add('rota_registrada', true, `pulado — rota_nome: ${nomeRota || '(ausente)'}`, true);
-  else add('rota_registrada', rotasSrc.includes(`->name('${nomeRota}')`) || rotasSrc.includes(`->name("${nomeRota}")`),
-    `->name('${nomeRota}') em Modules/*/Routes/ ou routes/`);
+  else add('rota_registrada', (corpus.rotaNomes ?? nomesDeRotas(rotasSrc)).has(nomeRota),
+    `->name('${nomeRota}') (com o prefixo dos grupos) em Modules/*/Routes/ ou routes/`);
 
   // 2. rota casa com `page:` do charter — divergência = charter mentindo sobre a própria URL
   add('rota_casa_page', rota === pageCharter, `alcance.rota (${rota || '(vazio)'}) === page: (${pageCharter || '(vazio)'})`);
@@ -277,8 +379,22 @@ function verificarAlcance(alcance, pageCharter, corpus) {
   else {
     const src = lerArquivo(hook);
     if (src === null) add('menu_publica', false, `menu_hook aponta pra arquivo inexistente: ${hook}`);
-    else add('menu_publica', src.includes('Menu::modify') && (src.includes(`url('${rota}')`) || src.includes(`url("${rota}")`)),
-      `Menu::modify + url('${rota}') em ${hook}`);
+    else {
+      // a tela entra pelo menu por `url('<rota>')` OU como aba/ghost do item (`'href' => '<rota>'`,
+      // canon ADR 0180/0182: um link por módulo + ghosts). Só vale DENTRO do método do hook.
+      const corpo = corpoDoMetodo(src, metodo) || '';
+      const esc = rota.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const viaGhost = new RegExp(`['"]href['"]\\s*=>\\s*['"]${esc}['"]`).test(corpo);
+      // ou pelo NOME da rota — `route('<rota_nome>')` dentro do método do hook. É a forma do
+      // menu do núcleo (AdminSidebarMenu::handle, `Menu::create`), que nunca escreve a URL crua.
+      // Também vale a lista de nomes iterada por `route($nome)` no mesmo método (o menu do
+      // escritório do Jurídico): o nome literal E uma chamada `route(` no corpo do hook.
+      const viaNome = !!nomeRota && !naComRazao(nomeRota)
+        && (corpo.includes(`route('${nomeRota}')`) || corpo.includes(`route("${nomeRota}")`)
+          || (/\broute\(\s*\$\w+\s*\)/.test(corpo) && new RegExp(`['"]${nomeRota.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`).test(corpo)));
+      add('menu_publica', /Menu::(modify|create)\b/.test(src) && (src.includes(`url('${rota}')`) || src.includes(`url("${rota}")`) || viaGhost || viaNome),
+        `Menu::modify + url('${rota}') ou ghost 'href' => '${rota}'${nomeRota ? ` ou route('${nomeRota}')` : ''} em ${hook}`);
+    }
   }
 
   // 6. menu NÃO é fachada — corpo do modifyAdminMenu não é vazio/só comentário.
@@ -320,21 +436,70 @@ function carregarCorpus(root) {
   const rotaFiles = [
     ...phpsDe([join(root, 'routes')]),
     ...phpsDe(mods.map((m) => join(m, 'Routes'))),
+    // módulos legados declaram as rotas em Http/routes.php (Ponto, Jana…)
+    ...mods.map((m) => join(m, 'Http', 'routes.php')).filter((f) => existsSync(f)),
   ];
   const dataCtrls = mods.map((m) => join(m, 'Http', 'Controllers', 'DataController.php')).filter(existsSync);
   const ctrlFiles = [...phpsDe(mods.map((m) => join(m, 'Http', 'Controllers'))), ...phpsDe([join(root, 'app', 'Http', 'Controllers')])];
+  const mwFiles = phpsDe(mods.map((m) => join(m, 'Http', 'Middleware')));
   const ler = (f) => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
+
+  // constantes de classe dos módulos (Services · Middleware · Controllers) — ver constantesDaClasse
+  const mapaConst = new Map();
+  const porFqcn = new Map();
+  for (const f of [...phpsDe(mods.map((m) => join(m, 'Services'))), ...mwFiles, ...ctrlFiles]) {
+    const c = constantesDaClasse(ler(f));
+    if (c) { porFqcn.set(c.fqcn, f); if (c.consts.size) mapaConst.set(c.fqcn, c.consts); }
+  }
+  const lerResolvido = (f) => resolverConstantes(ler(f), mapaConst);
 
   // permissions DECLARADAS: só as de dentro do corpo de `user_permissions()`. Ler o arquivo
   // inteiro daria verde pra permission citada em COMENTÁRIO — o presence-gate de novo.
   const declaradas = new Set();
   for (const f of dataCtrls) {
-    for (const m of corpoDoMetodo(ler(f), 'user_permissions').matchAll(/'value'\s*=>\s*'([^']+)'/g)) declaradas.add(m[1]);
+    for (const m of corpoDoMetodo(lerResolvido(f), 'user_permissions').matchAll(/'value'\s*=>\s*'([^']+)'/g)) declaradas.add(m[1]);
+  }
+
+  // permissions do NÚCLEO e de PLATAFORMA também são declaradas — só que não num DataController:
+  //  · núcleo: `App\Utils\PermissionCatalog::CORE` (catálogo fechado, derivado das views de papel);
+  //  · plataforma: as abilities que `AuthServiceProvider` trata no `Gate::before`
+  //    (`superadmin`, `backup`, `manage_modules`) e as de `permissoesDePlataforma()`.
+  // Medido 2026-12-03: `access_sell_return`, `user.view`, `expense.add`, `superadmin` davam
+  // "não declarada" sendo permissions reais do produto.
+  const literaisDoArray = (trecho) => [...String(trecho || '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const catalogo = ler(join(root, 'app', 'Utils', 'PermissionCatalog.php'));
+  const core = (catalogo.match(/const\s+CORE\s*=\s*\[([\s\S]*?)\];/) || [])[1];
+  for (const v of literaisDoArray(core)) declaradas.add(v);
+  const auth = ler(join(root, 'app', 'Providers', 'AuthServiceProvider.php'));
+  for (const m of auth.matchAll(/in_array\(\s*\$ability\s*,\s*\[([^\]]*)\]/g)) for (const v of literaisDoArray(m[1])) declaradas.add(v);
+  for (const m of corpoDoMetodo(auth, 'permissoesDePlataforma').matchAll(/array_merge\([^\[]*\[([^\]]*)\]/g)) for (const v of literaisDoArray(m[1])) declaradas.add(v);
+
+  // GATE: controllers + middlewares dos módulos + a classe de acesso que cada middleware
+  // importa (`<Mod>Liberado` → `<Mod>Acesso::liberado()` → `can(self::PERMISSAO)`), com as
+  // constantes resolvidas. Só entra Service IMPORTADO por middleware — não o diretório inteiro.
+  const servicosDoMw = new Set();
+  for (const f of mwFiles) {
+    for (const m of ler(f).matchAll(/^\s*use\s+([\w\\]+)\s*;/gm)) {
+      const alvo = porFqcn.get(m[1].replace(/^\\/, ''));
+      if (alvo && !mwFiles.includes(alvo) && !ctrlFiles.includes(alvo)) servicosDoMw.add(alvo);
+    }
   }
 
   return {
     rotasSrc: rotaFiles.map(ler).join('\n'),
-    permsSrc: { declaradas, gate: ctrlFiles.map(ler).join('\n') },
+    // por ARQUIVO: chave solta numa string de um arquivo não pode desalinhar os grupos de outro
+    get rotaNomes() {
+      if (this._rn) return this._rn;
+      const incl = mods.flatMap((m) => {
+        const f = join(m, 'Providers', 'RouteServiceProvider.php');
+        return existsSync(f) ? prefixosDeInclusao(ler(f), dirname(f)) : [];
+      });
+      const herdado = (f) => { const a = f.replace(/\\/g, '/'); const h = incl.find((i) => (i.alvo.endsWith('/') ? a.startsWith(i.alvo) : a === i.alvo)); return h ? h.pref : ''; };
+      this._rn = new Set();
+      for (const f of rotaFiles) for (const n of nomesDeRotas(ler(f))) { this._rn.add(n); const p = herdado(f); if (p) this._rn.add(p + n); }
+      return this._rn;
+    },
+    permsSrc: { declaradas, gate: [...ctrlFiles, ...mwFiles, ...servicosDoMw].map(lerResolvido).join('\n') },
     lerArquivo: (rel) => { const p = join(root, rel); return existsSync(p) ? readFileSync(p, 'utf8') : null; },
   };
 }
@@ -410,6 +575,7 @@ function corpusLazy(root) {
   const get = () => (real ??= carregarCorpus(root));
   return {
     get rotasSrc() { return get().rotasSrc; },
+    get rotaNomes() { return get().rotaNomes; },
     get permsSrc() { return get().permsSrc; },
     lerArquivo: (rel) => get().lerArquivo(rel),
   };
@@ -570,6 +736,48 @@ if (process.argv.includes('--selftest')) {
     };
     t(soQuebra('rota_registrada', charterAlc('live', '/mod', { rota_nome: 'mod.inexistente' })),
       'sonda 1 discrimina: rota_nome que não existe em Routes/ quebra SÓ o elo 1');
+
+    // nome de rota resolvido com o prefixo do grupo (medido 2026-12-03: 94 de 111 falsos "não registrada")
+    {
+      const grp = `Route::middleware(['web'])\n    ->prefix('assoc')\n    ->name('assoc.')\n    ->where(['t' => '[a-z]{1,9}'])\n    ->group(function () {\n        Route::get('x', [C::class, 'x'])->name('lista');\n    });\n`;
+      const n1 = nomesDeRotas(grp);
+      const res = nomesDeRotas(`Route::resource('/recipe', 'C')->except('create');\nRoute::resource('a/b', 'C');`);
+      t(res.has('recipe.index') && res.has('b.index'), 'BITE: `Route::resource(\'/recipe\')` gera `recipe.index` e `\'a/b\'` gera `b.index` (o Laravel tira o trecho antes da última barra do nome)');
+      t(!res.has('.recipe.index'), 'CN: a barra inicial não vira `.` no nome');
+      t(n1.has('assoc.lista'), 'BITE: nome dentro de grupo `->name(\'assoc.\')` vira `assoc.lista` (chave em string `{1,9}` não corta a cabeça)');
+      t(!n1.has('assoc.'), 'CN: o `->name()` da CABEÇA do grupo não conta como rota');
+      const coment = `/*\n Route::get('a', [C::class, 'a'])->name('morta');\n*/\nRoute::get('b', [C::class, 'b'])->name('viva')->where('p', 'api/*');\n// Route::get('c')->name('comentada');\n`;
+      const n2 = nomesDeRotas(coment);
+      t(!n2.has('morta') && !n2.has('comentada') && n2.has('viva'), 'CN: rota comentada não conta; `api/*` dentro de string não abre comentário');
+      const arq = `Route::middleware('web')->name('m.')->group(__DIR__ . '/../Routes/web.php');\nRoute::get('z')->name('solta');`;
+      t(nomesDeRotas(arq).has('solta'), 'CN: `->group(__DIR__…)` sem closure não engole a rota seguinte');
+      const inc = prefixosDeInclusao(`Route::middleware(['web'])->prefix('j/e')->name('j.e.')->group(function () {\n  foreach ($o as $x) { require __DIR__.'/../Routes/escritorio/'.$x.'.php'; }\n});`, '/r/Modules/J/Providers');
+      t(inc.some((i) => i.pref === 'j.e.' && i.alvo === '/r/Modules/J/Routes/escritorio/'), 'BITE: prefixo herdado por arquivo incluído via require no RouteServiceProvider');
+      const dcGhost = `<?php class DC {\n  public function modifyAdminMenu(): void {\n    Menu::modify('admin-sidebar-menu', function ($m) {\n      $m->url(url('/mod'), 'Mod', ['ghosts' => [['key' => 'a', 'href' => '/mod/aba']]]);\n    });\n  }\n}`;
+      const dcFora = `<?php class DC {\n  const ABAS = [['href' => '/mod/aba']];\n  public function modifyAdminMenu(): void {\n    Menu::modify('admin-sidebar-menu', function ($m) { $m->url(url('/mod'), 'Mod'); });\n  }\n}`;
+      const elo = (dc) => verificarAlcance({ rota: '/mod/aba', menu_hook: 'DC.php::modifyAdminMenu' }, '', { rotasSrc: '', rotaNomes: new Set(), permsSrc: { declaradas: new Set(), gate: '' }, lerArquivo: () => dc }).find((e) => e.id === 'menu_publica');
+      t(elo(dcGhost).ok, 'BITE: tela que entra como ghost (`href` no item do menu, ADR 0180) conta como publicada');
+      t(!elo(dcFora).ok, 'CN: `href` FORA do método do hook não conta (constante solta não publica nada)');
+      const nucleo = `<?php class M {\n  public function handle($r, $n) {\n    Menu::create('admin-sidebar-menu', function ($m) { $m->url(route('mod.aba'), 'Aba'); });\n  }\n}`;
+      const eloNome = (src, nome) => verificarAlcance({ rota: '/mod/aba', rota_nome: nome, menu_hook: 'M.php::handle' }, '', { rotasSrc: '', rotaNomes: new Set([nome]), permsSrc: { declaradas: new Set(), gate: '' }, lerArquivo: () => src }).find((e) => e.id === 'menu_publica');
+      t(eloNome(nucleo, 'mod.aba').ok, 'BITE: menu do núcleo (`Menu::create` + `route(\'<rota_nome>\')` no método do hook) conta como publicado');
+      t(!eloNome(nucleo, 'mod.outra').ok, 'CN: `route()` de OUTRO nome não publica esta tela');
+      const lista = `<?php class D {\n  private function menuX(): void {\n    $itens = ['mod.aba' => 'Aba'];\n    Menu::modify('admin-sidebar-menu', function ($m) use ($itens) { foreach ($itens as $rota => $t) { $m->url(route($rota), $t); } });\n  }\n}`;
+      const eloLista = (src, nome) => verificarAlcance({ rota: '/mod/aba', rota_nome: nome, menu_hook: 'D.php::menuX' }, '', { rotasSrc: '', rotaNomes: new Set([nome]), permsSrc: { declaradas: new Set(), gate: '' }, lerArquivo: () => src }).find((e) => e.id === 'menu_publica');
+      t(eloLista(lista, 'mod.aba').ok, 'BITE: nome de rota numa lista iterada por `route($rota)` no método do hook conta como publicado');
+      t(!eloLista(lista.replace('route($rota)', 'url($rota)'), 'mod.aba').ok, 'CN: nome solto sem `route($var)` no método NÃO publica');
+
+      // permission em CONSTANTE (medido 2026-12-03: 40 de 63 `permission_declarada` falsos)
+      const acesso = `<?php\nnamespace Modules\\M\\Services;\nclass MAcesso {\n  public const PERMISSAO = 'm.access';\n  public function liberado($u) { return $u->can(self::PERMISSAO); }\n}`;
+      const mapa = new Map([[constantesDaClasse(acesso).fqcn, constantesDaClasse(acesso).consts]]);
+      const dcConst = `<?php\nnamespace Modules\\M\\Http\\Controllers;\nuse Modules\\M\\Services\\MAcesso;\nclass DataController {\n  public function user_permissions(): array { return [['value' => MAcesso::PERMISSAO], ['value' => MAcesso::NAO_EXISTE]]; }\n}`;
+      const vals = [...corpoDoMetodo(resolverConstantes(dcConst, mapa), 'user_permissions').matchAll(/'value'\s*=>\s*'([^']+)'/g)].map((m) => m[1]);
+      t(vals.length === 1 && vals[0] === 'm.access', 'BITE: `value => MAcesso::PERMISSAO` (via `use`) resolve pro literal da constante');
+      t(resolverConstantes(acesso, mapa).includes("can('m.access')"), 'BITE: `self::PERMISSAO` no próprio arquivo resolve (o gate do middleware→Acesso)');
+      t(resolverConstantes(dcConst, mapa).includes('MAcesso::NAO_EXISTE'), 'CN: constante que não resolve fica como está (não vira verde por chute)');
+      t(resolverConstantes(dcConst.replace('use Modules\\M\\Services\\MAcesso;\n', ''), mapa).includes('MAcesso::PERMISSAO'),
+        'CN: classe sem `use` nem namespace casando NÃO resolve (não casa por nome curto solto)');
+    }
     t(soQuebra('rota_casa_page', charterAlc('live', '/mod').replace('page: /mod', 'page: /outra')),
       'sonda 2 discrimina: alcance.rota ≠ page: quebra SÓ o elo 2');
     // Sonda 6 NÃO pode quebrar sozinha — corpo de fachada não tem `Menu::modify`, então o elo
@@ -632,6 +840,19 @@ if (process.argv.includes('--selftest')) {
         'controle positivo REAL: corpoDoMetodo extrai user_permissions do golden');
     } else {
       console.log('  ⊘ controle positivo REAL PULADO — DataController de Arquivos/PaymentGateway ausente (não é verde)');
+    }
+
+    // controle positivo REAL das três fontes de permission (constante · núcleo · plataforma).
+    // Os nomes vêm do repo de hoje; se o módulo/catálogo sumir, o assert se declara PULADO.
+    if (existsSync(join(ROOT, 'Modules', 'Captacao', 'Services', 'CaptacaoAcesso.php')) && existsSync(join(ROOT, 'app', 'Utils', 'PermissionCatalog.php'))) {
+      const cr = carregarCorpus(ROOT);
+      t(cr.permsSrc.declaradas.has('captacao.access'), 'controle positivo REAL: `CaptacaoAcesso::PERMISSAO` resolve pra `captacao.access` declarada');
+      t(cr.permsSrc.gate.includes("can('captacao.access')"), 'controle positivo REAL: middleware→CaptacaoAcesso entra no gate com `self::` resolvido');
+      t(cr.permsSrc.declaradas.has('access_sell_return') && cr.permsSrc.declaradas.has('superadmin'),
+        'controle positivo REAL: núcleo (PermissionCatalog::CORE) e plataforma (Gate::before) contam como declaradas');
+      t(!cr.permsSrc.declaradas.has('captacao.inexistente'), 'CN REAL: permission inventada segue NÃO declarada');
+    } else {
+      console.log('  ⊘ controle positivo REAL de permission PULADO — Captacao/PermissionCatalog ausente (não é verde)');
     }
 
     // controle positivo REAL do PT_FILE — a ÚNICA entrada do gate que o selftest não exercitava.

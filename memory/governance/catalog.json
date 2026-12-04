@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1311,
-    "edges": 1756,
+    "nodes": 1314,
+    "edges": 1784,
     "by_node_type": {
       "module": 62,
       "table": 156,
-      "adr": 166,
+      "adr": 169,
       "component": 804,
       "api": 123
     },
@@ -43,11 +43,11 @@
       "charteredByAdr": 30,
       "governedByAdr": 102,
       "hasComponent": 806,
-      "dependsOn": 211,
-      "delegatesTo": 167,
+      "dependsOn": 224,
+      "delegatesTo": 180,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 84,
+      "supersedesPartially": 86,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1214,6 +1214,27 @@
       "type": "adr",
       "num": "0480",
       "slug": "0480-revoga-trava-10-arquivos-requisitos-ledger-gt-g5",
+      "exists": true
+    },
+    {
+      "id": "adr:0483",
+      "type": "adr",
+      "num": "0483",
+      "slug": "0483-aula-ao-vivo-em-grupo-paga-pela-associacao-emenda-0446",
+      "exists": true
+    },
+    {
+      "id": "adr:0484",
+      "type": "adr",
+      "num": "0484",
+      "slug": "0484-app-associado-entender-a-dor-e-aviso-de-confianca",
+      "exists": true
+    },
+    {
+      "id": "adr:0486",
+      "type": "adr",
+      "num": "0486",
+      "slug": "0486-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
       "exists": true
     },
     {
@@ -2426,7 +2447,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "CarteirinhaController + PedidoDeCarteirinha",
-      "desc": "a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite — US-ASSOC-019, US-ASSOC-027"
+      "desc": "a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite; os documentos da carteirinha e a mensagem \\\"Pedir documentos que faltam\\\" moram aqui desde a ADR 0485 D2 — US-ASSOC-019, US-ASSOC-027, US-ASSOC-037"
     },
     {
       "id": "component:Associacoes/CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
@@ -11235,6 +11256,18 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0486",
+      "to": "adr:0483",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0486",
+      "to": "adr:0484",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -11479,6 +11512,13 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:Direitos",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Pedidos e guia de direitos do associado"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -11486,10 +11526,52 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:Juridico",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Caso e autorização do advogado"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Dossiê do paciente"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Dossiê, plano e acesso da linha de cuidado"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:NFSe",
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Emissão da NFS-e"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Compartilhamento com profissional, convite e fonte do paciente"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:ServicoSocial",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Laudo conjunto"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:Superadmin",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Pacote da associação"
     },
     {
       "from": "module:Associacoes",
@@ -11506,6 +11588,13 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:Direitos",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Pedidos e guia de direitos do associado"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:Financeiro",
       "type": "dependsOn",
       "source": "depends_on"
@@ -11516,6 +11605,27 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Prontuário, laudo e programa de exercícios"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:Juridico",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Caso e autorização do advogado"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Dossiê do paciente"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Dossiê, plano e acesso da linha de cuidado"
     },
     {
       "from": "module:Associacoes",
@@ -11532,9 +11642,30 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Compartilhamento com profissional, convite e fonte do paciente"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "module:RecurringBilling",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:ServicoSocial",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Laudo conjunto"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:Superadmin",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Pacote da associação"
     },
     {
       "from": "module:Associacoes",
@@ -13744,6 +13875,13 @@
     },
     {
       "from": "module:Direitos",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Plano de cuidado, equipe, paciente e o Dossiê do paciente"
+    },
+    {
+      "from": "module:Direitos",
       "to": "module:Whatsapp",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -13754,6 +13892,13 @@
       "to": "module:LinhaCuidado",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Plano de cuidado, equipe, paciente e o Dossiê do paciente"
     },
     {
       "from": "module:Direitos",
@@ -14624,6 +14769,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Acesso à linha de cuidado e conferência do conselho do profissional"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:NfeBrasil",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14697,6 +14849,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Título a receber da venda do pacote"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Acesso à linha de cuidado e conferência do conselho do profissional"
     },
     {
       "from": "module:Fisio",
@@ -16695,6 +16854,20 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Recebimento do pacote FHIR, caixa de entrada e convites do paciente"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Superadmin",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Assinatura e pacote do escritório"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:Direitos",
       "type": "dependsOn",
       "source": "depends_on"
@@ -16713,9 +16886,23 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Recebimento do pacote FHIR, caixa de entrada e convites do paciente"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:ServicoSocial",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Superadmin",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Assinatura e pacote do escritório"
     },
     {
       "from": "module:Juridico",
@@ -17099,6 +17286,13 @@
     },
     {
       "from": "module:LinhaCuidado",
+      "to": "module:Direitos",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Pedidos e prazos do paciente"
+    },
+    {
+      "from": "module:LinhaCuidado",
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -17110,6 +17304,13 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Transferência do histórico entre empresas"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "module:Direitos",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Pedidos e prazos do paciente"
     },
     {
       "from": "module:LinhaCuidado",
@@ -20577,6 +20778,13 @@
     },
     {
       "from": "module:TerapiaOcupacional",
+      "to": "module:Whatsapp",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Envio do lembrete de pacing por WhatsApp"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
       "to": "module:Fisio (app)",
       "type": "dependsOn",
       "source": "depends_on"
@@ -20599,6 +20807,13 @@
       "to": "module:ServicoSocial (laudo conjunto)",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:Whatsapp",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Envio do lembrete de pacing por WhatsApp"
     },
     {
       "from": "module:TerapiaOcupacional",

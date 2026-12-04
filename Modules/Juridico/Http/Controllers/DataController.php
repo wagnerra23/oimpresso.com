@@ -52,11 +52,21 @@ class DataController extends Controller
         }
         $url = $acesso->ehAdvogado($user) ? '/juridico' : '/juridico/autorizacoes';
 
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($url) {
+        // [W] 2026-12-03 ("pode colocar no menu"): as duas telas viram abas (`ghosts`, ADR 0180 · 0182),
+        // cada uma só para quem passa no MESMO portão da rota (JuridicoLiberado ':advogado' / ':autorizar').
+        $ghosts = array_values(array_filter([
+            $acesso->ehAdvogado($user)
+                ? ['key' => 'casos', 'label' => 'Casos', 'href' => '/juridico', 'icon' => 'briefcase'] : null,
+            $acesso->podeAutorizar($user)
+                ? ['key' => 'autorizacoes', 'label' => 'Autorizações', 'href' => '/juridico/autorizacoes', 'icon' => 'shield-check'] : null,
+        ]));
+
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($url, $ghosts) {
             $menu->url(url($url), 'Jurídico', [
                 'icon' => 'fa fa-gavel',
                 'active' => request()->segment(1) === 'juridico',
                 'group' => 'rede',
+                'ghosts' => $ghosts,
             ]);
         });
     }

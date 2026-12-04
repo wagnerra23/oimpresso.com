@@ -1,15 +1,15 @@
 ---
-page: /juridico/casos
+page: /juridico/casos/{id}
 component: resources/js/Pages/Juridico/CasoDoAssociado.tsx
 owner: wagner
 status: draft
 parent_module: Juridico
 related_prototype: n/a (herda PT-03 Detalhe; segue o Padrão de Tela)
 alcance:
-  rota: /juridico/casos
+  rota: /juridico/casos/{id}
   rota_nome: juridico.casos.show        # name() da rota — é o que o guard procura
   permission: juridico.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/Juridico/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pela caixa de casos do advogado — o id vai na URL)
   pacote: juridico_module              # superadmin_package
 tier: B
 related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005]

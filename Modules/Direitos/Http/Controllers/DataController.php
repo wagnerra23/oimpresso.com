@@ -38,19 +38,29 @@ class DataController extends Controller
     {
         $acesso = app(DireitosAcesso::class);
         $biz = session()->get('user.business_id');
+        // [W] 2026-12-03 ("pode colocar no menu"): as telas do Direitos viram abas (`ghosts`, ADR 0180 ·
+        // 0182). O guia gratuito vale para os dois casos; dossiês e simulador só com o premium.
+        $guia = ['key' => 'guia', 'label' => 'Guia de direitos', 'href' => '/meus-direitos/guia', 'icon' => 'book-open'];
         if ($acesso->liberado(auth()->user(), $biz)) {
             $url = '/meus-direitos';
+            $ghosts = [
+                ['key' => 'dossies',   'label' => 'Dossiês',   'href' => '/meus-direitos',           'icon' => 'folder-open'],
+                ['key' => 'simulador', 'label' => 'Simulador', 'href' => '/meus-direitos/simulador', 'icon' => 'calculator'],
+                $guia,
+            ];
         } elseif ($acesso->daRede($biz)) {
             $url = '/meus-direitos/guia';
+            $ghosts = [$guia];
         } else {
             return;
         }
 
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($url) {
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($url, $ghosts) {
             $menu->url(url($url), 'Direitos', [
                 'icon' => 'fa fa-balance-scale',
                 'active' => request()->segment(1) === 'meus-direitos',
                 'group' => 'rede',
+                'ghosts' => $ghosts,
             ]);
         });
     }

@@ -86,7 +86,7 @@ related_adrs:
 
 > owner: — · priority: p0 · status: done · done_at: 2026-12-02 · type: story · fase: MVP · lote: D1 · ADR 0461
 
-**Implementado em:** `Modules/Direitos/Http/Controllers/DossieController.php` · `Modules/Direitos/Services/DireitosAcesso.php` · `Modules/Direitos/Services/LaudosDoDossie.php` · `Modules/Direitos/Http/Controllers/DataController.php` · `Modules/Direitos/Http/Middleware/DireitosLiberado.php` · `resources/js/Pages/Direitos/Index.tsx` · `resources/js/Pages/Direitos/Dossie.tsx`
+**Implementado em:** `Modules/Direitos/Http/Controllers/DossieController.php` · `Modules/Direitos/Services/SecaoDireitosDoDossie.php` (pedidos e prazos como seção do Dossiê do paciente, ADR 0485 D2) · `Modules/Direitos/Services/DireitosAcesso.php` · `Modules/Direitos/Services/LaudosDoDossie.php` · `Modules/Direitos/Http/Controllers/DataController.php` · `Modules/Direitos/Http/Middleware/DireitosLiberado.php` · `resources/js/Pages/Direitos/Index.tsx` · `resources/js/Pages/Direitos/Dossie.tsx`
 
 **Testado em:** `Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php` · `Modules/Direitos/Tests/Feature/DireitosDossieTelaContratoTest.php`
 

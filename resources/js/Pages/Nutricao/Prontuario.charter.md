@@ -1,15 +1,15 @@
 ---
-page: /nutricao/planos
+page: /nutricao/planos/{id}
 component: resources/js/Pages/Nutricao/Prontuario.tsx
 owner: wagner
 status: draft
 parent_module: Nutricao
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
-  rota: /nutricao/planos
+  rota: /nutricao/planos/{id}
   rota_nome: nutricao.prontuario        # name() da rota — é o que o guard procura
   permission: nutricao.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/Nutricao/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: nutricao_module              # superadmin_package
 tier: B
 related_us: [US-NUT-001, US-NUT-002, US-NUT-005]
