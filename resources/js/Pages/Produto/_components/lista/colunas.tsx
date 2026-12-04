@@ -91,7 +91,7 @@ export function colunasDaLista({ visiveis, densa, permissions, contexto, aoEscol
           {/* Até duas linhas antes do "…": na coluna estreita (1280px, piso de 112px) uma linha só
               mostrava 8 a 10 letras do nome. Medido em produção em 2026-12-04. O `whitespace-normal`
               é obrigatório: a célula da tabela é `nowrap`, e sem ele o nome não quebra e é cortado
-              sem "…" (medido em produção depois do #11986). */}
+              sem "…" (medido em produção depois do PR 11986). */}
           <span className="line-clamp-2 min-w-0 whitespace-normal break-words font-semibold text-[var(--text)]" title={row.original.nome}>
             {row.original.nome}
           </span>
