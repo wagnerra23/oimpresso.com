@@ -12,6 +12,7 @@ use Modules\Juridico\Entities\Advogado;
 use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Entities\Prazo;
 use Modules\Juridico\Services\AcoesDoCaso;
+use Modules\Juridico\Services\AvisosDePrazo;
 use Modules\Juridico\Services\DossieDoCaso;
 use Modules\Juridico\Services\JuridicoAcesso;
 use Modules\Juridico\Services\RegistroDeAcesso;
@@ -35,6 +36,7 @@ class CasosController extends Controller
         private readonly DossieDoCaso $dossie,
         private readonly RegistroDeAcesso $registro,
         private readonly AcoesDoCaso $acoes,
+        private readonly AvisosDePrazo $avisos,
     ) {}
 
     public function index(Request $request): Response
@@ -99,14 +101,17 @@ class CasosController extends Controller
                 'associado' => $this->pacientes->nome($caso->paciente_id) ?? 'Associado #'.$caso->paciente_id,
                 'tipo' => $caso->tipo,
                 'situacao' => $caso->situacao,
+                'resultado' => $caso->resultado,
+                'aviso_pedido' => $this->avisos->pedido($caso),
                 'autorizado_em' => $caso->autorizacao->concedida_em->toDateString(),
-                'meio' => (string) config("juridico.meios.{$caso->autorizacao->meio}", $caso->autorizacao->meio),
+                'meio' => $caso->autorizacao->rotuloDoMeio(),
                 'finalidade' => $caso->autorizacao->finalidade,
                 'escopo' => (array) $caso->autorizacao->escopo,
             ],
             'aviso' => (string) config('juridico.aviso_oab'),
             'tipos' => $this->opcoes('juridico.tipos_caso'),
             'situacoes' => $this->opcoes('juridico.situacoes_caso'),
+            'resultados' => $this->opcoes('juridico.resultados_caso'),
             'dossie' => $this->dossie->partes($caso),
             'pode_importar_cnis' => $caso->autorizacao->libera('cnis'),
             ...$this->acoes->props($request, $caso, $caso->autorizacao->libera('cnis')),
@@ -119,7 +124,10 @@ class CasosController extends Controller
         $dados = $request->validate([
             'tipo' => ['required', Rule::in(array_keys((array) config('juridico.tipos_caso')))],
             'situacao' => ['required', Rule::in(array_keys((array) config('juridico.situacoes_caso')))],
-        ]);
+            // US-JURIDICO-008: o resultado do caso encerrado é o que o relatório da associação conta.
+            'resultado' => ['nullable', 'required_if:situacao,encerrado', Rule::in(array_keys((array) config('juridico.resultados_caso')))],
+        ], ['resultado.required_if' => 'Diga como o caso terminou: deferido, negado ou sem decisão.']);
+        $dados['resultado'] = $dados['situacao'] === 'encerrado' ? ($dados['resultado'] ?? null) : null;
         $caso->fill($dados);
         $mudou = array_keys($caso->getDirty());
         $caso->save();

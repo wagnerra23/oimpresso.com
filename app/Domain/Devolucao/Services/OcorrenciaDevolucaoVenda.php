@@ -639,11 +639,16 @@ final class OcorrenciaDevolucaoVenda
             $somas = $this->somasEfetivadas($businessId, (int) $venda->id);
             if ($somas['n'] === 0) {
                 if ($acumulador !== null) {
+                    // Avisa a exclusão dos pagamentos ANTES de apagar a devolução. O listener do saldo
+                    // (DeleteAccountTransaction) reconhece o vale-troca procurando a devolução no
+                    // banco (ValeTrocaService::ehVale); depois do delete ela não existe mais, o vale
+                    // passava por adiantamento comum e o saldo do cliente SUBIA em vez de descer.
+                    // Os pagamentos saem junto pela FK (cascade).
                     $pagamentos = $acumulador->payment_lines()->get();
-                    $acumulador->delete();
                     foreach ($pagamentos as $pagamento) {
                         event(new TransactionPaymentDeleted($pagamento));
                     }
+                    $acumulador->delete();
                 }
 
                 return null;
