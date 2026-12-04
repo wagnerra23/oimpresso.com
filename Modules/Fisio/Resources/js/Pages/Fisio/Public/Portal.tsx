@@ -344,7 +344,7 @@ export default function Portal(props: Props) {
   if (etapa === 'pin') {
     return (
       <Moldura token={token} titulo="Seu programa">
-        <EtapaPin token={token} restantes={props.tentativas_restantes ?? 0} lembrarDias={props.lembrar_dias ?? 30} />
+        <EtapaPin base={`/fisio/p/${token}`} restantes={props.tentativas_restantes ?? 0} lembrarDias={props.lembrar_dias ?? 30} />
       </Moldura>
     );
   }
@@ -352,7 +352,7 @@ export default function Portal(props: Props) {
   if (etapa === 'consentimento') {
     return (
       <Moldura token={token} titulo="Antes de começar" clinica={clinica}>
-        <EtapaConsentimento token={token} clinica={clinica ?? null} versao={props.consentimento?.version ?? null} opcionais={props.opcionais ?? []} />
+        <EtapaConsentimento base={`/fisio/p/${token}`} clinica={clinica ?? null} versao={props.consentimento?.version ?? null} opcionais={props.opcionais ?? []} />
       </Moldura>
     );
   }

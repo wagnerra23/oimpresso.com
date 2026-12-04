@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1317,
-    "edges": 1792,
+    "nodes": 1319,
+    "edges": 1794,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 806,
-      "api": 123
+      "component": 807,
+      "api": 124
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 127,
+      "providesApi": 128,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 808,
+      "hasComponent": 809,
       "dependsOn": 228,
       "delegatesTo": 182,
       "migratesTo": 1,
@@ -1949,6 +1949,14 @@
       "prefix": "/old",
       "providers": [
         "Cms"
+      ]
+    },
+    {
+      "id": "api:/paciente/{token}",
+      "type": "api",
+      "prefix": "/paciente/{token}",
+      "providers": [
+        "NucleoPaciente"
       ]
     },
     {
@@ -6123,6 +6131,13 @@
       "module": "NucleoPaciente",
       "name": "App do paciente, etapa 1",
       "desc": "US-NP-014 · ADR 0485 D4. Tabelas fisio_portal_tokens/devices mantidas para os links já enviados"
+    },
+    {
+      "id": "component:NucleoPaciente/App do paciente, etapa 2",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "App do paciente, etapa 2",
+      "desc": "AppDoPacienteController (/paciente/{token}: PIN, consentimentos, início), ConsentimentosDoApp (tabela fisio_consents mantida), AgendaDoApp + contrato FonteDeAgendaDoPortal — US-NP-015 · ADR 0485 D4"
     },
     {
       "id": "component:NucleoPaciente/Auditoria",
@@ -18574,6 +18589,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/App do paciente, etapa 2",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Auditoria",
       "type": "hasComponent",
       "source": "contains"
@@ -18689,6 +18710,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "api:/nucleo-paciente",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "api:/paciente/{token}",
       "type": "providesApi",
       "source": "url_prefixes"
     },
