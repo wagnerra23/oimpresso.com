@@ -237,7 +237,7 @@ function FaixaProduto({ st, sku, limpar }) {
 }
 
 function BarraLote({ sel, linhas, aprova, onAprovar, onLimpar }) {
-  const { Button } = DS();
+  const { BulkBar, Alert } = DS();
   const ok = sel.filter((l) => !podeAprovar(l, linhas, aprova));
   const efeitos = {};
   ok.forEach((l) => {
@@ -250,19 +250,19 @@ function BarraLote({ sel, linhas, aprova, onAprovar, onLimpar }) {
   });
   const lista = Object.entries(efeitos);
   const faltam = sel.length - ok.length;
+  // BulkBar do DS (contagem + ações) preso no rodapé da tela, como no protótipo do [L]. O resumo do
+  // efeito no saldo vai num Alert do DS logo acima — o BulkBar não tem lugar para ele, e mostrar o
+  // antes de aprovar é a regra de estoque. Fixo, não sticky: o .mp-body não rola, e o sticky
+  // deixava a barra abaixo da área visível (medido: topo em 1.301 px numa janela de 900 px).
+  const titulo = lista.length ? "Ao aprovar, o saldo muda assim" : "Só grava vínculo ou decisão, sem mexer no saldo";
   return (
     <div className="estm-lote" role="region" aria-label="Aprovação em lote">
-      <div className="estm-lote-n"><b>{sel.length}</b><span>{sel.length === 1 ? "selecionada" : "selecionadas"}</span></div>
-      <div className="estm-lote-ef">
-        <small>Ao aprovar, o saldo muda assim</small>
-        <ul>{lista.length ? lista.map(([k, v]) => <li key={k}>{k}: <b className={"mono " + (v[0] === "move" ? "" : v[1] >= 0 ? "pos" : "neg")}>{v[0] === "move" ? "move " + qtd(v[1], v[2]) : sinal(v[1], v[2])}</b></li>)
-          : <li className="dim">Só grava vínculo ou decisão, sem mexer no saldo.</li>}</ul>
-        {(faltam > 0 || !aprova) && <span className="warn">{!aprova ? "Exige a permissão de aprovar movimentação." : faltam + (faltam === 1 ? " ainda não pode ser aprovada" : " ainda não podem ser aprovadas") + ": falta produto, fator ou o vínculo anterior."}</span>}
-      </div>
-      <div className="estm-lote-ac">
-        {Button && <Button variant="ghost" size="sm" onClick={onLimpar}>Limpar seleção</Button>}
-        {Button && <Button variant="primary" size="sm" disabled={!aprova || !ok.length} onClick={() => onAprovar(ok.map((l) => l.id))}>Aprovar {ok.length}{ok.length < sel.length ? " de " + sel.length : ""}</Button>}
-      </div>
+      {Alert && <div className="estm-lote-fundo"><Alert tone={faltam > 0 || !aprova ? "warning" : "info"} title={titulo}>
+        {lista.length > 0 && <ul className="estm-lote-ef">{lista.map(([k, v]) => <li key={k}>{k}: <b className={"mono " + (v[0] === "move" ? "" : v[1] >= 0 ? "estm-pos" : "estm-neg")}>{v[0] === "move" ? "move " + qtd(v[1], v[2]) : sinal(v[1], v[2])}</b></li>)}</ul>}
+        {(faltam > 0 || !aprova) && <span>{!aprova ? "Exige a permissão de aprovar movimentação." : faltam + (faltam === 1 ? " ainda não pode ser aprovada" : " ainda não podem ser aprovadas") + ": falta produto, fator ou o vínculo anterior."}</span>}
+      </Alert></div>}
+      {BulkBar && <BulkBar count={sel.length} label={sel.length === 1 ? "selecionada" : "selecionadas"} onClose={onLimpar}
+        actions={aprova && ok.length ? [{ label: "Aprovar " + ok.length + (ok.length < sel.length ? " de " + sel.length : ""), onClick: () => onAprovar(ok.map((l) => l.id)) }] : []} />}
     </div>
   );
 }
