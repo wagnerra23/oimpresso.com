@@ -12,6 +12,8 @@ contains:
   - "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas — PortalAssociadoController, PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
   - "Aviso de prazo ao associado pelo WhatsApp, só se ele pediu — AvisosDePrazo, juridico:avisar-prazos (US-JURIDICO-007)"
   - "Relatório para a associação, só contagens e sem identificar ninguém — RelatorioController, RelatorioDaAssociacao (US-JURIDICO-008)"
+  - "Peças pré-preenchidas com o que o advogado pode ver (requerimento ao INSS, recurso ao CRPS, petição inicial) — PecasDoCaso, ModelosJuridicos (US-JURIDICO-010)"
+  - "Prazos e perícias na agenda da associação, só data e título genérico — AgendaDaAssociacao, DataController::calendarEvents (US-JURIDICO-012)"
   - "Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — EscritorioController, ADR 0468"
   - "EscritorioProvasController — provas do caso do escritório: envio com sha256 e download com registro de acesso (US-JURIDICO-016)"
   - "EscritorioRecebimentoController — importar pacote: convite e recebimento aceito do NucleoPaciente (US-JURIDICO-015)"
@@ -56,6 +58,8 @@ dossiê que o associado autorizou, lê o CNIS, gera procuração e contrato, exp
 - Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas — PortalAssociadoController, PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)
 - Aviso de prazo ao associado pelo WhatsApp, só se ele pediu — AvisosDePrazo, `juridico:avisar-prazos` (US-JURIDICO-007)
 - Relatório para a associação, só contagens e sem identificar ninguém — RelatorioController, RelatorioDaAssociacao (US-JURIDICO-008)
+- Peças pré-preenchidas com o que o advogado pode ver (requerimento ao INSS, recurso ao CRPS, petição inicial) — PecasDoCaso, ModelosJuridicos (US-JURIDICO-010)
+- Prazos e perícias na agenda da associação, só data e título genérico — AgendaDaAssociacao, `DataController::calendarEvents` (US-JURIDICO-012)
 - Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — [ADR 0468](../../decisions/0468-advpericia-juridico-para-escritorios-emenda-0461.md) e [LOTE-J2](LOTE-J2.md)
 
 ## Não contém

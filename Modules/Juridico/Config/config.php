@@ -129,6 +129,10 @@ return [
     'modelos' => [
         'procuracao' => ['rotulo' => 'Procuração', 'versao' => '1.0', 'assinantes' => ['outorgante']],
         'contrato_honorarios' => ['rotulo' => 'Contrato de honorários', 'versao' => '1.0', 'assinantes' => ['outorgante', 'advogado']],
+        // Peças (US-JURIDICO-010): chegam pré-preenchidas com o dossiê liberado; o advogado revisa, gera e assina.
+        'requerimento_inss' => ['rotulo' => 'Requerimento ao INSS', 'versao' => '1.0', 'assinantes' => ['advogado']],
+        'recurso_crps' => ['rotulo' => 'Recurso ao CRPS', 'versao' => '1.0', 'assinantes' => ['advogado']],
+        'peticao_inicial' => ['rotulo' => 'Petição inicial', 'versao' => '1.0', 'assinantes' => ['advogado']],
     ],
 
     /*

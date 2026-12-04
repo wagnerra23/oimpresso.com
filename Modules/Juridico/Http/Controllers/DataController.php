@@ -5,6 +5,7 @@ namespace Modules\Juridico\Http\Controllers;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Route;
 use Menu;
+use Modules\Juridico\Services\AgendaDaAssociacao;
 use Modules\Juridico\Services\JuridicoAcesso;
 
 /**
@@ -119,5 +120,25 @@ class DataController extends Controller
                 ]);
             }
         });
+    }
+
+    /**
+     * Tipo de evento do calendário da empresa (US-JURIDICO-012): prazos e perícias do Jurídico, só data e título
+     * genérico ({@see AgendaDaAssociacao}).
+     *
+     * @return array<string, array{label: string, color: string}>
+     */
+    public function eventTypes(): array
+    {
+        return app(AgendaDaAssociacao::class)->tipos();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array<string, mixed>>
+     */
+    public function calendarEvents($data): array
+    {
+        return app(AgendaDaAssociacao::class)->eventos((array) $data, auth()->user());
     }
 }

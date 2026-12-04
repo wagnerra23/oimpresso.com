@@ -83,6 +83,10 @@ export interface ModeloJuridico {
   valor: string;
   rotulo: string;
   campos: CampoDoModelo[];
+  /** Peça do caso (requerimento, recurso, petição · US-JURIDICO-010): só o advogado assina. */
+  peca?: boolean;
+  /** Rascunho com o que o advogado já pode ver no caso; ele revisa cada campo antes de gerar. */
+  sugestao?: Record<string, string>;
 }
 
 export interface AssinanteDoDocumento {

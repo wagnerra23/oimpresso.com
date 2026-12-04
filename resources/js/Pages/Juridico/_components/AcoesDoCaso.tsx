@@ -248,9 +248,11 @@ function SimuladorDoCaso({ paginaUrl, vinculos, simulacao }: { paginaUrl: string
 }
 
 export function GerarDocumento({ casoId, modelos, poderesPadrao, onClose }: { casoId: number; modelos: ModeloJuridico[]; poderesPadrao: string; onClose: () => void }) {
-  const form = useForm<{ modelo: string; campos: Record<string, string> }>({ modelo: modelos[0]?.valor ?? '', campos: { poderes: poderesPadrao } });
+  const camposDe = (modelo: string): Record<string, string> => ({ poderes: poderesPadrao, ...(modelos.find((m) => m.valor === modelo)?.sugestao ?? {}) });
+  const form = useForm<{ modelo: string; campos: Record<string, string> }>({ modelo: modelos[0]?.valor ?? '', campos: camposDe(modelos[0]?.valor ?? '') });
   const erros = form.errors as Record<string, string | undefined>;
   const atual = modelos.find((m) => m.valor === form.data.modelo);
+  const trocarModelo = (modelo: string) => form.setData({ modelo, campos: camposDe(modelo) });
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     form.post(`/juridico/casos/${casoId}/documentos`, { ...OPCOES, onSuccess: onClose });
@@ -265,16 +267,21 @@ export function GerarDocumento({ casoId, modelos, poderesPadrao, onClose }: { ca
         <Stack gap={4} className="px-4 pb-4" asChild>
           <form onSubmit={enviar}>
             <CampoJuridico id="jr-modelo" rotulo="Modelo" erro={erros.modelo}>
-              <Select value={form.data.modelo} onValueChange={(v) => form.setData('modelo', v)}>
+              <Select value={form.data.modelo} onValueChange={trocarModelo}>
                 <SelectTrigger id="jr-modelo"><SelectValue /></SelectTrigger>
                 <SelectContent>{modelos.map((m) => <SelectItem key={m.valor} value={m.valor}>{m.rotulo}</SelectItem>)}</SelectContent>
               </Select>
             </CampoJuridico>
+            {atual?.peca && (
+              <p className="text-xs text-muted-foreground" data-contract="peca-rascunho">
+                Rascunho montado com o que você vê no caso. Revise cada campo — a peça só vale assinada por você.
+              </p>
+            )}
             {(atual?.campos ?? []).map((c) => (
               <CampoJuridico key={c.campo} id={`jr-campo-${c.campo}`} rotulo={c.rotulo} erro={erros[`campos.${c.campo}`]}>
                 <Textarea
                   id={`jr-campo-${c.campo}`}
-                  rows={c.campo === 'poderes' || c.campo === 'honorarios' ? 4 : 2}
+                  rows={['poderes', 'honorarios', 'fatos', 'razoes', 'direito', 'pedidos', 'pedido', 'provas'].includes(c.campo) ? 5 : 2}
                   value={form.data.campos[c.campo] ?? ''}
                   onChange={(e) => form.setData('campos', { ...form.data.campos, [c.campo]: e.target.value })}
                 />
@@ -383,7 +390,7 @@ export function SecaoDocumentos({ casoId, documentos, modelos, poderesPadrao }: 
   return (
     <>
       <SecaoJuridica
-        titulo="Procuração e contrato"
+        titulo="Procuração, contrato e peças"
         id="documentos"
         acao={
           <Button size="sm" onClick={() => setGerando(true)}>

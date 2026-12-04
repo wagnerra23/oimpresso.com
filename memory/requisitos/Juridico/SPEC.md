@@ -5,7 +5,7 @@ version: "0.1.0"
 last_updated: "2026-12-04"
 owners: [W]
 status: ativo
-status_nota: "Lote J1 entregue: US-JURIDICO-001 a 008 e 011; Premium (009, 010, 012) backlog; lote J2 (AdvPerícia, escritórios) planejado: US-JURIDICO-013 a 021"
+status_nota: "Lote J1 entregue: US-JURIDICO-001 a 008 e 011; Premium 010 e 012 entregues, 009 (cálculo próprio) em construção; lote J2 (AdvPerícia, escritórios) planejado: US-JURIDICO-013 a 021"
 type: spec
 scope: "Jurídico (ferramenta do advogado da associação)"
 pii: false
@@ -443,22 +443,42 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-010 · Peças preenchidas com o dossiê — **P2**
 
-> owner: — · priority: p2 · status: backlog · type: story · fase: Premium · ADR 0461
+> owner: — · priority: p2 · status: done · done_at: 2026-12-04 · type: story · fase: Premium · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/PecasDoCaso.php` · `Modules/Juridico/Services/ModelosJuridicos.php` · `Modules/Juridico/Services/AcoesDoCaso.php` · `resources/js/Pages/Juridico/_components/AcoesDoCaso.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoPecasAgendaContratoTest.php`
 
 **Objetivo:** requerimento, recurso ao CRPS e petição inicial pré-preenchidos, revisados pelo advogado.
 
 **DoD:**
 - o advogado revisa e assina; nada sai sem ele.
 
+**Entregue:** três modelos novos — requerimento ao INSS, recurso ao CRPS e petição inicial — na mesma seção da procuração
+e do contrato. O rascunho sai só do que o advogado já pode ver no caso (`PecasDoCaso`): no da associação, as partes
+liberadas (tempo do CNIS, laudo conjunto, documentos e o último pedido do Direitos); no do escritório, o cliente, o
+benefício pretendido e o CNIS. CPF, endereço e a qualificação ficam para o advogado, que revisa cada campo antes de
+gerar. O texto é gravado com o hash e só o advogado assina (ICP-Brasil). Nenhum texto promete resultado.
+
+**Casos:** `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-12).
+
 ### US-JURIDICO-012 · Agenda integrada à da associação — **P3**
 
-> owner: — · priority: p3 · status: backlog · type: story · fase: Premium · ADR 0461
+> owner: — · priority: p3 · status: done · done_at: 2026-12-04 · type: story · fase: Premium · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/AgendaDaAssociacao.php` · `Modules/Juridico/Http/Controllers/DataController.php`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoPecasAgendaContratoTest.php`
 
 **Objetivo:** prazos e perícias na agenda da associação, sem expor o conteúdo do caso.
 
 **DoD:**
 - só data e título genérico na agenda compartilhada.
+
+**Entregue:** tipo de evento "Jurídico: perícias e prazos" no calendário da empresa (`/calendar`, ganchos `eventTypes` e
+`calendarEvents` do DataController). Mostra os prazos não cumpridos dos casos da associação com a autorização ativa,
+como "Jurídico: perícia", "Jurídico: audiência", "Jurídico: recurso" ou "Jurídico: prazo", dia inteiro, sem associado,
+advogado ou descrição. O link para a caixa de casos aparece só para quem é advogado.
+
+**Casos:** `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-13).
+

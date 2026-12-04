@@ -15,7 +15,10 @@ use Modules\Juridico\Entities\Prazo;
  */
 class AcoesDoCaso
 {
-    public function __construct(private readonly SimulacaoDoCaso $simulador) {}
+    public function __construct(
+        private readonly SimulacaoDoCaso $simulador,
+        private readonly PecasDoCaso $pecas,
+    ) {}
 
     /**
      * Props das três seções. `$liberaCnis` é a autorização do associado; no caso do escritório é sempre true.
@@ -24,6 +27,9 @@ class AcoesDoCaso
      */
     public function props(Request $request, Caso $caso, bool $liberaCnis): array
     {
+        // US-JURIDICO-010: as peças chegam pré-preenchidas com o que o advogado já pode ver; ele revisa antes de gerar.
+        $sugestoes = $this->pecas->sugestoes($caso);
+
         return [
             'simulacao' => $this->simulacao($request, $caso, $liberaCnis),
             'destinos' => $this->opcoes('juridico.destinos_exportacao'),
@@ -31,6 +37,8 @@ class AcoesDoCaso
                 'valor' => $k,
                 'rotulo' => (string) config("juridico.modelos.{$k}.rotulo", $k),
                 'campos' => collect($campos)->map(fn ($r, $c) => ['campo' => $c, 'rotulo' => $r])->values()->all(),
+                'peca' => in_array($k, ModelosJuridicos::PECAS, true),
+                'sugestao' => (object) array_filter($sugestoes[$k] ?? [], static fn ($v) => trim((string) $v) !== ''),
             ])->values()->all(),
             'poderes_padrao' => ModelosJuridicos::PODERES_PADRAO,
             'documentos' => $this->documentos($caso),
