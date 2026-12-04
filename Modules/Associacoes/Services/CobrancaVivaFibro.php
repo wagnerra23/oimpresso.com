@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\AssinaturaService;
+use Modules\RecurringBilling\Services\RegistrosDaCobrancaRecorrente;
 use RuntimeException;
 
 /**
@@ -30,6 +31,7 @@ class CobrancaVivaFibro
     public function __construct(
         private readonly AssinaturaService $assinaturas,
         private readonly AgregadoDaPlataforma $agregado,
+        private readonly RegistrosDaCobrancaRecorrente $rb,
     ) {}
 
     /** Índice da faixa (0, 1, 2) ou null acima da última (sob consulta). */
@@ -93,13 +95,13 @@ class CobrancaVivaFibro
         $ativos = $a ? $this->ativos($empresaDaRede, $a) : 0;
         $assinatura = null;
         if ($a && ! empty($a->assinatura_id) && Schema::hasTable('rb_subscriptions')) {
-            $s = DB::table('rb_subscriptions')->where('business_id', $empresaDaRede)->where('id', (int) $a->assinatura_id)->first(['id', 'status', 'next_due_date', 'plan_id']);
+            $s = $this->rb->assinatura($empresaDaRede, (int) $a->assinatura_id, ['id', 'status', 'next_due_date', 'plan_id']);
             if ($s) {
                 $assinatura = [
                     'id' => (int) $s->id,
                     'status' => (string) $s->status,
                     'vence' => $s->next_due_date,
-                    'plano' => (string) (DB::table('rb_plans')->where('id', $s->plan_id)->value('name') ?? ''),
+                    'plano' => (string) ($this->rb->nomeDoPlano($s->plan_id) ?? ''),
                 ];
             }
         }
@@ -148,11 +150,10 @@ class CobrancaVivaFibro
         //  - ativa com vencimento futuro: herda o próximo vencimento (o período pago continua);
         //  - cancelada ou pausada (inclusive cancelada no teste): ciclo novo pré-pago, vencendo hoje;
         //  - atrasada ou com mensalidade em aberto: recusa até regularizar.
-        $anterior = empty($a->assinatura_id) ? null : DB::table('rb_subscriptions')->where('business_id', $empresaDaRede)
-            ->where('id', (int) $a->assinatura_id)->first(['id', 'status', 'start_date', 'next_due_date']);
+        $anterior = empty($a->assinatura_id) ? null
+            : $this->rb->assinatura($empresaDaRede, (int) $a->assinatura_id, ['id', 'status', 'start_date', 'next_due_date']);
         if ($anterior !== null) {
-            $deve = DB::table('rb_invoices')->where('business_id', $empresaDaRede)->where('subscription_id', (int) $anterior->id)
-                ->whereIn('status', ['open', 'overdue'])->whereNull('deleted_at')->exists();
+            $deve = $this->rb->temFaturaEmAberto($empresaDaRede, (int) $anterior->id);
             if ($anterior->status === 'past_due' || $deve) {
                 throw new RuntimeException('Há mensalidade em aberto: regularize o pagamento antes de trocar de plano.');
             }
@@ -182,7 +183,7 @@ class CobrancaVivaFibro
         }
         $id = (int) $r['subscription']->id;
         if (! $emTeste) {
-            DB::table('rb_subscriptions')->where('id', $id)->update(['next_due_date' => $proximo, 'updated_at' => now()]);
+            $this->rb->definirProximoVencimento($id, $proximo);
         }
         DB::table('assoc_associacoes')->where('id', $a->id)->update(['assinatura_id' => $id, 'plano' => $plano, 'updated_at' => now()]);
 

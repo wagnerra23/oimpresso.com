@@ -83,6 +83,7 @@ not_contains:
   - "Pacotes, planos e permissões de pacote → Modules/Superadmin; o Fisio só lê a flag do pacote (FisioAcesso) e semeia os planos pelo model Package (FisioPlanosSeeder, US-FISIO-025)"
   - "Emissão de nota → Modules/NFSe (F3); o Fisio só lê nfse_emissoes pelo model NfseEmissao"
   - "Armazenamento de arquivo (foto/vídeo do exercício próprio) → Modules/Arquivos (backbone HasArquivos, ADR 0123/0214)"
+  - "Conta do FIQR (escala comum da linha de cuidado) → Modules/LinhaCuidado (Services\\Escalas\\Fiqr, ADR 0485 D3); o Fisio valida as respostas no formato da tela e chama esse serviço puro"
   - "Critério ACR 2016, escores e assinatura do médico → Modules/DiagnosticoFibro; o laudo biopsicossocial só lê a avaliação assinada pelo contrato App\\Contracts\\Prontuario\\ForneceAvaliacaoAssinada, sem importar aquele módulo (US-DFIB-017)"
   - "Contrato FHIR, montagem do pacote e auditoria da transferência → Modules/NucleoPaciente (ADR 0459 D4); o Fisio só implementa os adaptadores AdaptadorFhir dos próprios dados"
   - "Acesso à linha de cuidado e conferência do conselho do profissional → Modules/LinhaCuidado (LinhaCuidadoAcesso e ConferenciaDoConselho do dono)"
