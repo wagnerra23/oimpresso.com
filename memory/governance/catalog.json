@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1326,
-    "edges": 1804,
+    "nodes": 1328,
+    "edges": 1805,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 171,
+      "adr": 173,
       "component": 812,
       "api": 124
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 184,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 87,
+      "supersedesPartially": 88,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1154,6 +1154,13 @@
       "exists": true
     },
     {
+      "id": "adr:0450",
+      "type": "adr",
+      "num": "0450",
+      "slug": "0450-fisio-notificar-componente-clinico-classe-ii-anvisa",
+      "exists": true
+    },
+    {
       "id": "adr:0451",
       "type": "adr",
       "num": "0451",
@@ -1242,6 +1249,13 @@
       "type": "adr",
       "num": "0486",
       "slug": "0486-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
+      "exists": true
+    },
+    {
+      "id": "adr:0487",
+      "type": "adr",
+      "num": "0487",
+      "slug": "0487-app-associado-remedios-receita-pela-foto-e-anvisa-exercicios",
       "exists": true
     },
     {
@@ -11355,6 +11369,12 @@
     {
       "from": "adr:0486",
       "to": "adr:0484",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0487",
+      "to": "adr:0450",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },

@@ -277,12 +277,13 @@ body{margin:0}
       </div>
       <p class="aa-sec">Meus remédios</p>
       <div class="aa-card">
-        <!-- Meus remédios: decisão de [W] em 2026-12-03 ("Sim, entra"). Lista da própria pessoa, para levar ao médico; o app não opina sobre dose. -->
+        <!-- Meus remédios: decisão de [W] em 2026-12-03 ("Sim, entra") e 2026-12-04 (ADR 0487): só a lista. Lembrete só para quem ligar, na Minha conta. A receita é lida pela foto também aqui:
+             a IA só transcreve; cada item espera a pessoa conferir. O app não opina sobre dose. -->
         <sc-for list="{{ remedios }}" as="r" hint-placeholder-count="3">
           <div class="aa-lin"><span class="aa-row"><span class="aa-ico">{{ ic.pill }}</span><span><span style="display:block;font-weight:600">{{ r.n }}</span><span class="aa-dim">{{ r.d }}</span></span></span><span class="aa-chev" aria-hidden="true"></span></div>
         </sc-for>
-        <a class="aa-bt w" href="#">{{ ic.plus }}Adicionar remédio</a>
-        <span class="aa-dim">Pela foto da receita ou digitando. É a lista que você leva ao médico; o app não diz se a dose está certa.</span>
+        <div class="aa-duo"><a class="aa-bt p" href="#">{{ ic.camera }}Ler a receita</a><a class="aa-bt" href="#">{{ ic.plus }}Digitar</a></div>
+        <span class="aa-dim">Pela foto, o app lê o nome e a dose e você confere cada um antes de entrar. É a lista que você leva ao médico; o app não diz se a dose está certa. Quer lembrete? Ligue na Minha conta.</span>
       </div>
       <p class="aa-sec">Meus documentos</p>
       <div class="aa-card">
@@ -480,6 +481,13 @@ body{margin:0}
         <a class="aa-lin" href="#" style="color:inherit;text-decoration:none"><span class="aa-row"><span class="aa-ico">{{ ic.msg }}</span><span>WhatsApp, às 20h</span></span><span class="aa-row" style="gap:6px;color:var(--aa-ink);font-weight:600">Mudar<span class="aa-chev" aria-hidden="true"></span></span></a>
         <span class="aa-dim">Se você já registrou o dia, o lembrete não vem. Responda PARAR para não receber mais.</span>
       </div>
+      <!-- Lembrete de remédio: [W] 2026-12-04 ("lembrete de remédio para quem decidir"), ADR 0487. Só para quem ligar; desligado por padrão.
+           A mensagem não diz o nome do remédio (a tela bloqueada do celular mostra) nem a dose; o app não cobra quem não tomou. -->
+      <p class="aa-sec">Lembrete de remédio</p>
+      <div class="aa-card">
+        <div class="aa-lin" style="min-height:56px"><span class="aa-row"><span class="aa-ico">{{ ic.pill }}</span><span>Lembrar dos meus remédios</span></span><span class="aa-sw" role="switch" aria-checked="false" aria-label="Lembrar dos meus remédios"><i></i></span></div>
+        <span class="aa-dim">Desligado. Se ligar, você escolhe os horários e o WhatsApp avisa: "Hora do remédio que você marcou". A mensagem não mostra o nome do remédio. Responda PARAR para desligar.</span>
+      </div>
       <p class="aa-sec">Pessoa de confiança</p>
       <a class="aa-link" href="#"><span class="aa-row"><span class="aa-ico">{{ ic.user }}</span><span><strong style="display:block">[NOME] · irmã</strong><span class="aa-dim" style="font-weight:400">Para o aviso do dia de crise</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
       <p class="aa-sec">Minhas autorizações</p>
@@ -659,13 +667,13 @@ class Component extends DCLogic {
       ].map((d) => ({ titulo: d[0], det: d[1], ic: /Foto/.test(d[1]) ? IC.camera : /Laudo/.test(d[0]) ? IC.steth : IC.file })),
       tipos: ['Exame', 'Receita', 'Laudo', 'Atestado', 'Outro'],
       // As 4 permissões da ADR 0474 D3 + "diário e remédios" (nova: o diário e a lista de remédios são do app do associado).
-      permissoes: [['Ver meus documentos', true], ['Ver as etapas do laudo', true], ['Ver a evolução da equipe', true], ['Escrever no meu plano de cuidado', true], ['Ver meu diário e meus remédios', false]].map((p) => ({ r: p[0], on: p[1] ? 'true' : 'false' })),
+      permissoes: [['Ver meus documentos', true], ['Ver as etapas do laudo', true], ['Ver a evolução da equipe', true], ['Escrever no meu plano de cuidado', true], ['Diário e remédios', false]].map((p) => ({ r: p[0], on: p[1] ? 'true' : 'false' })),
       equipe: [['[FISIOTERAPEUTA]', 'vê documentos e diário'], ['[PSICÓLOGA]', 'vê as etapas do laudo']].map((e, i) => ({ n: e[0], d: e[1], ic: [IC.act, IC.brain][i] })),
       exercicios: [['Respiração com os braços', '2 min · sentada'], ['Ponte no solo', '2 séries de 8 · devagar'], ['Alongamento do pescoço', '30 segundos de cada lado'], ['Caminhada leve', '8 min · no seu ritmo']].map((x, i) => ({ n: x[0], d: x[1], ic: [IC.windL, IC.act, IC.user, IC.foot][i] })),
       aulas: [['Pilates adaptado', 'Terça, 19h · online', 'Inscrita'], ['Alongamento', 'Quinta, 10h · online', '4 vagas'], ['Caminhada', 'Sábado, 8h · na praça', '5 vagas']].map((a) => ({ n: a[0], d: a[1], s: a[2], tom: a[2] === 'Inscrita' ? 'pos' : 'acc' })),
       parceiros: [['[Laboratório 1]', 'até 30%', 'Hemograma, vitamina D, tireoide e outros · Centro · seg a sáb'], ['[Laboratório 2]', '20%', 'Todos os exames de sangue · Bairro [X] · coleta em casa por taxa']].map((p) => ({ n: p[0], desc: p[1], d: p[2] })),
       itensExame:[['Hemoglobina', '13,2 g/dL'], ['Ferritina', '45 ng/mL']].map((i) => ({ n: i[0], v: i[1] })),
-      remedios: [['[REMÉDIO 1]', 'Desde 28/11 · da receita enviada'], ['[REMÉDIO 2]', 'Desde 10/08 · digitado por você']].map((r) => ({ n: r[0], d: r[1] })),
+      remedios: [['[REMÉDIO 1]', 'Desde 28/11 · lido da foto, conferido por você'], ['[REMÉDIO 2]', 'Desde 10/08 · digitado por você']].map((r) => ({ n: r[0], d: r[1] })),
       resumo: [['Dias registrados', '22 de 30'], ['Dias com dor 7 ou mais', '9'], ['Dias de crise', '3'], ['Consultas lançadas', '2'], ['Documentos enviados', '3']].map((r) => ({ l: r[0], v: r[1] })),
       badgeAtiva: b('active', 'Ativa', 'success', 'documento'),
       qr: h('svg', { viewBox: '0 0 21 21', width: '100%', height: '100%', shapeRendering: 'crispEdges', 'aria-hidden': 'true' }, cel),
