@@ -17,15 +17,18 @@ final class Tabelas
     /** @return array<string, mixed> */
     public function arquivo(string $nome): array
     {
-        if (! isset($this->cache[$nome])) {
-            $caminho = ($this->pasta ?? dirname(__DIR__, 2).'/Database/Data/calculo').'/'.$nome.'.php';
-            if (! is_file($caminho)) {
-                throw DadoOficialAusente::de("arquivo de dados {$nome}.php");
-            }
-            $this->cache[$nome] = (array) require $caminho;
+        return $this->cache[$nome] ??= $this->carregar($nome);
+    }
+
+    /** @return array<string, mixed> Arquivo ausente falha alto (DadoOficialAusente), nunca devolve vazio. */
+    private function carregar(string $nome): array
+    {
+        $caminho = ($this->pasta ?? dirname(__DIR__, 2).'/Database/Data/calculo').'/'.$nome.'.php';
+        if (! is_file($caminho)) {
+            throw DadoOficialAusente::de("arquivo de dados {$nome}.php");
         }
 
-        return $this->cache[$nome];
+        return (array) require $caminho;
     }
 
     /** @return array<string, mixed> */
