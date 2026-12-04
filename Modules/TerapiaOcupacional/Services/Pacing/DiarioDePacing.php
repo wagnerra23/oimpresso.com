@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Fisio\Entities\Patient;
+use Modules\NucleoPaciente\Entities\Paciente;
 use Modules\Fisio\Services\Whatsapp\EnvioWhatsappFisio;
 use Modules\TerapiaOcupacional\Entities\PacingAlerta;
 use Modules\TerapiaOcupacional\Entities\PacingCota;
@@ -40,7 +41,7 @@ class DiarioDePacing
      *
      * @param  array{energia: int, dor: int, blocos: int, nota?: string|null}  $dados
      */
-    public function lancar(Patient $paciente, int $planoId, Carbon $dia, string $periodo, array $dados): ?PacingAlerta
+    public function lancar(Paciente|Patient $paciente, int $planoId, Carbon $dia, string $periodo, array $dados): ?PacingAlerta
     {
         $biz = (int) $paciente->business_id;
         // SUPERADMIN: idem — o business vem do token do app.
@@ -67,7 +68,7 @@ class DiarioDePacing
             ->all();
     }
 
-    private function conferir(Patient $paciente, int $planoId, Carbon $diaPico, Carbon $diaQueda): ?PacingAlerta
+    private function conferir(Paciente|Patient $paciente, int $planoId, Carbon $diaPico, Carbon $diaQueda): ?PacingAlerta
     {
         $biz = (int) $paciente->business_id;
         $agregados = $this->agregadosPorDia($biz, $planoId, $diaPico, $diaQueda);
@@ -102,9 +103,16 @@ class DiarioDePacing
     }
 
     /** Enfileira o aviso ao paciente; devolve o destino (enfileirado ou o motivo de não ter saído). */
-    private function avisar(Patient $paciente, Carbon $diaQueda): string
+    private function avisar(Paciente|Patient $quem, Carbon $diaQueda): string
     {
-        $biz = (int) $paciente->business_id;
+        $biz = (int) $quem->business_id;
+        // O envio pelo WhatsApp é do Fisio e usa a ficha, que tem o mesmo id do paciente do núcleo
+        // (ADR 0466 item 3). Paciente só da TO, sem ficha, não recebe o aviso: fica registrado como `sem_ficha`.
+        $paciente = $quem instanceof Patient ? $quem : Patient::withoutGlobalScopes() // SUPERADMIN: app do paciente sem sessão; empresa do token.
+            ->where('business_id', $biz)->whereKey((int) $quem->id)->whereNull('blocked_at')->first();
+        if ($paciente === null) {
+            return 'sem_ficha';
+        }
         $envio = app(EnvioWhatsappFisio::class);
         $telefone = $envio->canalAtivo($biz);
         if ($telefone === null) {
