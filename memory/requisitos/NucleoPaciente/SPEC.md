@@ -2,7 +2,7 @@
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
 version: "0.13.0"
-last_updated: "2026-12-03"
+last_updated: "2026-12-04"
 owners: [W]
 status: rascunho
 status_nota: "US-NP-001 a 005 e 007 a 010 construídas (np_auditoria, contrato de adaptador, Baixar meu histórico em JSON e PDF, convite do destino, consentimento de envio no portal, job de transferência com np_envios/np_recebimentos, Condition e DocumentReference, caixa de entrada com np_recursos_fhir e Provenance, quem recebeu + revogar no portal); 006 a fazer"
@@ -323,6 +323,25 @@ related_adrs:
 - Sem ficha no Fisio, o aviso de pico seguido de queda fica registrado como `sem_ficha` (o envio do WhatsApp é do Fisio).
 - Portões iguais para quem tem ficha (UC-TOD-01..05 seguem verdes).
 - Fora: área da associada como cartão do app — ela tem link e PIN próprios (`/associacoes/m/{token}`), e juntar exige decidir qual link a associada recebe.
+
+### US-NP-017 · App do paciente, etapa 4: o associado entra pelo app, com um link só, e a associação vira cartão (ADR 0488) — **P0**
+
+> owner: wagner · priority: p0 · status: planned · type: story · ADR 0488 · ADR 0485 D4 · depende da US-NP-016
+
+**Objetivo:** o associado recebe só o link do app do paciente (`/paciente/{token}`); a área da associação
+vira um cartão (Carteira e laudo, mensalidade, assembleia, direitos, Minha aposentadoria, Meus
+profissionais) e as telas dela passam pelos portões do núcleo. O link antigo `/associacoes/m/{token}` leva
+ao novo.
+
+**DoD:**
+- Passo a: associada vira paciente do núcleo pela porta única e o link sai do núcleo; quem já tinha PIN da
+  área do associado continua entrando (teste prova).
+- Passo b: cartão da associação pelo `CartaoDoPortal`; telas da associada pelos portões do núcleo
+  (UC-AMB-01, 03, 20, 21 provados por eles).
+- Passo c: `/associacoes/m/{token}` válido leva a `/paciente/{token}` da mesma pessoa; inválido segue
+  "link inválido".
+- Passo d: as autorizações da associação na mesma tela de autorizações do app, cada uma separada.
+- Tier 0: token de uma empresa não abre associada nem paciente de outra.
 
 ## 2. Fora desta especificação
 

@@ -46,8 +46,10 @@ como cartões e telas desse app.
 | Baixar e enviar o histórico | ⚠️ No portal do Fisio (US-NP-002, 003, 009, 010) | No endereço novo: etapa 3 restante (US-NP-015 "Fora") |
 | App instalável | ⚠️ Só o portal do Fisio | No endereço novo: etapa 3 restante |
 
-**Decisão que trava o resto ([W]):** o associado hoje tem link e PIN próprios (`/associacoes/m/{token}`),
-separados do app do paciente. Sem decidir qual link ele recebe, as telas de saúde ficam em dois lugares.
+**Decidido em 04/12 ([W], ADR 0488): um link só.** O associado recebe o link do app do paciente
+(`/paciente/{token}`), a área da associação vira cartão e o link antigo `/associacoes/m/{token}` leva ao
+novo. É a etapa 4 do app (US-NP-017). As telas de saúde deste documento entram depois dela, como cartões
+e telas do app do núcleo.
 
 **Pode andar sem essa decisão** (só na área do associado): a barra e a Minha conta (US-ASSOC-047), Exames
 com desconto (044), Pesquisa da associação (045) e a tela do Plano da associação (parte de 046).

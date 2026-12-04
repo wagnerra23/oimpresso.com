@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1324,
-    "edges": 1803,
+    "nodes": 1326,
+    "edges": 1804,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 169,
+      "adr": 171,
       "component": 812,
       "api": 124
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 184,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 86,
+      "supersedesPartially": 87,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1231,10 +1231,24 @@
       "exists": true
     },
     {
+      "id": "adr:0485",
+      "type": "adr",
+      "num": "0485",
+      "slug": "0485-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457",
+      "exists": true
+    },
+    {
       "id": "adr:0486",
       "type": "adr",
       "num": "0486",
       "slug": "0486-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
+      "exists": true
+    },
+    {
+      "id": "adr:0488",
+      "type": "adr",
+      "num": "0488",
+      "slug": "0488-associado-entra-pelo-app-do-paciente-um-link-so",
       "exists": true
     },
     {
@@ -11341,6 +11355,12 @@
     {
       "from": "adr:0486",
       "to": "adr:0484",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0488",
+      "to": "adr:0485",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },
