@@ -1321,8 +1321,11 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
               pra evitar borders coladas.
               canon v3.9 (Wagner 2026-05-25 polish #5): `mt-0` — lista COLADA na
               linha separadora da toolbar (Wagner: "remova o espaço entre lista
-              e a linha, cole nela"). 0px gap · borders compartilham · cleaner. */}
-          <div className="rounded-[8px] border border-border bg-[var(--surface)] overflow-hidden" data-contract="tabela-linhas">
+              e a linha, cole nela"). 0px gap · borders compartilham · cleaner.
+              2026-12-04 (UI-0029, o protótipo manda na forma): volta a folga de 14px entre a linha da barra
+              de filtros e a tabela — o `padding-top` do `.os-table-wrap` do protótipo (medido no render local,
+              1440px: 14px). Colada, a moldura da tabela encostava na linha e no contador. */}
+          <div className="mt-[14px] rounded-[8px] border border-border bg-[var(--surface)] overflow-hidden" data-contract="tabela-linhas">
             <div className="overflow-x-auto">
               {/* Wave G — Tabela turbinada (paridade Cowork blueprint score 9,4/10).
                   Colunas: Avatar HSL · Cliente+sub · Tipo · Documento · Cidade/UF ·
