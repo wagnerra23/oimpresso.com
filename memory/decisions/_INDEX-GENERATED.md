@@ -7,7 +7,7 @@
 ## Resumo
 - **491** arquivos · **476** números únicos · máx **0486**
 - **ADRs ATIVOS (lifecycle ativo): 443** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 411 · proposto 38 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 412 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 443 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -528,5 +528,5 @@ _(nenhuma)_
 | 0482 | proposto | ativo | decision | Regras contábeis dos relatórios: cada valor lançado cai num lugar definido, e má |
 | 0483 | aceito | ativo | decision | Aula ao vivo em grupo para o associado, pela teleconsulta do Fisio e paga pela m |
 | 0484 | aceito | ativo | decision | App do associado: programa \"Entender a dor\" em grupo com psicóloga e \"Avisar  |
-| 0485 | proposto | ativo | decision | Mapa dos módulos da plataforma de fibromialgia e dor crônica, um dono por concei |
+| 0485 | aceito | ativo | decision | Mapa dos módulos da plataforma de fibromialgia e dor crônica, um dono por concei |
 | 0486 | aceito | ativo | decision | Ajustes normativos: aula de fisioterapia em grupo de até 6 com câmera para a fis |
