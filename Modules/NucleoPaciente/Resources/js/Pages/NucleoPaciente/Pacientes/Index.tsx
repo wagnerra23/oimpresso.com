@@ -15,6 +15,7 @@ import { Stack, Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { formatPhone } from '@/Lib/format-br';
 
 interface Row {
   id: number;
@@ -38,6 +39,14 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
 
 const dataBR = (iso: string | null) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR') : '—');
 
+// Máscara só quando o número tem 10 ou 11 dígitos (fixo ou celular com DDD). Fora disso o cadastro
+// está torto (ex.: 12 dígitos) e mascarar cortaria um dígito: mostra como foi salvo.
+const celularBR = (valor: string | null) => {
+  if (!valor) return '—';
+  const digitos = valor.replace(/\D/g, '');
+  return digitos.length === 10 || digitos.length === 11 ? formatPhone(digitos) : valor;
+};
+
 export default function Pacientes({ filtros, paginator }: Props) {
   const columns: ColumnDef<Row>[] = [
     {
@@ -45,17 +54,18 @@ export default function Pacientes({ filtros, paginator }: Props) {
       header: 'Paciente',
       cell: ({ row }) => <a href={row.original.href} className="font-medium underline-offset-4 hover:underline">{row.original.nome}</a>,
     },
-    { accessorKey: 'celular', header: 'Celular', meta: { mono: true }, cell: ({ row }) => row.original.celular || '—' },
+    { accessorKey: 'celular', header: 'Celular', meta: { mono: true, width: 170 }, cell: ({ row }) => celularBR(row.original.celular) },
     {
       accessorKey: 'situacao',
       header: 'Situação',
+      meta: { width: 120 },
       cell: ({ row }) => (row.original.situacao === 'bloqueado' ? <Badge variant="outline">Bloqueado</Badge> : <Badge variant="secondary">Ativo</Badge>),
     },
-    { accessorKey: 'desde', header: 'Cadastrado em', meta: { mono: true }, cell: ({ row }) => dataBR(row.original.desde) },
+    { accessorKey: 'desde', header: 'Cadastrado em', meta: { mono: true, width: 140 }, cell: ({ row }) => dataBR(row.original.desde) },
     {
       id: 'acoes',
       header: '',
-      meta: { align: 'right' },
+      meta: { align: 'right', width: 140 },
       cell: ({ row }) => (
         <Button asChild size="sm" variant="ghost">
           <a href={row.original.href}>Abrir dossiê</a>
