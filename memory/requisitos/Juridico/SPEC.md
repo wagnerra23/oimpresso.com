@@ -399,16 +399,37 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ## 2. User stories — Premium
 
-### US-JURIDICO-009 · API direta com o parceiro de cálculo — **P2**
+### US-JURIDICO-009 · Cálculo previdenciário próprio — **P1**
 
-> owner: — · priority: p2 · status: backlog · type: story · fase: Premium · ADR 0461
+> owner: — · priority: p1 · status: review · type: story · fase: Premium · ADR 0487 (emenda 0461)
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/Calculo/CalculadoraPrevidenciaria.php` · `Modules/Juridico/Services/Calculo/RegrasDeAposentadoria.php` · `Modules/Juridico/Services/Calculo/SalarioDeBeneficio.php` · `Modules/Juridico/Services/Calculo/RendaMensalInicial.php` · `Modules/Juridico/Services/Calculo/FatorPrevidenciario.php` · `Modules/Juridico/Services/Calculo/Tempo.php` · `Modules/Juridico/Services/Calculo/Tabelas.php` · `Modules/Juridico/Services/Calculo/DadoOficialAusente.php` · `Modules/Juridico/Services/Calculo/CalculoDoCaso.php` · `Modules/Juridico/Services/Cnis/LeitorRemuneracoesCnis.php` · `Modules/Juridico/Http/Controllers/CalculoController.php` · `Modules/Juridico/Database/Data/calculo/` · `scripts/juridico/calculo-casos.php`
 
-**Objetivo:** enviar o caso direto para Cálculo Jurídico ou Previdenciarista, depois de confirmar que a API deles é aberta.
+**Testado em:** `Modules/Juridico/Tests/Unit/Calculo/CalculoCasosReferenciaTest.php` · `Modules/Juridico/Tests/Unit/Calculo/CalculoPropriedadesTest.php` · `Modules/Juridico/Tests/Unit/Calculo/LeitorRemuneracoesCnisTest.php` · `Modules/Juridico/Tests/Feature/JuridicoCalculoContratoTest.php`
+
+**Objetivo:** o advogado vê no caso o tempo de contribuição, se cumpre cada regra de aposentadoria do RGPS (hoje ou
+em que data, mantendo a contribuição) e a RMI estimada, calculados no próprio Jurídico a partir do CNIS — sem
+depender de ferramenta de terceiros. Decisão [W] de 2026-12-04 (não há API de parceiro). Fontes:
+[CALCULO-FONTES](CALCULO-FONTES.md).
 
 **DoD:**
-- contrato com o parceiro; sem divisão de honorário nem indicação.
+- resultado igual ao dos casos de referência com fonte externa (mínimo 15; fonte que erra é provada por dois
+  caminhos e documentada no caso);
+- regras: direito adquirido até 13/11/2019 (tempo com fator, 86/96, idade), transições dos arts. 15, 16, 17, 18 e 20
+  da EC 103, permanente do art. 19, LC 142 (requisitos pelo simulador do Direitos; valor aqui); incapacidade
+  temporária e permanente; critérios do BPC;
+- memória de cálculo em cada resultado (competências, fatores, média, coeficiente, fator previdenciário, piso/teto);
+- dado oficial ausente faz o cálculo falhar dizendo qual falta; tabelas com fonte e data no cabeçalho;
+- o advogado confere e assina: a rota fica atrás da flag `juridico.calculo.ligado` (desligada) e o acesso fica
+  registrado (`calculo_feito`); tudo pelo `business_id` do caso;
+- nenhum texto promete resultado.
+
+**Entregue (review):** núcleo puro, 25 de 25 casos de referência batendo no runner sem vendor
+(`php scripts/juridico/calculo-casos.php`), propriedades piso/teto e 100% × 60%+2%, leitura das remunerações do CNIS
+gravada na leitura do caso, rota JSON `GET /juridico/casos/{id}/calculo` atrás da flag. Fica em review até o dono
+conferir: a correção monetária de 1994–2004 é série derivada e difere da tabela oficial do MPS (CALCULO-FONTES §4);
+faltam tábuas do IBGE de 2019–2021, 2023 e 2025. Tela do caso não ligada (outra frente mexe na UI).
+Fora: liquidação de sentença, atrasados, revisões, pensão, especial, professor.
 
 ### US-JURIDICO-010 · Peças preenchidas com o dossiê — **P2**
 

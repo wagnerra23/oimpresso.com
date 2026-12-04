@@ -7,6 +7,7 @@ contains:
   - "Autorização do associado (consentimento revogável) e registro de acesso — AutorizacoesController, Autorizacoes, RegistroDeAcesso"
   - "Procuração e contrato de honorários com assinatura ICP-Brasil conferida — DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
   - "Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista — CnisController, LeitorCnis, ExportacaoParaCalculo"
+  - "Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0487) — CalculoController, Services/Calculo, LeitorRemuneracoesCnis"
   - "Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"
   - "Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — EscritorioController, ADR 0468"
@@ -16,7 +17,7 @@ contains:
   - "EscritorioDossieController — prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
   - "EscritorioGestaoController — plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
 not_contains:
-  - "Cálculo do valor do benefício, RMI, revisões e atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)"
+  - "Revisões e cálculo de atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)"
   - "Dossiê, pedidos, documentos do associado e simulador LC 142 → Direitos (lidos pelo Model do dono)"
   - "Laudo conjunto → ServicoSocial (lido pelo Model do dono)"
   - "Vitrine, ranking, avaliação ou indicação de advogados; preço, desconto ou divisão de honorários (OAB)"
@@ -32,6 +33,7 @@ owner: W
 status: ativo
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
+  - 0487-calculo-previdenciario-proprio-do-juridico-emenda-0461
 ---
 
 # Juridico
@@ -48,13 +50,14 @@ dossiê que o associado autorizou, lê o CNIS, gera procuração e contrato, exp
 - Autorização do associado (consentimento revogável) e registro de acesso — AutorizacoesController, Autorizacoes, RegistroDeAcesso
 - Procuração e contrato de honorários com assinatura ICP-Brasil conferida — DocumentosController, ModelosJuridicos, AssinaturasDoCaso
 - Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista — CnisController, LeitorCnis, ExportacaoParaCalculo
+- Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, [ADR 0487](../../decisions/0487-calculo-previdenciario-proprio-do-juridico-emenda-0461.md)) — CalculoController, Services/Calculo, LeitorRemuneracoesCnis
 - Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo
 - Instalação 1-clique, pacote e menu — InstallController, DataController
 - Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — [ADR 0468](../../decisions/0468-advpericia-juridico-para-escritorios-emenda-0461.md) e [LOTE-J2](LOTE-J2.md)
 
 ## Não contém
 
-- Cálculo do valor do benefício, RMI, revisões e atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)
+- Revisões e cálculo de atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)
 - Dossiê, pedidos, documentos do associado e simulador LC 142 → Direitos (lidos pelo Model do dono)
 - Laudo conjunto → ServicoSocial (lido pelo Model do dono)
 - Vitrine, ranking, avaliação ou indicação de advogados; preço, desconto ou divisão de honorários (OAB)
