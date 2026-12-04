@@ -226,10 +226,12 @@ it('UC-AMB-07 · o link abre no site da Uniafibro, o PIN funciona lá, e o site 
     $this->actingAs($this->u98);
     session(['user.business_id' => $this->b98]);
     $r = $this->postJson('/associacoes/associadas/'.$this->a98->id.'/portal')->assertCreated();
-    expect($r->json('link'))->toStartWith('https://vivafibro.com.br/associacoes/m/');
+    // Desde a US-ASSOC-038 o link emitido é o do app do paciente, servido também no domínio do site.
+    expect($r->json('link'))->toStartWith('https://vivafibro.com.br/paciente/');
     auth()->logout();
+    $this->get($r->json('link'))->assertOk();
 
-    // O link de UMA associada: o mesmo PIN vale no domínio do site.
+    // O link antigo de UMA associada, até expirar: o mesmo PIN vale no domínio do site.
     $g = $this->servico->emitir($this->a98);
     $this->get('https://vivafibro.com.br/associacoes/m/'.$g['token'])->assertOk();
     $this->postJson('https://vivafibro.com.br/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
