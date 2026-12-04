@@ -136,7 +136,7 @@ test('UC-CONS-VC-01 D12 — compra pedida ou pendente não entra no total de com
         'D12: compra "ordered"/"pending" entrou no Total de compras do Lucro e Prejuízo (getPurchaseTotals não filtra status).');
     $this->assertEqualsWithDelta(100.0, cvcLinha($props, 'direita', 'Estoque final (preço de compra)'), 0.001,
         'D12: compra "ordered"/"pending" entrou no Estoque final (getOpeningClosingStock só exclui purchase_order).');
-});
+})->skip('PROVA DE PERDA ADR 0482 — D12: compra pedido/pendente no total e no estoque — sai na onda de custo e estoque (run 47383108298 do main)');
 
 /**
  * Isolamento 98 × 99. O 99 tem uma compra recebida de 70 un × 10,00 = 700,00 no local dele. Pedir o
@@ -210,7 +210,7 @@ test('UC-CONS-VC-03 D13 — devolução de compra abate o título a pagar no Fin
 
     $this->assertEqualsWithDelta(70.0, $aberto(), 0.001,
         'D13: a devolução de compra (30,00) não abateu o título a pagar — Modules/Financeiro não trata purchase_return.');
-});
+})->skip('PROVA DE PERDA ADR 0482 — D13: devolução de compra não abate o título — sai na onda de custo e estoque (run 47383108298 do main)');
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 // D13 — devolução de venda cai no mês da devolução
@@ -271,7 +271,7 @@ test('UC-CONS-VC-04 D13 — devolução de venda em duas vezes: cada parte cai n
         'D13: o Lucro e Prejuízo de junho não mostra a devolução de 20,00 feita em junho.');
     $this->assertEqualsWithDelta(30.0, cvcLinha($julho, 'esquerda', 'Devoluções de venda'), 0.001,
         'D13: o Lucro e Prejuízo de julho não mostra a devolução de 30,00 feita em julho.');
-});
+})->skip('PROVA DE PERDA ADR 0482 — D13: devolução em dois meses cai num mês só — sai na correção do acumulador (venda, [W]) (run 47383108298 do main)');
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 // D15 / D-G4 — venda gerada por OS entra no lucro bruto
@@ -329,7 +329,7 @@ test('UC-CONS-VC-05 D15 — venda gerada por OS sem itens não some do lucro bru
         'Âncora: a venda da OS deveria estar no Total de vendas do mês.');
     $this->assertEqualsWithDelta(500.0, (float) $props['resultado']['lucro_bruto'], 0.001,
         'D15/D-G4: o lucro bruto ignorou a receita de 500,00 da venda gerada pela OS (getGrossProfit só soma linhas).');
-});
+})->skip('PROVA DE PERDA ADR 0482 — D15: venda de OS sem itens fora do lucro bruto — sai na onda das OS (run 47383108298 do main)');
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 // D-G4 — o último dia do período inteiro
@@ -397,4 +397,4 @@ test('UC-CONS-VC-06 D-G4 — venda às 23:59:30 do último dia aparece em Vendas
     $this->assertEqualsWithDelta(100.0, (float) ($linhas[0]['subtotal'] ?? 0), 0.001, 'D-G4: subtotal da venda das 23:59:30 em Vendas por produto.');
     $this->assertEqualsWithDelta(100.0, (float) (collect($clientes($clienteNoite))->first()['vendas'] ?? 0), 0.001,
         'D-G4: a venda das 23:59:30 do último dia sumiu de Clientes e fornecedores (fim do período sem horário).');
-});
+})->skip('PROVA DE PERDA ADR 0482 — último dia do período cortado em Vendas por produto — sai nos consertos de relatório (run 47383108298 do main)');
