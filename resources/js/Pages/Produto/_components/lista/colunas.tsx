@@ -89,8 +89,10 @@ export function colunasDaLista({ visiveis, densa, permissions, contexto, aoEscol
       <div className="min-w-0">
         <Inline gap={1} wrap={false} className="min-w-0">
           {/* Até duas linhas antes do "…": na coluna estreita (1280px, piso de 112px) uma linha só
-              mostrava 8 a 10 letras do nome. Medido em produção em 2026-12-04. */}
-          <span className="line-clamp-2 min-w-0 break-words font-semibold text-[var(--text)]" title={row.original.nome}>
+              mostrava 8 a 10 letras do nome. Medido em produção em 2026-12-04. O `whitespace-normal`
+              é obrigatório: a célula da tabela é `nowrap`, e sem ele o nome não quebra e é cortado
+              sem "…" (medido em produção depois do #11986). */}
+          <span className="line-clamp-2 min-w-0 whitespace-normal break-words font-semibold text-[var(--text)]" title={row.original.nome}>
             {row.original.nome}
           </span>
           {/* Marca de quem sincroniza com o WooCommerce, como a lista Blade (`fa-wordpress` sob o
