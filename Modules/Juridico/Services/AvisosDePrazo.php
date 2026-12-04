@@ -21,14 +21,15 @@ use Modules\LinhaCuidado\Services\PacientesDaLinha;
  * descrição do prazo, o tipo do caso, o nome do advogado nem conteúdo jurídico.
  *
  * Envio pelo contrato do núcleo ({@see AvisaClienteWhatsapp}): ele confere o canal da empresa, o consentimento de
- * mensagens e o celular do contato. Um aviso por prazo: a linha de `jr_avisos_prazo` (UNIQUE) é reservada ANTES do
- * envio — rodar o comando duas vezes nunca manda duas mensagens.
+ * mensagens e o celular do contato. Um aviso por prazo e por antecedência (2 dias antes e a véspera): a linha de
+ * `jr_avisos_prazo` (UNIQUE prazo + dias_antes) é reservada ANTES do envio — rodar o comando duas vezes nunca manda
+ * duas mensagens iguais.
  *
  * Roda no comando, sem sessão: toda leitura filtra `business_id` explicitamente (ADR 0093).
  */
 class AvisosDePrazo
 {
-    public const TEXTO = "Olá! Lembrete da %s: %s em %s.%s\n\nEste é um aviso de data. Dúvidas sobre o caso, fale com o seu advogado.";
+    public const TEXTO = "Olá! Lembrete da %s: %s %s.%s\n\nEste é um aviso de data. Dúvidas sobre o caso, fale com o seu advogado.";
 
     public function __construct(
         private readonly PacientesDaLinha $pacientes,
@@ -44,12 +45,31 @@ class AvisosDePrazo
     }
 
     /**
-     * Manda os avisos do dia de uma empresa: prazos marcados, não cumpridos, que vencem daqui a
-     * `juridico.aviso_dias_antes` dias. Devolve quantos avisos foram aceitos para envio.
+     * Manda os avisos do dia de uma empresa: prazos marcados, não cumpridos, que vencem daqui a cada antecedência de
+     * `juridico.aviso_dias_antes` (2 dias e a véspera). Devolve quantos avisos foram aceitos para envio.
      */
     public function enviarDoDia(int $businessId, CarbonImmutable $hoje): int
     {
-        $dia = $hoje->addDays(max(0, (int) config('juridico.aviso_dias_antes', 2)))->toDateString();
+        $enviados = 0;
+        foreach (self::antecedencias() as $dias) {
+            $enviados += $this->enviarAntecedencia($businessId, $hoje, $dias);
+        }
+
+        return $enviados;
+    }
+
+    /** @return list<int> dias antes do vencimento, sem repetição, do maior para o menor. */
+    public static function antecedencias(): array
+    {
+        $dias = array_values(array_unique(array_map(fn ($d) => max(0, (int) $d), (array) config('juridico.aviso_dias_antes', [2, 1]))));
+        rsort($dias);
+
+        return $dias;
+    }
+
+    private function enviarAntecedencia(int $businessId, CarbonImmutable $hoje, int $dias): int
+    {
+        $dia = $hoje->addDays($dias)->toDateString();
         // SUPERADMIN: comando sem sessão — filtro explícito por business_id (ADR 0093).
         $prazos = Prazo::withoutGlobalScopes()
             ->where('business_id', $businessId)
@@ -71,7 +91,7 @@ class AvisosDePrazo
             if ($caso === null || $caso->autorizacao === null || ! $caso->autorizacao->ativa()) {
                 continue;
             }
-            if ($this->enviar($caso, $prazo, $nome !== '' ? $nome : 'associação')) {
+            if ($this->enviar($caso, $prazo, $nome !== '' ? $nome : 'associação', $dias)) {
                 $enviados++;
             }
         }
@@ -79,19 +99,22 @@ class AvisosDePrazo
         return $enviados;
     }
 
-    public static function texto(string $associacao, Prazo $prazo): string
+    /** Na véspera (`$diasAntes` = 1) a data sai como "amanhã, dd/mm/aaaa". */
+    public static function texto(string $associacao, Prazo $prazo, ?int $diasAntes = null): string
     {
         $tipo = (string) config("juridico.avisos_associado.{$prazo->aviso_associado}", 'Compromisso');
         $levar = trim((string) $prazo->levar);
+        $data = $prazo->vence_em->format('d/m/Y');
 
-        return sprintf(self::TEXTO, $associacao, $tipo, $prazo->vence_em->format('d/m/Y'), $levar !== '' ? "\nLeve: {$levar}." : '');
+        return sprintf(self::TEXTO, $associacao, $tipo, $diasAntes === 1 ? "amanhã, {$data}" : "em {$data}", $levar !== '' ? "\nLeve: {$levar}." : '');
     }
 
-    private function enviar(Caso $caso, Prazo $prazo, string $associacao): bool
+    private function enviar(Caso $caso, Prazo $prazo, string $associacao, int $diasAntes): bool
     {
         $biz = (int) $caso->business_id;
         $reservou = DB::table('jr_avisos_prazo')->insertOrIgnore([
-            'business_id' => $biz, 'caso_id' => $caso->id, 'prazo_id' => $prazo->id, 'resultado' => 'enviando', 'created_at' => now(), 'updated_at' => now(),
+            'business_id' => $biz, 'caso_id' => $caso->id, 'prazo_id' => $prazo->id, 'dias_antes' => $diasAntes,
+            'resultado' => 'enviando', 'created_at' => now(), 'updated_at' => now(),
         ]);
         if ($reservou !== 1) {
             return false;
@@ -99,14 +122,14 @@ class AvisosDePrazo
         $contato = $this->pacientes->contato((int) $caso->paciente_id);
         $resultado = 'sem_contato';
         if ($contato !== null && app()->bound(AvisaClienteWhatsapp::class)) {
-            $r = app(AvisaClienteWhatsapp::class)->avisar($biz, $contato, self::texto($associacao, $prazo));
+            $r = app(AvisaClienteWhatsapp::class)->avisar($biz, $contato, self::texto($associacao, $prazo, $diasAntes));
             $resultado = $r['enviado'] ? 'enviado' : (string) ($r['motivo'] ?? 'nao_enviado');
         } elseif ($contato !== null) {
             $resultado = 'sem_canal';
         }
-        DB::table('jr_avisos_prazo')->where('business_id', $biz)->where('prazo_id', $prazo->id)
+        DB::table('jr_avisos_prazo')->where('business_id', $biz)->where('prazo_id', $prazo->id)->where('dias_antes', $diasAntes)
             ->update(['resultado' => mb_substr($resultado, 0, 40), 'updated_at' => now()]);
-        $this->registro->doCaso($caso, null, 'aviso_prazo', ['prazo_id' => $prazo->id, 'resultado' => $resultado]);
+        $this->registro->doCaso($caso, null, 'aviso_prazo', ['prazo_id' => $prazo->id, 'dias_antes' => $diasAntes, 'resultado' => $resultado]);
         if ($resultado !== 'enviado') {
             Log::info('[juridico.aviso_prazo] aviso não saiu', ['business_id' => $biz, 'prazo_id' => $prazo->id, 'resultado' => $resultado]);
         }

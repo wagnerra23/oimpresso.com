@@ -25,7 +25,7 @@ class RelatorioDaAssociacao
      */
     public function gerar(int $businessId): array
     {
-        $minimo = max(1, (int) config('juridico.relatorio_minimo', 3));
+        $minimo = max(1, (int) config('juridico.relatorio_minimo', 5));
         $contagens = Caso::query()
             ->where('business_id', $businessId)
             ->where('origem', Caso::ORIGEM_ASSOCIACAO)

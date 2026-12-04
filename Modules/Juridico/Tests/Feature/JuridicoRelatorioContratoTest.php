@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-JURIDICO-008
-// Cobre UC-JURR-01..04 (resources/js/Pages/Juridico/Relatorio.casos.md) e UC-JURC-11 (CasoDoAssociado.casos.md).
+// Cobre UC-JURR-01..05 (resources/js/Pages/Juridico/Relatorio.casos.md) e UC-JURC-11 (CasoDoAssociado.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Inertia\Testing\AssertableInertia;
@@ -150,4 +150,26 @@ it('UC-JURC-11 · encerrar o caso pede o resultado; reabrir apaga o resultado', 
     expect($caso->fresh()->resultado)->toBe('deferido');
     $this->post("/juridico/casos/{$caso->id}/situacao", ['tipo' => 'bpc', 'situacao' => 'em_andamento', 'resultado' => 'deferido'])->assertSessionHasNoErrors();
     expect($caso->fresh()->resultado)->toBeNull();
+});
+
+it('UC-JURR-05 · o mínimo padrão é 5: quatro casos de um tipo saem como "menos de 5" e o total da coluna some', function () {
+    // O padrão vem do arquivo de config, não do beforeEach (que fixa 3 para os outros casos).
+    $padrao = (int) (require base_path('Modules/Juridico/Config/config.php'))['relatorio_minimo'];
+    expect($padrao)->toBe(5);
+    config(['juridico.relatorio_minimo' => $padrao]);
+
+    foreach (range(1, 4) as $_) {
+        jrRelCaso($this, $this->b98, 'bpc', 'encerrado', 'negado');
+    }
+    foreach (range(1, 5) as $_) {
+        jrRelCaso($this, $this->b98, 'aposentadoria_pcd');
+    }
+
+    $r = jrRelProps($this, $this->equipe);
+    $linhas = collect($r['linhas'])->keyBy('tipo');
+    expect($r['minimo'])->toBe(5)
+        ->and($linhas['bpc']['negados'])->toBeNull()
+        ->and($linhas['aposentadoria_pcd']['abertos'])->toBe(5)
+        ->and($r['total']['negados'])->toBeNull()
+        ->and($r['total']['abertos'])->toBe(5);
 });

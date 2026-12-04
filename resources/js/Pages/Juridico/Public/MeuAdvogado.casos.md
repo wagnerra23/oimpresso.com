@@ -27,6 +27,7 @@ related_us: [US-JURIDICO-011, US-JURIDICO-007]
 | UC-JURP-05 | pede e cancela o aviso das datas; pedido não se apaga | must | `JuridicoAssociadoAppContratoTest` |
 | UC-JURP-06 | o aviso sai só para quem pediu, só do prazo marcado, uma vez, sem a descrição do prazo | must | `JuridicoAssociadoAppContratoTest` |
 | UC-JURP-07 | revogada a autorização ou cumprido o prazo, não sai aviso; advogado de outra empresa, 404 | must | `JuridicoAssociadoAppContratoTest` |
+| UC-JURP-08 | o aviso sai também na véspera, dizendo "amanhã", uma vez por antecedência | must | `JuridicoAssociadoAppContratoTest` |
 
 ---
 
@@ -63,6 +64,11 @@ related_us: [US-JURIDICO-011, US-JURIDICO-007]
 ## UC-JURP-07 · Quando não sai · `must`
 - **Aceite:** Dado o prazo cumprido e o prazo aberto de uma autorização revogada · Quando o comando roda · Então nenhum aviso e nenhuma reserva. Pedir aviso em autorização revogada · Então 409. Autorizar advogado da 99 pelo link da 98 · Então 404.
 - **Teste:** `JuridicoAssociadoAppContratoTest` — `UC-JURP-07`.
+- **Status: 🧪**
+
+## UC-JURP-08 · Também na véspera · `must`
+- **Aceite:** Dado o prazo de perícia que vence em 11/12 e o pedido de aviso · Quando o comando roda em 09/12 e em 10/12 (duas vezes) e em 11/12 · Então dois avisos: em 09/12 com "Perícia em 11/12/2026" e em 10/12 com "Perícia amanhã, 11/12/2026" e o que levar; no dia, nada. `jr_avisos_prazo` guarda uma linha por antecedência (2 e 1). Mais de um lembrete reduz falta à perícia (Clio manda vários).
+- **Teste:** `JuridicoAssociadoAppContratoTest` — `UC-JURP-08`.
 - **Status: 🧪**
 
 ---
