@@ -5,8 +5,8 @@ irmaos: Dossie.charter.md (lei) · Dossie.tsx (tela)
 tecnica: Caso de uso = narrativa da equipe multiprofissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: dossiê aberto por quem não está no caso é quebra de sigilo; pendência escondida (receita lida pela IA sem conferir, remédio não conferido) vira conduta errada; documento externo misturado com laudo conferido engana o médico (ADR 0467).
 owner: wagner
-last_run: "2026-12-02"
-last_run_ci: "_pendente_ — o veredito entra quando a lane verticais-pest (MySQL) rodar LinhaCuidadoDossieContratoTest."
+last_run: "2026-12-03"
+last_run_ci: "_pendente_ — o LinhaCuidadoDossieContratoTest entrou na lane verticais-pest neste PR; o veredito sai no CI."
 related_us: [US-LC-001, US-LC-005]
 ---
 
@@ -26,6 +26,10 @@ related_us: [US-LC-001, US-LC-005]
 | UC-DOS-03 | "O que fazer agora" conta as transcrições da IA pendentes e o CPF faltando | must | `LinhaCuidadoDossieContratoTest` |
 | UC-DOS-04 | documentos separados por categoria, todos como "manual" (não conferido), com o link do arquivo do Fisio | must | `LinhaCuidadoDossieContratoTest` |
 | UC-DOS-05 | remédio tirado da lista vai para Histórico; fim no passado ou "SUSPENSO" vai para Suspensos | must | `LinhaCuidadoDossieContratoTest` |
+| UC-DOS-06 | os pedidos do Direitos entram como seção do dossiê pelo contrato `SecaoDoDossie` (o LinhaCuidado não importa o Direitos) | must | `DireitosSecaoDoDossieContratoTest` |
+| UC-DOS-07 | camada da associação: sem o aceite `dossie_saude`, Saúde e Documentos fechados e nada clínico sai; com o aceite, abrem | must | `DireitosSecaoDoDossieContratoTest` |
+| UC-DOS-08 | a empresa 99 não vê paciente, plano nem pedidos da 98 em nenhuma camada | must | `DireitosSecaoDoDossieContratoTest` |
+| UC-DOS-09 | um dossiê só: nenhum `use Modules\Direitos\...` no LinhaCuidado e nenhum `DossieDoPaciente` no Associacoes | must | `DossieDoPacienteTest` |
 
 ---
 
@@ -54,12 +58,33 @@ related_us: [US-LC-001, US-LC-005]
 - **Teste:** `LinhaCuidadoDossieContratoTest` — `UC-DOS-05`.
 - **Status: 🧪**
 
+## UC-DOS-06 · Direitos é uma seção do dossiê · `must`
+- **Aceite:** Dado o Direitos liberado (pacote, o do LinhaCuidado e `direitos.access`) e um pedido do paciente · Quando abre `/linha-cuidado/pacientes/{id}` · Então `direitos.pedidos` traz o pedido com `url` `/meus-direitos/planos/{plano}`, e a seção vem do `SecaoDireitosDoDossie` registrado em `linhacuidado.dossie_secoes` (ADR 0485 D2). Sem o Direitos liberado, `direitos` é null (UC-DOS-01).
+- **Teste:** `DireitosSecaoDoDossieContratoTest` — `UC-DOS-06`.
+- **Status: 🧪**
+
+## UC-DOS-07 · Camada da associação · `must`
+- **Aceite:** Dado o mesmo paciente · Quando a ficha do associado pede a camada da associação sem o aceite `dossie_saude` · Então Saúde e Documentos voltam `liberado = false`, motivo `sem_autorizacao`, sem plano nem itens, e o bloco de saúde é null; a seção de Direitos continua, pela regra do Direitos; nada é gravado no log. Com o aceite, Saúde abre com o plano e o acesso grava `dossie_visto` (ADR 0463 D6).
+- **Teste:** `DireitosSecaoDoDossieContratoTest` — `UC-DOS-07`.
+- **Status: 🧪**
+
+## UC-DOS-08 · Isolamento nas duas camadas · `must`
+- **Aceite:** Dado um paciente da 98 com pedido · Quando o usuário da 99 pede a seção, a camada da associação ou a tela · Então seção vazia, Saúde fechada sem plano, nenhum pedido e 404 na tela (ADR 0093).
+- **Teste:** `DireitosSecaoDoDossieContratoTest` — `UC-DOS-08`.
+- **Status: 🧪**
+
+## UC-DOS-09 · Um dossiê só · `must`
+- **Aceite:** Nenhum arquivo do LinhaCuidado importa o Direitos, e o Associacoes não tem mais serviço DossieDoPaciente próprio (ADR 0485 D2).
+- **Teste:** `DossieDoPacienteTest` — `UC-DOS-09`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Direitos: pedido "preparando" aparece em "O que fazer agora" e no cartão de Direitos; empresa sem o Direitos não recebe a prop.
+- **[BACKLOG]** Direitos: pedido "preparando" aparece em "O que fazer agora" (a seção e a prop null já estão em UC-DOS-06 e UC-DOS-01).
 - **[BACKLOG]** Laudo `medico_crm` quando a Medicina publicar registro assinado (ADR 0467 D2).
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] carimbado por criar-tela.mjs e preenchido com o desenho aprovado (lote N3 da ADR 0466). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-03 · [CC] ADR 0485 D2: dossiê único — seção de Direitos pelo contrato `SecaoDoDossie` e camada da associação no mesmo serviço; UC-DOS-06..09.

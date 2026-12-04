@@ -41,6 +41,7 @@ module: LinhaCuidado
 - [AssinadorDeTeste.php](../../../Modules/LinhaCuidado/Services/Assinatura/Drivers/AssinadorDeTeste.php)
 - [CmsDestacadoIcpBrasil.php](../../../Modules/LinhaCuidado/Services/Assinatura/Drivers/CmsDestacadoIcpBrasil.php)
 - [NuvemSemFornecedor.php](../../../Modules/LinhaCuidado/Services/Assinatura/Drivers/NuvemSemFornecedor.php)
+- [SecoesDoDossie.php](../../../Modules/LinhaCuidado/Services/Dossie/SecoesDoDossie.php)
 - [DossieDoPaciente.php](../../../Modules/LinhaCuidado/Services/DossieDoPaciente.php)
 - [Fiqr.php](../../../Modules/LinhaCuidado/Services/Escalas/Fiqr.php)
 - [LinhaCuidadoAcesso.php](../../../Modules/LinhaCuidado/Services/LinhaCuidadoAcesso.php)
@@ -110,11 +111,12 @@ module: LinhaCuidado
 - 1 em [Modules/LinhaCuidado/Tests/Unit/](../../../Modules/LinhaCuidado/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 9
+## Demais arquivos (manifestos, docs, assets e misc) — 10
 
 - [AssinadorIcpBrasil.php](../../../Modules/LinhaCuidado/Contracts/AssinadorIcpBrasil.php)
 - [ConsultaDoConselho.php](../../../Modules/LinhaCuidado/Contracts/ConsultaDoConselho.php)
 - [DocumentoAssinavel.php](../../../Modules/LinhaCuidado/Contracts/DocumentoAssinavel.php)
+- [SecaoDoDossie.php](../../../Modules/LinhaCuidado/Contracts/SecaoDoDossie.php)
 - [linhacuidado.php](../../../Modules/LinhaCuidado/Resources/lang/pt-BR/linhacuidado.php)
 - [composer.json](../../../Modules/LinhaCuidado/composer.json)
 - [module.json](../../../Modules/LinhaCuidado/module.json)

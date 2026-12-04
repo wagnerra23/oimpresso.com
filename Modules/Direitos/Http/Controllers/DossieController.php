@@ -14,10 +14,15 @@ use Modules\Direitos\Services\DireitosAcesso;
 use Modules\Direitos\Services\LaudosDoDossie;
 use Modules\Direitos\Services\ModelosDeDocumento;
 use Modules\LinhaCuidado\Entities\Plano;
+use Modules\LinhaCuidado\Services\DossieDoPaciente;
 use Modules\LinhaCuidado\Services\PacientesDaLinha;
 
 /**
- * Dossiê do paciente (US-DIREITOS-003 · premium).
+ * Dossiê de direitos (US-DIREITOS-003 · premium): a área de trabalho da seção de Direitos do Dossiê do
+ * paciente. O dossiê é um só, o do LinhaCuidado (ADR 0485 D2 · ADR 0471): o cabeçalho do plano vem do
+ * serviço dele ({@see DossieDoPaciente::resumoDoPlano}), e os pedidos aparecem no dossiê pela seção
+ * {@see \Modules\Direitos\Services\SecaoDireitosDoDossie}. Aqui fica o que só o Direitos faz: a linha
+ * do tempo de cada pedido, o gerador e o simulador.
  *
  *  - index: pacientes do alcance do usuário na linha de cuidado, com pedidos abertos e os próximos prazos
  *           (perícias e recursos) — PT-01;
@@ -34,6 +39,7 @@ class DossieController extends Controller
         private readonly PacientesDaLinha $pacientes,
         private readonly AcompanhamentoDePedido $acompanhamento,
         private readonly LaudosDoDossie $laudos,
+        private readonly DossieDoPaciente $dossie,
     ) {}
 
     public function index(Request $request): Response
@@ -79,7 +85,6 @@ class DossieController extends Controller
     public function show(Request $request, int $id): Response
     {
         $plano = $this->acesso->planoOuFalha($id, $request->user());
-        $plano->load('linha');
         $pedidos = Pedido::query()->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderByDesc('id')->get();
         $eventos = Evento::query()->where('business_id', $plano->business_id)->whereIn('pedido_id', $pedidos->pluck('id')->all())
             ->orderBy('id')->get()->groupBy('pedido_id');
@@ -87,13 +92,7 @@ class DossieController extends Controller
             ->where('business_id', $plano->business_id)->where('plano_id', $plano->id)->orderByDesc('id')->get();
 
         return Inertia::render('Direitos/Dossie', [
-            'plano' => [
-                'id' => $plano->id,
-                'titulo' => $plano->titulo,
-                'linha' => $plano->linha->nome ?? '',
-                'paciente' => $this->pacientes->nome($plano->paciente_id) ?? 'Paciente #'.$plano->paciente_id,
-                'situacao' => $plano->situacao,
-            ],
+            'plano' => $this->dossie->resumoDoPlano($plano),
             'laudos' => $this->laudos->doPlano($plano),
             'pedidos' => $pedidos->map(fn (Pedido $p) => [
                 'id' => $p->id,
