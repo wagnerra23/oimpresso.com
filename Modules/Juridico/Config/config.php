@@ -36,7 +36,13 @@ return [
     'meios' => [
         'termo_assinado' => 'Termo de autorização assinado pelo associado',
         'assinatura_digital' => 'Termo assinado digitalmente pelo associado',
+        // US-JURIDICO-011: o próprio associado escolheu e confirmou no app do paciente, sem intermediário. Só o app
+        // grava este meio; a tela da equipe não o oferece (AutorizacoesController).
+        'app' => 'Escolha feita pelo próprio associado no app',
     ],
+
+    // Texto fixo da tela do associado no app (US-JURIDICO-011). A associação não indica advogado (OAB).
+    'aviso_app' => 'Você pode levar o seu dossiê a qualquer advogado. A associação não indica advogado.',
 
     // Tipo de caso (o benefício ou a ação). A conta do VALOR do benefício é da ferramenta de cálculo do advogado.
     'tipos_caso' => [

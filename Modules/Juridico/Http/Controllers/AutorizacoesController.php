@@ -46,7 +46,8 @@ class AutorizacoesController extends Controller
             'aviso' => (string) config('juridico.aviso_oab'),
             'finalidade' => (string) config('juridico.finalidade'),
             'escopos' => $this->opcoes('juridico.escopos'),
-            'meios' => $this->opcoes('juridico.meios'),
+            // O meio `app` é do próprio associado (US-JURIDICO-011): a equipe não o registra por ele.
+            'meios' => array_values(array_filter($this->opcoes('juridico.meios'), fn (array $o) => $o['valor'] !== Autorizacao::MEIO_APP)),
             'tipos' => $this->opcoes('juridico.tipos_caso'),
             'advogados' => $advogados,
             'planos' => $planos->map(fn (Plano $p) => [
@@ -72,7 +73,7 @@ class AutorizacoesController extends Controller
             'advogado_id' => ['required', 'integer'],
             'escopo' => ['required', 'array', 'min:1'],
             'escopo.*' => ['string', Rule::in(array_keys((array) config('juridico.escopos')))],
-            'meio' => ['required', Rule::in(array_keys((array) config('juridico.meios')))],
+            'meio' => ['required', Rule::in(array_diff(array_keys((array) config('juridico.meios')), [Autorizacao::MEIO_APP]))],
             'tipo' => ['required', Rule::in(array_keys((array) config('juridico.tipos_caso')))],
             'confirmo' => ['accepted'],
         ], ['confirmo.accepted' => 'Confirme que a escolha e a autorização são do próprio associado.']);

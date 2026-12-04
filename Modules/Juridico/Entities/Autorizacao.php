@@ -24,10 +24,11 @@ use LogicException;
  * @property string                          $finalidade
  * @property string                          $meio
  * @property \Illuminate\Support\Carbon      $concedida_em
- * @property int                             $registrada_por
+ * @property int|null                        $registrada_por   null quando o próprio associado concedeu no app (meio `app`)
  * @property \Illuminate\Support\Carbon|null $revogada_em
  * @property int|null                        $revogada_por
  * @property string|null                     $motivo_revogacao
+ * @property bool                            $revogada_pelo_associado
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Advogado                   $advogado
@@ -38,13 +39,16 @@ class Autorizacao extends Model
     use HasBusinessScope;
 
     /** Campos que a revogação pode preencher; nada mais muda. */
-    private const REVOGACAO = ['revogada_em', 'revogada_por', 'motivo_revogacao', 'updated_at'];
+    private const REVOGACAO = ['revogada_em', 'revogada_por', 'motivo_revogacao', 'revogada_pelo_associado', 'updated_at'];
+
+    /** Meio da escolha feita pelo próprio associado no app do paciente (US-JURIDICO-011). */
+    public const MEIO_APP = 'app';
 
     protected $table = 'jr_autorizacoes';
 
     protected $fillable = [
         'business_id', 'plano_id', 'paciente_id', 'advogado_id', 'escopo', 'finalidade', 'meio', 'concedida_em',
-        'registrada_por', 'revogada_em', 'revogada_por', 'motivo_revogacao',
+        'registrada_por', 'revogada_em', 'revogada_por', 'motivo_revogacao', 'revogada_pelo_associado',
     ];
 
     protected $casts = [
@@ -56,6 +60,7 @@ class Autorizacao extends Model
         'revogada_em' => 'datetime',
         'registrada_por' => 'integer',
         'revogada_por' => 'integer',
+        'revogada_pelo_associado' => 'boolean',
     ];
 
     protected static function booted(): void

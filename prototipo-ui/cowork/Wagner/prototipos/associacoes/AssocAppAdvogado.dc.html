@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>App da associada › Meu advogado</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/office-impresso/styles.css">
+<link rel="stylesheet" href="ds/office-impresso/colors_and_type.css">
+<link rel="stylesheet" href="ds/office-impresso/cockpit_domains.css">
+<script src="ds/office-impresso/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:oklch(0.50 0.15 295)}a:hover{color:oklch(0.40 0.15 295)}
+input[type=checkbox],input[type=radio]{accent-color:oklch(0.45 0.15 295)}
+</style>
+</helmet>
+<div class="cockpit" style="width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: var(--font-sans); display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 14px 14px 18px; background: oklch(0.36 0.12 295); color: #fff; display: flex; align-items: center; gap: 8px">
+    <a href="PortalAssociada.dc.html" aria-label="Voltar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: #fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; opacity: 0.85">AGFESC Girassóis</span><span style="font-size: 19px; font-weight: 600">Meu advogado</span></div>
+  </div>
+  <div style="flex-grow: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <div style="padding: 12px 14px; border-radius: 12px; background: oklch(0.96 0.02 295); font-size: 13px; line-height: 1.5; color: var(--text)">Você pode levar o seu dossiê a qualquer advogado. A associação não indica advogado.</div>
+
+    <sc-if value="{{temAtiva}}">
+      <div style="padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column; gap: 10px">
+        <strong style="font-size: 15px">Quem pode ver o seu caso</strong>
+        <sc-for list="{{ativas}}" as="a" hint-placeholder-count="1">
+          <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border)">
+            <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 600">{{a.nome}}</span><span class="num" style="font-size: 12px; color: var(--text-dim)">desde {{a.desde}}</span></div>
+            <span style="font-size: 12.5px; color: var(--text-dim)">Vê: {{a.ve}}</span>
+            <button type="button" onClick="{{a.revogar}}" style="align-self: flex-start; height: 44px; padding: 0 16px; border: 1px solid oklch(0.60 0.16 25); border-radius: 10px; background: var(--surface); color: oklch(0.45 0.16 25); font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer">Cancelar autorização</button>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{msg}}">
+      <div role="status" style="padding: 12px 14px; border-radius: 12px; background: oklch(0.95 0.05 150); color: oklch(0.32 0.09 150); font-size: 13px; line-height: 1.45">{{msg}}</div>
+    </sc-if>
+
+    <div style="padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column; gap: 10px">
+      <strong style="font-size: 15px">Autorizar um advogado</strong>
+      <span style="font-size: 12.5px; color: var(--text-dim)">Advogados que atendem pela associação, em ordem alfabética</span>
+      <sc-for list="{{advogados}}" as="v" hint-placeholder-count="3">
+        <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 2px; border-top: 1px solid var(--border); cursor: pointer">
+          <input type="radio" name="adv" value="{{v.id}}" checked="{{v.marcado}}" onChange="{{v.escolher}}" style="width: 20px; height: 20px; margin: 0">
+          <span style="display: flex; flex-direction: column"><span style="font-size: 14px">{{v.nome}}</span><span class="num" style="font-size: 12px; color: var(--text-dim)">{{v.oab}}</span></span>
+        </label>
+      </sc-for>
+      <span style="font-size: 13px; font-weight: 600; padding-top: 6px">O que ele pode ver</span>
+      <sc-for list="{{escopos}}" as="e" hint-placeholder-count="4">
+        <label style="display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer">
+          <input type="checkbox" checked="{{e.marcado}}" onChange="{{e.trocar}}" style="width: 20px; height: 20px; margin: 0">
+          <span style="font-size: 13.5px">{{e.rotulo}}</span>
+        </label>
+      </sc-for>
+      <button type="button" onClick="{{autorizar}}" disabled="{{bloqueado}}" style="height: 48px; border: 0; border-radius: 12px; background: oklch(0.45 0.15 295); color: #fff; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; opacity: {{opacidade}}">Autorizar</button>
+      <span style="font-size: 12px; line-height: 1.5; color: var(--text-dim)">Você pode cancelar quando quiser. O advogado perde o acesso na hora, e o registro de quem viu o quê continua guardado.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { adv: null, esc: { dossie: true, documentos: false, laudo_conjunto: true, cnis: false }, ativas: [{ id: 'm', nome: 'Dra. Marta Silveira', desde: '02/12/2026', ve: 'pedidos do dossiê e laudo conjunto' }], msg: '' };
+  }
+  renderVals() {
+    const ROT = { dossie: 'Pedidos do dossiê', documentos: 'Documentos do dossiê', laudo_conjunto: 'Laudo conjunto concluído', cnis: 'Extrato do CNIS' };
+    const lista = [
+      { id: 'c', nome: 'Dr. Carlos Becker', oab: 'OAB/SC [nº]' },
+      { id: 'm', nome: 'Dra. Marta Silveira', oab: 'OAB/SC [nº]' },
+      { id: 'r', nome: 'Dr. Rafael Nunes', oab: 'OAB/SC [nº]' },
+    ];
+    const ativasIds = this.state.ativas.map((a) => a.id);
+    const disponiveis = lista.filter((v) => !ativasIds.includes(v.id));
+    const algumEscopo = Object.values(this.state.esc).some(Boolean);
+    const bloqueado = !this.state.adv || !algumEscopo;
+    return {
+      temAtiva: this.state.ativas.length > 0,
+      ativas: this.state.ativas.map((a) => ({ ...a, revogar: () => this.setState({ ativas: this.state.ativas.filter((x) => x.id !== a.id), msg: `Autorização de ${a.nome} cancelada. O acesso já foi encerrado.` }) })),
+      advogados: disponiveis.map((v) => ({ ...v, marcado: this.state.adv === v.id, escolher: () => this.setState({ adv: v.id }) })),
+      escopos: Object.keys(ROT).map((k) => ({ rotulo: ROT[k], marcado: this.state.esc[k], trocar: () => this.setState({ esc: { ...this.state.esc, [k]: !this.state.esc[k] } }) })),
+      bloqueado, opacidade: bloqueado ? 0.5 : 1,
+      msg: this.state.msg,
+      autorizar: () => {
+        if (bloqueado) return;
+        const v = lista.find((x) => x.id === this.state.adv);
+        const ve = Object.keys(ROT).filter((k) => this.state.esc[k]).map((k) => ROT[k].toLowerCase()).join(', ');
+        this.setState({ ativas: [...this.state.ativas, { id: v.id, nome: v.nome, desde: '04/12/2026', ve }], adv: null, msg: `${v.nome} agora pode ver o seu caso.` });
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

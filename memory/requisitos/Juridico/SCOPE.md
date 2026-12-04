@@ -5,6 +5,7 @@ migracao_ui: "n/a — nasceu Inertia (sem Blade)"
 contains:
   - "Caixa de casos do advogado e perfil OAB — CasosController"
   - "Autorização do associado (consentimento revogável) e registro de acesso — AutorizacoesController, Autorizacoes, RegistroDeAcesso"
+  - "Autorização e revogação pelo próprio associado no app do paciente (cartão do NucleoPaciente) — AppAutorizarController, AppDoAssociado, CartaoAutorizarAdvogado (US-JURIDICO-011)"
   - "Procuração e contrato de honorários com assinatura ICP-Brasil conferida — DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
   - "Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista — CnisController, LeitorCnis, ExportacaoParaCalculo"
   - "Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo"
@@ -22,6 +23,7 @@ not_contains:
   - "Vitrine, ranking, avaliação ou indicação de advogados; preço, desconto ou divisão de honorários (OAB)"
   - "Liquidação de sentença"
   - "Recebimento do pacote FHIR, caixa de entrada e convites do paciente → Modules/NucleoPaciente (Models Recebimento e RecursoFhir, apoio CaixaEntrada, Convites e HistoricoLegivel, e as constantes de pacote e permissão do DataController do dono)"
+  - "App do paciente (link, PIN, consentimentos, sessão e o cartão no início) → Modules/NucleoPaciente (contrato CartaoDoPortal, AcessoDoPortal, SessaoDoPortal e ConsentimentosDoApp do dono, ADR 0485 D4)"
   - "Assinatura e pacote do escritório → Modules/Superadmin (Package, Subscription, RotuloAssinatura e a formatação de moeda do SubscriptionController do dono)"
 depends_on:
   - "LinhaCuidado"
@@ -46,6 +48,7 @@ dossiê que o associado autorizou, lê o CNIS, gera procuração e contrato, exp
 
 - Caixa de casos do advogado e perfil OAB — CasosController
 - Autorização do associado (consentimento revogável) e registro de acesso — AutorizacoesController, Autorizacoes, RegistroDeAcesso
+- Autorização e revogação pelo próprio associado no app do paciente (cartão do NucleoPaciente) — AppAutorizarController, AppDoAssociado, CartaoAutorizarAdvogado (US-JURIDICO-011)
 - Procuração e contrato de honorários com assinatura ICP-Brasil conferida — DocumentosController, ModelosJuridicos, AssinaturasDoCaso
 - Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista — CnisController, LeitorCnis, ExportacaoParaCalculo
 - Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo
