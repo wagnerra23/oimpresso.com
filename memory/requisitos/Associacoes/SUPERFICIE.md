@@ -14,7 +14,7 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 226 arquivos em 18 papéis.
+**Total mapeado:** 230 arquivos em 18 papéis.
 
 ## Controllers — 27
 
@@ -50,10 +50,11 @@ module: Associacoes
 
 - [AssociacoesLiberado.php](../../../Modules/Associacoes/Http/Middleware/AssociacoesLiberado.php)
 
-## Services — 39
+## Services — 40
 
 - [AgregadoDaPlataforma.php](../../../Modules/Associacoes/Services/AgregadoDaPlataforma.php)
 - [AlcanceMrosc.php](../../../Modules/Associacoes/Services/AlcanceMrosc.php)
+- [AparelhosDaAssociada.php](../../../Modules/Associacoes/Services/AparelhosDaAssociada.php)
 - [AssembleiasDaAssociacao.php](../../../Modules/Associacoes/Services/AssembleiasDaAssociacao.php)
 - [AssociacoesAcesso.php](../../../Modules/Associacoes/Services/AssociacoesAcesso.php)
 - [AssociadosNaBusca.php](../../../Modules/Associacoes/Services/AssociadosNaBusca.php)
@@ -92,8 +93,9 @@ module: Associacoes
 - [ProntidaoDaRede.php](../../../Modules/Associacoes/Services/ProntidaoDaRede.php)
 - [VinculoDaAssociacao.php](../../../Modules/Associacoes/Services/VinculoDaAssociacao.php)
 
-## Models / Entities — 12
+## Models / Entities — 13
 
+- [AparelhoDaAssociada.php](../../../Modules/Associacoes/Entities/AparelhoDaAssociada.php)
 - [Aposentadoria.php](../../../Modules/Associacoes/Entities/Aposentadoria.php)
 - [Assembleia.php](../../../Modules/Associacoes/Entities/Assembleia.php)
 - [Associacao.php](../../../Modules/Associacoes/Entities/Associacao.php)
@@ -134,7 +136,7 @@ module: Associacoes
 
 - [web.php](../../../Modules/Associacoes/Routes/web.php)
 
-## Migrations (schema) — 19
+## Migrations (schema) — 20
 
 - [2026_11_13_000001_create_assoc_tables.php](../../../Modules/Associacoes/Database/Migrations/2026_11_13_000001_create_assoc_tables.php)
 - [2026_11_13_000060_create_assoc_portal_tokens_table.php](../../../Modules/Associacoes/Database/Migrations/2026_11_13_000060_create_assoc_portal_tokens_table.php)
@@ -154,6 +156,7 @@ module: Associacoes
 - [2026_12_03_100001_add_cadastro_codigo_to_assoc_associacoes.php](../../../Modules/Associacoes/Database/Migrations/2026_12_03_100001_add_cadastro_codigo_to_assoc_associacoes.php)
 - [2026_12_03_100002_create_assoc_cadastros_pendentes.php](../../../Modules/Associacoes/Database/Migrations/2026_12_03_100002_create_assoc_cadastros_pendentes.php)
 - [2026_12_03_200001_create_assoc_atividades_table.php](../../../Modules/Associacoes/Database/Migrations/2026_12_03_200001_create_assoc_atividades_table.php)
+- [2026_12_04_000001_create_assoc_portal_devices_table.php](../../../Modules/Associacoes/Database/Migrations/2026_12_04_000001_create_assoc_portal_devices_table.php)
 - [2026_12_04_100001_create_assoc_aposentadoria_table.php](../../../Modules/Associacoes/Database/Migrations/2026_12_04_100001_create_assoc_aposentadoria_table.php)
 
 ## Config — 1
@@ -254,9 +257,9 @@ module: Associacoes
 - [Relatorios.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.casos.md)
 - [Painel.casos.md](../../../resources/js/Pages/Associacoes/Painel.casos.md)
 
-## Testes (Pest) — 28
+## Testes (Pest) — 29
 
-- 28 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
+- 29 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 8
