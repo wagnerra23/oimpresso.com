@@ -10,7 +10,7 @@ kind: decision
 decided_by: [W]
 decided_at: "2026-12-04"
 accepted_via: "Wagner 2026-12-04, textual: 'Um link só', respondendo à pergunta 'O associado passa a receber um link só, o do app do paciente, com a associação como cartão?' (a alternativa era manter dois links)."
-module: nucleopaciente
+module: null
 quarter: 2026-Q4
 tags: [nucleopaciente, associacoes, app-paciente, app-associado, link, pin, cartao-do-portal]
 supersedes: []
