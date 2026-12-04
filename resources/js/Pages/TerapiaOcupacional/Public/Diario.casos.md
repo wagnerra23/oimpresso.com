@@ -25,6 +25,7 @@ related_us: [US-TO-004, US-TO-005]
 | UC-TOD-03 | termo: a TO emite, o paciente aceita no app com hash; evolução por telessaúde só com o termo aceito; revogado, volta a ser recusada | must | `TerapiaOcupacionalAppPacienteContratoTest` |
 | UC-TOD-04 | pico acima da cota seguido de queda vira um alerta; corrigir não duplica; WhatsApp só com canal e autorização | must | `TerapiaOcupacionalAppPacienteContratoTest` |
 | UC-TOD-05 | a TO vê cota, dias e alertas no prontuário; só ela combina a cota; outra profissão e a 99 recebem 404 | must | `TerapiaOcupacionalAppPacienteContratoTest` |
+| UC-TOD-06 | paciente só da TO, sem ficha no Fisio, entra pelo app do núcleo e abre o diário | must | `TerapiaOcupacionalAppPacienteContratoTest` |
 
 ---
 
@@ -53,6 +54,11 @@ related_us: [US-TO-004, US-TO-005]
 - **Teste:** `TerapiaOcupacionalAppPacienteContratoTest` — `UC-TOD-05`.
 - **Status: 🧪**
 
+## UC-TOD-06 · Paciente só da TO no app do núcleo · `must`
+- **Aceite:** Dado um paciente do núcleo sem ficha no Fisio, com plano ativo e TO na equipe · Quando entra por `/paciente/{token}` (PIN e teleatendimento) · Então o início mostra o cartão do diário e não o da Fisioterapia, a tela da TO abre sem erro e o "voltar" leva ao início do app (ADR 0485 D4). Sem ficha, o aviso de pico seguido de queda fica `sem_ficha` (o envio do WhatsApp é do Fisio).
+- **Teste:** `TerapiaOcupacionalAppPacienteContratoTest` — `UC-TOD-06`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
@@ -61,3 +67,4 @@ related_us: [US-TO-004, US-TO-005]
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com a US-TO-004/005 (lote 8 da ADR 0461).
+- 2026-12-04 · [CC] UC-TOD-06: portões pelo app do núcleo (ADR 0485 D4, etapa 3); voltar leva ao início do app.

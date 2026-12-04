@@ -37,6 +37,8 @@ class Acesso extends Model
         'matriz_sugestoes_geradas', 'matriz_sugestao_aceita', 'matriz_sugestao_descartada', 'lacuna_pedido_registrado',
         // Cálculo previdenciário próprio (US-JURIDICO-009).
         'calculo_feito',
+        // Fim do lote J1 (US-JURIDICO-007): o associado pede ou cancela o aviso das datas; o aviso sai.
+        'aviso_pedido', 'aviso_cancelado', 'aviso_prazo',
     ];
 
     public const UPDATED_AT = null;

@@ -1,6 +1,6 @@
 ---
-slug: 0487-calculo-previdenciario-proprio-do-juridico-emenda-0461
-number: 487
+slug: 0489-calculo-previdenciario-proprio-do-juridico-emenda-0461
+number: 489
 title: "Cálculo previdenciário próprio no Jurídico: tempo, regras da EC 103 e RMI estimada (emenda 0461)"
 type: adr
 status: aceito
@@ -27,7 +27,7 @@ review_triggers:
   - "um advogado apontar divergência entre a RMI estimada e a carta de concessão do INSS"
 ---
 
-# ADR 0487 — Cálculo previdenciário próprio no Jurídico (emenda 0461)
+# ADR 0489 — Cálculo previdenciário próprio no Jurídico (emenda 0461)
 
 ## Contexto
 

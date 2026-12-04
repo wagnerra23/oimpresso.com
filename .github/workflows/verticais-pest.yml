@@ -941,6 +941,13 @@ jobs:
         # ENTRA 2026-11-21 — ComunicacaoVisual/TipoInstalacaoContratoTest (US-COMVIS-007 · UC-PCV-25,
         # UC-CVTIPO-01..05): cadastro dos tipos de instalação com os itens de verificação; 99 → 404; sem permissão 403.
         #
+        # ENTRA 2026-12-04 — jornada completa do associado (VivaFibro): Associacoes/AssociadoJornadaCompletaContratoTest
+        # (US-ASSOC-005/024/027/029 · UC-AMB-02/06/07/09/12/13/15/17, UC-ASSOCG-10, UC-AMPROF-01/03/04: link vencido,
+        # área aberta cai ao revogar/desligar, autorizar pela área, "Vou participar" no app e no site, mensalidade,
+        # direitos, cancelar convite e Tier 0 do revogar 98 × 99) e NucleoPaciente/AppDoPacienteJornadaContratoTest
+        # (US-NP-015 · UC-NPA-01..04/06/08: trava do PIN pelo HTTP, link vencido/substituído, portões dos consentimentos,
+        # PIN de um paciente não abre outro, consultas só do próprio paciente 98 × 99).
+        #
         # ENTRA 2026-12-04 — ADR 0466 lote N2 · ADR 0485 D6 (paciente comum no núcleo): NucleoPaciente/
         # PacienteComumN2ContratoTest (US-NP-013 · UC-NP2-01..05): ficha do Fisio com o id do paciente, bloqueio
         # espelhado, cópia idempotente com contagem por empresa, clínica sem Fisio, isolamento 98 × 99.
@@ -998,6 +1005,10 @@ jobs:
         # U1-07: espaço da associação no menu e na URL, Início com 5 blocos, 4 passos que marcam sozinhos,
         # importar 200 associados < 1 min com duplicados na prévia, ficha única com 6 abas; 98 × 99).
         #
+        # ENTRA 2026-12-04 — Associacoes/PortalLembrarAparelhoContratoTest (UC-AMB-20/21): "lembrar este
+        # aparelho" na área da associada — cookie httpOnly cifrado, só o hash em assoc_portal_devices;
+        # revogar/trocar o link ou desligar a associada derruba; cookie de outra associada/empresa não abre.
+        #
         # ENTRA 2026-12-03 — ADR 0485 D5: Associacoes/RegistrosDaCobrancaRecorrenteEquivalenciaTest (US-ASSOC-018:
         # a cobrança VivaFibro lê/grava rb_* pelo RecurringBilling; mesmo resultado e mesmo SQL do DB::table antigo).
         #
@@ -1034,13 +1045,17 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadaNoAppDoNucleoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadoAposentadoriaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
+            Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php \
             Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php \
             Modules/Associacoes/Tests/Feature/RegistrosDaCobrancaRecorrenteEquivalenciaTest.php \
             Modules/Associacoes/Tests/Feature/SemearRedeCommandTest.php \
@@ -1260,12 +1275,16 @@ jobs:
             Modules/Juridico/Tests/Feature/Escritorio/ProvasOcrContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/QuesitosContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/RecebimentoHistoricoContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoAssociadoAppContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCalculoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoPecasAgendaContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoRelatorioContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoSimulacaoDesdeContratoTest.php \
             Modules/Juridico/Tests/Unit/Calculo/CalculoCasosReferenciaTest.php \
             Modules/Juridico/Tests/Unit/Calculo/CalculoPropriedadesTest.php \
             Modules/Juridico/Tests/Unit/Calculo/LeitorRemuneracoesCnisTest.php \
@@ -1299,6 +1318,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/AppDoPacienteContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/AppDoPacienteD4ContratoTest.php \
+            Modules/NucleoPaciente/Tests/Feature/AppDoPacienteJornadaContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpAuditoriaTest.php \

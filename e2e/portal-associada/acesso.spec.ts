@@ -89,9 +89,10 @@ test('17 · link vencido é o mesmo estado vazio', async ({ page }) => {
   expect(await textoDaPagina(page)).toBe(vazio);
 });
 
-// Item 18 pede "lembrar este aparelho" por cookie (não LocalStorage, LGPD). O #10880 deixou isso no
-// backlog do Membro.casos.md. Fica como fixme, visível no relatório, até a onda que o implementar.
-test.fixme('18 · aparelho lembrado por cookie dispensa o PIN na volta', async ({ page, context }) => {
+// Item 18 pede "lembrar este aparelho" por cookie (não LocalStorage, LGPD). Entrou em 2026-12-04
+// (UC-AMB-20/21, Membro.casos.md): o PIN vem com "Lembrar este aparelho" marcado de fábrica, como no
+// app do paciente; o contrato de servidor está em PortalLembrarAparelhoContratoTest.
+test('18 · aparelho lembrado por cookie dispensa o PIN na volta', async ({ page, context }) => {
   const { token, pin } = fixture!.aberto;
   await page.goto(`/associacoes/m/${token}`);
   await digitarPin(page, pin);

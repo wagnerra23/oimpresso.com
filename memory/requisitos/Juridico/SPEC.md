@@ -2,10 +2,10 @@
 id: requisitos-juridico-spec
 module: Juridico
 version: "0.1.0"
-last_updated: "2026-12-02"
+last_updated: "2026-12-04"
 owners: [W]
 status: ativo
-status_nota: "Lote J1 em construção: US-JURIDICO-001 a 006 entregues; 007, 008 e 011 planejadas (MVP todo); Premium backlog; lote J2 (AdvPerícia, escritórios) planejado: US-JURIDICO-013 a 021"
+status_nota: "Lote J1 entregue: US-JURIDICO-001 a 008 e 011; Premium 010 e 012 entregues, 009 (cálculo próprio) em construção; lote J2 (AdvPerícia, escritórios) planejado: US-JURIDICO-013 a 021"
 type: spec
 scope: "Jurídico (ferramenta do advogado da associação)"
 pii: false
@@ -180,36 +180,67 @@ assinatura só inclusão; corrigir é gerar de novo.
 
 ### US-JURIDICO-007 · Aviso de prazo ao associado — **P1**
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: J1 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-04 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/AvisosDePrazo.php` · `Modules/Juridico/Console/AvisarPrazosCommand.php` · `Modules/Juridico/Entities/PedidoAviso.php` · `Modules/Juridico/Entities/Prazo.php` · `Modules/Juridico/Http/Controllers/PrazosController.php` · `Modules/Juridico/Http/Controllers/PortalAssociadoController.php` · `Modules/Juridico/Database/Migrations/2026_12_04_000100_j1_associado_avisos_relatorio.php` · `resources/js/Pages/Juridico/_components/AcoesDoCaso.tsx` · `resources/js/Pages/Juridico/Public/MeuAdvogado.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoAssociadoAppContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php`
 
 **Objetivo:** avisar o associado de perícia, recurso e audiência pelo WhatsApp, se ele pedir.
 
 **DoD:**
 - sem conteúdo jurídico na mensagem; só data e o que levar.
 
+**Entregue:** o associado pede (ou cancela) o aviso no app, por autorização ativa (`jr_pedidos_aviso`, só o cancelamento
+muda). O advogado marca o prazo do caso da associação como perícia, recurso ou audiência e escreve o que levar; o caso
+mostra se o associado pediu. O comando `juridico:avisar-prazos` (diário, `juridico.aviso_horario`) avisa
+`juridico.aviso_dias_antes` dias antes, pelo contrato do núcleo `AvisaClienteWhatsapp` (canal, consentimento e celular
+conferidos pelo Whatsapp). Um aviso por prazo, reservado em `jr_avisos_prazo` antes do envio. A mensagem leva o tipo, a
+data e o que levar — nunca a descrição do prazo, o tipo do caso ou o advogado. Prazo cumprido ou autorização revogada,
+não sai.
+
+**Casos:** `resources/js/Pages/Juridico/Public/MeuAdvogado.casos.md` (UC-JURP-05..07) · `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-10).
+
 ### US-JURIDICO-008 · Relatório para a associação sem dado sensível — **P2**
 
-> owner: — · priority: p2 · status: todo · type: story · fase: MVP · lote: J1 · ADR 0461
+> owner: — · priority: p2 · status: done · done_at: 2026-12-04 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/RelatorioDaAssociacao.php` · `Modules/Juridico/Http/Controllers/RelatorioController.php` · `Modules/Juridico/Http/Controllers/CasosController.php` · `Modules/Juridico/Http/Controllers/DataController.php` · `Modules/Juridico/Entities/Caso.php` · `resources/js/Pages/Juridico/Relatorio.tsx` · `resources/js/Pages/Juridico/CasoDoAssociado.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoRelatorioContratoTest.php` · `Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php`
 
 **Objetivo:** casos abertos, deferidos e negados, agregados, sem nome nem dado de saúde.
 
 **DoD:**
 - nenhum dado identificável; nada do que o advogado escreve no caso.
 
+**Entregue:** ao encerrar o caso o advogado diz o resultado (deferido, negado ou sem decisão); reabrir apaga. A tela
+`/juridico/relatorio` (aba Relatório do menu, para quem tem `juridico.autorizar`) conta por tipo de caso os abertos,
+deferidos, negados e sem decisão, só dos casos da associação da empresa. A consulta lê só tipo, situação e resultado.
+Número entre 1 e `juridico.relatorio_minimo - 1` sai como "menos de N", e o total da coluna também fica protegido.
+
+**Casos:** `resources/js/Pages/Juridico/Relatorio.casos.md` (UC-JURR-01..04) · `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-11).
+
 ### US-JURIDICO-011 · Autorização dada pelo próprio associado no app — **P1**
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: J1 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-04 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/Autorizacoes.php` · `Modules/Juridico/Services/Portal/PortalDoAssociado.php` · `Modules/Juridico/Services/Portal/CartaoMeuAdvogado.php` · `Modules/Juridico/Http/Controllers/PortalAssociadoController.php` · `Modules/Juridico/Entities/Autorizacao.php` · `Modules/Juridico/Providers/JuridicoServiceProvider.php` · `resources/js/Pages/Juridico/Public/MeuAdvogado.tsx`
 
-**Objetivo:** o associado escolhe o advogado, marca o que libera e revoga no app do paciente (Fisio), sem intermediário.
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoAssociadoAppContratoTest.php`
+
+**Objetivo:** o associado escolhe o advogado, marca o que libera e revoga no app do paciente, sem intermediário.
 
 **DoD:**
 - mesma regra de `Autorizacoes::conceder/revogar`; lista alfabética sem destaque; aviso de que pode levar o dossiê a quem quiser.
+
+**Entregue:** cartão "Meu advogado" no app do paciente (contrato `CartaoDoPortal` do NucleoPaciente, ADR 0485 D4) e a tela
+`/juridico/p/{token}` com os portões do app (link e PIN), os pacotes do Jurídico e do LinhaCuidado, a empresa fora do modo
+escritório e um plano de cuidado aberto. `Autorizacoes::concederPeloAssociado/revogarPeloAssociado` usam a mesma regra da
+equipe, com o meio `app_do_associado` e sem usuário da equipe (`registrada_por` aceita vazio só nesse meio); o registro de
+acesso marca `por: associado`. A tela da equipe mostra a autorização como "pelo associado no app".
+
+**Casos:** `resources/js/Pages/Juridico/Public/MeuAdvogado.casos.md` (UC-JURP-01..04).
 
 ## 1A. User stories — Lote J2: AdvPerícia, o Jurídico para escritórios
 
@@ -401,7 +432,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-009 · Cálculo previdenciário próprio — **P1**
 
-> owner: — · priority: p1 · status: done · type: story · fase: Premium · ADR 0487 (emenda 0461)
+> owner: — · priority: p1 · status: done · type: story · fase: Premium · ADR 0489 (emenda 0461)
 
 **Implementado em:** `Modules/Juridico/Services/Calculo/CalculadoraPrevidenciaria.php` · `Modules/Juridico/Services/Calculo/RegrasDeAposentadoria.php` · `Modules/Juridico/Services/Calculo/SalarioDeBeneficio.php` · `Modules/Juridico/Services/Calculo/RendaMensalInicial.php` · `Modules/Juridico/Services/Calculo/FatorPrevidenciario.php` · `Modules/Juridico/Services/Calculo/Tempo.php` · `Modules/Juridico/Services/Calculo/Tabelas.php` · `Modules/Juridico/Services/Calculo/DadoOficialAusente.php` · `Modules/Juridico/Services/Calculo/CalculoDoCaso.php` · `Modules/Juridico/Services/Calculo/ConferenciaDoCnis.php` · `Modules/Juridico/Services/Calculo/ValidadeDosDados.php` · `Modules/Juridico/Console/VerificarDadosDoCalculoCommand.php` · `Modules/Juridico/Services/Cnis/LeitorRemuneracoesCnis.php` · `Modules/Juridico/Http/Controllers/CalculoController.php` · `Modules/Juridico/Database/Data/calculo/` · `scripts/juridico/calculo-casos.php`
 
@@ -436,22 +467,42 @@ Fora: liquidação de sentença, atrasados, revisões, pensão, especial, profes
 
 ### US-JURIDICO-010 · Peças preenchidas com o dossiê — **P2**
 
-> owner: — · priority: p2 · status: backlog · type: story · fase: Premium · ADR 0461
+> owner: — · priority: p2 · status: done · done_at: 2026-12-04 · type: story · fase: Premium · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/PecasDoCaso.php` · `Modules/Juridico/Services/ModelosJuridicos.php` · `Modules/Juridico/Services/AcoesDoCaso.php` · `resources/js/Pages/Juridico/_components/AcoesDoCaso.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoPecasAgendaContratoTest.php`
 
 **Objetivo:** requerimento, recurso ao CRPS e petição inicial pré-preenchidos, revisados pelo advogado.
 
 **DoD:**
 - o advogado revisa e assina; nada sai sem ele.
 
+**Entregue:** três modelos novos — requerimento ao INSS, recurso ao CRPS e petição inicial — na mesma seção da procuração
+e do contrato. O rascunho sai só do que o advogado já pode ver no caso (`PecasDoCaso`): no da associação, as partes
+liberadas (tempo do CNIS, laudo conjunto, documentos e o último pedido do Direitos); no do escritório, o cliente, o
+benefício pretendido e o CNIS. CPF, endereço e a qualificação ficam para o advogado, que revisa cada campo antes de
+gerar. O texto é gravado com o hash e só o advogado assina (ICP-Brasil). Nenhum texto promete resultado.
+
+**Casos:** `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-12).
+
 ### US-JURIDICO-012 · Agenda integrada à da associação — **P3**
 
-> owner: — · priority: p3 · status: backlog · type: story · fase: Premium · ADR 0461
+> owner: — · priority: p3 · status: done · done_at: 2026-12-04 · type: story · fase: Premium · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/AgendaDaAssociacao.php` · `Modules/Juridico/Http/Controllers/DataController.php`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoPecasAgendaContratoTest.php`
 
 **Objetivo:** prazos e perícias na agenda da associação, sem expor o conteúdo do caso.
 
 **DoD:**
 - só data e título genérico na agenda compartilhada.
+
+**Entregue:** tipo de evento "Jurídico: perícias e prazos" no calendário da empresa (`/calendar`, ganchos `eventTypes` e
+`calendarEvents` do DataController). Mostra os prazos não cumpridos dos casos da associação com a autorização ativa,
+como "Jurídico: perícia", "Jurídico: audiência", "Jurídico: recurso" ou "Jurídico: prazo", dia inteiro, sem associado,
+advogado ou descrição. O link para a caixa de casos aparece só para quem é advogado.
+
+**Casos:** `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-13).
+

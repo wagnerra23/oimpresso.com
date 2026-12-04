@@ -168,7 +168,7 @@ class PortalProfissionaisController extends Controller
     {
         $linha = $this->tokens->resolver($token);
 
-        return $linha !== null && $request->session()->get(PortalAssociadaService::chaveSessao($linha)) === true ? $linha : null;
+        return $linha !== null && $this->tokens->acessoLiberado($request, $linha) ? $linha : null;
     }
 
     private function associada(PortalAssociada $linha): Associada

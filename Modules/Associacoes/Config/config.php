@@ -50,11 +50,18 @@ return [
         'validade_dias' => 30,
         'max_tentativas' => 5,
         'lockout_minutos' => 30,
+        // "Lembrar este aparelho" (UC-AMB-20): o mesmo prazo do app do paciente
+        // (nucleopaciente/fisio.portal.lembrar_aparelho_dias). O aparelho nunca vale mais que o link.
+        'lembrar_aparelho_dias' => 30,
         // Endereço em que o link abre (D6, emenda de 2026-11-14): o site da rede. A rota existe
         // também no endereço do app; aqui só se escolhe qual vai no link que a diretoria envia.
         // Literal, sem env(): o Larastan recusa env() fora de config/ da raiz
         // (noEnvCallsOutsideOfConfig), e o endereço é decisão fixa da D6, não de ambiente.
         'url_base' => 'https://vivafibro.com.br',
+        // Um link só (ADR 0488 D1 · US-NP-017 passo a): ligado, "Gerar link" entrega o link do app do
+        // paciente (`/paciente/{token}`), emitido pelo núcleo. Fica desligado até o cartão da associação
+        // entrar no app (passo b); sem ele a associada abriria um app sem as telas da associação.
+        'link_do_nucleo' => false,
     ],
 
     // C2 (US-ASSOC-027): avisos ao associado pelo WhatsApp (prazos do Direitos, consultas e etapas

@@ -36,7 +36,7 @@ class PortalPacienteController extends Controller
     public function show(Request $request, string $token): Response
     {
         $a = $this->portal->abrir($request, $token);
-        $base = ['token' => $token, 'portal' => '/fisio/p/'.rawurlencode($token)];
+        $base = ['token' => $token, 'portal' => '/paciente/'.rawurlencode($token)];
         if ($a['erro'] !== null || $a['plano'] === null || $a['paciente'] === null) {
             return Inertia::render('TerapiaOcupacional/Public/Diario', $base + ['erro' => $a['erro'] ?? 'indisponivel']);
         }

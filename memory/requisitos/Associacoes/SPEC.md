@@ -89,7 +89,7 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 - Rota pública `/associacoes/m/{token}` (sem login, throttle): PIN → "Meus dados" (nome, associação, situação, data de entrada) → autorizações com "Retirar". Retirar grava `revoked_at`; `associada` só a associação encerra.
 - Gerar/revogar: `POST|DELETE /associacoes/associadas/{id}/portal` (`associacoes.editar` + alcance D4). O botão "Área" fica na tela de associadas (UC-ASSOCI-09): mostra link e PIN uma vez, com copiar, e a lista diz só até quando o link vale.
-- Token HMAC com o business assinado, PIN de 4 dígitos com trava de 5 erros / 30 min, só hashes em `assoc_portal_tokens`. "Lembrar este aparelho" ainda não existe.
+- Token HMAC com o business assinado, PIN de 4 dígitos com trava de 5 erros / 30 min, só hashes em `assoc_portal_tokens`. "Lembrar este aparelho" entrou em 2026-12-04 (UC-AMB-20/21): cookie httpOnly cifrado, só o hash em `assoc_portal_devices`, 30 dias como no app do paciente; cai com link revogado/trocado ou associada desligada.
 - Abre dentro do app só depois de o TWA da Play aceitar `/associacoes/m/` no intent-filter (hoje só `/fisio/p/`); até lá abre no navegador.
 - Casos: `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md` (UC-AMB-01..07) e `Associadas.casos.md` (UC-ASSOCI-09) · Teste: `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`.
 
@@ -431,6 +431,16 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesFichaDocumentosContratoTest.php` (UC-PACDOC-01..03, UC-PACMEN-01)
 
 **DoD:** a aba Documentos da ficha mostra os documentos da carteirinha que antes só apareciam no portal, em tabela com situação e validade, "N de 4 enviados" e "Pedir documentos que faltam" (mensagem e link wa.me prontos só com WhatsApp autorizado pela associada; o sistema não envia). O cartão da mensalidade ganhou a forma do canvas (tabela Vencimento · Valor · Situação, nota da baixa no Financeiro, Pedir 2ª via, Ver no Financeiro, Marcar como pago, Suspender) sem nenhum cálculo novo: a prop segue a do `MensalidadesDaAssociada`. Falta: a aba "Mensalidade" separada do canvas (a e2e `espaco-associacao.spec.ts` fixa 6 abas; mexer nela é fora deste lote) e as colunas Origem / Enviado em (o pedido da carteirinha não guarda data por documento).
+
+### US-ASSOC-038 · Minha aposentadoria: quanto tempo falta pela LC 142, sobre o extrato do CNIS — **P1**
+
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (telas aposentadoria e aposSemCnis) · ADR 0486 D3
+
+**Implementado em:** `Modules/Associacoes/Services/MinhaAposentadoria.php` · `Modules/Associacoes/Http/Controllers/PortalAposentadoriaController.php` · `Modules/Associacoes/Entities/Aposentadoria.php` (assoc_aposentadoria) · `Modules/Juridico/Services/SimulacaoDoCaso.php` (`simularDesde`) · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MinhaAposentadoria.tsx` · atalho na Carteira de `Membro.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoAposentadoriaContratoTest.php` (UC-AMAPOS-01..06) · `Modules/Juridico/Tests/Feature/JuridicoSimulacaoDesdeContratoTest.php`
+
+**DoD:** na área do associado (link + PIN), "Minha aposentadoria" pede o extrato do CNIS em PDF com os 3 passos do Meu INSS, lê os vínculos no servidor (LeitorCnis do Juridico, que passou a ler o layout em blocos do PDF real do Meu INSS — conferido em 2026-12-04 com um extrato real de 14 relações, todas lidas; o PDF não fica; vínculo antigo aberto sem remuneração conta só o dia de início), pergunta mulher ou homem, nascimento e desde quando tem a deficiência (mês e ano), e mostra o tempo registrado, com e sem deficiência, e quanto falta nos 3 graus e pela idade, pela regra do SimuladorLc142, com o selo "Estimativa". Troca o extrato, altera a data e apaga tudo. A associação não vê. Fora: valor do benefício, grau, conversão entre graus (advogado) e o botão "Falar com o advogado" (a área ainda não tem o contato do advogado).
 
 ## Histórico
 

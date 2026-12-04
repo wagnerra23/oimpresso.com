@@ -495,6 +495,12 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
             Route::post('consentimentos/{finalidade}', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'aceitarConsentimento'])
                 ->where('finalidade', '[a-z_]{1,40}')
                 ->name('membro.consentimentos.store');
+            // ADR 0470: "Vou participar" da próxima assembleia. Sem esta linha o POST caía no
+            // `Route::redirect('/{caminho}')` abaixo (que casa qualquer método) e o botão do site
+            // não gravava nada (AssociadoJornadaCompletaContratoTest, UC-AMB-07 · UC-ASSOCG-10).
+            Route::post('assembleias/{assembleia}/confirmar', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'confirmarAssembleia'])
+                ->whereNumber('assembleia')
+                ->name('membro.assembleias.confirmar');
             // PR C4 · ADR 0474: "Meus profissionais" (mesmo controller da rota do módulo).
             Route::get('profissionais', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'show'])
                 ->name('membro.profissionais.show');

@@ -3,7 +3,8 @@
 declare(strict_types=1);
 // @covers-us US-TO-004
 // @covers-us US-TO-005
-// Cobre UC-TOD-01..05 (resources/js/Pages/TerapiaOcupacional/Public/Diario.casos.md) e UC-FPP-70 (Modules/Fisio/.../Public/Portal.casos.md).
+// @covers-us US-NP-016
+// Cobre UC-TOD-01..06 (resources/js/Pages/TerapiaOcupacional/Public/Diario.casos.md) e UC-FPP-70 (Modules/Fisio/.../Public/Portal.casos.md).
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -255,4 +256,21 @@ it('UC-TOD-05 · a TO vê cota, dias e alertas no prontuário; só ela combina a
         $this->post("/terapia-ocupacional/planos/{$this->plano->id}/pacing/cota", ['blocos_dia' => 2])->assertNotFound();
         $this->post("/terapia-ocupacional/planos/{$this->plano->id}/termo", ['modalidades' => ['tele_sincrona']])->assertNotFound();
     }
+});
+
+it('UC-TOD-06 · paciente só da TO, sem ficha no Fisio, entra pelo app do núcleo, vê o cartão e abre o diário (ADR 0485 D4)', function () {
+    $paciente = \Modules\NucleoPaciente\Entities\Paciente::garantir($this->b98, F::contato($this->b98, (int) $this->to->id, 'Só TO'));
+    toAPlano($this->b98, (int) $paciente->id, $this->to, 'terapeuta_ocupacional');
+    $g = app(\Modules\NucleoPaciente\Services\Portal\AcessoDoPortal::class)->emitir($paciente);
+    $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $this->postJson('/paciente/'.$g['token'].'/consentimentos', ['purpose' => 'teleatendimento', 'aceito' => true])->assertCreated();
+
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $inicio = $this->get('/paciente/'.$g['token'], ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao]);
+    expect(array_column((array) $inicio->json('props.cartoes'), 'chave'))->toContain('to-pacing')
+        ->not->toContain('fisioterapia');
+
+    $props = toAProps($this, $g['token']);
+    expect($props['erro'])->toBeNull()
+        ->and($props['portal'])->toBe('/paciente/'.rawurlencode($g['token']));
 });

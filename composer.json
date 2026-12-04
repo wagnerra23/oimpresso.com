@@ -44,6 +44,7 @@
         "nwidart/laravel-modules": "^10.0",
         "razorpay/razorpay": "2.*",
         "sentry/sentry-laravel": "^4.25",
+        "smalot/pdfparser": "^2.12",
         "spatie/flysystem-dropbox": "^2.0",
         "spatie/laravel-activitylog": "^4.8",
         "spatie/laravel-backup": "^10.0",

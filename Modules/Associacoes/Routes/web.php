@@ -100,6 +100,12 @@ Route::middleware(['web', 'throttle:60,1'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.store');
         Route::delete('consentimentos/{finalidade}', [PortalAssociadaController::class, 'revogarConsentimento'])
             ->where('finalidade', '[a-z_]{1,40}')->name('consentimentos.destroy');
+        // US-ASSOC-038 · ADR 0486 D3: "Minha aposentadoria" — conta de tempo da LC 142 sobre o extrato do CNIS.
+        Route::get('aposentadoria', [\Modules\Associacoes\Http\Controllers\PortalAposentadoriaController::class, 'show'])->name('aposentadoria.show');
+        Route::post('aposentadoria/extrato', [\Modules\Associacoes\Http\Controllers\PortalAposentadoriaController::class, 'extrato'])
+            ->middleware('throttle:10,60')->name('aposentadoria.extrato');
+        Route::post('aposentadoria/dados', [\Modules\Associacoes\Http\Controllers\PortalAposentadoriaController::class, 'dados'])->name('aposentadoria.dados');
+        Route::delete('aposentadoria', [\Modules\Associacoes\Http\Controllers\PortalAposentadoriaController::class, 'apagar'])->name('aposentadoria.apagar');
         // PR C4 · ADR 0474: "Meus profissionais" — convidar, permissões por profissional, revogar.
         Route::get('profissionais', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'show'])->name('profissionais.show');
         Route::post('profissionais/convites', [\Modules\Associacoes\Http\Controllers\PortalProfissionaisController::class, 'convidar'])

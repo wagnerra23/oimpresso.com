@@ -8,7 +8,7 @@ owners: [W]
 status: em-revisao
 pii: false
 related_adrs:
-  - 0487-calculo-previdenciario-proprio-do-juridico-emenda-0461
+  - 0489-calculo-previdenciario-proprio-do-juridico-emenda-0461
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
 ---
 

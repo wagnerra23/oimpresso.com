@@ -19,7 +19,8 @@ use InvalidArgumentException;
  *    diferentes precisa da conversão entre graus, que fica com o advogado [fora do simulador].
  *
  * Entrada em MESES inteiros, como o extrato do CNIS se lê. Nada é guardado.
- * [a conferir] fatores e leitura pós-EC 103/2019 pela assessoria jurídica antes de divulgar fora do sistema.
+ * Requisitos e fatores conferidos com o texto do Planalto em 2026-12-03 (LC 142, art. 3º; Decreto 3.048, art. 70-E);
+ * a EC 103/2019, art. 22, mantém a LC 142 até lei nova (ADR 0486).
  */
 class SimuladorLc142
 {

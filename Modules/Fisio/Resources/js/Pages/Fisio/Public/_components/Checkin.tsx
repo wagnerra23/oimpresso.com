@@ -4,14 +4,14 @@
 // limiar ou sinal de alerta) NADA de jogo — só a instrução que a fisio escreveu.
 import { router } from '@inertiajs/react';
 import { Check, ChevronDown, ShieldCheck } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { cn } from '@/Lib/utils';
-import { ancoraDor, diaDeHoje, enviar, ESFORCOS, guardarNaFila, limparFila, novaChave, SINAIS, type Esforco, type ItemHoje, type Relato, type RespostaCheckin } from './portal';
+import { ancoraDor, diaDeHoje, enviar, ESFORCOS, guardarNaFila, guardarRascunhoCheckin, lerRascunhoCheckin, limparFila, limparRascunhoCheckin, novaChave, SINAIS, type Esforco, type ItemHoje, type Relato, type RespostaCheckin } from './portal';
 
 type Feito = 'tudo' | 'parte' | 'nada';
 
@@ -51,14 +51,37 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
   const algumMarcado = itens.some((i) => (vezes[i.id] ?? 0) >= 1);
   const todosMarcados = itens.length > 0 && itens.every((i) => (vezes[i.id] ?? 0) >= i.times_per_day);
   const inicial: Feito | null = crise ? 'parte' : todosMarcados ? 'tudo' : algumMarcado ? 'parte' : relato ? 'nada' : null;
+  // Rascunho desta aba e de hoje (sessionStorage): sair ou recarregar no meio não perde o que foi marcado.
+  const [rascunho] = useState(() => lerRascunhoCheckin(token));
 
-  const [feito, setFeito] = useState<Feito | null>(inicial);
-  const [dor, setDor] = useState<number | null>(relato?.dor ?? null);
-  const [mudou, setMudou] = useState<boolean | null>(relato ? false : null);
-  const [flags, setFlags] = useState<string[]>([]);
-  const [esforco, setEsforco] = useState<Esforco>(relato?.esforco ?? 'adequado');
-  const [nota, setNota] = useState(relato?.observacao ?? '');
-  const [extras, setExtras] = useState(false);
+  const [feito, setFeito] = useState<Feito | null>(rascunho ? rascunho.feito : inicial);
+  const [dor, setDor] = useState<number | null>(rascunho ? rascunho.dor : relato?.dor ?? null);
+  const [mudou, setMudou] = useState<boolean | null>(rascunho ? rascunho.mudou : relato ? false : null);
+  const [flags, setFlags] = useState<string[]>(rascunho?.flags ?? []);
+  const [esforco, setEsforco] = useState<Esforco>(rascunho?.esforco ?? relato?.esforco ?? 'adequado');
+  const [nota, setNota] = useState(rascunho?.nota ?? relato?.observacao ?? '');
+  const [extras, setExtras] = useState(rascunho ? rascunho.nota !== '' || rascunho.esforco !== (relato?.esforco ?? 'adequado') : false);
+
+  // As vezes de cada exercício moram no pai (a tela Hoje também marca): o rascunho as devolve uma vez.
+  useEffect(() => {
+    if (!rascunho) return;
+    for (const i of itens) {
+      const n = rascunho.vezes[i.id];
+      if (typeof n === 'number') onVezes(i.id, n);
+    }
+    // Só ao abrir: depois, quem manda é o toque.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Guarda a cada mudança, menos no primeiro render (abrir e sair sem tocar não cria rascunho).
+  const primeiro = useRef(true);
+  useEffect(() => {
+    if (primeiro.current) { primeiro.current = false; return; }
+    guardarRascunhoCheckin(token, {
+      feito, dor, mudou, flags, esforco, nota,
+      vezes: Object.fromEntries(itens.map((i) => [i.id, vezes[i.id] ?? 0])),
+    });
+  }, [token, feito, dor, mudou, flags, esforco, nota, vezes, itens]);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [resposta, setResposta] = useState<RespostaCheckin | null>(null);
@@ -96,12 +119,16 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
     } catch {
       // Sem rede. Em aparelho lembrado, fica na fila e vai quando a internet voltar.
       setEnviando(false);
-      if (guardarOffline && guardarNaFila(token, { chave, dia, corpo })) return setNaFila(true);
+      if (guardarOffline && guardarNaFila(token, { chave, dia, corpo })) {
+        limparRascunhoCheckin(token); // já está na fila do aparelho
+        return setNaFila(true);
+      }
       return setErro('Sem internet agora. Tente de novo quando a conexão voltar.');
     }
     setEnviando(false);
     if (r.status === 200 || r.status === 201) {
       limparFila(token); // o envio de agora vale mais que um guardado antes
+      limparRascunhoCheckin(token);
       return setResposta(r.json as unknown as RespostaCheckin);
     }
     if (r.status === 403 || r.status === 404) return router.reload();
@@ -123,7 +150,7 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
   return (
     <form className="flex flex-1 flex-col gap-6" data-contract="fisio-portal-checkin" onSubmit={(e) => { e.preventDefault(); void mandar(); }}>
       <header className="flex flex-col gap-1.5">
-        <button type="button" className="flex min-h-11 items-center self-start rounded-md text-sm font-semibold text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={onVoltar}>← Voltar para hoje</button>
+        <button type="button" className="flex min-h-11 items-center self-start rounded-md text-base font-semibold text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={onVoltar}>← Voltar para hoje</button>
         {itens.length > 0 && (
           <Badge variant="success" className="gap-1.5 self-start px-2.5 py-1 text-[13px] font-semibold">
             <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
@@ -138,7 +165,7 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 font-semibold">{crise ? 'Versão de crise' : 'Exercícios'}</legend>
           {crise ? (
-            <p className="text-sm text-muted-foreground">Dia de crise registrado. Marque abaixo se fez algum exercício do programa normal.</p>
+            <p className="text-base text-muted-foreground">Dia de crise registrado. Marque abaixo se fez algum exercício do programa normal.</p>
           ) : (
             <div className="grid grid-cols-3 gap-2">
               <Opcao ativo={feito === 'tudo'} onClick={() => escolherFeito('tudo')}>Fiz tudo</Opcao>
@@ -151,9 +178,12 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
               {itens.map((i) => {
                 const n = vezes[i.id] ?? 0;
                 return (
-                  <li key={i.id} className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2">
-                    <Checkbox id={`ck-${i.id}`} checked={n >= 1} onCheckedChange={(v) => onVezes(i.id, v === true ? Math.max(1, n) : 0)} />
-                    <Label variant="shadcn" htmlFor={`ck-${i.id}`} className="flex-1 font-normal leading-snug">{i.nome}</Label>
+                  <li key={i.id} className="flex min-h-12 items-center gap-3 rounded-lg border border-border bg-card pr-3">
+                    {/* A linha inteira é o alvo: o rótulo envolve a caixinha e ocupa a altura toda (≥48 px). */}
+                    <Label variant="shadcn" htmlFor={`ck-${i.id}`} className="flex min-h-12 flex-1 cursor-pointer items-center gap-3 py-2 pl-3 text-base font-normal leading-snug">
+                      <Checkbox id={`ck-${i.id}`} checked={n >= 1} onCheckedChange={(v) => onVezes(i.id, v === true ? Math.max(1, n) : 0)} />
+                      <span>{i.nome}</span>
+                    </Label>
                     {i.times_per_day > 1 && n >= 1 && (
                       <div className="flex items-center gap-1" role="group" aria-label={`Vezes de ${i.nome ?? 'exercício'}`}>
                         <Button type="button" variant="outline" size="icon-sm" aria-label="Uma vez a menos" disabled={n <= 1} onClick={() => onVezes(i.id, n - 1)}>−</Button>
@@ -174,14 +204,14 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
           <legend className="font-semibold">Dor agora</legend>
           <span className="font-mono text-[22px] tabular-nums" aria-live="polite">{dor === null ? '—' : `${dor}/10 · ${ancoraDor(dor)}`}</span>
         </div>
-        <div className="grid grid-cols-6 gap-1.5">
+        <div className="grid grid-cols-6 gap-2.5">
           {Array.from({ length: 11 }, (_, v) => (
             <Opcao key={v} ativo={dor === v} onClick={() => setDor(v)} className="px-0 font-mono">
               <span aria-label={`Dor ${v}, ${ancoraDor(v)}`}>{v}</span>
             </Opcao>
           ))}
         </div>
-        <div className="flex justify-between text-xs text-muted-foreground"><span>0 sem dor</span><span>10 a pior possível</span></div>
+        <div className="flex justify-between text-base text-muted-foreground"><span>0 sem dor</span><span>10 a pior possível</span></div>
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
@@ -192,7 +222,7 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
         </div>
         {mudou && (
           <div className="flex flex-col gap-1 pt-1">
-            <p className="text-sm text-muted-foreground">Marque o que notou. Vamos avisar a sua fisio.</p>
+            <p className="text-base text-muted-foreground">Marque o que notou. Vamos avisar a sua fisio.</p>
             {sinais.map((s) => {
               const marcado = flags.includes(s);
               return (
@@ -212,7 +242,7 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
       </fieldset>
 
       <div className="flex flex-col gap-3">
-        <button type="button" className="flex items-center gap-1 self-start text-sm text-primary" aria-expanded={extras} onClick={() => setExtras(!extras)}>
+        <button type="button" className="flex min-h-11 items-center gap-1 self-start text-base text-primary" aria-expanded={extras} onClick={() => setExtras(!extras)}>
           Esforço e recado para a fisio (opcional) <ChevronDown className={cn('size-4 transition-transform', extras && 'rotate-180')} aria-hidden="true" />
         </button>
         {extras && (
@@ -222,12 +252,12 @@ export function TelaCheckin({ token, itens, vezes, onVezes, relato, sinais, cris
             </div>
             <Label htmlFor="ck-nota" className="sr-only">Recado para a fisio</Label>
             <Textarea id="ck-nota" rows={3} maxLength={NOTA_MAX} placeholder="Quer contar algo para a sua fisio?" value={nota} onChange={(e) => setNota(e.target.value)} />
-            <span className="self-end text-xs text-muted-foreground">{nota.length}/{NOTA_MAX}</span>
+            <span className="self-end text-base text-muted-foreground">{nota.length}/{NOTA_MAX}</span>
           </>
         )}
       </div>
 
-      {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
+      {erro && <p className="text-base text-destructive" role="alert">{erro}</p>}
       <Button type="submit" size="lg" className="mt-auto h-14 rounded-lg text-base" disabled={!pronto || enviando}>
         {relato ? 'Enviar correção' : 'Enviar para a minha fisio'}
       </Button>

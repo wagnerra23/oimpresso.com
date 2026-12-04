@@ -48,4 +48,50 @@ final class CnisFixture
             'Valores consolidados até a competência anterior à emissão do extrato.',
         ])."\n";
     }
+    /**
+     * O MESMO extrato, no layout que o extrator de PDF (smalot/pdfparser) tira do PDF do Meu INSS: cada relação
+     * em bloco, tipo quebrado em linhas, datas coladas no NIT, "Indicadores:" embaixo e o benefício numa linha
+     * só, sem NIT. Mais um vínculo antigo aberto, sem remuneração (seq 7), que deve contar só o dia de início.
+     * Formato copiado da estrutura de um extrato real; todos os dados são fictícios.
+     */
+    public static function textoDoPdf(): string
+    {
+        $nit = self::NIT;
+        $t = "\t";
+
+        return implode("\n", [
+            'INSS',
+            'CNIS - Cadastro Nacional de Informações Sociais',
+            'Extrato Previdenciário',
+            "NIT:{$nit}{$t}Nome:ASSOCIADA FICTICIA DE TESTE",
+            'Código Emp.'.$t.'Origem do Vínculo',
+            'Tipo Filiado no',
+            'Vínculo Data InícioData Fim Últ. Remun.Seq. NIT',
+            'Matrícula do',
+            'Trabalhador',
+            "1{$t}".self::empregador(1)."{$t}EMPRESA FICTICIA ALFA LTDA",
+            'Empregado ou Agente',
+            'Público',
+            "01/02/199031/12/1995 12/1995{$nit}",
+            'Código Emp.'.$t.'Origem do Vínculo',
+            "2{$t}RECOLHIMENTO{$t}Contribuinte Individual01/01/199631/12/1998{$nit}",
+            'Indicadores:PREC-MENOR-MIN',
+            'Competência Remuneração Indicadores',
+            'Remunerações',
+            "01/1996{$t}100,00",
+            "3{$t}".self::empregador(2).' EMPRESA FICTICIA BETA S.A.',
+            'Empregado',
+            "01/06/199830/06/2000 06/2000{$nit}",
+            "4{$t}".self::empregador(3)."{$t}COMERCIO FICTICIO GAMA ME",
+            'Empregado',
+            "01/03/2005 11/2026{$nit}",
+            "5{$t}6400000001{$t}31 - AUXILIO DOENCA PREVIDENCIARIO 10/01/2010 30/06/2010{$t}2 - CESSADO{$t}Benefício",
+            "7{$t}".self::empregador(4)."{$t}EMPRESA FICTICIA DELTA LTDA",
+            'Empregado ou Agente',
+            'Público',
+            "15/05/2001{$nit}",
+            'Indicadores:PEXT',
+            'Relações Previdenciárias',
+        ])."\n";
+    }
 }

@@ -745,6 +745,22 @@
       "h": 844,
       "title": "App do associado · Minha aposentadoria, sem o extrato (celular)",
       "page": "associacao"
+    },
+    "PortalAssociadaInicio.dc.html": {
+      "x": 0,
+      "y": 10038,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Início no app único (celular)",
+      "page": "associacao"
+    },
+    "PortalAssociadaAutorizacoes.dc.html": {
+      "x": 470,
+      "y": 10038,
+      "w": 390,
+      "h": 844,
+      "title": "App do associado · Autorizações juntas (celular)",
+      "page": "associacao"
     }
   },
   "order": [
@@ -798,6 +814,8 @@
     "PortalAssociadaEquipe.dc.html",
     "PortalAssociadaPesquisa.dc.html",
     "AppAssociado.dc.html",
+    "PortalAssociadaInicio.dc.html",
+    "PortalAssociadaAutorizacoes.dc.html",
     "CelularMensalidades.dc.html",
     "PlatEntidades.dc.html",
     "PlatEntidadeFicha.dc.html",

@@ -277,6 +277,9 @@ class AssociadasController extends Controller
         if ($associada->situacao !== 'desligada') {
             $associada->fill(['situacao' => 'desligada', 'desligada_em' => $dados['desligada_em']])->save();
         }
+        // O link já não abre para desligada (PortalAssociadaService::resolver); o aparelho lembrado
+        // cai junto, para não voltar sozinho se ela for religada (UC-AMB-21).
+        app(\Modules\Associacoes\Services\AparelhosDaAssociada::class)->revogarDaAssociada((int) $associada->business_id, (int) $associada->id);
 
         return back()->with('success', 'Associado desligado. O cadastro continua guardado.');
     }

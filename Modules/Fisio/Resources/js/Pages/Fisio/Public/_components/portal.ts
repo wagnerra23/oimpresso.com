@@ -205,6 +205,49 @@ export function limparFila(token: string): void {
   }
 }
 
+// ── Rascunho do "Como foi hoje?" (auditoria de usabilidade 2026-12-04, problema 2) ───────────
+// Quem tem névoa mental sai no meio do check-in; antes, sair ou recarregar perdia tudo. O rascunho
+// fica em sessionStorage (some quando a aba fecha, como a sessão do PIN), por link E por dia: o de
+// ontem nunca volta hoje. Apagado ao enviar. Diferente da fila offline acima, que é localStorage e
+// só em aparelho lembrado: aqui nada sai da aba.
+
+export interface RascunhoCheckin {
+  feito: 'tudo' | 'parte' | 'nada' | null;
+  dor: number | null;
+  mudou: boolean | null;
+  flags: string[];
+  esforco: Esforco;
+  nota: string;
+  vezes: Record<number, number>;
+}
+
+const chaveDoRascunho = (token: string, dia: string) => `fisio-rascunho-checkin:${token}:${dia}`;
+
+export function lerRascunhoCheckin(token: string, dia = diaDeHoje()): RascunhoCheckin | null {
+  try {
+    const bruto = window.sessionStorage.getItem(chaveDoRascunho(token, dia));
+    return bruto ? (JSON.parse(bruto) as RascunhoCheckin) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function guardarRascunhoCheckin(token: string, r: RascunhoCheckin, dia = diaDeHoje()): void {
+  try {
+    window.sessionStorage.setItem(chaveDoRascunho(token, dia), JSON.stringify(r));
+  } catch {
+    // Sem armazenamento (aba anônima, cota): segue sem rascunho.
+  }
+}
+
+export function limparRascunhoCheckin(token: string, dia = diaDeHoje()): void {
+  try {
+    window.sessionStorage.removeItem(chaveDoRascunho(token, dia));
+  } catch {
+    /* sem armazenamento: nada guardado */
+  }
+}
+
 /**
  * Envia o check-in guardado. `enviado` = o servidor aceitou (gravou agora ou já tinha a chave);
  * `descartado` = recusado de vez (dia passou, aparelho não lembrado, link inválido) e apagado;
