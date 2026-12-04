@@ -25,15 +25,14 @@ export interface CartaoExtensao {
 /** Cartão com origem e linhas (ADR 0488 D2, protótipo aprovado em 2026-12-04): um por origem. */
 function CartaoComItens({ c }: { c: CartaoExtensao }) {
   return (
-    <section
-      aria-label={c.origem ?? c.titulo}
-      className="flex flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3"
-      data-contract={`fisio-portal-extensao-${c.chave}`}
-    >
+    <Stack asChild gap={1} className="rounded-lg border border-border bg-card px-4 py-3">
+    <section aria-label={c.origem ?? c.titulo} data-contract={`fisio-portal-extensao-${c.chave}`}>
       <span className="text-base font-semibold text-muted-foreground">{c.origem ?? c.titulo}</span>
-      <ul className="flex flex-col divide-y divide-border">
+      <Stack asChild gap={0} className="divide-y divide-border">
+      <ul>
         {(c.itens ?? []).map((i) => (
-          <li key={i.rotulo} className="flex min-h-11 items-center justify-between gap-3">
+          <Inline asChild key={i.rotulo} gap={3} align="center" justify="between" className="min-h-11">
+          <li>
             <span>{i.rotulo}</span>
             {i.valor !== null && (
               <span
@@ -49,9 +48,12 @@ function CartaoComItens({ c }: { c: CartaoExtensao }) {
               </span>
             )}
           </li>
+          </Inline>
         ))}
       </ul>
+      </Stack>
     </section>
+    </Stack>
   );
 }
 

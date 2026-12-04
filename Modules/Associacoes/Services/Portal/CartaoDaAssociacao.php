@@ -39,7 +39,7 @@ class CartaoDaAssociacao implements CartaoDoPortal
         if ($associada === null) {
             return null;
         }
-        $nome = (string) ($associada->associacao?->nome ?? 'Sua associação');
+        $nome = (string) ($associada->associacao?->getAttribute('nome') ?? 'Sua associação');
 
         $mensal = app(MensalidadesDaAssociada::class)->situacoes($biz, [(int) $associada->contact_id])[(int) $associada->contact_id]
             ?? ['situacao' => 'sem_mensalidade', 'meses' => 0];
