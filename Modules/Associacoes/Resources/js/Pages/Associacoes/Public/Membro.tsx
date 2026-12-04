@@ -16,7 +16,7 @@
 // toque e a etapa do laudo a 1 toque (U2-03: no máximo 2). O avatar leva à "Minha conta" (dados,
 // autorizações, meus profissionais). Letra de 16 px para cima e alvos de 44 px em tudo.
 import { Head, router } from '@inertiajs/react';
-import { BookOpen, Check, ChevronRight, ClipboardList, Delete, FileText, Home, IdCard, Landmark, ShieldCheck, Users } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, ChevronRight, ClipboardList, Delete, FileText, Home, IdCard, Landmark, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -41,6 +41,8 @@ interface Props {
   assembleia?: { id: number; tipo: string; data: string; local: string; pauta: string; confirmada: boolean } | null;
   /** C2 (US-ASSOC-027): carteirinha digital com QR, laudo da equipe, direitos e documentos. */
   area?: AreaDoAssociadoProps;
+  /** ADR 0488: entrou pelo app do paciente? Caminho de volta ao início dele. */
+  inicio_url?: string | null;
 }
 
 interface Carteirinha {
@@ -500,6 +502,11 @@ function AppDoAssociado(props: Props) {
         </a>
       )}
     >
+      {props.inicio_url && (
+        <a href={props.inicio_url} className="inline-flex min-h-11 items-center gap-1 self-start text-base font-semibold text-primary" data-contract="assoc-membro-voltar-app">
+          <ChevronLeft className="size-5" aria-hidden="true" />Voltar ao início
+        </a>
+      )}
       <Secao id="hoje" titulo="Hoje">
         <OQueFazerAgora props={props} />
         {props.mensalidade && <MinhaMensalidade m={props.mensalidade} />}

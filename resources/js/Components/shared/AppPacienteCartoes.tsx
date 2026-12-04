@@ -8,6 +8,18 @@ export interface ItemDoCartao {
   rotulo: string;
   valor: string | null;
   tom: 'pos' | 'neg' | null;
+  /** Tela que a linha abre (a mesma porta do app: o token do núcleo). */
+  href?: string | null;
+}
+
+function ValorDoItem({ i }: { i: ItemDoCartao }) {
+  if (i.valor === null) return null;
+  const classe = i.tom === 'neg'
+    ? 'rounded-full bg-destructive/10 px-3 py-0.5 text-base font-semibold text-destructive'
+    : i.tom === 'pos'
+      ? 'rounded-full bg-success/10 px-3 py-0.5 text-base font-semibold text-success-fg'
+      : 'text-base font-semibold';
+  return <span className={classe}>{i.valor}</span>;
 }
 
 export interface CartaoExtensao {
@@ -33,20 +45,14 @@ function CartaoComItens({ c }: { c: CartaoExtensao }) {
       <span className="text-base font-semibold text-muted-foreground">{c.origem ?? c.titulo}</span>
       <ul className="flex flex-col divide-y divide-border">
         {(c.itens ?? []).map((i) => (
-          <li key={i.rotulo} className="flex min-h-11 items-center justify-between gap-3">
-            <span>{i.rotulo}</span>
-            {i.valor !== null && (
-              <span
-                className={
-                  i.tom === 'neg'
-                    ? 'rounded-full bg-destructive/10 px-3 py-0.5 text-base font-semibold text-destructive'
-                    : i.tom === 'pos'
-                      ? 'rounded-full bg-success/10 px-3 py-0.5 text-base font-semibold text-success-fg'
-                      : 'text-base font-semibold'
-                }
-              >
-                {i.valor}
-              </span>
+          <li key={i.rotulo}>
+            {i.href ? (
+              <a href={i.href} className="flex min-h-11 items-center justify-between gap-3">
+                <span>{i.rotulo}</span>
+                <span className="flex items-center gap-1"><ValorDoItem i={i} /><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
+              </a>
+            ) : (
+              <span className="flex min-h-11 items-center justify-between gap-3"><span>{i.rotulo}</span><ValorDoItem i={i} /></span>
             )}
           </li>
         ))}

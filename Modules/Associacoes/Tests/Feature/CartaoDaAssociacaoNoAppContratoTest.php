@@ -87,9 +87,10 @@ it('a associada ativa vê o cartão da associação com a origem, a carteirinha 
     expect($c)->not->toBeNull()
         ->and($c['chave'])->toBe('associacao')
         ->and($c['origem'])->toBe('Associação Cartão Fixture · associação')
-        ->and($c['href'])->toBeNull()
-        ->and(collect($c['itens'])->pluck('rotulo')->all())->toBe(['Carteirinha', 'Assembleia · '.$a->data->format('d/m, H\h')])
-        ->and($c['itens'][0])->toMatchArray(['valor' => 'Ativa', 'tom' => 'pos'])
+        ->and($c['href'])->toBe('/associacoes/m/token-fixture')
+        ->and(collect($c['itens'])->pluck('rotulo')->all())->toBe(['Carteirinha', 'Assembleia · '.$a->data->format('d/m, H\h'), 'Meus direitos', 'Minha aposentadoria'])
+        ->and($c['itens'][0])->toMatchArray(['valor' => 'Ativa', 'tom' => 'pos', 'href' => '/associacoes/m/token-fixture#assoc-carteirinha'])
+        ->and($c['itens'][3]['href'])->toBe('/associacoes/m/token-fixture/aposentadoria')
         ->and($c['alerta'])->toBeFalse();
 });
 
@@ -109,19 +110,20 @@ it('mensalidade em aberto vira alerta, com os meses; em dia aparece em dia', fun
     app()->instance(MensalidadesDaAssociada::class, $falso('atrasada', 3));
     $c = ($this->cartao)($this->paciente);
     expect($c['alerta'])->toBeTrue()
-        ->and($c['itens'][1])->toBe(['rotulo' => 'Mensalidade', 'valor' => '3 meses em aberto', 'tom' => 'neg']);
+        ->and($c['itens'][1])->toMatchArray(['rotulo' => 'Mensalidade', 'valor' => '3 meses em aberto', 'tom' => 'neg']);
 
     app()->instance(MensalidadesDaAssociada::class, $falso('em_dia', 0));
     $c = ($this->cartao)($this->paciente);
     expect($c['alerta'])->toBeFalse()
-        ->and($c['itens'][1])->toBe(['rotulo' => 'Mensalidade', 'valor' => 'Em dia', 'tom' => 'pos']);
+        ->and($c['itens'][1])->toMatchArray(['rotulo' => 'Mensalidade', 'valor' => 'Em dia', 'tom' => 'pos']);
 });
 
 it('o cartão nunca leva dado de saúde', function () {
     $texto = mb_strtolower(json_encode(($this->cartao)($this->paciente), JSON_UNESCAPED_UNICODE));
 
-    foreach (['cid', 'dor', 'laudo', 'diagn', 'm79'] as $palavra) {
-        expect($texto)->not->toContain($palavra);
+    // Palavras inteiras ("aposentadoria" contém "dor" e é dado da associação, não de saúde).
+    foreach (['cid', 'dor', 'laudo', 'diagnóstico', 'm79'] as $palavra) {
+        expect(preg_match('/\b'.preg_quote($palavra, '/').'\b/u', $texto))->toBe(0);
     }
 });
 
@@ -149,7 +151,7 @@ it('Tier 0: o cartão usa só a empresa do paciente, e a assembleia de outra emp
     $c = ($this->cartao)($this->paciente);
 
     expect($c['origem'])->toBe('Associação Cartão Fixture · associação')
-        ->and(collect($c['itens'])->pluck('rotulo')->all())->toBe(['Carteirinha']);
+        ->and(collect($c['itens'])->pluck('rotulo')->all())->toBe(['Carteirinha', 'Meus direitos', 'Minha aposentadoria']);
 });
 
 it('o cartão aparece no início do app, depois do PIN e da autorização', function () {

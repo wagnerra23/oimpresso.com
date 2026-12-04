@@ -22,9 +22,9 @@ interface CartaoDoPortal
      *
      * Opcionais (ADR 0488 D2, protótipo aprovado em 2026-12-04): `origem` diz de quem vem o cartão (a clínica,
      * a associação) e aparece em cima; `itens` são linhas curtas dentro do cartão (rótulo, valor e tom `pos`
-     * ou `neg`). `href` null deixa o cartão sem link.
+     * ou `neg`, e `href` opcional da linha). `href` null deixa o cartão sem link.
      *
-     * @return array{chave: string, titulo: string, descricao: string, href: string|null, alerta: bool, origem?: string, itens?: list<array{rotulo: string, valor: string|null, tom: string|null}>}|null
+     * @return array{chave: string, titulo: string, descricao: string, href: string|null, alerta: bool, origem?: string, itens?: list<array{rotulo: string, valor: string|null, tom: string|null, href?: string|null}>}|null
      */
     public function cartao(Paciente $paciente, string $token): ?array;
 }

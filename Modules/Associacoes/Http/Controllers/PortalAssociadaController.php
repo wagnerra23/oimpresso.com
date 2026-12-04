@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ use Modules\Associacoes\Services\AparelhosDaAssociada;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
 use Modules\Associacoes\Services\PortalDoAssociado;
+use Modules\Associacoes\Services\Portal\PortaDaAssociada;
 use Modules\Associacoes\Services\PortalAssociadaService;
 
 /**
@@ -44,28 +46,36 @@ class PortalAssociadaController extends Controller
     /** Finalidade que só a associação encerra (D5). */
     public const FINALIDADE_FILIACAO = 'associada';
 
-    public function __construct(private readonly PortalAssociadaService $tokens) {}
+    public function __construct(
+        private readonly PortalAssociadaService $tokens,
+        private readonly PortaDaAssociada $porta,
+    ) {}
 
-    public function show(Request $request, string $token): Response
+    public function show(Request $request, string $token): Response|RedirectResponse
     {
-        $linha = $this->tokens->resolver($token);
+        $linha = $this->porta->abrir($request, $token);
         if ($linha === null) {
             return Inertia::render(self::PAGINA, ['erro' => 'link_invalido', 'etapa' => null, 'token' => $token]);
         }
 
-        if (! $this->pinAceito($request, $linha)) {
+        if (! $linha->liberado) {
+            // ADR 0488: com o link do app do paciente, o PIN é o do app (uma porta só).
+            if ($linha->doNucleo || $linha->area === null) {
+                return redirect('/paciente/'.$token);
+            }
+
             return Inertia::render(self::PAGINA, [
                 'erro' => null,
                 'etapa' => 'pin',
                 'token' => $token,
-                'tentativas_restantes' => $this->tokens->tentativasRestantes($linha),
+                'tentativas_restantes' => $this->tokens->tentativasRestantes($linha->area),
                 'lembrar_dias' => app(AparelhosDaAssociada::class)->dias(),
             ]);
         }
 
         /** @var Associada $associada */
-        $associada = $linha->getRelation('associada');
-        $biz = (int) $linha->business_id;
+        $associada = $linha->associada;
+        $biz = $linha->businessId;
 
         $associacao = Associacao::withoutGlobalScopes() // SUPERADMIN: rota pública; filtra pelo business do token.
             ->where('business_id', $biz)
@@ -80,6 +90,8 @@ class PortalAssociadaController extends Controller
             'erro' => null,
             'etapa' => 'dados',
             'token' => $token,
+            // ADR 0488: entrou pelo app do paciente? A tela mostra o caminho de volta ao início dele.
+            'inicio_url' => $linha->doNucleo ? '/paciente/'.$token : null,
             // C2 (US-ASSOC-027): carteirinha digital, laudo da equipe, guia de direitos e documentos.
             'area' => $this->areaDoAssociado($biz, $associada, $nome, $associacao),
             'dados' => [
@@ -103,16 +115,16 @@ class PortalAssociadaController extends Controller
      */
     public function confirmarAssembleia(Request $request, string $token, int $assembleia): JsonResponse
     {
-        $linha = $this->tokens->resolver($token);
+        $linha = $this->porta->abrir($request, $token);
         if ($linha === null) {
             return $this->linkInvalido();
         }
-        if (! $this->pinAceito($request, $linha)) {
+        if (! $linha->liberado) {
             return response()->json(['erro' => 'pin'], 403);
         }
         /** @var Associada $associada */
-        $associada = $linha->getRelation('associada');
-        $biz = (int) $linha->business_id;
+        $associada = $linha->associada;
+        $biz = $linha->businessId;
         $a = Assembleia::withoutGlobalScopes() // SUPERADMIN: rota pública; filtra pelo business do token.
             ->where('business_id', $biz)->where('associacao_id', (int) $associada->associacao_id)
             ->where('situacao', 'convocada')->where('mostrar_no_portal', true)->where('data', '>=', now()->startOfDay())->find($assembleia);
@@ -217,11 +229,11 @@ class PortalAssociadaController extends Controller
      */
     public function revogarConsentimento(Request $request, string $token, string $finalidade): JsonResponse
     {
-        $linha = $this->tokens->resolver($token);
+        $linha = $this->porta->abrir($request, $token);
         if ($linha === null) {
             return $this->linkInvalido();
         }
-        if (! $this->pinAceito($request, $linha)) {
+        if (! $linha->liberado) {
             return response()->json(['erro' => 'pin_pendente'], 403);
         }
         if (! array_key_exists($finalidade, $this->versoes())) {
@@ -232,10 +244,10 @@ class PortalAssociadaController extends Controller
         }
 
         /** @var Associada $associada */
-        $associada = $linha->getRelation('associada');
+        $associada = $linha->associada;
 
         ConsentimentoAssociada::withoutGlobalScopes() // SUPERADMIN: rota pública; só os consentimentos da PRÓPRIA associada, no business do token.
-            ->where('business_id', (int) $linha->business_id)
+            ->where('business_id', $linha->businessId)
             ->where('associada_id', (int) $associada->id)
             ->where('finalidade', $finalidade)
             ->whereNull('revoked_at')
@@ -251,11 +263,11 @@ class PortalAssociadaController extends Controller
      */
     public function aceitarConsentimento(Request $request, string $token, string $finalidade): JsonResponse
     {
-        $linha = $this->tokens->resolver($token);
+        $linha = $this->porta->abrir($request, $token);
         if ($linha === null) {
             return $this->linkInvalido();
         }
-        if (! $this->pinAceito($request, $linha)) {
+        if (! $linha->liberado) {
             return response()->json(['erro' => 'pin_pendente'], 403);
         }
         if (! array_key_exists($finalidade, $this->versoes())) {
@@ -266,7 +278,7 @@ class PortalAssociadaController extends Controller
         }
 
         /** @var Associada $associada */
-        $associada = $linha->getRelation('associada');
+        $associada = $linha->associada;
         app(Consentimentos::class)->conceder($associada, $finalidade, 'app');
 
         return response()->json(['consentimentos' => $this->consentimentos($associada)]);
@@ -310,11 +322,6 @@ class PortalAssociadaController extends Controller
     private function versoes(): array
     {
         return (array) config('associacoes.consentimento_versoes', []);
-    }
-
-    private function pinAceito(Request $request, PortalAssociada $linha): bool
-    {
-        return $this->tokens->acessoLiberado($request, $linha);
     }
 
     private function chaveSessao(PortalAssociada $linha): string
