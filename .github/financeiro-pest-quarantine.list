@@ -169,6 +169,20 @@ Modules/Financeiro/Tests/Feature/BoletoMockEmissaoTest.php  # 3 skipped (0 asser
 #    fix neste PR — e um fix não provado deixaria o main vermelho se errasse.
 #    Quarentena restaura o verde de forma determinística; o fix é decisão [W].
 
+# ─────────────────────────────────────────────────────────────────────────
+# F) PROVA DE PERDA — o teste afirma a REGRA da ADR 0482 e falha porque o
+#    código ainda perde o valor. NÃO é teste podre: o vermelho é o achado. (1)
+#    Recibo: run 47344563177 (PR #11959) — 8 failed (todas de ASSERÇÃO, nenhum
+#    erro), 1 passed (UC-CONS-DRE-09, isolamento 98×99). Cada caso sai daqui
+#    na onda da ADR que corrige a regra dele:
+#      01/02 D2 título quitado vira 'cancelado'  → onda 3
+#      03/04 D4 título nasce sem plano de contas → onda 2
+#      05 D1 despesa paga sem baixa · 06 D6 estorno não reduz → onda 3
+#      07 D7 título manual fora do L&P · 08 D16 L&P ≠ DRE      → onda 3
+#    A trava 09 fica fora junto (quarentena é por arquivo); o isolamento da DRE
+#    segue coberto por DreControllerTest/DreBalancoBalanceteTest, que rodam.
+Modules/Financeiro/Tests/Feature/ConservacaoDreTitulosTest.php  # 8 failed, 1 passed — PROVA DE PERDA ADR 0482 (run 47344563177)
+
 # ═════════════════════════════════════════════════════════════════════════
 # SAÍRAM DA QUARENTENA em 2026-08-02 (a lista deve encolher — cabeçalho)
 # ═════════════════════════════════════════════════════════════════════════
