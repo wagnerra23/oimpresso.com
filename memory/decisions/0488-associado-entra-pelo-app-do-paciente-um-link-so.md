@@ -82,6 +82,6 @@ cartões e telas do app do núcleo.
 
 ## Consequências
 
-- A US-NP-015 "Fora" (portal da associada como cartão) vira a etapa 4, US-NP-017.
+- A US-NP-015 "Fora" (portal da associada como cartão) vira a etapa 4, US-NP-018.
 - Os casos de `Membro.casos.md` seguem valendo; os de entrada (UC-AMB-01, 03, 20, 21) passam a ser
   provados pelos portões do núcleo.

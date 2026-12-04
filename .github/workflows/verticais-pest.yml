@@ -1051,6 +1051,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
+            Modules/Associacoes/Tests/Feature/CartaoDaAssociacaoNoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
@@ -1321,6 +1322,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/AppDoPacienteJornadaContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php \
+            Modules/NucleoPaciente/Tests/Feature/ListaDePacientesContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpAuditoriaTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpCaixaEntradaTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpConsentimentosTest.php \

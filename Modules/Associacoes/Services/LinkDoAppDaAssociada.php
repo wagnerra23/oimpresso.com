@@ -10,7 +10,7 @@ use Modules\NucleoPaciente\Entities\Paciente;
 use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
 
 /**
- * Link do app do paciente emitido para a associada (ADR 0488 D1 · US-NP-017 passo a): a associada vira
+ * Link do app do paciente emitido para a associada (ADR 0488 D1 · US-NP-018 passo a): a associada vira
  * paciente do núcleo pela porta única (`Paciente::garantir`, uma ficha por contato e empresa, sem
  * duplicar) e recebe o link `/paciente/{token}` com PIN, pelo `AcessoDoPortal` do núcleo.
  *

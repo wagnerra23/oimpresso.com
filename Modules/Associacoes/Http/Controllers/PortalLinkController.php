@@ -23,7 +23,7 @@ use Modules\Associacoes\Services\PortalAssociadaService;
  *
  * Gerar devolve link e PIN UMA vez; o banco guarda só os hashes. Gerar de novo revoga o anterior.
  *
- * Um link só (ADR 0488 D1 · US-NP-017 passo a): com `associacoes.portal.link_do_nucleo` ligado, o link
+ * Um link só (ADR 0488 D1 · US-NP-018 passo a): com `associacoes.portal.link_do_nucleo` ligado, o link
  * gerado é o do app do paciente (`/paciente/{token}`), emitido pelo núcleo. Desligado (padrão até o
  * cartão da associação entrar no app, passo b), segue o link da área. Os links antigos já enviados
  * continuam valendo nos dois casos; com a chave ligada, revogar derruba os dois.

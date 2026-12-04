@@ -58,7 +58,7 @@ return [
         // Literal, sem env(): o Larastan recusa env() fora de config/ da raiz
         // (noEnvCallsOutsideOfConfig), e o endereço é decisão fixa da D6, não de ambiente.
         'url_base' => 'https://vivafibro.com.br',
-        // Um link só (ADR 0488 D1 · US-NP-017 passo a): ligado, "Gerar link" entrega o link do app do
+        // Um link só (ADR 0488 D1 · US-NP-018 passo a): ligado, "Gerar link" entrega o link do app do
         // paciente (`/paciente/{token}`), emitido pelo núcleo. Fica desligado até o cartão da associação
         // entrar no app (passo b); sem ele a associada abriria um app sem as telas da associação.
         'link_do_nucleo' => false,

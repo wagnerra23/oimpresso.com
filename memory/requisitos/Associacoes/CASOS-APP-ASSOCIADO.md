@@ -48,7 +48,7 @@ como cartões e telas desse app.
 
 **Decidido em 04/12 ([W], ADR 0488): um link só.** O associado recebe o link do app do paciente
 (`/paciente/{token}`), a área da associação vira cartão e o link antigo `/associacoes/m/{token}` leva ao
-novo. É a etapa 4 do app (US-NP-017). As telas de saúde deste documento entram depois dela, como cartões
+novo. É a etapa 4 do app (US-NP-018). As telas de saúde deste documento entram depois dela, como cartões
 e telas do app do núcleo.
 
 **Pode andar sem essa decisão** (só na área do associado): a barra e a Minha conta (US-ASSOC-047), Exames
