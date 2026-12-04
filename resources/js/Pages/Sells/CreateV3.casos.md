@@ -400,7 +400,7 @@ Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham 
 **Status:** 🧪 — `tests/js/gravacao-dominio.test.ts` e `tests/js/cliente-gravacao-dominio.test.ts`, sem veredito no manifesto ainda.
 
 - **Dado** a tela gravando e um cliente escolhido na consulta com crédito (saldo de Adiantamento, vale-troca) de 60,00,
-- **Então** o pagamento mostra o chip "+ Adiantamento R$ 60,00",
+- **Então** o pagamento mostra o chip "+ Adiantamento" com o valor do crédito (60,00),
 - **Quando** o operador clica nele,
 - **Então** entra uma linha "Adiantamento do cliente" com o menor entre o crédito e o que falta pagar; o chip some enquanto a linha existir,
 - **Quando** a venda é gravada,
