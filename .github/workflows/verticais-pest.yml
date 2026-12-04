@@ -1268,8 +1268,8 @@ jobs:
             Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
             Modules/Juridico/Tests/Unit/Calculo/CalculoCasosReferenciaTest.php \
             Modules/Juridico/Tests/Unit/Calculo/CalculoPropriedadesTest.php \
-            Modules/Juridico/Tests/Unit/Calculo/ValidadeDosDadosTest.php \
             Modules/Juridico/Tests/Unit/Calculo/LeitorRemuneracoesCnisTest.php \
+            Modules/Juridico/Tests/Unit/Calculo/ValidadeDosDadosTest.php \
             Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoDossieContratoTest.php \
