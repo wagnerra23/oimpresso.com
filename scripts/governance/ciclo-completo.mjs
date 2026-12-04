@@ -199,6 +199,45 @@ function parseAlcance(charterTxt) {
 }
 
 /**
+ * Constantes de classe PHP: `namespace` + `class` + `const NOME = 'valor'` ⇒ { fqcn, consts }.
+ * Medido 2026-12-03: 40 de 63 elos `permission_declarada` quebrados eram FALSOS — o módulo
+ * declara `'value' => FisioAcesso::PERMISSAO` (constante) e o gate mora no middleware
+ * `<Mod>Liberado` → `<Mod>Acesso::liberado()` → `can(self::PERMISSAO)`. Ler só o literal
+ * `'value' => '...'` dava "permission não declarada" pra permission que existe. PURO.
+ */
+function constantesDaClasse(src) {
+  const txt = String(src || '');
+  const ns = (txt.match(/^\s*namespace\s+([\w\\]+)\s*;/m) || [])[1] || '';
+  const cls = (txt.match(/^\s*(?:final\s+|abstract\s+)?class\s+(\w+)/m) || [])[1];
+  if (!cls) return null;
+  const consts = new Map();
+  for (const m of txt.matchAll(/\bconst\s+([A-Z_][A-Z0-9_]*)\s*=\s*'([^']*)'\s*;/g)) consts.set(m[1], m[2]);
+  return { fqcn: ns ? `${ns}\\${cls}` : cls, consts };
+}
+
+/**
+ * Troca `Classe::NOME` (resolvida pelos `use` do arquivo, ou pelo namespace dele) e
+ * `self::NOME` / `static::NOME` pelo literal `'valor'`. Constante que não resolve fica como
+ * está — nunca vira verde por chute. PURO: `mapa` é FQCN → Map(NOME → valor).
+ */
+function resolverConstantes(src, mapa) {
+  const txt = String(src || '');
+  const proprio = constantesDaClasse(txt);
+  const ns = (txt.match(/^\s*namespace\s+([\w\\]+)\s*;/m) || [])[1] || '';
+  const uses = new Map();
+  for (const m of txt.matchAll(/^\s*use\s+([\w\\]+?)(?:\s+as\s+(\w+))?\s*;/gm)) {
+    uses.set(m[2] || m[1].split('\\').pop(), m[1].replace(/^\\/, ''));
+  }
+  return txt.replace(/\b(self|static|[A-Z]\w*)::([A-Z_][A-Z0-9_]*)\b/g, (todo, cls, nome) => {
+    let consts;
+    if (cls === 'self' || cls === 'static') consts = proprio?.consts;
+    else consts = mapa.get(uses.get(cls) || (ns ? `${ns}\\${cls}` : cls));
+    const v = consts?.get(nome);
+    return v === undefined ? todo : `'${v}'`;
+  });
+}
+
+/**
  * Corpo executável de um método PHP, por balanceamento de chaves. '' quando não existe.
  * É o que separa MENU REAL de FACHADA: o corpo do `modifyAdminMenu` do `/arquivos` era `{}`
  * com um docblock por cima, e "o método existe" (presence-gate · LC-11) dava verde nisso.
@@ -268,7 +307,10 @@ function nomesDeRotas(src) {
     nomes.add(r[1]); // o literal continua valendo (comportamento anterior)
   }
   for (const r of txt.matchAll(/Route::(?:resource|apiResource)\(\s*['"]([^'"]+)['"]/g)) {
-    const base = prefixoEm(r.index) + r[1].replace(/\//g, '.');
+    // `Route::resource('/recipe')` e `Route::resource('a/b')`: o Laravel (ResourceRegistrar::prefixedResource)
+    // vira o trecho antes da última `/` em PREFIXO DE URL, e o nome fica só com o último segmento.
+    // Medido 2026-12-03: `'/recipe'` virava `.recipe.index` e a rota real `recipe.index` dava "não registrada".
+    const base = prefixoEm(r.index) + r[1].replace(/^\/+|\/+$/g, '').split('/').pop();
     for (const a of ['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']) nomes.add(`${base}.${a}`);
   }
   return nomes;
@@ -343,8 +385,15 @@ function verificarAlcance(alcance, pageCharter, corpus) {
       const corpo = corpoDoMetodo(src, metodo) || '';
       const esc = rota.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const viaGhost = new RegExp(`['"]href['"]\\s*=>\\s*['"]${esc}['"]`).test(corpo);
-      add('menu_publica', src.includes('Menu::modify') && (src.includes(`url('${rota}')`) || src.includes(`url("${rota}")`) || viaGhost),
-        `Menu::modify + url('${rota}') ou ghost 'href' => '${rota}' em ${hook}`);
+      // ou pelo NOME da rota — `route('<rota_nome>')` dentro do método do hook. É a forma do
+      // menu do núcleo (AdminSidebarMenu::handle, `Menu::create`), que nunca escreve a URL crua.
+      // Também vale a lista de nomes iterada por `route($nome)` no mesmo método (o menu do
+      // escritório do Jurídico): o nome literal E uma chamada `route(` no corpo do hook.
+      const viaNome = !!nomeRota && !naComRazao(nomeRota)
+        && (corpo.includes(`route('${nomeRota}')`) || corpo.includes(`route("${nomeRota}")`)
+          || (/\broute\(\s*\$\w+\s*\)/.test(corpo) && new RegExp(`['"]${nomeRota.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`).test(corpo)));
+      add('menu_publica', /Menu::(modify|create)\b/.test(src) && (src.includes(`url('${rota}')`) || src.includes(`url("${rota}")`) || viaGhost || viaNome),
+        `Menu::modify + url('${rota}') ou ghost 'href' => '${rota}'${nomeRota ? ` ou route('${nomeRota}')` : ''} em ${hook}`);
     }
   }
 
@@ -392,13 +441,48 @@ function carregarCorpus(root) {
   ];
   const dataCtrls = mods.map((m) => join(m, 'Http', 'Controllers', 'DataController.php')).filter(existsSync);
   const ctrlFiles = [...phpsDe(mods.map((m) => join(m, 'Http', 'Controllers'))), ...phpsDe([join(root, 'app', 'Http', 'Controllers')])];
+  const mwFiles = phpsDe(mods.map((m) => join(m, 'Http', 'Middleware')));
   const ler = (f) => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
+
+  // constantes de classe dos módulos (Services · Middleware · Controllers) — ver constantesDaClasse
+  const mapaConst = new Map();
+  const porFqcn = new Map();
+  for (const f of [...phpsDe(mods.map((m) => join(m, 'Services'))), ...mwFiles, ...ctrlFiles]) {
+    const c = constantesDaClasse(ler(f));
+    if (c) { porFqcn.set(c.fqcn, f); if (c.consts.size) mapaConst.set(c.fqcn, c.consts); }
+  }
+  const lerResolvido = (f) => resolverConstantes(ler(f), mapaConst);
 
   // permissions DECLARADAS: só as de dentro do corpo de `user_permissions()`. Ler o arquivo
   // inteiro daria verde pra permission citada em COMENTÁRIO — o presence-gate de novo.
   const declaradas = new Set();
   for (const f of dataCtrls) {
-    for (const m of corpoDoMetodo(ler(f), 'user_permissions').matchAll(/'value'\s*=>\s*'([^']+)'/g)) declaradas.add(m[1]);
+    for (const m of corpoDoMetodo(lerResolvido(f), 'user_permissions').matchAll(/'value'\s*=>\s*'([^']+)'/g)) declaradas.add(m[1]);
+  }
+
+  // permissions do NÚCLEO e de PLATAFORMA também são declaradas — só que não num DataController:
+  //  · núcleo: `App\Utils\PermissionCatalog::CORE` (catálogo fechado, derivado das views de papel);
+  //  · plataforma: as abilities que `AuthServiceProvider` trata no `Gate::before`
+  //    (`superadmin`, `backup`, `manage_modules`) e as de `permissoesDePlataforma()`.
+  // Medido 2026-12-03: `access_sell_return`, `user.view`, `expense.add`, `superadmin` davam
+  // "não declarada" sendo permissions reais do produto.
+  const literaisDoArray = (trecho) => [...String(trecho || '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const catalogo = ler(join(root, 'app', 'Utils', 'PermissionCatalog.php'));
+  const core = (catalogo.match(/const\s+CORE\s*=\s*\[([\s\S]*?)\];/) || [])[1];
+  for (const v of literaisDoArray(core)) declaradas.add(v);
+  const auth = ler(join(root, 'app', 'Providers', 'AuthServiceProvider.php'));
+  for (const m of auth.matchAll(/in_array\(\s*\$ability\s*,\s*\[([^\]]*)\]/g)) for (const v of literaisDoArray(m[1])) declaradas.add(v);
+  for (const m of corpoDoMetodo(auth, 'permissoesDePlataforma').matchAll(/array_merge\([^\[]*\[([^\]]*)\]/g)) for (const v of literaisDoArray(m[1])) declaradas.add(v);
+
+  // GATE: controllers + middlewares dos módulos + a classe de acesso que cada middleware
+  // importa (`<Mod>Liberado` → `<Mod>Acesso::liberado()` → `can(self::PERMISSAO)`), com as
+  // constantes resolvidas. Só entra Service IMPORTADO por middleware — não o diretório inteiro.
+  const servicosDoMw = new Set();
+  for (const f of mwFiles) {
+    for (const m of ler(f).matchAll(/^\s*use\s+([\w\\]+)\s*;/gm)) {
+      const alvo = porFqcn.get(m[1].replace(/^\\/, ''));
+      if (alvo && !mwFiles.includes(alvo) && !ctrlFiles.includes(alvo)) servicosDoMw.add(alvo);
+    }
   }
 
   return {
@@ -415,7 +499,7 @@ function carregarCorpus(root) {
       for (const f of rotaFiles) for (const n of nomesDeRotas(ler(f))) { this._rn.add(n); const p = herdado(f); if (p) this._rn.add(p + n); }
       return this._rn;
     },
-    permsSrc: { declaradas, gate: ctrlFiles.map(ler).join('\n') },
+    permsSrc: { declaradas, gate: [...ctrlFiles, ...mwFiles, ...servicosDoMw].map(lerResolvido).join('\n') },
     lerArquivo: (rel) => { const p = join(root, rel); return existsSync(p) ? readFileSync(p, 'utf8') : null; },
   };
 }
@@ -657,6 +741,9 @@ if (process.argv.includes('--selftest')) {
     {
       const grp = `Route::middleware(['web'])\n    ->prefix('assoc')\n    ->name('assoc.')\n    ->where(['t' => '[a-z]{1,9}'])\n    ->group(function () {\n        Route::get('x', [C::class, 'x'])->name('lista');\n    });\n`;
       const n1 = nomesDeRotas(grp);
+      const res = nomesDeRotas(`Route::resource('/recipe', 'C')->except('create');\nRoute::resource('a/b', 'C');`);
+      t(res.has('recipe.index') && res.has('b.index'), 'BITE: `Route::resource(\'/recipe\')` gera `recipe.index` e `\'a/b\'` gera `b.index` (o Laravel tira o trecho antes da última barra do nome)');
+      t(!res.has('.recipe.index'), 'CN: a barra inicial não vira `.` no nome');
       t(n1.has('assoc.lista'), 'BITE: nome dentro de grupo `->name(\'assoc.\')` vira `assoc.lista` (chave em string `{1,9}` não corta a cabeça)');
       t(!n1.has('assoc.'), 'CN: o `->name()` da CABEÇA do grupo não conta como rota');
       const coment = `/*\n Route::get('a', [C::class, 'a'])->name('morta');\n*/\nRoute::get('b', [C::class, 'b'])->name('viva')->where('p', 'api/*');\n// Route::get('c')->name('comentada');\n`;
@@ -671,6 +758,25 @@ if (process.argv.includes('--selftest')) {
       const elo = (dc) => verificarAlcance({ rota: '/mod/aba', menu_hook: 'DC.php::modifyAdminMenu' }, '', { rotasSrc: '', rotaNomes: new Set(), permsSrc: { declaradas: new Set(), gate: '' }, lerArquivo: () => dc }).find((e) => e.id === 'menu_publica');
       t(elo(dcGhost).ok, 'BITE: tela que entra como ghost (`href` no item do menu, ADR 0180) conta como publicada');
       t(!elo(dcFora).ok, 'CN: `href` FORA do método do hook não conta (constante solta não publica nada)');
+      const nucleo = `<?php class M {\n  public function handle($r, $n) {\n    Menu::create('admin-sidebar-menu', function ($m) { $m->url(route('mod.aba'), 'Aba'); });\n  }\n}`;
+      const eloNome = (src, nome) => verificarAlcance({ rota: '/mod/aba', rota_nome: nome, menu_hook: 'M.php::handle' }, '', { rotasSrc: '', rotaNomes: new Set([nome]), permsSrc: { declaradas: new Set(), gate: '' }, lerArquivo: () => src }).find((e) => e.id === 'menu_publica');
+      t(eloNome(nucleo, 'mod.aba').ok, 'BITE: menu do núcleo (`Menu::create` + `route(\'<rota_nome>\')` no método do hook) conta como publicado');
+      t(!eloNome(nucleo, 'mod.outra').ok, 'CN: `route()` de OUTRO nome não publica esta tela');
+      const lista = `<?php class D {\n  private function menuX(): void {\n    $itens = ['mod.aba' => 'Aba'];\n    Menu::modify('admin-sidebar-menu', function ($m) use ($itens) { foreach ($itens as $rota => $t) { $m->url(route($rota), $t); } });\n  }\n}`;
+      const eloLista = (src, nome) => verificarAlcance({ rota: '/mod/aba', rota_nome: nome, menu_hook: 'D.php::menuX' }, '', { rotasSrc: '', rotaNomes: new Set([nome]), permsSrc: { declaradas: new Set(), gate: '' }, lerArquivo: () => src }).find((e) => e.id === 'menu_publica');
+      t(eloLista(lista, 'mod.aba').ok, 'BITE: nome de rota numa lista iterada por `route($rota)` no método do hook conta como publicado');
+      t(!eloLista(lista.replace('route($rota)', 'url($rota)'), 'mod.aba').ok, 'CN: nome solto sem `route($var)` no método NÃO publica');
+
+      // permission em CONSTANTE (medido 2026-12-03: 40 de 63 `permission_declarada` falsos)
+      const acesso = `<?php\nnamespace Modules\\M\\Services;\nclass MAcesso {\n  public const PERMISSAO = 'm.access';\n  public function liberado($u) { return $u->can(self::PERMISSAO); }\n}`;
+      const mapa = new Map([[constantesDaClasse(acesso).fqcn, constantesDaClasse(acesso).consts]]);
+      const dcConst = `<?php\nnamespace Modules\\M\\Http\\Controllers;\nuse Modules\\M\\Services\\MAcesso;\nclass DataController {\n  public function user_permissions(): array { return [['value' => MAcesso::PERMISSAO], ['value' => MAcesso::NAO_EXISTE]]; }\n}`;
+      const vals = [...corpoDoMetodo(resolverConstantes(dcConst, mapa), 'user_permissions').matchAll(/'value'\s*=>\s*'([^']+)'/g)].map((m) => m[1]);
+      t(vals.length === 1 && vals[0] === 'm.access', 'BITE: `value => MAcesso::PERMISSAO` (via `use`) resolve pro literal da constante');
+      t(resolverConstantes(acesso, mapa).includes("can('m.access')"), 'BITE: `self::PERMISSAO` no próprio arquivo resolve (o gate do middleware→Acesso)');
+      t(resolverConstantes(dcConst, mapa).includes('MAcesso::NAO_EXISTE'), 'CN: constante que não resolve fica como está (não vira verde por chute)');
+      t(resolverConstantes(dcConst.replace('use Modules\\M\\Services\\MAcesso;\n', ''), mapa).includes('MAcesso::PERMISSAO'),
+        'CN: classe sem `use` nem namespace casando NÃO resolve (não casa por nome curto solto)');
     }
     t(soQuebra('rota_casa_page', charterAlc('live', '/mod').replace('page: /mod', 'page: /outra')),
       'sonda 2 discrimina: alcance.rota ≠ page: quebra SÓ o elo 2');
@@ -734,6 +840,19 @@ if (process.argv.includes('--selftest')) {
         'controle positivo REAL: corpoDoMetodo extrai user_permissions do golden');
     } else {
       console.log('  ⊘ controle positivo REAL PULADO — DataController de Arquivos/PaymentGateway ausente (não é verde)');
+    }
+
+    // controle positivo REAL das três fontes de permission (constante · núcleo · plataforma).
+    // Os nomes vêm do repo de hoje; se o módulo/catálogo sumir, o assert se declara PULADO.
+    if (existsSync(join(ROOT, 'Modules', 'Captacao', 'Services', 'CaptacaoAcesso.php')) && existsSync(join(ROOT, 'app', 'Utils', 'PermissionCatalog.php'))) {
+      const cr = carregarCorpus(ROOT);
+      t(cr.permsSrc.declaradas.has('captacao.access'), 'controle positivo REAL: `CaptacaoAcesso::PERMISSAO` resolve pra `captacao.access` declarada');
+      t(cr.permsSrc.gate.includes("can('captacao.access')"), 'controle positivo REAL: middleware→CaptacaoAcesso entra no gate com `self::` resolvido');
+      t(cr.permsSrc.declaradas.has('access_sell_return') && cr.permsSrc.declaradas.has('superadmin'),
+        'controle positivo REAL: núcleo (PermissionCatalog::CORE) e plataforma (Gate::before) contam como declaradas');
+      t(!cr.permsSrc.declaradas.has('captacao.inexistente'), 'CN REAL: permission inventada segue NÃO declarada');
+    } else {
+      console.log('  ⊘ controle positivo REAL de permission PULADO — Captacao/PermissionCatalog ausente (não é verde)');
     }
 
     // controle positivo REAL do PT_FILE — a ÚNICA entrada do gate que o selftest não exercitava.

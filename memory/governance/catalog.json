@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1312,
-    "edges": 1784,
+    "nodes": 1315,
+    "edges": 1786,
     "by_node_type": {
       "module": 62,
       "table": 156,
-      "adr": 166,
+      "adr": 169,
       "component": 805,
       "api": 123
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 180,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 84,
+      "supersedesPartially": 86,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1214,6 +1214,27 @@
       "type": "adr",
       "num": "0480",
       "slug": "0480-revoga-trava-10-arquivos-requisitos-ledger-gt-g5",
+      "exists": true
+    },
+    {
+      "id": "adr:0483",
+      "type": "adr",
+      "num": "0483",
+      "slug": "0483-aula-ao-vivo-em-grupo-paga-pela-associacao-emenda-0446",
+      "exists": true
+    },
+    {
+      "id": "adr:0484",
+      "type": "adr",
+      "num": "0484",
+      "slug": "0484-app-associado-entender-a-dor-e-aviso-de-confianca",
+      "exists": true
+    },
+    {
+      "id": "adr:0486",
+      "type": "adr",
+      "num": "0486",
+      "slug": "0486-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
       "exists": true
     },
     {
@@ -11238,6 +11259,18 @@
     {
       "from": "adr:0480",
       "to": "adr:0291",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0486",
+      "to": "adr:0483",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0486",
+      "to": "adr:0484",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },

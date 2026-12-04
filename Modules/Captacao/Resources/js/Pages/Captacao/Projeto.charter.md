@@ -13,7 +13,7 @@ alcance:
   rota: /captacao/projetos/{id}
   rota_nome: captacao.projetos.show
   permission: captacao.access
-  menu_hook: Modules/Captacao/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pela lista de Projetos — o id vai na URL)
   pacote: captacao_module
 tier: B
 charter_version: 1

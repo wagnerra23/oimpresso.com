@@ -1,18 +1,19 @@
 ---
-page: /linha-cuidado/planos
+page: /linha-cuidado/planos/{id}
 component: resources/js/Pages/LinhaCuidado/Plano.tsx
 owner: wagner
 status: draft
 parent_module: LinhaCuidado
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
-  rota: /linha-cuidado/planos
+  rota: /linha-cuidado/planos/{id}
   rota_nome: linha-cuidado.plano        # name() da rota — é o que o guard procura
   permission: linhacuidado.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/LinhaCuidado/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pela lista de planos da Linha de cuidado — o id vai na URL)
   pacote: linhacuidado_module              # superadmin_package
 tier: B
 charter_version: 1
+related_us: [US-LC-004]
 ---
 
 # Page Charter — LinhaCuidado/Plano (DRAFT · carimbado do PT-03)

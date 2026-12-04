@@ -9,7 +9,7 @@ related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 alcance:
   rota: /vendas/devolucoes/venda/{venda}
   rota_nome: vendas.devolucoes.registrar
-  permission: access_sell_return · access_own_sell_return
+  permission: access_sell_return
   menu_hook: n/a (abre pela lista, pela escolha da venda, pelas ações da venda e por /sell-return/add/{venda}, que redireciona)
 tier: B
 charter_version: 2
@@ -55,3 +55,7 @@ Registrar o que volta de uma venda sem passar do saldo de cada item, com motivo 
 
 - Protótipo: `prototipo-ui/cowork/Wagner/devolucao-v3-2.html` (modo venda)
 - ADR 0465 (ocorrências) · ADR 0093 (multi-tenant)
+
+## Alcance — notas
+
+- Permissão: access_sell_return ou access_own_sell_return (DevolucaoVendaController).

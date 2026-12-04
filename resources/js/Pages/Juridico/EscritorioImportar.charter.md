@@ -9,7 +9,7 @@ alcance:
   rota: /juridico/escritorio/casos/{id}/importar
   rota_nome: juridico.escritorio.casos.importar        # name() da rota — é o que o guard procura
   permission: juridico.access      # declarada em DataController::user_permissions; aceitar/recusar pedem np.recebimento.decidir, convite pede np.convite.criar
-  menu_hook: Modules/Juridico/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo caso do escritório — o id vai na URL)
   pacote: juridico_escritorio              # superadmin_package (+ nucleopaciente_module para receber)
 tier: B
 related_us: [US-JURIDICO-015]
@@ -51,3 +51,7 @@ escalas e documentos — sem que o escritório leia dado de outra empresa (ADR 0
 ## Refs
 
 - ADR 0468 · ADR 0459 · SPEC US-JURIDICO-015 · LOTE-J2.md onda 2
+
+## Alcance — notas
+
+- Permissão: abrir com juridico.access; aceitar e recusar pedem np.recebimento.decidir; convite pede np.convite.criar.

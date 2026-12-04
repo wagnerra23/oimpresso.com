@@ -12,7 +12,7 @@ related_adrs: [93, 466, 478]
 alcance:
   rota: /fisio/prontuario/{id}
   rota_nome: fisio.prontuario.show
-  permission: fisio.access (exportar e baixar) · fisio.editar (importar)
+  permission: fisio.access
   pacote: fisio_module + nucleopaciente_module
 tier: B
 charter_version: 2
@@ -46,3 +46,7 @@ O profissional usa o VivaFibro junto com o sistema que já tem: leva o prontuár
 ## Refs
 
 - ADR 0478 · `Modules/NucleoPaciente/Support/ProntuarioPortatil.php` · `Modules/Fisio/Services/Fhir/AutoriaFhir.php`
+
+## Alcance — notas
+
+- Permissão: exportar e baixar com fisio.access; importar exige fisio.editar (checado no controller).
