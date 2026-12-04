@@ -1322,6 +1322,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/AppDoPacienteJornadaContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php \
+            Modules/NucleoPaciente/Tests/Feature/ListaDePacientesContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpAuditoriaTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpCaixaEntradaTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpConsentimentosTest.php \
