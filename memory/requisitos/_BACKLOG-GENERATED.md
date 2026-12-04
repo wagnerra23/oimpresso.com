@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1224 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1219 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -56,7 +56,6 @@
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
 | [`Psicologia`](#psicologia) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
-| [`Juridico`](#juridico) | 6 | 0 | 0 | 0 | 6 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
 | [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
@@ -78,6 +77,7 @@
 | [`Admin`](#admin) | 1 | 0 | 0 | 0 | 1 |
 | [`Backup`](#backup) | 1 | 0 | 0 | 0 | 1 |
 | [`Captacao`](#captacao) | 1 | 0 | 0 | 0 | 0 |
+| [`Juridico`](#juridico) | 1 | 0 | 0 | 0 | 1 |
 | [`Mcp`](#mcp) | 1 | 0 | 0 | 0 | 1 |
 | [`ProductCatalogue`](#productcatalogue) | 1 | 0 | 0 | 0 | 1 |
 
@@ -1576,21 +1576,6 @@
 - **US-TEAM-006** — IA pareada → audit trail no humano parent
 - **US-TEAM-007** — Audit log MCP append-only (Tier 0)
 
-## Juridico
-
-
-### todo
-
-- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
-- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
-- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
-
-### backlog
-
-- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
-- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
-- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
-
 ## NotificationTemplate
 
 
@@ -1801,6 +1786,13 @@
 ### planejada
 
 - **US-CAPT-007** — Emendas — histórico, gabinete e emenda paga virando aporte — **P2** _(`p2`)_
+
+## Juridico
+
+
+### backlog
+
+- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
 
 ## Mcp
 

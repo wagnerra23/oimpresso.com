@@ -14,9 +14,9 @@ module: Juridico
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Juridico/**` + `resources/js/Pages/Juridico/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 135 arquivos em 17 papéis.
+**Total mapeado:** 156 arquivos em 18 papéis.
 
-## Controllers — 13
+## Controllers — 15
 
 - [AutorizacoesController.php](../../../Modules/Juridico/Http/Controllers/AutorizacoesController.php)
 - [CasosController.php](../../../Modules/Juridico/Http/Controllers/CasosController.php)
@@ -30,17 +30,21 @@ module: Juridico
 - [EscritorioQuesitosController.php](../../../Modules/Juridico/Http/Controllers/EscritorioQuesitosController.php)
 - [EscritorioRecebimentoController.php](../../../Modules/Juridico/Http/Controllers/EscritorioRecebimentoController.php)
 - [InstallController.php](../../../Modules/Juridico/Http/Controllers/InstallController.php)
+- [PortalAssociadoController.php](../../../Modules/Juridico/Http/Controllers/PortalAssociadoController.php)
 - [PrazosController.php](../../../Modules/Juridico/Http/Controllers/PrazosController.php)
+- [RelatorioController.php](../../../Modules/Juridico/Http/Controllers/RelatorioController.php)
 
 ## Middleware — 1
 
 - [JuridicoLiberado.php](../../../Modules/Juridico/Http/Middleware/JuridicoLiberado.php)
 
-## Services — 27
+## Services — 33
 
 - [AcoesDoCaso.php](../../../Modules/Juridico/Services/AcoesDoCaso.php)
+- [AgendaDaAssociacao.php](../../../Modules/Juridico/Services/AgendaDaAssociacao.php)
 - [AssinaturasDoCaso.php](../../../Modules/Juridico/Services/AssinaturasDoCaso.php)
 - [Autorizacoes.php](../../../Modules/Juridico/Services/Autorizacoes.php)
+- [AvisosDePrazo.php](../../../Modules/Juridico/Services/AvisosDePrazo.php)
 - [CalculadoraDePrazo.php](../../../Modules/Juridico/Services/CalculadoraDePrazo.php)
 - [LeitorCnis.php](../../../Modules/Juridico/Services/Cnis/LeitorCnis.php)
 - [GeradorDoDossie.php](../../../Modules/Juridico/Services/Dossie/GeradorDoDossie.php)
@@ -53,6 +57,9 @@ module: Juridico
 - [PedidoDaLacuna.php](../../../Modules/Juridico/Services/Lacunas/PedidoDaLacuna.php)
 - [ModelosJuridicos.php](../../../Modules/Juridico/Services/ModelosJuridicos.php)
 - [PainelDoCaso.php](../../../Modules/Juridico/Services/PainelDoCaso.php)
+- [PecasDoCaso.php](../../../Modules/Juridico/Services/PecasDoCaso.php)
+- [CartaoMeuAdvogado.php](../../../Modules/Juridico/Services/Portal/CartaoMeuAdvogado.php)
+- [PortalDoAssociado.php](../../../Modules/Juridico/Services/Portal/PortalDoAssociado.php)
 - [LeitorDeProvaAgent.php](../../../Modules/Juridico/Services/Provas/LeitorDeProvaAgent.php)
 - [LeituraDaProva.php](../../../Modules/Juridico/Services/Provas/LeituraDaProva.php)
 - [CatalogoDeQuesitos.php](../../../Modules/Juridico/Services/Quesitos/CatalogoDeQuesitos.php)
@@ -64,9 +71,10 @@ module: Juridico
 - [RecebimentosDoCaso.php](../../../Modules/Juridico/Services/Recebimento/RecebimentosDoCaso.php)
 - [ResumoDoPacote.php](../../../Modules/Juridico/Services/Recebimento/ResumoDoPacote.php)
 - [RegistroDeAcesso.php](../../../Modules/Juridico/Services/RegistroDeAcesso.php)
+- [RelatorioDaAssociacao.php](../../../Modules/Juridico/Services/RelatorioDaAssociacao.php)
 - [SimulacaoDoCaso.php](../../../Modules/Juridico/Services/SimulacaoDoCaso.php)
 
-## Models / Entities — 14
+## Models / Entities — 15
 
 - [Acesso.php](../../../Modules/Juridico/Entities/Acesso.php)
 - [Advogado.php](../../../Modules/Juridico/Entities/Advogado.php)
@@ -78,6 +86,7 @@ module: Juridico
 - [Documento.php](../../../Modules/Juridico/Entities/Documento.php)
 - [Dossie.php](../../../Modules/Juridico/Entities/Dossie.php)
 - [EventoFuncional.php](../../../Modules/Juridico/Entities/EventoFuncional.php)
+- [PedidoAviso.php](../../../Modules/Juridico/Entities/PedidoAviso.php)
 - [Prazo.php](../../../Modules/Juridico/Entities/Prazo.php)
 - [Prova.php](../../../Modules/Juridico/Entities/Prova.php)
 - [ProvaQuesito.php](../../../Modules/Juridico/Entities/ProvaQuesito.php)
@@ -90,6 +99,10 @@ module: Juridico
 ## Events / Listeners — 1
 
 - [MaterializarRecebimentoAceito.php](../../../Modules/Juridico/Listeners/MaterializarRecebimentoAceito.php)
+
+## Console / Commands — 1
+
+- [AvisarPrazosCommand.php](../../../Modules/Juridico/Console/AvisarPrazosCommand.php)
 
 ## Providers — 2
 
@@ -106,7 +119,7 @@ module: Juridico
 - [recebimento.php](../../../Modules/Juridico/Routes/escritorio/recebimento.php)
 - [web.php](../../../Modules/Juridico/Routes/web.php)
 
-## Migrations (schema) — 6
+## Migrations (schema) — 7
 
 - [2026_12_02_000100_create_juridico_tables.php](../../../Modules/Juridico/Database/Migrations/2026_12_02_000100_create_juridico_tables.php)
 - [2026_12_03_000100_create_juridico_escritorio_tables.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_000100_create_juridico_escritorio_tables.php)
@@ -114,6 +127,7 @@ module: Juridico
 - [2026_12_03_000300_add_sha256_to_jr_provas.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_000300_add_sha256_to_jr_provas.php)
 - [2026_12_03_100000_j2_provas_ocr.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_100000_j2_provas_ocr.php)
 - [2026_12_03_110000_j2_matriz_lacunas.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_110000_j2_matriz_lacunas.php)
+- [2026_12_04_000100_j1_associado_avisos_relatorio.php](../../../Modules/Juridico/Database/Migrations/2026_12_04_000100_j1_associado_avisos_relatorio.php)
 
 ## Config — 1
 
@@ -123,7 +137,7 @@ module: Juridico
 
 - [dossie.blade.php](../../../Modules/Juridico/Resources/views/pdf/dossie.blade.php)
 
-## Telas (Inertia/React) — 12
+## Telas (Inertia/React) — 14
 
 - [Autorizacoes.tsx](../../../resources/js/Pages/Juridico/Autorizacoes.tsx)
 - [CasoDoAssociado.tsx](../../../resources/js/Pages/Juridico/CasoDoAssociado.tsx)
@@ -137,6 +151,8 @@ module: Juridico
 - [EscritorioProva.tsx](../../../resources/js/Pages/Juridico/EscritorioProva.tsx)
 - [EscritorioQuesitos.tsx](../../../resources/js/Pages/Juridico/EscritorioQuesitos.tsx)
 - [Index.tsx](../../../resources/js/Pages/Juridico/Index.tsx)
+- [MeuAdvogado.tsx](../../../resources/js/Pages/Juridico/Public/MeuAdvogado.tsx)
+- [Relatorio.tsx](../../../resources/js/Pages/Juridico/Relatorio.tsx)
 
 ## Componentes / apoio de tela — 5
 
@@ -146,7 +162,7 @@ module: Juridico
 - [MatrizDoCaso.tsx](../../../resources/js/Pages/Juridico/_components/MatrizDoCaso.tsx)
 - [ProvasDoCaso.tsx](../../../resources/js/Pages/Juridico/_components/ProvasDoCaso.tsx)
 
-## Charters (lei da tela) — 12
+## Charters (lei da tela) — 14
 
 - [Autorizacoes.charter.md](../../../resources/js/Pages/Juridico/Autorizacoes.charter.md)
 - [CasoDoAssociado.charter.md](../../../resources/js/Pages/Juridico/CasoDoAssociado.charter.md)
@@ -160,8 +176,10 @@ module: Juridico
 - [EscritorioProva.charter.md](../../../resources/js/Pages/Juridico/EscritorioProva.charter.md)
 - [EscritorioQuesitos.charter.md](../../../resources/js/Pages/Juridico/EscritorioQuesitos.charter.md)
 - [Index.charter.md](../../../resources/js/Pages/Juridico/Index.charter.md)
+- [MeuAdvogado.charter.md](../../../resources/js/Pages/Juridico/Public/MeuAdvogado.charter.md)
+- [Relatorio.charter.md](../../../resources/js/Pages/Juridico/Relatorio.charter.md)
 
-## Casos (contrato UC) — 12
+## Casos (contrato UC) — 14
 
 - [Autorizacoes.casos.md](../../../resources/js/Pages/Juridico/Autorizacoes.casos.md)
 - [CasoDoAssociado.casos.md](../../../resources/js/Pages/Juridico/CasoDoAssociado.casos.md)
@@ -175,15 +193,17 @@ module: Juridico
 - [EscritorioProva.casos.md](../../../resources/js/Pages/Juridico/EscritorioProva.casos.md)
 - [EscritorioQuesitos.casos.md](../../../resources/js/Pages/Juridico/EscritorioQuesitos.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Juridico/Index.casos.md)
+- [MeuAdvogado.casos.md](../../../resources/js/Pages/Juridico/Public/MeuAdvogado.casos.md)
+- [Relatorio.casos.md](../../../resources/js/Pages/Juridico/Relatorio.casos.md)
 
-## Testes (Pest) — 13
+## Testes (Pest) — 16
 
-- 5 em [Modules/Juridico/Tests/Feature/](../../../Modules/Juridico/Tests/Feature)
+- 8 em [Modules/Juridico/Tests/Feature/](../../../Modules/Juridico/Tests/Feature)
 - 6 em [Modules/Juridico/Tests/Feature/Escritorio/](../../../Modules/Juridico/Tests/Feature/Escritorio)
 - 2 em [Modules/Juridico/Tests/Support/](../../../Modules/Juridico/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 7
+## Demais arquivos (manifestos, docs, assets e misc) — 8
 
 - [quesitos-guia-v1.php](../../../Modules/Juridico/Database/Data/quesitos-guia-v1.php)
 - [juridico.php](../../../Modules/Juridico/Resources/lang/pt-BR/juridico.php)
@@ -191,4 +211,5 @@ module: Juridico
 - [module.json](../../../Modules/Juridico/module.json)
 - [SCOPE.md](../../../memory/requisitos/Juridico/SCOPE.md)
 - [gestao.ts](../../../resources/js/Pages/Juridico/_components/gestao.ts)
+- [portal.ts](../../../resources/js/Pages/Juridico/_components/portal.ts)
 - [tipos.ts](../../../resources/js/Pages/Juridico/_components/tipos.ts)
