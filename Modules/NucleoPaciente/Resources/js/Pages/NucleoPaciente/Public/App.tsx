@@ -226,11 +226,12 @@ export default function App(props: Props) {
         <h1 className="text-2xl font-semibold leading-tight">{props.primeiro_nome ? `Olá, ${props.primeiro_nome}` : 'Olá'}</h1>
         <p className="text-muted-foreground">Seus cuidados, suas consultas e suas autorizações num lugar só.</p>
       </div>
+      {/* Saúde primeiro (protótipo aprovado em 2026-12-04, ADR 0488): consultas, depois um cartão por origem. */}
+      <MinhasConsultas consultas={props.consultas ?? []} />
       <OutrosCuidados cartoes={props.cartoes ?? []} />
       {(props.cartoes ?? []).length === 0 && (
         <p className="text-base text-muted-foreground" data-contract="np-app-sem-cartoes">Sua equipe ainda não liberou nenhum cuidado por aqui.</p>
       )}
-      <MinhasConsultas consultas={props.consultas ?? []} />
       <Autorizacoes token={token} itens={props.consentimentos ?? []} />
     </Moldura>
   );

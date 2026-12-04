@@ -28,6 +28,7 @@ related_us: [US-NP-015]
 | UC-NPA-06 | consentimento do app vale no Fisio; revogar desliga nos dois | must | `AppDoPacienteContratoTest` |
 | UC-NPA-07 | `/fisio/p/{token}` sem ficha leva ao app do núcleo | must | `AppDoPacienteContratoTest` |
 | UC-NPA-08 | Tier 0: token de uma empresa não abre paciente de outra | must | `AppDoPacienteContratoTest` |
+| UC-NPA-09 | associada vê o cartão da associação (origem e linhas), depois das consultas | must | `CartaoDaAssociacaoNoAppContratoTest` |
 
 ## Casos
 
@@ -38,4 +39,5 @@ related_us: [US-NP-015]
 - **UC-NPA-05** — Dado um paciente do núcleo sem ficha no Fisio, quando entra, então o app abre sem o cartão da Fisioterapia. Status: 🧪 sem veredito.
 - **UC-NPA-06** — Dado o consentimento dado no app, quando a fisio consulta, então vale também no Fisio; revogado pelo app, deixa de valer nos dois e o app volta a pedir o termo. Status: 🧪 sem veredito.
 - **UC-NPA-07** — Dado um link de paciente sem ficha no Fisio, quando ele abre `/fisio/p/{token}`, então vai para `/paciente/{token}`; com ficha, continua no portal do Fisio. Status: 🧪 sem veredito.
+- **UC-NPA-09** — Dada uma associada ativa que entrou pelo link do núcleo (ADR 0488), quando chega ao início, então vê primeiro as consultas e depois o cartão "<associação> · associação" com carteirinha, mensalidade (em aberto vira alerta) e a próxima assembleia marcada para o portal; nunca dado de saúde. Quem não é associada, a desligada e a empresa sem o pacote não veem o cartão. Protótipo aprovado por [W] em 2026-12-04 (PR #11961). Status: 🧪 sem veredito.
 - **UC-NPA-08** — Dado um token assinado da empresa 99 com o paciente trocado para um da 98, quando abre, então é link inválido; e o PIN aceito no link de uma empresa não destrava o da outra. Status: 🧪 sem veredito.
