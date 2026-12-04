@@ -1276,6 +1276,7 @@ jobs:
             Modules/Juridico/Tests/Feature/Escritorio/QuesitosContratoTest.php \
             Modules/Juridico/Tests/Feature/Escritorio/RecebimentoHistoricoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoAssociadoAppContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoCalculoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
@@ -1284,6 +1285,10 @@ jobs:
             Modules/Juridico/Tests/Feature/JuridicoPecasAgendaContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoRelatorioContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoSimulacaoDesdeContratoTest.php \
+            Modules/Juridico/Tests/Unit/Calculo/CalculoCasosReferenciaTest.php \
+            Modules/Juridico/Tests/Unit/Calculo/CalculoPropriedadesTest.php \
+            Modules/Juridico/Tests/Unit/Calculo/LeitorRemuneracoesCnisTest.php \
+            Modules/Juridico/Tests/Unit/Calculo/ValidadeDosDadosTest.php \
             Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoDossieContratoTest.php \

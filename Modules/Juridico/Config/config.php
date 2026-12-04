@@ -206,4 +206,13 @@ return [
     // Envia também o texto lido da prova (dado de saúde), só de prova que o advogado já conferiu. Ligado por decisão [W]
     // em 2026-12-03.
     'ia_sugestao_envia_texto' => true,
+
+    /*
+     * Cálculo previdenciário próprio (US-JURIDICO-009 · decisão [W] de 2026-12-04, ADR 0489): tempo, regras da EC 103
+     * e RMI estimada a partir do CNIS do caso. Ligado por decisão [W] de 2026-12-04, depois de conferir os casos de
+     * referência (scripts/juridico/calculo-casos.php) e os dados oficiais em Database/Data/calculo/.
+     */
+    'calculo' => [
+        'ligado' => true,
+    ],
 ];

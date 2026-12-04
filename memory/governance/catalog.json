@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1331,
-    "edges": 1809,
+    "nodes": 1333,
+    "edges": 1814,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 171,
-      "component": 817,
+      "adr": 172,
+      "component": 818,
       "api": 124
     },
     "by_edge_type": {
@@ -41,13 +41,13 @@
       "consumesTable": 28,
       "providesApi": 128,
       "charteredByAdr": 30,
-      "governedByAdr": 102,
-      "hasComponent": 819,
-      "dependsOn": 230,
-      "delegatesTo": 184,
+      "governedByAdr": 103,
+      "hasComponent": 820,
+      "dependsOn": 231,
+      "delegatesTo": 185,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 87,
+      "supersedesPartially": 88,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1249,6 +1249,13 @@
       "type": "adr",
       "num": "0487",
       "slug": "0487-app-associado-remedios-receita-pela-foto-e-anvisa-exercicios",
+      "exists": true
+    },
+    {
+      "id": "adr:0489",
+      "type": "adr",
+      "num": "0489",
+      "slug": "0489-calculo-previdenciario-proprio-do-juridico-emenda-0461",
       "exists": true
     },
     {
@@ -5438,6 +5445,13 @@
       "module": "Juridico",
       "name": "Caixa de casos do advogado e perfil OAB",
       "desc": "CasosController"
+    },
+    {
+      "id": "component:Juridico/CalculoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "CalculoController",
+      "desc": "cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0489), com Services/Calculo e LeitorRemuneracoesCnis"
     },
     {
       "id": "component:Juridico/EscritorioDossieController",
@@ -11400,6 +11414,12 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0489",
+      "to": "adr:0461",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -17046,6 +17066,13 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:Jana",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Aviso de dado oficial do cálculo vencido"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:NucleoPaciente",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -17069,6 +17096,13 @@
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Aviso de dado oficial do cálculo vencido"
     },
     {
       "from": "module:Juridico",
@@ -17104,6 +17138,12 @@
     },
     {
       "from": "module:Juridico",
+      "to": "adr:0489",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Autorização do associado",
       "type": "hasComponent",
       "source": "contains"
@@ -17117,6 +17157,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Caixa de casos do advogado e perfil OAB",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/CalculoController",
       "type": "hasComponent",
       "source": "contains"
     },
