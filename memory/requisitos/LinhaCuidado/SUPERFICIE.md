@@ -14,7 +14,7 @@ module: LinhaCuidado
 >
 > **O que isto é:** o inventário completo das raízes `Modules/LinhaCuidado/**` + `resources/js/Pages/LinhaCuidado/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 75 arquivos em 13 papéis.
+**Total mapeado:** 77 arquivos em 13 papéis.
 
 ## Controllers — 9
 
@@ -33,7 +33,7 @@ module: LinhaCuidado
 - [LinhaCuidadoLiberado.php](../../../Modules/LinhaCuidado/Http/Middleware/LinhaCuidadoLiberado.php)
 - [VinculoDoProfissionalVigente.php](../../../Modules/LinhaCuidado/Http/Middleware/VinculoDoProfissionalVigente.php)
 
-## Services — 17
+## Services — 18
 
 - [AlvosAssinaveis.php](../../../Modules/LinhaCuidado/Services/Assinatura/AlvosAssinaveis.php)
 - [AssinaturaDeDocumento.php](../../../Modules/LinhaCuidado/Services/Assinatura/AssinaturaDeDocumento.php)
@@ -43,6 +43,7 @@ module: LinhaCuidado
 - [NuvemSemFornecedor.php](../../../Modules/LinhaCuidado/Services/Assinatura/Drivers/NuvemSemFornecedor.php)
 - [SecoesDoDossie.php](../../../Modules/LinhaCuidado/Services/Dossie/SecoesDoDossie.php)
 - [DossieDoPaciente.php](../../../Modules/LinhaCuidado/Services/DossieDoPaciente.php)
+- [Fiqr.php](../../../Modules/LinhaCuidado/Services/Escalas/Fiqr.php)
 - [LinhaCuidadoAcesso.php](../../../Modules/LinhaCuidado/Services/LinhaCuidadoAcesso.php)
 - [LinhasDeCuidado.php](../../../Modules/LinhaCuidado/Services/LinhasDeCuidado.php)
 - [PacientesDaLinha.php](../../../Modules/LinhaCuidado/Services/PacientesDaLinha.php)
@@ -103,10 +104,11 @@ module: LinhaCuidado
 - [Plano.casos.md](../../../resources/js/Pages/LinhaCuidado/Plano.casos.md)
 - [Profissionais.casos.md](../../../resources/js/Pages/LinhaCuidado/Profissionais.casos.md)
 
-## Testes (Pest) — 11
+## Testes (Pest) — 12
 
 - 10 em [Modules/LinhaCuidado/Tests/Feature/](../../../Modules/LinhaCuidado/Tests/Feature)
 - 1 em [Modules/LinhaCuidado/Tests/Support/](../../../Modules/LinhaCuidado/Tests/Support)
+- 1 em [Modules/LinhaCuidado/Tests/Unit/](../../../Modules/LinhaCuidado/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 10

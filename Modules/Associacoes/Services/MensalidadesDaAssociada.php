@@ -18,6 +18,7 @@ use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Services\AssinaturaService;
 use Modules\RecurringBilling\Services\InvoiceGeneratorService;
+use Modules\RecurringBilling\Services\RegistrosDaCobrancaRecorrente;
 
 /**
  * Mensalidade das associadas (ADR 0470) — UM sistema financeiro, nenhum razão novo.
@@ -48,6 +49,7 @@ final class MensalidadesDaAssociada
     public function __construct(
         private readonly AssinaturaService $assinaturas,
         private readonly InvoiceGeneratorService $faturas,
+        private readonly RegistrosDaCobrancaRecorrente $rb,
     ) {}
 
     /**
@@ -133,9 +135,7 @@ final class MensalidadesDaAssociada
         foreach ($assinaturas as $contato) {
             $out[$contato] = ['situacao' => 'em_dia', 'meses' => 0];
         }
-        $faturas = DB::table('rb_invoices')->where('business_id', $businessId)
-            ->whereIn('subscription_id', array_keys($assinaturas))->whereNull('deleted_at')
-            ->pluck('subscription_id', 'id')->all();
+        $faturas = $this->rb->assinaturaPorFatura($businessId, array_keys($assinaturas));
         $porChave = [];
         foreach ($faturas as $faturaId => $assinaturaId) {
             $porChave[NovoTituloAReceber::chave('recurring', (int) $faturaId)] = $assinaturas[(int) $assinaturaId];
@@ -281,14 +281,7 @@ final class MensalidadesDaAssociada
     {
         $out = [];
         foreach (array_chunk(array_values(array_unique(array_map('intval', $contactIds))), 1000) as $lote) {
-            DB::table('rb_subscriptions as s')
-                ->join('rb_plans as p', 'p.id', '=', 's.plan_id')
-                ->where('s.business_id', $businessId)->where('p.business_id', $businessId)
-                ->where('p.slug', 'like', self::PREFIXO_PLANO.'%')
-                ->whereIn('s.contact_id', $lote)
-                ->whereNull('s.deleted_at')
-                ->where('s.status', '!=', 'canceled')
-                ->get(['s.id', 's.contact_id'])
+            $this->rb->assinaturasAtivasPorPrefixoDePlano($businessId, self::PREFIXO_PLANO, $lote)
                 ->each(function ($r) use (&$out) {
                     $out[(int) $r->id] = (int) $r->contact_id;
                 });
@@ -356,9 +349,7 @@ final class MensalidadesDaAssociada
         if ($assinaturas === []) {
             return collect();
         }
-        $chaves = DB::table('rb_invoices')->where('business_id', $businessId)
-            ->whereIn('subscription_id', array_keys($assinaturas))->whereNull('deleted_at')
-            ->pluck('id')->map(fn ($id) => NovoTituloAReceber::chave('recurring', (int) $id))->all();
+        $chaves = $this->rb->idsDasFaturas($businessId, array_keys($assinaturas))->map(fn ($id) => NovoTituloAReceber::chave('recurring', (int) $id))->all();
         $out = collect();
         foreach (array_chunk($chaves, 1000) as $lote) {
             $out = $out->merge(DB::table('fin_titulos')->where('business_id', $businessId)->where('tipo', 'receber')

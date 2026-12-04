@@ -73,6 +73,7 @@
             <directory>./Modules/Direitos/Tests/Feature</directory>
             <directory>./Modules/NucleoPaciente/Tests/Feature</directory>
             <directory>./Modules/LinhaCuidado/Tests/Feature</directory>
+            <directory>./Modules/LinhaCuidado/Tests/Unit</directory>
             <directory>./Modules/Nutricao/Tests/Feature</directory>
             <directory>./Modules/EducacaoFisica/Tests/Feature</directory>
             <directory>./Modules/Psicologia/Tests/Feature</directory>
