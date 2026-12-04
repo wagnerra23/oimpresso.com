@@ -11,6 +11,12 @@
       "razao": "A run agendada de 2026-11-23 falhou no passo 2: init-firewall.sh saía com exit 1 quando o /meta do GitHub não entregava as faixas. Conserto mergeado em 2026-11-25 no #11375; a run manual no main com o conserto (45617746769, sha c768995) passou nos 4 passos. Prorrogado em 2026-11-30: o silêncio venceu em 2026-11-29 e a run agendada de 2026-11-30 (segunda, 07:45 UTC) ainda não tinha disparado às 12:01 UTC — na semana anterior o GitHub só a rodou às 19:29. É ela que prova o conserto. Janela de 1 dia: se a run de hoje falhar, o alarme volta em 2026-12-02.",
       "expira_em": "2026-12-01",
       "declarado_por": "M+C"
+    },
+    {
+      "workflow": "jana-ragas-canary.yml",
+      "razao": "A run agendada de 2026-12-04 (06:36 UTC) falhou porque a conta OpenAI do judge do RAGAS ficou sem crédito (HTTP 429 credit_balance_exhausted em todas as chamadas; o runner registrou MEDIÇÃO FALHOU, não regressão, e não tocou no baseline). A causa é de billing, fora do repo: Wagner vai repor o crédito. A próxima run agendada depois da recarga é a que prova; se o vermelho continuar depois de 2026-12-11, o alarme volta.",
+      "expira_em": "2026-12-11",
+      "declarado_por": "W"
     }
   ]
 }
