@@ -247,9 +247,9 @@ module: Associacoes
 - [Relatorios.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.casos.md)
 - [Painel.casos.md](../../../resources/js/Pages/Associacoes/Painel.casos.md)
 
-## Testes (Pest) — 25
+## Testes (Pest) — 26
 
-- 25 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
+- 26 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 8
