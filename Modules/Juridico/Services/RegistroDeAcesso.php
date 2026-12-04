@@ -26,6 +26,23 @@ class RegistroDeAcesso
         ]);
     }
 
+    /**
+     * Registro que não é de um caso nem de uma autorização (ex.: exportar o relatório agregado · US-JURIDICO-008).
+     *
+     * @param  array<string, mixed>|null  $detalhes
+     */
+    public function daEmpresa(int $businessId, ?Authenticatable $user, string $acao, ?array $detalhes = null): Acesso
+    {
+        return Acesso::query()->create([
+            'business_id' => $businessId,
+            'autorizacao_id' => null,
+            'caso_id' => null,
+            'user_id' => $user !== null ? (int) $user->getAuthIdentifier() : null,
+            'acao' => $acao,
+            'detalhes' => $detalhes,
+        ]);
+    }
+
     /** @param  array<string, mixed>|null  $detalhes */
     public function daAutorizacao(Autorizacao $autorizacao, ?Authenticatable $user, string $acao, ?array $detalhes = null): Acesso
     {

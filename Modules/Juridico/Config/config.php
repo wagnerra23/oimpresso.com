@@ -102,6 +102,23 @@ return [
         'encerrado' => 'Encerrado',
     ],
 
+    // Resultado do caso, gravado só quando o advogado o encerra (US-JURIDICO-008). Aberto, fica nulo.
+    'resultados_caso' => [
+        'deferido' => 'Deferido',
+        'negado' => 'Negado',
+        'sem_resultado' => 'Sem resultado',
+    ],
+
+    /*
+     * Relatório para a associação (US-JURIDICO-008): só contagens por tipo de caso × situação. Contagem entre 1 e
+     * `minimo_publicavel - 1` sai como "menos de 5"; quando só uma célula da linha foi suprimida e o total da linha é
+     * publicado, a segunda menor célula não-zero também é ocultada, para ninguém deduzir a pequena por subtração
+     * (supressão complementar, como fazem as tabelas agregadas de saúde).
+     */
+    'relatorio' => [
+        'minimo_publicavel' => 5,
+    ],
+
     /*
      * Documentos que o advogado gera (US-JURIDICO-003). O texto sai do modelo com os campos preenchidos e
      * é assinado fora do sistema, no assinador ICP-Brasil de cada parte; aqui se confere o .p7s.

@@ -37,6 +37,8 @@ class Acesso extends Model
         // Lote J2 · ondas 3-4 (US-JURIDICO-016/017/018).
         'prova_aberta', 'prova_lida_ocr', 'prova_leitura_pedida', 'prova_leitura_falhou', 'prova_conferida',
         'matriz_sugestoes_geradas', 'matriz_sugestao_aceita', 'matriz_sugestao_descartada', 'lacuna_pedido_registrado',
+        // Relatório agregado para a associação (US-JURIDICO-008): sem caso nem autorização, só o ano exportado.
+        'relatorio_exportado',
     ];
 
     public const UPDATED_AT = null;

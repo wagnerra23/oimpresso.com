@@ -30,6 +30,7 @@ class DataController extends Controller
         return [
             ['value' => 'juridico.access', 'label' => 'Juridico: advogado da associacao (ve so os casos que o associado autorizou para ele)', 'default' => false],
             ['value' => 'juridico.autorizar', 'label' => 'Juridico: registrar e revogar a autorizacao que o associado deu ao advogado escolhido', 'default' => false],
+            ['value' => 'juridico.relatorio', 'label' => 'Juridico: relatorio dos casos para a associacao (so contagens, sem nome nem dado de saude)', 'default' => false],
         ];
     }
 
@@ -42,23 +43,30 @@ class DataController extends Controller
         $acesso = app(JuridicoAcesso::class);
         $user = auth()->user();
         $biz = session()->get('user.business_id');
-        if (! $acesso->liberado($user, $biz)) {
+        $liberado = $acesso->liberado($user, $biz);
+        $relatorio = $acesso->podeVerRelatorio($user, $biz);
+        if (! $liberado && ! $relatorio) {
             return;
         }
-        if ($acesso->escritorioAtivo((int) $biz)) {
+        if ($liberado && $acesso->escritorioAtivo((int) $biz)) {
             $this->menuDoEscritorio();
 
             return;
         }
-        $url = $acesso->ehAdvogado($user) ? '/juridico' : '/juridico/autorizacoes';
+        $advogado = $liberado && $acesso->ehAdvogado($user);
+        $autoriza = $liberado && $acesso->podeAutorizar($user);
+        $url = $advogado ? '/juridico' : ($autoriza ? '/juridico/autorizacoes' : '/juridico/relatorio');
 
         // [W] 2026-12-03 ("pode colocar no menu"): as duas telas viram abas (`ghosts`, ADR 0180 · 0182),
         // cada uma só para quem passa no MESMO portão da rota (JuridicoLiberado ':advogado' / ':autorizar').
         $ghosts = array_values(array_filter([
-            $acesso->ehAdvogado($user)
+            $advogado
                 ? ['key' => 'casos', 'label' => 'Casos', 'href' => '/juridico', 'icon' => 'briefcase'] : null,
-            $acesso->podeAutorizar($user)
+            $autoriza
                 ? ['key' => 'autorizacoes', 'label' => 'Autorizações', 'href' => '/juridico/autorizacoes', 'icon' => 'shield-check'] : null,
+            // Relatório da associação (US-JURIDICO-008): o MESMO portão da rota (JuridicoLiberado ':relatorio').
+            $relatorio
+                ? ['key' => 'relatorio', 'label' => 'Relatório', 'href' => '/juridico/relatorio', 'icon' => 'chart-column'] : null,
         ]));
 
         Menu::modify('admin-sidebar-menu', function ($menu) use ($url, $ghosts) {

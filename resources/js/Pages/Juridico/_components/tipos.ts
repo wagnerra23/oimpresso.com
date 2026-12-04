@@ -28,6 +28,7 @@ export interface CasoJuridico {
   associado: string;
   tipo: string;
   situacao: string;
+  resultado: string | null;
   autorizado_em: string;
   meio: string;
   finalidade: string;

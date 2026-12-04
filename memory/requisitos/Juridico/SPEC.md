@@ -5,7 +5,7 @@ version: "0.2.0"
 last_updated: "2026-12-04"
 owners: [W]
 status: ativo
-status_nota: "Lote J1 em construção: US-JURIDICO-001 a 006 entregues; 007, 008 e 011 planejadas (MVP todo); Premium backlog; lote J2 (AdvPerícia, escritórios) planejado: US-JURIDICO-013 a 021"
+status_nota: "Lote J1 em construção: US-JURIDICO-001 a 006 e 008 entregues; 007 e 011 planejadas (MVP todo); Premium backlog; lote J2 (AdvPerícia, escritórios) planejado: US-JURIDICO-013 a 021"
 type: spec
 scope: "Jurídico (ferramenta do advogado da associação)"
 pii: false
@@ -201,11 +201,17 @@ no dia <data>. Leve: <o que levar>. Dúvidas, fale com o seu advogado."
 
 ### US-JURIDICO-008 · Relatório para a associação sem dado sensível — **P2**
 
-> owner: — · priority: p2 · status: todo · type: story · fase: MVP · lote: J1 · ADR 0461
+> owner: — · priority: p2 · status: done · done_at: 2026-12-04 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/RelatorioParaAssociacao.php` · `Modules/Juridico/Http/Controllers/RelatorioController.php` · `Modules/Juridico/Database/Migrations/2026_12_04_000100_add_resultado_to_jr_casos.php` · `resources/js/Pages/Juridico/Relatorio.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoRelatorioContratoTest.php`
+
+**Casos:** `resources/js/Pages/Juridico/Relatorio.casos.md` (UC-JURREL-00..05).
 
 **Objetivo:** casos abertos, deferidos e negados, agregados, sem nome nem dado de saúde.
+
+**Como ficou:** o advogado informa o resultado (deferido · negado · sem resultado) ao encerrar o caso (`jr_casos.resultado`, só no caso encerrado). O relatório conta os casos da associação por tipo × Abertos/Deferidos/Negados/Encerrados sem resultado/Total, por ano de abertura; contagem de 1 a 4 sai "menos de 5" e, quando só uma célula da linha foi suprimida, a segunda menor é ocultada. Permissão `juridico.relatorio`; o CSV sai do mesmo array e grava `relatorio_exportado` em `jr_acessos`.
 
 **DoD:**
 - nenhum dado identificável; nada do que o advogado escreve no caso.
