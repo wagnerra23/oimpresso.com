@@ -5,11 +5,12 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { location_id: string; category: string; start_date: string; end_date: string };
@@ -34,7 +35,7 @@ function DespesasIndex({ linhas, total, filtros, locais, categorias, moeda }: Pr
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], valor: string, campo: 'location_id' | 'category') => (
-    <div className="w-60">
+    <CampoFiltro rotulo={rotulo} largura="w-60">
       <Select value={valor || TODOS} onValueChange={v => filtrar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -42,7 +43,7 @@ function DespesasIndex({ linhas, total, filtros, locais, categorias, moeda }: Pr
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   return (
@@ -55,8 +56,7 @@ function DespesasIndex({ linhas, total, filtros, locais, categorias, moeda }: Pr
         <Inline data-contract="filtros" wrap gap={2}>
           {filtro('Local', 'Todos os locais', locais, filtros.location_id, 'location_id')}
           {filtro('Categoria de despesa', 'Todas as categorias', categorias, filtros.category, 'category')}
-          <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => e.target.value && filtrar({ start_date: e.target.value })} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => e.target.value && filtrar({ end_date: e.target.value })} /></div>
+          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => filtrar({ start_date, end_date })} />
         </Inline>
 
         <div data-contract="tabela" className="overflow-hidden rounded-lg border bg-card">

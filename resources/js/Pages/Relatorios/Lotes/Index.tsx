@@ -12,6 +12,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
 import RastreioDoLoteSheet, { type AlvoRastreio } from './_components/RastreioDoLoteSheet';
+import { CampoFiltro } from '../_shared/CampoFiltro';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string; product_id?: string };
@@ -50,7 +51,7 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: Exclude<keyof Filtros, 'product_id'>) => (
-    <div className="w-52">
+    <CampoFiltro rotulo={rotulo} largura="w-52">
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -58,7 +59,7 @@ function LotesIndex({ linhas, rodape, podeRastrear, paginacao, filtros, produto,
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   return (
