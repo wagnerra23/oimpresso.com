@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1315,
-    "edges": 1788,
+    "nodes": 1317,
+    "edges": 1792,
     "by_node_type": {
-      "module": 62,
+      "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 805,
+      "component": 806,
       "api": 123
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 127,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 807,
-      "dependsOn": 226,
-      "delegatesTo": 181,
+      "hasComponent": 808,
+      "dependsOn": 228,
+      "delegatesTo": 182,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 86,
@@ -6118,6 +6118,13 @@
       "desc": "contrato que o módulo dono do dado implementa para entregar recurso FHIR — US-NP-001"
     },
     {
+      "id": "component:NucleoPaciente/App do paciente, etapa 1",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "App do paciente, etapa 1",
+      "desc": "US-NP-014 · ADR 0485 D4. Tabelas fisio_portal_tokens/devices mantidas para os links já enviados"
+    },
+    {
       "id": "component:NucleoPaciente/Auditoria",
       "type": "component",
       "module": "NucleoPaciente",
@@ -8366,6 +8373,19 @@
       "path": "memory/requisitos/NucleoPaciente/SCOPE.md",
       "catalog_kind": "scope",
       "catalog_status": "catalogued"
+    },
+    {
+      "id": "module:NucleoPaciente (contrato do cartão do app do paciente)",
+      "type": "module",
+      "module": "NucleoPaciente (contrato do cartão do app do paciente)",
+      "purpose": "",
+      "trust": "",
+      "owner": "",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": null,
+      "catalog_kind": "referenced-only",
+      "catalog_status": "referenced-only"
     },
     {
       "id": "module:Nutricao",
@@ -18548,6 +18568,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/App do paciente, etapa 1",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Auditoria",
       "type": "hasComponent",
       "source": "contains"
@@ -20807,7 +20833,14 @@
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
-      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
+      "note": "App do paciente: link + PIN, aparelhos, sessão e o contrato do cartão"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "App do paciente: link + PIN, aparelhos, sessão e o contrato do cartão"
     },
     {
       "from": "module:TerapiaOcupacional",
@@ -20827,13 +20860,26 @@
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "delegatesTo",
-      "note": "App do paciente (portal, PIN, consentimento, WhatsApp)"
+      "note": "App do paciente: link + PIN, aparelhos, sessão e o contrato do cartão"
     },
     {
       "from": "module:TerapiaOcupacional",
       "to": "module:LinhaCuidado",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:NucleoPaciente (contrato do cartão do app do paciente)",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:TerapiaOcupacional",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "App do paciente: link + PIN, aparelhos, sessão e o contrato do cartão"
     },
     {
       "from": "module:TerapiaOcupacional",
@@ -21541,6 +21587,10 @@
       },
       {
         "module": "Fisio (portal e app do paciente)",
+        "reason": "referenciado por SCOPE, sem descritor próprio"
+      },
+      {
+        "module": "NucleoPaciente (contrato do cartão do app do paciente)",
         "reason": "referenciado por SCOPE, sem descritor próprio"
       },
       {

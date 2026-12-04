@@ -113,7 +113,8 @@ return [
     ],
 
     /*
-     * Portal do paciente: link + PIN com lockout (padrão da OficinaAuto). O link vale
+     * Portal do paciente: link + PIN com lockout (padrão da OficinaAuto). O dono do link é o
+     * NucleoPaciente (ADR 0485 D4), que lê `nucleopaciente.portal.*` e usa estes valores como reserva. O link vale
      * `validade_dias` (gerar outro revoga o anterior); o PIN de 4 dígitos trava após
      * `max_tentativas` erros por `lockout_minutos`.
      */
@@ -277,10 +278,6 @@ return [
         'medicamentos' => true,
     ],
 
-    /*
-     * Cartões de outros módulos da linha de cuidado no portal do paciente (ADR 0461 D5 · US-TO-004):
-     * classes que implementam Modules\Fisio\Contracts\CartaoDoPortal. Cada módulo se registra pelo
-     * próprio ServiceProvider; aqui fica vazio.
-     */
-    'portal_extensoes' => [],
+    // Cartões de outros módulos no app do paciente: a lista é do NucleoPaciente
+    // (`nucleopaciente.portal_extensoes` · ADR 0485 D4).
 ];

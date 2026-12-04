@@ -4,37 +4,27 @@ declare(strict_types=1);
 
 namespace Modules\Fisio\Services;
 
-use Modules\Fisio\Contracts\CartaoDoPortal;
 use Modules\Fisio\Entities\Patient;
-use Throwable;
+use Modules\NucleoPaciente\Entities\Paciente;
+use Modules\NucleoPaciente\Services\Portal\ExtensoesDoPortal as ExtensoesDoNucleo;
 
 /**
- * Cartões dos outros módulos da linha de cuidado no portal do paciente (ADR 0461 D5 · US-TO-004).
- * Lê a lista `fisio.portal_extensoes` (classes que implementam {@see CartaoDoPortal}, registradas
- * pelo ServiceProvider de cada módulo). Um cartão que falha some, sem derrubar o portal.
+ * Cartões dos outros módulos no app do paciente. A lista e o contrato são do NucleoPaciente
+ * (`nucleopaciente.portal_extensoes`, `Modules\NucleoPaciente\Contracts\CartaoDoPortal` · ADR 0485 D4).
+ * Aqui só se troca a ficha do Fisio pelo paciente do núcleo, que tem o mesmo id.
  */
 class ExtensoesDoPortal
 {
-    /** @return list<array{chave: string, titulo: string, descricao: string, href: string, alerta: bool}> */
-    public function cartoes(Patient $paciente, string $token): array
-    {
-        $cartoes = [];
-        foreach (array_unique((array) config('fisio.portal_extensoes', [])) as $classe) {
-            if (! is_string($classe) || ! class_exists($classe)) {
-                continue;
-            }
-            try {
-                $obj = app($classe);
-                $cartao = $obj instanceof CartaoDoPortal ? $obj->cartao($paciente, $token) : null;
-            } catch (Throwable $e) {
-                report($e);
-                $cartao = null;
-            }
-            if ($cartao !== null) {
-                $cartoes[] = $cartao;
-            }
-        }
+    public function __construct(private readonly ExtensoesDoNucleo $nucleo) {}
 
-        return $cartoes;
+    /** @return list<array{chave: string, titulo: string, descricao: string, href: string, alerta: bool}> */
+    public function cartoes(Patient $ficha, string $token): array
+    {
+        $paciente = Paciente::withoutGlobalScopes() // SUPERADMIN: rota pública; empresa da ficha, explícita.
+            ->where('business_id', (int) $ficha->business_id)
+            ->whereKey((int) $ficha->id)
+            ->first();
+
+        return $paciente === null ? [] : $this->nucleo->cartoes($paciente, $token);
     }
 }
