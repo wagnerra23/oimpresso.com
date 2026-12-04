@@ -7,6 +7,8 @@
 // linha inteira clicável · gaveta. As ações da gaveta (receber, cancelar, excluir rascunho) não
 // estão no protótipo; vêm do serviço de ocorrências (OcorrenciaDevolucaoVenda).
 // REGRA MESTRE: a tela só lê; toda gravação vai ao servidor, que é quem mexe em valor e estoque.
+// Aba "Anteriores" (2026-12-04): devoluções gravadas antes das ocorrências, lidas como estão no
+// banco, SÓ CONSULTA (imprimir). Dado real de cliente não ganha linha nem muda ([F]).
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
 
 import { useEffect, useState } from 'react';
@@ -119,6 +121,7 @@ interface NfeDevolucao {
 
 interface Props {
   abas: Aba[];
+  anteriores: number;
   kpis: { registradas_mes: number; em_andamento: number; valor_mes: number; a_pagar: number };
   ocorrencias: PaginatorShape<Linha>;
   detalhe: Detalhe | null;
@@ -133,6 +136,17 @@ const NAV_VENDAS = [
 ];
 
 const CANAL: Record<string, string> = { tela: 'Tela', api: 'API', legado: 'Anterior às ocorrências' };
+
+/** Aba das devoluções anteriores às ocorrências (DevolucaoVendaController::ANTERIORES). */
+const ANTERIORES = 'anteriores';
+
+async function imprimirAnterior(l: Linha) {
+  try {
+    await printSaleReceipt({ printUrl: `/sell-return/print/${l.id}`, invoiceNo: l.numero });
+  } catch (e) {
+    toast.error((e as Error)?.message || 'Não foi possível imprimir a devolução.');
+  }
+}
 
 function SituacaoBadge({ situacao }: { situacao: string }) {
   const s = SITUACAO_PAGAMENTO[situacao] ?? { rotulo: situacao, tom: 'outline' as const };
@@ -194,6 +208,26 @@ const colunas: ColumnDef<Linha>[] = [
     header: 'Pagamento',
     cell: ({ row }) =>
       row.original.situacao_pagamento ? <SituacaoBadge situacao={row.original.situacao_pagamento} /> : <span className="text-muted-foreground">—</span>,
+  },
+];
+
+/** Anteriores: o valor como está no banco (pode ser negativo no legado) e só a impressão. */
+const colunasAnteriores: ColumnDef<Linha>[] = [
+  ...colunas.filter((c) => (c as { accessorKey?: string }).accessorKey !== 'total'),
+  {
+    accessorKey: 'total',
+    header: 'Valor',
+    meta: { align: 'right', mono: true },
+    cell: ({ row }) => fmtBRL(row.original.total),
+  },
+  {
+    id: 'acoes',
+    header: '',
+    cell: ({ row }) => (
+      <Button size="sm" variant="outline" onClick={() => imprimirAnterior(row.original)}>
+        Imprimir
+      </Button>
+    ),
   },
 ];
 
@@ -459,8 +493,9 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
 // ──────────────────────────────────────────────────────────────
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
-export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, filtros, permissions }: Props) {
+export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, detalhe, filtros, permissions }: Props) {
   const total = abas.reduce((s, a) => s + a.n, 0);
+  const vendoAnteriores = filtros.estado === ANTERIORES;
   // Protótipo: "Todas" e, depois, só os estados com registro (mais o escolhido, para não sumir).
   const visiveis = abas.filter((a) => a.n > 0 || a.estado === filtros.estado);
 
@@ -520,7 +555,11 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
 
       <Inline asChild wrap gap={1} align="end" className="mt-6 border-b border-[var(--border)]">
       <nav aria-label="Filtrar por estado" data-contract="abas">
-        {[{ estado: '', rotulo: 'Todas', n: total }, ...visiveis].map((a) => {
+        {[
+          { estado: '', rotulo: 'Todas', n: total },
+          ...visiveis,
+          ...(anteriores > 0 || vendoAnteriores ? [{ estado: ANTERIORES, rotulo: 'Anteriores', n: anteriores }] : []),
+        ].map((a) => {
           const ativa = a.estado === filtros.estado;
           return (
             <button
@@ -540,6 +579,12 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
       </Inline>
 
       <div data-contract="lista" className="mt-4">
+        {vendoAnteriores && (
+          <p data-contract="aviso-anteriores" className="mb-3 text-sm text-muted-foreground">
+            Devoluções registradas antes desta tela, mostradas como estão gravadas. Aqui é só consulta e
+            impressão; os valores não são recalculados.
+          </p>
+        )}
         {ocorrencias.data.length === 0 && !filtros.q ? (
           <EmptyState
             icon="rotate-ccw"
@@ -548,7 +593,7 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
           />
         ) : (
           <DataTable
-            columns={colunas}
+            columns={vendoAnteriores ? colunasAnteriores : colunas}
             data={ocorrencias.data}
             pagination={ocorrencias}
             endpoint="/vendas/devolucoes"
@@ -556,9 +601,9 @@ export default function OcorrenciasIndex({ abas, kpis, ocorrencias, detalhe, fil
             initialSearch={filtros.q}
             searchPlaceholder="Número, cliente ou venda"
             emptyMessage="Nada com essa busca. Confira o número ou o nome."
-            caption="Ocorrências de devolução de venda"
+            caption={vendoAnteriores ? 'Devoluções anteriores às ocorrências' : 'Ocorrências de devolução de venda'}
             rowKey={(l) => l.id}
-            onRowClick={(l) => abrir(l.id)}
+            onRowClick={vendoAnteriores ? undefined : (l) => abrir(l.id)}
           />
         )}
       </div>

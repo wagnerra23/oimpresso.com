@@ -12,7 +12,7 @@ alcance:
   permission: access_sell_return
   menu_hook: app/Http/Middleware/AdminSidebarMenu.php::handle
 tier: B
-charter_version: 2
+charter_version: 3
 related_us: [US-SELL-066]
 ---
 
@@ -40,6 +40,7 @@ Ver as devoluções de venda por estado e agir em cada uma sem sair da lista.
 - G7 Situação do pagamento ao cliente (Pago, Parcial, A pagar) na linha e, na gaveta, a devolução da venda: total, já pago e a pagar (passo 4; vinha da lista antiga `/sell-return`).
 - G8 Vale-troca pela gaveta (US-VEST-021): o que falta pagar vira saldo do cliente; não para o Cliente padrão (passo 4).
 - G9 Imprimir a devolução da venda (`/sell-return/print/{id}`) e emitir a NF-e de devolução da venda quando a empresa tem `NFEBRASIL_DEVOLUCAO_PELA_VENDA` e o usuário `fiscal.nfe.acoes` (passo 4; vinham das telas antigas).
+- G10 Aba "Anteriores": as devoluções gravadas antes das ocorrências (o `sell_return` sem ocorrência), lidas como estão no banco, sem recalcular, só para consulta e impressão. Não grava nada (decisão do [F], 2026-12-04).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
