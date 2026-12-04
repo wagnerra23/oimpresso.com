@@ -3,7 +3,7 @@ slug: 0485-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457
 number: 485
 title: "Mapa dos módulos da plataforma de fibromialgia e dor crônica, um dono por conceito e quatro consertos de duplicação (emenda à ADR 0457)"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision
