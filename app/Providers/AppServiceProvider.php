@@ -361,6 +361,9 @@ class AppServiceProvider extends ServiceProvider
         // Etapa do laudo (E1 · ADR 0478): o Associacoes registra a implementação real; sem ele,
         // nada avança. Quem chama (Fisio, ServicoSocial) resolve sempre, sem `bound()`.
         $this->app->bindIf(\App\Contracts\Saude\EtapaDoLaudo::class, \App\Contracts\Saude\Nulo\SemEtapaDoLaudo::class);
+        // Projetos e emendas da Captação vistos pela associação (D5 · ADR 0485): a Captação registra
+        // a implementação real; sem ela, a associação não mostra projeto nem emenda.
+        $this->app->bindIf(\App\Contracts\Rede\ProjetosDaCaptacao::class, \App\Contracts\Rede\Nulo\SemProjetosDaCaptacao::class);
     }
 
     /**

@@ -113,9 +113,12 @@ class GestaoDoProjetoController extends Controller
         }
         $hoje = now()->toDateString();
 
-        return \Illuminate\Support\Facades\DB::table('assoc_documentos')
+        // Dono é o Associacoes: lido pelo Model dele (D5 · ADR 0485). `toBase()` mantém as linhas
+        // cruas de antes (validade como texto) e a empresa vai explícita, sem depender da sessão.
+        return \Modules\Associacoes\Entities\DocumentoAssociacao::withoutGlobalScopes() // SUPERADMIN: empresa explícita logo abaixo (Tier 0).
             ->where('business_id', $biz)->whereNull('removido_em')
             ->orderBy('tipo')->orderByDesc('enviado_em')->limit(100)
+            ->toBase()
             ->get(['id', 'tipo', 'descricao', 'validade'])
             ->map(fn ($d) => [
                 'id' => (int) $d->id,

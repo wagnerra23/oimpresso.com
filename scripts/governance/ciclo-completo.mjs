@@ -228,6 +228,66 @@ function corpoEhFachada(corpo) {
 }
 
 /**
+ * Nomes de rota COMPLETOS, resolvendo o prefixo de nome dos grupos (`->name('x.')->group(...)`,
+ * `Route::name('x.')`, `'as' => 'x.'`) e os nomes que `Route::resource('a', C)` gera.
+ * Medido em 2026-12-03: a busca literal `->name('<rota_nome>')` dava "rota não registrada" em
+ * 94 de 111 rotas que existem — o nome curto mora dentro de um grupo com prefixo. PURO.
+ */
+function nomesDeRotas(src) {
+  const nomes = new Set();
+  // tira comentários pra não contar rota comentada (o presence-gate de novo);
+  // comentário só no começo da linha: `/*` e `//` aparecem DENTRO de string de rota ('api/*', 'https://')
+  const txt = src.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/^[ \t]*(?:\/\/|#)[^\n]*/gm, '');
+  // 1. grupos: cabeça (do fim do statement anterior até `group(`) + corpo `{...}` casado
+  const grupos = [];
+  const reGrupo = /group\s*\(/g;
+  let m;
+  while ((m = reGrupo.exec(txt))) {
+    // só grupo com closure: `group(function` ou `group([...], function)`. `->group(__DIR__.'/x.php')`
+    // não abre corpo aqui — sem este teste, o `{` seguinte seria de outro statement.
+    const ab = txt.slice(m.index).match(/^group\s*\(\s*(?:\[[^\]]*\]\s*,\s*)?(?:static\s+)?function\b[^{;]*\{/);
+    if (!ab) continue;
+    const abre = m.index + ab[0].length - 1;
+    let ini = m.index;
+    const fimDeLinha = (k) => /^[ \t]*(?:\/\/[^\n]*)?(?:\n|$)/.test(txt.slice(k + 1, k + 200));
+    while (ini > 0 && !(txt[ini - 1] === ';' || ('{}'.includes(txt[ini - 1]) && fimDeLinha(ini - 1)))) ini--;
+    const cabeca = txt.slice(ini, abre);
+    const pref = (cabeca.match(/(?:->|::)(?:name|as)\(\s*['"]([^'"]*)['"]\s*\)/) || cabeca.match(/['"]as['"]\s*=>\s*['"]([^'"]*)['"]/) || [])[1] || '';
+    let d = 0, fim = abre;
+    for (let i = abre; i < txt.length; i++) {
+      if (txt[i] === '{') d++;
+      else if (txt[i] === '}') { d--; if (d === 0) { fim = i; break; } }
+    }
+    grupos.push({ ini, cabecaFim: abre, abre, fim, pref });
+  }
+  const prefixoEm = (pos) => grupos.filter((g) => g.abre < pos && pos < g.fim).sort((a, b) => a.abre - b.abre).map((g) => g.pref).join('');
+  const emCabeca = (pos) => grupos.some((g) => g.ini <= pos && pos < g.cabecaFim);
+  for (const r of txt.matchAll(/->name\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    if (emCabeca(r.index)) continue;
+    nomes.add(prefixoEm(r.index) + r[1]);
+    nomes.add(r[1]); // o literal continua valendo (comportamento anterior)
+  }
+  for (const r of txt.matchAll(/Route::(?:resource|apiResource)\(\s*['"]([^'"]+)['"]/g)) {
+    const base = prefixoEm(r.index) + r[1].replace(/\//g, '.');
+    for (const a of ['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']) nomes.add(`${base}.${a}`);
+  }
+  return nomes;
+}
+
+/**
+ * Prefixo de nome que um arquivo de rotas herda de QUEM O INCLUI: `->name('x.')->group(__DIR__.'/../Routes/web.php')`
+ * ou um grupo com `->name('x.')` cujo corpo faz `require __DIR__.'/../Routes/<pasta>/…'` (Juridico/escritorio).
+ * Devolve [{ alvo: caminho absoluto (arquivo ou pasta com '/'), pref }]. PURO no texto; `dir` resolve o __DIR__.
+ */
+function prefixosDeInclusao(txt, dir) {
+  const out = [];
+  const absol = (lit) => { const a = join(dir, lit.replace(/^\//, '')).replace(/\\/g, '/'); return lit.endsWith('/') && !a.endsWith('/') ? `${a}/` : a; };
+  for (const m of txt.matchAll(/->name\(\s*['"]([^'"]+\.)['"]\s*\)[\s\S]{0,400}?->group\(\s*__DIR__\s*\.\s*['"]([^'"]+)['"]/g)) out.push({ alvo: absol(m[2]), pref: m[1] });
+  for (const m of txt.matchAll(/->name\(\s*['"]([^'"]+\.)['"]\s*\)[\s\S]{0,400}?->group\(\s*function[\s\S]{0,600}?require(?:_once)?\s*__DIR__\s*\.\s*['"]([^'"]+)['"]/g)) out.push({ alvo: absol(m[2]), pref: m[1] });
+  return out;
+}
+
+/**
  * Os 6 elos do alcance. PURO: recebe o corpus já carregado (injetável no selftest, não shella).
  * Devolve um elo por linha com `ok`/`pulado`/`detalhe` — o relatório NOMEIA qual quebrou.
  */
@@ -244,8 +304,8 @@ function verificarAlcance(alcance, pageCharter, corpus) {
 
   // 1. rota existe — `->name('<rota_nome>')` em Modules/*/Routes/ ou routes/
   if (!nomeRota || naComRazao(nomeRota)) add('rota_registrada', true, `pulado — rota_nome: ${nomeRota || '(ausente)'}`, true);
-  else add('rota_registrada', rotasSrc.includes(`->name('${nomeRota}')`) || rotasSrc.includes(`->name("${nomeRota}")`),
-    `->name('${nomeRota}') em Modules/*/Routes/ ou routes/`);
+  else add('rota_registrada', (corpus.rotaNomes ?? nomesDeRotas(rotasSrc)).has(nomeRota),
+    `->name('${nomeRota}') (com o prefixo dos grupos) em Modules/*/Routes/ ou routes/`);
 
   // 2. rota casa com `page:` do charter — divergência = charter mentindo sobre a própria URL
   add('rota_casa_page', rota === pageCharter, `alcance.rota (${rota || '(vazio)'}) === page: (${pageCharter || '(vazio)'})`);
@@ -277,8 +337,15 @@ function verificarAlcance(alcance, pageCharter, corpus) {
   else {
     const src = lerArquivo(hook);
     if (src === null) add('menu_publica', false, `menu_hook aponta pra arquivo inexistente: ${hook}`);
-    else add('menu_publica', src.includes('Menu::modify') && (src.includes(`url('${rota}')`) || src.includes(`url("${rota}")`)),
-      `Menu::modify + url('${rota}') em ${hook}`);
+    else {
+      // a tela entra pelo menu por `url('<rota>')` OU como aba/ghost do item (`'href' => '<rota>'`,
+      // canon ADR 0180/0182: um link por módulo + ghosts). Só vale DENTRO do método do hook.
+      const corpo = corpoDoMetodo(src, metodo) || '';
+      const esc = rota.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const viaGhost = new RegExp(`['"]href['"]\\s*=>\\s*['"]${esc}['"]`).test(corpo);
+      add('menu_publica', src.includes('Menu::modify') && (src.includes(`url('${rota}')`) || src.includes(`url("${rota}")`) || viaGhost),
+        `Menu::modify + url('${rota}') ou ghost 'href' => '${rota}' em ${hook}`);
+    }
   }
 
   // 6. menu NÃO é fachada — corpo do modifyAdminMenu não é vazio/só comentário.
@@ -320,6 +387,8 @@ function carregarCorpus(root) {
   const rotaFiles = [
     ...phpsDe([join(root, 'routes')]),
     ...phpsDe(mods.map((m) => join(m, 'Routes'))),
+    // módulos legados declaram as rotas em Http/routes.php (Ponto, Jana…)
+    ...mods.map((m) => join(m, 'Http', 'routes.php')).filter((f) => existsSync(f)),
   ];
   const dataCtrls = mods.map((m) => join(m, 'Http', 'Controllers', 'DataController.php')).filter(existsSync);
   const ctrlFiles = [...phpsDe(mods.map((m) => join(m, 'Http', 'Controllers'))), ...phpsDe([join(root, 'app', 'Http', 'Controllers')])];
@@ -334,6 +403,18 @@ function carregarCorpus(root) {
 
   return {
     rotasSrc: rotaFiles.map(ler).join('\n'),
+    // por ARQUIVO: chave solta numa string de um arquivo não pode desalinhar os grupos de outro
+    get rotaNomes() {
+      if (this._rn) return this._rn;
+      const incl = mods.flatMap((m) => {
+        const f = join(m, 'Providers', 'RouteServiceProvider.php');
+        return existsSync(f) ? prefixosDeInclusao(ler(f), dirname(f)) : [];
+      });
+      const herdado = (f) => { const a = f.replace(/\\/g, '/'); const h = incl.find((i) => (i.alvo.endsWith('/') ? a.startsWith(i.alvo) : a === i.alvo)); return h ? h.pref : ''; };
+      this._rn = new Set();
+      for (const f of rotaFiles) for (const n of nomesDeRotas(ler(f))) { this._rn.add(n); const p = herdado(f); if (p) this._rn.add(p + n); }
+      return this._rn;
+    },
     permsSrc: { declaradas, gate: ctrlFiles.map(ler).join('\n') },
     lerArquivo: (rel) => { const p = join(root, rel); return existsSync(p) ? readFileSync(p, 'utf8') : null; },
   };
@@ -410,6 +491,7 @@ function corpusLazy(root) {
   const get = () => (real ??= carregarCorpus(root));
   return {
     get rotasSrc() { return get().rotasSrc; },
+    get rotaNomes() { return get().rotaNomes; },
     get permsSrc() { return get().permsSrc; },
     lerArquivo: (rel) => get().lerArquivo(rel),
   };
@@ -570,6 +652,26 @@ if (process.argv.includes('--selftest')) {
     };
     t(soQuebra('rota_registrada', charterAlc('live', '/mod', { rota_nome: 'mod.inexistente' })),
       'sonda 1 discrimina: rota_nome que não existe em Routes/ quebra SÓ o elo 1');
+
+    // nome de rota resolvido com o prefixo do grupo (medido 2026-12-03: 94 de 111 falsos "não registrada")
+    {
+      const grp = `Route::middleware(['web'])\n    ->prefix('assoc')\n    ->name('assoc.')\n    ->where(['t' => '[a-z]{1,9}'])\n    ->group(function () {\n        Route::get('x', [C::class, 'x'])->name('lista');\n    });\n`;
+      const n1 = nomesDeRotas(grp);
+      t(n1.has('assoc.lista'), 'BITE: nome dentro de grupo `->name(\'assoc.\')` vira `assoc.lista` (chave em string `{1,9}` não corta a cabeça)');
+      t(!n1.has('assoc.'), 'CN: o `->name()` da CABEÇA do grupo não conta como rota');
+      const coment = `/*\n Route::get('a', [C::class, 'a'])->name('morta');\n*/\nRoute::get('b', [C::class, 'b'])->name('viva')->where('p', 'api/*');\n// Route::get('c')->name('comentada');\n`;
+      const n2 = nomesDeRotas(coment);
+      t(!n2.has('morta') && !n2.has('comentada') && n2.has('viva'), 'CN: rota comentada não conta; `api/*` dentro de string não abre comentário');
+      const arq = `Route::middleware('web')->name('m.')->group(__DIR__ . '/../Routes/web.php');\nRoute::get('z')->name('solta');`;
+      t(nomesDeRotas(arq).has('solta'), 'CN: `->group(__DIR__…)` sem closure não engole a rota seguinte');
+      const inc = prefixosDeInclusao(`Route::middleware(['web'])->prefix('j/e')->name('j.e.')->group(function () {\n  foreach ($o as $x) { require __DIR__.'/../Routes/escritorio/'.$x.'.php'; }\n});`, '/r/Modules/J/Providers');
+      t(inc.some((i) => i.pref === 'j.e.' && i.alvo === '/r/Modules/J/Routes/escritorio/'), 'BITE: prefixo herdado por arquivo incluído via require no RouteServiceProvider');
+      const dcGhost = `<?php class DC {\n  public function modifyAdminMenu(): void {\n    Menu::modify('admin-sidebar-menu', function ($m) {\n      $m->url(url('/mod'), 'Mod', ['ghosts' => [['key' => 'a', 'href' => '/mod/aba']]]);\n    });\n  }\n}`;
+      const dcFora = `<?php class DC {\n  const ABAS = [['href' => '/mod/aba']];\n  public function modifyAdminMenu(): void {\n    Menu::modify('admin-sidebar-menu', function ($m) { $m->url(url('/mod'), 'Mod'); });\n  }\n}`;
+      const elo = (dc) => verificarAlcance({ rota: '/mod/aba', menu_hook: 'DC.php::modifyAdminMenu' }, '', { rotasSrc: '', rotaNomes: new Set(), permsSrc: { declaradas: new Set(), gate: '' }, lerArquivo: () => dc }).find((e) => e.id === 'menu_publica');
+      t(elo(dcGhost).ok, 'BITE: tela que entra como ghost (`href` no item do menu, ADR 0180) conta como publicada');
+      t(!elo(dcFora).ok, 'CN: `href` FORA do método do hook não conta (constante solta não publica nada)');
+    }
     t(soQuebra('rota_casa_page', charterAlc('live', '/mod').replace('page: /mod', 'page: /outra')),
       'sonda 2 discrimina: alcance.rota ≠ page: quebra SÓ o elo 2');
     // Sonda 6 NÃO pode quebrar sozinha — corpo de fachada não tem `Menu::modify`, então o elo
