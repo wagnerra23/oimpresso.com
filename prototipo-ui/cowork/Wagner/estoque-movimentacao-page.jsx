@@ -268,7 +268,7 @@ function BarraLote({ sel, linhas, aprova, onAprovar, onLimpar }) {
 }
 
 function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFechar, verProduto, aviso }) {
-  const { Drawer, DrawerSection, Button, Alert, Textarea } = DS();
+  const { Drawer, DrawerSection, Button, Alert, Textarea, Input } = DS();
   const [modo, setModo] = useState(null);
   const [motivo, setMotivo] = useState("");
   useEffect(() => { setModo(null); setMotivo(""); }, [l.id]);
@@ -304,9 +304,9 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
     corpo = <>
       <DrawerSection title="Conta da conversão">
         <div className="estm-dupla">
-          <label className="estm-campo"><span>1 {l.unOrig} da nota =</span>
-            <span className="estm-afx"><input value={f == null ? "" : String(f).replace(".", ",")} placeholder={l.sugerido ? String(l.sugerido).replace(".", ",") : ""} disabled={!PENDENTE(l)} inputMode="decimal" aria-label={"Fator de 1 " + l.unOrig}
-              onChange={(e) => { const v = Number(e.target.value.replace(",", ".")); editar(l.id, { fator: v > 0 ? v : null, qEst: v > 0 ? l.qtdOrig * v : null, situacao: v > 0 ? "proposta" : "aberta" }); }} /><b>{p.un}</b></span></label>
+          {Input && <Input label={"1 " + l.unOrig + " da nota = (" + p.un + ")"} value={f == null ? "" : String(f).replace(".", ",")} placeholder={l.sugerido ? String(l.sugerido).replace(".", ",") : ""} disabled={!PENDENTE(l)}
+            help={"Quantos " + p.un + " cabem em 1 " + l.unOrig + "."}
+            onChange={(e) => { const v = Number(e.target.value.replace(",", ".")); editar(l.id, { fator: v > 0 ? v : null, qEst: v > 0 ? l.qtdOrig * v : null, situacao: v > 0 ? "proposta" : "aberta" }); }} />}
           <div className="estm-campo"><span>Sugerido por</span><span>{l.fonte}{l.sugerido && !f && PENDENTE(l) && <> · <button type="button" className="estm-link" onClick={() => editar(l.id, { fator: l.sugerido, qEst: l.qtdOrig * l.sugerido, situacao: "proposta" })}>usar {nf(l.sugerido, 2)}</button></>}</span></div>
         </div>
         <div className="estm-conta">{f ? <><div>{nf(l.qtdOrig, 0)} {l.unOrig} × {nf(f, f % 1 ? 2 : 0)} = <b>{qtd(q, p.un)}</b></div><div>custo {D.fmt(l.custoTotal)} ÷ {nf(q, 2)} = <b>{D.fmt(cu)} / {p.un}</b></div></> : <div className="dim">Informe o fator para ver a conta.</div>}</div>
@@ -435,7 +435,7 @@ const SIT_DA_ABA = { pend: ["aberta", "proposta", "aprovada", "recusada"], comp:
 
 function AbaMovimentacao({ papel, dense, st, setSt, onEfeitos, onPedirAjuste, onPedirTransferencia, onContar, aviso }) {
   const D = E();
-  const { DataTablePro, Button, EmptyState, Alert } = DS();
+  const { DataTablePro, Button, EmptyState, Alert, KpiCard, SearchInput, Select, Checkbox, DatePicker } = DS();
   const aprova = APROVA(papel);
   const quem = D.papel(papel).quem;
   const verPreco = D.can(papel, "preco");
@@ -463,12 +463,12 @@ function AbaMovimentacao({ papel, dense, st, setSt, onEfeitos, onPedirAjuste, on
   const porTipo = (ts) => pendentes.filter((l) => ts.includes(l.tipo)).length;
   const irPend = (tipo, comigoX) => { setVista("pend"); setFTipo(tipo); setSoComigo(!!comigoX); setFSit(""); };
   const kpis = [
-    { k: "comigo", l: aprova ? "Para eu aprovar" : "Lançadas por mim", v: comigo.length, s: maisAntiga ? "mais antiga " + idade(maisAntiga.quando) : "nada esperando", alerta: true, go: () => irPend("", true) },
-    { k: "vinculo", l: "Vínculo", v: porTipo(["vinculo"]), s: "item da nota sem produto", go: () => irPend("vinculo") },
-    { k: "conversao", l: "Conversão", v: porTipo(["conversao"]), s: "unidade sem fator aprovado", go: () => irPend("conversao") },
-    { k: "manual", l: "Movimentação manual", v: porTipo(MANUAIS), s: "ajuste, transferência, contagem", go: () => irPend("manual") },
-    { k: "outros", l: "Requisição e avariados", v: porTipo(["requisicao", "quarentena"]), s: "material da OS e devolução com defeito", go: () => irPend("outros") },
-    { k: "comp", l: "Empenhos e reservas", v: conta.comp, s: "ativos: tiram do pode vender", go: () => { setVista("comp"); setFTipo(""); setSoComigo(false); setFSit(""); } },
+    { k: "comigo", ic: "clock", l: aprova ? "Para eu aprovar" : "Lançadas por mim", v: comigo.length, s: maisAntiga ? "mais antiga " + idade(maisAntiga.quando) : "nada esperando", alerta: true, go: () => irPend("", true) },
+    { k: "vinculo", ic: "receipt", l: "Vínculo", v: porTipo(["vinculo"]), s: "item da nota sem produto", go: () => irPend("vinculo") },
+    { k: "conversao", ic: "coins", l: "Conversão", v: porTipo(["conversao"]), s: "unidade sem fator aprovado", go: () => irPend("conversao") },
+    { k: "manual", ic: "list", l: "Movimentação manual", v: porTipo(MANUAIS), s: "ajuste, transferência, contagem", go: () => irPend("manual") },
+    { k: "outros", ic: "wrench", l: "Requisição e avariados", v: porTipo(["requisicao", "quarentena"]), s: "material da OS e devolução com defeito", go: () => irPend("outros") },
+    { k: "comp", ic: "lock", l: "Empenhos e reservas", v: conta.comp, s: "ativos: tiram do pode vender", go: () => { setVista("comp"); setFTipo(""); setSoComigo(false); setFSit(""); } },
   ];
   const kpiAtivo = vista === "pend" ? (soComigo ? "comigo" : fTipo) : vista === "comp" ? "comp" : "";
 
@@ -551,29 +551,31 @@ function AbaMovimentacao({ papel, dense, st, setSt, onEfeitos, onPedirAjuste, on
         {Button && D.can(papel, "criar") && <Button variant="primary" size="sm" onClick={onPedirAjuste}>Pedir ajuste</Button>}
       </div>
 
-      <div className="estm-kpis" role="group" aria-label="Contadores (filtram a lista)">
+      {/* KpiCard variant="filter" do DS (KpiFilterCard é alias @deprecated), como Manufacturing/Produção. */}
+      {KpiCard && <div className="estm-kpis" role="group" aria-label="Contadores (filtram a lista)">
         {kpis.map((k) => (
-          <button key={k.k} type="button" className={"estm-kpi" + (k.alerta && k.v ? " alerta" : "")} aria-pressed={kpiAtivo === k.k} onClick={k.go}>
-            <span className="estm-kpi-l">{k.l}</span><span className="estm-kpi-v">{k.v}</span><span className="estm-kpi-s">{k.s}</span>
-          </button>))}
-      </div>
+          <KpiCard key={k.k} variant="filter" label={k.l} value={k.v} sub={k.s} icon={window.JcIcon ? <window.JcIcon name={k.ic} /> : undefined}
+            tone={k.alerta && k.v ? "amber" : "primary"} selected={kpiAtivo === k.k} onClick={k.go} />))}
+      </div>}
 
       {window.CliTabs && <window.CliTabs ariaLabel="Visões da movimentação" pad={0} active={vista} onChange={(v) => { setVista(v); setFTipo(""); setFSit(""); setSoComigo(false); }}
         tabs={[{ key: "pend", label: "Pendências", n: conta.pend }, { key: "comp", label: "Empenhos e reservas", n: conta.comp }, { key: "mov", label: "Movimentos", n: conta.mov }]} />}
 
+      {/* Campos do DS (SearchInput, Select, DatePicker, Checkbox), como Manufacturing/Produção.
+          O Select do DS é o <select> nativo: a lista aberta é desenhada pelo navegador. */}
       <div className="estm-ferr">
-        <label className="estm-campo larga"><span>Buscar</span><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Produto, SKU, documento, código do fornecedor ou usuário" /></label>
-        <label className="estm-campo"><span>Tipo</span><select value={fTipo} onChange={(e) => setFTipo(e.target.value)}>{TIPOS_DA_ABA[vista].map((o) => <option key={o[0]} value={o[0]}>{o[1]}</option>)}</select></label>
-        <label className="estm-campo"><span>Produto</span><select value={fProd} onChange={(e) => setFProd(e.target.value)}><option value="">Todos os produtos</option>{produtos.map((p) => <option key={p.sku} value={p.sku}>{p.nome}</option>)}</select></label>
-        <label className="estm-campo"><span>Local</span><select value={fLocal} onChange={(e) => setFLocal(e.target.value)}><option value="">Locais permitidos</option>{[...D.locaisDe(papel), ...Object.keys(LOC_EXTRA)].map((k) => <option key={k} value={k}>{nomeLocal(k)}</option>)}</select></label>
-        <label className="estm-campo"><span>Situação</span><select value={fSit} onChange={(e) => setFSit(e.target.value)}><option value="">Todas</option>{SIT_DA_ABA[vista].map((s) => <option key={s} value={s}>{SIT[s][0]}</option>)}</select></label>
-        {vista === "pend" && <label className="estm-check"><input type="checkbox" checked={soComigo} onChange={(e) => setSoComigo(e.target.checked)} />Só comigo</label>}
+        {SearchInput && <div className="estm-f larga"><SearchInput label="Buscar" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Produto, SKU, documento, código do fornecedor ou usuário" /></div>}
+        {Select && <div className="estm-f"><Select label="Tipo" value={fTipo} onChange={(e) => setFTipo(e.target.value)} options={TIPOS_DA_ABA[vista].map((o) => ({ value: o[0], label: o[1] }))} /></div>}
+        {Select && <div className="estm-f"><Select label="Produto" value={fProd} onChange={(e) => setFProd(e.target.value)} options={[{ value: "", label: "Todos os produtos" }, ...produtos.map((p) => ({ value: p.sku, label: p.nome }))]} /></div>}
+        {Select && <div className="estm-f"><Select label="Local" value={fLocal} onChange={(e) => setFLocal(e.target.value)} options={[{ value: "", label: "Locais permitidos" }, ...[...D.locaisDe(papel), ...Object.keys(LOC_EXTRA)].map((k) => ({ value: k, label: nomeLocal(k) }))]} /></div>}
+        {Select && <div className="estm-f"><Select label="Situação" value={fSit} onChange={(e) => setFSit(e.target.value)} options={[{ value: "", label: "Todas" }, ...SIT_DA_ABA[vista].map((x) => ({ value: x, label: SIT[x][0] }))]} /></div>}
+        {vista === "pend" && Checkbox && <div className="estm-f chk"><Checkbox checked={soComigo} onChange={setSoComigo} label="Só comigo" /></div>}
       </div>
       <div className="estm-ferr" role="group" aria-label="Período">
-        <label className="estm-campo"><span>Filtrar pela data</span><select value={fData} onChange={(e) => setFData(e.target.value)}><option value="sol">da solicitação</option><option value="mov">do movimento</option></select></label>
-        <label className="estm-campo"><span>De</span><input type="date" value={fDe} max={fAte || undefined} onChange={(e) => setFDe(e.target.value)} /></label>
-        <label className="estm-campo"><span>Até</span><input type="date" value={fAte} min={fDe || undefined} onChange={(e) => setFAte(e.target.value)} /></label>
-        {(fDe || fAte) && <button type="button" className="estm-link" onClick={() => { setFDe(""); setFAte(""); }}>Limpar período</button>}
+        {Select && <div className="estm-f"><Select label="Filtrar pela data" value={fData} onChange={(e) => setFData(e.target.value)} options={[{ value: "sol", label: "da solicitação" }, { value: "mov", label: "do movimento" }]} /></div>}
+        {DatePicker && <div className="estm-f data"><DatePicker label="De" value={fDe || null} max={fAte || undefined} onChange={(d) => setFDe(d ? D.iso(d) : "")} /></div>}
+        {DatePicker && <div className="estm-f data"><DatePicker label="Até" value={fAte || null} min={fDe || undefined} onChange={(d) => setFAte(d ? D.iso(d) : "")} /></div>}
+        {(fDe || fAte) && Button && <div className="estm-f chk"><Button variant="ghost" size="sm" onClick={() => { setFDe(""); setFAte(""); }}>Limpar período</Button></div>}
       </div>
 
       {fProd && <FaixaProduto st={st} sku={fProd} limpar={() => setFProd("")} />}
