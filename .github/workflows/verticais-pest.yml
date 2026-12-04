@@ -1045,6 +1045,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociacoesPainelContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadaNoAppDoNucleoContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoAposentadoriaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php \
