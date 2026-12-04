@@ -83,7 +83,6 @@
     "RecurringBilling/Index",
     "RecurringBilling/Planos/Create",
     "RecurringBilling/Planos/Edit",
-    "SellReturn/Add",
     "Sells/Caixa/Index",
     "Sells/Create",
     "Sells/CreateV3",
@@ -102,6 +101,36 @@
     "superadmin/Pacotes/Index"
   ],
   "ciclo": [
+    {
+      "tela": "Associacoes/Atividades",
+      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/Atividades.tsx",
+      "modulo": "Associacoes",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AssocAtividades.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Associacoes/Public/MinhaAposentadoria",
+      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MinhaAposentadoria.tsx",
+      "modulo": "Associacoes",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AppAssociado.dc.html (telas aposentadoria e aposSemCnis)",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Associacoes/Relatorios",
+      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.tsx",
+      "modulo": "Associacoes",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AssocRelatorios.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
     {
       "tela": "Api/Index",
       "arquivo": "Modules/Connector/Resources/js/Pages/Api/Index.tsx",
@@ -373,11 +402,81 @@
       ]
     },
     {
+      "tela": "Juridico/EscritorioAuditoria",
+      "arquivo": "resources/js/Pages/Juridico/EscritorioAuditoria.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/Auditoria.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Juridico/EscritorioCaso",
       "arquivo": "resources/js/Pages/Juridico/EscritorioCaso.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/Caso.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Juridico/EscritorioDossie",
+      "arquivo": "resources/js/Pages/Juridico/EscritorioDossie.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/Dossie.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Juridico/EscritorioEquipe",
+      "arquivo": "resources/js/Pages/Juridico/EscritorioEquipe.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/Equipe.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Juridico/EscritorioImportar",
+      "arquivo": "resources/js/Pages/Juridico/EscritorioImportar.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/Importar.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Juridico/EscritorioPlano",
+      "arquivo": "resources/js/Pages/Juridico/EscritorioPlano.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/Plano.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Juridico/EscritorioProva",
+      "arquivo": "resources/js/Pages/Juridico/EscritorioProva.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/ProvaAberta.dc.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Juridico/EscritorioQuesitos",
+      "arquivo": "resources/js/Pages/Juridico/EscritorioQuesitos.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/advpericia/Quesitos.dc.html",
       "falta": [
         "scorecard"
       ]
@@ -863,11 +962,31 @@
       ]
     },
     {
-      "tela": "SellReturn/Index",
-      "arquivo": "resources/js/Pages/SellReturn/Index.tsx",
+      "tela": "SellReturn/Ocorrencias/Destinos",
+      "arquivo": "resources/js/Pages/SellReturn/Ocorrencias/Destinos.tsx",
       "modulo": "core",
       "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/vendas-extras.jsx",
+      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "SellReturn/Ocorrencias/Index",
+      "arquivo": "resources/js/Pages/SellReturn/Ocorrencias/Index.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "SellReturn/Ocorrencias/Registrar",
+      "arquivo": "resources/js/Pages/SellReturn/Ocorrencias/Registrar.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
       "falta": [
         "scorecard"
       ]
@@ -1323,6 +1442,17 @@
       ]
     },
     {
+      "tela": "Producao/LucroPorOs/Index",
+      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.tsx",
+      "modulo": "Producao",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/relatorios-page.jsx",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Producao/Painel/Index",
       "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Painel/Index.tsx",
       "modulo": "Producao",
@@ -1413,5 +1543,5 @@
       ]
     }
   ],
-  "total": 231
+  "total": 243
 }
