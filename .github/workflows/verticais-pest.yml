@@ -1296,6 +1296,7 @@ jobs:
             Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php \
             Modules/Medicina/Tests/Unit/MedicinaQuestionariosTest.php \
             Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
+            Modules/NucleoPaciente/Tests/Feature/AppDoPacienteContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/AppDoPacienteD4ContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php \

@@ -14,9 +14,9 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 142 arquivos em 6 papéis.
+**Total mapeado:** 144 arquivos em 6 papéis.
 
-## Componentes compartilhados (React) — 97
+## Componentes compartilhados (React) — 99
 
 - [CommandPalette.tsx](../../../resources/js/Components/CommandPalette.tsx)
 - [Icon.tsx](../../../resources/js/Components/Icon.tsx)
@@ -56,6 +56,8 @@ module: _Geral
 - [stack.tsx](../../../resources/js/Components/layout/stack.tsx)
 - [text.tsx](../../../resources/js/Components/layout/text.tsx)
 - [AbasDaPlataforma.tsx](../../../resources/js/Components/shared/AbasDaPlataforma.tsx)
+- [AppPacienteCartoes.tsx](../../../resources/js/Components/shared/AppPacienteCartoes.tsx)
+- [AppPacienteEntrada.tsx](../../../resources/js/Components/shared/AppPacienteEntrada.tsx)
 - [BulkActionBar.tsx](../../../resources/js/Components/shared/BulkActionBar.tsx)
 - [BuscaPessoas.tsx](../../../resources/js/Components/shared/BuscaPessoas.tsx)
 - [Chart.tsx](../../../resources/js/Components/shared/Chart.tsx)

@@ -3,6 +3,7 @@ module: NucleoPaciente
 purpose: "Núcleo do paciente (ADR 0457 D2): transferência do histórico por ordem do titular, entre empresas, em pacote HL7 FHIR R4, com aceite no destino, revogação e auditoria só de inclusão (ADR 0459). Nome provisório; o final é de [W] (D1)."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "App do paciente, etapa 2 — AppDoPacienteController (/paciente/{token}: PIN, consentimentos, início), ConsentimentosDoApp (tabela fisio_consents mantida), AgendaDoApp + contrato FonteDeAgendaDoPortal — US-NP-015 · ADR 0485 D4"
   - "App do paciente, etapa 1 (Services/Portal/*: link + PIN, aparelhos, sessão, cartões; Contracts/CartaoDoPortal) — US-NP-014 · ADR 0485 D4. Tabelas fisio_portal_tokens/devices mantidas para os links já enviados"
   - "Paciente (np_pacientes) — o paciente comum da empresa, um por contato; a ficha de cada profissão fica no módulo dela com o mesmo id (US-NP-013 · ADR 0466 lote N2)"
   - "ProntuarioPortatil — exportar FHIR/PDF com autoria e assinatura e importar como chegou (US-NP-012 · ADR 0478)"
@@ -12,6 +13,7 @@ contains:
   - "InstallController"
   - "ConviteController"
   - "RecebimentoController"
+  - "AppDoPacienteController"
   - "Auditoria (np_auditoria) — eventos do núcleo por empresa, só inclusão (trigger + model) — US-NP-001"
   - "AdaptadorFhir + ConferenciaRecurso — contrato que o módulo dono do dado implementa para entregar recurso FHIR — US-NP-001"
   - "MontadorBundle — monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
@@ -31,6 +33,7 @@ not_contains:
 owner: wagner
 status: em construção
 url_prefixes:
+  - /paciente/{token} (app do paciente, público — US-NP-015)
   - /nucleo-paciente (instalação 1-clique; /nucleo-paciente/convites — gerar e revogar convite, US-NP-004; /nucleo-paciente/recebimentos — caixa de entrada, US-NP-008)
 ---
 

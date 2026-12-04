@@ -3,6 +3,7 @@ module: Fisio
 purpose: "Vertical de fisioterapia: programa de exercícios domiciliares, portal do paciente por link + PIN, constância (check-in, jogo, lembrete WhatsApp), prontuário conforme COFFITO e painel de risco de abandono. Decidido pela ADR 0437 em 2026-10-18."
 migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
+  - "Services/Portal/CartaoDaFisioterapia e AgendaDaFisioterapia — a Fisioterapia como cartão e como agenda no app do paciente do núcleo; consentimentos do app delegados ao NucleoPaciente (ADR 0485 D4 · US-NP-015)"
   - "EscalasPreConsultaController — \"Como você está?\" antes da consulta, link assinado (E1-03 · ADR 0478)"
   - "PortalAgendaRapidaController — próximos horários com qualquer profissional, agendar em 3 toques (E1-06)"
   - "PreparoDaConsultaController — preparo da consulta: escalas, o que mudou e linha do tempo (E1-03/E1-07)"
