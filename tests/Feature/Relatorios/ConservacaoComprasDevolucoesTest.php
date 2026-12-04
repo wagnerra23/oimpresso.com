@@ -239,6 +239,11 @@ test('UC-CONS-VC-04 D13 — devolução de venda em duas vezes: cada parte cai n
     $venda = EstoqueFixture::saleWithLine($produto, 0, $local, 5, 10.00);
     DB::table('transactions')->where('id', $venda['transaction_id'])->update(['transaction_date' => '2099-06-05 10:00:00']);
 
+    // O serviço gera o número de referência pelo Util, que lê request()->session(). Chamado fora de uma
+    // requisição HTTP, o request não tem sessão (RuntimeException "Session store not set on request" no
+    // run 47347479077). Mesmo idioma de tests/Feature/Calculo/CalculoValorClienteTest.php.
+    request()->setLaravelSession(app('session.store'));
+
     $servico = app(OcorrenciaDevolucaoVenda::class);
     $devolver = fn (float $qtd, string $data) => $servico->registrar(
         $this->business->id, $venda['transaction_id'],
