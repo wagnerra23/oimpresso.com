@@ -60,7 +60,10 @@ class CalculoDoCaso
             throw ValidationException::withMessages(['calculo' => $e->getMessage()]);
         }
 
-        return $r + ['cnis' => [
+        $tabelas = new Tabelas();
+        $alertas = (new ConferenciaDoCnis($tabelas))->alertas((array) $leitura->vinculos, $entrada['salarios'], $entrada['referencia']);
+
+        return $r + ['alertas' => $alertas, 'cnis' => [
             'id' => $leitura->id,
             'lido_em' => $leitura->created_at?->toDateString(),
             'tem_remuneracoes' => ! empty($leitura->resumo['remuneracoes']),

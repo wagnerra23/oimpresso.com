@@ -1268,6 +1268,7 @@ jobs:
             Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
             Modules/Juridico/Tests/Unit/Calculo/CalculoCasosReferenciaTest.php \
             Modules/Juridico/Tests/Unit/Calculo/CalculoPropriedadesTest.php \
+            Modules/Juridico/Tests/Unit/Calculo/VencimentoDosDadosTest.php \
             Modules/Juridico/Tests/Unit/Calculo/LeitorRemuneracoesCnisTest.php \
             Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \

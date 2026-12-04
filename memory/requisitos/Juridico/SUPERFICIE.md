@@ -14,7 +14,7 @@ module: Juridico
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Juridico/**` + `resources/js/Pages/Juridico/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 157 arquivos em 17 papéis.
+**Total mapeado:** 161 arquivos em 18 papéis.
 
 ## Controllers — 14
 
@@ -37,7 +37,7 @@ module: Juridico
 
 - [JuridicoLiberado.php](../../../Modules/Juridico/Http/Middleware/JuridicoLiberado.php)
 
-## Services — 37
+## Services — 39
 
 - [AcoesDoCaso.php](../../../Modules/Juridico/Services/AcoesDoCaso.php)
 - [AssinaturasDoCaso.php](../../../Modules/Juridico/Services/AssinaturasDoCaso.php)
@@ -45,6 +45,7 @@ module: Juridico
 - [CalculadoraDePrazo.php](../../../Modules/Juridico/Services/CalculadoraDePrazo.php)
 - [CalculadoraPrevidenciaria.php](../../../Modules/Juridico/Services/Calculo/CalculadoraPrevidenciaria.php)
 - [CalculoDoCaso.php](../../../Modules/Juridico/Services/Calculo/CalculoDoCaso.php)
+- [ConferenciaDoCnis.php](../../../Modules/Juridico/Services/Calculo/ConferenciaDoCnis.php)
 - [DadoOficialAusente.php](../../../Modules/Juridico/Services/Calculo/DadoOficialAusente.php)
 - [FatorPrevidenciario.php](../../../Modules/Juridico/Services/Calculo/FatorPrevidenciario.php)
 - [RegrasDeAposentadoria.php](../../../Modules/Juridico/Services/Calculo/RegrasDeAposentadoria.php)
@@ -52,6 +53,7 @@ module: Juridico
 - [SalarioDeBeneficio.php](../../../Modules/Juridico/Services/Calculo/SalarioDeBeneficio.php)
 - [Tabelas.php](../../../Modules/Juridico/Services/Calculo/Tabelas.php)
 - [Tempo.php](../../../Modules/Juridico/Services/Calculo/Tempo.php)
+- [VencimentoDosDados.php](../../../Modules/Juridico/Services/Calculo/VencimentoDosDados.php)
 - [LeitorCnis.php](../../../Modules/Juridico/Services/Cnis/LeitorCnis.php)
 - [LeitorRemuneracoesCnis.php](../../../Modules/Juridico/Services/Cnis/LeitorRemuneracoesCnis.php)
 - [GeradorDoDossie.php](../../../Modules/Juridico/Services/Dossie/GeradorDoDossie.php)
@@ -101,6 +103,10 @@ module: Juridico
 ## Events / Listeners — 1
 
 - [MaterializarRecebimentoAceito.php](../../../Modules/Juridico/Listeners/MaterializarRecebimentoAceito.php)
+
+## Console / Commands — 1
+
+- [VerificarDadosDoCalculoCommand.php](../../../Modules/Juridico/Console/VerificarDadosDoCalculoCommand.php)
 
 ## Providers — 2
 
@@ -187,12 +193,12 @@ module: Juridico
 - [EscritorioQuesitos.casos.md](../../../resources/js/Pages/Juridico/EscritorioQuesitos.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/Juridico/Index.casos.md)
 
-## Testes (Pest) — 19
+## Testes (Pest) — 20
 
 - 6 em [Modules/Juridico/Tests/Feature/](../../../Modules/Juridico/Tests/Feature)
 - 6 em [Modules/Juridico/Tests/Feature/Escritorio/](../../../Modules/Juridico/Tests/Feature/Escritorio)
 - 3 em [Modules/Juridico/Tests/Support/](../../../Modules/Juridico/Tests/Support)
-- 4 em [Modules/Juridico/Tests/Unit/Calculo/](../../../Modules/Juridico/Tests/Unit/Calculo)
+- 5 em [Modules/Juridico/Tests/Unit/Calculo/](../../../Modules/Juridico/Tests/Unit/Calculo)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 12

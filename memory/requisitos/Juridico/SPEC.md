@@ -403,7 +403,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 > owner: — · priority: p1 · status: done · type: story · fase: Premium · ADR 0487 (emenda 0461)
 
-**Implementado em:** `Modules/Juridico/Services/Calculo/CalculadoraPrevidenciaria.php` · `Modules/Juridico/Services/Calculo/RegrasDeAposentadoria.php` · `Modules/Juridico/Services/Calculo/SalarioDeBeneficio.php` · `Modules/Juridico/Services/Calculo/RendaMensalInicial.php` · `Modules/Juridico/Services/Calculo/FatorPrevidenciario.php` · `Modules/Juridico/Services/Calculo/Tempo.php` · `Modules/Juridico/Services/Calculo/Tabelas.php` · `Modules/Juridico/Services/Calculo/DadoOficialAusente.php` · `Modules/Juridico/Services/Calculo/CalculoDoCaso.php` · `Modules/Juridico/Services/Cnis/LeitorRemuneracoesCnis.php` · `Modules/Juridico/Http/Controllers/CalculoController.php` · `Modules/Juridico/Database/Data/calculo/` · `scripts/juridico/calculo-casos.php`
+**Implementado em:** `Modules/Juridico/Services/Calculo/CalculadoraPrevidenciaria.php` · `Modules/Juridico/Services/Calculo/RegrasDeAposentadoria.php` · `Modules/Juridico/Services/Calculo/SalarioDeBeneficio.php` · `Modules/Juridico/Services/Calculo/RendaMensalInicial.php` · `Modules/Juridico/Services/Calculo/FatorPrevidenciario.php` · `Modules/Juridico/Services/Calculo/Tempo.php` · `Modules/Juridico/Services/Calculo/Tabelas.php` · `Modules/Juridico/Services/Calculo/DadoOficialAusente.php` · `Modules/Juridico/Services/Calculo/CalculoDoCaso.php` · `Modules/Juridico/Services/Calculo/ConferenciaDoCnis.php` · `Modules/Juridico/Services/Calculo/VencimentoDosDados.php` · `Modules/Juridico/Console/VerificarDadosDoCalculoCommand.php` · `Modules/Juridico/Services/Cnis/LeitorRemuneracoesCnis.php` · `Modules/Juridico/Http/Controllers/CalculoController.php` · `Modules/Juridico/Database/Data/calculo/` · `scripts/juridico/calculo-casos.php`
 
 **Testado em:** `Modules/Juridico/Tests/Unit/Calculo/CalculoCasosReferenciaTest.php` · `Modules/Juridico/Tests/Unit/Calculo/CalculoPropriedadesTest.php` · `Modules/Juridico/Tests/Unit/Calculo/LeitorRemuneracoesCnisTest.php` · `Modules/Juridico/Tests/Feature/JuridicoCalculoContratoTest.php`
 
@@ -422,6 +422,9 @@ depender de ferramenta de terceiros. Decisão [W] de 2026-12-04 (não há API de
 - dado oficial ausente faz o cálculo falhar dizendo qual falta; tabelas com fonte e data no cabeçalho;
 - o advogado confere e assina: a rota fica atrás da flag `juridico.calculo.ligado` (ligada por [W] em 2026-12-04) e o acesso fica
   registrado (`calculo_feito`); tudo pelo `business_id` do caso;
+- o resultado traz `alertas` onde o INSS tende a contar diferente: vínculo com pendência no CNIS, remuneração abaixo do
+  mínimo depois de 11/2019 (EC 103 art. 29) e vínculo sem data de fim — nenhum muda o valor;
+- `juridico:calculo-dados` (diário, 06:20) avisa no brief quando índice, teto, mínimo ou tábua vencem ou vão vencer;
 - nenhum texto promete resultado.
 
 **Entregue (ligado em 2026-12-04, decisão [W]):** núcleo puro, 25 de 25 casos de referência batendo no runner sem vendor

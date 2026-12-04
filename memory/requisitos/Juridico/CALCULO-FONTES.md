@@ -78,6 +78,25 @@ related_adrs:
    (média dos 80% maiores) e CALC-16 (fator com etapa arredondada). CALC-15 reconstrói os salários a partir das
    RMIs publicadas.
 
+## 4-bis. Rotina de atualização (o que vence e quando)
+
+| Dado | Sai | Vence | Se não atualizar |
+|---|---|---|---|
+| Tabela de correção do MPS + INPC | ~dia 15 de cada mês | dia 20 do mês sem cobertura | cálculo com DIB no mês **falha** dizendo o que falta |
+| Teto e salário mínimo | portaria de janeiro | 20 de janeiro | cálculo **não falha**: usa o valor do ano anterior em silêncio (o mais perigoso) |
+| Tábua do IBGE | fim de novembro | 30/11 do 2º ano seguinte | cálculo com DIB nova **falha** dizendo a tábua que falta |
+
+Vigia: `php artisan juridico:calculo-dados [--data=AAAA-MM-DD]` (diário 06:20, só em produção) abre/atualiza a
+pendência `HITL-JURIDICO-CALCULO-DADOS` no brief. A transcrição é feita pela tarefa agendada do dia 16, que lê as
+fontes no navegador, valida pela razão entre meses consecutivos e pelo runner `scripts/juridico/calculo-casos.php`,
+e abre PR.
+
+**O que mais faz o cálculo divergir do INSS** (pesquisa em 2026-12-04; viram `alertas` no resultado, sem mudar valor):
+vínculo com indicador de pendência no CNIS (PEXT, PREM-EXT, PREC-MENOR-MIN… o INSS não conta sem acerto); remuneração
+abaixo do mínimo depois de 11/2019 (EC 103 art. 29: só conta com complementação, excedente ou agrupamento); vínculo
+sem data de fim. Fora do alcance da máquina, e ficam com o advogado: vínculo que não aparece no CNIS, atividades
+concomitantes somadas errado, tempo especial e rural não reconhecido.
+
 ## 5. Casos de referência
 
 25 casos em `Modules/Juridico/Tests/Unit/Calculo/casos-referencia.php`, cada um com a fonte (link) e o esperado.
