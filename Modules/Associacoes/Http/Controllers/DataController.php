@@ -66,7 +66,10 @@ class DataController extends Controller
             $abas = [
                 ['key' => 'painel',       'label' => 'Painel',                 'href' => '/associacoes',              'icon' => 'layout-dashboard'],
                 ['key' => 'associadas',   'label' => 'Associados',             'href' => '/associacoes/associadas',   'icon' => 'users'],
+                // [W] 2026-12-03 ("pode colocar no menu"): telas que só se abriam por botão de outra tela.
+                ['key' => 'importar',     'label' => 'Importar associados',    'href' => '/associacoes/associados/importar',   'icon' => 'upload'],
                 ['key' => 'mensalidades', 'label' => 'Mensalidades',           'href' => '/associacoes/mensalidades', 'icon' => 'wallet'],
+                ['key' => 'lembretes',    'label' => 'Lembretes',              'href' => '/associacoes/mensalidades/lembretes', 'icon' => 'bell'],
                 // US-ASSOC-035/036 (canvas AssocAtividades · AssocRelatorios): ordem das abas do canvas.
                 ['key' => 'atividades',   'label' => 'Atividades',             'href' => '/associacoes/atividades',   'icon' => 'calendar-days'],
                 ['key' => 'assembleias',  'label' => 'Assembleias',            'href' => '/associacoes/assembleias',  'icon' => 'calendar-check'],

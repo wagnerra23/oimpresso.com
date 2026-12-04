@@ -9,7 +9,7 @@ alcance:
   rota: /medicina/planos/{id}
   rota_nome: medicina.prontuario        # name() da rota — é o que o guard procura
   permission: medicina.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/Medicina/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: medicina_module              # superadmin_package (exige também linhacuidado_module)
 related_us: [US-MED-001, US-MED-003, US-MED-005]
 tier: A

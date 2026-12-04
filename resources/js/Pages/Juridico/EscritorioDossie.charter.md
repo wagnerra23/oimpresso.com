@@ -9,7 +9,7 @@ alcance:
   rota: /juridico/escritorio/casos/{id}/dossie
   rota_nome: juridico.escritorio.casos.dossie.show
   permission: juridico.access
-  menu_hook: Modules/Juridico/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo caso do escritório — o id vai na URL)
   pacote: juridico_escritorio
 tier: B
 related_us: [US-JURIDICO-019]

@@ -1,15 +1,15 @@
 ---
-page: /psicologia/planos
+page: /psicologia/planos/{id}
 component: resources/js/Pages/Psicologia/Paciente.tsx
 owner: wagner
 status: draft
 parent_module: Psicologia
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
-  rota: /psicologia/planos
+  rota: /psicologia/planos/{id}
   rota_nome: psicologia.paciente        # name() da rota — é o que o guard procura
   permission: psicologia.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/Psicologia/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: psicologia_module              # superadmin_package
 tier: B
 related_us: [US-PSI-001, US-PSI-002, US-PSI-003]

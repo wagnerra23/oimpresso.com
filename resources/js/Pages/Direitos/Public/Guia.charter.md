@@ -8,7 +8,7 @@ related_prototype: n/a (página pública mobile-first, no visual da área da ass
 alcance:
   rota: /meus-direitos/guia
   rota_nome: direitos.guia                 # name() da rota — é o que o guard procura
-  permission: publica                      # sem login, sem pacote (gratuito)
+  permission: n/a (rota pública — sem login e sem pacote, throttle por IP)
   menu_hook: Modules/Direitos/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: nenhum                           # o premium é direitos_module; o guia é gratuito
 tier: B

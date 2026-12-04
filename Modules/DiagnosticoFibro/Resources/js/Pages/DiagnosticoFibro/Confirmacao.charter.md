@@ -13,8 +13,8 @@ related_runbook: memory/requisitos/DiagnosticoFibro/RUNBOOK-confirmacao.md
 alcance:
   rota: /diagnostico-fibro/avaliacoes/{avaliacao}/confirmacao
   rota_nome: dfib.confirmacao
-  permission: dfib.access + médico com CRM ativo declarado na empresa (DfibMedico, US-DFIB-005)
-  menu_hook: nenhum (abre a partir da avaliação)
+  permission: dfib.access
+  menu_hook: n/a (abre a partir da avaliação — o id vai na URL)
   pacote: diagnosticofibro_module
 tier: A
 charter_version: 1
@@ -53,3 +53,7 @@ núcleo só depois de confirmar todos e registrar a própria conclusão, com os 
 
 - O núcleo nunca recebe item não confirmado; não há "confirmar todos" — UC-DFC-04.
 - O registro nunca se altera nem se apaga — UC-DFC-10.
+
+## Alcance — notas
+
+- Permissão: além de dfib.access, só confirma o médico com CRM ativo declarado na empresa (middleware DfibMedico, US-DFIB-005).
