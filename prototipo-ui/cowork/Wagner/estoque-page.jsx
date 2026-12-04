@@ -134,7 +134,7 @@ function Painel({ papel, ajustes, transf, contagens, onIr }) {
 
 // ══════════════════════════ TOOLBAR ══════════════════════════
 function Toolbar({ colunas, cols, setCols, onExport, dense, setDense, info, acoes, filtros, busca, setBusca, periodo, setPeriodo }) {
-  const { Button, FilterChip, PeriodBar } = DS();
+  const { Button, FilterChip, PeriodBar, SearchInput, Checkbox } = DS();
   const [aberto, setAberto] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -150,12 +150,9 @@ function Toolbar({ colunas, cols, setCols, onExport, dense, setDense, info, acoe
           <PeriodBar label="Período" value={periodo} onChange={setPeriodo} presets={PRESETS_EST} />
         </div>}
       <div className="est-toolbar">
-        {setBusca &&
-          <label className="est-busca-inline">
-            <span aria-hidden="true">⌕</span>
-            <input value={busca} placeholder="Buscar ref, local, motivo..." aria-label="Buscar na lista"
-              onChange={(e) => setBusca(e.target.value)} />
-          </label>}
+        {setBusca && SearchInput &&
+          <div className="est-busca-ds"><SearchInput value={busca} placeholder="Buscar ref, local, motivo..."
+            onChange={(e) => setBusca(e.target.value)} /></div>}
         <span className="est-tb-info">{info}</span>
         <div className="est-sp" />
         {Button && <Button variant="ghost" size="sm" onClick={() => setDense(!dense)}>{dense ? "Confortável" : "Compacto"}</Button>}
@@ -166,12 +163,11 @@ function Toolbar({ colunas, cols, setCols, onExport, dense, setDense, info, acoe
           {Button && <Button variant="ghost" size="sm" onClick={() => setAberto((v) => !v)}>Colunas</Button>}
           {aberto &&
             <div className="est-colsel-menu">
-              {colunas.map((c) =>
-                <label key={c.key} className={"est-colsel-item" + (c.req ? " req" : "")}>
-                  <input type="checkbox" checked={!!cols[c.key]} disabled={c.req}
+              {colunas.map((c) => Checkbox &&
+                <div key={c.key} className={"est-colsel-item" + (c.req ? " req" : "")}>
+                  <Checkbox checked={!!cols[c.key]} disabled={c.req} label={c.label}
                     onChange={() => !c.req && setCols((o) => ({ ...o, [c.key]: !o[c.key] }))} />
-                  {c.label}
-                </label>)}
+                </div>)}
             </div>}
         </div>
         {acoes}
@@ -200,13 +196,15 @@ function usarCols(chave, colunas, fixo) {
 }
 
 // Célula "Ações" — o vivo tem Ver/Excluir (ajustes) e Ver/Imprimir/Excluir (transferências) por linha.
+// Botões do DS; o clique não pode abrir a linha, por isso o wrapper para a propagação.
 function AcoesLinha({ id, onVer, onImprimir, onExcluir }) {
-  const parar = (fn) => (e) => { e.stopPropagation(); fn(id); };
+  const { Button } = DS();
+  if (!Button) return null;
   return (
-    <span>
-      <button className="est-mini" title="Ver" onClick={parar(onVer)}>Ver</button>
-      {onImprimir && <>{" "}<button className="est-mini" title="Imprimir" onClick={parar(onImprimir)}>Imprimir</button></>}
-      {onExcluir && <>{" "}<button className="est-mini" title="Excluir" onClick={parar(onExcluir)}>Excluir</button></>}
+    <span className="est-acoes-linha" onClick={(e) => e.stopPropagation()}>
+      <Button variant="ghost" size="sm" onClick={() => onVer(id)}>Ver</Button>
+      {onImprimir && <Button variant="ghost" size="sm" onClick={() => onImprimir(id)}>Imprimir</Button>}
+      {onExcluir && <Button variant="danger" size="sm" onClick={() => onExcluir(id)}>Excluir</Button>}
     </span>
   );
 }
@@ -228,7 +226,7 @@ const COLS_AJ = [
 
 function AbaAjustes({ papel, dense, setDense, dados, filtro, setFiltro, local, setLocal, periodo, setPeriodo, onAbrir, onNovo, onExcluir, aviso, fixo }) {
   const D = E();
-  const { DataTablePro, TabBar, Button, StatusBadge, Pagination, EmptyState, BulkBar } = DS();
+  const { DataTablePro, TabBar, Button, StatusBadge, Pagination, EmptyState, BulkBar, Select } = DS();
   const verPreco = D.can(papel, "preco");
   const [cols, setCols] = usarCols("oimpresso.estoque.colsAj", COLS_AJ, fixo);
   const [pag, setPag] = useState(1);
@@ -291,10 +289,8 @@ function AbaAjustes({ papel, dense, setDense, dados, filtro, setFiltro, local, s
           ...(D.papel(papel).own ? [{ id: "own", label: "Escopo", value: "só os meus lançamentos" }] : []),
         ]}
         acoes={<>
-          <select className="est-sel-filtro" value={local} onChange={(e) => setLocal(e.target.value)} aria-label="Filtrar por local">
-            <option value="">Todos os locais</option>
-            {D.locaisDe(papel).map((k) => <option key={k} value={k}>{D.LOCAIS[k].l}</option>)}
-          </select>
+          {Select && <div className="est-sel-ds"><Select value={local} onChange={(e) => setLocal(e.target.value)}
+            options={[{ value: "", label: "Todos os locais" }, ...D.locaisDe(papel).map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} /></div>}
           {Button && D.can(papel, "criar") && <Button variant="ghost" size="sm" onClick={onNovo}>Nova movimentação</Button>}
         </>} />
       <div className="est-tbl">
@@ -344,7 +340,7 @@ const COLS_TR = [
 
 function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, setLocal, periodo, setPeriodo, dados, onAbrir, onNovo, onImprimir, onExcluir, aviso, fixo }) {
   const D = E();
-  const { DataTablePro, TabBar, Button, StatusBadge, Pagination, EmptyState, BulkBar } = DS();
+  const { DataTablePro, TabBar, Button, StatusBadge, Pagination, EmptyState, BulkBar, Select } = DS();
   const verPreco = D.can(papel, "preco");
   const [cols, setCols] = usarCols("oimpresso.estoque.colsTr", COLS_TR, fixo);
   const [pag, setPag] = useState(1);
@@ -409,10 +405,8 @@ function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, s
           ...(D.papel(papel).own ? [{ id: "own", label: "Escopo", value: "só as minhas" }] : []),
         ]}
         acoes={<>
-          <select className="est-sel-filtro" value={local} onChange={(e) => setLocal(e.target.value)} aria-label="Filtrar por local">
-            <option value="">Todos os locais</option>
-            {D.locaisDe(papel).map((k) => <option key={k} value={k}>{D.LOCAIS[k].l}</option>)}
-          </select>
+          {Select && <div className="est-sel-ds"><Select value={local} onChange={(e) => setLocal(e.target.value)}
+            options={[{ value: "", label: "Todos os locais" }, ...D.locaisDe(papel).map((k) => ({ value: k, label: D.LOCAIS[k].l }))]} /></div>}
           {Button && D.can(papel, "criar") && <Button variant="ghost" size="sm" onClick={onNovo}>Nova movimentação</Button>}
         </>} />
       <div className="est-tbl">
@@ -449,7 +443,7 @@ function AbaTransferencias({ papel, dense, setDense, filtro, setFiltro, local, s
 // ══════════════════════════ ABA · VENCIMENTOS ══════════════════════════
 function AbaVencimentos({ papel, dense, onBaixar, aviso }) {
   const D = E();
-  const { DataTablePro, StatusBadge, EmptyState, Alert } = DS();
+  const { DataTablePro, StatusBadge, EmptyState, Alert, Select, Button } = DS();
   const [janela, setJanela] = useState(30);
   const verPreco = D.can(papel, "preco");
   const rows = useMemo(() => D.vencimentos(janela).filter((v) => D.podeVerLocal(papel, v.local)), [janela, papel]);
@@ -478,7 +472,7 @@ function AbaVencimentos({ papel, dense, onBaixar, aviso }) {
       qtd: D.fmtQtd(v.qtd) + " " + v.un,
       valor: D.fmt(v.qtd * v.custo),
       acao: D.can(papel, "criar")
-        ? <button className="est-mini" onClick={(e) => { e.stopPropagation(); onBaixar(v); }}>Baixar estoque</button>
+        ? <span onClick={(e) => e.stopPropagation()}>{Button && <Button variant="ghost" size="sm" onClick={() => onBaixar(v)}>Baixar estoque</Button>}</span>
         : <span className="est-sem-lote">sem permissão</span>,
     },
   }));
@@ -488,12 +482,8 @@ function AbaVencimentos({ papel, dense, onBaixar, aviso }) {
       <div className="est-toolbar">
         <span className="est-tb-info">Espelha o relatório de vencimento do legado. "Baixar estoque" abre o ajuste anormal já preenchido com o lote — é o <code>remove-expired-stock</code>. Não existe tela React viva pra isso.</span>
         <div className="est-sp" />
-        <select className="est-sel-filtro" value={janela} onChange={(e) => setJanela(Number(e.target.value))} aria-label="Janela de validade">
-          <option value={0}>Só vencidos</option>
-          <option value={30}>Até 30 dias</option>
-          <option value={90}>Até 90 dias</option>
-          <option value={3650}>Todos os lotes</option>
-        </select>
+        {Select && <div className="est-sel-ds"><Select value={String(janela)} onChange={(e) => setJanela(Number(e.target.value))}
+          options={[{ value: "0", label: "Só vencidos" }, { value: "30", label: "Até 30 dias" }, { value: "90", label: "Até 90 dias" }, { value: "3650", label: "Todos os lotes" }]} /></div>}
       </div>
       {totalVencido > 0 && Alert && verPreco &&
         <Alert tone="danger" title={D.fmt(totalVencido) + " em lote vencido ainda contando como saldo"}>

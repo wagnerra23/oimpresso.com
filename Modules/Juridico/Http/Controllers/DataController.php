@@ -5,6 +5,7 @@ namespace Modules\Juridico\Http\Controllers;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Route;
 use Menu;
+use Modules\Juridico\Services\AgendaDaAssociacao;
 use Modules\Juridico\Services\JuridicoAcesso;
 
 /**
@@ -59,6 +60,9 @@ class DataController extends Controller
                 ? ['key' => 'casos', 'label' => 'Casos', 'href' => '/juridico', 'icon' => 'briefcase'] : null,
             $acesso->podeAutorizar($user)
                 ? ['key' => 'autorizacoes', 'label' => 'Autorizações', 'href' => '/juridico/autorizacoes', 'icon' => 'shield-check'] : null,
+            // US-JURIDICO-008: o relatório tem o mesmo portão das autorizações (a equipe da associação).
+            $acesso->podeAutorizar($user)
+                ? ['key' => 'relatorio', 'label' => 'Relatório', 'href' => '/juridico/relatorio', 'icon' => 'chart-column'] : null,
         ]));
 
         Menu::modify('admin-sidebar-menu', function ($menu) use ($url, $ghosts) {
@@ -116,5 +120,25 @@ class DataController extends Controller
                 ]);
             }
         });
+    }
+
+    /**
+     * Tipo de evento do calendário da empresa (US-JURIDICO-012): prazos e perícias do Jurídico, só data e título
+     * genérico ({@see AgendaDaAssociacao}).
+     *
+     * @return array<string, array{label: string, color: string}>
+     */
+    public function eventTypes(): array
+    {
+        return app(AgendaDaAssociacao::class)->tipos();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array<string, mixed>>
+     */
+    public function calendarEvents($data): array
+    {
+        return app(AgendaDaAssociacao::class)->eventos((array) $data, auth()->user());
     }
 }
