@@ -12,6 +12,7 @@ use Modules\Juridico\Entities\Advogado;
 use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Entities\Prazo;
 use Modules\Juridico\Services\AcoesDoCaso;
+use Modules\Juridico\Services\AvisoDePrazo;
 use Modules\Juridico\Services\DossieDoCaso;
 use Modules\Juridico\Services\JuridicoAcesso;
 use Modules\Juridico\Services\RegistroDeAcesso;
@@ -103,6 +104,15 @@ class CasosController extends Controller
                 'meio' => (string) config("juridico.meios.{$caso->autorizacao->meio}", $caso->autorizacao->meio),
                 'finalidade' => $caso->autorizacao->finalidade,
                 'escopo' => (array) $caso->autorizacao->escopo,
+            ],
+            // US-JURIDICO-007: o pedido do associado (quem registra é a equipe com `juridico.autorizar`) e a prévia
+            // da mensagem, montada pela mesma porta que envia.
+            'aviso_whatsapp' => [
+                'autorizacao_id' => (int) $caso->autorizacao_id,
+                'pediu' => (bool) $caso->autorizacao->avisos_whatsapp,
+                'pode_registrar' => $this->acesso->podeAutorizar($user),
+                'saudacao' => app(AvisoDePrazo::class)->saudacao((int) $caso->business_id, (int) $caso->id),
+                'fecho' => AvisoDePrazo::FECHO,
             ],
             'aviso' => (string) config('juridico.aviso_oab'),
             'tipos' => $this->opcoes('juridico.tipos_caso'),

@@ -21,6 +21,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { fmtDataBr } from '@/Lib/datetime-br';
 import {
   ROTULO_PAPEL,
+  type AvisoWhatsappDoCaso,
   type DocumentoJuridico,
   type ModeloJuridico,
   type Opcao,
@@ -311,13 +312,24 @@ export function EnviarAssinatura({ casoId, documento, papel }: { casoId: number;
   );
 }
 
-export function NovoPrazo({ casoId, tipos }: { casoId: number; tipos: TipoDePrazo[] }) {
-  const form = useForm({ tipo: tipos[0]?.valor ?? '', descricao: '', inicio: hoje(), dias: '30' });
+/** Prévia da mensagem ao associado (US-JURIDICO-007): o mesmo texto fixo que o servidor envia. */
+export function previaDoAviso(aviso: AvisoWhatsappDoCaso, venceEm: string, levar: string): string {
+  const leve = levar.trim().replace(/[ .]+$/, '');
+  return [aviso.saudacao, `Você tem um compromisso no dia ${venceEm}.`, leve ? `Leve: ${leve}.` : '', aviso.fecho].filter(Boolean).join(' ');
+}
+
+/**
+ * `aviso` (US-JURIDICO-007) só no caso da associação: o advogado marca se a associada recebe aviso pelo WhatsApp e
+ * o que levar. Só dá para marcar se ela pediu avisos; ao lado, a prévia da mensagem.
+ */
+export function NovoPrazo({ casoId, tipos, aviso }: { casoId: number; tipos: TipoDePrazo[]; aviso?: AvisoWhatsappDoCaso }) {
+  const form = useForm({ tipo: tipos[0]?.valor ?? '', descricao: '', inicio: hoje(), dias: '30', avisar_associado: false, o_que_levar: '' });
   const contagem = tipos.find((t) => t.valor === form.data.tipo)?.contagem;
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    form.post(`/juridico/casos/${casoId}/prazos`, { ...OPCOES, onSuccess: () => form.reset('descricao') });
+    form.post(`/juridico/casos/${casoId}/prazos`, { ...OPCOES, onSuccess: () => form.reset('descricao', 'avisar_associado', 'o_que_levar') });
   };
+  const avisar = aviso?.pediu === true && form.data.avisar_associado;
   return (
     <Grid gap={3} className="grid-cols-1 md:grid-cols-5 items-end" asChild>
       <form onSubmit={enviar}>
@@ -341,6 +353,36 @@ export function NovoPrazo({ casoId, tipos }: { casoId: number; tipos: TipoDePraz
             <Plus className="size-4" aria-hidden /> Incluir prazo
           </Button>
         </Inline>
+        {aviso && (
+          <Grid gap={3} className="md:col-span-5 grid-cols-1 md:grid-cols-2" data-contract="aviso-prazo">
+            <Stack gap={2}>
+              <Inline gap={2} align="center" wrap>
+                <Checkbox
+                  id="jr-prazo-avisar"
+                  disabled={!aviso.pediu}
+                  checked={avisar}
+                  onCheckedChange={(v) => form.setData('avisar_associado', v === true)}
+                />
+                <Label htmlFor="jr-prazo-avisar" className={aviso.pediu ? '' : 'opacity-60'}>Avisar a associada pelo WhatsApp</Label>
+                {!aviso.pediu && <span className="text-xs text-muted-foreground">Ela ainda não pediu avisos.</span>}
+              </Inline>
+              {avisar && (
+                <CampoJuridico id="jr-prazo-levar" rotulo="O que levar (vai na mensagem)" erro={form.errors.o_que_levar}>
+                  <Input id="jr-prazo-levar" maxLength={160} placeholder="documento com foto, laudos e exames recentes" value={form.data.o_que_levar} onChange={(e) => form.setData('o_que_levar', e.target.value)} />
+                </CampoJuridico>
+              )}
+            </Stack>
+            {avisar && (
+              <Stack gap={1}>
+                <span className={ROTULO}>Prévia da mensagem</span>
+                <p className={`${CARTAO} text-sm`} data-contract="aviso-prazo-previa">
+                  {previaDoAviso(aviso, 'dd/mm/aaaa', form.data.o_que_levar)}
+                </p>
+                <p className="text-xs text-muted-foreground">Sai ao incluir o prazo e na véspera, com a data do vencimento. A descrição do prazo não vai.</p>
+              </Stack>
+            )}
+          </Grid>
+        )}
       </form>
     </Grid>
   );
@@ -391,9 +433,21 @@ export function SecaoDocumentos({ casoId, documentos, modelos, poderesPadrao }: 
 }
 
 /** Prazos do caso (US-JURIDICO-005): vencimento calculado no servidor, marcar cumprido. */
-export function SecaoPrazos({ casoId, prazos, tipos }: { casoId: number; prazos: PrazoJuridico[]; tipos: TipoDePrazo[] }) {
+export function SecaoPrazos({ casoId, prazos, tipos, aviso }: { casoId: number; prazos: PrazoJuridico[]; tipos: TipoDePrazo[]; aviso?: AvisoWhatsappDoCaso }) {
   const colunas: ColumnDef<PrazoJuridico, unknown>[] = [
-    { id: 'descricao', accessorFn: (p) => p.descricao, header: 'Prazo' },
+    {
+      id: 'descricao',
+      accessorFn: (p) => p.descricao,
+      header: 'Prazo',
+      cell: ({ row: { original: p } }) => (
+        <>
+          <span className="block">{p.descricao}</span>
+          {p.avisar_associado && (
+            <span className="block text-xs text-muted-foreground">Avisa a associada{p.o_que_levar ? ` · levar: ${p.o_que_levar}` : ''}</span>
+          )}
+        </>
+      ),
+    },
     { id: 'contagem', accessorFn: (p) => p.contagem, header: 'Contagem', cell: ({ row: { original: p } }) => `${p.dias} ${p.contagem === 'uteis' ? 'dias úteis' : 'dias corridos'} desde ${fmtDataBr(p.inicio)}` },
     { id: 'vence', accessorFn: (p) => p.vence_em, header: 'Vence em', cell: ({ row: { original: p } }) => <span className="font-mono tabular-nums">{fmtDataBr(p.vence_em)}</span> },
     {
@@ -410,7 +464,7 @@ export function SecaoPrazos({ casoId, prazos, tipos }: { casoId: number; prazos:
   ];
   return (
     <SecaoJuridica titulo="Prazos" id="prazos">
-      <NovoPrazo casoId={casoId} tipos={tipos} />
+      <NovoPrazo casoId={casoId} tipos={tipos} aviso={aviso} />
       <p className="text-xs text-muted-foreground">
         Processual: dias úteis, sem o recesso de 20/12 a 20/01. Administrativo: dias corridos. Confira feriado local e suspensões no tribunal ou no órgão.
       </p>

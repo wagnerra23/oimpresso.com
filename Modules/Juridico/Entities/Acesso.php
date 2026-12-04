@@ -30,6 +30,8 @@ class Acesso extends Model
         'cnis_importado', 'exportado',
         'documento_gerado', 'documento_baixado', 'documento_assinado',
         'prazo_criado', 'prazo_cumprido',
+        // US-JURIDICO-007: o associado pediu (ou cancelou) o aviso de prazo pelo WhatsApp.
+        'avisos_whatsapp_pedidos', 'avisos_whatsapp_cancelados',
         // Modo escritório (lote J2 · ADR 0468).
         'caso_aberto', 'matriz_ligada', 'prova_enviada', 'prova_baixada', 'provas_vistas',
         // Lote J2 · ondas 3-4 (US-JURIDICO-016/017/018).

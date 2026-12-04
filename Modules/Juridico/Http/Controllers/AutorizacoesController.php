@@ -60,6 +60,7 @@ class AutorizacoesController extends Controller
                     'escopo' => (array) $a->escopo,
                     'concedida_em' => $a->concedida_em->toDateString(),
                     'revogada_em' => $a->revogada_em?->toDateString(),
+                    'avisos_whatsapp' => (bool) $a->avisos_whatsapp,
                 ])->values()->all(),
             ])->values()->all(),
         ]);
@@ -93,6 +94,21 @@ class AutorizacoesController extends Controller
         $this->autorizacoes->revogar($autorizacao, $request->user(), $dados['motivo'] ?? null);
 
         return back()->with('status', ['success' => true, 'msg' => 'Autorização revogada. O advogado não vê mais o caso.']);
+    }
+
+    /** O associado pediu (ou cancelou) o aviso de prazo pelo WhatsApp (US-JURIDICO-007). Mesma permissão de revogar. */
+    public function avisos(Request $request, int $id): RedirectResponse
+    {
+        $dados = $request->validate(['avisos_whatsapp' => ['required', 'boolean']]);
+        $autorizacao = Autorizacao::query()->where('business_id', (int) $request->session()->get('user.business_id'))->findOrFail($id);
+        // O plano tem de estar no alcance de quem registra (outra empresa ou fora da equipe → 404).
+        $this->acesso->planoOuFalha($autorizacao->plano_id, $request->user());
+        $pediu = (bool) $dados['avisos_whatsapp'];
+        $this->autorizacoes->pedidoDeAvisos($autorizacao, $pediu, $request->user());
+
+        return back()->with('status', ['success' => true, 'msg' => $pediu
+            ? 'Pedido registrado: o associado recebe aviso dos prazos que o advogado marcar.'
+            : 'Pedido cancelado: o associado não recebe mais aviso de prazo.']);
     }
 
     /** @return list<array{valor: string, rotulo: string}> */

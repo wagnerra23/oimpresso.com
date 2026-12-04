@@ -10,7 +10,7 @@ use LogicException;
 /**
  * Prazo processual ou administrativo do caso (jr_prazos · US-JURIDICO-005). O vencimento é calculado no
  * servidor ({@see \Modules\Juridico\Services\CalculadoraDePrazo}). Depois de criado só muda o cumprimento;
- * prazo não se apaga.
+ * prazo não se apaga. `avisar_associado` e `o_que_levar` (US-JURIDICO-007) também só se definem na criação.
  *
  * @property int                             $id
  * @property int                             $business_id
@@ -21,6 +21,8 @@ use LogicException;
  * @property int                             $dias
  * @property string                          $contagem
  * @property \Illuminate\Support\Carbon      $vence_em
+ * @property bool                            $avisar_associado
+ * @property string|null                     $o_que_levar
  * @property \Illuminate\Support\Carbon|null $cumprido_em
  * @property int|null                        $cumprido_por
  * @property int                             $created_by
@@ -35,13 +37,14 @@ class Prazo extends Model
 
     protected $table = 'jr_prazos';
 
-    protected $fillable = ['business_id', 'caso_id', 'tipo', 'descricao', 'inicio', 'dias', 'contagem', 'vence_em', 'cumprido_em', 'cumprido_por', 'created_by'];
+    protected $fillable = ['business_id', 'caso_id', 'tipo', 'descricao', 'inicio', 'dias', 'contagem', 'vence_em', 'avisar_associado', 'o_que_levar', 'cumprido_em', 'cumprido_por', 'created_by'];
 
     protected $casts = [
         'caso_id' => 'integer',
         'inicio' => 'date',
         'dias' => 'integer',
         'vence_em' => 'date',
+        'avisar_associado' => 'boolean',
         'cumprido_em' => 'datetime',
         'cumprido_por' => 'integer',
         'created_by' => 'integer',

@@ -75,6 +75,8 @@ class AcoesDoCaso
                 'dias' => $p->dias,
                 'contagem' => $p->contagem,
                 'vence_em' => $p->vence_em->toDateString(),
+                'avisar_associado' => (bool) $p->avisar_associado,
+                'o_que_levar' => $p->o_que_levar,
                 'cumprido_em' => $p->cumprido_em?->toDateString(),
             ])->values()->all();
     }

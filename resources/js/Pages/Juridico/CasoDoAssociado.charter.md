@@ -12,7 +12,7 @@ alcance:
   menu_hook: n/a (abre pela caixa de casos do advogado — o id vai na URL)
   pacote: juridico_module              # superadmin_package
 tier: B
-related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005]
+related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005, US-JURIDICO-007]
 charter_version: 1
 ---
 
@@ -35,6 +35,7 @@ contrato assinados no ICP-Brasil e os prazos (ADR 0461 · US-JURIDICO-001/003/00
 - Gera procuração e contrato; baixa o texto exato para assinar; confere o .p7s de cada parte
 - Prazos processuais (dias úteis, com recesso) e administrativos (dias corridos), com vencimento do servidor
 - Situação e tipo do caso
+- Aviso de prazo à associada pelo WhatsApp, só se ela pediu: o advogado marca o prazo e o que levar; a mensagem leva só a data e o que levar (US-JURIDICO-007 · protótipo `prototipos/associacoes/EmpJuridicoPrazo.dc.html`)
 
 ## Non-Goals — Features (NÃO faz)
 
@@ -49,4 +50,4 @@ contrato assinados no ICP-Brasil e os prazos (ADR 0461 · US-JURIDICO-001/003/00
 ## Refs
 
 - Casos: [CasoDoAssociado.casos.md](CasoDoAssociado.casos.md) · Caixa: [Index.charter.md](Index.charter.md)
-- ADR 0461 · SPEC US-JURIDICO-001/003/004/005
+- ADR 0461 · SPEC US-JURIDICO-001/003/004/005/007

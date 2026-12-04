@@ -60,4 +60,6 @@ Route::middleware([...$base, JuridicoLiberado::class.':autorizar'])
         Route::get('/', [AutorizacoesController::class, 'index'])->name('index');
         Route::post('/', [AutorizacoesController::class, 'store'])->name('store');
         Route::post('{id}/revogar', [AutorizacoesController::class, 'revogar'])->whereNumber('id')->name('revogar');
+        // US-JURIDICO-007: o associado pediu (ou cancelou) o aviso de prazo pelo WhatsApp.
+        Route::patch('{id}/avisos', [AutorizacoesController::class, 'avisos'])->whereNumber('id')->name('avisos');
     });
