@@ -17,6 +17,7 @@ use Modules\LinhaCuidado\Entities\Plano;
  * sistema não sugere nem ordena advogados (Lei 8.906/94 art. 1º II, Provimento 205/2021). Nasce o caso.
  * Revogar: grava a data, quem e por quê; o acesso do advogado cai na próxima requisição. Nada se apaga.
  * Uma autorização ativa por plano e advogado: escolher de novo o mesmo advogado exige revogar antes.
+ * Pedido de aviso: o associado pede (ou cancela) o aviso de prazo pelo WhatsApp; a equipe registra (US-JURIDICO-007).
  */
 class Autorizacoes
 {
@@ -62,6 +63,24 @@ class Autorizacoes
 
             return $autorizacao;
         });
+    }
+
+    /**
+     * O associado pediu (ou cancelou) o aviso de prazo pelo WhatsApp (US-JURIDICO-007). Só em autorização ativa;
+     * fica no registro de acesso. Sem mudança, não grava nada.
+     */
+    public function pedidoDeAvisos(Autorizacao $autorizacao, bool $pediu, Authenticatable $user): Autorizacao
+    {
+        if (! $autorizacao->ativa()) {
+            throw ValidationException::withMessages(['autorizacao' => 'Autorização revogada não muda: registre uma nova.']);
+        }
+        if ((bool) $autorizacao->avisos_whatsapp === $pediu) {
+            return $autorizacao;
+        }
+        $autorizacao->forceFill(['avisos_whatsapp' => $pediu])->save();
+        $this->registro->daAutorizacao($autorizacao, $user, $pediu ? 'avisos_whatsapp_pedidos' : 'avisos_whatsapp_cancelados');
+
+        return $autorizacao;
     }
 
     public function revogar(Autorizacao $autorizacao, Authenticatable $user, ?string $motivo): Autorizacao

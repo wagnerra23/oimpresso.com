@@ -34,6 +34,17 @@ export interface CasoJuridico {
   escopo: string[];
 }
 
+/** US-JURIDICO-007: pedido do associado de aviso de prazo pelo WhatsApp e a prévia da mensagem (do servidor). */
+export interface AvisoWhatsappDoCaso {
+  autorizacao_id: number;
+  pediu: boolean;
+  /** Quem registra o pedido é a equipe com `juridico.autorizar`. */
+  pode_registrar: boolean;
+  /** "Olá, <primeiro nome>. Aqui é a <associação>." */
+  saudacao: string;
+  fecho: string;
+}
+
 export interface VinculoCnis {
   seq: number;
   nit: string;
@@ -111,6 +122,9 @@ export interface PrazoJuridico {
   dias: number;
   contagem: string;
   vence_em: string;
+  /** US-JURIDICO-007: o advogado marcou para avisar o associado pelo WhatsApp. */
+  avisar_associado?: boolean;
+  o_que_levar?: string | null;
   cumprido_em: string | null;
 }
 
@@ -121,6 +135,8 @@ export interface AutorizacaoDoPlano {
   escopo: string[];
   concedida_em: string;
   revogada_em: string | null;
+  /** US-JURIDICO-007: o associado pediu aviso de prazo pelo WhatsApp. */
+  avisos_whatsapp?: boolean;
 }
 
 export interface PlanoParaAutorizar {

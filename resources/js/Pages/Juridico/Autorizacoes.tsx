@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /juridico/autorizacoes
 //   module: Juridico
-//   stories: US-JURIDICO-002 (UC-JURA-01..05)
+//   stories: US-JURIDICO-002 (UC-JURA-01..05), US-JURIDICO-007 (pedido de aviso · UC-JURC-11)
 //   permissao: juridico.autorizar + plano no alcance do LinhaCuidado
 //
 // Registro da escolha do associado (PT-01 · ADR 0461 · LGPD art. 7º I e art. 8º §5º). A equipe registra o
@@ -23,6 +23,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import { Switch } from '@/Components/ui/switch';
 import { fmtDataBr } from '@/Lib/datetime-br';
 import { ROTULO_ESCOPO_CURTO, type AdvogadoDoCadastro, type Opcao, type PlanoParaAutorizar } from './_components/tipos';
 
@@ -119,6 +120,20 @@ function RegistrarAutorizacao({ plano, props, onClose }: { plano: PlanoParaAutor
   );
 }
 
+/** US-JURIDICO-007: o associado pediu (ou cancelou) o aviso de prazo pelo WhatsApp. A equipe registra o pedido dele. */
+function PedidoDeAvisos({ id, pediu }: { id: number; pediu: boolean }) {
+  return (
+    <Inline gap={2} align="center">
+      <Switch
+        id={`jr-avisos-${id}`}
+        checked={pediu}
+        onCheckedChange={(v) => router.patch(`/juridico/autorizacoes/${id}/avisos`, { avisos_whatsapp: v === true }, { preserveScroll: true })}
+      />
+      <Label htmlFor={`jr-avisos-${id}`} className="text-xs">A associada pediu avisos de prazo</Label>
+    </Inline>
+  );
+}
+
 function Revogar({ id }: { id: number }) {
   const [motivo, setMotivo] = useState('');
   const [aberto, setAberto] = useState(false);
@@ -174,7 +189,12 @@ export default function JuridicoAutorizacoes(props: Props) {
                     {a.advogado} · {a.oab} · {a.escopo.map((e) => ROTULO_ESCOPO_CURTO[e] ?? e).join(', ')} · desde {fmtDataBr(a.concedida_em)}{' '}
                     {a.revogada_em ? <Badge variant="neutral">revogada em {fmtDataBr(a.revogada_em)}</Badge> : <Badge variant="success">ativa</Badge>}
                   </span>
-                  {!a.revogada_em && <Revogar id={a.id} />}
+                  {!a.revogada_em && (
+                    <Inline gap={3} align="center" wrap>
+                      <PedidoDeAvisos id={a.id} pediu={a.avisos_whatsapp === true} />
+                      <Revogar id={a.id} />
+                    </Inline>
+                  )}
                 </Inline>
               </li>
             ))}

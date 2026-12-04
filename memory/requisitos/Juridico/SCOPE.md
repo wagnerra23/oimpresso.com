@@ -8,6 +8,7 @@ contains:
   - "Procuração e contrato de honorários com assinatura ICP-Brasil conferida — DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
   - "Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista — CnisController, LeitorCnis, ExportacaoParaCalculo"
   - "Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo"
+  - "Aviso de prazo ao associado pelo WhatsApp, só com o pedido dele — AvisoDePrazo, AvisarPrazosCommand (juridico:avisar-prazos), jr_avisos_prazo; desligado por padrão (US-JURIDICO-007)"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"
   - "Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — EscritorioController, ADR 0468"
   - "EscritorioProvasController — provas do caso do escritório: envio com sha256 e download com registro de acesso (US-JURIDICO-016)"
@@ -21,6 +22,7 @@ not_contains:
   - "Laudo conjunto → ServicoSocial (lido pelo Model do dono)"
   - "Vitrine, ranking, avaliação ou indicação de advogados; preço, desconto ou divisão de honorários (OAB)"
   - "Liquidação de sentença"
+  - "Envio do WhatsApp (canal, opt-out, celular) → Modules/Whatsapp pelo contrato do núcleo AvisaClienteWhatsapp; o contato do associado é lido pelo Model Paciente do NucleoPaciente"
   - "Recebimento do pacote FHIR, caixa de entrada e convites do paciente → Modules/NucleoPaciente (Models Recebimento e RecursoFhir, apoio CaixaEntrada, Convites e HistoricoLegivel, e as constantes de pacote e permissão do DataController do dono)"
   - "Assinatura e pacote do escritório → Modules/Superadmin (Package, Subscription, RotuloAssinatura e a formatação de moeda do SubscriptionController do dono)"
 depends_on:
@@ -49,6 +51,7 @@ dossiê que o associado autorizou, lê o CNIS, gera procuração e contrato, exp
 - Procuração e contrato de honorários com assinatura ICP-Brasil conferida — DocumentosController, ModelosJuridicos, AssinaturasDoCaso
 - Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista — CnisController, LeitorCnis, ExportacaoParaCalculo
 - Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo
+- Aviso de prazo ao associado pelo WhatsApp, só com o pedido dele — AvisoDePrazo, AvisarPrazosCommand (US-JURIDICO-007)
 - Instalação 1-clique, pacote e menu — InstallController, DataController
 - Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — [ADR 0468](../../decisions/0468-advpericia-juridico-para-escritorios-emenda-0461.md) e [LOTE-J2](LOTE-J2.md)
 
@@ -59,6 +62,7 @@ dossiê que o associado autorizou, lê o CNIS, gera procuração e contrato, exp
 - Laudo conjunto → ServicoSocial (lido pelo Model do dono)
 - Vitrine, ranking, avaliação ou indicação de advogados; preço, desconto ou divisão de honorários (OAB)
 - Liquidação de sentença
+- Envio do WhatsApp (canal, opt-out, celular) → Modules/Whatsapp pelo contrato do núcleo AvisaClienteWhatsapp; o contato do associado é lido pelo Model Paciente do NucleoPaciente
 
 ## Fronteira
 

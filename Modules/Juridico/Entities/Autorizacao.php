@@ -14,6 +14,7 @@ use LogicException;
  * A escolha do associado (jr_autorizacoes · US-JURIDICO-002 · LGPD art. 7º I, art. 8º §5º e art. 11 II a).
  * Diz qual advogado, o que ele vê (escopo, parte por parte) e para quê. Revogar grava a data e corta o acesso
  * na hora; a linha nunca se apaga nem muda depois de revogada (model e trigger): é a prova do consentimento.
+ * Enquanto ativa, só muda para ser revogada ou para registrar o pedido de aviso pelo WhatsApp (US-JURIDICO-007).
  *
  * @property int                             $id
  * @property int                             $business_id
@@ -23,6 +24,7 @@ use LogicException;
  * @property list<string>                    $escopo
  * @property string                          $finalidade
  * @property string                          $meio
+ * @property bool                            $avisos_whatsapp
  * @property \Illuminate\Support\Carbon      $concedida_em
  * @property int                             $registrada_por
  * @property \Illuminate\Support\Carbon|null $revogada_em
@@ -40,10 +42,13 @@ class Autorizacao extends Model
     /** Campos que a revogação pode preencher; nada mais muda. */
     private const REVOGACAO = ['revogada_em', 'revogada_por', 'motivo_revogacao', 'updated_at'];
 
+    /** O pedido do associado de receber aviso de prazo pelo WhatsApp (US-JURIDICO-007): muda enquanto ativa. */
+    private const PEDIDO_DE_AVISO = ['avisos_whatsapp', 'updated_at'];
+
     protected $table = 'jr_autorizacoes';
 
     protected $fillable = [
-        'business_id', 'plano_id', 'paciente_id', 'advogado_id', 'escopo', 'finalidade', 'meio', 'concedida_em',
+        'business_id', 'plano_id', 'paciente_id', 'advogado_id', 'escopo', 'finalidade', 'meio', 'avisos_whatsapp', 'concedida_em',
         'registrada_por', 'revogada_em', 'revogada_por', 'motivo_revogacao',
     ];
 
@@ -52,6 +57,7 @@ class Autorizacao extends Model
         'paciente_id' => 'integer',
         'advogado_id' => 'integer',
         'escopo' => 'array',
+        'avisos_whatsapp' => 'boolean',
         'concedida_em' => 'datetime',
         'revogada_em' => 'datetime',
         'registrada_por' => 'integer',
@@ -74,8 +80,9 @@ class Autorizacao extends Model
             if ($a->getOriginal('revogada_em') !== null) {
                 throw new LogicException('Autorização revogada não muda: registre uma nova.');
             }
-            if (array_diff(array_keys($a->getDirty()), self::REVOGACAO) !== []) {
-                throw new LogicException('A autorização só muda para ser revogada.');
+            $mudou = array_keys($a->getDirty());
+            if (array_diff($mudou, self::REVOGACAO) !== [] && array_diff($mudou, self::PEDIDO_DE_AVISO) !== []) {
+                throw new LogicException('A autorização só muda para ser revogada (ou para registrar o pedido de aviso do associado).');
             }
         });
         static::deleting(static fn () => throw new LogicException('Autorização não se apaga: revogue.'));

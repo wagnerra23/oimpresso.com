@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1324,
-    "edges": 1803,
+    "nodes": 1325,
+    "edges": 1806,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 812,
+      "component": 813,
       "api": 124
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 128,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 814,
-      "dependsOn": 230,
-      "delegatesTo": 184,
+      "hasComponent": 815,
+      "dependsOn": 231,
+      "delegatesTo": 185,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 86,
@@ -5410,6 +5410,13 @@
       "module": "Juridico",
       "name": "Autorização do associado",
       "desc": "AutorizacoesController, Autorizacoes, RegistroDeAcesso"
+    },
+    {
+      "id": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só com o pedido dele",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Aviso de prazo ao associado pelo WhatsApp, só com o pedido dele",
+      "desc": "AvisoDePrazo, AvisarPrazosCommand (juridico:avisar-prazos), jr_avisos_prazo; desligado por padrão (US-JURIDICO-007)"
     },
     {
       "id": "component:Juridico/Caixa de casos do advogado e perfil OAB",
@@ -17005,6 +17012,13 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:Whatsapp",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Envio do WhatsApp (canal, opt-out, celular)"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:Direitos",
       "type": "dependsOn",
       "source": "depends_on"
@@ -17043,6 +17057,13 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:Whatsapp",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Envio do WhatsApp (canal, opt-out, celular)"
+    },
+    {
+      "from": "module:Juridico",
       "to": "adr:0461",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -17050,6 +17071,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Autorização do associado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só com o pedido dele",
       "type": "hasComponent",
       "source": "contains"
     },

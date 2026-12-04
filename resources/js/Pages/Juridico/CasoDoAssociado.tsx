@@ -1,24 +1,28 @@
 // @memcofre
 //   tela: /juridico/casos/{id}
 //   module: Juridico
-//   stories: US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005 (UC-JURC-01..08)
+//   stories: US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005, US-JURIDICO-007 (UC-JURC-01..14)
 //   permissao: juridico.access + ser o advogado escolhido pelo associado, com a autorização ativa
 //
 // O caso (PT-03 · ADR 0461). Só as partes do dossiê que o associado liberou, lidas na hora do módulo dono
 // (Direitos, ServicoSocial). CNIS lido do texto do extrato, com tempo sem concomitância e exportação para a
 // ferramenta de cálculo do advogado — nenhum valor de benefício é calculado aqui. Procuração e contrato com
-// assinatura ICP-Brasil (.p7s) conferida no servidor. Prazos com vencimento calculado no servidor.
+// assinatura ICP-Brasil (.p7s) conferida no servidor. Prazos com vencimento calculado no servidor e, se o associado
+// pediu, aviso dele pelo WhatsApp só com a data e o que levar (US-JURIDICO-007).
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Link, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
+import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Switch } from '@/Components/ui/switch';
 import { fmtDataBr } from '@/Lib/datetime-br';
 import {
   ROTULO_ESCOPO_CURTO,
+  type AvisoWhatsappDoCaso,
   type CasoJuridico,
   type DocumentoJuridico,
   type ModeloJuridico,
@@ -46,6 +50,7 @@ interface Props {
   documentos: DocumentoJuridico[];
   tipos_prazo: TipoDePrazo[];
   prazos: PrazoJuridico[];
+  aviso_whatsapp: AvisoWhatsappDoCaso;
 }
 
 
@@ -76,6 +81,34 @@ function SituacaoDoCaso({ caso, tipos, situacoes }: { caso: CasoJuridico; tipos:
         </Inline>
       </form>
     </Grid>
+  );
+}
+
+/**
+ * Avisos pelo WhatsApp (US-JURIDICO-007): só a associada decide se quer receber. A equipe da associação registra o
+ * pedido dela (fica no registro de acessos); o advogado vê o estado e marca, prazo a prazo, o que avisar.
+ */
+function AvisosWhatsapp({ aviso }: { aviso: AvisoWhatsappDoCaso }) {
+  return (
+    <SecaoJuridica titulo="Avisos pelo WhatsApp" id="avisos-whatsapp">
+      <Stack gap={2} data-contract="aviso-prazo-pedido">
+        <p className="text-xs text-muted-foreground">Só a associada decide se quer receber.</p>
+        <Inline gap={2} align="center">
+          <Switch
+            id="jr-avisos-pedido"
+            checked={aviso.pediu}
+            disabled={!aviso.pode_registrar}
+            onCheckedChange={(v) => router.patch(`/juridico/autorizacoes/${aviso.autorizacao_id}/avisos`, { avisos_whatsapp: v === true }, OPCOES)}
+          />
+          <Label htmlFor="jr-avisos-pedido">A associada pediu avisos de prazo</Label>
+        </Inline>
+        <p className="text-xs text-muted-foreground">
+          {aviso.pode_registrar
+            ? 'Marque só se ela pediu; fica no registro de acessos.'
+            : 'Quem registra o pedido é a equipe da associação; fica no registro de acessos.'}
+        </p>
+      </Stack>
+    </SecaoJuridica>
   );
 }
 
@@ -150,6 +183,7 @@ export default function JuridicoCaso(props: Props) {
               <dd>{caso.finalidade}</dd>
               <dt className="text-muted-foreground">Partes liberadas</dt>
               <dd>{caso.escopo.map((e) => ROTULO_ESCOPO_CURTO[e] ?? e).join(', ')}</dd>
+
             </dl>
           </Grid>
           <SituacaoDoCaso caso={caso} tipos={props.tipos} situacoes={props.situacoes} />
@@ -167,7 +201,9 @@ export default function JuridicoCaso(props: Props) {
 
         <SecaoDocumentos casoId={caso.id} documentos={documentos} modelos={props.modelos} poderesPadrao={props.poderes_padrao} />
 
-        <SecaoPrazos casoId={caso.id} prazos={prazos} tipos={props.tipos_prazo} />
+        <AvisosWhatsapp aviso={props.aviso_whatsapp} />
+
+        <SecaoPrazos casoId={caso.id} prazos={prazos} tipos={props.tipos_prazo} aviso={props.aviso_whatsapp} />
       </Stack>
     </div>
   );

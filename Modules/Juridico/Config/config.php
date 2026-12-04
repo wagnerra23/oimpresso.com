@@ -168,4 +168,13 @@ return [
     // Envia também o texto lido da prova (dado de saúde), só de prova que o advogado já conferiu. Ligado por decisão [W]
     // em 2026-12-03.
     'ia_sugestao_envia_texto' => true,
+
+    /*
+     * Aviso de prazo ao associado pelo WhatsApp (US-JURIDICO-007). Desligado por padrão: ligar manda WhatsApp a
+     * pessoas reais. Mesmo ligado, só sai se o associado pediu (jr_autorizacoes.avisos_whatsapp) e o advogado marcou
+     * o prazo para avisar. O texto leva só a data, o que levar e o nome da associação — nada jurídico.
+     */
+    'avisos' => [
+        'ligado' => (bool) env('JURIDICO_AVISOS_LIGADO', false),
+    ],
 ];

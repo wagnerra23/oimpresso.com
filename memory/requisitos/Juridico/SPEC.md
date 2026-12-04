@@ -180,14 +180,24 @@ assinatura só inclusão; corrigir é gerar de novo.
 
 ### US-JURIDICO-007 · Aviso de prazo ao associado — **P1**
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: J1 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-04 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/AvisoDePrazo.php` · `Modules/Juridico/Console/AvisarPrazosCommand.php` · `Modules/Juridico/Entities/AvisoPrazo.php` · `Modules/Juridico/Http/Controllers/PrazosController.php` · `Modules/Juridico/Http/Controllers/AutorizacoesController.php` · `resources/js/Pages/Juridico/CasoDoAssociado.tsx` · `resources/js/Pages/Juridico/Autorizacoes.tsx`
+
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoAvisoDePrazoContratoTest.php`
 
 **Objetivo:** avisar o associado de perícia, recurso e audiência pelo WhatsApp, se ele pedir.
 
 **DoD:**
 - sem conteúdo jurídico na mensagem; só data e o que levar.
+
+**Entregue:** o advogado marca no prazo "avisar" e "o que levar"; o aviso só sai se o associado pediu (a equipe registra o
+pedido na autorização, com registro de acesso) e com `juridico.avisos.ligado` (desligado por padrão — ligar é decisão [W]).
+Envio pelo contrato do núcleo `AvisaClienteWhatsapp`; um aviso por prazo e marco (`registro` e `vespera`, comando diário
+`juridico:avisar-prazos` às 09:00 BRT). Texto fixo: "Olá, <primeiro nome>. Aqui é a <associação>. Você tem um compromisso
+no dia <data>. Leve: <o que levar>. Dúvidas, fale com o seu advogado."
+
+**Casos:** `resources/js/Pages/Juridico/CasoDoAssociado.casos.md` (UC-JURC-10..14).
 
 ### US-JURIDICO-008 · Relatório para a associação sem dado sensível — **P2**
 
