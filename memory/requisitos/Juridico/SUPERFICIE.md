@@ -14,7 +14,7 @@ module: Juridico
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Juridico/**` + `resources/js/Pages/Juridico/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 183 arquivos em 18 papéis.
+**Total mapeado:** 184 arquivos em 18 papéis.
 
 ## Controllers — 16
 
@@ -133,7 +133,7 @@ module: Juridico
 - [recebimento.php](../../../Modules/Juridico/Routes/escritorio/recebimento.php)
 - [web.php](../../../Modules/Juridico/Routes/web.php)
 
-## Migrations (schema) — 7
+## Migrations (schema) — 8
 
 - [2026_12_02_000100_create_juridico_tables.php](../../../Modules/Juridico/Database/Migrations/2026_12_02_000100_create_juridico_tables.php)
 - [2026_12_03_000100_create_juridico_escritorio_tables.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_000100_create_juridico_escritorio_tables.php)
@@ -142,6 +142,7 @@ module: Juridico
 - [2026_12_03_100000_j2_provas_ocr.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_100000_j2_provas_ocr.php)
 - [2026_12_03_110000_j2_matriz_lacunas.php](../../../Modules/Juridico/Database/Migrations/2026_12_03_110000_j2_matriz_lacunas.php)
 - [2026_12_04_000100_j1_associado_avisos_relatorio.php](../../../Modules/Juridico/Database/Migrations/2026_12_04_000100_j1_associado_avisos_relatorio.php)
+- [2026_12_04_140000_j1_aviso_prazo_vespera.php](../../../Modules/Juridico/Database/Migrations/2026_12_04_140000_j1_aviso_prazo_vespera.php)
 
 ## Config — 1
 

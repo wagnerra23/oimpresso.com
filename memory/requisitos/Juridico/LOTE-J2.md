@@ -203,6 +203,11 @@ do merge dele:
 | US-JURIDICO-008 · relatório | limite publicável de 3 para 5 (`juridico.relatorio_minimo`) e supressão complementar: se a linha tem total publicado e só uma célula escondida, a segunda menor também some | com uma célula só escondida e o total publicado, ela sai por subtração; 5 é o piso usado nos relatórios públicos de saúde | estender `JuridicoRelatorioContratoTest`: linha com uma célula de 1 a 4 esconde também a segunda menor |
 | US-JURIDICO-007 · aviso de prazo | segundo aviso na véspera, além do aviso ao registrar | a referência (Clio) manda mais de um lembrete | estender o teste do aviso: véspera sai uma vez, prazo cumprido não sai |
 
+**Feito em 2026-12-04.** O mínimo passou a 5 (UC-JURR-05). A supressão complementar já estava no código entregue: o
+relatório não publica total por linha, e o total da coluna some quando alguma linha dela foi protegida — não há
+subtração que revele a célula, então a "segunda menor" não precisou sumir. O aviso sai 2 dias antes e na véspera
+("Perícia amanhã, 11/12/2026"), um por antecedência (`jr_avisos_prazo.dias_antes`, UC-JURP-08).
+
 ### Parciais do J2 — casos que faltam para fechar
 
 | Etapa | Casos de uso a criar | Teste |

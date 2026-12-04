@@ -24,6 +24,7 @@ related_us: [US-JURIDICO-008]
 | UC-JURR-02 | número abaixo do mínimo sai protegido, e o total da coluna também | must | `JuridicoRelatorioContratoTest` |
 | UC-JURR-03 | sem nome, sem dado de saúde e sem nada do que o advogado escreve | must | `JuridicoRelatorioContratoTest` |
 | UC-JURR-04 | só a equipe da associação abre; o advogado não | must | `JuridicoRelatorioContratoTest` |
+| UC-JURR-05 | o mínimo padrão é 5: de 1 a 4 sai "menos de 5" | must | `JuridicoRelatorioContratoTest` |
 
 ---
 
@@ -45,6 +46,11 @@ related_us: [US-JURIDICO-008]
 ## UC-JURR-04 · Quem abre · `must`
 - **Aceite:** Advogado ou usuário sem permissão · Então 403. A equipe com `juridico.autorizar` · Então abre, e o menu Jurídico dela tem a aba Relatório.
 - **Teste:** `JuridicoRelatorioContratoTest` — `UC-JURR-04` (aba do menu em `JuridicoConsentimentoContratoTest` — UC-JUR-00).
+- **Status: 🧪**
+
+## UC-JURR-05 · Mínimo padrão 5 · `must`
+- **Aceite:** Dado o mínimo do arquivo de configuração (5), quatro negados de BPC e cinco abertos de aposentadoria PcD · Quando a equipe abre o relatório · Então os negados de BPC saem protegidos e o total de negados também; os cinco abertos aparecem. Com 3, numa associação pequena, "2 negados de um tipo" já aponta alguém; 5 é o piso usual de supressão de célula pequena.
+- **Teste:** `JuridicoRelatorioContratoTest` — `UC-JURR-05`.
 - **Status: 🧪**
 
 ---

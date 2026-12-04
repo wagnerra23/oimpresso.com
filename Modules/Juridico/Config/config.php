@@ -118,9 +118,11 @@ return [
     /*
      * Relatório para a associação (US-JURIDICO-008): só contagens por tipo de caso, sem nome, sem dado de saúde e
      * sem nada do que o advogado escreve. Contagem entre 1 e `relatorio_minimo - 1` aparece como "menos de N",
-     * para que um caso raro não aponte para uma pessoa.
+     * para que um caso raro não aponte para uma pessoa. 5 é o piso usual de supressão de célula pequena (o CMS
+     * americano usa 11); com 3, numa associação pequena, "2 negados de auxílio-doença" já aponta alguém. A supressão
+     * complementar é o total da coluna sumir quando alguma linha dela foi protegida (RelatorioDaAssociacao).
      */
-    'relatorio_minimo' => 3,
+    'relatorio_minimo' => 5,
 
     /*
      * Documentos que o advogado gera (US-JURIDICO-003). O texto sai do modelo com os campos preenchidos e
@@ -156,15 +158,16 @@ return [
     /*
      * Aviso de prazo ao associado pelo WhatsApp (US-JURIDICO-007), só se ele pediu no app. O advogado marca o
      * prazo como perícia, recurso ou audiência e escreve o que levar. A mensagem leva o tipo, a data e o que levar;
-     * nunca a descrição do prazo nem conteúdo jurídico. Sai `aviso_dias_antes` dias antes, no horário abaixo,
-     * pelo número de saída da associação no módulo Whatsapp (as regras de envio são as do Fisio).
+     * nunca a descrição do prazo nem conteúdo jurídico. Sai em cada antecedência de `aviso_dias_antes` (dias antes do
+     * vencimento: 2 e a véspera), no horário abaixo, pelo número de saída da associação no módulo Whatsapp (as
+     * regras de envio são as do Fisio). Um aviso por prazo e por antecedência.
      */
     'avisos_associado' => [
         'pericia' => 'Perícia',
         'recurso' => 'Recurso',
         'audiencia' => 'Audiência',
     ],
-    'aviso_dias_antes' => 2,
+    'aviso_dias_antes' => [2, 1],
     'aviso_horario' => '09:00',
 
     /*
