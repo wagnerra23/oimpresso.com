@@ -1,6 +1,6 @@
 ---
-slug: 0485-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484
-number: 485
+slug: 0486-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484
+number: 486
 title: "Ajustes normativos: aula de fisioterapia em grupo de até 6 com câmera para a fisioterapeuta, sigilo e urgência no grupo da psicóloga, aposentadoria como estimativa (emenda 0483 e 0484)"
 type: adr
 status: aceito
@@ -31,7 +31,7 @@ review_triggers:
   - "lei nova substituir a LC 142/2013 (EC 103/2019, art. 22)"
 ---
 
-# ADR 0485 — Ajustes normativos nos grupos e na aposentadoria (emenda 0483 e 0484)
+# ADR 0486 — Ajustes normativos nos grupos e na aposentadoria (emenda 0483 e 0484)
 
 ## Contexto
 

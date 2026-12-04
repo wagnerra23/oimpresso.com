@@ -5,13 +5,13 @@
 > Status/lifecycle normalizados no leitor (ADR 0257) — não altera os arquivos (append-only).
 
 ## Resumo
-- **491** arquivos · **475** números únicos · máx **0485**
+- **491** arquivos · **476** números únicos · máx **0486**
 - **ADRs ATIVOS (lifecycle ativo): 443** ← resposta única a "quantos ADRs ativos"
 - Por status: aceito 411 · proposto 38 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 443 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
-## Colisões de número (14) — auto-detectadas
+## Colisões de número (13) — auto-detectadas
 - **0102** ×2: 0102-nfce-status-polling-vs-broadcast · 0102-s6-charter-capterra-postmortem-s7-backlog
 - **0119** ×2: 0119-migration-factory-capacidade-institucional · 0119-paralelismo-sessoes-whats-active-tier-1
 - **0126** ×2: 0126-mcp-jira-projects-modulos-verticais · 0126-vault-chunked-encryption-sprint-2
@@ -25,7 +25,6 @@
 - **0236** ×3: 0236-extrato-conciliacao-modelo-unificado · 0236-governanca-evolucao-doc-design · 0236-scorecard-universal-entidade-arbitraria
 - **0246** ×2: 0246-sessao-2026-05-30-ds-harmonizacao · 0246-tipo-outros-default-migracoes-legacy
 - **0294** ×2: 0294-mcp-audit-log-hash-chain-tamper-evident · 0294-metodo-dual-track-shapeup-catraca
-- **0485** ×2: 0485-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484 · 0485-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457
 
 ## Integridade de supersessão (0 alertas)
 _(íntegra)_
@@ -529,5 +528,5 @@ _(nenhuma)_
 | 0482 | proposto | ativo | decision | Regras contábeis dos relatórios: cada valor lançado cai num lugar definido, e má |
 | 0483 | aceito | ativo | decision | Aula ao vivo em grupo para o associado, pela teleconsulta do Fisio e paga pela m |
 | 0484 | aceito | ativo | decision | App do associado: programa \"Entender a dor\" em grupo com psicóloga e \"Avisar  |
-| 0485 | aceito | ativo | decision | Ajustes normativos: aula de fisioterapia em grupo de até 6 com câmera para a fis |
 | 0485 | proposto | ativo | decision | Mapa dos módulos da plataforma de fibromialgia e dor crônica, um dono por concei |
+| 0486 | aceito | ativo | decision | Ajustes normativos: aula de fisioterapia em grupo de até 6 com câmera para a fis |

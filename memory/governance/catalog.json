@@ -1231,10 +1231,10 @@
       "exists": true
     },
     {
-      "id": "adr:0485-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
+      "id": "adr:0486",
       "type": "adr",
-      "num": "0485",
-      "slug": "",
+      "num": "0486",
+      "slug": "0486-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
       "exists": true
     },
     {
@@ -11256,13 +11256,13 @@
       "source": "supersedes_partially"
     },
     {
-      "from": "adr:0485-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
+      "from": "adr:0486",
       "to": "adr:0483",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },
     {
-      "from": "adr:0485-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
+      "from": "adr:0486",
       "to": "adr:0484",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
