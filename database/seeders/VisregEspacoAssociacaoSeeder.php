@@ -67,8 +67,13 @@ class VisregEspacoAssociacaoSeeder extends Seeder
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
 
-    /** @return array{user: int, ficha: int} */
-    private function empresa(int $biz, string $nome, string $usuario): array
+    /**
+     * `protected` (com papelAdmin e assinatura): o VisregJornadaAssociadoSeeder reusa a mesma empresa
+     * fictícia de associação, em vez de copiar o cadastro.
+     *
+     * @return array{user: int, ficha: int}
+     */
+    protected function empresa(int $biz, string $nome, string $usuario): array
     {
         if (! DB::table('business')->where('id', $biz)->exists()) {
             $moeda = DB::table('currencies')->where('code', 'BRL')->value('id') ?? DB::table('currencies')->min('id');
@@ -104,7 +109,7 @@ class VisregEspacoAssociacaoSeeder extends Seeder
         return ['user' => $biz, 'ficha' => (int) $ficha];
     }
 
-    private function papelAdmin(int $biz): void
+    protected function papelAdmin(int $biz): void
     {
         $nome = 'Admin#'.$biz;
         $papel = DB::table('roles')->where('name', $nome)->where('guard_name', 'web')->value('id')
@@ -114,7 +119,7 @@ class VisregEspacoAssociacaoSeeder extends Seeder
         }
     }
 
-    private function assinatura(int $biz): void
+    protected function assinatura(int $biz): void
     {
         $detalhes = ['location_count' => 0, 'user_count' => 0, 'product_count' => 0, 'invoice_count' => 0, 'associacoes_module' => '1', 'espaco_associacao' => '1'];
         $pacote = DB::table('packages')->where('name', 'E2E Espaço da associação (fixture CI)')->value('id')

@@ -62,3 +62,12 @@ related_us: [US-ASSOC-035]
 ## UC-ASSOCA-07 · Sem dado de saúde · `must`
 - **Aceite:** Dado a lista do ano · Então nenhuma atividade traz CID, laudo ou nome de associada: presença é número.
 - **Status: 🧪**
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Dado um encontro da associação · Quando a pessoa da associação marca a presença pelo celular · Então a presença fica ligada à atividade, só como número (US-ASSOC-012).
+- **[BACKLOG]** Dado as presenças do mês · Então o relatório do mês sai sem digitação, e a presença fica ligada à meta do plano de trabalho da parceria (US-ASSOC-011, US-ASSOC-012).
+
+## Histórico
+
+- 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.

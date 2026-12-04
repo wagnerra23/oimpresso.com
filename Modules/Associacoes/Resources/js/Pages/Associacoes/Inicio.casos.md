@@ -76,3 +76,13 @@ related_us: [US-ASSOC-028]
 - **Aceite:** a cada run, a grade de telas (desktop e celular) sai como artefato; a revisão lado a lado, com nota e critério, fica no PR.
 - **Teste:** `e2e/associacao/espaco-associacao.spec.ts`
 - **Status: 🧪**
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Dado um processo cadastrado (etapas, checklist de documentos, responsável e prazo) · Quando a associação abre uma instância · Então vê a linha do tempo dela, e um processo novo nasce por cadastro, sem código (US-ASSOC-008).
+- **[BACKLOG]** Dado uma etapa atrasada · Então o atraso aparece no Início, sem travar o resto do trabalho (US-ASSOC-008).
+- **[BACKLOG]** Dado a associação no computador · Quando abre o Plano da associação · Então vê o que o Premium inclui (aulas em grupo) e a situação do plano, e nada disso aparece como oferta para o associado (US-ASSOC-046).
+
+## Histórico
+
+- 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.

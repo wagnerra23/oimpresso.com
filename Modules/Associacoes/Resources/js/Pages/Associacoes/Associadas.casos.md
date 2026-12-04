@@ -161,6 +161,7 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** A busca de contato mostra contatos da empresa que ainda não são associadas a qualquer representante; restringir a busca por associação depende de decisão [W].
+- **[BACKLOG]** Dado a carteirinha na etapa de emissão · Quando a pessoa da associação lança no Argus · Então marca na tela "lançado no Argus" como feito por ela, sem integração (US-ASSOC-010).
 
 ## UC-ASSOCI-10 · Marcar a etapa da carteirinha · `must`
 - **Aceite:** Dado uma associada ativa · Quando a associação marca a etapa 3 · Então a etapa 3 ganha a data de hoje e as anteriores ficam; voltar para a 2 limpa a data da 3. Só etapa, datas e recado; nada clínico.
@@ -174,6 +175,7 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMensalidadeContratoTest.php`
 - **Status: 🧪**
 ## Trilha do tempo
+- 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-02 · [CC] lote T2 (ADR 0469): sem papel de rede — UC-ASSOCI-04 reescrito (a plataforma não vê a linha; `visivel_rede` sem efeito), UC-ASSOCI-07/08 ajustados (leitor representante; autorizações só `associada` e `whatsapp`).
 - 2026-12-02 · [CC] ADR 0470: mensalidade das associadas no financeiro único — UC-ASSOCI-11..17 (cada associação é uma empresa).
 - 2026-12-01 · [CC] UC-ASSOCI-09 (botão "Área": gerar e revogar link + PIN da área da associada) — lote A2, US-ASSOC-005 fechada.

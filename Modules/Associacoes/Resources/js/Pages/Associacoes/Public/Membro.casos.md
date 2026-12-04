@@ -78,6 +78,32 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - _(o "Lembrar este aparelho" saiu do backlog em 2026-12-04: UC-AMB-20 e UC-AMB-21.)_
+- **[BACKLOG]** Dado o associado no Hoje · Quando marca a dor do dia · Então o registro fica salvo em até 30 segundos, sem pergunta obrigatória além da dor (US-ASSOC-039).
+- **[BACKLOG]** Dado o associado que quer contar mais · Quando abre as perguntas opcionais · Então elas vêm uma por vez, cada uma pode ser pulada, e pular não deixa aviso nem marca de falta (US-ASSOC-039).
+- **[BACKLOG]** Dado um dia de crise · Quando toca em "Estou em crise" · Então o dia fica marcado em um toque, sem formulário, e a tela mostra só o essencial para aquele dia (US-ASSOC-039).
+- **[BACKLOG]** Dado pendências da associação (mensalidade, documento) · Quando o associado abre o Hoje · Então elas aparecem num aviso abaixo do diário, nunca no lugar dele (US-ASSOC-039).
+- **[BACKLOG]** Dado um programa prescrito pelo fisioterapeuta · Quando o associado abre Meus exercícios · Então vê os exercícios do programa e, em dia ruim, uma versão leve do mesmo programa (US-ASSOC-040).
+- **[BACKLOG]** Dado a câmera ligada num exercício · Então ela só conta as repetições, no próprio aparelho, e nada monta nem corrige o treino (US-ASSOC-040).
+- **[BACKLOG]** Dado um documento em papel · Quando o associado tira a foto e escolhe o tipo · Então o documento fica guardado em um toque, e uma foto nova nunca apaga a anterior (US-ASSOC-041).
+- **[BACKLOG]** Dado a lista Meus remédios · Quando o associado acrescenta um remédio · Então ele aparece na lista da própria pessoa, com nome e como toma, e a associação não vê (US-ASSOC-041).
+- **[BACKLOG]** Dado uma receita fotografada · Quando a leitura pela foto estiver ligada · Então cada remédio lido aparece para a pessoa conferir item a item antes de entrar na lista; até a consultoria confirmar, essa leitura fica desligada (US-ASSOC-041).
+- **[BACKLOG]** Dado a foto de um exame · Quando o associado digita o valor · Então o valor fica ao lado da foto, marcado "digitado por você", sem faixa de referência nem dizer se está alto ou baixo (US-ASSOC-042).
+- **[BACKLOG]** Dado o diário preenchido · Quando o associado pede o relatório de 30 ou 90 dias · Então sai um PDF só com contagens (dias de crise, dor média, dias com ajuda), sem interpretação (US-ASSOC-043).
+- **[BACKLOG]** Dado o meu histórico · Quando o associado pede a cópia ou escolhe uma clínica pelo código · Então baixa o histórico em PDF e FHIR, ou envia só para aquela clínica (US-ASSOC-043).
+- **[BACKLOG]** Dado o que a pessoa registrou · Quando abre a Linha do tempo pelo Relatório · Então vê, em ordem de data, diário, crises, documentos e consultas, só dela (US-ASSOC-043).
+- **[BACKLOG]** Dado parceiros cadastrados pela associação · Quando o associado abre Exames com desconto · Então vê o parceiro, o preço com desconto e a coleta em grupo, sem a palavra "plano de saúde" em lugar nenhum (US-ASSOC-044).
+- **[BACKLOG]** Dado um exame que o SUS cobre · Quando aparece na lista de descontos · Então a tela mostra também o caminho pelo SUS (US-ASSOC-044).
+- **[BACKLOG]** Dado uma pesquisa aberta pela associação · Quando o associado responde · Então a resposta é opcional, e ele pode retirar a dele depois (US-ASSOC-045).
+- **[BACKLOG]** Dado a associação com plano Premium · Quando o associado entra numa aula em grupo · Então a turma tem até 6 pessoas, a primeira aula só depois da avaliação, e a câmera dele só aparece para a fisioterapeuta (US-ASSOC-046).
+- **[BACKLOG]** Dado a mensalidade em aberto · Então o associado não perde a vaga na aula, e nunca vê oferta de compra dentro do app (US-ASSOC-046).
+- **[BACKLOG]** Dado o app do associado · Então a barra tem 5 destinos — Hoje, Exercícios, Documentos, Relatório e Carteira — e nada com cara de sistema (US-ASSOC-047).
+- **[BACKLOG]** Dado a Minha conta · Quando o associado abre · Então acha ali a mensalidade, a próxima assembleia e os direitos (US-ASSOC-047).
+- **[BACKLOG]** Dado os lembretes do diário e do remédio · Então chegam só para quem ligou cada um, e desligar vale na hora (US-ASSOC-047).
+- **[BACKLOG]** Dado um pedido de laudo · Quando a associada preenche a folha-resumo pela área dela · Então ela responde os 11 campos do manual e baixa o PDF de uma página para levar ao médico (US-ASSOC-013).
+- **[BACKLOG]** Dado a finalidade escolhida na folha-resumo (INSS, carro, CNH, BPC, passe livre…) · Então a tela mostra o lembrete do que aquele avaliador procura, e o resumo de 2 a 4 semanas do diário entra sozinho na folha (US-ASSOC-013).
+- **[BACKLOG]** Dado um pedido negado · Quando a associada registra onde travou (órgão, cidade, etapa, o que disseram e a negativa por foto) · Então o registro fica na área dela e nunca é público (US-ASSOC-014).
+- **[BACKLOG]** Dado um link antigo `/associacoes/m/{token}` válido · Quando a pessoa abre · Então vai para o app `/paciente/{token}` da mesma pessoa; link inválido segue mostrando "link inválido" (US-NP-018 passo c).
+- **[BACKLOG]** Dado as autorizações da associação · Quando o associado abre as autorizações no app · Então elas estão na mesma tela das outras, cada uma separada e com liga e desliga próprio (US-NP-018 passo d).
 
 ## Histórico
 
@@ -87,6 +113,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - 2026-12-04 · [CC] "Minha aposentadoria pela Carteira" passa de UC-AMB-20 a UC-AMB-23: o #11938 usou o mesmo número que o "lembrar este aparelho" (#11944, que entrou antes e fica com o 20).
 - 2026-12-04 · [CC] onda 1 de usabilidade: UC-AMB-20/21 — "lembrar este aparelho" (o backlog virou caso com teste). Textos da área: siglas por extenso na 1ª vez, "boleto" no lugar de "2ª via", "Reunião da associação" no lugar de "Assembleia ordinária". UCs 01..19 revalidados: nenhum muda.
 - 2026-12-02 · [CC] PR C2 (US-ASSOC-027): UC-AMB-10..16 — carteirinha digital com QR conferível, laudo da equipe, direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite. UCs 01..09 revalidados: nenhum muda.
+- 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 
 ## UC-AMB-08 · Acompanho a minha carteirinha · `must`
 - **Aceite:** Dado o PIN certo e um pedido na etapa 4 · Quando abro a minha área · Então vejo "Etapa 4 de 6", as três primeiras feitas com a data, a 4 marcada "agora" com a dica e o recado da associação.
