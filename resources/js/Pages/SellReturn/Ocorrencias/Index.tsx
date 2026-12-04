@@ -9,6 +9,9 @@
 // REGRA MESTRE: a tela só lê; toda gravação vai ao servidor, que é quem mexe em valor e estoque.
 // Aba "Anteriores" (2026-12-04): devoluções gravadas antes das ocorrências, lidas como estão no
 // banco, SÓ CONSULTA (imprimir). Dado real de cliente não ganha linha nem muda ([F]).
+// Onda 2 (2026-12-04): a gaveta da ocorrência mostra a NF-e de devolução DELA (prévia com itens,
+// totais, texto complementar e XML; emitir; nota emitida ou recusada). Antes era uma NF-e só para a
+// devolução da venda inteira.
 // Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
 
 import { useEffect, useState } from 'react';
@@ -30,7 +33,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
-import { ESTADOS, SITUACAO_PAGAMENTO, enviar, fmtBRL } from './_components/ocorrencia';
+import { ESTADOS, SITUACAO_PAGAMENTO, buscar, enviar, fmtBRL } from './_components/ocorrencia';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@index
@@ -88,6 +91,7 @@ interface Detalhe {
   totais: { antes_imposto: number; imposto: number; desconto: number; total: number };
   itens: ItemDetalhe[];
   devolucao_venda: DevolucaoVenda | null;
+  nfe: NfeOcorrencia | null;
   acoes: {
     continuar: boolean;
     excluir: boolean;
@@ -107,17 +111,54 @@ interface DevolucaoVenda {
   a_pagar: number;
   situacao: string;
   cliente_aceita_vale: boolean;
-  nfe: NfeDevolucao | null;
 }
 
-/** O servidor responde com a mesma checagem da rota de emissão: a tela não promete o que ela recusa. */
-interface NfeDevolucao {
-  devolucao_id: number;
+/** Uma NF-e (de devolução) em `nfe_emissoes`. */
+interface NotaFiscal {
+  id: number;
+  numero: string;
+  serie: string;
+  status: string;
+  chave: string | null;
+  motivo: string | null;
+}
+
+/**
+ * NF-e de devolução da ocorrência (onda 2). O servidor responde com a mesma checagem da rota de
+ * emissão: a tela não promete o que ela recusa. Null = flag desligada ou sem permissão fiscal.
+ */
+interface NfeOcorrencia {
+  emitida: NotaFiscal | null;
+  recusa: NotaFiscal | null;
   disponivel: boolean;
   motivo: string | null;
-  itens: number;
-  nota_origem: string | null;
+  avisos: string[];
 }
+
+/** Prévia da NF-e de devolução (DevolucaoService::previaDaOcorrencia). */
+interface PreviaNfe {
+  origem: { modelo: string; numero: string; serie: string; chave: string };
+  referencia: 'item' | 'cabecalho';
+  destinatario: { nome: string; documento: string };
+  itens: { descricao: string; cfop: string; cst: string; quantidade: number; valor: number; icms: number; st: number; ipi: number }[];
+  totais: { produtos: number; desconto: number; icms: number; st: number; ipi: number; nota: number };
+  inf_cpl: string;
+  avisos: string[];
+  xml: string | null;
+  erro_xml: string | null;
+}
+
+const STATUS_NFE: Record<string, string> = {
+  autorizada: 'Autorizada',
+  pendente: 'Pendente',
+  enviando: 'Enviando',
+  contingencia: 'Em contingência',
+  rejeitada: 'Rejeitada',
+  erro_envio: 'Erro no envio',
+  denegada: 'Denegada',
+  cancelada: 'Cancelada',
+  inutilizada: 'Inutilizada',
+};
 
 interface Props {
   abas: Aba[];
@@ -234,15 +275,7 @@ const colunasAnteriores: ColumnDef<Linha>[] = [
 // ──────────────────────────────────────────────────────────────
 // DEVOLUÇÃO DA VENDA (pagamento ao cliente e NF-e) — vinham da lista e do registro antigos
 // ──────────────────────────────────────────────────────────────
-function SecaoDevolucaoDaVenda({
-  dv,
-  enviando,
-  onEmitirNfe,
-}: {
-  dv: DevolucaoVenda;
-  enviando: boolean;
-  onEmitirNfe: (nfe: NfeDevolucao) => void;
-}) {
+function SecaoDevolucaoDaVenda({ dv }: { dv: DevolucaoVenda }) {
   return (
     <section aria-labelledby="gav-devolucao" data-contract="devolucao-venda">
       <Inline justify="between" gap={2} className="mb-1">
@@ -266,21 +299,173 @@ function SecaoDevolucaoDaVenda({
           Vale-troca indisponível: a venda é do Cliente padrão. Cadastre o cliente na venda para dar vale-troca.
         </p>
       )}
-      {dv.nfe && (
-        <Stack gap={1} className="mt-3" data-contract="nfe-devolucao">
-          <span className="text-xs font-semibold uppercase text-muted-foreground">NF-e de devolução</span>
-          {dv.nfe.disponivel ? (
-            <Inline justify="between" gap={3} wrap>
-              <p className="text-xs">
-                Declara {dv.nfe.itens} {dv.nfe.itens === 1 ? 'item' : 'itens'} da devolução
-                {dv.nfe.nota_origem ? `, referenciando a NF-e ${dv.nfe.nota_origem}` : ''}. Base e alíquotas vêm da nota de origem.
-              </p>
-              <Button size="sm" disabled={enviando} onClick={() => onEmitirNfe(dv.nfe!)}>
-                Emitir NF-e de devolução
-              </Button>
-            </Inline>
+    </section>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────
+// NF-E DE DEVOLUÇÃO DA OCORRÊNCIA (onda 2)
+// ──────────────────────────────────────────────────────────────
+function SecaoNfe({ ocorrenciaId, nfe, onEmitida }: { ocorrenciaId: number; nfe: NfeOcorrencia; onEmitida: () => void }) {
+  const [previa, setPrevia] = useState<PreviaNfe | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [verXml, setVerXml] = useState(false);
+
+  useEffect(() => {
+    setPrevia(null);
+    setVerXml(false);
+  }, [ocorrenciaId]);
+
+  const verPrevia = async () => {
+    setCarregando(true);
+    const r = await buscar<PreviaNfe>(`/vendas/devolucoes/${ocorrenciaId}/nfe/previa`);
+    setCarregando(false);
+    if (!r.ok || !r.dados) {
+      toast.error(r.mensagem);
+      return;
+    }
+    setPrevia(r.dados);
+  };
+
+  const emitir = async () => {
+    setCarregando(true);
+    const r = await enviar(`/vendas/devolucoes/${ocorrenciaId}/nfe`, 'POST');
+    setCarregando(false);
+    if (!r.ok) {
+      toast.error(r.mensagem);
+    } else {
+      toast.success(r.mensagem);
+    }
+    onEmitida();
+  };
+
+  return (
+    <section aria-labelledby="gav-nfe" data-contract="nfe-devolucao">
+      <h3 id="gav-nfe" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">NF-e de devolução</h3>
+      {nfe.emitida ? (
+        <Stack gap={1} data-contract="nfe-emitida">
+          <Inline gap={2}>
+            <Badge variant={nfe.emitida.status === 'autorizada' ? 'success' : 'warning'}>{STATUS_NFE[nfe.emitida.status] ?? nfe.emitida.status}</Badge>
+            <span className="font-mono">
+              nº {nfe.emitida.numero} · série {nfe.emitida.serie}
+            </span>
+          </Inline>
+          {nfe.emitida.chave && <span className="break-all font-mono text-xs text-muted-foreground">{nfe.emitida.chave}</span>}
+          {nfe.emitida.status !== 'autorizada' && nfe.emitida.motivo && <span className="text-xs text-muted-foreground">{nfe.emitida.motivo}</span>}
+        </Stack>
+      ) : (
+        <Stack gap={2}>
+          {nfe.recusa && (
+            <p className="text-xs text-destructive" data-contract="nfe-recusa">
+              A última tentativa (nº {nfe.recusa.numero}) foi {(STATUS_NFE[nfe.recusa.status] ?? nfe.recusa.status).toLowerCase()}
+              {nfe.recusa.motivo ? `: ${nfe.recusa.motivo}` : '.'}
+            </p>
+          )}
+          {nfe.disponivel ? (
+            <>
+              {nfe.avisos.map((a) => (
+                <p key={a} className="text-xs text-warning-fg" data-contract="nfe-aviso">
+                  {a}
+                </p>
+              ))}
+              <Inline gap={2} wrap>
+                <Button size="sm" variant="outline" disabled={carregando} onClick={verPrevia} data-contract="nfe-ver-previa">
+                  Ver prévia da nota
+                </Button>
+                <Button size="sm" disabled={carregando} onClick={emitir} data-contract="nfe-emitir">
+                  Emitir NF-e de devolução
+                </Button>
+              </Inline>
+            </>
           ) : (
-            <p className="text-xs text-muted-foreground">{dv.nfe.motivo}</p>
+            <p className="text-xs text-muted-foreground" data-contract="nfe-indisponivel">
+              {nfe.motivo}
+            </p>
+          )}
+        </Stack>
+      )}
+
+      {previa && !nfe.emitida && (
+        <Stack gap={2} className="mt-3 rounded-md border border-[var(--border-2)] p-3" data-contract="nfe-previa">
+          <p className="text-xs">
+            Referencia a {previa.origem.modelo === '65' ? 'NFC-e' : 'NF-e'} nº {previa.origem.numero} série {previa.origem.serie}
+            {previa.referencia === 'item' ? ', item a item' : ', no cabeçalho'}. Base e alíquotas vêm da nota de origem.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Destinatário: {previa.destinatario.nome} · {previa.destinatario.documento}
+          </p>
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="font-normal">Item</th>
+                <th className="font-normal">CFOP</th>
+                <th className="text-right font-normal">Qtd.</th>
+                <th className="text-right font-normal">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {previa.itens.map((i, n) => (
+                <tr key={n} className="align-top">
+                  <td className="min-w-0 break-words pr-2">
+                    {i.descricao}
+                    <span className="block text-muted-foreground">
+                      CST {i.cst} · ICMS {fmtBRL(i.icms)}
+                      {i.st > 0 ? ` · ST ${fmtBRL(i.st)}` : ''}
+                      {i.ipi > 0 ? ` · IPI ${fmtBRL(i.ipi)}` : ''}
+                    </span>
+                  </td>
+                  <td className="font-mono">{i.cfop}</td>
+                  <td className="text-right font-mono">{fmtQtd(i.quantidade)}</td>
+                  <td className="text-right font-mono">{fmtBRL(i.valor)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Grid asChild gap={1} className="grid-cols-[1fr_auto] gap-x-4 text-xs">
+            <dl>
+              <dt>Produtos</dt>
+              <dd className="text-right font-mono">{fmtBRL(previa.totais.produtos)}</dd>
+              {previa.totais.desconto > 0 && (
+                <>
+                  <dt>Desconto</dt>
+                  <dd className="text-right font-mono">− {fmtBRL(previa.totais.desconto)}</dd>
+                </>
+              )}
+              {previa.totais.st > 0 && (
+                <>
+                  <dt>ICMS-ST</dt>
+                  <dd className="text-right font-mono">{fmtBRL(previa.totais.st)}</dd>
+                </>
+              )}
+              {previa.totais.ipi > 0 && (
+                <>
+                  <dt>IPI devolvido</dt>
+                  <dd className="text-right font-mono">{fmtBRL(previa.totais.ipi)}</dd>
+                </>
+              )}
+              <dt className="font-semibold">Total da nota</dt>
+              <dd className="text-right font-mono font-semibold">{fmtBRL(previa.totais.nota)}</dd>
+            </dl>
+          </Grid>
+          <Stack gap={1}>
+            <span className="text-xs font-semibold">Texto complementar</span>
+            <p className="whitespace-pre-wrap break-words text-xs text-muted-foreground" data-contract="nfe-inf-cpl">
+              {previa.inf_cpl}
+            </p>
+          </Stack>
+          {previa.xml ? (
+            <>
+              <Button size="sm" variant="ghost" className="self-start" onClick={() => setVerXml((v) => !v)}>
+                {verXml ? 'Esconder XML' : 'Ver XML'}
+              </Button>
+              {verXml && (
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-xs" data-contract="nfe-xml">
+                  {previa.xml}
+                </pre>
+              )}
+            </>
+          ) : (
+            previa.erro_xml && <p className="text-xs text-destructive">O XML não pôde ser montado: {previa.erro_xml}</p>
           )}
         </Stack>
       )}
@@ -307,17 +492,6 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
     } catch (e) {
       toast.error((e as Error)?.message || 'Não foi possível imprimir a devolução.');
     }
-  };
-
-  const emitirNfe = (nfe: NfeDevolucao) => {
-    setEnviando(true);
-    router.post(`/fiscal/acoes/venda-devolucao/${nfe.devolucao_id}/nfe`, {}, {
-      preserveScroll: true,
-      onFinish: () => {
-        setEnviando(false);
-        router.reload({ only: ['detalhe'] });
-      },
-    });
   };
 
   const agir = async (url: string, metodo: 'POST' | 'DELETE', corpo?: Record<string, unknown>) => {
@@ -400,7 +574,11 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 </Grid>
               </section>
 
-              {detalhe.devolucao_venda && <SecaoDevolucaoDaVenda dv={detalhe.devolucao_venda} enviando={enviando} onEmitirNfe={emitirNfe} />}
+              {detalhe.devolucao_venda && <SecaoDevolucaoDaVenda dv={detalhe.devolucao_venda} />}
+
+              {detalhe.nfe && (
+                <SecaoNfe ocorrenciaId={detalhe.id} nfe={detalhe.nfe} onEmitida={() => router.reload({ only: ['abas', 'ocorrencias', 'detalhe'] })} />
+              )}
 
               <section aria-labelledby="gav-linha">
                 <h3 id="gav-linha" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Linha do tempo</h3>
