@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1317,
-    "edges": 1792,
+    "nodes": 1322,
+    "edges": 1797,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 806,
+      "component": 811,
       "api": 123
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 127,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 808,
+      "hasComponent": 813,
       "dependsOn": 228,
       "delegatesTo": 182,
       "migratesTo": 1,
@@ -5383,6 +5383,13 @@
       "desc": "AutorizacoesController, Autorizacoes, RegistroDeAcesso"
     },
     {
+      "id": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "desc": "AvisosDePrazo, juridico:avisar-prazos (US-JURIDICO-007)"
+    },
+    {
       "id": "component:Juridico/Caixa de casos do advogado e perfil OAB",
       "type": "component",
       "module": "Juridico",
@@ -5439,11 +5446,32 @@
       "desc": "CnisController, LeitorCnis, ExportacaoParaCalculo"
     },
     {
+      "id": "component:Juridico/Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas",
+      "desc": "PortalAssociadoController, PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
+    },
+    {
       "id": "component:Juridico/Modo escritório",
       "type": "component",
       "module": "Juridico",
       "name": "Modo escritório",
       "desc": "EscritorioController, ADR 0468"
+    },
+    {
+      "id": "component:Juridico/Peças pré-preenchidas com o que o advogado pode ver",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Peças pré-preenchidas com o que o advogado pode ver",
+      "desc": "PecasDoCaso, ModelosJuridicos (US-JURIDICO-010)"
+    },
+    {
+      "id": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Prazos e perícias na agenda da associação, só data e título genérico",
+      "desc": "AgendaDaAssociacao, DataController::calendarEvents (US-JURIDICO-012)"
     },
     {
       "id": "component:Juridico/Prazos processuais e administrativos",
@@ -5458,6 +5486,13 @@
       "module": "Juridico",
       "name": "Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
       "desc": "DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
+    },
+    {
+      "id": "component:Juridico/Relatório para a associação, só contagens e sem identificar ninguém",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Relatório para a associação, só contagens e sem identificar ninguém",
+      "desc": "RelatorioController, RelatorioDaAssociacao (US-JURIDICO-008)"
     },
     {
       "id": "component:KB/Admin/GraphController",
@@ -16959,6 +16994,12 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Caixa de casos do advogado e perfil OAB",
       "type": "hasComponent",
       "source": "contains"
@@ -17007,7 +17048,25 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Modo escritório",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Peças pré-preenchidas com o que o advogado pode ver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17020,6 +17079,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Relatório para a associação, só contagens e sem identificar ninguém",
       "type": "hasComponent",
       "source": "contains"
     },
