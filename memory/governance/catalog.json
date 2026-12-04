@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1326,
-    "edges": 1804,
+    "nodes": 1331,
+    "edges": 1809,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 171,
-      "component": 812,
+      "component": 817,
       "api": 124
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 128,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 814,
+      "hasComponent": 819,
       "dependsOn": 230,
       "delegatesTo": 184,
       "migratesTo": 1,
@@ -5426,6 +5426,13 @@
       "desc": "AutorizacoesController, Autorizacoes, RegistroDeAcesso"
     },
     {
+      "id": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "desc": "AvisosDePrazo, juridico:avisar-prazos (US-JURIDICO-007)"
+    },
+    {
       "id": "component:Juridico/Caixa de casos do advogado e perfil OAB",
       "type": "component",
       "module": "Juridico",
@@ -5489,6 +5496,27 @@
       "desc": "EscritorioController, ADR 0468"
     },
     {
+      "id": "component:Juridico/Peças pré-preenchidas com o que o advogado pode ver",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Peças pré-preenchidas com o que o advogado pode ver",
+      "desc": "PecasDoCaso, ModelosJuridicos (US-JURIDICO-010)"
+    },
+    {
+      "id": "component:Juridico/PortalAssociadoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "PortalAssociadoController",
+      "desc": "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas; PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
+    },
+    {
+      "id": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Prazos e perícias na agenda da associação, só data e título genérico",
+      "desc": "AgendaDaAssociacao, DataController::calendarEvents (US-JURIDICO-012)"
+    },
+    {
       "id": "component:Juridico/Prazos processuais e administrativos",
       "type": "component",
       "module": "Juridico",
@@ -5501,6 +5529,13 @@
       "module": "Juridico",
       "name": "Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
       "desc": "DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
+    },
+    {
+      "id": "component:Juridico/RelatorioController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "RelatorioController",
+      "desc": "relatório para a associação, só contagens e sem identificar ninguém; RelatorioDaAssociacao (US-JURIDICO-008)"
     },
     {
       "id": "component:KB/Admin/GraphController",
@@ -17075,6 +17110,12 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Caixa de casos do advogado e perfil OAB",
       "type": "hasComponent",
       "source": "contains"
@@ -17129,6 +17170,24 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/Peças pré-preenchidas com o que o advogado pode ver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/PortalAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Prazos processuais e administrativos",
       "type": "hasComponent",
       "source": "contains"
@@ -17136,6 +17195,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/RelatorioController",
       "type": "hasComponent",
       "source": "contains"
     },
