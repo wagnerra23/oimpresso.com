@@ -58,7 +58,8 @@ outras mudam ou completam o que estava escrito.
    quem monta o treino é o fisioterapeuta e a câmera só conta repetições.
 6. **Os ajustes de normas da ADR 0486 valem no modo Premium**, onde a aula e o grupo já estão.
 7. **"Avisar alguém de confiança" e "Entender a dor" (ADR 0484): ainda não entram no app real.** Wagner disse
-   "acho que não, ainda não". O desenho continua no protótipo, sem data para o app.
+   "acho que não, ainda não" e confirmou: "Not in the app yet". O desenho da ADR 0484 segue aprovado e no
+   protótipo; só não entra no app real ainda, sem data.
 
 ## Consequências
 
