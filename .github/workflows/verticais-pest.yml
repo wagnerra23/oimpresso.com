@@ -941,6 +941,10 @@ jobs:
         # ENTRA 2026-11-21 — ComunicacaoVisual/TipoInstalacaoContratoTest (US-COMVIS-007 · UC-PCV-25,
         # UC-CVTIPO-01..05): cadastro dos tipos de instalação com os itens de verificação; 99 → 404; sem permissão 403.
         #
+        # ENTRA 2026-12-04 — ADR 0466 lote N2 · ADR 0485 D6 (paciente comum no núcleo): NucleoPaciente/
+        # PacienteComumN2ContratoTest (US-NP-013 · UC-NP2-01..05): ficha do Fisio com o id do paciente, bloqueio
+        # espelhado, cópia idempotente com contagem por empresa, clínica sem Fisio, isolamento 98 × 99.
+        #
         # ENTRA 2026-12-03 — ADR 0485 D3 (um cálculo por escala): LinhaCuidado/Tests/Unit/FiqrTest (US-LC-003),
         # conta única do FIQR, puro (sem banco); equivalência com a conta antiga do Fisio em 2.011 respostas.
         #
@@ -1288,6 +1292,7 @@ jobs:
             Modules/Medicina/Tests/Feature/MedicinaProntuarioContratoTest.php \
             Modules/Medicina/Tests/Unit/MedicinaQuestionariosTest.php \
             Modules/NucleoPaciente/Tests/Feature/AdaptadorFhirContratoTest.php \
+            Modules/NucleoPaciente/Tests/Feature/AppDoPacienteD4ContratoTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioDownloadTest.php \
             Modules/NucleoPaciente/Tests/Feature/HistoricoFisioPdfTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpAuditoriaTest.php \
@@ -1296,6 +1301,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/NpConvitesTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
+            Modules/NucleoPaciente/Tests/Feature/PacienteComumN2ContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \

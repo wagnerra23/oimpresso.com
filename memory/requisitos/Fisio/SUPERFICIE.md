@@ -246,7 +246,7 @@ module: Fisio
 
 - [web.php](../../../Modules/Fisio/Routes/web.php)
 
-## Migrations (schema) — 34
+## Migrations (schema) — 35
 
 - [2026_10_18_000001_create_fisio_tables.php](../../../Modules/Fisio/Database/Migrations/2026_10_18_000001_create_fisio_tables.php)
 - [2026_10_18_000002_add_synonyms_to_fisio_exercises.php](../../../Modules/Fisio/Database/Migrations/2026_10_18_000002_add_synonyms_to_fisio_exercises.php)
@@ -282,6 +282,7 @@ module: Fisio
 - [2026_12_02_300100_add_conferencia_e_certificado_profissional_fisio.php](../../../Modules/Fisio/Database/Migrations/2026_12_02_300100_add_conferencia_e_certificado_profissional_fisio.php)
 - [2026_12_02_300200_add_modelos_nomeados_fisio_document_templates.php](../../../Modules/Fisio/Database/Migrations/2026_12_02_300200_add_modelos_nomeados_fisio_document_templates.php)
 - [2026_12_03_100001_create_fisio_escalas_e_jornada.php](../../../Modules/Fisio/Database/Migrations/2026_12_03_100001_create_fisio_escalas_e_jornada.php)
+- [2026_12_04_000002_copia_pacientes_para_o_nucleo.php](../../../Modules/Fisio/Database/Migrations/2026_12_04_000002_copia_pacientes_para_o_nucleo.php)
 
 ## Seeders — 3
 
@@ -436,11 +437,10 @@ module: Fisio
 - 23 em [Modules/Fisio/Tests/Unit/](../../../Modules/Fisio/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 30
+## Demais arquivos (manifestos, docs, assets e misc) — 29
 
 - [AssistentePesquisaAgent.php](../../../Modules/Fisio/Ai/Agents/AssistentePesquisaAgent.php)
 - [TranscricaoDocumentoAgent.php](../../../Modules/Fisio/Ai/Agents/TranscricaoDocumentoAgent.php)
-- [CartaoDoPortal.php](../../../Modules/Fisio/Contracts/CartaoDoPortal.php)
 - [CertificadoDaEmpresa.php](../../../Modules/Fisio/Contracts/CertificadoDaEmpresa.php)
 - [CertificadoDoProfissional.php](../../../Modules/Fisio/Contracts/CertificadoDoProfissional.php)
 - [LinkDoPortal.php](../../../Modules/Fisio/Contracts/LinkDoPortal.php)

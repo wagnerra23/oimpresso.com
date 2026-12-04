@@ -4,6 +4,7 @@ namespace Modules\TerapiaOcupacional\Services\Portal;
 
 use Illuminate\Http\Request;
 use Modules\Fisio\Entities\Patient;
+use Modules\NucleoPaciente\Entities\Paciente;
 use Modules\Fisio\Services\Consentimentos;
 use Modules\Fisio\Services\PortalTokenService;
 use Modules\Fisio\Services\SessaoDoPortal;
@@ -53,7 +54,8 @@ class PortalDaTo
     }
 
     /** Plano ativo mais recente do paciente com TO ativa na equipe, se os pacotes estão ligados; senão null. */
-    public function planoDaTo(Patient $paciente): ?Plano
+    /** Aceita o paciente do núcleo ou a ficha do Fisio: os dois têm o mesmo id (ADR 0466 item 3). */
+    public function planoDaTo(Paciente|Patient $paciente): ?Plano
     {
         $biz = (int) $paciente->business_id;
         if (! app(TerapiaOcupacionalAcesso::class)->pacoteAtivo($biz) || ! app(LinhaCuidadoAcesso::class)->pacoteAtivo($biz)) {

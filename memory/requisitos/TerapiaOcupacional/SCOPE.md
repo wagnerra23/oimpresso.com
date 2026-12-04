@@ -14,12 +14,13 @@ contains:
 not_contains:
   - "IFBr-M oficial e cálculo da deficiência (só subsídio à equipe) → ServicoSocial"
   - "COPM e MIF copiadas sem licença"
-  - "App do paciente (portal, PIN, consentimento, WhatsApp) → Modules/Fisio; a TO só põe o cartão e a tela dela"
+  - "App do paciente: link + PIN, aparelhos, sessão e o contrato do cartão → Modules/NucleoPaciente (US-NP-014 · ADR 0485 D4); telas, consentimento e WhatsApp do app seguem em Modules/Fisio até a etapa 2. A TO só põe o cartão (CartaoDoPortal do núcleo) e a tela dela"
   - "Laudo conjunto → ServicoSocial (a seção funcional é lida pelo Model deste módulo)"
   - "Envio do lembrete de pacing por WhatsApp → Modules/Whatsapp (despacha o SendWhatsappMessageJob do dono)"
 depends_on:
   - "LinhaCuidado"
   - "ServicoSocial (laudo conjunto)"
+  - "NucleoPaciente (contrato do cartão do app do paciente)"
   - "Fisio (app)"
 owner: W
 status: ativo

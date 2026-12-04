@@ -13,11 +13,11 @@ class TerapiaOcupacionalServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__ . '/../Resources/lang', 'terapiaocupacional');
         // ADR 0461 lote 8: tabelas to_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
-        // US-TO-004: cartão do diário de pacing no portal do paciente (contrato do Fisio, ADR 0461 D5).
+        // US-TO-004: cartão do diário de pacing no app do paciente (contrato do NucleoPaciente, ADR 0485 D4).
         $this->app->booted(static function () {
-            $lista = (array) config('fisio.portal_extensoes', []);
+            $lista = (array) config('nucleopaciente.portal_extensoes', []);
             if (! in_array(CartaoDiarioDePacing::class, $lista, true)) {
-                config(['fisio.portal_extensoes' => array_merge($lista, [CartaoDiarioDePacing::class])]);
+                config(['nucleopaciente.portal_extensoes' => array_merge($lista, [CartaoDiarioDePacing::class])]);
             }
         });
     }

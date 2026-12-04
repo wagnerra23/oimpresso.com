@@ -21,6 +21,7 @@ not_contains:
   - "Laudo biopsicossocial conjunto → ServicoSocial (o laudo médico entra como seção)"
 depends_on:
   - "LinhaCuidado"
+  - "NucleoPaciente"
   - "Fisio (Documentos e assinatura, lote G)"
 owner: W
 status: ativo
@@ -61,7 +62,7 @@ sua documentação.
 
 - Acesso a dado de outro módulo **só pelo Model do módulo dono**; nunca leitura direta de tabela alheia (ADR 0093).
 - Sigilo do conselho fica dentro deste módulo; para a equipe sai só o que o profissional publicar no LinhaCuidado.
-- Paciente comum vem do NucleoPaciente, pelo LinhaCuidado.
+- Paciente comum vem do NucleoPaciente: o nome pelo LinhaCuidado e o contato pelo Model do núcleo (`PacienteDoPlano`, ADR 0466 lote N2).
 
 ## Leituras de outros módulos (declaradas)
 

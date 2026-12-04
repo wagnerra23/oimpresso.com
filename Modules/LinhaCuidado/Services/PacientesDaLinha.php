@@ -10,23 +10,30 @@ use Modules\Fisio\Entities\DocumentoPaciente;
 use Modules\Fisio\Entities\MedicamentoPaciente;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\TranscricaoDocumento;
+use Modules\NucleoPaciente\Entities\Paciente;
 
 /**
- * Porta única do LinhaCuidado para o paciente comum (ADR 0461 D2/D5).
+ * Porta única do LinhaCuidado para o paciente comum (ADR 0461 D2/D5 · ADR 0466 · ADR 0485 D1).
  *
- * O `paciente_id` do plano é o mesmo id que o NucleoPaciente usa (`np_*.paciente_id`): o paciente
- * do portal do Fisio, que continua sendo o app do paciente (D5). O LinhaCuidado NUNCA lê a tabela
- * dele: lê só pelo Model do módulo dono (`Modules\Fisio\Entities\Patient`), que já aplica o escopo
- * de empresa. Sem o módulo dono instalado, não há paciente — a tela avisa em vez de quebrar.
+ * O `paciente_id` do plano é o id do paciente do NucleoPaciente (`np_pacientes`), que é o dono do
+ * paciente desde o lote N2. Quem é a pessoa, se existe nesta empresa, se está bloqueado e quem é o
+ * responsável: lido pelo Model do núcleo (`Modules\NucleoPaciente\Entities\Paciente`), que aplica o
+ * escopo de empresa. Uma clínica sem o Fisio continua tendo paciente.
  *
- * O Dossiê do paciente (lote N3 · ADR 0466) lê por aqui também os documentos, os medicamentos, as
- * transcrições da IA e o check-in de dor do app — sempre pelos Models do Fisio e com o `business_id`
- * da sessão explícito além do escopo (Tier 0 · ADR 0093). Quando o N2 trocar o dono para o
- * NucleoPaciente, só esta classe muda.
+ * O que é da ficha de fisioterapia (queixa principal, marcadores de contraindicação, documentos,
+ * medicamentos, transcrições da IA e check-in de dor do app) continua lido pelos Models do Fisio,
+ * com o `business_id` da sessão explícito além do escopo (Tier 0 · ADR 0093). Sem o Fisio, essas
+ * partes voltam vazias. A ficha do Fisio tem o mesmo id do paciente (ADR 0466 item 3).
  */
 class PacientesDaLinha
 {
     public function disponivel(): bool
+    {
+        return class_exists(Paciente::class);
+    }
+
+    /** O Fisio está instalado? Sem ele, as partes da ficha de fisioterapia voltam vazias. */
+    private function comFisio(): bool
     {
         return class_exists(Patient::class);
     }
@@ -38,7 +45,7 @@ class PacientesDaLinha
             return false;
         }
 
-        return Patient::query()->whereKey($pacienteId)->whereNull('blocked_at')->exists();
+        return Paciente::query()->whereKey($pacienteId)->whereNull('blocked_at')->exists();
     }
 
     /**
@@ -53,8 +60,8 @@ class PacientesDaLinha
             return [];
         }
 
-        return Patient::query()->with('contact:id,name')->whereKey(array_values(array_unique($ids)))->get()
-            ->mapWithKeys(static fn (Patient $p) => [(int) $p->id => (string) ($p->contact->name ?? 'Paciente #'.$p->id)])
+        return Paciente::query()->with('contact:id,name')->whereKey(array_values(array_unique($ids)))->get()
+            ->mapWithKeys(static fn (Paciente $p) => [(int) $p->id => (string) ($p->contact->name ?? 'Paciente #'.$p->id)])
             ->all();
     }
 
@@ -72,7 +79,7 @@ class PacientesDaLinha
         if (! $this->disponivel()) {
             return null;
         }
-        $id = Patient::query()->whereKey($pacienteId)->whereNull('blocked_at')->value('contact_id');
+        $id = Paciente::query()->whereKey($pacienteId)->whereNull('blocked_at')->value('contact_id');
 
         return $id === null ? null : (int) $id;
     }
@@ -89,7 +96,7 @@ class PacientesDaLinha
         if (! $this->disponivel()) {
             return null;
         }
-        $p = Patient::query()->with('contact')->whereKey($pacienteId)->whereNull('blocked_at')->first();
+        $p = Paciente::query()->with('contact')->whereKey($pacienteId)->whereNull('blocked_at')->first();
         if ($p === null) {
             return null;
         }
@@ -106,7 +113,7 @@ class PacientesDaLinha
 
         $remedios = [];
         $modelo = \Modules\Fisio\Entities\MedicamentoPaciente::class;
-        if (class_exists($modelo)) {
+        if ($this->comFisio() && class_exists($modelo)) {
             $hoje = now()->toDateString();
             $remedios = $modelo::query()->where('patient_id', $p->id)->whereNull('removed_at')
                 ->where(static fn ($q) => $q->whereNull('ended_on')->orWhere('ended_on', '>=', $hoje))
@@ -121,7 +128,7 @@ class PacientesDaLinha
             'nascimento' => $nascimento,
             'municipio' => trim((string) ($c->city ?? '')),
             'uf' => trim((string) ($c->state ?? '')),
-            'queixa' => trim((string) ($p->main_complaint ?? '')),
+            'queixa' => trim((string) ($this->fichaFisio((int) $p->id)?->main_complaint ?? '')),
             'remedios' => $remedios,
         ];
     }
@@ -157,15 +164,15 @@ class PacientesDaLinha
         }
         $q = trim($q);
 
-        return Patient::query()->with('contact:id,name')->whereNull('blocked_at')
+        return Paciente::query()->with('contact:id,name')->whereNull('blocked_at')
             ->when($q !== '', static fn ($w) => $w->whereHas('contact', static fn ($c) => $c->where('name', 'like', '%'.addcslashes($q, '%_\\').'%')))
             ->latest('id')->limit($limite)->get()
-            ->map(static fn (Patient $p) => ['id' => (int) $p->id, 'nome' => (string) ($p->contact->name ?? 'Paciente #'.$p->id)])
+            ->map(static fn (Paciente $p) => ['id' => (int) $p->id, 'nome' => (string) ($p->contact->name ?? 'Paciente #'.$p->id)])
             ->values()->all();
     }
 
     /**
-     * Cabeçalho do dossiê: quem é a pessoa (pelo contato) e o que o Fisio marcou. Paciente bloqueado
+     * Cabeçalho do dossiê: quem é a pessoa (pelo contato) e os marcadores da ficha do Fisio. Paciente bloqueado
      * continua legível (Lei 13.787/2018). Null = não existe nesta empresa (a tela responde 404).
      *
      * @return array{id: int, contact_id: int, nome: string, nascimento: ?string, idade: ?int, cidade: ?string, tem_cpf: bool, alertas: list<string>, bloqueado: bool, responsavel: ?string}|null
@@ -175,8 +182,8 @@ class PacientesDaLinha
         if (! $this->disponivel()) {
             return null;
         }
-        /** @var ?Patient $p */
-        $p = Patient::query()->where('business_id', $this->empresa())->with(['contact', 'responsavel:id,first_name,last_name'])->find($pacienteId);
+        /** @var ?Paciente $p */
+        $p = Paciente::query()->where('business_id', $this->empresa())->with(['contact', 'responsavel:id,first_name,last_name'])->find($pacienteId);
         if ($p === null) {
             return null;
         }
@@ -194,7 +201,7 @@ class PacientesDaLinha
             'idade' => $dob?->age,
             'cidade' => $cidade === '' ? null : ($cidade.(strlen($uf) === 2 ? '/'.$uf : '')),
             'tem_cpf' => strlen((string) $cpf) === 11,
-            'alertas' => array_values(array_map('strval', (array) ($p->condition_flags ?? []))),
+            'alertas' => array_values(array_map('strval', (array) ($this->fichaFisio((int) $p->id)?->condition_flags ?? []))),
             'bloqueado' => $p->blocked_at !== null,
             'responsavel' => $p->responsavel !== null ? trim($p->responsavel->first_name.' '.$p->responsavel->last_name) : null,
         ];
@@ -209,7 +216,7 @@ class PacientesDaLinha
      */
     public function documentos(int $pacienteId): array
     {
-        if (! $this->disponivel()) {
+        if (! $this->comFisio()) {
             return [];
         }
         $docs = DocumentoPaciente::query()
@@ -241,7 +248,7 @@ class PacientesDaLinha
      */
     public function medicamentos(int $pacienteId): array
     {
-        if (! $this->disponivel()) {
+        if (! $this->comFisio()) {
             return [];
         }
         $lista = MedicamentoPaciente::query()
@@ -268,7 +275,7 @@ class PacientesDaLinha
     /** Transcrições da IA esperando alguém conferir, nos documentos deste paciente. */
     public function transcricoesPendentes(int $pacienteId): int
     {
-        if (! $this->disponivel()) {
+        if (! $this->comFisio()) {
             return 0;
         }
         $biz = $this->empresa();
@@ -288,7 +295,7 @@ class PacientesDaLinha
      */
     public function dorNoApp(int $pacienteId, int $dias = 30): ?array
     {
-        if (! $this->disponivel()) {
+        if (! $this->comFisio()) {
             return null;
         }
         $linhas = Checkin::query()
@@ -307,6 +314,16 @@ class PacientesDaLinha
             'registros' => $linhas->count(),
             'ultimo' => Carbon::parse((string) $linhas->first()->getRawOriginal('date'))->toDateString(),
         ];
+    }
+
+    /** A ficha de fisioterapia do paciente, nesta empresa; null sem o Fisio ou sem ficha. */
+    private function fichaFisio(int $pacienteId): ?Patient
+    {
+        if (! $this->comFisio()) {
+            return null;
+        }
+
+        return Patient::query()->where('business_id', $this->empresa())->whereKey($pacienteId)->first();
     }
 
     private function empresa(): int
