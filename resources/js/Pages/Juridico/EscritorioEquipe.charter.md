@@ -9,7 +9,7 @@ alcance:
   rota: /juridico/escritorio/equipe
   rota_nome: juridico.escritorio.gestao.equipe
   permission: user.view
-  menu_hook: Modules/Juridico/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: Modules/Juridico/Http/Controllers/DataController.php::menuDoEscritorio
   pacote: juridico_escritorio
 tier: B
 related_us: [US-JURIDICO-020]

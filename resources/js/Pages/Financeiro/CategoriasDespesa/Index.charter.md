@@ -11,7 +11,7 @@ alcance:
   rota: /expense-categories
   rota_nome: expense-categories.index   # Route::resource('expense-categories') em routes/web.php (core)
   permission: expense.add               # ou expense.edit (ExpenseCategoryController@index)
-  menu_hook: app/Http/Middleware/AdminSidebarMenu.php   # dropdown core "Despesas" — escondido com o Financeiro habilitado (decisão [W] 2026-05-20)
+  menu_hook: app/Http/Middleware/AdminSidebarMenu.php::handle
   pacote: expenses                      # enabled_modules do business
 tier: B
 charter_version: 1

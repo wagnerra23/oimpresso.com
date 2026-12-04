@@ -1,15 +1,15 @@
 ---
-page: /servico-social/laudos
+page: /servico-social/laudos/{id}
 component: resources/js/Pages/ServicoSocial/Laudo.tsx
 owner: wagner
 status: draft
 parent_module: ServicoSocial
 related_prototype: n/a (herda PT-03 Detalhe; segue o Padrão de Tela)
 alcance:
-  rota: /servico-social/laudos
+  rota: /servico-social/laudos/{id}
   rota_nome: servico-social.laudo        # name() da rota — é o que o guard procura
   permission: servicosocial.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/ServicoSocial/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pela lista de laudos do Serviço social — o id vai na URL)
   pacote: servicosocial_module              # superadmin_package
 tier: B
 related_us: [US-SS-003, US-SS-010]

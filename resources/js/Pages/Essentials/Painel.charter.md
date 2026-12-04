@@ -10,7 +10,7 @@ runbook: RUNBOOK-painel.md
 alcance:
   rota: /hrm/dashboard
   rota_nome: hrmDashboard
-  permission: (nenhuma — só auth + pacote, como a Blade que substitui)
+  permission: n/a (sem permission própria — só auth + pacote, como a Blade que substitui)
   menu_hook: Modules/Essentials/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: essentials_module
 tier: B

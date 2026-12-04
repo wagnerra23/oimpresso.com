@@ -9,8 +9,8 @@ related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 alcance:
   rota: /vendas/devolucoes
   rota_nome: vendas.devolucoes.index
-  permission: access_sell_return · access_own_sell_return (só as que criou)
-  menu_hook: AdminSidebarMenu › Vendas › Devoluções (lang_v1.list_sell_return) · sem recarregar (LegacyMenuAdapter::isInertiaRoute)
+  permission: access_sell_return
+  menu_hook: app/Http/Middleware/AdminSidebarMenu.php::handle
 tier: B
 charter_version: 2
 related_us: [US-SELL-066]
@@ -56,3 +56,8 @@ Ver as devoluções de venda por estado e agir em cada uma sem sair da lista.
 
 - Protótipo: `prototipo-ui/cowork/Wagner/devolucao-v3-2.html` (modo venda)
 - ADR 0465 (ocorrências) · ADR 0093 (multi-tenant)
+
+## Alcance — notas
+
+- Permissão: access_sell_return vê todas; access_own_sell_return vê só as que criou (DevolucaoVendaController).
+- Menu: Vendas › Devoluções no AdminSidebarMenu (route('vendas.devolucoes.index')), sem recarregar (LegacyMenuAdapter::isInertiaRoute).

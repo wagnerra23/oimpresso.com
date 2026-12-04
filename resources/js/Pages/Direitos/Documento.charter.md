@@ -9,7 +9,7 @@ alcance:
   rota: /meus-direitos/planos/{id}/documentos/{modelo}
   rota_nome: direitos.documentos.create    # name() da rota — é o que o guard procura
   permission: direitos.access
-  menu_hook: Modules/Direitos/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo dossiê do plano — o id vai na URL)
   pacote: direitos_module
 tier: B
 related_us: [US-DIREITOS-004]

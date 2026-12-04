@@ -1,15 +1,15 @@
 ---
-page: /terapia-ocupacional/planos
+page: /terapia-ocupacional/planos/{id}
 component: resources/js/Pages/TerapiaOcupacional/ProntuarioTo.tsx
 owner: wagner
 status: draft
 parent_module: TerapiaOcupacional
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
-  rota: /terapia-ocupacional/planos
+  rota: /terapia-ocupacional/planos/{id}
   rota_nome: terapiaocupacional.prontuario        # name() da rota — é o que o guard procura
   permission: terapiaocupacional.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/TerapiaOcupacional/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: terapiaocupacional_module              # superadmin_package
 tier: B
 related_us: [US-TO-001, US-TO-002, US-TO-003]

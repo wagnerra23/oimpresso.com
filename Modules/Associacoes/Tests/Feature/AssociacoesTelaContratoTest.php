@@ -97,7 +97,10 @@ it('UC-ASSOC-00 · o menu Associações aparece com pacote e permissão e leva �
     $grupo = collect((new \App\Services\LegacyMenuAdapter())->build())->firstWhere('label', 'Associação');
     $this->assertNotNull($grupo, 'o item Associação deveria estar na sidebar');
     $rotas = collect($grupo['ghosts'] ?? [])->map(fn ($c) => parse_url($c['href'], PHP_URL_PATH))->all();
-    expect($rotas)->toContain('/associacoes/associadas');
+    expect($rotas)->toContain('/associacoes/associadas')
+        // [W] 2026-12-03 ("pode colocar no menu"): Importar e Lembretes ganharam aba.
+        ->toContain('/associacoes/associados/importar')
+        ->toContain('/associacoes/mensalidades/lembretes');
     $this->get('/associacoes/lista')->assertOk();
 
     // Controle negativo: mesma empresa, usuário sem associacoes.access → sem menu e 403.

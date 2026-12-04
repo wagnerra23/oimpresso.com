@@ -13,7 +13,7 @@ alcance:
   rota: /associacoes/mapa/{id}
   rota_nome: associacoes.mapa.entidade
   permission: superadmin
-  menu_hook: Modules/Associacoes/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pela aba Entidades — o id vai na URL)
   pacote: associacoes_module
 tier: B
 charter_version: 1
