@@ -74,13 +74,13 @@ function assocTelasAssociada(int $biz, int $userId): Associada
     return Associada::withoutGlobalScopes()->findOrFail($a->id);
 }
 
-it('sem o PIN do app, a tela da associação leva ao app do paciente, sem dado', function () {
+it('UC-AMB-22 · sem o PIN do app, a tela da associação leva ao app do paciente, sem dado', function () {
     $this->get('/associacoes/m/'.$this->token)->assertRedirect('/paciente/'.$this->token);
     $this->get('/associacoes/m/'.$this->token.'/aposentadoria')->assertRedirect('/associacoes/m/'.$this->token);
     $this->postJson('/associacoes/m/'.$this->token.'/consentimentos/whatsapp')->assertForbidden();
 });
 
-it('com o PIN do app, a tela abre e mostra o caminho de volta ao início', function () {
+it('UC-AMB-22 · com o PIN do app, a tela abre e mostra o caminho de volta ao início', function () {
     $this->postJson('/paciente/'.$this->token.'/pin', ['pin' => $this->pin])->assertOk();
 
     $r = ($this->props)('/associacoes/m/'.$this->token);
@@ -91,7 +91,7 @@ it('com o PIN do app, a tela abre e mostra o caminho de volta ao início', funct
         ->and($r->json('props.dados.associacao'))->toBe('Associação Telas Fixture');
 });
 
-it('as ações valem com o mesmo link: assembleia, aposentadoria e profissionais', function () {
+it('UC-AMB-22 · as ações valem com o mesmo link: assembleia, aposentadoria e profissionais', function () {
     // SUPERADMIN: fixture direto no banco.
     $a = Assembleia::withoutGlobalScopes()->create([
         'business_id' => $this->b98, 'associacao_id' => $this->a98->associacao_id, 'tipo' => 'ordinaria',
@@ -105,12 +105,12 @@ it('as ações valem com o mesmo link: assembleia, aposentadoria e profissionais
     ($this->props)('/associacoes/m/'.$this->token.'/profissionais')->assertOk();
 });
 
-it('o PIN da área não vale para o link do app', function () {
+it('UC-AMB-22 · o PIN da área não vale para o link do app', function () {
     $this->postJson('/associacoes/m/'.$this->token.'/pin', ['pin' => $this->pin])->assertNotFound();
     $this->get('/associacoes/m/'.$this->token)->assertRedirect('/paciente/'.$this->token);
 });
 
-it('quem é só paciente e a empresa sem o pacote da associação veem link inválido', function () {
+it('UC-AMB-22 · quem é só paciente e a empresa sem o pacote da associação veem link inválido', function () {
     $contato = (int) DB::table('contacts')->insertGetId([
         'business_id' => $this->b98, 'type' => 'customer', 'name' => 'Só paciente '.uniqid(),
         'contact_status' => 'active', 'created_by' => $this->u98->id, 'created_at' => now(), 'updated_at' => now(),
@@ -125,7 +125,7 @@ it('quem é só paciente e a empresa sem o pacote da associação veem link inv�
     expect(($this->props)('/associacoes/m/'.$t99['token'])->json('props.erro'))->toBe('link_invalido');
 });
 
-it('o link da área segue igual, com o PIN da área', function () {
+it('UC-AMB-22 · o link da área segue igual, com o PIN da área', function () {
     $area = app(PortalAssociadaService::class)->emitir($this->a98);
     $this->postJson('/associacoes/m/'.$area['token'].'/pin', ['pin' => $area['pin']])->assertOk();
 
@@ -134,7 +134,7 @@ it('o link da área segue igual, com o PIN da área', function () {
         ->and($r->json('props.inicio_url'))->toBeNull();
 });
 
-it('Tier 0: token adulterado nunca abre a associada', function () {
+it('UC-AMB-22 · Tier 0: token adulterado nunca abre a associada', function () {
     $this->postJson('/paciente/'.$this->token.'/pin', ['pin' => $this->pin])->assertOk();
     [$payload, $assinatura] = explode('.', $this->token);
     $dados = json_decode(base64_decode(strtr($payload, '-_', '+/')), true);

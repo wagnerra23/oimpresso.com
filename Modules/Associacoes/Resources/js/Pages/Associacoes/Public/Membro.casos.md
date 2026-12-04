@@ -185,4 +185,5 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - **Dado** que a associada recebeu o link do app do paciente (ADR 0488, um link só) e digitou o PIN lá, **quando** toca numa linha do cartão da associação, **então** esta tela abre com os dados dela e um "Voltar ao início" que leva ao app.
 - Sem o PIN do app, a tela leva ao app do paciente e não mostra nada. O PIN da área não vale para esse link.
 - Quem é só paciente (não associada) e a empresa sem o pacote da associação veem "link inválido". O link da área segue igual.
-- **Teste:** `Modules/Associacoes/Tests/Feature/TelasDaAssociadaPeloAppContratoTest.php`.
+- **Teste:** `Modules/Associacoes/Tests/Feature/TelasDaAssociadaPeloAppContratoTest.php` — `UC-AMB-22`.
+- **Status: 🧪**
