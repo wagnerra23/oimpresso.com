@@ -4,7 +4,7 @@
 //   stories: US-TO-004, US-TO-005 (UC-TOD-01..05)
 //   permissao: pública (sem login) — mesmos portões do portal do Fisio (token, PIN, consentimento) + plano com TO
 //
-// Tela da terapia ocupacional no app do paciente, aberta pelo cartão do portal do Fisio. Mobile-first, fora do
+// Tela da terapia ocupacional no app do paciente, aberta pelo cartão do app (ADR 0485 D4). Mobile-first, fora do
 // AppShellV2 (o paciente não tem conta). Primeiro o termo de telessaúde (Res. COFFITO 619/2025): sem ele aceito,
 // o diário não abre. Depois o diário de pacing: energia e dor de 0 a 10 e blocos de atividade por período do dia,
 // contra a cota combinada com a TO. Nada clínico aparece antes do PIN e do consentimento (servidor).
@@ -47,7 +47,7 @@ function Moldura({ titulo, portal, children }: { titulo: string; portal: string;
         <main>
           <Inline gap={2} align="center" className="min-h-11 text-sm font-medium text-primary" asChild>
             <a href={portal}>
-              <ArrowLeft className="size-4" aria-hidden="true" /> Voltar ao meu programa
+              <ArrowLeft className="size-4" aria-hidden="true" /> Voltar ao início
             </a>
           </Inline>
           {children}
