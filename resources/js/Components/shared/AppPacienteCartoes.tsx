@@ -37,27 +37,33 @@ export interface CartaoExtensao {
 /** Cartão com origem e linhas (ADR 0488 D2, protótipo aprovado em 2026-12-04): um por origem. */
 function CartaoComItens({ c }: { c: CartaoExtensao }) {
   return (
-    <section
-      aria-label={c.origem ?? c.titulo}
-      className="flex flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3"
-      data-contract={`fisio-portal-extensao-${c.chave}`}
-    >
+    <Stack asChild gap={1} className="rounded-lg border border-border bg-card px-4 py-3">
+    <section aria-label={c.origem ?? c.titulo} data-contract={`fisio-portal-extensao-${c.chave}`}>
       <span className="text-base font-semibold text-muted-foreground">{c.origem ?? c.titulo}</span>
-      <ul className="flex flex-col divide-y divide-border">
+      <Stack asChild gap={0} className="divide-y divide-border">
+      <ul>
         {(c.itens ?? []).map((i) => (
           <li key={i.rotulo}>
             {i.href ? (
-              <a href={i.href} className="flex min-h-11 items-center justify-between gap-3">
-                <span>{i.rotulo}</span>
-                <span className="flex items-center gap-1"><ValorDoItem i={i} /><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
-              </a>
+              <Inline asChild gap={3} align="center" justify="between" className="min-h-11">
+                <a href={i.href}>
+                  <span>{i.rotulo}</span>
+                  <Inline asChild gap={1} align="center">
+                    <span><ValorDoItem i={i} /><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
+                  </Inline>
+                </a>
+              </Inline>
             ) : (
-              <span className="flex min-h-11 items-center justify-between gap-3"><span>{i.rotulo}</span><ValorDoItem i={i} /></span>
+              <Inline asChild gap={3} align="center" justify="between" className="min-h-11">
+                <span><span>{i.rotulo}</span><ValorDoItem i={i} /></span>
+              </Inline>
             )}
           </li>
         ))}
       </ul>
+      </Stack>
     </section>
+    </Stack>
   );
 }
 

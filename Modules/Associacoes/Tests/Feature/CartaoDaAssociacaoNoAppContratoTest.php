@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-NP-017
+// @covers-us US-NP-018
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -19,7 +19,7 @@ use Modules\NucleoPaciente\Entities\Paciente;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * US-NP-017 passo (b) · ADR 0488 D2: o cartão da associação no início do app do paciente (protótipo aprovado
+ * US-NP-018 passo (b) · ADR 0488 D2: o cartão da associação no início do app do paciente (protótipo aprovado
  * por [W] em 2026-12-04, PR #11961).
  *
  * Contrato: (1) a associada ativa vê o cartão com a origem (nome da associação), a carteirinha, a mensalidade

@@ -26,28 +26,28 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1326,
-    "edges": 1804,
+    "nodes": 1337,
+    "edges": 1818,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 171,
-      "component": 812,
-      "api": 124
+      "adr": 172,
+      "component": 821,
+      "api": 125
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 128,
+      "providesApi": 129,
       "charteredByAdr": 30,
-      "governedByAdr": 102,
-      "hasComponent": 814,
-      "dependsOn": 230,
-      "delegatesTo": 184,
+      "governedByAdr": 103,
+      "hasComponent": 823,
+      "dependsOn": 231,
+      "delegatesTo": 185,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 87,
+      "supersedesPartially": 88,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1252,6 +1252,13 @@
       "exists": true
     },
     {
+      "id": "adr:0489",
+      "type": "adr",
+      "num": "0489",
+      "slug": "0489-calculo-previdenciario-proprio-do-juridico-emenda-0461",
+      "exists": true
+    },
+    {
       "id": "api:/.well-known/assetlinks.json",
       "type": "api",
       "prefix": "/.well-known/assetlinks.json",
@@ -1969,6 +1976,14 @@
       "id": "api:/paciente/{token}",
       "type": "api",
       "prefix": "/paciente/{token}",
+      "providers": [
+        "NucleoPaciente"
+      ]
+    },
+    {
+      "id": "api:/pacientes",
+      "type": "api",
+      "prefix": "/pacientes",
       "providers": [
         "NucleoPaciente"
       ]
@@ -5426,11 +5441,25 @@
       "desc": "AutorizacoesController, Autorizacoes, RegistroDeAcesso"
     },
     {
+      "id": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "desc": "AvisosDePrazo, juridico:avisar-prazos (US-JURIDICO-007)"
+    },
+    {
       "id": "component:Juridico/Caixa de casos do advogado e perfil OAB",
       "type": "component",
       "module": "Juridico",
       "name": "Caixa de casos do advogado e perfil OAB",
       "desc": "CasosController"
+    },
+    {
+      "id": "component:Juridico/CalculoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "CalculoController",
+      "desc": "cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0489), com Services/Calculo e LeitorRemuneracoesCnis"
     },
     {
       "id": "component:Juridico/EscritorioDossieController",
@@ -5489,6 +5518,27 @@
       "desc": "EscritorioController, ADR 0468"
     },
     {
+      "id": "component:Juridico/Peças pré-preenchidas com o que o advogado pode ver",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Peças pré-preenchidas com o que o advogado pode ver",
+      "desc": "PecasDoCaso, ModelosJuridicos (US-JURIDICO-010)"
+    },
+    {
+      "id": "component:Juridico/PortalAssociadoController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "PortalAssociadoController",
+      "desc": "Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas; PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
+    },
+    {
+      "id": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Prazos e perícias na agenda da associação, só data e título genérico",
+      "desc": "AgendaDaAssociacao, DataController::calendarEvents (US-JURIDICO-012)"
+    },
+    {
       "id": "component:Juridico/Prazos processuais e administrativos",
       "type": "component",
       "module": "Juridico",
@@ -5501,6 +5551,13 @@
       "module": "Juridico",
       "name": "Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
       "desc": "DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
+    },
+    {
+      "id": "component:Juridico/RelatorioController",
+      "type": "component",
+      "module": "Juridico",
+      "name": "RelatorioController",
+      "desc": "relatório para a associação, só contagens e sem identificar ninguém; RelatorioDaAssociacao (US-JURIDICO-008)"
     },
     {
       "id": "component:KB/Admin/GraphController",
@@ -5592,6 +5649,13 @@
       "module": "KB",
       "name": "MemoriaController",
       "desc": "tela LGPD 'O Copiloto lembra de você' (US-COPI-MEM-012); URL /copiloto/memoria mantida"
+    },
+    {
+      "id": "component:LinhaCuidado/AlcanceDaLinha",
+      "type": "component",
+      "module": "LinhaCuidado",
+      "name": "AlcanceDaLinha",
+      "desc": "implementa o contrato AlcanceDosPacientes do NucleoPaciente com a regra do Dossiê (carteira ou equipe) para a lista /pacientes (US-NP-017)"
     },
     {
       "id": "component:LinhaCuidado/Assinatura ICP-Brasil de documento clínico",
@@ -6273,6 +6337,13 @@
       "desc": "único ponto em que a clínica lê dado da empresa do paciente, na hora, em FHIR, só a seção liberada — US-NP-011 · ADR 0474 D4"
     },
     {
+      "id": "component:NucleoPaciente/Lista Pacientes da SAÚDE",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Lista Pacientes da SAÚDE",
+      "desc": "PacientesController (/pacientes) + contrato AlcanceDosPacientes (quem vê quem; o LinhaCuidado implementa) — US-NP-017 · ADR 0466 item 5"
+    },
+    {
       "id": "component:NucleoPaciente/MontadorBundle",
       "type": "component",
       "module": "NucleoPaciente",
@@ -6285,6 +6356,13 @@
       "module": "NucleoPaciente",
       "name": "Paciente",
       "desc": "o paciente comum da empresa, um por contato; a ficha de cada profissão fica no módulo dela com o mesmo id (US-NP-013 · ADR 0466 lote N2)"
+    },
+    {
+      "id": "component:NucleoPaciente/PacientesController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "PacientesController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/ProntuarioPortatil",
@@ -11361,6 +11439,12 @@
     {
       "from": "adr:0487",
       "to": "adr:0450",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0489",
+      "to": "adr:0461",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },
@@ -17011,6 +17095,13 @@
     },
     {
       "from": "module:Juridico",
+      "to": "module:Jana",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Aviso de dado oficial do cálculo vencido"
+    },
+    {
+      "from": "module:Juridico",
       "to": "module:NucleoPaciente",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -17034,6 +17125,13 @@
       "to": "module:Fisio",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:Jana",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Aviso de dado oficial do cálculo vencido"
     },
     {
       "from": "module:Juridico",
@@ -17069,13 +17167,31 @@
     },
     {
       "from": "module:Juridico",
+      "to": "adr:0489",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Autorização do associado",
       "type": "hasComponent",
       "source": "contains"
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só se ele pediu",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Caixa de casos do advogado e perfil OAB",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/CalculoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17129,6 +17245,24 @@
     },
     {
       "from": "module:Juridico",
+      "to": "component:Juridico/Peças pré-preenchidas com o que o advogado pode ver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/PortalAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Prazos e perícias na agenda da associação, só data e título genérico",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Prazos processuais e administrativos",
       "type": "hasComponent",
       "source": "contains"
@@ -17136,6 +17270,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Procuração e contrato de honorários com assinatura ICP-Brasil conferida",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/RelatorioController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -17506,6 +17646,12 @@
       "to": "adr:0472",
       "type": "governedByAdr",
       "source": "related_adrs"
+    },
+    {
+      "from": "module:LinhaCuidado",
+      "to": "component:LinhaCuidado/AlcanceDaLinha",
+      "type": "hasComponent",
+      "source": "contains"
     },
     {
       "from": "module:LinhaCuidado",
@@ -18780,6 +18926,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Lista Pacientes da SAÚDE",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
       "type": "hasComponent",
       "source": "contains"
@@ -18787,6 +18939,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Paciente",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/PacientesController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18823,6 +18981,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "api:/paciente/{token}",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "api:/pacientes",
       "type": "providesApi",
       "source": "url_prefixes"
     },

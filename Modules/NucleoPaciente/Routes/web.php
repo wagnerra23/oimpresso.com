@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\NucleoPaciente\Http\Controllers\App\AppDoPacienteController;
 use Modules\NucleoPaciente\Http\Controllers\ConviteController;
 use Modules\NucleoPaciente\Http\Controllers\InstallController;
+use Modules\NucleoPaciente\Http\Controllers\PacientesController;
 use Modules\NucleoPaciente\Http\Controllers\RecebimentoController;
 
 // Install 1-clique (ADR 0024). Rotas de uso nascem com a primeira tela (US-NP-002, portal do paciente).
@@ -25,6 +26,14 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::post('recebimentos/{recebimento}/aceitar', [RecebimentoController::class, 'aceitar'])->whereNumber('recebimento')->name('nucleopaciente.recebimentos.aceitar');
         Route::post('recebimentos/{recebimento}/recusar', [RecebimentoController::class, 'recusar'])->whereNumber('recebimento')->name('nucleopaciente.recebimentos.recusar');
     });
+
+/*
+ * Lista "Pacientes" da SAÚDE (ADR 0466 item 5): cadastro único, alcance pelo contrato
+ * AlcanceDosPacientes (LinhaCuidado). Fora do alcance ou sem o contrato, 404 no controller.
+ */
+Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'])
+    ->get('pacientes', [PacientesController::class, 'index'])
+    ->name('nucleopaciente.pacientes');
 
 /*
  * App do paciente (ADR 0485 D4, etapa 2 · US-NP-015): PÚBLICO, sem auth nem SetSessionData. O paciente

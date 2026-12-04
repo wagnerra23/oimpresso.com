@@ -12,7 +12,7 @@ use Modules\NucleoPaciente\Contracts\CartaoDoPortal;
 use Modules\NucleoPaciente\Entities\Paciente;
 
 /**
- * Cartão da associação no app do paciente (ADR 0488 D2 · US-NP-017 passo b; protótipo aprovado por [W] em
+ * Cartão da associação no app do paciente (ADR 0488 D2 · US-NP-018 passo b; protótipo aprovado por [W] em
  * 2026-12-04, PR #11961: saúde primeiro, depois um cartão por origem). Registrado em
  * `nucleopaciente.portal_extensoes` pelo ServiceProvider do Associacoes.
  *
@@ -39,7 +39,7 @@ class CartaoDaAssociacao implements CartaoDoPortal
         if ($associada === null) {
             return null;
         }
-        $nome = (string) ($associada->associacao?->nome ?? 'Sua associação');
+        $nome = (string) ($associada->associacao?->getAttribute('nome') ?? 'Sua associação');
 
         $mensal = app(MensalidadesDaAssociada::class)->situacoes($biz, [(int) $associada->contact_id])[(int) $associada->contact_id]
             ?? ['situacao' => 'sem_mensalidade', 'meses' => 0];

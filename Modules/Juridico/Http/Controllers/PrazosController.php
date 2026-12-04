@@ -14,7 +14,8 @@ use Modules\Juridico\Services\RegistroDeAcesso;
 
 /**
  * Prazos do caso (US-JURIDICO-005). O vencimento é calculado no servidor pela contagem do tipo (processual em
- * dias úteis, administrativo em dias corridos); o advogado confere feriado local e suspensões.
+ * dias úteis, administrativo em dias corridos); o advogado confere feriado local e suspensões. No caso da associação,
+ * o prazo marcado como perícia, recurso ou audiência vira aviso ao associado que pediu (US-JURIDICO-007).
  */
 class PrazosController extends Controller
 {
@@ -33,7 +34,12 @@ class PrazosController extends Controller
             'descricao' => ['required', 'string', 'max:160'],
             'inicio' => ['required', 'date_format:Y-m-d'],
             'dias' => ['required', 'integer', 'min:1', 'max:3650'],
+            // US-JURIDICO-007: perícia, recurso ou audiência viram aviso ao associado que pediu (só caso da associação).
+            'aviso_associado' => ['nullable', Rule::in(array_keys((array) config('juridico.avisos_associado')))],
+            'levar' => ['nullable', 'string', 'max:160'],
         ]);
+        $aviso = $caso->origem === \Modules\Juridico\Entities\Caso::ORIGEM_ASSOCIACAO ? ($dados['aviso_associado'] ?? null) : null;
+        $levar = $aviso !== null ? trim((string) ($dados['levar'] ?? '')) : '';
         $contagem = (string) config("juridico.tipos_prazo.{$dados['tipo']}.contagem");
         $vence = $this->calculadora->vencimento(CarbonImmutable::parse($dados['inicio']), (int) $dados['dias'], $contagem);
 
@@ -46,9 +52,11 @@ class PrazosController extends Controller
             'dias' => (int) $dados['dias'],
             'contagem' => $contagem,
             'vence_em' => $vence->toDateString(),
+            'aviso_associado' => $aviso,
+            'levar' => $levar !== '' ? $levar : null,
             'created_by' => (int) $user->getAuthIdentifier(),
         ]);
-        $this->registro->doCaso($caso, $user, 'prazo_criado', ['prazo_id' => $prazo->id]);
+        $this->registro->doCaso($caso, $user, 'prazo_criado', ['prazo_id' => $prazo->id] + ($aviso !== null ? ['aviso_associado' => $aviso] : []));
 
         return back()->with('status', ['success' => true, 'msg' => 'Prazo criado: vence em '.$vence->format('d/m/Y').'. Confira feriado local e suspensões.']);
     }

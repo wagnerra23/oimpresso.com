@@ -12,7 +12,7 @@ use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
 use Modules\NucleoPaciente\Services\Portal\SessaoDoPortal;
 
 /**
- * Porta única das telas da associada (ADR 0488 D2 · US-NP-017 passo b): as rotas `/associacoes/m/{token}`
+ * Porta única das telas da associada (ADR 0488 D2 · US-NP-018 passo b): as rotas `/associacoes/m/{token}`
  * aceitam os dois links.
  *
  *  - O link da área (`associacoes-portal|`): como sempre, `PortalAssociadaService` (linha viva, associada

@@ -7,8 +7,14 @@ contains:
   - "Autorização do associado (consentimento revogável) e registro de acesso — AutorizacoesController, Autorizacoes, RegistroDeAcesso"
   - "Procuração e contrato de honorários com assinatura ICP-Brasil conferida — DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
   - "Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista — CnisController, LeitorCnis, ExportacaoParaCalculo"
+  - "CalculoController — cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0489), com Services/Calculo e LeitorRemuneracoesCnis"
   - "Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"
+  - "PortalAssociadoController — Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas; PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)"
+  - "Aviso de prazo ao associado pelo WhatsApp, só se ele pediu — AvisosDePrazo, juridico:avisar-prazos (US-JURIDICO-007)"
+  - "RelatorioController — relatório para a associação, só contagens e sem identificar ninguém; RelatorioDaAssociacao (US-JURIDICO-008)"
+  - "Peças pré-preenchidas com o que o advogado pode ver (requerimento ao INSS, recurso ao CRPS, petição inicial) — PecasDoCaso, ModelosJuridicos (US-JURIDICO-010)"
+  - "Prazos e perícias na agenda da associação, só data e título genérico — AgendaDaAssociacao, DataController::calendarEvents (US-JURIDICO-012)"
   - "Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — EscritorioController, ADR 0468"
   - "EscritorioProvasController — provas do caso do escritório: envio com sha256 e download com registro de acesso (US-JURIDICO-016)"
   - "EscritorioRecebimentoController — importar pacote: convite e recebimento aceito do NucleoPaciente (US-JURIDICO-015)"
@@ -16,13 +22,14 @@ contains:
   - "EscritorioDossieController — prévia e PDF do dossiê da perícia (US-JURIDICO-019)"
   - "EscritorioGestaoController — plano, equipe e auditoria do escritório (US-JURIDICO-020/021)"
 not_contains:
-  - "Cálculo do valor do benefício, RMI, revisões e atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)"
+  - "Revisões e cálculo de atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)"
   - "Dossiê, pedidos, documentos do associado e simulador LC 142 → Direitos (lidos pelo Model do dono)"
   - "Laudo conjunto → ServicoSocial (lido pelo Model do dono)"
   - "Vitrine, ranking, avaliação ou indicação de advogados; preço, desconto ou divisão de honorários (OAB)"
   - "Liquidação de sentença"
   - "Recebimento do pacote FHIR, caixa de entrada e convites do paciente → Modules/NucleoPaciente (Models Recebimento e RecursoFhir, apoio CaixaEntrada, Convites e HistoricoLegivel, e as constantes de pacote e permissão do DataController do dono)"
   - "Assinatura e pacote do escritório → Modules/Superadmin (Package, Subscription, RotuloAssinatura e a formatação de moeda do SubscriptionController do dono)"
+  - "Aviso de dado oficial do cálculo vencido → Modules/Jana (HitlEscalationService, pendência no brief; usado pelo VerificarDadosDoCalculoCommand)"
 depends_on:
   - "LinhaCuidado"
   - "Direitos"
@@ -32,6 +39,7 @@ owner: W
 status: ativo
 related_adrs:
   - 0461-linha-cuidado-fibromialgia-modulos-multiprofissionais
+  - 0489-calculo-previdenciario-proprio-do-juridico-emenda-0461
 ---
 
 # Juridico
@@ -48,13 +56,19 @@ dossiê que o associado autorizou, lê o CNIS, gera procuração e contrato, exp
 - Autorização do associado (consentimento revogável) e registro de acesso — AutorizacoesController, Autorizacoes, RegistroDeAcesso
 - Procuração e contrato de honorários com assinatura ICP-Brasil conferida — DocumentosController, ModelosJuridicos, AssinaturasDoCaso
 - Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista — CnisController, LeitorCnis, ExportacaoParaCalculo
+- Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, [ADR 0489](../../decisions/0489-calculo-previdenciario-proprio-do-juridico-emenda-0461.md)) — CalculoController, Services/Calculo, LeitorRemuneracoesCnis
 - Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo
 - Instalação 1-clique, pacote e menu — InstallController, DataController
+- Meu advogado no app do paciente: o próprio associado autoriza, revoga e pede aviso das datas — PortalAssociadoController, PortalDoAssociado, CartaoMeuAdvogado (US-JURIDICO-011)
+- Aviso de prazo ao associado pelo WhatsApp, só se ele pediu — AvisosDePrazo, `juridico:avisar-prazos` (US-JURIDICO-007)
+- Relatório para a associação, só contagens e sem identificar ninguém — RelatorioController, RelatorioDaAssociacao (US-JURIDICO-008)
+- Peças pré-preenchidas com o que o advogado pode ver (requerimento ao INSS, recurso ao CRPS, petição inicial) — PecasDoCaso, ModelosJuridicos (US-JURIDICO-010)
+- Prazos e perícias na agenda da associação, só data e título genérico — AgendaDaAssociacao, `DataController::calendarEvents` (US-JURIDICO-012)
 - Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — [ADR 0468](../../decisions/0468-advpericia-juridico-para-escritorios-emenda-0461.md) e [LOTE-J2](LOTE-J2.md)
 
 ## Não contém
 
-- Cálculo do valor do benefício, RMI, revisões e atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)
+- Revisões e cálculo de atrasados → ferramenta de cálculo do advogado (Cálculo Jurídico, Previdenciarista)
 - Dossiê, pedidos, documentos do associado e simulador LC 142 → Direitos (lidos pelo Model do dono)
 - Laudo conjunto → ServicoSocial (lido pelo Model do dono)
 - Vitrine, ranking, avaliação ou indicação de advogados; preço, desconto ou divisão de honorários (OAB)
@@ -82,6 +96,10 @@ Só estes, e só para ler (nenhuma escrita em tabela alheia):
 | Direitos | `Modules\Direitos\Entities\Pedido` · `Modules\Direitos\Entities\Documento` · `Modules\Direitos\Services\ModelosDeDocumento::modelo` | pedidos e documentos do dossiê (e o título do modelo), quando o associado libera `dossie` e `documentos` |
 | Direitos | `Modules\Direitos\Services\SimuladorLc142::simular` | o simulador LC 142 sobre o CNIS do caso (US-JURIDICO-006): a regra fica só no Direitos |
 | ServicoSocial | `Modules\ServicoSocial\Entities\Laudo` | laudos conjuntos concluídos do plano, quando o associado libera `laudo_conjunto` |
+| NucleoPaciente | `Modules\NucleoPaciente\Services\Portal\AcessoDoPortal::resolver` · `Modules\NucleoPaciente\Services\Portal\SessaoDoPortal::pinAceito` · `Modules\NucleoPaciente\Entities\Paciente` | portões do app do paciente (link e PIN) na tela "Meu advogado" (US-JURIDICO-011) |
+| NucleoPaciente | `Modules\NucleoPaciente\Contracts\CartaoDoPortal` (implementado por `CartaoMeuAdvogado`) | o cartão "Meu advogado" no app do paciente, registrado em `nucleopaciente.portal_extensoes` |
+| LinhaCuidado | `Modules\LinhaCuidado\Services\PacientesDaLinha::contato` | o contato do associado para o aviso de prazo (US-JURIDICO-007) |
+| núcleo | `App\Contracts\Atendimento\AvisaClienteWhatsapp` | o envio do aviso de prazo: canal, consentimento e celular conferidos pelo Whatsapp (US-JURIDICO-007) |
 | ServicoSocial | `Modules\ServicoSocial\Services\AssinaturaIcpBrasil::verificar` | a mesma conferência ICP-Brasil do sistema para o .p7s da procuração e do contrato |
 
 As tabelas `jr_*` guardam `plano_id` e `paciente_id` sem FK para `lc_planos` nem para o paciente (ADR 0461 D5).

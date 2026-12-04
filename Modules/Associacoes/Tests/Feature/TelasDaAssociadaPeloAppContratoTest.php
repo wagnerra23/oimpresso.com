@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-NP-017
+// @covers-us US-NP-018
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -19,7 +19,7 @@ use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * US-NP-017 passo (b) · ADR 0488 D2: as telas da associada (`/associacoes/m/{token}`) abrem também com o link
+ * US-NP-018 passo (b) · ADR 0488 D2: as telas da associada (`/associacoes/m/{token}`) abrem também com o link
  * do app do paciente, pelos portões do núcleo (link e PIN do app).
  *
  * Contrato: (1) sem o PIN do app, a tela leva ao app do paciente, sem dado; (2) com o PIN do app, a tela abre e
