@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1218 tarefas abertas** em **71 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1228 tarefas abertas** em **71 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -21,6 +21,7 @@
 | [`Arquivos`](#arquivos) | 33 | 0 | 0 | 0 | 33 |
 | [`Fiscal`](#fiscal) | 29 | 0 | 0 | 0 | 29 |
 | [`RecurringBilling`](#recurringbilling) | 29 | 0 | 0 | 0 | 29 |
+| [`Associacoes`](#associacoes) | 27 | 0 | 6 | 0 | 2 |
 | [`Crm`](#crm) | 27 | 0 | 0 | 0 | 27 |
 | [`Marketplaces`](#marketplaces) | 27 | 0 | 0 | 0 | 27 |
 | [`Inventory`](#inventory) | 25 | 0 | 0 | 0 | 25 |
@@ -31,7 +32,6 @@
 | [`Forja`](#forja) | 19 | 0 | 1 | 0 | 7 |
 | [`Mwart`](#mwart) | 19 | 0 | 0 | 0 | 19 |
 | [`Ponto`](#ponto) | 19 | 0 | 0 | 0 | 19 |
-| [`Associacoes`](#associacoes) | 18 | 0 | 6 | 0 | 2 |
 | [`DiagnosticoFibro`](#diagnosticofibro) | 17 | 0 | 0 | 0 | 17 |
 | [`Accounting`](#accounting) | 16 | 0 | 0 | 0 | 15 |
 | [`Comissao`](#comissao) | 16 | 1 | 0 | 0 | 15 |
@@ -44,8 +44,8 @@
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
+| [`NucleoPaciente`](#nucleopaciente) | 11 | 0 | 0 | 0 | 10 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
-| [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
 | [`Vestuario`](#vestuario) | 10 | 1 | 0 | 0 | 9 |
 | [`Cliente`](#cliente) | 9 | 1 | 0 | 0 | 8 |
 | [`Nutricao`](#nutricao) | 9 | 0 | 0 | 0 | 9 |
@@ -814,6 +814,45 @@
 - **US-RB-031** — Disparar régua quando cobrança falha
 - **US-RECURRINGBILLING-002** — Escopo 1 — Motor de cobrança recorrente (plans + contracts + invoices + job)
 
+## Associacoes
+
+
+### review
+
+- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-027** — Portal do associado no app e no navegador (C2 · Comercialização) — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
+
+### todo
+
+- **US-ASSOC-001** — Camada de dados da rede — **P0**
+- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
+
+### planned
+
+- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
+- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-039** — Hoje com o diário do dia, perguntas opcionais e dia de crise — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-040** — Meus exercícios do fisioterapeuta — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-041** — Documentos pela foto e Meus remédios — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-043** — Relatório para a consulta, linha do tempo e meu histórico — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-047** — Barra nova, Minha conta com lembretes e 5ª permissão da equipe — **P1** _(`p1` · @wagner)_
+- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-042** — Resultado do exame digitado pela pessoa — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-044** — Exames com desconto — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-045** — Pesquisa da associação, só somada — **P2** _(`p2` · @wagner)_
+- **US-ASSOC-046** — Aulas em grupo pelo Premium e tela do Plano da associação — **P2** _(`p2` · @wagner)_
+
 ## Crm
 
 
@@ -1113,36 +1152,6 @@
 - **US-PONTO-012** — Corrigir os atributos fantasma do modulo (4 instancias)
 - **US-PONTO-013** — Consertar as duas telas que nao persistem
 
-## Associacoes
-
-
-### review
-
-- **US-ASSOC-015** — Dossiê, biblioteca de leis, mapeamento e preços VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-016** — Associação como empresa própria: dossiê só dela — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-017** — Entrada com a marca VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-018** — Cobrança dos planos VivaFibro — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-027** — Portal do associado no app e no navegador (C2 · Comercialização) — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-019** — Portal do associado: carteirinha e laudo em 6 etapas — **P2** _(`p2` · @wagner)_
-
-### todo
-
-- **US-ASSOC-001** — Camada de dados da rede — **P0**
-- **US-ASSOC-002** — Associações e documentos, com a pendência de 30 dias — **P0**
-
-### planned
-
-- **US-ASSOC-007** — Motor de documentos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-008** — Motor de processos — **P0** _(`p0` · @wagner)_
-- **US-ASSOC-009** — Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-010** — Carteirinha e laudo da associada, sem Argus — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-011** — Do recurso à prestação de contas — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-013** — Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-020** — Dossiê do paciente na associação: tela, duas camadas e dados que já existem — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-023** — Dossiê de cada profissão: o paciente visto pela equipe clínica — **P1** _(`p1` · @wagner)_
-- **US-ASSOC-012** — Pedidos de direitos e atividades com presença — **P2** _(`p2` · @wagner)_
-- **US-ASSOC-014** — Registrar onde o pedido travou — **P2** _(`p2` · @wagner)_
-
 ## DiagnosticoFibro
 
 
@@ -1393,22 +1402,6 @@
 - **US-MED-013** — Integração RNDS/FHIR — **P2**
 - **US-MED-014** — Publicar no plano da equipe o resumo e os escores que o médico liberar — **P1**
 
-## Cms
-
-
-### todo
-
-- **US-CMS-001** — Site home pública oimpresso.com renderiza Inertia/React sem auth
-- **US-CMS-002** — Adicionar `business_id` em `cms_pages` (multi-tenant CMS)
-- **US-CMS-003** — Adicionar `business_id` em `cms_site_details`
-- **US-CMS-004** — CRUD CmsPage migrado Blade→Inertia/React (MWART)
-- **US-CMS-005** — Páginas dinâmicas (`/p/{slug}` ou `/c/page/{slug}`)
-- **US-CMS-006** — Site Home dinâmico por tenant
-- **US-CMS-007** — Pricing dinâmico por tenant (planos custom)
-- **US-CMS-008** — Autenticação social no landing
-- **US-CMS-009** — Importer WordPress (XML/REST API)
-- **US-CMS-010** — Editor visual drag-drop (page builder)
-
 ## NucleoPaciente
 
 
@@ -1424,6 +1417,26 @@
 - **US-NP-008** — Caixa de entrada no destino: aceitar, recusar e materializar — **P0**
 - **US-NP-009** — “Quem recebeu meus dados” no portal + revogar — **P1**
 - **US-NP-010** — Adaptadores `Condition`, `DocumentReference` + PDF legível — **P0**
+
+### planned
+
+- **US-NP-017** — App do paciente, etapa 4: o associado entra pelo app, com um link só, e a associação vira cartão (ADR 0488) — **P0** _(`p0` · @wagner)_
+
+## Cms
+
+
+### todo
+
+- **US-CMS-001** — Site home pública oimpresso.com renderiza Inertia/React sem auth
+- **US-CMS-002** — Adicionar `business_id` em `cms_pages` (multi-tenant CMS)
+- **US-CMS-003** — Adicionar `business_id` em `cms_site_details`
+- **US-CMS-004** — CRUD CmsPage migrado Blade→Inertia/React (MWART)
+- **US-CMS-005** — Páginas dinâmicas (`/p/{slug}` ou `/c/page/{slug}`)
+- **US-CMS-006** — Site Home dinâmico por tenant
+- **US-CMS-007** — Pricing dinâmico por tenant (planos custom)
+- **US-CMS-008** — Autenticação social no landing
+- **US-CMS-009** — Importer WordPress (XML/REST API)
+- **US-CMS-010** — Editor visual drag-drop (page builder)
 
 ## Vestuario
 
