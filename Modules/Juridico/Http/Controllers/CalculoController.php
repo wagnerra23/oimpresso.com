@@ -12,7 +12,7 @@ use Modules\Juridico\Services\RegistroDeAcesso;
 
 /**
  * Cálculo previdenciário próprio do caso (US-JURIDICO-009): JSON com aptidão por regra, RMI estimada e memória.
- * Atrás da flag `juridico.calculo.ligado` (desligada até o dono conferir os casos de referência) e do mesmo gate
+ * Atrás da flag `juridico.calculo.ligado` (ligada por [W] em 2026-12-04) e do mesmo gate
  * do caso (JuridicoAcesso::casoDeTrabalhoOuFalha) e da parte `cnis` liberada pelo associado.
  */
 class CalculoController extends Controller

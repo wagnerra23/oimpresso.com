@@ -7,7 +7,7 @@
 ## Resumo
 - **492** arquivos · **477** números únicos · máx **0487**
 - **ADRs ATIVOS (lifecycle ativo): 444** ← resposta única a "quantos ADRs ativos"
-- Por status: aceito 412 · proposto 38 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
+- Por status: aceito 413 · proposto 37 · superseded 28 · deprecated 11 · recusado 2 · rascunho 1
 - Por lifecycle: ativo 444 · substituido 28 · arquivado 20
 - Sem frontmatter (formato-tabela legado): 0
 
@@ -530,4 +530,4 @@ _(nenhuma)_
 | 0484 | aceito | ativo | decision | App do associado: programa \"Entender a dor\" em grupo com psicóloga e \"Avisar  |
 | 0485 | aceito | ativo | decision | Mapa dos módulos da plataforma de fibromialgia e dor crônica, um dono por concei |
 | 0486 | aceito | ativo | decision | Ajustes normativos: aula de fisioterapia em grupo de até 6 com câmera para a fis |
-| 0487 | proposto | ativo | decision | Cálculo previdenciário próprio no Jurídico: tempo, regras da EC 103 e RMI estima |
+| 0487 | aceito | ativo | decision | Cálculo previdenciário próprio no Jurídico: tempo, regras da EC 103 e RMI estima |

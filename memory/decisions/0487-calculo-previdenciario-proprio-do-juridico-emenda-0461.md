@@ -3,7 +3,7 @@ slug: 0487-calculo-previdenciario-proprio-do-juridico-emenda-0461
 number: 487
 title: "Cálculo previdenciário próprio no Jurídico: tempo, regras da EC 103 e RMI estimada (emenda 0461)"
 type: adr
-status: proposto
+status: aceito
 authority: canonical
 lifecycle: ativo
 kind: decision
@@ -53,8 +53,8 @@ ter manual."*
    fonte erra, o caso registra a divergência provada por dois caminhos (REGRA MESTRE de valor). O manual das fontes
    é [CALCULO-FONTES](../requisitos/Juridico/CALCULO-FONTES.md).
 4. O resultado é **estimativa para o advogado conferir e assinar**: não é parecer, não promete concessão nem valor.
-   A rota do caso fica atrás da flag `juridico.calculo.ligado`, **desligada** até o dono conferir os casos e os
-   dados oficiais.
+   A rota do caso fica atrás da flag `juridico.calculo.ligado`, que nasceu desligada e foi **ligada por [W] em
+   2026-12-04**, junto com a aceitação desta ADR.
 5. Continuam **fora**: liquidação de sentença, cálculo de atrasados, revisões, pensão, aposentadoria especial e do
    professor, conversão de tempo especial e a tabela do art. 142 da Lei 8.213.
 

@@ -420,14 +420,13 @@ depender de ferramenta de terceiros. Decisão [W] de 2026-12-04 (não há API de
   temporária e permanente; critérios do BPC;
 - memória de cálculo em cada resultado (competências, fatores, média, coeficiente, fator previdenciário, piso/teto);
 - dado oficial ausente faz o cálculo falhar dizendo qual falta; tabelas com fonte e data no cabeçalho;
-- o advogado confere e assina: a rota fica atrás da flag `juridico.calculo.ligado` (desligada) e o acesso fica
+- o advogado confere e assina: a rota fica atrás da flag `juridico.calculo.ligado` (ligada por [W] em 2026-12-04) e o acesso fica
   registrado (`calculo_feito`); tudo pelo `business_id` do caso;
 - nenhum texto promete resultado.
 
-**Entregue (desligado pela flag):** núcleo puro, 25 de 25 casos de referência batendo no runner sem vendor
+**Entregue (ligado em 2026-12-04, decisão [W]):** núcleo puro, 25 de 25 casos de referência batendo no runner sem vendor
 (`php scripts/juridico/calculo-casos.php`), propriedades piso/teto e 100% × 60%+2%, leitura das remunerações do CNIS
-gravada na leitura do caso, rota JSON `GET /juridico/casos/{id}/calculo` atrás da flag. A flag só liga depois que o dono
-conferir: a correção monetária de 1994–2004 é série derivada e difere da tabela oficial do MPS (CALCULO-FONTES §4);
+gravada na leitura do caso, rota JSON `GET /juridico/casos/{id}/calculo` atrás da flag, ligada por [W] em 2026-12-04. Ressalvas conhecidas na aprovação: a correção monetária de 1994–2004 é série derivada e difere da tabela oficial do MPS (CALCULO-FONTES §4);
 faltam tábuas do IBGE de 2019–2021, 2023 e 2025. Tela do caso não ligada (outra frente mexe na UI).
 Fora: liquidação de sentença, atrasados, revisões, pensão, especial, professor.
 
