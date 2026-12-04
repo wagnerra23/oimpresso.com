@@ -47,3 +47,13 @@ related_us: [US-ASSOC-036]
 ## UC-ASSOCR-04 · Só números · `must`
 - **Aceite:** Então as props não trazem nome de associada, CID, laudo nem soma em dinheiro.
 - **Status: 🧪**
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Dado uma parceria com emenda · Quando o gabinete abre o painel · Então vê só números agregados (atividades, presenças, metas), sem nome de associada (US-ASSOC-011).
+- **[BACKLOG]** Dado uma pesquisa da associação · Então a associação vê só totais e só quando houver 5 ou mais respostas (US-ASSOC-045).
+- **[BACKLOG]** Dado pedidos negados registrados · Então a associação vê os casos dela agrupados por órgão e etapa, para levar a ofício; a visão da rede é só o agregado publicado por adesão (US-ASSOC-014).
+
+## Histórico
+
+- 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.

@@ -64,3 +64,16 @@ related_us: [US-ASSOC-002, US-ASSOC-032]
 - **Aceite:** Sem documento · Então a tela abre vazia dizendo por onde começar (estatuto, ata, CNPJ, certidões) e, para quem edita, o botão Enviar documento.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCD-06` (US-ASSOC-032).
 - **Status: 🧪**
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Dado o catálogo de tipos de documento · Então cada tipo diz quem envia, a validade, os formatos aceitos e se é sensível (US-ASSOC-007).
+- **[BACKLOG]** Dado um documento enviado por foto ou PDF, pela tela ou pelo link + PIN · Quando a associação confere · Então ele passa de enviado a em conferência e a aceito ou recusado, e a recusa mostra o motivo para quem enviou (US-ASSOC-007).
+- **[BACKLOG]** Dado um documento com validade · Então a associação recebe o aviso 30 dias antes de vencer, e a versão nova substitui sem apagar a anterior, guardando quem viu (US-ASSOC-007).
+- **[BACKLOG]** Dado um tipo marcado como sensível (laudo, exame) · Quando alguém tenta enviar pela associação · Então o envio é recusado ali e vai para o núcleo do paciente (US-ASSOC-007).
+- **[BACKLOG]** Dado as 5 certidões · Então a tela mostra a prontidão por esfera (federal, estadual, municipal) pelo tempo de CNPJ, verde quando todas estão em dia (US-ASSOC-009).
+- **[BACKLOG]** Dado os cadastros oficiais (SIGEF, Transferegov, conselhos, utilidade pública) · Então cada um aparece com situação e o que falta, como um processo com etapas (US-ASSOC-009).
+
+## Histórico
+
+- 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.

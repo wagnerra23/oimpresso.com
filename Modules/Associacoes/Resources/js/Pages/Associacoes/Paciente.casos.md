@@ -82,3 +82,12 @@ related_us: [US-ASSOC-024, US-ASSOC-028, US-ASSOC-037]
 - **Aceite:** O cartão da mensalidade (aba Dados; `?aba=mensalidade` cai nela) mostra os títulos em tabela Vencimento · Valor · Situação, a nota de que a baixa é do Financeiro e Pedir 2ª via / Ver no Financeiro / Marcar como pago / Suspender. A prop `mensalidade` continua sendo a do `MensalidadesDaAssociada` (situação + histórico): nenhuma soma ou total novo.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesFichaDocumentosContratoTest.php`
 - **Status: 🧪**
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Dado um pedido de direito (IPVA/ICMS, CNH, INSS, passe ou cota) · Quando a associação abre o pedido na ficha · Então ele segue o modelo com checklist e o documento do site (US-ASSOC-012).
+- **[BACKLOG]** Dado um laudo enviado pela associada · Quando a associação confere os 7 itens do manual · Então a ficha mostra só a situação ("laudo conferido: 6 de 7") e o item faltando vira recusa com o motivo visível a quem enviou; o conteúdo só abre com autorização (US-ASSOC-013).
+
+## Histórico
+
+- 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.

@@ -48,3 +48,11 @@ related_us: [US-ASSOC-029]
 ## UC-AMPROF-06 · Do convite à etapa · `must`
 - **Aceite:** Dado o associado no celular · Quando convida, o profissional aceita e registra o 1º atendimento · Então o associado vê "Em atendimento" e "Primeiro atendimento", sem o texto clínico.
 - **Status: 🧪**
+
+## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+
+- **[BACKLOG]** Dado a equipe de cuidado · Quando o associado abre as permissões de um profissional · Então existe a 5ª permissão "Diário e remédios", desligada por padrão, e ligar ou desligar vale na hora (US-ASSOC-047).
+
+## Histórico
+
+- 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
