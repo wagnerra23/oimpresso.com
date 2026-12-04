@@ -23,7 +23,7 @@ it('CALC-R2 · contribuinte individual usa o salário de contribuição; víncul
         '1 100.00000.00-1 - RECOLHIMENTO Contribuinte Individual 01/01/1996 31/12/1998 PREC-MENOR-MIN',
         'Competência Data Pgto. Contribuição Salário Contribuição Indicadores',
         '01/1996 15/02/1996 20,00 100,00 PREC-MENOR-MIN',
-        '2 100.00000.00-1 00.000.002/0001-00 EMPRESA FICTICIA Empregado 01/06/1995 30/06/2000 06/2000',
+        '2 100.00000.00-1 00.000.002/0001-00 EMPRESA FICTICIA Empregado 01/06/1995 30/06/2000 06/2000', // pii-allowlist (CNPJ sintético da fixture)
         '01/1996 1.234,56 02/1996 980,10',
     ]);
     $r = (new LeitorRemuneracoesCnis())->ler($t);
