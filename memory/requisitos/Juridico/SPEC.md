@@ -401,7 +401,7 @@ Grupo `juridico` no menu: `app/Sidebar/SidebarGroup.php`, `resources/js/Componen
 
 ### US-JURIDICO-009 · Cálculo previdenciário próprio — **P1**
 
-> owner: — · priority: p1 · status: review · type: story · fase: Premium · ADR 0487 (emenda 0461)
+> owner: — · priority: p1 · status: done · type: story · fase: Premium · ADR 0487 (emenda 0461)
 
 **Implementado em:** `Modules/Juridico/Services/Calculo/CalculadoraPrevidenciaria.php` · `Modules/Juridico/Services/Calculo/RegrasDeAposentadoria.php` · `Modules/Juridico/Services/Calculo/SalarioDeBeneficio.php` · `Modules/Juridico/Services/Calculo/RendaMensalInicial.php` · `Modules/Juridico/Services/Calculo/FatorPrevidenciario.php` · `Modules/Juridico/Services/Calculo/Tempo.php` · `Modules/Juridico/Services/Calculo/Tabelas.php` · `Modules/Juridico/Services/Calculo/DadoOficialAusente.php` · `Modules/Juridico/Services/Calculo/CalculoDoCaso.php` · `Modules/Juridico/Services/Cnis/LeitorRemuneracoesCnis.php` · `Modules/Juridico/Http/Controllers/CalculoController.php` · `Modules/Juridico/Database/Data/calculo/` · `scripts/juridico/calculo-casos.php`
 
@@ -424,9 +424,9 @@ depender de ferramenta de terceiros. Decisão [W] de 2026-12-04 (não há API de
   registrado (`calculo_feito`); tudo pelo `business_id` do caso;
 - nenhum texto promete resultado.
 
-**Entregue (review):** núcleo puro, 25 de 25 casos de referência batendo no runner sem vendor
+**Entregue (desligado pela flag):** núcleo puro, 25 de 25 casos de referência batendo no runner sem vendor
 (`php scripts/juridico/calculo-casos.php`), propriedades piso/teto e 100% × 60%+2%, leitura das remunerações do CNIS
-gravada na leitura do caso, rota JSON `GET /juridico/casos/{id}/calculo` atrás da flag. Fica em review até o dono
+gravada na leitura do caso, rota JSON `GET /juridico/casos/{id}/calculo` atrás da flag. A flag só liga depois que o dono
 conferir: a correção monetária de 1994–2004 é série derivada e difere da tabela oficial do MPS (CALCULO-FONTES §4);
 faltam tábuas do IBGE de 2019–2021, 2023 e 2025. Tela do caso não ligada (outra frente mexe na UI).
 Fora: liquidação de sentença, atrasados, revisões, pensão, especial, professor.
