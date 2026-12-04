@@ -1,7 +1,7 @@
 ---
 id: requisitos-nucleopaciente-spec
 module: NucleoPaciente
-version: "0.14.0"
+version: "0.15.0"
 last_updated: "2026-12-04"
 owners: [W]
 status: rascunho
@@ -29,6 +29,7 @@ us_list:
   - US-NP-015
   - US-NP-016
   - US-NP-017
+  - US-NP-018
 related_adrs:
   - 0459-transferencia-historico-por-consentimento-modelo-fhir
   - 0474-clinica-do-profissional-indicada-pelo-paciente
@@ -341,6 +342,25 @@ related_adrs:
 - Sem a Linha de cuidado ligada, o menu segue abrindo a lista do Fisio.
 - Fora: cadastrar paciente (fica na lista de cada profissão) e busca por CPF ou celular.
 
+### US-NP-018 · App do paciente, etapa 4: o associado entra pelo app, com um link só, e a associação vira cartão (ADR 0488) — **P0**
+
+> owner: wagner · priority: p0 · status: planned · type: story · ADR 0488 · ADR 0485 D4 · depende da US-NP-016
+
+**Objetivo:** o associado recebe só o link do app do paciente (`/paciente/{token}`); a área da associação
+vira um cartão (Carteira e laudo, mensalidade, assembleia, direitos, Minha aposentadoria, Meus
+profissionais) e as telas dela passam pelos portões do núcleo. O link antigo `/associacoes/m/{token}` leva
+ao novo.
+
+**DoD:**
+- Passo a: associada vira paciente do núcleo pela porta única e o link sai do núcleo; quem já tinha PIN da
+  área do associado continua entrando (teste prova).
+- Passo b: cartão da associação pelo `CartaoDoPortal`; telas da associada pelos portões do núcleo
+  (UC-AMB-01, 03, 20, 21 provados por eles).
+- Passo c: `/associacoes/m/{token}` válido leva a `/paciente/{token}` da mesma pessoa; inválido segue
+  "link inválido".
+- Passo d: as autorizações da associação na mesma tela de autorizações do app, cada uma separada.
+- Tier 0: token de uma empresa não abre associada nem paciente de outra.
+
 ## 2. Fora desta especificação
 
 RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo, casamento automático de pacientes entre empresas e qualquer interpretação de dado (ADR 0459 "Fora desta decisão").
@@ -362,3 +382,4 @@ RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo,
 - 2026-12-04 · v0.12.0 — US-NP-015 (ADR 0485 D4, etapa 2): `/paciente/{token}` no núcleo, consentimentos e agenda pelo contrato; Fisioterapia vira cartão.
 - 2026-12-04 · v0.13.0 — US-NP-016 (ADR 0485 D4, etapa 3): tela da TO pelos portões do núcleo.
 - 2026-12-04 · v0.14.0 — US-NP-017 (ADR 0466 item 5): lista `/pacientes` do cadastro único, com o alcance do Dossiê pelo contrato `AlcanceDosPacientes`.
+- 2026-12-04 · v0.15.0 — US-NP-018 (ADR 0488): etapa 4 do app do paciente — o associado entra pelo app com um link só e a associação vira cartão. Planejada; nasceu como US-NP-017 no PR #11957 e foi renumerada porque o número foi usado pela lista de Pacientes (#11946).

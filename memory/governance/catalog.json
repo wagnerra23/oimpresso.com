@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1337,
-    "edges": 1818,
+    "nodes": 1339,
+    "edges": 1819,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 172,
+      "adr": 174,
       "component": 821,
       "api": 125
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 185,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 88,
+      "supersedesPartially": 89,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1238,6 +1238,13 @@
       "exists": true
     },
     {
+      "id": "adr:0485",
+      "type": "adr",
+      "num": "0485",
+      "slug": "0485-mapa-dos-modulos-da-plataforma-de-saude-emenda-0457",
+      "exists": true
+    },
+    {
       "id": "adr:0486",
       "type": "adr",
       "num": "0486",
@@ -1249,6 +1256,13 @@
       "type": "adr",
       "num": "0487",
       "slug": "0487-app-associado-remedios-receita-pela-foto-e-anvisa-exercicios",
+      "exists": true
+    },
+    {
+      "id": "adr:0488",
+      "type": "adr",
+      "num": "0488",
+      "slug": "0488-associado-entra-pelo-app-do-paciente-um-link-so",
       "exists": true
     },
     {
@@ -11439,6 +11453,12 @@
     {
       "from": "adr:0487",
       "to": "adr:0450",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0488",
+      "to": "adr:0485",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },

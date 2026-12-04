@@ -12,7 +12,7 @@ use Modules\NucleoPaciente\Contracts\CartaoDoPortal;
 use Modules\NucleoPaciente\Entities\Paciente;
 
 /**
- * Cartão da associação no app do paciente (ADR 0488 D2 · US-NP-017 passo b; protótipo aprovado por [W] em
+ * Cartão da associação no app do paciente (ADR 0488 D2 · US-NP-018 passo b; protótipo aprovado por [W] em
  * 2026-12-04, PR #11961: saúde primeiro, depois um cartão por origem). Registrado em
  * `nucleopaciente.portal_extensoes` pelo ServiceProvider do Associacoes.
  *

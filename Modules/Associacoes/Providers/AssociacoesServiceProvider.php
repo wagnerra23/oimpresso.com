@@ -49,7 +49,7 @@ class AssociacoesServiceProvider extends ServiceProvider
         if (interface_exists(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class)) {
             $this->app->bind(\Modules\NucleoPaciente\Contracts\FonteDoPaciente::class, \Modules\Associacoes\Services\FonteDoAssociado::class);
         }
-        // ADR 0488 D1 (US-NP-017 passo a): o pacote da associação também libera o app do paciente do núcleo,
+        // ADR 0488 D1 (US-NP-018 passo a): o pacote da associação também libera o app do paciente do núcleo,
         // porque a associada entra por ele. Só vale para quem recebeu link emitido pelo núcleo.
         $this->app->booted(static function () {
             $pacotes = (array) config('nucleopaciente.portal.pacotes', ['fisio_module']);

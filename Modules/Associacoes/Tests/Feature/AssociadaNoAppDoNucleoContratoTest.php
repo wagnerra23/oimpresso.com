@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-NP-017
+// @covers-us US-NP-018
 
 use App\Utils\ModuleUtil;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -19,7 +19,7 @@ use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * US-NP-017 passo (a) · ADR 0488 D1: a associada vira paciente do núcleo e "Gerar link" entrega o link do app
+ * US-NP-018 passo (a) · ADR 0488 D1: a associada vira paciente do núcleo e "Gerar link" entrega o link do app
  * do paciente (`/paciente/{token}`), com a chave `associacoes.portal.link_do_nucleo` ligada.
  *
  * Contrato: (1) o link é do núcleo e o PIN dele abre o app; (2) a associada vira UMA ficha do núcleo, sem
