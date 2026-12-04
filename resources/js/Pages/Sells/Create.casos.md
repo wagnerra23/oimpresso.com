@@ -12,7 +12,9 @@ last_run: "2026-12-04"
      O form guarda o crédito do cliente escolhido (`creditoCliente`, de `contacts.balance`) e, só quando
      um pagamento troca para a forma "Adiantamento", preenche o valor com `adiantamentoSugerido`. Sem
      cliente com crédito, ou com outra forma, o pagamento segue igual. Nenhum outro UC muda de status.
-     UC-SADI-01 nasce ⬜. -->
+     UC-SADI-01 nasce ⬜. Na mesma data (P-011): ao escolher um cliente com crédito, a venda abate o
+     crédito sozinha (linha "Adiantamento" na frente do envio), com "Não usar o crédito" para recusar.
+     Sem cliente com crédito, o envio e os totais ficam iguais. UC-SADI-02 nasce ⬜. -->
 
 <!-- REVALIDAÇÃO 2026-12-01 (G-6: o .tsx mudou — US-SELL-080, venda aberta com cliente e produto do link).
      O form passa a nascer de `props.prefill` (cliente, itens e origem do link). Sem os parâmetros na URL
@@ -567,6 +569,13 @@ last_run: "2026-12-04"
 - **Regressão que defende:** A loja digitando o crédito à mão, ou lendo o vale-troca como dívida.
 - **Status: ⬜** — não verificado: aguarda o primeiro run no CI.
 
+## UC-SADI-02 · Escolher o cliente já abate o crédito dele, e dá para recusar `[V0]` `[must]`
+- **Persona:** Larissa (ROTA LIVRE), vendendo para um cliente que tem vale-troca.
+- **Aceite:** Dado um cliente com 60,00 de crédito · Quando escolho o cliente numa venda de 100,00 · Então aparece "Crédito do cliente abatido: 60,00", o total pago já conta 60,00 e faltam 40,00 · Quando a venda cai para 30,00 · Então o abatido vira 30,00 · Quando clico "Não usar o crédito" · Então nada é abatido e o crédito fica intacto, e "Usar o crédito" volta a abater · Quando troco de cliente · Então vale o crédito do novo cliente · Dado o cliente padrão · Então nada aparece. Ao salvar, o abatido vai ao servidor como um pagamento "Adiantamento" na frente dos outros; o servidor recusa se passar do saldo. Conta em centavos, 2 casas. (P-011; decisão [W] verificada em 2026-10-23: o abatimento é automático, recusar é a exceção.)
+- **Teste:** `tests/js/sells-adiantamento-sugerido.test.ts` — `UC-SADI-02`.
+- **Regressão que defende:** O vendedor esquecendo de usar o crédito do cliente, ou o crédito passando do total da venda.
+- **Status: ⬜** — não verificado: aguarda o primeiro run no CI.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens abaixo SEM token de UC de
@@ -602,7 +611,7 @@ last_run: "2026-12-04"
   - Pedido: P-011
   - Âncora: Protótipo do drawer do cliente · US-VEST-021
   - Fazer: Abater o saldo ao escolher o cliente, com o botão de recusar; nunca passar do saldo nem do total.
-  - Hoje: part | Em parte | Desde 2026-12-04 (UC-SADI-01) escolher a forma "Adiantamento" já traz o crédito; abater sozinho ao escolher o cliente, com botão de recusar, ainda não
+  - Hoje: yes | Feito em 2026-12-04 na venda nova (Sells/Create): UC-SADI-02, abatimento automático com "Não usar o crédito". A Venda V3 ainda não
   - Comunicação visual: gray | Pouco | veio do vestuário
   - Clientes: NewPrint
   - Etiquetas: valor, part
@@ -929,3 +938,4 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-10-29 · [W+C] Pedido P-154 "Bonificação sai como nota de bonificação, sem cobrança" (Sabor Brasil), registrado com casos-backlog/novo.mjs. Sem id de UC.
 - 2026-10-29 · [W+C] **UC-SBON-01** (P-154, parte 1 de 3): a venda pode ser marcada como bonificação e grava `sub_type='bonificacao'`, com o mesmo valor e a mesma baixa de estoque da venda comum; o `store()` passou a aceitar só `repair` e `bonificacao` como tipo. Nota CFOP 5910 e Financeiro sem título seguem pendentes. Teste `SellsBonificacaoContratoTest.php`.
 - 2026-12-04 · [W+C] **UC-SADI-01**: escolher a forma "Adiantamento" preenche o valor com o crédito do cliente, limitado ao que falta receber; a busca de cliente mostra o saldo como "de crédito" em vez de "devedor". Revalidado (G-6): last_run 2026-12-01 → 2026-12-04.
+- 2026-12-04 · [W+C] **UC-SADI-02** (P-011): escolher o cliente abate o crédito dele sozinho, com "Não usar o crédito"; o abatido vai como pagamento "Adiantamento" na frente do envio.

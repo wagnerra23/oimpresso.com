@@ -67,7 +67,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { toast } from 'sonner';
 import ResgatePontos, { type PontosFidelidadeConfig } from './_components/ResgatePontos';
-import { adiantamentoSugerido, creditoDoCliente } from './_components/adiantamentoSugerido';
+import { adiantamentoSugerido, creditoAbatido, creditoDoCliente, linhaDoCredito } from './_components/adiantamentoSugerido';
 import {
   camposDeOrigem,
   itensIniciais,
@@ -531,11 +531,15 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   // shipping_address vive em data.shipping.address (nested) — setData usa dot path.
   // Saldo de Adiantamento do cliente escolhido (crédito, não dívida). 0 = cliente padrão/sem crédito.
   const [creditoCliente, setCreditoCliente] = useState(0);
+  // P-011 — o crédito é abatido sozinho; "Não usar o crédito" desliga só nesta venda.
+  const [usarCredito, setUsarCredito] = useState(true);
 
   const handleCustomerSelect = (c: CustomerSearchResult) => {
     setData('contact_id', c.id);
-    // Crédito do cliente (vale-troca, adiantamento): preenche a forma "Adiantamento".
+    // Crédito do cliente (vale-troca, adiantamento): abatido sozinho na venda (P-011).
+    // Trocar de cliente troca o crédito e volta a abater.
     setCreditoCliente(creditoDoCliente(c.balance));
+    setUsarCredito(true);
     if (c.pay_term_number !== null && c.pay_term_number !== undefined && c.pay_term_number !== '') {
       setData('pay_term_number', String(c.pay_term_number));
     }
@@ -571,6 +575,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   const handleCustomerClear = () => {
     setData('contact_id', props.walkInCustomer.id);
     setCreditoCliente(0);
+    setUsarCredito(true);
     setData('pay_term_number', '');
     setData('pay_term_type', 'days');
     setData('sinal_minimo_pct', '');
@@ -609,9 +614,11 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   };
 
   // Pagamentos
+  // P-011 — crédito do cliente abatido sozinho: menor entre o crédito e o total, acompanha o total.
+  const valorCreditoAbatido = creditoAbatido(creditoCliente, totalGeral, usarCredito);
   const totalPago = useMemo(
-    () => data.payments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0),
-    [data.payments],
+    () => valorCreditoAbatido + data.payments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0),
+    [data.payments, valorCreditoAbatido],
   );
   const saldoPagamento = totalPago - totalGeral;
   const pagamentoStatus =
@@ -628,11 +635,16 @@ export default function SellsCreate(props: SellsCreatePageProps) {
   ) => {
     const next = [...data.payments];
     next[idx] = { ...next[idx], [field]: value } as Payment;
-    // Ao escolher "Adiantamento", o valor já vem com o crédito do cliente, limitado ao que
-    // falta receber sem contar esta linha. A pessoa pode alterar; o servidor confere o saldo.
+    // Ao escolher "Adiantamento" numa linha, o valor vem com o crédito que AINDA sobra (o abatido
+    // sozinho já conta), limitado ao que falta receber sem contar esta linha. A pessoa pode
+    // alterar; o servidor confere o saldo.
     if (field === 'method' && value === 'advance' && creditoCliente > 0) {
-      const pagoEmOutras = next.reduce((acc, p, i) => (i === idx ? acc : acc + (Number(p.amount) || 0)), 0);
-      next[idx] = { ...next[idx], amount: adiantamentoSugerido(creditoCliente, totalGeral, pagoEmOutras) };
+      const pagoEmOutras =
+        valorCreditoAbatido + next.reduce((acc, p, i) => (i === idx ? acc : acc + (Number(p.amount) || 0)), 0);
+      next[idx] = {
+        ...next[idx],
+        amount: adiantamentoSugerido(creditoCliente - valorCreditoAbatido, totalGeral, pagoEmOutras),
+      };
     }
     setData('payments', next);
   };
@@ -741,8 +753,12 @@ export default function SellsCreate(props: SellsCreatePageProps) {
       // US-SELL-080 — origem da venda (ex.: fisio_pacote:12), já validada pelo servidor.
       ...camposDeOrigem(prefill),
       is_save_and_print: withPrint ? 1 : 0,
-      // Rename pra Blade legacy convention
-      payment: d.payments,
+      // Rename pra Blade legacy convention. P-011: o crédito abatido vai como uma linha
+      // "Adiantamento" na frente; o servidor baixa o saldo do cliente e recusa se passar dele.
+      payment: (() => {
+        const credito = linhaDoCredito(valorCreditoAbatido, d.payments[0]?.paid_on ?? '');
+        return credito ? [credito, ...d.payments] : d.payments;
+      })(),
       commission_agent: d.commission_agent_id,
       price_group: d.price_group_id,
       // P-026 — "50,5" → 50.5 (2 casas); vazio → null (segue cliente/empresa).
@@ -1721,6 +1737,22 @@ export default function SellsCreate(props: SellsCreatePageProps) {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
+          {/* P-011 — crédito do cliente abatido sozinho; recusar é a exceção. */}
+          {creditoCliente > 0 && (
+            <div
+              className="rounded-md border border-border bg-muted/40 p-3 text-sm flex items-center justify-between gap-3"
+              data-testid="credito-cliente-abatido"
+            >
+              <span>
+                {usarCredito
+                  ? `Crédito do cliente abatido: ${formatBRL(valorCreditoAbatido)} (de ${formatBRL(creditoCliente)})`
+                  : `Crédito do cliente não usado nesta venda: ${formatBRL(creditoCliente)} disponível`}
+              </span>
+              <Button type="button" variant="outline" size="sm" onClick={() => setUsarCredito((u) => !u)}>
+                {usarCredito ? 'Não usar o crédito' : 'Usar o crédito'}
+              </Button>
+            </div>
+          )}
           {data.payments.map((p, idx) => (
             <PaymentRow
               key={idx}

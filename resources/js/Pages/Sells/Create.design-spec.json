@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "8c8d3a3075",
+  "measured_against_sha": "cc9db8a996",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -33,8 +33,10 @@
       "ResgatePontos (./_components/ResgatePontos)",
       "adiantamentoSugerido (./_components/adiantamentoSugerido)",
       "camposDeSubtipo (./_components/subtipoVenda)",
+      "creditoAbatido (./_components/adiantamentoSugerido)",
       "creditoDoCliente (./_components/adiantamentoSugerido)",
       "dropdownEntries (./_components/dropdownEntries)",
+      "linhaDoCredito (./_components/adiantamentoSugerido)",
       "precoDaBusca (./_components/precoDaBusca)",
       "type Payment (./_components/PaymentRow)",
       "type PontosFidelidadeConfig (./_components/ResgatePontos)",
@@ -55,7 +57,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 12,
+    "local_components": 14,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }
