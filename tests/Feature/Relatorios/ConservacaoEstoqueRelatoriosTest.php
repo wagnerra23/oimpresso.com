@@ -44,6 +44,11 @@ beforeEach(function () {
     };
     ($this->entrar)();
 
+    // A contagem de inventário e o ajuste geram o número de referência pelo Util, que lê
+    // request()->session(). Fora de uma requisição HTTP o request não tem sessão (RuntimeException
+    // "Session store not set on request" no run 47348260957). Mesmo idioma de CalculoValorClienteTest.
+    request()->setLaravelSession(app('session.store'));
+
     /** Lê o resultado do período como a tela Lucro e Prejuízo. */
     $this->lucro = function (?int $local, string $de = '2099-06-01', string $ate = '2099-06-30'): array {
         ($this->entrar)();
