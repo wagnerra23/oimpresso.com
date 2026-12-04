@@ -58,7 +58,7 @@ related_us: [US-ASSOC-002]
 - **Status: 🧪**
 
 ## UC-ASSOC-05 · Tirar da lista sem apagar · `must`
-- **Aceite:** Dado um documento na lista · Quando tiram sem motivo · Então erro de validação. Com motivo · Então grava quando, quem e o motivo, e a linha continua no banco. Sem `associacoes.editar`, anexar responde 403.
+- **Aceite:** Dado um documento na lista · Quando tiram sem motivo · Então erro de validação. Com motivo · Então grava quando, quem e o motivo, e a linha continua no banco. Associação fora do alcance (sem vínculo ou de outra empresa): anexar responde 404, sem revelar que existe; dentro do alcance e sem `associacoes.editar`, 403.
 - **Teste:** `AssociacoesTelaContratoTest` — `UC-ASSOC-05`.
 - **Status: 🧪**
 
