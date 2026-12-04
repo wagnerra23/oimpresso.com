@@ -5,7 +5,7 @@ irmaos: Portal.charter.md (lei) · Portal.tsx (tela) + _components/Entrada.tsx, 
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o portal é público na internet e mostra dado de saúde. Sem PIN/lockout é força bruta; sem consentimento é LGPD; sem telemonitoramento o check-in não vale como prontuário (Res. COFFITO 619/2025); conduta calculada pelo software vira dispositivo médico (Anvisa/SaMD); XP que premia exceder o prescrito incentiva lesão.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-04"
 last_run_ci: "_pendente_ — a US-FISIO-007b põe FisioCheckinTest, FisioJogoTest, FisioPortalSegurancaClinicaTest e FisioPortalAparelhoTest na lane Verticais (MySQL); o veredito por UC entra quando o manifesto da lane for regenerado."
 related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090, US-FISIO-100]
 ---
@@ -434,3 +434,4 @@ related_us: [US-FISIO-007, US-FISIO-008, US-FISIO-074, US-FISIO-090, US-FISIO-10
 - **Quando** o paciente toca "Agendar nova", escolhe um dos próximos horários de "Mais cedo" (de qualquer profissional da equipe, quem acompanha primeiro) e toca "Agendar",
 - **Então** a sessão é marcada em 3 toques (o e2e conta os toques); sem sessão anterior e com vários tipos, escolher o tipo é um 4º toque; o caminho "com quem e quando" continua igual.
 - **Status:** 🧪
+- 2026-12-04 · ADR 0485 D4 (etapa 2, US-NP-015) — Entrada (PIN + autorizações) e cartões passam a `@/Components/shared/AppPacienteEntrada` e `AppPacienteCartoes`, usados também pelo app do núcleo; copy e `data-contract` do portal iguais. Link de paciente sem ficha agora leva a `/paciente/{token}`. Casos revalidados sem mudança de comportamento.
