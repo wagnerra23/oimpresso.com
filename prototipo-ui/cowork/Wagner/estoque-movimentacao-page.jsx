@@ -38,6 +38,7 @@ const TIPOS = {
   entrada: ["Entrada", "success"], saida: ["Saída", "danger"], apontamento: ["Apontamento", "danger"], devcompra: ["Devolução de compra", "danger"],
 };
 const MANUAIS = ["ajuste", "transferencia", "inicial", "contagem"];
+const DESTINOS_Q = [["liberar", "Liberar para venda", "Testada e sem defeito: volta ao livre na Matriz."], ["garantia", "Enviar em garantia", "Sai para o fornecedor; volta trocada. Financeiro não muda."], ["descartar", "Descartar", "Sai do estoque com o motivo; vira perda."]];
 const SIT = {
   aberta: ["Aberta", "warning"], proposta: ["Proposta", "info"], aprovada: ["Aprovada", "success"], recusada: ["Recusada", "danger"],
   active: ["Ativa", "info"], consumed: ["Baixada", "success"], released: ["Liberada", "neutral"], expired: ["Expirada", "neutral"],
@@ -274,7 +275,7 @@ function BarraLote({ sel, linhas, aprova, onAprovar, onLimpar }) {
 }
 
 function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFechar, verProduto, aviso }) {
-  const { Drawer, DrawerSection, Button, Alert, Textarea, Input } = DS();
+  const { Drawer, DrawerSection, Button, Alert, Textarea, Input, RadioGroup, DataGrid, Timeline } = DS();
   const [modo, setModo] = useState(null);
   const [motivo, setMotivo] = useState("");
   useEffect(() => { setModo(null); setMotivo(""); }, [l.id]);
@@ -293,13 +294,9 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
           <dt>Comercial</dt><dd className="mono">{l.nota.qCom} {l.nota.uCom}</dd><dt>Tributável</dt><dd className="mono">{l.nota.qTrib} {l.nota.uTrib}</dd><dt>Valor</dt><dd className="mono">{D.fmt(l.nota.vProd)}</dd></dl>
       </DrawerSection>
       <DrawerSection title="No estoque">
-        <div className="estm-opcoes" role="group" aria-label="Produto para ligar">
-          {(l.sugestoes || []).map((s) => { const q = D.acharProd(s); const ativo = l.proposto === s; return (
-            <button key={s} type="button" className="estm-opcao" aria-pressed={ativo} disabled={!PENDENTE(l)} onClick={() => editar(l.id, { proposto: s, situacao: "proposta" })}>
-              <i className={ativo ? "on" : ""} aria-hidden="true" />
-              <span><b>{q.nome}</b><small>{q.sku} · unidade {q.un} · saldo {qtd(numeros(st, s).saldoTot, q.un)}</small></span>
-            </button>); })}
-        </div>
+        {RadioGroup && <RadioGroup name={"vinc-" + l.id} value={l.proposto || ""} disabled={!PENDENTE(l)}
+          onChange={(v) => editar(l.id, { proposto: v, situacao: "proposta" })}
+          options={(l.sugestoes || []).map((s) => { const q = D.acharProd(s); return { value: s, label: q.nome + " · " + q.sku + " · unidade " + q.un + " · saldo " + qtd(numeros(st, s).saldoTot, q.un) }; })} />}
         {Button && <Button variant="ghost" size="sm" disabled={!PENDENTE(l)} onClick={() => aviso("Criar produto pela nota pede a permissão própria e abre o cadastro com os dados do item.")}>Criar produto pela nota</Button>}
       </DrawerSection>
       {Alert && <Alert tone="info" title="Ligação nunca é automática pela descrição">Só pelo vínculo do fornecedor ou por EAN único. {l.conv ? "A unidade da nota (" + l.nota.uCom + ") é diferente da do produto: aprovado o vínculo, o item segue para a pendência de conversão." : l.mesmaUn ? "A unidade é a mesma: aprovado, o item entra no saldo com a data e o custo da nota." : ""} As próximas notas deste fornecedor ligam sozinhas.</Alert>}
@@ -313,7 +310,8 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
           {Input && <Input label={"1 " + l.unOrig + " da nota = (" + p.un + ")"} value={f == null ? "" : String(f).replace(".", ",")} placeholder={l.sugerido ? String(l.sugerido).replace(".", ",") : ""} disabled={!PENDENTE(l)}
             help={"Quantos " + p.un + " cabem em 1 " + l.unOrig + "."}
             onChange={(e) => { const v = Number(e.target.value.replace(",", ".")); editar(l.id, { fator: v > 0 ? v : null, qEst: v > 0 ? l.qtdOrig * v : null, situacao: v > 0 ? "proposta" : "aberta" }); }} />}
-          <div className="estm-campo"><span>Sugerido por</span><span>{l.fonte}{l.sugerido && !f && PENDENTE(l) && <> · <button type="button" className="estm-link" onClick={() => editar(l.id, { fator: l.sugerido, qEst: l.qtdOrig * l.sugerido, situacao: "proposta" })}>usar {nf(l.sugerido, 2)}</button></>}</span></div>
+          <div><p className="estm-dica">Sugerido por {l.fonte}.</p>
+            {l.sugerido && !f && PENDENTE(l) && Button && <Button variant="ghost" size="sm" onClick={() => editar(l.id, { fator: l.sugerido, qEst: l.qtdOrig * l.sugerido, situacao: "proposta" })}>Usar {nf(l.sugerido, 2)}</Button>}</div>
         </div>
         <div className="estm-conta">{f ? <><div>{nf(l.qtdOrig, 0)} {l.unOrig} × {nf(f, f % 1 ? 2 : 0)} = <b>{qtd(q, p.un)}</b></div><div>custo {D.fmt(l.custoTotal)} ÷ {nf(q, 2)} = <b>{D.fmt(cu)} / {p.un}</b></div></> : <div className="dim">Informe o fator para ver a conta.</div>}</div>
         {f && Math.abs(dif) > 20 && Alert && <Alert tone="warning" title="Confira o fator">O custo convertido ficou {nf(Math.abs(dif), 0)}% {dif > 0 ? "acima" : "abaixo"} do último custo ({D.fmt(p.custo)}). Um erro aqui erra saldo e custo na mesma proporção.</Alert>}
@@ -322,21 +320,29 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
       </DrawerSection>
       {vinc && Alert && <Alert tone={vinc.situacao === "aprovada" ? "success" : "warning"} title="Vínculo do item">{vinc.situacao === "aprovada" ? "Aprovado." : "Ainda pendente. Aprove o vínculo primeiro."}</Alert>}
     </>;
-  } else if (MANUAIS.includes(l.tipo) || l.tipo === "requisicao") {
+  } else if (l.aba === "pend" && (MANUAIS.includes(l.tipo) || l.tipo === "requisicao")) {
     const itens = l.itens || [{ sku: l.prod, qtd: l.qEst }];
     const move = l.tipo === "transferencia" || l.tipo === "requisicao";
     corpo = <>
       <DrawerSection title={l.tipo === "requisicao" ? "Material para a OS" : "Lançamento"}>
         <dl className="estm-kv"><dt>Local</dt><dd>{localTxt(l)}</dd><dt>Motivo</dt><dd>{l.motivo}</dd></dl>
-        <table className="estm-tbl">
-          <thead><tr><th>Produto</th>{l.tipo === "contagem" && <><th className="n">Sistema</th><th className="n">Contado</th></>}<th className="n">{move ? "Move" : "Diferença"}</th><th className="n">{nomeLocal(l.local)}: antes → depois</th>{move && <th className="n">{nomeLocal(l.destino)}: antes → depois</th>}</tr></thead>
-          <tbody>{itens.map((it) => { const q = D.acharProd(it.sku); const a = saldoDe(st, it.sku, l.local); const dep = move ? a - it.qtd : a + it.qtd; const b = move ? saldoDe(st, it.sku, l.destino) : 0; return (
-            <tr key={it.sku + (it.lote || "")}><td><b>{q.nome}</b><small>{q.sku}{it.lote ? " · lote " + it.lote : ""}</small></td>
-              {l.tipo === "contagem" && <><td className="n mono">{qtd(it.sistema, q.un)}</td><td className="n mono">{qtd(it.contado, q.un)}</td></>}
-              <td className="n mono"><b>{move ? qtd(it.qtd, q.un) : sinal(it.qtd, q.un)}</b></td>
-              <td className={"n mono" + (dep < 0 ? " neg" : "")}>{qtd(a, q.un)} → <b>{qtd(dep, q.un)}</b></td>
-              {move && <td className="n mono">{qtd(b, q.un)} → <b>{qtd(b + it.qtd, q.un)}</b></td>}</tr>); })}</tbody>
-        </table>
+        {DataGrid && <DataGrid caption={"Itens de " + l.origem} pagination={false} density="compact"
+          columns={[
+            { key: "prod", label: "Produto" },
+            ...(l.tipo === "contagem" ? [{ key: "sis", label: "Sistema", align: "right", mono: true }, { key: "cont", label: "Contado", align: "right", mono: true }] : []),
+            { key: "q", label: move ? "Move" : "Diferença", align: "right", mono: true },
+            { key: "orig", label: nomeLocal(l.local) + ": antes → depois", align: "right", mono: true },
+            ...(move ? [{ key: "dest", label: nomeLocal(l.destino) + ": antes → depois", align: "right", mono: true }] : []),
+          ]}
+          rows={itens.map((it) => { const q = D.acharProd(it.sku); const a = saldoDe(st, it.sku, l.local); const dep = move ? a - it.qtd : a + it.qtd; const b = move ? saldoDe(st, it.sku, l.destino) : 0; return {
+            id: it.sku + (it.lote || ""), state: dep < 0 ? "urgent" : undefined,
+            cells: {
+              prod: { primary: q.nome, sub: q.sku + (it.lote ? " · lote " + it.lote : "") },
+              sis: qtd(it.sistema, q.un), cont: qtd(it.contado, q.un),
+              q: move ? qtd(it.qtd, q.un) : sinal(it.qtd, q.un),
+              orig: qtd(a, q.un) + " → " + qtd(dep, q.un),
+              dest: qtd(b, q.un) + " → " + qtd(b + it.qtd, q.un),
+            } }; })} />}
       </DrawerSection>
       {Alert && <Alert tone="info" title={PENDENTE(l) ? "Nada disso mexe no saldo até a aprovação" : "Aplicado na aprovação"}>Toda movimentação manual passa por aqui. A aprovação aplica com a data do lançamento.{l.shell ? " Aprovada, aparece também na aba " + (l.shell.kind === "trf" ? "Transferências." : "Ajustes.") : ""}</Alert>}
     </>;
@@ -344,11 +350,9 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
     const dest = l.destinoQ || "liberar";
     corpo = <DrawerSection title="O que fazer com a peça">
       <dl className="estm-kv"><dt>Produto</dt><dd>{p.nome}</dd><dt>Quantidade</dt><dd className="mono">{qtd(l.qEst, un)}</dd><dt>Motivo da devolução</dt><dd>{l.motivo}</dd></dl>
-      <div className="estm-opcoes" role="group" aria-label="Destino">
-        {[["liberar", "Liberar para venda", "Testada e sem defeito: volta ao livre na Matriz."], ["garantia", "Enviar em garantia", "Sai para o fornecedor; volta trocada. Financeiro não muda."], ["descartar", "Descartar", "Sai do estoque com o motivo; vira perda."]].map((o) => (
-          <button key={o[0]} type="button" className="estm-opcao" aria-pressed={dest === o[0]} disabled={!PENDENTE(l)} onClick={() => editar(l.id, { destinoQ: o[0] })}>
-            <i className={dest === o[0] ? "on" : ""} aria-hidden="true" /><span><b>{o[1]}</b><small>{o[2]}</small></span></button>))}
-      </div>
+      {RadioGroup && <RadioGroup name={"dest-" + l.id} value={dest} disabled={!PENDENTE(l)} onChange={(v) => editar(l.id, { destinoQ: v })}
+        options={DESTINOS_Q.map((o) => ({ value: o[0], label: o[1] }))} />}
+      <p className="estm-dica">{(DESTINOS_Q.find((o) => o[0] === dest) || DESTINOS_Q[0])[2]}</p>
     </DrawerSection>;
   } else if (l.aba === "comp") {
     corpo = <>
@@ -399,9 +403,10 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
             </div>
           </DrawerSection>}
         <DrawerSection title="Linha do tempo">
-          <ol className="estm-tl">{(l.tl || [[l.quando, "Lançado", l.gerado]]).concat(l.aba === "mov" && l.aprovador && !(l.tl || []).length ? [[l.aprovador.em, "Aprovou", l.aprovador.nome]] : []).map((e, i) => <li key={i}>{e[1]}<small>{e[2]} · {dataHora(e[0])}</small></li>)}</ol>
+          {Timeline && <Timeline dense entries={(l.tl || [[l.quando, "Lançado", l.gerado]]).concat(l.aba === "mov" && l.aprovador && !(l.tl || []).length ? [[l.aprovador.em, "Aprovou", l.aprovador.nome]] : [])
+            .map((e, i) => ({ id: i, time: dataHora(e[0]), actor: e[2], action: e[1], tone: /^Recusou/.test(e[1]) ? "danger" : /^Aprovou/.test(e[1]) ? "success" : "default" }))} />}
         </DrawerSection>
-        {p && <button type="button" className="estm-link" onClick={() => verProduto(l.prod)}>Filtrar a lista por {p.nome} →</button>}
+        {p && Button && <div><Button variant="ghost" size="sm" onClick={() => verProduto(l.prod)}>Filtrar a lista por {p.nome}</Button></div>}
       </div>
     </Drawer>
   );
