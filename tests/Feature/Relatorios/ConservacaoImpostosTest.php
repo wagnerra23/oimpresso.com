@@ -87,23 +87,53 @@ function cimpSkipSem(string $tabela, ?string $coluna = null): void
     }
 }
 
-/** Motor fake: ICMS próprio 18% sobre o item, regime normal (CST 00), sem ST. */
-function cimpMotorIcms18(): MotorTributarioService
+/**
+ * Motor fake que devolve SEMPRE o mesmo tributo, por qualquer um dos 4 métodos públicos de cálculo.
+ * O NfeService escolhe o método conforme o contexto (operação, CRT do emitente, destino); substituir
+ * só um deles deixava os outros caírem no motor real, que exige a configuração tributária da empresa
+ * (TributacaoNaoConfiguradaException no run 47347643616). O cálculo interno do motor é privado, por
+ * isso a substituição é nos 4 públicos.
+ */
+function cimpMotorFake(TributoCalculado $tributo): MotorTributarioService
 {
-    return new class extends MotorTributarioService {
-        public function __construct() {}
+    return new class($tributo) extends MotorTributarioService {
+        public function __construct(private TributoCalculado $tributo) {}
 
-        public function calcularComDestino(ProdutoFiscalContext $p, int $businessId, string $ufOrigem, string $ufDestino,
+        public function calcular(ProdutoFiscalContext $produto, int $businessId, string $ufOrigem, string $ufDestino): TributoCalculado
+        {
+            return $this->tributo;
+        }
+
+        public function calcularComDestino(ProdutoFiscalContext $produto, int $businessId, string $ufOrigem, string $ufDestino,
             ?float $aliquotaInternaDestino = null, ?bool $destinatarioContribuinte = null, ?int $operacaoId = null,
             ?string $dataEmissao = null): TributoCalculado
         {
-            return new TributoCalculado(
-                cfop: '5102', csosn: null, cst: '00',
-                aliquota_icms: 0.18, aliquota_pis: 0.0, aliquota_cofins: 0.0, aliquota_ipi: 0.0,
-                valor_icms: 180.0, valor_pis: 0.0, valor_cofins: 0.0, valor_ipi: 0.0, nivel_usado: 2,
-            );
+            return $this->tributo;
+        }
+
+        public function calcularComRegimeDoLocal(ProdutoFiscalContext $produto, int $businessId, string $ufOrigem, string $ufDestino,
+            int $crtEmitente, ?float $aliquotaInternaDestino = null, ?bool $destinatarioContribuinte = null): TributoCalculado
+        {
+            return $this->tributo;
+        }
+
+        public function calcularNaOperacao(ProdutoFiscalContext $produto, int $businessId, string $ufOrigem, string $ufDestino,
+            int $operacaoId, ?int $crtEmitente = null, ?float $aliquotaInternaDestino = null,
+            ?bool $destinatarioContribuinte = null): TributoCalculado
+        {
+            return $this->tributo;
         }
     };
+}
+
+/** Motor fake: ICMS próprio 18% sobre o item, regime normal (CST 00), sem ST. */
+function cimpMotorIcms18(): MotorTributarioService
+{
+    return cimpMotorFake(new TributoCalculado(
+        cfop: '5102', csosn: null, cst: '00',
+        aliquota_icms: 0.18, aliquota_pis: 0.0, aliquota_cofins: 0.0, aliquota_ipi: 0.0,
+        valor_icms: 180.0, valor_pis: 0.0, valor_cofins: 0.0, valor_ipi: 0.0, nivel_usado: 2,
+    ));
 }
 
 /** O que a emissão monta para a nota de 1 item de 1.000,00 (NfeService::montarItensNfe, a mesma chamada do emitirParaTransaction). */
@@ -319,25 +349,18 @@ function cimpVendaComSt($teste, string $data): array
     $biz = (int) $teste->business->id;
     DB::table('business')->where('id', $biz)->update(['ncm_padrao' => '49111090']);
 
-    $teste->app->instance(MotorTributarioService::class, new class extends MotorTributarioService {
-        public function __construct() {}
-
-        public function calcularComDestino(ProdutoFiscalContext $p, int $businessId, string $ufOrigem, string $ufDestino,
-            ?float $aliquotaInternaDestino = null, ?bool $destinatarioContribuinte = null, ?int $operacaoId = null,
-            ?string $dataEmissao = null): TributoCalculado
-        {
-            return new TributoCalculado(
-                cfop: '6102', csosn: null, cst: '10',
-                aliquota_icms: 0.12, aliquota_pis: 0.0, aliquota_cofins: 0.0, aliquota_ipi: 0.0,
-                valor_icms: 120.0, valor_pis: 0.0, valor_cofins: 0.0, valor_ipi: 0.0, nivel_usado: 2,
-                mva: 0.40, base_st: 1400.0, valor_st: 132.0,
-            );
-        }
-    });
-    $teste->partialMock(NfeService::class, function ($m) {
-        $m->shouldReceive('resolverEmitente')->andReturn(['uf' => 'SC']);
-        $m->shouldReceive('internaDoDestino')->andReturn(0.18);
-    });
+    // app() e Mockery direto: $teste->app e $teste->partialMock() são protegidos no TestCase e não
+    // podem ser chamados de uma função fora da classe (Error no run 47347643616).
+    app()->instance(MotorTributarioService::class, cimpMotorFake(new TributoCalculado(
+        cfop: '6102', csosn: null, cst: '10',
+        aliquota_icms: 0.12, aliquota_pis: 0.0, aliquota_cofins: 0.0, aliquota_ipi: 0.0,
+        valor_icms: 120.0, valor_pis: 0.0, valor_cofins: 0.0, valor_ipi: 0.0, nivel_usado: 2,
+        mva: 0.40, base_st: 1400.0, valor_st: 132.0,
+    )));
+    $nfe = Mockery::mock(NfeService::class)->makePartial();
+    $nfe->shouldReceive('resolverEmitente')->andReturn(['uf' => 'SC']);
+    $nfe->shouldReceive('internaDoDestino')->andReturn(0.18);
+    app()->instance(NfeService::class, $nfe);
 
     $local = EstoqueFixture::locationId($biz, '-CIMP-'.uniqid());
     $cliente = (int) DB::table('contacts')->insertGetId([
@@ -452,8 +475,11 @@ test('UC-CONS-IMP-09 Tier 0 — imposto de outra empresa (98) não entra no rela
     cimpEntrarComo($this, $user99, (int) $alheio->id);
     $antes99 = cimpTaxDiff($this, $dia, $dia);
 
-    // Movimento das duas empresas no mesmo dia.
+    // Movimento das duas empresas no mesmo dia. A NFS-e da 98 é emitida COM A SESSÃO DA 98: o serviço de
+    // emissão procura o certificado pela empresa da sessão, e com a sessão da 99 não o achava
+    // (CertificadoInvalidoException no run 47347643616).
     cimpVendaComImpostoDoCadastro((int) $alheio->id, $user99->id, $dia.' 11:00:00', 3000, 300);
+    cimpEntrarComo($this, $this->user, $b98);
     cimpVendaComImpostoDoCadastro($b98, $this->user->id, $dia.' 11:00:00', 5000, 500);
     cimpPrestadorNfse($b98);
     cimpEmitirNfse($b98, issRetido: false);
