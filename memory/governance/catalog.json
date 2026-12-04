@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1322,
-    "edges": 1797,
+    "nodes": 1323,
+    "edges": 1798,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 810,
+      "component": 811,
       "api": 124
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 128,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 812,
+      "hasComponent": 813,
       "dependsOn": 228,
       "delegatesTo": 182,
       "migratesTo": 1,
@@ -6152,6 +6152,13 @@
       "module": "NucleoPaciente",
       "name": "App do paciente, etapa 2",
       "desc": "AppDoPacienteController (/paciente/{token}: PIN, consentimentos, início), ConsentimentosDoApp (tabela fisio_consents mantida), AgendaDoApp + contrato FonteDeAgendaDoPortal — US-NP-015 · ADR 0485 D4"
+    },
+    {
+      "id": "component:NucleoPaciente/AppDoPacienteController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "AppDoPacienteController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/Auditoria",
@@ -18623,6 +18630,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/App do paciente, etapa 2",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/AppDoPacienteController",
       "type": "hasComponent",
       "source": "contains"
     },
