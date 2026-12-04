@@ -17,7 +17,7 @@ charter_version: 1
 
 # Page Charter — TerapiaOcupacional/Public/Diario (DRAFT · app do paciente)
 
-> Aberta pelo cartão "Diário de energia e dor" do portal do Fisio (`/fisio/p/{token}`), com o mesmo token,
+> Aberta pelo cartão "Diário de energia e dor" do app do paciente (`/paciente/{token}` ou o portal do Fisio), com o mesmo token,
 > PIN e consentimento. Moldura mobile-first do portal, fora do AppShellV2. Sobe de `draft` → `live` com
 > screenshot aprovado por Wagner.
 
