@@ -2,8 +2,8 @@
 id: requisitos-associacoes-spec
 module: Associacoes
 status: ativo
-version: "3.0"
-last_updated: "2026-12-03"
+version: "3.1"
+last_updated: "2026-12-04"
 lifecycle: em-construcao
 related_adrs:
   - "0451-associacoes-rede-uniafibro-area-de-membros"
@@ -442,6 +442,60 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **DoD:** na área do associado (link + PIN), "Minha aposentadoria" pede o extrato do CNIS em PDF com os 3 passos do Meu INSS, lê os vínculos no servidor (LeitorCnis do Juridico, que passou a ler o layout em blocos do PDF real do Meu INSS — conferido em 2026-12-04 com um extrato real de 14 relações, todas lidas; o PDF não fica; vínculo antigo aberto sem remuneração conta só o dia de início), pergunta mulher ou homem, nascimento e desde quando tem a deficiência (mês e ano), e mostra o tempo registrado, com e sem deficiência, e quanto falta nos 3 graus e pela idade, pela regra do SimuladorLc142, com o selo "Estimativa". Troca o extrato, altera a data e apaga tudo. A associação não vê. Fora: valor do benefício, grau, conversão entre graus (advogado) e o botão "Falar com o advogado" (a área ainda não tem o contato do advogado).
 
+### US-ASSOC-039 · Hoje com o diário do dia, perguntas opcionais e dia de crise — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas hoje, mais e crise)
+
+**DoD:** o Hoje registra a dor em até 30 segundos, com perguntas opcionais uma por vez e "Estou em crise" em um toque, reaproveitando o check-in do portal da Fisio; as pendências da associação ficam num aviso abaixo. Casos UC-AAHOJE, UC-AAMAIS e UC-AACRISE em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md). Fora: "Avisar alguém de confiança" (ADR 0487 item 7).
+
+### US-ASSOC-040 · Meus exercícios do fisioterapeuta — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (tela exercicios · ADR 0447 e 0487)
+
+**DoD:** o associado vê o programa prescrito, com versão leve em dia ruim e câmera que só conta repetições; sem IA que monte ou corrija treino até a notificação à Anvisa. Casos UC-AAEXE em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+### US-ASSOC-041 · Documentos pela foto e Meus remédios — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (tela documentos · ADR 0487)
+
+**DoD:** foto em um toque com o tipo, nada se apaga, e a lista de remédios da própria pessoa, com a receita lida pela foto e conferida item a item (desligada até a consultoria confirmar). Casos UC-AADOC e UC-AAREM em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+### US-ASSOC-042 · Resultado do exame digitado pela pessoa — **P2**
+
+> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela exame)
+
+**DoD:** o valor digitado fica ao lado da foto, marcado "digitado por você", sem faixa nem interpretação. Casos UC-AAEXA em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+### US-ASSOC-043 · Relatório para a consulta, linha do tempo e meu histórico — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas relatorio e linha · ADR 0457 D3)
+
+**DoD:** PDF de 30 ou 90 dias só com contagens, histórico em PDF e FHIR, envio a uma clínica por código e a linha do tempo do que a pessoa registrou. Reaproveita UC-FPP-63/64 e UC-FEH. Casos UC-AAREL e UC-AALIN em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+### US-ASSOC-044 · Exames com desconto — **P2**
+
+> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela descontos)
+
+**DoD:** parceiros, preço com desconto, coleta em grupo e caminho pelo SUS, sem nunca chamar de plano de saúde (cartilha ANS 2025). Casos UC-AADES em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+### US-ASSOC-045 · Pesquisa da associação, só somada — **P2**
+
+> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela pesquisa)
+
+**DoD:** resposta opcional, a associação vê só totais com 5 ou mais respostas, e a pessoa pode retirar a dela. Casos UC-AAPESQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+### US-ASSOC-046 · Aulas em grupo pelo Premium e tela do Plano da associação — **P2**
+
+> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (telas grupos e AssocPlano · ADR 0483 e 0486)
+
+**DoD:** aula ao vivo até 6 pessoas, avaliação antes da primeira, câmera só para a fisioterapeuta e mensalidade em aberto sem perder a vaga; o associado nunca vê oferta. Casos UC-AAGRP e UC-AAPLANO em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md). Fora: "Entender a dor" (ADR 0487 item 7).
+
+### US-ASSOC-047 · Barra nova, Minha conta com lembretes e 5ª permissão da equipe — **P1**
+
+> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas conta e equipe · ADR 0487)
+
+**DoD:** barra Hoje · Exercícios · Documentos · Relatório · Carteira, mensalidade, assembleia e direitos na Minha conta, lembrete do diário e lembrete de remédio só para quem ligar, e a permissão "Diário e remédios" desligada por padrão. Casos UC-AABARRA, UC-AACONTA e UC-AAEQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
 ## Histórico
 
 - 2026-11-13 · v1.0 — criado com a onda 2 da ADR 0451; US-ASSOC-001 entregue (camada de dados), 002 a 005 planejadas.
@@ -464,6 +518,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · v2.6 — lote 2 parte D: migração do Gerente para os dossiês (`associacoes:completar-dossies`, US-ASSOC-030) e dados do Gerente no dossiê da associação com exposição por papel (US-ASSOC-032).
 - 2026-12-03 · v2.7 — PR U1 (ADR 0475): US-ASSOC-028 done — espaço da associação por configuração do pacote, Início com 5 blocos, primeiro uso em 4 passos, importar associados (planilha e WhatsApp) e ficha única com 6 abas.
 - 2026-12-03 · v2.8 — US-ASSOC-033 (PR C1 "Vender sozinho"): cadastro público, cobrança por faixa com virada de ciclo, NFS-e no pagamento, só leitura sem pagamento, aceites versionados, cifra do texto clínico (ADR 0476 e 0473).
+- 2026-12-04 · v3.1 — US-ASSOC-039 a 047 planejadas: as telas do app do associado que existem só no protótipo, com os casos de uso em CASOS-APP-ASSOCIADO.md para [W] aprovar antes do código.
 
 - 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 - 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
