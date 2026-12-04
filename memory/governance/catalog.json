@@ -5397,11 +5397,11 @@
       "desc": "CasosController"
     },
     {
-      "id": "component:Juridico/Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória",
+      "id": "component:Juridico/CalculoController",
       "type": "component",
       "module": "Juridico",
-      "name": "Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória",
-      "desc": "CalculoController, Services/Calculo, LeitorRemuneracoesCnis"
+      "name": "CalculoController",
+      "desc": "cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0487), com Services/Calculo e LeitorRemuneracoesCnis"
     },
     {
       "id": "component:Juridico/EscritorioDossieController",
@@ -16998,7 +16998,7 @@
     },
     {
       "from": "module:Juridico",
-      "to": "component:Juridico/Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória",
+      "to": "component:Juridico/CalculoController",
       "type": "hasComponent",
       "source": "contains"
     },

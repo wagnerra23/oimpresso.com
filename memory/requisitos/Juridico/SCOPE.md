@@ -7,7 +7,7 @@ contains:
   - "Autorização do associado (consentimento revogável) e registro de acesso — AutorizacoesController, Autorizacoes, RegistroDeAcesso"
   - "Procuração e contrato de honorários com assinatura ICP-Brasil conferida — DocumentosController, ModelosJuridicos, AssinaturasDoCaso"
   - "Leitura do extrato do CNIS e exportação para Cálculo Jurídico e Previdenciarista — CnisController, LeitorCnis, ExportacaoParaCalculo"
-  - "Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0487) — CalculoController, Services/Calculo, LeitorRemuneracoesCnis"
+  - "CalculoController — cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória (US-JURIDICO-009, ADR 0487), com Services/Calculo e LeitorRemuneracoesCnis"
   - "Prazos processuais e administrativos — PrazosController, CalculadoraDePrazo"
   - "Instalação 1-clique, pacote e menu — InstallController, DataController"
   - "Modo escritório (AdvPerícia, lote J2): caso do escritório, recebimento do histórico pelo NucleoPaciente, provas com OCR, matriz prova × quesito, lacunas, dossiê em PDF e plano — EscritorioController, ADR 0468"
