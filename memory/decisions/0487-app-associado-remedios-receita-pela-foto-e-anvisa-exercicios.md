@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-04"
-accepted_via: "Wagner 2026-12-04, textual, respondendo item a item às 15 decisões do protótipo 'App do associado': '1 Meus remédios só a lista. 2 Lembrete de remédio não precisa agora 3 Ler a receita pela foto para cliente tbm ... 6 pode colocar Remédios Diarios? só o nome deve ficar menor ... 8 o numero 8 eu vou querer registrar na anvisa, deixe isso registrado ... 12 acho que não, ainda não 13 ok modo premium nisso 14 mostre o que falta para ser completo e como pode ser util'."
+accepted_via: "Wagner 2026-12-04, textual, respondendo item a item às 15 decisões do protótipo 'App do associado': '1 Meus remédios só a lista. 2 Lembrete de remédio não precisa agora [depois: 'lembrete de remédio para quem decidir'] 3 Ler a receita pela foto para cliente tbm ... 6 pode colocar Remédios Diarios? só o nome deve ficar menor ... 8 o numero 8 eu vou querer registrar na anvisa, deixe isso registrado ... 12 acho que não, ainda não 13 ok modo premium nisso 14 mostre o que falta para ser completo e como pode ser util'."
 module: fisio
 quarter: 2026-Q4
 tags: [fisio, associacoes, app-associado, remedios, receita, ocr, anvisa, samd, exercicios, equipe-de-cuidado]
@@ -28,7 +28,6 @@ pii: false
 review_triggers:
   - "a consultoria regulatória disser que a leitura da receita pela foto para o próprio paciente entra no SaMD (hoje lida como fora, porque só transcreve)"
   - "a notificação do componente Fisio Clínico à Anvisa sair (libera câmera que corrige a forma e treino montado com ajuda da IA)"
-  - "[W] pedir lembrete de remédio"
 ---
 
 # ADR 0487 — App do associado: remédios, receita pela foto e exercícios na Anvisa
@@ -43,8 +42,11 @@ outras mudam ou completam o que estava escrito.
 
 1. **Meus remédios é só a lista.** A lista é da própria pessoa, para levar ao médico. O app não opina sobre
    dose, não interpreta e não avisa sobre interação.
-2. **Sem lembrete de remédio por agora.** Só o lembrete do diário (WhatsApp, no horário escolhido) segue
-   decidido.
+2. **Lembrete de remédio só para quem ligar.** Na primeira resposta Wagner disse "não precisa agora"; em
+   seguida decidiu: "lembrete de remédio para quem decidir". Fica na Minha conta, **desligado por padrão**. Quem
+   liga escolhe os horários e recebe pelo WhatsApp "Hora do remédio que você marcou", sem o nome do remédio nem a
+   dose (a tela bloqueada do celular mostra a mensagem). "PARAR" desliga. O app não cobra nem conta quem não
+   tomou.
 3. **A receita é lida pela foto também no app do associado.** A IA só transcreve o que está escrito (nome,
    dose e como tomar). Cada item aparece para a pessoa conferir antes de entrar na lista, marcado "lido da
    foto, confira". A foto fica guardada junto. Não há interpretação, sugestão nem alerta. A ADR 0450 já lia a
@@ -63,7 +65,8 @@ outras mudam ou completam o que estava escrito.
 
 ## Consequências
 
-- O protótipo mostra o botão "Ler a receita" em Documentos e a conferência item a item.
+- O protótipo mostra o botão "Ler a receita" em Documentos, a conferência item a item e o lembrete de remédio
+  desligado na Minha conta.
 - A ADR 0450 ganha mais uma parte no componente a notificar (treino com IA e correção da forma).
 - O item 14 (Minha aposentadoria) pediu "o que falta para ser completo e como pode ser útil": a resposta fica
   no painel do protótipo, sem decisão nova aqui.

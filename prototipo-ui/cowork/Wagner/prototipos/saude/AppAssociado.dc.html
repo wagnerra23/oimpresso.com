@@ -277,13 +277,13 @@ body{margin:0}
       </div>
       <p class="aa-sec">Meus remédios</p>
       <div class="aa-card">
-        <!-- Meus remédios: decisão de [W] em 2026-12-03 ("Sim, entra") e 2026-12-04 (ADR 0487): só a lista, sem lembrete. A receita é lida pela foto também aqui:
+        <!-- Meus remédios: decisão de [W] em 2026-12-03 ("Sim, entra") e 2026-12-04 (ADR 0487): só a lista. Lembrete só para quem ligar, na Minha conta. A receita é lida pela foto também aqui:
              a IA só transcreve; cada item espera a pessoa conferir. O app não opina sobre dose. -->
         <sc-for list="{{ remedios }}" as="r" hint-placeholder-count="3">
           <div class="aa-lin"><span class="aa-row"><span class="aa-ico">{{ ic.pill }}</span><span><span style="display:block;font-weight:600">{{ r.n }}</span><span class="aa-dim">{{ r.d }}</span></span></span><span class="aa-chev" aria-hidden="true"></span></div>
         </sc-for>
         <div class="aa-duo"><a class="aa-bt p" href="#">{{ ic.camera }}Ler a receita</a><a class="aa-bt" href="#">{{ ic.plus }}Digitar</a></div>
-        <span class="aa-dim">Pela foto, o app lê o nome e a dose e você confere cada um antes de entrar. É a lista que você leva ao médico; o app não diz se a dose está certa.</span>
+        <span class="aa-dim">Pela foto, o app lê o nome e a dose e você confere cada um antes de entrar. É a lista que você leva ao médico; o app não diz se a dose está certa. Quer lembrete? Ligue na Minha conta.</span>
       </div>
       <p class="aa-sec">Meus documentos</p>
       <div class="aa-card">
@@ -480,6 +480,13 @@ body{margin:0}
       <div class="aa-card">
         <a class="aa-lin" href="#" style="color:inherit;text-decoration:none"><span class="aa-row"><span class="aa-ico">{{ ic.msg }}</span><span>WhatsApp, às 20h</span></span><span class="aa-row" style="gap:6px;color:var(--aa-ink);font-weight:600">Mudar<span class="aa-chev" aria-hidden="true"></span></span></a>
         <span class="aa-dim">Se você já registrou o dia, o lembrete não vem. Responda PARAR para não receber mais.</span>
+      </div>
+      <!-- Lembrete de remédio: [W] 2026-12-04 ("lembrete de remédio para quem decidir"), ADR 0487. Só para quem ligar; desligado por padrão.
+           A mensagem não diz o nome do remédio (a tela bloqueada do celular mostra) nem a dose; o app não cobra quem não tomou. -->
+      <p class="aa-sec">Lembrete de remédio</p>
+      <div class="aa-card">
+        <div class="aa-lin" style="min-height:56px"><span class="aa-row"><span class="aa-ico">{{ ic.pill }}</span><span>Lembrar dos meus remédios</span></span><span class="aa-sw" role="switch" aria-checked="false" aria-label="Lembrar dos meus remédios"><i></i></span></div>
+        <span class="aa-dim">Desligado. Se ligar, você escolhe os horários e o WhatsApp avisa: "Hora do remédio que você marcou". A mensagem não mostra o nome do remédio. Responda PARAR para desligar.</span>
       </div>
       <p class="aa-sec">Pessoa de confiança</p>
       <a class="aa-link" href="#"><span class="aa-row"><span class="aa-ico">{{ ic.user }}</span><span><strong style="display:block">[NOME] · irmã</strong><span class="aa-dim" style="font-weight:400">Para o aviso do dia de crise</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
