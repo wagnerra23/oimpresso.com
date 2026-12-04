@@ -1136,6 +1136,7 @@ jobs:
             Modules/Direitos/Tests/Feature/DireitosGuiaChecklistContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosMenuContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosPedidosContratoTest.php \
+            Modules/Direitos/Tests/Feature/DireitosSecaoDoDossieContratoTest.php \
             Modules/Direitos/Tests/Feature/DireitosSimuladorLc142ContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaAcompanhamentoContratoTest.php \
             Modules/EducacaoFisica/Tests/Feature/EducacaoFisicaEsquemaContratoTest.php \
@@ -1251,6 +1252,7 @@ jobs:
             Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \
+            Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoDossieContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEquipeMetasContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoIsolamentoEntreAssociacoesContratoTest.php \

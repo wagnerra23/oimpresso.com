@@ -52,7 +52,7 @@ related_adrs:
 
 > owner: — · priority: p0 · status: done · done_at: 2026-12-01 · type: story · fase: MVP · lote: 1 · ADR 0461
 
-**Implementado em:** `Modules/LinhaCuidado/Database/Migrations/2026_12_01_000001_create_linhacuidado_tables.php` · `Modules/LinhaCuidado/Entities/Linha.php` · `Modules/LinhaCuidado/Entities/Plano.php` · `Modules/LinhaCuidado/Entities/Membro.php` · `Modules/LinhaCuidado/Entities/Meta.php` · `Modules/LinhaCuidado/Services/LinhasDeCuidado.php` · `Modules/LinhaCuidado/Services/PacientesDaLinha.php` · `Modules/LinhaCuidado/Http/Controllers/PlanosController.php` · `resources/js/Pages/LinhaCuidado/Index.tsx`
+**Implementado em:** `Modules/LinhaCuidado/Database/Migrations/2026_12_01_000001_create_linhacuidado_tables.php` · `Modules/LinhaCuidado/Entities/Linha.php` · `Modules/LinhaCuidado/Entities/Plano.php` · `Modules/LinhaCuidado/Entities/Membro.php` · `Modules/LinhaCuidado/Entities/Meta.php` · `Modules/LinhaCuidado/Services/LinhasDeCuidado.php` · `Modules/LinhaCuidado/Services/PacientesDaLinha.php` · `Modules/LinhaCuidado/Http/Controllers/PlanosController.php` · `resources/js/Pages/LinhaCuidado/Index.tsx` · `Modules/LinhaCuidado/Services/DossieDoPaciente.php` (dossiê único, camadas completa e da associação — ADR 0471 · ADR 0485 D2) · `Modules/LinhaCuidado/Contracts/SecaoDoDossie.php` · `Modules/LinhaCuidado/Services/Dossie/SecoesDoDossie.php`
 
 **Testado em:** `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoEsquemaContratoTest.php` · `Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoPlanosTelaContratoTest.php`
 

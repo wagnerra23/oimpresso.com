@@ -26,6 +26,22 @@ class PedidoDeCarteirinha
         6 => ['titulo' => 'Carteirinha emitida', 'dica' => 'A FCEE emite a sua carteirinha (CIPF).'],
     ];
 
+    /** Documentos que a associada leva para o pedido da carteirinha (etapa 2 do PedidoDeCarteirinha). */
+    public const DOCUMENTOS_CARTEIRINHA = [
+        'laudo' => 'Laudo médico com o CID M79.7',
+        'foto' => 'Documento com foto',
+        'cpf' => 'CPF',
+        'residencia' => 'Comprovante de residência',
+    ];
+
+    /** Validade de cada documento da carteirinha (canvas AssocAssociadaDocs · coluna Validade). Texto fixo. */
+    public const VALIDADE_CARTEIRINHA = [
+        'laudo' => 'A do laudo',
+        'foto' => 'Não vence',
+        'cpf' => 'Não vence',
+        'residencia' => '90 dias da emissão',
+    ];
+
     /**
      * Datas das etapas depois de mudar para $etapa: a etapa nova ganha a data de hoje (se ainda não
      * tinha); as de depois são limpas (voltar uma etapa desfaz as seguintes).
@@ -97,5 +113,48 @@ class PedidoDeCarteirinha
 
         return DB::table('assoc_carteirinhas')->where('business_id', $businessId)->whereIn('associada_id', $ids)
             ->pluck('etapa', 'associada_id')->map(fn ($e) => (int) $e)->all();
+    }
+
+    /**
+     * Checklist dos documentos da carteirinha pela etapa do pedido: da etapa 2 em diante,
+     * entregues; sem pedido ou na etapa 1, faltando.
+     *
+     * @return list<array{chave: string, titulo: string, entregue: bool, validade: string}>
+     */
+    public static function documentos(?int $etapa): array
+    {
+        $entregue = $etapa !== null && $etapa >= 2;
+        $out = [];
+        foreach (self::DOCUMENTOS_CARTEIRINHA as $chave => $titulo) {
+            $out[] = ['chave' => $chave, 'titulo' => $titulo, 'entregue' => $entregue, 'validade' => self::VALIDADE_CARTEIRINHA[$chave]];
+        }
+
+        return $out;
+    }
+
+    /**
+     * "Pedir documentos que faltam" (US-ASSOC-037 · canvas AssocAssociadaDocs): mensagem pronta e
+     * link wa.me para a equipe copiar ou abrir. O sistema NÃO envia. Só sai com WhatsApp autorizado
+     * pela própria associada e quando falta algum documento; senão, null.
+     *
+     * @param  list<array{chave: string, titulo: string, entregue: bool}>  $documentos
+     * @return array{mensagem: string, link: string}|null
+     */
+    public static function pedidoDeDocumentos(string $nome, array $documentos, bool $whatsappAutorizado): ?array
+    {
+        $faltam = array_values(array_map(static fn (array $d) => mb_strtolower($d['titulo']), array_filter($documentos, static fn (array $d) => ! $d['entregue'])));
+        if (! $whatsappAutorizado || $faltam === []) {
+            return null;
+        }
+        $primeiro = trim((string) strtok(trim($nome), ' '));
+        $lista = count($faltam) === 1 ? $faltam[0] : implode(', ', array_slice($faltam, 0, -1)).' e '.$faltam[count($faltam) - 1];
+        $mensagem = sprintf(
+            'Olá%s. Para a sua carteirinha %s: %s. Envie a foto ou o PDF pelo portal.',
+            $primeiro !== '' ? ', '.$primeiro : '',
+            count($faltam) === 1 ? 'falta 1 documento' : 'faltam '.count($faltam).' documentos',
+            $lista,
+        );
+
+        return ['mensagem' => $mensagem, 'link' => 'https://wa.me/?text='.rawurlencode($mensagem)];
     }
 }

@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1314,
-    "edges": 1780,
+    "edges": 1784,
     "by_node_type": {
       "module": 62,
       "table": 156,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 102,
       "hasComponent": 806,
-      "dependsOn": 222,
-      "delegatesTo": 178,
+      "dependsOn": 224,
+      "delegatesTo": 180,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 86,
@@ -2447,7 +2447,7 @@
       "type": "component",
       "module": "Associacoes",
       "name": "CarteirinhaController + PedidoDeCarteirinha",
-      "desc": "a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite — US-ASSOC-019, US-ASSOC-027"
+      "desc": "a associação marca a etapa do pedido da carteirinha (6 etapas); etapa nova avisa o associado pelo WhatsApp com aceite; os documentos da carteirinha e a mensagem \\\"Pedir documentos que faltam\\\" moram aqui desde a ADR 0485 D2 — US-ASSOC-019, US-ASSOC-027, US-ASSOC-037"
     },
     {
       "id": "component:Associacoes/CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand",
@@ -11536,6 +11536,13 @@
       "to": "module:LinhaCuidado",
       "type": "delegatesTo",
       "source": "not_contains",
+      "note": "Dossiê do paciente"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
       "note": "Dossiê, plano e acesso da linha de cuidado"
     },
     {
@@ -11605,6 +11612,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Caso e autorização do advogado"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Dossiê do paciente"
     },
     {
       "from": "module:Associacoes",
@@ -13861,6 +13875,13 @@
     },
     {
       "from": "module:Direitos",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Plano de cuidado, equipe, paciente e o Dossiê do paciente"
+    },
+    {
+      "from": "module:Direitos",
       "to": "module:Whatsapp",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -13871,6 +13892,13 @@
       "to": "module:LinhaCuidado",
       "type": "dependsOn",
       "source": "depends_on"
+    },
+    {
+      "from": "module:Direitos",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Plano de cuidado, equipe, paciente e o Dossiê do paciente"
     },
     {
       "from": "module:Direitos",
