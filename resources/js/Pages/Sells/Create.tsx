@@ -1739,8 +1739,10 @@ export default function SellsCreate(props: SellsCreatePageProps) {
         <CardContent className="space-y-3">
           {/* P-011 — crédito do cliente abatido sozinho; recusar é a exceção. */}
           {creditoCliente > 0 && (
-            <div
-              className="rounded-md border border-border bg-muted/40 p-3 text-sm flex items-center justify-between gap-3"
+            <Inline
+              gap={3}
+              justify="between"
+              className="rounded-md border border-border bg-muted/40 p-3 text-sm"
               data-testid="credito-cliente-abatido"
             >
               <span>
@@ -1751,7 +1753,7 @@ export default function SellsCreate(props: SellsCreatePageProps) {
               <Button type="button" variant="outline" size="sm" onClick={() => setUsarCredito((u) => !u)}>
                 {usarCredito ? 'Não usar o crédito' : 'Usar o crédito'}
               </Button>
-            </div>
+            </Inline>
           )}
           {data.payments.map((p, idx) => (
             <PaymentRow
