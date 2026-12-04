@@ -6,6 +6,8 @@ namespace Modules\Clinica\Services;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\NucleoPaciente\Entities\Compartilhamento;
+use Modules\NucleoPaciente\Entities\ConviteProfissional;
 
 /**
  * Painel de indicações da PLATAFORMA (PR C4 · ADR 0474 D9 · C4-13): convites, aceites e clínicas
@@ -22,7 +24,9 @@ final class IndicacoesDaPlataforma
     {
         $hoje ??= now();
         // SUPERADMIN: agregado da plataforma — só COUNT de colunas de data/situação, de todas as empresas (ADR 0474 D9).
-        $conv = DB::table('np_convites_profissional');
+        // Dono é o NucleoPaciente: contado pelo Model dele (D5 · ADR 0485), sem escopo de empresa
+        // porque o painel é da plataforma inteira; `toBase()` mantém só COUNT, sem carregar linha.
+        $conv = ConviteProfissional::withoutGlobalScopes()->toBase(); // SUPERADMIN: agregado de todas as empresas (ADR 0474 D9).
         $enviados = (clone $conv)->count();
         $aceitos = (clone $conv)->whereNotNull('usado_em')->count();
         $vencidos = (clone $conv)->whereNull('usado_em')->whereNull('revogado_em')->where('expira_em', '<', $hoje)->count();
@@ -48,8 +52,9 @@ final class IndicacoesDaPlataforma
                 'taxa_aceite' => $enviados > 0 ? (int) round(100 * $aceitos / $enviados) : 0],
             'clinicas' => ['total' => (clone $clin)->count(), 'ativas_30d' => $ativas,
                 'por_convite' => (clone $clin)->where('origem', 'convite')->count(), 'pelo_site' => (clone $clin)->where('origem', 'site')->count()],
-            'compartilhamentos' => ['vigentes' => DB::table('np_compartilhamentos')->whereNull('revogado_em')->count(),
-                'revogados' => DB::table('np_compartilhamentos')->whereNotNull('revogado_em')->count()],
+            // SUPERADMIN: agregado de todas as empresas (ADR 0474 D9), pelo Model do dono (D5 · ADR 0485).
+            'compartilhamentos' => ['vigentes' => Compartilhamento::withoutGlobalScopes()->toBase()->whereNull('revogado_em')->count(),
+                'revogados' => Compartilhamento::withoutGlobalScopes()->toBase()->whereNotNull('revogado_em')->count()],
             'interesse' => DB::table('clinica_interesses')->select('plano', DB::raw('COUNT(*) as n'))->groupBy('plano')->pluck('n', 'plano')
                 ->map(fn ($n) => (int) $n)->all(),
             'semanas' => $semanas,

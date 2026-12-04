@@ -2,6 +2,7 @@
 
 namespace Modules\Associacoes\Http\Controllers;
 
+use App\Contracts\Rede\ProjetosDaCaptacao;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -279,13 +280,10 @@ class DossieController extends Controller
     /** @return list<array<string, mixed>> */
     private function projetos(int $biz, Associacao $a): array
     {
-        if (! Schema::hasTable('captacao_projetos')) {
-            return [];
-        }
         $cnpj = preg_replace('/\D/', '', (string) $a->cnpj);
 
-        return DB::table('captacao_projetos')->where('business_id', $biz)
-            ->get(['id', 'titulo', 'proponente_nome', 'proponente_cnpj', 'situacao', 'valor_solicitado', 'valor_aprovado'])
+        // Dono é a Captação: lido pelo contrato do núcleo, sem tocar `captacao_projetos` (D5 · ADR 0485).
+        return app(ProjetosDaCaptacao::class)->projetos($biz)
             ->filter(fn ($p) => ($cnpj !== '' && preg_replace('/\D/', '', (string) $p->proponente_cnpj) === $cnpj)
                 || mb_strtolower(trim((string) $p->proponente_nome)) === mb_strtolower(trim((string) $a->nome))
                 || ($a->sigla && mb_strtolower(trim((string) $p->proponente_nome)) === mb_strtolower(trim((string) $a->sigla))))
@@ -300,13 +298,10 @@ class DossieController extends Controller
     /** @return list<array<string, mixed>> */
     private function emendas(int $biz, Associacao $a): array
     {
-        if (! Schema::hasTable('captacao_emendas')) {
-            return [];
-        }
         $cnpj = preg_replace('/\D/', '', (string) $a->cnpj);
 
-        return DB::table('captacao_emendas')->where('business_id', $biz)
-            ->get(['id', 'numero', 'ano', 'deputado_nome', 'beneficiaria_nome', 'beneficiaria_cnpj', 'situacao', 'valor_indicado'])
+        // Dono é a Captação: lido pelo contrato do núcleo, sem tocar `captacao_emendas` (D5 · ADR 0485).
+        return app(ProjetosDaCaptacao::class)->emendas($biz)
             ->filter(fn ($e) => ($cnpj !== '' && preg_replace('/\D/', '', (string) $e->beneficiaria_cnpj) === $cnpj)
                 || mb_strtolower(trim((string) $e->beneficiaria_nome)) === mb_strtolower(trim((string) $a->nome)))
             ->map(fn ($e) => [
