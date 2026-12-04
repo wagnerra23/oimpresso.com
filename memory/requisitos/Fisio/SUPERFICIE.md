@@ -14,7 +14,7 @@ module: Fisio
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Fisio/**` + `resources/js/Pages/Fisio/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 502 arquivos em 20 papéis.
+**Total mapeado:** 504 arquivos em 20 papéis.
 
 ## Controllers — 48
 
@@ -72,7 +72,7 @@ module: Fisio
 - [FisioLiberado.php](../../../Modules/Fisio/Http/Middleware/FisioLiberado.php)
 - [FisioRecepcaoLiberada.php](../../../Modules/Fisio/Http/Middleware/FisioRecepcaoLiberada.php)
 
-## Services — 89
+## Services — 91
 
 - [AdesaoCalculator.php](../../../Modules/Fisio/Services/AdesaoCalculator.php)
 - [AgendaDaSemana.php](../../../Modules/Fisio/Services/Agenda/AgendaDaSemana.php)
@@ -141,6 +141,8 @@ module: Fisio
 - [EstudoService.php](../../../Modules/Fisio/Services/Pesquisa/EstudoService.php)
 - [EventosAdversos.php](../../../Modules/Fisio/Services/Pesquisa/EventosAdversos.php)
 - [ExportacaoEstudo.php](../../../Modules/Fisio/Services/Pesquisa/ExportacaoEstudo.php)
+- [AgendaDaFisioterapia.php](../../../Modules/Fisio/Services/Portal/AgendaDaFisioterapia.php)
+- [CartaoDaFisioterapia.php](../../../Modules/Fisio/Services/Portal/CartaoDaFisioterapia.php)
 - [PortalTokenService.php](../../../Modules/Fisio/Services/PortalTokenService.php)
 - [PreAnamneseDoPortal.php](../../../Modules/Fisio/Services/PreAnamneseDoPortal.php)
 - [CifDorGeneralizada.php](../../../Modules/Fisio/Services/Prontuario/CifDorGeneralizada.php)

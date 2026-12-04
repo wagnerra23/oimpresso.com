@@ -7,6 +7,8 @@ namespace Modules\Fisio\Services;
 use Modules\Fisio\Entities\Consent;
 use Modules\Fisio\Entities\Patient;
 use Modules\Fisio\Entities\Study;
+use Modules\NucleoPaciente\Entities\Paciente;
+use Modules\NucleoPaciente\Services\Portal\ConsentimentosDoApp;
 
 /**
  * Consentimentos do paciente, separados e versionados (LGPD; ADR 0437 §7; etapa 02 T-07b).
@@ -19,6 +21,10 @@ use Modules\Fisio\Entities\Study;
  * `pesquisa` é à parte (etapa 07 P-02): um consentimento POR ESTUDO, com `study_id` e a versão
  * do TCLE aprovada pelo CEP daquele estudo. Não está na lista da config, então as rotas
  * genéricas do portal não o concedem nem o revogam.
+ *
+ * Desde a ADR 0485 D4 (etapa 2) as finalidades do app são do NucleoPaciente
+ * (`ConsentimentosDoApp`): estes métodos genéricos delegam para lá, sobre a mesma tabela. Fica aqui só
+ * o que é do Fisio: a pesquisa, que existe por estudo.
  *
  * Consentimento só vale na versão vigente e sem `revoked_at`. Revogar preenche `revoked_at`;
  * a linha fica como prova (o model recusa DELETE). Sem sessão de usuário (portal público), as
@@ -36,33 +42,24 @@ class Consentimentos
     /** @return list<string> finalidades aceitas (lista fechada da config) */
     public function finalidades(): array
     {
-        return array_map('strval', array_keys((array) config('fisio.consent_versions', [])));
+        return $this->nucleo()->finalidades();
     }
 
     public function versaoVigente(string $finalidade): ?string
     {
-        $v = config("fisio.consent_versions.{$finalidade}");
-
-        return is_string($v) && $v !== '' ? $v : null;
+        return $this->nucleo()->versaoVigente($finalidade);
     }
 
     /** O paciente tem consentimento ativo na versão vigente desta finalidade? */
     public function vigente(Patient $paciente, string $finalidade): bool
     {
-        $versao = $this->versaoVigente($finalidade);
-
-        return $versao !== null && $this->ativos($paciente, $finalidade)->where('version', $versao)->exists();
+        return $this->nucleo()->vigente($this->doNucleo($paciente), $finalidade);
     }
 
     /** @return array<string, bool> finalidade => vigente */
     public function situacao(Patient $paciente): array
     {
-        $out = [];
-        foreach ($this->finalidades() as $f) {
-            $out[$f] = $this->vigente($paciente, $f);
-        }
-
-        return $out;
+        return $this->nucleo()->situacao($this->doNucleo($paciente));
     }
 
     /**
@@ -73,31 +70,15 @@ class Consentimentos
      */
     public function conceder(Patient $paciente, string $finalidade, ?string $ip, string $canal): array
     {
-        $versao = (string) $this->versaoVigente($finalidade);
-        $existente = $this->ativos($paciente, $finalidade)->where('version', $versao)->first();
-        if ($existente !== null) {
-            return ['consentimento' => $existente, 'criado' => false];
-        }
+        $r = $this->nucleo()->conceder($this->doNucleo($paciente), $finalidade, $ip, $canal);
 
-        $novo = Consent::withoutGlobalScopes() // SUPERADMIN: grava no business do PRÓPRIO paciente (portal público, sem sessão).
-            ->create([
-                'business_id' => (int) $paciente->business_id,
-                'patient_id' => (int) $paciente->id,
-                'purpose' => $finalidade,
-                'version' => $versao,
-                'granted_at' => now(),
-                'revoked_at' => null,
-                'ip' => $ip,
-                'channel' => $canal,
-            ]);
-
-        return ['consentimento' => $novo, 'criado' => true];
+        return ['consentimento' => (new Consent())->newFromBuilder($r['consentimento']->getAttributes()), 'criado' => $r['criado']];
     }
 
     /** Revoga todo consentimento ativo da finalidade (qualquer versão). Devolve quantos revogou. */
     public function revogar(Patient $paciente, string $finalidade): int
     {
-        return $this->ativos($paciente, $finalidade)->update(['revoked_at' => now()]);
+        return $this->nucleo()->revogar($this->doNucleo($paciente), $finalidade);
     }
 
     /**
@@ -200,5 +181,16 @@ class Consentimentos
             ->where('patient_id', (int) $paciente->id)
             ->where('purpose', $finalidade)
             ->whereNull('revoked_at');
+    }
+
+    private function nucleo(): ConsentimentosDoApp
+    {
+        return app(ConsentimentosDoApp::class);
+    }
+
+    /** O paciente do núcleo com o mesmo id da ficha (ADR 0466 item 3), sem ir ao banco. */
+    private function doNucleo(Patient $paciente): Paciente
+    {
+        return (new Paciente())->newFromBuilder(['id' => (int) $paciente->id, 'business_id' => (int) $paciente->business_id]);
     }
 }

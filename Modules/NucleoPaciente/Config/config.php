@@ -44,4 +44,8 @@ return [
     // Cartões de outros módulos no app do paciente: classes que implementam
     // Modules\NucleoPaciente\Contracts\CartaoDoPortal. Cada módulo se registra pelo próprio ServiceProvider.
     'portal_extensoes' => [],
+
+    // Agendas que aparecem em "Minhas consultas" do app do paciente (ADR 0485 D4, etapa 2): classes que
+    // implementam Modules\NucleoPaciente\Contracts\FonteDeAgendaDoPortal. Cada módulo se registra sozinho.
+    'portal_agendas' => [],
 ];

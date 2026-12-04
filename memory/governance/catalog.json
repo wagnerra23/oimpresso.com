@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1318,
-    "edges": 1793,
+    "nodes": 1323,
+    "edges": 1798,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 807,
-      "api": 123
+      "component": 811,
+      "api": 124
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 127,
+      "providesApi": 128,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 809,
+      "hasComponent": 813,
       "dependsOn": 228,
       "delegatesTo": 182,
       "migratesTo": 1,
@@ -1952,6 +1952,14 @@
       ]
     },
     {
+      "id": "api:/paciente/{token}",
+      "type": "api",
+      "prefix": "/paciente/{token}",
+      "providers": [
+        "NucleoPaciente"
+      ]
+    },
+    {
       "id": "api:/page/{slug}",
       "type": "api",
       "prefix": "/page/{slug}",
@@ -2840,6 +2848,13 @@
       "module": "Captacao",
       "name": "RubricaTecnologiaController",
       "desc": "rubrica de tecnologia pela tabela de preços aprovada e proposta em PDF (E1-08 · ADR 0478)"
+    },
+    {
+      "id": "component:Clinica/AgendaDaClinicaNoApp",
+      "type": "component",
+      "module": "Clinica",
+      "name": "AgendaDaClinicaNoApp",
+      "desc": "as consultas da recepção em \\\"Minhas consultas\\\" do app do paciente (contrato FonteDeAgendaDoPortal do NucleoPaciente · ADR 0485 D4 · US-NP-015)"
     },
     {
       "id": "component:Clinica/CadastroProfissionalController + CriarClinica",
@@ -4928,6 +4943,13 @@
       "desc": ""
     },
     {
+      "id": "component:Fisio/Services/Portal/CartaoDaFisioterapia e AgendaDaFisioterapia",
+      "type": "component",
+      "module": "Fisio",
+      "name": "Services/Portal/CartaoDaFisioterapia e AgendaDaFisioterapia",
+      "desc": "a Fisioterapia como cartão e como agenda no app do paciente do núcleo; consentimentos do app delegados ao NucleoPaciente (ADR 0485 D4 · US-NP-015)"
+    },
+    {
       "id": "component:Fisio/TranscricaoDocumentoController",
       "type": "component",
       "module": "Fisio",
@@ -6123,6 +6145,20 @@
       "module": "NucleoPaciente",
       "name": "App do paciente, etapa 1",
       "desc": "US-NP-014 · ADR 0485 D4. Tabelas fisio_portal_tokens/devices mantidas para os links já enviados"
+    },
+    {
+      "id": "component:NucleoPaciente/App do paciente, etapa 2",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "App do paciente, etapa 2",
+      "desc": "AppDoPacienteController (/paciente/{token}: PIN, consentimentos, início), ConsentimentosDoApp (tabela fisio_consents mantida), AgendaDoApp + contrato FonteDeAgendaDoPortal — US-NP-015 · ADR 0485 D4"
+    },
+    {
+      "id": "component:NucleoPaciente/AppDoPacienteController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "AppDoPacienteController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/Auditoria",
@@ -12475,6 +12511,12 @@
     },
     {
       "from": "module:Clinica",
+      "to": "component:Clinica/AgendaDaClinicaNoApp",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Clinica",
       "to": "component:Clinica/CadastroProfissionalController + CriarClinica",
       "type": "hasComponent",
       "source": "contains"
@@ -15346,6 +15388,12 @@
     {
       "from": "module:Fisio",
       "to": "component:Fisio/ResponsavelController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "component:Fisio/Services/Portal/CartaoDaFisioterapia e AgendaDaFisioterapia",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18581,6 +18629,18 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/App do paciente, etapa 2",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/AppDoPacienteController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/Auditoria",
       "type": "hasComponent",
       "source": "contains"
@@ -18696,6 +18756,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "api:/nucleo-paciente",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "api:/paciente/{token}",
       "type": "providesApi",
       "source": "url_prefixes"
     },

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\NucleoPaciente\Http\Controllers\App\AppDoPacienteController;
 use Modules\NucleoPaciente\Http\Controllers\ConviteController;
 use Modules\NucleoPaciente\Http\Controllers\InstallController;
 use Modules\NucleoPaciente\Http\Controllers\RecebimentoController;
@@ -23,4 +24,21 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
         Route::get('recebimentos/pacientes', [RecebimentoController::class, 'pacientes'])->name('nucleopaciente.recebimentos.pacientes');
         Route::post('recebimentos/{recebimento}/aceitar', [RecebimentoController::class, 'aceitar'])->whereNumber('recebimento')->name('nucleopaciente.recebimentos.aceitar');
         Route::post('recebimentos/{recebimento}/recusar', [RecebimentoController::class, 'recusar'])->whereNumber('recebimento')->name('nucleopaciente.recebimentos.recusar');
+    });
+
+/*
+ * App do paciente (ADR 0485 D4, etapa 2 · US-NP-015): PÚBLICO, sem auth nem SetSessionData. O paciente
+ * não é usuário do sistema; o business viaja ASSINADO no token e cada leitura filtra por ele
+ * (AcessoDoPortal). Throttle por IP contra força bruta, além da trava de 5 PINs errados no token.
+ */
+Route::middleware(['web', 'throttle:60,1'])
+    ->prefix('paciente/{token}')
+    ->name('nucleopaciente.app.')
+    ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
+    ->group(function () {
+        Route::get('/', [AppDoPacienteController::class, 'show'])->name('show');
+        Route::post('pin', [AppDoPacienteController::class, 'pin'])->name('pin');
+        Route::post('consentimentos', [AppDoPacienteController::class, 'consentir'])->name('consentimentos.store');
+        Route::delete('consentimentos/{purpose}', [AppDoPacienteController::class, 'revogar'])
+            ->where('purpose', '[a-z_]{1,40}')->name('consentimentos.destroy');
     });
