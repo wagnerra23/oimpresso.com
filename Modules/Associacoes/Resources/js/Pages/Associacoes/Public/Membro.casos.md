@@ -84,6 +84,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - 2026-11-13 · [CC] criado com a onda 6 da ADR 0451 (US-ASSOC-005).
 - 2026-11-15 · [W+C] UC-AMB-07: a área abre também em `uniafibro.com.br` (emenda D6 da ADR 0451).
 - 2026-12-01 · [CC] lote A2: o botão "Área" da tela de associadas gera e revoga o link (UC-ASSOCI-09 em `Associadas.casos.md`); US-ASSOC-005 fechada.
+- 2026-12-04 · [CC] "Minha aposentadoria pela Carteira" passa de UC-AMB-20 a UC-AMB-23: o #11938 usou o mesmo número que o "lembrar este aparelho" (#11944, que entrou antes e fica com o 20).
 - 2026-12-04 · [CC] onda 1 de usabilidade: UC-AMB-20/21 — "lembrar este aparelho" (o backlog virou caso com teste). Textos da área: siglas por extenso na 1ª vez, "boleto" no lugar de "2ª via", "Reunião da associação" no lugar de "Assembleia ordinária". UCs 01..19 revalidados: nenhum muda.
 - 2026-12-02 · [CC] PR C2 (US-ASSOC-027): UC-AMB-10..16 — carteirinha digital com QR conferível, laudo da equipe, direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite. UCs 01..09 revalidados: nenhum muda.
 
@@ -130,7 +131,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 | UC-AMB-16 | C2-07 | E2E no celular: carteirinha, etapa e revogar | must | `e2e/portal-associada/associado-c2.spec.ts` |
 | UC-AMB-18 | U2-01 | só a barra do app: 5 destinos | must | `e2e/u2/usabilidade-u2.spec.ts` |
 | UC-AMB-19 | U2-03 | carteirinha em 1 toque, laudo em até 2 | must | `e2e/u2/usabilidade-u2.spec.ts` |
-| UC-AMB-20 | US-ASSOC-038 | "Minha aposentadoria" a 1 toque da Carteira, com o mesmo PIN | must | `AssociadoAposentadoriaContratoTest` |
+| UC-AMB-23 | US-ASSOC-038 | "Minha aposentadoria" a 1 toque da Carteira, com o mesmo PIN | must | `AssociadoAposentadoriaContratoTest` |
 
 ## UC-AMB-10 · Entro com link e PIN, e a trava protege · `must`
 - **Persona:** associado com o link e o PIN que a associação mandou.
@@ -176,7 +177,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - **Aceite:** Dado o associado no celular · Quando toca "Carteirinha" · Então a carteirinha com o QR está na tela (1 toque); quando toca "Meu laudo", a etapa está na tela (no máximo 2 toques).
 - **Status: 🧪**
 
-## UC-AMB-20 · Minha aposentadoria pela Carteira · `must`
+## UC-AMB-23 · Minha aposentadoria pela Carteira · `must`
 - **Aceite:** Dado o associado depois do PIN · Quando toca "Minha aposentadoria" na Carteira · Então abre a conta da LC 142 com o mesmo PIN, sem pedir de novo; sem o PIN, volta para a tela do PIN.
 - **Status: 🧪**
 

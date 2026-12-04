@@ -75,7 +75,7 @@ function aposEntrar($t, array $g): void
     $t->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 }
 
-it('UC-AMAPOS-01 · UC-AMB-20 · sem PIN nada sai: a tela volta para o PIN e as ações dão 403', function () {
+it('UC-AMAPOS-01 · UC-AMB-23 · sem PIN nada sai: a tela volta para o PIN e as ações dão 403', function () {
     $g = $this->servico->emitir($this->a98);
     $this->get('/associacoes/m/'.$g['token'].'/aposentadoria')->assertRedirect('/associacoes/m/'.$g['token']);
     $this->postJson('/associacoes/m/'.$g['token'].'/aposentadoria/dados', ['sexo' => 'F'])->assertStatus(403);
@@ -85,7 +85,7 @@ it('UC-AMAPOS-01 · UC-AMB-20 · sem PIN nada sai: a tela volta para o PIN e as 
     expect(Aposentadoria::withoutGlobalScopes()->where('associada_id', $this->a98->id)->exists())->toBeFalse();
 });
 
-it('UC-AMAPOS-02 · UC-AMB-20 · sem extrato a tela pede o extrato e os dados', function () {
+it('UC-AMAPOS-02 · UC-AMB-23 · sem extrato a tela pede o extrato e os dados', function () {
     $g = $this->servico->emitir($this->a98);
     aposEntrar($this, $g);
     $r = $this->get('/associacoes/m/'.$g['token'].'/aposentadoria', ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
