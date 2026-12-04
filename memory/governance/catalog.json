@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1318,
-    "edges": 1793,
+    "nodes": 1320,
+    "edges": 1796,
     "by_node_type": {
       "module": 63,
       "table": 156,
-      "adr": 169,
-      "component": 807,
+      "adr": 170,
+      "component": 808,
       "api": 123
     },
     "by_edge_type": {
@@ -41,13 +41,13 @@
       "consumesTable": 28,
       "providesApi": 127,
       "charteredByAdr": 30,
-      "governedByAdr": 102,
-      "hasComponent": 809,
+      "governedByAdr": 103,
+      "hasComponent": 810,
       "dependsOn": 228,
       "delegatesTo": 182,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 86,
+      "supersedesPartially": 87,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1235,6 +1235,13 @@
       "type": "adr",
       "num": "0486",
       "slug": "0486-grupos-e-aposentadoria-ajustes-normativos-emenda-0483-0484",
+      "exists": true
+    },
+    {
+      "id": "adr:0487",
+      "type": "adr",
+      "num": "0487",
+      "slug": "0487-calculo-previdenciario-proprio-do-juridico-emenda-0461",
       "exists": true
     },
     {
@@ -5388,6 +5395,13 @@
       "module": "Juridico",
       "name": "Caixa de casos do advogado e perfil OAB",
       "desc": "CasosController"
+    },
+    {
+      "id": "component:Juridico/Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória",
+      "desc": "CalculoController, Services/Calculo, LeitorRemuneracoesCnis"
     },
     {
       "id": "component:Juridico/EscritorioDossieController",
@@ -11302,6 +11316,12 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0487",
+      "to": "adr:0461",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -16960,6 +16980,12 @@
     },
     {
       "from": "module:Juridico",
+      "to": "adr:0487",
+      "type": "governedByAdr",
+      "source": "related_adrs"
+    },
+    {
+      "from": "module:Juridico",
       "to": "component:Juridico/Autorização do associado",
       "type": "hasComponent",
       "source": "contains"
@@ -16967,6 +16993,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Caixa de casos do advogado e perfil OAB",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Cálculo previdenciário próprio: tempo, regras da EC 103, LC 142 e RMI estimada com memória",
       "type": "hasComponent",
       "source": "contains"
     },
