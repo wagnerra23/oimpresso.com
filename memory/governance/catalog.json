@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1317,
-    "edges": 1792,
+    "nodes": 1318,
+    "edges": 1793,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 806,
+      "component": 807,
       "api": 123
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 127,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 808,
+      "hasComponent": 809,
       "dependsOn": 228,
       "delegatesTo": 182,
       "migratesTo": 1,
@@ -6956,6 +6956,13 @@
       "module": "Producao",
       "name": "RefugoService",
       "desc": "refugo com motivo na etapa da OS por item (US-PCP-027 · UC-FLX-16): quantidade e motivo de refugo do posto em pcp_refugos, material reposto pelo ConsumoMaterialService e, com o papel de qualidade, a OS para Retrabalho pelo SituacaoDaOrdem::reprovar"
+    },
+    {
+      "id": "component:Producao/RelatorioLucroPorOsController + LucroPorOs",
+      "type": "component",
+      "module": "Producao",
+      "name": "RelatorioLucroPorOsController + LucroPorOs",
+      "desc": "relatório Lucro por OS do grupo Gráfica (US-REL-003 · SDD-relatorios-grafica-v1.0): /producao/relatorios/lucro-por-os, Inertia Producao/LucroPorOs/Index, uma linha por OS com receita, material, máquina, pessoa, instalação (horas em posto do setor Instalação, CustoRealService::instalacaoDaOs), custo, lucro e margem; reusa PrevistoRealizadoDaOrdem e CustoRealService; só leitura, pacote + producao.desempenho.ver"
     },
     {
       "id": "component:Producao/ReservaDeInsumoDaOs",
@@ -19831,6 +19838,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/RefugoService",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/RelatorioLucroPorOsController + LucroPorOs",
       "type": "hasComponent",
       "source": "contains"
     },
