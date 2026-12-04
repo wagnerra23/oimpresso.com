@@ -57,7 +57,7 @@ export function CarteirinhaNoCelular({ c }: { c: CarteirinhaDigital }) {
             : <p className="text-base text-muted-foreground">QR indisponível agora. Mostre o código abaixo.</p>}
           <p className="break-all text-center font-mono text-base text-muted-foreground" data-codigo={c.codigo}>{c.codigo}</p>
         </div>
-        <p className="text-base text-muted-foreground">Mostre este QR quando pedirem. Quem ler vê se a carteirinha confere; o seu nome completo só aparece para a sua associação. Esta carteirinha não substitui a CIPF emitida pela FCEE.</p>
+        <p className="text-base text-muted-foreground">Mostre este QR quando pedirem. Quem ler vê se a carteirinha confere; o seu nome completo só aparece para a sua associação. Esta carteirinha não substitui a CIPF (a carteira oficial do estado para quem tem fibromialgia), que é emitida pela FCEE (a fundação do estado que cuida disso).</p>
       </div>
     </section>
   );
@@ -115,7 +115,7 @@ export function GuiaDeDireitos({ d }: { d: AreaDoAssociadoProps['direitos'] }) {
           ))}
         </ul>
       )}
-      <p className="text-base text-muted-foreground">Conteúdo informativo. Não substitui orientação de advogado ou da Defensoria Pública.</p>
+      <p className="text-base text-muted-foreground">Conteúdo informativo. Não substitui orientação de advogado ou da Defensoria Pública (atendimento jurídico de graça).</p>
     </section>
   );
 }

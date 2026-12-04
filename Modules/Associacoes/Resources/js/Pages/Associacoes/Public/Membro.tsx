@@ -16,9 +16,10 @@
 // toque e a etapa do laudo a 1 toque (U2-03: no máximo 2). O avatar leva à "Minha conta" (dados,
 // autorizações, meus profissionais). Letra de 16 px para cima e alvos de 44 px em tudo.
 import { Head, router } from '@inertiajs/react';
-import { BookOpen, Check, ChevronRight, ClipboardList, Delete, FileText, Home, IdCard, ShieldCheck, Users } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, ClipboardList, Delete, FileText, Home, IdCard, Landmark, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Label } from '@/Components/ui/label';
 import { cn } from '@/Lib/utils';
 import { CarteirinhaNoCelular, GuiaDeDireitos, LaudoEquipe, MeusDocumentos, type AreaDoAssociadoProps } from '../_components/AreaDoAssociado';
@@ -30,6 +31,8 @@ interface Props {
   etapa: 'pin' | 'dados' | null;
   token: string;
   tentativas_restantes?: number;
+  /** "Lembrar este aparelho por N dias" (UC-AMB-20): o mesmo prazo do app do paciente. */
+  lembrar_dias?: number;
   dados?: { nome: string | null; associacao: string | null; situacao: string; entrou_em: string | null };
   consentimentos?: Consentimento[];
   carteirinha?: Carteirinha | null;
@@ -49,7 +52,7 @@ interface Carteirinha {
 const FINALIDADES: Record<string, { titulo: string; texto: string }> = {
   associada: { titulo: 'Fazer parte da associação', texto: 'É o que mantém você como associada. Para sair, fale com a sua associação.' },
   whatsapp: { titulo: 'Receber avisos pelo WhatsApp', texto: 'A associação manda avisos e convites para o seu celular.' },
-  dossie_saude: { titulo: 'Mostrar minha saúde à associação', texto: 'A associação vê o seu CID, a dor de 0 a 10 e o laudo para ajudar com a carteirinha e os seus direitos. Sem isso ela vê só presença, etapas e documentos.' },
+  dossie_saude: { titulo: 'Mostrar minha saúde à associação', texto: 'A associação vê o seu CID (o código da sua doença), a sua dor de 0 a 10 e o seu laudo. Ela usa isso para ajudar com a carteirinha e os seus direitos. Sem esta autorização, ela vê só presença, etapas e documentos.' },
 };
 
 const TRAVADO = 'Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua associação.';
@@ -200,8 +203,11 @@ function LinkInvalido() {
   );
 }
 
-function EtapaPin({ token, restantes }: { token: string; restantes: number }) {
+function EtapaPin({ token, restantes, lembrarDias }: { token: string; restantes: number; lembrarDias: number }) {
   const [pin, setPin] = useState('');
+  // Marcado de fábrica, como no app do paciente (AppPacienteEntrada): quem tem névoa mental não
+  // deveria precisar do PIN todo dia. O aviso do celular emprestado fica logo abaixo.
+  const [lembrar, setLembrar] = useState(true);
   const [msg, setMsg] = useState<string | null>(restantes === 0 ? TRAVADO : null);
   const [enviando, setEnviando] = useState(false);
   const completo = pin.length === 4;
@@ -214,7 +220,7 @@ function EtapaPin({ token, restantes }: { token: string; restantes: number }) {
   const entrar = async () => {
     if (!completo || enviando) return;
     setEnviando(true);
-    const r = await enviar('POST', `/associacoes/m/${token}/pin`, { pin });
+    const r = await enviar('POST', `/associacoes/m/${token}/pin`, { pin, lembrar });
     setEnviando(false);
     setPin('');
     if (r.status === 200) return router.reload();
@@ -264,6 +270,15 @@ function EtapaPin({ token, restantes }: { token: string; restantes: number }) {
             )
         ))}
       </div>
+
+      {/* A linha inteira é o alvo: o rótulo envolve a caixinha. */}
+      <Label variant="shadcn" htmlFor="assoc-lembrar" className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-card p-4 text-base font-normal leading-snug shadow-sm">
+        <Checkbox id="assoc-lembrar" checked={lembrar} onCheckedChange={(v) => setLembrar(v === true)} className="mt-1" />
+        <span className="flex flex-col items-start gap-0.5">
+          <span className="font-medium">Lembrar este aparelho por {lembrarDias} dias</span>
+          <span className="text-muted-foreground">Não marque em celular emprestado ou de outra pessoa.</span>
+        </span>
+      </Label>
 
       <p id="assoc-pin-msg" className="min-h-5 text-base text-destructive" role="alert">{msg}</p>
       <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={!completo || enviando}>Entrar</Button>
@@ -398,7 +413,7 @@ function MinhaCarteirinha({ c }: { c: Carteirinha }) {
 
 const moedaBr = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
-/** Mensalidade (canvas PortalAssociada). A 2ª via/PIX só aparece quando o Financeiro der um link. */
+/** Mensalidade (canvas PortalAssociada). O boleto/PIX só aparece quando o Financeiro der um link. */
 /** Bloco vazio do portal (US-ASSOC-032 · canvas AssocVazios): diz por que está vazio e o que acontece depois. */
 function BlocoVazio({ id, titulo, texto, contrato }: { id: string; titulo: string; texto: string; contrato: string }) {
   return (
@@ -425,14 +440,14 @@ function MinhaMensalidade({ m }: { m: NonNullable<Props['mensalidade']> }) {
         </p>
         {m.proxima && <p className="mt-1 text-base text-muted-foreground">Próxima: {moedaBr(m.proxima.valor)} · vence em {dataBr(m.proxima.vencimento)}</p>}
         {m.pagar_url
-          ? <Button asChild className="mt-3 h-11 w-full text-base"><a href={m.pagar_url}>Pagar ou ver a 2ª via</a></Button>
-          : <p className="mt-3 text-base text-muted-foreground">Para a 2ª via, fale com a associação.</p>}
+          ? <Button asChild className="mt-3 h-11 w-full text-base"><a href={m.pagar_url}>Pagar ou ver o boleto</a></Button>
+          : <p className="mt-3 text-base text-muted-foreground">Para pegar o boleto, fale com a associação.</p>}
       </div>
     </section>
   );
 }
 
-/** Próxima assembleia com "Vou participar" (intenção; a presença é marcada no dia). */
+/** Próxima assembleia ("reunião da associação" na tela) com "Vou participar" (intenção; a presença é marcada no dia). */
 function ProximaAssembleia({ token, a }: { token: string; a: NonNullable<Props['assembleia']> }) {
   const [confirmada, setConfirmada] = useState(a.confirmada);
   const [enviando, setEnviando] = useState(false);
@@ -445,11 +460,12 @@ function ProximaAssembleia({ token, a }: { token: string; a: NonNullable<Props['
   };
   return (
     <section className="flex flex-col gap-3" aria-labelledby="assoc-assembleia" data-contract="assoc-membro-assembleia">
-      <h2 id="assoc-assembleia" className="text-lg font-semibold">Próxima assembleia</h2>
+      <h2 id="assoc-assembleia" className="text-lg font-semibold">Próxima reunião da associação</h2>
       <div className="rounded-lg bg-card p-5 shadow-md shadow-primary/5">
-        <p className="text-base font-semibold">{a.tipo === 'extraordinaria' ? 'Assembleia extraordinária' : 'Assembleia ordinária'}</p>
+        <p className="text-base font-semibold">{a.tipo === 'extraordinaria' ? 'Reunião extra da associação' : 'Reunião da associação'}</p>
         <p className="mt-1 text-base text-muted-foreground">{d.toLocaleDateString('pt-BR')} às {d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · {a.local}</p>
-        <p className="mt-2 whitespace-pre-line text-base">{a.pauta}</p>
+        <p className="mt-2 text-base text-muted-foreground">Assuntos da reunião:</p>
+        <p className="whitespace-pre-line text-base">{a.pauta}</p>
         {confirmada
           ? <p className="mt-3 flex items-center gap-2 text-base font-semibold text-success-fg"><Check className="size-4" aria-hidden="true" /> Você confirmou presença</p>
           : <Button className="mt-3 h-11 w-full text-base" disabled={enviando} onClick={confirmar}>Vou participar</Button>}
@@ -463,7 +479,7 @@ export default function Membro(props: Props) {
     return <Moldura><LinkInvalido /></Moldura>;
   }
   if (props.etapa === 'pin') {
-    return <Moldura><EtapaPin token={props.token} restantes={props.tentativas_restantes ?? 5} /></Moldura>;
+    return <Moldura><EtapaPin token={props.token} restantes={props.tentativas_restantes ?? 5} lembrarDias={props.lembrar_dias ?? 30} /></Moldura>;
   }
   return <AppDoAssociado {...props} />;
 }
@@ -489,7 +505,7 @@ function AppDoAssociado(props: Props) {
         {props.mensalidade && <MinhaMensalidade m={props.mensalidade} />}
         {props.assembleia
           ? <ProximaAssembleia token={props.token} a={props.assembleia} />
-          : <BlocoVazio id="assoc-assembleia" titulo="Próxima assembleia" contrato="assoc-membro-assembleia-vazia" texto="Nenhuma assembleia convocada agora. Quando a diretoria convocar, data, local e pauta aparecem aqui, com o botão Vou participar." />}
+          : <BlocoVazio id="assoc-assembleia" titulo="Próxima reunião da associação" contrato="assoc-membro-assembleia-vazia" texto="Nenhuma reunião marcada agora. Quando a diretoria marcar, a data, o local e os assuntos aparecem aqui, com o botão Vou participar." />}
         {/* PR C4 · ADR 0474: convidar o profissional e escolher o que cada um vê. */}
         <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg bg-card p-5 shadow-md shadow-primary/5 text-base font-medium" data-contract="assoc-membro-profissionais">
           Meus profissionais <span className="text-muted-foreground">convidar e escolher o que cada um vê ›</span>
@@ -516,6 +532,14 @@ function AppDoAssociado(props: Props) {
         {area
           ? <CarteirinhaNoCelular c={area.carteirinha_digital} />
           : <BlocoVazio id="assoc-carteirinha-vazia" titulo="Carteirinha digital" contrato="assoc-membro-carteirinha-vazia" texto="A carteirinha digital aparece aqui assim que a associação confirmar a sua entrada." />}
+        {/* US-ASSOC-038 · ADR 0486 D3: quanto tempo falta pela LC 142 (estimativa, só o associado vê). */}
+        <a href={`/associacoes/m/${props.token}/aposentadoria`} className="flex min-h-16 items-center justify-between gap-3 rounded-lg bg-card p-5 shadow-md shadow-primary/5" data-contract="assoc-membro-aposentadoria">
+          <span className="flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Landmark className="size-5" aria-hidden="true" /></span>
+            <span><strong className="block text-base">Minha aposentadoria</strong><span className="text-base text-muted-foreground">Quanto tempo falta</span></span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
+        </a>
       </Secao>
       <Secao id="conta" titulo="Minha conta">
         <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
