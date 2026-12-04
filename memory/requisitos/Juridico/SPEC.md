@@ -426,8 +426,9 @@ depender de ferramenta de terceiros. Decisão [W] de 2026-12-04 (não há API de
 
 **Entregue (ligado em 2026-12-04, decisão [W]):** núcleo puro, 25 de 25 casos de referência batendo no runner sem vendor
 (`php scripts/juridico/calculo-casos.php`), propriedades piso/teto e 100% × 60%+2%, leitura das remunerações do CNIS
-gravada na leitura do caso, rota JSON `GET /juridico/casos/{id}/calculo` atrás da flag, ligada por [W] em 2026-12-04. Ressalvas conhecidas na aprovação: a correção monetária de 1994–2004 é série derivada e difere da tabela oficial do MPS (CALCULO-FONTES §4);
-faltam tábuas do IBGE de 2019–2021, 2023 e 2025. Tela do caso não ligada (outra frente mexe na UI).
+gravada na leitura do caso, rota JSON `GET /juridico/casos/{id}/calculo` atrás da flag, ligada por [W] em 2026-12-04. As duas ressalvas da aprovação foram resolvidas no mesmo dia: a correção usa a tabela
+oficial do MPS de novembro/2026 e as tábuas do IBGE de 2017 a 2025 estão completas (CALCULO-FONTES §4). Tela do caso
+não ligada (outra frente mexe na UI).
 Fora: liquidação de sentença, atrasados, revisões, pensão, especial, professor.
 
 ### US-JURIDICO-010 · Peças preenchidas com o dossiê — **P2**

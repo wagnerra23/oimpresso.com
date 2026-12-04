@@ -41,8 +41,8 @@ related_adrs:
 | Teto do RGPS por vigência, 03/1994 a 01/2026 | IEPREV, "Tabela dos Tetos Previdenciários do INSS" (https://ieprev.com.br/ferramentas/tabela-dos-tetos-previdenciarios-do-inss); conferida com a tabela do Previdenciarista e com a Portaria Interministerial MPS/MF 13/2026 | `teto_e_minimo.php` | Reajustes intra-ano que a fonte não lista ficam de fora até virem de fonte oficial |
 | Salário mínimo por vigência, 07/1994 a 01/2026 | ingracio.adv.br, "Tabela do salário mínimo de 1994 a 2026"; conferida com Koetz Advocacia e com a PI MPS/MF 13/2026 | `teto_e_minimo.php` | Secundária, conferida por dois sites e pela portaria do ano corrente |
 | Índices mensais de correção, 07/1994 a 10/2026 | IPC-r (IBGE; yahii.com.br e boletim IBGE "IPCA-E e IPC-r, out/1994"), INPC (IBGE; idinheiro.com.br/tabelas/tabela-inpc), IGP-DI (FGV; idinheiro.com.br/tabelas/tabela-igp-di), 10/2026 pela Portaria MPS 1.624/2026 | `indices_correcao.php` | Composição IPC-r 07/94–06/95, INPC 07/95–04/96, IGP-DI 05/96–01/04, INPC 02/04 em diante (Cálculo Jurídico, central de ajuda; Informe de Previdência no Serviço Público sobre a Portaria MPS 508/2004). Conferência: o acumulado anual reproduz o INPC oficial de 2019 a 2025 |
-| Fator acumulado oficial por DIB | Tabela mensal do sítio do MPS (art. 5º das portarias mensais) | `correcao_oficial.php` | **Vazio.** A tabela do MPS não foi alcançada nesta sessão. Ver §4 |
-| Tábuas de mortalidade IBGE, ambos os sexos | 2017: Resolução IBGE 3/2018 (normasbrasil); 2018: Agência IBGE 29/11/2019 (5 idades); 2022: PDF da Agência IBGE (60 a 65); 2024: "Tábuas completas de mortalidade para o Brasil – 2024" (biblioteca.ibge.gov.br, tcmb_2024.pdf) | `tabuas_mortalidade.php` | Vigência: tábua do ano A vale para DIB de 01/12/(A+1) a 30/11/(A+2). **Faltam 2019, 2020, 2021, 2023 e 2025** e idades de 2018 e 2022 |
+| Fator acumulado oficial por DIB | Tabela de novembro/2026 do sítio do MPS (Portaria MPS 1.624/2026; gov.br/previdencia › Legislação › Índice de atualização das contribuições), 388 competências de 07/1994 a 10/2026 | `correcao_oficial.php` | Transcrita em 2026-12-04. Conferida: a razão entre meses seguidos reproduz o INPC publicado (02/2004 em diante) e o IGP-DI (1996–2004), e o 07/1994 da DIB 10/2026 sai 12,032931, o valor da Portaria 1.458/2026. DIB anterior usa o encadeamento F(c)/F(DIB) da mesma tabela; DIB posterior, a tabela × INPC publicado |
+| Tábuas de mortalidade IBGE, ambos os sexos | 2017: Resolução IBGE 3/2018; 2018: Resolução IBGE 6/2019; 2020: Portaria IBGE 400/2021 (textos do DOU em normasbrasil); 2019, 2022, 2023, 2024 e 2025: "Tábuas completas de mortalidade para o Brasil" (biblioteca.ibge.gov.br, tcmb_AAAA.pdf); 2021: Nota técnica IBGE 01/2022 (liv101981.pdf), confere com a Portaria IBGE 3.746/2022 | `tabuas_mortalidade.php` | Vigência: tábua do ano A vale para DIB de 01/12/(A+1) a 30/11/(A+2). 2017 a 2025 completas, idades 40 a 80; cada linha conferida por E(x) = T(x)/l(x) e continuidade de T(x). Antes de 2017 falha dizendo a tábua que falta |
 | Progressões de pontos e de idade | Texto da EC 103/2019 | `regras_ec103.php` | Pontos 96/86 em 2019 + 1 por ano até 105/100; idade 61/56 + 6 meses por ano até 65/62; idade da mulher no art. 18: 60 + 6 meses por ano até 62 |
 
 ## 3. Metodologia adotada (e por quê)
@@ -64,17 +64,16 @@ related_adrs:
 - **Fora desta entrega:** professor, especial, rural, conversão de tempo especial, tabela do art. 142, pensão,
   revisões, atrasados e liquidação de sentença.
 
-## 4. Divergências conhecidas (conferir antes de ligar a flag)
+## 4. Divergências conhecidas
 
-1. **Fator de correção 1994–2004.** Fonte secundária (sijur.com.br, calculadora de RMI) informa que na Portaria MPS
-   1.458/2026 (DIB 10/2026) o salário de 07/1994 é multiplicado por 12,032931. A série derivada dá 11,90 (cerca de
-   1,1% menos). Testadas 200 variações de alinhamento e tratamento de meses negativos do IGP-DI: nenhuma reproduz o
-   número exato. A diferença fica nas competências de 1994 a 2004; de 02/2004 em diante a série é o INPC publicado.
-   **Correção definitiva:** transcrever a tabela oficial da DIB em `correcao_oficial.php` (o cálculo passa a usá-la
-   sozinho). A mesma fonte diz que a tabela oficial usa 0,51% em 02/2008 (o INPC publicado é 0,48%); aqui ficou o
-   INPC publicado.
-2. **Tábuas faltantes** (2019–2021, 2023, 2025): fator previdenciário com DIB nesses períodos falha dizendo a tábua
-   que falta.
+1. **Fator de correção 1994–2004 — resolvido em 2026-12-04.** A série derivada dava 11,90 para 07/1994 na DIB
+   10/2026, contra 12,032931 da Portaria MPS 1.458/2026 (cerca de 1,1% menos). A tabela oficial de novembro/2026
+   foi transcrita em `correcao_oficial.php` e o cálculo usa ela: na DIB 10/2026 o encadeamento dela dá exatamente
+   12,032931. A tabela explica a diferença: os meses negativos do IGP-DI de 1998–1999 ficam zerados, 04/1996 usa
+   0,70% e 02/2008 usa 0,51%. A série derivada (`indices_correcao.php`) só entra para meses posteriores à tabela
+   oficial mais recente (INPC publicado).
+2. **Tábuas — resolvido em 2026-12-04.** 2017 a 2025 completas (idades 40 a 80). DIB antes de 12/2018 (tábua 2017)
+   falha dizendo a tábua que falta.
 3. **Fontes com erro nos casos de referência** (provado por dois caminhos, documentado no próprio caso): CALC-10
    (média dos 80% maiores) e CALC-16 (fator com etapa arredondada). CALC-15 reconstrói os salários a partir das
    RMIs publicadas.

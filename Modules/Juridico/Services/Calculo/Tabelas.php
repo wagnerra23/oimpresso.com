@@ -61,12 +61,16 @@ final class Tabelas
     /**
      * Fator acumulado de correção do salário da competência para um benefício com DIB no mês $mesDib
      * (Decreto 3.048 art. 33): Π(1 + i) de $competencia até o mês anterior à DIB; abaixo de 1 fica 1; 6 casas.
-     * Usa a tabela oficial da DIB quando transcrita em correcao_oficial.php.
+     * Usa as tabelas oficiais do MPS (correcao_oficial.php): a da própria DIB quando existe; senão a razão entre
+     * fatores da tabela oficial mais recente (o mesmo encadeamento oficial); só depois dela entra o INPC publicado.
      *
      * @return array{fator: float, fonte: string}
      */
     public function fatorCorrecao(string $competencia, string $mesDib): array
     {
+        if ($competencia >= $mesDib) {
+            return ['fator' => 1.0, 'fonte' => 'competência da DIB ou posterior: sem correção'];
+        }
         $oficial = (array) ($this->arquivo('correcao_oficial')['tabelas'] ?? []);
         if (isset($oficial[$mesDib])) {
             $fatores = (array) $oficial[$mesDib]['fatores'];
@@ -76,16 +80,36 @@ final class Tabelas
 
             return ['fator' => (float) $fatores[$competencia], 'fonte' => (string) $oficial[$mesDib]['fonte']];
         }
-        if ($competencia >= $mesDib) {
-            return ['fator' => 1.0, 'fonte' => 'competência da DIB ou posterior: sem correção'];
+        ksort($oficial);
+        $ref = array_key_last($oficial);
+        if ($ref !== null) {
+            $fatores = (array) $oficial[$ref]['fatores'];
+            $fonte = (string) $oficial[$ref]['fonte'];
+            if ($mesDib < $ref && isset($fatores[$competencia], $fatores[$mesDib])) {
+                $p = (float) $fatores[$competencia] / (float) $fatores[$mesDib];
+
+                return ['fator' => round(max(1.0, $p), 6), 'fonte' => "encadeamento da tabela oficial ({$fonte})"];
+            }
+            if ($mesDib > $ref && isset($fatores[$competencia])) {
+                $p = (float) $fatores[$competencia] * $this->produtoIndices($ref, $mesDib);
+
+                return ['fator' => round(max(1.0, $p), 6), 'fonte' => "tabela oficial ({$fonte}) × INPC publicado até a DIB"];
+            }
         }
+
+        return ['fator' => round(max(1.0, $this->produtoIndices($competencia, $mesDib)), 6), 'fonte' => 'série derivada (indices_correcao.php)'];
+    }
+
+    /** Π(1 + i) dos índices mensais de $de até o mês anterior a $ate. */
+    private function produtoIndices(string $de, string $ate): float
+    {
         $p = 1.0;
-        for ($c = $competencia; $c < $mesDib; $c = Tempo::proximaCompetencia($c)) {
+        for ($c = $de; $c < $ate; $c = Tempo::proximaCompetencia($c)) {
             [$pct] = $this->indiceMensal($c);
             $p *= 1 + $pct / 100;
         }
 
-        return ['fator' => round(max(1.0, $p), 6), 'fonte' => 'série derivada (indices_correcao.php)'];
+        return $p;
     }
 
     /**

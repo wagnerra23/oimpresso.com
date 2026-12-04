@@ -66,5 +66,6 @@ ter manual."*
   ferramenta do advogado.
 - A leitura do CNIS passa a guardar as remunerações mês a mês na leitura do caso (`resumo.remuneracoes`), sem
   coluna nova.
-- Risco conhecido: a correção monetária de 1994 a 2004 é série derivada e difere da tabela oficial do MPS (ver §4 do
-  CALCULO-FONTES); por isso a flag nasce desligada e há o arquivo `correcao_oficial.php` para a tabela oficial.
+- Risco conhecido na proposta: a correção monetária de 1994 a 2004 era série derivada e diferia da tabela oficial do
+  MPS. Resolvido antes da aceitação: a tabela oficial de novembro/2026 está em `correcao_oficial.php` e o cálculo
+  usa ela (ver §4 do CALCULO-FONTES).

@@ -20,12 +20,10 @@
  * Períodos por índice: ajuda.calculojuridico.com.br "Salários de Contribuição: índices de atualização" e Informe
  * de Previdência no Serviço Público (Portaria MPS 508/2004).
  *
- * ⚠ DERIVADA, NÃO A TABELA OFICIAL. O MPS publica o fator acumulado por competência na tabela mensal do seu sítio
- * (art. 5º das portarias), que não foi alcançada aqui. Fonte secundária (sijur.com.br) informa o fator de 07/1994
- * na Portaria MPS 1.458/2026 (DIB 10/2026) = 12,032931; esta série dá 11,90 — diferença concentrada no trecho
- * IPC-r/IGP-DI (1994–2004), cujo encadeamento oficial tem particularidades (meses negativos, fev/2008) não
- * publicadas por mês. Para competências de 02/2004 em diante a série é o INPC publicado. Quando a tabela oficial
- * da DIB for transcrita em correcao_oficial.php, o cálculo usa ela no lugar desta.
+ * ⚠ DERIVADA, NÃO A TABELA OFICIAL. Desde 2026-12-04 o cálculo usa a tabela oficial do MPS (correcao_oficial.php,
+ * novembro/2026) para toda DIB até ela; esta série só entra nos meses posteriores à tabela oficial mais recente.
+ * Diferenças da oficial, achadas na conferência: 04/1996 (oficial 0,70%), meses negativos do IGP-DI de 1998–1999
+ * (zerados na oficial) e 02/2008 (oficial 0,51%; INPC publicado 0,48%).
  */
 
 return [

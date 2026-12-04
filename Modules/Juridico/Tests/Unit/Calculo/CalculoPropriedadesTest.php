@@ -52,6 +52,19 @@ it('CALC-P2b · tábuas do IBGE de 2018 a 2025 completas de 40 a 80 anos, na vig
         ->and($t->expectativaSobrevida('2026-12-04', 80))->toBe(['es' => 9.1, 'tabua' => 2025]);
 });
 
+it('CALC-P2c · correção pela tabela oficial do MPS: DIB da tabela, DIB anterior pelo encadeamento oficial', function () {
+    $t = new Tabelas();
+    // Tabela de novembro/2026 (Portaria MPS 1.624/2026), transcrita em correcao_oficial.php.
+    expect($t->fatorCorrecao('1994-07', '2026-11')['fator'])->toBe(12.059403)
+        // DIB 10/2026: a Portaria MPS 1.458/2026 publica 12,032931 para 07/1994 — sai do encadeamento F(c)/F(DIB).
+        ->and($t->fatorCorrecao('1994-07', '2026-10')['fator'])->toBe(12.032931)
+        // 02/2008: a tabela oficial usa 0,51% (o INPC publicado é 0,48%).
+        ->and($t->fatorCorrecao('2008-02', '2008-03')['fator'])->toBe(1.0051)
+        // Meses negativos do IGP-DI de 1998 ficam zerados na tabela oficial: 07/1998 a 11/1998 sem correção.
+        ->and($t->fatorCorrecao('1998-07', '1998-12')['fator'])->toBe(1.0)
+        ->and($t->fatorCorrecao('2026-10', '2026-11')['fonte'])->toContain('Portaria MPS nº 1.624');
+});
+
 it('CALC-P3 · o cálculo completo traz memória (salários corrigidos, média, coeficiente) e aviso sem promessa', function () {
     $salarios = [];
     for ($a = 1995; $a <= 2026; $a++) {
