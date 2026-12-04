@@ -167,6 +167,12 @@ body{margin:0}
 .aa-fixa::before{content:"";position:absolute;left:0;right:0;top:-29px;height:28px;pointer-events:none;background:linear-gradient(color-mix(in oklch,var(--surface) 0%,transparent),var(--surface));z-index:1}
 .aa-pedido{box-shadow:var(--aa-sombra),inset 4px 0 0 var(--warn)}
 .aa-sep{border-top:1px solid var(--border-2);padding-top:12px;margin-top:4px}
+/* App único (ADR 0488): cada cartão diz de quem vem — a clínica, a associação — antes do conteúdo. */
+.aa-fonte{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--text-dim)}
+.aa-fonte .m{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--aa-soft);color:var(--aa-acc);flex:0 0 auto}
+.aa-fonte .m svg{width:16px;height:16px}
+.aa-card.cartao{gap:10px;padding:16px 20px}
+.aa-card.cartao .aa-lin{min-height:44px}
 </style>
 </helmet>
 <div class="cockpit aa" data-screen-label="Associado · App do associado">
@@ -496,7 +502,7 @@ body{margin:0}
           <a class="aa-lin aa-aut" href="#"><span>{{ a.titulo }}</span><span class="aa-st {{ a.tom }}"><sc-if value="{{ a.ok }}" hint-placeholder-val="{{ true }}">{{ ic.check }}</sc-if>{{ a.rot }}</span><span class="aa-chev" aria-hidden="true"></span></a>
         </sc-for>
       </div>
-      <p class="aa-nota-rod">Toque numa autorização para ver o que ela permite e para retirar. Retirar vale na hora.</p>
+      <a class="aa-link plano" href="#autorizacoes">Ver todas as autorizações, da clínica e da associação<span class="aa-chev" aria-hidden="true"></span></a>
       <p class="aa-sec">Meus dados</p>
       <div class="aa-card">
         <dl class="aa-dl"><dt>Nome</dt><dd>Maria Aparecida Souza</dd><dt>Associada desde</dt><dd>14/03/2025</dd></dl>
@@ -553,6 +559,45 @@ body{margin:0}
       <div class="aa-acoes aa-fixa"><a class="aa-bt" href="#">Só a foto</a><a class="aa-bt p" href="#" style="flex:2">Salvar</a></div>
     </sc-if>
 
+    <!-- ── INÍCIO no app único (ADR 0488 D1/D2 · US-NP-017 passo b): o associado entra pelo app do paciente do núcleo.
+         Saúde primeiro (o diário e a próxima consulta); depois um cartão por origem: a clínica e a associação.
+         Quem não é paciente de clínica nenhuma não vê o cartão da clínica. Cada cartão abre as telas que já existem. ── -->
+    <sc-if value="{{ v.inicio }}" hint-placeholder-val="{{ false }}">
+      <a class="aa-link" href="#hoje" style="background:var(--aa-soft);box-shadow:none"><span class="aa-row"><span class="aa-ico" style="background:var(--surface)">{{ ic.heart }}</span><span><strong style="display:block">Como está a dor hoje?</strong><span class="aa-dim" style="font-weight:400">Um toque no número já salva o dia</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
+      <div class="aa-card cartao">
+        <span class="aa-fonte"><span class="m">{{ ic.cal }}</span>Minhas consultas</span>
+        <span class="aa-row" style="gap:14px"><span class="aa-evento"><span class="d">09/12</span></span><span><strong style="display:block">Fisioterapia · terça, 9h</strong><span class="aa-dim">Clínica Viver Bem · presencial</span></span></span>
+      </div>
+      <div class="aa-card cartao">
+        <span class="aa-fonte"><span class="m">{{ ic.act }}</span>Clínica Viver Bem · Fisioterapia</span>
+        <a class="aa-lin" href="#exercicios" style="color:inherit;text-decoration:none"><span>4 exercícios para hoje</span><span class="aa-row" style="gap:6px;color:var(--aa-ink);font-weight:600">Começar<span class="aa-chev" aria-hidden="true"></span></span></a>
+      </div>
+      <div class="aa-card cartao">
+        <span class="aa-fonte"><span class="m">{{ ic.users }}</span>AGFESC Girassóis · associação</span>
+        <a class="aa-lin" href="#carteirinha" style="color:inherit;text-decoration:none"><span>Carteirinha</span><span class="aa-row" style="gap:6px"><span class="aa-tag pos">Ativa</span><span class="aa-chev" aria-hidden="true"></span></span></a>
+        <a class="aa-lin" href="#" style="color:inherit;text-decoration:none"><span>Mensalidade</span><span class="aa-row" style="gap:6px"><span class="aa-tag neg">3 meses em aberto</span><span class="aa-chev" aria-hidden="true"></span></span></a>
+        <a class="aa-lin" href="#" style="color:inherit;text-decoration:none"><span>Assembleia · 12/12, 14h</span><span class="aa-row" style="gap:6px"><span style="color:var(--aa-ink);font-weight:600">Vou</span><span class="aa-chev" aria-hidden="true"></span></span></a>
+        <a class="aa-lin" href="#" style="color:inherit;text-decoration:none"><span>Meus direitos</span><span class="aa-chev" aria-hidden="true"></span></a>
+      </div>
+      <p class="aa-nota-rod">Um app só, com um link e um PIN. A clínica vê o que é da clínica e a associação o que é da associação. A saúde só vai à associação se você autorizar.</p>
+    </sc-if>
+
+    <!-- ── AUTORIZAÇÕES num lugar só (ADR 0488 D4 · passo d): separadas por quem pede. Retirar uma não mexe nas outras e vale na hora.
+         "Atendimento pelo app" é o consentimento de teleatendimento do núcleo (o mesmo que a clínica usa). ── -->
+    <sc-if value="{{ v.autorizacoes }}" hint-placeholder-val="{{ false }}">
+      <div class="aa-intro">{{ ic.info }}<span>Cada autorização vale só para quem está escrito em cima dela. Você retira quando quiser, e vale na hora.</span></div>
+      <sc-for list="{{ grupos }}" as="g" hint-placeholder-count="2">
+        <p class="aa-sec">{{ g.titulo }}</p>
+        <div class="aa-card" style="padding:8px 20px">
+          <sc-for list="{{ g.itens }}" as="a" hint-placeholder-count="2">
+            <a class="aa-lin aa-aut" href="#"><span><span style="display:block">{{ a.titulo }}</span><span class="aa-dim" style="font-size:15px">{{ a.det }}</span></span><span class="aa-st {{ a.tom }}"><sc-if value="{{ a.ok }}" hint-placeholder-val="{{ true }}">{{ ic.check }}</sc-if>{{ a.rot }}</span><span class="aa-chev" aria-hidden="true"></span></a>
+          </sc-for>
+        </div>
+      </sc-for>
+      <a class="aa-link" href="#equipe"><span class="aa-row"><span class="aa-ico">{{ ic.users }}</span><span><strong style="display:block">Minha equipe de cuidado</strong><span class="aa-dim" style="font-weight:400">O que cada profissional vê fica lá, por pessoa</span></span></span><span class="aa-chev" aria-hidden="true"></span></a>
+      <p class="aa-nota-rod">Toque numa autorização para ler o que ela permite e para retirar.</p>
+    </sc-if>
+
     <!-- ── PESQUISA da associação: uma pergunta por vez; resultado só somado ── -->
     <sc-if value="{{ v.pesquisa }}" hint-placeholder-val="{{ false }}">
       <div class="aa-card" style="gap:16px">
@@ -575,7 +620,7 @@ body{margin:0}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"tela":{"editor":"enum","options":["pin","hoje","mais","crise","linha","exercicios","grupos","documentos","exame","relatorio","carteirinha","descontos","conta","equipe","pesquisa","aposentadoria","aposSemCnis"],"default":"hoje"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tela":{"editor":"enum","options":["pin","inicio","autorizacoes","hoje","mais","crise","linha","exercicios","grupos","documentos","exame","relatorio","carteirinha","descontos","conta","equipe","pesquisa","aposentadoria","aposSemCnis"],"default":"hoje"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const h = window.React.createElement;
@@ -630,9 +675,9 @@ class Component extends DCLogic {
       ext: sv([['path', { d: 'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }]], { width: 16, height: 16 }),
     };
 
-    const TITULOS = { pin: 'Digite seu PIN', hoje: 'Como está hoje, Maria?', mais: 'Hoje · mais perguntas', crise: 'Hoje', linha: 'Linha do tempo', documentos: 'Documentos', relatorio: 'Relatório', carteirinha: 'Carteirinha', conta: 'Minha conta', pesquisa: 'Pesquisa', equipe: 'Minha equipe de cuidado', exame: 'Resultado do exame', exercicios: 'Meus exercícios', descontos: 'Exames com desconto', grupos: 'Aulas e grupos', aposentadoria: 'Minha aposentadoria', aposSemCnis: 'Minha aposentadoria' };
-    const ABA = { hoje: 'hoje', mais: 'hoje', crise: 'hoje', pesquisa: 'hoje', exercicios: 'exercicios', grupos: 'exercicios', linha: 'relatorio', documentos: 'documentos', exame: 'documentos', relatorio: 'relatorio', carteirinha: 'carteirinha', descontos: 'carteirinha', aposentadoria: 'carteirinha', aposSemCnis: 'carteirinha' };
-    const v = { titulo: TITULOS[tela], sobre: tela === 'hoje' ? 'AGFESC Girassóis · quinta, 3 de dezembro' : 'AGFESC Girassóis', comAvatar: tela !== 'pin', comBarra: tela !== 'pin' };
+    const TITULOS = { pin: 'Digite seu PIN', inicio: 'Bom dia, Maria', autorizacoes: 'Minhas autorizações', hoje: 'Como está hoje, Maria?', mais: 'Hoje · mais perguntas', crise: 'Hoje', linha: 'Linha do tempo', documentos: 'Documentos', relatorio: 'Relatório', carteirinha: 'Carteirinha', conta: 'Minha conta', pesquisa: 'Pesquisa', equipe: 'Minha equipe de cuidado', exame: 'Resultado do exame', exercicios: 'Meus exercícios', descontos: 'Exames com desconto', grupos: 'Aulas e grupos', aposentadoria: 'Minha aposentadoria', aposSemCnis: 'Minha aposentadoria' };
+    const ABA = { inicio: 'hoje', hoje: 'hoje', mais: 'hoje', crise: 'hoje', pesquisa: 'hoje', exercicios: 'exercicios', grupos: 'exercicios', linha: 'relatorio', documentos: 'documentos', exame: 'documentos', relatorio: 'relatorio', carteirinha: 'carteirinha', descontos: 'carteirinha', aposentadoria: 'carteirinha', aposSemCnis: 'carteirinha' };
+    const v = { titulo: TITULOS[tela], sobre: tela === 'hoje' || tela === 'inicio' ? 'Quinta, 3 de dezembro' : tela === 'autorizacoes' ? 'Minha conta' : 'AGFESC Girassóis', comAvatar: tela !== 'pin', comBarra: tela !== 'pin' };
     Object.keys(TITULOS).forEach((k) => { v[k] = k === tela; });
 
     // 5 colunas de 78 px com letra de 16 px: rótulos longos quebram em sílaba (hífen suave).
@@ -683,6 +728,17 @@ class Component extends DCLogic {
         { titulo: 'Guardar documentos', ok: true, texto: 'Exames, receitas e laudos que você enviar. Só você vê.', sit: 'Autorizado em 03/12/2026', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
         { titulo: 'Avisos no WhatsApp', ok: true, texto: 'A associação manda avisos, e o app lembra do diário no horário que você escolher.', sit: 'Autorizado em 14/03/2025', tom: 'pos', rot: 'Autorizado', classe: 'aa-ok', retirar: true, autorizar: false },
         { titulo: 'Saúde à associação', ok: false, texto: 'A associação veria o seu CID, a dor de 0 a 10 e o laudo, para ajudar com a carteirinha e os direitos.', sit: 'Você decide se quer.', tom: 'mute', rot: 'Não autorizado', classe: 'aa-dim', retirar: false, autorizar: true },
+      ],
+      grupos: [
+        { titulo: 'Clínica Viver Bem', itens: [
+          { titulo: 'Atendimento pelo app', det: 'Consultas, exercícios e mensagens da clínica', ok: true, tom: 'pos', rot: 'Autorizado' },
+        ] },
+        { titulo: 'AGFESC Girassóis', itens: [
+          { titulo: 'Guardar o diário', det: 'Só você vê', ok: true, tom: 'pos', rot: 'Autorizado' },
+          { titulo: 'Guardar documentos', det: 'Só você vê', ok: true, tom: 'pos', rot: 'Autorizado' },
+          { titulo: 'Avisos no WhatsApp', det: 'Da associação e do lembrete', ok: true, tom: 'pos', rot: 'Autorizado' },
+          { titulo: 'Saúde à associação', det: 'CID, dor e laudo', ok: false, tom: 'mute', rot: 'Não autorizado' },
+        ] },
       ],
       respostas: marcada(['Sim', 'Não', 'Estou esperando na fila', 'Prefiro não responder'], ''),
       barra: destinos.map((d) => ({ href: '#' + d[0], rotulo: d[1], icone: ICONES[d[0]], atual: d[0] === ABA[tela] ? 'location' : undefined })),
