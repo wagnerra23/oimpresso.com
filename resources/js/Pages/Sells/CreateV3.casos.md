@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-11-24"
+last_run: "2026-12-04"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -394,6 +394,23 @@ Até 2026-11-23 o detalhe abria, para qualquer produto, com NCM, CFOP, CST e al�
 - Sem a gravação, os três seguem como na cena.
 
 Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham numeradas como "VD-2026 1/2" e com contas e plano de contas de demonstração ("2 — Banco Itaú c/c", "1.1.5 — Recebido em depósito"), e o lançamento oferecia locais e tipos de impressão de demonstração que não chegavam à gravação. Plano de parcelas e comissão por beneficiário continuam recusados na gravação (UC-V381).
+
+## UC-V3ADI-01 · Gravando, o crédito do cliente entra como "Adiantamento do cliente"
+
+**Status:** 🧪 — `tests/js/gravacao-dominio.test.ts` e `tests/js/cliente-gravacao-dominio.test.ts`, sem veredito no manifesto ainda.
+
+- **Dado** a tela gravando e um cliente escolhido na consulta com crédito (saldo de Adiantamento, vale-troca) de 60,00,
+- **Então** o pagamento mostra o chip "+ Adiantamento R$ 60,00",
+- **Quando** o operador clica nele,
+- **Então** entra uma linha "Adiantamento do cliente" com o menor entre o crédito e o que falta pagar; o chip some enquanto a linha existir,
+- **Quando** a venda é gravada,
+- **Então** a linha vai ao `/pos` como `method: advance`, com 2 casas,
+- **Quando** as linhas de crédito somam mais que o crédito (60,01, ou 40,00 + 40,00), ou o cliente não tem crédito,
+- **Então** a venda não sai e a tela diz "O Adiantamento do cliente passa do crédito que ele tem."; o servidor confere de novo ao gravar,
+- **Quando** o operador troca de cliente,
+- **Então** a linha de crédito do cliente anterior sai.
+
+Âncora: o chip `+ Adiantamento` e a forma "Adiantamento do cliente" de `prototipo-ui/cowork/Wagner/venda-v3.jsx` (o cliente mock com `adiantamento: 350`). Origem: ROTA LIVRE, 2026-12-04 — devolução com vale-troca e nova venda abatendo o crédito. Até aqui a V3 só gravava Dinheiro e Cartão de crédito.
 
 ## UC-V409 · O fechamento fala a língua do operador, e o resumo da comissão é o da âncora
 
