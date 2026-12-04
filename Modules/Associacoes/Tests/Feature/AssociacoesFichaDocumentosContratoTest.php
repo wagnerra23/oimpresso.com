@@ -12,7 +12,7 @@ use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
-use Modules\Associacoes\Services\DossieDoPaciente;
+use Modules\Associacoes\Services\PedidoDeCarteirinha;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -73,7 +73,7 @@ it('UC-PACDOC-01 · a aba Documentos traz os documentos da carteirinha com situa
     session(['user.business_id' => $this->b98]);
 
     $docs = fichaDocProps($this, (int) $a->id)['documentos'];
-    expect(array_column($docs, 'chave'))->toBe(array_keys(DossieDoPaciente::DOCUMENTOS_CARTEIRINHA))
+    expect(array_column($docs, 'chave'))->toBe(array_keys(PedidoDeCarteirinha::DOCUMENTOS_CARTEIRINHA))
         ->and(collect($docs)->every(fn ($d) => $d['entregue'] === false))->toBeTrue()
         ->and(collect($docs)->firstWhere('chave', 'residencia')['validade'])->toBe('90 dias da emissão');
 });
@@ -92,9 +92,9 @@ it('UC-PACDOC-02 · "Pedir documentos que faltam" só sai com WhatsApp autorizad
         ->and($pedido['link'])->toStartWith('https://wa.me/?text=');
 
     // Regra pura: nada falta → sem pedido; sem WhatsApp → sem pedido.
-    $todos = array_map(static fn ($d) => ['entregue' => true] + $d, DossieDoPaciente::documentos(null));
-    expect(DossieDoPaciente::pedidoDeDocumentos('Maria', $todos, true))->toBeNull()
-        ->and(DossieDoPaciente::pedidoDeDocumentos('Maria', DossieDoPaciente::documentos(null), false))->toBeNull();
+    $todos = array_map(static fn ($d) => ['entregue' => true] + $d, PedidoDeCarteirinha::documentos(null));
+    expect(PedidoDeCarteirinha::pedidoDeDocumentos('Maria', $todos, true))->toBeNull()
+        ->and(PedidoDeCarteirinha::pedidoDeDocumentos('Maria', PedidoDeCarteirinha::documentos(null), false))->toBeNull();
 });
 
 it('UC-PACDOC-03 · a 99 não abre a ficha nem os documentos da associada da 98', function () {
