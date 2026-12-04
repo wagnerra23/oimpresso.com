@@ -15,6 +15,10 @@ related_adrs:
 
 # Usabilidade do app do paciente e da área da associada (medido)
 
+## TL;DR
+
+Notas medidas no navegador (360/390 px): app do paciente 6,5 · área da associada 6,0 · check-in do Fisio 6,7. Principais causas: não há registro do dia na área da associada, o check-in perde tudo ao sair, a área da associada é uma página de 6,7 telas, e 77% do texto do app do paciente está abaixo de 16 px.
+
 ## Como foi medido
 
 Sem banco nem servidor do app. O harness em `e2e/usabilidade-associado/` importa as páginas **reais**
