@@ -136,6 +136,9 @@ join (as tabelas `pcp_*` não têm global scope em todas as entidades).
 
 ## 7. Decisões que são do [W] (antes de criar tabela ou mudar conta)
 
+> **Aprovadas em 2026-12-03:** as sete recomendações abaixo valem como decididas (resposta "sim" às
+> sete perguntas, repassada pela Maiara). Onde a lista diz "Recomendação", leia "Decisão".
+
 - **D1 · m² vendido vem de onde?** Opções: (a) quantidade da linha da venda quando o produto é vendido em m²; (b) `pcp_arranjo_os.area_m2` (só existe se a OS passou pelo aproveitamento de mídia); (c) gravar largura × altura na linha da venda (tabela/coluna nova). Recomendação: **(a)**, com o relatório dizendo quantas OS ficaram sem m² vendido.
 - **D2 · Turno.** O sistema tem um turno só por empresa. Para filtrar por turno é preciso cadastrar turnos (tabela nova) **ou** derivar o turno pela hora do apontamento. Recomendação: **tirar o filtro de turno na primeira versão** e reabrir quando houver dois turnos de verdade.
 - **D3 · Quando uma sobra é aproveitável?** Nada no cadastro diz. Opções: limite fixo em metros, limite por material em `pcp_bobinas` (coluna nova), ou tirar a coluna. Recomendação: coluna nova `sobra_minima_m` em `pcp_bobinas`, vazia = coluna "—".
