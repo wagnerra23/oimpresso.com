@@ -81,3 +81,13 @@ it('controle: com as quatro permissões de tela aparecem os quatro itens', funct
     expect(fiscalMenuUrls($u, (int) $this->b98->id))
         ->toBe(['/fiscal/nfe', '/fiscal/dfe', '/fiscal/config', '/nfe-brasil/tributacao']);
 });
+
+it('DAS: com a flag da empresa ligada, fiscal.access basta para ver o item; desligada, some (a rota dá 404)', function () {
+    $u = $this->usuarioComPermissoes(['fiscal.access'], $this->b98);
+
+    config(['feature-flags.forced_on' => 'useV2FiscalDas']);
+    expect(fiscalMenuUrls($u, (int) $this->b98->id))->toBe(['/fiscal/das']);
+
+    config(['feature-flags.forced_on' => '']);
+    expect(fiscalMenuUrls($u, (int) $this->b98->id))->toBe([]);
+});
