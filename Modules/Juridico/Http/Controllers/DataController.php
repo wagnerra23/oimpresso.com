@@ -59,6 +59,9 @@ class DataController extends Controller
                 ? ['key' => 'casos', 'label' => 'Casos', 'href' => '/juridico', 'icon' => 'briefcase'] : null,
             $acesso->podeAutorizar($user)
                 ? ['key' => 'autorizacoes', 'label' => 'Autorizações', 'href' => '/juridico/autorizacoes', 'icon' => 'shield-check'] : null,
+            // US-JURIDICO-008: o relatório tem o mesmo portão das autorizações (a equipe da associação).
+            $acesso->podeAutorizar($user)
+                ? ['key' => 'relatorio', 'label' => 'Relatório', 'href' => '/juridico/relatorio', 'icon' => 'chart-column'] : null,
         ]));
 
         Menu::modify('admin-sidebar-menu', function ($menu) use ($url, $ghosts) {

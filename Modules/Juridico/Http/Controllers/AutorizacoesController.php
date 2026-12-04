@@ -60,6 +60,7 @@ class AutorizacoesController extends Controller
                     'escopo' => (array) $a->escopo,
                     'concedida_em' => $a->concedida_em->toDateString(),
                     'revogada_em' => $a->revogada_em?->toDateString(),
+                    'pelo_associado' => $a->peloAssociado(),
                 ])->values()->all(),
             ])->values()->all(),
         ]);

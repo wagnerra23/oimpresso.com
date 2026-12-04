@@ -36,6 +36,8 @@ class AcoesDoCaso
             'documentos' => $this->documentos($caso),
             'tipos_prazo' => collect((array) config('juridico.tipos_prazo'))->map(fn ($t, $k) => ['valor' => $k, 'rotulo' => $t['rotulo'], 'contagem' => $t['contagem']])->values()->all(),
             'prazos' => $this->prazos($caso),
+            // US-JURIDICO-007: o prazo do caso da associação pode virar aviso ao associado que pediu no app.
+            'avisos_associado' => $caso->origem === Caso::ORIGEM_ASSOCIACAO ? $this->opcoes('juridico.avisos_associado') : [],
         ];
     }
 
@@ -75,6 +77,8 @@ class AcoesDoCaso
                 'dias' => $p->dias,
                 'contagem' => $p->contagem,
                 'vence_em' => $p->vence_em->toDateString(),
+                'aviso_associado' => $p->aviso_associado,
+                'levar' => $p->levar,
                 'cumprido_em' => $p->cumprido_em?->toDateString(),
             ])->values()->all();
     }

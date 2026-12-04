@@ -37,6 +37,12 @@ return [
         'termo_assinado' => 'Termo de autorização assinado pelo associado',
         'assinatura_digital' => 'Termo assinado digitalmente pelo associado',
     ],
+    // Meio gravado quando o próprio associado escolhe no app do paciente (US-JURIDICO-011). Fica fora de `meios`
+    // porque a equipe não pode registrá-lo por ele.
+    'meio_app' => 'Escolha feita pelo próprio associado no app',
+
+    // Lembrete que o app mostra antes da lista de advogados (US-JURIDICO-011).
+    'aviso_app' => 'Escolher um advogado aqui é opcional. Você pode baixar o seu dossiê no Direitos e levar a qualquer advogado ou à Defensoria Pública. A lista está em ordem alfabética e não é indicação.',
 
     // Tipo de caso (o benefício ou a ação). A conta do VALOR do benefício é da ferramenta de cálculo do advogado.
     'tipos_caso' => [
@@ -102,6 +108,20 @@ return [
         'encerrado' => 'Encerrado',
     ],
 
+    // Resultado do caso encerrado (US-JURIDICO-008). É só o que o relatório da associação conta.
+    'resultados_caso' => [
+        'deferido' => 'Deferido',
+        'negado' => 'Negado',
+        'outro' => 'Encerrado sem decisão',
+    ],
+
+    /*
+     * Relatório para a associação (US-JURIDICO-008): só contagens por tipo de caso, sem nome, sem dado de saúde e
+     * sem nada do que o advogado escreve. Contagem entre 1 e `relatorio_minimo - 1` aparece como "menos de N",
+     * para que um caso raro não aponte para uma pessoa.
+     */
+    'relatorio_minimo' => 3,
+
     /*
      * Documentos que o advogado gera (US-JURIDICO-003). O texto sai do modelo com os campos preenchidos e
      * é assinado fora do sistema, no assinador ICP-Brasil de cada parte; aqui se confere o .p7s.
@@ -128,6 +148,20 @@ return [
     'feriados_nacionais' => ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'],
     // Prazo que a caixa de casos destaca como próximo.
     'dias_alerta' => 5,
+
+    /*
+     * Aviso de prazo ao associado pelo WhatsApp (US-JURIDICO-007), só se ele pediu no app. O advogado marca o
+     * prazo como perícia, recurso ou audiência e escreve o que levar. A mensagem leva o tipo, a data e o que levar;
+     * nunca a descrição do prazo nem conteúdo jurídico. Sai `aviso_dias_antes` dias antes, no horário abaixo,
+     * pelo número de saída da associação no módulo Whatsapp (as regras de envio são as do Fisio).
+     */
+    'avisos_associado' => [
+        'pericia' => 'Perícia',
+        'recurso' => 'Recurso',
+        'audiencia' => 'Audiência',
+    ],
+    'aviso_dias_antes' => 2,
+    'aviso_horario' => '09:00',
 
     /*
      * Exportação para a ferramenta de cálculo do advogado (US-JURIDICO-004). As duas aceitam o PDF do CNIS

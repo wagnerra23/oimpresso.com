@@ -17,6 +17,9 @@ use Modules\LinhaCuidado\Entities\Plano;
  * sistema não sugere nem ordena advogados (Lei 8.906/94 art. 1º II, Provimento 205/2021). Nasce o caso.
  * Revogar: grava a data, quem e por quê; o acesso do advogado cai na próxima requisição. Nada se apaga.
  * Uma autorização ativa por plano e advogado: escolher de novo o mesmo advogado exige revogar antes.
+ *
+ * O próprio associado também escolhe e revoga no app (US-JURIDICO-011): mesmas regras, meio `app_do_associado`,
+ * sem usuário da equipe (`registrada_por` e `revogada_por` vazios) e o registro de acesso marca `por: associado`.
  */
 class Autorizacoes
 {
@@ -26,6 +29,22 @@ class Autorizacoes
      * @param  list<string>  $escopo
      */
     public function conceder(Plano $plano, Advogado $advogado, array $escopo, string $meio, string $tipoCaso, Authenticatable $user): Autorizacao
+    {
+        return $this->registrar($plano, $advogado, $escopo, $meio, $tipoCaso, $user);
+    }
+
+    /**
+     * A escolha feita pelo próprio associado no app (US-JURIDICO-011). Ele mesmo confirma; não há usuário da equipe.
+     *
+     * @param  list<string>  $escopo
+     */
+    public function concederPeloAssociado(Plano $plano, Advogado $advogado, array $escopo, string $tipoCaso): Autorizacao
+    {
+        return $this->registrar($plano, $advogado, $escopo, Autorizacao::MEIO_APP, $tipoCaso, null);
+    }
+
+    /** @param  list<string>  $escopo */
+    private function registrar(Plano $plano, Advogado $advogado, array $escopo, string $meio, string $tipoCaso, ?Authenticatable $user): Autorizacao
     {
         if ($advogado->situacao !== 'ativo' || (int) $advogado->business_id !== (int) $plano->business_id) {
             throw ValidationException::withMessages(['advogado_id' => 'Advogado indisponível nesta associação.']);
@@ -45,7 +64,7 @@ class Autorizacoes
                 'finalidade' => (string) config('juridico.finalidade'),
                 'meio' => $meio,
                 'concedida_em' => now(),
-                'registrada_por' => (int) $user->getAuthIdentifier(),
+                'registrada_por' => $user !== null ? (int) $user->getAuthIdentifier() : null,
             ]);
             Caso::query()->create([
                 'business_id' => $plano->business_id,
@@ -58,7 +77,7 @@ class Autorizacoes
             ]);
             $this->registro->daAutorizacao($autorizacao->fresh() ?? $autorizacao, $user, 'autorizacao_concedida', [
                 'advogado_id' => $advogado->id, 'escopo' => $autorizacao->escopo, 'meio' => $meio,
-            ]);
+            ] + ($user === null ? ['por' => 'associado'] : []));
 
             return $autorizacao;
         });
@@ -66,15 +85,26 @@ class Autorizacoes
 
     public function revogar(Autorizacao $autorizacao, Authenticatable $user, ?string $motivo): Autorizacao
     {
+        return $this->encerrar($autorizacao, $user, $motivo);
+    }
+
+    /** O associado revoga no app (US-JURIDICO-011): o acesso do advogado cai na próxima requisição. */
+    public function revogarPeloAssociado(Autorizacao $autorizacao, ?string $motivo): Autorizacao
+    {
+        return $this->encerrar($autorizacao, null, $motivo);
+    }
+
+    private function encerrar(Autorizacao $autorizacao, ?Authenticatable $user, ?string $motivo): Autorizacao
+    {
         if (! $autorizacao->ativa()) {
             throw ValidationException::withMessages(['autorizacao' => 'Esta autorização já foi revogada.']);
         }
         $autorizacao->forceFill([
             'revogada_em' => now(),
-            'revogada_por' => (int) $user->getAuthIdentifier(),
+            'revogada_por' => $user !== null ? (int) $user->getAuthIdentifier() : null,
             'motivo_revogacao' => $motivo !== null && trim($motivo) !== '' ? mb_substr(trim($motivo), 0, 255) : null,
         ])->save();
-        $this->registro->daAutorizacao($autorizacao, $user, 'autorizacao_revogada');
+        $this->registro->daAutorizacao($autorizacao, $user, 'autorizacao_revogada', $user === null ? ['por' => 'associado'] : null);
 
         return $autorizacao;
     }

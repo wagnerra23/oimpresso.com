@@ -2,7 +2,10 @@
 
 namespace Modules\Juridico\Providers;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
+use Modules\Juridico\Console\AvisarPrazosCommand;
+use Modules\Juridico\Services\Portal\CartaoMeuAdvogado;
 
 class JuridicoServiceProvider extends ServiceProvider
 {
@@ -13,6 +16,20 @@ class JuridicoServiceProvider extends ServiceProvider
         // ADR 0461 lote J1: tabelas jr_* novas e vazias — sem efeito em empresa sem o pacote.
         $this->loadMigrationsFrom(__DIR__ . '/../Database/Migrations');
         \Illuminate\Support\Facades\Event::listen('eloquent.updated: '.\Modules\NucleoPaciente\Entities\Recebimento::class, \Modules\Juridico\Listeners\MaterializarRecebimentoAceito::class); // US-JURIDICO-015
+
+        // US-JURIDICO-011: cartão "Meu advogado" no app do paciente (contrato do NucleoPaciente, ADR 0485 D4).
+        $this->app->booted(static function () {
+            $lista = (array) config('nucleopaciente.portal_extensoes', []);
+            if (! in_array(CartaoMeuAdvogado::class, $lista, true)) {
+                config(['nucleopaciente.portal_extensoes' => array_merge($lista, [CartaoMeuAdvogado::class])]);
+            }
+        });
+
+        // US-JURIDICO-007: aviso de prazo ao associado que pediu, uma vez por dia (idempotente por prazo).
+        $this->commands([AvisarPrazosCommand::class]);
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            $schedule->command('juridico:avisar-prazos')->dailyAt((string) config('juridico.aviso_horario', '09:00'))->environments(['live'])->withoutOverlapping();
+        });
     }
 
     public function register(): void
