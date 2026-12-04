@@ -493,11 +493,21 @@ class StockAdjustmentController extends Controller
         if (! auth()->user()->can('purchase.delete')) {
             abort(403, 'Unauthorized action.');
         }
+
+        // Tier 0 (ADR 0093): o ajuste é procurado na empresa da sessão. Antes a busca era só pelo id,
+        // e um usuário de outra empresa excluía o ajuste (e devolvia o estoque) pelo número.
+        // Fora do try: o catch abaixo engoliria o 404 e responderia 200.
+        $business_id = request()->session()->get('user.business_id');
+        if (! Transaction::where('business_id', $business_id)->where('type', 'stock_adjustment')->whereKey($id)->exists()) {
+            abort(404);
+        }
+
         try {
             if (request()->ajax()) {
                 DB::beginTransaction();
 
                 $stock_adjustment = Transaction::where('id', $id)
+                                    ->where('business_id', $business_id)
                                     ->where('type', 'stock_adjustment')
                                     ->with(['stock_adjustment_lines'])
                                     ->first();
@@ -594,11 +604,20 @@ class StockAdjustmentController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        try {
-            $purchase_line = PurchaseLine::where('id', $purchase_line_id)
-                                    ->with(['transaction'])
-                                    ->first();
+        // Tier 0 (ADR 0093): a linha de compra precisa ser da empresa da sessão (purchase_lines não tem
+        // business_id; o dono é a transação). Antes a busca era só pelo id, e o descarte de vencidos
+        // baixava o estoque e criava ajuste sobre a compra de outra empresa.
+        // Fora do try: o catch abaixo engoliria o 404 e responderia 200.
+        $business_id = request()->session()->get('user.business_id');
+        $purchase_line = PurchaseLine::where('id', $purchase_line_id)
+                                ->whereHas('transaction', fn ($q) => $q->where('business_id', $business_id))
+                                ->with(['transaction'])
+                                ->first();
+        if (empty($purchase_line)) {
+            abort(404);
+        }
 
+        try {
             if (! empty($purchase_line)) {
                 DB::beginTransaction();
 
