@@ -26,11 +26,15 @@ const idade = (s) => { const h = Math.round((new Date(AGORA) - new Date(s)) / 36
 const semAcento = (s) => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 // ══════════ vocabulário ══════════
+// Tipo com os tons do StatusBadge do DS ([W] 2026-12-04: "Tons do DS", não a cor por tipo do [L]).
+// Sem "neutral": no tema escuro ele sai cinza-escuro e o tipo some na linha. Regra do tom:
+// warning = espera decisão do responsável · info = movimento ou compromisso comum ·
+// success = entra no estoque · danger = sai do estoque ou vai para avariados.
 const TIPOS = {
   vinculo: ["Vínculo", "warning"], conversao: ["Conversão", "warning"],
   ajuste: ["Ajuste", "info"], transferencia: ["Transferência", "info"], inicial: ["Estoque inicial", "info"], contagem: ["Contagem", "info"],
-  requisicao: ["Requisição", "neutral"], quarentena: ["Avariados", "danger"],
-  reserva: ["Reserva", "neutral"], empenho: ["Empenho", "neutral"], cliente: ["Do cliente", "neutral"],
+  requisicao: ["Requisição", "info"], quarentena: ["Avariados", "danger"],
+  reserva: ["Reserva", "info"], empenho: ["Empenho", "info"], cliente: ["Do cliente", "info"],
   entrada: ["Entrada", "success"], saida: ["Saída", "danger"], apontamento: ["Apontamento", "danger"], devcompra: ["Devolução de compra", "danger"],
 };
 const MANUAIS = ["ajuste", "transferencia", "inicial", "contagem"];
@@ -202,8 +206,10 @@ function aplicar(st, ids, quem, aprova) {
 }
 
 // ══════════ peças visuais ══════════
-const Tipo = ({ t }) => { const { StatusBadge } = DS(); const x = TIPOS[t] || [t, "neutral"]; return StatusBadge ? <StatusBadge label={x[0]} tone={x[1]} /> : <span>{x[0]}</span>; };
-const Sit = ({ s }) => { const { StatusBadge } = DS(); const x = SIT[s] || [s, "neutral"]; return StatusBadge ? <StatusBadge label={x[0]} tone={x[1]} /> : <span>{x[0]}</span>; };
+// StatusBadge do DS pede kind + value; estes valores não estão no mapa do domínio "documento",
+// então o tom vai por `tone` com `label` — o uso que o .d.ts prevê para status que o mapa não conhece.
+const Tipo = ({ t }) => { const { StatusBadge } = DS(); const x = TIPOS[t] || [t, "info"]; return StatusBadge ? <StatusBadge kind="documento" value={t} label={x[0]} tone={x[1]} /> : <span>{x[0]}</span>; };
+const Sit = ({ s }) => { const { StatusBadge } = DS(); const x = SIT[s] || [s, "neutral"]; return StatusBadge ? <StatusBadge kind="documento" value={s} label={x[0]} tone={x[1]} /> : <span>{x[0]}</span>; };
 
 function FaixaProduto({ st, sku, limpar }) {
   const { Button } = DS();
