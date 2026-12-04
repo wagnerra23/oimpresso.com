@@ -36,7 +36,7 @@ class SimulacaoDoCaso
             if (! empty($v['beneficio'])) {
                 continue;
             }
-            $intervalo = [CarbonImmutable::parse((string) $v['inicio']), $v['fim'] !== null ? CarbonImmutable::parse((string) $v['fim']) : $ref];
+            $intervalo = [CarbonImmutable::parse((string) $v['inicio']), $this->fim($v, $ref)];
             $todos[] = $intervalo;
             if (in_array((int) $v['seq'], $seqsComDeficiencia, true)) {
                 $com[] = $intervalo;
@@ -66,7 +66,7 @@ class SimulacaoDoCaso
                 continue;
             }
             $inicio = CarbonImmutable::parse((string) $v['inicio']);
-            $fim = $v['fim'] !== null ? CarbonImmutable::parse((string) $v['fim']) : $ref;
+            $fim = $this->fim($v, $ref);
             $todos[] = [$inicio, $fim];
             if ($desde !== null && $fim->greaterThanOrEqualTo($desde)) {
                 $com[] = [$inicio->greaterThan($desde) ? $inicio : $desde, $fim];
@@ -96,6 +96,21 @@ class SimulacaoDoCaso
         }
 
         return $this->simulador->simular($sexo, $periodos, $idade) + ['dias_com_deficiencia' => $diasCom, 'dias_sem_deficiencia' => $diasSem];
+    }
+
+    /**
+     * Fim que conta: a data de fim; sem ela, o `fim_contado` do LeitorCnis (última remuneração ou só o dia de
+     * início para vínculo antigo aberto); leitura gravada antes desse campo vai até a referência.
+     *
+     * @param  array<string, mixed>  $v
+     */
+    private function fim(array $v, CarbonImmutable $ref): CarbonImmutable
+    {
+        if ($v['fim'] !== null) {
+            return CarbonImmutable::parse((string) $v['fim']);
+        }
+
+        return isset($v['fim_contado']) ? CarbonImmutable::parse((string) $v['fim_contado']) : $ref;
     }
 
     /** @param  list<array{0: CarbonImmutable, 1: CarbonImmutable}>  $intervalos */

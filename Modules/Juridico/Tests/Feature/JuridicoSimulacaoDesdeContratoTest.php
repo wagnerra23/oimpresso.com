@@ -55,3 +55,35 @@ it('US-ASSOC-038 · a regra é a do SimuladorLc142: mesmos graus, mesma convers�
         ->and($r['idade']['falta_meses'])->toBe(max(0, 180 - $com))
         ->and($r['idade']['falta_anos_idade'])->toBe(5);
 });
+
+it('US-ASSOC-038 · lê o layout do PDF do Meu INSS (blocos, datas coladas no NIT, benefício sem NIT)', function () {
+    $ref = CarbonImmutable::parse('2026-11-30');
+    $pdf = app(LeitorCnis::class)->ler(CnisFixture::textoDoPdf(), $ref);
+    $colado = app(LeitorCnis::class)->ler(CnisFixture::texto(), $ref);
+    $porSeq = collect($pdf['vinculos'])->keyBy('seq');
+
+    expect($pdf['nao_lidas'])->toBe([])
+        ->and($porSeq->keys()->all())->toBe([1, 2, 3, 4, 5, 7])
+        ->and($porSeq[1])->toMatchArray(['tipo' => 'Empregado ou Agente Público', 'inicio' => '1990-02-01', 'fim' => '1995-12-31', 'ultima_remuneracao' => '12/1995'])
+        ->and($porSeq[2])->toMatchArray(['tipo' => 'Contribuinte Individual', 'pendente' => true, 'indicadores' => ['PREC-MENOR-MIN']])
+        ->and($porSeq[4])->toMatchArray(['sem_data_fim' => true, 'ultima_remuneracao' => '11/2026'])
+        ->and($porSeq[5])->toMatchArray(['tipo' => 'Benefício', 'beneficio' => true, 'inicio' => '2010-01-10', 'fim' => '2010-06-30']);
+
+    // Os mesmos vínculos 1 a 5 do texto colado: mesmas datas e o mesmo tempo, com o vínculo 7 somando 1 dia.
+    foreach ([1, 2, 3, 4, 5] as $seq) {
+        $c = collect($colado['vinculos'])->firstWhere('seq', $seq);
+        expect([$porSeq[$seq]['inicio'], $porSeq[$seq]['fim'], $porSeq[$seq]['beneficio']])->toBe([$c['inicio'], $c['fim'], $c['beneficio']]);
+    }
+    expect($pdf['resumo']['dias'])->toBe($colado['resumo']['dias'] + 1);
+});
+
+it('US-ASSOC-038 · vínculo antigo aberto e sem remuneração conta só o dia de início; o mais recente vai até a remuneração', function () {
+    $r = app(LeitorCnis::class)->ler(CnisFixture::textoDoPdf(), CarbonImmutable::parse('2026-11-30'));
+    $v = collect($r['vinculos'])->keyBy('seq');
+    expect($v[7])->toMatchArray(['sem_data_fim' => true, 'fim_contado' => '2001-05-15', 'dias' => 1, 'pendente' => true])
+        ->and($v[4]['fim_contado'])->toBe('2026-11-30');
+
+    // A conta da simulação usa o mesmo fim: o vínculo 7 não estica o tempo até hoje.
+    $s = app(SimulacaoDoCaso::class)->simularDesde($r['vinculos'], null, 'F', null, '2026-11-30');
+    expect($s['dias_sem_deficiencia'])->toBe(11748 + 1);
+});

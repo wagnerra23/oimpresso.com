@@ -440,7 +440,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoAposentadoriaContratoTest.php` (UC-AMAPOS-01..06) · `Modules/Juridico/Tests/Feature/JuridicoSimulacaoDesdeContratoTest.php`
 
-**DoD:** na área do associado (link + PIN), "Minha aposentadoria" pede o extrato do CNIS em PDF com os 3 passos do Meu INSS, lê os vínculos no servidor (LeitorCnis do Juridico; o PDF não fica), pergunta mulher ou homem, nascimento e desde quando tem a deficiência (mês e ano), e mostra o tempo registrado, com e sem deficiência, e quanto falta nos 3 graus e pela idade, pela regra do SimuladorLc142, com o selo "Estimativa". Troca o extrato, altera a data e apaga tudo. A associação não vê. Fora: valor do benefício, grau, conversão entre graus (advogado) e o botão "Falar com o advogado" (a área ainda não tem o contato do advogado).
+**DoD:** na área do associado (link + PIN), "Minha aposentadoria" pede o extrato do CNIS em PDF com os 3 passos do Meu INSS, lê os vínculos no servidor (LeitorCnis do Juridico, que passou a ler o layout em blocos do PDF real do Meu INSS — conferido em 2026-12-04 com um extrato real de 14 relações, todas lidas; o PDF não fica; vínculo antigo aberto sem remuneração conta só o dia de início), pergunta mulher ou homem, nascimento e desde quando tem a deficiência (mês e ano), e mostra o tempo registrado, com e sem deficiência, e quanto falta nos 3 graus e pela idade, pela regra do SimuladorLc142, com o selo "Estimativa". Troca o extrato, altera a data e apaga tudo. A associação não vê. Fora: valor do benefício, grau, conversão entre graus (advogado) e o botão "Falar com o advogado" (a área ainda não tem o contato do advogado).
 
 ## Histórico
 
