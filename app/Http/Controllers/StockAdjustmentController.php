@@ -609,15 +609,17 @@ class StockAdjustmentController extends Controller
         // baixava o estoque e criava ajuste sobre a compra de outra empresa.
         // Fora do try: o catch abaixo engoliria o 404 e responderia 200.
         $business_id = request()->session()->get('user.business_id');
-        $purchase_line = PurchaseLine::where('id', $purchase_line_id)
-                                ->whereHas('transaction', fn ($q) => $q->where('business_id', $business_id))
-                                ->with(['transaction'])
-                                ->first();
-        if (empty($purchase_line)) {
+        $comprasDaEmpresa = Transaction::where('business_id', $business_id)->select('id');
+        if (! PurchaseLine::whereKey($purchase_line_id)->whereIn('transaction_id', $comprasDaEmpresa)->exists()) {
             abort(404);
         }
 
         try {
+            $purchase_line = PurchaseLine::where('id', $purchase_line_id)
+                                    ->whereIn('transaction_id', $comprasDaEmpresa)
+                                    ->with(['transaction'])
+                                    ->first();
+
             if (! empty($purchase_line)) {
                 DB::beginTransaction();
 
