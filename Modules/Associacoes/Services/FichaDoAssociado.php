@@ -6,7 +6,7 @@ namespace Modules\Associacoes\Services;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Associacoes\Entities\Associada;
-use Modules\Fisio\Entities\Patient;
+use Modules\NucleoPaciente\Entities\Paciente;
 use Modules\Juridico\Entities\Autorizacao;
 use Modules\Juridico\Entities\Caso;
 use Modules\Juridico\Services\JuridicoAcesso;
@@ -41,10 +41,10 @@ final class FichaDoAssociado
     /** Paciente da Saúde ligado ao contato do associado, ou null. */
     public function pacienteDe(int $contactId): ?int
     {
-        if ($contactId <= 0 || ! class_exists(Patient::class)) {
+        if ($contactId <= 0 || ! class_exists(Paciente::class)) {
             return null;
         }
-        $id = Patient::query()->where('contact_id', $contactId)->whereNull('blocked_at')->orderBy('id')->value('id');
+        $id = Paciente::query()->where('contact_id', $contactId)->whereNull('blocked_at')->orderBy('id')->value('id');
 
         return $id === null ? null : (int) $id;
     }
@@ -57,11 +57,11 @@ final class FichaDoAssociado
      */
     public function pacientesDe(array $contactIds): array
     {
-        if ($contactIds === [] || ! class_exists(Patient::class)) {
+        if ($contactIds === [] || ! class_exists(Paciente::class)) {
             return [];
         }
 
-        return Patient::query()->whereIn('contact_id', array_values(array_unique($contactIds)))->whereNull('blocked_at')
+        return Paciente::query()->whereIn('contact_id', array_values(array_unique($contactIds)))->whereNull('blocked_at')
             ->orderBy('id')->get(['id', 'contact_id'])
             ->reverse()
             ->mapWithKeys(static fn ($p) => [(int) $p->contact_id => (int) $p->id])
@@ -71,10 +71,10 @@ final class FichaDoAssociado
     /** Associado da empresa ligado ao paciente (para Pacientes e Linha de cuidado abrirem a ficha). */
     public function associadoDoPaciente(int $businessId, int $pacienteId): ?int
     {
-        if (! class_exists(Patient::class)) {
+        if (! class_exists(Paciente::class)) {
             return null;
         }
-        $contato = Patient::query()->whereKey($pacienteId)->value('contact_id');
+        $contato = Paciente::query()->whereKey($pacienteId)->value('contact_id');
         if ($contato === null) {
             return null;
         }

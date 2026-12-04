@@ -12,7 +12,7 @@ use InvalidArgumentException;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Direitos\Entities\Pedido;
 use Modules\Fisio\Entities\Appointment;
-use Modules\Fisio\Entities\Patient;
+use Modules\NucleoPaciente\Entities\Paciente;
 
 /**
  * Avisos ao associado pelo WhatsApp (C2 · US-ASSOC-027): prazos do Direitos, consultas e etapas do
@@ -195,12 +195,12 @@ final class AvisosDoAssociado
      */
     private function pacientesPorContato(int $businessId, array $contatos): array
     {
-        if ($contatos === [] || ! Schema::hasTable('fisio_patients')) {
+        if ($contatos === [] || ! Schema::hasTable('np_pacientes')) {
             return [];
         }
 
-        // Dono é o Fisio: lido pelo Model dele (D5 · ADR 0485).
-        return Patient::withoutGlobalScopes() // SUPERADMIN: empresa explícita logo abaixo; roda fora de sessão (rotina).
+        // Dono é o NucleoPaciente: lido pelo Model dele (ADR 0466 · D5 · ADR 0485).
+        return Paciente::withoutGlobalScopes() // SUPERADMIN: empresa explícita logo abaixo; roda fora de sessão (rotina).
             ->where('business_id', $businessId)
             ->whereIn('contact_id', $contatos)
             ->whereNull('blocked_at')

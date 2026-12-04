@@ -62,11 +62,11 @@ final class AvisarLaudoPronto
     /** Contato (contacts.id) do paciente da linha de cuidado, na empresa do laudo; null se bloqueado. */
     private function contato(int $biz, int $pacienteId): ?int
     {
-        if (! class_exists(\Modules\Fisio\Entities\Patient::class)) {
+        if (! class_exists(\Modules\NucleoPaciente\Entities\Paciente::class)) {
             return null;
         }
-        // SUPERADMIN: listener sem sessão garantida — empresa do laudo, explícita.
-        $id = \Modules\Fisio\Entities\Patient::withoutGlobalScopes()->where('business_id', $biz)->whereKey($pacienteId)->whereNull('blocked_at')->value('contact_id');
+        // SUPERADMIN: listener sem sessão garantida — empresa do laudo, explícita. Dono do paciente: NucleoPaciente (ADR 0466).
+        $id = \Modules\NucleoPaciente\Entities\Paciente::withoutGlobalScopes()->where('business_id', $biz)->whereKey($pacienteId)->whereNull('blocked_at')->value('contact_id');
 
         return $id === null ? null : (int) $id;
     }

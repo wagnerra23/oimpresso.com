@@ -12,8 +12,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 use Modules\Fisio\Database\Factories\PatientFactory;
 use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
+use Modules\NucleoPaciente\Entities\Paciente;
 
 /**
  * `fisio_patients` — perfil clínico 1:1 de um `contact` (o paciente É um contact; ADR 0437 §3).
@@ -22,6 +24,7 @@ use Modules\Fisio\Entities\Concerns\SemExclusaoDeDadoClinico;
  * @property int $id
  * @property int $business_id
  * @property int $contact_id
+ * @property ?int $paciente_id o paciente do NucleoPaciente; igual ao id desta ficha (ADR 0466 item 3)
  * @property ?int $responsible_user_id fisioterapeuta responsável (usuário da mesma empresa); nulo nos pacientes anteriores à coluna
  * @property ?string $main_complaint
  * @property ?array $goals
@@ -70,6 +73,53 @@ class Patient extends Model
         'booking_blocked_at' => 'datetime',
         'booking_unblocked_at' => 'datetime',
     ];
+
+    /** O núcleo do paciente está instalado nesta base? Lido uma vez por processo. */
+    private static ?bool $comNucleo = null;
+
+    /**
+     * A ficha de fisioterapia nasce com o id do paciente do NucleoPaciente, que é o dono do paciente
+     * (ADR 0466 item 3): `fisio_patients.id` = `np_pacientes.id`. Situação, responsável e bloqueio
+     * continuam sendo gravados aqui pelo Fisio e são espelhados no paciente do núcleo, até as telas do
+     * cadastro passarem para o núcleo (ADR 0466 item 5).
+     */
+    protected static function booted(): void
+    {
+        static::creating(static function (self $ficha): void {
+            if (! self::comNucleo() || $ficha->getKey() !== null) {
+                return;
+            }
+            $paciente = Paciente::garantir((int) $ficha->business_id, (int) $ficha->contact_id, [
+                'situacao' => (string) ($ficha->status ?? 'ativo'),
+                'responsavel_user_id' => $ficha->responsible_user_id,
+                'blocked_at' => $ficha->blocked_at,
+            ]);
+            $ficha->setAttribute($ficha->getKeyName(), $paciente->id);
+            $ficha->setAttribute('paciente_id', $paciente->id);
+        });
+
+        static::updated(static function (self $ficha): void {
+            if (! self::comNucleo() || ! $ficha->wasChanged(['status', 'responsible_user_id', 'blocked_at'])) {
+                return;
+            }
+            Paciente::withoutGlobalScopes() // SUPERADMIN: o paciente desta ficha, na empresa da ficha (explícita).
+                ->where('business_id', (int) $ficha->business_id)
+                ->whereKey((int) ($ficha->paciente_id ?? $ficha->id))
+                ->update([
+                    'situacao' => (string) $ficha->status,
+                    'responsavel_user_id' => $ficha->responsible_user_id,
+                    'blocked_at' => $ficha->blocked_at,
+                    'updated_at' => now(),
+                ]);
+        });
+    }
+
+    private static function comNucleo(): bool
+    {
+        return self::$comNucleo ??= class_exists(Paciente::class)
+            && Schema::hasTable('np_pacientes')
+            && Schema::hasColumn('fisio_patients', 'paciente_id');
+    }
 
     protected static function newFactory(): PatientFactory
     {

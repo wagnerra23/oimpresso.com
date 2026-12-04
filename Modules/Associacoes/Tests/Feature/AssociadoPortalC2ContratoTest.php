@@ -189,8 +189,9 @@ it('C2-03 · UC-AMB-12 · laudo nas 6 etapas reflete o que a equipe registrou, s
     $this->post('/associacoes/associadas/'.$this->a98->id.'/carteirinha', ['etapa' => 4, 'recado' => 'Leve o RG na avaliação.'])->assertRedirect();
 
     // A equipe tem um laudo conjunto em andamento, com texto de seção e dado de módulo (privados).
-    if (Schema::hasTable('fisio_patients') && Schema::hasTable('ss_laudos')) {
-        $paciente = DB::table('fisio_patients')->insertGetId(['business_id' => $this->b98, 'contact_id' => $this->a98->contact_id, 'created_at' => now(), 'updated_at' => now()]);
+    // O paciente é do NucleoPaciente desde o lote N2 (ADR 0466).
+    if (Schema::hasTable('np_pacientes') && Schema::hasTable('ss_laudos')) {
+        $paciente = DB::table('np_pacientes')->insertGetId(['business_id' => $this->b98, 'contact_id' => $this->a98->contact_id, 'created_at' => now(), 'updated_at' => now()]);
         $laudo = DB::table('ss_laudos')->insertGetId(['business_id' => $this->b98, 'fhir_id' => (string) Str::uuid(), 'plano_id' => 0, 'paciente_id' => $paciente, 'conclusao_texto' => 'CONCLUSAO-PRIVADA-C2', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('ss_laudo_secoes')->insert([
             ['business_id' => $this->b98, 'laudo_id' => $laudo, 'profissao' => 'psicologia', 'texto' => 'NOTA-PRIVADA-PSICOLOGIA-C2', 'dados_modulo' => json_encode(['registro' => 'REGISTRO-PRIVADO-C2']), 'assinada_em' => now(), 'created_at' => now(), 'updated_at' => now()],

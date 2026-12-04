@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1314,
-    "edges": 1786,
+    "nodes": 1315,
+    "edges": 1788,
     "by_node_type": {
       "module": 62,
       "table": 156,
       "adr": 169,
-      "component": 804,
+      "component": 805,
       "api": 123
     },
     "by_edge_type": {
@@ -42,8 +42,8 @@
       "providesApi": 127,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 806,
-      "dependsOn": 225,
+      "hasComponent": 807,
+      "dependsOn": 226,
       "delegatesTo": 181,
       "migratesTo": 1,
       "supersedes": 27,
@@ -6214,6 +6214,13 @@
       "module": "NucleoPaciente",
       "name": "MontadorBundle",
       "desc": "monta o Bundle FHIR (collection) de um paciente de uma empresa pelos adaptadores, conferindo cada recurso — US-NP-002"
+    },
+    {
+      "id": "component:NucleoPaciente/Paciente",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Paciente",
+      "desc": "o paciente comum da empresa, um por contato; a ficha de cada profissão fica no módulo dela com o mesmo id (US-NP-013 · ADR 0466 lote N2)"
     },
     {
       "id": "component:NucleoPaciente/ProntuarioPortatil",
@@ -17880,6 +17887,12 @@
     },
     {
       "from": "module:Medicina",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:Medicina",
       "to": "adr:0461",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -18614,6 +18627,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/MontadorBundle",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Paciente",
       "type": "hasComponent",
       "source": "contains"
     },
