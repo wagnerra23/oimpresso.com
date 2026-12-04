@@ -46,15 +46,24 @@ Origem: migração Blade → React do núcleo (ADR 0104), regra de cutover D1 [W
 
 ### US-REL-003 · Lucro por OS no grupo Gráfica
 
-> owner: wagner · priority: p1 · estimate: 8h · status: todo · type: story
-> blocked_by: decisões D4, D6 e D7 do SDD-relatorios-grafica-v1.0
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story
+> blocked_by: —
 
-**Implementado em:** _pendente_ — levantamento em [SDD-relatorios-grafica-v1.0.md](SDD-relatorios-grafica-v1.0.md) §2.3
+**Implementado em:** `Modules/Producao/Services/LucroPorOs.php`, `Modules/Producao/Http/Controllers/RelatorioLucroPorOsController.php`, `Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.tsx` — decisões D4, D6 e D7 aprovadas em 2026-12-03; falta o smoke em produção
 
 Origem: [W] 2026-12-03, grupo Gráfica entra (protótipo `cv_lucro_os`).
 - Uma linha por OS do Produção: receita, material, hora de máquina, hora de pessoa, instalação, lucro e margem.
 - Os números são os de `PrevistoRealizadoDaOrdem` e `CustoRealService` para a mesma OS (prova por dois caminhos).
 - Teste 98 × 99.
+
+**Aceite:**
+- Receita, custo e margem de cada OS iguais aos da Ficha da OS; lucro = receita − custo; as colunas somam o custo (UC-LOS-01).
+- Instalação = horas em posto do setor "Instalação", tirada de máquina e de pessoa sem mudar o total (UC-LOS-02).
+- OS cancelada fora; OS aberta com o custo de hoje; custo congelado que não bate com as colunas aparece como "não confere" (UC-LOS-03).
+- Sem `producao.desempenho.ver` = 403; OS da empresa 99 não aparece para a 98 (UC-LOS-04).
+- Smoke em produção medido contra o protótipo (pendente).
+
+**Testado em:** [`ProducaoRelatorioLucroPorOsContratoTest.php`](../../../Modules/Producao/Tests/Feature/ProducaoRelatorioLucroPorOsContratoTest.php)
 
 ### US-REL-004 · Retrabalho no grupo Gráfica
 
