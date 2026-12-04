@@ -92,16 +92,43 @@ describe('UC-PIDX-26 · as colunas encaixam no espaço da tela', () => {
     expect(encaixarColunas(paraEncaixe(), 2400)).toEqual({});
   });
 
-  it('em 1366px as 12 colunas de saída cabem: cada uma cede a mesma fração da folga até o piso', () => {
+  it('em 1366px as 12 colunas de saída cabem: as comuns cedem até o piso antes de Produto', () => {
     const encaixe = encaixarColunas(paraEncaixe(), DISPONIVEL_1366);
 
+    // Com 12 colunas as comuns vão todas ao piso, e Produto fica com o que sobra (122, acima do piso de 112).
     expect(encaixe).toEqual({
-      produto: 114, locais: 63, compra: 92, venda: 92, estoque: 88, tipo: 96, categoria: 81, marca: 64, imposto: 60, sku: 58,
+      produto: 122, locais: 62, compra: 92, venda: 92, estoque: 88, tipo: 96, categoria: 80, marca: 64, imposto: 60, sku: 58,
     });
     // Ação (96) e Imagem (74) não encolhem — o protótipo as fixa.
     const soma = paraEncaixe().reduce((s, c) => s + (encaixe[c.id] ?? c.largura), 0);
-    expect(soma).toBe(978);
+    expect(soma).toBe(984);
     expect(soma).toBeLessThanOrEqual(DISPONIVEL_1366);
+  });
+
+  // Medido em produção em 2026-12-04 (1280px, menu aberto, empresa 1): com a fração igual para todas,
+  // Produto ia ao piso (112px) e o nome aparecia com 8 a 10 letras. Produto passa a ser a última a ceder.
+  it('Produto é a última a encolher: enquanto outra coluna tem folga, o nome fica com a largura', () => {
+    // As colunas de saída sem Tipo nem Imposto (as duas nascem desligadas), no espaço de 1280px com menu aberto.
+    const saida = paraEncaixe().filter((c) => c.id !== 'tipo' && c.id !== 'imposto');
+    const encaixe = encaixarColunas(saida, 913);
+    for (const c of saida) {
+      const piso = PISO_DA_COLUNA[c.id];
+      if (piso !== undefined && c.id !== 'produto') expect(encaixe[c.id], c.id).toBe(piso);
+    }
+    expect(encaixe.produto).toBe(207);
+    const soma = saida.reduce((s, c) => s + (encaixe[c.id] ?? c.largura), 0);
+    expect(soma).toBeLessThanOrEqual(913);
+    // Com espaço sobrando, Produto fica inteira e só as outras cedem.
+    const folgado = encaixarColunas(saida, 1300);
+    expect(folgado.produto).toBeUndefined();
+    expect(folgado.locais).toBeLessThan(150);
+  });
+
+  it('o nome do produto quebra em até duas linhas antes do "…", e o inteiro fica no title', () => {
+    render(<DataTable<LinhaProduto> caption="Produtos" columns={colunasDoPrototipo()} data={LINHAS} density="grid" rowKey={(l) => l.id} />);
+    const nome = screen.getByTitle('Camiseta gola polo manga curta azul marinho');
+    expect(nome.className).toContain('line-clamp-2');
+    expect(nome.className).not.toContain('truncate');
   });
 
   // Medido em produção em 2026-10-18 (largura que o <th> pede, com a seta de ordenar): palavra única
@@ -147,7 +174,7 @@ describe('UC-PIDX-26 · as colunas encaixam no espaço da tela', () => {
       />,
     );
 
-    expect(larguras()).toEqual(['96px', '74px', '114px', '63px', '92px', '92px', '88px', '96px', '81px', '64px', '60px', '58px']);
+    expect(larguras()).toEqual(['96px', '74px', '122px', '62px', '92px', '92px', '88px', '96px', '80px', '64px', '60px', '58px']);
     expect(Number.parseInt((document.querySelector('table') as HTMLElement).style.minWidth, 10)).toBeLessThanOrEqual(1034);
   });
 
