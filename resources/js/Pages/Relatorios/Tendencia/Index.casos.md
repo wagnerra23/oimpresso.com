@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o ranking orienta compra e estoque; ordem ou quantidade diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-04"
 ---
 
 # Casos de Uso & Aceite — Produtos em tendência
