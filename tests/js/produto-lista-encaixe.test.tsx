@@ -128,6 +128,9 @@ describe('UC-PIDX-26 · as colunas encaixam no espaço da tela', () => {
     render(<DataTable<LinhaProduto> caption="Produtos" columns={colunasDoPrototipo()} data={LINHAS} density="grid" rowKey={(l) => l.id} />);
     const nome = screen.getByTitle('Camiseta gola polo manga curta azul marinho');
     expect(nome.className).toContain('line-clamp-2');
+    // A célula da tabela é `nowrap`: sem `whitespace-normal` no nome, ele não quebra e o "…" some
+    // (medido em produção em 2026-12-04, depois do #11986).
+    expect(nome.className).toContain('whitespace-normal');
     expect(nome.className).not.toContain('truncate');
   });
 
