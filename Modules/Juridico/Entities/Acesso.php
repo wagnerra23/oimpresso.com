@@ -35,6 +35,8 @@ class Acesso extends Model
         // Lote J2 · ondas 3-4 (US-JURIDICO-016/017/018).
         'prova_aberta', 'prova_lida_ocr', 'prova_leitura_pedida', 'prova_leitura_falhou', 'prova_conferida',
         'matriz_sugestoes_geradas', 'matriz_sugestao_aceita', 'matriz_sugestao_descartada', 'lacuna_pedido_registrado',
+        // Fim do lote J1 (US-JURIDICO-007): o associado pede ou cancela o aviso das datas; o aviso sai.
+        'aviso_pedido', 'aviso_cancelado', 'aviso_prazo',
     ];
 
     public const UPDATED_AT = null;
