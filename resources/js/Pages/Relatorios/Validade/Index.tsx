@@ -10,6 +10,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { CampoFiltro } from '../_shared/CampoFiltro';
 
 type Opcao = { id: number; nome: string };
 type Faixa = { valor: string; nome: string };
@@ -43,7 +44,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <div className="w-52">
+    <CampoFiltro rotulo={rotulo} largura="w-52">
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -51,7 +52,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   const th = 'px-[10px] py-[7px] text-left font-semibold';
@@ -68,7 +69,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
-          <div className="w-52">
+          <CampoFiltro rotulo="Ver estoque" largura="w-52">
             <Select value={filtros.exp_date_filter || TODOS} onValueChange={v => navegar({ exp_date_filter: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Ver estoque"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -76,7 +77,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
                 {faixas.filter(f => f.valor).map(f => <SafeSelectItem key={f.valor} value={f.valor}>{f.nome}</SafeSelectItem>)}
               </SelectContent>
             </Select>
-          </div>
+          </CampoFiltro>
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">

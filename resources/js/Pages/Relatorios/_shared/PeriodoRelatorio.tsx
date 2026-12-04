@@ -1,0 +1,72 @@
+// Barra de período dos relatórios no desenho do `PeriodBar` do Design System: atalhos
+// Dia / Semana / Mês num grupo segmentado + os campos De / Até, cada um com o rótulo do DS em cima.
+// Os campos de data são o `Input` do sistema (30 px · 12,5 px), na altura compacta decidida pelo
+// Wagner (2026-05-27, mantida nos relatórios em 2026-12-03). O DS já prevê o campo de data nativo
+// quando não há DatePicker, que é o caso da produção.
+import { Input } from '@/Components/ui/input';
+import { ATALHOS, ajustarIntervalo, atalhoAtivo, janelaDoAtalho } from './periodo';
+
+const rotuloDS = 'text-[10.5px] font-semibold uppercase leading-none tracking-[.06em] text-[var(--text-mute)]';
+
+export function PeriodoRelatorio({
+  inicio,
+  fim,
+  onChange,
+  aceitaVazio = false,
+}: {
+  inicio: string;
+  fim: string;
+  onChange: (inicio: string, fim: string) => void;
+  /** false (padrão): apagar uma data não dispara nada, como as telas já faziam. */
+  aceitaVazio?: boolean;
+}) {
+  const ativo = atalhoAtivo(inicio, fim);
+  const mudar = (lado: 'inicio' | 'fim', valor: string) => {
+    if (!valor && !aceitaVazio) return;
+    const r = ajustarIntervalo(lado === 'inicio' ? valor : inicio, lado === 'fim' ? valor : fim, lado);
+    onChange(r.inicio, r.fim);
+  };
+
+  return (
+    <div className="flex flex-wrap items-end gap-3.5">
+      <div className="flex flex-col gap-1">
+        <span className={rotuloDS}>Período</span>
+        <div
+          role="group"
+          aria-label="Período"
+          className="inline-flex h-[30px] items-center gap-0.5 rounded-[9px] border border-[var(--border)] bg-[var(--bg-2)] p-[3px] shadow-[inset_0_1px_2px_rgba(0,0,0,.05)]"
+        >
+          {ATALHOS.map((a) => {
+            const on = ativo === a.id;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  const j = janelaDoAtalho(a.id);
+                  onChange(j.inicio, j.fim);
+                }}
+                className={
+                  on
+                    ? 'h-full rounded-[7px] bg-[var(--surface)] px-3 text-[12.5px] font-semibold leading-none text-[var(--text)] shadow-[0_1px_2px_rgba(0,0,0,.16)]'
+                    : 'h-full rounded-[7px] bg-transparent px-3 text-[12.5px] font-medium leading-none text-[var(--text-dim)] transition-colors hover:text-[var(--text)]'
+                }
+              >
+                {a.rotulo}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="flex w-[152px] flex-col gap-1">
+        <span className={rotuloDS}>De</span>
+        <Input type="date" aria-label="Início" value={inicio} onChange={(e) => mudar('inicio', e.target.value)} />
+      </div>
+      <div className="flex w-[152px] flex-col gap-1">
+        <span className={rotuloDS}>Até</span>
+        <Input type="date" aria-label="Fim" value={fim} onChange={(e) => mudar('fim', e.target.value)} />
+      </div>
+    </div>
+  );
+}

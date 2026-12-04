@@ -10,6 +10,7 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { CampoFiltro } from '../_shared/CampoFiltro';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { location_id: string; category_id: string; brand_id: string; unit_id: string };
@@ -50,7 +51,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <div className="w-52">
+    <CampoFiltro rotulo={rotulo} largura="w-52">
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -58,7 +59,7 @@ function EstoqueIndex({ linhas, rodape, mostra_preco, mostra_valor, paginacao, f
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   const th = 'px-[10px] py-[7px] font-semibold';

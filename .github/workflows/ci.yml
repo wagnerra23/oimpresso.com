@@ -192,6 +192,9 @@ jobs:
       - name: Relatórios — paginação no desenho do Pagination do DS
         run: npx vitest run tests/js/relatorios-paginacao-ds.test.tsx
 
+      - name: Relatórios — filtros e período no desenho do DS
+        run: npx vitest run tests/js/relatorios-filtros-ds.test.tsx
+
       - name: Produto — "O que é" no painel e a coluna Tipo fora do padrão (UC-PIDX-46)
         run: npx vitest run tests/js/produto-o-que-e.test.tsx
 
