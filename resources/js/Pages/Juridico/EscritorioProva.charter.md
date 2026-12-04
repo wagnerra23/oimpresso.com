@@ -9,7 +9,7 @@ alcance:
   rota: /juridico/escritorio/casos/{id}/provas/{prova}
   rota_nome: juridico.escritorio.casos.provas.show        # name() da rota — é o que o guard procura
   permission: juridico.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/Juridico/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo caso do escritório — o id e a prova vão na URL)
   pacote: juridico_escritorio              # superadmin_package
 tier: B
 related_us: [US-JURIDICO-016]

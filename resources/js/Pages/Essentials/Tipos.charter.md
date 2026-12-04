@@ -10,9 +10,9 @@ related_us: [US-ESS-005, US-ESS-010]
 related_adrs: [104, 93, 264]
 alcance:
   rota: /hrm/leave-type
-  rota_nome: (Route::resource — `leave-type.index`)
+  rota_nome: leave-type.index
   permission: essentials.crud_leave_type
-  menu_hook: Modules/Essentials/Resources/views/layouts/nav_hrm.blade.php
+  menu_hook: Modules/Essentials/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: essentials_module
 tier: B
 charter_version: 1

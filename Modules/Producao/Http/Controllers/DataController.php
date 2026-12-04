@@ -89,6 +89,16 @@ class DataController extends Controller
                 // [W] 2026-10-19: Produção fica no grupo PRODUÇÃO do sidebar. Sem `group`
                 // o label 'Produção' casava a whitelist de CADASTRO (Sidebar.tsx).
                 'group' => 'producao',
+                // [W] 2026-12-03 ("pode colocar no menu"): as abas da Produção (ADR 0180 · 0182),
+                // na mesma ordem de `ProducaoAbas.tsx`. Quadro, Linha, Roteiros e Postos não
+                // tinham caminho no menu — só pelas abas de dentro do Painel.
+                'ghosts' => [
+                    ['key' => 'painel',   'label' => 'Painel',             'href' => '/producao/painel',   'icon' => 'layout-dashboard'],
+                    ['key' => 'quadro',   'label' => 'Quadro',             'href' => '/producao/quadro',   'icon' => 'kanban'],
+                    ['key' => 'linha',    'label' => 'Linha do tempo',     'href' => '/producao/linha',    'icon' => 'gantt-chart'],
+                    ['key' => 'roteiros', 'label' => 'Roteiros',           'href' => '/producao/roteiros', 'icon' => 'route'],
+                    ['key' => 'postos',   'label' => 'Postos e cadastros', 'href' => '/producao/postos',   'icon' => 'factory'],
+                ],
             ]);
         });
     }

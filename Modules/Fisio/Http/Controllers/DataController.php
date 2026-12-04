@@ -158,6 +158,8 @@ class DataController extends Controller
                 ['key' => 'agenda',        'label' => 'Agenda',        'href' => '/fisio/agenda',                  'icon' => 'calendar'],
                 ['key' => 'biblioteca',    'label' => 'Biblioteca',    'href' => '/fisio/biblioteca',              'icon' => 'book-open'],
                 ['key' => 'protocolos',    'label' => 'Protocolos',    'href' => '/fisio/protocolos',              'icon' => 'list-ordered'],
+                // [W] 2026-12-03 ("pode colocar no menu"): Questionários não tinha aba.
+                ['key' => 'questionarios', 'label' => 'Questionários', 'href' => '/fisio/questionarios',           'icon' => 'clipboard-list'],
                 ['key' => 'fiscal',        'label' => 'Fila fiscal',   'href' => '/fisio/fiscal',                  'icon' => 'receipt'],
                 ['key' => 'pesquisa',      'label' => 'Pesquisa',      'href' => '/fisio/pesquisa',                'icon' => 'flask-conical', 'perm' => 'fisio.pesquisa'],
                 ['key' => 'relatorio',     'label' => 'Relatório da associação', 'href' => '/fisio/relatorio-associacao', 'icon' => 'chart-column', 'perm' => 'fisio.relatorio'],

@@ -1,15 +1,15 @@
 ---
-page: /educacao-fisica/planos
+page: /educacao-fisica/planos/{id}
 component: resources/js/Pages/EducacaoFisica/Acompanhamento.tsx
 owner: wagner
 status: draft
 parent_module: EducacaoFisica
 related_prototype: prototipo-ui/cowork/Wagner/prototipos/saude/Dossie.dc.html
 alcance:
-  rota: /educacao-fisica/planos
+  rota: /educacao-fisica/planos/{id}
   rota_nome: educacaofisica.acompanhamento        # name() da rota — é o que o guard procura
   permission: educacaofisica.access      # declarada em DataController::user_permissions
-  menu_hook: Modules/EducacaoFisica/Http/Controllers/DataController.php::modifyAdminMenu
+  menu_hook: n/a (abre pelo plano de cuidado do paciente — o id vai na URL)
   pacote: educacaofisica_module              # superadmin_package
 tier: B
 related_us: [US-EF-001, US-EF-002, US-EF-003]
