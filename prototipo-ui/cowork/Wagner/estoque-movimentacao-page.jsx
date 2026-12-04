@@ -26,14 +26,19 @@ const idade = (s) => { const h = Math.round((new Date(AGORA) - new Date(s)) / 36
 const semAcento = (s) => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 // ══════════ vocabulário ══════════
+// Tipo com os tons do StatusBadge do DS ([W] 2026-12-04: "Tons do DS", não a cor por tipo do [L]).
+// Sem "neutral": no tema escuro ele sai cinza-escuro e o tipo some na linha. Regra do tom:
+// warning = espera decisão do responsável · info = movimento ou compromisso comum ·
+// success = entra no estoque · danger = sai do estoque ou vai para avariados.
 const TIPOS = {
   vinculo: ["Vínculo", "warning"], conversao: ["Conversão", "warning"],
   ajuste: ["Ajuste", "info"], transferencia: ["Transferência", "info"], inicial: ["Estoque inicial", "info"], contagem: ["Contagem", "info"],
-  requisicao: ["Requisição", "neutral"], quarentena: ["Avariados", "danger"],
-  reserva: ["Reserva", "neutral"], empenho: ["Empenho", "neutral"], cliente: ["Do cliente", "neutral"],
+  requisicao: ["Requisição", "info"], quarentena: ["Avariados", "danger"],
+  reserva: ["Reserva", "info"], empenho: ["Empenho", "info"], cliente: ["Do cliente", "info"],
   entrada: ["Entrada", "success"], saida: ["Saída", "danger"], apontamento: ["Apontamento", "danger"], devcompra: ["Devolução de compra", "danger"],
 };
 const MANUAIS = ["ajuste", "transferencia", "inicial", "contagem"];
+const DESTINOS_Q = [["liberar", "Liberar para venda", "Testada e sem defeito: volta ao livre na Matriz."], ["garantia", "Enviar em garantia", "Sai para o fornecedor; volta trocada. Financeiro não muda."], ["descartar", "Descartar", "Sai do estoque com o motivo; vira perda."]];
 const SIT = {
   aberta: ["Aberta", "warning"], proposta: ["Proposta", "info"], aprovada: ["Aprovada", "success"], recusada: ["Recusada", "danger"],
   active: ["Ativa", "info"], consumed: ["Baixada", "success"], released: ["Liberada", "neutral"], expired: ["Expirada", "neutral"],
@@ -202,19 +207,21 @@ function aplicar(st, ids, quem, aprova) {
 }
 
 // ══════════ peças visuais ══════════
-const Tipo = ({ t }) => { const { StatusBadge } = DS(); const x = TIPOS[t] || [t, "neutral"]; return StatusBadge ? <StatusBadge label={x[0]} tone={x[1]} /> : <span>{x[0]}</span>; };
-const Sit = ({ s }) => { const { StatusBadge } = DS(); const x = SIT[s] || [s, "neutral"]; return StatusBadge ? <StatusBadge label={x[0]} tone={x[1]} /> : <span>{x[0]}</span>; };
+// StatusBadge do DS pede kind + value; estes valores não estão no mapa do domínio "documento",
+// então o tom vai por `tone` com `label` — o uso que o .d.ts prevê para status que o mapa não conhece.
+const Tipo = ({ t }) => { const { StatusBadge } = DS(); const x = TIPOS[t] || [t, "info"]; return StatusBadge ? <StatusBadge kind="documento" value={t} label={x[0]} tone={x[1]} /> : <span>{x[0]}</span>; };
+const Sit = ({ s }) => { const { StatusBadge } = DS(); const x = SIT[s] || [s, "neutral"]; return StatusBadge ? <StatusBadge kind="documento" value={s} label={x[0]} tone={x[1]} /> : <span>{x[0]}</span>; };
 
 function FaixaProduto({ st, sku, limpar }) {
-  const { Button } = DS();
+  const { Button, KpiCard } = DS();
   const p = E().acharProd(sku);
   const n = numeros(st, sku);
   const tot = Math.max(n.saldoTot, 0.0001);
   const pc = (v) => Math.max(0, Math.min(100, (v / tot) * 100)) + "%";
   const cartoes = [
-    ["Saldo", n.saldoTot, null], ["Reservado", n.reservado, "res"], ["Empenhado", n.empenhado, "emp"],
-    n.quarentena > 0 ? ["Avariados", n.quarentena, "neg"] : null, ["Livre (pode vender)", n.livre, "pos"],
-    ["A entrar", n.aEntrar, null], n.aSair > 0 ? ["A sair", -n.aSair, null] : null, n.doCliente > 0 ? ["Do cliente", n.doCliente, null] : null,
+    ["Saldo", n.saldoTot, "default"], ["Reservado", n.reservado, "info"], ["Empenhado", n.empenhado, "info"],
+    n.quarentena > 0 ? ["Avariados", n.quarentena, "danger"] : null, ["Livre (pode vender)", n.livre, "success"],
+    ["A entrar", n.aEntrar, "default"], n.aSair > 0 ? ["A sair", -n.aSair, "warning"] : null, n.doCliente > 0 ? ["Do cliente", n.doCliente, "default"] : null,
   ].filter(Boolean);
   return (
     <div className="estm-faixa" aria-label={"Números de " + p.nome}>
@@ -222,11 +229,12 @@ function FaixaProduto({ st, sku, limpar }) {
         <div><b>{p.nome}</b><small>{p.sku} · {n.porLocal.map(([k, v]) => nomeLocal(k) + " " + qtd(v, p.un)).join(" · ") || "sem saldo em nenhum local"}</small></div>
         {Button && <Button variant="ghost" size="sm" onClick={limpar}>Limpar filtro</Button>}
       </div>
-      <div className="estm-nums">
+      {/* KpiCard do DS (leitura). A barra abaixo continua feita à mão: o DS não tem barra de várias partes. */}
+      {KpiCard && <div className="estm-nums">
         {cartoes.map((c) => (
-          <div key={c[0]} className={"estm-num " + (c[2] || "")}><span>{c[0]}</span>
-            <b className="mono">{c[0] === "A entrar" ? (c[1] ? "+" + qtd(c[1], p.un) : "—") : c[1] < 0 ? "−" + qtd(-c[1], p.un) : qtd(c[1], p.un)}</b></div>))}
-      </div>
+          <KpiCard key={c[0]} label={c[0]} tone={c[2]}
+            value={c[0] === "A entrar" ? (c[1] ? "+" + qtd(c[1], p.un) : "—") : c[1] < 0 ? "−" + qtd(-c[1], p.un) : qtd(c[1], p.un)} />))}
+      </div>}
       <div className="estm-barra" role="img" aria-label={"Livre " + qtd(n.livre, p.un) + " de " + qtd(n.saldoTot, p.un)}>
         <span className="res" style={{ width: pc(n.reservado) }} /><span className="emp" style={{ width: pc(n.empenhado) }} />
         <span className="neg" style={{ width: pc(n.quarentena) }} /><span className="pos" style={{ width: pc(n.livre) }} />
@@ -237,7 +245,7 @@ function FaixaProduto({ st, sku, limpar }) {
 }
 
 function BarraLote({ sel, linhas, aprova, onAprovar, onLimpar }) {
-  const { Button } = DS();
+  const { BulkBar, Alert } = DS();
   const ok = sel.filter((l) => !podeAprovar(l, linhas, aprova));
   const efeitos = {};
   ok.forEach((l) => {
@@ -250,25 +258,25 @@ function BarraLote({ sel, linhas, aprova, onAprovar, onLimpar }) {
   });
   const lista = Object.entries(efeitos);
   const faltam = sel.length - ok.length;
+  // BulkBar do DS (contagem + ações) preso no rodapé da tela, como no protótipo do [L]. O resumo do
+  // efeito no saldo vai num Alert do DS logo acima — o BulkBar não tem lugar para ele, e mostrar o
+  // antes de aprovar é a regra de estoque. Fixo, não sticky: o .mp-body não rola, e o sticky
+  // deixava a barra abaixo da área visível (medido: topo em 1.301 px numa janela de 900 px).
+  const titulo = lista.length ? "Ao aprovar, o saldo muda assim" : "Só grava vínculo ou decisão, sem mexer no saldo";
   return (
     <div className="estm-lote" role="region" aria-label="Aprovação em lote">
-      <div className="estm-lote-n"><b>{sel.length}</b><span>{sel.length === 1 ? "selecionada" : "selecionadas"}</span></div>
-      <div className="estm-lote-ef">
-        <small>Ao aprovar, o saldo muda assim</small>
-        <ul>{lista.length ? lista.map(([k, v]) => <li key={k}>{k}: <b className={"mono " + (v[0] === "move" ? "" : v[1] >= 0 ? "pos" : "neg")}>{v[0] === "move" ? "move " + qtd(v[1], v[2]) : sinal(v[1], v[2])}</b></li>)
-          : <li className="dim">Só grava vínculo ou decisão, sem mexer no saldo.</li>}</ul>
-        {(faltam > 0 || !aprova) && <span className="warn">{!aprova ? "Exige a permissão de aprovar movimentação." : faltam + (faltam === 1 ? " ainda não pode ser aprovada" : " ainda não podem ser aprovadas") + ": falta produto, fator ou o vínculo anterior."}</span>}
-      </div>
-      <div className="estm-lote-ac">
-        {Button && <Button variant="ghost" size="sm" onClick={onLimpar}>Limpar seleção</Button>}
-        {Button && <Button variant="primary" size="sm" disabled={!aprova || !ok.length} onClick={() => onAprovar(ok.map((l) => l.id))}>Aprovar {ok.length}{ok.length < sel.length ? " de " + sel.length : ""}</Button>}
-      </div>
+      {Alert && <div className="estm-lote-fundo"><Alert tone={faltam > 0 || !aprova ? "warning" : "info"} title={titulo}>
+        {lista.length > 0 && <ul className="estm-lote-ef">{lista.map(([k, v]) => <li key={k}>{k}: <b className={"mono " + (v[0] === "move" ? "" : v[1] >= 0 ? "estm-pos" : "estm-neg")}>{v[0] === "move" ? "move " + qtd(v[1], v[2]) : sinal(v[1], v[2])}</b></li>)}</ul>}
+        {(faltam > 0 || !aprova) && <span>{!aprova ? "Exige a permissão de aprovar movimentação." : faltam + (faltam === 1 ? " ainda não pode ser aprovada" : " ainda não podem ser aprovadas") + ": falta produto, fator ou o vínculo anterior."}</span>}
+      </Alert></div>}
+      {BulkBar && <BulkBar count={sel.length} label={sel.length === 1 ? "selecionada" : "selecionadas"} onClose={onLimpar}
+        actions={aprova && ok.length ? [{ label: "Aprovar " + ok.length + (ok.length < sel.length ? " de " + sel.length : ""), onClick: () => onAprovar(ok.map((l) => l.id)) }] : []} />}
     </div>
   );
 }
 
 function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFechar, verProduto, aviso }) {
-  const { Drawer, DrawerSection, Button, Alert, Textarea } = DS();
+  const { Drawer, DrawerSection, Button, Alert, Textarea, Input, RadioGroup, DataGrid, Timeline } = DS();
   const [modo, setModo] = useState(null);
   const [motivo, setMotivo] = useState("");
   useEffect(() => { setModo(null); setMotivo(""); }, [l.id]);
@@ -287,13 +295,9 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
           <dt>Comercial</dt><dd className="mono">{l.nota.qCom} {l.nota.uCom}</dd><dt>Tributável</dt><dd className="mono">{l.nota.qTrib} {l.nota.uTrib}</dd><dt>Valor</dt><dd className="mono">{D.fmt(l.nota.vProd)}</dd></dl>
       </DrawerSection>
       <DrawerSection title="No estoque">
-        <div className="estm-opcoes" role="group" aria-label="Produto para ligar">
-          {(l.sugestoes || []).map((s) => { const q = D.acharProd(s); const ativo = l.proposto === s; return (
-            <button key={s} type="button" className="estm-opcao" aria-pressed={ativo} disabled={!PENDENTE(l)} onClick={() => editar(l.id, { proposto: s, situacao: "proposta" })}>
-              <i className={ativo ? "on" : ""} aria-hidden="true" />
-              <span><b>{q.nome}</b><small>{q.sku} · unidade {q.un} · saldo {qtd(numeros(st, s).saldoTot, q.un)}</small></span>
-            </button>); })}
-        </div>
+        {RadioGroup && <RadioGroup name={"vinc-" + l.id} value={l.proposto || ""} disabled={!PENDENTE(l)}
+          onChange={(v) => editar(l.id, { proposto: v, situacao: "proposta" })}
+          options={(l.sugestoes || []).map((s) => { const q = D.acharProd(s); return { value: s, label: q.nome + " · " + q.sku + " · unidade " + q.un + " · saldo " + qtd(numeros(st, s).saldoTot, q.un) }; })} />}
         {Button && <Button variant="ghost" size="sm" disabled={!PENDENTE(l)} onClick={() => aviso("Criar produto pela nota pede a permissão própria e abre o cadastro com os dados do item.")}>Criar produto pela nota</Button>}
       </DrawerSection>
       {Alert && <Alert tone="info" title="Ligação nunca é automática pela descrição">Só pelo vínculo do fornecedor ou por EAN único. {l.conv ? "A unidade da nota (" + l.nota.uCom + ") é diferente da do produto: aprovado o vínculo, o item segue para a pendência de conversão." : l.mesmaUn ? "A unidade é a mesma: aprovado, o item entra no saldo com a data e o custo da nota." : ""} As próximas notas deste fornecedor ligam sozinhas.</Alert>}
@@ -304,10 +308,11 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
     corpo = <>
       <DrawerSection title="Conta da conversão">
         <div className="estm-dupla">
-          <label className="estm-campo"><span>1 {l.unOrig} da nota =</span>
-            <span className="estm-afx"><input value={f == null ? "" : String(f).replace(".", ",")} placeholder={l.sugerido ? String(l.sugerido).replace(".", ",") : ""} disabled={!PENDENTE(l)} inputMode="decimal" aria-label={"Fator de 1 " + l.unOrig}
-              onChange={(e) => { const v = Number(e.target.value.replace(",", ".")); editar(l.id, { fator: v > 0 ? v : null, qEst: v > 0 ? l.qtdOrig * v : null, situacao: v > 0 ? "proposta" : "aberta" }); }} /><b>{p.un}</b></span></label>
-          <div className="estm-campo"><span>Sugerido por</span><span>{l.fonte}{l.sugerido && !f && PENDENTE(l) && <> · <button type="button" className="estm-link" onClick={() => editar(l.id, { fator: l.sugerido, qEst: l.qtdOrig * l.sugerido, situacao: "proposta" })}>usar {nf(l.sugerido, 2)}</button></>}</span></div>
+          {Input && <Input label={"1 " + l.unOrig + " da nota = (" + p.un + ")"} value={f == null ? "" : String(f).replace(".", ",")} placeholder={l.sugerido ? String(l.sugerido).replace(".", ",") : ""} disabled={!PENDENTE(l)}
+            help={"Quantos " + p.un + " cabem em 1 " + l.unOrig + "."}
+            onChange={(e) => { const v = Number(e.target.value.replace(",", ".")); editar(l.id, { fator: v > 0 ? v : null, qEst: v > 0 ? l.qtdOrig * v : null, situacao: v > 0 ? "proposta" : "aberta" }); }} />}
+          <div><p className="estm-dica">Sugerido por {l.fonte}.</p>
+            {l.sugerido && !f && PENDENTE(l) && Button && <Button variant="ghost" size="sm" onClick={() => editar(l.id, { fator: l.sugerido, qEst: l.qtdOrig * l.sugerido, situacao: "proposta" })}>Usar {nf(l.sugerido, 2)}</Button>}</div>
         </div>
         <div className="estm-conta">{f ? <><div>{nf(l.qtdOrig, 0)} {l.unOrig} × {nf(f, f % 1 ? 2 : 0)} = <b>{qtd(q, p.un)}</b></div><div>custo {D.fmt(l.custoTotal)} ÷ {nf(q, 2)} = <b>{D.fmt(cu)} / {p.un}</b></div></> : <div className="dim">Informe o fator para ver a conta.</div>}</div>
         {f && Math.abs(dif) > 20 && Alert && <Alert tone="warning" title="Confira o fator">O custo convertido ficou {nf(Math.abs(dif), 0)}% {dif > 0 ? "acima" : "abaixo"} do último custo ({D.fmt(p.custo)}). Um erro aqui erra saldo e custo na mesma proporção.</Alert>}
@@ -316,21 +321,29 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
       </DrawerSection>
       {vinc && Alert && <Alert tone={vinc.situacao === "aprovada" ? "success" : "warning"} title="Vínculo do item">{vinc.situacao === "aprovada" ? "Aprovado." : "Ainda pendente. Aprove o vínculo primeiro."}</Alert>}
     </>;
-  } else if (MANUAIS.includes(l.tipo) || l.tipo === "requisicao") {
+  } else if (l.aba === "pend" && (MANUAIS.includes(l.tipo) || l.tipo === "requisicao")) {
     const itens = l.itens || [{ sku: l.prod, qtd: l.qEst }];
     const move = l.tipo === "transferencia" || l.tipo === "requisicao";
     corpo = <>
       <DrawerSection title={l.tipo === "requisicao" ? "Material para a OS" : "Lançamento"}>
         <dl className="estm-kv"><dt>Local</dt><dd>{localTxt(l)}</dd><dt>Motivo</dt><dd>{l.motivo}</dd></dl>
-        <table className="estm-tbl">
-          <thead><tr><th>Produto</th>{l.tipo === "contagem" && <><th className="n">Sistema</th><th className="n">Contado</th></>}<th className="n">{move ? "Move" : "Diferença"}</th><th className="n">{nomeLocal(l.local)}: antes → depois</th>{move && <th className="n">{nomeLocal(l.destino)}: antes → depois</th>}</tr></thead>
-          <tbody>{itens.map((it) => { const q = D.acharProd(it.sku); const a = saldoDe(st, it.sku, l.local); const dep = move ? a - it.qtd : a + it.qtd; const b = move ? saldoDe(st, it.sku, l.destino) : 0; return (
-            <tr key={it.sku + (it.lote || "")}><td><b>{q.nome}</b><small>{q.sku}{it.lote ? " · lote " + it.lote : ""}</small></td>
-              {l.tipo === "contagem" && <><td className="n mono">{qtd(it.sistema, q.un)}</td><td className="n mono">{qtd(it.contado, q.un)}</td></>}
-              <td className="n mono"><b>{move ? qtd(it.qtd, q.un) : sinal(it.qtd, q.un)}</b></td>
-              <td className={"n mono" + (dep < 0 ? " neg" : "")}>{qtd(a, q.un)} → <b>{qtd(dep, q.un)}</b></td>
-              {move && <td className="n mono">{qtd(b, q.un)} → <b>{qtd(b + it.qtd, q.un)}</b></td>}</tr>); })}</tbody>
-        </table>
+        {DataGrid && <DataGrid caption={"Itens de " + l.origem} pagination={false} density="compact"
+          columns={[
+            { key: "prod", label: "Produto" },
+            ...(l.tipo === "contagem" ? [{ key: "sis", label: "Sistema", align: "right", mono: true }, { key: "cont", label: "Contado", align: "right", mono: true }] : []),
+            { key: "q", label: move ? "Move" : "Diferença", align: "right", mono: true },
+            { key: "orig", label: nomeLocal(l.local) + ": antes → depois", align: "right", mono: true },
+            ...(move ? [{ key: "dest", label: nomeLocal(l.destino) + ": antes → depois", align: "right", mono: true }] : []),
+          ]}
+          rows={itens.map((it) => { const q = D.acharProd(it.sku); const a = saldoDe(st, it.sku, l.local); const dep = move ? a - it.qtd : a + it.qtd; const b = move ? saldoDe(st, it.sku, l.destino) : 0; return {
+            id: it.sku + (it.lote || ""), state: dep < 0 ? "urgent" : undefined,
+            cells: {
+              prod: { primary: q.nome, sub: q.sku + (it.lote ? " · lote " + it.lote : "") },
+              sis: qtd(it.sistema, q.un), cont: qtd(it.contado, q.un),
+              q: move ? qtd(it.qtd, q.un) : sinal(it.qtd, q.un),
+              orig: qtd(a, q.un) + " → " + qtd(dep, q.un),
+              dest: qtd(b, q.un) + " → " + qtd(b + it.qtd, q.un),
+            } }; })} />}
       </DrawerSection>
       {Alert && <Alert tone="info" title={PENDENTE(l) ? "Nada disso mexe no saldo até a aprovação" : "Aplicado na aprovação"}>Toda movimentação manual passa por aqui. A aprovação aplica com a data do lançamento.{l.shell ? " Aprovada, aparece também na aba " + (l.shell.kind === "trf" ? "Transferências." : "Ajustes.") : ""}</Alert>}
     </>;
@@ -338,11 +351,9 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
     const dest = l.destinoQ || "liberar";
     corpo = <DrawerSection title="O que fazer com a peça">
       <dl className="estm-kv"><dt>Produto</dt><dd>{p.nome}</dd><dt>Quantidade</dt><dd className="mono">{qtd(l.qEst, un)}</dd><dt>Motivo da devolução</dt><dd>{l.motivo}</dd></dl>
-      <div className="estm-opcoes" role="group" aria-label="Destino">
-        {[["liberar", "Liberar para venda", "Testada e sem defeito: volta ao livre na Matriz."], ["garantia", "Enviar em garantia", "Sai para o fornecedor; volta trocada. Financeiro não muda."], ["descartar", "Descartar", "Sai do estoque com o motivo; vira perda."]].map((o) => (
-          <button key={o[0]} type="button" className="estm-opcao" aria-pressed={dest === o[0]} disabled={!PENDENTE(l)} onClick={() => editar(l.id, { destinoQ: o[0] })}>
-            <i className={dest === o[0] ? "on" : ""} aria-hidden="true" /><span><b>{o[1]}</b><small>{o[2]}</small></span></button>))}
-      </div>
+      {RadioGroup && <RadioGroup name={"dest-" + l.id} value={dest} disabled={!PENDENTE(l)} onChange={(v) => editar(l.id, { destinoQ: v })}
+        options={DESTINOS_Q.map((o) => ({ value: o[0], label: o[1] }))} />}
+      <p className="estm-dica">{(DESTINOS_Q.find((o) => o[0] === dest) || DESTINOS_Q[0])[2]}</p>
     </DrawerSection>;
   } else if (l.aba === "comp") {
     corpo = <>
@@ -393,9 +404,10 @@ function Gaveta({ l, st, aprova, editar, onAprovar, onRecusar, onLiberar, onFech
             </div>
           </DrawerSection>}
         <DrawerSection title="Linha do tempo">
-          <ol className="estm-tl">{(l.tl || [[l.quando, "Lançado", l.gerado]]).concat(l.aba === "mov" && l.aprovador && !(l.tl || []).length ? [[l.aprovador.em, "Aprovou", l.aprovador.nome]] : []).map((e, i) => <li key={i}>{e[1]}<small>{e[2]} · {dataHora(e[0])}</small></li>)}</ol>
+          {Timeline && <Timeline dense entries={(l.tl || [[l.quando, "Lançado", l.gerado]]).concat(l.aba === "mov" && l.aprovador && !(l.tl || []).length ? [[l.aprovador.em, "Aprovou", l.aprovador.nome]] : [])
+            .map((e, i) => ({ id: i, time: dataHora(e[0]), actor: e[2], action: e[1], tone: /^Recusou/.test(e[1]) ? "danger" : /^Aprovou/.test(e[1]) ? "success" : "default" }))} />}
         </DrawerSection>
-        {p && <button type="button" className="estm-link" onClick={() => verProduto(l.prod)}>Filtrar a lista por {p.nome} →</button>}
+        {p && Button && <div><Button variant="ghost" size="sm" onClick={() => verProduto(l.prod)}>Filtrar a lista por {p.nome}</Button></div>}
       </div>
     </Drawer>
   );
@@ -435,7 +447,7 @@ const SIT_DA_ABA = { pend: ["aberta", "proposta", "aprovada", "recusada"], comp:
 
 function AbaMovimentacao({ papel, dense, st, setSt, onEfeitos, onPedirAjuste, onPedirTransferencia, onContar, aviso }) {
   const D = E();
-  const { DataTablePro, Button, EmptyState, Alert } = DS();
+  const { DataTablePro, Button, EmptyState, Alert, KpiCard, SearchInput, Select, Checkbox, DatePicker } = DS();
   const aprova = APROVA(papel);
   const quem = D.papel(papel).quem;
   const verPreco = D.can(papel, "preco");
@@ -463,12 +475,12 @@ function AbaMovimentacao({ papel, dense, st, setSt, onEfeitos, onPedirAjuste, on
   const porTipo = (ts) => pendentes.filter((l) => ts.includes(l.tipo)).length;
   const irPend = (tipo, comigoX) => { setVista("pend"); setFTipo(tipo); setSoComigo(!!comigoX); setFSit(""); };
   const kpis = [
-    { k: "comigo", l: aprova ? "Para eu aprovar" : "Lançadas por mim", v: comigo.length, s: maisAntiga ? "mais antiga " + idade(maisAntiga.quando) : "nada esperando", alerta: true, go: () => irPend("", true) },
-    { k: "vinculo", l: "Vínculo", v: porTipo(["vinculo"]), s: "item da nota sem produto", go: () => irPend("vinculo") },
-    { k: "conversao", l: "Conversão", v: porTipo(["conversao"]), s: "unidade sem fator aprovado", go: () => irPend("conversao") },
-    { k: "manual", l: "Movimentação manual", v: porTipo(MANUAIS), s: "ajuste, transferência, contagem", go: () => irPend("manual") },
-    { k: "outros", l: "Requisição e avariados", v: porTipo(["requisicao", "quarentena"]), s: "material da OS e devolução com defeito", go: () => irPend("outros") },
-    { k: "comp", l: "Empenhos e reservas", v: conta.comp, s: "ativos: tiram do pode vender", go: () => { setVista("comp"); setFTipo(""); setSoComigo(false); setFSit(""); } },
+    { k: "comigo", ic: "clock", l: aprova ? "Para eu aprovar" : "Lançadas por mim", v: comigo.length, s: maisAntiga ? "mais antiga " + idade(maisAntiga.quando) : "nada esperando", alerta: true, go: () => irPend("", true) },
+    { k: "vinculo", ic: "receipt", l: "Vínculo", v: porTipo(["vinculo"]), s: "item da nota sem produto", go: () => irPend("vinculo") },
+    { k: "conversao", ic: "coins", l: "Conversão", v: porTipo(["conversao"]), s: "unidade sem fator aprovado", go: () => irPend("conversao") },
+    { k: "manual", ic: "list", l: "Movimentação manual", v: porTipo(MANUAIS), s: "ajuste, transferência, contagem", go: () => irPend("manual") },
+    { k: "outros", ic: "wrench", l: "Requisição e avariados", v: porTipo(["requisicao", "quarentena"]), s: "material da OS e devolução com defeito", go: () => irPend("outros") },
+    { k: "comp", ic: "lock", l: "Empenhos e reservas", v: conta.comp, s: "ativos: tiram do pode vender", go: () => { setVista("comp"); setFTipo(""); setSoComigo(false); setFSit(""); } },
   ];
   const kpiAtivo = vista === "pend" ? (soComigo ? "comigo" : fTipo) : vista === "comp" ? "comp" : "";
 
@@ -551,29 +563,31 @@ function AbaMovimentacao({ papel, dense, st, setSt, onEfeitos, onPedirAjuste, on
         {Button && D.can(papel, "criar") && <Button variant="primary" size="sm" onClick={onPedirAjuste}>Pedir ajuste</Button>}
       </div>
 
-      <div className="estm-kpis" role="group" aria-label="Contadores (filtram a lista)">
+      {/* KpiCard variant="filter" do DS (KpiFilterCard é alias @deprecated), como Manufacturing/Produção. */}
+      {KpiCard && <div className="estm-kpis" role="group" aria-label="Contadores (filtram a lista)">
         {kpis.map((k) => (
-          <button key={k.k} type="button" className={"estm-kpi" + (k.alerta && k.v ? " alerta" : "")} aria-pressed={kpiAtivo === k.k} onClick={k.go}>
-            <span className="estm-kpi-l">{k.l}</span><span className="estm-kpi-v">{k.v}</span><span className="estm-kpi-s">{k.s}</span>
-          </button>))}
-      </div>
+          <KpiCard key={k.k} variant="filter" label={k.l} value={k.v} sub={k.s} icon={window.JcIcon ? <window.JcIcon name={k.ic} /> : undefined}
+            tone={k.alerta && k.v ? "amber" : "primary"} selected={kpiAtivo === k.k} onClick={k.go} />))}
+      </div>}
 
       {window.CliTabs && <window.CliTabs ariaLabel="Visões da movimentação" pad={0} active={vista} onChange={(v) => { setVista(v); setFTipo(""); setFSit(""); setSoComigo(false); }}
         tabs={[{ key: "pend", label: "Pendências", n: conta.pend }, { key: "comp", label: "Empenhos e reservas", n: conta.comp }, { key: "mov", label: "Movimentos", n: conta.mov }]} />}
 
+      {/* Campos do DS (SearchInput, Select, DatePicker, Checkbox), como Manufacturing/Produção.
+          O Select do DS é o <select> nativo: a lista aberta é desenhada pelo navegador. */}
       <div className="estm-ferr">
-        <label className="estm-campo larga"><span>Buscar</span><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Produto, SKU, documento, código do fornecedor ou usuário" /></label>
-        <label className="estm-campo"><span>Tipo</span><select value={fTipo} onChange={(e) => setFTipo(e.target.value)}>{TIPOS_DA_ABA[vista].map((o) => <option key={o[0]} value={o[0]}>{o[1]}</option>)}</select></label>
-        <label className="estm-campo"><span>Produto</span><select value={fProd} onChange={(e) => setFProd(e.target.value)}><option value="">Todos os produtos</option>{produtos.map((p) => <option key={p.sku} value={p.sku}>{p.nome}</option>)}</select></label>
-        <label className="estm-campo"><span>Local</span><select value={fLocal} onChange={(e) => setFLocal(e.target.value)}><option value="">Locais permitidos</option>{[...D.locaisDe(papel), ...Object.keys(LOC_EXTRA)].map((k) => <option key={k} value={k}>{nomeLocal(k)}</option>)}</select></label>
-        <label className="estm-campo"><span>Situação</span><select value={fSit} onChange={(e) => setFSit(e.target.value)}><option value="">Todas</option>{SIT_DA_ABA[vista].map((s) => <option key={s} value={s}>{SIT[s][0]}</option>)}</select></label>
-        {vista === "pend" && <label className="estm-check"><input type="checkbox" checked={soComigo} onChange={(e) => setSoComigo(e.target.checked)} />Só comigo</label>}
+        {SearchInput && <div className="estm-f larga"><SearchInput label="Buscar" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Produto, SKU, documento, código do fornecedor ou usuário" /></div>}
+        {Select && <div className="estm-f"><Select label="Tipo" value={fTipo} onChange={(e) => setFTipo(e.target.value)} options={TIPOS_DA_ABA[vista].map((o) => ({ value: o[0], label: o[1] }))} /></div>}
+        {Select && <div className="estm-f"><Select label="Produto" value={fProd} onChange={(e) => setFProd(e.target.value)} options={[{ value: "", label: "Todos os produtos" }, ...produtos.map((p) => ({ value: p.sku, label: p.nome }))]} /></div>}
+        {Select && <div className="estm-f"><Select label="Local" value={fLocal} onChange={(e) => setFLocal(e.target.value)} options={[{ value: "", label: "Locais permitidos" }, ...[...D.locaisDe(papel), ...Object.keys(LOC_EXTRA)].map((k) => ({ value: k, label: nomeLocal(k) }))]} /></div>}
+        {Select && <div className="estm-f"><Select label="Situação" value={fSit} onChange={(e) => setFSit(e.target.value)} options={[{ value: "", label: "Todas" }, ...SIT_DA_ABA[vista].map((x) => ({ value: x, label: SIT[x][0] }))]} /></div>}
+        {vista === "pend" && Checkbox && <div className="estm-f chk"><Checkbox checked={soComigo} onChange={setSoComigo} label="Só comigo" /></div>}
       </div>
       <div className="estm-ferr" role="group" aria-label="Período">
-        <label className="estm-campo"><span>Filtrar pela data</span><select value={fData} onChange={(e) => setFData(e.target.value)}><option value="sol">da solicitação</option><option value="mov">do movimento</option></select></label>
-        <label className="estm-campo"><span>De</span><input type="date" value={fDe} max={fAte || undefined} onChange={(e) => setFDe(e.target.value)} /></label>
-        <label className="estm-campo"><span>Até</span><input type="date" value={fAte} min={fDe || undefined} onChange={(e) => setFAte(e.target.value)} /></label>
-        {(fDe || fAte) && <button type="button" className="estm-link" onClick={() => { setFDe(""); setFAte(""); }}>Limpar período</button>}
+        {Select && <div className="estm-f"><Select label="Filtrar pela data" value={fData} onChange={(e) => setFData(e.target.value)} options={[{ value: "sol", label: "da solicitação" }, { value: "mov", label: "do movimento" }]} /></div>}
+        {DatePicker && <div className="estm-f data"><DatePicker label="De" value={fDe || null} max={fAte || undefined} onChange={(d) => setFDe(d ? D.iso(d) : "")} /></div>}
+        {DatePicker && <div className="estm-f data"><DatePicker label="Até" value={fAte || null} min={fDe || undefined} onChange={(d) => setFAte(d ? D.iso(d) : "")} /></div>}
+        {(fDe || fAte) && Button && <div className="estm-f chk"><Button variant="ghost" size="sm" onClick={() => { setFDe(""); setFAte(""); }}>Limpar período</Button></div>}
       </div>
 
       {fProd && <FaixaProduto st={st} sku={fProd} limpar={() => setFProd("")} />}

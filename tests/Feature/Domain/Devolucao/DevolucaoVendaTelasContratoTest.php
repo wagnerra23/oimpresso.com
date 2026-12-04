@@ -636,6 +636,28 @@ it('UC-DVOC-14 [T0] vale-troca de ocorrência de outra empresa é 404, e rascunh
     expect(dvtRetrato($this))->toBe($this->antes);
 });
 
+it('UC-DVOC-17 [V0] cancelar a devolução depois do vale-troca tira o vale do saldo do cliente', function () {
+    // ROTA LIVRE 2026-12-04: o cancelamento apagava a devolução antes de avisar a exclusão do
+    // pagamento; sem a devolução no banco, o vale era lido como adiantamento comum e o saldo
+    // SUBIA mais 20,00 (ia a 40,00) em vez de voltar a 0,00.
+    $cliente = dvtClienteNaVenda($this);
+    $oc = $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 2))
+        ->assertOk()->json('ocorrencia');
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/{$oc['id']}/vale-troca")->assertOk();
+    $srId = dvtSellReturnId($this);
+    // Pré-condição: o vale entrou (sem isso o teste passaria por vácuo).
+    expect((string) DB::table('contacts')->where('id', $cliente)->value('balance'))->toBe('20.0000')
+        ->and(DB::table('transaction_payments')->where('transaction_id', $srId)->where('method', 'advance')->count())->toBe(1);
+
+    $this->withHeaders(dvtJson())->post("/vendas/devolucoes/{$oc['id']}/cancelar", ['motivo' => 'refeita como A Pagar'])
+        ->assertOk()->assertJsonPath('ocorrencia.estado', 'cancelada');
+
+    expect(DB::table('transactions')->where('id', $srId)->exists())->toBeFalse()
+        ->and(DB::table('transaction_payments')->where('transaction_id', $srId)->count())->toBe(0)
+        ->and((string) DB::table('contacts')->where('id', $cliente)->value('balance'))->toBe('0.0000');
+    expect(dvtRetrato($this))->toBe($this->antes);
+});
+
 it('UC-DVOC-15 [T0] a impressão usa a devolução da venda da própria empresa', function () {
     $oc = $this->withHeaders(dvtJson())->post("/vendas/devolucoes/venda/{$this->venda['transaction_id']}/concluir", dvtPedido($this, 2))
         ->assertOk()->json('ocorrencia');

@@ -23,6 +23,7 @@ use InvalidArgumentException;
  * @property string|null                     $beneficio_alvo
  * @property string                          $tipo
  * @property string                          $situacao
+ * @property string|null                     $resultado          deferido|negado|outro, só no encerrado (US-JURIDICO-008)
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Autorizacao                $autorizacao
@@ -42,7 +43,7 @@ class Caso extends Model
     /** Caso aberto pelo escritório para o próprio cliente (modo AdvPerícia, US-JURIDICO-013 · ADR 0468 D1). */
     public const ORIGEM_ESCRITORIO = 'escritorio';
 
-    protected $fillable = ['business_id', 'origem', 'autorizacao_id', 'advogado_id', 'plano_id', 'paciente_id', 'contact_id', 'tipo', 'beneficio_alvo', 'situacao'];
+    protected $fillable = ['business_id', 'origem', 'autorizacao_id', 'advogado_id', 'plano_id', 'paciente_id', 'contact_id', 'tipo', 'beneficio_alvo', 'situacao', 'resultado'];
 
     protected $attributes = ['origem' => self::ORIGEM_ASSOCIACAO];
 
@@ -72,6 +73,14 @@ class Caso extends Model
             }
             if ($c->origem === self::ORIGEM_ESCRITORIO && (empty($c->getAttribute('contact_id')) || ! empty($c->getAttribute('autorizacao_id')))) {
                 throw new InvalidArgumentException('Caso do escritório precisa do cliente e não usa autorização da associação.');
+            }
+            // Resultado só existe no caso encerrado; reabrir limpa (US-JURIDICO-008).
+            if ($c->situacao !== 'encerrado') {
+                if ($c->getAttribute('resultado') !== null) {
+                    $c->resultado = null;
+                }
+            } elseif ($c->resultado !== null && ! array_key_exists($c->resultado, (array) config('juridico.resultados_caso'))) {
+                throw new InvalidArgumentException("Resultado de caso desconhecido: {$c->resultado}.");
             }
             if ($c->beneficio_alvo !== null && ! array_key_exists($c->beneficio_alvo, (array) config('juridico.beneficios_alvo'))) {
                 throw new InvalidArgumentException("Benefício pretendido desconhecido: {$c->beneficio_alvo}.");
@@ -119,6 +128,12 @@ class Caso extends Model
     public function dossies(): HasMany
     {
         return $this->hasMany(Dossie::class, 'caso_id');
+    }
+
+    /** @return HasMany<PedidoAviso, $this> */
+    public function pedidosAviso(): HasMany
+    {
+        return $this->hasMany(PedidoAviso::class, 'caso_id');
     }
 
     /** @return HasMany<Documento, $this> */
