@@ -37,9 +37,19 @@ it('CALC-P1 · piso ≤ RMI ≤ teto e 100% ≥ 60%+2% (até 40 anos H / 35 M) e
 
 it('CALC-P2 · falta de dado oficial (tábua, índice, teto) falha dizendo qual dado falta', function () {
     $t = new Tabelas();
-    expect(fn () => $t->expectativaSobrevida('2021-06-01', 55))->toThrow(DadoOficialAusente::class, 'Tábua Completa de Mortalidade IBGE 2019');
+    expect(fn () => $t->expectativaSobrevida('2017-06-01', 55))->toThrow(DadoOficialAusente::class, 'Tábua Completa de Mortalidade IBGE 2015');
     expect(fn () => $t->fatorCorrecao('2026-10', '2027-03'))->toThrow(DadoOficialAusente::class, 'índice de correção');
     expect(fn () => $t->teto('1990-01'))->toThrow(DadoOficialAusente::class, 'teto do RGPS');
+});
+
+it('CALC-P2b · tábuas do IBGE de 2018 a 2025 completas de 40 a 80 anos, na vigência certa', function () {
+    $t = new Tabelas();
+    // Tábua do ano A vale de 01/12/(A+1) a 30/11/(A+2). Valores das publicações oficiais (ver cabeçalho do arquivo).
+    expect($t->expectativaSobrevida('2021-06-01', 55))->toBe(['es' => 26.7, 'tabua' => 2019])
+        ->and($t->expectativaSobrevida('2021-12-01', 60))->toBe(['es' => 22.8, 'tabua' => 2020])
+        ->and($t->expectativaSobrevida('2022-12-01', 60))->toBe(['es' => 23.0, 'tabua' => 2021])
+        ->and($t->expectativaSobrevida('2024-12-01', 40))->toBe(['es' => 39.6, 'tabua' => 2023])
+        ->and($t->expectativaSobrevida('2026-12-04', 80))->toBe(['es' => 9.1, 'tabua' => 2025]);
 });
 
 it('CALC-P3 · o cálculo completo traz memória (salários corrigidos, média, coeficiente) e aviso sem promessa', function () {
