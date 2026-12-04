@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-03**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-04**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -52,7 +52,7 @@ lente: [construir]
 | Medicina | [BRIEFING](../requisitos/Medicina/BRIEFING.md) | 2026-12-03 |
 | NfeBrasil | [BRIEFING](../requisitos/NfeBrasil/BRIEFING.md) | 2026-11-23 |
 | NFSe | [BRIEFING](../requisitos/NFSe/BRIEFING.md) | 2026-11-18 |
-| NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-03 |
+| NucleoPaciente | [BRIEFING](../requisitos/NucleoPaciente/BRIEFING.md) | 2026-12-04 |
 | Nutricao | [BRIEFING](../requisitos/Nutricao/BRIEFING.md) | 2026-12-03 |
 | Officeimpresso | [BRIEFING](../requisitos/Officeimpresso/BRIEFING.md) | 2026-11-19 |
 | OficinaAuto | [BRIEFING](../requisitos/OficinaAuto/BRIEFING.md) | 2026-11-05 |
@@ -76,8 +76,8 @@ lente: [construir]
 
 > Contagem DERIVADA da árvore (contrato `implements`, não pasta). Isto conta **arquivo que implementa contrato** — não é nota, não é status e não prova que a peça roda. O que cada agente faz e se está ligado vive no BRIEFING do módulo e na config; aqui só existe o censo. Antes disto, estes números viviam à mão num diagrama e já tinham errado (`16 provedores` era 15).
 
-- **Agentes** (`implements Agent`, fora de `Tests/`): **23** — todos em `Ai/Agents/`, convenção íntegra.
-  - por módulo: Jana 15 · Crm 3 · Fisio 2 · Forja 1 · ServicoSocial 1 · Whatsapp 1
+- **Agentes** (`implements Agent`, fora de `Tests/`): **25** — ⚠️ **2** fora de `Ai/Agents/`: LeitorDeProvaAgent, SugestaoMatrizAgent.
+  - por módulo: Jana 15 · Crm 3 · Fisio 2 · Juridico 2 · Forja 1 · ServicoSocial 1 · Whatsapp 1
 - **Tools MCP registradas** no `OimpressoMcpServer`: **44** — Jana 39 · Forja 5. Bate com os arquivos `*Tool.php` em `Modules/*/Mcp/Tools/`. _Registrada ≠ exposta_: a exposição é gated por `MCP_TOOLS_EXPOSED` (`config/mcp.php`), estado de runtime que a árvore não sabe.
 - **Provedores** declarados em `config/ai.php`: **15** · default = `openai` — anthropic, azure, bedrock, cohere, deepseek, eleven, gemini, groq, jina, mistral, ollama, openai, openrouter, voyageai, xai. _Declarado ≠ com chave_: a credencial mora no ambiente.
 - **Implementações de `MemoriaContrato`**: McpMemoriaDriver · MeilisearchDriver · NullMemoriaDriver · RetrievalTelemetryDecorator
@@ -163,8 +163,8 @@ lente: [construir]
 
 ## Decisões (ADRs)
 
-- **486** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
-- Por status: aceito: 408 · proposto: 36 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
+- **494** ADRs no total. Índice gerado: [`_INDEX-GENERATED.md`](../decisions/_INDEX-GENERATED.md) · lifecycle: [`_INDEX-LIFECYCLE.md`](../decisions/_INDEX-LIFECYCLE.md).
+- Por status: aceito: 415 · proposto: 37 · superseded: 28 · deprecated: 11 · recusado: 2 · rascunho: 1.
 - **6** reversões de rota (ADR com `supersedes:`).
 
 ## Ideias avaliadas e ABANDONADAS (§5 — não re-propor)
@@ -445,14 +445,14 @@ lente: [construir]
 
 ## Rastro
 
-- **639** handoffs · **835** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **639** handoffs · **836** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
+  - `2026-12-04-usabilidade-portal-associado`
   - `2026-12-03-refutacao-gt-g5-lote-11852-r3`
   - `2026-12-03-refutacao-gt-g5-lote-11852-r2`
   - `2026-12-03-refutacao-gt-g5-lote-11852-r1`
   - `2026-12-03-refutacao-gt-g5-lote-11847-r2`
   - `2026-12-03-refutacao-gt-g5-lote-11847-r1`
-  - `2026-12-03-refutacao-gt-g5-lote-11839-r1`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-03 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-04 · deriva das fontes canônicas, não as substitui._
