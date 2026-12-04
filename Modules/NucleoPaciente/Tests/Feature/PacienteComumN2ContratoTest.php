@@ -47,6 +47,7 @@ it('UC-NP2-01: a ficha do Fisio nasce com o id do paciente do núcleo, e um cont
 
 it('UC-NP2-02: bloquear a ficha bloqueia o paciente; a porta do LinhaCuidado deixa de achá-lo', function () {
     $ficha = F::paciente($this->b98, (int) $this->u98->id);
+    $this->actingAs($this->u98); // o escopo de empresa só filtra com sessão autenticada (ScopeByBusiness)
     session(['user.business_id' => $this->b98]);
     expect(app(PacientesDaLinha::class)->existe((int) $ficha->id))->toBeTrue();
 
@@ -85,6 +86,7 @@ it('UC-NP2-03: a cópia dos pacientes antigos é idempotente, com o mesmo id e a
 it('UC-NP2-04: clínica sem ficha de fisioterapia tem paciente pelo núcleo', function () {
     $contato = F::contato($this->b98, (int) $this->u98->id, 'Paciente Sem Fisio');
     $paciente = Paciente::garantir($this->b98, $contato);
+    $this->actingAs($this->u98); // o escopo de empresa só filtra com sessão autenticada (ScopeByBusiness)
     session(['user.business_id' => $this->b98]);
 
     $linha = app(PacientesDaLinha::class);
@@ -98,6 +100,7 @@ it('UC-NP2-04: clínica sem ficha de fisioterapia tem paciente pelo núcleo', fu
 it('UC-NP2-05: Tier 0 — a empresa 98 não vê paciente da 99, nem pelo núcleo nem pela porta do LinhaCuidado', function () {
     $p98 = F::paciente($this->b98, (int) $this->u98->id);
     $p99 = F::paciente($this->b99, (int) $this->u99->id);
+    $this->actingAs($this->u98); // o escopo de empresa só filtra com sessão autenticada (ScopeByBusiness)
     session(['user.business_id' => $this->b98]);
     $linha = app(PacientesDaLinha::class);
 
