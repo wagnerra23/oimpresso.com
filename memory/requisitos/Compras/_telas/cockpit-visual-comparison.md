@@ -238,3 +238,30 @@ título da gaveta 18 px; rodapé 14/20 com fundo da superfície; botões com can
   dos componentes (ADR 0104).
 - O que depende de dado ou comportamento (cabeçalho completo, conteúdo da gaveta, etapa, aba
   Qualidade, coluna Venda, aba Cancelados, filtros) fica para PR próprio.
+
+## Medição de 2026-12-04 — lista e gaveta depois do #11828, temas claro e escuro
+
+Medido em produção (empresa de teste do time, só leitura) e no protótipo `compras-page.jsx`, aba
+Pedidos, com a mesma função de leitura nos dois lados (elementos achados pelo texto e pela posição),
+janela de 2560 px nos dois lados; **1280 px segue não medido** (o Chrome não encolhe a janela). A
+sonda `design-diff --probe` não foi usada porque o Chrome corta a resposta longa dela. Controle: a
+função pegou de novo as diferenças já conhecidas de 02/12 (botões 11,5 × 12,5 px, cor do título da
+gaveta), logo discrimina. O #11828 está no ar: título 22 px e gaveta 560 px conferem.
+
+| Item | Produção antes | Protótipo | Depois deste PR |
+|---|---|---|---|
+| Título da página: altura da linha e espaçamento | 31,9 px · −0,22 px | 28,6 px · −0,33 px | igual |
+| Botões do cabeçalho | 11,5 px, 29 px de altura, "Importar XML" peso 400 e cor forte | 12,5 px, 30 px, peso 500 e cor apagada (Button padrão do DS) | igual nos dois temas |
+| Cantos dos cartões de resumo, da tabela e do cartão da gaveta | 5 px | 8 px (`--radius`) | igual |
+| Título da gaveta: altura da linha | 26 px | 22 px | igual |
+| Número da compra no cabeçalho da gaveta | etiqueta cinza com cantos | texto em maiúsculas, espaçado, sem fundo | igual |
+| Faixa da etapa na gaveta | fundo cinza | sem fundo | igual |
+| Pílula "Aguardando", tema claro | âmbar do DS (`--warn` 0.56) | âmbar do protótipo (0.63) | **não mudou**: protótipo e DS divergem, decisão [W] |
+| Botão do rodapé da gaveta | 29 px | 24 px (regra genérica `.btn` do mockup; o DS diz 26 px) | **não mudou**: protótipo e DS divergem, decisão [W] |
+| Altura da linha da tabela | 53 px | 55 px | não mudou: o protótipo tem 2 blocos na coluna Compra (dado) |
+| Cabeçalho da tabela | 32 px | 31 px | não mudou: vem do glifo de ordenação |
+| Rodapé da gaveta | 71 px, com o total | 53 px, total no cabeçalho | não mudou: comportamento, fica com os itens de 02/12 |
+| Caixa de busca | 203 × 18 px | 173 × 20 px | não mudou: estrutura diferente do campo |
+
+Verificação antes do PR: as regras novas foram injetadas na página de produção e medidas de novo nos
+dois temas; todos os itens marcados "igual" bateram com o protótipo.
