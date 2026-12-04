@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Services\AssociacoesAcesso;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 use Modules\Associacoes\Services\PortalAssociadaService;
 
 /**
@@ -21,17 +22,37 @@ use Modules\Associacoes\Services\PortalAssociadaService;
  * alcance, ou de outra empresa, é 404 — a associada "não existe" para quem não a enxerga.
  *
  * Gerar devolve link e PIN UMA vez; o banco guarda só os hashes. Gerar de novo revoga o anterior.
+ *
+ * Um link só (ADR 0488 D1 · US-NP-017 passo a): com `associacoes.portal.link_do_nucleo` ligado, o link
+ * gerado é o do app do paciente (`/paciente/{token}`), emitido pelo núcleo. Desligado (padrão até o
+ * cartão da associação entrar no app, passo b), segue o link da área. Os links antigos já enviados
+ * continuam valendo nos dois casos; com a chave ligada, revogar derruba os dois.
  */
 class PortalLinkController extends Controller
 {
     public function __construct(
         private readonly PortalAssociadaService $tokens,
         private readonly AssociacoesAcesso $acesso,
+        private readonly LinkDoAppDaAssociada $linkDoApp,
     ) {}
 
     public function store(Request $request, int $id): JsonResponse
     {
         $associada = $this->associadaAlcancavel($request, $id);
+
+        if ((bool) config('associacoes.portal.link_do_nucleo', false)) {
+            try {
+                $r = $this->linkDoApp->emitir($associada);
+            } catch (DomainException) {
+                return response()->json(['erro' => 'associada_desligada'], 422);
+            }
+
+            return response()->json([
+                'link' => $r['link'],
+                'pin' => $r['pin'],
+                'expira_em' => $r['expires_at']->toDateString(),
+            ], 201);
+        }
 
         try {
             $r = $this->tokens->emitir($associada, (int) $request->user()->id);
@@ -49,8 +70,14 @@ class PortalLinkController extends Controller
     public function destroy(Request $request, int $id): JsonResponse
     {
         $associada = $this->associadaAlcancavel($request, $id);
+        $revogados = $this->tokens->revogar($associada);
+        // O link do app é um por paciente: se a pessoa também é paciente da Fisio na mesma empresa, revogar
+        // aqui derruba o dela também. Por isso só com o link do núcleo ligado (quem o emitiu foi a associação).
+        if ((bool) config('associacoes.portal.link_do_nucleo', false)) {
+            $this->linkDoApp->revogar($associada);
+        }
 
-        return response()->json(['revogados' => $this->tokens->revogar($associada)]);
+        return response()->json(['revogados' => $revogados]);
     }
 
     private function associadaAlcancavel(Request $request, int $id): Associada

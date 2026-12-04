@@ -84,9 +84,9 @@ class ReportController extends Controller
 
         $permitted_locations = auth()->user()->permitted_locations();
 
-        $opening_stock_by_sp = $this->transactionUtil->getOpeningClosingStock($business_id, $day_before_start_date, $location_id, true, true, $permitted_locations);
+        $opening_stock_by_sp = $this->transactionUtil->getOpeningClosingStock($business_id, $day_before_start_date, $location_id, true, true, [], $permitted_locations);
 
-        $closing_stock_by_sp = $this->transactionUtil->getOpeningClosingStock($business_id, $end_date, $location_id, false, true, $permitted_locations);
+        $closing_stock_by_sp = $this->transactionUtil->getOpeningClosingStock($business_id, $end_date, $location_id, false, true, [], $permitted_locations);
 
         return [
             'opening_stock_by_sp' => $opening_stock_by_sp,

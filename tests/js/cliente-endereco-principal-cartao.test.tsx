@@ -32,6 +32,16 @@ describe('Cliente · endereço principal em cartão', () => {
     expect(screen.queryByLabelText('CEP')).toBeNull();
   });
 
+  // 2026-12-04: o cartão do cadastro é o da nota fiscal, e o protótipo destaca o de entrega
+  // (`.cli-addr-card.is-entrega`) com faixa roxa de 3px à esquerda. jsdom não calcula cor, mas guarda o estilo
+  // declarado: o teste confere que o destaque existe, não o tom final.
+  it('UC-CIDX-29 · o cartão da nota fiscal tem a faixa roxa do cartão de entrega do protótipo', () => {
+    render(<EnderecoTab contact={CADASTRO as never} />);
+    const cartao = screen.getByTestId('endereco-principal');
+    expect(cartao.style.boxShadow).toContain('inset 3px 0');
+    expect(cartao.style.boxShadow).toContain('var(--accent)');
+  });
+
   it('UC-CIDX-29 · cliente sem endereço: o cartão nasce aberto para digitar', () => {
     render(<EnderecoTab contact={{ id: 6 } as never} />);
     expect(within(screen.getByTestId('endereco-principal')).getByLabelText('CEP')).toBeTruthy();

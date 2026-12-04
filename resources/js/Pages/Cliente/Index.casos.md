@@ -5,8 +5,15 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-04"
 ---
+
+> ℹ️ **`last_run` 2026-12-02 → 2026-12-04 (G-6): duas correções de forma pedidas sobre o protótipo.** Na lista, a
+> caixa da tabela ganha 14px de folga abaixo da linha da barra de filtros (`mt-[14px]`, o `padding-top` do
+> `.os-table-wrap` do protótipo; antes ficava colada, decisão de 2026-05-25). Na gaveta, aba Endereço, o cartão
+> "Endereço do cadastro" (o da nota fiscal) ganha o destaque do `.cli-addr-card.is-entrega`: borda com 35% de
+> `--accent` e faixa roxa de 3px à esquerda. Nenhum handler, rota, prop de dado nem gravação mudou. UC-CIDX-29
+> ganhou um assert (a faixa roxa no cartão) no teste que já o cita; os demais UCs não foram reexecutados.
 
 > ℹ️ **2026-12-02 (mesmo `last_run`): topo da gaveta no desenho do protótipo (G-01/G-02).** Linha 1 com o nome, o selo do
 > cadastro (Ativo/Inativo/Bloqueado, de `bloqueado` e `contact_status`) e VIP; linha 2 com PF/PJ, documento mascarado, cidade/UF e
@@ -478,6 +485,7 @@ last_run: "2026-12-02"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-04 · [C] Folga de 14px entre a barra de filtros e a tabela, e destaque roxo do cartão de endereço da nota fiscal (UC-CIDX-29 ganha o assert). Só forma; `last_run` 2026-12-02 → 2026-12-04.
 - 2026-11-21 · [F+C] **UC-CIDX-24**: "Mapa de clientes" no Mais ações e "Ativar/Desativar cadastro" no ⋮ da linha (protótipo); Grupos e Mapa só com `customer.view`, Ativar/Desativar só com `customer.update`/`supplier.update` (flags `permissions.view_all` e `permissions.update`).
 - 2026-11-21 · [F+C] Barra de filtros no desenho do protótipo: busca primeiro com a dica de atalho, filtro Grupo (filtra a página, como os demais) e contador pelo total do servidor (antes "50 registros", o tamanho da página). Só a barra mudou; nenhum UC reexecutado. `last_run` já em 2026-11-21 (onda 1).
 - 2026-11-16 · [F+C] **UC-CIDX-17**: anexos (listar/enviar/apagar) e extrato por e-mail passam a exigir permissão de ver clientes; ativar/desativar recebe o estado confirmado por POST (o GET do Blade segue invertendo) e id de outra empresa dá 404 em vez de 500. Não mexe em `Index.tsx`.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 // @covers-us US-JURIDICO-001
 // @covers-us US-JURIDICO-002
 // @covers-us US-JURIDICO-005
+// @covers-us US-JURIDICO-007
 
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -28,7 +29,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *
  * ⚠️ SKIP em SQLite: schema UltimatePOS + trigger MySQL. A lane é verticais-pest (MySQL).
  */
-const JR_TABELAS = ['jr_advogados', 'jr_autorizacoes', 'jr_casos', 'jr_cnis', 'jr_documentos', 'jr_assinaturas', 'jr_prazos', 'jr_acessos'];
+const JR_TABELAS = ['jr_advogados', 'jr_autorizacoes', 'jr_casos', 'jr_cnis', 'jr_documentos', 'jr_assinaturas', 'jr_prazos', 'jr_acessos', 'jr_pedidos_aviso', 'jr_avisos_prazo'];
 
 beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite') {

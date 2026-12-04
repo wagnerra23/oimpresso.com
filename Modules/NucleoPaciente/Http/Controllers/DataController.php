@@ -2,11 +2,13 @@
 
 namespace Modules\NucleoPaciente\Http\Controllers;
 
+use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
+use Menu;
 
 /**
- * Pacote próprio no superadmin (ADR 0459 D1). Pacote e permissão sem concessão padrão e nenhum
- * item de menu até existir a primeira tela (US-NP-002).
+ * Pacote próprio no superadmin (ADR 0459 D1). Pacote e permissão sem concessão padrão. Menu: a caixa
+ * de entrada "Históricos recebidos" (US-NP-008), na SAÚDE, com a mesma regra do controller.
  */
 class DataController extends Controller
 {
@@ -36,7 +38,22 @@ class DataController extends Controller
         ];
     }
 
+    /** "Históricos recebidos" (US-NP-008): pacote da empresa + `np.recebimento.decidir`, como o RecebimentoController. */
     public function modifyAdminMenu(): void
     {
+        $biz = (int) session()->get('user.business_id');
+        $user = auth()->user();
+        if ($user === null || $biz <= 0 || ! $user->can(self::PERM_RECEBIMENTO)
+            || ! app(ModuleUtil::class)->hasThePermissionInSubscription($biz, self::PACOTE, 'superadmin_package')) {
+            return;
+        }
+
+        Menu::modify('admin-sidebar-menu', function ($menu) {
+            $menu->url(url('/nucleo-paciente/recebimentos'), 'Históricos recebidos', [
+                'icon' => 'fa fa-inbox',
+                'active' => request()->segment(1) === 'nucleo-paciente' && request()->segment(2) === 'recebimentos',
+                'group' => 'saude',
+            ]);
+        });
     }
 }

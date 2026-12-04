@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1229 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1223 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -43,7 +43,6 @@
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
 | [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
-| [`Juridico`](#juridico) | 11 | 0 | 0 | 0 | 11 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`Cms`](#cms) | 10 | 0 | 0 | 0 | 10 |
 | [`NucleoPaciente`](#nucleopaciente) | 10 | 0 | 0 | 0 | 10 |
@@ -63,6 +62,7 @@
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
 | [`Estoque`](#estoque) | 5 | 1 | 0 | 0 | 4 |
+| [`Juridico`](#juridico) | 5 | 0 | 0 | 0 | 5 |
 | [`LaravelAI`](#laravelai) | 5 | 0 | 0 | 0 | 5 |
 | [`Relatorios`](#relatorios) | 5 | 1 | 0 | 0 | 4 |
 | [`Spreadsheet`](#spreadsheet) | 5 | 0 | 0 | 0 | 5 |
@@ -1377,26 +1377,6 @@
 - **US-SUPER-010** — Usuario 360 (visão consolidada do cliente)
 - **US-SUPER-011** — Visão geral da plataforma (`/superadmin`)
 
-## Juridico
-
-
-### todo
-
-- **US-JURIDICO-007** — Aviso de prazo ao associado — **P1** _(`p1`)_
-- **US-JURIDICO-011** — Autorização dada pelo próprio associado no app — **P1** _(`p1`)_
-- **US-JURIDICO-022** — Caminhos: entrevista, doenças associadas e tese — **P1** _(`p1`)_
-- **US-JURIDICO-023** — Pedido ao médico por objetivo — **P1** _(`p1`)_
-- **US-JURIDICO-024** — Leitura do laudo pericial — **P1** _(`p1`)_
-- **US-JURIDICO-025** — Pedido do advogado no app do paciente — **P1** _(`p1`)_
-- **US-JURIDICO-008** — Relatório para a associação sem dado sensível — **P2** _(`p2`)_
-- **US-JURIDICO-026** — Dossiê da perícia montado pelo paciente — **P2** _(`p2`)_
-
-### backlog
-
-- **US-JURIDICO-009** — API direta com o parceiro de cálculo — **P2** _(`p2`)_
-- **US-JURIDICO-010** — Peças preenchidas com o dossiê — **P2** _(`p2`)_
-- **US-JURIDICO-012** — Agenda integrada à da associação — **P3** _(`p3`)_
-
 ## Medicina
 
 
@@ -1668,6 +1648,17 @@
 - **US-ESTOQUE-005** — Tela de Movimentação de estoque: pendências, empenhos e reservas, movimentos — o saldo só muda depois da aprovação _(`p1` · @wagner)_
 - **US-ESTOQUE-001** — Toda transferência cai pendente na requisição e só move o estoque quando aprovada _(`p2` · @wagner)_
 - **US-ESTOQUE-003** — Sugestão de reposição e curva ABC por produto _(`p2` · @wagner)_
+
+## Juridico
+
+
+### todo
+
+- **US-JURIDICO-022** — Caminhos: entrevista, doenças associadas e tese — **P1** _(`p1`)_
+- **US-JURIDICO-023** — Pedido ao médico por objetivo — **P1** _(`p1`)_
+- **US-JURIDICO-024** — Leitura do laudo pericial — **P1** _(`p1`)_
+- **US-JURIDICO-025** — Pedido do advogado no app do paciente — **P1** _(`p1`)_
+- **US-JURIDICO-026** — Dossiê da perícia montado pelo paciente — **P2** _(`p2`)_
 
 ## LaravelAI
 

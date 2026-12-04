@@ -5,9 +5,9 @@ irmaos: CasoDoAssociado.charter.md (lei) · CasoDoAssociado.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado da associação + critério de aceite verificável (Dado/Quando/Então)
 por_que: parte do dossiê que o associado não liberou aparecendo é quebra de consentimento; valor de benefício calculado aqui é risco de erro caro e fora do escopo; assinatura que não confere com o texto invalida a procuração; prazo errado perde o direito do associado.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-04"
 last_run_ci: "pendente — lane verticais-pest (MySQL) do PR do lote J1"
-related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005, US-JURIDICO-006]
+related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005, US-JURIDICO-006, US-JURIDICO-007, US-JURIDICO-008, US-JURIDICO-010, US-JURIDICO-012]
 ---
 
 # Casos de Uso & Aceite — Jurídico · caso (`/juridico/casos/{id}`)
@@ -29,6 +29,10 @@ related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005,
 | UC-JURC-07 | prazo processual em dias úteis com recesso, administrativo em dias corridos; cumprido | must | `JuridicoCasoContratoTest` |
 | UC-JURC-08 | situação e tipo do caso mudam e ficam no registro | should | `JuridicoCasoContratoTest` |
 | UC-JURC-09 | simulador LC 142 do Direitos sobre o CNIS do caso, sem contar concomitância duas vezes | must | `JuridicoCasoContratoTest` |
+| UC-JURC-10 | o advogado vê se o associado pediu aviso e marca o prazo como perícia, recurso ou audiência | must | `JuridicoAssociadoAppContratoTest` |
+| UC-JURC-11 | encerrar o caso pede o resultado (deferido, negado, sem decisão); reabrir apaga | must | `JuridicoRelatorioContratoTest` |
+| UC-JURC-12 | peças com rascunho só do que foi liberado; o advogado revisa, gera e é o único que assina | must | `JuridicoPecasAgendaContratoTest` |
+| UC-JURC-13 | prazo aberto na agenda da associação só com data e título genérico | must | `JuridicoPecasAgendaContratoTest` |
 
 ---
 
@@ -77,12 +81,34 @@ related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005,
 - **Teste:** `JuridicoCasoContratoTest` — `UC-JURC-09`.
 - **Status: 🧪**
 
+## UC-JURC-10 · Prazo que vira aviso ao associado · `must`
+- **Aceite:** Dado o associado que pediu aviso no app · Quando o advogado abre o caso · Então vê que ele pediu e o formulário de prazo oferece perícia, recurso e audiência. Marca perícia com o que levar · Então o prazo grava o tipo de aviso e o que levar. Tipo fora da lista · Então erro. No caso do escritório · Então não há aviso.
+- **Teste:** `JuridicoAssociadoAppContratoTest` — `UC-JURC-10` (com UC-JURP-05/06).
+- **Status: 🧪**
+
+## UC-JURC-11 · Resultado do caso encerrado · `must`
+- **Aceite:** Dado o caso em andamento · Quando o advogado encerra sem dizer como terminou, ou com resultado fora da lista · Então erro. Encerrado como deferido · Então grava o resultado. Reaberto · Então o resultado some (o relatório da associação conta só o que está encerrado).
+- **Teste:** `JuridicoRelatorioContratoTest` — `UC-JURC-11`.
+- **Status: 🧪**
+
+## UC-JURC-12 · Peças pré-preenchidas · `must`
+- **Aceite:** Dado o caso com só o CNIS liberado e o extrato fictício lido · Quando o advogado abre o caso · Então requerimento ao INSS, recurso ao CRPS e petição inicial aparecem como peças, com rascunho: benefício do caso, tempo do CNIS (32 anos, 2 meses e 8 dias) e "extrato do CNIS" nos documentos — sem laudo (não liberado), sem CPF ou endereço (ficam para o advogado) e sem prometer resultado. Gerar sem a qualificação · Então erro. Completo · Então o texto sai com o OAB do advogado e só o advogado assina; assinatura do outorgante é recusada.
+- **Teste:** `JuridicoPecasAgendaContratoTest` — `UC-JURC-12`.
+- **Status: 🧪**
+
+## UC-JURC-13 · Agenda da associação · `must`
+- **Aceite:** Dado prazos do caso em dezembro (perícia, prazo sem aviso, audiência cumprida), um de fevereiro, um de caso revogado e um da 99 · Quando o calendário da 98 pede dezembro com o tipo "Jurídico: perícias e prazos" · Então só 10/12 "Jurídico: perícia" e 11/12 "Jurídico: prazo", sem a descrição; sem link para quem não é advogado e com link para a caixa para o advogado. Sem o tipo marcado ou sem o pacote · Então nada.
+- **Teste:** `JuridicoPecasAgendaContratoTest` — `UC-JURC-13`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Aviso de prazo ao associado (US-JURIDICO-007).
+- (vazio)
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com as US-JURIDICO-001/003/004/005 (lote J1 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
 - 2026-12-02 · [CC] UC-JURC-09 (US-JURIDICO-006) depois do Direitos (#11750) no main.
+- 2026-12-04 · [CC] UC-JURC-10 (US-JURIDICO-007, aviso de prazo) e UC-JURC-11 (US-JURIDICO-008, resultado do caso encerrado).
+- 2026-12-04 · [CC] UC-JURC-12 (US-JURIDICO-010, peças pré-preenchidas) e UC-JURC-13 (US-JURIDICO-012, agenda da associação).
