@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Juridico\Http\Controllers\AppAutorizarController;
 use Modules\Juridico\Http\Controllers\AutorizacoesController;
 use Modules\Juridico\Http\Controllers\CasosController;
 use Modules\Juridico\Http\Controllers\CnisController;
@@ -74,4 +75,19 @@ Route::middleware([...$base, JuridicoLiberado::class.':relatorio'])
     ->group(function () {
         Route::get('/', [RelatorioController::class, 'index'])->name('relatorio');
         Route::get('csv', [RelatorioController::class, 'csv'])->name('relatorio.csv');
+    });
+
+/*
+ * O associado autoriza e revoga o advogado no app do paciente (US-JURIDICO-011): pública, como a tela da TO no app
+ * (/terapia-ocupacional/p/{token}). Sem auth e sem SetSessionData; o business vem assinado no token e os portões
+ * (PIN, consentimento, pacotes, plano do associado) são os do AppDoAssociado. Throttle por IP como o do app.
+ */
+Route::middleware(['web', 'throttle:60,1'])
+    ->prefix('juridico/p/{token}')
+    ->name('juridico.app.')
+    ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
+    ->group(function () {
+        Route::get('/', [AppAutorizarController::class, 'show'])->name('show');
+        Route::post('autorizacoes', [AppAutorizarController::class, 'store'])->name('autorizacoes.store');
+        Route::post('autorizacoes/{id}/revogar', [AppAutorizarController::class, 'revogar'])->whereNumber('id')->name('autorizacoes.revogar');
     });

@@ -3,6 +3,7 @@
 namespace Modules\Juridico\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Modules\Juridico\Services\Portal\CartaoAutorizarAdvogado;
 
 class JuridicoServiceProvider extends ServiceProvider
 {
@@ -19,6 +20,13 @@ class JuridicoServiceProvider extends ServiceProvider
             $schedule->command('juridico:avisar-prazos')->dailyAt('09:00')->timezone('America/Sao_Paulo')->environments(['live'])->withoutOverlapping();
         });
         \Illuminate\Support\Facades\Event::listen('eloquent.updated: '.\Modules\NucleoPaciente\Entities\Recebimento::class, \Modules\Juridico\Listeners\MaterializarRecebimentoAceito::class); // US-JURIDICO-015
+        // US-JURIDICO-011: cartão "Advogado do meu caso" no app do paciente (contrato do NucleoPaciente, ADR 0485 D4).
+        $this->app->booted(static function () {
+            $lista = (array) config('nucleopaciente.portal_extensoes', []);
+            if (! in_array(CartaoAutorizarAdvogado::class, $lista, true)) {
+                config(['nucleopaciente.portal_extensoes' => array_merge($lista, [CartaoAutorizarAdvogado::class])]);
+            }
+        });
     }
 
     public function register(): void

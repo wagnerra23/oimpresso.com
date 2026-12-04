@@ -5,7 +5,7 @@ version: "0.2.0"
 last_updated: "2026-12-04"
 owners: [W]
 status: ativo
-status_nota: "Lote J1 em construção: US-JURIDICO-001 a 006 e 008 entregues; 007 e 011 planejadas (MVP todo); Premium backlog; lote J2 (AdvPerícia, escritórios) planejado: US-JURIDICO-013 a 021"
+status_nota: "Lote J1 entregue: US-JURIDICO-001 a 008 e 011; Premium backlog; lote J2 (AdvPerícia) entregue: 013 a 021 (020 e 021 parciais); lote J2-D proposto: 022 a 026"
 type: spec
 scope: "Jurídico (ferramenta do advogado da associação)"
 pii: false
@@ -218,14 +218,25 @@ no dia <data>. Leve: <o que levar>. Dúvidas, fale com o seu advogado."
 
 ### US-JURIDICO-011 · Autorização dada pelo próprio associado no app — **P1**
 
-> owner: — · priority: p1 · status: todo · type: story · fase: MVP · lote: J1 · ADR 0461
+> owner: — · priority: p1 · status: done · done_at: 2026-12-04 · type: story · fase: MVP · lote: J1 · ADR 0461
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Juridico/Services/Autorizacoes.php` · `Modules/Juridico/Services/RegistroDeAcesso.php` · `Modules/Juridico/Services/Portal/AppDoAssociado.php` · `Modules/Juridico/Services/Portal/CartaoAutorizarAdvogado.php` · `Modules/Juridico/Http/Controllers/AppAutorizarController.php` · `Modules/Juridico/Database/Migrations/2026_12_04_000300_jr_autorizacoes_pelo_associado.php` · `resources/js/Pages/Juridico/AppAutorizar.tsx`
 
-**Objetivo:** o associado escolhe o advogado, marca o que libera e revoga no app do paciente (Fisio), sem intermediário.
+**Testado em:** `Modules/Juridico/Tests/Feature/JuridicoAutorizacaoPeloAppContratoTest.php`
+
+**Objetivo:** o associado escolhe o advogado, marca o que libera e revoga no app do paciente, sem intermediário.
 
 **DoD:**
 - mesma regra de `Autorizacoes::conceder/revogar`; lista alfabética sem destaque; aviso de que pode levar o dossiê a quem quiser.
+
+**Entregue:** cartão "Meu advogado" no app do paciente do NucleoPaciente (contrato `CartaoDoPortal`, ADR 0485 D4), que
+leva a `/juridico/p/{token}` com os mesmos portões do app (link, PIN, consentimento) e o pacote do Juridico. O associado vê
+quem pode ver o seu caso e cancela; escolhe entre os advogados ativos da associação, em ordem alfabética e só com nome e
+OAB, e marca o que cada um vê. A regra de concessão é a mesma da equipe (método único `validarEscolha`); a concessão grava
+`meio = app` e nenhum usuário, a revogação grava `revogada_pelo_associado`, e `jr_acessos` registra `ator = associado` (a
+equipe passa a gravar `ator = equipe`). A tela da equipe não oferece o meio `app`.
+
+**Casos:** `resources/js/Pages/Juridico/AppAutorizar.casos.md` (UC-JURAPP-00..06).
 
 ## 1A. User stories — Lote J2: AdvPerícia, o Jurídico para escritórios
 

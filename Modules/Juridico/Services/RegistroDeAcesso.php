@@ -10,9 +10,16 @@ use Modules\Juridico\Entities\Caso;
 /**
  * Grava no registro de acesso do Juridico (US-JURIDICO-002 · LGPD art. 37): quem viu ou mudou o quê, quando.
  * Só ids e nomes de campo — nunca o conteúdo do dossiê, do CNIS ou dos documentos.
+ *
+ * Na autorização, `detalhes.ator` diz quem agiu (US-JURIDICO-011): o próprio associado no app (`associado`, sem
+ * usuário do sistema) ou a equipe que registrou a pedido dele (`equipe`, com o `user_id`).
  */
 class RegistroDeAcesso
 {
+    public const ATOR_ASSOCIADO = 'associado';
+
+    public const ATOR_EQUIPE = 'equipe';
+
     /** @param  array<string, mixed>|null  $detalhes */
     public function doCaso(Caso $caso, ?Authenticatable $user, string $acao, ?array $detalhes = null): Acesso
     {
@@ -53,6 +60,19 @@ class RegistroDeAcesso
             'user_id' => $user !== null ? (int) $user->getAuthIdentifier() : null,
             'acao' => $acao,
             'detalhes' => $detalhes,
+        ]);
+    }
+
+    /**
+     * O próprio associado agiu no app (US-JURIDICO-011): sem usuário do sistema; o titular vai em `detalhes`.
+     *
+     * @param  array<string, mixed>  $detalhes
+     */
+    public function daAutorizacaoPeloAssociado(Autorizacao $autorizacao, string $acao, array $detalhes = []): Acesso
+    {
+        return $this->daAutorizacao($autorizacao, null, $acao, $detalhes + [
+            'ator' => self::ATOR_ASSOCIADO,
+            'paciente_id' => (int) $autorizacao->paciente_id,
         ]);
     }
 }

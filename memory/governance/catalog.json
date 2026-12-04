@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1325,
-    "edges": 1806,
+    "nodes": 1326,
+    "edges": 1809,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 169,
-      "component": 813,
+      "component": 814,
       "api": 124
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 128,
       "charteredByAdr": 30,
       "governedByAdr": 102,
-      "hasComponent": 815,
-      "dependsOn": 231,
-      "delegatesTo": 185,
+      "hasComponent": 816,
+      "dependsOn": 232,
+      "delegatesTo": 186,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 86,
@@ -5410,6 +5410,13 @@
       "module": "Juridico",
       "name": "Autorização do associado",
       "desc": "AutorizacoesController, Autorizacoes, RegistroDeAcesso"
+    },
+    {
+      "id": "component:Juridico/Autorização e revogação pelo próprio associado no app do paciente",
+      "type": "component",
+      "module": "Juridico",
+      "name": "Autorização e revogação pelo próprio associado no app do paciente",
+      "desc": "AppAutorizarController, AppDoAssociado, CartaoAutorizarAdvogado (US-JURIDICO-011)"
     },
     {
       "id": "component:Juridico/Aviso de prazo ao associado pelo WhatsApp, só com o pedido dele",
@@ -17001,6 +17008,13 @@
       "to": "module:NucleoPaciente",
       "type": "delegatesTo",
       "source": "not_contains",
+      "note": "App do paciente (link, PIN, consentimentos, sessão e o cartão no início)"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:NucleoPaciente",
+      "type": "delegatesTo",
+      "source": "not_contains",
       "note": "Recebimento do pacote FHIR, caixa de entrada e convites do paciente"
     },
     {
@@ -17040,6 +17054,13 @@
       "to": "module:NucleoPaciente",
       "type": "dependsOn",
       "source": "delegatesTo",
+      "note": "App do paciente (link, PIN, consentimentos, sessão e o cartão no início)"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "module:NucleoPaciente",
+      "type": "dependsOn",
+      "source": "delegatesTo",
       "note": "Recebimento do pacote FHIR, caixa de entrada e convites do paciente"
     },
     {
@@ -17071,6 +17092,12 @@
     {
       "from": "module:Juridico",
       "to": "component:Juridico/Autorização do associado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Juridico",
+      "to": "component:Juridico/Autorização e revogação pelo próprio associado no app do paciente",
       "type": "hasComponent",
       "source": "contains"
     },

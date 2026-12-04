@@ -51,7 +51,8 @@ related_us: [US-JURIDICO-002]
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Autorização e revogação feitas pelo próprio associado no app (US-JURIDICO-011).
+- (vazio)
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] criado com a US-JURIDICO-002 (lote J1 da ADR 0461). Refs: UI-0013 · ADR 0264 G-1/G-2.
+- 2026-12-04 · [CC] a autorização e a revogação pelo próprio associado no app (US-JURIDICO-011) saíram do backlog e viraram [AppAutorizar.casos.md](AppAutorizar.casos.md) (UC-JURAPP-00..06).
