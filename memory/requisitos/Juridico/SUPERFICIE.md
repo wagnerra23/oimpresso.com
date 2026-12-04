@@ -53,7 +53,7 @@ module: Juridico
 - [SalarioDeBeneficio.php](../../../Modules/Juridico/Services/Calculo/SalarioDeBeneficio.php)
 - [Tabelas.php](../../../Modules/Juridico/Services/Calculo/Tabelas.php)
 - [Tempo.php](../../../Modules/Juridico/Services/Calculo/Tempo.php)
-- [VencimentoDosDados.php](../../../Modules/Juridico/Services/Calculo/VencimentoDosDados.php)
+- [ValidadeDosDados.php](../../../Modules/Juridico/Services/Calculo/ValidadeDosDados.php)
 - [LeitorCnis.php](../../../Modules/Juridico/Services/Cnis/LeitorCnis.php)
 - [LeitorRemuneracoesCnis.php](../../../Modules/Juridico/Services/Cnis/LeitorRemuneracoesCnis.php)
 - [GeradorDoDossie.php](../../../Modules/Juridico/Services/Dossie/GeradorDoDossie.php)

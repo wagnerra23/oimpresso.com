@@ -16,7 +16,7 @@ use DateTimeImmutable;
  *
  * Puro: recebe a data de hoje e as Tabelas, não lê banco. Situações: ok · aviso (vence em até $diasAviso) · vencido.
  */
-final class VencimentoDosDados
+final class ValidadeDosDados
 {
     public const OK = 'ok';
 

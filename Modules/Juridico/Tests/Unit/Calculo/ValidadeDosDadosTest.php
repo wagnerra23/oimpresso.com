@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
 use Modules\Juridico\Services\Calculo\Tabelas;
-use Modules\Juridico\Services\Calculo\VencimentoDosDados;
+use Modules\Juridico\Services\Calculo\ValidadeDosDados;
 
 uses(Tests\TestCase::class);
 
@@ -29,7 +29,7 @@ function juridicoCalculoPastaFicticia(): string
 
 function juridicoCalculoSituacoes(string $data): array
 {
-    $itens = (new VencimentoDosDados(new Tabelas(juridicoCalculoPastaFicticia())))->verificar(new DateTimeImmutable($data));
+    $itens = (new ValidadeDosDados(new Tabelas(juridicoCalculoPastaFicticia())))->verificar(new DateTimeImmutable($data));
 
     return array_combine(['indice', 'teto', 'minimo', 'tabua'], array_column($itens, 'situacao'));
 }
@@ -57,9 +57,9 @@ it('CALC-V4 · tábua: aviso 30 dias antes de 30/11 do 2º ano seguinte, vencida
 });
 
 it('CALC-V5 · o pior estado manda e cada item diz como resolver', function () {
-    $itens = (new VencimentoDosDados(new Tabelas(juridicoCalculoPastaFicticia())))->verificar(new DateTimeImmutable('2027-01-25'));
+    $itens = (new ValidadeDosDados(new Tabelas(juridicoCalculoPastaFicticia())))->verificar(new DateTimeImmutable('2027-01-25'));
 
-    expect(VencimentoDosDados::pior($itens))->toBe('vencido')
+    expect(ValidadeDosDados::pior($itens))->toBe('vencido')
         ->and(array_filter(array_column($itens, 'como_resolver'), fn ($t) => $t === ''))->toBe([]);
 });
 

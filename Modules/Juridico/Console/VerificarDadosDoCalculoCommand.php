@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Modules\Jana\Services\TaskRegistry\HitlEscalationService;
 use Modules\Juridico\Services\Calculo\Tabelas;
-use Modules\Juridico\Services\Calculo\VencimentoDosDados;
+use Modules\Juridico\Services\Calculo\ValidadeDosDados;
 
 /**
  * Vigia diário dos dados oficiais do cálculo previdenciário (US-JURIDICO-009): índice do MPS, teto, salário mínimo
@@ -29,23 +29,23 @@ class VerificarDadosDoCalculoCommand extends Command
         $tz = new DateTimeZone('America/Sao_Paulo');
         $hoje = $this->option('data') ? new DateTimeImmutable((string) $this->option('data'), $tz) : new DateTimeImmutable('today', $tz);
 
-        $itens = (new VencimentoDosDados(new Tabelas()))->verificar($hoje);
+        $itens = (new ValidadeDosDados(new Tabelas()))->verificar($hoje);
         $this->table(['dado', 'cobertura', 'situação'], array_map(fn ($i) => [$i['dado'], $i['coberto_ate'], $i['situacao']], $itens));
-        $pior = VencimentoDosDados::pior($itens);
+        $pior = ValidadeDosDados::pior($itens);
 
-        if ($pior !== VencimentoDosDados::OK && ! $this->option('sem-alerta') && (bool) config('juridico.calculo.ligado', false)) {
+        if ($pior !== ValidadeDosDados::OK && ! $this->option('sem-alerta') && (bool) config('juridico.calculo.ligado', false)) {
             $this->escalar($itens, $pior, $hoje);
         }
 
-        return $pior === VencimentoDosDados::VENCIDO ? self::FAILURE : self::SUCCESS;
+        return $pior === ValidadeDosDados::VENCIDO ? self::FAILURE : self::SUCCESS;
     }
 
     /** @param list<array{dado: string, coberto_ate: string, situacao: string, como_resolver: string}> $itens */
     private function escalar(array $itens, string $pior, DateTimeImmutable $hoje): void
     {
-        $abertos = array_values(array_filter($itens, fn ($i) => $i['situacao'] !== VencimentoDosDados::OK));
+        $abertos = array_values(array_filter($itens, fn ($i) => $i['situacao'] !== ValidadeDosDados::OK));
         $linhas = array_map(fn ($i) => "- [{$i['situacao']}] {$i['dado']} ({$i['coberto_ate']}): {$i['como_resolver']}", $abertos);
-        $titulo = $pior === VencimentoDosDados::VENCIDO
+        $titulo = $pior === ValidadeDosDados::VENCIDO
             ? 'Cálculo previdenciário: dado oficial vencido — '.implode(', ', array_column($abertos, 'dado'))
             : 'Cálculo previdenciário: dado oficial vence em breve — '.implode(', ', array_column($abertos, 'dado'));
         $descricao = "Conferido em {$hoje->format('Y-m-d')} por juridico:calculo-dados.\n\n".implode("\n", $linhas)
@@ -62,7 +62,7 @@ class VerificarDadosDoCalculoCommand extends Command
                 titulo: $titulo,
                 descricao: $descricao,
                 modulo: 'Juridico',
-                prioridade: $pior === VencimentoDosDados::VENCIDO ? 'p1' : 'p2',
+                prioridade: $pior === ValidadeDosDados::VENCIDO ? 'p1' : 'p2',
                 origem: 'juridico:calculo-dados',
             );
         } catch (\Throwable $e) {
