@@ -1046,9 +1046,9 @@ jobs:
             Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociacoesTelaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadasContratoTest.php \
+            Modules/Associacoes/Tests/Feature/AssociadoAposentadoriaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoJornadaCompletaContratoTest.php \
             Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php \
-            Modules/Associacoes/Tests/Feature/AssociadoAposentadoriaContratoTest.php \
             Modules/Associacoes/Tests/Feature/CadastroPeloLinkE1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/CompletarDossiesContratoTest.php \
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
@@ -1276,10 +1276,10 @@ jobs:
             Modules/Juridico/Tests/Feature/Escritorio/RecebimentoHistoricoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCasoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoCnisPrazosContratoTest.php \
-            Modules/Juridico/Tests/Feature/JuridicoSimulacaoDesdeContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoConsentimentoContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoEscritorioContratoTest.php \
             Modules/Juridico/Tests/Feature/JuridicoEsquemaContratoTest.php \
+            Modules/Juridico/Tests/Feature/JuridicoSimulacaoDesdeContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/AssinaturaIcpBrasilContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ConselhoConferidoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/LinhaCuidadoDossieContratoTest.php \
