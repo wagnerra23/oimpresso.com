@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1314,
-    "edges": 1784,
+    "edges": 1786,
     "by_node_type": {
       "module": 62,
       "table": 156,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 102,
       "hasComponent": 806,
-      "dependsOn": 224,
-      "delegatesTo": 180,
+      "dependsOn": 225,
+      "delegatesTo": 181,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 86,
@@ -14776,6 +14776,13 @@
     },
     {
       "from": "module:Fisio",
+      "to": "module:LinhaCuidado",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Conta do FIQR (escala comum da linha de cuidado)"
+    },
+    {
+      "from": "module:Fisio",
       "to": "module:NfeBrasil",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -14856,6 +14863,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Acesso à linha de cuidado e conferência do conselho do profissional"
+    },
+    {
+      "from": "module:Fisio",
+      "to": "module:LinhaCuidado",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Conta do FIQR (escala comum da linha de cuidado)"
     },
     {
       "from": "module:Fisio",

@@ -937,6 +937,9 @@ jobs:
         # ENTRA 2026-11-21 — ComunicacaoVisual/TipoInstalacaoContratoTest (US-COMVIS-007 · UC-PCV-25,
         # UC-CVTIPO-01..05): cadastro dos tipos de instalação com os itens de verificação; 99 → 404; sem permissão 403.
         #
+        # ENTRA 2026-12-03 — ADR 0485 D3 (um cálculo por escala): LinhaCuidado/Tests/Unit/FiqrTest (US-LC-003),
+        # conta única do FIQR, puro (sem banco); equivalência com a conta antiga do Fisio em 2.011 respostas.
+        #
         # ENTRA 2026-12-03 — PR C4 (clínica do profissional indicada pelo paciente): Clinica/Clinica*ContratoTest,
         # lista fechada C4-01..C4-13 (convite de uso único, clínica no Grátis, compartilhamento por profissional com as 4
         # permissões e revogação na hora, matriz nível × ação como dataset, supervisionado, planos em breve, painel só com números).
@@ -1260,6 +1263,7 @@ jobs:
             Modules/LinhaCuidado/Tests/Feature/NotaPrivadaContinuaIlegivelContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ProfissionalFluxoCompletoContratoTest.php \
             Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php \
+            Modules/LinhaCuidado/Tests/Unit/FiqrTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesDestinatarioContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesEsquemaContratoTest.php \
             Modules/Marketplaces/Tests/Feature/MarketplacesNfePedidoContratoTest.php \
