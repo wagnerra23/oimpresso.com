@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+// @covers-us US-JURIDICO-009
+
+use Modules\Direitos\Services\SimuladorLc142;
+use Modules\Juridico\Services\Calculo\CalculadoraPrevidenciaria;
+use Modules\Juridico\Services\Calculo\DadoOficialAusente;
+use Modules\Juridico\Services\Calculo\RendaMensalInicial;
+use Modules\Juridico\Services\Calculo\Tabelas;
+
+uses(Tests\TestCase::class);
+
+/**
+ * Propriedades do cálculo (US-JURIDICO-009): RMI nunca abaixo do piso nem acima do teto; a regra de 100% nunca
+ * abaixo da de 60%+2% para o mesmo SB enquanto o coeficiente não passa de 100% (a EC 103 não limita o coeficiente:
+ * acima de 40 anos H / 35 M a regra de 60%+2% passa — CALC-25); dado oficial ausente faz o cálculo falhar dizendo
+ * qual; memória de cálculo presente; nenhum texto promete resultado.
+ */
+it('CALC-P1 · piso ≤ RMI ≤ teto e 100% ≥ 60%+2% (até 40 anos H / 35 M) em 1.000 sorteios', function () {
+    $renda = new RendaMensalInicial(new Tabelas());
+    mt_srand(20261204);
+    for ($i = 0; $i < 1000; $i++) {
+        $dib = sprintf('%d-%02d-01', mt_rand(2020, 2026), mt_rand(1, 12));
+        $sb = mt_rand(100, 2000000) / 100;
+        $sexo = mt_rand(0, 1) ? 'M' : 'F';
+        $dias = mt_rand(0, 45 * 365);
+        $c = $renda->coeficienteEc103($sexo, $dias)['coeficiente'];
+        $r60 = $renda->rmi($sb, $c, $dib);
+        $r100 = $renda->rmi($sb, 1.0, $dib);
+        expect($r60['rmi'])->toBeGreaterThanOrEqual($r60['piso'])->toBeLessThanOrEqual($r60['teto']);
+        if (intdiv($dias, 365) <= ($sexo === 'M' ? 40 : 35)) {
+            expect($r100['rmi'])->toBeGreaterThanOrEqual($r60['rmi']);
+        }
+    }
+});
+
+it('CALC-P2 · falta de dado oficial (tábua, índice, teto) falha dizendo qual dado falta', function () {
+    $t = new Tabelas();
+    expect(fn () => $t->expectativaSobrevida('2021-06-01', 55))->toThrow(DadoOficialAusente::class, 'Tábua Completa de Mortalidade IBGE 2019');
+    expect(fn () => $t->fatorCorrecao('2026-10', '2027-03'))->toThrow(DadoOficialAusente::class, 'índice de correção');
+    expect(fn () => $t->teto('1990-01'))->toThrow(DadoOficialAusente::class, 'teto do RGPS');
+});
+
+it('CALC-P3 · o cálculo completo traz memória (salários corrigidos, média, coeficiente) e aviso sem promessa', function () {
+    $salarios = [];
+    for ($a = 1995; $a <= 2026; $a++) {
+        for ($m = 1; $m <= 12; $m++) {
+            if (sprintf('%d-%02d', $a, $m) < '2026-06') {
+                $salarios[sprintf('%d-%02d', $a, $m)] = 1000 + ($a - 1995) * 120;
+            }
+        }
+    }
+    $r = (new CalculadoraPrevidenciaria(new Tabelas(), new SimuladorLc142()))->calcular([
+        'sexo' => 'F', 'nascimento' => '1965-03-10', 'referencia' => '2026-06-15', 'periodos' => [['inicio' => '1995-01-01', 'fim' => null]], 'salarios' => $salarios,
+    ]);
+    $linha = $r['valores']['salario_de_beneficio']['memoria']['linhas'][0];
+
+    expect($r['regras']['art16']['cumpre'])->toBeTrue()
+        ->and($r['regras']['art15']['data_cumprimento'])->toBe('2026-08-01')
+        ->and($linha)->toHaveKeys(['competencia', 'nominal', 'teto', 'limitado', 'fator', 'corrigido'])
+        ->and($r['valores']['por_regra']['art16']['passos'])->not->toBeEmpty()
+        ->and($r['valores']['por_regra']['art16']['rmi'])->toBeGreaterThan(0.0)
+        ->and($r['aviso'])->toContain('confere e assina')
+        ->and(mb_strtolower(json_encode($r, JSON_UNESCAPED_UNICODE)))->not->toContain('garantido')->not->toContain('com certeza');
+});
