@@ -1,7 +1,7 @@
 {
   "screen": "Sells/Create",
   "path": "resources/js/Pages/Sells/Create.tsx",
-  "measured_against_sha": "dd2c62e159",
+  "measured_against_sha": "8c8d3a3075",
   "generated_by": "scripts/design-spec-gen.mjs (DERIVADO — não editar à mão)",
   "shell": [
     "AppShellV2"
@@ -31,7 +31,9 @@
       "QuickAddVehicleSheet (./_components/QuickAddVehicleSheet)",
       "ReparoSection (./_components/ReparoSection)",
       "ResgatePontos (./_components/ResgatePontos)",
+      "adiantamentoSugerido (./_components/adiantamentoSugerido)",
       "camposDeSubtipo (./_components/subtipoVenda)",
+      "creditoDoCliente (./_components/adiantamentoSugerido)",
       "dropdownEntries (./_components/dropdownEntries)",
       "precoDaBusca (./_components/precoDaBusca)",
       "type Payment (./_components/PaymentRow)",
@@ -53,7 +55,7 @@
   },
   "totals": {
     "canon_components": 13,
-    "local_components": 10,
+    "local_components": 12,
     "uses_layout_primitives": true,
     "structural_violations": 8
   }
