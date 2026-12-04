@@ -44,6 +44,7 @@ contains:
   - "CadastroVivaFibro + CadastroVivaFibroController — a associação cria a conta sozinha em /cadastro/vivafibro: ficha na empresa vendedora, empresa pelo EmpresaDaAssociacao, aceites versionados (vivafibro_aceites) e assinatura em teste — ADR 0476, US-ASSOC-033"
   - "CobrancaVivaFibro::virarCiclo + VivaFibroCicloCommand (vivafibro:ciclo, 02:30) — fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\Services\\VivaFibro\\Planos — ADR 0476"
   - "EmitirNfseDaMensalidadeVivaFibro — InvoicePaid de assinatura VivaFibro despacha a NFS-e (uma por fatura) — ADR 0476"
+  - "PortalAposentadoriaController + MinhaAposentadoria — \"Minha aposentadoria\" na área do associado: extrato do CNIS em PDF lido no servidor (só os vínculos ficam, em assoc_aposentadoria), data da deficiência e quanto falta pela LC 142 como estimativa; só o associado vê e apaga — US-ASSOC-038 · ADR 0486 D3"
 not_contains:
   - "Prontuário, laudo e programa de exercícios → Modules/Fisio e módulos da linha de cuidado (ADR 0461), sempre na empresa da associação; a plataforma nunca lê (só a contagem de planos pelo AgregadoDaPlataforma); o superadmin em suporte dentro da empresa da associação fica marcado no registro de acesso (App\\Support\\Plataforma\\AcessoDaPlataforma)"
   - "Empresa que não é de associação (plataforma, clínica, outra vertical) → cadastro do superadmin (/superadmin/business/create)"
@@ -59,6 +60,7 @@ not_contains:
   - "Laudo conjunto → Modules/ServicoSocial (o portal da associada lê Laudo e Secao pelo Model do dono)"
   - "Pacote da associação → Modules/Superadmin (EmpresaDaAssociacao lê o Package pelo Model do dono)"
   - "Projetos e emendas da Captação → lidos pelo contrato do núcleo App\\Contracts\\Rede\\ProjetosDaCaptacao, sem depender do módulo da Captação: a dependência entre os dois fica num sentido só (D5 · ADR 0485)"
+  - "Leitura do CNIS e conta da LC 142 → Modules/Juridico (LeitorCnis e SimulacaoDoCaso::simularDesde do dono) e Modules/Direitos (SimuladorLc142); a área do associado só guarda o que ele enviou e mostra (US-ASSOC-038)"
 depends_on:
   - Arquivos
   - RecurringBilling

@@ -16,7 +16,7 @@
 // toque e a etapa do laudo a 1 toque (U2-03: no máximo 2). O avatar leva à "Minha conta" (dados,
 // autorizações, meus profissionais). Letra de 16 px para cima e alvos de 44 px em tudo.
 import { Head, router } from '@inertiajs/react';
-import { BookOpen, Check, ChevronRight, ClipboardList, Delete, FileText, Home, IdCard, ShieldCheck, Users } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, ClipboardList, Delete, FileText, Home, IdCard, Landmark, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -532,6 +532,14 @@ function AppDoAssociado(props: Props) {
         {area
           ? <CarteirinhaNoCelular c={area.carteirinha_digital} />
           : <BlocoVazio id="assoc-carteirinha-vazia" titulo="Carteirinha digital" contrato="assoc-membro-carteirinha-vazia" texto="A carteirinha digital aparece aqui assim que a associação confirmar a sua entrada." />}
+        {/* US-ASSOC-038 · ADR 0486 D3: quanto tempo falta pela LC 142 (estimativa, só o associado vê). */}
+        <a href={`/associacoes/m/${props.token}/aposentadoria`} className="flex min-h-16 items-center justify-between gap-3 rounded-lg bg-card p-5 shadow-md shadow-primary/5" data-contract="assoc-membro-aposentadoria">
+          <span className="flex items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Landmark className="size-5" aria-hidden="true" /></span>
+            <span><strong className="block text-base">Minha aposentadoria</strong><span className="text-base text-muted-foreground">Quanto tempo falta</span></span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
+        </a>
       </Secao>
       <Secao id="conta" titulo="Minha conta">
         <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
