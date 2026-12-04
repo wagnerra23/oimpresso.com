@@ -256,8 +256,8 @@ gaveta), logo discrimina. O #11828 está no ar: título 22 px e gaveta 560 px co
 | Título da gaveta: altura da linha | 26 px | 22 px | igual |
 | Número da compra no cabeçalho da gaveta | etiqueta cinza com cantos | texto em maiúsculas, espaçado, sem fundo | igual |
 | Faixa da etapa na gaveta | fundo cinza | sem fundo | igual |
-| Pílula "Aguardando", tema claro | âmbar do DS (`--warn` 0.56) | âmbar do protótipo (0.63) | **não mudou**: protótipo e DS divergem, decisão [W] |
-| Botão do rodapé da gaveta | 29 px | 24 px (regra genérica `.btn` do mockup; o DS diz 26 px) | **não mudou**: protótipo e DS divergem, decisão [W] |
+| Pílula "Aguardando", tema claro | âmbar do DS (`--warn` 0.56) | âmbar do protótipo (0.63) | mantido o do DS, a cor de atenção do sistema inteiro: decisão [W] 2026-12-04 |
+| Botão do rodapé da gaveta | 29 px | 24 px (regra genérica `.btn` do mockup; o botão pequeno do DS tem 26 px) | 26 px, o botão pequeno do DS: decisão [W] 2026-12-04 |
 | Altura da linha da tabela | 53 px | 55 px | não mudou: o protótipo tem 2 blocos na coluna Compra (dado) |
 | Cabeçalho da tabela | 32 px | 31 px | não mudou: vem do glifo de ordenação |
 | Rodapé da gaveta | 71 px, com o total | 53 px, total no cabeçalho | não mudou: comportamento, fica com os itens de 02/12 |
