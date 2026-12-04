@@ -109,16 +109,16 @@ export function EtapaPin({ base, restantes, lembrarDias, quemPassou = 'a sua fis
 
       <Inline gap={3} align="start" className="rounded-lg border border-border bg-card p-3">
         <Checkbox id="portal-lembrar" checked={lembrar} onCheckedChange={(v) => setLembrar(v === true)} className="mt-0.5" />
-        <Stack gap={0} align="start" className="gap-0.5" asChild><Label variant="shadcn" htmlFor="portal-lembrar" className="font-normal leading-snug">
+        <Stack gap={0} align="start" className="gap-0.5" asChild><Label variant="shadcn" htmlFor="portal-lembrar" className="text-base font-normal leading-snug">
           <span className="font-medium">Lembrar este aparelho por {lembrarDias} dias</span>
-          <span className="text-xs text-muted-foreground">Não marque em celular emprestado ou compartilhado.</span>
+          <span className="text-base text-muted-foreground">Não marque em celular emprestado ou compartilhado.</span>
         </Label></Stack>
       </Inline>
 
-      {msg && <p id="portal-pin-msg" className="text-sm text-destructive" role="alert">{msg}</p>}
+      {msg && <p id="portal-pin-msg" className="text-base text-destructive" role="alert">{msg}</p>}
 
       <Button type="submit" size="lg" className="mt-auto h-14 rounded-lg text-base" disabled={!completo || enviando}>Entrar</Button>
-      <p className="text-center text-xs text-muted-foreground">Depois de 5 tentativas erradas o acesso fica travado por 30 minutos.</p>
+      <p className="text-center text-base text-muted-foreground">Depois de 5 tentativas erradas o acesso fica travado por 30 minutos.</p>
     </form>
     </Stack>
   );
@@ -132,9 +132,9 @@ const TEXTO_OPCIONAL: Record<string, { titulo: string; detalhe: string }> = {
 function LinhaAutorizacao({ id, titulo, detalhe, ligado, onChange }: { id: string; titulo: string; detalhe: string; ligado: boolean; onChange: (v: boolean) => void }) {
   return (
     <Inline gap={3} align="start" className="rounded-lg border border-border bg-card p-3">
-      <Stack gap={0} align="start" className="flex-1 gap-0.5" asChild><Label variant="shadcn" htmlFor={id} className="font-normal leading-snug">
+      <Stack gap={0} align="start" className="flex-1 gap-0.5" asChild><Label variant="shadcn" htmlFor={id} className="text-base font-normal leading-snug">
         <span className="font-semibold">{titulo}</span>
-        <span className="text-sm text-muted-foreground">{detalhe}</span>
+        <span className="text-base text-muted-foreground">{detalhe}</span>
       </Label></Stack>
       <Switch id={id} checked={ligado} onCheckedChange={onChange} className="mt-1" />
     </Inline>
@@ -191,14 +191,14 @@ export function EtapaConsentimento({
           onChange={(v) => setExtras({ ...extras, [t.purpose]: v })}
         />
       ))}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         Termo versão {versao ?? '—'} · seus dados ficam com {clinica ?? 'a clínica'} e não são vendidos nem usados para propaganda.
       </p>
-      {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
+      {erro && <p className="text-base text-destructive" role="alert">{erro}</p>}
       <Button type="submit" size="lg" className="mt-auto h-14 rounded-lg text-base" disabled={!aceito || enviando}>
         <Check aria-hidden="true" />Concordo e começar
       </Button>
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-base text-muted-foreground">
         {aceito ? notaOpcionais : semAutorizacao}
       </p>
     </form>
