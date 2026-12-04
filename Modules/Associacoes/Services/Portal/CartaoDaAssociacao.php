@@ -43,12 +43,13 @@ class CartaoDaAssociacao implements CartaoDoPortal
 
         $mensal = app(MensalidadesDaAssociada::class)->situacoes($biz, [(int) $associada->contact_id])[(int) $associada->contact_id]
             ?? ['situacao' => 'sem_mensalidade', 'meses' => 0];
-        $itens = [['rotulo' => 'Carteirinha', 'valor' => 'Ativa', 'tom' => 'pos']];
+        $tela = '/associacoes/m/'.rawurlencode($token);
+        $itens = [['rotulo' => 'Carteirinha', 'valor' => 'Ativa', 'tom' => 'pos', 'href' => $tela.'#assoc-carteirinha']];
         if ($mensal['situacao'] === 'atrasada') {
             $meses = (int) $mensal['meses'];
-            $itens[] = ['rotulo' => 'Mensalidade', 'valor' => $meses === 1 ? '1 mês em aberto' : $meses.' meses em aberto', 'tom' => 'neg'];
+            $itens[] = ['rotulo' => 'Mensalidade', 'valor' => $meses === 1 ? '1 mês em aberto' : $meses.' meses em aberto', 'tom' => 'neg', 'href' => $tela.'#assoc-mensalidade'];
         } elseif ($mensal['situacao'] === 'em_dia') {
-            $itens[] = ['rotulo' => 'Mensalidade', 'valor' => 'Em dia', 'tom' => 'pos'];
+            $itens[] = ['rotulo' => 'Mensalidade', 'valor' => 'Em dia', 'tom' => 'pos', 'href' => $tela.'#assoc-mensalidade'];
         }
 
         $assembleia = Assembleia::withoutGlobalScopes() // SUPERADMIN: empresa explícita; só a marcada para o portal (US-ASSOC-032).
@@ -60,15 +61,17 @@ class CartaoDaAssociacao implements CartaoDoPortal
             ->orderBy('data')
             ->first();
         if ($assembleia !== null) {
-            $itens[] = ['rotulo' => 'Assembleia · '.$assembleia->data->format('d/m, H\h'), 'valor' => null, 'tom' => null];
+            $itens[] = ['rotulo' => 'Assembleia · '.$assembleia->data->format('d/m, H\h'), 'valor' => null, 'tom' => null, 'href' => $tela.'#assoc-assembleia'];
         }
+        $itens[] = ['rotulo' => 'Meus direitos', 'valor' => null, 'tom' => null, 'href' => $tela.'#secao-direitos'];
+        $itens[] = ['rotulo' => 'Minha aposentadoria', 'valor' => null, 'tom' => null, 'href' => $tela.'/aposentadoria'];
 
         return [
             'chave' => 'associacao',
             'origem' => $nome.' · associação',
             'titulo' => $nome,
             'descricao' => 'Carteirinha, mensalidade e assembleia da sua associação.',
-            'href' => null,
+            'href' => $tela,
             'alerta' => $mensal['situacao'] === 'atrasada',
             'itens' => $itens,
         ];

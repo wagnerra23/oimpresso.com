@@ -32,6 +32,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 | UC-AMB-17 | vazios do portal | must | `AssociacoesGestaoCompletaContratoTest` |
 | UC-AMB-20 | "lembrar este aparelho" por 30 dias dispensa o PIN; só o hash no banco; sem marcar nada é gravado | must | `PortalLembrarAparelhoContratoTest` |
 | UC-AMB-21 | aparelho lembrado cai com link revogado ou trocado, associada desligada, prazo vencido; cookie de outra associada ou empresa não abre | must | `PortalLembrarAparelhoContratoTest` |
+| UC-AMB-22 | o link do app do paciente abre estas telas com o PIN do app; sem ele, volta ao app; o PIN da área não vale para ele | must | `TelasDaAssociadaPeloAppContratoTest` |
 
 ---
 
@@ -177,4 +178,12 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 
 ## UC-AMB-20 · Minha aposentadoria pela Carteira · `must`
 - **Aceite:** Dado o associado depois do PIN · Quando toca "Minha aposentadoria" na Carteira · Então abre a conta da LC 142 com o mesmo PIN, sem pedir de novo; sem o PIN, volta para a tela do PIN.
+- **Status: 🧪**
+
+## UC-AMB-22 · Entro pelo app de saúde e chego à minha associação `[T0]` · `must`
+
+- **Dado** que a associada recebeu o link do app do paciente (ADR 0488, um link só) e digitou o PIN lá, **quando** toca numa linha do cartão da associação, **então** esta tela abre com os dados dela e um "Voltar ao início" que leva ao app.
+- Sem o PIN do app, a tela leva ao app do paciente e não mostra nada. O PIN da área não vale para esse link.
+- Quem é só paciente (não associada) e a empresa sem o pacote da associação veem "link inválido". O link da área segue igual.
+- **Teste:** `Modules/Associacoes/Tests/Feature/TelasDaAssociadaPeloAppContratoTest.php` — `UC-AMB-22`.
 - **Status: 🧪**

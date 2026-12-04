@@ -8,6 +8,18 @@ export interface ItemDoCartao {
   rotulo: string;
   valor: string | null;
   tom: 'pos' | 'neg' | null;
+  /** Tela que a linha abre (a mesma porta do app: o token do núcleo). */
+  href?: string | null;
+}
+
+function ValorDoItem({ i }: { i: ItemDoCartao }) {
+  if (i.valor === null) return null;
+  const classe = i.tom === 'neg'
+    ? 'rounded-full bg-destructive/10 px-3 py-0.5 text-base font-semibold text-destructive'
+    : i.tom === 'pos'
+      ? 'rounded-full bg-success/10 px-3 py-0.5 text-base font-semibold text-success-fg'
+      : 'text-base font-semibold';
+  return <span className={classe}>{i.valor}</span>;
 }
 
 export interface CartaoExtensao {
@@ -31,24 +43,22 @@ function CartaoComItens({ c }: { c: CartaoExtensao }) {
       <Stack asChild gap={0} className="divide-y divide-border">
       <ul>
         {(c.itens ?? []).map((i) => (
-          <Inline asChild key={i.rotulo} gap={3} align="center" justify="between" className="min-h-11">
-          <li>
-            <span>{i.rotulo}</span>
-            {i.valor !== null && (
-              <span
-                className={
-                  i.tom === 'neg'
-                    ? 'rounded-full bg-destructive/10 px-3 py-0.5 text-base font-semibold text-destructive'
-                    : i.tom === 'pos'
-                      ? 'rounded-full bg-success/10 px-3 py-0.5 text-base font-semibold text-success-fg'
-                      : 'text-base font-semibold'
-                }
-              >
-                {i.valor}
-              </span>
+          <li key={i.rotulo}>
+            {i.href ? (
+              <Inline asChild gap={3} align="center" justify="between" className="min-h-11">
+                <a href={i.href}>
+                  <span>{i.rotulo}</span>
+                  <Inline asChild gap={1} align="center">
+                    <span><ValorDoItem i={i} /><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /></span>
+                  </Inline>
+                </a>
+              </Inline>
+            ) : (
+              <Inline asChild gap={3} align="center" justify="between" className="min-h-11">
+                <span><span>{i.rotulo}</span><ValorDoItem i={i} /></span>
+              </Inline>
             )}
           </li>
-          </Inline>
         ))}
       </ul>
       </Stack>
