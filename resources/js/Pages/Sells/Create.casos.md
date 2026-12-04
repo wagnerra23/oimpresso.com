@@ -571,10 +571,17 @@ last_run: "2026-12-04"
 
 ## UC-SADI-02 · Escolher o cliente já abate o crédito dele, e dá para recusar `[V0]` `[must]`
 - **Persona:** Larissa (ROTA LIVRE), vendendo para um cliente que tem vale-troca.
-- **Aceite:** Dado um cliente com 60,00 de crédito · Quando escolho o cliente numa venda de 100,00 · Então aparece "Crédito do cliente abatido: 60,00", o total pago já conta 60,00 e faltam 40,00 · Quando a venda cai para 30,00 · Então o abatido vira 30,00 · Quando clico "Não usar o crédito" · Então nada é abatido e o crédito fica intacto, e "Usar o crédito" volta a abater · Quando troco de cliente · Então vale o crédito do novo cliente · Dado o cliente padrão · Então nada aparece. Ao salvar, o abatido vai ao servidor como um pagamento "Adiantamento" na frente dos outros; o servidor recusa se passar do saldo. Conta em centavos, 2 casas. (P-011; decisão [W] verificada em 2026-10-23: o abatimento é automático, recusar é a exceção.)
-- **Teste:** `tests/js/sells-adiantamento-sugerido.test.ts` — `UC-SADI-02`.
+- **Aceite:** Dado um cliente com 60,00 de crédito · Quando escolho o cliente numa venda de 100,00 · Então aparece "Crédito do cliente abatido: 60,00", o total pago já conta 60,00 e faltam 40,00 · Quando a venda cai para 30,00 · Então o abatido vira 30,00 · Quando clico "Não usar o crédito" · Então nada é abatido e o crédito fica intacto, e "Usar o crédito" volta a abater · Quando troco de cliente · Então vale o crédito do novo cliente · Dado o cliente padrão · Então nada aparece · Dado a venda aberta pelo link com o cliente (`?contact_id=`) · Então o crédito dele também é abatido. Ao salvar, o abatido vai ao servidor como um pagamento "Adiantamento" na frente dos outros; o servidor recusa se passar do saldo. Conta em centavos, 2 casas. (P-011; decisão [W] verificada em 2026-10-23: o abatimento é automático, recusar é a exceção.)
+- **Teste:** `tests/js/sells-adiantamento-sugerido.test.ts` — `UC-SADI-02` · `tests/Feature/Sells/VendaPreenchidaContratoTest.php` — `UC-SADI-02` (venda aberta pelo link `?contact_id=` traz o crédito).
 - **Regressão que defende:** O vendedor esquecendo de usar o crédito do cliente, ou o crédito passando do total da venda.
 - **Status: ⬜** — não verificado: aguarda o primeiro run no CI.
+
+## UC-SADI-03 · O servidor confere a soma das linhas "Adiantamento" contra o saldo `[V0]` `[must]`
+- **Persona:** Larissa (ROTA LIVRE), com o crédito abatido sozinho e mais uma linha "Adiantamento" lançada à mão.
+- **Aceite:** Dado um cliente com 60,00 de saldo · Quando a venda grava duas linhas "Adiantamento" de 40,00 e 20,00 · Então as duas são gravadas · Quando grava 40,00 e 40,00 · Então a venda é recusada por saldo insuficiente e nenhuma linha é gravada · Dado saldo 0,30 · Então 0,10 + 0,20 é aceito (conta em centavos). Antes cada linha era conferida sozinha e 40,00 + 40,00 passava.
+- **Teste:** `tests/Feature/Sells/AdiantamentoSomaContratoTest.php` — `UC-SADI-03`.
+- **Regressão que defende:** O cliente usando mais crédito do que tem, com o saldo ficando negativo.
+- **Status: ⬜** — não verificado: aguarda o primeiro run na lane `sells-pest`.
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
@@ -939,3 +946,4 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 - 2026-10-29 · [W+C] **UC-SBON-01** (P-154, parte 1 de 3): a venda pode ser marcada como bonificação e grava `sub_type='bonificacao'`, com o mesmo valor e a mesma baixa de estoque da venda comum; o `store()` passou a aceitar só `repair` e `bonificacao` como tipo. Nota CFOP 5910 e Financeiro sem título seguem pendentes. Teste `SellsBonificacaoContratoTest.php`.
 - 2026-12-04 · [W+C] **UC-SADI-01**: escolher a forma "Adiantamento" preenche o valor com o crédito do cliente, limitado ao que falta receber; a busca de cliente mostra o saldo como "de crédito" em vez de "devedor". Revalidado (G-6): last_run 2026-12-01 → 2026-12-04.
 - 2026-12-04 · [W+C] **UC-SADI-02** (P-011): escolher o cliente abate o crédito dele sozinho, com "Não usar o crédito"; o abatido vai como pagamento "Adiantamento" na frente do envio.
+- 2026-12-04 · [W+C] **UC-SADI-03**: o servidor (`TransactionUtil::createOrUpdatePaymentLines`) passa a conferir a soma das linhas "Adiantamento" contra o saldo do cliente, não cada linha sozinha.

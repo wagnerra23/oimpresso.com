@@ -120,6 +120,15 @@ it('UC-SPRE-02 · cliente e produto da própria empresa chegam preenchidos, com 
     }
 });
 
+it('UC-SADI-02 · o cliente do link chega com o crédito dele, para a venda abater sozinha', function () {
+    DB::table('contacts')->where('id', $this->contactId)->update(['balance' => '60.0000']);
+
+    $prefill = vendaPreenchidaAbrir($this, http_build_query(['contact_id' => $this->contactId]))->json('props.prefill');
+
+    expect($prefill['cliente']['id'])->toBe($this->contactId);
+    expect((float) $prefill['cliente']['balance'])->toBe(60.0);
+});
+
 it('UC-SPRE-03 · o preço da linha é o mesmo da busca manual: base sem grupo, preço do grupo com grupo', function () {
     $p = vendaPreenchidaProduto($this->bizId, $this->locationId, 123.45);
     $grupo = (int) DB::table('selling_price_groups')->insertGetId([
