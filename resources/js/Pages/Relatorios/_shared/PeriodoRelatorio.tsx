@@ -3,6 +3,7 @@
 // Os campos de data são o `Input` do sistema (30 px · 12,5 px), na altura compacta decidida pelo
 // Wagner (2026-05-27, mantida nos relatórios em 2026-12-03). O DS já prevê o campo de data nativo
 // quando não há DatePicker, que é o caso da produção.
+import { Inline, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { ATALHOS, ajustarIntervalo, atalhoAtivo, janelaDoAtalho } from './periodo';
 
@@ -28,8 +29,8 @@ export function PeriodoRelatorio({
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-3.5">
-      <div className="flex flex-col gap-1">
+    <Inline wrap align="end" gap={3}>
+      <Stack gap={1}>
         <span className={rotuloDS}>Período</span>
         <div
           role="group"
@@ -58,15 +59,15 @@ export function PeriodoRelatorio({
             );
           })}
         </div>
-      </div>
-      <div className="flex w-[152px] flex-col gap-1">
+      </Stack>
+      <Stack gap={1} className="w-[152px]">
         <span className={rotuloDS}>De</span>
         <Input type="date" aria-label="Início" value={inicio} onChange={(e) => mudar('inicio', e.target.value)} />
-      </div>
-      <div className="flex w-[152px] flex-col gap-1">
+      </Stack>
+      <Stack gap={1} className="w-[152px]">
         <span className={rotuloDS}>Até</span>
         <Input type="date" aria-label="Fim" value={fim} onChange={(e) => mudar('fim', e.target.value)} />
-      </div>
-    </div>
+      </Stack>
+    </Inline>
   );
 }
