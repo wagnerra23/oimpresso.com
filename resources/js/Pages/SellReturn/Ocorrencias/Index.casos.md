@@ -98,6 +98,6 @@ last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe U
 - **Status: 🧪**
 
 ## UC-DVOC-17 · Cancelar a devolução tira o vale-troca do saldo do cliente `[V0]` `[must]`
-- **Aceite:** Dado uma ocorrência recebida de 20,00 com vale-troca dado (saldo do cliente 20,00) · Quando cancela a ocorrência · Então a devolução da venda some, o pagamento do vale some e o saldo do cliente volta a 0,00 (não sobe para 40,00). (US-VEST-021; ROTA LIVRE 2026-12-04, cliente 6481: cancelar depois do vale somou o vale de novo.)
+- **Aceite:** Dado uma ocorrência recebida de 20,00 com vale-troca dado (saldo do cliente 20,00) · Quando cancela a ocorrência · Então a devolução da venda some, o pagamento do vale some e o saldo do cliente volta a 0,00 (não sobe para 40,00). (US-VEST-021; ROTA LIVRE 2026-12-04: cancelar depois do vale somava o vale de novo.)
 - **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVOC-17`.
 - **Status: 🧪**
