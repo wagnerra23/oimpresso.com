@@ -30,7 +30,8 @@ export function OutrosCuidados({ cartoes }: { cartoes: CartaoExtensao[] }) {
           </span>
           <Stack gap={0} className="min-w-0 flex-1 gap-0.5" asChild><span>
             <span className="font-semibold">{c.titulo}</span>
-            <span className={c.alerta ? 'text-sm font-medium text-warning' : 'text-sm text-muted-foreground'}>{c.descricao}</span>
+            {/* Aviso em `text-warning-fg` (token de TEXTO, ~4,9:1 no branco); `text-warning` é cor de superfície (2,7:1). */}
+            <span className={c.alerta ? 'text-base font-medium text-warning-fg' : 'text-base text-muted-foreground'}>{c.descricao}</span>
           </span></Stack>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </a>

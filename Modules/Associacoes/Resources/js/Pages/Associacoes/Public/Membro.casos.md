@@ -30,6 +30,8 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 | UC-AMB-08 | a associada vê as 6 etapas da carteirinha, a atual e o recado | must | `PedidoDeCarteirinhaTest` |
 | UC-AMB-09 | a associada autoriza pela área dela o que é opcional (ex.: mostrar a saúde à associação); a filiação não | must | `DossieDoPacienteTest` |
 | UC-AMB-17 | vazios do portal | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-AMB-20 | "lembrar este aparelho" por 30 dias dispensa o PIN; só o hash no banco; sem marcar nada é gravado | must | `PortalLembrarAparelhoContratoTest` |
+| UC-AMB-21 | aparelho lembrado cai com link revogado ou trocado, associada desligada, prazo vencido; cookie de outra associada ou empresa não abre | must | `PortalLembrarAparelhoContratoTest` |
 
 ---
 
@@ -74,13 +76,14 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- [BACKLOG] "Lembrar este aparelho" por 30 dias (ADR 0451 D6, como UC-FPP-22/23 do Fisio).
+- _(o "Lembrar este aparelho" saiu do backlog em 2026-12-04: UC-AMB-20 e UC-AMB-21.)_
 
 ## Histórico
 
 - 2026-11-13 · [CC] criado com a onda 6 da ADR 0451 (US-ASSOC-005).
 - 2026-11-15 · [W+C] UC-AMB-07: a área abre também em `uniafibro.com.br` (emenda D6 da ADR 0451).
 - 2026-12-01 · [CC] lote A2: o botão "Área" da tela de associadas gera e revoga o link (UC-ASSOCI-09 em `Associadas.casos.md`); US-ASSOC-005 fechada.
+- 2026-12-04 · [CC] onda 1 de usabilidade: UC-AMB-20/21 — "lembrar este aparelho" (o backlog virou caso com teste). Textos da área: siglas por extenso na 1ª vez, "boleto" no lugar de "2ª via", "Reunião da associação" no lugar de "Assembleia ordinária". UCs 01..19 revalidados: nenhum muda.
 - 2026-12-02 · [CC] PR C2 (US-ASSOC-027): UC-AMB-10..16 — carteirinha digital com QR conferível, laudo da equipe, direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite. UCs 01..09 revalidados: nenhum muda.
 
 ## UC-AMB-08 · Acompanho a minha carteirinha · `must`
@@ -91,6 +94,17 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 ## UC-AMB-09 · Autorizo pela minha área · `must`
 - **Aceite:** Dado o PIN certo e "Mostrar minha saúde à associação" não autorizado · Quando toco em Autorizar · Então aparece "Autorizado em" com a data de hoje e o botão "Retirar autorização"; "Fazer parte da associação" não tem botão de autorizar nem de retirar.
 - **Teste:** `DossieDoPacienteTest` — `UC-AMB-09`.
+- **Status: 🧪**
+
+## UC-AMB-20 · Não preciso digitar o PIN toda vez · `must`
+- **Âncora:** ADR 0451 D6 (mesmo padrão do portal do paciente, UC-FPP-22) · auditoria de usabilidade 2026-12-04, problema 9.
+- **Aceite:** Dado o PIN certo com "Lembrar este aparelho" marcado · Então o servidor grava em `assoc_portal_devices` só o sha256 de um segredo aleatório, amarrado à linha do link e ao business do token, válido por `config('associacoes.portal.lembrar_aparelho_dias')` (30, o mesmo prazo do app do paciente), e devolve o segredo num cookie httpOnly cifrado. Num aparelho sem sessão, esse cookie abre direto a área. Sem cookie, com cookie forjado ou passado o prazo, o PIN volta. Sem marcar, nada é gravado.
+- **Teste:** `Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php` — `UC-AMB-20`.
+- **Status: 🧪**
+
+## UC-AMB-21 · O aparelho lembrado cai quando deve `[T0]` · `must`
+- **Aceite:** A associação revogar o link, ou gerar outro, revoga os aparelhos daquele link (`revoked_at`) e o link antigo cai no estado vazio. Desligar a associada revoga os aparelhos dela e o link não abre mais. O cookie de um link não abre o link de outra associada da mesma empresa, nem o de outra empresa.
+- **Teste:** `Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php` — `UC-AMB-21`.
 - **Status: 🧪**
 
 ## UC-AMB-17 · vazios do portal · `must`
