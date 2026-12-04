@@ -256,9 +256,8 @@ it('US-ASSOC-024 · UC-AMB-17 · com a mensalidade gerada, o associado vê a pr�
     $comMensal = ajcAssociada($this->b98, (int) $this->u98->id, null, ['mensalidade_valor' => 30, 'mensalidade_dia' => 10]);
     $colega = ajcAssociada($this->b98, (int) $this->u98->id, (int) $comMensal->associacao_id);
 
-    ajcComoAssociacao($this, $this->u98, $this->b98);
-    $this->post('/associacoes/associadas/'.$comMensal->id.'/mensalidade')->assertSessionHasNoErrors();
-    auth()->logout();
+    // Gera pelo serviço (o mesmo que a tela chama), como o AssociacoesMensalidadeContratoTest UC-ASSOCI-13.
+    app(\Modules\Associacoes\Services\MensalidadesDaAssociada::class)->gerar($comMensal);
 
     $g = $this->servico->emitir($comMensal);
     ajcEntrar($this, $g);
@@ -327,7 +326,8 @@ function ajcAmbienteProfissionais($t): void
         || ! class_exists(\Modules\Clinica\Tests\Support\ClinicaFixtures::class)) {
         $t->markTestSkipped('Exige MySQL com as migrations do C4 (NucleoPaciente + Clinica, ADR 0474).');
     }
-    $t->withoutVite();
+    // withoutVite() é protected no TestCase: chama no escopo do próprio teste.
+    (fn () => $this->withoutVite())->call($t);
     $t->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
     \Modules\Clinica\Tests\Support\ClinicaFixtures::ambiente();
     \Modules\Clinica\Tests\Support\ClinicaFixtures::conselhoFalso();
