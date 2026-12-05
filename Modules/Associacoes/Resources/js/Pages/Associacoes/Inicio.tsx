@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
 import { Stack, Text } from '@/Components/layout';
+import PlanoDaAssociacao, { type PlanoEstado } from './_components/PlanoDaAssociacao';
 
 interface Passo { chave: string; titulo: string; detalhe: string; feito: boolean; href: string; acao: string }
 interface Etapa { n: number; titulo: string; total: number; href: string }
@@ -38,6 +39,8 @@ interface Props {
   pode_editar: boolean;
   passos?: Passo[];
   blocos?: Blocos;
+  /** US-ASSOC-046: Plano da associação (só a associação vê; nunca oferta ao associado). */
+  plano?: PlanoEstado | null;
   /** US-ASSOC-008: etapas atrasadas dos processos abertos. Aviso; nada trava. */
   processos_atrasados?: ProcessoAtrasado[];
 }
@@ -260,7 +263,7 @@ function BlocosDoInicio({ b, podeEditar }: { b: Blocos; podeEditar: boolean }) {
   );
 }
 
-export default function Inicio({ associacao, usuario, pode_editar, passos, blocos, processos_atrasados }: Props) {
+export default function Inicio({ associacao, usuario, pode_editar, passos, blocos, processos_atrasados, plano }: Props) {
   const titulo = usuario ? `${saudacao()}, ${usuario}` : saudacao();
   return (
     <div data-screen-label="Associação · Início">
@@ -284,6 +287,9 @@ export default function Inicio({ associacao, usuario, pode_editar, passos, bloco
         </Deferred>
         <Deferred data="processos_atrasados" fallback={<span />}>
           <ProcessosAtrasados itens={processos_atrasados ?? []} />
+        </Deferred>
+        <Deferred data="plano" fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
+          {plano ? <PlanoDaAssociacao plano={plano} /> : <span />}
         </Deferred>
       </div>
     </div>

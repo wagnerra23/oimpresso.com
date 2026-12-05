@@ -19,6 +19,7 @@ import { Card } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
+import PesquisasEParcerias, { type Parceria, type PesquisaResultado } from './_components/PesquisasEParcerias';
 
 interface Relatorio { chave: string; titulo: string; descricao: string; periodo: string; formato: string; href: string; acao: string; pronto: boolean; situacao: string }
 interface Painel {
@@ -55,12 +56,12 @@ function Negativas({ itens }: { itens: NonNullable<Painel['negativas']> }) {
     </Card>
   );
 }
-interface Props { ano: number; painel?: Painel }
+interface Props { ano: number; painel?: Painel; pode_editar?: boolean; pesquisas?: PesquisaResultado[]; parcerias?: Parceria[] }
 
 /** Abre em nova aba o que é arquivo (PDF/planilha); tela é navegação Inertia. */
 const ehArquivo = (r: Relatorio) => r.formato === 'Planilha' || (r.formato === 'PDF' && r.href.includes('/relatorio'));
 
-export default function Relatorios({ ano, painel }: Props) {
+export default function Relatorios({ ano, painel, pode_editar = false, pesquisas, parcerias }: Props) {
   return (
     <div data-screen-label="Associação · Relatórios">
       <div data-contract="cabecalho">
@@ -69,6 +70,7 @@ export default function Relatorios({ ano, painel }: Props) {
       <Deferred data="painel" fallback={<Stack gap={3} className="p-4"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
         <Corpo ano={ano} painel={painel as Painel} />
       </Deferred>
+      <PesquisasEParcerias pesquisas={pesquisas} parcerias={parcerias} podeEditar={pode_editar} />
     </div>
   );
 }

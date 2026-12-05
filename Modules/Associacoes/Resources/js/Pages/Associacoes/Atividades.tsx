@@ -28,11 +28,14 @@ import { Textarea } from '@/Components/ui/textarea';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { VazioPrimeiraVez, VazioSemResultado } from './_components/VaziosDaGestao';
+import PresencaPeloCelular from './_components/PresencaPeloCelular';
 
 interface Atividade {
   id: number; data: string; titulo: string; tipo: string; local: string | null; duracao_min: number | null;
   responsavel: string | null; presentes: number; associadas_presentes: number | null;
   captacao_projeto_id: number | null; projeto: string | null; observacao: string | null;
+  /** US-ASSOC-011: item do plano de trabalho (meta) no projeto ligado. */
+  plano_item?: number | null;
   lista_url: string | null; associacao: string | null;
 }
 interface Painel {
@@ -67,6 +70,9 @@ export default function Atividades(props: Props) {
   const [projeto, setProjeto] = useState(TODOS);
 
   const relatorioUrl = `/associacoes/atividades/relatorio?ano=${ano}${props.associacao ? '' : props.associacoes[0] ? `&associacao_id=${props.associacoes[0].id}` : ''}`;
+  // US-ASSOC-012: relatório do mês corrente, montado do que foi lançado (sem digitação).
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  const relatorioMesUrl = `/associacoes/atividades/relatorio-do-mes?mes=${mesAtual}${props.associacao ? '' : props.associacoes[0] ? `&associacao_id=${props.associacoes[0].id}` : ''}`;
 
   return (
     <div data-screen-label="Associação · Atividades">
@@ -79,6 +85,7 @@ export default function Atividades(props: Props) {
           actions={
             <Inline gap={2} wrap>
               <Button variant="ghost" asChild><a href={relatorioUrl} target="_blank" rel="noreferrer"><FileText className="size-4" aria-hidden="true" /> Gerar relatório de atividades</a></Button>
+              <Button variant="ghost" asChild><a href={relatorioMesUrl} target="_blank" rel="noreferrer"><FileText className="size-4" aria-hidden="true" /> Relatório do mês</a></Button>
               {pode_editar && <Button onClick={() => setEditando('nova')}><Plus className="size-4" aria-hidden="true" /> Registrar atividade</Button>}
             </Inline>
           }
@@ -187,7 +194,7 @@ function Corpo({ ano, anos, pode_editar, tipos, projetos, painel, tipo, setTipo,
                       <td className="p-3"><Badge variant={TOM_TIPO[a.tipo] ?? 'neutral'}>{tipos[a.tipo] ?? a.tipo}</Badge></td>
                       <td className="p-3">{a.responsavel ?? '—'}</td>
                       <td className="p-3">{a.projeto ? <Link href="/captacao/projetos" className="text-primary underline-offset-4 hover:underline">{a.projeto}</Link> : <span className="text-muted-foreground">Recurso próprio</span>}</td>
-                      <td className="p-3 text-right font-mono tabular-nums">{a.presentes}</td>
+                      <td className="p-3 text-right font-mono tabular-nums">{pode_editar ? <PresencaPeloCelular id={a.id} presentes={a.presentes} titulo={a.titulo} /> : a.presentes}</td>
                       <td className="p-3">
                         {a.lista_url
                           ? <a href={a.lista_url} target="_blank" rel="noreferrer"><Badge variant="success">Lista ✓</Badge></a>
@@ -241,6 +248,7 @@ function FormAtividade({ props, atividade, onClose }: { props: Props; atividade:
     presentes: atividade?.presentes ?? 0,
     associadas_presentes: atividade?.associadas_presentes ?? (null as number | null),
     captacao_projeto_id: atividade?.captacao_projeto_id ?? (null as number | null),
+    plano_item: atividade?.plano_item ?? (null as number | null),
     observacao: atividade?.observacao ?? '',
     associacao_id: props.associacao?.id ?? (null as number | null),
   });
@@ -331,6 +339,13 @@ function FormAtividade({ props, atividade, onClose }: { props: Props; atividade:
               </Select>
               {erro('captacao_projeto_id')}
             </Stack>
+            {form.data.captacao_projeto_id !== null && (
+              <Stack gap={1}>
+                <Label htmlFor="ativ-item">Item do plano de trabalho (meta)</Label>
+                <Input id="ativ-item" type="number" min={1} value={form.data.plano_item ?? ''} onChange={(e) => form.setData('plano_item', e.target.value === '' ? null : Number(e.target.value))} placeholder="Ex.: 2" />
+                {erro('plano_item')}
+              </Stack>
+            )}
             <Stack gap={1}>
               <Label htmlFor="ativ-obs">Observação</Label>
               <Textarea id="ativ-obs" rows={3} value={form.data.observacao} onChange={(e) => form.setData('observacao', e.target.value)} />

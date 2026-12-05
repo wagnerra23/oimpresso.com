@@ -93,9 +93,14 @@ related_us: [US-ASSOC-028, US-ASSOC-008]
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Dado a associação no computador · Quando abre o Plano da associação · Então vê o que o Premium inclui (aulas em grupo) e a situação do plano, e nada disso aparece como oferta para o associado (US-ASSOC-046).
+## UC-INICIO-30 · Plano da associação, sem oferta ao associado · `must`
+- **Aceite:** Dado a associação no computador · Quando abre o Início · Então o cartão "Plano da associação" mostra o plano atual (Associação ou Associação Premium), quantos associados ativos e o que o Premium inclui (aulas em grupo de até 6, avaliação antes da 1ª aula, agenda só em número); sem preço e sem botão de compra — mudar de plano é falar com a plataforma. Nada disso vai para o app do associado (lá, sem Premium, as aulas simplesmente não existem: UC-AMB-63). "Entender a dor" não aparece (ADR 0487 item 7).
+- **US:** US-ASSOC-046.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-INICIO-30`.
+- **Status: 🧪**
 
 ## Histórico
 
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-04 · [CC] onda C: os 2 bullets da US-ASSOC-008 viraram UC-INICIO-10/11 (motor de processos), com teste em `AssociacoesMotorDocumentosProcessosContratoTest`. UCs 01..09 revalidados: nenhum muda.
+- 2026-12-04 · [CC] onda D: o Plano da associação no Início virou UC-INICIO-30 (componente próprio `_components/PlanoDaAssociacao.tsx`).

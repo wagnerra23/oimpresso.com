@@ -12,7 +12,7 @@ import { dataBR } from './tipos';
 
 export type SituacaoDoc = 'enviado' | 'em_conferencia' | 'aceito' | 'recusado';
 
-export const SITUACAO_DOC: Record<SituacaoDoc, { rotulo: string; variante: 'neutral' | 'info' | 'success' | 'danger' }> = {
+const SITUACAO_DOC: Record<SituacaoDoc, { rotulo: string; variante: 'neutral' | 'info' | 'success' | 'danger' }> = {
   enviado: { rotulo: 'Enviado', variante: 'neutral' },
   em_conferencia: { rotulo: 'Em conferência', variante: 'info' },
   aceito: { rotulo: 'Aceito', variante: 'success' },
