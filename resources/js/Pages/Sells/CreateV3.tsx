@@ -81,7 +81,7 @@ import {
 } from './_components/v3/colunas-dominio';
 import { type Transportadora, type TransporteDaVenda } from './_components/v3/entrega-dominio';
 import { brl, fmtBR, fmtQtd, num, parseBR, submitSafe } from './_components/v3/numeros';
-import { descontoAcimaDoTeto, montarPayloadVenda, totalParaGravar } from './_components/v3/gravacao-dominio';
+import { descontoAcimaDoTeto, METODO_CREDITO, montarPayloadVenda, totalParaGravar } from './_components/v3/gravacao-dominio';
 import { descontoInicial, linhaParaSomar, temSelectDeComissionado, type ConfigVenda, type PrazoDoCliente } from './_components/v3/config-business-dominio';
 import { type ClienteDaGravacao } from './_components/v3/cliente-gravacao-dominio';
 import {
@@ -615,6 +615,7 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
       transporte,
       parcelas: parcelas.length,
       beneficiarios: beneficiarios.length,
+      creditoCliente: cliGravacao?.credito ?? 0,
     });
     if (!r.ok) {
       setErroGravar(r.motivo);
@@ -1285,6 +1286,20 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
           ) : (
           <>
           <Inline gap={2} align="center" wrap className="mb-3">
+            {/* UC-V3ADI-01 — crédito do cliente (vale-troca, adiantamento), como no protótipo:
+                lança o menor entre o crédito e o que falta, uma linha só. */}
+            {gravacao && (cliGravacao?.credito ?? 0) > 0 && !pags.some((p) => p.m === METODO_CREDITO) && (
+              <Chip
+                onClick={() =>
+                  setPags((s) => [
+                    ...s,
+                    { k: Date.now(), m: METODO_CREDITO, v: fmtBR(Math.min(Math.max(saldo, 0), cliGravacao?.credito ?? 0)) },
+                  ])
+                }
+              >
+                + Adiantamento {brl(cliGravacao?.credito ?? 0)}
+              </Chip>
+            )}
             {METODOS_RAPIDOS.map((m) => (
               <Chip
                 key={m}
@@ -1638,6 +1653,8 @@ export default function SellsCreateV3({ cena, gravacao }: Props) {
                   const antes = { cli, cliGravacao, tabelaId };
                   setCli({ ...c.consulta, tabela: c.grupoPrecoId ? nomeDaTabela(gravacao.tabelas, c.grupoPrecoId) : null });
                   setCliGravacao(c);
+                  // O crédito lançado era do cliente anterior (UC-V3ADI-01).
+                  setPags((s) => s.filter((p) => p.m !== METODO_CREDITO));
                   // Cliente com tabela aplica a dele; sem tabela mantém a atual (Create).
                   setTabelaId(tabelaAposCliente(tabelaId, c.grupoPrecoId));
                   setDestAberto(true);
