@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Services;
 
 use DomainException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\Associacoes\Entities\Associada;
 use Modules\NucleoPaciente\Entities\Paciente;
 use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
@@ -14,8 +16,7 @@ use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
  * paciente do núcleo pela porta única (`Paciente::garantir`, uma ficha por contato e empresa, sem
  * duplicar) e recebe o link `/paciente/{token}` com PIN, pelo `AcessoDoPortal` do núcleo.
  *
- * Nada aqui mexe no link antigo da área (`/associacoes/m/{token}`): quem já tem link e PIN continua
- * entrando por ele até o passo (c) levar o antigo ao novo. É assim que ninguém perde o acesso na troca.
+ * É o único link que a associação entrega: o link antigo da área, com PIN próprio, saiu em 2026-12-05 ([W]).
  *
  * Um paciente tem um link vivo só (ADR 0485 D4): se a mesma pessoa já era paciente da Fisio na mesma
  * empresa, emitir aqui troca o link dela (e o PIN), como "Gerar outro" faz na Fisio.
@@ -25,7 +26,7 @@ class LinkDoAppDaAssociada
     public function __construct(private readonly AcessoDoPortal $acesso) {}
 
     /**
-     * @return array{link: string, pin: string, expires_at: \Illuminate\Support\Carbon}
+     * @return array{link: string, token: string, pin: string, expires_at: \Illuminate\Support\Carbon}
      *
      * @throws DomainException associada desligada (ou paciente bloqueado) não recebe acesso
      */
@@ -40,6 +41,7 @@ class LinkDoAppDaAssociada
 
         return [
             'link' => rtrim((string) config('associacoes.portal.url_base', url('/')), '/').'/paciente/'.$r['token'],
+            'token' => $r['token'],
             'pin' => $r['pin'],
             'expires_at' => $r['expires_at'],
         ];
@@ -55,5 +57,57 @@ class LinkDoAppDaAssociada
         if ($paciente !== null) {
             $this->acesso->revogar($paciente);
         }
+    }
+
+    /**
+     * Até quando vale o link do app de cada contato, numa empresa (só links vivos). Uma consulta para a lista
+     * inteira; nunca sai token nem PIN, o banco só tem os hashes.
+     *
+     * @param  list<int>  $contatos
+     * @return array<int, string> contact_id => data de validade (Y-m-d H:i:s)
+     */
+    public function validoAte(int $biz, array $contatos): array
+    {
+        if ($contatos === [] || ! $this->temApp()) {
+            return [];
+        }
+
+        return DB::table('fisio_portal_tokens as t')
+            ->join('np_pacientes as p', function ($j) {
+                $j->on('p.id', '=', 't.patient_id')->on('p.business_id', '=', 't.business_id');
+            })
+            ->where('t.business_id', $biz)
+            ->whereIn('p.contact_id', $contatos)
+            ->whereNull('t.revoked_at')
+            ->where('t.expires_at', '>', now())
+            ->groupBy('p.contact_id')
+            ->selectRaw('p.contact_id, MAX(t.expires_at) as ate')
+            ->pluck('ate', 'p.contact_id')
+            ->mapWithKeys(fn ($ate, $contato) => [(int) $contato => (string) $ate])
+            ->all();
+    }
+
+    /** Alguma associada da empresa já recebeu o link do app (passo "portal" do primeiro uso). */
+    public function algumEmitido(int $biz): bool
+    {
+        if (! $this->temApp()) {
+            return false;
+        }
+
+        return DB::table('fisio_portal_tokens as t')
+            ->join('np_pacientes as p', function ($j) {
+                $j->on('p.id', '=', 't.patient_id')->on('p.business_id', '=', 't.business_id');
+            })
+            ->join('assoc_associadas as a', function ($j) {
+                $j->on('a.contact_id', '=', 'p.contact_id')->on('a.business_id', '=', 'p.business_id');
+            })
+            ->where('t.business_id', $biz)
+            ->exists();
+    }
+
+    /** O app do paciente (núcleo + Fisio) está instalado? Sem as tabelas, não há link do app para mostrar. */
+    private function temApp(): bool
+    {
+        return Schema::hasTable('fisio_portal_tokens') && Schema::hasTable('np_pacientes');
     }
 }

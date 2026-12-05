@@ -83,9 +83,9 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
 
 /*
  * 6b) Área PÚBLICA da associada: sem auth, sem SetSessionData, sem o middleware do pacote — a
- *     associada não é usuária do sistema. O business viaja ASSINADO no token e cada leitura
- *     filtra por ele (PortalAssociadaService, que também confere o pacote). Throttle por IP contra
- *     força bruta, além da trava de 5 PINs errados por 30 min que mora na linha do token.
+ *     associada não é usuária do sistema. Abre com o link do app do paciente (PortaDaAssociada · ADR 0488):
+ *     o business viaja ASSINADO no token e cada leitura filtra por ele. O PIN é o do app (a trava de PINs
+ *     errados mora no núcleo). O link antigo da área, com PIN próprio, saiu em 2026-12-05 ([W]).
  */
 Route::middleware(['web', 'throttle:60,1'])
     ->prefix('associacoes/m/{token}')
@@ -93,7 +93,6 @@ Route::middleware(['web', 'throttle:60,1'])
     ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
     ->group(function () {
         Route::get('/', [PortalAssociadaController::class, 'show'])->name('show');
-        Route::post('pin', [PortalAssociadaController::class, 'pin'])->name('pin');
         // ADR 0470: "Vou participar" da próxima assembleia.
         Route::post('assembleias/{assembleia}/confirmar', [PortalAssociadaController::class, 'confirmarAssembleia'])->whereNumber('assembleia')->name('assembleias.confirmar');
         Route::post('consentimentos/{finalidade}', [PortalAssociadaController::class, 'aceitarConsentimento'])

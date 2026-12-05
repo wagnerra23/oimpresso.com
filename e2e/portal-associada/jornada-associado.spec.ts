@@ -7,7 +7,9 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 // O Pest prova cada pedaço no servidor; aqui o caminho inteiro que a pessoa faz no celular, com a tela de verdade.
 //
 // Fixtures do VisregJornadaAssociadoSeeder (empresa fictícia 93, só no runner do CI): uma associada com link + PIN
-// da área, mensalidade gerada e assembleia marcada para o portal; outra com o link do app do paciente (ADR 0488).
+// do app do paciente, mensalidade gerada e assembleia marcada para o portal (`area`); outra com o link do app e o
+// cartão da associação no início (`app`). Desde 2026-12-05 não há mais link próprio da área (ADR 0488 · [W]):
+// as duas entram pelo PIN do app em `/paciente/{token}`.
 // Sem o arquivo — ou no job noturno contra o site real — tudo se pula. A associada não é usuária do ERP:
 // os testes abrem sem a sessão do admin.
 
@@ -34,13 +36,15 @@ async function outroAparelho(browser: Browser) {
   return { ctx, page: await ctx.newPage() };
 }
 
-test('UC-AMB-23 · UC-ASSOCG-10 · pelo link da área: PIN, mensalidade, "Vou participar" e a aposentadoria sem pedir o PIN de novo', async ({ page, browser }) => {
-  test.skip(fixture?.area === undefined, 'sem o link da área semeado');
+test('UC-AMB-23 · UC-ASSOCG-10 · PIN do app, mensalidade, "Vou participar" e a aposentadoria sem pedir o PIN de novo', async ({ page, browser }) => {
+  test.skip(fixture?.area === undefined, 'sem o link da associada semeado');
   const { token, pin, nome, mensalidade } = fixture!.area!;
 
-  await page.goto(`/associacoes/m/${token}`);
+  await page.goto(`/paciente/${token}`);
   await expect(page.getByRole('heading', { name: 'Digite seu PIN' })).toBeVisible();
   await digitarPin(page, pin);
+  await expect(page.getByRole('heading', { name: 'Antes de começar' }).or(page.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
+  await page.goto(`/associacoes/m/${token}`);
   await expect(page.locator('[data-contract="assoc-membro-hoje"]')).toBeVisible();
   await expect(page.locator('[data-contract="assoc-membro-dados"]').getByText(nome)).toBeVisible();
 
@@ -69,9 +73,10 @@ test('UC-AMB-23 · UC-ASSOCG-10 · pelo link da área: PIN, mensalidade, "Vou pa
   await expect(page.getByRole('heading', { level: 1, name: 'Minha aposentadoria' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Digite seu PIN' })).toHaveCount(0);
 
-  // Sem o PIN (outro aparelho), a aposentadoria volta para a tela do PIN.
+  // Sem o PIN (outro aparelho), a aposentadoria volta para o teclado do app.
   const outro = await outroAparelho(browser);
   await outro.page.goto(`/associacoes/m/${token}/aposentadoria`);
+  await outro.page.waitForURL(`**/paciente/${token}`);
   await expect(outro.page.getByRole('heading', { name: 'Digite seu PIN' })).toBeVisible();
   await expect(outro.page.getByRole('heading', { name: 'Minha aposentadoria' })).toHaveCount(0);
   await outro.ctx.close();

@@ -4,7 +4,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 
 // Gestão da associação ↔ área da associada, de ponta a ponta: o que a diretoria faz na tela aparece no celular da
 // associada, e o que a associada faz aparece na tela da diretoria. Contratos:
-//  - Associadas.casos.md (UC-ASSOCI-09) + Public/Membro.casos.md (UC-AMB-06): gerar o link + PIN pela tela
+//  - Associadas.casos.md (UC-ASSOCI-09) + Public/Membro.casos.md (UC-AMB-06): gerar o link + PIN (do app do paciente) pela tela
 //  - Mensalidades.casos.md (UC-ASSOCM-01, UC-ASSOCM-02): gerar o mês e dar baixa
 //  - Assembleias.casos.md (UC-ASSOCG-01, UC-ASSOCG-10): convocar e a confirmação pelo portal
 // (todos em Modules/Associacoes/Resources/js/Pages/Associacoes/).
@@ -42,13 +42,18 @@ async function digitarPin(page: Page, pin: string): Promise<void> {
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
-/** A associada no celular dela: outro contexto, sem a sessão da diretoria. */
-async function associadaEntra(browser: Browser, caminho: string, pin: string) {
+/**
+ * A associada no celular dela: outro contexto, sem a sessão da diretoria. Desde 2026-12-05 o link é o do APP do
+ * paciente (ADR 0488; o link antigo da área saiu): PIN em `/paciente/{token}` e depois a tela da associação.
+ */
+async function associadaEntra(browser: Browser, token: string, pin: string) {
   const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL, storageState: SEM_SESSAO, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
   const cel = await ctx.newPage();
-  await cel.goto(caminho);
+  await cel.goto(`/paciente/${token}`);
   await expect(cel.getByRole('heading', { name: 'Digite seu PIN' })).toBeVisible();
   await digitarPin(cel, pin);
+  await expect(cel.getByRole('heading', { name: 'Antes de começar' }).or(cel.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
+  await cel.goto(`/associacoes/m/${token}`);
   await expect(cel.locator('[data-contract="assoc-membro-hoje"]')).toBeVisible();
   return { ctx, cel };
 }
@@ -68,15 +73,17 @@ test('UC-ASSOCI-09 · UC-AMB-06 · a diretoria gera o link + PIN na tela Associa
   await painel.getByRole('button', { name: /^Gerar (link e PIN|novo link)/ }).click();
 
   const area = painel.locator('[data-contract="area-associada"]');
-  const textoDoLink = area.getByText(/\/associacoes\/m\//);
+  const textoDoLink = area.getByText(/\/paciente\//);
   await expect(textoDoLink).toBeVisible();
   const url = (await textoDoLink.innerText()).trim();
   const pin = (await area.locator('strong').innerText()).trim();
   expect(pin).toMatch(/^\d{4}$/);
   await expect(area.getByText(/^Ativo até /)).toBeVisible();
 
-  // O link aponta para o site da rede; o mesmo caminho abre no endereço do app (mesma rota e controller).
-  const { ctx, cel } = await associadaEntra(browser, new URL(url).pathname, pin);
+  // O link é o do app do paciente (pode apontar para o site da rede; o token é o mesmo no endereço do app).
+  const token = new URL(url).pathname.match(/\/paciente\/([^/?#]+)/)?.[1] ?? '';
+  expect(token, `token no link ${url}`).not.toBe('');
+  const { ctx, cel } = await associadaEntra(browser, token, pin);
   await expect(cel.locator('[data-contract="assoc-membro-dados"]').getByText(link.nome)).toBeVisible();
   await ctx.close();
 });
@@ -85,7 +92,7 @@ test('UC-ASSOCM-01 · UC-ASSOCM-02 · a diretoria gera o mês e dá baixa, e a a
   const { user_id, financeiro, mensalidade } = fixture!.gestao!;
   test.skip(!financeiro, 'sem Cobrança Recorrente/Financeiro ou sem conta bancária na empresa 94');
 
-  const { ctx, cel } = await associadaEntra(browser, `/associacoes/m/${mensalidade.token}`, mensalidade.pin);
+  const { ctx, cel } = await associadaEntra(browser, mensalidade.token, mensalidade.pin);
   // Antes: nada lançado (no retry o mês já foi gerado e pago na 1ª tentativa).
   if (test.info().retry === 0) await expect(cel.locator('[data-contract="assoc-membro-mensalidade-vazia"]')).toBeVisible();
 
@@ -132,7 +139,7 @@ test('UC-ASSOCG-01 · UC-ASSOCG-10 · a diretoria convoca, a associada diz "Vou 
   const ver = new URL(page.url()).searchParams.get('ver');
   await expect(page.locator('[data-contract="chaves-convocacao"]').getByText('No portal da associada')).toBeVisible();
 
-  const { ctx, cel } = await associadaEntra(browser, `/associacoes/m/${assembleia.token}`, assembleia.pin);
+  const { ctx, cel } = await associadaEntra(browser, assembleia.token, assembleia.pin);
   const reuniao = cel.locator('[data-contract="assoc-membro-assembleia"]');
   await expect(reuniao.getByText(local, { exact: false })).toBeVisible();
   await reuniao.getByRole('button', { name: 'Vou participar' }).click();

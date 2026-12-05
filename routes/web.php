@@ -478,7 +478,8 @@ foreach ((array) config('uniafibro.sites', ['vivafibro.com.br' => 'vivafibro', '
 Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMarca.'.')->group(function () use ($siteDominio) {
     Route::get('/', [\App\Http\Controllers\UniafibroSiteController::class, 'home'])
         ->name('home');
-    // Área da associada (ADR 0451 D6 · US-ASSOC-005): o link + PIN abre aqui, no site da rede.
+    // Área da associada (ADR 0451 D6 · US-ASSOC-005): abre aqui, no site da rede, com o link do app do
+    // paciente (o link antigo da área, com PIN próprio, saiu em 2026-12-05).
     // Mesmo caminho e mesmo controller da rota do módulo (que o app segue usando), então a tela
     // não muda. Fica ANTES do caminho genérico abaixo, senão ele captura o link.
     Route::prefix('associacoes/m/{token}')
@@ -486,8 +487,6 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
         ->group(function () {
             Route::get('/', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'show'])
                 ->name('membro.show');
-            Route::post('pin', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'pin'])
-                ->name('membro.pin');
             Route::delete('consentimentos/{finalidade}', [\Modules\Associacoes\Http\Controllers\PortalAssociadaController::class, 'revogarConsentimento'])
                 ->where('finalidade', '[a-z_]{1,40}')
                 ->name('membro.consentimentos.destroy');
@@ -550,9 +549,12 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
         ->where('documento', \App\Http\Controllers\VivaFibroDocumentosController::SLUG)
         ->name('documentos');
     // Qualquer outro caminho no domínio da associação volta para a página inicial, em vez de
-    // cair numa tela do ERP.
+    // cair numa tela do ERP. Fora daqui: o app do paciente (`/paciente/{token}`) e o portal do Fisio que ele
+    // abre (`/fisio/p/{token}`). O link que a associação entrega é `{url_base}/paciente/{token}` (ADR 0488)
+    // e, sem esta exceção, ele caía aqui e levava para a página inicial. Esses caminhos seguem para as
+    // rotas do NucleoPaciente e do Fisio, sem domínio, que valem em qualquer host.
     Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
-        ->where('caminho', '.*')
+        ->where('caminho', '(?!paciente/|fisio/p/).*')
         ->name('outros');
 });
 }

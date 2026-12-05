@@ -5,6 +5,10 @@ import { test, expect, type Page } from '@playwright/test';
 // Área da associada — ações que GRAVAM (itens 12, 14, 15 e 20 do plano E2E). Contrato:
 // Modules/Associacoes/Resources/js/Pages/Associacoes/Public/Membro.casos.md.
 //
+// Desde 2026-12-05 a área abre só com o link do APP do paciente (ADR 0488; o link antigo com PIN próprio
+// saiu): a associada digita o PIN em `/paciente/{token}` e depois abre `/associacoes/m/{token}`. A trava
+// de 5 PINs errados (item 12) é a do app.
+//
 // Só roda no runner do CI, com as associadas que o VisregAssociacoesPortalSeeder cria para cada
 // teste (link próprio: a trava e a revogação não vazam para os outros testes). Sem o arquivo de
 // fixture — antes do #10880, ou no job noturno contra o site real — tudo se pula. Nunca em prod.
@@ -17,13 +21,24 @@ type Fixture = { trava?: Link; revoga?: Link; filiacao?: Link };
 const fixture: Fixture | null = existsSync(FIXTURE) ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : null;
 
 test.use({ storageState: { cookies: [], origins: [] } });
-test.skip(fixture?.trava === undefined, 'aguardando PR #10880 (área da associada) — sem link de teste semeado');
+test.skip(fixture?.trava === undefined, 'sem link de teste semeado (VisregAssociacoesPortalSeeder)');
 
-const TRAVADO = 'Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua associação.';
+// Mensagem da trava no app do paciente (AppPacienteEntrada, `pecaNovo` = "à sua clínica" no App do núcleo).
+const TRAVADO = 'Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua clínica.';
 
 async function digitarPin(page: Page, pin: string): Promise<void> {
   for (const n of pin) await page.getByRole('button', { name: `Número ${n}` }).click();
   await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+/** PIN no app do paciente e, em seguida, a tela da associação. */
+async function entrarNaArea(page: Page, token: string, pin: string): Promise<void> {
+  await page.goto(`/paciente/${token}`);
+  await expect(page.getByRole('heading', { name: 'Digite seu PIN' })).toBeVisible();
+  await digitarPin(page, pin);
+  await expect(page.getByRole('heading', { name: 'Antes de começar' }).or(page.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
+  await page.goto(`/associacoes/m/${token}`);
+  await expect(page.getByRole('heading', { name: 'Meus dados' })).toBeVisible();
 }
 
 /** Pedido JSON igual ao que a página faz (CSRF da meta + cookie da sessão do contexto). */
@@ -41,11 +56,11 @@ function consentimentosNoBanco(associadaId: number): { finalidade: string; revog
   return JSON.parse(saida.trim().split('\n').pop() ?? '[]');
 }
 
-test('12 · PIN errado 5 vezes trava por 30 min, com mensagem genérica', async ({ page }) => {
+test('12 · PIN errado 5 vezes (no app) trava por 30 min, com mensagem genérica, e a área não abre', async ({ page }) => {
   const { token, pin } = fixture!.trava!;
   const errado = pin === '0000' ? '1111' : '0000';
 
-  await page.goto(`/associacoes/m/${token}`);
+  await page.goto(`/paciente/${token}`);
   for (let i = 1; i <= 4; i++) {
     await digitarPin(page, errado);
     await expect(page.getByText(`PIN incorreto. Restam ${5 - i} tentativa(s).`)).toBeVisible();
@@ -56,12 +71,18 @@ test('12 · PIN errado 5 vezes trava por 30 min, com mensagem genérica', async 
   // Travado, nem o PIN certo entra.
   await digitarPin(page, pin);
   await expect(page.getByText(TRAVADO)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Meus dados' })).toHaveCount(0);
+  await expect(page.locator('[data-contract="np-app-inicio"]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Antes de começar' })).toHaveCount(0);
 
   // Sem enumeração: a resposta da trava não diz nada sobre a associada, só o estado do link.
-  const r = await pedir(page, 'POST', `/associacoes/m/${token}/pin`, { pin });
+  const r = await pedir(page, 'POST', `/paciente/${token}/pin`, { pin });
   expect(r.status()).toBe(423);
   expect(await r.json()).toEqual({ erro: 'bloqueado', tentativas_restantes: 0 });
+
+  // Travado, a área da associação leva de volta ao teclado do app, sem dado.
+  await page.goto(`/associacoes/m/${token}`);
+  await page.waitForURL(`**/paciente/${token}`);
+  await expect(page.getByRole('heading', { name: 'Meus dados' })).toHaveCount(0);
 });
 
 test('14 · retirar autorização grava revoked_at e mantém a linha', async ({ page }) => {
@@ -69,8 +90,7 @@ test('14 · retirar autorização grava revoked_at e mantém a linha', async ({ 
   const antes = consentimentosNoBanco(associada_id);
   expect(antes.find((c) => c.finalidade === 'whatsapp')?.revogado).toBe(false);
 
-  await page.goto(`/associacoes/m/${token}`);
-  await digitarPin(page, pin);
+  await entrarNaArea(page, token, pin);
   const item = page.locator('li[data-finalidade="whatsapp"]');
   await item.getByRole('button', { name: 'Retirar autorização' }).click();
 
@@ -91,8 +111,7 @@ test('14 · retirar autorização grava revoked_at e mantém a linha', async ({ 
 test('15 · "Fazer parte da associação" não se retira pela associada (D5)', async ({ page }) => {
   const { token, pin, associada_id } = fixture!.filiacao!;
 
-  await page.goto(`/associacoes/m/${token}`);
-  await digitarPin(page, pin);
+  await entrarNaArea(page, token, pin);
   const filiacao = page.locator('li[data-finalidade="associada"]');
   await expect(filiacao.getByText('Fazer parte da associação')).toBeVisible();
   await expect(filiacao.getByRole('button', { name: 'Retirar autorização' })).toHaveCount(0);
@@ -108,7 +127,6 @@ test('15 · "Fazer parte da associação" não se retira pela associada (D5)', a
 // "Meus dados" e "Minhas autorizações"). Fica como fixme, visível no relatório, até essa onda.
 test.fixme('20 · admin abre conversa e a mensagem de sistema aparece na linha do tempo da associada', async ({ page }) => {
   const { token, pin } = fixture!.revoga!;
-  await page.goto(`/associacoes/m/${token}`);
-  await digitarPin(page, pin);
+  await entrarNaArea(page, token, pin);
   await expect(page.getByRole('heading', { name: /conversa/i })).toBeVisible();
 });

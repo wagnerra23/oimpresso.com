@@ -20,19 +20,19 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 
 | UC | O que defende | Peso | Teste |
 |---|---|---|---|
-| UC-AMB-01 | link válido pede PIN e não mostra dado | must | `AssociacoesPortalMembroContratoTest` |
-| UC-AMB-02 | outra empresa, adulterado ou revogado: o mesmo estado vazio | must | `AssociacoesPortalMembroContratoTest` |
-| UC-AMB-03 | 5 PINs errados travam | must | `AssociacoesPortalMembroContratoTest` |
+| UC-AMB-01 | sem o PIN do app, a tela leva ao app e não mostra dado | must | `AssociacoesPortalMembroContratoTest` |
+| UC-AMB-02 | outra empresa, adulterado, revogado ou link antigo da área: o mesmo estado vazio | must | `AssociacoesPortalMembroContratoTest` |
+| UC-AMB-03 | 5 PINs errados travam (a trava do app) | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-04 | PIN certo abre Meus dados e autorizações | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-05 | retirar autorização grava a data e não apaga; `associada` só pela associação | must | `AssociacoesPortalMembroContratoTest` |
-| UC-AMB-06 | gerar e revogar o link: só quem edita e alcança, nunca de outra empresa | must | `AssociacoesPortalMembroContratoTest` |
-| UC-AMB-07 | o link abre no site da Uniafibro e o PIN funciona lá; o site segue igual | must | `AssociacoesPortalMembroContratoTest` |
+| UC-AMB-06 | gerar e revogar o link do app: só quem edita e alcança, nunca de outra empresa | must | `AssociacoesPortalMembroContratoTest` |
+| UC-AMB-07 | o link do app abre no site e o PIN funciona lá; o site segue igual | must | `AssociacoesPortalMembroContratoTest` |
 | UC-AMB-08 | a associada vê as 6 etapas da carteirinha, a atual e o recado | must | `PedidoDeCarteirinhaTest` |
 | UC-AMB-09 | a associada autoriza pela área dela o que é opcional (ex.: mostrar a saúde à associação); a filiação não | must | `DossieDoPacienteTest` |
 | UC-AMB-17 | vazios do portal | must | `AssociacoesGestaoCompletaContratoTest` |
-| UC-AMB-20 | "lembrar este aparelho" por 30 dias dispensa o PIN; só o hash no banco; sem marcar nada é gravado | must | `PortalLembrarAparelhoContratoTest` |
+| UC-AMB-20 | "lembrar este aparelho" do app por 30 dias dispensa o PIN também nesta tela; só o hash no banco | must | `PortalLembrarAparelhoContratoTest` |
 | UC-AMB-21 | aparelho lembrado cai com link revogado ou trocado, associada desligada, prazo vencido; cookie de outra associada ou empresa não abre | must | `PortalLembrarAparelhoContratoTest` |
-| UC-AMB-22 | o link do app do paciente abre estas telas com o PIN do app; sem ele, volta ao app; o PIN da área não vale para ele | must | `TelasDaAssociadaPeloAppContratoTest` |
+| UC-AMB-22 | o link do app do paciente abre estas telas com o PIN do app; sem ele, volta ao app; não existe PIN próprio da área | must | `TelasDaAssociadaPeloAppContratoTest` |
 | UC-AMB-40 | Meus exercícios mostra só o programa do fisioterapeuta; em dia ruim, a versão leve dele | must | `SaudeDoAppContratoTest` |
 | UC-AMB-41 | documento pela foto em um toque; foto nova soma-se e a anterior continua | must | `SaudeDoAppContratoTest` |
 | UC-AMB-42 | Meus remédios é só da pessoa: nem a ficha da clínica nem outro paciente vê | must | `SaudeDoAppContratoTest` |
@@ -45,19 +45,19 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 
 ---
 
-## UC-AMB-01 · O link abre o PIN, não o cadastro · `must`
-- **Persona:** associada que recebeu o link da associação.
-- **Aceite:** Dado um link válido · Quando é aberto · Então a tela pede o PIN e não traz nome, associação nem autorizações. No banco, só hash do token e do PIN.
+## UC-AMB-01 · Sem o PIN, a tela não mostra nada · `must`
+- **Persona:** associada que recebeu o link da associação (o link do app do paciente, ADR 0488).
+- **Aceite:** Dado um link válido do app sem o PIN digitado · Quando a pessoa abre esta tela · Então ela é levada ao app do paciente (`/paciente/{token}`), que pede o PIN, e nada de nome, associação ou autorizações sai. No banco, só hash do token e do PIN.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
 ## UC-AMB-02 · Link ruim é sempre o mesmo link ruim · `must`
-- **Aceite:** Token de empresa sem o pacote, com assinatura adulterada para apontar outra empresa, ou substituído por um link mais novo · Então a tela mostra o mesmo estado vazio (`link_invalido`), sem dizer qual condição quebrou, e o PIN responde 404.
+- **Aceite:** Token de empresa sem o pacote, com assinatura adulterada para apontar outra empresa, substituído por um link mais novo, ou do link antigo da área (que saiu em 2026-12-05) · Então a tela mostra o mesmo estado vazio (`link_invalido`), sem dizer qual condição quebrou, e o PIN responde 404. Não existe mais `POST /associacoes/m/{token}/pin`.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
 ## UC-AMB-03 · PIN errado trava · `must`
-- **Aceite:** Dadas 4 tentativas erradas · Então cada uma diz quantas restam · Quando a 5ª erra · Então o acesso trava por 30 min e nem o PIN certo entra até a trava acabar.
+- **Aceite:** Dadas 4 tentativas erradas no PIN do app · Então cada uma diz quantas restam · Quando a 5ª erra · Então o acesso trava por 30 min, nem o PIN certo entra até a trava acabar, e esta tela continua levando ao app sem mostrar nada.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
@@ -73,14 +73,14 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 
 ## UC-AMB-06 · A associação gera e revoga o link · `must`
 - **Persona:** diretoria ou representante com `associacoes.editar`.
-- **Aceite:** Quem edita e alcança a associada recebe link e PIN uma vez · Associada de outra empresa responde 404 · Sem `associacoes.editar` responde 403 e nada é emitido · Revogar preenche `revogado_em` e não apaga.
+- **Aceite:** Quem edita e alcança a associada recebe uma vez o link do app (`/paciente/{token}`) e o PIN · Associada de outra empresa responde 404 · Sem `associacoes.editar` responde 403 e nada é emitido · Revogar preenche a data de revogação do link do app e não apaga a linha.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
 ## UC-AMB-07 · O link abre no site da Uniafibro · `must`
 - **Persona:** associada que recebe o link pelo WhatsApp e abre no celular.
 - **Âncora:** ADR 0451 D6 (emenda de 2026-11-14 — [W]: *"Eu quero no site uniafibro.com.br"*).
-- **Aceite:** O link gerado começa por `https://uniafibro.com.br/associacoes/m/` · Dado o link, Quando aberto em `uniafibro.com.br`, Então pede o PIN, e o PIN certo abre Meus dados · Outro caminho do site continua voltando ao início (a tela do ERP não abre no domínio da rede) · A página inicial do site segue respondendo.
+- **Aceite:** O link gerado começa por `{associacoes.portal.url_base}/paciente/` (o site, `https://vivafibro.com.br`) · Dado o link, Quando o PIN é digitado no site, Então a área abre ali com Meus dados · Outro caminho do site continua voltando ao início (a tela do ERP não abre no domínio da rede) · A página inicial do site segue respondendo.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
@@ -206,8 +206,8 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 - **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-30`.
 - **Status: 🧪**
 
-## UC-AMB-31 · O link antigo leva ao app, com o mesmo PIN `[T0]` · `must`
-- **Dado** um link antigo `/associacoes/m/{token}` válido e `associacoes.portal.link_antigo_leva_ao_app` ligado · **Quando** a pessoa abre · **Então** vai para `/paciente/{token novo}` da mesma pessoa, na mesma empresa, e o PIN antigo entra; abrir de novo leva ao mesmo link. Link inválido segue "link inválido". Quem já tem link vivo do app (da clínica) continua entrando pela área, sem perder nada. A associação revogar o link da área derruba o link do app que nasceu dele.
+## UC-AMB-31 · O link antigo da área não abre mais nada `[T0]` · `must`
+- **Dado** um token do link antigo da área (`associacoes-portal|`) · **Quando** a pessoa abre `/associacoes/m/{token}` · **Então** vê "link inválido", sem PIN próprio (`POST /associacoes/m/{token}/pin` não existe) e sem criar paciente. A mesma pessoa entra pelo link do app. Quem já tem link vivo do app (da clínica) continua entrando, e o token antigo não derruba esse link. Decisão [W] 2026-12-05: "pode remover o link antigo, ninguém vai usar mais" (antes o passo c levava o link antigo ao app).
 - **Prioridade:** P0 · **US:** US-NP-018 (passo c)
 - **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-31`.
 - **Status: 🧪**
@@ -229,6 +229,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
 - 2026-12-04 · [CC] onda D: UC-AMB-60..64 — exames com desconto (sem "plano de saúde"), caminho pelo SUS, pesquisa opcional e retirável, aulas em grupo do Premium (até 6, avaliação antes, mensalidade em aberto não tira a vaga). O vídeo ao vivo ficou em backlog.
 - 2026-12-04 · [CC] onda B (US-ASSOC-040 a 043): UC-AMB-40..48 — telas de saúde do app do paciente em `/paciente/{token}/saude/*` (NucleoPaciente), com o teste `SaudeDoAppContratoTest`. Os ids começam em 40 para não colidir com a onda A, que trabalha os bullets da US-ASSOC-039 e 047 no mesmo arquivo. A câmera que conta repetições segue backlog (não há contador).
+- 2026-12-05 · [CC] link antigo da área removido ([W]: "pode remover o link antigo, ninguém vai usar mais"): UC-AMB-01/02/03/06/07/20/21/22/31 reescritos para o link do app; a trava e o "lembrar aparelho" passam a ser os do app. Saiu o teste "cookie de outra associada ou de outra empresa não abre este link" (UC-AMB-21): o isolamento agora é do app (UC-FPP-22).
 - 2026-12-05 · [CC] onda A (ADR 0488): UC-AMB-24..32 — diário do dia, perguntas opcionais, crise, pendências, barra de 5 destinos, Minha conta, lembretes, link antigo levando ao app e autorizações da associação no app. Saíram 9 bullets do backlog. UCs 01..23 revalidados: nenhum muda.
 
 ## UC-AMB-08 · Acompanho a minha carteirinha · `must`
@@ -243,12 +244,12 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 
 ## UC-AMB-20 · Não preciso digitar o PIN toda vez · `must`
 - **Âncora:** ADR 0451 D6 (mesmo padrão do portal do paciente, UC-FPP-22) · auditoria de usabilidade 2026-12-04, problema 9.
-- **Aceite:** Dado o PIN certo com "Lembrar este aparelho" marcado · Então o servidor grava em `assoc_portal_devices` só o sha256 de um segredo aleatório, amarrado à linha do link e ao business do token, válido por `config('associacoes.portal.lembrar_aparelho_dias')` (30, o mesmo prazo do app do paciente), e devolve o segredo num cookie httpOnly cifrado. Num aparelho sem sessão, esse cookie abre direto a área. Sem cookie, com cookie forjado ou passado o prazo, o PIN volta. Sem marcar, nada é gravado.
+- **Aceite:** Desde 2026-12-05 o "lembrar este aparelho" é o do app do paciente (UC-FPP-22): o PIN certo com a caixa marcada grava só o hash de um segredo em `fisio_portal_devices` e devolve o cookie httpOnly. Num aparelho sem sessão, o app abre sem o PIN, e esta tela abre na mesma sessão. Sem cookie, com cookie forjado ou passado o prazo, o PIN volta.
 - **Teste:** `Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php` — `UC-AMB-20`.
 - **Status: 🧪**
 
 ## UC-AMB-21 · O aparelho lembrado cai quando deve `[T0]` · `must`
-- **Aceite:** A associação revogar o link, ou gerar outro, revoga os aparelhos daquele link (`revoked_at`) e o link antigo cai no estado vazio. Desligar a associada revoga os aparelhos dela e o link não abre mais. O cookie de um link não abre o link de outra associada da mesma empresa, nem o de outra empresa.
+- **Aceite:** A associação revogar o link do app, ou gerar outro, derruba o aparelho lembrado e o link anterior cai no estado vazio. Desligar a associada fecha esta tela, mesmo no aparelho lembrado. O isolamento do cookie entre pessoas e empresas é o do app (UC-FPP-22, `FisioPortalAparelhoTest`).
 - **Teste:** `Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php` — `UC-AMB-21`.
 - **Status: 🧪**
 
@@ -278,7 +279,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 
 ## UC-AMB-10 · Entro com link e PIN, e a trava protege · `must`
 - **Persona:** associado com o link e o PIN que a associação mandou.
-- **Aceite:** Sem PIN, a área não traz nenhum bloco · 4 PINs errados dizem quantas tentativas restam · o 5º trava por 30 minutos e nem o PIN certo entra · passados os 30 minutos, o PIN certo abre a área.
+- **Aceite:** Sem o PIN do app, a área leva ao app e não traz nenhum bloco · 4 PINs errados no app dizem quantas tentativas restam · o 5º trava por 30 minutos e nem o PIN certo entra · passados os 30 minutos, o PIN certo abre a área.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoPortalC2ContratoTest.php` — `C2-01 · UC-AMB-10`.
 - **Status: 🧪**
 
@@ -327,8 +328,8 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 ## UC-AMB-22 · Entro pelo app de saúde e chego à minha associação `[T0]` · `must`
 
 - **Dado** que a associada recebeu o link do app do paciente (ADR 0488, um link só) e digitou o PIN lá, **quando** toca numa linha do cartão da associação, **então** esta tela abre com os dados dela e um "Voltar ao início" que leva ao app.
-- Sem o PIN do app, a tela leva ao app do paciente e não mostra nada. O PIN da área não vale para esse link.
-- Quem é só paciente (não associada) e a empresa sem o pacote da associação veem "link inválido". O link da área segue igual.
+- Sem o PIN do app, a tela leva ao app do paciente e não mostra nada. Não existe PIN próprio da área.
+- Quem é só paciente (não associada) e a empresa sem o pacote da associação veem "link inválido". O link antigo da área também (saiu em 2026-12-05).
 - **Teste:** `Modules/Associacoes/Tests/Feature/TelasDaAssociadaPeloAppContratoTest.php` — `UC-AMB-22`.
 - **Status: 🧪**
 

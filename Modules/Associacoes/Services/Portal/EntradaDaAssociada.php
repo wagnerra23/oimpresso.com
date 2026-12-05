@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Services\Portal;
 
 use Modules\Associacoes\Entities\Associada;
-use Modules\Associacoes\Entities\PortalAssociada;
 
 /**
- * Quem entrou pelas telas da associada e por qual link (ver {@see PortaDaAssociada}).
- * `area` é a linha do link da área, só quando a entrada veio por ele (o PIN da área mora nela).
+ * Quem entrou pelas telas da associada (ver {@see PortaDaAssociada}). Desde 2026-12-05 a entrada é sempre
+ * pelo link do app do paciente: `doNucleo` é sempre true.
  */
 final class EntradaDaAssociada
 {
@@ -18,6 +17,5 @@ final class EntradaDaAssociada
         public readonly Associada $associada,
         public readonly bool $liberado,
         public readonly bool $doNucleo,
-        public readonly ?PortalAssociada $area,
     ) {}
 }

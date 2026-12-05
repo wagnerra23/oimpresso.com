@@ -20,13 +20,13 @@ use Modules\Associacoes\Entities\Pesquisa;
 use Modules\Associacoes\Entities\PesquisaResposta;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\AulasEmGrupo;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
  * Exames com desconto, pesquisa e aulas em grupo na área do associado (US-ASSOC-044/045/046), pelo mesmo
- * link + PIN da área. Tenant 98 × 99 (ADR 0358), nomes fictícios.
+ * link + PIN do app do paciente (ADR 0488; o link antigo da área saiu em 2026-12-05). Tenant 98 × 99 (ADR 0358), nomes fictícios.
  *
  * ⚠️ SKIP em SQLite: schema UltimatePOS (LC-13). A lane é verticais-pest (MySQL).
  */
@@ -46,7 +46,7 @@ beforeEach(function () {
     $this->u99 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->seededSupportClientTenant());
     $this->a98 = extrasAssociada($this->b98, (int) $this->u98->id);
     $this->a99 = extrasAssociada($this->b99, (int) $this->u99->id);
-    $this->servico = app(PortalAssociadaService::class);
+    $this->servico = app(LinkDoAppDaAssociada::class);
 });
 
 function extrasAssociada(int $biz, int $userId, ?int $associacaoId = null): Associada
@@ -64,11 +64,11 @@ function extrasAssociada(int $biz, int $userId, ?int $associacaoId = null): Asso
     ])->refresh();
 }
 
-/** Abre a área com o PIN e devolve o token. */
+/** Abre a área pelo link do app com o PIN do app (ADR 0488) e devolve o token. */
 function extrasEntrar($t, Associada $a): string
 {
-    $g = app(PortalAssociadaService::class)->emitir($a);
-    $t->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $g = app(LinkDoAppDaAssociada::class)->emitir($a);
+    $t->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 
     return (string) $g['token'];
 }

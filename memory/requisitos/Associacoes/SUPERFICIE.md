@@ -14,7 +14,7 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 298 arquivos em 18 papéis.
+**Total mapeado:** 297 arquivos em 18 papéis.
 
 ## Controllers — 34
 
@@ -57,7 +57,7 @@ module: Associacoes
 
 - [AssociacoesLiberado.php](../../../Modules/Associacoes/Http/Middleware/AssociacoesLiberado.php)
 
-## Services — 56
+## Services — 55
 
 - [AgregadoDaPlataforma.php](../../../Modules/Associacoes/Services/AgregadoDaPlataforma.php)
 - [AlcanceMrosc.php](../../../Modules/Associacoes/Services/AlcanceMrosc.php)
@@ -107,7 +107,6 @@ module: Associacoes
 - [AutorizacoesDaAssociacao.php](../../../Modules/Associacoes/Services/Portal/AutorizacoesDaAssociacao.php)
 - [CartaoDaAssociacao.php](../../../Modules/Associacoes/Services/Portal/CartaoDaAssociacao.php)
 - [EntradaDaAssociada.php](../../../Modules/Associacoes/Services/Portal/EntradaDaAssociada.php)
-- [LinkAntigoParaOApp.php](../../../Modules/Associacoes/Services/Portal/LinkAntigoParaOApp.php)
 - [PortaDaAssociada.php](../../../Modules/Associacoes/Services/Portal/PortaDaAssociada.php)
 - [PortalAssociadaService.php](../../../Modules/Associacoes/Services/PortalAssociadaService.php)
 - [PortalDoAssociado.php](../../../Modules/Associacoes/Services/PortalDoAssociado.php)

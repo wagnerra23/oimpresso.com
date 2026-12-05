@@ -19,13 +19,14 @@ use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * US-NP-018 passo (b) · ADR 0488 D2: as telas da associada (`/associacoes/m/{token}`) abrem também com o link
- * do app do paciente, pelos portões do núcleo (link e PIN do app).
+ * US-NP-018 passo (b) · ADR 0488 D2: as telas da associada (`/associacoes/m/{token}`) abrem com o link do app
+ * do paciente, pelos portões do núcleo (link e PIN do app). Desde 2026-12-05 é o único link ([W]).
  *
  * Contrato: (1) sem o PIN do app, a tela leva ao app do paciente, sem dado; (2) com o PIN do app, a tela abre e
  * mostra o caminho de volta ao início; (3) as ações (assembleia, aposentadoria, profissionais) valem com o
- * mesmo link; (4) o PIN da área não vale para o link do app; (5) quem não é associada (só paciente) e a
- * empresa sem o pacote da associação veem "link inválido"; (6) o link da área segue igual; (7) Tier 0: um
+ * mesmo link; (4) não existe mais PIN próprio da área (`POST /associacoes/m/{token}/pin`); (5) quem não é
+ * associada (só paciente) e a empresa sem o pacote da associação veem "link inválido"; (6) o link antigo da
+ * área não abre mais a tela; (7) Tier 0: um
  * token adulterado ou de outra empresa nunca abre a associada. Tenants 98 × 99 (ADR 0358).
  *
  * ⚠️ SKIP em SQLite (LC-13). A lane é verticais-pest (MySQL).
@@ -105,8 +106,9 @@ it('UC-AMB-22 · as ações valem com o mesmo link: assembleia, aposentadoria e 
     ($this->props)('/associacoes/m/'.$this->token.'/profissionais')->assertOk();
 });
 
-it('UC-AMB-22 · o PIN da área não vale para o link do app', function () {
+it('UC-AMB-22 · não existe mais PIN próprio da área: o PIN entra só pelo app', function () {
     $this->postJson('/associacoes/m/'.$this->token.'/pin', ['pin' => $this->pin])->assertNotFound();
+    // Âncora: a tentativa não liberou nada; a tela segue levando ao app.
     $this->get('/associacoes/m/'.$this->token)->assertRedirect('/paciente/'.$this->token);
 });
 
@@ -125,13 +127,14 @@ it('UC-AMB-22 · quem é só paciente e a empresa sem o pacote da associação v
     expect(($this->props)('/associacoes/m/'.$t99['token'])->json('props.erro'))->toBe('link_invalido');
 });
 
-it('UC-AMB-22 · o link da área segue igual, com o PIN da área', function () {
+it('UC-AMB-22 · o link antigo da área não abre mais a tela', function () {
     $area = app(PortalAssociadaService::class)->emitir($this->a98);
-    $this->postJson('/associacoes/m/'.$area['token'].'/pin', ['pin' => $area['pin']])->assertOk();
 
     $r = ($this->props)('/associacoes/m/'.$area['token']);
-    expect($r->json('props.etapa'))->toBe('dados')
-        ->and($r->json('props.inicio_url'))->toBeNull();
+    $r->assertOk();
+    expect($r->json('props.erro'))->toBe('link_invalido')
+        ->and($r->json('props'))->not->toHaveKey('dados');
+    $this->postJson('/associacoes/m/'.$area['token'].'/pin', ['pin' => $area['pin']])->assertNotFound();
 });
 
 it('UC-AMB-22 · Tier 0: token adulterado nunca abre a associada', function () {

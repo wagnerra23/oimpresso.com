@@ -7,8 +7,8 @@
 //
 // Área da associada no app (ADR 0451 D6). Mobile-first, fora do AppShellV2 (a associada não tem
 // conta), no visual do portal do paciente do Fisio, que roda no mesmo app. Uma página só; a etapa
-// vem do SERVIDOR (PortalAssociadaController): link inválido → PIN → Meus dados + consentimentos.
-// Nada aparece antes do PIN: isso é garantido no servidor, não aqui.
+// vem do SERVIDOR (PortalAssociadaController): link inválido ou Meus dados + consentimentos. Abre com o
+// link do app do paciente; sem o PIN do app o servidor leva ao app (o PIN da área saiu em 2026-12-05).
 //
 // PR U2 (padrão "Navegação e usabilidade para todos"): quem abre tem fibromialgia — dor, cansaço,
 // névoa mental. Depois do PIN o app começa pelo "Hoje" (o que fazer agora) e tem a barra inferior com
@@ -16,11 +16,9 @@
 // toque e a etapa do laudo a 1 toque (U2-03: no máximo 2). O avatar leva à "Minha conta" (dados,
 // autorizações, meus profissionais). Letra de 16 px para cima e alvos de 44 px em tudo.
 import { Head, router } from '@inertiajs/react';
-import { BookOpen, Check, ChevronLeft, ChevronRight, ClipboardList, Delete, FileText, Home, IdCard, Landmark, ShieldCheck, Users } from 'lucide-react';
+import { BookOpen, Check, ChevronLeft, ChevronRight, ClipboardList, FileText, Home, IdCard, Landmark, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
-import { Checkbox } from '@/Components/ui/checkbox';
-import { Label } from '@/Components/ui/label';
 import { cn } from '@/Lib/utils';
 import { CarteirinhaNoCelular, GuiaDeDireitos, LaudoEquipe, MeusDocumentos, type AreaDoAssociadoProps } from '../_components/AreaDoAssociado';
 
@@ -28,11 +26,8 @@ interface Consentimento { finalidade: string; vigente: boolean; concedido_em: st
 
 interface Props {
   erro: 'link_invalido' | null;
-  etapa: 'pin' | 'dados' | null;
+  etapa: 'dados' | null;
   token: string;
-  tentativas_restantes?: number;
-  /** "Lembrar este aparelho por N dias" (UC-AMB-20): o mesmo prazo do app do paciente. */
-  lembrar_dias?: number;
   dados?: { nome: string | null; associacao: string | null; situacao: string; entrou_em: string | null };
   consentimentos?: Consentimento[];
   carteirinha?: Carteirinha | null;
@@ -57,8 +52,6 @@ const FINALIDADES: Record<string, { titulo: string; texto: string }> = {
   dossie_saude: { titulo: 'Mostrar minha saúde à associação', texto: 'A associação vê o seu CID (o código da sua doença), a sua dor de 0 a 10 e o seu laudo. Ela usa isso para ajudar com a carteirinha e os seus direitos. Sem esta autorização, ela vê só presença, etapas e documentos.' },
 };
 
-const TRAVADO = 'Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua associação.';
-const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'apagar'] as const;
 
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 
@@ -202,89 +195,6 @@ function LinkInvalido() {
       <h1 className="text-2xl font-semibold leading-tight">Este link não abre</h1>
       <p className="text-muted-foreground">Ele pode ter vencido ou sido trocado por um novo. Peça um link novo à sua associação.</p>
     </div>
-  );
-}
-
-function EtapaPin({ token, restantes, lembrarDias }: { token: string; restantes: number; lembrarDias: number }) {
-  const [pin, setPin] = useState('');
-  // Marcado de fábrica, como no app do paciente (AppPacienteEntrada): quem tem névoa mental não
-  // deveria precisar do PIN todo dia. O aviso do celular emprestado fica logo abaixo.
-  const [lembrar, setLembrar] = useState(true);
-  const [msg, setMsg] = useState<string | null>(restantes === 0 ? TRAVADO : null);
-  const [enviando, setEnviando] = useState(false);
-  const completo = pin.length === 4;
-
-  const tecla = (t: (typeof TECLAS)[number]) => {
-    if (t === 'apagar') return setPin((p) => p.slice(0, -1));
-    if (t !== '') setPin((p) => (p.length < 4 ? p + t : p));
-  };
-
-  const entrar = async () => {
-    if (!completo || enviando) return;
-    setEnviando(true);
-    const r = await enviar('POST', `/associacoes/m/${token}/pin`, { pin, lembrar });
-    setEnviando(false);
-    setPin('');
-    if (r.status === 200) return router.reload();
-    if (r.status === 423) return setMsg(TRAVADO);
-    if (r.status === 422) return setMsg(`PIN incorreto. Restam ${String(r.json.tentativas_restantes ?? 0)} tentativa(s).`);
-    router.reload();
-  };
-
-  return (
-    <form className="flex flex-1 flex-col gap-5" data-contract="assoc-membro-pin" onSubmit={(e) => { e.preventDefault(); void entrar(); }}>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold leading-tight">Digite seu PIN</h1>
-        <p className="text-muted-foreground">São os 4 números que a sua associação mandou junto com este link.</p>
-      </div>
-
-      <div className="flex justify-center gap-3 py-1" role="status" aria-label={`${pin.length} de 4 números digitados`}>
-        {[0, 1, 2, 3].map((i) => (
-          <span key={i} className={cn('size-4 rounded-full border-2 border-primary', i < pin.length ? 'bg-primary' : 'bg-transparent')} />
-        ))}
-      </div>
-
-      <Label htmlFor="assoc-pin" className="sr-only">PIN</Label>
-      <input
-        id="assoc-pin"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={4}
-        value={pin}
-        onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-        className="sr-only"
-        aria-describedby="assoc-pin-msg"
-      />
-      <div className="grid grid-cols-3 gap-2.5">
-        {TECLAS.map((t, i) => (
-          t === ''
-            ? <span key={i} />
-            : (
-              <button
-                key={i}
-                type="button"
-                onClick={() => tecla(t)}
-                aria-label={t === 'apagar' ? 'Apagar' : `Número ${t}`}
-                className="flex h-16 items-center justify-center rounded-lg bg-card text-2xl font-medium shadow-sm active:scale-95 active:bg-muted"
-              >
-                {t === 'apagar' ? <Delete className="size-5" aria-hidden="true" /> : t}
-              </button>
-            )
-        ))}
-      </div>
-
-      {/* A linha inteira é o alvo: o rótulo envolve a caixinha. */}
-      <Label variant="shadcn" htmlFor="assoc-lembrar" className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-card p-4 text-base font-normal leading-snug shadow-sm">
-        <Checkbox id="assoc-lembrar" checked={lembrar} onCheckedChange={(v) => setLembrar(v === true)} className="mt-1" />
-        <span className="flex flex-col items-start gap-0.5">
-          <span className="font-medium">Lembrar este aparelho por {lembrarDias} dias</span>
-          <span className="text-muted-foreground">Não marque em celular emprestado ou de outra pessoa.</span>
-        </span>
-      </Label>
-
-      <p id="assoc-pin-msg" className="min-h-5 text-base text-destructive" role="alert">{msg}</p>
-      <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={!completo || enviando}>Entrar</Button>
-    </form>
   );
 }
 
@@ -479,9 +389,6 @@ function ProximaAssembleia({ token, a }: { token: string; a: NonNullable<Props['
 export default function Membro(props: Props) {
   if (props.erro === 'link_invalido' || props.etapa === null) {
     return <Moldura><LinkInvalido /></Moldura>;
-  }
-  if (props.etapa === 'pin') {
-    return <Moldura><EtapaPin token={props.token} restantes={props.tentativas_restantes ?? 5} lembrarDias={props.lembrar_dias ?? 30} /></Moldura>;
   }
   return <AppDoAssociado {...props} />;
 }

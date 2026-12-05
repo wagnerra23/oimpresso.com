@@ -19,7 +19,6 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Entities\Representante;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\Consentimentos;
@@ -338,16 +337,12 @@ class AssociadasController extends Controller
         foreach ($this->consentimentos->finalidades() as $f) {
             $vigentes[$f] = $this->consentimentos->comVigente($this->businessId($request), $ids, $f);
         }
-        // Área da associada (US-ASSOC-005): só a data até quando o link vale. Token e PIN nunca
-        // saem na lista; o banco só tem os hashes. Uma consulta para a página inteira.
-        $areaAte = PortalAssociada::query()
-            ->where('business_id', $this->businessId($request))
-            ->whereIn('associada_id', $ids)
-            ->whereNull('revogado_em')
-            ->where('expires_at', '>', now())
-            ->selectRaw('associada_id, MAX(expires_at) as ate')
-            ->groupBy('associada_id')
-            ->pluck('ate', 'associada_id');
+        // Área da associada (US-ASSOC-005): só a data até quando o link do app vale (o link antigo da área saiu
+        // em 2026-12-05). Token e PIN nunca saem na lista; o banco só tem os hashes. Uma consulta para a página.
+        $areaAte = app(\Modules\Associacoes\Services\LinkDoAppDaAssociada::class)->validoAte(
+            $this->businessId($request),
+            $linhas->pluck('contact_id')->map(static fn ($v) => (int) $v)->values()->all()
+        );
 
         // Etapa da carteirinha (US-ASSOC-019): uma consulta para a página.
         $carteirinhas = app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->etapas($this->businessId($request), $ids);
@@ -390,7 +385,7 @@ class AssociadasController extends Controller
                 'desligada_em' => $a->desligada_em?->format('Y-m-d'),
                 // Só sim/não por finalidade, sem data nem canal: é o que a tela precisa (D5).
                 'autorizacoes' => array_map(static fn (array $comAceite) => in_array((int) $a->id, $comAceite, true), $vigentes),
-                'area_ate' => isset($areaAte[$a->id]) ? substr((string) $areaAte[$a->id], 0, 10) : null,
+                'area_ate' => isset($areaAte[(int) $a->contact_id]) ? substr($areaAte[(int) $a->contact_id], 0, 10) : null,
                 'carteirinha' => $carteirinhas[(int) $a->id] ?? null,
                 'argus_em' => $argus[(int) $a->id] ?? null,
                 'mensalidade' => $mensal[(int) $a->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0],
