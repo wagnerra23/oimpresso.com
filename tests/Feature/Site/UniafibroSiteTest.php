@@ -60,6 +60,19 @@ it('outro caminho no domínio da associação volta ao início em vez de abrir o
     $this->get('http://vivafibro.com.br/login')->assertRedirect('https://vivafibro.com.br');
 });
 
+it('o link do app do paciente abre no site, não volta ao início (ADR 0488)', function () {
+    // O link que a associação entrega é {url_base}/paciente/{token}, e url_base é o site. O caminho
+    // genérico do site não pode capturar o app nem o portal do Fisio que ele abre (incidente 2026-12-05:
+    // o link levava à página inicial do VivaFibro).
+    foreach (['vivafibro.com.br', 'uniafibro.com.br'] as $site) {
+        expect(uniafibroRotaPara("https://{$site}/paciente/tok-exemplo"))->toBe('nucleopaciente.app.show');
+        expect(uniafibroRotaPara("https://{$site}/fisio/p/tok-exemplo"))->toStartWith('fisio.portal.');
+        // O resto do site segue voltando ao início.
+        expect(uniafibroRotaPara("https://{$site}/login"))->toEndWith('.outros');
+        expect(uniafibroRotaPara("https://{$site}/pacientes"))->toEndWith('.outros');
+    }
+});
+
 it('as rotas da Uniafibro não capturam oimpresso.com', function () {
     expect(uniafibroRotaPara('http://uniafibro.com.br/'))->toBe('uniafibro.home');
     expect(uniafibroRotaPara('http://vivafibro.com.br/'))->toBe('vivafibro.home');

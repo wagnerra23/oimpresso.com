@@ -550,9 +550,12 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
         ->where('documento', \App\Http\Controllers\VivaFibroDocumentosController::SLUG)
         ->name('documentos');
     // Qualquer outro caminho no domínio da associação volta para a página inicial, em vez de
-    // cair numa tela do ERP.
+    // cair numa tela do ERP. Fora daqui: o app do paciente (`/paciente/{token}`) e o portal do Fisio que ele
+    // abre (`/fisio/p/{token}`). O link que a associação entrega é `{url_base}/paciente/{token}` (ADR 0488)
+    // e, sem esta exceção, ele caía aqui e levava para a página inicial. Esses caminhos seguem para as
+    // rotas do NucleoPaciente e do Fisio, sem domínio, que valem em qualquer host.
     Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
-        ->where('caminho', '.*')
+        ->where('caminho', '(?!paciente/|fisio/p/).*')
         ->name('outros');
 });
 }
