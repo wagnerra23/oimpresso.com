@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Modules\Associacoes\Services;
 
 use DomainException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Associacoes\Entities\Associada;
 use Modules\NucleoPaciente\Entities\Paciente;
+use Modules\NucleoPaciente\Entities\PortalToken;
 use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
 
 /**
@@ -60,8 +60,8 @@ class LinkDoAppDaAssociada
     }
 
     /**
-     * Até quando vale o link do app de cada contato, numa empresa (só links vivos). Uma consulta para a lista
-     * inteira; nunca sai token nem PIN, o banco só tem os hashes.
+     * Até quando vale o link do app de cada contato, numa empresa (só links vivos). Duas consultas para a lista
+     * inteira, pelos Models do dono (fronteira D5 · ADR 0485); nunca sai token nem PIN, o banco só tem os hashes.
      *
      * @param  list<int>  $contatos
      * @return array<int, string> contact_id => data de validade (Y-m-d H:i:s)
@@ -71,20 +71,24 @@ class LinkDoAppDaAssociada
         if ($contatos === [] || ! $this->temApp()) {
             return [];
         }
+        $contatoDoPaciente = Paciente::withoutGlobalScopes() // SUPERADMIN: empresa explícita, contatos da lista dela.
+            ->where('business_id', $biz)->whereIn('contact_id', $contatos)
+            ->pluck('contact_id', 'id');
+        if ($contatoDoPaciente->isEmpty()) {
+            return [];
+        }
+        $ate = PortalToken::withoutGlobalScopes() // SUPERADMIN: empresa explícita, pacientes filtrados acima.
+            ->where('business_id', $biz)->whereIn('patient_id', $contatoDoPaciente->keys()->all())
+            ->whereNull('revoked_at')->where('expires_at', '>', now())
+            ->groupBy('patient_id')->selectRaw('patient_id, MAX(expires_at) as ate')
+            ->pluck('ate', 'patient_id');
 
-        return DB::table('fisio_portal_tokens as t')
-            ->join('np_pacientes as p', function ($j) {
-                $j->on('p.id', '=', 't.patient_id')->on('p.business_id', '=', 't.business_id');
-            })
-            ->where('t.business_id', $biz)
-            ->whereIn('p.contact_id', $contatos)
-            ->whereNull('t.revoked_at')
-            ->where('t.expires_at', '>', now())
-            ->groupBy('p.contact_id')
-            ->selectRaw('p.contact_id, MAX(t.expires_at) as ate')
-            ->pluck('ate', 'p.contact_id')
-            ->mapWithKeys(fn ($ate, $contato) => [(int) $contato => (string) $ate])
-            ->all();
+        $r = [];
+        foreach ($ate as $paciente => $data) {
+            $r[(int) $contatoDoPaciente[$paciente]] = (string) $data;
+        }
+
+        return $r;
     }
 
     /** Alguma associada da empresa já recebeu o link do app (passo "portal" do primeiro uso). */
@@ -93,16 +97,13 @@ class LinkDoAppDaAssociada
         if (! $this->temApp()) {
             return false;
         }
+        $pacientes = Paciente::withoutGlobalScopes() // SUPERADMIN: empresa explícita; só quem é associada nela.
+            ->where('business_id', $biz)
+            ->whereIn('contact_id', Associada::withoutGlobalScopes()->where('business_id', $biz)->select('contact_id')) // SUPERADMIN: idem.
+            ->select('id');
 
-        return DB::table('fisio_portal_tokens as t')
-            ->join('np_pacientes as p', function ($j) {
-                $j->on('p.id', '=', 't.patient_id')->on('p.business_id', '=', 't.business_id');
-            })
-            ->join('assoc_associadas as a', function ($j) {
-                $j->on('a.contact_id', '=', 'p.contact_id')->on('a.business_id', '=', 'p.business_id');
-            })
-            ->where('t.business_id', $biz)
-            ->exists();
+        return PortalToken::withoutGlobalScopes() // SUPERADMIN: empresa explícita.
+            ->where('business_id', $biz)->whereIn('patient_id', $pacientes)->exists();
     }
 
     /** O app do paciente (núcleo + Fisio) está instalado? Sem as tabelas, não há link do app para mostrar. */
