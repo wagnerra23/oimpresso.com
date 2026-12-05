@@ -66,20 +66,22 @@ class CartaoDaAssociacao implements CartaoDoPortal
         if ($assembleia !== null) {
             $itens[] = ['rotulo' => 'Assembleia · '.$assembleia->data->format('d/m, H\h'), 'valor' => null, 'tom' => null, 'href' => $tela.'#assoc-assembleia'];
         }
+        // O laudo a 1 toque do Hoje (fluxo único, 2026-12-05): a etapa do pedido, quando ele existe.
+        $etapa = app(PedidoDeCarteirinha::class)->etapas($biz, [(int) $associada->id])[(int) $associada->id] ?? null;
+        if ($etapa !== null) {
+            $itens[] = ['rotulo' => 'Meu laudo', 'valor' => $etapa >= 6 ? 'Concluído' : "Etapa {$etapa} de 6", 'tom' => null, 'href' => $tela.'#secao-laudo'];
+        }
         $itens[] = ['rotulo' => 'Meus direitos', 'valor' => null, 'tom' => null, 'href' => $tela.'#secao-direitos'];
         $itens[] = ['rotulo' => 'Minha aposentadoria', 'valor' => null, 'tom' => null, 'href' => $tela.'/aposentadoria'];
 
         $pendencias = [];
         if ($mensal['situacao'] === 'atrasada') {
-            $pendencias[] = ['texto' => 'Sua mensalidade está em aberto.', 'href' => $tela.'#secao-conta'];
+            $pendencias[] = ['texto' => 'Sua mensalidade está em aberto.', 'href' => $tela.'#secao-mensalidade'];
         }
-        $etapa = app(PedidoDeCarteirinha::class)->etapas($biz, [(int) $associada->id])[(int) $associada->id] ?? null;
         $faltam = $etapa === null ? 0 : count(array_filter(PedidoDeCarteirinha::documentos($etapa), static fn (array $d) => ! $d['entregue']));
         if ($faltam > 0) {
             $pendencias[] = ['texto' => $faltam === 1 ? 'Falta entregar 1 documento.' : "Faltam entregar {$faltam} documentos.", 'href' => $tela.'#secao-documentos'];
         }
-
-        $app = '/paciente/'.rawurlencode($token);
 
         return [
             'chave' => 'associacao',
@@ -90,17 +92,30 @@ class CartaoDaAssociacao implements CartaoDoPortal
             'alerta' => $mensal['situacao'] === 'atrasada',
             'itens' => $itens,
             'pendencias' => $pendencias,
-            // US-ASSOC-047 · UC-AABARRA-01: Hoje · Exercícios · Documentos · Relatório · Carteira. Exercícios,
-            // Documentos e Relatório são as telas de saúde do app (US-ASSOC-040 a 043, /paciente/{token}/saude/*).
-            'barra' => [
-                ['chave' => 'hoje', 'rotulo' => 'Hoje', 'href' => $app],
-                ['chave' => 'exercicios', 'rotulo' => 'Exercícios', 'href' => $app.'/saude/exercicios'],
-                ['chave' => 'documentos', 'rotulo' => 'Documentos', 'href' => $app.'/saude/documentos'],
-                ['chave' => 'relatorio', 'rotulo' => 'Relatório', 'href' => $app.'/saude/relatorio'],
-                ['chave' => 'carteira', 'rotulo' => 'Carteira', 'href' => $tela.'#secao-carteirinha'],
-            ],
+            // US-ASSOC-047 · UC-AABARRA-01: Hoje · Exercícios · Documentos · Relatório · Carteira.
+            'barra' => self::barra($token),
             // US-ASSOC-047 · UC-AACONTA-01: este cartão (mensalidade, assembleia, direitos) mora na "Minha conta" do app.
             'conta' => true,
+        ];
+    }
+
+    /**
+     * A barra de baixo do associado (US-ASSOC-047 · UC-AABARRA-01), a MESMA no app e na tela da associação
+     * (fluxo único, 2026-12-05: antes a tela da associação tinha outra barra e outro "Hoje"). Exercícios,
+     * Documentos e Relatório são as telas de saúde do app (US-ASSOC-040 a 043); Carteira é a tela da associação.
+     *
+     * @return list<array{chave: string, rotulo: string, href: string}>
+     */
+    public static function barra(string $token): array
+    {
+        $app = '/paciente/'.rawurlencode($token);
+
+        return [
+            ['chave' => 'hoje', 'rotulo' => 'Hoje', 'href' => $app],
+            ['chave' => 'exercicios', 'rotulo' => 'Exercícios', 'href' => $app.'/saude/exercicios'],
+            ['chave' => 'documentos', 'rotulo' => 'Documentos', 'href' => $app.'/saude/documentos'],
+            ['chave' => 'relatorio', 'rotulo' => 'Relatório', 'href' => $app.'/saude/relatorio'],
+            ['chave' => 'carteira', 'rotulo' => 'Carteira', 'href' => '/associacoes/m/'.rawurlencode($token)],
         ];
     }
 }

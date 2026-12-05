@@ -2,7 +2,7 @@
 // (só a dor é obrigatória), perguntas opcionais uma por vez e puláveis sem aviso, "Estou em crise" num
 // toque, pendências da associação ABAIXO do diário, a barra de 5 destinos e os lembretes que a pessoa liga.
 // Nada aqui conta dias faltando, faz ranking ou cobra: sem sequência punitiva (CASOS-APP-ASSOCIADO §1).
-import { BarChart3, Bell, CircleAlert, Dumbbell, FileText, Home, IdCard, LifeBuoy, Phone } from 'lucide-react';
+import { BarChart3, Bell, ChevronRight, CircleAlert, Dumbbell, FileText, Home, IdCard, LifeBuoy, Phone } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
@@ -223,7 +223,11 @@ export function Pendencias({ itens }: { itens: Pendencia[] }) {
       <section aria-label="Avisos da sua associação" className="rounded-lg border border-border bg-card p-4" data-contract="np-app-pendencias">
         {itens.map((p) => (
           p.href
-            ? <a key={p.texto} href={p.href} className="min-h-11 text-base font-medium text-warning-fg underline-offset-4 hover:underline">{p.texto}</a>
+            ? (
+              <a key={p.texto} href={p.href} className="flex min-h-11 items-center justify-between gap-3 text-base font-medium text-warning-fg underline-offset-4 hover:underline">
+                <span>{p.texto}</span><ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+              </a>
+            )
             : <p key={p.texto} className="text-base font-medium text-warning-fg">{p.texto}</p>
         ))}
       </section>
@@ -233,26 +237,30 @@ export function Pendencias({ itens }: { itens: Pendencia[] }) {
 
 const ICONES: Record<string, typeof Home> = { hoje: Home, exercicios: Dumbbell, documentos: FileText, relatorio: BarChart3, carteira: IdCard };
 
-/** Barra inferior do associado (UC-AABARRA-01): 5 destinos. Sem tela ainda = "em breve", sem link. */
-export function BarraDoApp({ destinos }: { destinos: DestinoDaBarra[] }) {
+/**
+ * Barra inferior do associado (UC-AABARRA-01): 5 destinos, a MESMA em todas as abas (fluxo único, 2026-12-05).
+ * `ativo` marca a aba da tela; sem tela ainda = "em breve", sem link.
+ */
+export function BarraDoApp({ destinos, ativo = 'hoje' }: { destinos: DestinoDaBarra[]; ativo?: string | null }) {
   return (
     <nav aria-label="Seções do app" className="fixed inset-x-0 bottom-0 z-20 border-t border-border/60 bg-card pb-[env(safe-area-inset-bottom)]" data-contract="np-app-barra">
       <Inline gap={0} asChild className="mx-auto max-w-md">
         <ul lang="pt-BR">
           {destinos.map(({ chave, rotulo, href }) => {
             const Icone = ICONES[chave] ?? Home;
-            const ativo = chave === 'hoje';
+            const atual = chave === ativo;
             const corpo = (
-              <Stack gap={0} align="center" justify="center" className="min-h-16 px-1 text-center text-base leading-tight">
+              <Stack gap={0} align="center" justify="center" className="min-h-16 px-0 text-center text-base leading-tight tracking-tight">
                 <Icone className="size-5" aria-hidden="true" />
                 <span className="max-w-full hyphens-auto [overflow-wrap:anywhere]">{rotulo}</span>
                 {!href && <span className="text-sm text-muted-foreground">em breve</span>}
               </Stack>
             );
             return (
-              <li key={chave} className="min-w-0 flex-1">
+              // Largura pelo rótulo (flex-auto): "Documentos" a 16 px não cabe em 1/5 de 390 px; os 5 juntos cabem.
+              <li key={chave} className="min-w-11 flex-auto">
                 {href
-                  ? <a href={href} aria-current={ativo ? 'page' : undefined} className={ativo ? 'font-semibold text-primary' : 'text-muted-foreground'}>{corpo}</a>
+                  ? <a href={href} aria-current={atual ? 'page' : undefined} className={atual ? 'font-semibold text-primary' : 'text-muted-foreground'}>{corpo}</a>
                   : <span aria-disabled="true" className="text-muted-foreground/70">{corpo}</span>}
               </li>
             );

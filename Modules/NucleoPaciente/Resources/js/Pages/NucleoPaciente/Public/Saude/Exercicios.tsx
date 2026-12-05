@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { MolduraSaude } from './_components/MolduraSaude';
+import type { DestinoDaBarra } from '../_components/Hoje';
 
 interface Item {
   id: number;
@@ -35,6 +36,8 @@ interface Programa {
 
 interface Props {
   token: string;
+  /** Barra de baixo do associado (fluxo único); null para o paciente só da clínica. */
+  barra?: DestinoDaBarra[] | null;
   programa: Programa | null;
 }
 
@@ -48,12 +51,12 @@ function dose(i: Item): string {
   return partes.join(' · ');
 }
 
-export default function Exercicios({ token, programa }: Props) {
+export default function Exercicios({ token, programa, barra }: Props) {
   const [diaRuim, setDiaRuim] = useState<boolean>(programa?.dia_ruim ?? false);
 
   if (programa === null) {
     return (
-      <MolduraSaude titulo="Meus exercícios" token={token}>
+      <MolduraSaude titulo="Meus exercícios" token={token} barra={barra} ativo="exercicios">
         <p className="text-base text-muted-foreground" data-testid="sem-programa">
           Você ainda não tem exercícios passados por um fisioterapeuta. Quando ele montar o seu programa, ele aparece aqui.
         </p>
@@ -62,7 +65,7 @@ export default function Exercicios({ token, programa }: Props) {
   }
 
   return (
-    <MolduraSaude titulo="Meus exercícios" token={token}>
+    <MolduraSaude titulo="Meus exercícios" token={token} barra={barra} ativo="exercicios">
       <Button
         type="button"
         variant={diaRuim ? 'default' : 'outline'}

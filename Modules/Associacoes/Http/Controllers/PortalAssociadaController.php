@@ -78,6 +78,8 @@ class PortalAssociadaController extends Controller
             'token' => $token,
             // ADR 0488: entrou pelo app do paciente? A tela mostra o caminho de volta ao início dele.
             'inicio_url' => '/paciente/'.$token,
+            // Fluxo único (2026-12-05): esta tela é a aba "Carteira" do app, com a MESMA barra de baixo.
+            'barra' => \Modules\Associacoes\Services\Portal\CartaoDaAssociacao::barra($token),
             // C2 (US-ASSOC-027): carteirinha digital, laudo da equipe, guia de direitos e documentos.
             'area' => $this->areaDoAssociado($biz, $associada, $nome, $associacao),
             'dados' => [

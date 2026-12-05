@@ -16,7 +16,7 @@
 // toque e a etapa do laudo a 1 toque (U2-03: no máximo 2). O avatar leva à "Minha conta" (dados,
 // autorizações, meus profissionais). Letra de 16 px para cima e alvos de 44 px em tudo.
 import { Head, router } from '@inertiajs/react';
-import { BookOpen, Check, ChevronLeft, ChevronRight, ClipboardList, FileText, Home, IdCard, Landmark, ShieldCheck, Users } from 'lucide-react';
+import { BarChart3, Check, ChevronRight, Dumbbell, FileText, Home, IdCard, Landmark, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { cn } from '@/Lib/utils';
@@ -38,6 +38,8 @@ interface Props {
   area?: AreaDoAssociadoProps;
   /** ADR 0488: entrou pelo app do paciente? Caminho de volta ao início dele. */
   inicio_url?: string | null;
+  /** A barra de baixo do app (fluxo único): a mesma do app do paciente, com Carteira marcada. */
+  barra?: { chave: string; rotulo: string; href: string | null }[] | null;
 }
 
 interface Carteirinha {
@@ -88,15 +90,14 @@ function Moldura({ children, associacao, avatar, barra }: { children: ReactNode;
   );
 }
 
-/** As 5 paradas da barra inferior (U2-03), na ordem do padrão. Cada uma é uma seção da página. */
-const DESTINOS = [
-  { id: 'hoje', rotulo: 'Hoje', icone: Home },
-  { id: 'laudo', rotulo: 'Meu laudo', icone: ClipboardList },
-  { id: 'direitos', rotulo: 'Meus direitos', icone: BookOpen },
-  { id: 'documentos', rotulo: 'Documentos', icone: FileText },
-  { id: 'carteirinha', rotulo: 'Carteirinha', icone: IdCard },
+/** Atalhos dentro da Carteira (fluxo único, 2026-12-05): cada um rola até a sua seção, 1 toque. */
+const ATALHOS = [
+  { id: 'mensalidade', rotulo: 'Mensalidade' },
+  { id: 'laudo', rotulo: 'Meu laudo' },
+  { id: 'direitos', rotulo: 'Meus direitos' },
+  { id: 'documentos', rotulo: 'Documentos' },
 ] as const;
-type Destino = (typeof DESTINOS)[number]['id'] | 'conta';
+type Destino = (typeof ATALHOS)[number]['id'] | 'carteirinha' | 'conta';
 
 const ir = (id: Destino) => {
   const alvo = document.getElementById(`secao-${id}`);
@@ -106,26 +107,31 @@ const ir = (id: Destino) => {
   history.replaceState(null, '', `#${id}`);
 };
 
-/** Barra inferior do app: 5 destinos, 1 toque cada; o que está na tela fica marcado. */
-function BarraInferior({ ativo }: { ativo: Destino }) {
+interface DestinoDaBarra { chave: string; rotulo: string; href: string | null }
+
+const ICONES_DA_BARRA: Record<string, typeof Home> = { hoje: Home, exercicios: Dumbbell, documentos: FileText, relatorio: BarChart3, carteira: IdCard };
+
+/**
+ * A barra de baixo do app (fluxo único, 2026-12-05): a MESMA do app do paciente (BarraDoApp do NucleoPaciente,
+ * mesmo markup e mesmos ícones), com "Carteira" marcada. Antes esta tela tinha outra barra e outro "Hoje".
+ */
+function BarraDoApp({ destinos }: { destinos: DestinoDaBarra[] }) {
   return (
     <nav aria-label="Seções do app" className="fixed inset-x-0 bottom-0 z-20 border-t border-border/60 bg-card pb-[env(safe-area-inset-bottom)]" data-contract="assoc-membro-barra">
-      {/* 5 colunas num celular de 360 px: "Documentos" e "Carteirinha" a 16 px não cabem numa linha — quebram
-          com hífen (pt-BR) em vez de invadir a coluna do lado (grade U2-08). */}
-      <ul lang="pt-BR" className="mx-auto grid max-w-md grid-cols-5">
-        {DESTINOS.map(({ id, rotulo, icone: Icone }) => (
-          <li key={id} className="min-w-0">
-            <a
-              href={`#${id}`}
-              onClick={(e) => { e.preventDefault(); ir(id); }}
-              aria-current={ativo === id ? 'location' : undefined}
-              className={cn('flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 text-center text-base leading-tight', ativo === id ? 'font-semibold text-primary' : 'text-muted-foreground')}
-            >
-              <span className={cn('flex h-7 w-12 items-center justify-center rounded-full', ativo === id && 'bg-primary/10')}><Icone className="size-5" aria-hidden="true" /></span>
-              <span className="max-w-full hyphens-auto [overflow-wrap:anywhere]">{rotulo}</span>
-            </a>
-          </li>
-        ))}
+      <ul lang="pt-BR" className="mx-auto flex max-w-md">
+        {destinos.map(({ chave, rotulo, href }) => {
+          const Icone = ICONES_DA_BARRA[chave] ?? Home;
+          const atual = chave === 'carteira';
+          return (
+            <li key={chave} className="min-w-11 flex-auto">
+              <a href={href ?? '#'} aria-current={atual ? 'page' : undefined}
+                className={cn('flex min-h-16 flex-col items-center justify-center px-0 text-center text-base leading-tight tracking-tight', atual ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+                <Icone className="size-5" aria-hidden="true" />
+                <span className="max-w-full hyphens-auto [overflow-wrap:anywhere]">{rotulo}</span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
@@ -140,53 +146,12 @@ function Secao({ id, titulo, children }: { id: Destino; titulo: string; children
   );
 }
 
-/** "Hoje": o que fazer agora (princípio 1). Cada pendência tem o botão que leva até ela. */
-function OQueFazerAgora({ props }: { props: Props }) {
-  const itens: { texto: string; detalhe?: string; destino: Destino; botao: string }[] = [];
-  const c = props.carteirinha;
-  if (c && c.etapa < 6) {
-    const agora = c.etapas.find((e) => e.n === c.etapa);
-    itens.push({ texto: 'Seu laudo e carteirinha estão andando', detalhe: agora ? `Agora: ${agora.titulo} (passo ${c.etapa} de 6).` : undefined, destino: 'laudo', botao: 'Ver o andamento' });
-  }
-  const faltam = (props.area?.documentos ?? []).filter((d) => !d.entregue).length;
-  if (faltam > 0) itens.push({ texto: faltam === 1 ? 'Falta entregar 1 documento' : `Faltam entregar ${faltam} documentos`, destino: 'documentos', botao: 'Ver quais' });
-  const nome = (props.dados?.nome ?? '').split(' ')[0];
-  return (
-    <section aria-labelledby="assoc-hoje" className="flex flex-col gap-3" data-contract="assoc-membro-hoje">
-      <h1 id="assoc-hoje" className="text-2xl font-semibold leading-tight">{nome ? `Olá, ${nome}` : 'Olá'}</h1>
-      {itens.length === 0 ? (
-        <p className="rounded-lg bg-card p-5 shadow-md shadow-primary/5 text-base">Tudo em dia por aqui. Quando a associação precisar de algo, aparece neste lugar.</p>
-      ) : (
-        <ul className="flex flex-col gap-2.5" aria-label="O que fazer agora">
-          {itens.map((i) => (
-            <li key={i.texto} className="rounded-lg bg-card p-5 shadow-md shadow-primary/5">
-              <p className="text-base font-semibold">{i.texto}</p>
-              {i.detalhe && <p className="mt-1 text-base text-muted-foreground">{i.detalhe}</p>}
-              <Button type="button" variant="outline" className="mt-3 h-11 text-base" onClick={() => ir(i.destino)}>{i.botao} <ChevronRight className="size-4" aria-hidden="true" /></Button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-/** Qual seção está na tela agora — para marcar a barra (o mais perto do topo). */
-function useSecaoNaTela(): Destino {
-  const [ativo, setAtivo] = useState<Destino>('hoje');
+/** Abrir já na seção do endereço (#laudo, #mensalidade…), como vêm os atalhos do cartão no Hoje do app. */
+function useSecaoDoEndereco() {
   useEffect(() => {
-    const secoes = Array.from(document.querySelectorAll<HTMLElement>('[data-secao]'));
-    if (secoes.length === 0 || typeof IntersectionObserver === 'undefined') return;
-    const obs = new IntersectionObserver((entradas) => {
-      const visiveis = entradas.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visiveis[0]) setAtivo((visiveis[0].target as HTMLElement).dataset.secao as Destino);
-    }, { rootMargin: '0px 0px -60% 0px' });
-    secoes.forEach((s) => obs.observe(s));
-    const hash = window.location.hash.replace('#', '') as Destino;
+    const hash = window.location.hash.replace('#', '').replace(/^secao-/, '') as Destino;
     if (hash && document.getElementById(`secao-${hash}`)) ir(hash);
-    return () => obs.disconnect();
   }, []);
-  return ativo;
 }
 
 function LinkInvalido() {
@@ -393,15 +358,18 @@ export default function Membro(props: Props) {
   return <AppDoAssociado {...props} />;
 }
 
-/** O app depois do PIN (U2-03): Hoje primeiro, barra inferior com os 5 destinos, conta no avatar. */
+/**
+ * A aba "Carteira" do app (fluxo único, 2026-12-05): a mesma barra de baixo do app, sem um segundo "Hoje" (as
+ * pendências da associação ficam no Hoje do app). A carteirinha vem primeiro; os atalhos levam às seções.
+ */
 function AppDoAssociado(props: Props) {
-  const ativo = useSecaoNaTela();
+  useSecaoDoEndereco();
   const iniciais = (props.dados?.nome ?? '?').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
   const area = props.area;
   return (
     <Moldura
       associacao={props.dados?.associacao}
-      barra={<BarraInferior ativo={ativo} />}
+      barra={props.barra && props.barra.length > 0 ? <BarraDoApp destinos={props.barra} /> : undefined}
       avatar={(
         <a href="#conta" onClick={(e) => { e.preventDefault(); ir('conta'); }} aria-label="Minha conta: dados, autorizações e meus profissionais"
           className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-primary-foreground/40 bg-primary-foreground/15 text-base font-semibold text-primary-foreground" data-contract="assoc-membro-avatar">
@@ -409,39 +377,20 @@ function AppDoAssociado(props: Props) {
         </a>
       )}
     >
-      {props.inicio_url && (
-        <a href={props.inicio_url} className="inline-flex min-h-11 items-center gap-1 self-start text-base font-semibold text-primary" data-contract="assoc-membro-voltar-app">
-          <ChevronLeft className="size-5" aria-hidden="true" />Voltar ao início
-        </a>
-      )}
-      <Secao id="hoje" titulo="Hoje">
-        <OQueFazerAgora props={props} />
-        {props.mensalidade && <MinhaMensalidade m={props.mensalidade} />}
-        {props.assembleia
-          ? <ProximaAssembleia token={props.token} a={props.assembleia} />
-          : <BlocoVazio id="assoc-assembleia" titulo="Próxima reunião da associação" contrato="assoc-membro-assembleia-vazia" texto="Nenhuma reunião marcada agora. Quando a diretoria marcar, a data, o local e os assuntos aparecem aqui, com o botão Vou participar." />}
-        {/* PR C4 · ADR 0474: convidar o profissional e escolher o que cada um vê. */}
-        <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg bg-card p-5 shadow-md shadow-primary/5 text-base font-medium" data-contract="assoc-membro-profissionais">
-          Meus profissionais <span className="text-muted-foreground">convidar e escolher o que cada um vê ›</span>
-        </a>
-      </Secao>
-      <Secao id="laudo" titulo="Meu laudo">
-        {props.carteirinha && <MinhaCarteirinha c={props.carteirinha} />}
-        {area?.laudo_equipe && <LaudoEquipe l={area.laudo_equipe} />}
-        {!props.carteirinha && !area?.laudo_equipe && (
-          <BlocoVazio id="assoc-laudo-vazio" titulo="Meu laudo" contrato="assoc-membro-laudo-vazio" texto="Seu pedido ainda não começou. Quando a associação abrir o pedido do laudo e da carteirinha, cada etapa aparece aqui." />
-        )}
-      </Secao>
-      <Secao id="direitos" titulo="Meus direitos">
-        {area && (area.direitos.guia.length > 0 || area.direitos.leis.length > 0)
-          ? <GuiaDeDireitos d={area.direitos} />
-          : <BlocoVazio id="assoc-direitos-vazio" titulo="Meus direitos" contrato="assoc-membro-direitos-vazio" texto="O guia de direitos da sua cidade ainda não foi publicado. Enquanto isso, pergunte à sua associação." />}
-      </Secao>
-      <Secao id="documentos" titulo="Documentos">
-        {area && area.documentos.length > 0
-          ? <MeusDocumentos docs={area.documentos} />
-          : <BlocoVazio id="assoc-documentos-vazio" titulo="Meus documentos" contrato="assoc-membro-documentos-vazio" texto="Nenhum documento pedido ainda. Quando a associação pedir um laudo ou exame, ele aparece aqui." />}
-      </Secao>
+      <div className="flex flex-col gap-3" data-contract="assoc-membro-carteira">
+        <h1 className="text-2xl font-semibold leading-tight">Carteira</h1>
+        <nav aria-label="Nesta página">
+          {/* A carteirinha já abre no topo; os 4 atalhos levam ao resto, 1 toque cada (grade 2×2, sem empurrar a carteirinha). */}
+          <ul className="grid grid-cols-2 gap-2">
+            {ATALHOS.map(({ id, rotulo }) => (
+              <li key={id}>
+                <a href={`#${id}`} onClick={(e) => { e.preventDefault(); ir(id); }}
+                  className="flex min-h-11 items-center justify-center rounded-lg bg-card px-3 text-base font-medium shadow-sm shadow-primary/5">{rotulo}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
       <Secao id="carteirinha" titulo="Carteirinha">
         {area
           ? <CarteirinhaNoCelular c={area.carteirinha_digital} />
@@ -455,11 +404,35 @@ function AppDoAssociado(props: Props) {
           <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
         </a>
       </Secao>
+      <Secao id="mensalidade" titulo="Mensalidade e reuniões">
+        {props.mensalidade && <MinhaMensalidade m={props.mensalidade} />}
+        {props.assembleia
+          ? <ProximaAssembleia token={props.token} a={props.assembleia} />
+          : <BlocoVazio id="assoc-assembleia" titulo="Próxima reunião da associação" contrato="assoc-membro-assembleia-vazia" texto="Nenhuma reunião marcada agora. Quando a diretoria marcar, a data, o local e os assuntos aparecem aqui, com o botão Vou participar." />}
+      </Secao>
+      <Secao id="laudo" titulo="Meu laudo">
+        {props.carteirinha && <MinhaCarteirinha c={props.carteirinha} />}
+        {area?.laudo_equipe && <LaudoEquipe l={area.laudo_equipe} />}
+        {!props.carteirinha && !area?.laudo_equipe && (
+          <BlocoVazio id="assoc-laudo-vazio" titulo="Meu laudo" contrato="assoc-membro-laudo-vazio" texto="Seu pedido ainda não começou. Quando a associação abrir o pedido do laudo e da carteirinha, cada etapa aparece aqui." />
+        )}
+      </Secao>
+      <Secao id="direitos" titulo="Meus direitos">
+        {area && (area.direitos.guia.length > 0 || area.direitos.leis.length > 0)
+          ? <GuiaDeDireitos d={area.direitos} />
+          : <BlocoVazio id="assoc-direitos-vazio" titulo="Meus direitos" contrato="assoc-membro-direitos-vazio" texto="O guia de direitos da sua cidade ainda não foi publicado. Enquanto isso, pergunte à sua associação." />}
+      </Secao>
+      <Secao id="documentos" titulo="Documentos da carteirinha">
+        {area && area.documentos.length > 0
+          ? <MeusDocumentos docs={area.documentos} />
+          : <BlocoVazio id="assoc-documentos-vazio" titulo="Meus documentos" contrato="assoc-membro-documentos-vazio" texto="Nenhum documento pedido ainda. Quando a associação pedir um laudo ou exame, ele aparece aqui." />}
+      </Secao>
+      {/* PR C4 · ADR 0474: convidar o profissional e escolher o que cada um vê. */}
+      <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg bg-card p-5 shadow-md shadow-primary/5 text-base font-medium" data-contract="assoc-membro-profissionais">
+        Meus profissionais <span className="text-muted-foreground">convidar e escolher o que cada um vê ›</span>
+      </a>
       <Secao id="conta" titulo="Minha conta">
         <MeusDados token={props.token} dados={props.dados as NonNullable<Props['dados']>} iniciais={props.consentimentos ?? []} />
-        <a href={`/associacoes/m/${props.token}/profissionais`} className="flex min-h-12 items-center justify-between rounded-lg bg-card p-5 shadow-md shadow-primary/5 text-base font-medium">
-          Convidar meu profissional <span aria-hidden="true">›</span>
-        </a>
       </Secao>
     </Moldura>
   );

@@ -214,7 +214,7 @@ it('UC-AMB-27 · as pendências da associação vêm à parte do diário, como a
     expect($p)->toHaveKey('diario')
         ->and($p['pendencias'])->toHaveCount(1)
         ->and($p['pendencias'][0]['texto'])->toBe('Sua mensalidade está em aberto.')
-        ->and($p['pendencias'][0]['href'])->toBe('/associacoes/m/'.$this->token.'#secao-conta')
+        ->and($p['pendencias'][0]['href'])->toBe('/associacoes/m/'.$this->token.'#secao-mensalidade')
         // A pendência não toma o lugar do diário: o diário segue lá, vazio, esperando a dor.
         ->and($p['diario']['hoje'])->toBeNull();
 
@@ -234,7 +234,12 @@ it('UC-AMB-28 · o associado tem a barra com 5 destinos; quem não é associado 
         ->and($barra[1]['href'])->toBe('/paciente/'.rawurlencode($this->token).'/saude/exercicios')
         ->and($barra[2]['href'])->toBe('/paciente/'.rawurlencode($this->token).'/saude/documentos')
         ->and($barra[3]['href'])->toBe('/paciente/'.rawurlencode($this->token).'/saude/relatorio')
-        ->and($barra[4]['href'])->toBe('/associacoes/m/'.rawurlencode($this->token).'#secao-carteirinha');
+        ->and($barra[4]['href'])->toBe('/associacoes/m/'.rawurlencode($this->token));
+
+    // Uma barra só: as telas de saúde e a Carteira recebem a mesma barra do Hoje.
+    foreach (['/paciente/'.$this->token.'/saude/exercicios', '/associacoes/m/'.$this->token] as $url) {
+        expect(($this->props)($url)['barra'] ?? null)->toBe($barra);
+    }
 
     $so = assocHojeSoPaciente($this->b98, (int) $this->u98->id);
     ($this->entrar)($so['token'], $so['pin']);

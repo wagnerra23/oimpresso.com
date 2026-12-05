@@ -5,7 +5,7 @@ irmaos: Documentos.charter.md (lei) · Documentos.tsx (tela) · Associacoes/Publ
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: dado de saúde da própria pessoa numa rota pública; o que é dela não pode vazar para a associação, para outro paciente ou para outra empresa.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-05"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest publicar o manifesto."
 related_us: [US-ASSOC-041, US-ASSOC-042]
 ---

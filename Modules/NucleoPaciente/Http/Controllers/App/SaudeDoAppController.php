@@ -16,6 +16,7 @@ use Modules\NucleoPaciente\Entities\DocumentoDeSaude;
 use Modules\NucleoPaciente\Entities\Paciente;
 use Modules\NucleoPaciente\Services\Portal\AcessoDoPortal;
 use Modules\NucleoPaciente\Services\Portal\ConsentimentosDoApp;
+use Modules\NucleoPaciente\Services\Portal\ExtensoesDoPortal;
 use Modules\NucleoPaciente\Services\Portal\SessaoDoPortal;
 use Modules\NucleoPaciente\Services\Saude\DocumentosDeSaude;
 use Modules\NucleoPaciente\Services\Saude\FontesDeSaude;
@@ -55,6 +56,7 @@ class SaudeDoAppController extends Controller
 
         return Inertia::render('NucleoPaciente/Public/Saude/Exercicios', [
             'token' => $token,
+            'barra' => $this->barra($paciente, $token),
             'programa' => app(FontesDeSaude::class)->exercicios($paciente),
         ]);
     }
@@ -69,6 +71,7 @@ class SaudeDoAppController extends Controller
 
         return Inertia::render('NucleoPaciente/Public/Saude/Documentos', [
             'token' => $token,
+            'barra' => $this->barra($paciente, $token),
             'tipos' => array_map(fn ($k, $v) => ['valor' => $k, 'rotulo' => $v], array_keys(DocumentoDeSaude::TIPOS), DocumentoDeSaude::TIPOS),
             'documentos' => $this->documentos->lista($paciente, $token),
             'remedios' => $this->remedios->lista($paciente),
@@ -201,6 +204,7 @@ class SaudeDoAppController extends Controller
 
         return Inertia::render('NucleoPaciente/Public/Saude/Relatorio', [
             'token' => $token,
+            'barra' => $this->barra($paciente, $token),
             'periodos' => RelatorioDoApp::PERIODOS,
             'historicos' => app(FontesDeSaude::class)->historicos($paciente, $token),
         ]);
@@ -247,6 +251,23 @@ class SaudeDoAppController extends Controller
     }
 
     /** Paciente do token com os três portões, ou null (a tela volta ao app, que pede o que falta). */
+    /**
+     * A barra de baixo do app (fluxo único, 2026-12-05): a mesma do início, para ir de uma aba a outra em 1 toque
+     * em vez de voltar ao início. Vem do dono que a oferece (a associação); sem ele, não há barra (fica o "Voltar").
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function barra(Paciente $paciente, string $token): ?array
+    {
+        foreach (app(ExtensoesDoPortal::class)->cartoes($paciente, $token) as $c) {
+            if (! empty($c['barra']) && is_array($c['barra'])) {
+                return array_values($c['barra']);
+            }
+        }
+
+        return null;
+    }
+
     private function pacienteDaTela(Request $request, string $token): ?Paciente
     {
         $r = $this->pacienteDaAcao($request, $token);

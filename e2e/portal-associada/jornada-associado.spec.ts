@@ -45,7 +45,7 @@ test('UC-AMB-23 · UC-ASSOCG-10 · PIN do app, mensalidade, "Vou participar" e a
   await digitarPin(page, pin);
   await expect(page.getByRole('heading', { name: 'Antes de começar' }).or(page.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
   await page.goto(`/associacoes/m/${token}`);
-  await expect(page.locator('[data-contract="assoc-membro-hoje"]')).toBeVisible();
+  await expect(page.locator('[data-contract="assoc-membro-carteira"]')).toBeVisible();
   await expect(page.locator('[data-contract="assoc-membro-dados"]').getByText(nome)).toBeVisible();
 
   // Mensalidade: a situação que o Financeiro diz (gerada pelo Service real no seeder).

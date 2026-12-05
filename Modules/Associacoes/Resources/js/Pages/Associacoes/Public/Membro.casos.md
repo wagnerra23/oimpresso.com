@@ -230,6 +230,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 - 2026-12-04 · [CC] onda D: UC-AMB-60..64 — exames com desconto (sem "plano de saúde"), caminho pelo SUS, pesquisa opcional e retirável, aulas em grupo do Premium (até 6, avaliação antes, mensalidade em aberto não tira a vaga). O vídeo ao vivo ficou em backlog.
 - 2026-12-04 · [CC] onda B (US-ASSOC-040 a 043): UC-AMB-40..48 — telas de saúde do app do paciente em `/paciente/{token}/saude/*` (NucleoPaciente), com o teste `SaudeDoAppContratoTest`. Os ids começam em 40 para não colidir com a onda A, que trabalha os bullets da US-ASSOC-039 e 047 no mesmo arquivo. A câmera que conta repetições segue backlog (não há contador).
 - 2026-12-05 · [CC] link antigo da área removido ([W]: "pode remover o link antigo, ninguém vai usar mais"): UC-AMB-01/02/03/06/07/20/21/22/31 reescritos para o link do app; a trava e o "lembrar aparelho" passam a ser os do app. Saiu o teste "cookie de outra associada ou de outra empresa não abre este link" (UC-AMB-21): o isolamento agora é do app (UC-FPP-22).
+- 2026-12-05 · [CC] fluxo do associado: a Carteira usa a barra do app (sem o segundo "Hoje"), as telas de saúde ganham a barra, o laudo vira aviso no Hoje e atalho na Carteira. UC-AMB-18 e 19 reescritos; UC-AMB-28 confirmado.
 - 2026-12-05 · [CC] onda A (ADR 0488): UC-AMB-24..32 — diário do dia, perguntas opcionais, crise, pendências, barra de 5 destinos, Minha conta, lembretes, link antigo levando ao app e autorizações da associação no app. Saíram 9 bullets do backlog. UCs 01..23 revalidados: nenhum muda.
 
 ## UC-AMB-08 · Acompanho a minha carteirinha · `must`
@@ -273,7 +274,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 | UC-AMB-14 | C2-05 | WhatsApp só com aceite, pelo Modules/Whatsapp | must | `AssociadoPortalC2ContratoTest` |
 | UC-AMB-15 | C2-06 | link de um não abre o de outro nem de outra empresa | must | `AssociadoPortalC2ContratoTest` |
 | UC-AMB-16 | C2-07 | E2E no celular: carteirinha, etapa e revogar | must | `e2e/portal-associada/associado-c2.spec.ts` |
-| UC-AMB-18 | U2-01 | só a barra do app: 5 destinos | must | `e2e/u2/usabilidade-u2.spec.ts` |
+| UC-AMB-18 | U2-01 | uma barra só em todo o app: 5 destinos | must | `e2e/u2/usabilidade-u2.spec.ts` |
 | UC-AMB-19 | U2-03 | carteirinha em 1 toque, laudo em até 2 | must | `e2e/u2/usabilidade-u2.spec.ts` |
 | UC-AMB-23 | US-ASSOC-038 | "Minha aposentadoria" a 1 toque da Carteira, com o mesmo PIN | must | `AssociadoAposentadoriaContratoTest` |
 
@@ -314,11 +315,11 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 - **Status: 🧪**
 
 ## UC-AMB-18 · O app tem 5 destinos, nada de sistema · `must`
-- **Aceite:** Dado o associado depois do PIN · Quando o app abre · Então começa pelo "Hoje" e tem a barra inferior Hoje · Meu laudo · Meus direitos · Documentos · Carteirinha, sem menu lateral de sistema; o avatar leva à "Minha conta".
+- **Aceite:** Dado o associado depois do PIN · Quando o app abre · Então começa pelo "Hoje" do app e a mesma barra inferior aparece no Hoje, nas telas de saúde e na Carteira: Hoje · Exercícios · Documentos · Relatório · Carteira, com a aba atual marcada; sem menu lateral de sistema e sem um segundo "Hoje" dentro da área da associação.
 - **Status: 🧪**
 
 ## UC-AMB-19 · Acho o que preciso sem cansar · `must`
-- **Aceite:** Dado o associado no celular · Quando toca "Carteirinha" · Então a carteirinha com o QR está na tela (1 toque); quando toca "Meu laudo", a etapa está na tela (no máximo 2 toques).
+- **Aceite:** Dado o associado no celular · Quando toca "Carteira" · Então a carteirinha com o QR está na tela (1 toque); o laudo chega pelo atalho "Meu laudo" da Carteira ou pelo aviso "Meu laudo" do Hoje (no máximo 2 toques).
 - **Status: 🧪**
 
 ## UC-AMB-23 · Minha aposentadoria pela Carteira · `must`

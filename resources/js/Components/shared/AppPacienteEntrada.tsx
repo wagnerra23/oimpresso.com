@@ -30,8 +30,10 @@ async function enviar(url: string, corpo: unknown): Promise<{ status: number; js
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'apagar'] as const;
 
-export function EtapaPin({ base, restantes, lembrarDias, quemPassou = 'a sua fisio', pecaNovo = 'à sua fisio' }: {
+export function EtapaPin({ base, restantes, lembrarDias, quemPassou = 'a sua fisio', pecaNovo = 'à sua fisio', dica }: {
   base: string; restantes: number; lembrarDias: number; quemPassou?: string; pecaNovo?: string;
+  /** Texto de baixo do título, no lugar do padrão ("…que {quemPassou} passou na consulta"). */
+  dica?: string;
 }) {
   const TRAVADO = `Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo ${pecaNovo}.`;
   const [pin, setPin] = useState('');
@@ -65,7 +67,7 @@ export function EtapaPin({ base, restantes, lembrarDias, quemPassou = 'a sua fis
     >
       <Stack gap={2}>
         <h1 className="text-2xl font-semibold leading-tight">Digite seu PIN</h1>
-        <p className="text-muted-foreground">São os 4 números que {quemPassou} passou na consulta. Sem app para instalar e sem senha para lembrar.</p>
+        <p className="text-muted-foreground">{dica ?? `São os 4 números que ${quemPassou} passou na consulta. Sem app para instalar e sem senha para lembrar.`}</p>
       </Stack>
 
       <Inline gap={3} justify="center" className="py-1" role="status" aria-label={`${pin.length} de 4 números digitados`}>

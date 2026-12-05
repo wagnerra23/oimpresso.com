@@ -23,8 +23,8 @@ const fixture: Fixture | null = existsSync(FIXTURE) ? JSON.parse(readFileSync(FI
 test.use({ storageState: { cookies: [], origins: [] } });
 test.skip(fixture?.trava === undefined, 'sem link de teste semeado (VisregAssociacoesPortalSeeder)');
 
-// Mensagem da trava no app do paciente (AppPacienteEntrada, `pecaNovo` = "à sua clínica" no App do núcleo).
-const TRAVADO = 'Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo à sua clínica.';
+// Mensagem da trava no app do paciente (AppPacienteEntrada, `pecaNovo` = "a quem mandou o link" no App do núcleo).
+const TRAVADO = 'Acesso travado por 30 minutos depois de 5 tentativas. Se esqueceu o PIN, peça um novo a quem mandou o link.';
 
 async function digitarPin(page: Page, pin: string): Promise<void> {
   for (const n of pin) await page.getByRole('button', { name: `Número ${n}` }).click();
