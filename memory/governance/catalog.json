@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1344,
-    "edges": 1824,
+    "nodes": 1346,
+    "edges": 1826,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 825,
+      "component": 827,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 827,
+      "hasComponent": 829,
       "dependsOn": 231,
       "delegatesTo": 185,
       "migratesTo": 1,
@@ -6343,6 +6343,20 @@
       "module": "NucleoPaciente",
       "name": "HistoricoLegivel",
       "desc": "linhas legíveis do mesmo Bundle, uma por recurso, para a cópia em PDF (D7) — US-NP-010"
+    },
+    {
+      "id": "component:NucleoPaciente/Hoje do app",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Hoje do app",
+      "desc": "HojeDoAppController (/paciente/{token}/diario, /lembretes, /autorizacoes), DiarioDoDia (np_diario, o diário da pessoa, sem clínica), LembreteDoApp (np_lembretes) + LembretesDoApp + EnviarLembretesDoAppJob + nucleopaciente:lembretes, contrato AutorizacoesDoPortal + AutorizacoesDasOrigens"
+    },
+    {
+      "id": "component:NucleoPaciente/HojeDoAppController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "HojeDoAppController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/Importacao",
@@ -18965,6 +18979,18 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/HistoricoLegivel",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Hoje do app",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/HojeDoAppController",
       "type": "hasComponent",
       "source": "contains"
     },
