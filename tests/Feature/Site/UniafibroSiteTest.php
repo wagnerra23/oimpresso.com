@@ -73,6 +73,19 @@ it('o link do app do paciente abre no site, não volta ao início (ADR 0488)', f
     }
 });
 
+it('nos sites da rede as URLs (assets e redirect) ficam no próprio site, não em oimpresso.com', function () {
+    // Incidente 2026-12-05: o app do paciente abria em vivafibro.com.br com o JavaScript vindo de
+    // oimpresso.com, e o navegador bloqueava o módulo de outra origem (tela em branco).
+    $raiz = fn (string $host) => \App\Providers\AppServiceProvider::raizDaRequisicao('https://oimpresso.com', $host);
+    expect($raiz('vivafibro.com.br'))->toBe('https://vivafibro.com.br');
+    expect($raiz('uniafibro.com.br'))->toBe('https://uniafibro.com.br');
+    expect($raiz('VivaFibro.com.br'))->toBe('https://vivafibro.com.br');
+    // Fora dos sites, a raiz segue app.url.
+    expect($raiz('oimpresso.com'))->toBe('https://oimpresso.com');
+    expect($raiz('www.vivafibro.com.br'))->toBe('https://oimpresso.com');
+    expect($raiz(''))->toBe('https://oimpresso.com');
+});
+
 it('as rotas da Uniafibro não capturam oimpresso.com', function () {
     expect(uniafibroRotaPara('http://uniafibro.com.br/'))->toBe('uniafibro.home');
     expect(uniafibroRotaPara('http://vivafibro.com.br/'))->toBe('vivafibro.home');
