@@ -5,7 +5,7 @@ irmaos: Associadas.charter.md (lei) · Associadas.tsx (tela)
 tecnica: Caso de uso = narrativa de quem cadastra + critério de aceite verificável (Dado/Quando/Então)
 por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite, mostrar celular inteiro ou vazar associada de uma associação para outra é dano real a quem a rede existe para proteger.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-05"
 last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
 related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032, US-ASSOC-010]
 ---
