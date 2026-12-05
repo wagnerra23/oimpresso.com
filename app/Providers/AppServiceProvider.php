@@ -81,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
         // forceRootUrl trava na config app.url, eliminando hierarquia duplicada.
         // Ref: tighten/ziggy #110, #205, #410.
         if (! empty(config('app.url'))) {
-            \URL::forceRootUrl(config('app.url'));
+            \URL::forceRootUrl(self::raizDaRequisicao((string) config('app.url'), request()->getHost()));
         }
 
         $url = parse_url(config('app.url'));
@@ -378,5 +378,19 @@ class AppServiceProvider extends ServiceProvider
             ClientCommand::class,
             KeysCommand::class,
         ]);
+    }
+
+    /**
+     * Raiz das URLs (assets, redirect, route) de uma requisição. Nos sites da rede (config uniafibro.sites:
+     * vivafibro.com.br, uniafibro.com.br, servidos por este app) a raiz é o próprio site: o app do paciente
+     * abre lá (ADR 0488) e o navegador bloqueia o JavaScript em módulo vindo de outra origem sem CORS, o que
+     * deixava a tela em branco (incidente 2026-12-05). Fora deles, `app.url`.
+     */
+    public static function raizDaRequisicao(string $appUrl, string $host): string
+    {
+        $sites = array_map('strtolower', array_keys((array) config('uniafibro.sites', [])));
+        $host = strtolower($host);
+
+        return $host !== '' && in_array($host, $sites, true) ? 'https://'.$host : $appUrl;
     }
 }
