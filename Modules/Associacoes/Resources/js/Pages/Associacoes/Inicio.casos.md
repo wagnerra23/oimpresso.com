@@ -7,7 +7,7 @@ por_que: a diretoria (sem formação técnica, muitas vezes no celular e com dor
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — veredito quando a lane MySQL (verticais-pest) e o e2e-gate rodarem no PR U1."
-related_us: [US-ASSOC-028]
+related_us: [US-ASSOC-028, US-ASSOC-008]
 ---
 
 # Casos de Uso & Aceite — Associação · Início (`/associacoes/inicio`)
@@ -29,6 +29,8 @@ related_us: [US-ASSOC-028]
 | UC-INICIO-07 | U1-08 | todas as telas da associação em 390 px, sem rolagem lateral, toque de 44 px | must | `espaco-associacao.spec.ts` |
 | UC-INICIO-08 | U1-09 | axe sem violação séria nos dois temas | must | `espaco-associacao.spec.ts` |
 | UC-INICIO-09 | U1-10 | grade de telas (desktop e celular) revisada, nota ≥ 9,75 | must | `espaco-associacao.spec.ts` (artefato `u1-grade-telas`) |
+| UC-INICIO-10 | — | processo por cadastro, com linha do tempo [T0] | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
+| UC-INICIO-11 | — | etapa atrasada no Início, sem travar | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
 
 ---
 
@@ -77,12 +79,23 @@ related_us: [US-ASSOC-028]
 - **Teste:** `e2e/associacao/espaco-associacao.spec.ts`
 - **Status: 🧪**
 
+## UC-INICIO-10 · processo nasce por cadastro e tem linha do tempo `[T0]` · `must`
+- **Aceite:** Dado um processo cadastrado pela tela (nome, etapas com prazo, checklist de documentos e documento de apoio), sem código · Quando a associação abre uma instância com responsável · Então vê a linha do tempo (aberto, anotações, etapas concluídas), o checklist com o que falta, e conclui etapa por etapa até o fim. A 99 não abre com o modelo da 98 nem mexe no processo dela; quem só lê não cadastra.
+- **Prioridade:** must · **US:** US-ASSOC-008
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-INICIO-10`.
+- **Status: 🧪**
+
+## UC-INICIO-11 · etapa atrasada aparece no Início, sem travar · `must`
+- **Aceite:** Dado uma etapa que passou do prazo em dias · Então o Início mostra o pedido, a etapa e os dias de atraso, com link para a linha do tempo; a etapa continua podendo andar (nada bloqueia), e ao andar o aviso some. A 99 não vê os atrasos da 98.
+- **Prioridade:** must · **US:** US-ASSOC-008
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-INICIO-11`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Dado um processo cadastrado (etapas, checklist de documentos, responsável e prazo) · Quando a associação abre uma instância · Então vê a linha do tempo dela, e um processo novo nasce por cadastro, sem código (US-ASSOC-008).
-- **[BACKLOG]** Dado uma etapa atrasada · Então o atraso aparece no Início, sem travar o resto do trabalho (US-ASSOC-008).
 - **[BACKLOG]** Dado a associação no computador · Quando abre o Plano da associação · Então vê o que o Premium inclui (aulas em grupo) e a situação do plano, e nada disso aparece como oferta para o associado (US-ASSOC-046).
 
 ## Histórico
 
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
+- 2026-12-04 · [CC] onda C: os 2 bullets da US-ASSOC-008 viraram UC-INICIO-10/11 (motor de processos), com teste em `AssociacoesMotorDocumentosProcessosContratoTest`. UCs 01..09 revalidados: nenhum muda.

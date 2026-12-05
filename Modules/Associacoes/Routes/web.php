@@ -305,3 +305,34 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('atividades/{atividade}/lista', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'lista'])->whereNumber('atividade')->name('atividades.lista');
         Route::get('relatorios', [\Modules\Associacoes\Http\Controllers\RelatoriosController::class, 'index'])->name('relatorios');
     });
+
+/*
+ * ── onda C · motor de documentos e de processos (US-ASSOC-007 · 008 · 009 · 012 · 013 · 014 · ADR 0463 D3/D4) ──
+ * Gestão: mesmo portão das telas (pacote + `associacoes.access`); alcance D4 no controller e gravar exige
+ * `associacoes.editar`. Área da associada: link + PIN (PortaDaAssociada), throttle por IP como o portal.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::post('documentos/{documento}/conferir', [DocumentosAssociacaoController::class, 'conferir'])->whereNumber('documento')->name('documentos.conferir');
+        Route::get('processos', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'index'])->name('processos');
+        Route::post('processos', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'abrir'])->name('processos.abrir');
+        Route::post('processos/modelos', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'storeModelo'])->name('processos.modelos.store');
+        Route::post('processos/modelos/prontos', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'instalarProntos'])->name('processos.modelos.prontos');
+        Route::post('processos/{processo}/avancar', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'avancar'])->whereNumber('processo')->name('processos.avancar');
+        Route::post('processos/{processo}/notas', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'anotar'])->whereNumber('processo')->name('processos.notas');
+        Route::post('associados/{id}/laudo/conferencia', \Modules\Associacoes\Http\Controllers\ConferenciaDoLaudoController::class)->whereNumber('id')->name('associados.laudo.conferencia');
+    });
+
+Route::middleware(['web', 'throttle:60,1'])
+    ->prefix('associacoes/m/{token}')
+    ->name('associacoes.membro.')
+    ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
+    ->group(function () {
+        Route::get('documentos', [\Modules\Associacoes\Http\Controllers\PortalDocumentosController::class, 'show'])->name('documentos.show');
+        Route::post('documentos', [\Modules\Associacoes\Http\Controllers\PortalDocumentosController::class, 'enviar'])
+            ->middleware('throttle:20,60')->name('documentos.enviar');
+        Route::post('negativas', [\Modules\Associacoes\Http\Controllers\PortalDocumentosController::class, 'negativa'])
+            ->middleware('throttle:20,60')->name('negativas.store');
+    });

@@ -38,20 +38,33 @@ class DocumentoAssociacao extends Model
         'ata_assembleia',
         // US-ASSOC-035: a lista de presença assinada de uma atividade.
         'lista_presenca',
+        // US-ASSOC-009: as 5 certidões por esfera (catálogo em CatalogoDeDocumentos).
+        'certidao_federal', 'certidao_fgts', 'certidao_trabalhista', 'certidao_estadual', 'certidao_municipal',
+        // US-ASSOC-007/014: o que a associada envia pelo link + PIN (não sensível).
+        'documento_identidade', 'comprovante_residencia', 'negativa_pedido',
         'outro',
     ];
+
+    /** Situações do motor de documentos (ADR 0463 D3). */
+    public const SITUACOES = ['enviado', 'em_conferencia', 'aceito', 'recusado'];
 
     protected $table = 'assoc_documentos';
 
     protected $fillable = [
         'business_id', 'associacao_id', 'tipo', 'descricao', 'arquivo_id', 'validade',
         'enviado_em', 'enviado_por', 'removido_em', 'removido_motivo', 'removido_por',
+        // US-ASSOC-007: situação, conferência, versão, hash e quem enviou pelo link + PIN.
+        'situacao', 'conferido_por', 'conferido_em', 'recusa_motivo', 'substitui_id', 'substituido_em',
+        'hash_sha256', 'associada_id', 'aviso_vencimento_em',
     ];
 
     protected $casts = [
         'validade' => 'date',
         'enviado_em' => 'datetime',
         'removido_em' => 'datetime',
+        'conferido_em' => 'datetime',
+        'substituido_em' => 'datetime',
+        'aviso_vencimento_em' => 'date',
     ];
 
     protected static function booted(): void

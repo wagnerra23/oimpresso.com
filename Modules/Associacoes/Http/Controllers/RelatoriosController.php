@@ -114,6 +114,8 @@ class RelatoriosController extends Controller
                 'atividades' => $atividades->count(),
             ],
             'relatorios' => $relatorios,
+            // US-ASSOC-014: onde os pedidos travaram, por órgão e etapa. Só números, sem nome.
+            'negativas' => app(\Modules\Associacoes\Services\NegativasDosPedidos::class)->agrupadas($biz, $this->acesso->associacoesVisiveis($u)),
             // "Antes de gerar o relatório do ano": o que falta, cada item com a tela que resolve.
             'checklist' => [
                 ['titulo' => 'Associadas e mensalidades', 'detalhe' => count($ativas).' ativas · '.$emDia.' em dia', 'ok' => count($ativas) > 0, 'href' => '/associacoes/mensalidades'],

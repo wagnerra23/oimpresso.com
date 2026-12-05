@@ -117,19 +117,35 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 ### US-ASSOC-007 · Motor de documentos — **P0**
 
-> owner: wagner · priority: p0 · status: planned · type: story
+> owner: wagner · priority: p0 · status: review · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_04_300001_create_assoc_motor_documentos_processos.php` · `Modules/Associacoes/Services/CatalogoDeDocumentos.php` · `Modules/Associacoes/Services/DocumentosDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/DocumentosAssociacaoController.php` · `Modules/Associacoes/Http/Controllers/PortalDocumentosController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Documentos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/MotorDeDocumentos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusDocumentos.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-ASSOCD-07..10 · UC-AMDOC-01..03)
+
+**Entregue (onda C, 2026-12-04):** catálogo em código (quem envia, validade, formatos, sensível, esfera); situação enviado → em_conferencia → aceito | recusado com motivo visível; envio pela tela e pelo link + PIN; hash do arquivo; versão nova substitui sem apagar; trilha de quem abriu; aviso dos 30 dias na tela; sensível recusado e apontado para o app de saúde. **Fica para depois:** aviso ativo (WhatsApp/e-mail) dos 30 dias — hoje é aviso na tela; catálogo editável por empresa.
 
 **DoD:** catálogo de tipos com quem envia, validade, formatos e marca de sensível; envio por foto ou PDF pela tela e pelo link + PIN; situação enviado → em conferência → aceito ou recusado, recusa com motivo visível a quem enviou; aviso 30 dias antes do vencimento; versão nova substitui sem apagar, com hash e trilha de quem viu; tipo sensível é recusado no módulo e vai para o NucleoPaciente. ADR 0463 D3.
 
 ### US-ASSOC-008 · Motor de processos — **P0**
 
-> owner: wagner · priority: p0 · status: planned · type: story
+> owner: wagner · priority: p0 · status: review · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/MotorDeProcessos.php` · `Modules/Associacoes/Entities/ProcessoModelo.php` · `Modules/Associacoes/Entities/Processo.php` · `Modules/Associacoes/Entities/ProcessoEvento.php` · `Modules/Associacoes/Http/Controllers/ProcessosController.php` · `Modules/Associacoes/Http/Controllers/InicioController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Processos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Inicio.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-INICIO-10/11 · UC-ASSOCP-01/02)
 
 **DoD:** modelo de processo com etapas, checklist de documentos (ligado à US-ASSOC-007), responsável e prazo; instância com linha do tempo; processo novo por cadastro, sem código; atraso aparece no painel e não bloqueia. ADR 0463 D4.
 
 ### US-ASSOC-009 · Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: review · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/ProntidaoDasCertidoes.php` · `Modules/Associacoes/Services/MotorDeProcessos.php` (modelos prontos) · `Modules/Associacoes/Http/Controllers/GestaoDaAssociacaoController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-ASSOCD-11/12)
+
+**Entregue (onda C):** as 5 certidões com prontidão por esfera pelo tempo de CNPJ; SIGEF, Transferegov, conselho municipal e utilidade pública (municipal e estadual) como modelos prontos de processo. **Falta:** modelos de entrada na plataforma e de diretoria/mandato como processo (a diretoria segue pela pendência da ADR 0451 D7).
 
 **DoD:** modelos prontos para entrada na plataforma, diretoria e mandato (estende a US-ASSOC-002), as 5 certidões com prontidão por esfera pelo tempo de CNPJ, SIGEF, Transferegov, conselhos e utilidade pública. Meta da onda: 5 associações com prontidão verde. ADR 0463 D5.
 
@@ -149,13 +165,25 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 ### US-ASSOC-012 · Pedidos de direitos e atividades com presença — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story
+> owner: wagner · priority: p2 · status: review · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/MotorDeProcessos.php` (modelos `direito_*`) · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PedidosEConferencia.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-PACPR-01)
+
+**Entregue (onda C):** pedidos de direito (IPVA/ICMS, CNH, INSS, passe livre, cota) pelo motor de processos, com checklist e o documento de apoio do site, na aba Direitos da ficha. **Falta:** encontros com presença pelo celular e relatório do mês. ⚠️ Convive com os pedidos do `Modules/Direitos` (US-DIREITOS-006, situação/perícia/recurso): aqui é o acompanhamento da associação; a unificação dos dois é decisão [W].
 
 **DoD:** modelos de processo para IPVA/ICMS, CNH, INSS, passe e cota, cada um com checklist e o modelo de documento do site; encontros com presença pelo celular e relatório do mês gerado sem digitação. ADR 0463 D5 e D6.
 
 ### US-ASSOC-013 · Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: review · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/ConferenciaDoLaudoDaAssociada.php` · `Modules/Associacoes/Http/Controllers/ConferenciaDoLaudoController.php` · `Modules/Associacoes/Http/Controllers/PortalDocumentosController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-PACLD-01)
+
+**Entregue (onda C):** conferência dos 7 itens na ficha; a associação e a associada veem só "N de 7" e o que falta. **Falta:** folha-resumo (11 campos + PDF de 1 página) e diário de sintomas — dado de saúde da pessoa, precisa de casa no NucleoPaciente (ADR 0459) antes de existir; o diário depende da US-ASSOC-039.
 
 Vem do Manual nº 1, "Como conseguir um laudo médico que funcione", publicado no site em `/uniafibro/manuais/manual-1-laudo-que-funciona.pdf` (PR #11734). O que no manual é papel, no sistema vira a parte de cada associada, sempre pelo link + PIN (ADR 0463 D7).
 
@@ -167,7 +195,13 @@ Vem do Manual nº 1, "Como conseguir um laudo médico que funcione", publicado n
 
 ### US-ASSOC-014 · Registrar onde o pedido travou — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story
+> owner: wagner · priority: p2 · status: review · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/NegativasDosPedidos.php` · `Modules/Associacoes/Entities/NegativaDoPedido.php` · `Modules/Associacoes/Http/Controllers/PortalDocumentosController.php` · `Modules/Associacoes/Http/Controllers/RelatoriosController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-AMB-50 · UC-ASSOCR-05 · UC-AMDOC-03)
+
+**Entregue (onda C):** registro pela associada (link + PIN) com foto pelo motor de documentos; a associação vê só os números por órgão e etapa. **Falta:** agregado publicado para a rede por adesão e consentimento por finalidade antes de usar o caso num ofício.
 
 Substitui o "conte pelo Instagram" do site: comentário público expõe dado de saúde.
 

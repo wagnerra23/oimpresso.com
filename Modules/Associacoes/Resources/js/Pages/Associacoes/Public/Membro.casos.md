@@ -101,7 +101,6 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - **[BACKLOG]** Dado os lembretes do diário e do remédio · Então chegam só para quem ligou cada um, e desligar vale na hora (US-ASSOC-047).
 - **[BACKLOG]** Dado um pedido de laudo · Quando a associada preenche a folha-resumo pela área dela · Então ela responde os 11 campos do manual e baixa o PDF de uma página para levar ao médico (US-ASSOC-013).
 - **[BACKLOG]** Dado a finalidade escolhida na folha-resumo (INSS, carro, CNH, BPC, passe livre…) · Então a tela mostra o lembrete do que aquele avaliador procura, e o resumo de 2 a 4 semanas do diário entra sozinho na folha (US-ASSOC-013).
-- **[BACKLOG]** Dado um pedido negado · Quando a associada registra onde travou (órgão, cidade, etapa, o que disseram e a negativa por foto) · Então o registro fica na área dela e nunca é público (US-ASSOC-014).
 - **[BACKLOG]** Dado um link antigo `/associacoes/m/{token}` válido · Quando a pessoa abre · Então vai para o app `/paciente/{token}` da mesma pessoa; link inválido segue mostrando "link inválido" (US-NP-018 passo c).
 - **[BACKLOG]** Dado as autorizações da associação · Quando o associado abre as autorizações no app · Então elas estão na mesma tela das outras, cada uma separada e com liga e desliga próprio (US-NP-018 passo d).
 
@@ -214,4 +213,12 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - Sem o PIN do app, a tela leva ao app do paciente e não mostra nada. O PIN da área não vale para esse link.
 - Quem é só paciente (não associada) e a empresa sem o pacote da associação veem "link inválido". O link da área segue igual.
 - **Teste:** `Modules/Associacoes/Tests/Feature/TelasDaAssociadaPeloAppContratoTest.php` — `UC-AMB-22`.
+- **Status: 🧪**
+
+## UC-AMB-50 · Registro onde o meu pedido travou, e isso nunca é público `[T0]` · `must`
+
+- **Dado** um pedido negado, **quando** a associada registra pela área dela (link + PIN, em "Meus documentos e pedidos") onde travou — órgão, cidade, etapa, o que disseram e a foto da negativa —, **então** o registro fica na área dela, a foto entra pelo motor de documentos e nada vai para página pública.
+- Sem o PIN não se registra nada (403); a associada de outra empresa não vê o registro. A associação vê só os números por órgão e etapa (UC-ASSOCR-05).
+- **Prioridade:** must · **US:** US-ASSOC-014 · onda C (2026-12-04), troca o bullet do backlog.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-AMB-50`.
 - **Status: 🧪**

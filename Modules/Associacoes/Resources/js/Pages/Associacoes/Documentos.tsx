@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/documentos
 //   module: Associacoes
-//   stories: US-ASSOC-002 · ADR 0470 (UC-ASSOCD-00..03)
+//   stories: US-ASSOC-002 · ADR 0470 (UC-ASSOCD-00..03) · US-ASSOC-007/009 (UC-ASSOCD-07..12)
 //   permissao: associacoes.access · enviar, tirar e trocar diretoria exigem associacoes.editar
 //
 // Documentos e diretoria (ADR 0470 · canvas AssocDocumentos). Grade dos documentos da associação com
@@ -9,7 +9,7 @@
 // envia a ata e confirma os nomes e cargos (a leitura automática da ata fica fora deste lote).
 // Os mesmos documentos alimentam a Prontidão do Painel e as exigências dos projetos da Captação.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router, useForm } from '@inertiajs/react';
+import { Deferred, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Trash2, Upload, UserCog } from 'lucide-react';
 import { Grid, Inline, Stack, Text } from '@/Components/layout';
@@ -26,6 +26,11 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
 import { TIPOS_DOCUMENTO, dataBR, type DocumentoFicha, type Pendencia } from './_components/tipos';
+import { Skeleton } from '@/Components/ui/skeleton';
+import {
+  AvisosDeVencimento, BadgeSituacao, CadastrosOficiais, CatalogoDeTipos, ConferirDocumento, FilaDeConferencia, ProntidaoPorEsfera,
+  type AConferir, type AvisoVencimento, type CadastroOficial, type Prontidao, type TipoCatalogo,
+} from './_components/MotorDeDocumentos';
 
 interface Membro { cargo: string; nome: string }
 interface Props {
@@ -34,7 +39,15 @@ interface Props {
   documentos: DocumentoFicha[];
   tipos: string[];
   cargos: string[];
+  // US-ASSOC-007/009 (motor de documentos e prontidão).
+  catalogo?: TipoCatalogo[];
+  avisos?: AvisoVencimento[];
+  a_conferir?: AConferir[];
+  prontidao?: Prontidao | null;
+  cadastros_oficiais?: CadastroOficial[];
 }
+
+type DocMotor = DocumentoFicha & { situacao?: string; recusa_motivo?: string | null; vistas?: number; substitui_id?: number | null };
 
 /** Validade: vencido · vence em N dias (até 30) · válido até · sem validade. */
 function BadgeValidade({ d }: { d: DocumentoFicha }) {
@@ -45,8 +58,8 @@ function BadgeValidade({ d }: { d: DocumentoFicha }) {
   return <Badge variant="success">Válido</Badge>;
 }
 
-function EnviarDocumento({ associacaoId, tipos, tipoInicial, onClose }: { associacaoId: number; tipos: string[]; tipoInicial?: string; onClose: () => void }) {
-  const form = useForm<{ arquivo: File | null; tipo: string; descricao: string; validade: string; voltar: string }>({ arquivo: null, tipo: tipoInicial ?? '', descricao: '', validade: '', voltar: 'documentos' });
+function EnviarDocumento({ associacaoId, tipos, tipoInicial, substitui, onClose }: { associacaoId: number; tipos: string[]; tipoInicial?: string; substitui?: number; onClose: () => void }) {
+  const form = useForm<{ arquivo: File | null; tipo: string; descricao: string; validade: string; voltar: string; substitui_id: number | '' }>({ arquivo: null, tipo: tipoInicial ?? '', descricao: '', validade: '', voltar: 'documentos', substitui_id: substitui ?? '' });
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     form.post(`/associacoes/${associacaoId}/documentos`, { forceFormData: true, preserveScroll: true, onSuccess: onClose });
@@ -58,7 +71,7 @@ function EnviarDocumento({ associacaoId, tipos, tipoInicial, onClose }: { associ
           <Stack gap={4}>
             <SheetHeader>
               <SheetTitle>Enviar documento</SheetTitle>
-              <SheetDescription>PDF ou foto, até 10 MB. A validade faz o aviso de "vence em N dias".</SheetDescription>
+              <SheetDescription>{substitui ? 'Versão nova: entra no lugar da anterior, que continua guardada.' : 'PDF ou foto, até 10 MB. A validade faz o aviso de "vence em N dias".'} Laudo e exame não entram aqui: ficam no app de saúde da pessoa.</SheetDescription>
             </SheetHeader>
             <Stack gap={3} className="mx-4">
               <Stack gap={1}>
@@ -141,8 +154,9 @@ function TrocarDiretoria({ associacaoId, atual, cargos, onClose, onEnviarAta }: 
   );
 }
 
-export default function Documentos({ pode_editar, associacao, documentos, tipos, cargos }: Props) {
+export default function Documentos({ pode_editar, associacao, documentos, tipos, cargos, catalogo = [], avisos = [], a_conferir, prontidao, cadastros_oficiais }: Props) {
   const [enviando, setEnviando] = useState<string | null>(null);
+  const [substitui, setSubstitui] = useState<number | undefined>(undefined);
   const [trocando, setTrocando] = useState(false);
   if (associacao === null) {
     return (
@@ -190,10 +204,18 @@ export default function Documentos({ pode_editar, associacao, documentos, tipos,
                   <tr key={d.id} className="border-b border-border">
                     <td className="p-3"><Stack gap={0}><Text size="sm" weight="medium">{TIPOS_DOCUMENTO[d.tipo] ?? d.tipo}</Text>{d.descricao && <Text size="xs" tone="muted">{d.descricao}</Text>}</Stack></td>
                     <td className="p-3 tabular-nums">{d.validade ? dataBR(d.validade) : 'sem validade'}</td>
-                    <td className="p-3"><BadgeValidade d={d} /></td>
                     <td className="p-3">
-                      <Inline gap={1} justify="end">
+                      <Inline gap={1} wrap>
+                        <BadgeValidade d={d} />
+                        {(d as DocMotor).situacao && <BadgeSituacao situacao={(d as DocMotor).situacao as string} />}
+                      </Inline>
+                      {(d as DocMotor).recusa_motivo && <Text size="xs" tone="destructive">{(d as DocMotor).recusa_motivo}</Text>}
+                    </td>
+                    <td className="p-3">
+                      <Inline gap={1} justify="end" wrap>
                         <Button variant="ghost" size="sm" asChild><a href={d.url} target="_blank" rel="noreferrer">Abrir</a></Button>
+                        {pode_editar && (d as DocMotor).situacao && <ConferirDocumento id={d.id} situacao={(d as DocMotor).situacao as string} />}
+                        {pode_editar && <Button variant="ghost" size="sm" onClick={() => { setSubstitui(d.id); setEnviando(d.tipo); }}>Versão nova</Button>}
                         {pode_editar && <Button variant="ghost" size="sm" onClick={() => tirar(d)}>Tirar</Button>}
                       </Inline>
                     </td>
@@ -232,7 +254,24 @@ export default function Documentos({ pode_editar, associacao, documentos, tipos,
           </Stack>
         </Card>
       </Grid>
-      {enviando !== null && <EnviarDocumento associacaoId={associacao.id} tipos={tipos} tipoInicial={enviando || undefined} onClose={() => setEnviando(null)} />}
+      <Grid cols={2} gap={4} className="px-4 pb-4" data-contract="motor-documentos">
+        <Stack gap={4} className="col-span-2 lg:col-span-1">
+          <AvisosDeVencimento avisos={avisos} />
+          <Deferred data="a_conferir" fallback={<Skeleton className="h-32 w-full rounded-lg" />}>
+            <FilaDeConferencia itens={a_conferir ?? []} podeEditar={pode_editar} />
+          </Deferred>
+          <CatalogoDeTipos catalogo={catalogo} />
+        </Stack>
+        <Stack gap={4} className="col-span-2 lg:col-span-1">
+          <Deferred data="prontidao" fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
+            <ProntidaoPorEsfera p={prontidao ?? null} />
+          </Deferred>
+          <Deferred data="cadastros_oficiais" fallback={<Skeleton className="h-32 w-full rounded-lg" />}>
+            <CadastrosOficiais itens={cadastros_oficiais ?? []} podeEditar={pode_editar} />
+          </Deferred>
+        </Stack>
+      </Grid>
+      {enviando !== null && <EnviarDocumento associacaoId={associacao.id} tipos={tipos} tipoInicial={enviando || undefined} substitui={substitui} onClose={() => { setEnviando(null); setSubstitui(undefined); }} />}
       {trocando && <TrocarDiretoria associacaoId={associacao.id} atual={associacao.diretoria} cargos={cargos} onClose={() => setTrocando(false)} onEnviarAta={() => { setTrocando(false); setEnviando('ata_diretoria'); }} />}
     </div>
   );
