@@ -160,6 +160,15 @@ class AssociadasController extends Controller
                 ->whereColumn('assoc_associadas.contact_id', 'contacts.id')
                 ->where('assoc_associadas.business_id', $biz))
             ->when($q !== '', fn ($w) => FiltroDePessoa::aplicar($w, $q))
+            // Decisão 2026-12-04: a busca mostra só contatos da PRÓPRIA associação. Na empresa de uma
+            // associação a empresa inteira é dela; numa empresa com várias fichas, o representante só
+            // vê os contatos cadastrados por quem representa a associação dele (UC-ASSOCI-22).
+            ->when($this->acesso->associacoesVisiveis($request->user()) !== null, fn ($w) => $w->whereIn(
+                'contacts.created_by',
+                \Modules\Associacoes\Entities\Representante::query()->where('business_id', $biz)
+                    ->whereIn('associacao_id', $this->acesso->associacoesVisiveis($request->user()) ?: [0])
+                    ->pluck('user_id')->map(static fn ($v) => (int) $v)->all() ?: [0],
+            ))
             ->orderBy('contacts.name')
             ->limit(20)
             ->get(['contacts.id', 'contacts.name', 'contacts.mobile'])
@@ -342,6 +351,8 @@ class AssociadasController extends Controller
 
         // Etapa da carteirinha (US-ASSOC-019): uma consulta para a página.
         $carteirinhas = app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->etapas($this->businessId($request), $ids);
+        // US-ASSOC-010: lançado no Argus pela pessoa da associação (só a data, sem integração).
+        $argus = app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->argus($this->businessId($request), $ids);
 
 
         // ADR 0464 D4/D5 · ADR 0469. Fora da empresa da plataforma, a equipe vê os seus com nome
@@ -364,7 +375,7 @@ class AssociadasController extends Controller
             $linhas = $linhas->filter(fn ($a) => ($mensal[(int) $a->contact_id]['situacao'] ?? 'sem_mensalidade') === $quer)->values();
         }
 
-        return $linhas->map(function ($a) use ($vigentes, $areaAte, $carteirinhas, $mensal) {
+        return $linhas->map(function ($a) use ($vigentes, $areaAte, $carteirinhas, $argus, $mensal) {
             /** @var Associada $a */
             $contato = $a->contato;
 
@@ -381,6 +392,7 @@ class AssociadasController extends Controller
                 'autorizacoes' => array_map(static fn (array $comAceite) => in_array((int) $a->id, $comAceite, true), $vigentes),
                 'area_ate' => isset($areaAte[$a->id]) ? substr((string) $areaAte[$a->id], 0, 10) : null,
                 'carteirinha' => $carteirinhas[(int) $a->id] ?? null,
+                'argus_em' => $argus[(int) $a->id] ?? null,
                 'mensalidade' => $mensal[(int) $a->contact_id] ?? ['situacao' => 'sem_mensalidade', 'meses' => 0],
             ];
         })->all();

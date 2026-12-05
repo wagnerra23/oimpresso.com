@@ -7,7 +7,7 @@ por_que: relatório com número de outra empresa ou com nome de associada para c
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce com a US-ASSOC-036. O veredito entra quando a lane MySQL rodar AssociacoesAtividadesContratoTest."
-related_us: [US-ASSOC-036]
+related_us: [US-ASSOC-036, US-ASSOC-014, US-ASSOC-011, US-ASSOC-045]
 ---
 
 # Casos de Uso & Aceite — Associações · Relatórios (`/associacoes/relatorios`)
@@ -25,6 +25,9 @@ related_us: [US-ASSOC-036]
 | UC-ASSOCR-02 | "antes do relatório do ano" diz o que falta | must | `AssociacoesAtividadesContratoTest` |
 | UC-ASSOCR-03 | a 99 não vê números da 98 `[T0]` | must | `AssociacoesAtividadesContratoTest` |
 | UC-ASSOCR-04 | sem valor, nome de associada ou saúde nas props | must | `AssociacoesAtividadesContratoTest` |
+| UC-ASSOCR-05 | pedidos negados por órgão e etapa, só números `[T0]` | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
+| UC-ASSOCR-20 | painel do gabinete da parceria: só números agregados, por link assinado `[T0]` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
+| UC-ASSOCR-21 | pesquisa: só totais, sem nome, e só com 5 ou mais respostas `[T0]` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
 
 ---
 
@@ -48,12 +51,30 @@ related_us: [US-ASSOC-036]
 - **Aceite:** Então as props não trazem nome de associada, CID, laudo nem soma em dinheiro.
 - **Status: 🧪**
 
+## UC-ASSOCR-05 · Onde os pedidos travaram `[T0]` · `must`
+- **Aceite:** Dado pedidos negados registrados pelas associadas · Então a associação vê os casos dela agrupados por órgão e etapa, com quantos casos e em quantas cidades, para levar a ofício — sem nome e sem o que foi dito. A 99 não conta nada da 98. A visão da rede (agregado publicado por adesão) fica fora desta tela.
+- **Prioridade:** must · **US:** US-ASSOC-014
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-ASSOCR-05`.
+- **Status: 🧪**
+
+## UC-ASSOCR-20 · Painel da parceria para o gabinete `[T0]` · `must`
+- **Aceite:** Dado um projeto da Captação (a parceria, com ou sem emenda) com atividades ligadas · Quando a associação gera o "Link para o gabinete" e o gabinete o abre, sem login · Então vê só números somados — atividades, presenças e metas (itens do plano de trabalho) com atividade —, sem nome de associada nem valor. O link é assinado e vale 90 dias: trocar a empresa na URL → 403; projeto que não é da empresa → 404; a 99 não gera link do projeto da 98 (404); sem `associacoes.editar` → 403.
+- **US:** US-ASSOC-011.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOCR-20`.
+- **Status: 🧪**
+
+## UC-ASSOCR-21 · Pesquisa só somada, com 5 ou mais `[T0]` · `must`
+- **Aceite:** Dado uma pesquisa aberta pela associação · Quando há menos de 5 respostas · Então a tela não mostra nem os totais nem quantas responderam; com 5 ou mais, mostra o total de cada resposta, sem nome. A 99 não vê nem encerra a pesquisa da 98 (404).
+- **US:** US-ASSOC-045.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOCR-21`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Dado uma parceria com emenda · Quando o gabinete abre o painel · Então vê só números agregados (atividades, presenças, metas), sem nome de associada (US-ASSOC-011).
-- **[BACKLOG]** Dado uma pesquisa da associação · Então a associação vê só totais e só quando houver 5 ou mais respostas (US-ASSOC-045).
-- **[BACKLOG]** Dado pedidos negados registrados · Então a associação vê os casos dela agrupados por órgão e etapa, para levar a ofício; a visão da rede é só o agregado publicado por adesão (US-ASSOC-014).
+- _(painel do gabinete e resultado da pesquisa saíram do backlog em 2026-12-04: UC-ASSOCR-20 e UC-ASSOCR-21.)_
 
 ## Histórico
 
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
+- 2026-12-04 · [CC] onda C: o bullet da US-ASSOC-014 virou UC-ASSOCR-05, com teste em `AssociacoesMotorDocumentosProcessosContratoTest`. UCs 00..04 revalidados: nenhum muda.
+- 2026-12-04 · [CC] onda D: painel do gabinete por link assinado (UC-ASSOCR-20) e pesquisa só somada com 5+ (UC-ASSOCR-21).

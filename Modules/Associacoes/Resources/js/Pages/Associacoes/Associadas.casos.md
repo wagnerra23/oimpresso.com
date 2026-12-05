@@ -7,7 +7,7 @@ por_que: fibromialgia é dado de saúde (LGPD art. 11) — cadastrar sem aceite,
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "run 46670807628 (lane verticais-pest, MySQL, 2026-12-01, PR #11711): AssociadasContratoTest passou, UC-ASSOCI-00..09."
-related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
+related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032, US-ASSOC-010]
 ---
 
 # Casos de Uso & Aceite — Associações · Associadas (`/associacoes/associadas`)
@@ -40,6 +40,8 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 | UC-ASSOCI-18 | aba Mensalidade na página da associada e contagem dos KPIs | must | `AssociacoesMensalidadeContratoTest` |
 | UC-ASSOCI-19 | gerar para novas associadas | must | `AssociacoesGestaoCompletaContratoTest` |
 | UC-ASSOCI-20 | lista vazia diz o próximo passo: primeira vez × filtro sem resultado; no celular, cartões com toque de 44 px (U1-07) | must | `AssociacoesGestaoCompletaContratoTest` · `EspacoDaAssociacaoU1ContratoTest` · `espaco-associacao.spec.ts` |
+| UC-ASSOCI-22 | busca de contato só da própria associação `[T0]` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
+| UC-ASSOCI-23 | "lançado no Argus" só na emissão, sem integração | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
 | UC-ASSOCI-21 | cadastrar um associado à mão em até 3 telas e 60 s, no celular (U1-05) | must | `espaco-associacao.spec.ts` |
 
 ---
@@ -160,8 +162,21 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** A busca de contato mostra contatos da empresa que ainda não são associadas a qualquer representante; restringir a busca por associação depende de decisão [W].
-- **[BACKLOG]** Dado a carteirinha na etapa de emissão · Quando a pessoa da associação lança no Argus · Então marca na tela "lançado no Argus" como feito por ela, sem integração (US-ASSOC-010).
+- _(a busca restrita à própria associação e o "lançado no Argus" saíram do backlog em 2026-12-04: UC-ASSOCI-22 e UC-ASSOCI-23.)_
+
+## UC-ASSOCI-22 · A busca de contato fica na própria associação `[T0]` · `must`
+- **Persona:** representante cadastrando uma associada numa empresa que guarda mais de uma associação.
+- **Aceite:** Decisão de 2026-12-04: restringir. Dado contatos cadastrados por quem representa a associação A e por quem representa a B, na mesma empresa · Quando o representante de A busca · Então só vê os contatos de A; o de B só os de B; quem não representa nenhuma não vê nenhum. Na empresa de UMA associação, a empresa inteira é dela (a busca segue a da empresa). A 99 não acha contato da 98.
+- **Regressão que defende:** uma associação enxergando os contatos de outra pela busca do cadastro.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOCI-22`.
+- **Status: 🧪**
+
+## UC-ASSOCI-23 · "Lançado no Argus" na emissão, sem integração · `must`
+- **Persona:** a pessoa da associação que lança o pedido da carteirinha no Argus, o sistema do Estado.
+- **Aceite:** Dado o pedido na etapa 6 (emissão) · Quando marca "lançado no Argus" · Então fica gravado quando e por quem, e a tela mostra "Lançado no Argus em dd/mm/aaaa"; em outra etapa, a marca é recusada com recado. O sistema não fala com o Argus. Sem `associacoes.editar` → 403; associada de outra empresa → 404.
+- **US:** US-ASSOC-010.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOCI-23`.
+- **Status: 🧪**
 
 ## UC-ASSOCI-10 · Marcar a etapa da carteirinha · `must`
 - **Aceite:** Dado uma associada ativa · Quando a associação marca a etapa 3 · Então a etapa 3 ganha a data de hoje e as anteriores ficam; voltar para a 2 limpa a data da 3. Só etapa, datas e recado; nada clínico.
@@ -181,6 +196,7 @@ related_us: [US-ASSOC-003, US-ASSOC-005, US-ASSOC-024, US-ASSOC-032]
 - 2026-12-01 · [CC] UC-ASSOCI-09 (botão "Área": gerar e revogar link + PIN da área da associada) — lote A2, US-ASSOC-005 fechada.
 - 2026-12-01 · [CC] UC-ASSOCI-08 (autorizações por finalidade e retirar pela tela) — lote A1, US-ASSOC-003 fechada.
 - 2026-11-13 · [CC] trio carimbado por `criar-tela.mjs` e preenchido com a onda 4 da ADR 0451 (US-ASSOC-003).
+- 2026-12-04 · [CC] onda D: busca de contato restrita à própria associação (UC-ASSOCI-22, decisão padrão: restringir) e "lançado no Argus" na emissão (UC-ASSOCI-23).
 
 ## UC-ASSOCI-18 · Página da associada e KPIs · `must`
 - **Aceite:** A página da associada (dossiê do paciente) traz a aba Mensalidade com situação e histórico; a lista traz a contagem em dia, atrasada e sem mensalidade.

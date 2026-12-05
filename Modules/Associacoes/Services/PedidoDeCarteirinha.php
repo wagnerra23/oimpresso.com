@@ -115,6 +115,44 @@ class PedidoDeCarteirinha
             ->pluck('etapa', 'associada_id')->map(fn ($e) => (int) $e)->all();
     }
 
+    /** Etapa da emissão da carteirinha (a última): só nela se marca o lançamento no Argus. */
+    public const ETAPA_EMISSAO = 6;
+
+    /**
+     * A pessoa da associação marca que lançou o pedido no Argus (US-ASSOC-010). Sem integração: o
+     * sistema só guarda que foi feito, quando e por quem. Só na etapa da emissão; marcar de novo não
+     * troca a data da primeira marcação.
+     */
+    public function marcarArgus(int $businessId, int $associadaId, int $userId): bool
+    {
+        if (! Schema::hasTable('assoc_carteirinhas') || ! Schema::hasColumn('assoc_carteirinhas', 'argus_lancado_em')) {
+            return false;
+        }
+
+        return DB::table('assoc_carteirinhas')->where('business_id', $businessId)->where('associada_id', $associadaId)
+            ->where('etapa', self::ETAPA_EMISSAO)->whereNull('argus_lancado_em')
+            ->update(['argus_lancado_em' => now(), 'argus_lancado_por' => $userId, 'updated_at' => now()]) > 0
+            || DB::table('assoc_carteirinhas')->where('business_id', $businessId)->where('associada_id', $associadaId)
+                ->where('etapa', self::ETAPA_EMISSAO)->whereNotNull('argus_lancado_em')->exists();
+    }
+
+    /**
+     * Data do lançamento no Argus de cada associada da lista (Y-m-d), numa consulta.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    public function argus(int $businessId, array $ids): array
+    {
+        if ($ids === [] || ! Schema::hasTable('assoc_carteirinhas') || ! Schema::hasColumn('assoc_carteirinhas', 'argus_lancado_em')) {
+            return [];
+        }
+
+        return DB::table('assoc_carteirinhas')->where('business_id', $businessId)->whereIn('associada_id', $ids)
+            ->whereNotNull('argus_lancado_em')->pluck('argus_lancado_em', 'associada_id')
+            ->map(fn ($d) => substr((string) $d, 0, 10))->all();
+    }
+
     /**
      * Checklist dos documentos da carteirinha pela etapa do pedido: da etapa 2 em diante,
      * entregues; sem pedido ou na etapa 1, faltando.

@@ -141,15 +141,11 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - _(o "Lembrar este aparelho" saiu do backlog em 2026-12-04: UC-AMB-20 e UC-AMB-21.)_
-- **[BACKLOG]** Dado a câmera ligada num exercício · Então ela só conta as repetições, no próprio aparelho, e nada monta nem corrige o treino (US-ASSOC-040). _Segue backlog em 2026-12-04: não existe contador de repetições no Fisio nem no app (só o consentimento `camera`); construir o contador no aparelho é peça nova (ADR 0447), não ligação._
-- **[BACKLOG]** Dado parceiros cadastrados pela associação · Quando o associado abre Exames com desconto · Então vê o parceiro, o preço com desconto e a coleta em grupo, sem a palavra "plano de saúde" em lugar nenhum (US-ASSOC-044).
-- **[BACKLOG]** Dado um exame que o SUS cobre · Quando aparece na lista de descontos · Então a tela mostra também o caminho pelo SUS (US-ASSOC-044).
-- **[BACKLOG]** Dado uma pesquisa aberta pela associação · Quando o associado responde · Então a resposta é opcional, e ele pode retirar a dele depois (US-ASSOC-045).
-- **[BACKLOG]** Dado a associação com plano Premium · Quando o associado entra numa aula em grupo · Então a turma tem até 6 pessoas, a primeira aula só depois da avaliação, e a câmera dele só aparece para a fisioterapeuta (US-ASSOC-046).
-- **[BACKLOG]** Dado a mensalidade em aberto · Então o associado não perde a vaga na aula, e nunca vê oferta de compra dentro do app (US-ASSOC-046).
+- **[BACKLOG]** Dado a câmera ligada num exercício · Então ela só conta as repetições, no próprio aparelho, e nada monta nem corrige o treino (US-ASSOC-040).
+- _(exames com desconto, pesquisa e aulas em grupo saíram do backlog em 2026-12-04: UC-AMB-60..64, no fim deste arquivo.)_
+- **[BACKLOG]** Dado a aula ao vivo (vídeo) · Quando o associado entra · Então a câmera dele chega só à fisioterapeuta pelo token do vídeo, o microfone começa desligado, e cada presente ganha um registro próprio no prontuário (US-ASSOC-046 · ADR 0483 D2/D3 · ADR 0486 D1). A regra de turma e de inscrição já está em UC-AMB-63; o vídeo ao vivo é outro lote.
 - **[BACKLOG]** Dado um pedido de laudo · Quando a associada preenche a folha-resumo pela área dela · Então ela responde os 11 campos do manual e baixa o PDF de uma página para levar ao médico (US-ASSOC-013).
 - **[BACKLOG]** Dado a finalidade escolhida na folha-resumo (INSS, carro, CNH, BPC, passe livre…) · Então a tela mostra o lembrete do que aquele avaliador procura, e o resumo de 2 a 4 semanas do diário entra sozinho na folha (US-ASSOC-013).
-- **[BACKLOG]** Dado um pedido negado · Quando a associada registra onde travou (órgão, cidade, etapa, o que disseram e a negativa por foto) · Então o registro fica na área dela e nunca é público (US-ASSOC-014).
 
 ## Onda A · o Hoje do associado no app do paciente (ADR 0488)
 
@@ -231,6 +227,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 - 2026-12-04 · [CC] onda 1 de usabilidade: UC-AMB-20/21 — "lembrar este aparelho" (o backlog virou caso com teste). Textos da área: siglas por extenso na 1ª vez, "boleto" no lugar de "2ª via", "Reunião da associação" no lugar de "Assembleia ordinária". UCs 01..19 revalidados: nenhum muda.
 - 2026-12-02 · [CC] PR C2 (US-ASSOC-027): UC-AMB-10..16 — carteirinha digital com QR conferível, laudo da equipe, direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite. UCs 01..09 revalidados: nenhum muda.
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
+- 2026-12-04 · [CC] onda D: UC-AMB-60..64 — exames com desconto (sem "plano de saúde"), caminho pelo SUS, pesquisa opcional e retirável, aulas em grupo do Premium (até 6, avaliação antes, mensalidade em aberto não tira a vaga). O vídeo ao vivo ficou em backlog.
 - 2026-12-04 · [CC] onda B (US-ASSOC-040 a 043): UC-AMB-40..48 — telas de saúde do app do paciente em `/paciente/{token}/saude/*` (NucleoPaciente), com o teste `SaudeDoAppContratoTest`. Os ids começam em 40 para não colidir com a onda A, que trabalha os bullets da US-ASSOC-039 e 047 no mesmo arquivo. A câmera que conta repetições segue backlog (não há contador).
 - 2026-12-05 · [CC] onda A (ADR 0488): UC-AMB-24..32 — diário do dia, perguntas opcionais, crise, pendências, barra de 5 destinos, Minha conta, lembretes, link antigo levando ao app e autorizações da associação no app. Saíram 9 bullets do backlog. UCs 01..23 revalidados: nenhum muda.
 
@@ -333,4 +330,54 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 - Sem o PIN do app, a tela leva ao app do paciente e não mostra nada. O PIN da área não vale para esse link.
 - Quem é só paciente (não associada) e a empresa sem o pacote da associação veem "link inválido". O link da área segue igual.
 - **Teste:** `Modules/Associacoes/Tests/Feature/TelasDaAssociadaPeloAppContratoTest.php` — `UC-AMB-22`.
+- **Status: 🧪**
+
+## UC-AMB-50 · Registro onde o meu pedido travou, e isso nunca é público `[T0]` · `must`
+
+- **Dado** um pedido negado, **quando** a associada registra pela área dela (link + PIN, em "Meus documentos e pedidos") onde travou — órgão, cidade, etapa, o que disseram e a foto da negativa —, **então** o registro fica na área dela, a foto entra pelo motor de documentos e nada vai para página pública.
+- Sem o PIN não se registra nada (403); a associada de outra empresa não vê o registro. A associação vê só os números por órgão e etapa (UC-ASSOCR-05).
+- **Prioridade:** must · **US:** US-ASSOC-014 · onda C (2026-12-04), troca o bullet do backlog.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-AMB-50`.
+- **Status: 🧪**
+
+## Onda D · exames com desconto, pesquisa e aulas em grupo (US-ASSOC-044/045/046)
+
+Telas em `/associacoes/m/{token}/descontos`, `/pesquisas` e `/aulas` (trio próprio em `DaAssociacao.casos.md`), com o mesmo link + PIN.
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-AMB-60 | descontos: parceiro, preço e coleta em grupo; "plano de saúde" em lugar nenhum; sem parceiro a tela não existe | must | `AssociadoExtrasDoAppContratoTest` |
+| UC-AMB-61 | exame que o SUS faz mostra o caminho pelo SUS | must | `AssociadoExtrasDoAppContratoTest` |
+| UC-AMB-62 | pesquisa opcional, a pessoa vê a dela e retira | must | `AssociadoExtrasDoAppContratoTest` |
+| UC-AMB-63 | aulas só no Premium, avaliação antes da 1ª, turma de até 6, sem ver os outros | must | `AssociadoExtrasDoAppContratoTest` |
+| UC-AMB-64 | mensalidade em aberto não tira a vaga; nunca oferta de compra | must | `AssociadoExtrasDoAppContratoTest` |
+
+## UC-AMB-60 · Vejo os exames com desconto, sem confusão com plano · `must`
+- **Aceite:** Dado parceiros ativos cadastrados pela associação · Quando o associado abre Exames com desconto · Então vê o exame, o parceiro, o preço com desconto, como usar e a coleta em grupo (data e local); a expressão "plano de saúde" e a palavra "cobertura" não aparecem em lugar nenhum da tela. Sem parceiro ativo, a tela responde 404 e o cartão não aparece no app.
+- **US:** US-ASSOC-044.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMB-60`.
+- **Status: 🧪**
+
+## UC-AMB-61 · O caminho pelo SUS · `must`
+- **Aceite:** Dado um exame marcado como feito também pelo SUS · Então a linha mostra o caminho pelo SUS (o texto da associação ou, sem ele, "peça na UBS…"); exame que o SUS não faz não mostra nada.
+- **US:** US-ASSOC-044.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMB-61`.
+- **Status: 🧪**
+
+## UC-AMB-62 · Respondo a pesquisa se quiser, e posso retirar · `must`
+- **Aceite:** Dado uma pesquisa aberta pela associação · Quando o associado não responde, nada é gravado · Quando responde, vê a resposta dele marcada e pode trocar · Quando retira, a resposta sai do banco e do total. Resposta fora das opções → 422.
+- **US:** US-ASSOC-045.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMB-62`.
+- **Status: 🧪**
+
+## UC-AMB-63 · Aula em grupo do Premium · `must`
+- **Aceite:** Dado a associação sem Premium · Então a tela de aulas responde 404, sem cadeado nem "assine" · Dado o Premium · Quando o associado sem avaliação tenta entrar · Então recebe o recado da avaliação e não entra · Com a avaliação, entra; com 6 inscritos, o sétimo vê "Turma cheia." e a próxima data. A tela mostra só as vagas livres e se ELE está inscrito — nunca quem são os outros; a regra da câmera (vista só pela fisioterapeuta) fica exposta como contrato para o lote do vídeo.
+- **US:** US-ASSOC-046 · ADR 0483 D2 · ADR 0486 D1.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMB-63`.
+- **Status: 🧪**
+
+## UC-AMB-64 · A mensalidade em aberto não tira a vaga · `must`
+- **Aceite:** Dado o associado avaliado numa associação Premium · Quando se inscreve · Então entra, sem a inscrição consultar mensalidade (ADR 0483 D4.3); a tela diz que a aula já está incluída na mensalidade da associação e não traz preço, "comprar" nem "assine".
+- **US:** US-ASSOC-046.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` — `UC-AMB-64`.
 - **Status: 🧪**

@@ -7,7 +7,7 @@ por_que: documento vencido fecha edital; diretoria errada invalida a ata.
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — nasce com o canvas aprovado (ADR 0470). O veredito entra quando a lane MySQL rodar AssociacoesGestaoTelasContratoTest."
-related_us: [US-ASSOC-002, US-ASSOC-032]
+related_us: [US-ASSOC-002, US-ASSOC-032, US-ASSOC-007, US-ASSOC-009]
 ---
 
 # Casos de Uso & Aceite — Associações · Documentos (`/associacoes/documentos`)
@@ -27,6 +27,12 @@ related_us: [US-ASSOC-002, US-ASSOC-032]
 | UC-ASSOCD-04 | Painel da associação | must | `AssociacoesGestaoTelasContratoTest` |
 | UC-ASSOCD-05 | conta que recebe e gerar para novas | must | `AssociacoesGestaoCompletaContratoTest` |
 | UC-ASSOCD-06 | vazio com próximo passo | must | `AssociacoesGestaoCompletaContratoTest` |
+| UC-ASSOCD-07 | catálogo de tipos | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
+| UC-ASSOCD-08 | conferência enviado → aceito/recusado com motivo [T0] | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
+| UC-ASSOCD-09 | aviso 30 dias, versão nova e quem viu | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
+| UC-ASSOCD-10 | tipo sensível vai ao núcleo do paciente | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
+| UC-ASSOCD-11 | prontidão das 5 certidões por esfera | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
+| UC-ASSOCD-12 | cadastros oficiais como processo | must | `AssociacoesMotorDocumentosProcessosContratoTest` |
 
 ---
 
@@ -65,15 +71,43 @@ related_us: [US-ASSOC-002, US-ASSOC-032]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCD-06` (US-ASSOC-032).
 - **Status: 🧪**
 
-## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
+## UC-ASSOCD-07 · catálogo de tipos · `must`
+- **Aceite:** Dado o catálogo de tipos de documento · Então cada tipo diz quem envia (associação ou associada), a validade padrão, os formatos aceitos (PDF ou foto), a esfera das certidões e se é sensível (laudo, exame, receita).
+- **Prioridade:** must · **US:** US-ASSOC-007
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-ASSOCD-07`.
+- **Status: 🧪**
 
-- **[BACKLOG]** Dado o catálogo de tipos de documento · Então cada tipo diz quem envia, a validade, os formatos aceitos e se é sensível (US-ASSOC-007).
-- **[BACKLOG]** Dado um documento enviado por foto ou PDF, pela tela ou pelo link + PIN · Quando a associação confere · Então ele passa de enviado a em conferência e a aceito ou recusado, e a recusa mostra o motivo para quem enviou (US-ASSOC-007).
-- **[BACKLOG]** Dado um documento com validade · Então a associação recebe o aviso 30 dias antes de vencer, e a versão nova substitui sem apagar a anterior, guardando quem viu (US-ASSOC-007).
-- **[BACKLOG]** Dado um tipo marcado como sensível (laudo, exame) · Quando alguém tenta enviar pela associação · Então o envio é recusado ali e vai para o núcleo do paciente (US-ASSOC-007).
-- **[BACKLOG]** Dado as 5 certidões · Então a tela mostra a prontidão por esfera (federal, estadual, municipal) pelo tempo de CNPJ, verde quando todas estão em dia (US-ASSOC-009).
-- **[BACKLOG]** Dado os cadastros oficiais (SIGEF, Transferegov, conselhos, utilidade pública) · Então cada um aparece com situação e o que falta, como um processo com etapas (US-ASSOC-009).
+## UC-ASSOCD-08 · conferência com motivo visível a quem enviou `[T0]` · `must`
+- **Aceite:** Dado um documento enviado por foto ou PDF, pela tela ou pelo link + PIN · Quando a associação confere · Então ele passa de enviado a em conferência e a aceito ou recusado; recusar exige motivo, e o motivo aparece para quem enviou na área dela. Quem só lê não confere; a 99 não acha o documento da 98.
+- **Prioridade:** must · **US:** US-ASSOC-007
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-ASSOCD-08`.
+- **Status: 🧪**
+
+## UC-ASSOCD-09 · aviso de vencimento, versão nova e trilha de quem viu · `must`
+- **Aceite:** Dado um documento com validade · Então ele aparece no aviso a partir de 30 dias antes de vencer; a versão nova substitui sem apagar a anterior (que continua guardada, fora da lista), e cada abertura do arquivo grava quem viu.
+- **Prioridade:** must · **US:** US-ASSOC-007
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-ASSOCD-09`.
+- **Status: 🧪**
+
+## UC-ASSOCD-10 · tipo sensível vai ao núcleo do paciente · `must`
+- **Aceite:** Dado um tipo marcado como sensível (laudo, exame, receita) · Quando alguém tenta enviar pela associação, na tela ou pelo link + PIN · Então o envio é recusado ali com o recado de que vai para o app de saúde da pessoa (núcleo do paciente), e nada é gravado no módulo.
+- **Prioridade:** must · **US:** US-ASSOC-007
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-ASSOCD-10`.
+- **Status: 🧪**
+
+## UC-ASSOCD-11 · prontidão das 5 certidões por esfera · `must`
+- **Aceite:** Dado as 5 certidões (Receita/PGFN, FGTS e trabalhista na federal; a estadual; a municipal) · Então a tela mostra a prontidão por esfera — certidões em dia e o tempo de CNPJ que a parceria daquela esfera pede (1 ano no município, 3 no estado e na União) — e fica verde só quando as 5 estão em dia; recusada ou vencida não conta.
+- **Prioridade:** must · **US:** US-ASSOC-009
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-ASSOCD-11`.
+- **Status: 🧪**
+
+## UC-ASSOCD-12 · cadastros oficiais como processo · `must`
+- **Aceite:** Dado os cadastros oficiais (SIGEF, Transferegov, conselho municipal, utilidade pública municipal e estadual) · Então cada um aparece com a situação (não começou, etapa atual, concluído) e o que falta, como um processo com etapas; os modelos prontos se instalam uma vez só e a 99 não vê os da 98.
+- **Prioridade:** must · **US:** US-ASSOC-009
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` — `UC-ASSOCD-12`.
+- **Status: 🧪**
 
 ## Histórico
 
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
+- 2026-12-04 · [CC] onda C (motor de documentos e de processos): os 6 bullets do backlog viraram UC-ASSOCD-07..12, com teste em `AssociacoesMotorDocumentosProcessosContratoTest`. UCs 00..06 revalidados: nenhum muda.

@@ -7,7 +7,7 @@ por_que: atividade sem lista não entra na prestação de contas; atividade de o
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — o trio nasce com a US-ASSOC-035. O veredito entra quando a lane MySQL rodar AssociacoesAtividadesContratoTest."
-related_us: [US-ASSOC-035]
+related_us: [US-ASSOC-035, US-ASSOC-011, US-ASSOC-012]
 ---
 
 # Casos de Uso & Aceite — Associações · Atividades (`/associacoes/atividades`)
@@ -28,6 +28,8 @@ related_us: [US-ASSOC-035]
 | UC-ASSOCA-05 | projeto ligado só da Captação da mesma empresa `[T0]` | must | `AssociacoesAtividadesContratoTest` |
 | UC-ASSOCA-06 | gravar exige `associacoes.editar` | must | `AssociacoesAtividadesContratoTest` |
 | UC-ASSOCA-07 | nada de saúde nem nome de associada nas props | must | `AssociacoesAtividadesContratoTest` |
+| UC-ASSOCA-08 | presença pelo celular: só o número muda, sem nome `[T0]` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
+| UC-ASSOCA-09 | relatório do mês sem digitação; presença ligada à meta do plano de trabalho | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
 
 ---
 
@@ -63,11 +65,23 @@ related_us: [US-ASSOC-035]
 - **Aceite:** Dado a lista do ano · Então nenhuma atividade traz CID, laudo ou nome de associada: presença é número.
 - **Status: 🧪**
 
+## UC-ASSOCA-08 · Presença pelo celular, só como número `[T0]` · `must`
+- **Aceite:** Dado um encontro da associação · Quando a pessoa da associação toca "+" ou "−" na linha da atividade, pelo celular · Então o número de presentes da atividade sobe ou desce um, sem nome de ninguém; nunca fica abaixo de zero nem abaixo das associadas presentes já informadas. Sem `associacoes.editar` → 403; atividade de outra empresa → 404 e nada muda.
+- **US:** US-ASSOC-012.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOCA-08`.
+- **Status: 🧪**
+
+## UC-ASSOCA-09 · Relatório do mês sem digitação, ligado à meta · `must`
+- **Aceite:** Dado as atividades do mês, cada uma podendo apontar o projeto da Captação e o item do plano de trabalho (a meta) · Quando a associação abre "Relatório do mês" · Então recebe o PDF A4 montado só do que foi lançado, com as presenças agrupadas por projeto e item do plano; item do plano sem projeto é recusado com recado; mês inválido → 422. O plano é da Captação: aqui fica só o número do item, e o projeto é lido pelo contrato (ADR 0485 D5).
+- **US:** US-ASSOC-011 · US-ASSOC-012.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-ASSOCA-09`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Dado um encontro da associação · Quando a pessoa da associação marca a presença pelo celular · Então a presença fica ligada à atividade, só como número (US-ASSOC-012).
-- **[BACKLOG]** Dado as presenças do mês · Então o relatório do mês sai sem digitação, e a presença fica ligada à meta do plano de trabalho da parceria (US-ASSOC-011, US-ASSOC-012).
+- _(presença pelo celular e relatório do mês saíram do backlog em 2026-12-04: UC-ASSOCA-08 e UC-ASSOCA-09.)_
 
 ## Histórico
 
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
+- 2026-12-04 · [CC] onda D: presença pelo celular (UC-ASSOCA-08) e relatório do mês com a meta do plano de trabalho (UC-ASSOCA-09).

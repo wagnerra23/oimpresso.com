@@ -8,7 +8,7 @@
 // permissão do Direitos e do Jurídico. Aba fechada diz por quê e qual é o próximo passo.
 // Celular primeiro: as 6 abas cabem em 3 × 2 em 390 px, cada uma com 44 px de altura.
 import { useState, type ReactNode } from 'react';
-import { Link, router } from '@inertiajs/react';
+import { Deferred, Link, router } from '@inertiajs/react';
 import { ExternalLink, Lock } from 'lucide-react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
@@ -20,6 +20,7 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { cn } from '@/Lib/utils';
 import { dataBR } from './_components/tipos';
+import { ConferenciaDoLaudoCard, PedidosDeDireitoCard, type LaudoConferencia, type PedidosDeDireito } from './_components/PedidosEConferencia';
 import { MensalidadeBadge } from './_components/mensalidade';
 import { ROTULO_TITULO, moedaBR, type Mensalidade } from './_components/mensalidade-formato';
 
@@ -58,6 +59,9 @@ interface Props {
   portal?: { ate: string | null };
   aceite_pendente?: boolean;
   abas?: Abas;
+  /** US-ASSOC-012/013 (deferidos): pedidos de direito pelo motor de processos e a situação do laudo. */
+  pedidos_de_direito?: PedidosDeDireito;
+  laudo_conferencia?: LaudoConferencia;
 }
 
 const ABAS = [
@@ -326,6 +330,9 @@ function Direitos({ p }: { p: Props }) {
           )}
         </CardContent>
       </Card>
+      <Deferred data="pedidos_de_direito" fallback={<span />}>
+        {p.pedidos_de_direito ? <PedidosDeDireitoCard associadaId={p.associada.id} dados={p.pedidos_de_direito} podeEditar={!!p.pode_editar} /> : <span />}
+      </Deferred>
     </div>
   );
 }
@@ -436,6 +443,9 @@ function Documentos({ p }: { p: Props }) {
           </CardContent>
         </Card>
       ) : null}
+      <Deferred data="laudo_conferencia" fallback={<span />}>
+        {p.laudo_conferencia ? <ConferenciaDoLaudoCard associadaId={p.associada.id} dados={p.laudo_conferencia} podeEditar={!!p.pode_editar} /> : <span />}
+      </Deferred>
     </div>
   );
 }

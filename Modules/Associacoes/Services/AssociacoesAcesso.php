@@ -155,6 +155,11 @@ class AssociacoesAcesso
     /**
      * Restringe uma consulta ao alcance do usuário. `$coluna` é a coluna com o id da associação
      * (`id` em assoc_associacoes, `associacao_id` nas demais). O escopo de empresa já vem do Model.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
      */
     public function restringir(Builder $query, Authenticatable $user, string $coluna = 'associacao_id'): Builder
     {

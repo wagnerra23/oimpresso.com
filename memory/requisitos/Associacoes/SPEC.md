@@ -103,6 +103,8 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 **Ajustada pela ADR 0469 (US-ASSOC-026):** a adesão por código, o `associacoes.rede`, a visão da "rede" e o aceite `visivel_rede` saíram; o que segue valendo desta US é o vínculo, o caminho único de criação e o isolamento. Texto original abaixo, como foi entregue no T1.
 
+**Onda D (2026-12-04):** os dois "fica para depois" desta US. (1) Termo de operador LGPD: mecanismo de termo versionado com aceite por associação (quem, quando, versão e hash do texto) em `/associacoes/contrato-operador`, e a situação por associação na tela de empresas — o texto é **MINUTA, revisão jurídica pendente**, e só repete as ADRs 0463 D1 e 0469. **Implementado em:** `Modules/Associacoes/Services/ContratoDeOperador.php` · `Modules/Associacoes/Http/Controllers/ContratoOperadorController.php` · `Modules/Associacoes/Entities/AceiteContratoOperador.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ContratoOperador.tsx` · `Modules/Associacoes/Http/Controllers/EmpresasDaRedeController.php`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-CONTOP-01..03) · `Modules/Associacoes/Tests/Feature/AssociacoesEmpresasContratoTest.php` (UC-ASSOCE-08). (2) O seletor de empresa do profissional já existe no LinhaCuidado (US-LC-016 · ADR 0472). Falta: o texto definitivo depois da revisão jurídica.
+
 **DoD:** a ficha da associação na federação aponta a empresa da associação (`empresa_id`, a coluna do #11766, agora única; gravada só pelo `VinculoDaAssociacao`); a associação adere com o código que a rede gera (vale 7 dias, só o hash no banco) e ganha a ficha dela na própria empresa; o superadmin vincula direto, e a empresa nasce por um caminho só, `EmpresaDaAssociacao::criar` (botão no dossiê, #11766), que termina no mesmo vínculo; o dossiê da rede não leva dado de associada nem dado clínico; o painel da rede lê associadas e planos ativos pelo `AgregadoDaRede` (só contagem, nome só com `visivel_rede` vigente, celular mascarado, nenhuma tabela clínica); `associacoes.rede` não vale na empresa de uma associação, e na federação a diretoria (e o Admin) não vê associada sem aceite; nenhum Model dos 11 módulos da linha deixa a empresa A ver a B (98 × 99); `associacoes:demo-rede` cria federação + 2 associações fictícias e recusa produção. **Fica para depois:** contrato de operador LGPD aceito na adesão; seletor de empresa para quem atende duas associações. Produção conferida em 2026-12-02: nada a migrar. ADR 0463 D1/D2 e ADR 0464.
 
 ### US-ASSOC-026 · Sem papel de rede: só a plataforma vê o agregado — **P0**
@@ -117,31 +119,55 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 ### US-ASSOC-007 · Motor de documentos — **P0**
 
-> owner: wagner · priority: p0 · status: planned · type: story
+> owner: wagner · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_04_300001_create_assoc_motor_documentos_processos.php` · `Modules/Associacoes/Services/CatalogoDeDocumentos.php` · `Modules/Associacoes/Services/DocumentosDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/DocumentosAssociacaoController.php` · `Modules/Associacoes/Http/Controllers/PortalDocumentosController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Documentos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/MotorDeDocumentos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusDocumentos.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-ASSOCD-07..10 · UC-AMDOC-01..03)
+
+**Entregue (onda C, 2026-12-04):** catálogo em código (quem envia, validade, formatos, sensível, esfera); situação enviado → em_conferencia → aceito | recusado com motivo visível; envio pela tela e pelo link + PIN; hash do arquivo; versão nova substitui sem apagar; trilha de quem abriu; aviso dos 30 dias na tela; sensível recusado e apontado para o app de saúde. **Fica para depois:** aviso ativo (WhatsApp/e-mail) dos 30 dias — hoje é aviso na tela; catálogo editável por empresa.
 
 **DoD:** catálogo de tipos com quem envia, validade, formatos e marca de sensível; envio por foto ou PDF pela tela e pelo link + PIN; situação enviado → em conferência → aceito ou recusado, recusa com motivo visível a quem enviou; aviso 30 dias antes do vencimento; versão nova substitui sem apagar, com hash e trilha de quem viu; tipo sensível é recusado no módulo e vai para o NucleoPaciente. ADR 0463 D3.
 
 ### US-ASSOC-008 · Motor de processos — **P0**
 
-> owner: wagner · priority: p0 · status: planned · type: story
+> owner: wagner · priority: p0 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/MotorDeProcessos.php` · `Modules/Associacoes/Entities/ProcessoModelo.php` · `Modules/Associacoes/Entities/Processo.php` · `Modules/Associacoes/Entities/ProcessoEvento.php` · `Modules/Associacoes/Http/Controllers/ProcessosController.php` · `Modules/Associacoes/Http/Controllers/InicioController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Processos.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Inicio.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-INICIO-10/11 · UC-ASSOCP-01/02)
 
 **DoD:** modelo de processo com etapas, checklist de documentos (ligado à US-ASSOC-007), responsável e prazo; instância com linha do tempo; processo novo por cadastro, sem código; atraso aparece no painel e não bloqueia. ADR 0463 D4.
 
 ### US-ASSOC-009 · Processos da associação: entrada, diretoria, documentos em dia e cadastros oficiais — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/ProntidaoDasCertidoes.php` · `Modules/Associacoes/Services/MotorDeProcessos.php` (modelos prontos) · `Modules/Associacoes/Http/Controllers/GestaoDaAssociacaoController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-ASSOCD-11/12)
+
+**Entregue (onda C):** as 5 certidões com prontidão por esfera pelo tempo de CNPJ; SIGEF, Transferegov, conselho municipal e utilidade pública (municipal e estadual) como modelos prontos de processo. **Falta:** modelos de entrada na plataforma e de diretoria/mandato como processo (a diretoria segue pela pendência da ADR 0451 D7).
 
 **DoD:** modelos prontos para entrada na plataforma, diretoria e mandato (estende a US-ASSOC-002), as 5 certidões com prontidão por esfera pelo tempo de CNPJ, SIGEF, Transferegov, conselhos e utilidade pública. Meta da onda: 5 associações com prontidão verde. ADR 0463 D5.
 
 ### US-ASSOC-010 · Carteirinha e laudo da associada, sem Argus — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: doing · type: story
+
+**Parte entregue (onda D, 2026-12-04):** "lançado no Argus" marcado pela pessoa da associação na etapa da emissão, sem integração (quando e por quem). **Implementado em:** `Modules/Associacoes/Services/PedidoDeCarteirinha.php` (`marcarArgus`, `argus`) · `Modules/Associacoes/Http/Controllers/CarteirinhaController.php` (`argus`) · `Modules/Associacoes/Resources/js/Pages/Associacoes/Associadas.tsx`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-ASSOCI-23). Falta o resto do DoD (dossiê pelo link + PIN, agendamento, laudo conjunto).
 
 **DoD:** dossiê com checklist pelo link + PIN; agendamento registrado; laudo conjunto em seções no ServicoSocial com saída no modelo da Deliberação 500/CIB/2026; a associação vê só a situação e abre o laudo só com autorização do titular; lançamento no Argus marcado como feito pela pessoa da associação, sem integração. Meta: 1 carteirinha do pedido à emissão. ADR 0463 D6 e ADR 0457 D5.
 
 ### US-ASSOC-011 · Do recurso à prestação de contas — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-04 · type: story
+
+**Implementado em:** `Modules/Associacoes/Database/Migrations/2026_12_04_400001_add_gestao_parcerias_e_extras_to_assoc.php` (`assoc_atividades.plano_item`) · `Modules/Associacoes/Services/AtividadesDaAssociacao.php` (`porMeta`, `relatorioMesPdf`, `numerosDaParceria`) · `Modules/Associacoes/Http/Controllers/RelatoriosController.php` (`linkDaParceria`) · `Modules/Associacoes/Http/Controllers/PainelDaParceriaController.php` · `Modules/Associacoes/Resources/views/painel-parceria.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PesquisasEParcerias.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-ASSOCA-09, UC-ASSOCR-20)
+
+**Entregue na onda D:** a presença fica ligada à meta (o item do plano de trabalho no projeto da Captação já ligado à atividade) e o gabinete abre, por link assinado de 90 dias, um painel só com números somados (atividades, presenças, metas). A Captação segue dona do plano: aqui fica só o número do item, e o projeto é lido pelo contrato `ProjetosDaCaptacao` (ADR 0485 D5) — conferir que o item existe no plano exigiria um método novo no contrato, que ficou fora. A ligação emenda → projeto não sai do contrato atual: o painel é por projeto (a parceria).
 
 **DoD:** emenda → plano de trabalho → parceria → execução (despesa com nota, comprovante e item do plano; presença ligada à meta) → prestação de contas em PDF, integrado ao `Modules/Captacao`; painel do gabinete só com agregados. Piloto: emenda de Capivari. ADR 0463 D5.
 
@@ -149,13 +175,27 @@ Link + PIN no padrão do portal do Fisio. O link abre em `uniafibro.com.br` (rot
 
 ### US-ASSOC-012 · Pedidos de direitos e atividades com presença — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story
+> owner: wagner · priority: p2 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/MotorDeProcessos.php` (modelos `direito_*`) · `Modules/Associacoes/Http/Controllers/PacienteDossieController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PedidosEConferencia.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-PACPR-01)
+
+**Entregue (onda C):** pedidos de direito (IPVA/ICMS, CNH, INSS, passe livre, cota) pelo motor de processos, com checklist e o documento de apoio do site, na aba Direitos da ficha. **Falta:** encontros com presença pelo celular e relatório do mês. ⚠️ Convive com os pedidos do `Modules/Direitos` (US-DIREITOS-006, situação/perícia/recurso): aqui é o acompanhamento da associação; a unificação dos dois é decisão [W].
+
+**Parte entregue (onda D, 2026-12-04):** presença marcada pelo celular no encontro (só o número, sem nome) e relatório do mês em PDF sem digitação. **Implementado em:** `Modules/Associacoes/Services/AtividadesDaAssociacao.php` (`marcarPresenca`, `relatorioMesPdf`) · `Modules/Associacoes/Http/Controllers/AtividadesController.php` (`presenca`, `relatorioMes`) · `Modules/Associacoes/Resources/views/pdf/relatorio-atividades-mes.blade.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PresencaPeloCelular.tsx`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-ASSOCA-08/09). Falta: os modelos de pedido de direito (IPVA/ICMS, CNH, INSS, passe e cota).
 
 **DoD:** modelos de processo para IPVA/ICMS, CNH, INSS, passe e cota, cada um com checklist e o modelo de documento do site; encontros com presença pelo celular e relatório do mês gerado sem digitação. ADR 0463 D5 e D6.
 
 ### US-ASSOC-013 · Preparar o laudo: folha-resumo, diário e conferência dos 7 itens — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story
+> owner: wagner · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/ConferenciaDoLaudoDaAssociada.php` · `Modules/Associacoes/Http/Controllers/ConferenciaDoLaudoController.php` · `Modules/Associacoes/Http/Controllers/PortalDocumentosController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-PACLD-01)
+
+**Entregue (onda C):** conferência dos 7 itens na ficha; a associação e a associada veem só "N de 7" e o que falta. **Falta:** folha-resumo (11 campos + PDF de 1 página) e diário de sintomas — dado de saúde da pessoa, precisa de casa no NucleoPaciente (ADR 0459) antes de existir; o diário depende da US-ASSOC-039.
 
 Vem do Manual nº 1, "Como conseguir um laudo médico que funcione", publicado no site em `/uniafibro/manuais/manual-1-laudo-que-funciona.pdf` (PR #11734). O que no manual é papel, no sistema vira a parte de cada associada, sempre pelo link + PIN (ADR 0463 D7).
 
@@ -167,7 +207,13 @@ Vem do Manual nº 1, "Como conseguir um laudo médico que funcione", publicado n
 
 ### US-ASSOC-014 · Registrar onde o pedido travou — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story
+> owner: wagner · priority: p2 · status: done · type: story
+
+**Implementado em:** `Modules/Associacoes/Services/NegativasDosPedidos.php` · `Modules/Associacoes/Entities/NegativaDoPedido.php` · `Modules/Associacoes/Http/Controllers/PortalDocumentosController.php` · `Modules/Associacoes/Http/Controllers/RelatoriosController.php`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociacoesMotorDocumentosProcessosContratoTest.php` (UC-AMB-50 · UC-ASSOCR-05 · UC-AMDOC-03)
+
+**Entregue (onda C):** registro pela associada (link + PIN) com foto pelo motor de documentos; a associação vê só os números por órgão e etapa. **Falta:** agregado publicado para a rede por adesão e consentimento por finalidade antes de usar o caso num ofício.
 
 Substitui o "conte pelo Instagram" do site: comentário público expõe dado de saúde.
 
@@ -504,19 +550,31 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-044 · Exames com desconto — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela descontos)
+> owner: wagner · priority: p2 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela descontos)
+
+**Implementado em:** `Modules/Associacoes/Entities/ParceiroExame.php` · `Modules/Associacoes/Services/DescontosDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/PortalExtrasController.php` · `Modules/Associacoes/Http/Controllers/ParaOAssociadoController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` (UC-AMB-60/61) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-PARAAS-01)
+
+**Nota:** o casos.md decidiu que a expressão "plano de saúde" não aparece em lugar nenhum, nem para negar — diverge do UC-AADES-02 do CASOS-APP-ASSOCIADO ("a tela diz 'não é plano de saúde'"); vale o casos.md. Falta: confirmar presença na coleta em grupo.
 
 **DoD:** parceiros, preço com desconto, coleta em grupo e caminho pelo SUS, sem nunca chamar de plano de saúde (cartilha ANS 2025). Casos UC-AADES em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-045 · Pesquisa da associação, só somada — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela pesquisa)
+> owner: wagner · priority: p2 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela pesquisa)
+
+**Implementado em:** `Modules/Associacoes/Entities/Pesquisa.php` · `Modules/Associacoes/Entities/PesquisaResposta.php` · `Modules/Associacoes/Services/PesquisasDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/PortalExtrasController.php` · `Modules/Associacoes/Http/Controllers/RelatoriosController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PesquisasEParcerias.tsx`
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` (UC-AMB-62, UC-AMEXT-01/02) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-ASSOCR-21)
 
 **DoD:** resposta opcional, a associação vê só totais com 5 ou mais respostas, e a pessoa pode retirar a dela. Casos UC-AAPESQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-046 · Aulas em grupo pelo Premium e tela do Plano da associação — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (telas grupos e AssocPlano · ADR 0483 e 0486)
+> owner: wagner · priority: p2 · status: doing · type: story · protótipo AppAssociado (telas grupos e AssocPlano · ADR 0483 e 0486)
+
+**Parte entregue (onda D, 2026-12-04):** regra de acesso, turma e inscrição (só Premium, até 6, avaliação antes da 1ª aula guardando só a data, mensalidade em aberto não tira a vaga, nenhum inscrito vê o outro, nunca oferta de compra) e o Plano da associação no Início. **Implementado em:** `Modules/Associacoes/Entities/Aula.php` · `Modules/Associacoes/Entities/AulaInscricao.php` · `Modules/Associacoes/Entities/AulaAvaliacao.php` · `Modules/Associacoes/Services/AulasEmGrupo.php` · `Modules/Associacoes/Services/PlanoDaAssociacao.php` · `Modules/Associacoes/Http/Controllers/PortalExtrasController.php` · `Modules/Associacoes/Http/Controllers/ParaOAssociadoController.php` · `Modules/Associacoes/Resources/js/Pages/Associacoes/_components/PlanoDaAssociacao.tsx`. **Testado em:** `Modules/Associacoes/Tests/Feature/AssociadoExtrasDoAppContratoTest.php` (UC-AMB-63/64) · `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` (UC-PARAAS-02, UC-INICIO-30). Falta: o vídeo ao vivo (câmera só para a fisioterapeuta pelo token do vídeo) e o registro de cada presente no prontuário — a regra da câmera está exposta em `AulasEmGrupo::REGRA_CAMERA` para esse lote.
 
 **DoD:** aula ao vivo até 6 pessoas, avaliação antes da primeira, câmera só para a fisioterapeuta e mensalidade em aberto sem perder a vaga; o associado nunca vê oferta. Casos UC-AAGRP e UC-AAPLANO em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md). Fora: "Entender a dor" (ADR 0487 item 7).
 
@@ -557,6 +615,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - 2026-12-03 · PR C4 (ADR 0474): US-ASSOC-029 done — "Meus profissionais" na área do associado e a ficha da associação com o fato do que a clínica escreveu no plano. `EmpresaDaAssociacao` passa a criar a empresa por `NovaEmpresa` (mesmo caminho da clínica).
 - 2026-12-03 · PR U2 (ADR 0479, proposta): app do associado com Hoje e barra inferior, busca de pessoas e menu do espaço em 6 itens (nota na US-ASSOC-027).
 - 2026-12-03 · v2.9 — US-ASSOC-034 entregue (PR E1 · ADR 0478): cadastro em 30 s pelo link e QR da associação (resposta sempre igual, acesso só pelo WhatsApp da ficha, confirmação por PIN da ficha que já existia), busca do contato pelo celular nacional e etapa do laudo pelo contrato.
+- 2026-12-04 · onda D — US-ASSOC-011, 044 e 045 fechadas; 006 ganha o termo de operador (minuta) com aceite por associação; 010 (Argus), 012 (presença e relatório do mês) e 046 (regras das aulas e Plano no Início) parciais.
 
 ## Referências
 

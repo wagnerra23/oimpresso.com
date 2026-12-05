@@ -1,7 +1,7 @@
 // @memcofre
 //   tela: /associacoes/relatorios
 //   module: Associacoes
-//   stories: US-ASSOC-036 (UC-ASSOCR-00..04)
+//   stories: US-ASSOC-036 (UC-ASSOCR-00..04) · US-ASSOC-014 (UC-ASSOCR-05)
 //   permissao: associacoes.access
 //
 // Relatórios da associação (canvas AssocRelatorios). Um lugar só para achar o relatório que cada tela
@@ -19,19 +19,49 @@ import { Card } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import AssociacaoHeader from './_components/AssociacaoHeader';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
+import PesquisasEParcerias, { type Parceria, type PesquisaResultado } from './_components/PesquisasEParcerias';
 
 interface Relatorio { chave: string; titulo: string; descricao: string; periodo: string; formato: string; href: string; acao: string; pronto: boolean; situacao: string }
 interface Painel {
   stats: { associadas: number; em_dia: number; atrasadas: number; assembleias: number; atividades: number };
   relatorios: Relatorio[];
   checklist: { titulo: string; detalhe: string; ok: boolean; href: string }[];
+  /** US-ASSOC-014: onde os pedidos travaram, agrupado por órgão e etapa. Só números. */
+  negativas?: { orgao: string; etapa: string; casos: number; cidades: number }[];
 }
-interface Props { ano: number; painel?: Painel }
+
+/** Pedidos negados por órgão e etapa (US-ASSOC-014): só contagem, para levar a ofício. */
+function Negativas({ itens }: { itens: NonNullable<Painel['negativas']> }) {
+  return (
+    <Card className="p-4" data-contract="negativas">
+      <Stack gap={3}>
+        <Text weight="semibold">Onde os pedidos travaram</Text>
+        {itens.length === 0 ? (
+          <Text size="sm" tone="muted">Nenhuma negativa registrada. A associada registra pela área dela; aqui aparecem só os números.</Text>
+        ) : (
+          <Stack gap={0} divider>
+            {itens.map((n) => (
+              <Inline key={`${n.orgao}-${n.etapa}`} justify="between" gap={3} className="py-2">
+                <Stack gap={0}>
+                  <Text size="sm" weight="medium">{n.orgao}</Text>
+                  <Text size="xs" tone="muted">{n.etapa}{n.cidades > 1 ? ` · ${n.cidades} cidades` : ''}</Text>
+                </Stack>
+                <Badge variant="neutral">{n.casos} {n.casos === 1 ? 'caso' : 'casos'}</Badge>
+              </Inline>
+            ))}
+          </Stack>
+        )}
+        <Text size="xs" tone="muted">Sem nome e sem o que foi dito: só órgão, etapa e quantos casos.</Text>
+      </Stack>
+    </Card>
+  );
+}
+interface Props { ano: number; painel?: Painel; pode_editar?: boolean; pesquisas?: PesquisaResultado[]; parcerias?: Parceria[] }
 
 /** Abre em nova aba o que é arquivo (PDF/planilha); tela é navegação Inertia. */
 const ehArquivo = (r: Relatorio) => r.formato === 'Planilha' || (r.formato === 'PDF' && r.href.includes('/relatorio'));
 
-export default function Relatorios({ ano, painel }: Props) {
+export default function Relatorios({ ano, painel, pode_editar = false, pesquisas, parcerias }: Props) {
   return (
     <div data-screen-label="Associação · Relatórios">
       <div data-contract="cabecalho">
@@ -40,6 +70,7 @@ export default function Relatorios({ ano, painel }: Props) {
       <Deferred data="painel" fallback={<Stack gap={3} className="p-4"><Skeleton className="h-20 w-full" /><Skeleton className="h-64 w-full" /></Stack>}>
         <Corpo ano={ano} painel={painel as Painel} />
       </Deferred>
+      <PesquisasEParcerias pesquisas={pesquisas} parcerias={parcerias} podeEditar={pode_editar} />
     </div>
   );
 }
@@ -100,6 +131,7 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
           </Stack>
         </Card>
       </Grid>
+      <Negativas itens={painel.negativas ?? []} />
     </Stack>
   );
 }

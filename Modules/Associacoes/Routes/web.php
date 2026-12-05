@@ -305,3 +305,72 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('atividades/{atividade}/lista', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'lista'])->whereNumber('atividade')->name('atividades.lista');
         Route::get('relatorios', [\Modules\Associacoes\Http\Controllers\RelatoriosController::class, 'index'])->name('relatorios');
     });
+
+/*
+ * ── onda C · motor de documentos e de processos (US-ASSOC-007 · 008 · 009 · 012 · 013 · 014 · ADR 0463 D3/D4) ──
+ * Gestão: mesmo portão das telas (pacote + `associacoes.access`); alcance D4 no controller e gravar exige
+ * `associacoes.editar`. Área da associada: link + PIN (PortaDaAssociada), throttle por IP como o portal.
+ *
+ * ── onda D · gestão, parcerias e extras do associado (US-ASSOC-006/010/011/012/044/045/046) ──
+ * Telas da associação: mesmo portão (pacote + `associacoes.access`); alcance D4 e `associacoes.editar`
+ * são conferidos no controller.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', AssociacoesLiberado::class])
+    ->prefix('associacoes')
+    ->name('associacoes.')
+    ->group(function () {
+        Route::post('documentos/{documento}/conferir', [DocumentosAssociacaoController::class, 'conferir'])->whereNumber('documento')->name('documentos.conferir');
+        Route::get('processos', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'index'])->name('processos');
+        Route::post('processos', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'abrir'])->name('processos.abrir');
+        Route::post('processos/modelos', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'storeModelo'])->name('processos.modelos.store');
+        Route::post('processos/modelos/prontos', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'instalarProntos'])->name('processos.modelos.prontos');
+        Route::post('processos/{processo}/avancar', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'avancar'])->whereNumber('processo')->name('processos.avancar');
+        Route::post('processos/{processo}/notas', [\Modules\Associacoes\Http\Controllers\ProcessosController::class, 'anotar'])->whereNumber('processo')->name('processos.notas');
+        Route::post('associados/{id}/laudo/conferencia', \Modules\Associacoes\Http\Controllers\ConferenciaDoLaudoController::class)->whereNumber('id')->name('associados.laudo.conferencia');
+        // US-ASSOC-012: presença pelo celular (só número) e relatório do mês sem digitação.
+        Route::post('atividades/{atividade}/presenca', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'presenca'])->whereNumber('atividade')->name('atividades.presenca');
+        Route::get('atividades/relatorio-do-mes', [\Modules\Associacoes\Http\Controllers\AtividadesController::class, 'relatorioMes'])->name('atividades.relatorio-mes');
+        // US-ASSOC-045 · US-ASSOC-011: pesquisas (só somadas) e link do painel do gabinete.
+        Route::post('relatorios/pesquisas', [\Modules\Associacoes\Http\Controllers\RelatoriosController::class, 'criarPesquisa'])->name('relatorios.pesquisas.store');
+        Route::post('relatorios/pesquisas/{pesquisa}/encerrar', [\Modules\Associacoes\Http\Controllers\RelatoriosController::class, 'encerrarPesquisa'])->whereNumber('pesquisa')->name('relatorios.pesquisas.encerrar');
+        Route::post('relatorios/parcerias/{projeto}/link', [\Modules\Associacoes\Http\Controllers\RelatoriosController::class, 'linkDaParceria'])->whereNumber('projeto')->name('relatorios.parcerias.link');
+        // US-ASSOC-044 · US-ASSOC-046: o que a associação oferece no app (parceiros e aulas do Premium).
+        Route::get('para-o-associado', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'index'])->name('para-o-associado');
+        Route::post('para-o-associado/parceiros', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'salvarParceiro'])->name('para-o-associado.parceiros.store');
+        Route::put('para-o-associado/parceiros/{parceiro}', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'salvarParceiro'])->whereNumber('parceiro')->name('para-o-associado.parceiros.update');
+        Route::post('para-o-associado/aulas', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'criarAula'])->name('para-o-associado.aulas.store');
+        Route::post('associadas/{id}/aula-avaliacao', [\Modules\Associacoes\Http\Controllers\ParaOAssociadoController::class, 'avaliacao'])->whereNumber('id')->name('associadas.aula-avaliacao');
+        // US-ASSOC-010: "lançado no Argus" na etapa da emissão, sem integração.
+        Route::post('associadas/{id}/carteirinha/argus', [CarteirinhaController::class, 'argus'])->whereNumber('id')->name('associadas.carteirinha.argus');
+        // Ficha: busca do contato do núcleo que representa a associação.
+        Route::get('{id}/contatos-representante', [AssociacoesController::class, 'contatosRepresentante'])->whereNumber('id')->name('contatos-representante');
+        // US-ASSOC-006: termo de operador LGPD (minuta) e o aceite da associação.
+        Route::get('contrato-operador', [\Modules\Associacoes\Http\Controllers\ContratoOperadorController::class, 'show'])->name('contrato-operador');
+        Route::post('contrato-operador/aceite', [\Modules\Associacoes\Http\Controllers\ContratoOperadorController::class, 'aceitar'])->name('contrato-operador.aceite');
+    });
+
+// Telas do associado: mesmo link + PIN da área (PortaDaAssociada · ADR 0488), throttle por IP.
+Route::middleware(['web', 'throttle:60,1'])
+    ->prefix('associacoes/m/{token}')
+    ->name('associacoes.membro.')
+    ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
+    ->group(function () {
+        Route::get('documentos', [\Modules\Associacoes\Http\Controllers\PortalDocumentosController::class, 'show'])->name('documentos.show');
+        Route::post('documentos', [\Modules\Associacoes\Http\Controllers\PortalDocumentosController::class, 'enviar'])
+            ->middleware('throttle:20,60')->name('documentos.enviar');
+        Route::post('negativas', [\Modules\Associacoes\Http\Controllers\PortalDocumentosController::class, 'negativa'])
+            ->middleware('throttle:20,60')->name('negativas.store');
+        Route::get('descontos', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'descontos'])->name('descontos');
+        Route::get('pesquisas', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'pesquisas'])->name('pesquisas');
+        Route::post('pesquisas/{pesquisa}', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'responder'])->whereNumber('pesquisa')->name('pesquisas.responder');
+        Route::delete('pesquisas/{pesquisa}', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'retirar'])->whereNumber('pesquisa')->name('pesquisas.retirar');
+        Route::get('aulas', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'aulas'])->name('aulas');
+        Route::post('aulas/{aula}/inscricao', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'inscrever'])->whereNumber('aula')->name('aulas.inscrever');
+        Route::delete('aulas/{aula}/inscricao', [\Modules\Associacoes\Http\Controllers\PortalExtrasController::class, 'sair'])->whereNumber('aula')->name('aulas.sair');
+    });
+
+// US-ASSOC-011: painel da parceria para o gabinete. Público por link ASSINADO (empresa e projeto na assinatura).
+Route::middleware(['web', 'signed', 'throttle:30,1'])
+    ->get('associacoes/parceria/{empresa}/{projeto}', [\Modules\Associacoes\Http\Controllers\PainelDaParceriaController::class, 'show'])
+    ->whereNumber('empresa')->whereNumber('projeto')
+    ->name('associacoes.parceria.painel');
