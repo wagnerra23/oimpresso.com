@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1339,
-    "edges": 1819,
+    "nodes": 1346,
+    "edges": 1833,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 821,
+      "component": 828,
       "api": 125
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 129,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 823,
+      "hasComponent": 837,
       "dependsOn": 231,
       "delegatesTo": 185,
       "migratesTo": 1,
@@ -2508,11 +2508,25 @@
       "desc": "fim do teste vira cobrança pré-paga e a faixa é conferida antes de faturar; preços só via App\\\\Services\\\\VivaFibro\\\\Planos — ADR 0476"
     },
     {
+      "id": "component:Associacoes/ConferenciaDoLaudoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ConferenciaDoLaudoController",
+      "desc": "conferência dos 7 itens do laudo (US-ASSOC-013)"
+    },
+    {
       "id": "component:Associacoes/Consentimentos",
       "type": "component",
       "module": "Associacoes",
       "name": "Consentimentos",
       "desc": "conceder, revogar e vigente por finalidade e versão da config; usado pelo cadastro e pelo app da onda 6 — US-ASSOC-003"
+    },
+    {
+      "id": "component:Associacoes/ContratoOperadorController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ContratoOperadorController",
+      "desc": "termo de operador LGPD versionado e aceite (US-ASSOC-006)"
     },
     {
       "id": "component:Associacoes/DataController",
@@ -2634,6 +2648,20 @@
       "desc": "painel da associação em /associacoes e painel da plataforma em /associacoes/plataforma (só superadmin): números por situação, cidades, associadas ativas, planos, plano associacao/premium, módulos ligados e pendências de documentação — US-ASSOC-004 · US-ASSOC-026"
     },
     {
+      "id": "component:Associacoes/PainelDaParceriaController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PainelDaParceriaController",
+      "desc": "painel do gabinete por link assinado, só agregados (US-ASSOC-011)"
+    },
+    {
+      "id": "component:Associacoes/ParaOAssociadoController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ParaOAssociadoController",
+      "desc": "parceiros de exame e aulas do Premium (US-ASSOC-044/046)"
+    },
+    {
       "id": "component:Associacoes/PendenciaDiretoria",
       "type": "component",
       "module": "Associacoes",
@@ -2662,6 +2690,20 @@
       "desc": "na área do associado: carteirinha digital com QR conferível em /associacoes/carteirinha/{codigo}, laudo da equipe (só situação e profissões que assinaram), guia de direitos e documentos — C2, US-ASSOC-027"
     },
     {
+      "id": "component:Associacoes/PortalDocumentosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalDocumentosController",
+      "desc": "documentos e negativas da associada pelo link + PIN (US-ASSOC-007/014)"
+    },
+    {
+      "id": "component:Associacoes/PortalExtrasController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "PortalExtrasController",
+      "desc": "descontos, pesquisas e aulas da associada pelo link + PIN (US-ASSOC-044/045/046)"
+    },
+    {
       "id": "component:Associacoes/PortalLinkController + PortalAssociadaService",
       "type": "component",
       "module": "Associacoes",
@@ -2674,6 +2716,13 @@
       "module": "Associacoes",
       "name": "PortalProfissionaisController",
       "desc": "\\\"Meus profissionais\\\" na área do associado: convidar o profissional, 4 permissões por profissional, revogar e ver quem abriu (PR C4 · ADR 0474 · US-ASSOC-029)"
+    },
+    {
+      "id": "component:Associacoes/ProcessosController",
+      "type": "component",
+      "module": "Associacoes",
+      "name": "ProcessosController",
+      "desc": "motor de processos (US-ASSOC-008/009/012)"
     },
     {
       "id": "component:Associacoes/ProfissionaisDoAssociadoController",
@@ -11982,7 +12031,31 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/ConferenciaDoLaudoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ConferenciaDoLaudoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/Consentimentos",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ContratoOperadorController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ContratoOperadorController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -12090,6 +12163,30 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/PainelDaParceriaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PainelDaParceriaController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ParaOAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ParaOAssociadoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/PendenciaDiretoria",
       "type": "hasComponent",
       "source": "contains"
@@ -12114,6 +12211,30 @@
     },
     {
       "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalDocumentosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalDocumentosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalExtrasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/PortalExtrasController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
       "to": "component:Associacoes/PortalLinkController + PortalAssociadaService",
       "type": "hasComponent",
       "source": "contains"
@@ -12121,6 +12242,18 @@
     {
       "from": "module:Associacoes",
       "to": "component:Associacoes/PortalProfissionaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ProcessosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Associacoes",
+      "to": "component:Associacoes/ProcessosController",
       "type": "hasComponent",
       "source": "contains"
     },
