@@ -93,8 +93,8 @@ function MaisPerguntas({ base, perguntas, respostas, onDia }: { base: string; pe
   if (i >= chaves.length) {
     return <p className="text-base text-muted-foreground" data-contract="np-app-diario-mais-fim">Pronto. Obrigada por contar.</p>;
   }
-  const chave = chaves[i];
-  const p = perguntas[chave];
+  const chave = chaves[i] as string;
+  const p = perguntas[chave] as Pergunta;
 
   const responder = async (opcao: string) => {
     setSalvando(true);

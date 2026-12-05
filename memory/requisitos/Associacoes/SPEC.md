@@ -454,25 +454,49 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-040 · Meus exercícios do fisioterapeuta — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (tela exercicios · ADR 0447 e 0487)
+> owner: claude · priority: p1 · status: doing · type: story · protótipo AppAssociado (tela exercicios · ADR 0447 e 0487)
+
+**Implementado em:** `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` (`exercicios`) · `Modules/NucleoPaciente/Contracts/FonteDeSaudeDoApp.php` · `Modules/Fisio/Services/Portal/SaudeDaFisioterapia.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Exercicios.tsx` (rota `/paciente/{token}/saude/exercicios`)
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-40, UC-AMB-48)
+
+**Falta:** a câmera que conta repetições no aparelho — não existe contador no Fisio nem no app (só o consentimento `camera`); fica no backlog do `Membro.casos.md`. A entrada pela barra do app é da onda A.
 
 **DoD:** o associado vê o programa prescrito, com versão leve em dia ruim e câmera que só conta repetições; sem IA que monte ou corrija treino até a notificação à Anvisa. Casos UC-AAEXE em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-041 · Documentos pela foto e Meus remédios — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (tela documentos · ADR 0487)
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela documentos · ADR 0487)
+
+**Implementado em:** `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` · `Modules/NucleoPaciente/Services/Saude/DocumentosDeSaude.php` · `Modules/NucleoPaciente/Services/Saude/RemediosDoApp.php` · `Modules/NucleoPaciente/Entities/DocumentoDeSaude.php` (np_saude_documentos) · `Modules/NucleoPaciente/Entities/Remedio.php` (np_remedios) · `Modules/NucleoPaciente/Contracts/LeitorDeReceita.php` (sem implementação; `nucleopaciente.saude.receita_pela_foto = false`) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Documentos.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-41, 42, 43, 48)
+
+**Nota:** Meus remédios fica no núcleo (`np_remedios`), separado de `fisio_patient_medications` (lista da clínica, com `created_by` de usuário e mostrada na ficha a quem tem `fisio.access` na empresa — que pode ser a própria associação). Sem leitor de receita configurado, a conferência abre vazia e a pessoa escreve olhando a foto; ligar a leitura é decisão após a consultoria (ADR 0487 item 3).
 
 **DoD:** foto em um toque com o tipo, nada se apaga, e a lista de remédios da própria pessoa, com a receita lida pela foto e conferida item a item (desligada até a consultoria confirmar). Casos UC-AADOC e UC-AAREM em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-042 · Resultado do exame digitado pela pessoa — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela exame)
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela exame)
+
+**Implementado em:** `Modules/NucleoPaciente/Services/Saude/DocumentosDeSaude.php` (`digitarExame`) · `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` (`digitarExame`) · `Documentos.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-44)
+
+**Falta:** corrigir sem perder (UC-AAEXA-03) — hoje digitar de novo é recusado.
 
 **DoD:** o valor digitado fica ao lado da foto, marcado "digitado por você", sem faixa nem interpretação. Casos UC-AAEXA em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-043 · Relatório para a consulta, linha do tempo e meu histórico — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas relatorio e linha · ADR 0457 D3)
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (telas relatorio e linha · ADR 0457 D3)
+
+**Implementado em:** `Modules/NucleoPaciente/Services/Saude/RelatorioDoApp.php` · `Modules/NucleoPaciente/Services/Saude/FontesDeSaude.php` · `Modules/NucleoPaciente/Resources/views/pdf/relatorio-saude.blade.php` · `Modules/Fisio/Services/Portal/SaudeDaFisioterapia.php` (diário e links do histórico) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Relatorio.tsx` · `Linha.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-45, 46, 47, 48)
+
+**Nota:** o histórico em PDF, FHIR e o envio por código são os do portal da Fisio (mesmo token e PIN), só para quem tem ficha. "Dias com ajuda" sai "não perguntado no diário": o check-in do Fisio não pergunta (o contrato já tem o campo `ajuda`). A linha do tempo traz as próximas consultas (o contrato de agenda só entrega as futuras).
 
 **DoD:** PDF de 30 ou 90 dias só com contagens, histórico em PDF e FHIR, envio a uma clínica por código e a linha do tempo do que a pessoa registrou. Reaproveita UC-FPP-63/64 e UC-FEH. Casos UC-AAREL e UC-AALIN em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 

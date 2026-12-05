@@ -230,9 +230,10 @@ it('UC-AMB-28 · o associado tem a barra com 5 destinos; quem não é associado 
 
     expect(collect($barra)->pluck('rotulo')->all())->toBe(['Hoje', 'Exercícios', 'Documentos', 'Relatório', 'Carteira'])
         ->and($barra[0]['href'])->toBe('/paciente/'.rawurlencode($this->token))
-        // Ainda sem tela no app: "em breve", sem link.
-        ->and($barra[1]['href'])->toBeNull()
-        ->and($barra[3]['href'])->toBeNull()
+        // Exercícios, Documentos e Relatório: telas de saúde do app (US-ASSOC-040 a 043).
+        ->and($barra[1]['href'])->toBe('/paciente/'.rawurlencode($this->token).'/saude/exercicios')
+        ->and($barra[2]['href'])->toBe('/paciente/'.rawurlencode($this->token).'/saude/documentos')
+        ->and($barra[3]['href'])->toBe('/paciente/'.rawurlencode($this->token).'/saude/relatorio')
         ->and($barra[4]['href'])->toBe('/associacoes/m/'.rawurlencode($this->token).'#secao-carteirinha');
 
     $so = assocHojeSoPaciente($this->b98, (int) $this->u98->id);

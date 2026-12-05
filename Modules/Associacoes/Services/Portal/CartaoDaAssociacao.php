@@ -79,6 +79,8 @@ class CartaoDaAssociacao implements CartaoDoPortal
             $pendencias[] = ['texto' => $faltam === 1 ? 'Falta entregar 1 documento.' : "Faltam entregar {$faltam} documentos.", 'href' => $tela.'#secao-documentos'];
         }
 
+        $app = '/paciente/'.rawurlencode($token);
+
         return [
             'chave' => 'associacao',
             'origem' => $nome.' · associação',
@@ -88,13 +90,13 @@ class CartaoDaAssociacao implements CartaoDoPortal
             'alerta' => $mensal['situacao'] === 'atrasada',
             'itens' => $itens,
             'pendencias' => $pendencias,
-            // US-ASSOC-047 · UC-AABARRA-01: Hoje · Exercícios · Documentos · Relatório · Carteira. Exercícios e
-            // Relatório ainda não têm tela no app (US-ASSOC-040 e 043): ficam "em breve" (href null).
+            // US-ASSOC-047 · UC-AABARRA-01: Hoje · Exercícios · Documentos · Relatório · Carteira. Exercícios,
+            // Documentos e Relatório são as telas de saúde do app (US-ASSOC-040 a 043, /paciente/{token}/saude/*).
             'barra' => [
-                ['chave' => 'hoje', 'rotulo' => 'Hoje', 'href' => '/paciente/'.rawurlencode($token)],
-                ['chave' => 'exercicios', 'rotulo' => 'Exercícios', 'href' => null],
-                ['chave' => 'documentos', 'rotulo' => 'Documentos', 'href' => $tela.'#secao-documentos'],
-                ['chave' => 'relatorio', 'rotulo' => 'Relatório', 'href' => null],
+                ['chave' => 'hoje', 'rotulo' => 'Hoje', 'href' => $app],
+                ['chave' => 'exercicios', 'rotulo' => 'Exercícios', 'href' => $app.'/saude/exercicios'],
+                ['chave' => 'documentos', 'rotulo' => 'Documentos', 'href' => $app.'/saude/documentos'],
+                ['chave' => 'relatorio', 'rotulo' => 'Relatório', 'href' => $app.'/saude/relatorio'],
                 ['chave' => 'carteira', 'rotulo' => 'Carteira', 'href' => $tela.'#secao-carteirinha'],
             ],
             // US-ASSOC-047 · UC-AACONTA-01: este cartão (mensalidade, assembleia, direitos) mora na "Minha conta" do app.

@@ -20,6 +20,8 @@ class NucleoPacienteServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('nucleopaciente:lembretes')->dailyAt((string) config('nucleopaciente.lembretes.horario', '19:30'))->environments(['live'])->withoutOverlapping();
         });
+        // Só documento gerado no servidor (relatório de contagens do app, US-ASSOC-043). Telas são Inertia.
+        $this->loadViewsFrom(__DIR__.'/../Resources/views', 'nucleopaciente');
     }
 
     public function register(): void
