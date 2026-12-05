@@ -48,6 +48,8 @@ Route::middleware(['web', 'throttle:60,1'])
     ->where(['token' => '[A-Za-z0-9_\-\.]{1,512}'])
     ->group(function () {
         Route::get('/', [AppDoPacienteController::class, 'show'])->name('show');
+        // App instalável com a marca do endereço (VivaFibro no vivafibro.com.br). Público, antes do PIN.
+        Route::get('manifest.webmanifest', [AppDoPacienteController::class, 'manifest'])->name('manifest');
         Route::post('pin', [AppDoPacienteController::class, 'pin'])->name('pin');
         Route::post('consentimentos', [AppDoPacienteController::class, 'consentir'])->name('consentimentos.store');
         Route::delete('consentimentos/{purpose}', [AppDoPacienteController::class, 'revogar'])

@@ -14,7 +14,7 @@ module: NucleoPaciente
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NucleoPaciente/**` + `resources/js/Pages/NucleoPaciente/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 126 arquivos em 16 papéis.
+**Total mapeado:** 128 arquivos em 16 papéis.
 
 ## Controllers — 8
 
@@ -27,7 +27,7 @@ module: NucleoPaciente
 - [PacientesController.php](../../../Modules/NucleoPaciente/Http/Controllers/PacientesController.php)
 - [RecebimentoController.php](../../../Modules/NucleoPaciente/Http/Controllers/RecebimentoController.php)
 
-## Services — 13
+## Services — 14
 
 - [AcessoDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/AcessoDoPortal.php)
 - [AgendaDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/AgendaDoApp.php)
@@ -37,6 +37,7 @@ module: NucleoPaciente
 - [DiarioDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/DiarioDoApp.php)
 - [ExtensoesDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/ExtensoesDoPortal.php)
 - [LembretesDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php)
+- [MarcaDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/MarcaDoApp.php)
 - [SessaoDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/SessaoDoPortal.php)
 - [DocumentosDeSaude.php](../../../Modules/NucleoPaciente/Services/Saude/DocumentosDeSaude.php)
 - [FontesDeSaude.php](../../../Modules/NucleoPaciente/Services/Saude/FontesDeSaude.php)
@@ -142,9 +143,9 @@ module: NucleoPaciente
 - [Relatorio.casos.md](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Relatorio.casos.md)
 - [Index.casos.md](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.casos.md)
 
-## Testes (Pest) — 15
+## Testes (Pest) — 16
 
-- 15 em [Modules/NucleoPaciente/Tests/Feature/](../../../Modules/NucleoPaciente/Tests/Feature)
+- 16 em [Modules/NucleoPaciente/Tests/Feature/](../../../Modules/NucleoPaciente/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 27

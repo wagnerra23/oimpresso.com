@@ -19,6 +19,7 @@ use Modules\NucleoPaciente\Services\Portal\ConsentimentosDoApp;
 use Modules\NucleoPaciente\Services\Portal\DiarioDoApp;
 use Modules\NucleoPaciente\Services\Portal\ExtensoesDoPortal;
 use Modules\NucleoPaciente\Services\Portal\LembretesDoApp;
+use Modules\NucleoPaciente\Services\Portal\MarcaDoApp;
 use Modules\NucleoPaciente\Services\Portal\SessaoDoPortal;
 
 /**
@@ -102,6 +103,32 @@ class AppDoPacienteController extends Controller
     }
 
     /** 200 aceito · 422 `pin_invalido` + restantes · 423 `bloqueado` · 404 `link_invalido`. */
+    /**
+     * Manifesto do app instalável ([W] 2026-12-05). Público e antes do PIN, como o do Fisio
+     * (UC-FPP-26): não abre o token nem diz de quem é — só nome, cor e ícones da marca do endereço.
+     * O escopo `/` cobre o app e a Carteira (`/associacoes/m/`), que são o mesmo app para quem usa.
+     */
+    public function manifest(string $token): JsonResponse
+    {
+        $marca = MarcaDoApp::atual();
+        $inicio = '/paciente/'.rawurlencode($token);
+
+        return response()->json([
+            'id' => $inicio,
+            'name' => $marca['nome'],
+            'short_name' => $marca['curto'],
+            'description' => $marca['descricao'],
+            'start_url' => $inicio,
+            'scope' => '/',
+            'display' => 'standalone',
+            'orientation' => 'portrait',
+            'lang' => 'pt-BR',
+            'theme_color' => $marca['tema'],
+            'background_color' => $marca['fundo'],
+            'icons' => $marca['icones'],
+        ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
     public function pin(Request $request, string $token): JsonResponse
     {
         $linha = $this->acesso->resolver($token);
