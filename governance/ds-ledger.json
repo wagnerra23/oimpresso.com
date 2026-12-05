@@ -46,7 +46,7 @@
     },
     {
       "screen": "Associacoes",
-      "note": "33 arquivo(s)",
+      "note": "44 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -376,7 +376,7 @@
     },
     {
       "screen": "NucleoPaciente",
-      "note": "3 arquivo(s)",
+      "note": "10 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -884,8 +884,8 @@
   "progressPct": 70,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "cb71845ee0",
-  "generatedAt": "2026-12-04T18:17:05.070Z",
+  "measuredAgainstSha": "881748cc5d",
+  "generatedAt": "2026-12-05T18:20:52.529Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
