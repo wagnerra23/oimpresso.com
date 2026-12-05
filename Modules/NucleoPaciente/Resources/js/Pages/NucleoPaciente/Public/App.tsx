@@ -244,7 +244,7 @@ export default function App(props: Props) {
       <Moldura titulo="Link inválido">
         <div className="flex flex-col gap-3" data-contract="np-app-link-invalido">
           <h1 className="text-2xl font-semibold">Link inválido</h1>
-          <p className="text-muted-foreground">Este link expirou ou não é válido. Peça um novo link à sua clínica.</p>
+          <p className="text-muted-foreground">Este link expirou ou não é válido. Peça um novo link à sua clínica ou à sua associação.</p>
         </div>
       </Moldura>
     );
@@ -253,7 +253,8 @@ export default function App(props: Props) {
   if (etapa === 'pin') {
     return (
       <Moldura titulo="Seu app de saúde">
-        <EtapaPin base={base} restantes={props.tentativas_restantes ?? 0} lembrarDias={props.lembrar_dias ?? 30} quemPassou="a sua clínica" pecaNovo="à sua clínica" />
+        <EtapaPin base={base} restantes={props.tentativas_restantes ?? 0} lembrarDias={props.lembrar_dias ?? 30} pecaNovo="a quem mandou o link"
+          dica="São os 4 números que vieram junto com o link, da sua clínica ou da sua associação. Sem app para instalar e sem senha para lembrar." />
       </Moldura>
     );
   }

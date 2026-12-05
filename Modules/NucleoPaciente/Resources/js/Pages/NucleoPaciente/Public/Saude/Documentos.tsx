@@ -17,6 +17,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { MolduraSaude } from './_components/MolduraSaude';
+import type { DestinoDaBarra } from '../_components/Hoje';
 import { dataCurta, enviar, recado } from './_components/saude';
 
 interface Tipo { valor: string; rotulo: string }
@@ -36,6 +37,8 @@ interface ItemLido { nome: string; como_toma: string; conferido: boolean }
 
 interface Props {
   token: string;
+  /** Barra de baixo do associado (fluxo único); null para o paciente só da clínica. */
+  barra?: DestinoDaBarra[] | null;
   tipos: Tipo[];
   documentos: Documento[];
   remedios: Remedio[];
@@ -44,7 +47,7 @@ interface Props {
 
 const base = (token: string) => `/paciente/${token}/saude`;
 
-export default function Documentos({ token, tipos, documentos, remedios, ler_receita }: Props) {
+export default function Documentos({ token, tipos, documentos, remedios, ler_receita, barra }: Props) {
   const entrada = useRef<HTMLInputElement>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [anterior, setAnterior] = useState<number | null>(null);
@@ -74,7 +77,7 @@ export default function Documentos({ token, tipos, documentos, remedios, ler_rec
   }
 
   return (
-    <MolduraSaude titulo="Documentos" token={token}>
+    <MolduraSaude titulo="Documentos" token={token} barra={barra} ativo="documentos">
       <input
         ref={entrada}
         type="file"

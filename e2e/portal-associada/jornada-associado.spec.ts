@@ -45,7 +45,7 @@ test('UC-AMB-23 · UC-ASSOCG-10 · PIN do app, mensalidade, "Vou participar" e a
   await digitarPin(page, pin);
   await expect(page.getByRole('heading', { name: 'Antes de começar' }).or(page.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
   await page.goto(`/associacoes/m/${token}`);
-  await expect(page.locator('[data-contract="assoc-membro-hoje"]')).toBeVisible();
+  await expect(page.locator('[data-contract="assoc-membro-carteira"]')).toBeVisible();
   await expect(page.locator('[data-contract="assoc-membro-dados"]').getByText(nome)).toBeVisible();
 
   // Mensalidade: a situação que o Financeiro diz (gerada pelo Service real no seeder).
@@ -82,7 +82,7 @@ test('UC-AMB-23 · UC-ASSOCG-10 · PIN do app, mensalidade, "Vou participar" e a
   await outro.ctx.close();
 });
 
-test('UC-AMB-22 · pelo app do paciente: PIN do app, cartão da associação, a tela dela com "Voltar ao início" e de volta ao app', async ({ page }) => {
+test('UC-AMB-22 · pelo app do paciente: PIN do app, cartão da associação, a Carteira com a barra do app e de volta ao Hoje', async ({ page }) => {
   test.skip(fixture?.app === undefined, 'sem o link do app do paciente (núcleo/Fisio ausente no runner)');
   const { token, pin, nome, associacao } = fixture!.app!;
 
@@ -102,7 +102,8 @@ test('UC-AMB-22 · pelo app do paciente: PIN do app, cartão da associação, a 
   await cartao.getByRole('link', { name: /Carteirinha/ }).click();
 
   await page.waitForURL(`**/associacoes/m/${token}*`);
-  const voltar = page.getByRole('link', { name: 'Voltar ao início' });
+  // Uma barra só (2026-12-05): a Carteira volta ao app pelo "Hoje" da barra, não por um "Voltar" próprio.
+  const voltar = page.getByRole('navigation', { name: 'Seções do app' }).getByRole('link', { name: 'Hoje' });
   await expect(voltar).toBeVisible();
   await expect(page.locator('[data-contract="assoc-membro-dados"]').getByText(nome)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Digite seu PIN' })).toHaveCount(0);

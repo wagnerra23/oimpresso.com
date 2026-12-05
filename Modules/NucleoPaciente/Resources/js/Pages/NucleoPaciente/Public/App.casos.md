@@ -5,7 +5,7 @@ irmaos: App.charter.md (lei) · App.tsx (tela) · precedente Modules/Fisio/Resou
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a página é pública e reúne dado de saúde de várias profissões. Sem PIN é força bruta; sem consentimento é LGPD; token que abra paciente de outra empresa é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-05"
 last_run_ci: "_pendente_ — AppDoPacienteContratoTest entra na lane Verticais (MySQL) neste PR; o veredito por UC vem do manifesto da lane."
 related_us: [US-NP-015]
 ---

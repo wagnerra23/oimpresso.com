@@ -54,7 +54,7 @@ async function associadaEntra(browser: Browser, token: string, pin: string) {
   await digitarPin(cel, pin);
   await expect(cel.getByRole('heading', { name: 'Antes de começar' }).or(cel.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
   await cel.goto(`/associacoes/m/${token}`);
-  await expect(cel.locator('[data-contract="assoc-membro-hoje"]')).toBeVisible();
+  await expect(cel.locator('[data-contract="assoc-membro-carteira"]')).toBeVisible();
   return { ctx, cel };
 }
 
