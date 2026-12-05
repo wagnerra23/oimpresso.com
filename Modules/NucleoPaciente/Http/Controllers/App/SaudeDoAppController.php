@@ -260,7 +260,7 @@ class SaudeDoAppController extends Controller
     {
         foreach (app(ExtensoesDoPortal::class)->cartoes($paciente, $token) as $c) {
             if (! empty($c['barra'])) {
-                return array_values($c['barra']);
+                return $c['barra'];
             }
         }
 
