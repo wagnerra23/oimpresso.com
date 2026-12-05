@@ -1064,6 +1064,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/FronteiraDaRedeD5ContratoTest.php \
+            Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
             Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php \
             Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php \
@@ -1340,6 +1341,7 @@ jobs:
             Modules/NucleoPaciente/Tests/Feature/NpRevogacaoTest.php \
             Modules/NucleoPaciente/Tests/Feature/NpTransferenciaTest.php \
             Modules/NucleoPaciente/Tests/Feature/PacienteComumN2ContratoTest.php \
+            Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \

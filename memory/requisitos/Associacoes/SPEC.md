@@ -490,31 +490,61 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-039 · Hoje com o diário do dia, perguntas opcionais e dia de crise — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas hoje, mais e crise)
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-05 · type: story · protótipo AppAssociado (telas hoje, mais e crise)
 
 **DoD:** o Hoje registra a dor em até 30 segundos, com perguntas opcionais uma por vez e "Estou em crise" em um toque, reaproveitando o check-in do portal da Fisio; as pendências da associação ficam num aviso abaixo. Casos UC-AAHOJE, UC-AAMAIS e UC-AACRISE em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md). Fora: "Avisar alguém de confiança" (ADR 0487 item 7).
 
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_12_05_100001_create_np_diario.php` · `Modules/NucleoPaciente/Entities/DiarioDoDia.php` · `Modules/NucleoPaciente/Services/Portal/DiarioDoApp.php` · `Modules/NucleoPaciente/Http/Controllers/App/HojeDoAppController.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` · `Modules/Associacoes/Services/Portal/CartaoDaAssociacao.php` (pendências) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-24..27) — onda A. O diário mora no núcleo (`np_diario`), não em `fisio_checkins`: o check-in da Fisio exige ficha, programa e grava no prontuário; o daqui vale para quem não tem clínica. A tela reaproveita o desenho do check-in (escala 0–10 com âncoras, botões de 48 px), não o componente. UC-AACRISE-03 (a equipe vê a crise) sai pela permissão "Diário e remédios" (US-ASSOC-047).
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-24..27)
+
 ### US-ASSOC-040 · Meus exercícios do fisioterapeuta — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (tela exercicios · ADR 0447 e 0487)
+> owner: claude · priority: p1 · status: done · type: story · protótipo AppAssociado (tela exercicios · ADR 0447 e 0487)
+
+**Implementado em:** `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` (`exercicios`) · `Modules/NucleoPaciente/Contracts/FonteDeSaudeDoApp.php` · `Modules/Fisio/Services/Portal/SaudeDaFisioterapia.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Exercicios.tsx` (rota `/paciente/{token}/saude/exercicios`)
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-40, UC-AMB-48)
+
+**Falta:** a câmera que conta repetições no aparelho — não existe contador no Fisio nem no app (só o consentimento `camera`); fica no backlog do `Membro.casos.md`. A entrada pela barra do app é da onda A.
 
 **DoD:** o associado vê o programa prescrito, com versão leve em dia ruim e câmera que só conta repetições; sem IA que monte ou corrija treino até a notificação à Anvisa. Casos UC-AAEXE em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
+**Fica em backlog (casos `[BACKLOG]` em Membro.casos.md, não nesta US entregue):** a câmera que conta repetições (não existe contador no Fisio nem no app — peça nova, ADR 0447).
+
 ### US-ASSOC-041 · Documentos pela foto e Meus remédios — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (tela documentos · ADR 0487)
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela documentos · ADR 0487)
+
+**Implementado em:** `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` · `Modules/NucleoPaciente/Services/Saude/DocumentosDeSaude.php` · `Modules/NucleoPaciente/Services/Saude/RemediosDoApp.php` · `Modules/NucleoPaciente/Entities/DocumentoDeSaude.php` (np_saude_documentos) · `Modules/NucleoPaciente/Entities/Remedio.php` (np_remedios) · `Modules/NucleoPaciente/Contracts/LeitorDeReceita.php` (sem implementação; `nucleopaciente.saude.receita_pela_foto = false`) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Documentos.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-41, 42, 43, 48)
+
+**Nota:** Meus remédios fica no núcleo (`np_remedios`), separado de `fisio_patient_medications` (lista da clínica, com `created_by` de usuário e mostrada na ficha a quem tem `fisio.access` na empresa — que pode ser a própria associação). Sem leitor de receita configurado, a conferência abre vazia e a pessoa escreve olhando a foto; ligar a leitura é decisão após a consultoria (ADR 0487 item 3).
 
 **DoD:** foto em um toque com o tipo, nada se apaga, e a lista de remédios da própria pessoa, com a receita lida pela foto e conferida item a item (desligada até a consultoria confirmar). Casos UC-AADOC e UC-AAREM em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-042 · Resultado do exame digitado pela pessoa — **P2**
 
-> owner: wagner · priority: p2 · status: planned · type: story · protótipo AppAssociado (tela exame)
+> owner: claude · priority: p2 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (tela exame)
+
+**Implementado em:** `Modules/NucleoPaciente/Services/Saude/DocumentosDeSaude.php` (`digitarExame`) · `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` (`digitarExame`) · `Documentos.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-44)
+
+**Falta:** corrigir sem perder (UC-AAEXA-03) — hoje digitar de novo é recusado.
 
 **DoD:** o valor digitado fica ao lado da foto, marcado "digitado por você", sem faixa nem interpretação. Casos UC-AAEXA em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
 ### US-ASSOC-043 · Relatório para a consulta, linha do tempo e meu histórico — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas relatorio e linha · ADR 0457 D3)
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-04 · type: story · protótipo AppAssociado (telas relatorio e linha · ADR 0457 D3)
+
+**Implementado em:** `Modules/NucleoPaciente/Services/Saude/RelatorioDoApp.php` · `Modules/NucleoPaciente/Services/Saude/FontesDeSaude.php` · `Modules/NucleoPaciente/Resources/views/pdf/relatorio-saude.blade.php` · `Modules/Fisio/Services/Portal/SaudeDaFisioterapia.php` (diário e links do histórico) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Relatorio.tsx` · `Linha.tsx`
+
+**Testado em:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` (UC-AMB-45, 46, 47, 48)
+
+**Nota:** o histórico em PDF, FHIR e o envio por código são os do portal da Fisio (mesmo token e PIN), só para quem tem ficha. "Dias com ajuda" sai "não perguntado no diário": o check-in do Fisio não pergunta (o contrato já tem o campo `ajuda`). A linha do tempo traz as próximas consultas (o contrato de agenda só entrega as futuras).
 
 **DoD:** PDF de 30 ou 90 dias só com contagens, histórico em PDF e FHIR, envio a uma clínica por código e a linha do tempo do que a pessoa registrou. Reaproveita UC-FPP-63/64 e UC-FEH. Casos UC-AAREL e UC-AALIN em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
@@ -550,9 +580,13 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-047 · Barra nova, Minha conta com lembretes e 5ª permissão da equipe — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas conta e equipe · ADR 0487)
+> owner: wagner · priority: p1 · status: done · type: story · protótipo AppAssociado (telas conta e equipe · ADR 0487)
 
 **DoD:** barra Hoje · Exercícios · Documentos · Relatório · Carteira, mensalidade, assembleia e direitos na Minha conta, lembrete do diário e lembrete de remédio só para quem ligar, e a permissão "Diário e remédios" desligada por padrão. Casos UC-AABARRA, UC-AACONTA e UC-AAEQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+**Implementado em:** `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` (barra, lembretes) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx` (Minha conta) · `Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php` · `Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php` · `Modules/NucleoPaciente/Console/LembretesDoAppCommand.php` · `Modules/NucleoPaciente/Entities/Compartilhamento.php` (`ver_diario`) · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` (seção `diario`) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07) — onda A, parcial. **Falta:** escolher o horário do lembrete do remédio (hoje um envio por dia no horário da config) e o "PARAR" pela resposta do WhatsApp; a barra nova vale no app do paciente — a área `/associacoes/m` mantém a barra antiga (UC-AMB-18) até virar só cartão; Exercícios e Relatório ficam "em breve" até US-ASSOC-040/043. Envio desligado por `nucleopaciente.lembretes.ligado` (decisão [W] ligar).
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07)
 
 ## Histórico
 
@@ -594,3 +628,5 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)
+**Fica em backlog (não nesta US entregue):** horário próprio do lembrete do remédio, "PARAR" pela resposta do WhatsApp e a barra nova também na área `/associacoes/m` (hoje vale no app `/paciente`).
+

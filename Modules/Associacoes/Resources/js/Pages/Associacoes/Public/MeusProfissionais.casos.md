@@ -7,7 +7,7 @@ por_que: o paciente só indica se puder escolher e tirar o acesso quando quiser.
 owner: wagner
 last_run: "2026-12-03"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest publicar o manifesto."
-related_us: [US-ASSOC-029]
+related_us: [US-ASSOC-029, US-ASSOC-047]
 ---
 
 # Casos de Uso & Aceite — Meus profissionais
@@ -22,6 +22,7 @@ related_us: [US-ASSOC-029]
 | UC-AMPROF-04 | revogar tira o acesso na hora | must | `ClinicaCompartilhamentoContratoTest` (C4-04) |
 | UC-AMPROF-05 | o paciente vê quem abriu o quê | must | `ClinicaFluxoIndicacaoContratoTest` (C4-08) |
 | UC-AMPROF-06 | E2E no celular: convida, profissional aceita e atende, paciente vê a etapa | must | `e2e/c4-clinica-indicada.spec.ts` · `ClinicaFluxoIndicacaoContratoTest` (C4-08) |
+| UC-AMPROF-07 | 5ª permissão "Diário e remédios", desligada, vale na hora | must | `HojeDoAssociadoNoAppContratoTest` |
 
 ---
 
@@ -49,10 +50,17 @@ related_us: [US-ASSOC-029]
 - **Aceite:** Dado o associado no celular · Quando convida, o profissional aceita e registra o 1º atendimento · Então o associado vê "Em atendimento" e "Primeiro atendimento", sem o texto clínico.
 - **Status: 🧪**
 
+## UC-AMPROF-07 · "Diário e remédios", desligada até eu ligar · `must`
+- **Dado** um profissional com acesso · **Quando** o associado abre as permissões dele · **Então** existe a 5ª permissão "Diário e remédios", desligada (inclusive nos acessos que já existiam); ligada, a clínica lê o diário (dor e dia de crise dos últimos 90 dias, sem as respostas opcionais) na leitura seguinte; desligada, não lê mais nada no mesmo instante.
+- **Prioridade:** P1 · **US:** US-ASSOC-047
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMPROF-07`.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Dado a equipe de cuidado · Quando o associado abre as permissões de um profissional · Então existe a 5ª permissão "Diário e remédios", desligada por padrão, e ligar ou desligar vale na hora (US-ASSOC-047).
+- _(a 5ª permissão saiu do backlog em 2026-12-05: UC-AMPROF-07.)_
 
 ## Histórico
 
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
+- 2026-12-05 · [CC] onda A: UC-AMPROF-07 — 5ª permissão "Diário e remédios" (US-ASSOC-047). UC-AMPROF-03 passa a valer para 5 permissões.

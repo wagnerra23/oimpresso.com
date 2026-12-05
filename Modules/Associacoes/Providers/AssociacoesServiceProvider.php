@@ -61,6 +61,11 @@ class AssociacoesServiceProvider extends ServiceProvider
             if (! in_array(\Modules\Associacoes\Services\Portal\CartaoDaAssociacao::class, $cartoes, true)) {
                 config(['nucleopaciente.portal_extensoes' => array_merge($cartoes, [\Modules\Associacoes\Services\Portal\CartaoDaAssociacao::class])]);
             }
+            // ADR 0488 D4 (passo d): as autorizações da associação na mesma tela de autorizações do app.
+            $autorizacoes = (array) config('nucleopaciente.portal_autorizacoes', []);
+            if (! in_array(\Modules\Associacoes\Services\Portal\AutorizacoesDaAssociacao::class, $autorizacoes, true)) {
+                config(['nucleopaciente.portal_autorizacoes' => array_merge($autorizacoes, [\Modules\Associacoes\Services\Portal\AutorizacoesDaAssociacao::class])]);
+            }
         });
         // E1-07 (ADR 0478): a etapa do laudo (pedido da carteirinha) anda sozinha, pelo contrato do núcleo.
         $this->app->bind(\App\Contracts\Saude\EtapaDoLaudo::class, \Modules\Associacoes\Services\EtapaDoLaudoDaAssociada::class);

@@ -143,6 +143,7 @@ final class CamposEmClaro
             'fisio_questionnaires.answers' => self::ESTRUT,
             'to_aplicacoes.respostas' => self::ESTRUT,
             'ss_laudos.conclusao_respostas' => self::ESTRUT,
+            'np_diario.respostas' => 'as respostas do diário do dia (opções fechadas: sono, cansaço, humor, o que ajudou)',
         ],
     ];
     private const CERT = 'Fisioterapia — o certificado digital do profissional e a senha dele';

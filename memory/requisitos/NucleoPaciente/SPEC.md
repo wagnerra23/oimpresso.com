@@ -361,6 +361,10 @@ ao novo.
 - Passo d: as autorizações da associação na mesma tela de autorizações do app, cada uma separada.
 - Tier 0: token de uma empresa não abre associada nem paciente de outra.
 
+**Implementado em (passos c e d):** `Modules/Associacoes/Services/Portal/LinkAntigoParaOApp.php` · `Modules/NucleoPaciente/Services/Portal/AcessoDoPortal.php::emitirDeLinkAntigo` · `Modules/Associacoes/Database/Migrations/2026_12_05_100001_add_token_app_to_assoc_portal_tokens.php` · `Modules/NucleoPaciente/Contracts/AutorizacoesDoPortal.php` · `Modules/Associacoes/Services/Portal/AutorizacoesDaAssociacao.php` · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-31/32) — onda A (2026-12-05). O passo c nasce atrás de `associacoes.portal.link_antigo_leva_ao_app` (falso): o link novo herda o hash do PIN antigo e a validade; quem já tem link vivo do app (clínica) continua pela área. Ligar é decisão [W].
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-31/32)
+
 ## 2. Fora desta especificação
 
 RNDS, Argus, pesquisa e exportação sem identificação, servidor FHIR externo, casamento automático de pacientes entre empresas e qualquer interpretação de dado (ADR 0459 "Fora desta decisão").

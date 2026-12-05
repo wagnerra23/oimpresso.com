@@ -62,6 +62,10 @@ return [
         // paciente (`/paciente/{token}`), emitido pelo núcleo. Fica desligado até o cartão da associação
         // entrar no app (passo b); sem ele a associada abriria um app sem as telas da associação.
         'link_do_nucleo' => false,
+        // O link antigo leva ao novo (ADR 0488 D3 · US-NP-018 passo c): ligado, `/associacoes/m/{token}` válido
+        // leva ao app do paciente da mesma pessoa (`/paciente/{token}`), com o MESMO PIN. Desligado por padrão:
+        // ligar muda a entrada de todo associado com link antigo; é decisão de [W] depois de conferir em produção.
+        'link_antigo_leva_ao_app' => false,
     ],
 
     // C2 (US-ASSOC-027): avisos ao associado pelo WhatsApp (prazos do Direitos, consultas e etapas

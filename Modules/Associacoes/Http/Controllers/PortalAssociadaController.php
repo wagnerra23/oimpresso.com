@@ -21,6 +21,7 @@ use Modules\Associacoes\Services\AparelhosDaAssociada;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
 use Modules\Associacoes\Services\PortalDoAssociado;
+use Modules\Associacoes\Services\Portal\LinkAntigoParaOApp;
 use Modules\Associacoes\Services\Portal\PortaDaAssociada;
 use Modules\Associacoes\Services\PortalAssociadaService;
 
@@ -56,6 +57,15 @@ class PortalAssociadaController extends Controller
         $linha = $this->porta->abrir($request, $token);
         if ($linha === null) {
             return Inertia::render(self::PAGINA, ['erro' => 'link_invalido', 'etapa' => null, 'token' => $token]);
+        }
+
+        // ADR 0488 D3 (US-NP-018 passo c): o link antigo da área leva ao app do paciente da mesma pessoa, com
+        // o mesmo PIN. Nada aparece antes do PIN: o app pede o PIN (ou aceita o que já foi digitado aqui).
+        if (! $linha->doNucleo && $linha->area !== null) {
+            $destino = app(LinkAntigoParaOApp::class)->destino($request, $linha->area, $linha->associada, $linha->liberado);
+            if ($destino !== null) {
+                return redirect('/paciente/'.$destino);
+            }
         }
 
         if (! $linha->liberado) {

@@ -14,7 +14,7 @@ module: Associacoes
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Associacoes/**` + `resources/js/Pages/Associacoes/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 294 arquivos em 18 papéis.
+**Total mapeado:** 298 arquivos em 18 papéis.
 
 ## Controllers — 34
 
@@ -57,7 +57,7 @@ module: Associacoes
 
 - [AssociacoesLiberado.php](../../../Modules/Associacoes/Http/Middleware/AssociacoesLiberado.php)
 
-## Services — 54
+## Services — 56
 
 - [AgregadoDaPlataforma.php](../../../Modules/Associacoes/Services/AgregadoDaPlataforma.php)
 - [AlcanceMrosc.php](../../../Modules/Associacoes/Services/AlcanceMrosc.php)
@@ -104,8 +104,10 @@ module: Associacoes
 - [PesquisaDeNivel.php](../../../Modules/Associacoes/Services/PesquisaDeNivel.php)
 - [PesquisasDaAssociacao.php](../../../Modules/Associacoes/Services/PesquisasDaAssociacao.php)
 - [PlanoDaAssociacao.php](../../../Modules/Associacoes/Services/PlanoDaAssociacao.php)
+- [AutorizacoesDaAssociacao.php](../../../Modules/Associacoes/Services/Portal/AutorizacoesDaAssociacao.php)
 - [CartaoDaAssociacao.php](../../../Modules/Associacoes/Services/Portal/CartaoDaAssociacao.php)
 - [EntradaDaAssociada.php](../../../Modules/Associacoes/Services/Portal/EntradaDaAssociada.php)
+- [LinkAntigoParaOApp.php](../../../Modules/Associacoes/Services/Portal/LinkAntigoParaOApp.php)
 - [PortaDaAssociada.php](../../../Modules/Associacoes/Services/Portal/PortaDaAssociada.php)
 - [PortalAssociadaService.php](../../../Modules/Associacoes/Services/PortalAssociadaService.php)
 - [PortalDoAssociado.php](../../../Modules/Associacoes/Services/PortalDoAssociado.php)
@@ -169,7 +171,7 @@ module: Associacoes
 
 - [web.php](../../../Modules/Associacoes/Routes/web.php)
 
-## Migrations (schema) — 22
+## Migrations (schema) — 23
 
 - [2026_11_13_000001_create_assoc_tables.php](../../../Modules/Associacoes/Database/Migrations/2026_11_13_000001_create_assoc_tables.php)
 - [2026_11_13_000060_create_assoc_portal_tokens_table.php](../../../Modules/Associacoes/Database/Migrations/2026_11_13_000060_create_assoc_portal_tokens_table.php)
@@ -193,6 +195,7 @@ module: Associacoes
 - [2026_12_04_100001_create_assoc_aposentadoria_table.php](../../../Modules/Associacoes/Database/Migrations/2026_12_04_100001_create_assoc_aposentadoria_table.php)
 - [2026_12_04_300001_create_assoc_motor_documentos_processos.php](../../../Modules/Associacoes/Database/Migrations/2026_12_04_300001_create_assoc_motor_documentos_processos.php)
 - [2026_12_04_400001_add_gestao_parcerias_e_extras_to_assoc.php](../../../Modules/Associacoes/Database/Migrations/2026_12_04_400001_add_gestao_parcerias_e_extras_to_assoc.php)
+- [2026_12_05_100001_add_token_app_to_assoc_portal_tokens.php](../../../Modules/Associacoes/Database/Migrations/2026_12_05_100001_add_token_app_to_assoc_portal_tokens.php)
 
 ## Config — 1
 
@@ -315,9 +318,9 @@ module: Associacoes
 - [Relatorios.casos.md](../../../Modules/Associacoes/Resources/js/Pages/Associacoes/Relatorios.casos.md)
 - [Painel.casos.md](../../../resources/js/Pages/Associacoes/Painel.casos.md)
 
-## Testes (Pest) — 35
+## Testes (Pest) — 36
 
-- 35 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
+- 36 em [Modules/Associacoes/Tests/Feature/](../../../Modules/Associacoes/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 8

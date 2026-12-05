@@ -22,7 +22,7 @@ use Modules\NucleoPaciente\Support\ConvitesProfissionais;
 /**
  * "Meus profissionais" na área do associado — `/associacoes/m/{token}/profissionais` (PR C4 · ADR 0474).
  *
- * O associado convida o profissional dele (link único por WhatsApp ou e-mail), escolhe as 4
+ * O associado convida o profissional dele (link único por WhatsApp ou e-mail), escolhe as 5
  * permissões de cada um, muda e revoga na hora, e vê quem abriu o quê. Mesmo link + PIN da área
  * (`PortaDaAssociada`: o link da área ou o do app do paciente, ADR 0488): sem PIN, nada sai — volta para a tela do PIN. A empresa e o paciente
  * vêm SEMPRE da linha do token; nenhum id de outra empresa entra por parâmetro. Todo o resto é do
