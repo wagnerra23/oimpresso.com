@@ -328,7 +328,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-04
 
 ## UC-AMB-22 · Entro pelo app de saúde e chego à minha associação `[T0]` · `must`
 
-- **Dado** que a associada recebeu o link do app do paciente (ADR 0488, um link só) e digitou o PIN lá, **quando** toca numa linha do cartão da associação, **então** esta tela abre com os dados dela e um "Voltar ao início" que leva ao app.
+- **Dado** que a associada recebeu o link do app do paciente (ADR 0488, um link só) e digitou o PIN lá, **quando** toca numa linha do cartão da associação, **então** esta tela abre com os dados dela e a barra do app; o "Hoje" da barra leva de volta ao app.
 - Sem o PIN do app, a tela leva ao app do paciente e não mostra nada. Não existe PIN próprio da área.
 - Quem é só paciente (não associada) e a empresa sem o pacote da associação veem "link inválido". O link antigo da área também (saiu em 2026-12-05).
 - **Teste:** `Modules/Associacoes/Tests/Feature/TelasDaAssociadaPeloAppContratoTest.php` — `UC-AMB-22`.
