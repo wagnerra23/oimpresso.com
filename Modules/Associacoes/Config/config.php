@@ -64,12 +64,12 @@ return [
         // LIGADO em produção 2026-12-05 por [W] ("pode ligar"), depois do cartão da associação no app
         // (#11962/#11994). Só em `live`: testes, CI e staging seguem no comportamento antigo, que os casos
         // UC-AMB-01..21 e os E2E do portal provam; os testes do caminho novo ligam a chave por config().
-        'link_do_nucleo' => env('APP_ENV') === 'live',
+        'link_do_nucleo' => config('app.env') === 'live',
         // O link antigo leva ao novo (ADR 0488 D3 · US-NP-018 passo c): ligado, `/associacoes/m/{token}` válido
         // leva ao app do paciente da mesma pessoa (`/paciente/{token}`), com o MESMO PIN. Desligado por padrão:
         // ligar muda a entrada de todo associado com link antigo; é decisão de [W] depois de conferir em produção.
         // LIGADO em produção 2026-12-05 por [W]; só em `live`, pelo mesmo motivo do link_do_nucleo.
-        'link_antigo_leva_ao_app' => env('APP_ENV') === 'live',
+        'link_antigo_leva_ao_app' => config('app.env') === 'live',
     ],
 
     // C2 (US-ASSOC-027): avisos ao associado pelo WhatsApp (prazos do Direitos, consultas e etapas
