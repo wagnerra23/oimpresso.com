@@ -78,7 +78,8 @@ return [
      * pessoas reais. O texto não leva nome de remédio nem dose.
      */
     'lembretes' => [
-        'ligado' => false,
+        // LIGADO 2026-12-05 por [W]. Cada pessoa ainda liga o seu no app; ninguém recebe sem ter ligado.
+        'ligado' => true,
         'horario' => '19:30',
         'textos' => [
             'diario' => 'Oi! Como foi o seu dia? Se quiser, marque a dor no app. Para parar estes lembretes, desligue em Lembretes no app.',
