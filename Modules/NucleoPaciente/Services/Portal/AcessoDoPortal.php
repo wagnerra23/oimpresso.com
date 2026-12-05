@@ -76,6 +76,45 @@ class AcessoDoPortal
         return ['token' => $token, 'pin' => $pin, 'expires_at' => $expira];
     }
 
+    /**
+     * Link do app que nasce de um link antigo de outro dono (ADR 0488 D3 · US-NP-018 passo c), com o MESMO
+     * PIN: recebe o hash do PIN antigo, as tentativas e a trava, e vale até onde o antigo valia. Ninguém
+     * perde o acesso e o PIN não muda. Só emite quando o paciente NÃO tem link vivo: trocar um link vivo
+     * derrubaria o de outra porta (a clínica), e o token em claro dele não é guardado. Nesse caso, null.
+     *
+     * @return array{token: string, linha: PortalToken}|null
+     */
+    public function emitirDeLinkAntigo(Paciente $paciente, string $pinHash, \DateTimeInterface $expira, int $tentativas, ?\DateTimeInterface $travadoAte): ?array
+    {
+        if ($paciente->estaBloqueado() || $expira <= now()) {
+            return null;
+        }
+        $biz = (int) $paciente->business_id;
+
+        return DB::transaction(function () use ($paciente, $biz, $pinHash, $expira, $tentativas, $travadoAte): ?array {
+            $vivo = $this->modeloToken()::withoutGlobalScopes() // SUPERADMIN: links do PRÓPRIO paciente, no business dele.
+                ->where('business_id', $biz)->where('patient_id', (int) $paciente->id)
+                ->whereNull('revoked_at')->where('expires_at', '>', now())->lockForUpdate()->exists();
+            if ($vivo) {
+                return null;
+            }
+            $token = $this->montarToken($biz, (int) $paciente->id);
+            $linha = $this->modeloToken()::withoutGlobalScopes() // SUPERADMIN: grava no business do PRÓPRIO paciente.
+                ->create([
+                    'business_id' => $biz,
+                    'patient_id' => (int) $paciente->id,
+                    'token_hash' => hash('sha256', $token),
+                    'pin_hash' => $pinHash,
+                    'attempts' => max(0, $tentativas),
+                    'locked_until' => $travadoAte,
+                    'expires_at' => $expira,
+                    'revoked_at' => null,
+                ]);
+
+            return ['token' => $token, 'linha' => $linha];
+        });
+    }
+
     /** Paciente dono de um token válido, ou null (mesmo null para toda falha). */
     public function paciente(string $token): ?Paciente
     {

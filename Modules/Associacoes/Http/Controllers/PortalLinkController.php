@@ -54,6 +54,8 @@ class PortalLinkController extends Controller
             ], 201);
         }
 
+        // Link novo da área: o link do app que nasceu do antigo (passo c) cai junto, com o PIN antigo.
+        app(\Modules\Associacoes\Services\Portal\LinkAntigoParaOApp::class)->revogarNascidosDaArea($associada);
         try {
             $r = $this->tokens->emitir($associada, (int) $request->user()->id);
         } catch (DomainException) {
@@ -75,6 +77,9 @@ class PortalLinkController extends Controller
         // aqui derruba o dela também. Por isso só com o link do núcleo ligado (quem o emitiu foi a associação).
         if ((bool) config('associacoes.portal.link_do_nucleo', false)) {
             $this->linkDoApp->revogar($associada);
+        } else {
+            // ADR 0488 D3: o link do app que nasceu do link antigo (passo c) cai com ele.
+            app(\Modules\Associacoes\Services\Portal\LinkAntigoParaOApp::class)->revogarNascidosDaArea($associada);
         }
 
         return response()->json(['revogados' => $revogados]);
