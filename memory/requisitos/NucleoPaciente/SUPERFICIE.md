@@ -14,27 +14,31 @@ module: NucleoPaciente
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NucleoPaciente/**` + `resources/js/Pages/NucleoPaciente/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 86 arquivos em 13 papéis.
+**Total mapeado:** 99 arquivos em 15 papéis.
 
-## Controllers — 6
+## Controllers — 7
 
 - [AppDoPacienteController.php](../../../Modules/NucleoPaciente/Http/Controllers/App/AppDoPacienteController.php)
+- [HojeDoAppController.php](../../../Modules/NucleoPaciente/Http/Controllers/App/HojeDoAppController.php)
 - [ConviteController.php](../../../Modules/NucleoPaciente/Http/Controllers/ConviteController.php)
 - [DataController.php](../../../Modules/NucleoPaciente/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/NucleoPaciente/Http/Controllers/InstallController.php)
 - [PacientesController.php](../../../Modules/NucleoPaciente/Http/Controllers/PacientesController.php)
 - [RecebimentoController.php](../../../Modules/NucleoPaciente/Http/Controllers/RecebimentoController.php)
 
-## Services — 6
+## Services — 9
 
 - [AcessoDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/AcessoDoPortal.php)
 - [AgendaDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/AgendaDoApp.php)
 - [AparelhosDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/AparelhosDoPortal.php)
+- [AutorizacoesDasOrigens.php](../../../Modules/NucleoPaciente/Services/Portal/AutorizacoesDasOrigens.php)
 - [ConsentimentosDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/ConsentimentosDoApp.php)
+- [DiarioDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/DiarioDoApp.php)
 - [ExtensoesDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/ExtensoesDoPortal.php)
+- [LembretesDoApp.php](../../../Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php)
 - [SessaoDoPortal.php](../../../Modules/NucleoPaciente/Services/Portal/SessaoDoPortal.php)
 
-## Models / Entities — 14
+## Models / Entities — 16
 
 - [Auditoria.php](../../../Modules/NucleoPaciente/Entities/Auditoria.php)
 - [Compartilhamento.php](../../../Modules/NucleoPaciente/Entities/Compartilhamento.php)
@@ -43,17 +47,24 @@ module: NucleoPaciente
 - [Contribuicao.php](../../../Modules/NucleoPaciente/Entities/Contribuicao.php)
 - [Convite.php](../../../Modules/NucleoPaciente/Entities/Convite.php)
 - [ConviteProfissional.php](../../../Modules/NucleoPaciente/Entities/ConviteProfissional.php)
+- [DiarioDoDia.php](../../../Modules/NucleoPaciente/Entities/DiarioDoDia.php)
 - [Envio.php](../../../Modules/NucleoPaciente/Entities/Envio.php)
 - [Importacao.php](../../../Modules/NucleoPaciente/Entities/Importacao.php)
+- [LembreteDoApp.php](../../../Modules/NucleoPaciente/Entities/LembreteDoApp.php)
 - [Paciente.php](../../../Modules/NucleoPaciente/Entities/Paciente.php)
 - [PortalDevice.php](../../../Modules/NucleoPaciente/Entities/PortalDevice.php)
 - [PortalToken.php](../../../Modules/NucleoPaciente/Entities/PortalToken.php)
 - [Recebimento.php](../../../Modules/NucleoPaciente/Entities/Recebimento.php)
 - [RecursoFhir.php](../../../Modules/NucleoPaciente/Entities/RecursoFhir.php)
 
-## Jobs — 1
+## Jobs — 2
 
+- [EnviarLembretesDoAppJob.php](../../../Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php)
 - [TransferenciaPorConsentimento.php](../../../Modules/NucleoPaciente/Jobs/TransferenciaPorConsentimento.php)
+
+## Console / Commands — 1
+
+- [LembretesDoAppCommand.php](../../../Modules/NucleoPaciente/Console/LembretesDoAppCommand.php)
 
 ## Providers — 2
 
@@ -64,7 +75,7 @@ module: NucleoPaciente
 
 - [web.php](../../../Modules/NucleoPaciente/Routes/web.php)
 
-## Migrations (schema) — 9
+## Migrations (schema) — 12
 
 - [2026_11_28_000001_create_np_auditoria.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_28_000001_create_np_auditoria.php)
 - [2026_11_29_000001_create_np_convites.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_11_29_000001_create_np_convites.php)
@@ -75,6 +86,9 @@ module: NucleoPaciente
 - [2026_12_03_100001_create_np_importacoes.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_03_100001_create_np_importacoes.php)
 - [2026_12_03_500001_create_np_compartilhamentos.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_03_500001_create_np_compartilhamentos.php)
 - [2026_12_04_000001_create_np_pacientes.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_04_000001_create_np_pacientes.php)
+- [2026_12_05_100001_create_np_diario.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_05_100001_create_np_diario.php)
+- [2026_12_05_100002_create_np_lembretes.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_05_100002_create_np_lembretes.php)
+- [2026_12_05_100003_add_ver_diario_to_np_compartilhamentos.php](../../../Modules/NucleoPaciente/Database/Migrations/2026_12_05_100003_add_ver_diario_to_np_compartilhamentos.php)
 
 ## Config — 1
 
@@ -85,6 +99,10 @@ module: NucleoPaciente
 - [Index.tsx](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Pacientes/Index.tsx)
 - [App.tsx](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx)
 - [Index.tsx](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Recebimentos/Index.tsx)
+
+## Componentes / apoio de tela — 1
+
+- [Hoje.tsx](../../../Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx)
 
 ## Charters (lei da tela) — 3
 
@@ -103,10 +121,11 @@ module: NucleoPaciente
 - 14 em [Modules/NucleoPaciente/Tests/Feature/](../../../Modules/NucleoPaciente/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 23
+## Demais arquivos (manifestos, docs, assets e misc) — 24
 
 - [AdaptadorFhir.php](../../../Modules/NucleoPaciente/Contracts/AdaptadorFhir.php)
 - [AlcanceDosPacientes.php](../../../Modules/NucleoPaciente/Contracts/AlcanceDosPacientes.php)
+- [AutorizacoesDoPortal.php](../../../Modules/NucleoPaciente/Contracts/AutorizacoesDoPortal.php)
 - [CartaoDoPortal.php](../../../Modules/NucleoPaciente/Contracts/CartaoDoPortal.php)
 - [FonteDeAgendaDoPortal.php](../../../Modules/NucleoPaciente/Contracts/FonteDeAgendaDoPortal.php)
 - [FonteDeAutoria.php](../../../Modules/NucleoPaciente/Contracts/FonteDeAutoria.php)

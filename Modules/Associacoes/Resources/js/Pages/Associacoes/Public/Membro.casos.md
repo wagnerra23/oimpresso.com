@@ -7,7 +7,7 @@ por_que: a rota é pública na internet e a associada é pessoa com fibromialgia
 owner: wagner
 last_run: "2026-12-04"
 last_run_ci: "run 43899580137 (lane Verticais, 2026-11-16): UC-AMB-01..07 passaram, 7 de 7, depois do rounded-lg em Membro.tsx; o veredito por UC entra quando o manifesto da lane for regenerado."
-related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
+related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032, US-ASSOC-039, US-ASSOC-047, US-NP-018]
 ---
 
 # Casos de Uso & Aceite — Associacoes · Área da associada (`/associacoes/m/{token}`)
@@ -78,10 +78,6 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - _(o "Lembrar este aparelho" saiu do backlog em 2026-12-04: UC-AMB-20 e UC-AMB-21.)_
-- **[BACKLOG]** Dado o associado no Hoje · Quando marca a dor do dia · Então o registro fica salvo em até 30 segundos, sem pergunta obrigatória além da dor (US-ASSOC-039).
-- **[BACKLOG]** Dado o associado que quer contar mais · Quando abre as perguntas opcionais · Então elas vêm uma por vez, cada uma pode ser pulada, e pular não deixa aviso nem marca de falta (US-ASSOC-039).
-- **[BACKLOG]** Dado um dia de crise · Quando toca em "Estou em crise" · Então o dia fica marcado em um toque, sem formulário, e a tela mostra só o essencial para aquele dia (US-ASSOC-039).
-- **[BACKLOG]** Dado pendências da associação (mensalidade, documento) · Quando o associado abre o Hoje · Então elas aparecem num aviso abaixo do diário, nunca no lugar dele (US-ASSOC-039).
 - **[BACKLOG]** Dado um programa prescrito pelo fisioterapeuta · Quando o associado abre Meus exercícios · Então vê os exercícios do programa e, em dia ruim, uma versão leve do mesmo programa (US-ASSOC-040).
 - **[BACKLOG]** Dado a câmera ligada num exercício · Então ela só conta as repetições, no próprio aparelho, e nada monta nem corrige o treino (US-ASSOC-040).
 - **[BACKLOG]** Dado um documento em papel · Quando o associado tira a foto e escolhe o tipo · Então o documento fica guardado em um toque, e uma foto nova nunca apaga a anterior (US-ASSOC-041).
@@ -96,14 +92,80 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - **[BACKLOG]** Dado uma pesquisa aberta pela associação · Quando o associado responde · Então a resposta é opcional, e ele pode retirar a dele depois (US-ASSOC-045).
 - **[BACKLOG]** Dado a associação com plano Premium · Quando o associado entra numa aula em grupo · Então a turma tem até 6 pessoas, a primeira aula só depois da avaliação, e a câmera dele só aparece para a fisioterapeuta (US-ASSOC-046).
 - **[BACKLOG]** Dado a mensalidade em aberto · Então o associado não perde a vaga na aula, e nunca vê oferta de compra dentro do app (US-ASSOC-046).
-- **[BACKLOG]** Dado o app do associado · Então a barra tem 5 destinos — Hoje, Exercícios, Documentos, Relatório e Carteira — e nada com cara de sistema (US-ASSOC-047).
-- **[BACKLOG]** Dado a Minha conta · Quando o associado abre · Então acha ali a mensalidade, a próxima assembleia e os direitos (US-ASSOC-047).
-- **[BACKLOG]** Dado os lembretes do diário e do remédio · Então chegam só para quem ligou cada um, e desligar vale na hora (US-ASSOC-047).
 - **[BACKLOG]** Dado um pedido de laudo · Quando a associada preenche a folha-resumo pela área dela · Então ela responde os 11 campos do manual e baixa o PDF de uma página para levar ao médico (US-ASSOC-013).
 - **[BACKLOG]** Dado a finalidade escolhida na folha-resumo (INSS, carro, CNH, BPC, passe livre…) · Então a tela mostra o lembrete do que aquele avaliador procura, e o resumo de 2 a 4 semanas do diário entra sozinho na folha (US-ASSOC-013).
 - **[BACKLOG]** Dado um pedido negado · Quando a associada registra onde travou (órgão, cidade, etapa, o que disseram e a negativa por foto) · Então o registro fica na área dela e nunca é público (US-ASSOC-014).
-- **[BACKLOG]** Dado um link antigo `/associacoes/m/{token}` válido · Quando a pessoa abre · Então vai para o app `/paciente/{token}` da mesma pessoa; link inválido segue mostrando "link inválido" (US-NP-018 passo c).
-- **[BACKLOG]** Dado as autorizações da associação · Quando o associado abre as autorizações no app · Então elas estão na mesma tela das outras, cada uma separada e com liga e desliga próprio (US-NP-018 passo d).
+
+## Onda A · o Hoje do associado no app do paciente (ADR 0488)
+
+> O associado entra pelo app `/paciente/{token}`; o diário é da pessoa no núcleo (`np_diario`) e vale para quem não tem clínica nem associação. A associação nunca lê o diário.
+
+| UC | O que defende | Peso | Teste |
+|---|---|---|---|
+| UC-AMB-24 | dor do dia num toque; trocar no mesmo dia e reenviar não duplicam; Tier 0 | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-25 | perguntas opcionais uma por vez, só da lista; pular não grava | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-26 | "Estou em crise" num toque, com SAMU 192 e CVV 188 | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-27 | pendências da associação à parte do diário | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-28 | barra de 5 destinos só para associado | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-29 | Minha conta com mensalidade, assembleia e direitos | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-30 | lembretes só para quem ligou; desligar vale na hora | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-31 | link antigo leva ao app da mesma pessoa, com o mesmo PIN | must | `HojeDoAssociadoNoAppContratoTest` |
+| UC-AMB-32 | autorizações da associação na tela de autorizações do app | must | `HojeDoAssociadoNoAppContratoTest` |
+
+## UC-AMB-24 · Marco a dor do dia em 30 segundos `[T0]` · `must`
+- **Dado** o associado no Hoje do app, com o PIN e o tratamento autorizados · **Quando** toca na dor de 0 a 10 · **Então** o dia fica registrado na hora, sem outra pergunta obrigatória; tocar em outra dor no mesmo dia troca o registro, sem criar outro; o reenvio com a mesma chave não grava de novo. Vale também para quem não tem clínica nem associação.
+- Sem PIN ou sem o tratamento autorizado, nada é gravado; token adulterado para outra empresa responde 404. A tela e o cartão da associação não trazem nada do diário.
+- **Prioridade:** P1 · **US:** US-ASSOC-039
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-24`.
+- **Status: 🧪**
+
+## UC-AMB-25 · Conto mais só se quiser · `must`
+- **Dado** a dor do dia registrada · **Quando** toca em "Responder mais (opcional)" · **Então** vê uma pergunta por vez (sono, cansaço, humor, o que ajudou), cada uma com "Pular"; pular não grava nada nem deixa marca. Resposta fora da lista é recusada e nada muda. Fechou e voltou: as respostas dadas continuam lá. Sem sequência, ranking ou cobrança.
+- **Prioridade:** P1 · **US:** US-ASSOC-039
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-25`.
+- **Status: 🧪**
+
+## UC-AMB-26 · Dia de crise em um toque · `must`
+- **Dado** o Hoje · **Quando** toca em "Estou em crise" · **Então** o dia fica marcado como crise sem formulário (a dor pode vir depois), e a tela mostra só o essencial: o recado para pegar leve e o caminho de urgência (SAMU 192, CVV 188), sem diagnóstico. Tocar de novo não cria outro dia.
+- **Prioridade:** P1 · **US:** US-ASSOC-039
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-26`.
+- **Status: 🧪**
+
+## UC-AMB-27 · Pendências da associação abaixo do diário · `must`
+- **Dado** mensalidade em aberto ou documento faltando · **Quando** abre o Hoje · **Então** aparece um aviso curto com o caminho para a Minha conta ou os Documentos, separado do diário (o diário vem primeiro e continua esperando a dor). Quem não é associado não tem aviso.
+- **Prioridade:** P1 · **US:** US-ASSOC-039
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-27`.
+- **Status: 🧪**
+
+## UC-AMB-28 · A barra do associado tem 5 destinos · `must`
+- **Dado** o associado no app · **Então** a barra é Hoje · Exercícios · Documentos · Relatório · Carteira. Exercícios e Relatório ainda não têm tela no app e aparecem "em breve", sem link (nota: entram com US-ASSOC-040 e 043; não são UC). Quem não é associado não tem barra.
+- **Prioridade:** P1 · **US:** US-ASSOC-047
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-28`.
+- **Status: 🧪**
+
+## UC-AMB-29 · Minha conta: mensalidade, assembleia e direitos · `must`
+- **Dado** o associado no app · **Quando** abre a Minha conta · **Então** acha o cartão da associação com a mensalidade, a próxima assembleia marcada para o portal e os direitos, junto dos lembretes e das autorizações.
+- **Prioridade:** P1 · **US:** US-ASSOC-047
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-29`.
+- **Status: 🧪**
+
+## UC-AMB-30 · Lembretes só para quem ligou · `must`
+- **Dado** os lembretes do diário e do remédio · **Então** quem nunca ligou não recebe nada; quem ligou recebe um por dia pelo WhatsApp da empresa ("Hora do remédio que você marcou", sem nome nem dose); quem já marcou o dia não recebe o do diário; desligar vale no envio seguinte. Tipo fora da lista é recusado. Com `nucleopaciente.lembretes.ligado` falso (padrão) nada sai.
+- **Prioridade:** P1 · **US:** US-ASSOC-047
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-30`.
+- **Status: 🧪**
+
+## UC-AMB-31 · O link antigo leva ao app, com o mesmo PIN `[T0]` · `must`
+- **Dado** um link antigo `/associacoes/m/{token}` válido e `associacoes.portal.link_antigo_leva_ao_app` ligado · **Quando** a pessoa abre · **Então** vai para `/paciente/{token novo}` da mesma pessoa, na mesma empresa, e o PIN antigo entra; abrir de novo leva ao mesmo link. Link inválido segue "link inválido". Quem já tem link vivo do app (da clínica) continua entrando pela área, sem perder nada. A associação revogar o link da área derruba o link do app que nasceu dele.
+- **Prioridade:** P0 · **US:** US-NP-018 (passo c)
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-31`.
+- **Status: 🧪**
+
+## UC-AMB-32 · Autorizações da associação na mesma tela do app · `must`
+- **Dado** o associado no app · **Quando** abre as autorizações · **Então** vê as da associação (fazer parte, WhatsApp, saúde à associação) na mesma tela das do app, cada uma com liga e desliga próprio; desligar grava a data da retirada e a linha fica; a filiação só a associação encerra (422). Quem não é associado não vê nenhuma.
+- **Prioridade:** P0 · **US:** US-NP-018 (passo d)
+- **Teste:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` — `UC-AMB-32`.
+- **Status: 🧪**
 
 ## Histórico
 
@@ -114,6 +176,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - 2026-12-04 · [CC] onda 1 de usabilidade: UC-AMB-20/21 — "lembrar este aparelho" (o backlog virou caso com teste). Textos da área: siglas por extenso na 1ª vez, "boleto" no lugar de "2ª via", "Reunião da associação" no lugar de "Assembleia ordinária". UCs 01..19 revalidados: nenhum muda.
 - 2026-12-02 · [CC] PR C2 (US-ASSOC-027): UC-AMB-10..16 — carteirinha digital com QR conferível, laudo da equipe, direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite. UCs 01..09 revalidados: nenhum muda.
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
+- 2026-12-05 · [CC] onda A (ADR 0488): UC-AMB-24..32 — diário do dia, perguntas opcionais, crise, pendências, barra de 5 destinos, Minha conta, lembretes, link antigo levando ao app e autorizações da associação no app. Saíram 9 bullets do backlog. UCs 01..23 revalidados: nenhum muda.
 
 ## UC-AMB-08 · Acompanho a minha carteirinha · `must`
 - **Aceite:** Dado o PIN certo e um pedido na etapa 4 · Quando abro a minha área · Então vejo "Etapa 4 de 6", as três primeiras feitas com a data, a 4 marcada "agora" com a dica e o recado da associação.

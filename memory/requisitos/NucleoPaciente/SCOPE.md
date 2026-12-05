@@ -5,6 +5,8 @@ migracao_ui: "n/a — módulo novo, nasce Inertia (sem Blade)"
 contains:
   - "Lista Pacientes da SAÚDE — PacientesController (/pacientes) + contrato AlcanceDosPacientes (quem vê quem; o LinhaCuidado implementa) — US-NP-017 · ADR 0466 item 5"
   - "PacientesController"
+  - "Hoje do app (US-ASSOC-039/047 · US-NP-018 d) — HojeDoAppController (/paciente/{token}/diario, /lembretes, /autorizacoes), DiarioDoDia (np_diario, o diário da pessoa, sem clínica), LembreteDoApp (np_lembretes) + LembretesDoApp + EnviarLembretesDoAppJob + nucleopaciente:lembretes, contrato AutorizacoesDoPortal + AutorizacoesDasOrigens"
+  - "HojeDoAppController"
   - "App do paciente, etapa 2 — AppDoPacienteController (/paciente/{token}: PIN, consentimentos, início), ConsentimentosDoApp (tabela fisio_consents mantida), AgendaDoApp + contrato FonteDeAgendaDoPortal — US-NP-015 · ADR 0485 D4"
   - "App do paciente, etapa 1 (Services/Portal/*: link + PIN, aparelhos, sessão, cartões; Contracts/CartaoDoPortal) — US-NP-014 · ADR 0485 D4. Tabelas fisio_portal_tokens/devices mantidas para os links já enviados"
   - "Paciente (np_pacientes) — o paciente comum da empresa, um por contato; a ficha de cada profissão fica no módulo dela com o mesmo id (US-NP-013 · ADR 0466 lote N2)"

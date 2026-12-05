@@ -1056,6 +1056,7 @@ jobs:
             Modules/Associacoes/Tests/Feature/EntidadesDaPlataformaContratoTest.php \
             Modules/Associacoes/Tests/Feature/EspacoDaAssociacaoU1ContratoTest.php \
             Modules/Associacoes/Tests/Feature/FronteiraDaRedeD5ContratoTest.php \
+            Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/ImportarDocumentosCommandTest.php \
             Modules/Associacoes/Tests/Feature/PortalLembrarAparelhoContratoTest.php \
             Modules/Associacoes/Tests/Feature/PrioridadeDaEntidadeTest.php \

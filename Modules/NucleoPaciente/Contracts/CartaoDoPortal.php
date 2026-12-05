@@ -24,7 +24,11 @@ interface CartaoDoPortal
      * a associação) e aparece em cima; `itens` são linhas curtas dentro do cartão (rótulo, valor e tom `pos`
      * ou `neg`, e `href` opcional da linha). `href` null deixa o cartão sem link.
      *
-     * @return array{chave: string, titulo: string, descricao: string, href: string|null, alerta: bool, origem?: string, itens?: list<array{rotulo: string, valor: string|null, tom: string|null, href?: string|null}>}|null
+     * Opcionais do Hoje (US-ASSOC-039/047): `pendencias` são avisos curtos que o app mostra ABAIXO do diário,
+     * nunca no lugar dele (mensalidade em aberto, documento faltando); `barra` são os destinos da barra
+     * inferior que este dono oferece (href null = "em breve"); `conta` verdadeiro põe o cartão na "Minha conta".
+     *
+     * @return array{chave: string, titulo: string, descricao: string, href: string|null, alerta: bool, origem?: string, itens?: list<array{rotulo: string, valor: string|null, tom: string|null, href?: string|null}>, pendencias?: list<array{texto: string, href: string|null}>, barra?: list<array{chave: string, rotulo: string, href: string|null}>, conta?: bool}|null
      */
     public function cartao(Paciente $paciente, string $token): ?array;
 }

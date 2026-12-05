@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\NucleoPaciente\Http\Controllers\App\AppDoPacienteController;
+use Modules\NucleoPaciente\Http\Controllers\App\HojeDoAppController;
 use Modules\NucleoPaciente\Http\Controllers\ConviteController;
 use Modules\NucleoPaciente\Http\Controllers\InstallController;
 use Modules\NucleoPaciente\Http\Controllers\PacientesController;
@@ -50,4 +51,14 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::post('consentimentos', [AppDoPacienteController::class, 'consentir'])->name('consentimentos.store');
         Route::delete('consentimentos/{purpose}', [AppDoPacienteController::class, 'revogar'])
             ->where('purpose', '[a-z_]{1,40}')->name('consentimentos.destroy');
+
+        // Hoje (US-ASSOC-039 · US-ASSOC-047 · US-NP-018 passo d): diário do dia, crise, lembretes e as
+        // autorizações dos outros donos. Mesmos portões do início (link, PIN e teleatendimento).
+        Route::post('diario', [HojeDoAppController::class, 'dor'])->name('diario.dor');
+        Route::post('diario/respostas', [HojeDoAppController::class, 'responder'])->name('diario.respostas');
+        Route::post('diario/crise', [HojeDoAppController::class, 'crise'])->name('diario.crise');
+        Route::put('lembretes/{tipo}', [HojeDoAppController::class, 'lembrete'])
+            ->where('tipo', '[a-z]{1,20}')->name('lembretes.update');
+        Route::put('autorizacoes/{origem}/{finalidade}', [HojeDoAppController::class, 'autorizacao'])
+            ->where(['origem' => '[a-z_]{1,30}', 'finalidade' => '[a-z_]{1,40}'])->name('autorizacoes.update');
     });

@@ -444,9 +444,13 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-039 · Hoje com o diário do dia, perguntas opcionais e dia de crise — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas hoje, mais e crise)
+> owner: wagner · priority: p1 · status: done · done_at: 2026-12-05 · type: story · protótipo AppAssociado (telas hoje, mais e crise)
 
 **DoD:** o Hoje registra a dor em até 30 segundos, com perguntas opcionais uma por vez e "Estou em crise" em um toque, reaproveitando o check-in do portal da Fisio; as pendências da associação ficam num aviso abaixo. Casos UC-AAHOJE, UC-AAMAIS e UC-AACRISE em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md). Fora: "Avisar alguém de confiança" (ADR 0487 item 7).
+
+**Implementado em:** `Modules/NucleoPaciente/Database/Migrations/2026_12_05_100001_create_np_diario.php` · `Modules/NucleoPaciente/Entities/DiarioDoDia.php` · `Modules/NucleoPaciente/Services/Portal/DiarioDoApp.php` · `Modules/NucleoPaciente/Http/Controllers/App/HojeDoAppController.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` · `Modules/Associacoes/Services/Portal/CartaoDaAssociacao.php` (pendências) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-24..27) — onda A. O diário mora no núcleo (`np_diario`), não em `fisio_checkins`: o check-in da Fisio exige ficha, programa e grava no prontuário; o daqui vale para quem não tem clínica. A tela reaproveita o desenho do check-in (escala 0–10 com âncoras, botões de 48 px), não o componente. UC-AACRISE-03 (a equipe vê a crise) sai pela permissão "Diário e remédios" (US-ASSOC-047).
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-24..27)
 
 ### US-ASSOC-040 · Meus exercícios do fisioterapeuta — **P1**
 
@@ -492,9 +496,13 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-047 · Barra nova, Minha conta com lembretes e 5ª permissão da equipe — **P1**
 
-> owner: wagner · priority: p1 · status: planned · type: story · protótipo AppAssociado (telas conta e equipe · ADR 0487)
+> owner: wagner · priority: p1 · status: doing · type: story · protótipo AppAssociado (telas conta e equipe · ADR 0487)
 
 **DoD:** barra Hoje · Exercícios · Documentos · Relatório · Carteira, mensalidade, assembleia e direitos na Minha conta, lembrete do diário e lembrete de remédio só para quem ligar, e a permissão "Diário e remédios" desligada por padrão. Casos UC-AABARRA, UC-AACONTA e UC-AAEQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+**Implementado em:** `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/_components/Hoje.tsx` (barra, lembretes) · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx` (Minha conta) · `Modules/NucleoPaciente/Services/Portal/LembretesDoApp.php` · `Modules/NucleoPaciente/Jobs/EnviarLembretesDoAppJob.php` · `Modules/NucleoPaciente/Console/LembretesDoAppCommand.php` · `Modules/NucleoPaciente/Entities/Compartilhamento.php` (`ver_diario`) · `Modules/NucleoPaciente/Support/LeituraCompartilhada.php` (seção `diario`) · teste `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07) — onda A, parcial. **Falta:** escolher o horário do lembrete do remédio (hoje um envio por dia no horário da config) e o "PARAR" pela resposta do WhatsApp; a barra nova vale no app do paciente — a área `/associacoes/m` mantém a barra antiga (UC-AMB-18) até virar só cartão; Exercícios e Relatório ficam "em breve" até US-ASSOC-040/043. Envio desligado por `nucleopaciente.lembretes.ligado` (decisão [W] ligar).
+
+**Testado em:** `Modules/Associacoes/Tests/Feature/HojeDoAssociadoNoAppContratoTest.php` (UC-AMB-28..30, UC-AMPROF-07)
 
 ## Histórico
 
