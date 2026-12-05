@@ -35,8 +35,8 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  *  - US-ASSOC-047: barra de 5 destinos para quem é associado; Minha conta com mensalidade, assembleia e
  *    direitos; lembretes só para quem ligou e desligar vale na hora; 5ª permissão "Diário e remédios",
  *    desligada por padrão.
- *  - US-NP-018 passos c e d: o link antigo leva ao app da mesma pessoa com o mesmo PIN; as autorizações da
- *    associação aparecem na tela de autorizações do app, cada uma com liga e desliga.
+ *  - US-NP-018 passos c e d: o link antigo da área não abre mais nada desde 2026-12-05 ([W]); a pessoa entra pelo
+ *    link do app; as autorizações da associação aparecem na tela de autorizações do app, cada uma com liga e desliga.
  * Tier 0: token adulterado ou de outra empresa não lê nem grava nada. Tenants 98 × 99 (ADR 0358).
  *
  * ⚠️ SKIP em SQLite (LC-13). A lane é verticais-pest (MySQL).
@@ -313,47 +313,43 @@ it('UC-AMB-30 · lembretes só para quem ligou cada um; desligar vale na hora; q
     expect(collect($enviados->getArrayCopy())->pluck(0)->unique()->all())->toBe([$this->b98]);
 });
 
-it('UC-AMB-31 · o link antigo da área leva ao app da mesma pessoa, com o mesmo PIN', function () {
-    config(['associacoes.portal.link_antigo_leva_ao_app' => true]);
-    // Associada que só tem o link antigo (sem link do app vivo).
+it('UC-AMB-31 · o link antigo da área não abre mais nada: cai em "link inválido", sem PIN próprio', function () {
+    // Desde 2026-12-05 ([W]: "pode remover o link antigo") o único link é o do app do paciente.
     $a = assocHojeAssociada($this->b98, (int) $this->u98->id, 'Associação Link Antigo');
+    // Token no formato antigo (`associacoes-portal|`), como os que já tinham saído antes da remoção.
     $area = app(PortalAssociadaService::class)->emitir($a);
 
-    $r = $this->get('/associacoes/m/'.$area['token']);
-    $r->assertRedirect();
-    $novo = substr((string) $r->headers->get('Location'), strrpos((string) $r->headers->get('Location'), '/paciente/') + strlen('/paciente/'));
-    $linha = app(AcessoDoPortal::class)->resolver($novo);
-    expect($linha)->not->toBeNull()
-        ->and((int) $linha->getRelation('paciente')->contact_id)->toBe((int) $a->contact_id)
-        ->and((int) $linha->business_id)->toBe($this->b98);
-
-    // Abrir de novo leva ao MESMO link; o PIN antigo entra no app.
-    $this->get('/associacoes/m/'.$area['token'])->assertRedirect('/paciente/'.$novo);
-    $this->postJson('/paciente/'.$novo.'/pin', ['pin' => $area['pin']])->assertOk();
+    $p = ($this->props)('/associacoes/m/'.$area['token']);
+    expect($p['erro'])->toBe('link_invalido')->and($p['etapa'])->toBeNull()
+        ->and(json_encode($p))->not->toContain('Associação Link Antigo');
+    // Não existe mais PIN próprio da área, e o link antigo não cria link do app escondido.
+    $this->postJson('/associacoes/m/'.$area['token'].'/pin', ['pin' => $area['pin']])->assertNotFound();
+    $this->postJson('/paciente/'.$area['token'].'/pin', ['pin' => $area['pin']])->assertNotFound();
+    // SUPERADMIN: leitura de conferência na empresa do teste.
+    expect(Paciente::withoutGlobalScopes()->where('business_id', $this->b98)->where('contact_id', (int) $a->contact_id)->exists())->toBeFalse();
 
     // Link inválido segue "link inválido".
     expect(($this->props)('/associacoes/m/nao-existe.'.str_repeat('a', 64))['erro'])->toBe('link_invalido');
 
-    // A associação revoga o link da área: o link do app que nasceu dele cai junto.
-    app(\Modules\Associacoes\Services\Portal\LinkAntigoParaOApp::class)->revogarNascidosDaArea($a);
-    expect(app(AcessoDoPortal::class)->resolver($novo))->toBeNull();
+    // A mesma pessoa entra pelo link do app, que a associação gera agora.
+    $g = app(LinkDoAppDaAssociada::class)->emitir($a);
+    $this->get('/associacoes/m/'.$g['token'])->assertRedirect('/paciente/'.$g['token']);
+    $this->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    expect(($this->props)('/associacoes/m/'.$g['token'])['etapa'])->toBe('dados');
 });
 
 it('UC-AMB-31 · quem já tem link vivo do app (o da clínica) continua entrando pela área, sem perder nada', function () {
-    config(['associacoes.portal.link_antigo_leva_ao_app' => true]);
-    // A associada do beforeEach já tem link vivo do app. O link antigo dela não troca esse link.
+    // Um token antigo da mesma pessoa não troca nem derruba o link do app que ela já tem.
     $area = app(PortalAssociadaService::class)->emitir($this->a98);
-    $this->postJson('/associacoes/m/'.$area['token'].'/pin', ['pin' => $area['pin']])->assertOk();
-
-    $p = ($this->props)('/associacoes/m/'.$area['token']);
-    expect($p['etapa'])->toBe('dados')
+    expect(($this->props)('/associacoes/m/'.$area['token'])['erro'])->toBe('link_invalido')
         ->and(app(AcessoDoPortal::class)->resolver($this->token))->not->toBeNull();
 
-    // Desligado (padrão), o link antigo abre a área como sempre.
-    config(['associacoes.portal.link_antigo_leva_ao_app' => false]);
-    $a = assocHojeAssociada($this->b98, (int) $this->u98->id, 'Associação Desligada');
-    $outra = app(PortalAssociadaService::class)->emitir($a);
-    expect(($this->props)('/associacoes/m/'.$outra['token'])['etapa'])->toBe('pin');
+    // Com o PIN do app, a área abre pelo link do app.
+    $this->postJson('/paciente/'.$this->token.'/pin', ['pin' => $this->pin])->assertOk();
+    $p = ($this->props)('/associacoes/m/'.$this->token);
+    expect($p['etapa'])->toBe('dados')
+        ->and($p['inicio_url'])->toBe('/paciente/'.$this->token)
+        ->and(app(AcessoDoPortal::class)->resolver($this->token))->not->toBeNull();
 });
 
 it('UC-AMB-32 · as autorizações da associação estão na tela de autorizações do app, cada uma com liga e desliga', function () {

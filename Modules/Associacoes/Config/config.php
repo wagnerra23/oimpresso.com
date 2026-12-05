@@ -58,20 +58,9 @@ return [
         // Literal, sem env(): o Larastan recusa env() fora de config/ da raiz
         // (noEnvCallsOutsideOfConfig), e o endereço é decisão fixa da D6, não de ambiente.
         'url_base' => 'https://vivafibro.com.br',
-        // Um link só (ADR 0488 D1 · US-NP-018 passo a): ligado, "Gerar link" entrega o link do app do
-        // paciente (`/paciente/{token}`), emitido pelo núcleo. Fica desligado até o cartão da associação
-        // entrar no app (passo b); sem ele a associada abriria um app sem as telas da associação.
-        // Lê APP_ENV direto (nem env(), que o Larastan barra fora de config/, nem config(), que quebra
-        // quando um teste carrega este arquivo sem o Laravel montado).
-        // LIGADO em produção 2026-12-05 por [W] ("pode ligar"), depois do cartão da associação no app
-        // (#11962/#11994). Só em `live`: testes, CI e staging seguem no comportamento antigo, que os casos
-        // UC-AMB-01..21 e os E2E do portal provam; os testes do caminho novo ligam a chave por config().
-        'link_do_nucleo' => ($_SERVER['APP_ENV'] ?? $_ENV['APP_ENV'] ?? getenv('APP_ENV')) === 'live',
-        // O link antigo leva ao novo (ADR 0488 D3 · US-NP-018 passo c): ligado, `/associacoes/m/{token}` válido
-        // leva ao app do paciente da mesma pessoa (`/paciente/{token}`), com o MESMO PIN. Desligado por padrão:
-        // ligar muda a entrada de todo associado com link antigo; é decisão de [W] depois de conferir em produção.
-        // LIGADO em produção 2026-12-05 por [W]; só em `live`, pelo mesmo motivo do link_do_nucleo.
-        'link_antigo_leva_ao_app' => ($_SERVER['APP_ENV'] ?? $_ENV['APP_ENV'] ?? getenv('APP_ENV')) === 'live',
+        // Um link só (ADR 0488 · US-NP-018): "Gerar link" e o cadastro pelo QR entregam sempre o link do app
+        // do paciente. O link antigo da área (e as chaves link_do_nucleo / link_antigo_leva_ao_app) saiu em
+        // 2026-12-05 por decisão [W] ("pode remover o link antigo, ninguém vai usar mais").
     ],
 
     // C2 (US-ASSOC-027): avisos ao associado pelo WhatsApp (prazos do Direitos, consultas e etapas

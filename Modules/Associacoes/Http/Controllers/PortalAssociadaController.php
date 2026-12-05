@@ -16,23 +16,19 @@ use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\ConfirmacaoAssembleia;
 use Modules\Associacoes\Entities\Associada;
 use Modules\Associacoes\Entities\ConsentimentoAssociada;
-use Modules\Associacoes\Entities\PortalAssociada;
-use Modules\Associacoes\Services\AparelhosDaAssociada;
 use Modules\Associacoes\Services\Consentimentos;
 use Modules\Associacoes\Services\PedidoDeCarteirinha;
 use Modules\Associacoes\Services\PortalDoAssociado;
-use Modules\Associacoes\Services\Portal\LinkAntigoParaOApp;
 use Modules\Associacoes\Services\Portal\PortaDaAssociada;
-use Modules\Associacoes\Services\PortalAssociadaService;
 
 /**
  * Área PÚBLICA da associada no app — `/associacoes/m/{token}` (ADR 0451 D6 · US-ASSOC-005).
  * Mesmo padrão do portal do paciente do Fisio (`Modules\Fisio\Http\Controllers\PortalController`).
  *
- * Sem conta no sistema: quem abre é a associada, com o link que a associação gerou e o PIN que
- * recebeu junto. Etapas, nesta ordem e sem atalho:
- *   1. `pin`   — link válido; NENHUM dado sai antes do PIN (UC-AMB-01);
- *   2. `dados` — "Meus dados" (nome, associação, situação, data de entrada) e os consentimentos,
+ * Sem conta no sistema: quem abre é a associada, com o link do app do paciente que a associação gerou e o
+ * PIN do app (ADR 0488). Desde 2026-12-05 não há link nem PIN próprios da área ([W]: "pode remover o link
+ * antigo"): sem o PIN do app a tela leva ao app, e NENHUM dado sai antes dele (UC-AMB-01). Com ele:
+ *   `dados` — "Meus dados" (nome, associação, situação, data de entrada) e os consentimentos,
  *                com revogar (UC-AMB-05). O consentimento `associada` não se revoga aqui: é o que
  *                mantém a filiação, e só a associação o encerra.
  *
@@ -48,7 +44,6 @@ class PortalAssociadaController extends Controller
     public const FINALIDADE_FILIACAO = 'associada';
 
     public function __construct(
-        private readonly PortalAssociadaService $tokens,
         private readonly PortaDaAssociada $porta,
     ) {}
 
@@ -59,28 +54,9 @@ class PortalAssociadaController extends Controller
             return Inertia::render(self::PAGINA, ['erro' => 'link_invalido', 'etapa' => null, 'token' => $token]);
         }
 
-        // ADR 0488 D3 (US-NP-018 passo c): o link antigo da área leva ao app do paciente da mesma pessoa, com
-        // o mesmo PIN. Nada aparece antes do PIN: o app pede o PIN (ou aceita o que já foi digitado aqui).
-        if (! $linha->doNucleo && $linha->area !== null) {
-            $destino = app(LinkAntigoParaOApp::class)->destino($request, $linha->area, $linha->associada, $linha->liberado);
-            if ($destino !== null) {
-                return redirect('/paciente/'.$destino);
-            }
-        }
-
+        // Sem o PIN do app, a tela leva ao app do paciente, que pede o PIN (uma porta só, ADR 0488).
         if (! $linha->liberado) {
-            // ADR 0488: com o link do app do paciente, o PIN é o do app (uma porta só).
-            if ($linha->doNucleo || $linha->area === null) {
-                return redirect('/paciente/'.$token);
-            }
-
-            return Inertia::render(self::PAGINA, [
-                'erro' => null,
-                'etapa' => 'pin',
-                'token' => $token,
-                'tentativas_restantes' => $this->tokens->tentativasRestantes($linha->area),
-                'lembrar_dias' => app(AparelhosDaAssociada::class)->dias(),
-            ]);
+            return redirect('/paciente/'.$token);
         }
 
         /** @var Associada $associada */
@@ -101,7 +77,7 @@ class PortalAssociadaController extends Controller
             'etapa' => 'dados',
             'token' => $token,
             // ADR 0488: entrou pelo app do paciente? A tela mostra o caminho de volta ao início dele.
-            'inicio_url' => $linha->doNucleo ? '/paciente/'.$token : null,
+            'inicio_url' => '/paciente/'.$token,
             // C2 (US-ASSOC-027): carteirinha digital, laudo da equipe, guia de direitos e documentos.
             'area' => $this->areaDoAssociado($biz, $associada, $nome, $associacao),
             'dados' => [
@@ -185,49 +161,6 @@ class PortalAssociadaController extends Controller
             'confirmada' => ConfirmacaoAssembleia::withoutGlobalScopes() // SUPERADMIN: rota pública; business explícito.
                 ->where('business_id', $biz)->where('assembleia_id', (int) $a->id)->where('contact_id', (int) $associada->contact_id)->exists(),
         ];
-    }
-
-    public function pin(Request $request, string $token): JsonResponse
-    {
-        $linha = $this->tokens->resolver($token);
-        if ($linha === null) {
-            return $this->linkInvalido();
-        }
-
-        $pin = $request->input('pin');
-        $r = $this->tokens->conferirPin($linha, is_scalar($pin) ? (string) $pin : '');
-
-        if ($r['resultado'] === PortalAssociadaService::PIN_BLOQUEADO) {
-            return response()->json(['erro' => 'bloqueado', 'tentativas_restantes' => 0], 423);
-        }
-        if ($r['resultado'] === PortalAssociadaService::PIN_INVALIDO) {
-            return response()->json(['erro' => 'pin_invalido', 'tentativas_restantes' => $r['tentativas_restantes']], 422);
-        }
-
-        // Troca o ID da sessão ao entrar (anti session fixation) e guarda o acesso SÓ deste token.
-        $request->session()->migrate(true);
-        $request->session()->put($this->chaveSessao($linha), true);
-
-        $resposta = response()->json(['ok' => true]);
-        // "Lembrar este aparelho" (UC-AMB-20): mesmo mecanismo e prazo do app do paciente
-        // (AppDoPacienteController::pin) — segredo aleatório num cookie httpOnly cifrado, só o
-        // hash no banco, amarrado a ESTA linha de link e ao business do token.
-        $aparelhos = app(AparelhosDaAssociada::class);
-        if ($request->boolean('lembrar') && $aparelhos->disponivel()) {
-            $resposta->withCookie(cookie(
-                $aparelhos->nomeCookie($linha),
-                $aparelhos->lembrar($linha),
-                $aparelhos->dias() * 24 * 60,
-                '/associacoes/m',
-                null,
-                null,   // secure: segue config('session.secure')
-                true,   // httpOnly
-                false,
-                'lax',
-            ));
-        }
-
-        return $resposta;
     }
 
     /**
@@ -332,11 +265,6 @@ class PortalAssociadaController extends Controller
     private function versoes(): array
     {
         return (array) config('associacoes.consentimento_versoes', []);
-    }
-
-    private function chaveSessao(PortalAssociada $linha): string
-    {
-        return 'associacoes_portal.'.$linha->id;
     }
 
     private function linkInvalido(): JsonResponse

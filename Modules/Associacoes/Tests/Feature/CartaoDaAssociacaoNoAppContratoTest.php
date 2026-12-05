@@ -155,7 +155,6 @@ it('Tier 0: o cartão usa só a empresa do paciente, e a assembleia de outra emp
 });
 
 it('o cartão aparece no início do app, depois do PIN e da autorização', function () {
-    config(['associacoes.portal.link_do_nucleo' => true]);
     $g = app(LinkDoAppDaAssociada::class)->emitir($this->a98);
     $token = substr($g['link'], strrpos($g['link'], '/paciente/') + strlen('/paciente/'));
 

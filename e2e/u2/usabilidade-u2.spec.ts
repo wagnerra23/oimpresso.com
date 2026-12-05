@@ -44,10 +44,15 @@ async function entrar(page: Page, userId: number, destino: string): Promise<void
   }
 }
 
+/** Área do associado: PIN no app do paciente (ADR 0488; desde 2026-12-05 não há PIN próprio da área) e depois a área. */
 async function portal(page: Page): Promise<void> {
-  await page.goto(`/associacoes/m/${fixture!.portal.token}`);
-  for (const n of fixture!.portal.pin) await page.getByRole('button', { name: `Número ${n}` }).click();
+  const { token, pin } = fixture!.portal;
+  await page.goto(`/paciente/${token}`);
+  await expect(page.getByRole('heading', { name: 'Digite seu PIN' })).toBeVisible();
+  for (const n of pin) await page.getByRole('button', { name: `Número ${n}` }).click();
   await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { name: 'Antes de começar' }).or(page.locator('[data-contract="np-app-inicio"]'))).toBeVisible();
+  await page.goto(`/associacoes/m/${token}`);
   await expect(page.getByRole('navigation', { name: 'Seções do app' })).toBeVisible();
 }
 

@@ -20,9 +20,9 @@ use Throwable;
  *  - a próxima assembleia do portal é a mais cedo da ficha: a que a associada confirma (93) não pode ser a mesma
  *    que a gestão convoca no teste (94).
  *
- *  - biz 93 · "Associação Exemplo Jornada (fictícia)": associada com link + PIN da área, mensalidade gerada pelo
- *    Service real e uma assembleia marcada para o portal; e outra associada com o link do app do paciente
- *    (ADR 0488, LinkDoAppDaAssociada), sem mexer na chave `associacoes.portal.link_do_nucleo`;
+ *  - biz 93 · "Associação Exemplo Jornada (fictícia)": associada com link + PIN do app (o link antigo da área
+ *    saiu em 2026-12-05), mensalidade gerada pelo Service real e uma assembleia marcada para o portal; e outra
+ *    associada com o link do app do paciente (ADR 0488, LinkDoAppDaAssociada);
  *  - biz 94 · "Associação Exemplo Gestão (fictícia)": três associadas que os testes da gestão usam — uma ganha o
  *    link pela tela Associadas, as outras duas já têm link + PIN para ver a mensalidade e confirmar presença.
  *    Valor da mensalidade e conta bancária na ficha; nada gerado aqui (o teste gera pela tela).
@@ -42,8 +42,6 @@ class VisregJornadaAssociadoSeeder extends VisregEspacoAssociacaoSeeder
 
     private const ARQUIVO = 'e2e/jornada-associado.json';
 
-    private const PORTAL = 'Modules\\Associacoes\\Services\\PortalAssociadaService';
-
     private const APP = 'Modules\\Associacoes\\Services\\LinkDoAppDaAssociada';
 
     private const MENSALIDADES = 'Modules\\Associacoes\\Services\\MensalidadesDaAssociada';
@@ -55,7 +53,7 @@ class VisregJornadaAssociadoSeeder extends VisregEspacoAssociacaoSeeder
         if (app()->isProduction()) {
             throw new RuntimeException(static::class.': seeder de fixture com senha publica NAO roda em producao (APP_ENV=production).');
         }
-        if (! class_exists(self::PORTAL) || ! Schema::hasTable('assoc_portal_tokens') || ! Schema::hasTable('assoc_assembleias')
+        if (! class_exists(self::APP) || ! Schema::hasTable('fisio_portal_tokens') || ! Schema::hasTable('assoc_assembleias')
             || ! class_exists(\App\Services\Espaco\EspacoDaEmpresa::class)) {
             $this->command?->info('Jornada da associada ausente: sem fixture.');
 
@@ -160,7 +158,8 @@ class VisregJornadaAssociadoSeeder extends VisregEspacoAssociacaoSeeder
     /** @return array{token: string, pin: string, nome: string, associada_id: int} */
     private function linkDaArea(object $associada, int $user): array
     {
-        $l = app(self::PORTAL)->emitir($associada, $user);
+        // O link antigo da área saiu em 2026-12-05 ([W]): o "link da área" agora é o link do app do paciente.
+        $l = app(self::APP)->emitir($associada);
 
         return ['token' => $l['token'], 'pin' => $l['pin'], 'nome' => $this->nome($associada), 'associada_id' => (int) $associada->id];
     }

@@ -72,8 +72,6 @@ const consentimentosAssoc = [
 const assembleia = { id: 7, tipo: 'ordinaria', data: semana.toISOString(), local: 'Salão da Igreja Matriz, Criciúma', pauta: '1. Prestação de contas\n2. Eleição da diretoria', confirmada: false };
 const assoc = {
   invalido: { erro: 'link_invalido', etapa: null, token: TOKEN },
-  pin: { erro: null, etapa: 'pin', token: TOKEN, tentativas_restantes: 5 },
-  travado: { erro: null, etapa: 'pin', token: TOKEN, tentativas_restantes: 0 },
   dados: { erro: null, etapa: 'dados', token: TOKEN, dados, consentimentos: consentimentosAssoc, carteirinha, area,
     mensalidade: { situacao: 'atrasada', meses: 1, proxima: { valor: 15, vencimento: '2026-12-10' }, pagar_url: '#pagar' }, assembleia },
   vazio: { erro: null, etapa: 'dados', token: TOKEN, dados, consentimentos: consentimentosAssoc, carteirinha: null,

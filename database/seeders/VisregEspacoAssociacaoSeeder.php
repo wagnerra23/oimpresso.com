@@ -185,10 +185,10 @@ class VisregEspacoAssociacaoSeeder extends Seeder
                 app(\Modules\Associacoes\Services\PedidoDeCarteirinha::class)->registrar($biz, $ids[$i], $etapa, $i === 4 ? 'Avaliação marcada (fictícia).' : null);
             }
         }
-        if (class_exists(\Modules\Associacoes\Services\PortalAssociadaService::class) && Schema::hasTable('assoc_portal_tokens')) {
+        if (class_exists(\Modules\Associacoes\Services\LinkDoAppDaAssociada::class) && Schema::hasTable('fisio_portal_tokens')) {
             $modelo = \Modules\Associacoes\Entities\Associada::class;
             // SUPERADMIN: fixture do CI grava na empresa fictícia 97.
-            app(\Modules\Associacoes\Services\PortalAssociadaService::class)->emitir($modelo::withoutGlobalScopes()->findOrFail($ids[1]), $biz);
+            app(\Modules\Associacoes\Services\LinkDoAppDaAssociada::class)->emitir($modelo::withoutGlobalScopes()->findOrFail($ids[1]));
         }
         if (Schema::hasTable('assoc_assembleias')) {
             DB::table('assoc_assembleias')->insert([

@@ -19,8 +19,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Associacoes\Entities\Associacao;
 use Modules\Associacoes\Entities\Associada;
-use Modules\Associacoes\Entities\PortalAssociada;
 use Modules\Associacoes\Jobs\ProcessarCadastroPeloLink;
+use Modules\NucleoPaciente\Entities\Paciente;
+use Modules\NucleoPaciente\Entities\PortalToken;
 
 /**
  * Cadastro em 30 segundos pelo link ou QR da associação (E1-01/E1-02 · ADR 0478).
@@ -93,7 +94,6 @@ final class CadastroPeloLink
 
     public function __construct(
         private readonly Consentimentos $consentimentos,
-        private readonly PortalAssociadaService $portal,
         private readonly AssociacoesAcesso $acesso,
         private readonly CelularDoContato $celulares,
         private readonly ContactUtil $contatos,
@@ -130,11 +130,6 @@ final class CadastroPeloLink
     public function url(string $codigo): string
     {
         return $this->base().'/associacoes/entrar/'.$codigo;
-    }
-
-    public function area(string $token): string
-    {
-        return $this->base().'/associacoes/m/'.$token;
     }
 
     public function urlConfirmar(string $token): string
@@ -474,17 +469,20 @@ final class CadastroPeloLink
     }
 
     /**
-     * Link + PIN da área só pelo WhatsApp do número da ficha. Se o aviso não sai, a emissão volta
-     * atrás (o link antigo continua valendo). Link vivo emitido há menos de 10 min não é reemitido.
+     * Link + PIN do app (ADR 0488 · o link antigo da área saiu em 2026-12-05) só pelo WhatsApp do número da
+     * ficha. Se o aviso não sai, a emissão volta atrás. Link vivo emitido há menos de 10 min não é reemitido.
      */
     private function entregarAcesso(Associacao $a, Associada $associada): bool
     {
         if ($associada->situacao !== 'ativa' || ! app()->bound(AvisaClienteWhatsappSigiloso::class)) {
             return false;
         }
-        // SUPERADMIN: links da associada, na empresa dela.
-        $recente = PortalAssociada::withoutGlobalScopes()->where('business_id', (int) $associada->business_id)->where('associada_id', (int) $associada->id)
-            ->whereNull('revogado_em')->where('expires_at', '>', now())->where('created_at', '>=', now()->subMinutes(self::JANELA_MINUTOS))->exists();
+        // Link do app vivo da MESMA pessoa (paciente do mesmo contato, na empresa dela), emitido há pouco.
+        $paciente = Paciente::withoutGlobalScopes() // SUPERADMIN: empresa e contato da PRÓPRIA associada.
+            ->where('business_id', (int) $associada->business_id)->where('contact_id', (int) $associada->contact_id)->value('id');
+        $recente = $paciente !== null && PortalToken::withoutGlobalScopes() // SUPERADMIN: links do PRÓPRIO paciente, na empresa dele.
+            ->where('business_id', (int) $associada->business_id)->where('patient_id', (int) $paciente)
+            ->whereNull('revoked_at')->where('expires_at', '>', now())->where('created_at', '>=', now()->subMinutes(self::JANELA_MINUTOS))->exists();
         if ($recente) {
             return false;
         }
@@ -494,9 +492,9 @@ final class CadastroPeloLink
         $daAssociada = Associacao::withoutGlobalScopes()->where('business_id', (int) $associada->business_id)->whereKey((int) $associada->associacao_id)->first() ?? $a;
 
         return $this->enviarComPin((int) $associada->business_id, (int) $associada->contact_id, function () use ($daAssociada, $associada): array {
-            $link = $this->portal->emitir($associada);
+            $link = app(LinkDoAppDaAssociada::class)->emitir($associada);
 
-            return [self::TEXTO_ACESSO, $this->nomeCurto($daAssociada), $this->area($link['token']), $link['pin']];
+            return [self::TEXTO_ACESSO, $this->nomeCurto($daAssociada), $link['link'], $link['pin']];
         });
     }
 

@@ -24,7 +24,7 @@ use Modules\Associacoes\Entities\Processo;
 use Modules\Associacoes\Entities\ProcessoModelo;
 use Modules\Associacoes\Services\AssociacoesAcesso;
 use Modules\Associacoes\Services\MotorDeProcessos;
-use Modules\Associacoes\Services\PortalAssociadaService;
+use Modules\Associacoes\Services\LinkDoAppDaAssociada;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -59,7 +59,7 @@ beforeEach(function () {
     $this->leitor98 = $this->usuarioComPermissoes([AssociacoesAcesso::PERMISSAO], $this->t98);
     $this->editor99 = $this->usuarioComPermissoes($perms, $this->t99);
     $this->s98 = motorAssociada($this->b98, (int) $this->a98->id, (int) $this->editor98->id);
-    $this->portal = app(PortalAssociadaService::class);
+    $this->portal = app(LinkDoAppDaAssociada::class);
 });
 
 function motorComo($t, $user): void
@@ -106,11 +106,11 @@ function motorProps($t, string $url, string $componente, ?string $prop = null): 
     return (array) $r->json('props');
 }
 
-/** Link + PIN aceito da associada. @return string o token */
-function motorEntrar($t, PortalAssociadaService $portal, Associada $a): string
+/** Link do app + PIN aceito da associada (ADR 0488). @return string o token */
+function motorEntrar($t, LinkDoAppDaAssociada $portal, Associada $a): string
 {
     $g = $portal->emitir($a);
-    $t->postJson('/associacoes/m/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
+    $t->postJson('/paciente/'.$g['token'].'/pin', ['pin' => $g['pin']])->assertOk();
 
     return $g['token'];
 }
