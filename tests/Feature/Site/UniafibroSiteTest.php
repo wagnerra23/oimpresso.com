@@ -66,6 +66,9 @@ it('o link do app do paciente abre no site, não volta ao início (ADR 0488)', f
     // o link levava à página inicial do VivaFibro).
     foreach (['vivafibro.com.br', 'uniafibro.com.br'] as $site) {
         expect(uniafibroRotaPara("https://{$site}/paciente/tok-exemplo"))->toBe('nucleopaciente.app.show');
+        // A entrada do app da Play (sem token) também fica no app.
+        expect(uniafibroRotaPara("https://{$site}/paciente"))->toBe('nucleopaciente.app.entrada');
+        expect(uniafibroRotaPara("https://{$site}/.well-known/assetlinks.json"))->toBe('nucleopaciente.app.assetlinks');
         expect(uniafibroRotaPara("https://{$site}/fisio/p/tok-exemplo"))->toStartWith('fisio.portal.');
         // O resto do site segue voltando ao início.
         expect(uniafibroRotaPara("https://{$site}/login"))->toEndWith('.outros');

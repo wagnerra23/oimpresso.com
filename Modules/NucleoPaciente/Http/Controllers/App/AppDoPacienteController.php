@@ -104,6 +104,36 @@ class AppDoPacienteController extends Controller
 
     /** 200 aceito · 422 `pin_invalido` + restantes · 423 `bloqueado` · 404 `link_invalido`. */
     /**
+     * Digital Asset Links: diz ao Android que o app da Play pode abrir este domínio em tela cheia (TWA).
+     * Sem ele o app abre com a barra de endereço do Chrome. Só pacote e digitais públicas.
+     */
+    public function assetlinks(): JsonResponse
+    {
+        $declaracoes = [];
+        foreach ((array) config('nucleopaciente.apps_android', []) as $app) {
+            $declaracoes[] = [
+                'relation' => ['delegate_permission/common.handle_all_urls'],
+                'target' => [
+                    'namespace' => 'android_app',
+                    'package_name' => (string) $app['pacote'],
+                    'sha256_cert_fingerprints' => array_values((array) $app['digitais']),
+                ],
+            ];
+        }
+
+        return response()->json($declaracoes, 200, [], JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Entrada sem token: é onde o app VivaFibro da Play abre ao tocar no ícone. Não lê banco nem mostra
+     * dado; a tela volta ao último link deste aparelho (guardado no navegador) ou pede para abrir o link.
+     */
+    public function entrada(): Response
+    {
+        return Inertia::render('NucleoPaciente/Public/App', ['erro' => 'sem_link', 'etapa' => null, 'token' => '']);
+    }
+
+    /**
      * Manifesto do app instalável ([W] 2026-12-05). Público e antes do PIN, como o do Fisio
      * (UC-FPP-26): não abre o token nem diz de quem é — só nome, cor e ícones da marca do endereço.
      * O escopo `/` cobre o app e a Carteira (`/associacoes/m/`), que são o mesmo app para quem usa.

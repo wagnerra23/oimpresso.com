@@ -30,6 +30,7 @@ related_us: [US-NP-015]
 | UC-NPA-08 | Tier 0: token de uma empresa não abre paciente de outra | must | `AppDoPacienteContratoTest` |
 | UC-NPA-09 | associada vê o cartão da associação (origem e linhas), depois das consultas | must | `CartaoDaAssociacaoNoAppContratoTest` |
 | UC-NPA-10 | app instalável com a marca do endereço (VivaFibro no vivafibro.com.br) | must | `AppInstalavelContratoTest` |
+| UC-NPA-11 | o app da Play abre em `/paciente`: volta ao último link do aparelho ou pede o link | must | `AppInstalavelContratoTest` |
 
 ## Casos
 
@@ -43,3 +44,4 @@ related_us: [US-NP-015]
 - **UC-NPA-09** — Dada uma associada ativa que entrou pelo link do núcleo (ADR 0488), quando chega ao início, então vê primeiro as consultas e depois o cartão "<associação> · associação" com carteirinha, mensalidade (em aberto vira alerta) e a próxima assembleia marcada para o portal; nunca dado de saúde. Quem não é associada, a desligada e a empresa sem o pacote não veem o cartão. Protótipo aprovado por [W] em 2026-12-04 (PR #11961). Status: 🧪 sem veredito.
 - **UC-NPA-08** — Dado um token assinado da empresa 99 com o paciente trocado para um da 98, quando abre, então é link inválido; e o PIN aceito no link de uma empresa não destrava o da outra. Status: 🧪 sem veredito.
 - **UC-NPA-10** — Dado o link do app aberto no vivafibro.com.br, quando a pessoa usa "Adicionar à tela de início" (iPhone) ou "Instalar app" (Android), então o app aparece como "VivaFibro" com o símbolo da VivaFibro e abre no próprio link; a Carteira (`/associacoes/m/{token}`) é o mesmo app. Em outro endereço fica o nome neutro "Minha saúde". O manifesto é público e não diz de quem é o link. Pedido [W] 2026-12-05. Status: 🧪 sem veredito.
+- **UC-NPA-11** — Dado o app VivaFibro instalado pela Google Play, quando a pessoa toca no ícone, então abre `/paciente` (sem token, sem banco, sem dado): se este aparelho já abriu um link válido, volta direto a ele; senão, pede para tocar no link recebido pelo WhatsApp. Link inválido apaga o link guardado. Pedido [W] 2026-12-05. Status: 🧪 sem veredito.

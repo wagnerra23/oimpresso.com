@@ -552,9 +552,10 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
     // cair numa tela do ERP. Fora daqui: o app do paciente (`/paciente/{token}`) e o portal do Fisio que ele
     // abre (`/fisio/p/{token}`). O link que a associação entrega é `{url_base}/paciente/{token}` (ADR 0488)
     // e, sem esta exceção, ele caía aqui e levava para a página inicial. Esses caminhos seguem para as
-    // rotas do NucleoPaciente e do Fisio, sem domínio, que valem em qualquer host.
+    // rotas do NucleoPaciente e do Fisio, sem domínio, que valem em qualquer host. `/paciente` sozinho é a
+    // entrada do app VivaFibro da Play (abre sem token); `/.well-known/` traz o assetlinks.json do app.
     Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
-        ->where('caminho', '(?!paciente/|fisio/p/).*')
+        ->where('caminho', '(?!paciente(?:/|$)|fisio/p/|\\.well-known/).*')
         ->name('outros');
 });
 }
