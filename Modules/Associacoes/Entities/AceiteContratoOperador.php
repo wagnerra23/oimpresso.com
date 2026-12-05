@@ -10,6 +10,17 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Aceite do termo de operador LGPD pela associação (US-ASSOC-006 · ADR 0463 D1): quem, quando, versão e o hash do texto aceito.
  * Escopo por empresa (ADR 0093).
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property int $associacao_id
+ * @property string $versao
+ * @property string $texto_sha256
+ * @property int $aceito_por
+ * @property string $aceito_por_nome
+ * @property \Illuminate\Support\Carbon $aceito_em
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class AceiteContratoOperador extends Model
 {

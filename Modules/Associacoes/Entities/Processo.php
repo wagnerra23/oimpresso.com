@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon $etapa_desde
  * @property string $situacao
  * @property \Illuminate\Support\Carbon|null $concluido_em
+ * @property-read ProcessoModelo|null $modelo
  */
 class Processo extends Model
 {
@@ -37,11 +38,13 @@ class Processo extends Model
 
     protected $casts = ['prazo' => 'date', 'etapa_desde' => 'date', 'concluido_em' => 'datetime', 'etapa' => 'integer'];
 
+    /** @return BelongsTo<ProcessoModelo, $this> */
     public function modelo(): BelongsTo
     {
         return $this->belongsTo(ProcessoModelo::class, 'modelo_id');
     }
 
+    /** @return HasMany<ProcessoEvento, $this> */
     public function eventos(): HasMany
     {
         return $this->hasMany(ProcessoEvento::class, 'processo_id');

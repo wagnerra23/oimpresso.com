@@ -144,7 +144,7 @@ final class PesquisasDaAssociacao
             // Abaixo do mínimo nem o número de respostas aparece: ele também identifica num grupo pequeno.
             'respostas' => $liberada ? $n : null,
             'totais' => $liberada
-                ? array_values(array_map(static fn ($rotulo, $i) => ['opcao' => (string) $rotulo, 'total' => (int) ($contagem[$i] ?? 0)], (array) $p->opcoes, array_keys((array) $p->opcoes)))
+                ? array_map(static fn ($rotulo, $i) => ['opcao' => (string) $rotulo, 'total' => (int) ($contagem[$i] ?? 0)], (array) $p->opcoes, array_keys((array) $p->opcoes))
                 : null,
         ];
     }

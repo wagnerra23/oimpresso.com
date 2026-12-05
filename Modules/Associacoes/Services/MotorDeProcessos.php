@@ -98,8 +98,8 @@ final class MotorDeProcessos
     {
         $etapas = array_values(array_map(static fn (array $e) => [
             'nome' => trim((string) $e['nome']),
-            'prazo_dias' => isset($e['prazo_dias']) && $e['prazo_dias'] !== '' ? (int) $e['prazo_dias'] : null,
-        ], array_filter($dados['etapas'], static fn ($e) => trim((string) ($e['nome'] ?? '')) !== '')));
+            'prazo_dias' => isset($e['prazo_dias']) ? (int) $e['prazo_dias'] : null,
+        ], array_filter($dados['etapas'], static fn ($e) => trim((string) $e['nome']) !== '')));
         if ($etapas === []) {
             throw new InvalidArgumentException('Informe ao menos uma etapa.');
         }
@@ -284,7 +284,7 @@ final class MotorDeProcessos
         $modelo = $p->relationLoaded('modelo') ? $p->modelo
             : ProcessoModelo::withoutGlobalScopes()->where('business_id', (int) $p->business_id)->find($p->modelo_id); // SUPERADMIN: empresa explícita.
 
-        return is_array($modelo?->etapas) ? array_values($modelo->etapas) : [];
+        return is_array($modelo?->etapas) ? $modelo->etapas : [];
     }
 
     private function evento(Processo $p, string $tipo, ?int $etapa, ?string $texto, ?int $autor): void

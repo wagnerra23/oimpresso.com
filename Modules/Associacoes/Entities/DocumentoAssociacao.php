@@ -21,6 +21,17 @@ use LogicException;
  * @property \Illuminate\Support\Carbon $enviado_em
  * @property \Illuminate\Support\Carbon|null $removido_em
  * @property string|null $removido_motivo
+ * @property int|null $enviado_por
+ * @property int|null $removido_por
+ * @property string|null $situacao enviado|em_conferencia|aceito|recusado (null só antes da migration 2026_12_04_300001)
+ * @property int|null $conferido_por
+ * @property \Illuminate\Support\Carbon|null $conferido_em
+ * @property string|null $recusa_motivo
+ * @property int|null $substitui_id
+ * @property \Illuminate\Support\Carbon|null $substituido_em
+ * @property string|null $hash_sha256
+ * @property int|null $associada_id
+ * @property \Illuminate\Support\Carbon|null $aviso_vencimento_em
  */
 class DocumentoAssociacao extends Model
 {

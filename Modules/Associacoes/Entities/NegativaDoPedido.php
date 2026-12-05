@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $o_que_disseram
  * @property int|null $documento_id
  * @property bool $pela_associada
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class NegativaDoPedido extends Model
 {
