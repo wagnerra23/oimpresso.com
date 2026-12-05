@@ -77,3 +77,19 @@ it('UC-NPA-11 · o app da Play abre em /paciente sem token: tela que pede o link
         ->and($r->json('props.etapa'))->toBeNull()
         ->and($r->json('props'))->not->toHaveKey('cartoes');
 });
+
+it('UC-NPA-11 · o assetlinks.json deixa o app da Play abrir em tela cheia nos dois domínios', function () {
+    foreach (['vivafibro.com.br', 'oimpresso.com'] as $host) {
+        $r = $this->get("https://{$host}/.well-known/assetlinks.json");
+        $r->assertOk();
+        $d = (array) $r->json();
+        $alvo = collect($d)->firstWhere('target.package_name', 'com.oimpresso.fisio');
+        expect($alvo)->not->toBeNull()
+            ->and($alvo['relation'])->toBe(['delegate_permission/common.handle_all_urls'])
+            ->and($alvo['target']['namespace'])->toBe('android_app')
+            ->and($alvo['target']['sha256_cert_fingerprints'])->toHaveCount(2);
+        foreach ($alvo['target']['sha256_cert_fingerprints'] as $digital) {
+            expect($digital)->toMatch('/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/');
+        }
+    }
+});
