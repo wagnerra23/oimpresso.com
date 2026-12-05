@@ -18,6 +18,7 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { cn } from '@/Lib/utils';
+import PlanoDaAssociacao, { type PlanoEstado } from './_components/PlanoDaAssociacao';
 
 interface Passo { chave: string; titulo: string; detalhe: string; feito: boolean; href: string; acao: string }
 interface Etapa { n: number; titulo: string; total: number; href: string }
@@ -37,6 +38,8 @@ interface Props {
   pode_editar: boolean;
   passos?: Passo[];
   blocos?: Blocos;
+  /** US-ASSOC-046: Plano da associação (só a associação vê; nunca oferta ao associado). */
+  plano?: PlanoEstado | null;
 }
 
 const dia = (iso: string) => {
@@ -234,7 +237,7 @@ function BlocosDoInicio({ b, podeEditar }: { b: Blocos; podeEditar: boolean }) {
   );
 }
 
-export default function Inicio({ associacao, usuario, pode_editar, passos, blocos }: Props) {
+export default function Inicio({ associacao, usuario, pode_editar, passos, blocos, plano }: Props) {
   const titulo = usuario ? `${saudacao()}, ${usuario}` : saudacao();
   return (
     <div data-screen-label="Associação · Início">
@@ -255,6 +258,9 @@ export default function Inicio({ associacao, usuario, pode_editar, passos, bloco
         </Deferred>
         <Deferred data="blocos" fallback={<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48 rounded-lg" />)}</div>}>
           {blocos ? <BlocosDoInicio b={blocos} podeEditar={pode_editar} /> : <span />}
+        </Deferred>
+        <Deferred data="plano" fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
+          {plano ? <PlanoDaAssociacao plano={plano} /> : <span />}
         </Deferred>
       </div>
     </div>

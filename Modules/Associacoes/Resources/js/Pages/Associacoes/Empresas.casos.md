@@ -27,6 +27,7 @@ related_us: [US-ASSOC-006, US-ASSOC-026]
 | UC-ASSOCE-05 | desfazer o vínculo não apaga associada | must | `AssociacoesEmpresasContratoTest` |
 | UC-ASSOCE-06 | um vínculo só (`empresa_id`, único) e um caminho só para criar a empresa | must | `AssociacoesEmpresasContratoTest` |
 | UC-ASSOCE-07 | o dossiê da plataforma não leva dado de associada nem dado clínico | must | `AssociacoesEmpresasContratoTest` |
+| UC-ASSOCE-08 | a plataforma vê, por associação, se o termo de operador foi aceito (só data e versão) | must | `AssociacoesEmpresasContratoTest` |
 
 ---
 
@@ -74,14 +75,22 @@ related_us: [US-ASSOC-006, US-ASSOC-026]
 - **Teste:** `AssociacoesEmpresasContratoTest` — `UC-ASSOCE-07`.
 - **Status: 🧪**
 
+## UC-ASSOCE-08 · Termo de operador: a plataforma vê só a situação
+- **Persona:** a plataforma (superadmin fora da empresa de uma associação).
+- **Aceite:** Dado uma associação com empresa própria · Quando a associação aceita o termo de operador na empresa dela (`/associacoes/contrato-operador`) · Então a tela de empresas mostra "Termo de operador aceito em dd/mm/aaaa" para aquela ficha; sem aceite, "a associação ainda não aceitou"; com versão nova, "versão nova esperando o aceite". A plataforma vê só data e versão, nunca aceita em nome da associação (US-ASSOC-006 · ADR 0463 D1 · ADR 0469 D1).
+- **Teste:** `AssociacoesEmpresasContratoTest` — `UC-ASSOCE-08`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Seletor de empresa para o profissional que atende duas associações (ADR 0464, trade-off).
-- **[BACKLOG]** Contrato de operador LGPD entre a plataforma e cada associação (US-ASSOC-006, ADR 0463 D1 · ADR 0469).
+- _(o seletor de empresa para o profissional que atende duas associações já existe: US-LC-016 · ADR 0472, `Modules/LinhaCuidado/Services/Profissional/EmpresasDoProfissional.php`, provado em `Modules/LinhaCuidado/Tests/Feature/ProfissionalVariasAssociacoesContratoTest.php`. Fica lá, não aqui.)_
+- _(o termo de operador saiu do backlog em 2026-12-04: UC-ASSOCE-08 aqui e o aceite em `ContratoOperador.casos.md`.)_
+- **[BACKLOG]** Texto definitivo do termo de operador, depois da revisão jurídica (hoje é MINUTA que só repete as ADRs 0463 D1 e 0469).
 
 ## Trilha do tempo
 - 2026-12-02 · [CC] nasce no lote T1 (ADR 0464), carimbada do PT-02 por `criar-tela.mjs`; UCs derivados da ADR, não do `.tsx`.
 - 2026-12-02 · [CC] rebase sobre o #11766: vínculo unificado em `empresa_id`; UC-ASSOCE-06 (um caminho só) e UC-ASSOCE-07 (dossiê sem dado de associada).
 - 2026-12-02 · [CC] lote T2 (ADR 0469, sem papel de rede): saem a adesão por código e o lado "rede"; a tela é só do superadmin. UC-ASSOCE-01/02 reescritos (código removido; Admin da associação sem acesso), 00/03/04/05 ajustados.
+- 2026-12-04 · [CC] onda D: UC-ASSOCE-08 (situação do termo de operador por associação); o seletor de empresa já é do LinhaCuidado (US-LC-016).

@@ -81,8 +81,14 @@ related_us: [US-ASSOC-028]
 
 - **[BACKLOG]** Dado um processo cadastrado (etapas, checklist de documentos, responsável e prazo) · Quando a associação abre uma instância · Então vê a linha do tempo dela, e um processo novo nasce por cadastro, sem código (US-ASSOC-008).
 - **[BACKLOG]** Dado uma etapa atrasada · Então o atraso aparece no Início, sem travar o resto do trabalho (US-ASSOC-008).
-- **[BACKLOG]** Dado a associação no computador · Quando abre o Plano da associação · Então vê o que o Premium inclui (aulas em grupo) e a situação do plano, e nada disso aparece como oferta para o associado (US-ASSOC-046).
+
+## UC-INICIO-30 · Plano da associação, sem oferta ao associado · `must`
+- **Aceite:** Dado a associação no computador · Quando abre o Início · Então o cartão "Plano da associação" mostra o plano atual (Associação ou Associação Premium), quantos associados ativos e o que o Premium inclui (aulas em grupo de até 6, avaliação antes da 1ª aula, agenda só em número); sem preço e sem botão de compra — mudar de plano é falar com a plataforma. Nada disso vai para o app do associado (lá, sem Premium, as aulas simplesmente não existem: UC-AMB-63). "Entender a dor" não aparece (ADR 0487 item 7).
+- **US:** US-ASSOC-046.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-INICIO-30`.
+- **Status: 🧪**
 
 ## Histórico
 
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
+- 2026-12-04 · [CC] onda D: o Plano da associação no Início virou UC-INICIO-30 (componente próprio `_components/PlanoDaAssociacao.tsx`).

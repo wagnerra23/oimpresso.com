@@ -222,3 +222,25 @@ it('US-ASSOC-006 · a demonstração (associacoes:demo-rede) está registrada e 
     $this->artisan('associacoes:demo-rede')->assertSuccessful();
     expect(DB::table('business')->count())->toBe($antes);
 });
+
+it('UC-ASSOCE-08 · a plataforma vê, por associação, se o termo de operador foi aceito (só data e versão)', function () {
+    if (! Schema::hasTable('assoc_contrato_operador_aceites')) {
+        $this->markTestSkipped('Exige a migration da onda D.');
+    }
+    app(VinculoDaAssociacao::class)->vincular($this->ficha, $this->assoc);
+    assocEmpComo($this, $this->superadmin);
+    $linha = collect(assocEmpTela($this)['fichas'])->firstWhere('id', (int) $this->ficha->id);
+    expect($linha['contrato_operador']['aceito'])->toBeFalse();
+
+    // A associação aceita na empresa dela; a plataforma só lê a situação.
+    assocEmpComo($this, $this->adminAssoc);
+    $this->post('/associacoes/contrato-operador/aceite', ['versao' => \Modules\Associacoes\Services\ContratoDeOperador::VERSAO])->assertSessionHasNoErrors();
+
+    assocEmpComo($this, $this->superadmin);
+    $linha = collect(assocEmpTela($this)['fichas'])->firstWhere('id', (int) $this->ficha->id);
+    expect($linha['contrato_operador']['aceito'])->toBeTrue()
+        ->and($linha['contrato_operador']['aceito_em'])->toBe(now()->toDateString())
+        ->and(array_keys($linha['contrato_operador']))->toBe(['aceito', 'aceito_em', 'versao_aceita']);
+    // A plataforma não aceita em nome da associação.
+    $this->post('/associacoes/contrato-operador/aceite', ['versao' => \Modules\Associacoes\Services\ContratoDeOperador::VERSAO])->assertForbidden();
+});
