@@ -86,7 +86,7 @@ class RemediosDoApp
 
         $out = [];
         foreach ($leitor->ler($c['bytes'], $c['mime']) as $item) {
-            $nome = trim((string) ($item['nome'] ?? ''));
+            $nome = trim($item['nome']);
             if ($nome !== '') {
                 $out[] = ['nome' => mb_substr($nome, 0, 120), 'como_toma' => isset($item['como_toma']) ? mb_substr(trim((string) $item['como_toma']), 0, 160) : null];
             }

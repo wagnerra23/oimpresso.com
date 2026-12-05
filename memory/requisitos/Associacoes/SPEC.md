@@ -454,7 +454,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-040 · Meus exercícios do fisioterapeuta — **P1**
 
-> owner: claude · priority: p1 · status: doing · type: story · protótipo AppAssociado (tela exercicios · ADR 0447 e 0487)
+> owner: claude · priority: p1 · status: done · type: story · protótipo AppAssociado (tela exercicios · ADR 0447 e 0487)
 
 **Implementado em:** `Modules/NucleoPaciente/Http/Controllers/App/SaudeDoAppController.php` (`exercicios`) · `Modules/NucleoPaciente/Contracts/FonteDeSaudeDoApp.php` · `Modules/Fisio/Services/Portal/SaudeDaFisioterapia.php` · `Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Exercicios.tsx` (rota `/paciente/{token}/saude/exercicios`)
 
@@ -463,6 +463,8 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 **Falta:** a câmera que conta repetições no aparelho — não existe contador no Fisio nem no app (só o consentimento `camera`); fica no backlog do `Membro.casos.md`. A entrada pela barra do app é da onda A.
 
 **DoD:** o associado vê o programa prescrito, com versão leve em dia ruim e câmera que só conta repetições; sem IA que monte ou corrija treino até a notificação à Anvisa. Casos UC-AAEXE em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
+
+**Fica em backlog (casos `[BACKLOG]` em Membro.casos.md, não nesta US entregue):** a câmera que conta repetições (não existe contador no Fisio nem no app — peça nova, ADR 0447).
 
 ### US-ASSOC-041 · Documentos pela foto e Meus remédios — **P1**
 
@@ -520,7 +522,7 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 
 ### US-ASSOC-047 · Barra nova, Minha conta com lembretes e 5ª permissão da equipe — **P1**
 
-> owner: wagner · priority: p1 · status: doing · type: story · protótipo AppAssociado (telas conta e equipe · ADR 0487)
+> owner: wagner · priority: p1 · status: done · type: story · protótipo AppAssociado (telas conta e equipe · ADR 0487)
 
 **DoD:** barra Hoje · Exercícios · Documentos · Relatório · Carteira, mensalidade, assembleia e direitos na Minha conta, lembrete do diário e lembrete de remédio só para quem ligar, e a permissão "Diário e remédios" desligada por padrão. Casos UC-AABARRA, UC-AACONTA e UC-AAEQ em [CASOS-APP-ASSOCIADO.md](CASOS-APP-ASSOCIADO.md).
 
@@ -567,3 +569,5 @@ associação vê só o fato do que o profissional escreveu no plano. Casos:
 - [ADR 0093 — multi-tenant Tier 0](../../decisions/0093-multi-tenant-isolation-tier-0.md)
 - [ADR 0358 — doutrina de teste tenant 98](../../decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)
 - [SCOPE](SCOPE.md) · [BRIEFING](BRIEFING.md)
+**Fica em backlog (não nesta US entregue):** horário próprio do lembrete do remédio, "PARAR" pela resposta do WhatsApp e a barra nova também na área `/associacoes/m` (hoje vale no app `/paciente`).
+

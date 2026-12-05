@@ -38,6 +38,7 @@ not_contains:
   - "Adaptadores reais (Fisio → Patient, Observation; Encounter na US-NP-003) e a rota do portal → no módulo dono do dado, Modules/Fisio (ADR 0459 D4)"
   - "Leitura de tabela de outro módulo ou de outra empresa → proibida (ADR 0093; ADR 0459 D1/D3), exceto a leitura autorizada pelo paciente por LeituraCompartilhada + FonteDoPaciente (ADR 0474 D4)"
   - "Interpretação de dado (escore, alerta, sugestão) → dispositivo, ADR 0450/0458"
+  - "Arquivo do documento e do exame da pessoa (foto/PDF, cofre cifrado) → Modules/Arquivos (chamado, não duplicado)"
 owner: wagner
 status: em construção
 url_prefixes:

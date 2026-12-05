@@ -60,7 +60,7 @@ class EnviarLembretesDoAppJob implements ShouldQueue
                     continue;
                 }
                 $r = $whatsapp->avisar($this->businessId, (int) $contato, $texto);
-                if ($r['enviado'] ?? false) {
+                if ($r['enviado']) {
                     $lembretes->marcarEnviado($lembrete, $hoje);
                     $enviados++;
                 }

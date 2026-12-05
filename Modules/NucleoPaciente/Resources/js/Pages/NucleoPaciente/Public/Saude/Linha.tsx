@@ -7,7 +7,8 @@
 // Linha do tempo: só o que é da própria pessoa — diário, crises, documentos e consultas — do mais
 // recente para o mais antigo. Nada de interpretação.
 import { Stack } from '@/Components/layout';
-import { MolduraSaude, dataCurta } from './_components/MolduraSaude';
+import { MolduraSaude } from './_components/MolduraSaude';
+import { dataCurta } from './_components/saude';
 
 interface Item { data: string; tipo: 'diario' | 'crise' | 'documento' | 'consulta'; titulo: string; detalhe: string | null }
 

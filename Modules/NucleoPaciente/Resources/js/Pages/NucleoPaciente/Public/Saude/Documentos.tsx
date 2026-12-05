@@ -15,7 +15,9 @@ import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
-import { MolduraSaude, dataCurta, enviar, recado } from './_components/MolduraSaude';
+import { Checkbox } from '@/Components/ui/checkbox';
+import { MolduraSaude } from './_components/MolduraSaude';
+import { dataCurta, enviar, recado } from './_components/saude';
 
 interface Tipo { valor: string; rotulo: string }
 interface Exame { nome: string | null; valor: string | null; unidade: string | null; digitado_por_voce: boolean }
@@ -221,7 +223,7 @@ function ConferirReceita({ token, docId, itens, setItens, onFeito }: {
           <Input aria-label="Nome do remédio" className="min-h-11 text-base" value={it.nome} onChange={(e) => mudar(k, { nome: e.target.value, conferido: false })} />
           <Input aria-label="Como toma" className="min-h-11 text-base" value={it.como_toma} onChange={(e) => mudar(k, { como_toma: e.target.value, conferido: false })} />
           <Label className="min-h-11 text-base">
-            <input type="checkbox" className="size-5" checked={it.conferido} onChange={(e) => mudar(k, { conferido: e.target.checked })} /> Conferi, está igual à receita
+            <Checkbox className="size-5" checked={it.conferido} onCheckedChange={(v) => mudar(k, { conferido: v === true })} /> Conferi, está igual à receita
           </Label>
         </Stack>
       ))}

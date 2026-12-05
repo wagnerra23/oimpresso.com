@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1346,
-    "edges": 1826,
+    "edges": 1828,
     "by_node_type": {
       "module": 63,
       "table": 156,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 829,
-      "dependsOn": 231,
-      "delegatesTo": 185,
+      "dependsOn": 232,
+      "delegatesTo": 186,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 89,
@@ -18880,10 +18880,24 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "module:Arquivos",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Arquivo do documento e do exame da pessoa (foto/PDF, cofre cifrado)"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "module:Fisio",
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "Adaptadores reais (Fisio"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "module:Arquivos",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Arquivo do documento e do exame da pessoa (foto/PDF, cofre cifrado)"
     },
     {
       "from": "module:NucleoPaciente",
