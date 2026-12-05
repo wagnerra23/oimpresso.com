@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1339,
-    "edges": 1819,
+    "nodes": 1344,
+    "edges": 1824,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 821,
-      "api": 125
+      "component": 825,
+      "api": 126
     },
     "by_edge_type": {
       "ownsTable": 129,
       "ownsLegacyView": 13,
       "consumesTable": 28,
-      "providesApi": 129,
+      "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 823,
+      "hasComponent": 827,
       "dependsOn": 231,
       "delegatesTo": 185,
       "migratesTo": 1,
@@ -1990,6 +1990,14 @@
       "id": "api:/paciente/{token}",
       "type": "api",
       "prefix": "/paciente/{token}",
+      "providers": [
+        "NucleoPaciente"
+      ]
+    },
+    {
+      "id": "api:/paciente/{token}/saude/*",
+      "type": "api",
+      "prefix": "/paciente/{token}/saude/*",
       "providers": [
         "NucleoPaciente"
       ]
@@ -6316,6 +6324,13 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/DocumentoDeSaude",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "DocumentoDeSaude",
+      "desc": "documento da própria pessoa, foto nova aponta a anterior, nada se apaga; exame digitado sem faixa — US-ASSOC-041/042"
+    },
+    {
       "id": "component:NucleoPaciente/FonteDeAutoria",
       "type": "component",
       "module": "NucleoPaciente",
@@ -6393,11 +6408,32 @@
       "desc": ""
     },
     {
+      "id": "component:NucleoPaciente/RelatorioDoApp + FontesDeSaude",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "RelatorioDoApp + FontesDeSaude",
+      "desc": "contagens de 30/90 dias em PDF e linha do tempo da pessoa — US-ASSOC-043"
+    },
+    {
+      "id": "component:NucleoPaciente/Remedio",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Remedio",
+      "desc": "Meus remédios só da pessoa; receita pela foto conferida item a item, desligada por padrão — US-ASSOC-041 · ADR 0487"
+    },
+    {
       "id": "component:NucleoPaciente/RevogacaoConsentimento",
       "type": "component",
       "module": "NucleoPaciente",
       "name": "RevogacaoConsentimento",
       "desc": "quem recebeu os dados do paciente e revogação (D6): preenche revoked_at e cancela no destino só os pacotes pendentes daquele consentimento; lê do destino só a situação dos próprios pacotes — US-NP-009"
+    },
+    {
+      "id": "component:NucleoPaciente/Telas de saúde do app",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "Telas de saúde do app",
+      "desc": "SaudeDoAppController (/paciente/{token}/saude/*: Meus exercícios, Documentos e Meus remédios, exame digitado, Relatório e Linha do tempo) + contrato FonteDeSaudeDoApp (o Fisio implementa: programa, diário, histórico) + LeitorDeReceita (sem implementação; leitura desligada) — US-ASSOC-040 a 043 · ADR 0488 D2 · ADR 0487"
     },
     {
       "id": "component:NucleoPaciente/TransferenciaPorConsentimento + Envio",
@@ -18916,6 +18952,12 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/DocumentoDeSaude",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/FonteDeAutoria",
       "type": "hasComponent",
       "source": "contains"
@@ -18982,7 +19024,25 @@
     },
     {
       "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/RelatorioDoApp + FontesDeSaude",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Remedio",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/RevogacaoConsentimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/Telas de saúde do app",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18995,6 +19055,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "api:/nucleo-paciente",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "api:/paciente/{token}/saude/*",
       "type": "providesApi",
       "source": "url_prefixes"
     },

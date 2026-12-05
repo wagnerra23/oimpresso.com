@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\NucleoPaciente\Http\Controllers\App\AppDoPacienteController;
+use Modules\NucleoPaciente\Http\Controllers\App\SaudeDoAppController;
 use Modules\NucleoPaciente\Http\Controllers\ConviteController;
 use Modules\NucleoPaciente\Http\Controllers\InstallController;
 use Modules\NucleoPaciente\Http\Controllers\PacientesController;
@@ -50,4 +51,20 @@ Route::middleware(['web', 'throttle:60,1'])
         Route::post('consentimentos', [AppDoPacienteController::class, 'consentir'])->name('consentimentos.store');
         Route::delete('consentimentos/{purpose}', [AppDoPacienteController::class, 'revogar'])
             ->where('purpose', '[a-z_]{1,40}')->name('consentimentos.destroy');
+
+        // Telas de saúde do app (US-ASSOC-040 a 043 · ADR 0488 D2): mesmos portões do início (link, PIN e
+        // teleatendimento), tudo da PRÓPRIA pessoa. A barra do app liga estas rotas (onda A).
+        Route::prefix('saude')->name('saude.')->group(function () {
+            Route::get('exercicios', [SaudeDoAppController::class, 'exercicios'])->name('exercicios');
+            Route::get('documentos', [SaudeDoAppController::class, 'documentos'])->name('documentos');
+            Route::post('documentos', [SaudeDoAppController::class, 'guardarDocumento'])->name('documentos.store');
+            Route::get('documentos/{documento}/arquivo', [SaudeDoAppController::class, 'arquivo'])->whereNumber('documento')->name('documentos.arquivo');
+            Route::post('documentos/{documento}/exame', [SaudeDoAppController::class, 'digitarExame'])->whereNumber('documento')->name('documentos.exame');
+            Route::post('remedios', [SaudeDoAppController::class, 'incluirRemedio'])->name('remedios.store');
+            Route::post('remedios/receita/{documento}/leitura', [SaudeDoAppController::class, 'lerReceita'])->whereNumber('documento')->name('remedios.receita.leitura');
+            Route::post('remedios/receita/{documento}', [SaudeDoAppController::class, 'conferirReceita'])->whereNumber('documento')->name('remedios.receita.store');
+            Route::get('relatorio', [SaudeDoAppController::class, 'relatorio'])->name('relatorio');
+            Route::get('relatorio.pdf', [SaudeDoAppController::class, 'relatorioPdf'])->name('relatorio.pdf');
+            Route::get('linha', [SaudeDoAppController::class, 'linha'])->name('linha');
+        });
     });

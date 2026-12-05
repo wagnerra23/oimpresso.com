@@ -48,4 +48,19 @@ return [
     // Agendas que aparecem em "Minhas consultas" do app do paciente (ADR 0485 D4, etapa 2): classes que
     // implementam Modules\NucleoPaciente\Contracts\FonteDeAgendaDoPortal. Cada módulo se registra sozinho.
     'portal_agendas' => [],
+
+    // Telas de saúde do app (US-ASSOC-040 a 043): classes que implementam
+    // Modules\NucleoPaciente\Contracts\FonteDeSaudeDoApp (programa, diário, histórico). Cada módulo se registra sozinho.
+    'portal_saude' => [],
+
+    'saude' => [
+        // Documento guardado pela pessoa (foto ou PDF), em KB.
+        'documento_max_kb' => 10240,
+        // Receita lida pela foto (ADR 0487 item 3): DESLIGADA até a consultoria regulatória confirmar que a
+        // transcrição fica fora do dispositivo médico. Ligada, cada item volta para a pessoa conferir.
+        'receita_pela_foto' => false,
+        // Classe que implementa Modules\NucleoPaciente\Contracts\LeitorDeReceita. Nenhuma por padrão: sem
+        // leitor, a conferência abre vazia e a pessoa escreve olhando a foto.
+        'leitor_receita' => null,
+    ],
 ];

@@ -33,6 +33,15 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 | UC-AMB-20 | "lembrar este aparelho" por 30 dias dispensa o PIN; só o hash no banco; sem marcar nada é gravado | must | `PortalLembrarAparelhoContratoTest` |
 | UC-AMB-21 | aparelho lembrado cai com link revogado ou trocado, associada desligada, prazo vencido; cookie de outra associada ou empresa não abre | must | `PortalLembrarAparelhoContratoTest` |
 | UC-AMB-22 | o link do app do paciente abre estas telas com o PIN do app; sem ele, volta ao app; o PIN da área não vale para ele | must | `TelasDaAssociadaPeloAppContratoTest` |
+| UC-AMB-40 | Meus exercícios mostra só o programa do fisioterapeuta; em dia ruim, a versão leve dele | must | `SaudeDoAppContratoTest` |
+| UC-AMB-41 | documento pela foto em um toque; foto nova soma-se e a anterior continua | must | `SaudeDoAppContratoTest` |
+| UC-AMB-42 | Meus remédios é só da pessoa: nem a ficha da clínica nem outro paciente vê | must | `SaudeDoAppContratoTest` |
+| UC-AMB-43 | receita pela foto desligada por padrão; ligada, só entra o conferido item a item | must | `SaudeDoAppContratoTest` |
+| UC-AMB-44 | valor do exame digitado ao lado da foto, sem faixa nem "alto/baixo" | must | `SaudeDoAppContratoTest` |
+| UC-AMB-45 | relatório de 30 ou 90 dias em PDF só com contagens | must | `SaudeDoAppContratoTest` |
+| UC-AMB-46 | Meu histórico: PDF, FHIR e envio por código, pelo mesmo link | must | `SaudeDoAppContratoTest` |
+| UC-AMB-47 | Linha do tempo em ordem de data, só da pessoa | must | `SaudeDoAppContratoTest` |
+| UC-AMB-48 | telas de saúde: sem PIN nada abre; token de outra empresa não chega ao documento (Tier 0) | must | `SaudeDoAppContratoTest` |
 
 ---
 
@@ -75,6 +84,60 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesPortalMembroContratoTest.php`
 - **Status: 🧪**
 
+## UC-AMB-40 · Meus exercícios: o programa do fisioterapeuta e a versão leve em dia ruim · `must`
+- **Aceite:** Dado um programa prescrito pelo fisioterapeuta · Quando o associado abre Meus exercícios · Então vê os exercícios do programa (nome, passos, dose, cuidados) e, em dia ruim (crise ou dor alta registradas hoje, ou "Hoje está difícil"), a versão leve que o profissional escreveu; sem ela, só "fale com o fisioterapeuta". Sem fisioterapeuta, a tela abre sem programa e o app não inventa exercício.
+- **Prioridade:** must · **US:** US-ASSOC-040 · **Tela:** `/paciente/{token}/saude/*` (NucleoPaciente, ADR 0488 D2)
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` — `UC-AMB-40 · Meus exercícios mostra o programa do fisioterapeuta e, em dia ruim, a versão leve dele`
+- **Status: 🧪**
+
+## UC-AMB-41 · Documento pela foto em um toque; nada se apaga · `must`
+- **Aceite:** Dado um documento em papel · Quando o associado tira a foto e escolhe o tipo · Então o documento fica guardado na empresa e no paciente do link, com o arquivo no Modules/Arquivos; uma foto nova do mesmo documento é uma linha nova que aponta a anterior, e a anterior continua guardada e visível como "foto anterior". O model recusa apagar.
+- **Prioridade:** must · **US:** US-ASSOC-041 · **Tela:** `/paciente/{token}/saude/*` (NucleoPaciente, ADR 0488 D2)
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` — `UC-AMB-41 · documento pela foto em um toque; foto nova soma-se e a anterior continua guardada`
+- **Status: 🧪**
+
+## UC-AMB-42 · Meus remédios só da pessoa · `must`
+- **Aceite:** Dado a lista Meus remédios · Quando o associado acrescenta um remédio · Então ele aparece na lista da própria pessoa, com nome e como toma; a lista da clínica (ficha do Fisio, vista pela equipe da empresa — onde a associação trabalha) não recebe o remédio, e outro paciente da mesma empresa não o vê.
+- **Prioridade:** must · **US:** US-ASSOC-041 · **Tela:** `/paciente/{token}/saude/*` (NucleoPaciente, ADR 0488 D2)
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` — `UC-AMB-42 · remédio acrescentado aparece só na lista da própria pessoa; nem a ficha da clínica nem outro paciente vê`
+- **Status: 🧪**
+
+## UC-AMB-43 · Receita pela foto: desligada até a consultoria; ligada, só o conferido · `must`
+- **Aceite:** Dado uma receita fotografada · Quando a leitura pela foto está desligada (padrão, `nucleopaciente.saude.receita_pela_foto = false`, ADR 0487 item 3) · Então o botão não aparece e as rotas respondem 404. Quando está ligada · Então os itens lidos voltam para a pessoa conferir um a um; item sem "conferi" não entra e nada é gravado; o conferido entra marcado "lido da foto", ligado à foto. Sem leitor configurado, nada é inventado: a conferência abre vazia.
+- **Prioridade:** must · **US:** US-ASSOC-041 · **Tela:** `/paciente/{token}/saude/*` (NucleoPaciente, ADR 0488 D2)
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` — `UC-AMB-43 · receita pela foto desligada por padrão; ligada, só entra o que a pessoa conferiu`
+- **Status: 🧪**
+
+## UC-AMB-44 · Valor do exame digitado, sem interpretação · `must`
+- **Aceite:** Dado a foto de um exame · Quando o associado digita nome, valor e unidade · Então o valor fica ao lado da foto, marcado "digitado por você", sem faixa de referência e sem dizer se está alto ou baixo. Digitar de novo, ou em documento que não é exame, é recusado (409) e nada muda.
+- **Prioridade:** must · **US:** US-ASSOC-042 · **Tela:** `/paciente/{token}/saude/*` (NucleoPaciente, ADR 0488 D2)
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` — `UC-AMB-44 · valor do exame digitado fica ao lado da foto, marcado como digitado por você, sem faixa de referência`
+- **Status: 🧪**
+
+## UC-AMB-45 · Relatório de 30 ou 90 dias, só contagens · `must`
+- **Aceite:** Dado o diário preenchido · Quando o associado pede o relatório de 30 ou 90 dias · Então baixa um PDF só com contagens (dias com registro, dias de crise, dor média, dias com dor 7 ou mais, dias com ajuda, documentos e remédios), sem "melhorou" ou "piorou"; o download grava `download` em np_auditoria, sem conteúdo clínico. Outro período é recusado. "Dias com ajuda" sai "não perguntado no diário" enquanto nenhum diário perguntar.
+- **Prioridade:** must · **US:** US-ASSOC-043 · **Tela:** `/paciente/{token}/saude/*` (NucleoPaciente, ADR 0488 D2)
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` — `UC-AMB-45 · relatório de 30 ou 90 dias em PDF só com contagens do diário`
+- **Status: 🧪**
+
+## UC-AMB-46 · Meu histórico em PDF e FHIR, e envio por código · `must`
+- **Aceite:** Dado o meu histórico · Quando o associado abre o Relatório · Então tem os links para baixar em PDF, em FHIR e para enviar a uma clínica pelo código (as telas do portal da Fisio, UC-FPP-63/64 e UC-FEH, com o mesmo link e o mesmo PIN). Sem ficha ou com o pacote do núcleo desligado, a seção some sem dizer por quê.
+- **Prioridade:** must · **US:** US-ASSOC-043 · **Tela:** `/paciente/{token}/saude/*` (NucleoPaciente, ADR 0488 D2)
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` — `UC-AMB-46 · Meu histórico leva ao PDF, ao FHIR e ao envio por código do mesmo link; sem histórico, nada`
+- **Status: 🧪**
+
+## UC-AMB-47 · Linha do tempo só da pessoa · `must`
+- **Aceite:** Dado o que a pessoa registrou · Quando abre a Linha do tempo pelo Relatório · Então vê, do mais recente para o mais antigo, diário, crises, documentos e as próximas consultas, só dela; o documento de outra pessoa da mesma empresa não aparece.
+- **Prioridade:** must · **US:** US-ASSOC-043 · **Tela:** `/paciente/{token}/saude/*` (NucleoPaciente, ADR 0488 D2)
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` — `UC-AMB-47 · Linha do tempo em ordem de data, só com o que é da própria pessoa`
+- **Status: 🧪**
+
+## UC-AMB-48 · Telas de saúde: sem PIN nada abre e nada atravessa empresa `[T0]` · `must`
+- **Aceite:** Dado link válido sem PIN · Então a tela volta ao app e a ação responde 403 sem gravar; link inválido responde 404; o token de outra empresa não abre, não digita nem soma foto a documento da 98 (404) e vê a própria lista vazia (ADR 0093).
+- **Prioridade:** must · **US:** US-ASSOC-041 · US-ASSOC-043 · **Tela:** `/paciente/{token}/saude/*` (NucleoPaciente, ADR 0488 D2)
+- **Teste:** `Modules/NucleoPaciente/Tests/Feature/SaudeDoAppContratoTest.php` — `UC-AMB-48 · Tier 0 — sem PIN nada abre, link inválido não diz nada e o token da 99 não chega à foto da 98`
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - _(o "Lembrar este aparelho" saiu do backlog em 2026-12-04: UC-AMB-20 e UC-AMB-21.)_
@@ -82,15 +145,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - **[BACKLOG]** Dado o associado que quer contar mais · Quando abre as perguntas opcionais · Então elas vêm uma por vez, cada uma pode ser pulada, e pular não deixa aviso nem marca de falta (US-ASSOC-039).
 - **[BACKLOG]** Dado um dia de crise · Quando toca em "Estou em crise" · Então o dia fica marcado em um toque, sem formulário, e a tela mostra só o essencial para aquele dia (US-ASSOC-039).
 - **[BACKLOG]** Dado pendências da associação (mensalidade, documento) · Quando o associado abre o Hoje · Então elas aparecem num aviso abaixo do diário, nunca no lugar dele (US-ASSOC-039).
-- **[BACKLOG]** Dado um programa prescrito pelo fisioterapeuta · Quando o associado abre Meus exercícios · Então vê os exercícios do programa e, em dia ruim, uma versão leve do mesmo programa (US-ASSOC-040).
-- **[BACKLOG]** Dado a câmera ligada num exercício · Então ela só conta as repetições, no próprio aparelho, e nada monta nem corrige o treino (US-ASSOC-040).
-- **[BACKLOG]** Dado um documento em papel · Quando o associado tira a foto e escolhe o tipo · Então o documento fica guardado em um toque, e uma foto nova nunca apaga a anterior (US-ASSOC-041).
-- **[BACKLOG]** Dado a lista Meus remédios · Quando o associado acrescenta um remédio · Então ele aparece na lista da própria pessoa, com nome e como toma, e a associação não vê (US-ASSOC-041).
-- **[BACKLOG]** Dado uma receita fotografada · Quando a leitura pela foto estiver ligada · Então cada remédio lido aparece para a pessoa conferir item a item antes de entrar na lista; até a consultoria confirmar, essa leitura fica desligada (US-ASSOC-041).
-- **[BACKLOG]** Dado a foto de um exame · Quando o associado digita o valor · Então o valor fica ao lado da foto, marcado "digitado por você", sem faixa de referência nem dizer se está alto ou baixo (US-ASSOC-042).
-- **[BACKLOG]** Dado o diário preenchido · Quando o associado pede o relatório de 30 ou 90 dias · Então sai um PDF só com contagens (dias de crise, dor média, dias com ajuda), sem interpretação (US-ASSOC-043).
-- **[BACKLOG]** Dado o meu histórico · Quando o associado pede a cópia ou escolhe uma clínica pelo código · Então baixa o histórico em PDF e FHIR, ou envia só para aquela clínica (US-ASSOC-043).
-- **[BACKLOG]** Dado o que a pessoa registrou · Quando abre a Linha do tempo pelo Relatório · Então vê, em ordem de data, diário, crises, documentos e consultas, só dela (US-ASSOC-043).
+- **[BACKLOG]** Dado a câmera ligada num exercício · Então ela só conta as repetições, no próprio aparelho, e nada monta nem corrige o treino (US-ASSOC-040). _Segue backlog em 2026-12-04: não existe contador de repetições no Fisio nem no app (só o consentimento `camera`); construir o contador no aparelho é peça nova (ADR 0447), não ligação._
 - **[BACKLOG]** Dado parceiros cadastrados pela associação · Quando o associado abre Exames com desconto · Então vê o parceiro, o preço com desconto e a coleta em grupo, sem a palavra "plano de saúde" em lugar nenhum (US-ASSOC-044).
 - **[BACKLOG]** Dado um exame que o SUS cobre · Quando aparece na lista de descontos · Então a tela mostra também o caminho pelo SUS (US-ASSOC-044).
 - **[BACKLOG]** Dado uma pesquisa aberta pela associação · Quando o associado responde · Então a resposta é opcional, e ele pode retirar a dele depois (US-ASSOC-045).
@@ -114,6 +169,7 @@ related_us: [US-ASSOC-005, US-ASSOC-027, US-ASSOC-032]
 - 2026-12-04 · [CC] onda 1 de usabilidade: UC-AMB-20/21 — "lembrar este aparelho" (o backlog virou caso com teste). Textos da área: siglas por extenso na 1ª vez, "boleto" no lugar de "2ª via", "Reunião da associação" no lugar de "Assembleia ordinária". UCs 01..19 revalidados: nenhum muda.
 - 2026-12-02 · [CC] PR C2 (US-ASSOC-027): UC-AMB-10..16 — carteirinha digital com QR conferível, laudo da equipe, direitos, documentos, autorizações com efeito imediato e avisos por WhatsApp só com aceite. UCs 01..09 revalidados: nenhum muda.
 - 2026-12-04 · [CC] backlog das funções ainda não construídas (sem id, fora do gate), a partir das US planned do SPEC.
+- 2026-12-04 · [CC] onda B (US-ASSOC-040 a 043): UC-AMB-40..48 — telas de saúde do app do paciente em `/paciente/{token}/saude/*` (NucleoPaciente), com o teste `SaudeDoAppContratoTest`. Os ids começam em 40 para não colidir com a onda A, que trabalha os bullets da US-ASSOC-039 e 047 no mesmo arquivo. A câmera que conta repetições segue backlog (não há contador).
 
 ## UC-AMB-08 · Acompanho a minha carteirinha · `must`
 - **Aceite:** Dado o PIN certo e um pedido na etapa 4 · Quando abro a minha área · Então vejo "Etapa 4 de 6", as três primeiras feitas com a data, a 4 marcada "agora" com a dica e o recado da associação.
