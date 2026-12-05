@@ -20,25 +20,25 @@ related_us: [US-ASSOC-044, US-ASSOC-046]
 
 | UC | O que defende | Peso | Teste |
 |---|---|---|---|
-| UC-PARAASSOC-01 | parceiro nasce na associação da sessão; a 99 não vê nem edita `[T0]` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
-| UC-PARAASSOC-02 | aulas só no Premium, até 6, só em número; avaliação guarda só a data | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
-| UC-PARAASSOC-03 | gravar exige `associacoes.editar` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
+| UC-PARAAS-01 | parceiro nasce na associação da sessão; a 99 não vê nem edita `[T0]` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
+| UC-PARAAS-02 | aulas só no Premium, até 6, só em número; avaliação guarda só a data | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
+| UC-PARAAS-03 | gravar exige `associacoes.editar` | must | `AssociacoesGestaoParceriasExtrasContratoTest` |
 
 ---
 
-## UC-PARAASSOC-01 · Cadastrar o parceiro de exame com desconto `[T0]` · `must`
+## UC-PARAAS-01 · Cadastrar o parceiro de exame com desconto `[T0]` · `must`
 - **Aceite:** Dado quem edita · Quando cadastra parceiro, exame e preço com desconto · Então o parceiro nasce na associação da empresa da sessão, mesmo que o pedido traga outro `business_id`; sem exame → 422. A 99 não vê o parceiro da 98 e editar responde 404.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-PARAASSOC-01`.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-PARAAS-01`.
 - **Status: 🧪**
 
-## UC-PARAASSOC-02 · Aulas em grupo e a avaliação · `must`
+## UC-PARAAS-02 · Aulas em grupo e a avaliação · `must`
 - **Aceite:** Dado a associação sem Premium · Quando marca uma aula · Então é recusado com recado. Com Premium · Então a aula nasce com até 6 vagas (7 → 422) e a lista mostra só inscritos por número. Registrar a avaliação de um associado grava só a data e quem registrou; associado de outra empresa → 404.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-PARAASSOC-02`.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-PARAAS-02`.
 - **Status: 🧪**
 
-## UC-PARAASSOC-03 · Permissão de edição · `must`
+## UC-PARAAS-03 · Permissão de edição · `must`
 - **Aceite:** Dado quem só tem `associacoes.access` · Então abre a tela, mas cadastrar parceiro, marcar aula e registrar avaliação respondem 403.
-- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-PARAASSOC-03`.
+- **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoParceriasExtrasContratoTest.php` — `UC-PARAAS-03`.
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

@@ -942,7 +942,7 @@ jobs:
         # UC-CVTIPO-01..05): cadastro dos tipos de instalação com os itens de verificação; 99 → 404; sem permissão 403.
         #
         # ENTRA 2026-12-04 — onda D (gestão, parcerias e extras): Associacoes/AssociacoesGestaoParceriasExtrasContratoTest
-        # (UC-ASSOCA-08/09, UC-ASSOCR-20/21, UC-ASSOCI-22/23, UC-ASSOC-09, UC-INICIO-30, UC-CONTOP-01..03, UC-PARAASSOC-01..03)
+        # (UC-ASSOCA-08/09, UC-ASSOCR-20/21, UC-ASSOCI-22/23, UC-ASSOC-09, UC-INICIO-30, UC-CONTOP-01..03, UC-PARAAS-01..03)
         # e Associacoes/AssociadoExtrasDoAppContratoTest (UC-AMB-60..64, UC-AMEXT-01/02): presença como número, pesquisa
         # só com 5+, descontos sem "plano de saúde", aulas Premium até 6 com avaliação; 98 × 99.
         #

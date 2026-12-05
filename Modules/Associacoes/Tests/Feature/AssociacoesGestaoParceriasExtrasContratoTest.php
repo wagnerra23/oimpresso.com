@@ -10,7 +10,7 @@ declare(strict_types=1);
 // @covers-us US-ASSOC-046
 // Cobre, em Modules/Associacoes/Resources/js/Pages/Associacoes/: UC-ASSOCA-08/09 (Atividades.casos.md),
 // UC-ASSOCR-20/21 (Relatorios.casos.md), UC-ASSOCI-22/23 (Associadas.casos.md), UC-ASSOC-09 (Index.casos.md),
-// UC-INICIO-30 (Inicio.casos.md), UC-CONTOP-01..03 (ContratoOperador.casos.md) e UC-PARAASSOC-01..03
+// UC-INICIO-30 (Inicio.casos.md), UC-CONTOP-01..03 (ContratoOperador.casos.md) e UC-PARAAS-01..03
 // (ParaOAssociado.casos.md).
 
 use App\Utils\ModuleUtil;
@@ -344,7 +344,7 @@ it('UC-CONTOP-03 · o aceite da 98 não aparece para a 99', function () {
     expect($situacao['aceito'])->toBeFalse()->and($situacao['aceito_por'])->toBeNull();
 });
 
-it('UC-PARAASSOC-01 · parceiro de exame com desconto nasce na associação da sessão; a 99 não vê nem edita', function () {
+it('UC-PARAAS-01 · parceiro de exame com desconto nasce na associação da sessão; a 99 não vê nem edita', function () {
     ondaDComo($this, $this->editor98);
     $this->post('/associacoes/para-o-associado/parceiros', [
         'parceiro' => 'Laboratório Fixture', 'exame' => 'Hemograma', 'preco_desconto' => 19.9, 'sus_cobre' => true,
@@ -361,7 +361,7 @@ it('UC-PARAASSOC-01 · parceiro de exame com desconto nasce na associação da s
     expect(ParceiroExame::withoutGlobalScopes()->whereKey($p->id)->value('parceiro'))->toBe('Laboratório Fixture');
 });
 
-it('UC-PARAASSOC-02 · aulas só no Premium e só em número; a avaliação registra só a data e libera a 1ª aula', function () {
+it('UC-PARAAS-02 · aulas só no Premium e só em número; a avaliação registra só a data e libera a 1ª aula', function () {
     $a = ondaDAssociada($this->b98, (int) $this->a98->id, (int) $this->editor98->id, 'Aluna Ficticia');
     ondaDComo($this, $this->editor98);
     // Sem Premium: marcar aula é recusado.
@@ -385,7 +385,7 @@ it('UC-PARAASSOC-02 · aulas só no Premium e só em número; a avaliação regi
     $this->post("/associacoes/associadas/{$a->id}/aula-avaliacao", ['avaliada_em' => now()->toDateString()])->assertNotFound();
 });
 
-it('UC-PARAASSOC-03 · só leitura vê a tela, mas cadastrar parceiro, aula e avaliação dá 403', function () {
+it('UC-PARAAS-03 · só leitura vê a tela, mas cadastrar parceiro, aula e avaliação dá 403', function () {
     $a = ondaDAssociada($this->b98, (int) $this->a98->id, (int) $this->editor98->id);
     ondaDComo($this, $this->leitor98);
     $this->get('/associacoes/para-o-associado')->assertOk();
