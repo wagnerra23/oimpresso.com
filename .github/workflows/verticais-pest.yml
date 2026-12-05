@@ -1346,6 +1346,7 @@ jobs:
             Modules/Nutricao/Tests/Feature/NutricaoEsquemaContratoTest.php \
             Modules/Nutricao/Tests/Feature/NutricaoProntuarioContratoTest.php \
             Modules/Producao/Tests/Feature/ComposicaoEtapa1ColunasContratoTest.php \
+            Modules/Producao/Tests/Feature/ConservacaoCustoMaterialOsTest.php \
             Modules/Producao/Tests/Feature/ProducaoAguardandoMaterialContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoAlocacaoContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoApontamentoContratoTest.php \
