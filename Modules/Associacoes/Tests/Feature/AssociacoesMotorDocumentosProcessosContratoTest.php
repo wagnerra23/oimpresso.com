@@ -96,6 +96,9 @@ function motorProps($t, string $url, string $componente, ?string $prop = null): 
     if ($prop !== null) {
         $h += ['X-Inertia-Partial-Component' => $componente, 'X-Inertia-Partial-Data' => $prop];
     }
+    // withHeaders acumula entre chamadas do mesmo teste: sem limpar, o pedido parcial anterior
+    // (X-Inertia-Partial-Data) vazaria para a chamada seguinte e esconderia as props eager.
+    $t->flushHeaders();
     $r = $t->withHeaders($h)->get($url);
     $r->assertOk();
     expect($r->json('component'))->toBe($componente);
