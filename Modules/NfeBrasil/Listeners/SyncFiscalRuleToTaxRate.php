@@ -21,7 +21,11 @@ use Modules\NfeBrasil\Models\NfeFiscalRule;
  * normalmente. Mapping mantido em `nfe_fiscal_rule_tax_rate_links`.
  *
  * Política do `tax_rates.amount`: soma efetiva (ICMS + PIS + COFINS + IPI)
- * em decimal (0.18 = 18%) — ADR ARQ-0005 chama de "carga tributária efetiva".
+ * em PERCENTUAL (18 = 18%) — ADR ARQ-0005 chama de "carga tributária efetiva".
+ * O núcleo lê `amount` como percentual: Util::calc_percentage divide por 100.
+ * Até 2026-12-04 este listener gravava em decimal (0.18), e uma regra de 18%
+ * virava 0,18% de imposto no POS e no produto (UC-CONS-IMP-08, ADR 0482).
+ * Em produção nenhuma alíquota tinha sido criada por ele (medido em 2026-12-04).
  *
  * Multi-tenant: `business_id` sempre escopa (skill `multi-tenant-patterns`).
  *
@@ -138,7 +142,9 @@ class SyncFiscalRuleToTaxRate implements ShouldQueue
     }
 
     /**
-     * Carga tributária efetiva = soma das alíquotas em decimal.
+     * Carga tributária efetiva = soma das alíquotas, convertida para percentual.
+     * As regras guardam a alíquota em decimal (0.18); `tax_rates.amount` é lido
+     * pelo núcleo como percentual (18), por isso o × 100.
      * Mantida simples — não soma MVA/FCP por serem componentes de regime
      * especial (ICMS-ST). UI core mostra esse número agregado em select
      * `tax_rates`; engine real continua usando `nfe_fiscal_rules` linha-a-linha.
@@ -146,10 +152,10 @@ class SyncFiscalRuleToTaxRate implements ShouldQueue
     private function cargaEfetiva(NfeFiscalRule $rule): float
     {
         return round(
-            (float) $rule->aliquota_icms +
+            ((float) $rule->aliquota_icms +
             (float) $rule->aliquota_pis +
             (float) $rule->aliquota_cofins +
-            (float) $rule->aliquota_ipi,
+            (float) $rule->aliquota_ipi) * 100,
             4,
         );
     }

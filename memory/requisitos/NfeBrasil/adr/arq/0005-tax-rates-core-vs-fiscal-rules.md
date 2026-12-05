@@ -180,3 +180,20 @@ Quando NfeBrasil ativo:
 - US-NFE-010 (cadastro regra tributária)
 - `Financeiro/adr/arq/0005-financeiro-vs-accounting-paralelo.md` (mesmo padrão "paralelo + bridge opt-in")
 - `app/TaxRate.php` + `database/migrations/2017_07_26_110000_create_tax_rates_table.php`
+
+## Errata 2026-12-04 — escala de `tax_rates.amount`
+
+A pergunta em aberto acima ("somar tudo ou só ICMS principal?") foi resolvida no código como **soma em
+decimal** (0,18 = 18%). O texto original fica como estava; esta seção registra o que mudou.
+
+**Problema.** O núcleo lê `tax_rates.amount` como **percentual**: `Util::calc_percentage` faz
+`número × (percentual ÷ 100)`. Com 0,18 gravado, uma regra de ICMS 18% virava 0,18% de imposto no
+POS e no produto: 1,80 em vez de 180,00 sobre 1.000,00. A perda foi provada pelo teste UC-CONS-IMP-08
+(run 47383108298), na auditoria dos relatórios da ADR 0482.
+
+**Alcance medido em produção (2026-12-04, só leitura):** 0 alíquotas criadas por esta ponte, 0 ligações
+em `nfe_fiscal_rule_tax_rate_links`, nenhum produto ou venda usando-as. A fila `nfe_bridge` nunca foi
+processada. A correção é preventiva; não há passado a corrigir.
+
+**Correção.** `SyncFiscalRuleToTaxRate::cargaEfetiva` grava em **percentual** (soma × 100). As regras
+em `nfe_fiscal_rules` continuam em decimal; só o valor derivado em `tax_rates` muda de escala.
