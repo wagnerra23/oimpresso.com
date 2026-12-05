@@ -11,7 +11,7 @@
 // desliga sozinho. O que é de uma profissão abre na tela dela, pelo cartão.
 import { Head, router } from '@inertiajs/react';
 import { CalendarDays, ChevronRight, HeartPulse, ShieldCheck } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -50,7 +50,7 @@ interface AutorizacaoExtra {
 type CartaoDoApp = CartaoExtensao & { conta?: boolean };
 
 interface Props {
-  erro: 'link_invalido' | null;
+  erro: 'link_invalido' | 'sem_link' | null;
   etapa: 'pin' | 'consentimento' | 'inicio' | null;
   token: string;
   clinica?: string | null;
@@ -239,7 +239,10 @@ export default function App(props: Props) {
   const { erro, etapa, token, clinica } = props;
   const base = `/paciente/${token}`;
 
+  if (erro === 'sem_link') return <EntradaSemLink />;
+
   if (erro === 'link_invalido' || etapa === null) {
+    esquecerLink(token);
     return (
       <Moldura titulo="Link inválido">
         <div className="flex flex-col gap-3" data-contract="np-app-link-invalido">
@@ -278,12 +281,66 @@ export default function App(props: Props) {
 }
 
 /**
+ * Último link aberto neste aparelho. O app da Play (VivaFibro) abre em `/paciente`, sem token: com o link
+ * guardado, volta direto ao início da pessoa (o PIN lembrado vale como sempre); sem ele, pede o link.
+ * Guarda só o token, que já está no histórico do aparelho; nenhum dado de saúde.
+ */
+const CHAVE_ULTIMO_LINK = 'np_app_ultimo_link';
+
+function lembrarLink(token: string) {
+  try {
+    window.localStorage.setItem(CHAVE_ULTIMO_LINK, token);
+  } catch {
+    // sem armazenamento: o app só pede o link de novo
+  }
+}
+
+function esquecerLink(token: string) {
+  try {
+    if (window.localStorage.getItem(CHAVE_ULTIMO_LINK) === token) window.localStorage.removeItem(CHAVE_ULTIMO_LINK);
+  } catch {
+    // idem
+  }
+}
+
+/** Entrada do app instalado pela loja: volta ao último link deste aparelho ou pede para abrir o link. */
+function EntradaSemLink() {
+  const [procurando, setProcurando] = useState(true);
+  useEffect(() => {
+    let guardado: string | null = null;
+    try {
+      guardado = window.localStorage.getItem(CHAVE_ULTIMO_LINK);
+    } catch {
+      guardado = null;
+    }
+    if (guardado && /^[A-Za-z0-9_\-.]{1,512}$/.test(guardado)) {
+      window.location.replace(`/paciente/${encodeURIComponent(guardado)}`);
+      return;
+    }
+    setProcurando(false);
+  }, []);
+
+  if (procurando) return <Moldura titulo="Abrindo">{null}</Moldura>;
+
+  return (
+    <Moldura titulo="Abra o seu link">
+      <div className="flex flex-col gap-3" data-contract="np-app-sem-link">
+        <h1 className="text-2xl font-semibold">Abra o link que você recebeu</h1>
+        <p className="text-muted-foreground">A sua associação ou a sua clínica manda o seu link pelo WhatsApp. Toque nele e digite os 4 números para entrar.</p>
+        <p className="text-muted-foreground">Depois disso, é só tocar no ícone para voltar.</p>
+      </div>
+    </Moldura>
+  );
+}
+
+/**
  * Início = "Hoje" (US-ASSOC-039): o diário primeiro, as pendências logo abaixo, depois consultas e cuidados.
  * Em dia de crise, só o essencial: o diário com o caminho de urgência e as consultas. A "Minha conta"
  * (US-ASSOC-047) junta o cartão da associação (mensalidade, assembleia, direitos), lembretes e autorizações.
  */
 function Inicio(props: Props) {
   const { token, clinica } = props;
+  useEffect(() => lembrarLink(token), [token]);
   const [crise, setCrise] = useState(props.diario?.hoje?.crise ?? false);
   const cartoes = props.cartoes ?? [];
   const daConta = cartoes.filter((c) => c.conta);

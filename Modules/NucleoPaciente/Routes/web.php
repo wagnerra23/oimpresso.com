@@ -42,6 +42,11 @@ Route::middleware(['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezo
  * não é usuário do sistema; o business viaja ASSINADO no token e cada leitura filtra por ele
  * (AcessoDoPortal). Throttle por IP contra força bruta, além da trava de 5 PINs errados no token.
  */
+// Entrada do app VivaFibro da Play: sem token, sem banco. Volta ao último link do aparelho ou pede o link.
+Route::middleware(['web', 'throttle:60,1'])
+    ->get('paciente', [AppDoPacienteController::class, 'entrada'])
+    ->name('nucleopaciente.app.entrada');
+
 Route::middleware(['web', 'throttle:60,1'])
     ->prefix('paciente/{token}')
     ->name('nucleopaciente.app.')

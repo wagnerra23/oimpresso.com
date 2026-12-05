@@ -65,3 +65,15 @@ it('UC-NPA-10 · as telas do app e a Carteira ligam o manifesto; as outras pági
         ->and(MarcaDoApp::atual('oimpresso.com')['nome'])->toBe('Meu app de saúde');
     expect(is_file(public_path('uniafibro/vivafibro-app-apple-180.png')))->toBeTrue();
 });
+
+it('UC-NPA-11 · o app da Play abre em /paciente sem token: tela que pede o link, sem dado nenhum', function () {
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $r = $this->get('https://vivafibro.com.br/paciente', ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao]);
+
+    $r->assertOk();
+    expect($r->json('component'))->toBe('NucleoPaciente/Public/App')
+        ->and($r->json('props.erro'))->toBe('sem_link')
+        ->and($r->json('props.token'))->toBe('')
+        ->and($r->json('props.etapa'))->toBeNull()
+        ->and($r->json('props'))->not->toHaveKey('cartoes');
+});
