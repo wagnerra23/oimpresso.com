@@ -112,6 +112,26 @@
       ]
     },
     {
+      "tela": "Associacoes/ParaOAssociado",
+      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/ParaOAssociado.tsx",
+      "modulo": "Associacoes",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AssocPlano.dc.html (agenda das aulas) e AppAssociado.dc.html (telas descontos e grupos)",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Associacoes/Public/DaAssociacao",
+      "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx",
+      "modulo": "Associacoes",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AppAssociado.dc.html (telas descontos, pesquisa e grupos)",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Associacoes/Public/MinhaAposentadoria",
       "arquivo": "Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MinhaAposentadoria.tsx",
       "modulo": "Associacoes",
@@ -1372,6 +1392,50 @@
       ]
     },
     {
+      "tela": "NucleoPaciente/Public/Saude/Documentos",
+      "arquivo": "Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Documentos.tsx",
+      "modulo": "NucleoPaciente",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AppAssociado.dc.html (app do associado)",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "NucleoPaciente/Public/Saude/Exercicios",
+      "arquivo": "Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Exercicios.tsx",
+      "modulo": "NucleoPaciente",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AppAssociado.dc.html (app do associado)",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "NucleoPaciente/Public/Saude/Linha",
+      "arquivo": "Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Linha.tsx",
+      "modulo": "NucleoPaciente",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AppAssociado.dc.html (app do associado)",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "NucleoPaciente/Public/Saude/Relatorio",
+      "arquivo": "Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Relatorio.tsx",
+      "modulo": "NucleoPaciente",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/prototipos/saude/AppAssociado.dc.html (app do associado)",
+      "falta": [
+        "casos.md-com-UC",
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Officeimpresso/Clientes/Index",
       "arquivo": "Modules/Officeimpresso/Resources/js/Pages/Officeimpresso/Clientes/Index.tsx",
       "modulo": "Officeimpresso",
@@ -1543,5 +1607,5 @@
       ]
     }
   ],
-  "total": 243
+  "total": 249
 }
