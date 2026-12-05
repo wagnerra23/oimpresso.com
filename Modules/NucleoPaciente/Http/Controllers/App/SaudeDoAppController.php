@@ -250,7 +250,6 @@ class SaudeDoAppController extends Controller
         ]);
     }
 
-    /** Paciente do token com os três portões, ou null (a tela volta ao app, que pede o que falta). */
     /**
      * A barra de baixo do app (fluxo único, 2026-12-05): a mesma do início, para ir de uma aba a outra em 1 toque
      * em vez de voltar ao início. Vem do dono que a oferece (a associação); sem ele, não há barra (fica o "Voltar").
@@ -260,7 +259,7 @@ class SaudeDoAppController extends Controller
     private function barra(Paciente $paciente, string $token): ?array
     {
         foreach (app(ExtensoesDoPortal::class)->cartoes($paciente, $token) as $c) {
-            if (! empty($c['barra']) && is_array($c['barra'])) {
+            if (! empty($c['barra'])) {
                 return array_values($c['barra']);
             }
         }
@@ -268,6 +267,7 @@ class SaudeDoAppController extends Controller
         return null;
     }
 
+    /** Paciente do token com os três portões, ou null (a tela volta ao app, que pede o que falta). */
     private function pacienteDaTela(Request $request, string $token): ?Paciente
     {
         $r = $this->pacienteDaAcao($request, $token);
