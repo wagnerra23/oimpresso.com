@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1346,
-    "edges": 1828,
+    "nodes": 1347,
+    "edges": 1829,
     "by_node_type": {
       "module": 63,
       "table": 156,
       "adr": 174,
-      "component": 827,
+      "component": 828,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 829,
+      "hasComponent": 830,
       "dependsOn": 232,
       "delegatesTo": 186,
       "migratesTo": 1,
@@ -6441,6 +6441,13 @@
       "module": "NucleoPaciente",
       "name": "RevogacaoConsentimento",
       "desc": "quem recebeu os dados do paciente e revogação (D6): preenche revoked_at e cancela no destino só os pacotes pendentes daquele consentimento; lê do destino só a situação dos próprios pacotes — US-NP-009"
+    },
+    {
+      "id": "component:NucleoPaciente/SaudeDoAppController",
+      "type": "component",
+      "module": "NucleoPaciente",
+      "name": "SaudeDoAppController",
+      "desc": ""
     },
     {
       "id": "component:NucleoPaciente/Telas de saúde do app",
@@ -19077,6 +19084,12 @@
     {
       "from": "module:NucleoPaciente",
       "to": "component:NucleoPaciente/RevogacaoConsentimento",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NucleoPaciente",
+      "to": "component:NucleoPaciente/SaudeDoAppController",
       "type": "hasComponent",
       "source": "contains"
     },
