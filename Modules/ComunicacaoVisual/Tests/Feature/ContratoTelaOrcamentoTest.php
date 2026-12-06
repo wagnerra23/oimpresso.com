@@ -2,56 +2,51 @@
 
 declare(strict_types=1);
 
-use App\Business;
-use App\User;
+use App\Utils\ModuleUtil;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Modules\ComunicacaoVisual\Entities\Material;
-use Spatie\Permission\Models\Permission;
+use Illuminate\Support\Facades\Schema;
+use Tests\Support\WithSeededTenant;
 
-uses(Tests\TestCase::class);
+uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
 
 /**
  * Contrato da TELA de orçamento por m² (`/comunicacao-visual`).
  *
- * Nasce com o trio da tela (chip da Onda 4 do passo 5 · ADR 0351) — os UC derivam do
- * SDD §6, NUNCA do `Index.tsx` (teste derivado do código é tautológico e trava o desvio
- * em vez de pegá-lo — proibicoes §5 2026-06-05).
+ * Os UC derivam do SDD §6, NUNCA do `Index.tsx` (teste derivado do código é tautológico e trava o
+ * desvio em vez de pegá-lo — proibicoes §5 2026-06-05).
  *
  * Cobre:
  *   UC-CV-07  ·  CU-CV-09  ·  US-COMVIS-002 — a calculadora recebe o catálogo do business
  *   UC-CV-09  ·  CU-CV-10  ·  US-COMVIS-006 — substrato nasce com os campos fiscais do CNAE 1813
- *   UC-CV-10  ·  CU-CV-01                  — o hub abre com permissao e renderiza a calculadora
+ *   UC-CV-10  ·  CU-CV-01                  — o hub abre com permissão e renderiza a calculadora
  *
- * ⚠️ FORÇA DO VEREDITO (medido 2026-07-28, três portas distintas):
- *   · roda em algum lugar? SIM — `phpunit.xml` inclui `./Modules/ComunicacaoVisual/Tests/Feature`
- *     e `scripts/tests/shards-plan.mjs` enumera `Modules` (full-suite noturna, MySQL real).
- *   · roda no PR? o 1º teste NÃO — `modules-pest.yml` roda `DB_CONNECTION=sqlite :memory:`
- *     SEM migrate, então ele cai no `markTestSkipped` igual aos outros 6 arquivos DB do módulo.
- *     O 2º teste é source-scoped e roda em qualquer lane.
- *   · bloqueia merge? NÃO — `Pest ComunicacaoVisual` não está em
- *     `governance/required-checks-baseline.json` (Pest required = Financeiro, NfeBrasil, Unit).
- *
- * PREVISÃO DECLARADA (predição, não veredito — nenhum teste foi executado neste PR, CT 100/CI
- * é quem roda · ADR 0062): o 1º teste é **vermelho esperado** — a rota só passa `bizName`
- * (varredura contada: `git grep "ComunicacaoVisual/Index" -- '*.php'` = 1 render real + 1
- * comentário; `git grep "'materiais'" -- Modules/ComunicacaoVisual` = 1 hit, e é tradução).
- *
- * Tests biz=1 (Wagner WR2) conforme ADR 0101 — nunca biz=4 (cliente ROTA LIVRE).
+ * Tenant 98 contra 99 (ADR 0358 — substitui o biz=1 desta versão anterior). O pacote é fixado por
+ * mock do ModuleUtil, como no PacoteRotasContratoTest: no CI a tabela `system` não tem
+ * `superadmin_version`. Os casos HTTP pulam em SQLite e rodam na lane MySQL `verticais-pest.yml`;
+ * o UC-CV-09 lê o fonte da migration e roda em qualquer lane. Leia assertions, não "0 failed" (LC-13).
  *
  * @covers-us US-COMVIS-002
  * @covers-us US-COMVIS-006
  *
- * @see memory/requisitos/ComunicacaoVisual/SDD-tela-orcamento-m2-v1.0.md §5.4.1 · §6 CU-CV-09/CU-CV-10
- * @see resources/js/Pages/ComunicacaoVisual/Index.casos.md UC-CV-07 · UC-CV-09
+ * @see memory/requisitos/ComunicacaoVisual/SDD-tela-orcamento-m2-v1.0.md §5.4.1 · §6 CU-CV-01/CU-CV-09/CU-CV-10
+ * @see resources/js/Pages/ComunicacaoVisual/Index.casos.md UC-CV-07 · UC-CV-09 · UC-CV-10
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
- * @see memory/decisions/0101-tests-business-id-1-nunca-cliente.md
+ * @see memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md
  */
 
-// ------------------------------------------------------------------
-// Helpers (nomes prefixados: Pest carrega todos os arquivos no MESMO
-// processo — `bootstrapComvisUser`/`bootstrapControllerApt` já existem
-// nos irmãos e redeclarar quebraria a suíte inteira).
-// ------------------------------------------------------------------
+// `partialMock` é protegido no TestCase: a closure nasce no beforeEach (ligada ao teste) e o
+// helper global só a chama. Nada aqui toca banco, então o UC-CV-09 (sem DB) segue rodando em sqlite.
+beforeEach(function () {
+    $this->liberarPacote = function (): void {
+        $this->partialMock(ModuleUtil::class)
+            ->shouldReceive('hasThePermissionInSubscription')
+            ->andReturnUsing(fn ($biz, $permissao = null, ...$resto) => true);
+    };
+});
+
+// Helpers com prefixo: Pest carrega todos os arquivos no MESMO processo.
 
 /** Raiz do repo a partir de Modules/ComunicacaoVisual/Tests/Feature/. */
 function contratoTelaCvPath(string $rel): string
@@ -59,138 +54,104 @@ function contratoTelaCvPath(string $rel): string
     return dirname(__DIR__, 4) . '/' . ltrim($rel, '/');
 }
 
-/** Usuário do biz=1 com permissão de ver o hub. Skip explícito quando o ambiente não tem schema. */
-function contratoTelaCvUser(): array
+/** Prepara 98/99, o pacote liberado e um operador da 98 com a permissão dada. Pula fora do MySQL. */
+function contratoTelaCvArranjo($t, array $permissoes = ['comvis.orcamento.view']): \App\User
 {
-    if (DB::connection()->getDriverName() === 'sqlite') {
-        test()->markTestSkipped(
-            'SQLite-incompatível: requer schema MySQL UltimatePOS. Este caso roda na full-suite ' .
-            'noturna (CT 100/MySQL), não na lane sqlite do PR — ver SDD §6 tabela das 3 portas.'
-        );
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('comvis_materiais')) {
+        $t->markTestSkipped('Requer MySQL com o schema do módulo (lane verticais-pest).');
     }
-
     try {
-        $business = Business::find(1) ?? Business::first();
+        $t->biz = $t->seededTenant();
+        $t->outra = $t->seededSupportClientTenant();
     } catch (\Throwable $e) {
-        test()->markTestSkipped('Tabela business indisponível: ' . $e->getMessage());
+        $t->markTestSkipped('Tenant de teste ausente: ' . $e->getMessage());
     }
 
-    if (! $business) {
-        test()->markTestSkipped('Sem business no banco — rode o seeder UltimatePOS antes.');
-    }
+    ($t->liberarPacote)();
 
-    $user = User::where('business_id', $business->id)->first();
-    if (! $user) {
-        test()->markTestSkipped('Sem user no business_id=1.');
-    }
-
-    // Spatie v6: givePermissionTo com string exige a permission pré-existente.
-    Permission::findOrCreate('comvis.orcamento.view', 'web');
-    $user->givePermissionTo('comvis.orcamento.view');
-
-    session([
-        'user.business_id'         => $business->id,
-        'user.id'                  => $user->id,
-        'business.id'              => $business->id,
-        'business.name'            => $business->name,
-        'business.currency_symbol' => 'R$',
-        'is_admin'                 => true,
-    ]);
-
-    return [$business, $user];
+    return $permissoes === []
+        ? \App\User::factory()->create(['business_id' => $t->biz->id, 'allow_login' => 1])
+        : $t->usuarioComPermissoes($permissoes, $t->biz);
 }
+
+function contratoTelaCvAbrir($t, \App\User $user)
+{
+    return $t->actingAs($user)->withSession([
+        'user.business_id' => $t->biz->id, 'business.id' => $t->biz->id, 'user.id' => $user->id,
+        'business.name' => $t->biz->name, 'business.currency_symbol' => 'R$',
+    ])->get('/comunicacao-visual');
+}
+
+function contratoTelaCvMaterial(int $biz, string $nome, bool $ativo = true): int
+{
+    $agora = Carbon::now();
+
+    return (int) DB::table('comvis_materiais')->insertGetId([
+        'business_id' => $biz, 'nome' => $nome, 'categoria' => 'lona', 'unidade' => 'm2',
+        'preco_custo_m2' => 20.00, 'preco_venda_m2' => 60.00, 'ativo' => $ativo ? 1 : 0,
+        'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+}
+
+// ------------------------------------------------------------------
+// UC-CV-10 — o hub abre com permissão e renderiza a calculadora (CU-CV-01 itens 1-2)
+// ------------------------------------------------------------------
+
+it('UC-CV-10 · com permissão o hub abre e renderiza ComunicacaoVisual/Index; sem nenhuma das permissões, 403', function () {
+    $operador = contratoTelaCvArranjo($this);
+
+    $pagina = contratoTelaCvAbrir($this, $operador)->assertOk()->viewData('page');
+    expect($pagina['component'] ?? null)->toBe('ComunicacaoVisual/Index');
+
+    // Quem só tem comvis.os.view também abre (CU-CV-01 item 1 lista as três).
+    $soOs = $this->usuarioComPermissoes(['comvis.os.view'], $this->biz);
+    contratoTelaCvAbrir($this, $soOs)->assertOk();
+
+    // Mesma requisição, mesmo pacote, usuário da mesma empresa sem nenhuma das permissões: 403.
+    $semPermissao = \App\User::factory()->create(['business_id' => $this->biz->id, 'allow_login' => 1]);
+    contratoTelaCvAbrir($this, $semPermissao)->assertStatus(403);
+});
 
 // ------------------------------------------------------------------
 // UC-CV-07 — a calculadora recebe o catálogo do business (CU-CV-09)
 // ------------------------------------------------------------------
 
-it('UC-CV-07 · UC-CV-10 — a pagina do hub entrega o catalogo de materiais do business a calculadora', function () {
-    [$business, $user] = contratoTelaCvUser();
+it('UC-CV-07 · UC-CV-10 — a pagina do hub entrega o catalogo ativo do business a calculadora', function () {
+    $operador = contratoTelaCvArranjo($this);
 
-    // Nome único: o assert é sobre o CONTEÚDO chegar, não sobre o nome da prop.
-    // (Assert acoplado à chave literal reprovaria arbitrariamente uma das duas
-    //  correções válidas — passar a prop na rota OU a tela buscar por fetch.
-    //  O contrato é "o catálogo chega", não "a prop se chama materiais".)
-    $marcador = 'Lona front-light CONTRATO-' . uniqid();
+    // Marcador único: o assert é sobre o CONTEÚDO chegar, não sobre o nome da prop (SDD §6 CU-CV-09, nota).
+    $ativo = 'Lona front-light CONTRATO-' . uniqid();
+    $inativo = 'Lona INATIVA-' . uniqid();
+    contratoTelaCvMaterial($this->biz->id, $ativo);
+    contratoTelaCvMaterial($this->biz->id, $inativo, false);
 
-    // SUPERADMIN: setup de fixture — cria direto no business do teste.
-    $material = Material::withoutGlobalScopes()->create([
-        'business_id'    => $business->id,
-        'nome'           => $marcador,
-        'categoria'      => 'lona',
-        'unidade'        => 'm2',
-        'preco_custo_m2' => 20.00,
-        'preco_venda_m2' => 60.00,
-        'ativo'          => true,
-    ]);
+    $resposta = contratoTelaCvAbrir($this, $operador);
+    $resposta->assertOk(); // pré-condição anti-vácuo: sem 200 o teste mediu o gate, não o contrato
 
-    try {
-        $resposta = $this->actingAs($user)->get('/comunicacao-visual');
+    $pagina = $resposta->viewData('page');
+    expect($pagina['component'] ?? null)->toBe('ComunicacaoVisual/Index');
+    $payload = json_encode($pagina['props'] ?? [], JSON_UNESCAPED_UNICODE) ?: '';
 
-        // PRÉ-CONDIÇÃO ANTI-VÁCUO: sem 200 o teste não mediu contrato nenhum —
-        // ele mediu o gate de permissão. Verde por não-execução é o falso-verde
-        // catalogado em proibicoes §5 (2026-07-24).
-        $resposta->assertOk();
-
-        $pagina = $resposta->viewData('page');
-        expect($pagina)->toBeArray()
-            ->and($pagina['component'] ?? null)->toBe('ComunicacaoVisual/Index');
-
-        $payload = json_encode($pagina['props'] ?? [], JSON_UNESCAPED_UNICODE) ?: '';
-
-        // `toContain(...$needles)` é VARIÁDICO no Pest (Mixins/Expectation.php:184 —
-        // `foreach ($needles as $needle)`). Passar a explicação como 2º argumento fazia o
-        // Pest procurar a FRASE INTEIRA no payload: falha garantida, e o erro dizia
-        // "To contain: <a explicação>", despistando pro lado do código. Quem aceita
-        // mensagem é `toBeTrue(string $message = '')` (linha 88 do mesmo arquivo).
-        expect(str_contains($payload, $marcador))->toBeTrue(
-            'O catálogo do business não chega à calculadora: a página renderiza sem nenhum ' .
-            'material, então o seletor fica desabilitado ("Sem catálogo") e a operadora precisa ' .
-            'digitar o preço/m² à mão em toda peça. Ver SDD §5.4.1 / CU-CV-09.'
-        );
-    } finally {
-        Material::withoutGlobalScopes()->where('id', $material->id)->forceDelete();
-    }
+    expect(str_contains($payload, $ativo))->toBeTrue('O catálogo ativo do business não chega à calculadora (CU-CV-09 item 1).');
+    expect(str_contains($payload, $inativo))->toBeFalse('Material inativo chegou à calculadora (CU-CV-09 item 1: catálogo ATIVO).');
 });
 
 it('UC-CV-07 controle-negativo — catalogo de OUTRO business nunca chega a pagina', function () {
-    [$business, $user] = contratoTelaCvUser();
+    $operador = contratoTelaCvArranjo($this);
 
-    $bizAlheio = 99;
-    if ((int) $business->id === $bizAlheio) {
-        test()->markTestSkipped('Business do teste colide com o business de controle (99).');
-    }
+    $proprio = 'Vinil PROPRIO-' . uniqid();
+    $alheio = 'Vinil ALHEIO-' . uniqid();
+    contratoTelaCvMaterial($this->biz->id, $proprio);
+    contratoTelaCvMaterial($this->outra->id, $alheio);
 
-    $marcadorAlheio = 'Vinil ALHEIO-' . uniqid();
+    $resposta = contratoTelaCvAbrir($this, $operador);
+    $resposta->assertOk(); // pré-condição anti-vácuo
 
-    $material = Material::withoutGlobalScopes()->create([
-        'business_id'    => $bizAlheio,
-        'nome'           => $marcadorAlheio,
-        'categoria'      => 'vinil_adesivo',
-        'unidade'        => 'm2',
-        'preco_custo_m2' => 10.00,
-        'preco_venda_m2' => 30.00,
-        'ativo'          => true,
-    ]);
+    $payload = json_encode($resposta->viewData('page')['props'] ?? [], JSON_UNESCAPED_UNICODE) ?: '';
 
-    try {
-        $resposta = $this->actingAs($user)->get('/comunicacao-visual');
-        $resposta->assertOk(); // pré-condição anti-vácuo
-
-        $payload = json_encode($resposta->viewData('page')['props'] ?? [], JSON_UNESCAPED_UNICODE) ?: '';
-
-        // ⚠️ A DIREÇÃO NÃO MUDOU: `str_contains(...) === false` é o mesmo "não contém" do
-        // `->not->toContain(...)`. O que mudou é que ANTES o assert não valia nada — era
-        // `->not->toContain($marcadorAlheio, '<mensagem>')`, e `toContain` é variádico
-        // (`mixed ...$needles`, Mixins/Expectation.php:184): a mensagem virava um 2º needle,
-        // o positivo passava a lançar SEMPRE, e o `not->` — que passa exatamente quando o
-        // positivo lança (OppositeExpectation.php:770-784) — ficava true com ou sem o
-        // marcador. Este assert de vazamento cross-tenant NÃO PODIA FALHAR. Agora pode.
-        expect(str_contains($payload, $marcadorAlheio))->toBeFalse('Vazamento cross-tenant Tier 0 (ADR 0093): material de outro business apareceu no ' .
-            'payload da página. Ver SDD §6 CU-CV-09 item 2.');
-    } finally {
-        Material::withoutGlobalScopes()->where('id', $material->id)->forceDelete();
-    }
+    // Controle positivo no mesmo render: sem ele, "não contém" passaria com catálogo vazio.
+    expect(str_contains($payload, $proprio))->toBeTrue('Controle: o material da própria empresa deveria chegar.');
+    expect(str_contains($payload, $alheio))->toBeFalse('Vazamento cross-tenant Tier 0 (ADR 0093): material da empresa 99 apareceu na página da 98 (CU-CV-09 item 2).');
 });
 
 // ------------------------------------------------------------------
