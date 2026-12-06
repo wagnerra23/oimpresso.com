@@ -23,7 +23,6 @@ import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { useEmissoesPorTransaction, type Emissao } from '@/Hooks/useEmissoesPorTransaction';
-import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 
 interface PageProps {
   transaction_id: number;
@@ -108,20 +107,16 @@ function DocumentoFiscal({
   const isRejected = emissao.status === 'rejeitada' || emissao.status === 'denegada';
 
   // Reemissão: rota real POST /nfe-brasil/transactions/{tx}/emitir (throttle 30/min).
-  // Ação manual e humana (diálogo de confirmação do DS), nunca disparo automático.
-  const { pedir, dialogo } = useConfirmarAcao();
+  // Ação manual e humana (confirm), nunca disparo automático.
   const reemitir = () => {
-    pedir({
-      titulo: `Reemitir a ${emissao.modelo_label} desta venda?`,
-      descricao: 'A nota será enviada de novo à SEFAZ. Se a rejeição foi por cadastro (cliente, produto ou tributação), corrija antes — senão ela volta rejeitada.',
-      rotuloConfirmar: 'Reemitir nota',
-      onConfirmar: () =>
-        router.post(
-          `/nfe-brasil/transactions/${transactionId}/emitir`,
-          { modelo: emissao.modelo },
-          { preserveScroll: true, onFinish: aoVerificar },
-        ),
-    });
+    if (!window.confirm(`Reemitir a ${emissao.modelo_label} desta venda? A nota será reenviada à SEFAZ.`)) {
+      return;
+    }
+    router.post(
+      `/nfe-brasil/transactions/${transactionId}/emitir`,
+      { modelo: emissao.modelo },
+      { preserveScroll: true, onFinish: aoVerificar },
+    );
   };
 
   return (
@@ -187,7 +182,6 @@ function DocumentoFiscal({
           ) : null}
         </div>
       </CardContent>
-      {dialogo}
     </Card>
   );
 }
