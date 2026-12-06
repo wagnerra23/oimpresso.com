@@ -11,10 +11,19 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { FileText, Plus, RefreshCw, Search, Send } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { FileText, Plus, Printer, RefreshCw, Search } from 'lucide-react';
+import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
 import AbasVendas from './_components/AbasVendas';
+import {
+  CabecalhoOrdenavel,
+  ContagemLista,
+  DicaAtalhos,
+  ErroAoCarregar,
+  TabelaCarregando,
+} from './_components/ListaSimplesApoio';
+import { CLASSE_LINHA_FOCAVEL, useAtalhosLista, useOrdenacao } from './_components/listaSimplesHooks';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import KpiCard from '@/Components/shared/KpiCard';
@@ -126,9 +135,14 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
   const [rows, setRows] = useState<QuoteRow[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
+  // PT-01 estado 6: falha de carga é erro com "tentar de novo", nunca "nenhuma cotação".
+  const [erro, setErro] = useState<string | null>(null);
+  const buscaRef = useRef<HTMLInputElement>(null);
+  const corpoRef = useRef<HTMLTableSectionElement>(null);
 
   const fetchQuotations = useCallback(async () => {
     setLoading(true);
+    setErro(null);
     try {
       const res = await fetch(urls.datatable, {
         headers: {
@@ -157,6 +171,9 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
       setRows(items);
     } catch {
       setRows([]);
+      const msg = 'Não foi possível carregar as cotações. Confira a conexão e tente de novo.';
+      setErro(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -187,6 +204,9 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
     return () => window.removeEventListener('keydown', handler);
   }, [urls.back]);
 
+  const abrirCotacao = useCallback((id: string) => router.visit(`/sells/${id}/edit`), []);
+  useAtalhosLista({ busca: buscaRef, tabela: corpoRef, onAbrir: abrirCotacao });
+
   const filteredRows = search.trim()
     ? rows.filter(
         (r) =>
@@ -194,6 +214,14 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
           (r.customer_name ?? '').toLowerCase().includes(search.toLowerCase()),
       )
     : rows;
+
+  const { ordenadas, ordem, alternar } = useOrdenacao(filteredRows, {
+    data: (r) => r.transaction_date,
+    numero: (r) => r.invoice_no,
+    cliente: (r) => r.customer_name ?? '',
+    local: (r) => r.business_location,
+    itens: (r) => r.total_items,
+  });
 
   return (
     <>
@@ -230,64 +258,87 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
         </div>
 
         {/* Search */}
-        <div className="relative max-w-md">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="relative w-full max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           {/* variant=shadcn pra permitir pl-9 (ícone-prefix). Default cowork tem
               padding hardcoded `0 8px` que sobrepõe o pl-9 Tailwind — ícone fica
               em cima do texto. ADR UI-0015 default cowork 2026-05-27. */}
           <Input
+            ref={buscaRef}
             variant="shadcn"
+            type="search"
+            aria-label="Buscar cotação por número ou cliente"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nº ou cliente…"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && search) {
+                e.stopPropagation();
+                setSearch('');
+              }
+            }}
+            placeholder="Buscar por nº ou cliente…  ( / )"
             className="pl-9"
           />
+        </div>
+        {!loading && !erro && (
+          <ContagemLista mostrando={filteredRows.length} total={rows.length} singular="cotação" plural="cotações" />
+        )}
+        <DicaAtalhos />
         </div>
 
         {/* Tabela */}
         <section className="rounded-lg border border-border bg-card overflow-hidden">
           {loading ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">
-              Carregando cotações…
-            </div>
+            <TabelaCarregando rotulo="Carregando cotações…" colunas={7} />
+          ) : erro ? (
+            <ErroAoCarregar mensagem={erro} onTentarDeNovo={fetchQuotations} />
           ) : filteredRows.length === 0 ? (
             <EmptyState
               icon="file-text"
               title={search ? 'Nenhuma cotação encontrada' : 'Nenhuma cotação'}
               description={
                 search
-                  ? 'Tente outro termo de busca.'
+                  ? `Nada para "${search}". Busque pelo número da cotação ou pelo nome do cliente.`
                   : 'Crie uma cotação pra enviar formalmente pro cliente.'
               }
               action={
-                !search ? (
+                search ? (
+                  <Button variant="outline" onClick={() => setSearch('')}>
+                    Limpar busca
+                  </Button>
+                ) : (
                   <Button asChild>
                     <Link href="/sells/create?sub_status=quotation">
                       <Plus className="h-4 w-4 mr-2" />
                       Nova cotação
                     </Link>
                   </Button>
-                ) : undefined
+                )
               }
             />
           ) : (
             <table className="w-full text-sm">
+              <caption className="sr-only">Cotações — Enter na linha abre a cotação para editar</caption>
               <thead className="text-xs text-muted-foreground uppercase tracking-wide">
                 <tr className="border-b border-border">
-                  <th className="text-left px-5 py-2 font-medium">Data</th>
-                  <th className="text-left px-3 py-2 font-medium">Nº cotação</th>
-                  <th className="text-left px-3 py-2 font-medium">Cliente</th>
-                  <th className="text-left px-3 py-2 font-medium">Local</th>
-                  <th className="text-right px-3 py-2 font-medium">Itens</th>
-                  <th className="text-left px-3 py-2 font-medium">Aberto</th>
-                  <th className="text-right px-5 py-2 font-medium">Ações</th>
+                  <CabecalhoOrdenavel rotulo="Data" chave="data" ordem={ordem} onOrdenar={alternar} className="px-5" />
+                  <CabecalhoOrdenavel rotulo="Nº cotação" chave="numero" ordem={ordem} onOrdenar={alternar} className="px-3" />
+                  <CabecalhoOrdenavel rotulo="Cliente" chave="cliente" ordem={ordem} onOrdenar={alternar} className="px-3" />
+                  <CabecalhoOrdenavel rotulo="Local" chave="local" ordem={ordem} onOrdenar={alternar} className="px-3" />
+                  <CabecalhoOrdenavel rotulo="Itens" chave="itens" ordem={ordem} onOrdenar={alternar} alinhar="right" className="px-3" />
+                  <th scope="col" className="text-left px-3 py-2 font-medium">Aberto</th>
+                  <th scope="col" className="text-right px-5 py-2 font-medium">Ações</th>
                 </tr>
               </thead>
-              <tbody>
-                {filteredRows.map((r, idx) => (
+              <tbody ref={corpoRef}>
+                {ordenadas.map((r, idx) => (
                   <tr
                     key={r.id}
-                    className={`border-b border-border last:border-0 ${idx % 2 === 1 ? 'bg-muted/20' : ''}`}
+                    tabIndex={0}
+                    data-linha={r.id}
+                    aria-label={`Cotação ${r.invoice_no}${r.customer_name ? `, ${r.customer_name}` : ''}`}
+                    className={`border-b border-border last:border-0 ${idx % 2 === 1 ? 'bg-muted/20' : ''} ${CLASSE_LINHA_FOCAVEL}`}
                   >
                     <td className="px-5 py-3 tabular-nums">{formatDateTime(r.transaction_date)}</td>
                     <td className="px-3 py-3 font-mono text-xs">
@@ -323,9 +374,16 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
                           </Link>
                         </Button>
                         <Button variant="default" size="sm" asChild>
-                          <a href={`/sells/${r.id}/print?quotation=1`} target="_blank" rel="noopener noreferrer">
-                            <Send className="h-3 w-3 mr-1" />
-                            Enviar
+                          {/* Abre o PDF da cotação (print blade) numa aba nova — o botão dizia
+                              "Enviar", mas não envia nada: imprime/gera o PDF que o vendedor manda. */}
+                          <a
+                            href={`/sells/${r.id}/print?quotation=1`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Imprimir ou gerar PDF da cotação ${r.invoice_no} (abre em nova aba)`}
+                          >
+                            <Printer className="h-3 w-3 mr-1" />
+                            Imprimir / PDF
                           </a>
                         </Button>
                         {permissions.convert && (
