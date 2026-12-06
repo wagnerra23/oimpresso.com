@@ -47,3 +47,31 @@ describe('REP-P · nota e container', () => {
     expect(raiz.className).toContain('mx-auto')
   })
 })
+
+// UC-REPP-24 — o estado vazio (usuário sem cadastro de ponto) não pode parecer tela quebrada:
+// diz por quê, o que a tela faz e qual é o próximo passo de cada perfil. A regra (UC-REPP-04:
+// sem cadastro não bate) não muda — nenhum botão de bater ponto aparece.
+describe('REP-P · sem cadastro de ponto', () => {
+  it('UC-REPP-24 · gestor sem cadastro vê o motivo e os atalhos para Colaboradores e para o Painel', () => {
+    render(<Mobile {...({ ...props, pode_ver_modulo: true } as never)} />)
+    expect(screen.getByText('Você ainda não está cadastrado no controle de ponto')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Cadastrar em Colaboradores/ }).getAttribute('href')).toBe('/ponto/colaboradores')
+    expect(screen.getByRole('link', { name: /Painel do Ponto/ }).getAttribute('href')).toBe('/ponto')
+    expect(screen.queryByRole('button', { name: /Bater ponto/ })).toBeNull()
+  })
+
+  it('UC-REPP-24 · colaborador sem cadastro é orientado a pedir ao RH e pode recarregar', () => {
+    render(<Mobile {...(props as never)} />)
+    expect(screen.getByText(/Peça ao RH para cadastrar você/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /recarregar/ })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Cadastrar em Colaboradores/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Bater ponto/ })).toBeNull()
+  })
+
+  it('UC-REPP-24 · o estado vazio vem antes da nota técnica do REP-P', () => {
+    render(<Mobile {...(props as never)} />)
+    const vazio = screen.getByText('Você ainda não está cadastrado no controle de ponto')
+    const nota = screen.getByText('REP-P — o aparelho do colaborador')
+    expect(vazio.compareDocumentPosition(nota) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})

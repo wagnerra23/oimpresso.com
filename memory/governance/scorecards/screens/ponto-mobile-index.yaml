@@ -1,0 +1,24 @@
+# Primeiro scorecard da tela (2026-12-06), agente screen-qa sobre o codigo entregue no PR claude/ux-ponto.
+screen: Ponto/Mobile/Index
+path: resources/js/Pages/Ponto/Mobile/Index.tsx
+archetype: form
+persona: tecnico
+nota: 85
+nivel: "Advanced"
+baseline_anterior: 80   # nota estimada do codigo antes deste PR (sem scorecard previo)
+peso_real: 1.0
+source: regrade-ux-ponto-2026-12-06
+graded_at: "2026-12-06"
+resumo: "REP-P: relogio, GPS com estado, tipos com alvo >=44px, NSR do servidor e nota de imutabilidade. 2026-12-06: o estado vazio (usuario sem cadastro de ponto) que o smoke de producao lia como tela quebrada virou card com motivo, o que a tela faz e proximo passo por perfil (Colaboradores/Painel para quem tem ponto.access; recarregar/voltar para o colaborador) — UC-REPP-24; nota tecnica passou para depois do vazio; status do GPS com aria-live; botao mostra Registrando... (aria-busy) durante o envio."
+dimensoes: { density: 80, discoverability: 84, speed_to_task: 86, error_recovery: 84, cognitive_load: 84, aesthetic_usability: 82, affordance: 86, brand_confidence: 82, mobile_fit: 88, a11y_wcag: 82, i18n_ptbr: 94, performance_perceived: 86, information_hierarchy: 82, microcopy: 86, internal_consistency: 82, preflight_conformance: 84 }
+gaps:
+  - dim: "Error-recovery"
+    best_of_class: "Uber Driver — erro de localizacao com passo a passo por sistema"
+    fix: "GPS negado mostra uma frase; falta instrucao por navegador/SO para liberar a permissao e reabrir"
+    esforco: medio
+    origin: regrade-ux-ponto-2026-12-06
+  - dim: "A11y"
+    best_of_class: "WCAG 2.2 4.1.3"
+    fix: "Confirmacao da batida so por toast; falta resumo persistente da ultima marcacao com foco movido para ele"
+    esforco: baixo
+    origin: regrade-ux-ponto-2026-12-06
